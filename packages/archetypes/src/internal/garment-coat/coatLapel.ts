@@ -75,6 +75,7 @@ export function coatLapel(
             way: 1,
             lap, halfNeck: params.halfNeck, torso: params.torso,
             standHeight: collar.standHeight, lapel: collar.lapel, notch: collar.notch,
+            notchAngle: collar.notchAngle,
           }),
           runs: [
             { id: "bottom", from: edge, allowance },

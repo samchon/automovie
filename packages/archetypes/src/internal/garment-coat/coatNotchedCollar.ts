@@ -20,7 +20,7 @@ export function coatNotchedCollar(
   params: Coat.ITailored,
   lap: number,
 ): IAutoMovieGarmentDeclaration.IPiece {
-  const { width, standHeight, lapel, notch } = params.collar;
+  const { width, standHeight, lapel, notch, notchAngle } = params.collar;
   const allowance: number = params.allowance.neck;
   const open = { allowance, opening: "neck" };
   /** A place on the neckline by the stretches between it and the centre back. */
@@ -54,6 +54,7 @@ export function coatNotchedCollar(
         standHeight,
         lapel,
         notch,
+        notchAngle,
       }),
     ),
     runs: [

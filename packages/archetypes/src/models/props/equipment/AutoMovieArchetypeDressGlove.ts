@@ -117,6 +117,9 @@ export namespace AutoMovieArchetypeDressGlove {
 
   /** The thumb of a glove. */
   export interface IThumb {
+    /** How far above the wrist it leaves the palm's edge, of the hand's length. */
+    root: number;
+
     /** Degrees it stands out from the fingers. */
     angle: number;
 

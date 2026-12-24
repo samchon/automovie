@@ -30,8 +30,10 @@ export function coatGorge(props: {
   /** Width of the lapel from its roll line to its point. */
   lapel: number;
   notch: number;
+  /** Degrees between the free ends of the collar and the lapel, the source's `collarNotchAngle`. */
+  notchAngle?: number;
 }): readonly IAutoMovieGarmentDeclaration.Construction[] {
-  const { prefix = "", edge, start, shoulder, way, lap, halfNeck, torso, standHeight, lapel, notch } = props;
+  const { prefix = "", edge, start, shoulder, way, lap, halfNeck, torso, standHeight, lapel, notch, notchAngle = 45 } = props;
   const id = (name: string): string => prefix + name;
   /** A direction by its degrees above the neckline of the front, on the side of its edge. */
   const turn = (degrees: number): Coordinate => ({
@@ -51,11 +53,8 @@ export function coatGorge(props: {
     },
     { type: "shift", id: id("notch"), from: id("roll"), degrees: turn(0), length: lapel - notch },
     { type: "shift", id: id("point"), from: id("roll"), degrees: turn(0), length: lapel },
-    { type: "shift", id: id("tip"), from: id("notch"), degrees: turn(NOTCH_ANGLE), length: notch },
+    { type: "shift", id: id("tip"), from: id("notch"), degrees: turn(notchAngle), length: notch },
   ];
 }
 
 type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
-
-/** Degrees between the free ends of the collar and the lapel, the source's `collarNotchAngle`. */
-const NOTCH_ANGLE: number = 45;

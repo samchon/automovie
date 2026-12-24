@@ -137,7 +137,7 @@ export function drawHolster(
             },
             choices: {
               model: {
-                value: kind === "holster" ? params.model : undefined,
+                value: params.model,
                 options: {
                   midRide: { figures: midRide },
                   lowRide: { figures: lowRide },
@@ -156,7 +156,7 @@ export function drawHolster(
             },
             choices: {
               blade: {
-                value: kind === "scabbard" ? params.blade : undefined,
+                value: params.blade,
                 options: {
                   crecy: made(scabbard.crecy),
                   regent: made(scabbard.regent),
@@ -179,7 +179,7 @@ export function drawHolster(
             },
             choices: {
               blade: {
-                value: kind === "sheath" ? params.blade : undefined,
+                value: params.blade,
                 options: {
                   dagger: made(sheath.dagger),
                   knife: made(sheath.knife),

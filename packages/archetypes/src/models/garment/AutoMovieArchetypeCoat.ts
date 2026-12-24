@@ -51,6 +51,12 @@ export namespace AutoMovieArchetypeCoat {
     readonly lapel: number;
     /** Length of the ends of the collar and of the lapel that stay open beside each other. */
     readonly notch: number;
+    /**
+     * Degrees between those two ends.
+     *
+     * @default 45
+     */
+    readonly notchAngle?: number;
   }
 
   /** A slash pocket in each front. */

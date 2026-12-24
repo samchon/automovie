@@ -155,6 +155,12 @@ export namespace AutoMovieArchetypeFaceMask {
     /** Length of the nose wire on a flat mask, a share of its width. */
     bridge: number;
 
+    /** Breadth of a pleated mask's level front between its cheeks, a share of its width. */
+    front: number;
+
+    /** Length of the chin edge that a hand draws down, a share of its width. */
+    chin: number;
+
     /**
      * A cup's nose wire seen from the middle of its rim, degrees: how far it
      * leans from straight up toward the front, and how far it runs to each side.

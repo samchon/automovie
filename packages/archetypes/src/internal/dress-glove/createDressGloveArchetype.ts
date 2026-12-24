@@ -236,7 +236,7 @@ export function createDressGloveArchetype(
         part: null,
         offset: {
           x: scaled(lateral, difference(palmHalf, stall)),
-          y: sum(cuffLength, scaled(0.125, handLength)),
+          y: sum(cuffLength, scaled(thumb.root, handLength)),
         },
         turn: { z: -lateral * thumb.angle },
       },

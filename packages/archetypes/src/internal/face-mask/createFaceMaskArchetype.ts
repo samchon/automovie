@@ -58,7 +58,7 @@ export function createFaceMaskArchetype(
     build,
     ...fixed
   } = params;
-  const { cord, cordDensity, loops, pleats, bridge, wire, ...paint } = {
+  const { cord, cordDensity, loops, pleats, bridge, front: level, chin, wire, ...paint } = {
     ...FACE_MASK_BUILD,
     ...build,
   };
@@ -128,8 +128,8 @@ export function createFaceMaskArchetype(
     ...(seamed
       ? [{ x: 0, y, z }]
       : [
-          { x: scaled(-0.25, width), y, z },
-          { x: scaled(0.25, width), y, z },
+          { x: scaled(-0.5 * level, width), y, z },
+          { x: scaled(0.5 * level, width), y, z },
         ]),
     { x: halfWidth, y, z: cheek },
   ];
@@ -143,7 +143,7 @@ export function createFaceMaskArchetype(
       id,
       scaled(0.5, thickness),
       paint.pleatColor,
-      [-0.49, -0.25, 0.25, 0.49].map((share) =>
+      [-0.49, -0.5 * level, 0.5 * level, 0.49].map((share) =>
         onFront(scaled(share, width), y),
       ),
     );
@@ -292,7 +292,7 @@ export function createFaceMaskArchetype(
       },
       grip: "precision",
       aperture: thickness,
-      length: scaled(0.25, width),
+      length: scaled(chin, width),
     },
   ];
   return {
