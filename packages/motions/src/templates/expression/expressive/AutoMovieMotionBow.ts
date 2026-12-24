@@ -1,18 +1,23 @@
-import type { AutoMovieBodySide, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameMass, IAutoMovieStagingGoal, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { ZERO } from "../../../internal/statement/ZERO";
+import { at } from "../../../internal/statement/at";
 import { bodyOf } from "../../../internal/statement/bodyOf";
 import { bounded } from "../../../internal/statement/bounded";
+import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
+import { measured } from "../../../internal/statement/measured";
 import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
 import { beat } from "../../../internal/whole-body/beat";
 import { limbsOf } from "../../../internal/whole-body/limbsOf";
-import { sized } from "../../../internal/whole-body/sized";
+import { SPREADS } from "../../../internal/whole-body/SPREADS";
 import { standsOn } from "../../../internal/whole-body/standsOn";
 import type { IAutoMovieMotionBody } from "../../../primitives/act/IAutoMovieMotionBody";
+import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { SIDES } from "../../../internal/whole-body/SIDES";
@@ -42,18 +47,29 @@ export namespace AutoMovieMotionBow {
   }
 
   /**
-   * Bow from the hips over feet that stay. The hips go back against the weight of the trunk.
+   * Bow from the hips over feet that stay. The centre of mass, with all that the body wears and
+   * carries, stays over the place where it was, so the hips go back as far as that takes.
    *
    * @returns The act with the moments `begin`, `still`, `low`, `left`, `risen` and `end`.
    */
   export function bow({ body, stood, still = 0.3, lowers, stays, rises, degrees, ...start }: IBow): IAutoMovieStagingGroup {
-    const { hipsAt, chestAt, footing } = standsOn({ body, stood: stood ?? start.from });
-    const { legs } = limbsOf(body);
-    const back = legs({ z: -BEHIND * degrees });
-    const down = { root: hipsAt(back), named: [chestAt({ z: sized.of({ body, to: "chest" }, Math.sin((degrees * Math.PI) / 180)) }, back)] };
+    const from = stood ?? start.from;
+    const { hipsAt, chestAt, footing } = standsOn({ body, stood: from });
+    const weight: IAutoMovieFrameMass = { type: "mass", bodies: [bodyOf.id(body)] };
+    const above: IAutoMovieMotionPlacing = { frame: weight, in: held(weight, from), place: { x: 0, z: 0 }, spread: SPREADS.hips };
+    // How far ahead or back the hips are is left to the weight.
+    const down = { root: { ...hipsAt({}), place: { x: 0, y: 0 } }, named: [above] };
+    const lean: number = (degrees * Math.PI) / 180;
+    /** The line from the hips to the chest leans, wherever the hips are. */
+    const leans: IAutoMovieStagingGoal = {
+      ...measured("leans", during(at(`${start.id}/low`), at(`${start.id}/left`)), {
+        type: "angle", a: held(onPart(body), from), axisA: { ...ORIGIN, y: Math.cos(lean), z: Math.sin(lean) }, b: { type: "aimed", from: onPart(body), axis: UP, toward: onPart(body, "chest") }, axisB: UP,
+      }, { least: 0, most: LEANS }),
+      ...(start.location === undefined ? {} : { location: start.location }), approach: { from: at(`${start.id}/still`) },
+    };
     return AutoMovieMotionPassage.course({
       ...start, balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: null }],
-      beats: [beat("still", still), beat("low", lowers, { ...down, sets: "still" }), beat("left", stays, down), beat("risen", rises, { root: hipsAt({}), named: [chestAt({})] })],
+      beats: [beat("still", still), beat("low", lowers, { ...down, free: [leans], sets: "still" }), beat("left", stays, down), beat("risen", rises, { root: hipsAt({}), named: [chestAt({})] })],
       contacts: SIDES.flatMap((side) => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null }))),
     });
   }
@@ -107,5 +123,7 @@ export namespace AutoMovieMotionBow {
   }
 }
 
-/** Legs by which the hips go back for each degree, so that the weight stays over the feet. Chosen. */
-const BEHIND: number = 0.0019;
+const UP = { x: 0, y: 1, z: 0 } as const;
+
+/** Degrees by which the trunk may miss its lean and still counts as there. Chosen. */
+const LEANS: number = 4;
