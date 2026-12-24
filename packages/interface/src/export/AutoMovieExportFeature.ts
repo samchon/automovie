@@ -1,6 +1,6 @@
 /**
  * Independently negotiable features of a portable delivery. `medium` is matter in
- * the air, and `flames` are the flames that a shot states.
+ * the air, such as haze, smoke and the burning gas of a flame.
  */
 export type AutoMovieExportFeature =
   | "geometry"
@@ -29,7 +29,6 @@ export type AutoMovieExportFeature =
   | "animation"
   | "text"
   | "graphics"
-  | "flames"
   | "audio"
   | "physics"
   | "visibility"

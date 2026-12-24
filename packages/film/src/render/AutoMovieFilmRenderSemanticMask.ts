@@ -78,16 +78,11 @@ export namespace AutoMovieFilmRenderSemanticMask {
    * which is how a door prop is addressable as a door rather than as an anonymous
    * panel.
    *
-   * Simulated drawables are addressed the same way. A cloth panel, a planting
-   * cluster and a bound fluid surface are held by no scene node, so they are
-   * joined by the names their own viewer builders assign; without those names
-   * every one of them would paint the reserved background and a segmentation
-   * consumer would read a curtain, a fern bed and a pond as nothing at all.
-   *
-   * A surface graphic and a flame are joined by their viewer objects' names,
-   * which are also their ids, `surface-graphic:<node>/<surface>` and
-   * `flame:<node>/<cue>`, and each is owned by its prop's node, so a screen's
-   * face or a candle's flame resolves to itself first and then the prop.
+   * What no scene node holds, such as a cloth panel, a flame, the picture on a
+   * screen or the surface of a pond, is a drawable of the subject. It is joined by
+   * the names of the objects that draw it; without them it would paint the
+   * reserved background and be read as nothing at all. One that states its owner
+   * resolves to itself first and then to that, as a candle's flame to the candle.
    *
    * Duplicate identities and required claims above capacity refuse derivation.
    */

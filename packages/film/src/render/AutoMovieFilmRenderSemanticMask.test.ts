@@ -7,8 +7,9 @@ import type {
   IAutoMovieSemanticMaskError,
 } from "@automovie/interface";
 import { describe, test } from "vitest";
-import { modelsFixture } from "../internal/test/engine/modelsFixture";
+
 import { sceneFixture } from "../internal/test/engine/sceneFixture";
+import { AutoMovieFilmRenderNode } from "./AutoMovieFilmRenderNode";
 import { AutoMovieFilmRenderSemanticMask } from "./AutoMovieFilmRenderSemanticMask";
 import { AutoMovieFilmSemanticMaskColors } from "./AutoMovieFilmSemanticMaskColors";
 
@@ -18,11 +19,10 @@ interface ISemanticMaskVerificationCase {
   path: string;
 }
 
-/** The five-node tower scene with its box models. */
+/** The five-node tower scene. */
 function subject(): IAutoMovieRenderSubject {
   return {
     scene: sceneFixture(),
-    models: modelsFixture(),
   };
 }
 
@@ -64,7 +64,6 @@ describe("AutoMovieFilmRenderSemanticMask", (): void => {
     const grown: IAutoMovieSemanticMask =
       maskOf({
         scene: sceneFixture({ extra: true }),
-        models: modelsFixture(),
       });
     assert.ok(maskOf()
         .digest === mask.digest &&
@@ -73,7 +72,6 @@ describe("AutoMovieFilmRenderSemanticMask", (): void => {
     const duplicate = sceneFixture().nodes[0]!;
     const result = AutoMovieFilmRenderSemanticMask.deriveAutoMovieSemanticMask({
       scene: { ...sceneFixture(), nodes: [duplicate, duplicate] },
-      models: modelsFixture(),
     });
     assert.ok(!result.success);
     assert.equal(result.value, null);
@@ -95,10 +93,18 @@ describe("AutoMovieFilmRenderSemanticMask", (): void => {
     assert.equal(new Set(entries.map(({ color }) => JSON.stringify(color))).size, 9);
   });
 
-  test("the particles of an effect have a colour of their own", (): void => {
-    const effects = [{ id: "ash", zone: "crater", kind: "volcanic ash" }] as unknown as IAutoMovieRenderSubject["effects"];
-    const entry = maskOf({ ...subject(), effects }).entries.find(({ id }) => id === "effect:ash");
-    assert.deepEqual([entry?.kind, entry?.label, entry?.owner, entry?.nodes], ["effect", "volcanic ash", null, ["effect:crater:ash"]]);
+  test("a flame, a picture on a face and the particles of an effect have colours of their own", (): void => {
+    const drawables = [
+      AutoMovieFilmRenderNode.flame({ id: "wick", node: "candle" }),
+      AutoMovieFilmRenderNode.surfaceGraphic({ node: "kiosk", surface: "screen" }),
+      AutoMovieFilmRenderNode.effect({ id: "ash", zone: "crater", kind: "volcanic ash" }),
+    ];
+    const entries = maskOf({ ...subject(), drawables }).entries.filter(({ kind }) => kind !== "node");
+    assert.deepEqual(entries.map(({ id, label, owner, nodes }) => [id, label, owner, nodes]), [
+      ["effect:ash", "volcanic ash", null, ["effect:crater:ash"]],
+      ["flame:candle/wick", null, "node:candle", ["flame:candle/wick"]],
+      ["surface-graphic:kiosk/screen", null, "node:kiosk", ["surface-graphic:kiosk/screen"]],
+    ]);
   });
 
   test("a drawable of any kind has a colour of its own under its own id", (): void => {

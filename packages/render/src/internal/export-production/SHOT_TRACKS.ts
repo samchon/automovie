@@ -56,7 +56,7 @@ export const SHOT_TRACKS: {
   },
   flames({ flames = [] }: IOmitted): IShotTrack[] {
     return flames.map(({ id, on }: IAutoMovieFlameCue): IShotTrack => ({
-      feature: "flames", path: ["flame", id],
+      feature: "medium", path: ["flame", id],
       shown: on ? [[on.start, on.end]] : [[-Infinity, Infinity]],
     }));
   },
