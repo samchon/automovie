@@ -18,6 +18,7 @@ export type * from "./garment";
 export type * from "./geometry";
 export type * from "./harness";
 export type * from "./human";
+export type * from "./io";
 export type * from "./material";
 export type * from "./model";
 export type * from "./motion";
