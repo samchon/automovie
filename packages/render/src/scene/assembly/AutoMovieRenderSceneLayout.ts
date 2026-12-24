@@ -217,15 +217,16 @@ export namespace AutoMovieRenderSceneLayout {
    *
    * What holds no triangle or no member is hidden and bounded at a point.
    *
-   * @returns The planting object, which the caller mounts and disposes, or the
-   *   finding at the level or limb refused.
+   * @returns The planting object, which the caller mounts and disposes, with a
+   *   finding when no level of detail is stated and its group is therefore empty.
+   *   A null value comes with the finding at the level or limb refused.
    */
   export function buildPlantingObject(
     props: IAutoMovieRenderBuildPlantingObjectProps,
   ): IAutoMovieResult<
     IAutoMovieRenderPlantingObject,
     IAutoMovieGeometryError,
-    null
+    IAutoMovieRenderPlantingObject | null
   > {
     return buildScenePlantingObject(props);
   }

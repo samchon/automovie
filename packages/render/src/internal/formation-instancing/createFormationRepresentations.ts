@@ -22,7 +22,8 @@ import { flattenInstancedModel } from "./flattenInstancedModel";
  * A tier whose model is missing or cannot be drawn takes the nearest tier that can
  * be, the finer of two, and a cue whose gait a tier lacks plays that tier's first
  * gait. Each is named by an error beside the value, which is null only where no
- * tier has a model to draw.
+ * tier has a model to draw. A formation without a tier has nothing to draw its
+ * members with and gets an empty map, because its heroes stand without one.
  */
 export function createFormationRepresentations(
   input: IAutoMovieRenderBuildInstancedFormationProps,
@@ -35,6 +36,18 @@ export function createFormationRepresentations(
     IFormationTierRepresentation
   >();
   const errors: IAutoMovieConstraintError[] = [];
+  const bare: boolean = input.formation.lod.length === 0;
+  if (bare)
+    errors.push({
+      domain: "constraint",
+      kind: "coverage",
+      severity: "error",
+      path: "$input.formation.lod",
+      value: input.formation.lod,
+      expected: "At least one level of detail",
+      reason: `Formation "${input.formation.id}" has no level of detail, so its members are not drawn.`,
+      fix: "Give the model of the formation a level of detail.",
+    });
   // Tiers naming the same supplied model share one flattened, baked and bound
   // representation; identity, not the model ID, proves the same source.
   const prepared: Map<IAutoMovieModel, IFormationTierRepresentation> = new Map();
@@ -118,5 +131,5 @@ export function createFormationRepresentations(
     throw error;
   }
   if (errors.length === 0) return { success: true, value: representations };
-  return { success: false, value: representations.size === 0 ? null : representations, errors };
+  return { success: false, value: representations.size === 0 && !bare ? null : representations, errors };
 }

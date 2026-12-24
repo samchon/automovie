@@ -655,6 +655,8 @@ export function buildInstancedFormation(
               stats.culled += chunk.runtime.anonymousCount - chunk.removed;
               continue;
             }
+            // Without a level there is no batch to show. The build has told it.
+            if (input.formation.lod.length === 0) continue;
             let selected: IAutoMovieCompiledFormationLod;
             if (view === null) selected = singleLod!;
             else

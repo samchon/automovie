@@ -33,15 +33,15 @@ export interface IAutoMovieRenderPlantingObject {
    * placements or the materials change.
    *
    * @param props The complete new inputs.
-   * @returns The levels, or the finding at the input refused, with the group left
-   *   as it was.
+   * @returns The levels, with a finding when there is none to draw. A null value
+   *   comes with the finding at the input refused, and leaves the group as it was.
    */
   edit: (
     props: IAutoMovieRenderBuildPlantingObjectProps,
   ) => IAutoMovieResult<
     readonly IAutoMovieRenderPlantingObject.ILevel[],
     IAutoMovieGeometryError,
-    null
+    readonly IAutoMovieRenderPlantingObject.ILevel[] | null
   >;
 
   /** Release geometries, and the materials this object created. */

@@ -40,7 +40,8 @@ import { prepareGeometryGround } from "./prepareGeometryGround";
  * both are left out when no member stands over any ground.
  *
  * `visible:<name>` counts the anonymous members in view at each declared level
- * of detail. `minimumProjectedPixels` and `maximumProjectedPixels` are the least and
+ * of detail. Without a declared level there is no such count, which a warning
+ * tells, and everything else is measured. `minimumProjectedPixels` and `maximumProjectedPixels` are the least and
  * the greatest size of a member over the chunks that are in view or have their
  * centre in front of the camera, and are left out when there is no such chunk.
  *
@@ -390,6 +391,7 @@ export function measureGeometryFormation(
         culled += chunk.anonymousCount;
         return;
       }
+      if (runtime.lod.length === 0) return;
       const lod: IAutoMovieFormationLodSelection["lod"] =
         AutoMovieGeometryPopulationFormation.selectFormationLod({
           lod: runtime.lod,
@@ -437,8 +439,21 @@ export function measureGeometryFormation(
     if (sphereVisible(point, projectionRadius)) heroVisible++;
   }
 
+  const warnings: readonly IAutoMovieGeometryError[] = runtime.lod.length !== 0
+    ? []
+    : AutoMovieGeometryResultOperations.refuseGeometry("measurement",
+        `Formation "${request.formation}" has no level of detail, so its members in view belong to none.`,
+        {
+          path: `$input.compiled[${JSON.stringify(selectedShot)}].formations[${JSON.stringify(formation.id)}].lod`,
+          value: runtime.lod,
+          expected: "At least one level of detail",
+          fix: "Give the model of the formation a level of detail and compile again.",
+        },
+      ).errors.map((finding: IAutoMovieGeometryError): IAutoMovieGeometryError => ({ ...finding, severity: "warning" }));
+
   return {
     success: true,
+    ...(warnings.length === 0 ? {} : { warnings }),
     value: {
       kind: "measurement",
       values: {

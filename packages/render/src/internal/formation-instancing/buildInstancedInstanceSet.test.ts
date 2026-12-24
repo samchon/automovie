@@ -347,6 +347,44 @@ describe("buildInstancedInstanceSet", (): void => {
     );
   });
 
+  test("draws the other prototypes of a set and names once a prototype without a level of detail", (): void => {
+    const twin: IAutoMovieCompiledInstanceSet = AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet({
+      projectionRadii: new Map([["box", 0.5]]),
+      instanceSet: {
+        id: "crates",
+        model: "box",
+        count: 8,
+        layout: { kind: "grid", rows: 1, columns: 8, spacing: { x: 2, z: 2 } },
+        anchor: { x: 1, y: 0, z: -10 },
+        facingDeg: 0,
+        seed: 7,
+        variation: compiled.variation,
+        prototypes: [{ id: "twin", model: "box", weight: 1 }],
+      },
+      world: { routes: [] },
+    });
+    const bare: IAutoMovieCompiledInstanceSet = {
+      ...twin,
+      prototypes: [twin.prototypes[0]!, { ...twin.prototypes[1]!, lod: [] }],
+    };
+    const slotOf: (slot: number) => IAutoMovieInstanceSlot = AutoMovieGeometryPopulationRuntime.prepareInstanceSlot(bare);
+    const kept: number[] = Array.from({ length: 8 }, (_: unknown, slot: number): number => slot)
+      .filter((slot: number): boolean => slotOf(slot).prototype === "default");
+    assert.ok(kept.length > 0 && kept.length < 8);
+    const built: ReturnType<typeof buildInstancedInstanceSet> = buildInstancedInstanceSet({ instanceSet: bare, models });
+    assert.ok(!built.success && built.value !== null);
+    try {
+      assert.deepEqual(built.errors.map(({ path }) => path), ["$input.instanceSet.prototypes[1].lod"]);
+      assert.deepEqual(readDrawFaults(built.value.object).map(({ code, about }) => [code, about]),
+        [["population-fault", "$input.instanceSet.prototypes[1].lod"]]);
+      built.value.update(camera(0), 720);
+      assert.deepEqual(built.value.object.children.map(({ userData }) => userData.automovieSlots), [kept]);
+      assert.deepEqual(built.value.stats, { visible: { full: kept.length }, culled: 0, hidden: 8 - kept.length });
+    } finally {
+      built.value.dispose();
+    }
+  });
+
   test("uploads one vertex set per source across chunks and prototypes, matching direct flattening", (): void => {
     const twin: IAutoMovieCompiledInstanceSet = AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet({
       projectionRadii: new Map([["box", 0.5]]),

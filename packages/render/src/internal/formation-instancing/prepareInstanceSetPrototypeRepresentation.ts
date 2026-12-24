@@ -46,6 +46,14 @@ export function prepareInstanceSetPrototypeRepresentation(
       const tiers: Map<IAutoMovieCompiledFormationLod["tier"], IInstanceRepresentation> = new Map();
       const created: Map<IAutoMovieModel | IAutoMovieRenderModelObject, IInstanceRepresentation> = new Map();
       const errors: IAutoMovieConstraintError[] = [];
+      if (prototype.lod.length === 0)
+        errors.push({
+          domain: "constraint", kind: "coverage", severity: "error",
+          path: `$input.instanceSet.prototypes[${index}].lod`, value: prototype.lod,
+          expected: "At least one level of detail",
+          reason: `Instance set "${input.instanceSet.id}" prototype "${prototype.id}" has no level of detail, so its slots are not drawn.`,
+          fix: "Give the model of the prototype a level of detail.",
+        });
       let previous: IRigidPrototype | undefined = adjacent?.current;
       for (const [tierIndex, lod] of prototype.lod.entries()) {
         const model: IAutoMovieModel | undefined = input.models.get(lod.runtimeModel);

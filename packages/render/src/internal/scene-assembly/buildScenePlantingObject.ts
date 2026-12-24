@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPopulationFormation } from "@automovie/geometry";
+import { AutoMovieGeometryPopulationFormation, AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompiledFormationLod,
   IAutoMovieGeometryError,
@@ -8,6 +8,8 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderBuildPlantingObjectProps } from "../../scene/geometry/IAutoMovieRenderBuildPlantingObjectProps";
 import type { IAutoMovieRenderPlantingObject } from "../../scene/geometry/IAutoMovieRenderPlantingObject";
+import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
+import { setDrawFault } from "../draw-faults/setDrawFault";
 import { preparePopulationView } from "../formation-instancing/preparePopulationView";
 import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
 import type { IOwnedResource } from "./IOwnedResource";
@@ -18,6 +20,8 @@ import { samePlainValue } from "./samePlainValue";
 import { updateWorldPlacement } from "./updateWorldPlacement";
 
 type Level = IAutoMovieRenderPlantingObject.ILevel;
+
+const FAULT: string = "planting-fault";
 
 /**
  * Draw one grown plant at every place of its arrangement, as one instanced mesh
@@ -31,6 +35,9 @@ type Level = IAutoMovieRenderPlantingObject.ILevel;
  * bounding sphere computed over nothing has a radius of `-Infinity`, and a camera
  * would cull against it.
  *
+ * Without a level of detail the group is empty and carries a fault, and an error
+ * beside the object says so. An edit that brings a level draws the plant.
+ *
  * An instance set would draw the same plants, but `flattenRigidParts` joins the
  * parts of its prototype into one buffer, so an edit of the leaves would upload
  * the wood again, and a compiled set names models of a world, which a grown
@@ -38,7 +45,7 @@ type Level = IAutoMovieRenderPlantingObject.ILevel;
  */
 export function buildScenePlantingObject(
   props: IAutoMovieRenderBuildPlantingObjectProps,
-): IAutoMovieResult<IAutoMovieRenderPlantingObject, IAutoMovieGeometryError, null> {
+): IAutoMovieResult<IAutoMovieRenderPlantingObject, IAutoMovieGeometryError, IAutoMovieRenderPlantingObject | null> {
   const first = drawPlantingLevels(props, null);
   if (!first.success) return first;
   let drawing: IPlantingDrawing = { props, levels: first.value };
@@ -69,7 +76,22 @@ export function buildScenePlantingObject(
     }
     return material;
   }
-  function show(tier: IAutoMovieCompiledFormationLod["tier"]): void {
+  /** The value with what the current inputs lack. */
+  function answer<Value>(value: Value): IAutoMovieResult<Value, IAutoMovieGeometryError> {
+    clearDrawFaults(group, FAULT);
+    if (levels.length !== 0) return { success: true, value };
+    const reason: string = `Planting "${drawing.props.arrangement.cluster}" has no level of detail, so its plants are not drawn.`;
+    setDrawFault(group, { code: FAULT, message: reason });
+    return {
+      success: false,
+      value,
+      errors: AutoMovieGeometryResultOperations.refuseGeometry("construction", reason, {
+        path: "$input.levels", value: drawing.props.levels, expected: "At least one level of detail",
+        fix: "State a level of detail that is drawn at every size.",
+      }).errors,
+    };
+  }
+  function show(tier: IAutoMovieCompiledFormationLod["tier"] | null): void {
     shown = tier;
     for (let i: number = 0; i < levels.length; ++i) {
       const level: Level = levels[i]!;
@@ -114,69 +136,67 @@ export function buildScenePlantingObject(
     group.userData.stage = plant.stage;
     group.userData.rejected = arrangement.rejected;
     reach = measureReach(drawing.props, matrices, bed);
-    show(levels.some(({ tier }): boolean => tier === shown) ? shown! : levels[0]!.tier);
+    show(levels.some(({ tier }): boolean => tier === shown) ? shown : (levels[0]?.tier ?? null));
   }
   mount();
-  return {
-    success: true,
-    value: {
-      object: group,
-      get levels(): readonly Level[] {
-        return levels;
-      },
-      update(camera: THREE.PerspectiveCamera, viewportHeight: number): void {
-        updateWorldPlacement(group);
-        updateWorldPlacement(camera);
-        show(
-          AutoMovieGeometryPopulationFormation.selectFormationLod({
-            lod: levels,
-            ...preparePopulationView(camera, viewportHeight)(
-              center.copy(bed.center).applyMatrix4(group.matrixWorld),
-              reach,
-            ),
-            previous: shown,
-          }).lod.tier,
-        );
-      },
-      edit(
-        next: IAutoMovieRenderBuildPlantingObjectProps,
-      ): IAutoMovieResult<readonly Level[], IAutoMovieGeometryError, null> {
-        const drawn = drawPlantingLevels(next, drawing);
-        if (!drawn.success) return drawn;
-        const kept: Set<THREE.BufferGeometry> = new Set(
-          drawn.value.flatMap(({ wood, leaves }) => [wood, leaves]),
-        );
-        const left: THREE.BufferGeometry[] = drawing.levels
-          .flatMap(({ wood, leaves }) => [wood, leaves])
-          .filter((geometry: THREE.BufferGeometry): boolean => !kept.has(geometry));
-        const moved: boolean = !samePlacements(next, drawing.props);
-        const tiers: boolean =
-          drawn.value.length !== levels.length ||
-          drawn.value.some(({ tier }, at: number): boolean => tier !== levels[at]!.tier);
-        // Every batch reads one matrix buffer, and the first batch released
-        // takes it along, so all leave it together before any reads another.
-        const batches: THREE.InstancedMesh[] =
-          moved || tiers ? levels.flatMap(({ wood, leaves }) => [wood, leaves]) : [];
-        if (moved || tiers) matrices = readPlacements(next);
-        try {
-          reportSceneRetirement(releases([...batches, ...left]));
-        } finally {
-          drawing = { props: next, levels: drawn.value };
-          mount();
-        }
-        return { success: true, value: levels };
-      },
-      dispose: restoreSceneRenderModeOnce((): void => {
-        reportSceneRetirement(
-          releases([
-            ...drawing.levels.flatMap(({ wood, leaves }) => [wood, leaves]),
-            ...levels.flatMap(({ wood, leaves }) => [wood, leaves]),
-            ...owned.values(),
-          ]),
-        );
-      }),
+  return answer<IAutoMovieRenderPlantingObject>({
+    object: group,
+    get levels(): readonly Level[] {
+      return levels;
     },
-  };
+    update(camera: THREE.PerspectiveCamera, viewportHeight: number): void {
+      if (levels.length === 0) return;
+      updateWorldPlacement(group);
+      updateWorldPlacement(camera);
+      show(
+        AutoMovieGeometryPopulationFormation.selectFormationLod({
+          lod: levels,
+          ...preparePopulationView(camera, viewportHeight)(
+            center.copy(bed.center).applyMatrix4(group.matrixWorld),
+            reach,
+          ),
+          previous: shown,
+        }).lod.tier,
+      );
+    },
+    edit(
+      next: IAutoMovieRenderBuildPlantingObjectProps,
+    ): IAutoMovieResult<readonly Level[], IAutoMovieGeometryError, readonly Level[] | null> {
+      const drawn = drawPlantingLevels(next, drawing);
+      if (!drawn.success) return drawn;
+      const kept: Set<THREE.BufferGeometry> = new Set(
+        drawn.value.flatMap(({ wood, leaves }) => [wood, leaves]),
+      );
+      const left: THREE.BufferGeometry[] = drawing.levels
+        .flatMap(({ wood, leaves }) => [wood, leaves])
+        .filter((geometry: THREE.BufferGeometry): boolean => !kept.has(geometry));
+      const moved: boolean = !samePlacements(next, drawing.props);
+      const tiers: boolean =
+        drawn.value.length !== levels.length ||
+        drawn.value.some(({ tier }, at: number): boolean => tier !== levels[at]!.tier);
+      // Every batch reads one matrix buffer, and the first batch released
+      // takes it along, so all leave it together before any reads another.
+      const batches: THREE.InstancedMesh[] =
+        moved || tiers ? levels.flatMap(({ wood, leaves }) => [wood, leaves]) : [];
+      if (moved || tiers) matrices = readPlacements(next);
+      try {
+        reportSceneRetirement(releases([...batches, ...left]));
+      } finally {
+        drawing = { props: next, levels: drawn.value };
+        mount();
+      }
+      return answer(levels);
+    },
+    dispose: restoreSceneRenderModeOnce((): void => {
+      reportSceneRetirement(
+        releases([
+          ...drawing.levels.flatMap(({ wood, leaves }) => [wood, leaves]),
+          ...levels.flatMap(({ wood, leaves }) => [wood, leaves]),
+          ...owned.values(),
+        ]),
+      );
+    }),
+  });
 }
 
 /** Indices one instance of a batch draws. */
