@@ -82,7 +82,7 @@ export namespace AutoMovieHostRender {
 
     /**
      * The settings of the pose pass, which name what it draws, a landmark set
-     * that the subject adds for its own bodies among it; `coco18` when absent.
+     * that the subject adds for its own bodies among it; `bone-segments` when absent.
      */
     pose?: string;
 
@@ -214,7 +214,7 @@ export namespace AutoMovieHostRender {
     tracks?: readonly IAutoMovieTrackSeed[];
     /**
      * The settings of the `pose` pass, which name what it draws, written to its
-     * channel's convention record; `coco18` when absent.
+     * channel's convention record; `bone-segments` when absent.
      */
     pose?: string;
     /**
