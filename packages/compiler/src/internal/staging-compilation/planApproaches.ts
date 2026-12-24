@@ -7,15 +7,13 @@ import type { IPosedTarget } from "./IPosedTarget";
 import type { IRootSection } from "./IRootSection";
 import type { IStated } from "./IStated";
 import type { ITimed } from "./ITimed";
+import { PLAIN_APPROACH } from "./PLAIN_APPROACH";
 import { approachOf } from "./approachOf";
 import { keyedRuns } from "./keyedRuns";
 import { rollingEnds } from "./rollingEnds";
 import { rootSections } from "./rootSections";
 import { statedBy } from "./statedBy";
 import { statementInterval } from "./statementInterval";
-
-/** An approach that nobody states. */
-const PLAIN: IApproach = { from: null, pace: { peak: 1 / 2, passes: null }, overlap: 0.2, own: [] };
 
 /** The approach of a statement. */
 interface IOwner {
@@ -176,7 +174,7 @@ export function planApproaches(
       const approach: IApproach | null = approachOf(staging.statements[statement]!);
       if (approach !== null) return { statement, approach };
     }
-    return { statement: statements[0]!, approach: PLAIN };
+    return { statement: statements[0]!, approach: PLAIN_APPROACH };
   }
 }
 

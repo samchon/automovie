@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IApproach } from "./IApproach";
+import { PLAIN_APPROACH } from "./PLAIN_APPROACH";
 
 type Approach = AutoMovieResolvedNumbers<IAutoMovieStagingApproach>;
 
@@ -40,7 +41,7 @@ export function approachOf({ statement, moments, coordinates }: IAutoMovieResolv
   return {
     from,
     pace,
-    overlap: approach.overlap ?? 0.2,
+    overlap: approach.overlap ?? PLAIN_APPROACH.overlap,
     own: (approach.own ?? []).map((own): IApproach.IOwn => {
       const { body, coordinates: numbers, shares }: IAutoMovieResolvedCoordinateUse = coordinates[coordinate++]!;
       return {
@@ -63,7 +64,7 @@ export function approachOf({ statement, moments, coordinates }: IAutoMovieResolv
 }
 
 function paceOf(pace: AutoMovieResolvedNumbers<IAutoMovieStagingPaceEased> | undefined): IApproach.IPace {
-  return { peak: pace?.peak ?? 1 / 2, passes: pace?.passes ?? null };
+  return { peak: pace?.peak ?? PLAIN_APPROACH.pace.peak, passes: pace?.passes ?? PLAIN_APPROACH.pace.passes };
 }
 
 /** How many moments an approach names. */
