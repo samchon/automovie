@@ -7,8 +7,9 @@ export interface IDeclarationRows {
   readonly ids?: string;
 
   /**
-   * The field in which a row states an `axis` and the `option` on it for which it stands. Rows
-   * of different options of one axis never stand together and may share an id.
+   * The field in which a row states for which `option` on an `axis` it stands, or a list of
+   * them that all have to be chosen. Rows of different options of one axis never stand
+   * together and may share an id.
    */
   readonly choice?: string;
 }

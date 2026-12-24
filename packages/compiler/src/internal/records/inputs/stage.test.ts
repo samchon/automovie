@@ -59,6 +59,14 @@ test("buffers are copied and map keys are ordered without a change of what was h
   assert.deepEqual(saved.get(10), new Uint8Array([1, 2, 3]));
 });
 
+test("a declaration of a kind that nobody registered is told, and the others come in", (): void => {
+  const stranger = { ...program, type: "orchard", id: "plums" } as unknown as IAutoMovieMotionDefinition;
+  const taken: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [stranger, box()], 2);
+  assert.ok(!taken.success);
+  assert.deepEqual(taken.errors.map(({ kind, path }) => [kind, path]), [["unsupported", "$[0].type"]]);
+  assert.deepEqual([...taken.value.roots.values()].map(({ node }) => node.id), ["box"]);
+});
+
 test.each([
   { keys: [["a", 1], ["a", 1]], kind: "duplicate", index: 1 },
   { keys: [{ id: 1 }, { id: 2 }], kind: "unsupported", index: 0 },
