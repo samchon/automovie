@@ -27,7 +27,7 @@ export namespace wornOn {
 
   /** A watch on the inside of the case, some metres along the arm toward the hand. */
   export function wrist(along: number = 0): IAutoMovieFrameOffset {
-    return shifted(onPart("a", "leftWrist"), { z: along }, turnedBy("y", 90));
+    return shifted(onPart("a", "leftWrist"), { x: along }, turnedBy("y", 90));
   }
 
   /** What bears the thing there from the first second on: the act `<thing> held`. */

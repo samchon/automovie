@@ -55,9 +55,9 @@ function presses(): IStagedCase {
     does: (from) => [
       liesOnBack.stays("b"),
       propAct.shapes("flat", from, "left", FINGERS.flat, 0.4, null), propAct.shapes("flat too", from, "right", FINGERS.flat, 0.4, null),
-      propAct.brings("taps", from, [on("rightShoulderTop", 0.6)], 1), propAct.brings("sets", at("taps/end"), [on("sternum", 0.6)], 0),
+      propAct.brings("taps", from, [on("rightShoulderTop", 0.6)], 1), propAct.passes("sets", at("taps/end"), [on("sternum", 0.6)]),
       AutoMovieMotionReach.repeat({
-        id: "presses", location: here(), from: at("sets/end"), touches: [], period: seconds / count, count,
+        id: "presses", location: here(), from: at("sets/end"), touches: [], period: { least: seconds / count, most: seconds / count }, count,
         places: [
           { end: lower, target: facing(shifted(held(rib, at("sets/end")), { y: -depth })), share: 0.5, sets: 0 }, { end: lower, target: facing(held(rib, at("sets/end"))), share: 1, sets: null },
         ],

@@ -143,7 +143,7 @@ function tugs(): IStagedCase {
       ...eyesOn({ person: "a", id: "looks", location: here(), from: BEGIN, toward: onPart("b", "noseBridge"), arrives: 0.6, lasts: null }),
       // The arm goes down with each pull and comes back with it.
       AutoMovieMotionReach.repeat({
-        id: "gives", location: here(), from: taken, touches: [], period: cycle, count,
+        id: "gives", location: here(), from: taken, touches: [], period: { least: cycle, most: cycle }, count,
         places: [{ end: onPart("b", "leftPalm"), target: shifted(held(onPart("b", "leftPalm"), taken), { z: 0.05 }), share: 0.45, sets: 0 }, { end: onPart("b", "leftPalm"), target: held(onPart("b", "leftPalm"), taken), share: 1, sets: null }],
       }),
       playRows("pleads", 0.9, [[0, still(FACES.imploring)], [0.3, FACES.imploring], [count * cycle, FACES.imploring], [0.5, still(FACES.imploring)]]),

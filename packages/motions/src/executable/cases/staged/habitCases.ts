@@ -31,7 +31,6 @@ import { standingCase } from "./standingCase";
 import { still } from "./still";
 import { tableAt } from "./tableAt";
 import { tilted } from "./tilted";
-import { wornOn } from "./wornOn";
 
 /**
  * Hands that go to the own hair, clothes and face out of habit.
@@ -183,7 +182,7 @@ function sleeves(): IStagedCase {
     // Metres from the wrist toward the elbow, and the seconds of the way there.
     const on = ([up, arrives]: readonly [number, number]): handCase.IStroke => ({
       arrives, hands: { [arm]: { fingers: FINGERS.eased, at: shown }, [other[arm]]: { fingers: FINGERS.pinched } },
-      meets: [[`${other[arm]}IndexPad`, facing(shifted(onPart("a", `${arm}Wrist`), { y: 0.01, z: -up })), tilted(70)]],
+      meets: [[`${other[arm]}IndexPad`, facing(shifted(onPart("a", `${arm}Wrist`), { y: 0.01, x: arm === "left" ? -up : up })), tilted(70)]],
     });
     return [on([0.01, 0.5]), on([0.07, 0.5]), on([0.07, 0.3]), on([0.15, 0.5])];
   };
@@ -220,10 +219,10 @@ function dusts(): readonly IStagedCase[] {
       also: [seen.moved("rightMiddlePad", "gesture/stroke0", "gesture/stroke1", { least: 0.04 })],
     });
   };
-  /** Both hands go down over a place, some metres beside its middle at first. */
-  const down = (on: string, count: number, cycle: number, arrives: number, more: number = 0): readonly skinWay.IStop[] => {
-    const top = { on, shift: { y: more, z: 0.05 } } as const;
-    return [{ ...top, arrives }, ...skinWay.rubs(top, { on, shift: { y: more, z: -0.05 } }, count, cycle)];
+  /** Both hands go down over a place, some metres out of it and up from its middle. */
+  const down = (on: string, count: number, cycle: number, arrives: number, y: number = 0, z: number = 0): readonly skinWay.IStop[] => {
+    const top = { on, shift: { y, z: z + 0.05 } } as const;
+    return [{ ...top, arrives }, ...skinWay.rubs(top, { on, shift: { y, z: z - 0.05 } }, count, cycle)];
   };
   const body = (name: string, lists: readonly (readonly skinWay.IStop[])[], wears: playRows.IShown): IStagedCase => {
     const [first, ...others] = lists.flat();
@@ -237,7 +236,7 @@ function dusts(): readonly IStagedCase[] {
 
   /** Behind the seat, a hand's length below the small of the back. */
   function seat(count: number, cycle: number, arrives: number): readonly skinWay.IStop[] {
-    return down("Kidney", count, cycle, arrives, 0.02).map((stop) => ({ ...stop, shift: { ...stop.shift, z: (stop.shift?.z ?? 0) - 0.2 } }));
+    return down("Kidney", count, cycle, arrives, 0.02, -0.2);
   }
 }
 

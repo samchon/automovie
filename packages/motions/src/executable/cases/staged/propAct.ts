@@ -1,6 +1,7 @@
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
+import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
 import { here } from "../../../internal/test/here";
 import { onPart } from "../../../internal/test/staging/onPart";
@@ -31,7 +32,7 @@ export namespace propAct {
     /** What bears it until then, `null` where a further statement does. */
     readonly lies: IAutoMovieFrameReference | null;
 
-    /** The site of the thing that lies there. Its origin when absent. */
+    /** The site of the thing that lies there and faces the place. Its origin when absent, whose axes are then those of the place. */
     readonly base?: string;
 
     /** Seconds until the hand is there, and until it bears the thing. */
@@ -58,7 +59,7 @@ export namespace propAct {
   export function takes({ id, from, thing, grip, lies, base, arrives, loads = 0.15, closes = {}, holds = null, carry = null, stays = 0, clear = 0.03 }: ITakes): IAutoMovieStagingGroup {
     return AutoMovieMotionHandling.pickUp({
       id, location: here(), from, grip, arrives, loads, holds, carry, stays, stance: UNSTATED,
-      support: lies === null ? null : { a: lies, b: facing(onPart(thing, base)), clear }, closes: graspOf({ on: thing, digits: ["Thumb", "Index", "Middle"], open: "pinched", ...closes }),
+      support: lies === null ? null : { a: lies, b: lain(thing, base), clear }, closes: graspOf({ on: thing, digits: ["Thumb", "Index", "Middle"], open: "pinched", ...closes }),
     });
   }
 
@@ -71,7 +72,7 @@ export namespace propAct {
     /** The place that bears it. */
     readonly on: IAutoMovieFrameReference;
 
-    /** The site of the thing that lies there. Its origin when absent. */
+    /** The site of the thing that lies there and faces the place. Its origin when absent, whose axes are then those of the place. */
     readonly base?: string;
 
     /** What it holds there. Everything when absent. */
@@ -98,7 +99,7 @@ export namespace propAct {
   export function puts({ id, from, thing, on, base, hold, arrives, releases = 0.2, returns = {}, stays = null, clear = 0.03, through = [] }: IPuts): IAutoMovieStagingGroup {
     const [first, ...others] = through;
     const down: AutoMovieMotionHandling.IPutDown = {
-      id, location: here(), from, grip: null, place: { a: on, b: facing(onPart(thing, base)), clear, ...(hold === undefined ? {} : { hold }) },
+      id, location: here(), from, grip: null, place: { a: on, b: lain(thing, base), clear, ...(hold === undefined ? {} : { hold }) },
       arrives, releases, opens: null, returns: returns === null ? null : goesHome(returns), stays, stance: UNSTATED,
     };
     return first === undefined ? AutoMovieMotionHandling.putDown(down) : AutoMovieMotionHandling.putDownAperture({ ...down, through: [first, ...others] });
@@ -114,9 +115,56 @@ export namespace propAct {
     return AutoMovieMotionHandling.bring({ id, location: here(), from, brings: places, stays });
   }
 
+  /** One frame is brought to its mark and kept there to the end: `arrival` and `end`. */
+  export function keeps(id: string, from: IAutoMovieInstantReference, place: IPlace): IAutoMovieStagingGroup {
+    return AutoMovieMotionReach.bring({ ...place, id, location: here(), from, stays: null, stance: UNSTATED });
+  }
+
   /** Frames pass places one after another: `arrival0` and so on. */
   export function passes(id: string, from: IAutoMovieInstantReference, places: readonly [IPlace, ...IPlace[]]): IAutoMovieStagingGroup {
     return AutoMovieMotionReach.through({ id, location: here(), from, targets: places });
+  }
+
+  /** A frame, and the seconds since the one before. */
+  export type IStop = readonly [target: IAutoMovieFrameReference, arrives: number];
+
+  /** One frame passes others and has their axes there, unless a hold leaves some open: `arrival0` and so on. */
+  export function leads(id: string, from: IAutoMovieInstantReference, end: IAutoMovieFrameReference, stops: readonly [IStop, ...IStop[]], hold: IAutoMovieDirections = SQUARE): IAutoMovieStagingGroup {
+    const [first, ...others] = stops.map(([target, arrives]) => comes(end, target, arrives, hold));
+    return passes(id, from, [first!, ...others]);
+  }
+
+  /** One frame goes round the same places as often as stated: `end`. */
+  export interface IRounds {
+    readonly id: string;
+    readonly from: IAutoMovieInstantReference;
+    readonly end: IAutoMovieFrameReference;
+
+    /** Places and the share of a round at which the frame is there. The last one, at 1, is where a round begins. */
+    readonly places: readonly [IRound, ...IRound[]];
+    readonly count: number;
+
+    /** Seconds of one round. */
+    readonly seconds: number;
+
+    /** What it holds there. All turns when absent. */
+    readonly hold?: IAutoMovieDirections;
+  }
+  export type IRound = readonly [target: IAutoMovieFrameReference, share: number];
+
+  /** Lead a frame round its places again and again. */
+  export function rounds({ id, from, end, places, count, seconds, hold = SQUARE }: IRounds): IAutoMovieStagingGroup {
+    const [first, ...others] = places.map(([target, share], index) => ({ end, target, share, hold, sets: index === 0 ? 0 : null }));
+    return AutoMovieMotionReach.repeat({ id, location: here(), from, touches: [], period: { least: seconds, most: seconds }, count, places: [first!, ...others] });
+  }
+
+  /** Places of a round on a circle about the middle of a frame, metres in its `x` and `z`, from its `+X` side on. */
+  export function circle(place: (x: number, z: number) => IAutoMovieFrameReference, radius: number, parts: number = 8): readonly [IRound, ...IRound[]] {
+    const [first, ...others] = Array.from({ length: parts }, (_, index): IRound => {
+      const turned: number = (2 * Math.PI * (index + 1)) / parts;
+      return [place(radius * Math.cos(turned), radius * Math.sin(turned)), (index + 1) / parts];
+    });
+    return [first!, ...others];
   }
 
   /** A hand goes back to where it hung at the begin: the act `<side> hand goes home`. */
@@ -124,8 +172,8 @@ export namespace propAct {
     return passes(`${side} hand goes home`, from, [goesHome({ side, arrives })]);
   }
 
-  /** The digits of a hand take a shape and keep it. */
-  export function shapes(id: string, from: IAutoMovieInstantReference, side: AutoMovieHumanSide, fingers: fingerBends.IFingers, arrives: AutoMovieMotionWhen, lasts: AutoMovieMotionWhen): IAutoMovieStagingGroup {
+  /** The digits of a hand take a shape and keep it, with `null` to the end. */
+  export function shapes(id: string, from: IAutoMovieInstantReference, side: AutoMovieHumanSide, fingers: fingerBends.IFingers, arrives: AutoMovieMotionWhen, lasts: AutoMovieMotionWhen | null): IAutoMovieStagingGroup {
     const [first, ...others] = fingerBends(side, fingers);
     return AutoMovieMotionPosture.show({ id, location: here(), from, bends: [first!, ...others], arrives, lasts });
   }
@@ -196,13 +244,19 @@ export namespace propAct {
   /** Draw an end over a surface: `contact` and `end`. */
   export function slides({ id, from, on, end, arrives, points, tilt = 25, attitude = { type: "free" } }: ISlides): IAutoMovieStagingGroup {
     const total: number = points.reduce((sum, [, , when = 0]) => sum + when, 0);
-    const [first, second, ...others] = points.map(([x, z, when = 0], index) => ({
-      place: { x, y: 0, z }, ...(index === 0 || index === points.length - 1 ? {} : { at: points.slice(0, index + 1).reduce((sum, [, , each = 0]) => sum + each, 0) / total }),
+    const [first, second, ...others] = points.map(([x, z], index) => ({
+      place: { x, y: 0, z }, at: at("contact", points.slice(0, index + 1).reduce((sum, [, , when = 0]) => sum + when, 0)),
+      ...(index === 0 || index === points.length - 1 ? { velocity: { x: 0, y: 0, z: 0 } } : {}),
     }));
     return AutoMovieMotionContact.slide({
       id, location: here(), from, a: on, b: facing(end), hold: { ...nearly(tilt), x: { type: "open" }, y: { type: "held", value: 0 }, z: { type: "open" } },
-      way: { points: [first!, second!, ...others], attitude, pace: { type: "eased" } }, lasts: total, stance: UNSTATED, ...(arrives === undefined ? {} : { arrives }),
+      way: { points: [first!, second!, ...others], attitude, pace: { type: "keyed" } }, lasts: total, stance: UNSTATED, ...(arrives === undefined ? {} : { arrives }),
     });
+  }
+
+  /** What the acts of handling turn to face a place. An origin has no normal, so its turn is undone. */
+  function lain(thing: string, base: string | undefined): IAutoMovieFrameReference {
+    return base === undefined ? facing(onPart(thing)) : onPart(thing, base);
   }
 
   /** Its normal within some degrees, and any turn about it. */
@@ -210,4 +264,7 @@ export namespace propAct {
     const tilt = { type: "bounded", least: -degrees, most: degrees } as const;
     return { turnX: tilt, turnY: { type: "open" }, turnZ: tilt };
   }
+
+  /** All turns as those of the target. */
+  export const SQUARE: IAutoMovieDirections = { turnX: { type: "held", value: 0 }, turnY: { type: "held", value: 0 }, turnZ: { type: "held", value: 0 } };
 }
