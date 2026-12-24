@@ -26,4 +26,13 @@ export interface IHumanHairCranium {
    * @returns Null where the ray leaves the head through the open neck.
    */
   readonly radius: (direction: AutoMovieVector3Tuple) => number | null;
+
+  /**
+   * Distance from the upright line through the centre to the skin, level.
+   *
+   * @param height Height over the centre, metres.
+   * @param azimuth Turn from forward to the right, radians.
+   * @returns Null where no skin stands at that height.
+   */
+  readonly girth: (height: number, azimuth: number) => number | null;
 }

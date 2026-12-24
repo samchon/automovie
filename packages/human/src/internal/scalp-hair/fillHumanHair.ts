@@ -5,6 +5,7 @@ import type { IHumanHairRandom } from "./IHumanHairRandom";
 import type { IHumanHairRoots } from "./IHumanHairRoots";
 import type { IHumanHairStrands } from "./IHumanHairStrands";
 import type { IHumanPickedHairRoots } from "./IHumanPickedHairRoots";
+import { HUMAN_HAIRLINE_SOFTNESS as EDGE } from "./HUMAN_HAIRLINE_SOFTNESS";
 import { HUMAN_HAIR_FULL_COVER as FULL } from "./HUMAN_HAIR_FULL_COVER";
 import { blurHumanHairField } from "./blurHumanHairField";
 import { chartHumanHairCover } from "./chartHumanHairCover";
@@ -165,12 +166,6 @@ function join(
 
 /** Share of the hairs that form the surface, `surfaceCount` of the source. */
 const SURFACE: number = 0.65;
-
-/**
- * Way inside the hairline over which the hair becomes full, metres. Hair
- * surgeons leave the front half to one and a half centimetres soft, as it grows.
- */
-const EDGE: number = 0.01;
 
 /** Distance of an added root from the one it stands beside, under two follicles, metres. */
 const APART: number = 0.001;

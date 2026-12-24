@@ -2,6 +2,7 @@ import type { AutoMovieVector3Tuple, IAutoMovieHumanPreparedSkin } from "@automo
 
 import { resolveHumanHeadCharts } from "../hair-surface/resolveHumanHeadCharts";
 import { viewPreparedMesh } from "../skin-rig/archive/viewPreparedMesh";
+import { HUMAN_HAIRLINE_SOFTNESS as SOFT } from "./HUMAN_HAIRLINE_SOFTNESS";
 import type { IHumanHairRandom } from "./IHumanHairRandom";
 import type { IHumanHairRoots } from "./IHumanHairRoots";
 import { createHumanHairRandom } from "./createHumanHairRandom";
@@ -15,8 +16,10 @@ import { easeHumanHair } from "./easeHumanHair";
  * Each skin triangle takes its area times the density, rounded by chance, so
  * the count does not depend on how finely the head is meshed. The places are
  * stratified over the triangle. A triangle has a stream of its own, which keeps
- * the rest of the head when a face is reshaped. Toward the hairline the density
- * fades over 6 mm. A shuffle ends it, so a leading share is a thinner cut.
+ * the rest of the head when a face is reshaped. A shuffle ends it, so a leading
+ * share is a thinner cut. The source fades the density toward the hairline over
+ * 6 mm, which reads as the rim of a cap. Here it fades over the soft centimetre
+ * of a grown hairline.
  *
  * @param skin Rest body in figure metres.
  * @param hairline Distance inside the hairline at a point, metres.
@@ -92,7 +95,7 @@ export function plantHumanHairRoots(
         place[axis] =
           (1 - r) * positions[3 * a + axis]! + (r - s) * positions[3 * b + axis]! + s * positions[3 * c + axis]!;
       const edge: number = hairline(place);
-      if (keep >= easeHumanHair(-REACH, 0.0035, edge)) continue;
+      if (keep >= easeHumanHair(-REACH, SOFT, edge)) continue;
       places.push(...place);
       const n: number[] = [0, 0, 0];
       for (let axis: number = 0; axis < 3; ++axis) {

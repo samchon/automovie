@@ -117,5 +117,10 @@ export function prepareHumanHairCranium(
     radius(direction: AutoMovieVector3Tuple): number | null {
       return caster.nearestDetailed(centre, direction, Infinity)?.distance ?? null;
     },
+    girth(height: number, azimuth: number): number | null {
+      return caster.nearestDetailed(
+        [centre[0], centre[1] + height, centre[2]], [Math.cos(azimuth), 0, Math.sin(azimuth)], Infinity,
+      )?.distance ?? null;
+    },
   };
 }

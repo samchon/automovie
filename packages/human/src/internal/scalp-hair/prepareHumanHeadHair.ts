@@ -36,6 +36,7 @@ import { shadeHumanHair } from "./shadeHumanHair";
 import { showHumanScalp } from "./showHumanScalp";
 import { spreadHumanHairUndercoat } from "./spreadHumanHairUndercoat";
 import { standHumanHair } from "./standHumanHair";
+import { trimHumanHair } from "./trimHumanHair";
 
 /**
  * Grow one authored cut on a generated head, for every consumer of it.
@@ -122,6 +123,11 @@ export function prepareHumanHeadHair(
       { style: hair.style as IHumanHairCut["style"], length, helix, points },
     );
   const { positions }: IHumanHairStrands = strands;
+  // The laws bend a hair after its length is set, and hair under other hair moves
+  // out. Both lengthen its way, so hair of one length is cut to it last.
+  if (design === null && hem === null)
+    for (let at: number = 0; at < positions.length; at += 3 * strands.points)
+      trimHumanHair(positions.subarray(at, at + 3 * strands.points), length);
   // A longer cut would lie on shoulders that move apart from the head.
   for (let i: number = 1; design === null && i < positions.length; i += 3)
     if (positions[i]! < cranium.neck) throw new RangeError(shoulders);

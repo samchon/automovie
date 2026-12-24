@@ -1,6 +1,7 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
+import { HUMAN_HAIRLINE_SOFTNESS as SOFT } from "./HUMAN_HAIRLINE_SOFTNESS";
 import type { IHumanHairComb } from "./IHumanHairComb";
 import type { IHumanHairEar } from "./IHumanHairEar";
 import type { IHumanHairHelix } from "./IHumanHairHelix";
@@ -11,8 +12,10 @@ import type { IHumanPickedHairRoots } from "./IHumanPickedHairRoots";
 import { createHumanHairRandom } from "./createHumanHairRandom";
 import { drawHumanHairNormal } from "./drawHumanHairNormal";
 import { easeHumanHair as ease } from "./easeHumanHair";
+import { fallHumanHair } from "./fallHumanHair";
 import { partHumanHair } from "./partHumanHair";
 import { prepareHumanHairComb } from "./prepareHumanHairComb";
+import { raiseHumanHair } from "./raiseHumanHair";
 import { rangeHumanHair } from "./rangeHumanHair";
 import { reachHumanHair } from "./reachHumanHair";
 import { spaceHumanHair } from "./spaceHumanHair";
@@ -40,6 +43,12 @@ import { windHumanHair } from "./windHumanHair";
  * turn it back on itself.
  * A curl winds the contract's helix about the hair with its lock's phase.
  *
+ * Cards of many hairs give the cover, and their cut edges read as blades where
+ * they lie on top. So one hair in ten lies alone over its lock, and along the
+ * face every hair of the soft hairline does. A hair alone is as wide as one real
+ * hair. A root before the ear and under its top grows a sideburn, no longer than
+ * the shortest baby hair.
+ *
  * `outsideSkin` of Humanoit's src/hair-studio/render.js at ab8ca9cf (MIT) keeps
  * the result off the skin. The ends of the locks step by the stagger of a bob in
  * its design/library.js, and `strandLight` of its strand-detail.js thins them.
@@ -55,7 +64,7 @@ import { windHumanHair } from "./windHumanHair";
  * @param crown Thickness of the hair over the crown, metres.
  */
 export function hangHumanHair(
-  cranium: Pick<IHumanHairCranium, "centre">,
+  cranium: Pick<IHumanHairCranium, "centre" | "radius">,
   shell: IHumanHairShell,
   ears: readonly IHumanHairEar[],
   roots: IHumanPickedHairRoots,
@@ -135,10 +144,11 @@ export function hangHumanHair(
     const x: number = starts[3 * i]!;
     const y: number = starts[3 * i + 1]!;
     const z: number = starts[3 * i + 2]!;
-    const baby: boolean = roots.edges[i]! < 0.012 && x > -0.01 && own.next() < 0.28;
+    const sideburn: boolean = ears.some((ear: IHumanHairEar): boolean =>
+      ear.points[2]! * z > 0 && y < ear.top && x > ear.middle);
+    const baby: boolean = sideburn || roots.edges[i]! < 0.012 && x > -0.01 && own.next() < 0.28;
     const loose: boolean = !baby && own.next() < 0.035;
 
-    singles[i] = baby || loose ? 1 : 0;
     const ragged: number = 0.005 * drawHumanHairNormal(own);
     // A hair rooted close over the cut keeps a fall of its own.
     const end: number = Math.min(level + steps[strand]! + Math.abs(ragged), y - Math.min(y - level, 0.045));
@@ -151,16 +161,22 @@ export function hangHumanHair(
     const thin: number = Math.max(0.02, 0.055 + 0.34 * thins[strand]! ** 2 + 0.068 * (own.next() - 0.5));
     const frequency: number = 1.35 + 0.25 * (lock % 3);
     tones[i] = (0.58 + 0.9 * own.next()) * (loose ? 1.23 : 1);
+    const over: boolean = !baby && !loose && own.next() < OVER;
+    const bare: boolean = roots.edges[i]! < SOFT && x > -0.01;
+    singles[i] = baby || loose || over || bare ? 1 : 0;
     // A baby hair is too short to reach the surface of the style.
-    const breadth: number = baby ? Math.hypot(x, z) : span + lofts[lock]! + strandLofts[strand]! + (loose ? 0.006 : 0);
-    combed.comb(i, partHumanHair(x, y, z), end, breadth, short, path);
+    const breadth: number = baby ? Math.hypot(x, z) : span + lofts[lock]! + strandLofts[strand]! + (loose ? 0.006 : over ? 0.003 : 0);
+    if (sideburn) {
+      path.set([x, y, z]);
+      fallHumanHair(path, Math.min(short!, SIDEBURN * own.next()), cranium);
+    } else combed.comb(i, partHumanHair(x, y, z), end, breadth, short, path);
     let fall: number = 0;
     for (let at: number = 3; at < path.length; at += 3)
       fall += Math.hypot(path[at]! - path[at - 3]!, path[at + 1]! - path[at - 2]!, path[at + 2]! - path[at - 1]!);
     const swing: number = Math.min(1, fall / WAVED);
     // HumanGenProc gives a hair at the line two thirds of the width of one farther in.
     const inside: number = ease(0, 0.01, roots.edges[i]!);
-    const radius: number = RADIUS * (0.67 + 0.33 * inside) * roots.stands[i]! * (baby ? rangeHumanHair(own, 20, 26) : rangeHumanHair(own, 28, 39)) / 33.5;
+    const radius: number = RADIUS * (0.67 + 0.33 * inside) * (singles[i] === 1 ? 1 : roots.stands[i]!) * (baby ? rangeHumanHair(own, 20, 26) : rangeHumanHair(own, 28, 39)) / 33.5;
 
     for (let k: number = 0; k < points; ++k) {
       const t: number = k / (points - 1);
@@ -172,7 +188,8 @@ export function hangHumanHair(
           : 0) +
         amplitude * sin(1.8 * PI * t + phase) * pow(t, 1.2)
       );
-      const pull: number = GATHER * pow(t, 1.35);
+      // A sideburn lies on the skin where it grew.
+      const pull: number = sideburn ? 0 : GATHER * pow(t, 1.35);
       // The wave runs around the head. The comb has set the height.
       const px: number = path[3 * k]!;
       const pz: number = path[3 * k + 2]!;
@@ -183,13 +200,15 @@ export function hangHumanHair(
     }
     if (helix !== null) windHumanHair(positions, 3 * points * i, points, helix, phases[lock]! + 0.22 * drawHumanHairNormal(own));
     const layer = (t: number): number => 0.00055 + 0.00225 * ease(0, 4 / 23, t);
-    for (let k: number = 1; k < points; ++k) shell.clear(positions, 3 * (points * i + k), layer(k / (points - 1)));
+    if (!sideburn)
+      for (let k: number = 1; k < points; ++k) shell.clear(positions, 3 * (points * i + k), layer(k / (points - 1)));
     const places: Float64Array = spaceHumanHair(positions.subarray(3 * points * i, 3 * points * (i + 1)));
     for (let k: number = 0; k < points; ++k) {
       const at: number = 3 * (points * i + k);
       const t: number = places[k]! / (points - 1);
       radii[points * i + k] = radius * (k === 0 ? 0.4 + 0.6 * inside : 1) * (1 - 0.95 * ease(1 - thin, 1, t));
-      if (k > 0) shell.clear(positions, at, layer(t));
+      if (k > 0 && sideburn) raiseHumanHair(positions, at, cranium);
+      else if (k > 0) shell.clear(positions, at, layer(t));
       for (let axis: number = 0; axis < 3; ++axis) positions[at + axis]! += centre[axis]!;
     }
   }
@@ -212,6 +231,12 @@ const STRANDS: number = 4 * LOCKS;
 
 /** Share of the way to the middle of its strand that a tip is drawn. */
 const GATHER: number = 0.58;
+
+/** Longest hair of a sideburn, the source's shortest baby hair, metres. */
+const SIDEBURN: number = 0.018;
+
+/** Share of the hairs that lie alone over their locks. */
+const OVER: number = 0.1;
 
 /** Steps between the ends of the locks, those of a bob in Humanoit's library.js, metres. */
 const STAGGER: number = 0.008;

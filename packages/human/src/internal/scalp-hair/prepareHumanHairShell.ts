@@ -10,7 +10,9 @@ import { easeHumanHair as ease } from "./easeHumanHair";
  * 96 elevations holds the outermost skin, ears included. A spread of the
  * highest cells bridges the hollows around the ear's rim, so hair passes over
  * the ear. Below the jaw the skull's own lowest ring clears the neck to the
- * side.
+ * side, down to the base of this neck. The source ends it 0.135 m under the eyes,
+ * the neck of its one head. A neck that is wider than that ring clears the hair
+ * by its own girth.
  *
  * The source fills the cells from triangles. Here each cell casts one ray at
  * the same surface, and one that leaves through the open neck takes the
@@ -19,8 +21,14 @@ import { easeHumanHair as ease } from "./easeHumanHair";
  * @param cranium Head the hair lies on.
  */
 export function prepareHumanHairShell(
-  cranium: Pick<IHumanHairCranium, "radius">,
+  cranium: Pick<IHumanHairCranium, "centre" | "girth" | "neck" | "radius">,
 ): IHumanHairShell {
+  const base: number = cranium.neck - cranium.centre[1];
+  // The girth of the neck from its base up to where the ring takes hold.
+  const girths: Float64Array = Float64Array.from({ length: TURNS * STOREYS }, (_: unknown, i: number): number =>
+    cranium.girth(
+      base + (THROAT - base) * Math.floor(i / TURNS) / (STOREYS - 1), 2 * Math.PI * (i % TURNS + 0.5) / TURNS,
+    ) ?? 0);
   const cells: Float64Array = new Float64Array(TURNS * TIERS);
   for (let tier: number = TIERS - 1; tier >= 0; --tier)
     for (let turn: number = 0; turn < TURNS; ++turn) {
@@ -67,6 +75,18 @@ export function prepareHumanHairShell(
       v * ((1 - u) * table[high + left]! + u * table[high + right]!);
   }
 
+  /** Girth of the neck at a height, between the four nearest rays. */
+  function wrap(height: number, azimuth: number): number {
+    const row: number = Math.min(STOREYS - 1, Math.max(0, (STOREYS - 1) * (height - base) / (THROAT - base)));
+    const column: number = TURNS * (azimuth / (2 * Math.PI) + 1) - 0.5;
+    const r: number = Math.min(STOREYS - 2, Math.floor(row));
+    const c: number = Math.floor(column);
+    const u: number = column - c;
+    const at = (storey: number): number => (1 - u) * girths[TURNS * storey + c % TURNS]! +
+      u * girths[TURNS * storey + (c + 1) % TURNS]!;
+    return at(r) + (row - r) * (at(r + 1) - at(r));
+  }
+
   return {
     radius: (x: number, y: number, z: number): number =>
       read(Math.atan2(y, Math.hypot(x, z)), Math.atan2(z, x)),
@@ -75,9 +95,9 @@ export function prepareHumanHairShell(
       const y: number = points[at + 1]!;
       const z: number = points[at + 2]!;
       const length: number = Math.hypot(x, y, z);
-      if (y < -0.135 || length > 0.2 || length < 1e-6) return;
+      if (y < base || length > 0.2 || length < 1e-6) return;
       const horizontal: number = Math.hypot(x, z);
-      const neck: number = y < -0.041 && horizontal > 1e-4
+      const neck: number = y < THROAT && horizontal > 1e-4
         ? ease(0.041, 0.067, -y) * (1 - ease(0.3, 0.7, x / horizontal) * ease(-0.114, -0.084, y))
         : 0;
       const latitude: number = Math.atan2(y, horizontal);
@@ -85,8 +105,10 @@ export function prepareHumanHairShell(
       const radial: number = (1 - neck) * Math.max(0, (skin + margin) / length - 1);
       const side: number = neck === 0
         ? 0
-        : neck * ease(-0.135, -0.121, y) *
-          Math.max(0, (skin * Math.max(Math.cos(NECK), horizontal / length) + margin) / horizontal - 1);
+        : neck * ease(base, base + 0.014, y) *
+          Math.max(0, (Math.max(
+            skin * Math.max(Math.cos(NECK), horizontal / length), wrap(y, Math.atan2(z, x)),
+          ) + margin) / horizontal - 1);
       points[at] = x * (1 + radial + side);
       points[at + 1] = y * (1 + radial);
       points[at + 2] = z * (1 + radial + side);
@@ -103,6 +125,12 @@ function measureRim(tier: number, turn: number): number {
 const TURNS: number = 160;
 
 const TIERS: number = 96;
+
+/** Heights at which the girth of the neck is read, 5 mm apart or closer. */
+const STOREYS: number = 32;
+
+/** Height over the centre under which hair clears the neck to the side, metres. */
+const THROAT: number = -0.041;
 
 /** Step of the source's table, 0.2 m in 255 parts. A bridge falls by one per cell. */
 const UNIT: number = 0.2 / 255;

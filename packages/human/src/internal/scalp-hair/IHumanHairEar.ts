@@ -5,4 +5,10 @@ export interface IHumanHairEar {
 
   /** Middle height of the ear. */
   readonly height: number;
+
+  /** Height of its upper end. */
+  readonly top: number;
+
+  /** Its middle, forward. */
+  readonly middle: number;
 }

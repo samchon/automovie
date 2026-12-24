@@ -315,7 +315,7 @@ SOFTWARE.
 models, textures or measured data.
 
   Files: internal/scalp-hair/plantHumanHairRoots, growHumanHair,
-  standHumanHair, partHumanHair and createHumanHairRandom
+  standHumanHair, partHumanHair, fallHumanHair and createHumanHairRandom
   From: crates/body-render/src/pages/head_hair.rs
 
   Files: internal/skin-appearance/weighHumanFaceTone, HUMAN_GLOSS_ROUGHNESS and

@@ -12,6 +12,7 @@ import { emitHumanHairCards } from "./emitHumanHairCards";
 import { emitHumanHairRibbons } from "./emitHumanHairRibbons";
 import { groupHumanHair } from "./groupHumanHair";
 import { layHumanHairCards } from "./layHumanHairCards";
+import { measureHumanHairOutside } from "./measureHumanHairOutside";
 
 /**
  * Cover a cut with cards baked from its own hairs.
@@ -21,6 +22,8 @@ import { layHumanHairCards } from "./layHumanHairCards";
  * most 960, over 30,000 vertices. As there, single hairs stay where a card
  * fails. They are the short ones along the hairline and the loose ones over the
  * locks. Hair that lies or stands by itself has no locks and stays single.
+ *
+ * Seen from outside the cut has the colour of its swatch.
  *
  * @param strands Hair of the cut.
  * @param shade Light that reaches it.
@@ -33,7 +36,10 @@ export function coverHumanHair(
   centre: AutoMovieVector3Tuple,
   blend: IHumanHairBlend | null,
 ): IHumanHairCover {
-  const colours: Float32Array = colourHumanHair(strands, shade.sky, blend);
+  const shades: Float32Array = colourHumanHair(strands, shade.sky, null);
+  const outside: number = measureHumanHairOutside(strands, shades, centre);
+  const colours: Float32Array = (blend === null ? shades : colourHumanHair(strands, shade.sky, blend))
+    .map((value: number): number => Math.min(1, value / outside));
   const every: Uint32Array = Uint32Array.from({ length: strands.count }, (_: unknown, i: number): number => i);
   const { locks }: IHumanHairStrands = strands;
   if (locks === undefined)
