@@ -5,7 +5,7 @@ description: Preserves the intended action, optics, sound, take admission and de
 
 # Film composition
 
-Compile every film as near to the request as possible, and report each unsupported feature, clipped range or missed requirement beside it. Never trim silently.
+Never trim silently. Report each unsupported feature, clipped range or missed requirement beside the film.
 
 - Check that the feature that carries the action is visible. A face inside the frame gives no assurance that the audience sees the object passed between two hands. An object outside the cast selection can still block the view.
 - Check framing, visibility and lighting over each [interval](../../../../../.agents/skills/optimization/accuracy.md#check-an-interval) of a camera move. When no permitted position satisfies the shot, take the nearest one.
