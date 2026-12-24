@@ -1,12 +1,12 @@
-import type { IAutoMovieResolvedMass, IAutoMovieStagingAnswer, IAutoMovieStagingResult, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieResolvedMass, IAutoMovieStagingAnswer, IAutoMovieVector3 as Vector } from "@automovie/interface";
 
-import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import type { ILevelGroup } from "./ILevelGroup";
 import type { IMassLevel } from "./IMassLevel";
 import type { IMassPiece } from "./IMassPiece";
 import type { IMassReserves } from "./IMassReserves";
 import type { IMassSize } from "./IMassSize";
 import type { IMassSpan } from "./IMassSpan";
+import type { IMovedMass } from "./IMovedMass";
 import type { IWrittenPiece } from "./IWrittenPiece";
 import { boundMassPress } from "./boundMassPress";
 import { checkEndTurning } from "./checkEndTurning";
@@ -28,19 +28,20 @@ import { writeMassPiece } from "./writeMassPiece";
  * The height is found first and gives the level movement its lever. What was found is
  * then written piece by piece, each from its own numbers, so that no error grows along
  * the phases.
+ *
+ * @returns `null` where this form gives no movement within what bounds it.
  */
 export function moveCommonMass(
   group: ILevelGroup,
   bodies: Int32Array,
   tolerance: number,
-): IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IMovement> {
+): IMovedMass | null {
   const { phases, start, repeats, wishes } = group;
   const size: IMassSize = sizeMassGroup(group);
-  const heights: IAutoMovieStagingResult<readonly IMassSpan[]> = solveMassHeight(group, size, tolerance);
-  if (!heights.success) return heights;
-  const found: IAutoMovieStagingResult<IMassLevel> = solveMassLevel(group, heights.value, size, tolerance);
-  if (!found.success) return found;
-  const level: IMassLevel = found.value;
+  const heights = solveMassHeight(group, size, tolerance, tolerance / 100);
+  if (heights.findings.length) return null;
+  const level: IMassLevel | null = solveMassLevel(group, heights.spans, size, tolerance);
+  if (!level) return null;
   const { pieces, states } = level;
 
   const masses: IAutoMovieResolvedMass[] = [];
@@ -59,10 +60,10 @@ export function moveCommonMass(
     });
     if (enters && !piece.bears)
       turning = enterMassFlight(group, pieces[index - 1], piece, turning, before, { x: state[0]!, y: height[0]!, z: state[2]! });
-    const written: IAutoMovieStagingResult<IWrittenPiece> = writeMassPiece(group, bodies, level, index, state, piece.bears ? null : turning, size.length, tolerance);
-    if (!written.success) return written;
-    masses.push(...written.value.records);
-    ({ state, turning } = written.value);
+    const written: IWrittenPiece | null = writeMassPiece(group, bodies, level, index, state, piece.bears ? null : turning, size.length, tolerance);
+    if (!written) return null;
+    masses.push(...written.records);
+    ({ state, turning } = written);
     free &&= !piece.bears;
     before = {
       centre: { x: state[0]!, y: readPolynomial(height, length), z: state[2]! },
@@ -70,13 +71,12 @@ export function moveCommonMass(
     };
   }
 
-  const ended: IAutoMovieStagingResult<readonly IAutoMovieStagingAnswer[]> = checkEndTurning(group, turning, size, tolerance);
-  if (!ended.success) return ended;
-  const untested: readonly IAutoMovieStagingAnswer[] = [...listMassUntested(group, level, size.length), ...ended.value];
+  const ended = checkEndTurning(group, turning, size, tolerance);
+  const untested: readonly IAutoMovieStagingAnswer[] = [...listMassUntested(group, level, size.length), ...ended.untested];
 
   const whole = boundMassPress(group, pieces, false, tolerance);
-  if (!whole.success) return whole;
-  const { reserves, held }: IMassReserves = measureMassReserves(group, { ...level, bounds: whole.value }, tolerance);
+  if (!whole) return null;
+  const { reserves, held }: IMassReserves = measureMassReserves(group, { ...level, bounds: whole }, tolerance);
   const spans = pieces.map(({ phase, begin, length, height }): IMassSpan => ({ phase, begin, end: begin + length, height }));
   const missed: Float64Array = new Float64Array(wishes.length);
   const against: Int32Array[] = wishes.map(({ second, place }, index) => {
@@ -98,5 +98,5 @@ export function moveCommonMass(
     });
     return Int32Array.from(new Set([...held, ...reached]));
   });
-  return { success: true, value: { masses, missed, held: against, reserves, untested } };
+  return { movement: { masses, missed, held: against, reserves, untested }, findings: ended.findings };
 }

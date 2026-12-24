@@ -1,5 +1,5 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieResolvedMass, IAutoMovieStagingResult, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieResolvedMass, IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { IClosedMass } from "./IClosedMass";
 import type { ILevelGroup } from "./ILevelGroup";
@@ -43,6 +43,8 @@ const GAUSS: readonly (readonly [at: number, weight: number])[] = [
  *
  * @param begin Place and speed along x and place and speed along z at its begin.
  * @param turning Angular momentum at its begin in level axes, for a flight.
+ * @returns `null` where a force leaves the friction, or contacts cannot share it by forces of
+ *   one direction. A flight always has an answer.
  */
 export function writeMassPiece(
   group: ILevelGroup,
@@ -53,7 +55,7 @@ export function writeMassPiece(
   turning: Vector | null,
   scale: number,
   tolerance: number,
-): IAutoMovieStagingResult<IWrittenPiece> {
+): IWrittenPiece | null {
   const { turn, set, phases } = group;
   const piece: IMassPiece = level.pieces[index]!;
   const { source } = phases[piece.phase]!;
@@ -62,7 +64,7 @@ export function writeMassPiece(
   const exact: boolean = !still && hasClosedMass(piece) && piece.carry[0]! / piece.arm[0]! > 0;
   const bounds = level.bounds[index]!;
   const share = bounds && sharePieceLoad(group, piece, bounds, trace, scale);
-  if (share && !share.success) return share;
+  if (bounds && !share) return null;
   const weight: number = piece.mass * group.gravity;
   const lever = (at: number): number => Math.abs(readPolynomial(piece.arm, at)) / piece.mass;
   const near = (one: Vector, other: Vector, most: number): boolean => V.distance(one, other) <= most;
@@ -88,7 +90,7 @@ export function writeMassPiece(
     fits &&= near(readLevelNumbers(whole, rate, half), m.force, loose);
     const loads: IAutoMovieResolvedMass.ILoad[] = [];
     if (share) {
-      const [first, middle, last]: readonly (readonly IPlacedLoad[])[] = [share.value(from, a), share.value(from + half, m), share.value(to, b)];
+      const [first, middle, last]: readonly (readonly IPlacedLoad[])[] = [share(from, a), share(from + half, m), share(to, b)];
       for (const [number, start] of first!.entries()) {
         const [mid, stop]: readonly [IPlacedLoad, IPlacedLoad] = [middle![number]!, last![number]!];
         const change = ({ part, rate: grows }: IPlacedLoad, { force, rate: moves }: IMassTrace): Vector => V.addScaled(V.scale(moves, part), force, grows);
@@ -98,10 +100,7 @@ export function writeMassPiece(
         fits &&= (alone || near(readLevelNumbers(force, 0, half), V.scale(m.force, mid.part), loose)) && near(readLevelNumbers(point, 0, half), mid.point, tolerance);
         loads.push({ relation: start.contact.relation, force: leaveLevelNumbers(force, turn), point: leaveLevelNumbers(point, turn, set), moment: null });
       }
-      const proof: IAutoMovieStagingResult<null> = fits
-        ? proveContactForce(whole, rate, long, first!.map(({ contact }) => contact), source, { start: piece.begin + from, end: piece.begin + to }, weight)
-        : { success: true, value: null };
-      if (!proof.success) return proof;
+      if (fits && !proveContactForce(whole, rate, long, first!.map(({ contact }) => contact), weight)) return null;
     }
 
     let own: ILevelNumbers | null = null;
@@ -129,5 +128,5 @@ export function writeMassPiece(
     });
   }
   const { place, speed }: IMassTrace = trace(piece.length);
-  return { success: true, value: { records, state: [place.x, speed.x, place.z, speed.z], turning: turned } };
+  return { records, state: [place.x, speed.x, place.z, speed.z], turning: turned };
 }

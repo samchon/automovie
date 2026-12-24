@@ -1,16 +1,12 @@
-import type { IAutoMovieStagingResult } from "@automovie/interface";
-
 import type { ILevelGroup } from "./ILevelGroup";
 import type { ILevelPhase } from "./ILevelPhase";
 import type { ILevelPolynomials } from "./ILevelPolynomials";
 import type { IMassPiece } from "./IMassPiece";
 import type { IMassSpan } from "./IMassSpan";
-import { MASS_MOVEMENT } from "./MASS_MOVEMENT";
 import { controlPolynomial } from "./controlPolynomial";
 import { cutLevelCurve } from "./cutLevelCurve";
 import { derivePolynomial } from "./derivePolynomial";
 import { readPolynomial } from "./readPolynomial";
-import { refuseMass } from "./refuseMass";
 import { shiftPolynomial } from "./shiftPolynomial";
 import { stateMassPiece } from "./stateMassPiece";
 
@@ -24,23 +20,25 @@ const ROUNDING: number = 1e-9;
  * least. Trials with a third of that length changed the path by 3 mm. Contacts that move
  * against each other leave the straight line of their corners by `h^2 / 8` times their
  * acceleration, so pieces are short enough to keep that below the tolerance.
+ *
+ * @returns `null` where the mass comes to the height of its contacts, because no place of the
+ *   load decides its movement there.
  */
 export function splitMassSpans(
   group: ILevelGroup,
   spans: readonly IMassSpan[],
   tolerance: number,
-): IAutoMovieStagingResult<readonly IMassSpan[]> {
+): readonly IMassSpan[] | null {
   const pieces: IMassSpan[] = [];
   for (const span of spans) {
-    const { source: { phase, interval }, contacts }: ILevelPhase = group.phases[span.phase]!;
+    const { source: { interval }, contacts }: ILevelPhase = group.phases[span.phase]!;
     if (!contacts.length) {
       pieces.push(span);
       continue;
     }
     const { length, carry, arm, mass, drift }: IMassPiece = stateMassPiece(group, span);
     const levers: readonly number[] = controlPolynomial(arm, length, arm.length - 1).map((one) => one / mass);
-    if (!levers.every((one) => one > tolerance) && !levers.every((one) => one < -tolerance))
-      return refuseMass(MASS_MOVEMENT, "unsupported", Math.min(...levers.map(Math.abs)), "A centre of mass above its contacts, or below the point from which it hangs", `In phase ${phase} the centre of mass comes to the height of its contacts, where no place of the load decides its movement.`, "Ask the form with whole forces and moments.");
+    if (!levers.every((one) => one > tolerance) && !levers.every((one) => one < -tolerance)) return null;
     const pull: number = Math.max(...[0, length / 2, length].map((at) => Math.abs(readPolynomial(carry, at) / readPolynomial(arm, at))));
     const bend: number = Math.max(0, ...contacts.flatMap(({ moves }) => {
       const own: ILevelPolynomials = moves ? cutLevelCurve(moves, span, group.turn) : { x: [0], y: [0], z: [0] };
@@ -57,5 +55,5 @@ export function splitMassSpans(
       });
     }
   }
-  return { success: true, value: pieces };
+  return pieces;
 }

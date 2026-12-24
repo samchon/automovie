@@ -42,6 +42,7 @@ interface ILoad extends IContactLoad {
  * each other. In the shortest record a load then stays at its first point, with the rest of
  * its moment beside it, so force and moment stay right.
  *
+ * @param beyond Whether the contacts may have to give more than they can.
  * @returns The records of each group, empty where nothing bears it.
  */
 export function writeHeldCell(
@@ -51,6 +52,7 @@ export function writeHeldCell(
   cell: number,
   bodies: readonly Int32Array[],
   tolerance: number,
+  beyond: boolean,
 ): readonly (readonly IAutoMovieResolvedMass[])[] {
   const { groups, size: { length } } = model;
   const records: IAutoMovieResolvedMass[][] = groups.map(() => []);
@@ -66,7 +68,7 @@ export function writeHeldCell(
     const side: IHeldPiece.ISide | null = at === 0 ? piece.sides[0] : at === h ? piece.sides[1] : null;
     const unit: number = groups[group]!.force;
     return [
-      ...shareHeldLoad(forces, side, side?.free ? null : cones(group, index, side, at, false), unit, length, tolerance / 100)
+      ...shareHeldLoad(forces, side, side?.free ? null : cones(group, index, side, at, false), unit, length, tolerance / 100, beyond)
         .map((one, contact) => ({ ...one, relation: forces.contacts[contact]!.relation, turns: V.length(one.moment) > 0 })),
       ...forces.holds.map(({ hold, place, force, moment }) => ({ relation: hold.relation, force, point: place, moment: moment ?? NONE, turns: moment !== null })),
     ];

@@ -1,5 +1,5 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieStagingResult, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { ILevelContact } from "./ILevelContact";
 import type { ILevelGroup } from "./ILevelGroup";
@@ -7,12 +7,10 @@ import type { ILoadRegion } from "./ILoadRegion";
 import type { IMassPiece } from "./IMassPiece";
 import type { IMassPress } from "./IMassPress";
 import type { IMassRepeat } from "./IMassRepeat";
-import { MASS_MOVEMENT } from "./MASS_MOVEMENT";
 import { outlineSharedLoad } from "./outlineSharedLoad";
 import { placeMassContacts } from "./placeMassContacts";
 import { readContactShare } from "./readContactShare";
 import { readPolynomial } from "./readPolynomial";
-import { refuseMass } from "./refuseMass";
 import { repeatMassPlace } from "./repeatMassPlace";
 
 /** Rounding of a place that comes from a few products. */
@@ -31,14 +29,16 @@ const PRECISION: number = 1e-7;
  * of the time between its changes.
  *
  * @param habit Whether contacts are only the parts that are pressed by habit.
- * @returns For each piece its begin and its end, or `null` in a flight.
+ * @returns For each piece its begin and its end, or `null` in a flight. `null` for all where
+ *   the contacts of a phase move to different levels, or cannot bear the load with the shares,
+ *   forces and limits that are stated of them.
  */
 export function boundMassPress(
   group: ILevelGroup,
   pieces: readonly IMassPiece[],
   habit: boolean,
   tolerance: number,
-): IAutoMovieStagingResult<readonly (readonly [IMassPress, IMassPress] | null)[]> {
+): readonly (readonly [IMassPress, IMassPress] | null)[] | null {
   const { phases, repeats, gravity } = group;
   const { turn: [[xx, xz], [zx, zz]], shift }: IMassRepeat = repeatMassPlace(group);
   // Contacts of the first phase, where they are at the end of the last one.
@@ -81,9 +81,7 @@ export function boundMassPress(
       const joined: boolean = kept.length > 0;
       const contacts: readonly ILevelContact[] = joined ? kept : own;
       const heights: readonly number[] = own.flatMap(({ corners }) => corners.map(({ y }) => y));
-      const { source: { phase } } = phases[piece.phase]!;
-      if (Math.max(...heights) - Math.min(...heights) > 2 * tolerance)
-        return refuseMass(MASS_MOVEMENT, "unsupported", Math.max(...heights) - Math.min(...heights), "Contacts of a phase that stay on one level plane", `The contacts of phase ${phase} move to different levels, where one place of the load does not tell everything.`, "Ask the form with whole forces and moments.");
+      if (Math.max(...heights) - Math.min(...heights) > 2 * tolerance) return null;
       const force: Vector = { x: 0, y: readPolynomial(piece.press, side * piece.length), z: 0 };
       const loaded: boolean = force.y > PRECISION * piece.mass * gravity;
       const region: ILoadRegion = outlineSharedLoad(contacts.map((contact) => {
@@ -92,11 +90,10 @@ export function boundMassPress(
         if (!loaded) return { corners: contact.corners, least: contact.share ?? 0, most: contact.share ?? 1 };
         return { corners: contact.corners, ...readContactShare(contact, force) };
       }), ROUNDING * Math.max(tolerance, ...own.flatMap(({ corners }) => corners.map(({ x, z }) => Math.hypot(x, z)))));
-      if (!region.bears)
-        return refuseMass(MASS_MOVEMENT, "missed", force.y, "Shares, forces and limits that add up to the load", `At ${piece.begin + side * piece.length} s the contacts of phase ${phase}, on relation ${contacts.map(({ relation }) => relation).join(", ")}, have to bear ${force.y} N together, and what is stated of them adds up to more or to less.`, "Leave one share open, or state limits that can bear the load.");
+      if (!region.bears) return null;
       sides.push({ contacts, region, joined });
     }
     presses.push([sides[0]!, sides[1]!]);
   }
-  return { success: true, value: presses };
+  return presses;
 }

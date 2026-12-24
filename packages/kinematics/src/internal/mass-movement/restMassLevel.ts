@@ -1,5 +1,3 @@
-import type { IAutoMovieStagingResult } from "@automovie/interface";
-
 import type { ILevelGroup } from "./ILevelGroup";
 import type { IMassJump } from "./IMassJump";
 import type { IMassLevel } from "./IMassLevel";
@@ -31,8 +29,8 @@ export function restMassLevel(group: ILevelGroup, pieces: readonly IMassPiece[],
   if (start.velocity.x || start.velocity.z || start.acceleration?.x || start.acceleration?.z) return undefined;
   if (end && (end.velocity.x || end.velocity.z || end.acceleration?.x || end.acceleration?.z)) return undefined;
   if (!pieces.every(({ carry, press, aside, drift }) => [carry, press, aside.x, aside.z, drift.x, drift.z].every(isConstantPolynomial) && press[0]! > 0)) return undefined;
-  const bounds: IAutoMovieStagingResult<IMassLevel["bounds"]> = boundMassPress(group, pieces, true, tolerance);
-  if (!bounds.success) return undefined;
+  const bounds: IMassLevel["bounds"] | null = boundMassPress(group, pieces, true, tolerance);
+  if (!bounds) return undefined;
 
   const states: number[][] = [];
   const presses: (readonly [readonly [number, number], readonly [number, number]])[] = [];
@@ -45,7 +43,7 @@ export function restMassLevel(group: ILevelGroup, pieces: readonly IMassPiece[],
     }
     const pressed: readonly [number, number] = [(carry[0]! * x + aside.x[0]!) / press[0]!, (carry[0]! * z + aside.z[0]!) / press[0]!];
     const place = { x: pressed[0] + drift.x[0]!, z: pressed[1] + drift.z[0]! };
-    if (bounds.value[index]!.some(({ region }: IMassPress) => measureRegionReserve(region, place, ROUNDING * (1 + Math.hypot(place.x, place.z))).reserve < 0)) return undefined;
+    if (bounds[index]!.some(({ region }: IMassPress) => measureRegionReserve(region, place, ROUNDING * (1 + Math.hypot(place.x, place.z))).reserve < 0)) return undefined;
     states.push([x, 0, z, 0]);
     presses.push([pressed, pressed]);
   }
@@ -57,5 +55,5 @@ export function restMassLevel(group: ILevelGroup, pieces: readonly IMassPiece[],
     const [a, b]: readonly [number, number] = [state[0]!, state[2]!];
     if (Math.abs((place.x ?? a) - a) > tolerance || Math.abs((place.z ?? b) - b) > tolerance) return undefined;
   }
-  return { pieces, states, presses, bounds: bounds.value, steps: pieces.map(() => () => STILL) };
+  return { pieces, states, presses, bounds, steps: pieces.map(() => () => STILL) };
 }

@@ -1,7 +1,8 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieStagingResult, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IGroupHold } from "./IGroupHold";
 import type { ILevelContact } from "./ILevelContact";
 import type { ILevelFrame } from "./ILevelFrame";
@@ -9,15 +10,12 @@ import type { ILevelGroup } from "./ILevelGroup";
 import type { ILevelHold } from "./ILevelHold";
 import type { ILevelPhase } from "./ILevelPhase";
 import type { ILevelWish } from "./ILevelWish";
-import { MASS_MOVEMENT } from "./MASS_MOVEMENT";
 import { boundContactLift } from "./boundContactLift";
 import { dropLightSupports } from "./dropLightSupports";
 import { easeMass } from "./easeMass";
 import { enterMassWish } from "./enterMassWish";
 import { prepareLevelFrame } from "./prepareLevelFrame";
-import { refuseMass } from "./refuseMass";
-
-type Refusal = Extract<IAutoMovieStagingResult<ILevelGroup>, { success: false }>;
+import { tellMass } from "./tellMass";
 
 /** Rounding of a second that comes from a few sums. */
 const ROUNDING: number = 64 * Number.EPSILON;
@@ -35,6 +33,11 @@ const NONE: Vector = { x: 0, y: 0, z: 0 };
  * direction, and when nothing holds, pulls, turns or moves along. Everything else needs
  * the whole force and the whole moment.
  *
+ * What is asked against itself is read as near as it can be, and told: a phase without a
+ * length is left out, and what joins and pushes in it does so in the next one. A wish outside
+ * the phases is asked at their nearest second. A contact without a friction does not slip.
+ *
+ * @param group One with a phase that has a length, and with a mass in each.
  * @param holds Those that act on this group.
  */
 export function readMassGroup(
@@ -42,11 +45,29 @@ export function readMassGroup(
   gravity: Vector,
   tolerance: number,
   holds: readonly IGroupHold[],
-): IAutoMovieStagingResult<ILevelGroup> {
-  const errors: Refusal["errors"][number][] = [];
-  const [initial, final] = [group.phases[0], group.phases[group.phases.length - 1]];
-  if (!initial || !final)
-    return refuseMass(MASS_MOVEMENT, "missing", null, "At least one phase", "A group has no phase, so there is no time in which it could move.", "Give the group the phases of the stretch.");
+  findings: StagedFinding[],
+): ILevelGroup {
+  const real: { readonly asked: AutoMovieKinematicsMassMovement.IPhase; readonly index: number }[] = [];
+  let carried: Pick<AutoMovieKinematicsMassMovement.IPhase, "joins" | "pushes"> = {};
+  for (const [index, asked] of group.phases.entries()) {
+    const joins = [...(carried.joins ?? []), ...(asked.joins ?? [])];
+    const pushes = [...(carried.pushes ?? []), ...(asked.pushes ?? [])];
+    const { start, end } = asked.interval;
+    if (end > start) {
+      real.push({ index, asked: {
+        ...asked, joins, pushes,
+        contacts: asked.contacts.map((contact) => (contact.at.normal && contact.at.friction === null ? { ...contact, at: { ...contact.at, friction: Infinity } } : contact)),
+      } });
+      carried = {};
+      continue;
+    }
+    carried = { joins, pushes };
+    findings.push(tellMass("range", [start, end], "An end behind the begin", `The phase ${asked.phase} has no length, so it is left out.`, "Give it a length."));
+  }
+  const [initial, final] = [real[0]!.asked, real[real.length - 1]!.asked];
+  for (const { phase, contacts } of group.phases) for (const { at: { relation, normal, friction } } of contacts)
+    if (normal && friction === null)
+      findings.push(tellMass("missing", relation, "A coefficient of friction", `Relation ${relation} states no friction in phase ${phase}. It counts as one that never slips.`, "State the friction of the relation, or the materials of both sites."));
   const fall: number = V.length(gravity);
   const up: Vector = fall > 0 ? V.scale(gravity, -1 / fall) : { x: 0, y: 1, z: 0 };
   const turn: ILevelFrame = prepareLevelFrame(up);
@@ -56,25 +77,19 @@ export function readMassGroup(
     leave: ({ x, y, z }) => turn.leave({ x: x + below.x, y, z: z + below.z }),
   };
 
-  for (const { phase: number, mass, interval, contacts } of group.phases) {
-    if (mass <= 0) errors.push(...refuseMass(MASS_MOVEMENT, "range", mass, "A mass above 0 kilograms", `The bodies of phase ${number} have no mass, so no weight tells how they move.`, "State the masses of the links of the rig.").errors);
-    if (interval.end <= interval.start) errors.push(...refuseMass(MASS_MOVEMENT, "range", [interval.start, interval.end], "An end behind the begin", `The phase ${number} has no length.`, "Leave the phase out, or give it a length.").errors);
-    for (const { at: { relation, normal, friction } } of contacts)
-      if (normal && friction === null) errors.push(...refuseMass(MASS_MOVEMENT, "missing", relation, "A coefficient of friction", `Relation ${relation} states no friction, so nothing is known of a push across it.`, "State the friction of the relation, or the materials of both sites.").errors);
-  }
-  const wishes: ILevelWish[] = [];
-  for (const wish of group.wishes) {
-    if (wish.second < initial.interval.start || wish.second > final.interval.end)
-      errors.push(...refuseMass(MASS_MOVEMENT, "range", wish.second, "A second inside the phases", `Statement ${wish.statement} wants a place at a second outside the phases.`, "Ask for the phases that contain the second.").errors);
-    const entered: ILevelWish | undefined = enterMassWish(wish, turn, set);
-    if (entered) wishes.push(entered);
-    else errors.push(...refuseMass(MASS_MOVEMENT, "unsupported", wish.statement, "A place in all three directions, or a weight along a world axis", `Statement ${wish.statement} leaves a direction free that is neither level nor upright.`, "State the place in all three directions.").errors);
-  }
-  if (errors.length) return { success: false, value: null, errors };
+  const wishes: readonly ILevelWish[] = group.wishes.map((wish) => {
+    const second: number = Math.min(Math.max(wish.second, initial.interval.start), final.interval.end);
+    if (second !== wish.second)
+      findings.push(tellMass("range", wish.second, "A second inside the phases", `Statement ${wish.statement} wants a place at ${wish.second} s, outside the phases. It is asked at ${second} s.`, "Ask for the phases that contain the second."));
+    const entered: ILevelWish | undefined = enterMassWish({ ...wish, second }, turn, set);
+    if (!entered)
+      findings.push(tellMass("uncalculated", wish.statement, "A place in all three directions, or a weight along a world axis", `Statement ${wish.statement} leaves a direction free that is neither level nor upright. The mass moves without this wish.`, "State the place in all three directions."));
+    return entered ?? { second, rank: wish.rank, weight: wish.weight, place: { x: null, y: null, z: null } };
+  });
 
   const near: number = ROUNDING * Math.max(1, Math.abs(initial.interval.start), Math.abs(final.interval.end));
   const seconds: readonly number[] = holds.flatMap(({ hold: { interval } }) => [interval.start, interval.end]).sort((a, b) => a - b);
-  const phases: ILevelPhase[] = group.phases.flatMap((asked, index) => {
+  const phases: ILevelPhase[] = real.flatMap(({ asked, index }) => {
     const { start, end } = asked.interval;
     const cuts: number[] = [start];
     for (const second of seconds) if (second > cuts[cuts.length - 1]! + near && second < end - near) cuts.push(second);
@@ -108,7 +123,7 @@ export function readMassGroup(
     });
   });
 
-  let pressed: boolean = !holds.length && phases.every(({ contacts, resists }) => !resists && contacts.every(({ normal, corners, pull, turns }) =>
+  let pressed: boolean = !holds.length && real.length === group.phases.length && phases.every(({ contacts, resists }) => !resists && contacts.every(({ normal, corners, pull, turns }) =>
     !turns && (normal ? !pull : contacts.length === 1 && corners.length === 1)));
   let borne: readonly (readonly ILevelContact[])[] = phases.map(({ contacts }) => contacts);
   if (pressed) {
@@ -123,11 +138,11 @@ export function readMassGroup(
   function enterState({ centre, velocity, turning, acceleration }: AutoMovieKinematicsMassMovement.IState): AutoMovieKinematicsMassMovement.IState {
     return { centre: set.enter(centre), velocity: turn.enter(velocity), turning: turning && turn.enter(turning), acceleration: acceleration && turn.enter(acceleration) };
   }
-  return { success: true, value: {
+  return {
     turn, set, pressed, gravity: fall, start: enterState(group.start), end: group.end && enterState(group.end), wishes,
     phases: phases.map((phase, index) => ({ ...phase, contacts: borne[index]! })),
     base: group.base ?? null, repeats: group.repeats ?? null,
-  } };
+  };
 }
 
 /** Turn a symmetric matrix into level axes. */

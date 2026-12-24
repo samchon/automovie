@@ -66,7 +66,7 @@ export namespace AutoMovieKinematicsMassMovement {
     /** Numbers of the bodies. */
     readonly bodies: Int32Array;
 
-    /** The phases that it is solved over, in order and without a gap. */
+    /** The phases that it is solved over, in order and without a gap, each with a mass. */
     readonly phases: readonly IPhase[];
 
     /** Its state at the begin of the first phase. */
@@ -265,7 +265,8 @@ export namespace AutoMovieKinematicsMassMovement {
   export interface IMovement {
     /**
      * The formulas in order of time, one or several for each phase. Place and
-     * velocity are continuous except where a mass joins or a push acts.
+     * velocity are continuous except where a mass joins or a push acts. Empty for a group
+     * without a mass or without a phase that has a length.
      */
     readonly masses: readonly IAutoMovieResolvedMass[];
 
@@ -280,7 +281,7 @@ export namespace AutoMovieKinematicsMassMovement {
 
     /**
      * Least reserve against tipping in each phase, metres, negative by what is
-     * missing. Infinite in a flight.
+     * missing. Infinite in a flight and in a phase without a length.
      */
     readonly reserves: Float64Array;
 
@@ -299,9 +300,14 @@ export namespace AutoMovieKinematicsMassMovement {
    * continuous where phases meet, and with `turning` the angular momentum too.
    *
    * It is one closed formula, or a few, for each phase, so its reserve is known
-   * between any two seconds. A flight whose ends no weight can join, a phase whose contacts
-   * cannot bear the weight, and a mass of 0 are refused with what is missing. A
-   * wish that is missed is no refusal.
+   * between any two seconds.
+   *
+   * Every group gets a movement, also where none stays within what bounds it. The contacts
+   * then bear as if they reached farther by the least that is enough, or a flight misses its
+   * end by the least, first the place and then the speed. `missed` tells the size, and the loads
+   * hold what the contacts cannot give as a force and a moment beside their own. What is below
+   * a hundredth of `tolerance` counts as none. A wish that is missed is no finding, because
+   * the answer states it.
    *
    * Where a contact states the corners that are pressed by habit, the force stays
    * within them as far as the wishes allow.
@@ -324,15 +330,16 @@ export namespace AutoMovieKinematicsMassMovement {
    *
    * `untested` names what the balance leaves out: an unknown `inner`, a turn about the
    * upright line that nothing gives, and contacts that move against each other or turn,
-   * which are read at single seconds. `missed` is a refusal with a proof and its size.
-   * `undecided` means that a search ended without a proof either way. A hold that acts
-   * while only one of its groups has a phase is refused as `range`.
+   * which are read at single seconds. `missed` is a proof that there is no movement within the
+   * bounds. `undecided` means that a search ended without a proof either way, and that its
+   * last movement is given. A hold acts only while both of its groups have a phase. A
+   * friction that nobody states counts as one that never slips, which is a warning.
    *
    * It is computed once for groups that depend on each other. The unknowns are a few
    * numbers for each phase, whatever the bodies are, so the cost grows with the
    * phases and with the corners of the contacts.
    */
-  export function move(props: IProps): IAutoMovieStagingResult<IAnswer> {
+  export function move(props: IProps): IAutoMovieStagingResult<IAnswer, IAnswer> {
     return moveCommonMasses(props);
   }
 }

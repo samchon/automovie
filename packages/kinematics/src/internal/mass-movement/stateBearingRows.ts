@@ -3,6 +3,7 @@ import type { IHeldModel } from "./IHeldModel";
 import type { IHeldPiece } from "./IHeldPiece";
 import type { IMassRow } from "./IMassRow";
 import { stateWrenchRow } from "./stateWrenchRow";
+import { widenMassRows } from "./widenMassRows";
 
 /**
  * Bound what the contacts have to give by what they can.
@@ -13,14 +14,16 @@ import { stateWrenchRow } from "./stateWrenchRow";
  * control number that two pieces share is stated once.
  *
  * @param laid Planes of each control.
+ * @param reach Metres by which the contacts may reach farther than they do, 0 where they bear.
  */
 export function stateBearingRows(
   { groups, degree, size: { length } }: IHeldModel,
   controls: readonly IHeldControl[],
   laid: readonly ReadonlySet<readonly number[]>[],
+  reach: number,
 ): readonly IMassRow[] {
   const firsts: readonly number[] = groups.map((_, group) => groups.slice(0, group).reduce((sum, { pieces }) => sum + pieces.length, 0));
-  return controls.flatMap((one, index): readonly IMassRow[] => {
+  const rows: readonly IMassRow[] = controls.flatMap((one, index): readonly IMassRow[] => {
     const { group, piece, control, cone, upward }: IHeldControl = one;
     const own: IHeldModel.IGroup = groups[group]!;
     const { phase, sides }: IHeldPiece = own.pieces[piece]!;
@@ -46,4 +49,5 @@ export function stateBearingRows(
     }
     return rows;
   });
+  return reach > 0 ? widenMassRows(rows, "region", reach) : rows;
 }

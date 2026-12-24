@@ -34,6 +34,7 @@ const LIMIT: number = 1e-3;
  * @param ranked Whether the wishes yield by their ranks, or all have to be met.
  * @param free Whether the moment about the upright line is left open.
  * @param last An answer to begin from, with its planes.
+ * @param reach Metres by which the contacts may reach farther than they do, 0 where they bear.
  * @reference Kelley, The Cutting-Plane Method for Solving Convex Programs, Journal of the
  *   Society for Industrial and Applied Mathematics 8(4), 1960: planes are added where an
  *   answer passes a convex set.
@@ -46,6 +47,7 @@ export function solveHeldPasses(
   free: boolean,
   last: IHeldSolution | null,
   tolerance: number,
+  reach: number = 0,
 ): IHeldSolution {
   const { groups, holds, size: { length }, units } = model;
   const near: number = PART * tolerance;
@@ -67,11 +69,11 @@ export function solveHeldPasses(
         const wrench: readonly number[] = parts.map((part) => readHeldSum(part, values));
         const planes: Set<readonly number[]> = laid[index]!;
         const known = cone.planes.filter((plane) => !planes.has(plane) &&
-          length * plane.reduce((sum, one, row) => sum + one * (wrench[row]! - cone.rest[row]!), 0) > near);
+          length * plane.reduce((sum, one, row) => sum + one * (wrench[row]! - cone.rest[row]!), 0) > near + reach);
         if (!known.length) {
           const found = findWrenchPlane(cone, wrench);
           if (!found) return { type: "stalled", values: [], program, laid };
-          if (length * found.away <= near) continue;
+          if (length * found.away <= near + reach) continue;
           cone.planes.push(found.plane);
           known.push(found.plane);
         }
@@ -88,7 +90,7 @@ export function solveHeldPasses(
       if (!passed && (!bends || moved <= near)) return { type: "solved", values, program, laid };
     }
 
-    program = { ...statics, units, rows: [...statics.rows, ...limits, ...stateBearingRows(model, controls, laid)] };
+    program = { ...statics, units, rows: [...statics.rows, ...limits, ...stateBearingRows(model, controls, laid, reach)] };
     const answer: IMassSolution = ranked ? rankMassWishes(program) : meetMassWishes(program);
     if (answer.type !== "solved") return { ...answer, program, laid };
     moved = pass > 0 ? length * Math.max(...knots.map((knot) => Math.abs(answer.values[knot]! - values[knot]!) / units[knot]!)) : Infinity;

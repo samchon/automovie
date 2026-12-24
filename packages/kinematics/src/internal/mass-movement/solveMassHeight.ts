@@ -1,5 +1,4 @@
-import type { IAutoMovieStagingResult } from "@automovie/interface";
-
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { ILevelGroup } from "./ILevelGroup";
 import type { IMassHeightProgram } from "./IMassHeightProgram";
 import type { IMassJump } from "./IMassJump";
@@ -12,10 +11,9 @@ import { fallMass } from "./fallMass";
 import { flyMass } from "./flyMass";
 import { jumpMassState } from "./jumpMassState";
 import { keepMassHeight } from "./keepMassHeight";
-import { meetMassWishes } from "./meetMassWishes";
-import { rankMassWishes } from "./rankMassWishes";
+import { loosenMassHeight } from "./loosenMassHeight";
 import { readPolynomial } from "./readPolynomial";
-import { refuseMassBreach } from "./refuseMassBreach";
+import { solveMassWishes } from "./solveMassWishes";
 import { stateMassHeight } from "./stateMassHeight";
 
 /**
@@ -31,32 +29,39 @@ const REST: number = 3;
  * Find the height of a mass over all phases.
  *
  * It goes first, because the level movement needs the lever that the height gives, and
- * hardly acts back on it. Where nothing asks for a change nothing is solved.
+ * hardly acts back on it. Where nothing asks for a change nothing is solved. Where no height
+ * stays within its bounds the nearest one is given, and told.
  *
+ * @param near Distance that counts as none, metres.
  * @param rested Whether the spans of the rest behind a free end are given too.
  */
-export function solveMassHeight(group: ILevelGroup, size: IMassSize, tolerance: number, rested: boolean = false): IAutoMovieStagingResult<readonly IMassSpan[]> {
+export function solveMassHeight(
+  group: ILevelGroup,
+  size: IMassSize,
+  tolerance: number,
+  near: number,
+  rested: boolean = false,
+): { readonly spans: readonly IMassSpan[]; readonly findings: readonly StagedFinding[] } {
   const { phases, start, end, repeats } = group;
   const kept: IMassSpan[] | undefined = keepMassHeight(group, cutMassSpans(group, () => 1), size.length, tolerance);
   const spans: IMassSpan[] = kept ?? cutMassSpans(group, (phase) => (phases[phase]!.bears ? PARTS : 1));
 
   const last: IMassSpan = spans[spans.length - 1]!;
   const rests: number = !end && !repeats && phases[last.phase]!.bears ? PARTS : 0;
-  if (kept) return { success: true, value: rested && rests ? [...kept, { ...last, begin: last.end, end: last.end + REST * size.time }] : kept };
+  if (kept) return { spans: rested && rests ? [...kept, { ...last, begin: last.end, end: last.end + REST * size.time }] : kept, findings: [] };
   const part: number = (REST * size.time) / PARTS;
   const asked: readonly IMassSpan[] = [...spans, ...Array.from({ length: rests }, (_, index): IMassSpan => ({
     phase: last.phase, begin: last.end + index * part, end: last.end + (index + 1) * part, height: [],
   }))];
   const program: IMassHeightProgram = stateMassHeight(group, asked, size, rests);
-  let solution: IMassSolution = meetMassWishes(program);
-  if (solution.type !== "solved" && program.wishes.length) solution = rankMassWishes(program);
-  if (solution.type !== "solved") return refuseMassBreach(group, asked, program, ["height", "load", "end"]);
+  const solution: IMassSolution = solveMassWishes(program);
+  const { values, findings } = solution.type === "solved" ? { values: solution.values, findings: [] } : loosenMassHeight(group, asked, program, size, near);
+  if (!values) return { spans: (rested ? asked : spans).map((span) => ({ ...span, height: [start.centre.y] })), findings };
 
-  const { values } = solution;
   const entry: IMassJump = jumpMassState(phases[0]!, "y");
   let place: number = entry.kept * start.centre.y + entry.place;
   let speed: number = repeats ? values[1]! : entry.kept * start.velocity.y + entry.speed;
-  return { success: true, value: (rested ? asked : spans).map((span, index): IMassSpan => {
+  return { findings, spans: (rested ? asked : spans).map((span, index): IMassSpan => {
     const pushed: readonly [number, number] | null = program.pushes[index]!;
     const h: number = span.end - span.begin;
     const height: number[] = pushed

@@ -1,16 +1,19 @@
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { answerWith } from "../staged-answers/answerWith";
 import type { IGroupHold } from "./IGroupHold";
 import type { ILevelGroup } from "./ILevelGroup";
-import { MASS_MOVEMENT } from "./MASS_MOVEMENT";
+import type { IMovedMass } from "./IMovedMass";
+import { missMassWish } from "./missMassWish";
 import { moveCommonMass } from "./moveCommonMass";
 import { moveHeldMasses } from "./moveHeldMasses";
 import { readMassGroup } from "./readMassGroup";
-import { refuseMass } from "./refuseMass";
+import { settleMassHolds } from "./settleMassHolds";
+import { tellMass } from "./tellMass";
 
-/** Rounding of a second that comes from a few sums. */
-const ROUNDING: number = 64 * Number.EPSILON;
+type Movement = AutoMovieKinematicsMassMovement.IMovement;
 
 /**
  * Move groups of bodies.
@@ -18,48 +21,57 @@ const ROUNDING: number = 64 * Number.EPSILON;
  * Groups that hold each other are moved together. Without a hold each moves by itself, and
  * where the place of its load on one level plane tells everything, that smaller form is
  * asked first. What it cannot decide, such as a path that would leave the friction, goes on
- * to the form with whole forces and moments.
+ * to the form with whole forces and moments. That one always gives a movement, the nearest
+ * where none stays within its bounds.
  */
 export function moveCommonMasses(
-  { gravity, groups: asked, holds, tolerance }: AutoMovieKinematicsMassMovement.IProps,
-): IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IAnswer> {
-  for (const { relation, a, b, interval } of holds)
-    if (!asked[a] || !asked[b] || a === b || interval.end <= interval.start)
-      return refuseMass(MASS_MOVEMENT, "range", relation, "A hold with a length between two different groups of the call", `Relation ${relation} holds group ${a} and group ${b} from ${interval.start} to ${interval.end} s, and the call has ${asked.length} groups.`, "Name two groups of the call and an interval with a length.");
+  { gravity, groups: asked, holds: stated, tolerance }: AutoMovieKinematicsMassMovement.IProps,
+): IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IAnswer, AutoMovieKinematicsMassMovement.IAnswer> {
+  const findings: StagedFinding[] = [];
+  const moves: readonly boolean[] = asked.map(({ phases }, group) => {
+    const light = phases.find(({ mass }) => !(mass > 0));
+    if (!light && phases.some(({ interval }) => interval.end > interval.start)) return true;
+    findings.push(light
+      ? tellMass("range", light.mass, "A mass above 0 kilograms", `The bodies of phase ${light.phase} have no mass, so no weight tells how group ${group} moves. It has no movement.`, "State the masses of the links of the rig.")
+      : tellMass("reference", group, "A phase with a length", `Group ${group} has no phase with a length, so there is no time in which it could move. It has no movement.`, "Give the group the phases of the stretch."));
+    return false;
+  });
+  const holds: readonly AutoMovieKinematicsMassMovement.IHold[] = settleMassHolds(asked, stated, moves, findings);
+  const moving: readonly number[] = asked.flatMap((_, index) => (moves[index] ? [index] : []));
+  const read: readonly ILevelGroup[] = moving.map((index) =>
+    readMassGroup(asked[index]!, gravity, tolerance, holds.flatMap((hold, number): readonly IGroupHold[] =>
+      hold.a === index || hold.b === index ? [{ number, side: hold.a === index ? 1 : -1, hold }] : []), findings));
 
-  const read: ILevelGroup[] = [];
-  for (const [index, group] of asked.entries()) {
-    const own: IAutoMovieStagingResult<ILevelGroup> = readMassGroup(group, gravity, tolerance, holds.flatMap((hold, number): readonly IGroupHold[] =>
-      hold.a === index || hold.b === index ? [{ number, side: hold.a === index ? 1 : -1, hold }] : []));
-    if (!own.success) return own;
-    read.push(own.value);
-  }
-  for (const { relation, a, b, interval: { start, end } } of holds) {
-    const [begins, ends]: readonly (readonly number[])[] = [
-      [a, b].map((group) => Math.max(start, read[group]!.phases[0]!.source.interval.start)),
-      [a, b].map((group) => { const { phases } = read[group]!; return Math.min(end, phases[phases.length - 1]!.source.interval.end); }),
-    ];
-    const near: number = ROUNDING * Math.max(1, ...[...begins!, ...ends!].map(Math.abs));
-    if (Math.abs(begins![0]! - begins![1]!) > near || Math.abs(ends![0]! - ends![1]!) > near)
-      return refuseMass(MASS_MOVEMENT, "range", relation, "A hold that acts on both groups at every second of it", `Relation ${relation} holds group ${a} and group ${b} from ${start} to ${end} s, and in a part of that time only one of them has a phase.`, "Give both groups phases over the whole hold, or shorten the hold.");
-  }
-  if (holds.length) {
-    const moved: IAutoMovieStagingResult<readonly AutoMovieKinematicsMassMovement.IMovement[]> = moveHeldMasses(read, asked.map(({ bodies }) => bodies), tolerance);
-    return moved.success ? { success: true, value: { groups: moved.value } } : moved;
-  }
+  const bodies: readonly Int32Array[] = moving.map((index) => asked[index]!.bodies);
+  const moved: readonly IMovedMass[] = holds.length
+    ? moveHeldMasses(read, bodies, tolerance)
+    : read.flatMap((group, index) => {
+      const pressed: IMovedMass | null = group.pressed ? moveCommonMass(group, bodies[index]!, tolerance) : null;
+      return pressed ? [pressed] : moveHeldMasses([group], [bodies[index]!], tolerance);
+    });
+  for (const one of moved) findings.push(...one.findings);
+  return answerWith({ groups: asked.map((group, index): Movement => {
+    const own: number = moving.indexOf(index);
+    return own < 0 ? stay(group) : complete(group, read[own]!, moved[own]!.movement);
+  }) }, findings);
+}
 
-  const groups: AutoMovieKinematicsMassMovement.IMovement[] = [];
-  for (const [index, group] of read.entries()) {
-    const { bodies } = asked[index]!;
-    const pressed: IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IMovement> | null = group.pressed ? moveCommonMass(group, bodies, tolerance) : null;
-    if (pressed?.success) {
-      groups.push(pressed.value);
-      continue;
-    }
-    if (pressed && pressed.errors.some(({ kind }) => kind !== "unsupported")) return pressed;
-    const moved: IAutoMovieStagingResult<readonly AutoMovieKinematicsMassMovement.IMovement[]> = moveHeldMasses([group], [bodies], tolerance);
-    if (!moved.success) return moved;
-    groups.push(...moved.value);
-  }
-  return { success: true, value: { groups } };
+/** The answer of a group that has no movement. */
+function stay({ phases, wishes }: AutoMovieKinematicsMassMovement.IGroup): Movement {
+  return {
+    masses: [], missed: new Float64Array(wishes.length).fill(Infinity), held: wishes.map(() => new Int32Array()),
+    reserves: new Float64Array(phases.length).fill(Infinity), untested: [],
+  };
+}
+
+/** Tell a movement by the phases and the wishes that were asked, those that were left out too. */
+function complete({ phases, wishes }: AutoMovieKinematicsMassMovement.IGroup, level: ILevelGroup, movement: Movement): Movement {
+  const { masses, missed, held, reserves } = movement;
+  const open = (index: number): boolean => Object.values(level.wishes[index]!.place).every((one) => one === null) && wishes[index]!.centre.some((one) => one !== null);
+  return {
+    ...movement,
+    reserves: Float64Array.from(phases, (_, phase) => reserves[phase] ?? Infinity),
+    missed: missed.map((one, index) => (open(index) ? missMassWish(masses, wishes[index]!) : one)),
+    held,
+  };
 }
