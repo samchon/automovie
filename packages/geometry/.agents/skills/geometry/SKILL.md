@@ -32,5 +32,5 @@ description: Builds and queries curves, surfaces, solids, garment cuts and model
 
 ## Joint ranges
 
-- Read the range of a rig coordinate through `AutoMovieGeometryRigRoomOperations.roomOf` in every clamp, projection, score and validation, because it can depend on another coordinate.
+- In every clamp, projection, score and validation, read the range of a rig coordinate through `AutoMovieGeometryRigRoomOperations.roomOf`, because it can depend on another coordinate, and the border that both swings of a ball share through `swingOf`.
 - Evaluate a model at the requested value, also past a stop, and name the passed limit beside the pose.
