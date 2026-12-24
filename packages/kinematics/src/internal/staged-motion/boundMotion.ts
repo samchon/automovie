@@ -27,7 +27,7 @@ const PRODUCER: string = "AutoMovieKinematicsMotionBounding.bound";
 const DEGREE: number = 180 / Math.PI;
 
 /** The origin of a link, which is bounded as a solid of no size. */
-const ORIGIN: ISolidSize = { points: new Float64Array(3), radius: 0, disc: null, lever: 0 };
+const ORIGIN: ISolidSize = { points: new Float64Array(3), radius: 0, disc: null, lever: 0, arm: 0 };
 
 /** Bound bodies of a motion over an interval, section by section between the knots on their ways. */
 export function boundMotion({ motion, interval, bodies, links }: AutoMovieKinematicsMotionBounding.IProps): IAutoMovieStagingResult<readonly IAutoMovieStagedBound[]> {

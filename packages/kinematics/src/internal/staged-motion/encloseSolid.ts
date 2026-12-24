@@ -20,7 +20,8 @@ const CUBIC_RATE: number = Math.sqrt(3) / 216;
  * Every point of the solid moves on a curve whose cubic through both ends stays in the hull
  * of its four control points, which are maps of that point. The derivatives of the link's
  * frame bound how far the curve leaves the cubic, the line between both ends and the ends
- * themselves. All three bounds hold, so the least counts.
+ * themselves. All three bounds hold, so the least counts. A ball adds its radius to the way
+ * of its centre, since it reaches as far in every direction however the link turns.
  *
  * @param rates Bounds of the derivatives of the link's frame over the section, or `null`
  *   when it has no length.
@@ -34,8 +35,12 @@ const CUBIC_RATE: number = Math.sqrt(3) / 216;
  */
 export function encloseSolid(size: ISolidSize, maps: ILinkMaps, rates: IFrameRates | null, box: MotionBox): void {
   const { seconds, places, rates: speeds, spins } = maps;
-  const bounds: Float64Array = rates ? rates.place.map((one, order) => one + size.lever * rates.turn[order]!) : new Float64Array(5);
-  const [first, second, fourth] = [bounds[1]!, bounds[2]!, bounds[4]!];
+  const along = (lever: number): readonly [first: number, second: number, fourth: number] => {
+    const [first, second, fourth] = [1, 2, 4].map((order) => (rates ? rates.place[order]! + lever * rates.turn[order]! : 0));
+    return [first!, second!, fourth!];
+  };
+  const [first, second, fourth] = along(size.lever);
+  const way = along(size.arm);
   const squared: number = seconds * seconds;
   let far: number = size.lever;
   for (let axis: number = 0; axis < 3; ++axis) {
@@ -43,7 +48,7 @@ export function encloseSolid(size: ISolidSize, maps: ILinkMaps, rates: IFrameRat
       const reached: readonly number[] = places.map((map) => reach(size, map, axis, sign));
       const ends: number = Math.max(reached[0]!, reached[reached.length - 1]!);
       const most: number = rates
-        ? Math.min(Math.max(...reached) + CUBIC * squared * squared * fourth, ends + (squared / 8) * second, ends + (seconds / 2) * first)
+        ? Math.min(Math.max(...reached) + CUBIC * squared * squared * way[2], ends + (squared / 8) * way[1], ends + (seconds / 2) * way[0])
         : ends;
       const wide: number = most + BOUND_ROUNDING * (Math.abs(most) + seconds * first);
       if (sign > 0) box.most[axis] = Math.max(box.most[axis]!, wide);
@@ -64,16 +69,15 @@ export function encloseSolid(size: ISolidSize, maps: ILinkMaps, rates: IFrameRat
   box.turn = Math.max(box.turn, (1 + BOUND_ROUNDING) * turn);
 }
 
-/** How far a mapped solid reaches along an axis of the world, forward or back. A map of a control point is no rotation. */
+/** How far a mapped solid reaches along an axis of the world, forward or back. A map of a control point is no rotation, and the ball is added to what it gives. */
 function reach({ points, radius, disc }: ISolidSize, map: Float64Array, axis: number, sign: 1 | -1): number {
   const [x, y, z, shift] = [map[4 * axis]!, map[4 * axis + 1]!, map[4 * axis + 2]!, map[4 * axis + 3]!];
   let most: number = -Infinity;
   for (let at: number = 0; at < points.length; at += 3) most = Math.max(most, sign * (x * points[at]! + y * points[at + 1]! + z * points[at + 2]!));
+  if (!disc) return sign * shift + most + radius;
   const squared: number = x * x + y * y + z * z;
-  const ball: number = radius * Math.sqrt(squared);
-  if (!disc) return sign * shift + most + ball;
   const along: number = x * disc.axis.x + y * disc.axis.y + z * disc.axis.z;
-  return sign * shift + most + ball + disc.radius * Math.sqrt(Math.max(0, squared - along * along));
+  return sign * shift + most + radius + disc.radius * Math.sqrt(Math.max(0, squared - along * along));
 }
 
 /** The greatest length of a vector that a map gives to a point of the solid. */

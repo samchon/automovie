@@ -67,7 +67,7 @@ export function encloseSection(
     let lever: number = 0;
     for (let at: number = 0; at < points.length; at += 3) lever = Math.max(lever, Math.hypot(points[at]!, points[at + 1]!, points[at + 2]!));
     const carried: MotionBox = new MotionBox();
-    encloseSolid({ points, radius: 0, disc: null, lever }, maps[block.link]!, rows && rows[block.link]!, carried);
+    encloseSolid({ points, radius: 0, disc: null, lever, arm: lever }, maps[block.link]!, rows && rows[block.link]!, carried);
     free.join({ least: carried.least, most: carried.most, speed: carried.speed + own.speed });
   }
   return null;
