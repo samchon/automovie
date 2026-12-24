@@ -1,7 +1,9 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanPartLimb,
+  IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
@@ -13,10 +15,22 @@ import { AutoMovieMotionHumanPose } from "../../../primitives/human/authoring/po
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 
+type Arm = IAutoMovieMotionHumanPartReachArm<string>["props"];
+
 /** Throws of a sporting dart. */
 export namespace AutoMovieMotionHumanDarts {
   /** One throw of a held dart, with the arm of the sport or with joint angles of the author's own. */
-  export type IThrow = IDelivery & (IArmKeys | { [Key in keyof IArmKeys]?: never });
+  export type IThrow = IDelivery & ((IArmKeys & { point?: never }) | (IPointed & { [Key in keyof IArmKeys]?: never }));
+
+  /** What the arm of the sport turns toward the board. */
+  export interface IPointed {
+    /**
+     * The site at the dart's point, `+Y` the way it flies. From `ready` to the release
+     * the arm holds it toward the board. The dart keeps the way the hand took it when
+     * absent.
+     */
+    point?: string;
+  }
 
   /** The dart, its way to the board and the pace of the throw. */
   export interface IDelivery {
@@ -94,7 +108,7 @@ export namespace AutoMovieMotionHumanDarts {
         },
         groups: {
           delivery: [
-            p.ready === undefined ? AutoMovieMotionHumanReach.arm(stretchedArm(p.side, DART_ARM))
+            p.ready === undefined ? AutoMovieMotionHumanReach.arm(thrown(p))
               : AutoMovieMotionHumanPose.keys({
                   channels: [`${p.side}Arm`], frame: "entry",
                   keys: [
@@ -123,6 +137,33 @@ export namespace AutoMovieMotionHumanDarts {
     };
   }
 
+  /** The arm of the sport, which holds the point of the dart toward the board while the hand has it. */
+  function thrown({ dart, side, board, point }: IDelivery & IPointed): Arm {
+    const reach = stretchedArm(side, DART_ARM);
+    if (point === undefined) return reach;
+    const [ready, release, relax] = DART_ARM.places;
+    const pointed = (place: stretchedArm.IPlace & { start: string }): Arm["stages"][number] => {
+      const target: IAutoMovieMotionFrameTarget = {
+        type: "aimed", at: stretchedArm.point(side, place), toward: board, roll: UPWARD,
+      };
+      return {
+        type: "goal", start: place.start, end: place.start,
+        goal: {
+          effector: { type: "held", prop: dart, site: point }, target, align: "frame", track: "live",
+          // Which side of the round barrel is up is the hand's to choose.
+          freedom: { type: "slab", of: target, normal: { x: 0, y: 1, z: 0 } },
+        },
+      };
+    };
+    return {
+      ...reach,
+      stages: [
+        pointed(ready), pointed(release),
+        { type: "goal", start: relax.start, end: relax.start, goal: stretchedArm.goal(side, relax) },
+      ],
+    };
+  }
+
   function arm(joints: IAutoMovieMotionHumanPosture["joints"]): IAutoMovieMotionHumanPartLimb.IPosture {
     return { root: { x: 0, y: 0, z: 0 }, yaw: 0, pitch: 0, roll: 0, limbs: {}, joints };
   }
@@ -132,11 +173,17 @@ export namespace AutoMovieMotionHumanDarts {
  * The throwing arm: the dart before the face, up and ahead at the release, then stretched
  * toward the board. Authored form in directions from the shoulder and shares of the arm.
  */
-const DART_ARM: stretchedArm.IProps = {
+const DART_ARM = {
   elbow: "down",
   places: [
     { start: "ready", out: -10, up: 50, stretch: 0.5, palm: { x: -1, y: 0, z: 0.5 }, fingers: { x: 0, y: 1, z: 0 } },
     { start: "release", out: -5, up: 30, stretch: 0.8, palm: { x: -0.5, y: -0.3, z: 1 }, fingers: { x: 0, y: 1, z: 0.3 } },
     { start: "relax", out: 0, up: 10, stretch: 0.97, palm: { x: 0, y: -1, z: 0 }, fingers: { x: 0, y: 0, z: 1 } },
   ],
+} as const satisfies stretchedArm.IProps;
+
+/** A frame whose `+Z` is the world's up, which settles the turn about the dart. */
+const UPWARD: IAutoMovieMotionFrameTarget = {
+  type: "world",
+  transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 } },
 };

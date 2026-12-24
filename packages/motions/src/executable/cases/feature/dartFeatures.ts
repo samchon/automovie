@@ -29,7 +29,10 @@ interface IDartStage {
  */
 export function dartFeatures(stage: IDartStage = {}): readonly IMotionFeatureCase[] {
   return [
-    ...(["right", "left"] as const).map((side) => thrown(stage, side, side, {}, [
+    ...(["right", "left"] as const).map((side) => thrown(stage, side, side, { point: "tip" }, [
+      // The point looks at the board, which hangs nearly level with the hand.
+      { type: "faces", point: { type: "site", prop: "dart", site: "tip" }, toward: AHEAD, during: when("ready"), maximum: 20 },
+      { type: "faces", point: { type: "site", prop: "dart", site: "tip" }, toward: AHEAD, during: when("release"), maximum: 20 },
       // Drawn back over a bent elbow, the hand is before the face and above the shoulder.
       bends(side, "ready", 90, 150),
       above(side, "ready", 0.1),
@@ -54,7 +57,7 @@ function thrown(
   stage: IDartStage,
   name: string,
   side: AutoMovieHumanSide,
-  arm: AutoMovieMotionHumanDarts.IArmKeys | { ready?: never; released?: never; followed?: never },
+  arm: AutoMovieMotionHumanDarts.IArmKeys | (AutoMovieMotionHumanDarts.IPointed & { ready?: never; released?: never; followed?: never }),
   promises: readonly IMotionFeaturePromise[],
 ): IMotionFeatureCase {
   const part = side === "left" ? "leftHand" : "rightHand";
