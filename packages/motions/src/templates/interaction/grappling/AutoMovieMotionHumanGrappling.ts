@@ -22,10 +22,16 @@ const { sequence: contactSequence } = contactPlay;
 
 /** A staged cue bears no weight. A clinch requires actual partner holds. */
 export namespace AutoMovieMotionHumanGrappling {
-  export type Blocking =
-    | { type: "denied" }
+  /** One move of the trunk: a turn, or a dip of the hips with a pitch forward. */
+  export type Move =
     | { type: "turn"; degrees: number }
     | { type: "dip"; depth: number; pitch: number };
+
+  export type Blocking =
+    | { type: "denied" }
+    | Move
+    /** Several moves on one accent, such as a throw that turns in under the partner. */
+    | { type: "together"; moves: readonly [Move, Move, ...Move[]] };
 
   export interface ICue extends Timing, Cast {
     blocking: Blocking;
@@ -36,14 +42,16 @@ export namespace AutoMovieMotionHumanGrappling {
   export function grapple(props: ICue): IAutoMovieMotionHumanPlay {
     const { blocking, contact, approach: rise, withdraw: fall } = props;
     const parts: Operand[] = [];
-    if (blocking.type === "turn")
-      parts.push(AutoMovieMotionHumanTrunk.turn({
-        by: { type: "yaw", degrees: blocking.degrees }, start: "start", end: "end", rise, fall,
-      }));
-    if (blocking.type === "dip")
-      parts.push(AutoMovieMotionHumanTrunk.crouch({
-        depth: blocking.depth, pitch: blocking.pitch, start: "start", end: "end", rise, fall,
-      }));
+    const moves: readonly Move[] = blocking.type === "denied" ? []
+      : blocking.type === "together" ? blocking.moves : [blocking];
+    for (const move of moves)
+      parts.push(move.type === "turn"
+        ? AutoMovieMotionHumanTrunk.turn({
+            by: { type: "yaw", degrees: move.degrees }, start: "start", end: "end", rise, fall,
+          })
+        : AutoMovieMotionHumanTrunk.crouch({
+            depth: move.depth, pitch: move.pitch, start: "start", end: "end", rise, fall,
+          }));
     if (contact && blocking.type !== "denied")
       parts.push(AutoMovieMotionHumanReach.arm({
         side: contact.side, back: "end",

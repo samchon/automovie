@@ -676,18 +676,35 @@ export namespace AutoMovieMotionHumanSocial {
     ];
   }
 
+  /** Two people of a toast, with their glasses, the width of their meeting and where it is. */
+  export type IToastPair = Omit<Five, keyof Timing>;
+
+  /**
+   * Any number of pairs meet their glasses at one second, each pair at a place of its own.
+   * The plays follow the pairs in order, and the roles are `guest1`, `guest2` and so on.
+   */
+  export function toastAll(props: Timing & {
+    pairs: readonly [IToastPair, ...IToastPair[]];
+  }): readonly IAutoMovieMotionHumanPlay[] {
+    return toasting("toastAll", props, props.pairs, (index) => `guest${index + 1}`);
+  }
+
   /** The two pairs have independent meeting geometry on one four-role clock. */
   export function toastOfFour(props: Timing & {
-    first: Omit<Five, keyof Timing>; second: Omit<Five, keyof Timing>;
+    first: IToastPair; second: IToastPair;
   }): readonly IAutoMovieMotionHumanPlay[] {
-    const first = toast({ ...props, ...props.first });
-    const second = toast({ ...props, ...props.second });
-    const rows = [...props.first.participants, ...props.second.participants];
     const names = ["host", "guest", "third", "fourth"] as const;
-    const participants = rows.map(({ performer, action }, index) => ({ performer, action, role: names[index]! }));
-    return [...first, ...second].map((play, index) =>
-      contactPlay("toastOfFour", props, play.binding!.groups!.contact!, "meet", "rebound",
-        { role: names[index]!, participants }));
+    return toasting("toastOfFour", props, [props.first, props.second], (index) => names[index]!);
+  }
+
+  function toasting(
+    name: string, timing: Timing, pairs: readonly IToastPair[], roleOf: (index: number) => string,
+  ): readonly IAutoMovieMotionHumanPlay[] {
+    const participants = pairs.flatMap((pair) => [...pair.participants])
+      .map(({ performer, action }, index) => ({ performer, action, role: roleOf(index) }));
+    return pairs.flatMap((pair) => [...toast({ ...timing, ...pair })]).map((play, index) =>
+      contactPlay(name, timing, play.binding!.groups!.contact!, "meet", "rebound",
+        { role: roleOf(index), participants }));
   }
 
   export interface IDuet extends Timing {
@@ -1515,8 +1532,12 @@ export namespace AutoMovieMotionHumanSocial {
         surface: "palm" | "fist";
         placement: IAutoMovieMotionHumanMeeting.ISharePlacement;
       }
-    /** The first holds the hand out and the second taps its back with the back of the hand. */
-    | { type: "backs" }
+    /** The first holds the hand out, and the second's hand taps a place of the first on that side. */
+    | {
+        type: "tap";
+        surface: IAutoMovieMotionHumanHand.Surface;
+        on: "handBack" | "palm" | "wrist" | "forearm" | "elbow" | "upperArm" | "shoulder" | "chest" | "hip";
+      }
     /** The bent elbows touch. */
     | { type: "elbows" }
     /** The fingers leave one shape, or an emblem, for another, `seconds` after the beat. */
@@ -1541,7 +1562,7 @@ export namespace AutoMovieMotionHumanSocial {
     dap: {
       type: "meet", kind: "handshake", surface: "palm", placement: { height: "chest", facing: "medial" },
     },
-    backhandSlap: { type: "backs" },
+    backhandSlap: { type: "tap", surface: "handBack", on: "handBack" },
     elbowBump: { type: "elbows" },
     /** The pad of the middle finger slides off the thumb's into the palm. */
     fingerSnap: {
@@ -1606,9 +1627,9 @@ export namespace AutoMovieMotionHumanSocial {
         });
         const free = { type: "place", name: "carry", side } as const;
         if (beat.type === "meet") return at(beat.surface, shares[i]!.frames[role]!, "frame", true);
-        if (beat.type === "backs")
+        if (beat.type === "tap")
           return role === "first" ? at("palm", free, "frame", false)
-            : at("handBack", place(sided("handBack", side), partner), "contact", true);
+            : at(beat.surface, place(sided(beat.on, side), partner), "contact", true);
         if (beat.type === "elbows") {
           extra.push(Meeting.link({
             role: "lead", partner, start, end, holds: [{

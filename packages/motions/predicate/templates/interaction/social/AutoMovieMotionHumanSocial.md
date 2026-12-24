@@ -14,9 +14,9 @@ The ear, the gap, the shielding hand, the line and the lengths are parameters. T
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-whisper` asks for the mouth at the partner's ear from `ready` to `relax`. `social-act-whisper-listen` asks for the stated gap between them, for the palm beside the mouth no further than a hand's length and for bent fingers. The spoken line is in no case.
+The case `social-whisper` asks for the mouth at the partner's ear from `ready` to `relax`. `social-act-whisper-listen` asks for the stated gap between them, for the palm beside the mouth no further than a hand's length and for bent fingers. `social-act-whisper-line` asks for a mouth that is shut as it comes to the ear, open at the vowel of the word and shut after it, and that keeps the gap while it speaks.
 
-Unproven: the line, and both cases, which are written, not run. Repair: a case with a line in `socialActFeatures.ts`, and a run of all three when the engine is finished.
+Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -58,7 +58,7 @@ The cheek, the style, the crossing and the lengths are parameters. `KISSES`, `KI
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-cheekKiss` asks for the mouth on the cheek through the hold. `social-act-kiss-cheek` and `-double` ask for the mouth on each cheek in turn, for the pucker, for shut eyes of both and for both palms on the shoulders.
+The case `social-cheekKiss` asks for the mouth on the cheek through the hold. `social-act-kiss-cheek` and `-double` ask for the mouth on each cheek in turn, for the pucker, for shut eyes of both and for both palms on the shoulders. `social-act-kiss-cheek-moving` asks for the mouth on a cheek that goes 8 cm aside during the hold.
 
 Unproven: they are written, not run. Repair: run them when the engine is finished.
 
@@ -258,9 +258,9 @@ The side, the target, the delay and the lengths are parameters. The palm may tur
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-comfort` asks for the palm on the shoulder through the hold. A partner who moves, and the delay with it, is in no case.
+The case `social-comfort` asks for the palm on the shoulder through the hold. `social-comfort-moving` asks the same of a shoulder that moves aside as the hand comes to it and goes on under the palm. That the hand follows it later by the stated delay is not asked.
 
-Unproven: the delay, and the case, which is written, not run. Repair: a case with a walking partner in `socialFeatures.ts`, and a run when the engine is finished.
+Unproven: the delay, and the cases, which are written, not run. Repair: a promise in `companyFeatures.ts` that compares two delays before the touch, and a run when the engine is finished.
 
 - satisfied: false
 
@@ -394,9 +394,29 @@ The cast with its glasses, the width and the lengths are parameters.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-toast-mimed` asks for joined fists at one shared second. Held glasses are asked by the test beside the file and are in no case.
+The case `social-toast-mimed` asks for joined fists at one shared second. `social-toast-glasses` asks for two rims that meet at one shared second above the hips, one glass in a right hand and one in a left, and for both glasses in their hands to the end.
 
-Unproven: two rims that touch, and the case, which is written, not run. Repair: a case with two held glasses in `socialFeatures.ts`, and a run when the engine is finished.
+Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
+
+# src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.toastAll
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+The contacts of any number of `toast` pairs on one clock.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+Every pair with its glasses, width and meeting, and the lengths, are parameters. The place of each pair is the author's, and nothing sets people on a circle.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+The case `social-toast-of-six` asks for the fists of three pairs at the point between each, all at one second. The test beside the file asks for six roles on one clock. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -460,9 +480,9 @@ The cast, the side, the delay and the lengths are parameters.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `social-shoulderClasp` and `-left` ask for the first partner's palm on the second's opposite shoulder through the hold. The second partner's palm is not asked.
+The cases `social-shoulderClasp` and `-left` ask for the palm of each partner on the other's opposite shoulder through the hold.
 
-Unproven: that palm, and the cases, which are written, not run. Repair: ask for it in `EMBRACES` of `socialFeatures.ts`, and run them when the engine is finished.
+Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -570,9 +590,9 @@ The cast, the hold's key and the lengths are parameters.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The carried styles of `rescueCarry` use it, and `social-act-lift-child` asks for a borne body off the floor through the same two operations. No case calls this name.
+`rescueCarry` returns this function's plays unchanged for its carried styles. Through it `social-rescue-over-shoulder` asks for a body off the floor across the shoulders of one bearer, and `social-rescue-two-person-seat` for one that sits on the clasped hands of two. Both ask for every hold from the lift to the set-down and for both feet on the floor at the end.
 
-Unproven: the call with two bearers. Repair: a case of two bearers in `socialActFeatures.ts`, and a run when the engine is finished.
+Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -728,9 +748,9 @@ The route, the side, the fingers and the lengths are parameters. `HAND_WALK_SWIN
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-act-hand-walk` asks for both people along the way to its end and for each hand in the other all the while. That both step in time is not asked.
+The case `social-act-hand-walk` asks for both people along the way to its end and for each hand in the other all the while. `social-act-hand-walk-in-step` states the leader's six footfalls and asks for a landing of the leader on each, for one of the follower within 0.4 of a step of each, and for no other landing of either.
 
-Unproven: the steps, and the case, which is written, not run. Repair: ask for the landings of both within the follower's delay in `socialActFeatures.ts`, and run it when the engine is finished.
+Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -794,7 +814,7 @@ The beats in order with their seconds, the side, the width and both ends are par
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `social-act-secret-handshake` and `-left` ask for the contact of each beat of palms, fists, backs and elbows, and for the fingers that open and snap.
+The cases `social-act-secret-handshake` and `-left` ask for the contact of each beat of palms, fists, backs, a shoulder and elbows, and for the fingers that open and snap.
 
 Unproven: they are written, not run. Repair: run them when the engine is finished.
 
@@ -952,9 +972,9 @@ Broken: the angles of the child's legs, as in `liftChild`. Repair: the closing l
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `social-act-hip-carry` and `-right` ask for a borne person off the floor with a thigh on the bearer's hip and the bearer's hand on it, and for a trunk that leans to the empty side. A walk with the child is in no case.
+The cases `social-act-hip-carry` and `-right` ask for a borne person off the floor with a thigh on the bearer's hip and the bearer's hand on it, and for a trunk that leans to the empty side. `social-act-hip-carry-walk` lays it over a walk of 1.8 m between the lift and the set-down, and asks for the way of both and for the same contacts all along it.
 
-Unproven: the walk, a child's body, and the cases, which are written, not run. Repair: play it over a walk in `socialActFeatures.ts`, and run all when the engine is finished.
+Unproven: the smallest adult plays the child, because the survey of bodies has none, and the cases are written, not run. Repair: a child's body in the survey, and a run when the engine is finished.
 
 - satisfied: false
 
@@ -1084,9 +1104,9 @@ The edge, the hand, the target, the side, the exposure and the lengths are param
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-act-peek` asks for the cheek the stated way past the edge, for the palm on the cover, for eyes on the target and for a face behind the edge before and after it. That the rest of the body stays behind the cover is not asked.
+The case `social-act-peek` asks for the cheek the stated way past the edge, for the palm on the cover, for eyes on the target and for a face behind the edge before and after it, and for the near hip and the near sole behind the edge all the while. The near shoulder comes out with the leaning head, so it is not asked.
 
-Unproven: the covered body, and the case, which is written, not run. Repair: ask for the near shoulder and hip behind the edge in `socialActFeatures.ts`, and run it when the engine is finished.
+Unproven: it is written, not run. Repair: run it when the engine is finished.
 
 - satisfied: false
 

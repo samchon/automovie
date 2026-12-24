@@ -3,7 +3,6 @@ import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidRegion,
   AutoMovieHumanSide,
-  IAutoMovieModelDeclaration,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieQuaternion,
@@ -25,33 +24,24 @@ const { at, during, spot } = pairCase;
 
 type Timing = Pick<AutoMovieMotionHumanGrappling.IClinch, "approach" | "hold" | "withdraw">;
 
-interface IGrapplingStage {
-  knife?: IAutoMovieModelDeclaration;
-  clinchTiming?: Pick<Timing, "approach" | "withdraw">;
-  restrain?: Omit<AutoMovieMotionHumanGrappling.IClinch, "partner">;
-  grabTiming?: Timing;
-  hairPull?: Timing & Pick<AutoMovieMotionHumanGrappling.IHairPulled, "draw">;
-  headlockTiming?: Timing;
-  hostageHold?: Timing & Pick<AutoMovieMotionHumanHostage.IHold, "route" | "holds" | "follows">;
-  disarm?: Timing & Pick<AutoMovieMotionHumanHostage.IDisarm, "wrist" | "forearm">;
-}
-
 /**
  * One person takes another within reach, stays on them while they give way or resist, and
  * lets go. Every hold is judged from the second it closes to the second it opens.
  */
-export function grapplingFeatures(stage: IGrapplingStage = {}): readonly IMotionFeatureCase[] {
+export function grapplingFeatures(): readonly IMotionFeatureCase[] {
   return [
-    ...clinched(stage.clinchTiming ?? DEFAULT_CLINCH_TIMING),
-    restrained(stage.restrain ?? DEFAULT_RESTRAIN),
-    grabbed(stage.grabTiming ?? DEFAULT_GRAB_TIMING),
-    ...hairPulled(stage.hairPull ?? DEFAULT_HAIR_PULL),
-    ...(["right", "left"] as const).map((side) => headlocked(side, stage.headlockTiming ?? DEFAULT_HEADLOCK_TIMING)),
+    ...clinched({ approach: 0.45, withdraw: 0.45 }),
+    restrained({
+      approach: 0.45, hold: 3, withdraw: 0.45, holds: [bears("left", "shoulderRight"), bears("right", "shoulderLeft")],
+    }),
+    grabbed({ approach: 0.45, hold: 0.8, withdraw: 0.45 }),
+    ...hairPulled({ approach: 0.45, hold: 1.2, withdraw: 0.45, draw: 0.5 }),
+    ...(["right", "left"] as const).map((side) => headlocked(side, { approach: 0.5, hold: 2, withdraw: 0.5 })),
     thrown(), shoved(),
-    ...hostageHeld(stage),
-    hostageDisarmed(stage.knife, stage.disarm),
-    hostageDisarmed(stage.knife, stage.disarm, "denied"),
-    ...hostageRefused(stage),
+    ...hostageHeld(),
+    hostageDisarmed("taken"),
+    hostageDisarmed("denied"),
+    ...hostageRefused(),
   ];
 }
 
@@ -88,7 +78,7 @@ function clinched(timing: Pick<Timing, "approach" | "withdraw">): readonly IMoti
 }
 
 /** A restraint keeps both palms on the partner's shoulders while they lean away. */
-function restrained(spec: NonNullable<IGrapplingStage["restrain"]>): IMotionFeatureCase {
+function restrained(spec: Omit<AutoMovieMotionHumanGrappling.IClinch, "partner">): IMotionFeatureCase {
   return pairCase("grappling-restrain", CLOSE, AutoMovieMotionHumanGrappling.restrain({ ...spec, partner: "b" }), [
     ...gripped(spec.hold), ...rests("palmLeft", "shoulderRight"), ...rests("palmRight", "shoulderLeft"),
   ], Reaction.leanBack({ rise: 1.2, hold: 0.8, recover: 0.8, lean: 6, shift: 0 }));
@@ -105,7 +95,9 @@ function grabbed(timing: Timing): IMotionFeatureCase {
  * The hand closes in the hair and stays there while the head is drawn: down and to the front
  * by the crown, or back by the back of the head from behind.
  */
-function hairPulled(timing: NonNullable<IGrapplingStage["hairPull"]>): readonly IMotionFeatureCase[] {
+function hairPulled(
+  timing: Timing & Pick<AutoMovieMotionHumanGrappling.IHairPulled, "draw">,
+): readonly IMotionFeatureCase[] {
   const pull = (
     name: string, site: "crown" | "headBack", side: AutoMovieHumanSide, way: { ahead: number; up: number },
   ): IMotionFeatureCase => {
@@ -177,7 +169,7 @@ function headlocked(side: AutoMovieHumanSide, timing: Timing): IMotionFeatureCas
  * Each hostage action refuses a partner, an anchor or a weapon the scene does
  * not stage, on the parameter that names it.
  */
-function hostageRefused(stage: IGrapplingStage): IMotionFeatureCase[] {
+function hostageRefused(): IMotionFeatureCase[] {
   return [
     {
       name: "grappling-hostage-hold-without-hostage",
@@ -187,7 +179,7 @@ function hostageRefused(stage: IGrapplingStage): IMotionFeatureCase[] {
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "hold",
           location: here(),
-          ...AutoMovieMotionHumanHostage.hold(escort("c", "hold", stage.hostageHold)),
+          ...AutoMovieMotionHumanHostage.hold(escort("c", "hold")),
         });
       },
       promises: [{ type: "refuse", axis: "partner", value: "c" }],
@@ -202,7 +194,7 @@ function hostageRefused(stage: IGrapplingStage): IMotionFeatureCase[] {
             .play({
               id: "held",
               location: here(),
-              ...AutoMovieMotionHumanHostage.held(escort("b", "hostageHold", stage.hostageHold)),
+              ...AutoMovieMotionHumanHostage.held(escort("b", "hostageHold")),
             }),
           standing("a"),
         ];
@@ -214,7 +206,7 @@ function hostageRefused(stage: IGrapplingStage): IMotionFeatureCase[] {
       location: here(),
       performers: FACING_PAIR,
       get props() {
-        return [armedKnife(stage.knife ?? defaultKnife())];
+        return [armedKnife()];
       },
       get composition() {
         return [
@@ -222,7 +214,7 @@ function hostageRefused(stage: IGrapplingStage): IMotionFeatureCase[] {
             .play({
               id: "yieldWeapon",
               location: here(),
-              ...AutoMovieMotionHumanHostage.yieldWeapon(disarm(stage.disarm)),
+              ...AutoMovieMotionHumanHostage.yieldWeapon(disarm("taken")),
             }),
           standing("a"),
         ];
@@ -234,7 +226,7 @@ function hostageRefused(stage: IGrapplingStage): IMotionFeatureCase[] {
       location: here(),
       performers: FACING_PAIR,
       get composition() {
-        const armedDisarm = disarm(stage.disarm);
+        const armedDisarm = disarm("taken");
         return [
           AutoMovieMotionHumanChain.subject("a")
             .play({
@@ -255,24 +247,18 @@ function hostageRefused(stage: IGrapplingStage): IMotionFeatureCase[] {
 }
 
 /** The missing partner and missing occurrence cases use the same roles. */
-function escort(
-  performer: string,
-  action: string,
-  spec?: IGrapplingStage["hostageHold"],
-): AutoMovieMotionHumanHostage.IHold {
+function escort(performer: string, action: string): AutoMovieMotionHumanHostage.IHold {
   return {
-    ...(spec ?? DEFAULT_HOSTAGE_HOLD),
+    ...ESCORT,
     holder: { performer: "a", action },
     hostage: { performer, action: "held" },
   };
 }
 
 /** The defender takes the knife from the armed actor's right hand, or tries to with the left. */
-function disarm(
-  spec?: IGrapplingStage["disarm"], outcome: AutoMovieMotionHumanHostage.IDisarm["outcome"] = "taken",
-): AutoMovieMotionHumanHostage.IDisarm {
+function disarm(outcome: AutoMovieMotionHumanHostage.IDisarm["outcome"]): AutoMovieMotionHumanHostage.IDisarm {
   return {
-    ...(spec ?? DEFAULT_DISARM),
+    approach: 0.45, hold: 0.6, withdraw: 0.45, wrist: "wristRight", forearm: "forearmRight",
     defender: { performer: "a", action: "disarm" },
     armed: { performer: "b", action: "yieldWeapon" },
     weapon: "knife", handle: "grip", hand: outcome === "taken" ? "right" : "left", armedHand: "right", outcome,
@@ -280,14 +266,15 @@ function disarm(
 }
 
 /** A folding knife held at its grip in the right hand, of `b` unless another holds it. */
-function armedKnife(
-  subject: IAutoMovieModelDeclaration, holder: "a" | "b" = "b",
-): NonNullable<IMotionFeatureCase["props"]>[number] {
+function armedKnife(holder: "a" | "b" = "b"): NonNullable<IMotionFeatureCase["props"]>[number] {
   return {
     ...AutoMovieMotionHumanObject.prop({
       id: "knife",
       location: here(),
-      subject,
+      subject: AutoMovieArchetypeSword.create({
+        location: here(), id: "knife", kind: "knife", bladeLength: 0.14, bladeWidth: 0.025, hiltLength: 0.11,
+        balance: 0.04, mass: 0.22,
+      }),
       frame: { position: { x: 0, y: 1, z: 0.25 }, rotation: IDENTITY },
       fixed: false,
     }),
@@ -357,11 +344,10 @@ function shoved(): IMotionFeatureCase {
  * hostage goes as far as the holder, and both are held and loosed on the same seconds. A blade
  * in the other hand keeps its point where it was set beside the hostage.
  */
-function hostageHeld(stage: IGrapplingStage): readonly IMotionFeatureCase[] {
-  const spec = stage.hostageHold ?? DEFAULT_HOSTAGE_HOLD;
+function hostageHeld(): readonly IMotionFeatureCase[] {
   const walk = (name: string, weapon?: AutoMovieMotionHumanHostage.IHold["weapon"]): IMotionFeatureCase => {
     const hold: AutoMovieMotionHumanHostage.IHold = {
-      ...spec, ...(weapon === undefined ? {} : { weapon }),
+      ...ESCORT, ...(weapon === undefined ? {} : { weapon }),
       holder: { performer: "a", action: "act" }, hostage: { performer: "b", action: "act" },
     };
     const goes = (subject: "a" | "b"): IMotionFeaturePromise => ({
@@ -387,7 +373,7 @@ function hostageHeld(stage: IGrapplingStage): readonly IMotionFeatureCase[] {
         prop: "knife", point: "point", side: "right",
         target: { type: "proportional", of: on("shoulderRight"), axes: "heading", y: { metres: BLADE_OFF } },
       }),
-      props: [armedKnife(stage.knife ?? defaultKnife(), "a")],
+      props: [armedKnife("a")],
     },
   ];
 }
@@ -397,11 +383,7 @@ function hostageHeld(stage: IGrapplingStage): readonly IMotionFeatureCase[] {
  * defender's hand holds it at the end of the film and the partner's no longer
  * does. Denied, the knife stays where it was.
  */
-function hostageDisarmed(
-  knife?: IAutoMovieModelDeclaration,
-  spec?: IGrapplingStage["disarm"],
-  outcome: AutoMovieMotionHumanHostage.IDisarm["outcome"] = "taken",
-): IMotionFeatureCase {
+function hostageDisarmed(outcome: AutoMovieMotionHumanHostage.IDisarm["outcome"]): IMotionFeatureCase {
   const taken: boolean = outcome === "taken";
   const of = (subject: string, action: string, event: string): IMotionFeatureCase.IEvent => ({
     type: "event",
@@ -414,10 +396,10 @@ function hostageDisarmed(
     location: here(),
     performers: FACING_PAIR,
     get props() {
-      return [armedKnife(knife ?? defaultKnife())];
+      return [armedKnife()];
     },
     get composition() {
-      const armedDisarm = disarm(spec, outcome);
+      const armedDisarm = disarm(outcome);
       return [
         AutoMovieMotionHumanChain.subject("a")
           .play({
@@ -538,35 +520,8 @@ const BEHIND_PAIR: IMotionFeatureCase["performers"] = [
 /** The seconds a clock reading may differ by, as the lead cases allow. */
 const ROUNDING: number = Math.sqrt(Number.EPSILON);
 
-const DEFAULT_CLINCH_TIMING: Pick<Timing, "approach" | "withdraw"> = {
-  approach: 0.45,
-  withdraw: 0.45,
-};
-
-const DEFAULT_GRAB_TIMING: Timing = {
-  approach: 0.45,
-  hold: 0.8,
-  withdraw: 0.45,
-};
-
-const DEFAULT_HEADLOCK_TIMING: Timing = {
-  approach: 0.5,
-  hold: 2,
-  withdraw: 0.5,
-};
-
-const DEFAULT_HAIR_PULL: NonNullable<IGrapplingStage["hairPull"]> = {
-  approach: 0.45, hold: 1.2, withdraw: 0.45, draw: 0.5,
-};
-
-const DEFAULT_RESTRAIN: NonNullable<IGrapplingStage["restrain"]> = {
-  approach: 0.45,
-  hold: 3,
-  withdraw: 0.45,
-  holds: [bears("left", "shoulderRight"), bears("right", "shoulderLeft")],
-};
-
-const DEFAULT_HOSTAGE_HOLD: NonNullable<IGrapplingStage["hostageHold"]> = {
+/** The holder's left palm on the hostage's shoulder, and the way the two go. */
+const ESCORT: Timing & Pick<AutoMovieMotionHumanHostage.IHold, "route" | "holds" | "follows"> = {
   approach: 0.5,
   hold: 1.5,
   withdraw: 0.5,
@@ -578,24 +533,3 @@ const DEFAULT_HOSTAGE_HOLD: NonNullable<IGrapplingStage["hostageHold"]> = {
     { kind: "bear", effector: { type: "hand", side: "left", surface: "palm" }, on: { type: "site", entity: "a", site: "shoulderLeft" } },
   ],
 };
-
-const DEFAULT_DISARM: NonNullable<IGrapplingStage["disarm"]> = {
-  approach: 0.45,
-  hold: 0.6,
-  withdraw: 0.45,
-  wrist: "wristRight",
-  forearm: "forearmRight",
-};
-
-function defaultKnife(): IAutoMovieModelDeclaration {
-  return AutoMovieArchetypeSword.create({
-    location: here(),
-    kind: "knife",
-    id: "knife",
-    bladeLength: 0.14,
-    bladeWidth: 0.025,
-    hiltLength: 0.11,
-    balance: 0.04,
-    mass: 0.22,
-  });
-}

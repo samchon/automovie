@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-A turn or a crouch of the trunk and an optional palm contact, over the entered base.
+A turn, a crouch or both of the trunk and an optional palm contact, over the entered base.
 
 - satisfied: true
 
@@ -16,7 +16,7 @@ The blocking with its degrees or metres, the contact and the lengths are paramet
 
 `grappling-stage-seoi-nage` asks for a quarter turn of the thrower's shoulders and for the partner's hips down by the stated depth on one accent, and `clinch-stage-back`, `-side` and `-denied` for the depth, the turn and the stillness of other cues. The test beside the file asks for no contact in a denied cue.
 
-`grappling-stage-cue-contact` asks for the palm on the partner's shoulder from the accent to the release.
+`clinch-stage-turned-under` asks for the turn and the depth of one role together. `grappling-stage-cue-contact` asks for the palm on the partner's shoulder from the accent to the release.
 
 Unproven: they are written, not run. Repair: run them when the engine is finished.
 

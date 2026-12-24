@@ -17,6 +17,7 @@ import { AutoMovieMotionHumanSocial as Social } from "../../../templates/interac
 import { AutoMovieMotionHumanFloor } from "../../../templates/locomotion/floor/AutoMovieMotionHumanFloor";
 import { actPromises as See } from "../internal/actPromises";
 import { socialActCase } from "../internal/socialActCase";
+import { companyFeatures } from "./companyFeatures";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import { rescueFeatures } from "./rescueFeatures";
@@ -258,8 +259,11 @@ export function socialActFeatures(): readonly IMotionFeatureCase[] {
         { beat: Social.HAND_BEATS.backhandSlap, seconds: 0.35 },
         { beat: Social.HAND_BEATS.fistBump, seconds: 0.35 },
         { beat: Social.HAND_BEATS.dap, seconds: 0.35 },
+        // A beat of one's own: the second pats the first on the shoulder.
+        { beat: { type: "tap", surface: "palm", on: "shoulder" }, seconds: 0.4 },
       ],
-    }), ["beat1", "beat2", "beat3", "beat4", "relax"], { seen: [
+    }), ["beat1", "beat2", "beat3", "beat4", "beat5", "relax"], { seen: [
+      See.meets(["b", "palmRight"], ["a", "shoulderRight"], See.at("beat5")),
       See.meets(See.socket("a", "palmRight"), See.socket("b", "palmRight"), See.at("beat1")),
       See.meets(["a", "handBackRight"], ["b", "handBackRight"], See.at("beat2")),
       See.meets(See.socket("a", "fistRight"), See.socket("b", "fistRight"), See.at("beat3")),
@@ -347,6 +351,7 @@ export function socialActFeatures(): readonly IMotionFeatureCase[] {
       ] },
     )),
     ...rescueFeatures(),
+    ...companyFeatures(),
     pair("social-act-lift-child", () => Social.liftChild(CARRY), ["held", "setDown"], {
       performers: WITH_SMALL, seen: [
         ...carried(["b", "abdomen"], ["a", "sternum"]),
@@ -481,19 +486,22 @@ export function socialActFeatures(): readonly IMotionFeatureCase[] {
         See.leansTo("a", BACK, See.at("settled")),
       ],
     }),
-    // The partition's back is 0.29 m ahead and its +X end 0.15 m to the performer's left.
+    // The partition's back is 0.29 m ahead and covers the whole body to its +X end.
     one("social-act-peek", () => Social.peek({
       ...TIMING, hold: Social.COVERT_SECONDS.peek, withdraw: Social.COVERT_SECONDS.duckBack,
-      edge: world(0.15, 1.6, 0.2), target: FACE_OF_B, side: "left",
+      edge: world(COVER_EDGE, 1.6, 0.2), target: FACE_OF_B, side: "left",
       hand: { side: "right", on: world(-0.15, 1.35, 0.29, -90, X) },
       exposureMetres: Social.PEEK_EXPOSURES.halfHead,
     }), ["ready", "relax"], {
-      performers: withPartner(0, 2.5, 180), props: () => [partition(at(-0.45, 0, 0.35))], seen: [
-        See.meets(["a", "cheekLeft"], See.world(0.15 + Social.PEEK_EXPOSURES.halfHead, 1.6, 0.2), held),
+      performers: withPartner(0, 2.5, 180), props: () => [partition(at(COVER_EDGE - PARTITION_LENGTH / 2, 0, 0.35))], seen: [
+        See.meets(["a", "cheekLeft"], See.world(COVER_EDGE + Social.PEEK_EXPOSURES.halfHead, 1.6, 0.2), held),
         See.meets(["a", "palmRight"], See.world(-0.15, 1.35, 0.29), held),
         ...See.watches("a", ["b", "face"], middle),
         // Before and after it the head is behind the edge.
-        See.past(See.world(0.15, 1.6, 0.2), ["a", "cheekLeft"], X, See.at("start", "end")),
+        See.past(See.world(COVER_EDGE, 1.6, 0.2), ["a", "cheekLeft"], X, See.at("start", "end")),
+        // The hips and the feet stay behind it all the while.
+        ...(["hipLeft", "soleLeft"] as const).map((region) =>
+          See.past(See.world(COVER_EDGE, 1, 0.2), ["a", region], X, See.during("start", "end"))),
       ],
     }),
     // The partition's face is 0.29 m to the performer's left.
@@ -705,9 +713,14 @@ function infant(): IAutoMovieMotionPerformance.IProp {
   return inHand("infant", AutoMovieArchetypeInfant.create({ location: LOCATION, ...INFANT }), "left", "seat");
 }
 
+/** Metres of a partition along its face. */
+const PARTITION_LENGTH: number = 1.2;
+/** Metres to the performer's left where the cover of a peek ends: a little past the shoulder. */
+const COVER_EDGE: number = 0.25;
+
 function partition(frame: ReturnType<typeof at>): IAutoMovieMotionPerformance.IProp {
   return fixture("wall", AutoMovieArchetypeWall.create({
-    location: LOCATION, kind: "full", height: 2.4, length: 1.2, thickness: 0.12, mass: 160,
+    location: LOCATION, kind: "full", height: 2.4, length: PARTITION_LENGTH, thickness: 0.12, mass: 160,
   }), frame);
 }
 

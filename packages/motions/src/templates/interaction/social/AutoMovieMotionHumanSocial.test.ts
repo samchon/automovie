@@ -68,6 +68,20 @@ test("four glasses share a clock while each pair keeps its own rims", () => {
   }
 });
 
+test("any number of pairs toast on one clock", () => {
+  const pair = (index: number) => ({
+    width: 0.07,
+    participants: [
+      { performer: `host${index}`, action: "toast", role: "initiator", side: "right" },
+      { performer: `guest${index}`, action: "toast", role: "responder", side: "right" },
+    ] as const,
+  });
+  const plays = Social.toastAll({ ...timing, pairs: [pair(1), pair(2), pair(3)] });
+  admit(plays);
+  assert.deepEqual(plays.map((play) => play.role), ["guest1", "guest2", "guest3", "guest4", "guest5", "guest6"]);
+  for (const play of plays) assert.equal(play.binding?.partners?.length, 5);
+});
+
 test("a hug reaches both back sites while a clasp leaves one arm free", () => {
   const hugs = Social.hug(duet);
   const clasps = Social.shoulderClasp({ ...duet, side: "right" });

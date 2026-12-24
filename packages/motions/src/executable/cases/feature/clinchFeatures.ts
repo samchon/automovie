@@ -1,3 +1,4 @@
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { AutoMovieHumanoidRegion, IAutoMovieMotionFrameTargetSite } from "@automovie/interface";
 
 import { AutoMovieMotionHumanGrappling as Grappling } from "../../../templates/interaction/grappling/AutoMovieMotionHumanGrappling";
@@ -62,6 +63,10 @@ function cues(): readonly IMotionFeatureCase[] {
   return [
     cue("back", { type: "dip", depth: 0.15, pitch: 20 }, { type: "dip", depth: 0.25, pitch: 5 }),
     cue("side", { type: "turn", degrees: 60 }, { type: "turn", degrees: -45 }),
+    // The thrower turns in under the partner on one accent.
+    cue("turned-under", {
+      type: "together", moves: [{ type: "turn", degrees: 60 }, { type: "dip", depth: 0.2, pitch: 10 }],
+    }, { type: "dip", depth: 0.1, pitch: 15 }),
     cue("denied", { type: "denied" }, { type: "denied" }),
   ];
 }
@@ -86,6 +91,8 @@ function shown(subject: "a" | "b", blocking: Grappling.Blocking): readonly IMoti
           ? { minimum: Math.sin(blocking.degrees * Math.PI / 360) }
           : { maximum: Math.sin(blocking.degrees * Math.PI / 360) }),
       }];
+    case "together":
+      return blocking.moves.flatMap((move) => shown(subject, move));
     case "denied":
       return [{ type: "travel", point: hips, from: start, to: accent, maximum: SITE }];
   }
@@ -99,4 +106,4 @@ function on(entity: string, site: AutoMovieHumanoidRegion): IAutoMovieMotionFram
 const CLOSE: pairCase.IApart = { shares: { upperArm: 1, forearm: 0.9 } };
 
 /** Metres a displayed place may lie from where it was asked. */
-const SITE: number = 0.005;
+const { FILM_SITE: SITE } = AutoMovieGeometryFilmToleranceOperations;
