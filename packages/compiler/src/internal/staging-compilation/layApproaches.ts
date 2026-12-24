@@ -29,6 +29,8 @@ import { playMovement } from "./playMovement";
 import { readPose } from "./readPose";
 import { rootSections } from "./rootSections";
 import { standCurve } from "./standCurve";
+import { stopBehind } from "./stopBehind";
+import { sumAdded } from "./sumAdded";
 import { takeOver } from "./takeOver";
 
 /** The movement with the ways between its targets. */
@@ -157,19 +159,44 @@ function layOnce(
     } else if (meets.length > 0) {
       // All lists of a group meet the same targets, and that of the root leads the rest.
       const leading: IApproachPlan = root ?? first;
+      const stops: Map<number, number | null> = new Map();
+      for (const { freedom, meets: own } of group) {
+        if (freedom === "root") continue;
+        const { target, time } = own.at(-1)!;
+        const { second } = targets[target]!;
+        const valueAt = (number: number): IAutoMovieResolvedPose.IBody => targets[number]!.knot.pose.bodies.find((one) => one.body === body)!;
+        const there: IAutoMovieResolvedPose.IBody = valueAt(target);
+        const before: IApproachPlan.IMeet | undefined = own.at(-2);
+        const from: number = (before === undefined ? now : valueAt(before.target)).values[freedom]!;
+        const value: number = there.values[freedom]!;
+        const stop: IAutoMovieStagingResult<number | null> = stopBehind(passes, {
+          time,
+          second,
+          way: value - from,
+          rate: there.rates?.[freedom] ?? null,
+          // The range counts for what is played, with the additions.
+          value: value + (sumAdded(start.added, body, second, "left")?.values[freedom] ?? 0),
+          least: rig.coordinates[freedom]!.least,
+          most: rig.coordinates[freedom]!.most,
+        });
+        if (!stop.success) return stop;
+        stops.set(freedom, stop.value);
+      }
       const answer: ReturnType<typeof passes.layApproach> = passes.layApproach(
         `${staging.staging.id}/${staging.bodies[body]!.id}/${begin}/${coordinates[0] ?? "root"}${part}`,
         {
           from: { bodies: [now] },
           over: null,
           start: begin,
-          targets: leading.meets.map(({ target, time }, k): AutoMovieKinematicsApproachLaying.ITarget => ({
+          targets: leading.meets.map(({ target, time }, k, all): AutoMovieKinematicsApproachLaying.ITarget => ({
             second: targets[target]!.second,
             pose: { bodies: targets[target]!.knot.pose.bodies.filter((one) => one.body === body) },
             half: null,
             time,
             own: group.flatMap(({ freedom, meets: own }) =>
-              freedom === "root" ? [] : [{ body, coordinate: freedom, ...own[k]!.time }],
+              freedom === "root"
+                ? []
+                : [{ body, coordinate: freedom, ...own[k]!.time, stop: k === all.length - 1 ? stops.get(freedom)! : null }],
             ),
             beside: group.flatMap(({ freedom, meets: own }) =>
               freedom === "root" ? [] : own[k]!.beside.map((one) => ({ body, coordinate: freedom, ...one })),
