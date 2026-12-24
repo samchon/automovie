@@ -1,7 +1,9 @@
+import type { IAutoMovieModelOutputFill } from "./IAutoMovieModelOutputFill";
 import type { IAutoMovieModelOutputLight } from "./IAutoMovieModelOutputLight";
 import type { IAutoMovieModelOutputMaterial } from "./IAutoMovieModelOutputMaterial";
 import type { IAutoMovieModelOutputMorph } from "./IAutoMovieModelOutputMorph";
 import type { IAutoMovieModelOutputScale } from "./IAutoMovieModelOutputScale";
+import type { IAutoMovieModelOutputStream } from "./IAutoMovieModelOutputStream";
 
 /**
  * What one channel of a rig moves in the picture of its model.
@@ -22,5 +24,7 @@ export interface IAutoMovieModelOutput {
     | IAutoMovieModelOutputMorph
     | IAutoMovieModelOutputMaterial
     | IAutoMovieModelOutputLight
-    | IAutoMovieModelOutputScale;
+    | IAutoMovieModelOutputScale
+    | IAutoMovieModelOutputFill
+    | IAutoMovieModelOutputStream;
 }

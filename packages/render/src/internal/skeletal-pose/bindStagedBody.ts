@@ -80,6 +80,7 @@ export function bindStagedBody(
     rig,
     joints,
     rests,
+    own,
   );
   const skin: IStagedSkin | null = skinOf();
   const matter: ILooseParts = prepareLooseParts(

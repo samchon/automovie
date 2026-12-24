@@ -132,7 +132,7 @@ export function placeAssembly(
         add({ ...to, material: material(to.material)! });
       else if (to.type === "light")
         add({ ...to, light: lamps.get(to.light) ?? to.light });
-      else if (to.type === "scale")
+      else if ("part" in to)
         for (const part of partId(to.part)) add({ ...to, part });
       else add(to);
     });

@@ -12,8 +12,11 @@ import type * as THREE from "three";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
+import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isMesh } from "../three-kinds/isMesh";
+import { prepareFill } from "../vessel-drawing/prepareFill";
+import { prepareStream } from "../vessel-drawing/prepareStream";
 import { CONTACT_BINDING } from "./CONTACT_BINDING";
 import type { IContactMesh } from "./IContactMesh";
 import type { IDrivenNumber } from "./IDrivenNumber";
@@ -41,12 +44,17 @@ import { skinScaleTarget } from "./skinScaleTarget";
  *
  * A shape that follows a joint is read from the angle of that joint, whatever the
  * coordinates are that the rig turns it by.
+ *
+ * The contents of a vessel are drawn for where the vessel stands when a sample is written.
+ *
+ * @param own Takes the shapes that are made here and have to be released with the model.
  */
 export function prepareStagedOutputs(
   model: Pick<IAutoMovieRenderModelObject, "object" | "parts" | "outputs" | "materials" | "lights" | "expressionTargets">,
   rig: IAutoMovieResolvedRig,
   joints: readonly IStagedJoint[],
   rests: Readonly<Record<string, IAutoMovieRestFrame | undefined>>,
+  own?: (resource: IOwnedResource) => void,
 ): IStagedOutputs {
   const { object, expressionTargets = [] }: Pick<IAutoMovieRenderModelObject, "object" | "expressionTargets"> = model;
   const channels: readonly (readonly [id: string, number: number])[] = rig.coordinates.flatMap(
@@ -175,7 +183,7 @@ export function prepareStagedOutputs(
     const key: string = JSON.stringify(output.to);
     written.set(key, [...(written.get(key) ?? []), output]);
   }
-  const numberOf: ReturnType<typeof prepareNumbers> = prepareNumbers(model);
+  const numberOf: ReturnType<typeof prepareNumbers> = prepareNumbers(model, own);
   for (const those of written.values()) {
     const number: IDrivenNumber | null = numberOf(those[0]!.to);
     if (number)
@@ -261,6 +269,7 @@ function targetOf(to: IAutoMovieModelOutput["to"]): string | null {
 /** Find the number that an output moves, or `null` when the model has none or a morph target stands for it. */
 function prepareNumbers(
   { parts, materials, lights = [] }: Pick<IAutoMovieRenderModelObject, "parts" | "materials" | "lights">,
+  own?: (resource: IOwnedResource) => void,
 ): (to: IAutoMovieModelOutput["to"]) => IDrivenNumber | null {
   // Two numbers of one material or light are drawn together.
   const surfaces: ReadonlyMap<string, ReturnType<typeof prepareMaterialNumbers>> = new Map(
@@ -276,6 +285,8 @@ function prepareNumbers(
     if (to.type === "morph") return null;
     const part: THREE.Object3D | undefined = parts.get(to.part);
     if (!part || (isMesh(part) && isAutoMovieSkinnedMesh(part))) return null;
+    if (to.type === "fill") return isMesh(part) ? prepareFill(to, part, own) : null;
+    if (to.type === "stream") return isMesh(part) ? prepareStream(to, part, own) : null;
     const { scale }: THREE.Object3D = part;
     const { [to.axis]: rest }: THREE.Vector3 = scale;
     return {

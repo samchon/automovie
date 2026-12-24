@@ -26,6 +26,18 @@ export const MODEL_OUTPUT_FIELD: ModelField.IRecord<IAutoMovieModelOutput> = {
           part: MODEL_PLACE.part,
           axis: MODEL_PLACE.fixed,
         },
+        fill: {
+          type: MODEL_PLACE.fixed,
+          part: MODEL_PLACE.part,
+          share: MODEL_PLACE.ratio,
+          repose: MODEL_PLACE.degrees,
+        },
+        stream: {
+          type: MODEL_PLACE.fixed,
+          part: MODEL_PLACE.part,
+          speed: { number: "m/s" },
+          falls: MODEL_PLACE.metres,
+        },
       },
     },
   },

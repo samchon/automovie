@@ -260,10 +260,10 @@ export function assembleModel(
     if (to.type === "light" && !lightIds.has(to.light)) missing("light", to.light);
     else if (to.type === "material" && !materials.some(({ id }) => id === to.material))
       missing("material", to.material);
-    else if (to.type === "scale") {
-      const scaled = pieces.filter(({ element, part }) => element.id === to.part || part.id === to.part);
-      if (!scaled.length) missing("part", to.part);
-      for (const { part } of scaled)
+    else if ("part" in to) {
+      const moved = pieces.filter(({ element, part }) => element.id === to.part || part.id === to.part);
+      if (!moved.length) missing("part", to.part);
+      for (const { part } of moved)
         outputs.push({ ...output, to: { ...to, part: part.id } });
     } else outputs.push(output);
   }
