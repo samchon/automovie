@@ -211,6 +211,32 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "tabletop-slate-board-of-its-own-form": {
+    // No kind names it: a flat stone board with a low lip.
+    create: () =>
+      AutoMovieArchetypeTableware.create({
+        location: { file: "src/executable/cases/tabletopCases.ts", line: 212, column: 7 },
+        form: {
+          name: "slate board",
+          outline: "rectangular",
+          material: "stone",
+          acoustic: "stone",
+          color: "#3f4347",
+        },
+        length: 0.3,
+        width: 0.2,
+        height: 0.016,
+        thickness: 0.006,
+        corner: 0.01,
+        mass: 0.9,
+      }),
+    promises: [
+      ...DISH,
+      MASS_PROMISE,
+      measures("x", "length"),
+      measures("z", "width"),
+    ],
+  },
   "tabletop-saucer-of-an-own-size": {
     create: () =>
       AutoMovieArchetypeTableware.create({

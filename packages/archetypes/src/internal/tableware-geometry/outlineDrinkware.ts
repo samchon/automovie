@@ -15,22 +15,27 @@ const OPENING: readonly number[] = [30, 45, 60, 75, 90];
 const CLOSING: readonly number[] = [0, 20, 40, 60];
 
 /**
- * The outline of each kind's body: a mug and a glass run straight from floor to
- * rim, a cup opens up to its rim, a wine glass opens to its belly and closes to
- * its rim, and a bottle stands upright to its shoulder and closes to its neck.
+ * The stations of a body's outline: `straight` from floor to rim, `opening` up to
+ * its rim, opening to its `belly` and closing to its rim, or upright to its
+ * `shoulder` and closing to its neck.
  */
 export function outlineDrinkware(
-  kind: AutoMovieArchetypeDrinkware.Kind,
+  outline: AutoMovieArchetypeDrinkware.IForm["outline"],
   belly: number,
 ): readonly IDrinkwareStation[] {
-  if (kind === "mug" || kind === "glass")
-    return [
-      { at: 0, floor: 1, widest: 0, end: 0 },
-      { at: 1, floor: 0, widest: 0, end: 1 },
-    ];
-  if (kind === "cup") return open(1);
-  if (kind === "wineGlass") return [...open(belly), ...close(belly).slice(1)];
-  return [{ at: 0, floor: 0, widest: 1, end: 0 }, ...close(belly)];
+  switch (outline) {
+    case "straight":
+      return [
+        { at: 0, floor: 1, widest: 0, end: 0 },
+        { at: 1, floor: 0, widest: 0, end: 1 },
+      ];
+    case "opening":
+      return open(1);
+    case "belly":
+      return [...open(belly), ...close(belly).slice(1)];
+    case "shoulder":
+      return [{ at: 0, floor: 0, widest: 1, end: 0 }, ...close(belly)];
+  }
 }
 
 /** From the floor out to the widest place at `belly` of the height. */

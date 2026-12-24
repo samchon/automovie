@@ -52,7 +52,11 @@ export function createBroomArchetype(
     id: params.id ?? "longTool",
     location: params.location,
     name: "broom",
-    draw: drawLongImplement("broom", params, seed),
+    draw: {
+      ...drawLongImplement("broom", params, seed),
+      // Bristles whose length nobody states take most of the head.
+      laws: { bristle: scaled(0.65, headHeight) },
+    },
     parts: [
       {
         id: "head",

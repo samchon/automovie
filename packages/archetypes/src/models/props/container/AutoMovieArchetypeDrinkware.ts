@@ -1,4 +1,6 @@
 import type {
+  AutoMovieAcousticMaterial,
+  AutoMovieModelMaterial,
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
@@ -6,6 +8,7 @@ import type {
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { DRINKWARE_BREAKING } from "../../../internal/tableware-geometry/DRINKWARE_BREAKING";
+import { DRINKWARE_FORMS } from "../../../internal/tableware-geometry/DRINKWARE_FORMS";
 import { DRINKWARE_MODELS } from "../../../internal/tableware-geometry/DRINKWARE_MODELS";
 import { DRINKWARE_REFERENCE } from "../../../internal/tableware-geometry/DRINKWARE_REFERENCE";
 import { DRINKWARE_UNITS } from "../../../internal/tableware-geometry/DRINKWARE_UNITS";
@@ -30,7 +33,16 @@ export namespace AutoMovieArchetypeDrinkware {
    * author states its `level`, and it neither flows nor pours. Mugs and cups are
    * of ceramic, water bottles of plastic and the other vessels of glass.
    *
-   * @param params The kind, the empty mass, a beer bottle's catalogue record,
+   * @example
+   *   // A glass beer mug, by its parts: a clear tumbler with a loop.
+   *   const stein = AutoMovieArchetypeDrinkware.create({
+   *     location,
+   *     form: { ...AutoMovieArchetypeDrinkware.FORMS.glass, name: "beer mug", handle: true },
+   *     ...AutoMovieArchetypeDrinkware.REFERENCE.mug,
+   *     mass: 0.6,
+   *   });
+   *
+   * @param params The kind or the parts, the empty mass, a beer bottle's catalogue record,
    *   the fill and any other size.
    * @param seed Picks a beer bottle's catalogue record where none is named.
    * @returns The vessel declaration with grips and optional breakage.
@@ -78,8 +90,52 @@ export namespace AutoMovieArchetypeDrinkware {
     wineBottle: true,
   });
 
+  /** The parts, matter and look of each named kind, to state another from. */
+  export const FORMS: Readonly<Record<Kind, IForm>> = DRINKWARE_FORMS;
+
   /**
-   * The affordance ids:
+   * The parts a vessel has, its matter and its look. Its sizes, limits, grips and
+   * openings follow from them, whether or not it has a name among the kinds.
+   */
+  export interface IForm {
+    /** What the vessel is called. */
+    name: string;
+
+    /**
+     * The body: `straight` from floor to rim, `opening` to its rim, widest at its
+     * `belly` and closing to its rim, or upright to its `shoulder` and closing to
+     * a neck.
+     */
+    outline: "straight" | "opening" | "belly" | "shoulder";
+
+    /** Whether a loop stands off the body at `+X`. */
+    handle: boolean;
+
+    /** Whether the body stands on a stem over a foot. */
+    stem: boolean;
+
+    /** What the vessel is of. */
+    material: AutoMovieModelMaterial;
+
+    /** What it sounds like when it is set down. */
+    acoustic: AutoMovieAcousticMaterial;
+
+    /** Color of the vessel, as `#rrggbb`. */
+    color: string;
+
+    /** How much its wall hides what stands behind it, picture only. */
+    opacity: number;
+
+    /** Color of what stands in it, picture only. */
+    drinkColor: string;
+
+    /** Where a full charge stands, as a share of the height inside the body. */
+    full: number;
+  }
+
+  /**
+   * The affordance ids. Which a vessel has follows from its parts; the kinds
+   * named here are those that have the part:
    *
    * - `body`: a power grip round the body, taken from the `-X` side; every kind.
    * - `grip`: the centre of a mug's or a cup's hook bar.
@@ -151,9 +207,38 @@ export namespace AutoMovieArchetypeDrinkware {
     DRINKWARE_UNITS;
 
   /** The parameters: the kind, the fill and any size other than the reference. */
-  export type IParams = {
-    [K in Kind]: IKindParams<K>;
-  }[Kind];
+  export type IParams =
+    | {
+        [K in Kind]: IKindParams<K>;
+      }[Kind]
+    | IFormedParams;
+
+  /**
+   * A vessel by its own parts. It has no reference sizes, so its author states
+   * each one the parts need, or takes them from {@link REFERENCE}.
+   */
+  export interface IFormedParams extends Partial<Record<Dimension, number>> {
+    /** Never present: the parts are stated instead. */
+    kind?: never;
+
+    /** The parts the vessel has. */
+    form: IForm;
+
+    /** Where the production declares this model. */
+    location?: IAutoMovieCompilerLocation;
+
+    /** An impact threshold measured on this vessel at this fill, joules. */
+    fracture?: number;
+
+    /** Never present: the author states the sizes. */
+    model?: never;
+
+    /** The model's id, unique in a scene; `drinkware` when absent. */
+    id?: string;
+
+    /** Finite fraction of the full contents, from zero to one; empty when absent. */
+    fill?: number;
+  }
 
   /** One kind's parameters, offering only the models that kind reads. */
   export interface IKindParams<K extends Kind> extends Partial<
@@ -161,6 +246,10 @@ export namespace AutoMovieArchetypeDrinkware {
   > {
     /** Which vessel. */
     kind: K;
+
+    /** Never present: the kind states the parts. */
+    form?: never;
+
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;
     /** An impact threshold measured on this beer bottle at this fill, joules. */
@@ -228,7 +317,9 @@ export namespace AutoMovieArchetypeDrinkware {
    * (https://berlinpackaging.eu/en-international/products/long-neck-se-330ml-cr-26-flint).
    */
   export const MODELS: Readonly<{
-    [K in Kind]?: Readonly<Record<IKindModels[K], Figures>>;
+    [K in Kind]?: Readonly<
+      Record<Exclude<IKindModels[K], "specimen">, Figures>
+    >;
   }> = DRINKWARE_MODELS;
 
   /** What each kind measures where its author says nothing. */

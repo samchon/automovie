@@ -7,6 +7,8 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { TABLEWARE_FORMS } from "./TABLEWARE_FORMS";
+import { TABLEWARE_REFERENCE } from "./TABLEWARE_REFERENCE";
 import { drawTableware } from "./drawTableware";
 
 type Dimension = AutoMovieArchetypeTableware.Dimension;
@@ -18,8 +20,6 @@ interface IHalf {
   z: Length;
 }
 
-const PORCELAIN: string = "#f2efe8";
-
 const RIMS = [
   { id: "leftRim", edge: "max", along: 1 },
   { id: "rightRim", edge: "min", along: -1 },
@@ -28,8 +28,8 @@ const RIMS = [
 const dim = quantity<Dimension>;
 
 /**
- * A plate, a platter or a saucer: a floor and a wall that flares from the foot to
- * the rim, as thick upright as the floor. Floor and wall lean alike, so another
+ * A flat piece: a floor and a wall that flares from the foot to the rim, as thick
+ * upright as the floor. Floor and wall lean alike, so another
  * piece of the same size lies on the floor without meeting the wall.
  */
 export function createTablewareArchetype(
@@ -39,19 +39,20 @@ export function createTablewareArchetype(
   AutoMovieArchetypeTableware.Affordance,
   Dimension
 > {
-  const { kind, location, id } = params;
-  const platter: boolean = kind === "platter";
+  const { location, id } = params;
+  const form = params.form ?? TABLEWARE_FORMS[params.kind];
+  const rectangular: boolean = form.outline === "rectangular";
   const height = dim("height");
   const thickness = dim("thickness");
-  const footLength = dim(platter ? "footLength" : "foot");
-  const footWidth = dim(platter ? "footWidth" : "foot");
+  const footLength = dim(rectangular ? "footLength" : "foot");
+  const footWidth = dim(rectangular ? "footWidth" : "foot");
   const foot: IHalf = {
     x: scaled(0.5, footLength),
     z: scaled(0.5, footWidth),
   };
   const rim: IHalf = {
-    x: scaled(0.5, dim(platter ? "length" : "diameter")),
-    z: scaled(0.5, dim(platter ? "width" : "diameter")),
+    x: scaled(0.5, dim(rectangular ? "length" : "diameter")),
+    z: scaled(0.5, dim(rectangular ? "width" : "diameter")),
   };
   /** How far the wall leans out while it rises by the floor's thickness. */
   const lean = (axis: "x" | "z"): Length => ({
@@ -75,15 +76,20 @@ export function createTablewareArchetype(
   });
   const inside: IHalf = within(foot);
   const section = (y: Length, half: IHalf) =>
-    platter
+    rectangular
       ? chamferedSection<Dimension>("xz", y, half.x, half.z, dim("corner"))
       : { y, radius: half.x };
   return {
     type: "model",
     location,
     id: id ?? "tableware",
-    name: kind,
-    draw: drawTableware(params, seed),
+    name: form.name,
+    draw: drawTableware(
+      params,
+      form,
+      params.form === undefined ? TABLEWARE_REFERENCE[params.kind] : {},
+      seed,
+    ),
     parts: [
       {
         id: "well",
@@ -97,7 +103,7 @@ export function createTablewareArchetype(
             }),
           ],
         },
-        color: PORCELAIN,
+        color: form.color,
       },
       {
         id: "plate",
@@ -107,7 +113,7 @@ export function createTablewareArchetype(
           outer: [section(0, foot), section(height, rim)],
           inner: [section(0, inside), section(height, within(rim))],
         },
-        color: PORCELAIN,
+        color: form.color,
       },
     ],
     connections: [
@@ -149,6 +155,10 @@ export function createTablewareArchetype(
         depth: footWidth,
       },
     ]),
-    physics: { mass: dim("mass"), material: "ceramic" },
+    physics: {
+      mass: dim("mass"),
+      material: form.material,
+      acoustic: form.acoustic,
+    },
   };
 }

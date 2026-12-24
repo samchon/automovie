@@ -2,12 +2,10 @@ import type {
   AutoMovieModelMaterial,
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
-import { TRAY_BANDS } from "../../../internal/tableware-geometry/TRAY_BANDS";
 import { TRAY_MODELS } from "../../../internal/tableware-geometry/TRAY_MODELS";
 import { TRAY_UNITS } from "../../../internal/tableware-geometry/TRAY_UNITS";
 import { createTrayArchetype } from "../../../internal/tableware-geometry/createTrayArchetype";
@@ -123,7 +121,7 @@ export namespace AutoMovieArchetypeTray {
     | "fold"
     | "mass";
 
-  /** Each dimension's unit, which its band and any model's figure for it share. */
+  /** Each dimension's unit, which any model's figure for it shares. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     TRAY_UNITS;
 
@@ -179,9 +177,4 @@ export namespace AutoMovieArchetypeTray {
       Record<Exclude<IKindModels[K], "specimen">, Figures>
     >;
   }> = TRAY_MODELS;
-
-  /** Published ranges by kind, of which there are none. */
-  export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
-  > = TRAY_BANDS;
 }

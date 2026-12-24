@@ -1,5 +1,4 @@
 import type {
-  AutoMovieModelMaterial,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
 } from "@automovie/interface";
@@ -10,14 +9,11 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-import { DRINKWARE_COLORS } from "./DRINKWARE_COLORS";
-import { DRINKWARE_NAMES } from "./DRINKWARE_NAMES";
 import type { IDrinkwareStation } from "./IDrinkwareStation";
 import { cutDrinkwareOutline } from "./cutDrinkwareOutline";
 import { outlineDrinkware } from "./outlineDrinkware";
 
 type Dimension = AutoMovieArchetypeDrinkware.Dimension;
-type Kind = AutoMovieArchetypeDrinkware.Kind;
 type Declaration = IAutoMovieModelDeclaration<
   AutoMovieArchetypeDrinkware.Affordance,
   Dimension
@@ -28,64 +24,15 @@ type IFittings = Pick<Declaration, "parts"> &
 
 const dim = quantity<Dimension>;
 
-const NOTHING: IFittings = {
-  parts: [],
-  connections: [],
-  sites: [],
-  relations: [],
-};
-
 /** A grip round an upright cylinder, taken from its `-X` side. */
 const ROUND = {
   out: { x: -1, y: 0, z: 0 },
   along: { x: 0, y: 1, z: 0 },
 } as const;
 
-const MATERIALS: Readonly<Record<Kind, AutoMovieModelMaterial>> = {
-  mug: "ceramic",
-  cup: "ceramic",
-  glass: "glass",
-  wineGlass: "glass",
-  beerBottle: "glass",
-  waterBottle: "plastic",
-  wineBottle: "glass",
-};
-
-const SOUNDS = {
-  mug: "stone",
-  cup: "stone",
-  glass: "glass",
-  wineGlass: "glass",
-  beerBottle: "glass",
-  waterBottle: "plastic",
-  wineBottle: "glass",
-} as const;
-
-/** What stands in each vessel, picture only: coffee, tea, water, wine or beer. */
-const DRINKS: Readonly<Record<Kind, string>> = {
-  mug: "#4a2c1a",
-  cup: "#a8642b",
-  glass: "#d5e8ef",
-  wineGlass: "#5c1229",
-  beerBottle: "#d79a2e",
-  waterBottle: "#d5e8ef",
-  wineBottle: "#5c1229",
-};
-
-/** How much a wall hides what stands behind it, picture only. */
-const OPACITIES: Readonly<Record<Kind, number>> = {
-  mug: 1,
-  cup: 1,
-  glass: 0.4,
-  wineGlass: 0.4,
-  beerBottle: 0.75,
-  waterBottle: 0.45,
-  wineBottle: 0.8,
-};
-
 /**
- * A hollow wall on a separate floor, open at its top, with the loop, the stem or
- * the neck of its kind and what stands in it.
+ * A hollow wall on a separate floor, open at its top, with the loop, the stem and
+ * the neck its form has and what stands in it.
  *
  * The drink is a still body whose level the author states. It tilts with its
  * vessel and is not poured.
@@ -95,27 +42,28 @@ const OPACITIES: Readonly<Record<Kind, number>> = {
  */
 export function declareDrinkware(
   params: AutoMovieArchetypeDrinkware.IParams,
+  form: AutoMovieArchetypeDrinkware.IForm,
   draw: IAutoMovieModelDraw<Dimension>,
   belly: number,
   level: number | null,
 ): Declaration {
-  const { kind, fracture } = params;
-  const bottle: boolean =
-    kind === "beerBottle" || kind === "waterBottle" || kind === "wineBottle";
-  const stemmed: boolean = kind === "wineGlass";
-  const handled: boolean = kind === "mug" || kind === "cup";
-  const coat = { color: DRINKWARE_COLORS[kind], opacity: OPACITIES[kind] };
+  const { fracture } = params;
+  const { stem: stemmed, handle: handled } = form;
+  const necked: boolean = form.outline === "shoulder";
+  const coat = { color: form.color, opacity: form.opacity };
   const wall = dim("wall");
   const radius = scaled(0.5, dim("diameter"));
-  const floor = bottle ? radius : scaled(0.5, dim("floorDiameter"));
+  const floor = necked ? radius : scaled(0.5, dim("floorDiameter"));
   const end: Length =
-    kind === "cup"
+    form.outline === "opening"
       ? radius
-      : scaled(0.5, dim(bottle ? "neckDiameter" : "rimDiameter"));
-  const rise: Length =
-    bottle || stemmed
-      ? difference(dim("height"), dim(bottle ? "neckHeight" : "stemLength"))
-      : dim("height");
+      : scaled(0.5, dim(necked ? "neckDiameter" : "rimDiameter"));
+  /** The body between its stem and its neck. */
+  const base: Length = stemmed ? dim("stemLength") : 0;
+  const below: Length = necked
+    ? difference(dim("height"), dim("neckHeight"))
+    : dim("height");
+  const rise: Length = stemmed ? difference(below, base) : below;
   /** The height inside the body, from its floor to its rim or its neck. */
   const body = difference(rise, wall);
   const outerAt = (station: IDrinkwareStation): Length =>
@@ -123,25 +71,23 @@ export function declareDrinkware(
       sum(scaled(station.floor, floor), scaled(station.widest, radius)),
       scaled(station.end, end),
     );
-  const outline = outlineDrinkware(kind, belly);
+  const outline = outlineDrinkware(form.outline, belly);
   const drink = level === null ? [] : cutDrinkwareOutline(outline, level);
   const charge = {
     operator: "*",
     left: dim("fullContents"),
     right: dim("fill"),
   } as const;
-  const fittings: IFittings = bottle
-    ? declareNeck(coat, end, wall)
-    : stemmed
-      ? declareStem(coat, wall)
-      : handled
-        ? declareHandle(coat, radius, wall)
-        : NOTHING;
+  const fitted: readonly IFittings[] = [
+    ...(necked ? [declareNeck(coat, end, wall)] : []),
+    ...(stemmed ? [declareStem(coat, wall)] : []),
+    ...(handled ? [declareHandle(coat, radius, wall, base, rise)] : []),
+  ];
   return {
     type: "model",
     id: params.id ?? "drinkware",
     location: params.location,
-    name: DRINKWARE_NAMES[kind],
+    name: form.name,
     draw,
     parts: [
       {
@@ -166,7 +112,7 @@ export function declareDrinkware(
         : [
             {
               id: "drink",
-              color: DRINKS[kind],
+              color: form.drinkColor,
               mass: charge,
               shape: {
                 type: "tube" as const,
@@ -177,7 +123,7 @@ export function declareDrinkware(
               },
             },
           ]),
-      ...fittings.parts,
+      ...fitted.flatMap((each) => each.parts),
     ],
     connections: [
       {
@@ -196,9 +142,9 @@ export function declareDrinkware(
               child: { part: "drink", align: { y: "min" as const } },
             },
           ]),
-      ...fittings.connections,
+      ...fitted.flatMap((each) => each.connections),
     ],
-    relations: fittings.relations,
+    relations: fitted.flatMap((each) => each.relations),
     sites: touching([
       {
         id: "body",
@@ -207,19 +153,19 @@ export function declareDrinkware(
           part: "body",
           align: { y: "min" },
           // A bottle is held where it stands upright, below its shoulder.
-          offset: { y: scaled(bottle ? belly / 2 : 0.5, body) },
+          offset: { y: scaled(necked ? belly / 2 : 0.5, body) },
           facing: ROUND,
         },
         grip: "power",
         aperture: dim("diameter"),
-        length: bottle ? scaled(belly, body) : body,
+        length: necked ? scaled(belly, body) : body,
       },
-      ...fittings.sites,
+      ...fitted.flatMap((each) => each.sites),
       {
         id: "lip",
         direction: "along",
         at: {
-          part: bottle ? "neck" : "body",
+          part: necked ? "neck" : "body",
           align: { y: "max" },
           offset: { z: end },
         },
@@ -234,8 +180,8 @@ export function declareDrinkware(
         }),
     physics: {
       mass: level === null ? dim("mass") : sum(dim("mass"), charge),
-      material: MATERIALS[kind],
-      acoustic: SOUNDS[kind],
+      material: form.material,
+      acoustic: form.acoustic,
       ...(fracture === undefined ? {} : { outcome: { fracture } }),
     },
   };
@@ -247,12 +193,18 @@ interface ICoat {
 }
 
 /**
- * A clear loop between two mounts, level with the middle of the vessel. Each
+ * A clear loop between two mounts, level with the middle of the body. Each
  * mount starts in the wall at its own height, wherever the wall is there.
  */
-function declareHandle(coat: ICoat, radius: Length, wall: Length): IFittings {
+function declareHandle(
+  coat: ICoat,
+  radius: Length,
+  wall: Length,
+  base: Length,
+  rise: Length,
+): IFittings {
   const bar = scaled(0.5, dim("handleDiameter"));
-  const half = scaled(0.5, dim("height"));
+  const half = sum(base, scaled(0.5, rise));
   const out = sum(sum(radius, dim("handleOpening")), bar);
   const lift = scaled(0.5, sum(dim("handleLoop"), dim("handleDiameter")));
   const low = difference(half, lift);
@@ -286,7 +238,10 @@ function declareHandle(coat: ICoat, radius: Length, wall: Length): IFittings {
             part: "body",
             cast: {
               // The body stands on a floor as thick as its wall.
-              from: { part: "body", offset: { y: difference(y, wall) } },
+              from: {
+                part: "body",
+                offset: { y: difference(y, sum(base, wall)) },
+              },
               toward: { x: 1, y: 0, z: 0 },
               stop: "exit" as const,
             },

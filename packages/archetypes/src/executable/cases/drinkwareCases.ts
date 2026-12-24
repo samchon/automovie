@@ -67,6 +67,29 @@ const beerBottle = (change: Sizes = {}) =>
     ...change,
   });
 
+/** A vessel no kind names: a glass beer mug. */
+const stein = (
+  change: Partial<Omit<AutoMovieArchetypeDrinkware.IFormedParams, "location">>,
+) =>
+  AutoMovieArchetypeDrinkware.create({
+    location: { file: "src/executable/cases/drinkwareCases.ts", line: 70, column: 1 },
+    form: {
+      ...AutoMovieArchetypeDrinkware.FORMS.glass,
+      name: "beer mug",
+      handle: true,
+    },
+    height: 0.15,
+    diameter: 0.085,
+    wall: 0.004,
+    handleLoop: 0.08,
+    handleOpening: 0.03,
+    handleDiameter: 0.014,
+    fullContents: 0.5,
+    fill: 1,
+    mass: 0.6,
+    ...change,
+  });
+
 const weighs = (mass: number): IArchetypePromise => ({
   name: `vessel and drink weigh ${mass} kg together`,
   read: { type: "mass" },
@@ -271,6 +294,50 @@ export const drinkwareCases: Readonly<Record<string, IArchetypeCase>> = {
       measures("neck", "aperture", 0.03),
     ],
   },
+  "drinkware-by-its-parts": {
+    create: () => stein({}),
+    promises: [
+      weighs(0.6 + 0.5),
+      measures("grip", "length", 0.08),
+      measures("grip", "aperture", 0.014),
+      measures("body", "aperture", 0.085),
+    ],
+  },
+  "drinkware-by-its-parts-on-a-stem": {
+    create: () =>
+      stein({
+        form: {
+          ...AutoMovieArchetypeDrinkware.FORMS.wineGlass,
+          name: "toasting goblet",
+          handle: true,
+        },
+        rimDiameter: 0.06,
+        floorDiameter: 0.03,
+        belly: 0.5,
+        stemLength: 0.05,
+        stemDiameter: 0.01,
+        baseDiameter: 0.07,
+      }),
+    promises: [
+      {
+        name: "the loop is level with the middle of the bowl over its stem",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "grip" },
+          along: "y",
+        },
+        equals: 0.05 + (0.15 - 0.05) / 2,
+        within: 1e-9,
+      },
+    ],
+  },
+  ...faultyCases(stein, {
+    "drinkware-by-its-parts-with-a-neck": [
+      { neckHeight: 0.03 },
+      OTHER_KIND_REASON,
+    ],
+  }),
   ...faultyCases(mug, {
     "drinkware-mug-rim-past-body": [
       { rimDiameter: 0.1 },

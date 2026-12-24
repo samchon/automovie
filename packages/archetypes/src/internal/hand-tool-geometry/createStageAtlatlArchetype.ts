@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageAtlatl } from "../../models/props/equipment/AutoMovieArchetypeStageAtlatl";
+import { ATLATL_SPUR } from "./ATLATL_SPUR";
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import { declareStageAtlatl } from "./declareStageAtlatl";
 import { drawLongImplement } from "./drawLongImplement";
@@ -13,5 +14,8 @@ export function createStageAtlatlArchetype(
   AutoMovieArchetypeStageAtlatl.Affordance,
   LongImplementDrawDimension
 > {
-  return declareStageAtlatl(params, drawLongImplement("atlatl", params, seed));
+  return declareStageAtlatl(
+    params,
+    drawLongImplement("atlatl", { ...ATLATL_SPUR, ...params }, seed),
+  );
 }

@@ -4,10 +4,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { SLEDGEHAMMER_FORMS } from "../../../internal/hand-tool-geometry/SLEDGEHAMMER_FORMS";
 import { SLEDGEHAMMER_UNITS } from "../../../internal/hand-tool-geometry/SLEDGEHAMMER_UNITS";
 import { createSledgehammerArchetype } from "../../../internal/hand-tool-geometry/createSledgehammerArchetype";
 
-/** A sledgehammer or a pickaxe, swung in two hands. */
+/** A sledgehammer, a pickaxe or another tool swung in two hands. */
 export namespace AutoMovieArchetypeSledgehammer {
   /**
    * Declares a tool standing on its head at the origin.
@@ -15,8 +16,20 @@ export namespace AutoMovieArchetypeSledgehammer {
    * The handle rises along `+Y` and the head strikes toward `+Z`. A whole mass
    * that leaves the handle lighter than hickory of its volume is reported.
    *
-   * @param params The kind with its sizes and masses, all of which the author
-   *   states.
+   * @example
+   *   // A wooden post maul's long, square head.
+   *   const maul = AutoMovieArchetypeSledgehammer.create({
+   *     location,
+   *     form: { name: "a post maul", head: "block" },
+   *     length: 0.95,
+   *     head: 0.24,
+   *     headWidth: 0.14,
+   *     headHeight: 0.14,
+   *     headMass: 3.8,
+   *     mass: 4.8,
+   *   });
+   *
+   * @param params The kind or the tool's own form with its sizes and masses.
    * @param seed Decides nothing here, since no size is left to draw.
    */
   export function create(
@@ -37,12 +50,27 @@ export namespace AutoMovieArchetypeSledgehammer {
    */
   export type Kind = "sledgehammer" | "pickaxe";
 
+  /** The head of each kind. */
+  export const FORMS: Readonly<Record<Kind, IForm>> = SLEDGEHAMMER_FORMS;
+
+  /** What makes such a tool what it is, whether or not a kind names it. */
+  export interface IForm {
+    /** What the tool is called. */
+    name: string;
+
+    /**
+     * What strikes: a `block` with a flat face, or a `pick` whose two arms fall
+     * from its eye by `droop` to a point and a chisel edge.
+     */
+    head: "block" | "pick";
+  }
+
   /**
    * The affordance ids. The tool stands on its head with the handle up `+Y`:
    *
    * - `face`: the striking face at the head's `+Z` end, half the head's length
-   *   (`head`) from the handle: a sledgehammer's flat face at half its height, or
-   *   a pickaxe's point, lower by its `droop`. Its `+Y` points out along `+Z` and
+   *   (`head`) from the handle: a block's flat face at half its height, or a
+   *   pick's point, lower by its `droop`. Its `+Y` points out along `+Z` and
    *   its `+X` up.
    * - `shaft`: the handle above the head, a bar both hands hold in a two-hand
    *   grip round its `handleDiameter`, the lead hand sliding along it. Its frame
@@ -67,7 +95,37 @@ export namespace AutoMovieArchetypeSledgehammer {
     | "mass";
 
   /** Source location, kind, optional scene id and required dimensions. */
-  export type IParams = ISledgehammerParams | IPickaxeParams;
+  export type IParams = ISledgehammerParams | IPickaxeParams | IFormedParams;
+
+  /**
+   * A tool by its own form. Its author states every size of the head; the
+   * handle's thickness is 0.036 metres and a pick's droop 0.42 of its height when
+   * absent.
+   */
+  export interface IFormedParams
+    extends
+      Record<
+        | "length"
+        | "head"
+        | "headWidth"
+        | "headHeight"
+        | "headMass"
+        | "mass",
+        number
+      >,
+      Partial<Record<"droop" | "handleDiameter", number>> {
+    /** Never present: the form is stated instead. */
+    kind?: never;
+
+    /** The tool's head and name. */
+    form: IForm;
+
+    /** Where the production declares this model. */
+    readonly location?: IAutoMovieCompilerLocation;
+
+    /** Scene subject id; `striking-tool` when absent. */
+    id?: string;
+  }
 
   /** Sizes both kinds take where the author states none, metres. */
   export interface IBuild {
@@ -92,6 +150,9 @@ export namespace AutoMovieArchetypeSledgehammer {
 
     /** Selects the blunt head. */
     kind: "sledgehammer";
+
+    /** Never present: the kind states the form. */
+    form?: never;
   }
 
   /** Pickaxe parameters. */
@@ -111,6 +172,9 @@ export namespace AutoMovieArchetypeSledgehammer {
 
     /** Selects the pickaxe head. */
     kind: "pickaxe";
+
+    /** Never present: the kind states the form. */
+    form?: never;
   }
 
   /** Units of each dimension. */

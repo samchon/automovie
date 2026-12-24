@@ -6,11 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { figuresLeft } from "../authored-measures/figuresLeft";
-import { quantity } from "../authored-measures/quantity";
-import { scaled } from "../authored-measures/scaled";
-
 import { withReference } from "../authored-measures/withReference";
-import { ATLATL_SPUR } from "./ATLATL_SPUR";
 import { LONG_IMPLEMENT_DRAW_BANDS } from "./LONG_IMPLEMENT_DRAW_BANDS";
 import { LONG_IMPLEMENT_DRAW_MODELS } from "./LONG_IMPLEMENT_DRAW_MODELS";
 import { LONG_IMPLEMENT_DRAW_UNITS } from "./LONG_IMPLEMENT_DRAW_UNITS";
@@ -140,7 +136,6 @@ export function drawLongImplement(
   },
   seed: number | undefined,
 ): IAutoMovieModelDraw<LongImplementDrawDimension> {
-
   const ground = { length, mass, width: length, shaftDiameter: length };
   // A swept tool's hands stand on the clear shaft above its head.
   const swept: Partial<Record<Dimension, Limit>> = {
@@ -228,12 +223,7 @@ export function drawLongImplement(
       family: "longTool",
       units: LONG_IMPLEMENT_DRAW_UNITS,
       seed,
-      fixed: kind === "atlatl" ? { ...ATLATL_SPUR, ...params } : params,
-      laws: kind === "broom"
-        ? {
-            bristle: scaled(0.65, quantity("headHeight")),
-          }
-        : {},
+      fixed: params,
       choices: { kind: { value: kind, options } },
       constraints: ROWS[kind],
     },

@@ -263,6 +263,36 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     0.35,
     0.035 - 0.02,
   ),
+  "implement-post-maul-of-its-own-form": sledge(
+    {
+      location: SLEDGE_LOCATION,
+      form: { name: "a post maul", head: "block" },
+      length: 0.95,
+      head: 0.24,
+      headWidth: 0.14,
+      headHeight: 0.14,
+      headMass: 3.8,
+      mass: 4.8,
+    },
+    0.12,
+    0.07,
+  ),
+  "implement-maul-with-a-droop-faulty": {
+    // Only a pick has arms that fall.
+    create: () =>
+      AutoMovieArchetypeSledgehammer.create({
+        location: SLEDGE_LOCATION,
+        form: { name: "a post maul", head: "block" },
+        length: 0.95,
+        head: 0.24,
+        headWidth: 0.14,
+        headHeight: 0.14,
+        droop: 0.03,
+        headMass: 3.8,
+        mass: 4.8,
+      }),
+    faults: OTHER_KIND_REASON,
+  },
   "implement-pickaxe-arms-below-its-eye-faulty": {
     create: () =>
       AutoMovieArchetypeSledgehammer.create({

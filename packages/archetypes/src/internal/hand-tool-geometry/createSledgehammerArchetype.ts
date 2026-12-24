@@ -5,11 +5,15 @@ import type {
 
 import type { AutoMovieArchetypeSledgehammer } from "../../models/props/equipment/AutoMovieArchetypeSledgehammer";
 import { authoredLimit } from "../authored-measures/authoredLimit";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
+import { foreignSizes } from "../authored-measures/foreignSizes";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
 import { sectionBar } from "../device-parts/sectionBar";
+import { SLEDGEHAMMER_FORMS } from "./SLEDGEHAMMER_FORMS";
 import { SLEDGEHAMMER_HANDLE_DENSITY } from "./SLEDGEHAMMER_HANDLE_DENSITY";
 import { SLEDGEHAMMER_HANDLE_RADIUS } from "./SLEDGEHAMMER_HANDLE_RADIUS";
 import { SLEDGEHAMMER_UNITS } from "./SLEDGEHAMMER_UNITS";
@@ -18,7 +22,7 @@ type Dimension = AutoMovieArchetypeSledgehammer.Dimension;
 
 const STEEL: string = "#5c6066";
 
-/** Authored sizes of a head whose author states none, metres. */
+/** Authored sizes of a named tool's head whose author states none, metres. */
 const HEADS: Readonly<
   Record<
     AutoMovieArchetypeSledgehammer.Kind,
@@ -29,8 +33,19 @@ const HEADS: Readonly<
   pickaxe: { head: 0.56, headWidth: 0.04, headHeight: 0.08 },
 };
 
+/** The sizes every such tool has. */
+const SIZES: readonly Dimension[] = [
+  "length",
+  "head",
+  "headWidth",
+  "headHeight",
+  "handleDiameter",
+  "headMass",
+  "mass",
+];
+
 /**
- * A sledgehammer or a pickaxe standing on its head, the handle up `+Y` and the
+ * A two-handed striking tool standing on its head, the handle up `+Y` and the
  * striking end toward `+Z`.
  */
 export function createSledgehammerArchetype(
@@ -40,68 +55,53 @@ export function createSledgehammerArchetype(
   AutoMovieArchetypeSledgehammer.Affordance,
   Dimension
 > {
-  const { kind } = params;
-  const pick: boolean = kind === "pickaxe";
+  const form = params.form ?? SLEDGEHAMMER_FORMS[params.kind];
+  const pick: boolean = form.head === "pick";
   const height = quantity<Dimension>("headHeight");
-  const stated: Readonly<Partial<Record<Dimension, number>>> = params;
-  const open = Object.fromEntries(
-    Object.entries({
-      ...HEADS[kind],
-      handleDiameter: 2 * SLEDGEHAMMER_HANDLE_RADIUS,
-    }).filter(([name]) => stated[name as Dimension] === undefined),
-  );
-  const head = authoredLimit<Dimension>("m", "The head's length along Z.");
   return {
     type: "model",
     location: params.location,
-    id: params.id ?? kind,
-    name: pick ? "a pickaxe" : "a sledgehammer",
-    draw: {
-      family: "sledgehammer",
-      units: SLEDGEHAMMER_UNITS,
-      seed,
-      fixed: { ...params, ...open },
-      limits: {
-        length: {
-          ...authoredLimit<Dimension>(
-            "m",
-            "The tool's overall length, its handle standing out of the head.",
-          ),
-          minimum: "headHeight",
-        },
-        headWidth: authoredLimit("m", "The head's width across the handle."),
-        headHeight: authoredLimit("m", "The head's height along the handle."),
-        handleDiameter: authoredLimit("m", "The hands close round the handle."),
-        headMass: authoredLimit("kg", "The striking head's mass."),
-        mass: authoredLimit("kg", "The whole tool's mass."),
-      },
-      choices: {
-        kind: {
-          value: kind,
-          options: {
-            sledgehammer: { limits: { head } },
-            pickaxe: {
-              limits: {
-                head,
-                ...(stated.droop === undefined
-                  ? {}
-                  : {
-                      droop: authoredLimit<Dimension>(
-                        "m",
-                        "The pick's arms fall away from its eye.",
-                      ),
-                    }),
-              },
-            },
+    id: params.id ?? params.kind ?? "striking-tool",
+    name: form.name,
+    draw: withReference<Dimension>(
+      {
+        family: "sledgehammer",
+        units: SLEDGEHAMMER_UNITS,
+        seed,
+        fixed: params,
+        limits: {
+          ...authoredLimits<Dimension>(SLEDGEHAMMER_UNITS, {
+            head: "The head's length along Z.",
+            headWidth: "The head's width across the handle.",
+            headHeight: "The head's height along the handle.",
+            handleDiameter: "The hands close round the handle.",
+            headMass: "The striking head's mass.",
+            mass: "The whole tool's mass.",
+            ...(pick
+              ? { droop: "The pick's arms fall away from its eye." }
+              : {}),
+          }),
+          length: {
+            ...authoredLimit<Dimension>(
+              "m",
+              "The tool's overall length, its handle standing out of the head.",
+            ),
+            minimum: "headHeight",
           },
         },
+        laws: pick ? { droop: scaled(0.42, height) } : {},
+        choices: {
+          parts: foreignSizes<Dimension>(SLEDGEHAMMER_UNITS, [
+            ...SIZES,
+            ...(pick ? (["droop"] as const) : []),
+          ]),
+        },
       },
-      laws: pick
-        ? {
-            droop: scaled(0.42, quantity("headHeight")),
-          }
-        : {},
-    },
+      {
+        handleDiameter: 2 * SLEDGEHAMMER_HANDLE_RADIUS,
+        ...(params.form === undefined ? HEADS[params.kind] : {}),
+      },
+    ),
     parts: [
       {
         ...(pick

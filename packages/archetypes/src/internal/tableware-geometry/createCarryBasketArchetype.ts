@@ -2,9 +2,13 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCarryBasket } from "../../models/props/container/AutoMovieArchetypeCarryBasket";
 import type { AutoMovieArchetypeTray } from "../../models/props/household/AutoMovieArchetypeTray";
+import { angleLimit } from "../authored-measures/angleLimit";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { TRAY_MODELS } from "./TRAY_MODELS";
+import { TRAY_UNITS } from "./TRAY_UNITS";
 import { declareTrayWell } from "./declareTrayWell";
 import { drawTray } from "./drawTray";
 
@@ -12,6 +16,21 @@ type Dimension = AutoMovieArchetypeCarryBasket.Dimension;
 type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 const WICKER: string = "#b08d57";
+
+/** How far the bar folds down where its author says nothing, degrees. Authored. */
+const FOLD: number = 80;
+
+/** The limits of the carrying bar. */
+const BAR = {
+  ...authoredLimits<Dimension>(TRAY_UNITS, {
+    grip: "Measured carrying handle bar diameter.",
+    clearance: "Measured carrying bar height above rim.",
+  }),
+  fold: {
+    ...angleLimit<Dimension>(0, 90, "The bar folds down toward the rim."),
+    open: "minimum",
+  },
+} as const;
 
 const WALLS = ["wallFront", "wallBack", "wallLeft", "wallRight"] as const;
 
@@ -48,7 +67,7 @@ export function createCarryBasketArchetype(
     location: params.location,
     id: params.id ?? "tray",
     name: "basket",
-    draw: drawTray("basket", params, seed),
+    draw: drawTray({ fold: FOLD, ...params }, TRAY_MODELS.basket, BAR, seed),
     parts: [
       ...well.parts,
       ...POSTS.map((post) => ({

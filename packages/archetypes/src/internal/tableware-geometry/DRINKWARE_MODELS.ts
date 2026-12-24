@@ -12,13 +12,12 @@ import type { AutoMovieArchetypeDrinkware } from "../../models/props/container/A
 export const DRINKWARE_MODELS: Readonly<{
   [K in AutoMovieArchetypeDrinkware.Kind]?: Readonly<
     Record<
-      AutoMovieArchetypeDrinkware.IKindModels[K],
+      Exclude<AutoMovieArchetypeDrinkware.IKindModels[K], "specimen">,
       AutoMovieArchetypeDrinkware.Figures
     >
   >;
 }> = {
   beerBottle: {
-    specimen: {},
     oi30416: { height: 0.2229, diameter: 0.0609, mass: 0.205 },
     oi30242: { height: 0.2224, diameter: 0.0604, mass: 0.285 },
     oi30001: { height: 0.209, diameter: 0.0613, mass: 0.21 },

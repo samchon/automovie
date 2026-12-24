@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeServingTray } from "../../models/props/household/AutoMovieArchetypeServingTray";
 import type { AutoMovieArchetypeTray } from "../../models/props/household/AutoMovieArchetypeTray";
 import { touching } from "../contact-surfaces/touching";
+import { TRAY_MODELS } from "./TRAY_MODELS";
 import { declareTrayWell } from "./declareTrayWell";
 import { drawTray } from "./drawTray";
 
@@ -32,7 +33,7 @@ export function createServingTrayArchetype(
     location: params.location,
     id: params.id ?? "tray",
     name: "tray",
-    draw: drawTray("tray", params, seed),
+    draw: drawTray(params, TRAY_MODELS.tray, {}, seed),
     parts: well.parts,
     connections: well.connections,
     sites: touching([
