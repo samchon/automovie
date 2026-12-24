@@ -6,6 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePetBowl } from "../../models/props/household/AutoMovieArchetypePetBowl";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { circlePoints } from "../contact-surfaces/circlePoints";
 import { touching } from "../contact-surfaces/touching";
 import { PET_BOWL_BANDS } from "./PET_BOWL_BANDS";
 import { PET_BOWL_OPTIONS } from "./PET_BOWL_OPTIONS";
@@ -169,6 +172,17 @@ export function createBowlArchetype(
       },
       grip: "precision",
       aperture: wallThickness,
+      // The whole rim, whose middle lies behind this place on it.
+      surface: {
+        type: "line",
+        points: circlePoints<Dimension>(rimRadiusCentre, 24).map(({ x, z }) => ({
+          x,
+          y: scaled<Dimension>(-1, rimTube),
+          z: difference<Dimension>(z, rimRadiusCentre),
+        })),
+        closed: true,
+        radius: rimTube,
+      },
     },
     {
       id: "inside",

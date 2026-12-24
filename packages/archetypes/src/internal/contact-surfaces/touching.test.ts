@@ -60,6 +60,16 @@ test("a face lies about its anchor and a seat behind its front edge", (): void =
   });
 });
 
+test("a seat whose width a part gives lies behind its front edge too", (): void => {
+  const width = { part: "bench" } as const;
+  const { surface, surfaceFrame } = touched({ id: "bench", kind: "seat", at, width, depth: 0.3 });
+  assert.deepEqual(surface, { type: "rectangle", width, depth: 0.3 });
+  assert.deepEqual(surfaceFrame, {
+    position: { x: 0, y: 0, z: -0.15 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  });
+});
+
 test("an opening stands on its lower edge, square to its way through", (): void => {
   const { surface, surfaceFrame } = touched({ id: "way", kind: "aperture", at, width: 1, height: 2 });
   assert.deepEqual(surface, { type: "rectangle", width: 1, depth: 2 });
@@ -128,7 +138,7 @@ test("a size that only the compiler measures leaves the surface unstated", (): v
     { id: "point", kind: "surface", at },
     { id: "face", kind: "surface", at, outline: "face", width: 1, depth: 1 },
     { id: "wall", kind: "handle", symmetry: "none", at, length: 1, aperture: { through: "rail" } },
-    { id: "bench", kind: "seat", at, width: { part: "bench" }, depth: 0.3 },
+    { id: "bench", kind: "seat", at, width: 0.4, depth: { part: "bench" } },
   ];
   for (const site of touching(sites)) assert.equal(site.surface, undefined, site.id);
   const plain: Joint = { ...moves, id: "press", kind: "button", at };

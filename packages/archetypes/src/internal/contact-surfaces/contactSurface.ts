@@ -20,13 +20,9 @@ type Size = IAutoMovieModelDeclaration.IBind<IAutoMovieModelSite.Size, string>;
  * way through, on the middle of its lower edge. No prop is named here.
  *
  * @param site The site as its author declares it.
- * @returns The fields that state its surface, or none where it touches at a point
- *   or its sizes follow from a face, a limb or a torus.
- * @todo What a `cover`, `outline: "face"`, a limb or a torus gives is measured by
- *   the model compiler alone. A surface that names the face replaces the empty
- *   answer.
- * @todo The surface of a `seat` lies behind its front edge, and only a stated
- *   depth can be moved back. A rectangle with a stated edge takes a part's size.
+ * @returns The fields that state its surface, or none where it touches at a point,
+ *   where its author states `outline: "face"`, whose face the rig reading takes
+ *   from the part itself, or where a size it needs stands nowhere.
  */
 export function contactSurface(
   site: Site,
@@ -57,8 +53,16 @@ export function contactSurface(
         ? {}
         : { surface: { type: "rectangle", width, depth } };
     case "seat": {
-      if (width === undefined || depth === undefined) return {};
-      if (!stated(width) || !stated(depth)) return {};
+      if (width === undefined || depth === undefined || !stated(depth)) return {};
+      // A measured width has no halves to state corners by.
+      if (!stated(width))
+        return {
+          surface: { type: "rectangle", width, depth },
+          surfaceFrame: {
+            position: { x: 0, y: 0, z: share(-0.5, depth) },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+          },
+        };
       const left: Bind = share(-0.5, width);
       const right: Bind = share(0.5, width);
       const back: Bind = share(-1, depth);

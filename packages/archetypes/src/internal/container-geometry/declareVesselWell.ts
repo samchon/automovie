@@ -10,6 +10,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { roundFace } from "../contact-surfaces/roundFace";
 
 type Dimension = AutoMovieArchetypeVessel.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
@@ -130,6 +131,9 @@ export function declareVesselWell(
         materialPart: "floor",
         // The rim's arcs stand on the wall, not on the floor.
         cover: { clear: ["wall"] },
+        surface: roundFace<Dimension>(
+          difference<Dimension>(scaled(foot, radius), wall),
+        ),
       },
     ],
     rests: rims.map(

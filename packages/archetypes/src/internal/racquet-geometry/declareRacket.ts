@@ -264,6 +264,32 @@ export function declareRacket(
               },
             },
             grip: "power",
+            // One arm, from the neck to the shoulder where the oval begins, as
+            // a round bar of its mean thickness.
+            surface: {
+              type: "span",
+              length: {
+                between: [
+                  {
+                    part: null,
+                    offset: { x: scaled(-1, neckRadius), y: handleLength },
+                  },
+                  {
+                    part: "head",
+                    cast: {
+                      from: {
+                        part: null,
+                        offset: { x: scaled(-1, headWidth), y: middle },
+                        turn: { z: scaled(-1, shoulder) },
+                        reach: { y: bottom },
+                      },
+                      toward: { x: 1, y: 0, z: 0 },
+                    },
+                  },
+                ],
+              },
+              radius: scaled(0.25, sum(rimWidth, thickness)),
+            },
           },
         ]
       : [];
