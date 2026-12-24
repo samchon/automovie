@@ -15,15 +15,15 @@ import { HUMAN_LEG_BONES_KNEE } from "./HUMAN_LEG_BONES_KNEE";
 /**
  * The left leg's joint centres.
  *
- * @param input Stature, scale, ankle height and any observed place.
+ * @param input Stature, ankle height and any observed place.
  * @returns The centres; the hip is above the knee and the knee above the ankle.
  * @throws {Error} When an input is not positive or the joints are not stacked.
  */
 export function humanLegBonesOf(
   input: IAutoMovieHumanLegBones.IInput,
 ): IAutoMovieHumanLegBones.IBones {
-  if (input.stature <= 0 || input.scale <= 0 || input.ankleHeight <= 0)
-    throw new Error("A leg needs a positive stature, scale and ankle height");
+  if (input.stature <= 0 || input.ankleHeight <= 0)
+    throw new Error("A leg needs a positive stature and ankle height");
 
   // An observed hip replaces the estimate, which stands the hip where the
   // thigh's sections were measured about.
@@ -42,10 +42,10 @@ export function humanLegBonesOf(
   // `drop` over the hip centre and `drop` itself grows with the length. The
   // ankle centre lies midway between the malleoli, so its height is theirs.
   const length: number =
-    (hipY + HUMAN_LEG_BONES_HARA_DROP * input.scale - ankleY) /
+    (hipY + HUMAN_LEG_BONES_HARA_DROP - ankleY) /
       (1 - HUMAN_LEG_BONES_HARA_DROP_SLOPE);
   const hipZ: number =
-    HUMAN_LEG_BONES_HARA_LATERAL * input.scale +
+    HUMAN_LEG_BONES_HARA_LATERAL +
       HUMAN_LEG_BONES_HARA_LATERAL_SLOPE * length;
   const ankleZ: number = input.stanceBreadth === undefined
     ? hipZ + HUMAN_LEG_BONES_ABDUCTION * (hipY - ankleY)

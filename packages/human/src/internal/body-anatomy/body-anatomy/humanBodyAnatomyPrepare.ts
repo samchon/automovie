@@ -185,7 +185,7 @@ export function humanBodyAnatomyPrepare(
       length,
       palm: own?.palmLength ?? likely("palmLength"),
       breadth: own?.handBreadth ?? likely("handBreadth"),
-      thumb: own?.thumbLength ?? HUMAN_ARM_PRIOR_PRIOR.expected[k]!.thumb * length,
+      thumb: own?.thumbLength ?? HUMAN_ARM_PRIOR_PRIOR.thumb[k] * length,
       ...(own?.indexFingerLength !== undefined && { index: own.indexFingerLength }),
       ...(own?.ringFingerLength !== undefined && { ring: own.ringFingerLength }),
       ...(own?.littleFingerLength !== undefined && { little: own.littleFingerLength }),

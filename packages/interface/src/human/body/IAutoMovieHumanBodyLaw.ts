@@ -1,24 +1,20 @@
 import type { IAutoMovieHumanArmConstruction } from "../construction/IAutoMovieHumanArmConstruction";
 import type { IAutoMovieHumanFootConstruction } from "../construction/IAutoMovieHumanFootConstruction";
-import type { IAutoMovieHumanLegConstruction } from "../construction/IAutoMovieHumanLegConstruction";
 
 /** The limb measurements that place a person's joints. */
 export namespace IAutoMovieHumanBodyLaw {
-  /** Arm, leg and foot measurements of one person. */
+  /** Arm, hand and foot measurements of one person, in millimetres. */
   export interface ILimbInputs {
-    /** Stature in calibration mm. */
+    /** Stature. */
     stature: number;
 
-    /** Leg tapes, anatomical controls and calibration scale. */
-    legs: IAutoMovieHumanLegConstruction.IInputs;
+    /** Length of the arm's two bones and each hand's own dimensions. */
+    arms: IAutoMovieHumanArmConstruction.IInputs;
 
-    /** Arm tapes and each hand's own dimensions, calibration mm. */
-    arms: IAutoMovieHumanArmConstruction.IShoulderInputs;
-
-    /** Each foot's own dimensions, calibration mm. */
+    /** Each foot's own dimensions. */
     feet: IAutoMovieHumanFootConstruction.IInputs;
 
-    /** Crotch height by the inseam definition, calibration mm. */
+    /** Crotch height by the inseam definition. */
     crotch: number;
   }
 }

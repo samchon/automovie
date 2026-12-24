@@ -43,11 +43,6 @@ export const HUMAN_ARM_PRIOR_PRIOR: IAutoMovieHumanArmPrior.IPrior = {
     across: [Math.SQRT1_2, 0.5, -0.5],
     through: [0, -Math.SQRT1_2, -Math.SQRT1_2],
   },
-  // Hand length on stature is ANSUR II's regression, palm length its means'
-  // ratio of palm to hand length (Gordon et al. 2014, NATICK/TR-15/007); the
-  // thumb over hand length is Greiner 1991's (NATICK/TR-92/011).
-  expected: [
-    { length: [16.2, 0.1012], palm: 108.7 / 181.1, thumb: 0.351 },
-    { length: [21.7, 0.0977], palm: 116.5 / 193.3, thumb: 0.359 },
-  ],
+  // Greiner 1991 (NATICK/TR-92/011).
+  thumb: [0.351, 0.359],
 };

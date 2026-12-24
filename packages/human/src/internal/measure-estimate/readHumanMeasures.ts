@@ -1,44 +1,42 @@
 import type {
   IAutoMovieHumanBodyAnatomy,
   IAutoMovieHumanHeadAnatomy,
-  IAutoMovieHumanParameters,
+  IAutoMovieHumanInput,
 } from "@automovie/interface";
 
 import { HUMAN_MEASURE_TABLE } from "./HUMAN_MEASURE_TABLE";
 import type { HumanMeasureName } from "./HumanMeasureName";
 
 /**
- * The known measures of a person under the names of the joint distribution.
+ * The known measures of a person under the names of the joint distribution. A value that
+ * can be no measure tells nothing.
  *
- * The distribution knows one side, so a hand or a foot enters as the mean of the two.
- * Each side keeps its own measures where a body is built.
+ * The distribution knows one side, so a hand or a foot enters as the mean of the two, or
+ * as the one that was measured. Each side keeps its own measures where a body is built.
  */
 export function readHumanMeasures(
-  params: Pick<IAutoMovieHumanParameters, "body"> & Partial<IAutoMovieHumanParameters>,
+  params: Pick<IAutoMovieHumanInput.IParameters, "body" | "head" | "extremities">,
 ): Partial<Record<HumanMeasureName, number>> {
   const anatomy: IAutoMovieHumanBodyAnatomy = params.body.anatomy;
   const head: IAutoMovieHumanHeadAnatomy.IInput = params.head ?? {};
   const { hands, feet } = params.extremities ?? {};
   const known: Partial<Record<HumanMeasureName, number>> = {};
-  function state(name: HumanMeasureName, value: number | undefined): void {
-    if (value !== undefined) known[name] = value;
+  function state(name: HumanMeasureName, ...values: readonly unknown[]): void {
+    const measures: readonly number[] = values.filter((value): value is number =>
+      typeof value === "number" && Number.isFinite(value) && value > 0);
+    if (measures.length > 0)
+      known[name] = measures.reduce((sum, value): number => sum + value, 0) / measures.length;
   }
   for (const name of Object.keys(HUMAN_MEASURE_TABLE.female) as HumanMeasureName[])
-    if (Object.hasOwn(anatomy, name))
-      state(name, anatomy[name as keyof IAutoMovieHumanBodyAnatomy] as number | undefined);
+    if (Object.hasOwn(anatomy, name)) state(name, anatomy[name as keyof IAutoMovieHumanBodyAnatomy]);
   state("headLength", head.length);
   if (head.length !== undefined && head.cephalicIndex !== undefined)
     state("headBreadth", (head.length * head.cephalicIndex) / 100);
   state("headCircumference", head.circumference);
   state("faceWidth", head.faceWidth);
-  for (const [name, pair] of [
-    ["handLength", hands && [hands.left.handLength, hands.right.handLength]],
-    ["palmLength", hands && [hands.left.palmLength, hands.right.palmLength]],
-    ["handBreadth", hands && [hands.left.handBreadth, hands.right.handBreadth]],
-    ["footLength", feet && [feet.left.footLength, feet.right.footLength]],
-    ["footBreadth", feet && [feet.left.footBreadth, feet.right.footBreadth]],
-    ["ankleHeight", feet && [feet.left.ankleHeight, feet.right.ankleHeight]],
-  ] as const)
-    state(name, pair && (pair[0]! + pair[1]!) / 2);
+  for (const name of ["handLength", "palmLength", "handBreadth"] as const)
+    state(name, hands?.left?.[name], hands?.right?.[name]);
+  for (const name of ["footLength", "footBreadth", "ankleHeight"] as const)
+    state(name, feet?.left?.[name], feet?.right?.[name]);
   return known;
 }

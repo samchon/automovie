@@ -38,9 +38,8 @@ import { humanCanonicalBodyStations } from "./humanCanonicalBodyStations";
  * the head. Girth radii use the resolved circumferences divided by 2π, with
  * the jaw and eyes using model conventions. Each hand scales its digit
  * tapes independently. The anthropometry carries the hand breadth across the
- * knuckles, the mean of both hands' given breadths, a hand without one taking
- * the breadth its body predicts from stature and hand circumference
- * (`AutoMovieHumanArmConstruction.expected`).
+ * knuckles, the mean of both hands' breadths. A hand without one takes
+ * the breadth that the person's known measures make likely.
  *
  * @param params Human measurements and shape parameters used by the stock
  *   bind and girth laws.
@@ -74,15 +73,11 @@ export function humanCanonicalBodyPrepare(
     );
   const [forward, up] = anatomy.earRayOffset;
   rig.profile.earRayOrigin = { x: 0, y: up * scale, z: forward * scale };
-  // Each hand's breadth across its knuckles as the person's identity sets
-  // it: the given hand measure, or the breadth the body predicts from its
-  // stature and hand tape (world millimetres), as the arm construction reads
-  // a hand without measures.
   return {
     ...rig,
     anthropometry: {
       handBreadth:
-        (hands.left.breadth + hands.right.breadth) / 2 / hands.scale / 1000,
+        (hands.left.breadth + hands.right.breadth) / 2 / 1000,
     },
   };
 }

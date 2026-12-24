@@ -8,6 +8,7 @@ import type {
 import { humanFootFrameOf } from "../foot/foot-frame/humanFootFrameOf";
 import { HUMAN_FOOT_PRIOR_PRIOR } from "../foot/foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
 import { humanFootHeadsOf } from "../head/foot-heads/humanFootHeadsOf";
+import { HUMAN_MEASURE_TABLE } from "../measure-estimate/HUMAN_MEASURE_TABLE";
 
 /**
  * Direction from the medial to the lateral malleolus over the floor, along and
@@ -25,10 +26,11 @@ export function humanMalleolarLine(
   foot: Pick<IAutoMovieHumanLegIdentity, "footLength" | "footBreadth"> | undefined,
   sex: AutoMovieHumanSex,
 ): [ahead: number, outward: number] {
-  const { expected, malleoli } = HUMAN_FOOT_PRIOR_PRIOR;
+  const { malleoli } = HUMAN_FOOT_PRIOR_PRIOR;
+  const { footBreadth, footLength } = HUMAN_MEASURE_TABLE[sex];
   const breadth: number = foot
     ? foot.footBreadth / foot.footLength
-    : expected.breadth[sex === "female" ? 0 : 1];
+    : footBreadth[0]! / footLength[0]!;
   const frame: IAutoMovieHumanFootFrame.IFrame = humanFootFrameOf({
     length: 1,
     breadth,

@@ -9,7 +9,6 @@ import { humanLegBonesOf } from "./humanLegBonesOf";
 const TOLERANCE: number = 1e-9;
 const INPUT: IAutoMovieHumanLegBones.IInput = {
   stature: 1700,
-  scale: 1,
   ankleHeight: 70,
 };
 
@@ -98,7 +97,6 @@ describe("humanLegBonesOf", () => {
 
   test("refuses non-positive inputs and joints that do not stand one above the other", () => {
     assert.throws(() => humanLegBonesOf({ ...INPUT, stature: 0 }));
-    assert.throws(() => humanLegBonesOf({ ...INPUT, scale: -1 }));
     assert.throws(() => humanLegBonesOf({ ...INPUT, ankleHeight: 0 }));
     // An ankle above the knee (0.2865 x 1700 = 487.05 mm).
     assert.throws(() => humanLegBonesOf({ ...INPUT, ankleHeight: 500 }));

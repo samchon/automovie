@@ -4,6 +4,7 @@ import { nclose } from "@automovie/config";
 import type {
   IAutoMovieHumanBodySources,
   IAutoMovieHumanError,
+  IAutoMovieHumanParameters,
   IAutoMovieHumanSurveyPrior,
 } from "@automovie/interface";
 import { test } from "vitest";
@@ -11,7 +12,6 @@ import { test } from "vitest";
 import {
   AutoMovieHumanMeasurements,
   AutoMovieHumanParameters,
-  type IAutoMovieHumanParametersSchema,
 } from "../../index";
 import { humanBodyLawPrepareSources } from "../body-anatomy/body-law/humanBodyLawPrepareSources";
 import { HUMAN_MEASURE_TABLE } from "../measure-estimate/HUMAN_MEASURE_TABLE";
@@ -22,7 +22,7 @@ const PRIOR: IAutoMovieHumanSurveyPrior = {
   type: "mass", ageYears: 30, massKg: HUMAN_MEASURE_TABLE.male.mass[0]!,
 };
 
-function resolve(input: IAutoMovieHumanParametersSchema): AutoMovieHumanParameters.IResolution {
+function resolve(input: IAutoMovieHumanParameters): AutoMovieHumanParameters.IResolution {
   const result: ReturnType<typeof AutoMovieHumanParameters.resolve> =
     AutoMovieHumanParameters.resolve(input, PRIOR);
   assert.ok(result.success);
@@ -30,7 +30,7 @@ function resolve(input: IAutoMovieHumanParametersSchema): AutoMovieHumanParamete
 }
 
 test("compact and full observations reach the public head and limb inputs in millimetres", (): void => {
-  const input: IAutoMovieHumanParametersSchema = createHumanParameterExample();
+  const input: IAutoMovieHumanParameters = createHumanParameterExample();
   input.body.anatomy = {
     sex: "male", stature: 1750, cervicaleHeight: 1505, neckCircumference: 391,
     bideltoidBreadth: 479, upperArmLength: 325, forearmLength: 271, calfCircumference: 378,
@@ -66,10 +66,10 @@ test("compact and full observations reach the public head and limb inputs in mil
     assert.equal(head.glabellaAboveNasion, 0);
     assert.equal(measures.neckCircumference, 391);
     assert.equal(measures.cervicaleHeight, 1505);
-    assert.equal(limbs.arms.bideltoid, 479);
+    assert.equal(measures.bideltoidBreadth, 479);
     assert.equal(limbs.arms.upper, 325);
     assert.equal(limbs.arms.lower, 271);
-    assert.equal(limbs.legs.calf, 378);
+    assert.equal(measures.calfCircumference, 378);
   }
   const { limbs, measures }: IAutoMovieHumanBodySources.IOriginal =
     humanBodyLawPrepareSources(full.parameters);
@@ -81,7 +81,7 @@ test("compact and full observations reach the public head and limb inputs in mil
 });
 
 test("a rejected wrist prediction cannot return through the stature default", (): void => {
-  const input: IAutoMovieHumanParametersSchema = createHumanParameterExample();
+  const input: IAutoMovieHumanParameters = createHumanParameterExample();
   input.body.anatomy = { sex: "male", stature: 1750, wristSkinBreadth: 110 };
   const full: AutoMovieHumanParameters.IResolution = resolve(input);
   assert.ok(full.estimate.missing.some((field: AutoMovieHumanParameters.IUnresolved): boolean =>
@@ -90,13 +90,13 @@ test("a rejected wrist prediction cannot return through the stature default", ()
   assert.equal(full.parameters.body.anatomy.wristCircumference, undefined);
   assert.equal(full.measures.wristSkinBreadth, 110);
   // The two arcs between the caliper contacts must each span the full width.
-  const tape: number = humanBodyLawPrepareSources(full.parameters).limbs.arms.wrist;
+  const tape: number = humanBodyLawPrepareSources(full.parameters).measures.wristCircumference;
   assert.ok(tape > 220, `A ${tape} mm tape cannot wrap a 110 mm wrist.`);
   assert.ok(nclose(full.measures.wristCircumference, tape, 1e-9));
 });
 
 test("a measured stylion tape constrains the one omitted caliper only", (): void => {
-  const input: IAutoMovieHumanParametersSchema = createHumanParameterExample();
+  const input: IAutoMovieHumanParameters = createHumanParameterExample();
   input.body.anatomy = { wristCircumference: 160, wristDepth: 64, wristBreadth: 70 };
   const full: AutoMovieHumanParameters.IResolution = resolve(input);
   assert.equal(full.measures.wristCircumference, 160);
@@ -108,7 +108,7 @@ test("a measured stylion tape constrains the one omitted caliper only", (): void
 });
 
 test("full observations outrank inference and remain separate from defaults", (): void => {
-  const input: IAutoMovieHumanParametersSchema = createHumanParameterExample();
+  const input: IAutoMovieHumanParameters = createHumanParameterExample();
   // The conditional mean at the mean stature and mass is the mean.
   input.body.anatomy = { sex: "male", stature: HUMAN_MEASURE_TABLE.male.stature[0]!, bodyFatPercentage: 17 };
   const first: AutoMovieHumanParameters.IResolution = resolve(input);
@@ -135,7 +135,7 @@ test("full observations outrank inference and remain separate from defaults", ()
 });
 
 test("a neutral record and survey replay independently of bilateral pose", (): void => {
-  const input: IAutoMovieHumanParametersSchema = createHumanParameterExample();
+  const input: IAutoMovieHumanParameters = createHumanParameterExample();
   input.extremities = {
     feet: {
       left: { ankleHeight: 65, footLength: 240, footBreadth: 91 },
@@ -193,7 +193,7 @@ test("a neutral record and survey replay independently of bilateral pose", (): v
 });
 
 test("independent invalid sites and pose controls are reported together in order and leave a person", (): void => {
-  const input: IAutoMovieHumanParametersSchema = createHumanParameterExample();
+  const input: IAutoMovieHumanParameters = createHumanParameterExample();
   input.body.anatomy = { stature: NaN, waistBreadth: 300, waistDepth: 200, waistCircumference: 700 };
   input.head.nasalBridgeLength = 29;
   input.pose = {

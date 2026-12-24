@@ -3,7 +3,6 @@ import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVe
 import type { AutoMovieHumanSide } from "../anatomy/AutoMovieHumanSide";
 import type { IAutoMovieHumanArmConstruction } from "../construction/IAutoMovieHumanArmConstruction";
 import type { IAutoMovieHumanFootConstruction } from "../construction/IAutoMovieHumanFootConstruction";
-import type { IAutoMovieHumanLegConstruction } from "../construction/IAutoMovieHumanLegConstruction";
 import type { AutoMovieHumanSex } from "../parameters/AutoMovieHumanSex";
 import type { IAutoMovieHumanArmBones } from "../skeleton/IAutoMovieHumanArmBones";
 import type { IAutoMovieHumanFootBones } from "../skeleton/IAutoMovieHumanFootBones";
@@ -73,9 +72,6 @@ export namespace IAutoMovieHumanLimbRest {
 
     /** Public sided foot inputs. */
     feet: IAutoMovieHumanFootConstruction.IInputs;
-
-    /** Public leg inputs. */
-    legs: IAutoMovieHumanLegConstruction.IInputs;
 
     /** Resolved anatomical sex for the original hand law. */
     sex: AutoMovieHumanSex;

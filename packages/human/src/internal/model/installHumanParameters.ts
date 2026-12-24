@@ -13,7 +13,9 @@ import type {
 } from "@automovie/interface";
 
 import { admitHumanParameters } from "../parameter-resolution/admitHumanParameters";
+import { humanParameterError } from "../parameter-resolution/humanParameterError";
 import { HUMAN_MEASURE_LAWS } from "./HUMAN_MEASURE_LAWS";
+import { completeHumanMeasures } from "./completeHumanMeasures";
 import { humanBoneObservations } from "./humanBoneObservations";
 import { humanFinding } from "./humanFinding";
 import { humanParameterRig } from "./humanParameterRig";
@@ -98,20 +100,24 @@ export function installHumanParameters(
     },
     admit(context, member) {
       const parameters = member.child("parameters");
-      if (!parameters?.child("body") || !parameters.child("head"))
+      if (!parameters?.child("body"))
         return { success: false, value: null, errors: [humanFinding("human.skinPreparation", "unsupported",
-          ["parameters"], "body and head parameters", "This product needs surface measurements.")] };
-      const extremities = parameters.child("extremities")?.value;
+          ["parameters"], "body parameters", "This product needs surface measurements.")] };
       const anatomy = body(context, { type: "content", input: {
         anatomy: parameters.child("body")!.child("anatomy")!.value,
         prior: member.field("prior")?.value,
       } });
       if (!anatomy.success) return anatomy;
+      const known: IParameters["body"] = { anatomy: humanSkinMeasurements(anatomy.value) };
       const stated: IParameters = {
-        body: { anatomy: humanSkinMeasurements(anatomy.value) },
-        head: parameters.child("head")!.value as IParameters["head"],
-        ...(extremities ? { extremities: extremities as NonNullable<IParameters["extremities"]> } : {}),
+        body: known,
+        ...completeHumanMeasures({
+          body: known, head: parameters.child("head")?.value, extremities: parameters.child("extremities")?.value,
+        }),
       };
+      const sexless: readonly IAutoMovieHumanError[] = known.anatomy.sex !== undefined ? [] : [
+        humanParameterError("measurement", "$.body.anatomy.sex", "female or male",
+          "The person's sex is not stated. Every absent measure is that of a woman.")];
       // A measure that cannot be read is mended here. A contradiction among
       // readable measures is settled by the smallest change instead.
       const read = admitHumanParameters(stated);
@@ -126,7 +132,7 @@ export function installHumanParameters(
         return humanResult("human.skinPreparation", { success: false, value: null, errors: admitted.success ? [] : admitted.errors });
       return withHumanWarnings(anatomy.warnings, humanResult("human.skinPreparation", {
         success: true, value: admitted.value.parameters,
-        warnings: [...unread, ...findings, ...(admitted.success ? [] : admitted.errors)]
+        warnings: [...sexless, ...unread, ...findings, ...(admitted.success ? [] : admitted.errors)]
           .map((error): IAutoMovieHumanError => ({ ...error, severity: "warning" })),
       }));
     },

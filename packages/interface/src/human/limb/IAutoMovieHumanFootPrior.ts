@@ -38,12 +38,6 @@ export namespace IAutoMovieHumanFootPrior {
 
   /** The prior. */
   export interface IPrior {
-    /**
-     * Dimensions when none are given: ANSUR II women's and men's ratios and
-     * lines, mixed by the masculine-feminine control.
-     */
-    expected: IPriorExpected;
-
     /** The ankle's joint centre, `[a, u]`. */
     ankle: readonly [number, number];
 
@@ -77,17 +71,5 @@ export namespace IAutoMovieHumanFootPrior {
     lateral: readonly [number, number];
     /** Medial malleolus, `[a, u]`. */
     medial: readonly [number, number];
-  }
-
-  /** The expected object of {@link IPrior}. */
-  export interface IPriorExpected {
-    /** Foot length over stature, women and men (0.151, 0.154). */
-    length: readonly [number, number];
-
-    /** Foot breadth over foot length, women and men (0.377, 0.376). */
-    breadth: readonly [number, number];
-
-    /** Lateral malleolus height, mm: `[offset, per stature]`, women and men. */
-    ankle: readonly [readonly [number, number], readonly [number, number]];
   }
 }

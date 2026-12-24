@@ -21,6 +21,7 @@ import type {
   IAutoMovieHumanCanonicalBody,
   IAutoMovieHumanConstructionInput,
   IAutoMovieHumanInput,
+  IAutoMovieHumanParameters,
   IAutoMovieHumanJointTable,
   IAutoMovieHumanPoseProjection,
   IAutoMovieHumanPreparedSkin,
@@ -348,7 +349,7 @@ export namespace IAutoMovieModelProducts {
      */
     readonly identity: string;
     /** Observed and resolved measurements only. Leave unmeasured channels absent. */
-    readonly parameters: Omit<IAutoMovieHumanInput.IParameters, "pose">;
+    readonly parameters: Omit<IAutoMovieHumanParameters, "pose">;
     /** Shared T-pose used by both drawings. */
     readonly skeleton: IAutoMovieHumanSharedSkeleton;
     /**

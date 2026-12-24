@@ -27,40 +27,34 @@ export namespace IAutoMovieHumanLegBones {
   /** What the bones are placed from. */
   export interface IInput {
     /**
-     * Observed hip centre height in calibration mm, above the knee.
+     * Observed hip centre height in mm, above the knee.
      *
      * @exclusiveMinimum 0
      */
     hipHeight?: number;
 
     /**
-     * Observed knee centre height in calibration mm, above the ankle.
+     * Observed knee centre height in mm, above the ankle.
      *
      * @exclusiveMinimum 0
      */
     kneeHeight?: number;
 
     /**
-     * Distance between ankle centres in calibration mm.
+     * Distance between ankle centres in mm.
      *
      * @exclusiveMinimum 0
      */
     stanceBreadth?: number;
 
-    /** Stature, calibration mm. */
+    /** Stature, mm. */
     stature: number;
 
-    /**
-     * Calibration millimetres per world millimetre; the published constants
-     * below are world millimetres.
-     */
-    scale: number;
-
-    /** Lateral malleolus height, calibration mm: the foot's `ankleHeight` input. */
+    /** Lateral malleolus height, mm: the foot's `ankleHeight` input. */
     ankleHeight: number;
 
     /**
-     * Observed hip centre forward of the ankles' midpoint, calibration mm.
+     * Observed hip centre forward of the ankles' midpoint, mm.
      * Absent, the hip stands at `AutoMovieHumanLegBones.FORWARD` of stature,
      * where the thigh's sections were measured about.
      */

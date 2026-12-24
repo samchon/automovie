@@ -47,7 +47,6 @@ export function humanBodySourcesCreate(
       stature,
       arms: limbs.arms,
       feet: limbs.feet,
-      legs: limbs.legs,
       sex: measures.sex,
       diagnostics,
       shoulder,

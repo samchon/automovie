@@ -2,6 +2,8 @@ import type { IAutoMovieCompilerNode } from "../compiler";
 import type { IAutoMovieVector3 } from "../geometry";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieHumanJointName } from "./construction/AutoMovieHumanJointName";
+import type { IAutoMovieHumanHeadAnatomy } from "./head/IAutoMovieHumanHeadAnatomy";
+import type { IAutoMovieHumanExtremityDimensions } from "./limb/IAutoMovieHumanExtremityDimensions";
 import type { IAutoMovieHumanParameters } from "./parameters/IAutoMovieHumanParameters";
 import type { IAutoMovieHumanSurveyPrior } from "./parameters/IAutoMovieHumanSurveyPrior";
 import type { IAutoMovieHumanPose } from "./rig/IAutoMovieHumanPose";
@@ -108,7 +110,16 @@ export namespace IAutoMovieHumanInput {
     readonly source: string;
   }
 
-  export interface IParameters extends Omit<IAutoMovieHumanParameters, "pose"> {
+  /**
+   * Measures of the person. State those that were taken and leave out the rest,
+   * at any depth. The body is drawn with the likeliest value of every absent
+   * measure, given all the stated ones.
+   */
+  export interface IParameters extends Omit<IAutoMovieHumanParameters, "pose" | "head" | "extremities"> {
+    /** Cranial and facial dimensions. An absent size of the skull is estimated from all stated measures, an absent feature of the face from the sex. */
+    readonly head?: IAutoMovieHumanHeadAnatomy.IInput;
+    /** Dimensions of each hand and foot. An absent one is estimated from all stated measures, an absent thumb from the length of its hand. */
+    readonly extremities?: IAutoMovieHumanHeadAnatomy.Partially<IAutoMovieHumanExtremityDimensions>;
     readonly pose?: IAutoMovieHumanInput.IPose;
   }
 

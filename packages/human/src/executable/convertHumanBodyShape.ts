@@ -92,10 +92,9 @@ function constantsOf(
     {
       folder: "foot/foot-prior",
       name: "HUMAN_FOOT_PRIOR_PRIOR",
-      doc: "The foot's places and toes in normalized foot coordinates. `expected` and `first` are ANSUR II's and `cascade` Maestro's.",
+      doc: "The foot's places and toes in normalized foot coordinates. `first` is ANSUR II's and `cascade` Maestro's.",
       type: "IAutoMovieHumanFootPrior.IPrior",
       value: {
-        expected: HUMAN_FOOT_PRIOR_PRIOR.expected as unknown as Literal,
         ankle: [mean("foot", "ankle", "along"), mean("foot", "ankle", "site")],
         heel: mean("foot", "heel"),
         first: HUMAN_FOOT_PRIOR_PRIOR.first,

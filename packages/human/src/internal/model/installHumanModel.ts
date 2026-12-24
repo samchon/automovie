@@ -58,6 +58,7 @@ import { humanJointTable } from "./humanJointTable";
 import { humanKinematics } from "./humanKinematics";
 import { humanLegEfforts } from "./humanLegEfforts";
 import { humanMaterialSite } from "./humanMaterialSite";
+import { fillHumanMeasureInput } from "./fillHumanMeasureInput";
 import { humanMeasureInput } from "./humanMeasureInput";
 import { humanMotionMeasure } from "./humanMotionMeasure";
 import { humanObservedPaths } from "./humanObservedPaths";
@@ -681,20 +682,21 @@ export function installHumanModel(
               const member = find(context, source);
               if (!member)
                 return unavailable("tailorMeasurements", "a registered Human");
-              const feet = member.child("parameters")?.child("extremities")?.child("feet")?.value;
-              if (!feet)
-                return unavailable("tailorMeasurements", "both ankle heights");
               const anatomy = results.anthropometry!();
               if (!anatomy.success) return anatomy;
-              const direct = humanTailorMeasurements(anatomy.value, feet.left.ankleHeight, feet.right.ankleHeight);
-              if (direct.success) return direct;
-              // Omitted tapes resolve through the same body-anatomy law as the
-              // skeleton. A tape that the survey prior should have given is named.
+              const feet = member.child("parameters")?.child("extremities")?.child("feet");
+              const left: number | undefined = feet?.child("left")?.child("ankleHeight")?.value;
+              const right: number | undefined = feet?.child("right")?.child("ankleHeight")?.value;
+              const direct = left === undefined || right === undefined ? undefined : humanTailorMeasurements(anatomy.value, left, right);
+              if (direct?.success) return direct;
+              // Omitted tapes and ankles resolve through the same body-anatomy law as
+              // the skeleton. A tape that the survey prior should have given is named.
               const admitted = calibration.admit(context, member);
-              if (!admitted.success) return direct;
+              if (!admitted.success) return direct ?? admitted;
+              const ankles = admitted.value.extremities!.feet!;
               return withHumanWarnings(
-                member.child("prior") ? direct.errors.map((error) => ({ ...error, severity: "warning" as const })) : undefined,
-                humanTailorMeasurements(anatomy.value, feet.left.ankleHeight, feet.right.ankleHeight,
+                member.child("prior") ? direct?.errors.map((error) => ({ ...error, severity: "warning" as const })) : undefined,
+                humanTailorMeasurements(anatomy.value, ankles.left.ankleHeight, ankles.right.ankleHeight,
                   AutoMovieHumanBodyAnatomy.resolve(admitted.value)));
             },
             bodySections: () => {
@@ -979,14 +981,20 @@ export function installHumanModel(
               if (!member.child("parameters") && demand.name !== "mass")
                 return unavailable("bodyMeasure", "body measurements");
               const input = humanMeasureInput(member, demand.name);
+              if ((input.type === "headRadius" && input.circumference === undefined) ||
+                  (input.type === "pair" && (input.left === undefined || input.right === undefined))) {
+                const admitted = calibration.admit(context, member);
+                return admitted.success
+                  ? dimension(context, { type: "content", input: fillHumanMeasureInput(input, admitted.value) })
+                  : admitted;
+              }
               // Keep direct reads narrow. Only generate an unobserved subject
               // for joint positions or missing tapes without a declared prior.
               // A tape without a survey model omits the prior from its
               // numerical key. Its absence there does not authorize replacing
               // a measured subject with a generated body.
               if ((input.type === "joint" || (input.type === "tape" && input.name !== "stature" &&
-                  input.anatomy[TAPES[input.name]] === undefined && !member.child("prior") &&
-                  member.child("parameters")?.child("extremities"))) &&
+                  input.anatomy[TAPES[input.name]] === undefined && !member.child("prior"))) &&
                   !member.child("bones") && !member.child("observations")?.child(0)) {
                 const result = generated(member);
                 if (!result.success) return result;
@@ -1010,12 +1018,14 @@ export function installHumanModel(
                 success: false, value: null,
                 errors: [...(anatomy.success ? [] : anatomy.errors), ...(rig.success ? [] : rig.errors)],
               };
+              const admitted = calibration.admit(context, member);
+              if (!admitted.success) return admitted;
               return measure(context, { type: "content", input: {
                 skeleton: rig.value, anatomy: anatomy.value, prior: member.field("prior")?.value,
                 ...(cached?.success ? { generated: cached.value.measures } : {}),
                 massKg: member.field("massKg")?.value,
-                extremities: member.child("parameters")!.child("extremities")?.value,
-                headCircumference: member.child("parameters")!.child("head")!.child("circumference")!.value,
+                extremities: admitted.value.extremities,
+                headCircumference: admitted.value.head.circumference,
               } });
             },
             jointTable: (): IProjection<"jointTable"> => {

@@ -86,6 +86,9 @@ export function humanBodyMeasure(
       return { success: false, value: null, errors };
     }
     case "headRadius":
+      if (input.circumference === undefined)
+        return { success: false, value: null, errors: [humanParameterError("constraint",
+          "$.parameters.head.circumference", "circumference", "Missing measurement.")] };
       admit(
         input.circumference,
         HUMAN_PARAMETER_FIELDS.head.fields.circumference,

@@ -50,7 +50,7 @@ export function humanMeasureInput(
   }
   const parameters = member.child("parameters")!;
   if (name === "headRadius")
-    return { type: "headRadius", circumference: parameters.child("head")!.child("circumference")!.value };
+    return { type: "headRadius", circumference: parameters.child("head")?.child("circumference")?.value };
   if (name === "handBreadth") {
     const hands = parameters.child("extremities")?.child("hands");
     return {
@@ -127,7 +127,7 @@ interface IMassInput {
 
 interface IHeadInput {
   readonly type: "headRadius";
-  readonly circumference: number;
+  readonly circumference: number | undefined;
 }
 
 interface IPairInput {

@@ -39,9 +39,8 @@ export namespace AutoMovieHumanCanonicalBody {
    * the head. Girth radii use the resolved circumferences divided by 2π, with
    * the jaw and eyes using model conventions. Each hand scales its digit
    * tapes independently. The anthropometry carries the hand breadth across the
-   * knuckles, the mean of both hands' given breadths, a hand without one taking
-   * the breadth its body predicts from stature and hand circumference
-   * (`AutoMovieHumanArmConstruction.expected`).
+   * knuckles, the mean of both hands' breadths. A hand without one takes
+   * the breadth that the person's known measures make likely.
    *
    * @param params Human measurements and shape parameters used by the stock
    *   bind and girth laws.

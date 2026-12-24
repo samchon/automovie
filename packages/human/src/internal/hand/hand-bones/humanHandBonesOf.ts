@@ -31,13 +31,11 @@ export function humanHandBonesOf(
   wrist: AutoMovieVector3Tuple,
   given: IAutoMovieHumanHandMeasures,
   sex: AutoMovieHumanSex,
-  scale: number,
   diagnostics: IAutoMovieLoftContract.IDiagnostic[],
 ): IAutoMovieHumanHandBones.IOutput {
   if (
-    scale <= 0 ||
     given.length <= given.palm ||
-    given.palm <= HUMAN_ARM_BONES_STYLION_WRIST * scale ||
+    given.palm <= HUMAN_ARM_BONES_STYLION_WRIST ||
     given.breadth <= 0 ||
     given.thumb <= 0
   )
@@ -70,7 +68,7 @@ export function humanHandBonesOf(
     -1,
   );
   const terminal: number =
-    given.length - HUMAN_ARM_BONES_STYLION_WRIST * scale;
+    given.length - HUMAN_ARM_BONES_STYLION_WRIST;
   const reach: number = MET3[sex === "female" ? 0 : 1]! * terminal;
   const external: number = (terminal - reach) / (1 + WEB[1]!);
   const third: number = THIRD[sex === "female" ? 0 : 1]! * reach;
@@ -82,10 +80,10 @@ export function humanHandBonesOf(
     (digit: number): number =>
       humanDigitJointsAt(
         sex,
-        given.length / scale,
+        given.length,
         digit as 2 | 3 | 4 | 5,
         2,
-      ).breadth * scale,
+      ).breadth,
   );
   const sum: number = widths.reduce(
     (total: number, width: number): number => total + width,
@@ -237,7 +235,6 @@ export function humanHandBonesOf(
       mcps[1]!,
       fingers.Middle.centres[1]!,
       given.palm,
-      scale,
     ),
   };
 }

@@ -16,11 +16,10 @@ export function humanHandBonesCrease(
   mcp: AutoMovieVector3Tuple,
   pip: AutoMovieVector3Tuple,
   palm: number,
-  scale: number,
 ): AutoMovieVector3Tuple {
   const after: number =
     palm -
-    HUMAN_ARM_BONES_STYLION_WRIST * scale -
+    HUMAN_ARM_BONES_STYLION_WRIST -
     AutoMovieGeometrySolidVector.norm(
       AutoMovieGeometrySolidVector.sub(mcp, wrist),
     );

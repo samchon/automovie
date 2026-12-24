@@ -6,7 +6,6 @@ import type {
   IAutoMovieHumanFootBones,
   IAutoMovieHumanHandBones,
   IAutoMovieHumanLegBones,
-  IAutoMovieHumanLegConstruction,
   IAutoMovieHumanLimbRest,
 } from "@automovie/interface";
 
@@ -57,7 +56,6 @@ export function humanLimbRestCreate(
             original.wrist,
             input.arms[side],
             input.sex,
-            input.arms.scale,
             input.diagnostics,
           ),
           sign,
@@ -93,7 +91,6 @@ export function humanLimbRestCreate(
       const actual: IAutoMovieHumanLimbRest.ILeg = {
         ...leg(
           input.stature,
-          input.legs,
           side,
           foot.ankle[1],
           input.hipForward,
@@ -111,7 +108,6 @@ export function humanLimbRestCreate(
  */
 function leg(
   stature: number,
-  inputs: IAutoMovieHumanLegConstruction.IInputs,
   side: "left" | "right",
   ankleHeight: number,
   hipForward: number | undefined,
@@ -119,7 +115,6 @@ function leg(
   const sign: number = side === "left" ? 1 : -1;
   const joints: IAutoMovieHumanLegBones.IBones = humanLegBonesOf({
     stature,
-    scale: inputs.scale,
     ankleHeight,
     ...(hipForward === undefined ? {} : { hipForward }),
   });

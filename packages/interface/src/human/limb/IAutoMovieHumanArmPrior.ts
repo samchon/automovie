@@ -56,18 +56,6 @@ export namespace IAutoMovieHumanArmPrior {
     through: readonly [number, number, number];
   }
 
-  /** Hand inputs of one sex's person without hand measures. */
-  export interface IExpected {
-    /** Hand length, mm: the line `[intercept, per stature]`. */
-    length: readonly number[];
-
-    /** Palm length over hand length. */
-    palm: number;
-
-    /** Thumb length over hand length. */
-    thumb: number;
-  }
-
   /** The prior. */
   export interface IPrior {
     /** Arm. */
@@ -76,10 +64,7 @@ export namespace IAutoMovieHumanArmPrior {
     /** Hand. */
     hand: IHandPrior;
 
-    /**
-     * Hand inputs when none are given, women then men; the hand breadth follows
-     * the hand circumference.
-     */
-    expected: readonly IExpected[];
+    /** Thumb length over hand length, women then men: an unmeasured thumb follows its hand. */
+    thumb: readonly [number, number];
   }
 }

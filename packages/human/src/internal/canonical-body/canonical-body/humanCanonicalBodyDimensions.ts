@@ -27,13 +27,13 @@ export function humanCanonicalBodyDimensions(
   const hands = sources.limbs.arms;
   const left = humanCanonicalBodyDigitRadii(
     measures.sex,
-    hands.left.length / hands.scale,
+    hands.left.length,
   );
   const right = hands.left.length === hands.right.length
     ? left
     : humanCanonicalBodyDigitRadii(
         measures.sex,
-        hands.right.length / hands.scale,
+        hands.right.length,
       );
   // A single observed caliper also constrains the inferred companion
   // dimension. The registered polygon requires both axes for a section.
