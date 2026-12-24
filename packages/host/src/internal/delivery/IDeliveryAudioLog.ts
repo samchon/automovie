@@ -13,9 +13,10 @@ export interface IDeliveryAudioLog {
   ): IAutoMovieDeliveryContentAudit.IStream;
 }
 export namespace IDeliveryAudioLog {
-  /** Sample rate and interleaved channel count. */
+  /** Sample rate, interleaved channel count and FFmpeg's description of the layout. */
   export interface IFormat {
     sampleRate: number;
     channels: number;
+    layout: string;
   }
 }

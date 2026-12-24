@@ -1,9 +1,7 @@
-import type {
-  IAutoMovieDeliveryContentAudit,
-  IAutoMovieLoudnessMeter,
-} from "@automovie/interface";
+import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
+import type { DeliveryLoudnessMeter } from "./DeliveryLoudnessMeter";
 import type { IDeliveryDecode } from "./IDeliveryDecode";
 import { planDeliveryDecode } from "./planDeliveryDecode";
 import { readDeliveryDecode } from "./readDeliveryDecode";
@@ -19,7 +17,7 @@ export async function decodeDelivery(
   >,
   thresholds: IAutoMovieDeliveryContentAudit.IThresholds,
   run: typeof runFfmpeg = runFfmpeg,
-  meter?: (channels: 1 | 2) => IAutoMovieLoudnessMeter,
+  meter?: DeliveryLoudnessMeter,
 ): Promise<IAutoMovieDeliveryContentAudit.IProps["streams"]> {
   try {
     const log: string = await run(

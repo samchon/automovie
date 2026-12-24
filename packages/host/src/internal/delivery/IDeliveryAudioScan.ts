@@ -11,5 +11,7 @@ export namespace IDeliveryAudioScan {
     valid: boolean;
     silent: { start: number; end: number | null }[];
     loudness?: Omit<IAutoMovieLoudnessMeter.IMeasurement, "sampleFrames">;
+    /** Why a meter was given and the loudness is missing. */
+    unmeasured?: string;
   }
 }

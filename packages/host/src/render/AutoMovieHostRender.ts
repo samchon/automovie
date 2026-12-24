@@ -15,7 +15,6 @@ import type {
   IAutoMovieDrawnVideoResult,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionViewError,
-  IAutoMovieLoudnessMeter,
   IAutoMovieProductionAudioProbe,
   IAutoMovieProductionProfileFinding,
   IAutoMovieProductionVideoProfile,
@@ -36,6 +35,7 @@ import type {
 import type { AutoMovieHostCaptureBackend } from "../capture/AutoMovieHostCaptureBackend";
 import type { IAutoMovieHostCaptureSessionInput } from "../capture/IAutoMovieHostCaptureSessionInput";
 import type { AutoMovieHostFfmpeg } from "../ffmpeg/AutoMovieHostFfmpeg";
+import type { DeliveryLoudnessMeter } from "../internal/delivery/DeliveryLoudnessMeter";
 import { renderProduction } from "../internal/render/renderProduction";
 import { renderVideoImplementation } from "../internal/render/renderVideoImplementation";
 
@@ -378,7 +378,7 @@ export namespace AutoMovieHostRender {
      * Creates the delivery loudness meter. Defaults to
      * `AutoMovieFilmSound.createLoudnessMeter`.
      */
-    createAutoMovieLoudnessMeter?: (channels: 1 | 2) => IAutoMovieLoudnessMeter;
+    createAutoMovieLoudnessMeter?: DeliveryLoudnessMeter;
   }
 
   /** The drawn video's encoding, as `AutoMovieRenderVideo` serves it. */

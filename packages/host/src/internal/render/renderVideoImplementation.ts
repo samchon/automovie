@@ -8,7 +8,6 @@ import type {
   IAutoMovieDialogueLipSync,
   IAutoMovieDrawnVideoResult,
   IAutoMovieInspectionDiagnostics,
-  IAutoMovieLoudnessMeter,
   IAutoMovieResult,
   IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
@@ -23,6 +22,7 @@ import * as path from "node:path";
 
 import type { AutoMovieHostFfmpeg } from "../../ffmpeg/AutoMovieHostFfmpeg";
 import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
+import type { DeliveryLoudnessMeter } from "../delivery/DeliveryLoudnessMeter";
 import type { IDeliveryProfileFinding } from "../delivery/IDeliveryProfileFinding";
 import { DELIVERY_THRESHOLDS } from "../delivery/DELIVERY_THRESHOLDS";
 import type { IDeliveryVideoLog } from "../delivery/IDeliveryVideoLog";
@@ -641,7 +641,7 @@ export async function renderVideoImplementation(
           : { allowances: intent.allowances }),
         ...(loudness === undefined ? {} : { loudness }),
       };
-      const createLoudnessMeter: (channels: 1 | 2) => IAutoMovieLoudnessMeter =
+      const createLoudnessMeter: DeliveryLoudnessMeter =
         props.host.render.createAutoMovieLoudnessMeter ??
         AutoMovieFilmSound.createLoudnessMeter;
 
