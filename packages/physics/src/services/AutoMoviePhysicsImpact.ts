@@ -1,5 +1,6 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type { IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
+
+import { resolveImpact } from "../internal/impact/resolveImpact";
 
 /** Find the speeds after bodies have met. */
 export namespace AutoMoviePhysicsImpact {
@@ -276,9 +277,6 @@ export namespace AutoMoviePhysicsImpact {
    * of the touches that depend on each other. Nothing is stepped in time.
    */
   export function resolve(props: IProps): IAutoMovieStagingResult<IImpact> {
-    // @todo Write the change of all speeds as pushes along the touches and joins,
-    // and solve them with their bounds. Every touch that is not at rest takes its
-    // speeds from it.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMoviePhysicsImpact.resolve", props);
+    return resolveImpact(props);
   }
 }

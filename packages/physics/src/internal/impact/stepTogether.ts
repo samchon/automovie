@@ -1,0 +1,86 @@
+import type { IImpactAim } from "./IImpactAim";
+import { eliminateRows } from "./eliminateRows";
+
+/**
+ * Take one Newton step for the pushes of several touches at once.
+ *
+ * Each touch is taken as it stands at the present pushes: open, held, or sliding along
+ * its present direction. The conditions of all together are then linear in the pushes.
+ * Where several touches share one push in more than one way, the spare ones keep theirs.
+ *
+ * It may lead away where a touch changes from one of these to another, so its result is
+ * only a trial.
+ *
+ * @param inverse Speed along each row by a unit push along each other row.
+ * @returns The pushes after the step.
+ * @reference Alart and Curnier, A Mixed Formulation for Frictional Contact Problems
+ *   Prone to Newton Like Solution Methods, Computer Methods in Applied Mechanics and
+ *   Engineering 92, 1991: a touch and its friction as the root of a projection, and its
+ *   Newton step.
+ */
+export function stepTogether(
+  inverse: Float64Array,
+  aims: readonly IImpactAim[],
+  pushes: Float64Array,
+  speeds: Float64Array,
+): Float64Array {
+  const size: number = speeds.length;
+  const rows: readonly number[] = aims.flatMap(({ contact: { row, wide, friction } }) =>
+    (wide && friction > 0 ? [row, row + 1, row + 2] : [row]));
+  const count: number = rows.length;
+  const matrix: Float64Array = new Float64Array(count * count);
+  const right: Float64Array = new Float64Array(count);
+  let at: number = 0;
+
+  /** Ask for a change of a speed, as a share of it. */
+  function ask(line: number, row: number, weight: number): void {
+    for (const [column, other] of rows.entries()) matrix[line * count + column] += weight * inverse[row * size + other];
+  }
+
+  for (const { contact: { row, wide, friction, normal, values }, aim, fixed } of aims) {
+    const reached: number = fixed ?? pushes[row] - (speeds[row] - aim) / normal;
+    const open: boolean = !(reached > 0);
+    if (fixed !== null || open) {
+      matrix[at * count + at] = normal;
+      right[at] = normal * ((open ? 0 : reached) - pushes[row]);
+    } else {
+      ask(at, row, 1);
+      right[at] = aim - speeds[row];
+    }
+    if (!wide || !(friction > 0)) {
+      ++at;
+      continue;
+    }
+    // A speed across the normal counts as the push that would stop it alone.
+    const weight: number = values[0] > 0 ? values[0] : normal;
+    const wish: readonly number[] = [1, 2].map((side) => pushes[row + side] - speeds[row + side] / weight);
+    const length: number = Math.sqrt(wish[0] * wish[0] + wish[1] * wish[1]);
+    const radius: number = open ? 0 : friction * reached;
+    for (const side of [0, 1]) {
+      const line: number = at + 1 + side;
+      const present: number = pushes[row + 1 + side];
+      if (length <= radius) {
+        ask(line, row + 1 + side, 1);
+        right[line] = -speeds[row + 1 + side];
+        continue;
+      }
+      matrix[line * count + line] += weight;
+      right[line] = -weight * present;
+      if (open) continue;
+      const along: number = wish[side] / length;
+      const push: number = Math.max(pushes[row], 0);
+      right[line] += weight * friction * push * along;
+      matrix[line * count + at] -= weight * friction * along;
+      for (const other of [0, 1]) {
+        const turn: number = (friction * push * ((side === other ? 1 : 0) - along * (wish[other] / length))) / length;
+        matrix[line * count + at + 1 + other] -= weight * turn;
+        ask(line, row + 1 + other, turn);
+      }
+    }
+    at += 3;
+  }
+  const { solution } = eliminateRows(matrix, right, count, 1);
+  const next: Float64Array = pushes.slice();
+  for (const [index, row] of rows.entries()) next[row] += solution[index];
+  return next;
+}

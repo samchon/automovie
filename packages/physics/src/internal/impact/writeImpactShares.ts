@@ -1,0 +1,39 @@
+import { AutoMovieGeometryMath as Math3, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+
+import type { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpact";
+import type { IImpactBody } from "./IImpactBody";
+import type { IImpactShare } from "./IImpactShare";
+import { solveSymmetric } from "./solveSymmetric";
+
+/**
+ * Write what the sides of one row do to their bodies.
+ *
+ * A row is a direction of a turn and one of a way, both about the common point. The
+ * speed along it is that of the side `b` minus that of the side `a`.
+ *
+ * @param prepared The bodies that can answer, `null` for the others.
+ * @param sides Each side with the sign with which it enters the row.
+ */
+export function writeImpactShares(
+  bodies: readonly AutoMoviePhysicsImpact.IBody[],
+  prepared: readonly (IImpactBody | null)[],
+  sides: readonly (readonly [side: AutoMoviePhysicsImpact.ISide, sign: number])[],
+  turn: Vector,
+  way: Vector,
+  origin: Vector,
+): IImpactShare[] {
+  return sides.filter(([{ body }]) => body >= 0).map(([{ body, link, answers }, sign]) => {
+    const { origin: own, linear, angular } = bodies[body].links[link];
+    const spin: Vector = V.scale(angular, Math3.radians(1));
+    const base: Vector = V.add(linear, V.cross(V.subtract(own, origin), spin));
+    const one: IImpactBody | null = prepared[body];
+    const read: Float64Array = Float64Array.from(one?.movements ?? [], (move) =>
+      move.link <= link && link <= move.last ? sign * (V.dot(turn, move.turn) + V.dot(way, move.way)) : 0);
+    return {
+      body, read,
+      speed: sign * (V.dot(turn, spin) + V.dot(way, base)),
+      moved: answers && one ? solveSymmetric(one.mass, read) : null,
+    };
+  });
+}
