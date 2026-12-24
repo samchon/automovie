@@ -32,7 +32,7 @@ const DELIVERY: IAutoMovieMotionHumanVariation.IRange = {
   elite: 0.3,
   unit: "s",
   key: "test.delivery",
-  source: { type: "provisional", missing: "a staged test input" },
+  source: { type: "derived", formula: "the two ends that this case states", from: [] },
 };
 
 describe("AutoMovieMotionHumanWeapon", () => {

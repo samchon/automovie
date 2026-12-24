@@ -70,7 +70,10 @@ function filmed(
 
 /** A person's own seconds between two blows. The figures are inputs of these cases. */
 function between(key: string, novice: number, elite: number): IAutoMovieMotionHumanVariation.IRange {
-  return { key: `guard.film.${key}`, novice, elite, unit: "s", source: { type: "provisional", missing: "a case input, not a law" } };
+  return {
+    key: `guard.film.${key}`, novice, elite, unit: "s",
+    source: { type: "derived", formula: "the two ends that this case states", from: [] },
+  };
 }
 const LONE = between("lone", 0.45, 0.3);
 const SAME = between("same", 0.6, 0.5);
@@ -161,6 +164,9 @@ describe("a guard in the film", () => {
           promises: [
             { type: "last", from: instant("first", "start"), to: instant("first", "impact"), minimum: LONE.elite - 1e-6, maximum: LONE.novice + 1e-6 },
             { type: "last", from: instant("first", "impact"), to: instant("second", "impact"), minimum: range.elite - 1e-6, maximum: range.novice + 1e-6 },
+            // Each hand is up at its place when its blow is due.
+            actingPast("palmLeft", "above", "sternum", { type: "at", instants: [instant("first", "impact")] }),
+            actingPast(second === "lead" ? "palmLeft" : "palmRight", "above", "sternum", { type: "at", instants: [instant("second", "impact")] }),
           ],
         }, session), [], `${second} ${body}`);
       }

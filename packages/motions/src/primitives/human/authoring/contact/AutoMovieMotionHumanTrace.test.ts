@@ -182,7 +182,7 @@ describe("AutoMovieMotionHumanTrace", () => {
   test("amplitude returns a fresh nominal trace range with its path scatter", (): void => {
     const range: Parameters<typeof AutoMovieMotionHumanTrace.amplitude>[0] = {
       key: "test.amplitude", novice: 1, elite: 1, unit: "",
-      source: { type: "provisional", missing: "Synthetic range used only to test copy isolation" },
+      source: { type: "derived", formula: "the two ends that this test states", from: [] },
       scatter: [0.1, 0.05],
     };
     const first = AutoMovieMotionHumanTrace.amplitude(range);

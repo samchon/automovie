@@ -16,8 +16,9 @@ const location = here();
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
 const SOURCE: IAutoMovieMotionHumanDefault.ISource = {
-  type: "provisional",
-  missing: "a measured test quantity",
+  type: "derived",
+  formula: "the amounts that this test states",
+  from: [],
 };
 
 function world(x: number, y: number, z: number): IAutoMovieMotionFrameTarget {

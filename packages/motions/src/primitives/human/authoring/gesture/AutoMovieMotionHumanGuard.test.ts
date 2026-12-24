@@ -35,7 +35,7 @@ const LONE: IAutoMovieMotionHumanVariation.IRange = {
   novice: 0.45,
   elite: 0.3,
   unit: "s",
-  source: { type: "provisional", missing: "a case input, not a law" },
+  source: { type: "derived", formula: "the two ends that this test states", from: [] },
 };
 const SAME: IAutoMovieMotionHumanVariation.IRange = { ...LONE, key: "guard.test.same", novice: 0.6, elite: 0.5 };
 const ALTERNATING: IAutoMovieMotionHumanVariation.IRange = { ...LONE, key: "guard.test.alternating", novice: 0.4, elite: 0.35 };

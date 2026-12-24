@@ -38,7 +38,11 @@ describe("AutoMovieMotionHumanClearance", () => {
 
   test("stayBetween admits a standing chest between its two lines and refuses one past the second", (): void => {
     playHumanOperand.keeps(UNLIKE_PEOPLE.flatMap((body) => [
-      bounded(body, -1, 1, [{ type: "order", instants: [{ type: "film", bound: "start" }, { type: "film", bound: "end" }] }]),
+      // Nothing moves the admitted chest, which stands between the lines through the whole play.
+      bounded(body, -1, 1, [{
+        type: "travel", point: { type: "region", region: "sternum" },
+        from: { type: "film", bound: "start" }, to: { type: "film", bound: "end" }, maximum: SITE,
+      }]),
       // The refusal names the point that lies outside, so an unknown operation does not pass for it.
       bounded(body, -3, -2, [{ type: "refuse", axis: "target" }]),
     ]));

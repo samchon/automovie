@@ -7,12 +7,14 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieGeometryFilmToleranceOperations as Tolerance } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanMeeting as Meeting,
+  AutoMovieMotionHumanPose as Pose,
   AutoMovieMotionHumanReach as Reach,
 } from "../../../../index";
 import type { IMotionFeatureCase } from "../../../../executable/cases/feature/IMotionFeatureCase";
@@ -50,7 +52,7 @@ const KIND_ENTRY: IAutoMovieMotionHumanMeeting.IKind = {
         novice: 0.12,
         elite: 0.08,
         unit: "s",
-        source: { type: "provisional", missing: "high-five contact duration" },
+        source: { type: "derived", formula: "the two ends that this test states", from: [] },
       },
     },
   },
@@ -157,10 +159,19 @@ describe("AutoMovieMotionHumanMeeting", () => {
               { name: "go", length: 0.3, fixed: true },
             ],
           },
-          declare: () => [],
+          // The answer is a nod.
+          declare: () => [Pose.add<string>({ angles: { head: [10, 0, 0] }, start: "go", end: "end", rise: 0.2, fall: 0 })],
           alongside: [signal],
         }),
-        promises: [lasts(cueEvent, goEvent, delay)],
+        promises: [
+          lasts(cueEvent, goEvent, delay),
+          // The head is still up when the answer begins, and is down in it.
+          ...([[goEvent, 0], [own("b", "answer", "end"), 10]] as const).map(([instant, degrees]): IMotionFeaturePromise => ({
+            type: "bend", subject: "b", bone: "head", axis: "flexion", since: { type: "film", bound: "start" },
+            during: { type: "at", instants: [instant] },
+            minimum: degrees - Tolerance.FILM_REFINEMENT_ANGLE, maximum: degrees + Tolerance.FILM_REFINEMENT_ANGLE,
+          })),
+        ],
       }))),
     );
   });

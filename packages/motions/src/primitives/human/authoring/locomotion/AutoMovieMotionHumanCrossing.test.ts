@@ -95,9 +95,10 @@ describe("AutoMovieMotionHumanCrossing", () => {
       kind: "vault", over: { prop: "nothing", point: "surface" }, hand: "left",
       palmDepth: 0.5, footDepth: 0.5, spread: 0.75, clearance: 1.2, landing: "entered",
     });
-    assert.notDeepEqual(playHumanOperand({
-      name: "crossing-vault-nothing", phases: clock, declare: () => [operation], promises: [actingOrder("palmBearing")],
-    }), []);
+    // The refusal names the missing thing, so no other fault of the vault passes for it.
+    assert.match(playHumanOperand.refusals({
+      name: "crossing-vault-nothing", phases: clock, declare: () => [operation],
+    })[0] ?? "played", / reference "nothing/);
   });
   for (const hand of ["left", "right"] as const) {
     test(`prepareVault declares a four-phase support crossing for the ${hand} palm and opposite foot`, () => {

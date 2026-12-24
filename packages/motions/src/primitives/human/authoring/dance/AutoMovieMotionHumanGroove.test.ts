@@ -71,11 +71,13 @@ test("a groove sways, lifts the shoulders in turn and nods on its beats, for any
 test("a move placed outside the music is refused", () => {
   const { phases, windows, at, total } = Groove.clock({ bpm: 80, count: 2 });
   const beats = [windows[0]!, { ...windows[1]!, close: at(total + 1) }];
-  assert.notDeepEqual(playHumanOperand({
+  const nods = (windows: typeof beats) => playHumanOperand.refusals({
     name: "groove-outside", phases: { phases },
-    declare: () => Groove.over({ beats, moves: [Groove.nod({ degrees: 10 })] }),
-    promises: [actingOrder("beat.1", "beat.2")],
-  }), []);
+    declare: () => Groove.over({ beats: windows, moves: [Groove.nod({ degrees: 10 })] }),
+  });
+  assert.match(nods(beats)[0] ?? "played", / timing /);
+  // The same nods on the clock's own beats play.
+  assert.deepEqual(nods([...windows]), []);
 });
 
 test("an opening goes ahead of the music and keeps its own seconds", () => {

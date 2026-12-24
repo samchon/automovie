@@ -122,11 +122,10 @@ describe("AutoMovieMotionHumanInstrumentStroke", () => {
       type: "offset", of: { type: "link", link: "chest" },
       transform: { position: { x: 0, y: 0, z: 3 }, rotation: AutoMovieGeometryQuaternion.identity() },
     };
-    assert.notDeepEqual(playHumanOperand({
+    assert.match(playHumanOperand.refusals({
       name: "instrument-beat-figure-past-the-arm", location, props: [baton("right")],
       ...figure("right", 90, { frame: { left: far, right: far } }),
-      promises: [{ type: "order", instants: ["beat.1", "beat.2"] }],
-    }), []);
+    })[0] ?? "played", / reach /);
   });
 
   test("stickStroke returns in the seconds of its own raise and fall, and refuses a height past the arm", (): void => {
@@ -279,7 +278,14 @@ function drummed(name: keyof typeof STAGE, hand: AutoMovieHumanSide, height: num
       ],
     }),
     // An absent rebound takes the fall's seconds and an absent recovery the raise's.
-    promises: [lasts("contact1", "recover", 0.15), lasts("recover", "end", 0.25)],
+    promises: [
+      lasts("contact1", "recover", 0.15), lasts("recover", "end", 0.25),
+      // The stick is back at its height as the recovery begins.
+      {
+        type: "apart", a: { type: "site", prop: "stick", site: "face" }, b: { type: "site", prop: "drum", site: "head" },
+        during: { type: "at", instants: ["recover"] }, minimum: height - SITE, maximum: height + SITE,
+      },
+    ],
   });
 }
 
@@ -323,7 +329,7 @@ const VARIED: IAutoMovieMotionHumanVariation.IRange = {
   novice: 0.12,
   elite: 0.2,
   unit: "m",
-  source: { type: "provisional", missing: "a case input, not a law" },
+  source: { type: "derived", formula: "the two ends that this case states", from: [] },
 };
 
 /** The drum's batter head. */

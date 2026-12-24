@@ -11,6 +11,7 @@ import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/ch
 import { here } from "../here";
 import { motionSession } from "./humanPerformance";
 import { checkMotionFeatureCase } from "../../../executable/cases/feature/checkMotionFeatureCase";
+import { playMotionFeatureCase } from "../../../executable/cases/feature/playMotionFeatureCase";
 import type { IMotionFeatureCase } from "../../../executable/cases/feature/IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "../../../executable/cases/feature/IMotionFeaturePromise";
 import type { IMotionCaptureCase } from "../../../executable/internal/IMotionCaptureCase";
@@ -72,6 +73,27 @@ export namespace playHumanOperand {
           findings.push(`determinism: ${performer.id} differs between two plays at ${time} s`);
     });
     return findings;
+  }
+
+  /**
+   * Play declared operations that no body can do and list what the compiler
+   * refuses, each as its producer, its kind, the refused value and the reason.
+   *
+   * @param props The case, without promises, since a refused play shows nothing.
+   * @param session Open the declaration entry of the play.
+   * @returns The refusals, empty when the compiler plays the operations.
+   */
+  export function refusals(props: Omit<IProps, "promises">, session: () => AutoMovieCompiler = motionSession): string[] {
+    const played = playMotionFeatureCase(session(), {
+      name: props.name,
+      location: props.location ?? location,
+      performers: props.performers ?? [{ subject: "a", body: "m-average" }],
+      ...(props.props === undefined ? {} : { props: props.props }),
+      composition: compose(props),
+      promises: [],
+    });
+    return played.success ? [] : played.errors.map((error) =>
+      `${"producer" in error ? `${error.producer} ${error.kind}` : error.path} ${JSON.stringify(error.value)}: ${error.reason}`);
   }
 
   /**

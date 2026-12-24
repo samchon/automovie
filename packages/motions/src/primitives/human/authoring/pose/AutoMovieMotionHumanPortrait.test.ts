@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import {
-  actingBends, actingDuring, actingEvent, actingMoves, actingOrder, actingPast,
+  actingBends, actingDuring, actingEvent, actingMoves, actingPast,
 } from "../../../../executable/cases/feature/actingCase";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
@@ -78,20 +78,27 @@ test("a body shows itself to a lens: over one foot, a shoulder first, the eyes o
   }
 });
 
-test("a pose no body can hold is refused", () => {
-  const phases = { phases: [
-    { name: "come", length: 1, fixed: true, event: false }, { name: "posed", length: 1, fixed: true },
-    { name: "leave", length: 1, fixed: true },
-  ] };
-  // Hips a dozen half-widths beside the feet, and an arm let out past its joint.
-  assert.notDeepEqual(playHumanOperand({
-    name: "portrait-off-the-feet", phases, declare: () => Portrait.contrapposto({ ...WINDOW, over: "left", share: 12, line: 6 }),
-    promises: [actingOrder("posed", "leave")],
+/** A pose that comes, stands and goes in a second each. */
+const HELD = { phases: [
+  { name: "come", length: 1, fixed: true, event: false }, { name: "posed", length: 1, fixed: true },
+  { name: "leave", length: 1, fixed: true },
+] };
+
+test("hips a dozen half-widths beside the feet are refused for that way, not for want of a solver", () => {
+  assert.deepEqual(playHumanOperand({
+    name: "portrait-off-the-feet", phases: HELD,
+    declare: () => Portrait.contrapposto({ ...WINDOW, over: "left", share: 12, line: 6 }),
+    promises: [{ type: "refuse", axis: "shift" }],
   }), []);
-  assert.notDeepEqual(playHumanOperand({
-    name: "portrait-past-the-shoulder", phases, declare: () => [Portrait.daylight({ ...WINDOW, side: "left", degrees: 300 })],
-    promises: [actingOrder("posed", "leave")],
-  }), []);
+});
+
+test("an arm let out past its joint is refused, and one let out a little is not", () => {
+  const out = (degrees: number) => playHumanOperand.refusals({
+    name: "portrait-past-the-shoulder", phases: HELD,
+    declare: () => [Portrait.daylight({ ...WINDOW, side: "left", degrees })],
+  });
+  assert.match(out(300)[0] ?? "played", / range /);
+  assert.deepEqual(out(15), []);
 });
 
 test("one arm is let out, and a pose that is kept has no way back", () => {
