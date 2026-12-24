@@ -190,8 +190,8 @@ export function chooseModelOptions(
       if (limit) {
         if (fixed === undefined && limit.required) return reject(`missing ${key} from ${limit.source}`);
         if (fixed === undefined) continue;
-        const { minimum, maximum, open } = limit;
-        if ((typeof minimum === "number" && (fixed < minimum ||
+        const { minimum, maximum, open, whole } = limit;
+        if ((whole && !Number.isSafeInteger(fixed)) || (typeof minimum === "number" && (fixed < minimum ||
             (fixed === minimum && (open === "minimum" || open === "both")))) ||
           (typeof maximum === "number" && (fixed > maximum ||
             (fixed === maximum && (open === "maximum" || open === "both")))))

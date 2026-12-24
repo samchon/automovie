@@ -311,6 +311,30 @@ test("Jenkins Tables 4 and 6 convert metres to centimetres and preserve dry mass
     assert.ok(!drawModel({ ...trial, fixed: { diameter } }).success);
 });
 
+test("a stated count is drawn whole, and the sizes that follow from it read the drawn one", (): void => {
+  const count = { unit: "", minimum: 2, maximum: null, whole: true, source: "ladder" } as const;
+  const ladder = (rungs: number) => drawModel({ family: "ladder", units: { rungs: "", rise: "m" }, fixed: { rungs },
+    limits: { rungs: count }, laws: { rise: { operator: "*", left: { dimension: "rungs" }, right: 0.3 } } });
+  const whole = ladder(7);
+  assert.ok(whole.success);
+  assert.equal(whole.value.dimensions.rungs, 7);
+  const broken = ladder(6.6);
+  assert.ok(!broken.success);
+  assert.deepEqual(broken.errors.map(({ segments, value }) => [segments, value]), [[["fixed", "rungs"], 6.6]]);
+  assert.deepEqual(broken.value?.dimensions, whole.value.dimensions);
+  // 1.4 is no count, and the one rung that is drawn is one too few.
+  const few = ladder(1.4);
+  assert.ok(!few.success);
+  assert.deepEqual(few.errors.map(({ segments, value }) => [segments, value]),
+    [[["fixed", "rungs"], 1.4], [["fixed", "rungs"], 1]]);
+  // An option that asks for a count gives way where the stated value is none.
+  const chosen = drawModel({ family: "ladder", units: { rungs: "" }, fixed: { rungs: 6.5 }, choices: { kind: { options: {
+    counted: { limits: { rungs: count } }, measured: { limits: { rungs: { ...count, whole: undefined } } },
+  } } } });
+  assert.ok(chosen.success);
+  assert.deepEqual(chosen.value.provenance.models, { kind: "measured" });
+});
+
 test("wearer dimensions remain measured through laws, options and unit checks", (): void => {
   const draw: IAutoMovieModelDraw = {
     family: "bracer", units: { radius: "m", diameter: "m", mass: "kg" },

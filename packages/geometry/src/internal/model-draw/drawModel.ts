@@ -124,7 +124,10 @@ export function drawModel(
       tell(["limits", name], "A limit conflicts with another source for this measurement.");
     else if (limit) {
       if (fixed !== undefined) {
-        values.set(name, fixed);
+        const broken: boolean = !!limit.whole && !Number.isSafeInteger(fixed);
+        if (broken) tell(["fixed", name], `Not a whole number, which ${limit.source} asks for`, undefined, fixed);
+        // The laws read the value that is drawn.
+        values.set(name, broken ? Math.round(fixed) : fixed);
         limits.set(name, limit);
       } else if (limit.required) {
         tell(["fixed", name], `Supply the required measurement from ${limit.source}`);
