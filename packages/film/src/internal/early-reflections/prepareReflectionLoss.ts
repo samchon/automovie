@@ -4,6 +4,7 @@ import type {
   IAutoMovieSoundRoom,
 } from "@automovie/interface";
 
+import { meanFreeSeconds } from "../interior-acoustics/meanFreeSeconds";
 import { bandDecibels } from "../sound-propagation/bandDecibels";
 import type { IRoomEchoes } from "./IRoomEchoes";
 
@@ -24,11 +25,7 @@ const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 export function prepareReflectionLoss(
   room: IAutoMovieSoundRoom,
 ): (absorption: IAutoMovieSoundAbsorption | null) => IRoomEchoes.ILoss | null {
-  const { volumeCubicMeters, surfaceSquareMeters, speedOfSoundMetersPerSecond = 343 } = room.size;
-  const free: number = (4 *
-    volumeCubicMeters) /
-    (surfaceSquareMeters *
-    speedOfSoundMetersPerSecond);
+  const free: number = meanFreeSeconds(room.size, room.reverberationTimeSeconds);
   function average(seconds: number): number {
     return 1 - powBinary64(10, (-6 * free) / seconds);
   }
@@ -39,26 +36,10 @@ export function prepareReflectionLoss(
       ({ hz, absorption: average(reverberationTimeSeconds) })) ??
       [{ hz: 1000, absorption: average(room.reverberationTimeSeconds) }],
   };
-  const known: Map<string, IRoomEchoes.ILoss | null> = new Map();
   return (absorption): IRoomEchoes.ILoss | null => {
     const { bands }: IAutoMovieSoundAbsorption = absorption ?? unknown;
-    const key: string = bands.map(({ hz, absorption: share }): string => `${hz}:${share}`).join();
-    const held: IRoomEchoes.ILoss | null | undefined = known.get(key);
-    if (held !== undefined) return held;
-    const loss: IRoomEchoes.ILoss | null = bands.every(
-      ({ absorption: share }): boolean => share >= 1,
-    )
+    return bands.every(({ absorption: share }): boolean => share >= 1)
       ? null
-      : {
-          id: known.size,
-          decibels: bandDecibels(
-            bands.map(({ hz, absorption: share }) => ({
-              hz,
-              gain: Math.sqrt(1 - share),
-            })),
-          ),
-        };
-    known.set(key, loss);
-    return loss;
+      : { decibels: bandDecibels(bands.map(({ hz, absorption: share }) => ({ hz, gain: Math.sqrt(1 - share) }))) };
   };
 }

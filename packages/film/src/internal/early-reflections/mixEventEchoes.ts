@@ -9,13 +9,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { absorbSound } from "../sound-propagation/absorbSound";
+import { bandDecibels } from "../sound-propagation/bandDecibels";
+import { highFrequencyPole } from "../sound-propagation/highFrequencyPole";
 import { levelAtDistance } from "../sound-propagation/levelAtDistance";
 import type { ISoundSampleClock } from "../sound-rendering/ISoundSampleClock";
 import { accumulateMixSample } from "../sound-rendering/accumulateMixSample";
 import { eventStartSample } from "../sound-rendering/eventStartSample";
-import { renderEventSignal } from "../sound-rendering/renderEventSignal";
-import { filterMinimumPhase } from "../sound-spectrum/filterMinimumPhase";
 import type { ISoundStage } from "../spatial-sound/ISoundStage";
 import type { IRoomEchoes } from "./IRoomEchoes";
 
@@ -27,9 +26,10 @@ const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
  * Mix the first reflections of an event after its direct sound.
  *
  * Each arrives later by its longer way, at the level that the event's own law
- * gives that way, with the loss of each face and of the longer way through the
- * air. It comes from where its image stands. An event without the rotation of
- * its listener has its echoes from every side.
+ * gives that way, from where its image stands. What the faces and the longer way
+ * through the air take is one level at 1 kHz and one filter of one pole that
+ * meets the loss at 8 kHz. An event without the rotation of its listener has its
+ * echoes from every side.
  *
  * @param pcm The interleaved mix.
  * @param sampleRate The plan's sample rate.
@@ -38,7 +38,7 @@ const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
  * @param law How a sound loses its level over its way.
  * @param sampleAtFrame The prepared conversion to the presentation clock.
  * @param stage The loudspeakers of the mix.
- * @param recording The adopted samples of a recording that the event declares.
+ * @param signal The sound of one source, as `renderEventSignal` gives it.
  */
 export function mixEventEchoes(
   pcm: Float32Array<ArrayBufferLike>,
@@ -48,19 +48,12 @@ export function mixEventEchoes(
   law: IAutoMovieSoundPropagationProfile["distanceGain"],
   sampleAtFrame: ISoundSampleClock["at"],
   stage: ISoundStage,
-  recording?: Float32Array<ArrayBufferLike>,
+  signal: Float64Array,
 ): void {
   const { propagation, spreadRadiusMeters: spread, listenerRotation } = event;
   if (propagation?.boundary === "trimmed-at-segment") return;
   const start: number = eventStartSample(event, sampleRate, sampleAtFrame);
   const frames: number = Math.floor(pcm.length / stage.channels);
-  const dry: Float64Array = renderEventSignal(
-    event,
-    sampleRate,
-    Math.max(0, frames - start),
-    recording,
-  );
-  if (dry.length === 0) return;
   // Every distance is that to the members of the source, as for the direct sound.
   const direct: number = Math.hypot(event.distanceMeters, spread);
   function level(metres: number): number {
@@ -70,28 +63,22 @@ export function mixEventEchoes(
     event.attenuation) *
     event.densityGain) /
     level(direct);
-  const filtered: Map<string, Float64Array> = new Map();
+  const air: (hz: number) => number = bandDecibels(
+    propagation?.bandGains ??
+      [{ hz: MIDDLE, gain: 1 }, { hz: HIGH, gain: propagation?.highFrequencyGain ?? 1 }],
+  );
   const gains: Float64Array = new Float64Array(stage.channels);
   for (const { image, losses } of echoes.paths) {
     const way: IAutoMovieVector3 = subtract(image, event.listener);
     const metres: number = Math.hypot(length(way), spread);
     // What the air took on the direct way, it takes again for each such length.
     const ways: number = metres / Math.max(direct, 1e-6);
-    const air: IAutoMovieProductionSoundEvent.IPropagation | undefined = propagation && {
-      ...propagation,
-      highFrequencyGain: propagation.highFrequencyGain === null ? null : powBinary64(propagation.highFrequencyGain, ways),
-      ...(propagation.bandGains && {
-        bandGains: propagation.bandGains.map(({ hz, gain }) => ({ hz, gain: powBinary64(gain, ways) })),
-      }),
-    };
-    const clear: boolean = !air?.bandGains &&
-      (air?.highFrequencyGain ??
-      1) >= 1;
-    const key: string = `${losses.map(({ id }): number => id).sort((a, b): number => a - b).join()}|${clear ? "" : ways}`;
-    const heard: Float64Array = filtered.get(key) ?? filterMinimumPhase(
-      clear ? dry : absorbSound(dry, air, sampleRate),
-      (hz): number => losses.reduce((sum, { decibels }): number => sum + decibels(hz), 0), sampleRate);
-    filtered.set(key, heard);
+    function decibels(hz: number): number {
+      return losses.reduce((sum, loss): number => sum + loss.decibels(hz), ways * air(hz));
+    }
+    const middle: number = decibels(MIDDLE);
+    // A face that takes more of the middle than of the high tones leaves both at the middle's level.
+    const pole: number = highFrequencyPole(powBinary64(10, Math.min(0, decibels(HIGH) - middle) / 20), sampleRate);
     stage.place(
       listenerRotation
         ? scale(
@@ -103,13 +90,19 @@ export function mixEventEchoes(
     );
     const first: number = start +
       Math.round(((metres - direct) / echoes.speedOfSoundMetersPerSecond) * sampleRate);
-    const gain: number = own * level(metres);
-    for (
-      let index: number = 0;
-      index < Math.min(heard.length, frames - first);
-      ++index
-    )
+    const gain: number = own * level(metres) * powBinary64(10, middle / 20) * (1 - pole);
+    const end: number = Math.min(signal.length, frames - first);
+    let heard: number = 0;
+    for (let index: number = 0; index < end; ++index) {
+      heard = signal[index]! * gain + heard * pole;
       for (let channel: number = 0; channel < gains.length; ++channel)
-        accumulateMixSample(pcm, (first + index) * gains.length + channel, heard[index]! * gain * gains[channel]!);
+        accumulateMixSample(pcm, (first + index) * gains.length + channel, heard * gains[channel]!);
+    }
   }
 }
+
+/** Hertz at which an echo has its level. */
+const MIDDLE: number = 1000;
+
+/** Hertz at which its filter meets the loss, the band of `highFrequencyPole`. */
+const HIGH: number = 8000;

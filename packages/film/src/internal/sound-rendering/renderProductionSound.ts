@@ -14,8 +14,7 @@ import {
 
 import type { IRoomEchoes } from "../early-reflections/IRoomEchoes";
 import { mixEventEchoes } from "../early-reflections/mixEventEchoes";
-import { applyInteriorAcousticResponse } from "../interior-acoustics/applyInteriorAcousticResponse";
-import { prepareLateTail } from "../interior-acoustics/prepareLateTail";
+import { acousticResponseFinding } from "../interior-acoustics/acousticResponseFinding";
 import { mixProductionRoomTone } from "../room-tone/mixProductionRoomTone";
 import { analyzeProductionSound } from "../sound-limiting/analyzeProductionSound";
 import { resolveProductionLoudness } from "../sound-limiting/resolveProductionLoudness";
@@ -33,10 +32,12 @@ import { assertMixWithinFloat32 } from "./assertMixWithinFloat32";
 import { assertProductionPcm } from "./assertProductionPcm";
 import { cueSampleRanges } from "./cueSampleRanges";
 import { edgeEnvelope } from "./edgeEnvelope";
+import { eventStartSample } from "./eventStartSample";
 import { mixCue } from "./mixCue";
 import { mixEvent } from "./mixEvent";
 import { prepareSoundSampleClock } from "./prepareSoundSampleClock";
 import { productionSoundFinding } from "./productionSoundFinding";
+import { renderEventSignal } from "./renderEventSignal";
 import { standInCue } from "./standInCue";
 
 /** Fade in seconds at an edge of a line that declares none there. */
@@ -195,7 +196,6 @@ export function renderProductionSound(
   const pcm: Float32Array<ArrayBuffer> = new Float32Array(
     sampleFrames * channels,
   );
-  let dryScratch: Float32Array<ArrayBuffer> | undefined;
   // A room sounds from the full-range loudspeakers alone.
   const full: number[] = [...everywhere.keys()].filter(
     (channel): boolean => everywhere[channel]! > 0,
@@ -212,95 +212,66 @@ export function renderProductionSound(
   const reference: number = law?.kind === "inverse-distance-v1"
     ? law.referenceMeters
     : 1;
-  const tails: Map<string, ReturnType<typeof prepareLateTail>> = new Map();
-  function tail(
-    ...room: Parameters<typeof prepareLateTail>
-  ): ReturnType<typeof prepareLateTail> {
-    const key: string = room.join();
-    const prepared: ReturnType<typeof prepareLateTail> = tails.get(key) ??
-      prepareLateTail(...room);
-    tails.set(key, prepared);
-    return prepared;
+  /** The sound of one source, made once for its direct way, its echoes and its room. */
+  function signalOf(event: IAutoMovieProductionSoundEvent): Float64Array {
+    return renderEventSignal(event, props.plan.sampleRate,
+      Math.max(0, sampleFrames - eventStartSample(event, props.plan.sampleRate, sampleAtFrame)), recordingOf(event));
   }
   for (const [index, event] of props.plan.events.entries()) {
-    const room: IAutoMovieProductionAcousticResponse | undefined =
-      event.acousticResponse;
-    if (room === undefined) {
-      mixEvent(
-        pcm,
-        props.plan.sampleRate,
-        event,
-        sampleAtFrame,
-        stage,
-        recordingOf(event),
-      );
-      const home: string | null = roomOfEvent(event, props.plan.rooms ?? []);
-      const echoes: IRoomEchoes | null = rooms.echoes(
-        home,
-        event.emitter,
-        event.listener,
-      );
+    const response: IAutoMovieProductionAcousticResponse | undefined = event.acousticResponse;
+    if (response) {
+      function locate(finding: IAutoMovieConstraintError): IAutoMovieConstraintError {
+        return {
+          ...finding,
+          location: {
+            ...finding.location,
+            subject: finding.location?.subject ?? event.id,
+            filmTime: finding.location?.filmTime ?? sampleAtFrame(event.frame) / props.plan.sampleRate,
+          },
+        };
+      }
+      const fault: IAutoMovieConstraintError | null = response.success ? acousticResponseFinding(response.value) : null;
+      if (!response.success) errors.push(...response.errors.map(locate));
+      if (fault) errors.push(locate(fault));
+      warnings.push(...(response.warnings ?? []).map(locate));
+      function heard(out: Float32Array<ArrayBufferLike>, level: number, at: ISoundStage, signal: Float64Array): void {
+        mixEvent(out, props.plan.sampleRate, { ...event, densityGain: event.densityGain * level }, sampleAtFrame, at, signal);
+      }
+      if (response.success && !fault && response.value.path === "same-room")
+        rooms.respond(response.value, (bus, gain): void => {
+          const signal: Float64Array = signalOf(event);
+          heard(pcm, 1, stage, signal);
+          heard(bus, gain, roomStage, signal);
+        });
+      else
+        heard(pcm, response.success && !fault && response.value.path === "different-room" ? response.value.transmissionGain! : 1,
+          stage, signalOf(event));
+      continue;
+    }
+    const home: string | null = roomOfEvent(event, props.plan.rooms ?? []);
+    const echoes: IRoomEchoes | null = rooms.echoes(home, event.emitter, event.listener);
+    function direct(signal: Float64Array): void {
+      mixEvent(pcm, props.plan.sampleRate, event, sampleAtFrame, stage, signal);
       if (echoes)
         mixEventEchoes(pcm, props.plan.sampleRate, event, echoes,
           (event.propagation && law) ?? { kind: "inverse-distance-v1", referenceMeters: 1 },
-          sampleAtFrame, stage, recordingOf(event));
-      rooms.send(home, `$input.plan.events[${index}].sound.room`,
-        event.sound?.referenceMeters ?? reference,
-        (bus, gain): void => mixEvent(bus, props.plan.sampleRate, {
+          sampleAtFrame, stage, signal);
+    }
+    const reverberates: boolean = rooms.send(home, `$input.plan.events[${index}].sound.room`,
+      event.sound?.referenceMeters ?? reference,
+      (bus, gain): void => {
+        const signal: Float64Array = signalOf(event);
+        direct(signal);
+        mixEvent(bus, props.plan.sampleRate, {
           ...event, attenuation: gain,
           ...(event.propagation && { propagation: {
             profile: event.propagation.profile, arrivalFrame: event.propagation.arrivalFrame,
             arrivalTimeSeconds: event.propagation.arrivalTimeSeconds, boundary: event.propagation.boundary,
             distanceGain: gain, highFrequencyGain: null,
           } }),
-        }, sampleAtFrame, roomStage, recordingOf(event)), echoes?.order);
-    } else {
-      if (dryScratch === undefined)
-        dryScratch = new Float32Array(sampleFrames * full.length);
-      else dryScratch.fill(0);
-      mixEvent(
-        dryScratch,
-        props.plan.sampleRate,
-        event,
-        sampleAtFrame,
-        roomStage,
-        recordingOf(event),
-      );
-      const responded: ReturnType<typeof applyInteriorAcousticResponse> =
-        applyInteriorAcousticResponse(
-          {
-            samples: dryScratch,
-            channels: full.length,
-            sampleRate: props.plan.sampleRate,
-            response: room,
-          },
-          tail,
-        );
-      if (!responded.success || responded.warnings?.length) {
-        const filmTime: number = sampleAtFrame(event.frame) /
-          props.plan.sampleRate;
-        const locate = (
-          finding: IAutoMovieConstraintError,
-        ): IAutoMovieConstraintError => ({
-          ...finding,
-          location: {
-            ...finding.location,
-            subject: finding.location?.subject ?? event.id,
-            filmTime: finding.location?.filmTime ?? filmTime,
-          },
-        });
-        if (!responded.success) errors.push(...responded.errors.map(locate));
-        warnings.push(...(responded.warnings ?? []).map(locate));
-      }
-      const wet: Float32Array<ArrayBufferLike> = responded.value;
-      for (let index: number = 0; index < dryScratch.length; ++index) {
-        const sample: number = wet[index]!;
-        const at: number = Math.floor(index / full.length) * channels +
-          full[index %
-          full.length]!;
-        if (sample !== 0) pcm[at] = pcm[at]! + sample;
-      }
-    }
+        }, sampleAtFrame, roomStage, signal);
+      }, echoes?.order);
+    if (!reverberates) direct(signalOf(event));
   }
   for (const { cue, range, source } of cues) {
     const envelope: Float32Array | undefined = cue.bus === "music"

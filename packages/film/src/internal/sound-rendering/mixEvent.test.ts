@@ -5,6 +5,7 @@ import { test } from "vitest";
 
 import { highFrequencyPole } from "../sound-propagation/highFrequencyPole";
 import { mixEvent } from "./mixEvent";
+import { renderEventSignal } from "./renderEventSignal";
 
 const RATE = 48_000 as const;
 
@@ -121,7 +122,8 @@ test("an event plays its own recording and its own graph from its place", (): vo
   const recording: Float32Array = Float32Array.from({ length: 100 }, (_: unknown, index: number): number => Math.sin(index));
   function heard(source: NonNullable<IAutoMovieEventSound["source"]>): Float32Array {
     const pcm: Float32Array = new Float32Array(400);
-    mixEvent(pcm, RATE, { ...event, sound: { source } }, (): number => 10, undefined, recording);
+    const sounding: IAutoMovieProductionSoundEvent = { ...event, sound: { source } };
+    mixEvent(pcm, RATE, sounding, (): number => 10, undefined, renderEventSignal(sounding, RATE, 190, recording));
     return pcm;
   }
   // The source is on the right, at a quarter of its level, for four members.
