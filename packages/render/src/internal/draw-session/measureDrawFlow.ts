@@ -1,6 +1,7 @@
 import type { IAutoMovieDrawFlowCall } from "@automovie/interface";
 
 import type { IFlowFrame } from "../optical-flow/IFlowFrame";
+import { createFlowState } from "../optical-flow/createFlowState";
 import { measureForwardFlow } from "../optical-flow/measureForwardFlow";
 import type { IDrawFlow } from "./IDrawFlow";
 import type { ILoaded } from "./ILoaded";
@@ -28,7 +29,7 @@ export function measureDrawFlow(
     loaded,
     async (): Promise<{ readonly parts: Promise<Uint8Array> }> => {
       const flow: IDrawFlow = (loaded.flow ??= {
-        target: undefined,
+        state: createFlowState(),
         kept: undefined,
       });
       const kept: IDrawFlow.IKept | undefined = flow.kept;
@@ -53,11 +54,17 @@ export function measureDrawFlow(
         call.next,
         call.width,
         call.height,
+        now,
       );
       flow.kept = { seconds: call.next, frame: next };
       // The placements moved under the stock inspection packet.
       loaded.inspection.clear();
-      const values: Float32Array = measureForwardFlow(now, next);
+      const values: Float32Array = measureForwardFlow(
+        flow.state,
+        loaded.renderer,
+        now,
+        next,
+      );
       return {
         parts: Promise.resolve(
           new Uint8Array(values.buffer, values.byteOffset, values.byteLength),
