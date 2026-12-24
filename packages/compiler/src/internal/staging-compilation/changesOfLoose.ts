@@ -56,6 +56,22 @@ export function changesOfLoose(
     if (whole.end < schedule.seconds[from]! || schedule.seconds[to]! < whole.start) continue;
     const part: AutoMoviePhysicsLooseSimulation.IPart = { body, link: null, loose };
 
+    // @todo Let the joint have no rows from the second of the cut on. The link behind it is free then, and a
+    // stored motion places each link by its joint, so it needs a place for a link that has come off.
+    if (change.type === "cut" && rig.rig.loose![loose]!.type === "joints") {
+      tell(
+        stagingFinding({
+          kind: "uncalculated",
+          segments: ["loose"],
+          value: change.loose,
+          expected: "A cord, a sheet or a volume",
+          reason: `"${change.loose}" is made of joints. A link that comes off its joint is not calculated, so nothing is cut there.`,
+          fix: "State what comes off as a body of its own, held by a relation that ends with the cut.",
+        }),
+      );
+      continue;
+    }
+
     if (change.type === "shape") {
       const other = changes.find((one) => one.type === "shape" && one.part.body === body && one.part.loose === loose && overlapInTime(one.during, whole));
       if (other === undefined) changes.push({ type: "shape", statement, part, rest: Float64Array.from(change.rest), during: whole });

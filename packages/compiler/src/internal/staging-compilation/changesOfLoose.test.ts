@@ -29,15 +29,25 @@ const LOOM: IAutoMovieRig = {
     thickness: 0.001, density: 0.3, stretch: 100, shear: 40, bend: 0,
   }],
 };
+/** Two blocks on a hinge that swings loose. */
+const CHAIN: IAutoMovieRig = {
+  ...PLAIN,
+  links: ["first", "second"].map((id) => ({ ...PLAIN.links[0]!, id, solids: PLAIN.links[0]!.solids.map((solid) => ({ ...solid, id: `${id}Solid` })) })),
+  joints: [{
+    id: "hinge", parent: "first", child: "second", frame: { position: { x: 0.2, y: 0, z: 0 }, rotation: TRIAL_ORIGIN.rotation },
+    motion: { type: "axes", axes: [{ id: "swing", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: null, rest: 0, stiffness: 0, damping: 0, friction: 0 }] },
+  }],
+  loose: [{ type: "joints", id: "tail", joints: ["hinge"] }],
+};
 const BLADE: IAutoMovieRig = createBlockRig({
   id: "blade", half: { x: 0.01, y: 0.1, z: 0.1 }, mass: 1,
   sites: [-0.1, 0.1].map((z) => ({ id: z < 0 ? "heel" : "tip", frame: { position: { x: 0, y: 0, z }, rotation: TRIAL_ORIGIN.rotation } })),
 });
 
-function change(statements: readonly IAutoMovieStagingStatement[]): ReturnType<typeof changesOfLoose> {
+function change(statements: readonly IAutoMovieStagingStatement[], rig: IAutoMovieRig = LOOM): ReturnType<typeof changesOfLoose> {
   const timed = timeStaging({
     ...TRIAL_SETTING, id: "cuts", end: atMoment("4"),
-    bodies: [placeBody("loom", LOOM, {}, true), placeBody("knife", BLADE)],
+    bodies: [placeBody("loom", rig, {}, true), placeBody("knife", BLADE)],
     statements: [...[0, 1, 2, 3, 4].map((second) => momentAt(`${second}`, second)), ...statements],
   });
   const pieces: readonly IAutoMovieResolvedPieces[] = timed.staging.bodies.map((_, body) => ({
@@ -48,8 +58,8 @@ function change(statements: readonly IAutoMovieStagingStatement[]): ReturnType<t
   }));
   return changesOfLoose(timed, pieces, [{ body: 0, loose: [0] }]);
 }
-const cut = (along: IAutoMovieStagingChangeCut["along"]): IAutoMovieStagingStatement => ({
-  type: "cut", id: "cuts", location: TRIAL_LOCATION, during: spanOf(atMoment("1"), atMoment("3")), body: "loom", loose: "cloth", along,
+const cut = (along: IAutoMovieStagingChangeCut["along"], loose: string = "cloth"): IAutoMovieStagingStatement => ({
+  type: "cut", id: "cuts", location: TRIAL_LOCATION, during: spanOf(atMoment("1"), atMoment("3")), body: "loom", loose, along,
 });
 const shape = (id: string, from: string, to: string, height: number): IAutoMovieStagingStatement => ({
   type: "shape", id, location: TRIAL_LOCATION, during: spanOf(atMoment(from), atMoment(to)), body: "loom", loose: "cloth", rest: Float64Array.of(0, height, 0, 1, 0, 0, 0, 0, 1),
@@ -107,6 +117,12 @@ describe("Changes of a loose part", (): void => {
   test("a cut without a length is left out and told", (): void => {
     const { changes, findings } = change([cut({ type: "line", places: [TRIAL_ORIGIN.position, TRIAL_ORIGIN.position] })]);
     assert.deepEqual([changes, findings.map(({ kind }) => kind)], [[], ["range"]]);
+  });
+
+  test("a cut of a jointed part cuts nothing and is told", (): void => {
+    const places = [0, 0.4].map((z) => ({ x: 0.2, y: 0, z }));
+    const { changes, findings } = change([cut({ type: "line", places }, "tail")], CHAIN);
+    assert.deepEqual([changes, findings.map(({ kind, segments }) => [kind, segments])], [[], [["uncalculated", ["statements", 5, "loose"]]]]);
   });
 
   test("of two shapes at one time the first one counts, and the next one follows", (): void => {
