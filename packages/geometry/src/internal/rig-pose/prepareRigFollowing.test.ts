@@ -77,9 +77,10 @@ describe("prepareRigFollowing", (): void => {
       QUARTER,
       {
         channels: [{ id: "bulge", unit: "share", range: null, rest: 0 }],
-        couplings: [{ type: "sum", id: "swell", terms: [
-          { coordinate: { of: "bulge" }, factor: 1 }, { coordinate: { of: "arm", axis: "lift" }, factor: -2 },
-        ], range: { least: 0, most: 0 }, holds: { of: "bulge" } }],
+        couplings: [{
+          type: "table", id: "swell", leader: { of: "arm", axis: "lift" }, follower: { of: "bulge" },
+          rows: [{ leader: -180, follower: -360 }, { leader: 180, follower: 360 }],
+        }],
       },
     ));
     const follow = prepareRigFollowing(drawn, lead);
@@ -87,5 +88,26 @@ describe("prepareRigFollowing", (): void => {
     assert.ok(nclose(drawn.valueOf({ of: "arm" })!(posed), 25, NEAR));
     assert.ok(nclose(drawn.valueOf({ of: "bulge" })!(posed), 50, NEAR));
     assert.deepEqual(linkPlace(posed.frames, 1), X);
+  });
+
+  test("lets a channel move a shared link by an axis that the other rig does not have", (): void => {
+    const open = { id: "open", motion: "turn", direction: Z, range: null, rest: 0 } as const;
+    const channels = [{ id: "aside", unit: "share", range: null, rest: 0 }] as const;
+    const lead = prepareRigPoser(skinOf({ type: "axes", axes: [open] }, EVEN, { channels }));
+    const drawn = prepareRigPoser(skinOf(
+      { type: "axes", axes: [open, { id: "side", motion: "turn", direction: Y, range: null, rest: 0 }] },
+      EVEN,
+      {
+        channels,
+        couplings: [{ type: "sum", id: "push", terms: [
+          { coordinate: { of: "arm", axis: "side" }, factor: 1 }, { coordinate: { of: "aside" }, factor: -10 },
+        ], range: { least: 0, most: 0 }, holds: { of: "arm", axis: "side" } }],
+      },
+    ));
+    const posed = prepareRigFollowing(drawn, lead)(lead.pose({ root: null, values: [
+      { coordinate: { of: "arm", axis: "open" }, value: 25 }, { coordinate: { of: "aside" }, value: 0.5 },
+    ] }));
+    const found = readJointValues({ ...drawn.rig, couplings: [] }, 1, posed.frames);
+    [25, 5].forEach((value, index) => assert.ok(nclose(found[index]![1], value, NEAR)));
   });
 });
