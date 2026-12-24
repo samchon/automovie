@@ -153,17 +153,15 @@ describe("AutoMovieArchetypeSkirt refusals", (): void => {
     );
   });
 
-  it("refuses a hip narrower than its waist at that hip", (): void => {
-    assert.deepEqual(
-      fields(
-        refused(
-          cutGarment(AutoMovieArchetypeSkirt.draft(undefined,
-            draft({ frontLeft: { ...QUARTER, hip: 0.18 } }),
-          )),
-        ),
-      ),
-      ["$.frontLeft.hip"],
-    );
+  it("runs the side out to a waist that is wider than the hip, without a dart", (): void => {
+    const own = { ...QUARTER, hip: 0.18 };
+    const cut = cutGarment(AutoMovieArchetypeSkirt.draft(undefined, draft({ frontLeft: own, frontRight: own, backLeft: own, backRight: own })));
+    assert.ok(cut.success, JSON.stringify(cut));
+    assert.equal(cut.value.solution["front.left.intake"], 0);
+    const { darts, edges } = cut.value.pattern.panels.find(({ id }) => id === "front")!;
+    assert.equal(darts?.length ?? 0, 0);
+    const [hip, waist] = [0, -1].map((i) => edges.find(({ id }) => id === "left.hip")!.points.at(i)!);
+    assert.ok(waist!.x > hip!.x, `${waist!.x} over ${hip!.x}`);
   });
 
   it("refuses a dart below the hip with the depth it was given", (): void => {

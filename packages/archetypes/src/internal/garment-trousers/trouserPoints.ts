@@ -1,6 +1,8 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garment/AutoMovieArchetypeTrousers";
+import { thirdBetween } from "../garment-pattern/thirdBetween";
+import { waistDart } from "../garment-pattern/waistDart";
 import { trouserBlock } from "./trouserBlock";
 
 /**
@@ -278,21 +280,9 @@ function handle(
 }
 
 /**
- * The mouth, tip and handles of a dart set into the waist. Each handle leaves its
- * point square to the line it follows, the far ends square to the seams as above
- * and the mouths square to the dart's legs toward the tip. A handle is a third of
- * its own curve's length, so that no curve folds wherever the dart stands; the
- * chord stands for the length. The mouth points lie on the waist curve itself,
- * half the intake beside the dart's middle by arc length. The dart's legs are made
- * equal where Core folds the dart over the mouth, and the tip lies its depth in,
- * square to the waist.
- *
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/charlie/src/back.mjs`
- *   106-126, "Shape waist": the handles square to the lines they follow.
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/bibi/src/front.mjs`,
- *   `constructDart`: the handles' length and the mouth's place.
- * @reference maria-korosteleva/GarmentCode `d449629979` (MIT), `pygarment/garmentcode/edge_factory.py`,
- *   `dart_shape`: the tip square to the mouth's chord from its middle.
+ * A waist that a dart splits: the dart that `waistDart` sets into it, half the intake to each
+ * side of its middle by arc length, and the handles at the far ends of both curves, square to
+ * the seams as above and a third of their own curve long.
  */
 function dartPoints(
   params: Trousers.IParams,
@@ -301,40 +291,6 @@ function dartPoints(
   fit: "" | ".fit",
 ): readonly Construction[] {
   const dart = params.darts.find((one) => one.quarter === quarter)!;
-  const third = (from: string, to: string): Coordinate => ({
-    at: 0,
-    of: [
-      {
-        measure: "distance",
-        from: `${from}${fit}`,
-        to: `${to}${fit}`,
-        times: 1 / 3,
-      },
-    ],
-  });
-  // The curve the waist would take without the dart, from the centre seam. The
-  // dart's places are read along it by arc length, as `constructDart` takes
-  // `startDartAlpha` and `endDartAlpha` from the path by `shiftAlong`.
-  const whole: IAutoMovieGarmentDeclaration.ICurve = {
-    from: `waistIn${fit}`,
-    bend: [`waistInWhole${fit}`, `waistOutWhole${fit}`],
-    to: `waistOut${fit}`,
-  };
-  const along = (id: string, length: Coordinate): Construction => ({
-    type: "along",
-    id: `${id}${fit}`,
-    curve: whole,
-    length,
-  });
-  const mouth = (id: string, far: string, degrees: number) =>
-    handle(
-      `${id}Aim${fit}`,
-      `${id}Cp${fit}`,
-      `${id}${fit}`,
-      `dartTip${fit}`,
-      third(far, id),
-      degrees,
-    );
   return [
     ...handle(
       `waistInWholeAim${fit}`,
@@ -351,37 +307,23 @@ function dartPoints(
       "waistOutWhole",
       share(`${figures}.skinWaist`, 1 / 4),
     ),
-    along("dartMouthIn", share(`${figures}.mouthIn`, 1)),
-    along("dartMouthOut", share(`${figures}.mouthOut`, 1)),
-    // The tip stands square to the mouth's chord from its middle, as Core folds
-    // the dart.
-    {
-      type: "toward",
-      id: `dartMid${fit}`,
-      from: `dartMouthIn${fit}`,
-      to: `dartMouthOut${fit}`,
-      fraction: 1 / 2,
-    },
-    {
-      type: "toward",
-      id: `dartDownAim${fit}`,
-      from: `dartMid${fit}`,
-      to: `dartMouthOut${fit}`,
-      length: dart.depth,
-    },
-    {
-      type: "rotate",
-      id: `dartTip${fit}`,
-      point: `dartDownAim${fit}`,
-      about: `dartMid${fit}`,
-      degrees: -90,
-    },
+    ...waistDart({
+      name: (id) => `${id}${fit}`,
+      turn: 1,
+      curve: {
+        from: `waistIn${fit}`,
+        bend: [`waistInWhole${fit}`, `waistOutWhole${fit}`],
+        to: `waistOut${fit}`,
+      },
+      mouth: { inner: share(`${figures}.mouthIn`, 1), outer: share(`${figures}.mouthOut`, 1) },
+      depth: dart.depth,
+    }),
     ...handle(
       `waistInAim${fit}`,
       `waistInHandle${fit}`,
       `waistIn${fit}`,
       `start${fit}`,
-      third("waistIn", "dartMouthIn"),
+      thirdBetween(`waistIn${fit}`, `dartMouthIn${fit}`),
       90,
     ),
     ...sideHandle(
@@ -389,10 +331,8 @@ function dartPoints(
       fit,
       "waistOutAim",
       "waistOutHandle",
-      third("waistOut", "dartMouthOut"),
+      thirdBetween(`waistOut${fit}`, `dartMouthOut${fit}`),
     ),
-    ...mouth("dartMouthIn", "waistIn", -90),
-    ...mouth("dartMouthOut", "waistOut", 90),
   ];
 }
 

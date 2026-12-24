@@ -229,7 +229,7 @@ export namespace AutoMovieArchetypeShirt {
     readonly hipEase: IQuarters;
     /**
      * Sections between the chest and the hem in increasing drop, such as the
-     * waist. The side seam curves in to the narrowest of them, and a shirt that is
+     * waist. The side seam curves in or out to the narrowest of them, and a shirt that is
      * too narrow at another is reported.
      */
     readonly levels: readonly ILevel[];

@@ -156,6 +156,21 @@ describe("AutoMovieArchetypeTrousers", (): void => {
     assert.deepEqual(sites({ front: false, back: false }), plain);
   });
 
+  it("hangs bags as long as the author states", (): void => {
+    const depths = (pockets: AutoMovieArchetypeTrousers.IPockets): (number | null)[] => {
+      const cut = cutGarment(AutoMovieArchetypeTrousers.draft(undefined, { ...params, pockets }));
+      assert.ok(cut.success, JSON.stringify(cut));
+      return ["pocketFrontLeft", "pocketBackLeft"].map((id) => cut.value.sites.find((site) => site.id === id)!.depth);
+    };
+    assert.deepEqual(depths({ front: 0.15, back: 0.12 }), [0.15, 0.12]);
+    // From half the way between the waistband and the seat down to the fork, and from the waistband to the seat.
+    const [front, back] = depths({ front: true, back: true });
+    assert.ok(Math.abs(front! - 0.2175) < 1e-12 && Math.abs(back! - 0.135) < 1e-12);
+    const refused = cutGarment(AutoMovieArchetypeTrousers.draft(undefined, { ...params, pockets: { front: 0, back: false } }));
+    assert.ok(!refused.success);
+    assert.deepEqual(refused.errors.map(({ path }) => path), ["$.pockets.front"]);
+  });
+
   it("draws the quarters by the author's own shares", (): void => {
     const { BLOCK } = AutoMovieArchetypeTrousers;
     const cut = (block?: Partial<AutoMovieArchetypeTrousers.IBlock>) => {

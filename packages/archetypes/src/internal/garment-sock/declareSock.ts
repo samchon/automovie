@@ -6,6 +6,7 @@ import type {
 
 import type { AutoMovieArchetypeSock as Sock } from "../../models/garment/AutoMovieArchetypeSock";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
+import { segmentsLimit } from "../garment-pattern/segmentsLimit";
 import { sewRuns } from "../garment-pattern/sewRuns";
 
 /**
@@ -196,13 +197,7 @@ function limits(params: Sock.IParams): readonly IAutoMovieGarmentLimit[] {
       below: height,
       reason: "the leg turns up from the instep below the cuff",
     },
-    {
-      path: "segments",
-      value: segments,
-      minimum: 2,
-      maximum: 4096,
-      reason: "straight pieces are a whole number from 2 to 4096",
-    },
+    segmentsLimit(segments),
     ...(spacing === undefined
       ? []
       : [

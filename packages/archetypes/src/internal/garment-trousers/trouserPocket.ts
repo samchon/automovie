@@ -4,16 +4,18 @@ import type { IGarmentPocket } from "../garment-pattern/IGarmentPocket";
 
 /**
  * The pocket of one quarter between the points of `trouserPockets`: `pocketFrontLeft`,
- * `pocketFrontRight`, `pocketBackLeft` or `pocketBackRight`.
+ * `pocketFrontRight`, `pocketBackLeft` or `pocketBackRight`, or null where there is none.
  *
- * A front bag hangs down to the fork from the middle of its mouth, and a back
- * bag is as long as the seat is below the waistband.
+ * A bag is as long as its author states. Else a front bag hangs down to the fork from the
+ * middle of its mouth, and a back bag is as long as the seat is below the waistband.
  */
 export function trouserPocket(
-  { rise, band, depth, allowance }: Trousers.IParams,
+  { rise, band, depth, allowance, pockets }: Trousers.IParams,
   side: "left" | "right",
   face: "front" | "back",
-): IGarmentPocket & { readonly depth: number } {
+): (IGarmentPocket & { readonly depth: number }) | null {
+  const own: boolean | number = pockets[face];
+  if (own === false) return null;
   const name: string = side === "left" ? "Left" : "Right";
   const common = { allowance: allowance.seam, stand: GARMENT_STAND.bag.bottoms[face] };
   return face === "front"
@@ -22,13 +24,13 @@ export function trouserPocket(
         id: `pocketFront${name}`,
         mouth: ["pocketEnd", "pocketTop"],
         corners: ["pocketBag", "pocketInnerLow", "pocketOuterLow"],
-        depth: rise - (band + depth) / 2,
+        depth: own === true ? rise - (band + depth) / 2 : own,
       }
     : {
         ...common,
         id: `pocketBack${name}`,
         mouth: ["pocketOuter", "pocketInner"],
         corners: ["pocketInnerLow", "pocketOuterLow"],
-        depth: depth - band,
+        depth: own === true ? depth - band : own,
       };
 }

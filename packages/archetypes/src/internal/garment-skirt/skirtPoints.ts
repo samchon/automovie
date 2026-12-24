@@ -1,6 +1,8 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSkirt as Skirt } from "../../models/garment/AutoMovieArchetypeSkirt";
+import { thirdBetween } from "../garment-pattern/thirdBetween";
+import { waistDart } from "../garment-pattern/waistDart";
 
 /**
  * The construction points of one quarter of a skirt.
@@ -92,7 +94,7 @@ export function skirtPoints(
       when: darted,
       from: "centre",
       degrees: sign === 1 ? 0 : 180,
-      length: third("centre", `${side}.dartMouthIn`),
+      length: thirdBetween("centre", `${side}.dartMouthIn`),
     },
     {
       type: "shift",
@@ -110,7 +112,7 @@ export function skirtPoints(
       when: darted,
       from: `${side}.waist`,
       to: `${side}.above`,
-      length: third(`${side}.waist`, `${side}.dartMouthOut`),
+      length: thirdBetween(`${side}.waist`, `${side}.dartMouthOut`),
     },
     {
       type: "toward",
@@ -142,20 +144,11 @@ export function skirtPoints(
 type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
 
 /**
- * The mouth, tip and handles of a quarter's dart in a curved waist. Each handle
- * leaves its mouth point square to the dart's leg toward the tip and is a third of
- * its own curve's length, so that no curve folds wherever the dart stands; the
- * chord stands for the length. The mouth points lie on the waist curve itself,
- * half the intake beside the dart's middle by arc length. Core makes the dart's
- * legs equal where it folds the dart, and the tip lies its depth in, square to the
- * waist.
+ * The waist curve without the dart of a quarter, and the dart that `waistDart` sets into it,
+ * half the intake to each side of its middle by arc length.
  *
- * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/charlie/src/back.mjs`
- *   106-126, "Shape waist": the handles square to the dart's legs.
  * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/bibi/src/front.mjs`,
- *   `constructDart`: the handles' length and the mouth's place.
- * @reference maria-korosteleva/GarmentCode `d449629979` (MIT), `pygarment/garmentcode/edge_factory.py`,
- *   `dart_shape`: the tip square to the mouth's chord from its middle.
+ *   `constructDart`: the places on the path by `shiftAlong`, here from the centre.
  */
 function dartPoints(
   face: "front" | "back",
@@ -166,52 +159,10 @@ function dartPoints(
   const figure = (name: string): string => `${face}.${side}.${name}`;
   // A right angle turned toward the quarter's side of the chart.
   const across: number = 90 * sign;
-  // The curve the waist would take without the dart. Its places are read
-  // by arc length, as `constructDart` takes `startDartAlpha` and `endDartAlpha`
-  // from the path by `shiftAlong`, here from the centre.
-  const curve: IAutoMovieGarmentDeclaration.ICurve = {
-    from: "centre",
-    bend: [`${side}.waistInWhole`, `${side}.waistOutWhole`],
-    to: `${side}.waist`,
-  };
-  const chord = (
-    id: string,
-    sideways: 1 | -1,
-  ): IAutoMovieGarmentDeclaration.Construction => ({
-    type: "along",
-    id: `${side}.${id}`,
-    when,
-    curve,
-    length: {
-      at: 0,
-      plus: {
-        [figure("centre")]: 1,
-        [figure("intake")]: sideways / 2,
-      },
-    },
+  const mouth = (sideways: 1 | -1): Coordinate => ({
+    at: 0,
+    plus: { [figure("centre")]: 1, [figure("intake")]: sideways / 2 },
   });
-  const handle = (
-    mouth: string,
-    far: string,
-    degrees: number,
-  ): readonly IAutoMovieGarmentDeclaration.Construction[] => [
-    {
-      type: "toward",
-      id: `${side}.${mouth}Aim`,
-      when,
-      from: `${side}.${mouth}`,
-      to: `${side}.dartTip`,
-      length: third(far, `${side}.${mouth}`),
-    },
-    {
-      type: "rotate",
-      id: `${side}.${mouth}Cp`,
-      when,
-      point: `${side}.${mouth}Aim`,
-      about: `${side}.${mouth}`,
-      degrees,
-    },
-  ];
   return [
     {
       type: "shift",
@@ -237,45 +188,22 @@ function dartPoints(
       about: `${side}.waist`,
       degrees: -across,
     },
-    chord("dartMouthIn", -1),
-    chord("dartMouthOut", 1),
-    // The tip stands square to the mouth's chord from its middle, as Core folds
-    // the dart.
-    {
-      type: "toward",
-      id: `${side}.dartMid`,
+    ...waistDart({
+      name: (id) => `${side}.${id}`,
+      turn: sign,
       when,
-      from: `${side}.dartMouthIn`,
-      to: `${side}.dartMouthOut`,
-      fraction: 1 / 2,
-    },
-    {
-      type: "toward",
-      id: `${side}.dartDownAim`,
-      when,
-      from: `${side}.dartMid`,
-      to: `${side}.dartMouthOut`,
-      length: share(figure("depth"), 1),
-    },
-    {
-      type: "rotate",
-      id: `${side}.dartTip`,
-      when,
-      point: `${side}.dartDownAim`,
-      about: `${side}.dartMid`,
-      degrees: -across,
-    },
-    ...handle("dartMouthIn", "centre", -across),
-    ...handle("dartMouthOut", `${side}.waist`, across),
+      curve: {
+        from: "centre",
+        bend: [`${side}.waistInWhole`, `${side}.waistOutWhole`],
+        to: `${side}.waist`,
+      },
+      mouth: { inner: mouth(-1), outer: mouth(1) },
+      depth: share(figure("depth"), 1),
+    }),
   ];
 }
 
 /** A share of a declared figure. */
 function share(figure: string, times: number): Coordinate {
   return { at: 0, plus: { [figure]: times } };
-}
-
-/** A third of the distance between two points. */
-function third(from: string, to: string): Coordinate {
-  return { at: 0, of: [{ measure: "distance", from, to, times: 1 / 3 }] };
 }

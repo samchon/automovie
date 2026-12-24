@@ -65,7 +65,8 @@ export function shirtWidths(
     arcs,
     ease,
   }));
-  // A side is as wide as its widest level asks, which these terms choose.
+  // The side is drawn through the level that runs out least from the chest, which may
+  // still be wider than it.
   const narrowest = (value: "out" | "height"): Formula => ({
     type: "leastBy",
     values: levels.map(({ id }) => ({

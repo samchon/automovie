@@ -84,6 +84,14 @@ describe("AutoMovieArchetypeShirt", (): void => {
     assert.ok(cut.errors.some(({ path }) => path === "$.collar.spacing"), JSON.stringify(cut.errors));
   });
 
+  it("cuts a waist that is wider than the chest, with a hem as wide", (): void => {
+    const { solution } = cutShirt({ levels: [{ drop: 0.3, arcs: quarters(0.28), ease: quarters(0.02) }] });
+    for (const side of ["left", "right"]) {
+      assert.ok(Math.abs(solution[`${side}.waist.front`]! - 0.3) < 1e-12);
+      assert.equal(solution[`${side}.hem.front`], solution[`${side}.waist.front`]);
+    }
+  });
+
   it("cuts the shoulder at the measured slope", (): void => {
     // The steepest shoulder turns the neckline tighter than an allowance of 10 mm.
     const allowance = { ...params().allowance, neck: 0.006 };

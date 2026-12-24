@@ -7,13 +7,14 @@ import type {
 import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garment/AutoMovieArchetypeTrousers";
 import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
-import type { IGarmentPocket } from "../garment-pattern/IGarmentPocket";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { pocketMouth } from "../garment-pattern/pocketMouth";
 import { pocketMouths } from "../garment-pattern/pocketMouths";
 import { pocketPart } from "../garment-pattern/pocketPart";
 import { sectionLimits } from "../garment-pattern/sectionLimits";
+import { segmentsLimit } from "../garment-pattern/segmentsLimit";
 import { sewRuns } from "../garment-pattern/sewRuns";
+import { teethLimits } from "../garment-pattern/teethLimits";
 import { trouserBlock } from "./trouserBlock";
 import { trouserFigures } from "./trouserFigures";
 import { trouserPocket } from "./trouserPocket";
@@ -64,9 +65,8 @@ export function declareTrousers(
   const plies: Trousers.IPlies = { waist: 2, fly: 2, hem: 3, ...params.plies };
   const centre = ["rise", "crotch"];
   const panels = SIDES.flatMap((side) => FACES.map((face) => piece(params, side, face)));
-  const bags = SIDES.flatMap((side) =>
-    FACES.map((face) => (params.pockets[face] ? trouserPocket(params, side, face) : null)),
-  ).flatMap((pocket: IGarmentPocket | null, i) => (pocket ? [pocketPart(panels[i]!, pocket)] : []));
+  const bags = SIDES.flatMap((side) => FACES.map((face) => trouserPocket(params, side, face)))
+    .flatMap((pocket, i) => (pocket ? [pocketPart(panels[i]!, pocket)] : []));
   return {
     type: "garment",
     location,
@@ -279,7 +279,7 @@ function piece(
   const fly: readonly number[] | undefined = face === "front"
     ? params.fly
     : undefined;
-  const pocket = params.pockets[face] ? trouserPocket(params, side, face) : undefined;
+  const pocket = trouserPocket(params, side, face);
   // Equal runs do not tell one leg from the other.
   const notches = [{ id: `${side}.innerHem`, at: 1 }];
   return {
@@ -545,25 +545,19 @@ function limits(params: Trousers.IParams): IAutoMovieGarmentLimit[] {
     ...FACES.flatMap((face) =>
       garmentLimits(`block.centre.${face}`, block.centre[face], ["start", "bend", "angle"], finite),
     ),
-    ...(params.pockets.front || params.pockets.back ? pocketMouths(params.mouths).limits : []),
+    ...(FACES.some((face) => params.pockets[face] !== false) ? pocketMouths(params.mouths).limits : []),
+    ...FACES.flatMap((face): IAutoMovieGarmentLimit[] => {
+      const own: boolean | number = params.pockets[face];
+      return typeof own === "number"
+        ? [{ path: `pockets.${face}`, value: own, above: 0, reason: "a pocket goes in" }]
+        : [];
+    }),
     ...garmentLimits("", params, ["rise", "band"], positive),
     ...(params.side === undefined ? [] : [{
       path: "side", value: params.side, minimum: params.depth, reason: "the way down the side is no shorter than its height",
     }]),
-    ...(params.fly ?? []).map((share, i) => ({
-      path: `fly[${i}]`,
-      value: share,
-      above: params.fly?.[i - 1] ?? 0,
-      below: 1,
-      reason: "each tooth lies above the last, between the crotch's bend and the waist",
-    })),
-    {
-      path: "segments",
-      value: params.segments,
-      minimum: 4,
-      maximum: 64,
-      reason: "straight pieces are a whole number from 4 to 64",
-    },
+    ...teethLimits("fly", params.fly, "the crotch's bend and the waist"),
+    segmentsLimit(params.segments),
     { path: "density", value: params.density, ...positive },
     ...(params.spacing === undefined
       ? []

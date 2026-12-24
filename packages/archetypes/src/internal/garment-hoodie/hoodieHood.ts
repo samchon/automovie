@@ -2,6 +2,7 @@ import type { AutoMovieArchetypeHoodie as Hoodie } from "../../models/garment/Au
 import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
+import { neckReach } from "../garment-shirt/neckReach";
 import { HUEY_HOOD } from "./HUEY_HOOD";
 import { hoodHalf } from "./hoodHalf";
 import { hoodString } from "./hoodString";
@@ -22,21 +23,7 @@ export function hoodieHood(params: Hoodie.IParams): IGarmentPart {
   return {
     figures: [
       { id: "head", value: params.head },
-      // Neither the front nor the back of the neckline is longer than the way
-      // down the torso and out to the shoulder.
-      ...SIDES.map((side) => ({
-        id: `${side}.neckReach`,
-        value: {
-          type: "product" as const,
-          values: [
-            2,
-            {
-              type: "sum" as const,
-              values: [params.torso, (params[side] ?? params.left).shoulder],
-            },
-          ],
-        },
-      })),
+      ...neckReach(params),
     ],
     unknowns: SIDES.map((side) => ({
       id: `${side}.hoodBase`,

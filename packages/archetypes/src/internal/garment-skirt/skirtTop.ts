@@ -8,6 +8,7 @@ import { skirtBlock } from "./skirtBlock";
  * The figures of one quarter of a skirt. Each is named `<face>.<side>.<figure>`:
  *
  * - `centre`: the dart's middle along the waist from the centre line.
+ * - `excess`: what the hip has over the waist, negative where the waist is wider.
  * - `run`: what the side seam runs in from the hip to the waist.
  * - `intake`: the cloth the dart takes up, zero where the side seam takes all.
  * - `depth`: the distance of the dart's apex from this waist.

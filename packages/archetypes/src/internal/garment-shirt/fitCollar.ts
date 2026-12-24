@@ -1,5 +1,6 @@
 import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
 import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
+import { neckReach } from "./neckReach";
 
 const SIDES = ["left", "right"] as const;
 
@@ -40,15 +41,8 @@ export function fitCollar(
     },
   ];
   return {
-    // No neckline is longer than the way down the torso and out to the shoulder.
     // A run's length is found from a stated start and within a stated bound.
-    figures: SIDES.map((side) => ({
-      id: `${side}.neckReach`,
-      value: {
-        type: "sum",
-        values: [params.torso, (params[side] ?? params.left).shoulder],
-      },
-    })),
+    figures: neckReach(params),
     unknowns: SIDES.flatMap((side) =>
       stretches(side).map(({ unknown }) => ({
         id: `${side}.${unknown}`,

@@ -10,7 +10,9 @@ import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { pocketMouth } from "../garment-pattern/pocketMouth";
 import { pocketMouths } from "../garment-pattern/pocketMouths";
 import { pocketPart } from "../garment-pattern/pocketPart";
+import { segmentsLimit } from "../garment-pattern/segmentsLimit";
 import { sewRuns } from "../garment-pattern/sewRuns";
+import { teethLimits } from "../garment-pattern/teethLimits";
 import type { ISkirtDraft } from "./ISkirtDraft";
 import { skirtBlock } from "./skirtBlock";
 import { skirtPocket } from "./skirtPocket";
@@ -40,7 +42,8 @@ const QUARTER: Readonly<Record<(typeof GARMENT_QUARTERS)[number], string>> = {
  * hem below it, each panel with one dart per quarter.
  *
  * What a quarter's hip has over its waist goes to the side seam by the hip's
- * inclination and to the dart for the rest. The back is longer over the hip, and
+ * inclination and to the dart for the rest. Where the waist is the wider one, the side seam
+ * runs out to it and no dart is left. The back is longer over the hip, and
  * its side seams are eased into the front's there.
  *
  * @param limits What the measures behind the draft must keep besides.
@@ -260,12 +263,6 @@ export function declareSkirt(
             { id: `${id}.hipArc`, value: quarters[face][side].hip },
             { id: `${id}.waistArc`, value: quarters[face][side].waist },
             {
-              id: `${id}.hipOverWaist`,
-              value: {
-                type: "sum", values: [`${id}.hipArc`, { type: "product", values: [-1, `${id}.waistArc`] }],
-              },
-            },
-            {
               id: `${id}.belowWaist`,
               value: { type: "product", values: [-1, `${id}.waistArc`] },
             },
@@ -369,13 +366,7 @@ export function declareSkirt(
         below: 1,
         reason: "a side bows between its ends",
       }),
-      ...(draft.zip ?? []).map((share, i): IAutoMovieGarmentLimit => ({
-        path: `zip[${i}]`,
-        value: share,
-        above: draft.zip?.[i - 1] ?? 0,
-        below: 1,
-        reason: "each tooth lies above the last, between the hip and the waist",
-      })),
+      ...teethLimits("zip", draft.zip, "the hip and the waist"),
       ...FACES.flatMap((face): IAutoMovieGarmentLimit[] => {
         const pocket: number | undefined = draft.pockets?.[face];
         return pocket === undefined
@@ -400,13 +391,7 @@ export function declareSkirt(
         above: 0,
         reason: "a measure is positive",
       }),
-      {
-        path: "segments",
-        value: segments,
-        minimum: 2,
-        maximum: 4096,
-        reason: "straight pieces are a whole number from 2 to 4096",
-      },
+      segmentsLimit(segments),
       ...garmentLimits("", draft, ["inclination", "lowAngle"], {
         above: -90,
         below: 90,
@@ -437,12 +422,6 @@ export function declareSkirt(
             value: depth,
             below: "hipDrop",
             reason: "a dart ends above the hip",
-          },
-          {
-            path: `${name}.hip`,
-            value: { at: 0, plus: { [`${id}.hipOverWaist`]: 1 } },
-            minimum: 0,
-            reason: "the hip is no narrower than the waist",
           },
         ];
       }),

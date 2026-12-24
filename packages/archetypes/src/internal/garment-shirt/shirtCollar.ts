@@ -10,6 +10,7 @@ import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
 import { SIMON_COLLAR } from "./SIMON_COLLAR";
+import { neckReach } from "./neckReach";
 import { shirtLeaf } from "./shirtLeaf";
 import { shirtStand } from "./shirtStand";
 
@@ -55,11 +56,7 @@ export function shirtCollar(
     y: standHeight / 2,
   });
   return {
-    // No neckline is longer than the way down the torso and out to the shoulder.
-    figures: SIDES.map((side) => ({
-      id: `${side}.neckReach`,
-      value: { type: "sum" as const, values: [params.torso, (params[side] ?? params.left).shoulder] },
-    })),
+    figures: neckReach(params),
     unknowns: SIDES.flatMap((side) => ["neckline", "leaf"].map((name) => ({
       id: `${side}.${name}`, from: params.halfNeck, below: `${side}.neckReach`,
     }))),

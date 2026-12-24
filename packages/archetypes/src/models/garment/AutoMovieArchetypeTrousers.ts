@@ -81,15 +81,18 @@ export namespace AutoMovieArchetypeTrousers {
     readonly hem: number;
   }
 
-  /** The pairs of pockets, each named by its mouths. */
+  /**
+   * The pairs of pockets, each named by its mouths. A number is the length of its bags in
+   * metres, below the middle of a slanted mouth. False: none.
+   */
   export interface IPockets {
     /**
      * Slanted mouths from the waistband to the side of the full seat, which end one seam
-     * allowance before the side seam. Each bag hangs down to the fork.
+     * allowance before the side seam. True: each bag hangs down to the fork.
      */
-    readonly front: boolean;
-    /** Level mouths behind the seat, with bags as long as the seat is below the waistband. */
-    readonly back: boolean;
+    readonly front: boolean | number;
+    /** Level mouths behind the seat. True: the bags are as long as the seat is below the waistband. */
+    readonly back: boolean | number;
   }
 
   /** Where the pockets' mouths lie. A figure is a share of the straight line across the piece's waist. */
@@ -221,8 +224,8 @@ export namespace AutoMovieArchetypeTrousers {
      * Straight pieces each curve and each half hem is drawn with.
      *
      * @type uint32
-     * @minimum 4
-     * @maximum 64
+     * @minimum 2
+     * @maximum 4096
      */
     readonly segments: number;
     /**

@@ -13,6 +13,7 @@ import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sectionArc } from "../garment-pattern/sectionArc";
 import { sectionLimits } from "../garment-pattern/sectionLimits";
+import { segmentsLimit } from "../garment-pattern/segmentsLimit";
 import { sewRuns } from "../garment-pattern/sewRuns";
 import type { IShirtStyle } from "./IShirtStyle";
 import { shirtArmhole } from "./shirtArmhole";
@@ -641,13 +642,7 @@ function limits(params: Shirt.IParams): IAutoMovieGarmentLimit[] {
       above: 0,
       reason: "a measure is positive",
     }),
-    {
-      path: "segments",
-      value: params.segments,
-      minimum: 2,
-      maximum: 4096,
-      reason: "straight pieces are a whole number from 2 to 4096",
-    },
+    segmentsLimit(params.segments),
     ...(params.spacing === undefined
       ? []
       : [
@@ -712,17 +707,6 @@ function limits(params: Shirt.IParams): IAutoMovieGarmentLimit[] {
       const s: Shirt.ISide = params[side] ?? params.left;
       const waisted: boolean = params.levels.length > 0;
       return [
-        // `simon/src/shared.mjs` 9-10.
-        ...(waisted
-          ? [
-              {
-                path: "levels",
-                value: figure(`${side}.waist.out`),
-                maximum: 0,
-                reason: "the pattern fits no waist wider than the chest",
-              },
-            ]
-          : []),
         ...garmentLimits(side, s, ["arm", "length", "passage", "cuff"], {
           above: 0,
           reason: "a measure is positive",
