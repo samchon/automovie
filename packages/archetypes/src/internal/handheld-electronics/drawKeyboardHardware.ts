@@ -4,7 +4,6 @@ import type { AutoMovieArchetypeDesktopKeyboard } from "../../models/props/instr
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { DESKTOP_KEYBOARD_MODELS } from "./DESKTOP_KEYBOARD_MODELS";
 import type { IKeyboardHardwareInputs } from "./IKeyboardHardwareInputs";
-import { KEYBOARD_HARDWARE_BLOCK } from "./KEYBOARD_HARDWARE_BLOCK";
 import { KEYBOARD_HARDWARE_UNITS } from "./KEYBOARD_HARDWARE_UNITS";
 import { LAPTOP_MODELS } from "./LAPTOP_MODELS";
 
@@ -24,10 +23,13 @@ const MODELS = {
 /**
  * The dimensions of a keyboard or a laptop: a maker's model whole, or the
  * author's own sizes.
+ *
+ * @param field The size of all its keys together, metres.
  */
 export function drawKeyboardHardware(
   kind: keyof typeof FIXES,
   params: IKeyboardHardwareInputs,
+  field: Readonly<Record<"width" | "depth", number>>,
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
   return {
@@ -54,8 +56,8 @@ export function drawKeyboardHardware(
       height: { operator: "-", left: { dimension: "closedHeight" }, right: { dimension: "lidThickness" } },
     } : {},
     constraints: [
-      { terms: { depth: 1, margin: -1 }, minimum: KEYBOARD_HARDWARE_BLOCK.depth * KEYBOARD_HARDWARE_BLOCK.pitch, reason: "All five key rows fit behind the typing edge." },
-      { terms: { width: 1, margin: -2 }, minimum: KEYBOARD_HARDWARE_BLOCK.width * KEYBOARD_HARDWARE_BLOCK.pitch, reason: "The ANSI block spans fifteen key pitches." },
+      { terms: { depth: 1, margin: -1 }, minimum: field.depth, reason: "All key rows fit behind the typing edge." },
+      { terms: { width: 1, margin: -2 }, minimum: field.width, reason: "All key blocks fit between the side margins." },
     ],
     choices: {
       sizes: specimenChoice<Dimension>(

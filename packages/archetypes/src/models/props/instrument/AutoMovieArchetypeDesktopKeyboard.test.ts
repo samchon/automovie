@@ -23,7 +23,47 @@ const PITCH: number = 0.01905;
 const ROWS: number = 5;
 const HOME_KEYS: number = 10;
 
+/** The keys of a full-size ANSI keyboard. */
+const FULL: number = 104;
+
+const { BLOCKS } = AutoMovieArchetypeDesktopKeyboard;
+
+/** Every block closed up to its neighbours. The places and the pitch are authored for this test. */
+const CLOSE = {
+  build: { pitch: 0.0185 },
+  blocks: [
+    ...BLOCKS.main,
+    ...[...BLOCKS.functions, ...BLOCKS.system.map((block) => ({ ...block, left: 15.05 }))].map((block) => ({
+      ...block, rows: block.rows.map((row) => ({ ...row, row: -3.05 })),
+    })),
+    ...[...BLOCKS.navigation, ...BLOCKS.arrows].map((block) => ({ ...block, left: 15.05 })),
+    ...BLOCKS.keypad.map((block) => ({ ...block, left: 18.1 })),
+  ],
+} as const;
+
 describe("AutoMovieArchetypeDesktopKeyboard", (): void => {
+  test("bears the blocks that its author chooses, each key with a cap that presses", (): void => {
+    const board = { sizes: "specimen", width: 0.45, depth: 0.14, height: 0.03, mass: 0.9, margin: 0.008 } as const;
+    for (const [label, count, params] of [
+      ["all blocks", FULL, { ...board, blocks: Object.values(BLOCKS).flat() }],
+      ["no keypad", FULL - 17, { ...board, blocks: [
+        ...BLOCKS.main, ...BLOCKS.functions, ...BLOCKS.system, ...BLOCKS.navigation, ...BLOCKS.arrows,
+      ] }],
+      ["the main block and the arrows", 65, { ...board, blocks: [...BLOCKS.main, ...BLOCKS.arrows] }],
+      ["the main block", 61, board],
+      ["a keypad alone", 17, { ...board, blocks: BLOCKS.keypad }],
+      ["a Magic Keyboard with all blocks", FULL, { model: "touchId", margin: 0.0027, ...CLOSE }],
+    ] satisfies [string, number, AutoMovieArchetypeDesktopKeyboard.IParams][]) {
+      const { model, reader } = prepareStationery(AutoMovieArchetypeDesktopKeyboard.create(params));
+      const caps = model.parts.filter(({ id }) => id.endsWith("Cap")).map(({ id }) => id);
+      assert.equal(caps.length, count, label);
+      assert.equal(model.affordances.filter((site) => site.kind === "slider" && site.label === "button").length, count, label);
+      const [plate, keys] = [archetypeExtent(reader, "x", ["bottom"]), archetypeExtent(reader, "x", caps)];
+      assert.ok(Math.abs(keys.low - plate.low - (plate.high - keys.high)) <= 1e-12, `${label} centred across`);
+      assert.equal(model.affordances.some(({ id }) => id === "homeRow"), caps.includes("aCap"), label);
+    }
+  });
+
   test("builds each Magic Keyboard whole at Apple's size and weight, whatever the seed", (): void => {
     for (const [model, mass] of MODELS)
       for (const seed of [undefined, 9]) {

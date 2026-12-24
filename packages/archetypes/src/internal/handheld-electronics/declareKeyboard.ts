@@ -13,37 +13,18 @@ import { touching } from "../contact-surfaces/touching";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
-import { KEYBOARD_HARDWARE_BLOCK } from "./KEYBOARD_HARDWARE_BLOCK";
-import { KEYBOARD_HARDWARE_ROWS } from "./KEYBOARD_HARDWARE_ROWS";
+import type { IKeyField } from "./IKeyField";
 
 type Dimension = AutoMovieArchetypeDesktopKeyboard.Dimension;
 
-/** Every key with its middle, in pitches from the block's middle. */
-const KEYS = KEYBOARD_HARDWARE_ROWS.flatMap(({ row, keys }) => {
-  let left = -KEYBOARD_HARDWARE_BLOCK.width / 2;
-  return keys.map((key) => {
-    const [name, width] = key;
-    const x = left + width / 2;
-    left += width;
-    return { name, width, row, x, site: key.length === 3 ? key[2] : key[0] };
-  });
-});
-
-/** Where a typist's fingers rest on and reach along the home row, from `a` to `;`, in pitches. */
-const HOME = (() => {
-  const row = KEYS.filter(({ site }) => site === "a" || site === ";");
-  const left = Math.min(...row.map(({ x, width }) => x - width / 2));
-  const right = Math.max(...row.map(({ x, width }) => x + width / 2));
-  return { x: (left + right) / 2, width: right - left };
-})();
-
 /**
  * A level board with its typing edge toward `+Z`: a frame on a bottom plate, and
- * the caps of the main key block pressing down in the frame's opening. The block
- * starts a margin behind the typing edge.
+ * the caps of its key blocks pressing down in an opening of the frame for each block.
+ * The keys stand centred across the board and start a margin behind the typing edge.
  *
  * @param look The model's readable name and the colours of board and caps.
- * @param build Its floor, how proud the caps stand, their stroke and the gaps.
+ * @param build Its floor, how proud the caps stand, their stroke, the gaps and the pitch.
+ * @param field The keys, laid in pitches.
  * @param palmRest Depth of a palm rest strip in front of the keys, metres.
  * @param openings Further openings of the frame, seen from above with `+Y`
  *   toward the typist.
@@ -55,24 +36,27 @@ export function declareKeyboard(
   >,
   look: Readonly<Record<"name" | "board" | "key", string>>,
   build: AutoMovieArchetypeDesktopKeyboard.IBuild,
+  field: IKeyField,
   palmRest: number = 0,
   openings: readonly (readonly IAutoMovieModelDeclaration.IBind<
     IAutoMovieModelOutlinePoint,
     Dimension
   >[])[] = [],
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeDesktopKeyboard.Affordance, Dimension> {
-  const { pitch } = KEYBOARD_HARDWARE_BLOCK;
+  const { pitch } = build;
   const width = quantity<Dimension>("width");
   const depth = quantity<Dimension>("depth");
   const height = quantity<Dimension>("height");
   const margin = quantity<Dimension>("margin");
   const middle = difference<Dimension>(
     scaled(0.5, depth),
-    sum(margin, palmRest + (KEYBOARD_HARDWARE_BLOCK.depth * pitch) / 2),
+    sum(margin, palmRest + (field.depth * pitch) / 2),
   );
   const travel = scaled(build.press, height);
   const cap = scaled(1 - build.floor - build.room * build.press, height);
-  const keys = KEYS.map((key) => ({
+  // A typist's fingers rest on and reach along the home row from `a` to `;`.
+  const [a, semicolon] = ["a", ";"].map((site) => field.keys.find((key) => key.site === site));
+  const keys = field.keys.map((key) => ({
     ...key,
     place: {
       x: key.x * pitch,
@@ -90,10 +74,12 @@ export function declareKeyboard(
         scaled(1 - build.floor - build.proud, height),
         look.board,
         [
-          rectangleOutline<Dimension>(KEYBOARD_HARDWARE_BLOCK.width * pitch, KEYBOARD_HARDWARE_BLOCK.depth * pitch, {
-            x: 0,
-            y: middle,
-          }),
+          ...field.blocks.map((block) =>
+            rectangleOutline<Dimension>(block.width * pitch, block.depth * pitch, {
+              x: block.x * pitch,
+              y: sum<Dimension>(middle, block.row * pitch),
+            }),
+          ),
           ...openings,
         ],
       ),
@@ -108,7 +94,7 @@ export function declareKeyboard(
           type: "box" as const,
           width: (key.width - build.gap) * pitch,
           height: cap,
-          depth: (1 - build.gap) * pitch,
+          depth: (key.depth - build.gap) * pitch,
         },
         color: look.key,
       })),
@@ -141,23 +127,37 @@ export function declareKeyboard(
         id: "keys",
         at: { part: null, offset: { y: height, z: middle } },
         width: difference(width, scaled(2, margin)),
-        depth: KEYBOARD_HARDWARE_BLOCK.depth * pitch,
+        depth: field.depth * pitch,
       },
-      {
-        id: "homeRow",
-        at: { part: null, offset: { x: HOME.x * pitch, y: height, z: middle } },
-        width: HOME.width * pitch,
-        depth: pitch,
-      },
-      ...keys.map((key) => ({
-        id: key.site,
-        at: { part: null, offset: key.place },
-        rides: `${key.name}Press` as const,
+      ...(a === undefined || semicolon === undefined
+        ? []
+        : [
+            {
+              id: "homeRow" as const,
+              at: {
+                part: null,
+                offset: {
+                  x: ((a.x + semicolon.x) / 2) * pitch,
+                  y: height,
+                  z: sum<Dimension>(middle, a.row * pitch),
+                },
+              },
+              width: (semicolon.x - a.x + 1) * pitch,
+              depth: pitch,
+            },
+          ]),
+      ...keys.map((key) => {
         // A finger aims at one pitch of a character's key and at the whole of
         // any other.
-        width: (key.site === key.name && key.width > 1 ? key.width : 1) * pitch,
-        depth: pitch,
-      })),
+        const whole = key.site === key.name;
+        return {
+          id: key.site,
+          at: { part: null, offset: key.place },
+          rides: `${key.name}Press` as const,
+          width: (whole ? key.width : 1) * pitch,
+          depth: (whole ? key.depth : 1) * pitch,
+        };
+      }),
     ]),
     physics: {
       mass: quantity<Dimension>("mass"),

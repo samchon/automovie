@@ -57,8 +57,8 @@ export namespace AutoMovieArchetypeLaptop {
    * - Each character of the US layout (`AutoMovieArchetypeDesktopKeyboard.Key`): that
    *   key's cap, a key-pitch square at its centre, with the rows staggered as
    *   on an ANSI keyboard.
-   * - Each other key and the joint that presses each key, as on
-   *   `AutoMovieArchetypeDesktopKeyboard`.
+   * - Each other key of the main block, and the joint that presses each key, as on
+   *   `AutoMovieArchetypeDesktopKeyboard`. A laptop has none of its other blocks.
    * - `hinge`: the display's hinge along the deck's rear top edge, its `+Y` axis
    *   along `-X`. Its turn is the angle between the display and the deck, from 0,
    *   shut, to the `opening`.

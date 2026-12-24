@@ -10,16 +10,11 @@ import { touching } from "../contact-surfaces/touching";
 import { paintedMark } from "../device-parts/paintedMark";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
-import { KEYBOARD_HARDWARE_BLOCK } from "./KEYBOARD_HARDWARE_BLOCK";
-import { KEYBOARD_HARDWARE_ROWS } from "./KEYBOARD_HARDWARE_ROWS";
+import type { IKeyField } from "./IKeyField";
+import { KEY_PITCH } from "./KEY_PITCH";
 import { declareKeyboard } from "./declareKeyboard";
 
 type Dimension = AutoMovieArchetypeLaptop.Dimension;
-
-/** The caps of the row next to the palm rest. */
-const FRONT_ROW = KEYBOARD_HARDWARE_ROWS.filter(({ row }) => row === 2).flatMap(
-  ({ keys }) => keys.map(([name]) => `${name}Cap`),
-);
 
 /**
  * A keyboard deck with a lid of the same plan, which lies shut on the deck and
@@ -27,6 +22,7 @@ const FRONT_ROW = KEYBOARD_HARDWARE_ROWS.filter(({ row }) => row === 2).flatMap(
  * the power key are flush with the deck, so the lid lies on it. What the display
  * shows belongs to the renderer.
  *
+ * @param field The keys, laid in pitches.
  * @param palmRest The strip in front of the keys; undefined without one, which
  *   leaves the key block at the margin.
  */
@@ -37,6 +33,7 @@ export function declareLaptop(
   >,
   build: AutoMovieArchetypeLaptop.IBuild,
   colors: Readonly<Record<AutoMovieArchetypeLaptop.Colored, string>>,
+  field: IKeyField,
   palmRest: AutoMovieArchetypeLaptop.IPalmRest | undefined,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeLaptop.Affordance, Dimension> {
   const width = quantity<Dimension>("width");
@@ -59,7 +56,8 @@ export function declareLaptop(
   const deck = declareKeyboard(
     header,
     { name: "laptop", board: colors.case, key: colors.key },
-    { ...build, proud: 0 },
+    { ...build, proud: 0, pitch: KEY_PITCH },
+    field,
     palmRest?.depth,
     [
       rectangleOutline(scaled(build.power.opening, powerSide), scaled(build.power.opening, powerSide), {
@@ -72,7 +70,12 @@ export function declareLaptop(
   const strip =
     palmRest &&
       // A cap stands half a gap behind the strip, and the trackpad keeps to it.
-      declarePalmRest(palmRest, (build.gap / 2) * KEYBOARD_HARDWARE_BLOCK.pitch, colors.trackpad);
+      declarePalmRest(
+        palmRest,
+        field.keys.filter(({ row }) => row === (field.depth - 1) / 2).map(({ name }) => `${name}Cap`),
+        (build.gap / 2) * KEY_PITCH,
+        colors.trackpad,
+      );
   const picture = paintedMark<Dimension>(
     "display",
     "lid",
@@ -182,9 +185,14 @@ export function declareLaptop(
   };
 }
 
-/** The left palm rest and the centred trackpad on the strip before the keys. */
+/**
+ * The left palm rest and the centred trackpad on the strip before the keys.
+ *
+ * @param front The caps of the row next to the strip.
+ */
 function declarePalmRest(
   palmRest: AutoMovieArchetypeLaptop.IPalmRest,
+  front: readonly string[],
   clear: number,
   color: string,
 ) {
@@ -212,7 +220,7 @@ function declarePalmRest(
     ),
     relations: [
       { type: "on", things: ["trackpad"], of: "base" },
-      { type: "apart", things: ["trackpad"], from: FRONT_ROW, distance: clear },
+      { type: "apart", things: ["trackpad"], from: front, distance: clear },
     ],
     sites: [
       {

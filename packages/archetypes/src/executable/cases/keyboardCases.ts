@@ -132,6 +132,24 @@ const ownKeyboard = (
     build: { floor: 0.25, proud: 0.3, press: 0.15, gap: 0.1, ...build },
   });
 
+/** A full-size keyboard with some of its blocks. */
+const fullKeyboard = (
+  blocks: readonly AutoMovieArchetypeDesktopKeyboard.IKeyBlock[],
+) =>
+  AutoMovieArchetypeDesktopKeyboard.create({
+    sizes: "specimen", width: 0.45, depth: 0.14, height: 0.03, mass: 0.9, margin: 0.008, blocks,
+  });
+
+/** How far one key lies from another, in pitches. */
+const apart = (
+  from: string, to: string, along: "x" | "z", pitches: number,
+): IArchetypePromise => ({
+  name: `${to} lies ${pitches} pitches from ${from} along ${along}`,
+  read: { type: "distance", from: { site: from }, to: { site: to }, along },
+  equals: pitches * PITCH,
+  within: 1e-12,
+});
+
 /** The keyboards' cases. */
 export const keyboardCases: Readonly<Record<string, IArchetypeCase>> = {
   "keyboard-desktop-of-an-own-size": {
@@ -151,6 +169,37 @@ export const keyboardCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "keyboard-desktop-full-size": {
+    create: () => fullKeyboard(Object.values(AutoMovieArchetypeDesktopKeyboard.BLOCKS).flat()),
+    promises: [
+      ...promises,
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      apart("1", "escape", "x", -1),
+      apart("1", "escape", "z", -1.25),
+      apart("escape", "f1", "x", 2),
+      apart("f4", "f5", "x", 1.5),
+      apart("a", "arrowUp", "x", 14.5),
+      apart("arrowUp", "arrowDown", "z", 1),
+      apart("arrowLeft", "arrowRight", "x", 2),
+      apart("arrowRight", "numpadDecimal", "x", 3.25),
+      apart("numpad5", "a", "z", 0),
+      apart("numpad7", "numpadAdd", "z", 0.5),
+      ...(["width", "depth"] as const).map((of): IArchetypePromise => ({
+        name: `the keypad's Enter has its whole ${of}`,
+        read: { type: "size", site: "numpadEnter", of },
+        equals: (of === "width" ? 1 : 2) * PITCH,
+        within: 1e-12,
+      })),
+    ],
+  },
+  "keyboard-desktop-with-its-keypad-moved": {
+    create: () => {
+      const { main, keypad } = AutoMovieArchetypeDesktopKeyboard.BLOCKS;
+      return fullKeyboard([...main, ...keypad.map((block) => ({ ...block, left: 15.25 }))]);
+    },
+    promises: [...promises, apart("a", "numpad4", "x", 13.5)],
+  },
   "keyboard-desktop-key-pressed": {
     create: () => ownKeyboard(),
     state: travelEndState("aPress"),
@@ -167,11 +216,11 @@ export const keyboardCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases(ownKeyboard, {
     "keyboard-desktop-too-narrow": [
       { width: 0.3 },
-      "The ANSI block spans fifteen key pitches.",
+      "All key blocks fit between the side margins.",
     ],
     "keyboard-desktop-too-shallow": [
       { depth: 0.1 },
-      "All five key rows fit behind the typing edge.",
+      "All key rows fit behind the typing edge.",
     ],
     "keyboard-desktop-without-a-height": [
       { height: 0 },

@@ -6,7 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { DESKTOP_KEYBOARD_BUILD } from "../../../internal/handheld-electronics/DESKTOP_KEYBOARD_BUILD";
-import { KEYBOARD_HARDWARE_BLOCK } from "../../../internal/handheld-electronics/KEYBOARD_HARDWARE_BLOCK";
+import { KEYBOARD_BLOCKS } from "../../../internal/handheld-electronics/KEYBOARD_BLOCKS";
+import { KEY_PITCH } from "../../../internal/handheld-electronics/KEY_PITCH";
 import { KEYBOARD_HARDWARE_UNITS } from "../../../internal/handheld-electronics/KEYBOARD_HARDWARE_UNITS";
 import { DESKTOP_KEYBOARD_MODELS } from "../../../internal/handheld-electronics/DESKTOP_KEYBOARD_MODELS";
 import { createDesktopKeyboardArchetype } from "../../../internal/handheld-electronics/createDesktopKeyboardArchetype";
@@ -15,15 +16,16 @@ import { DESKTOP_KEYBOARD_COLORS } from "../../../internal/handheld-electronics/
 /** A desktop keyboard with measured layouts and interaction surfaces. */
 export namespace AutoMovieArchetypeDesktopKeyboard {
   /**
-   * A desktop keyboard whose main key block, five level rows of an ANSI US
-   * layout, stands centred across the board.
+   * A desktop keyboard whose key blocks, level rows of an ANSI US layout, stand
+   * centred across the board together.
    *
    * The base rests centered at the origin with its typing edge toward `+Z`. Each
-   * key's cap stands in an opening of the board and presses down. The function
-   * row, the arrow keys and a numeric keypad are not modelled.
+   * block stands in an opening of the board, and each key's cap presses down. It has
+   * the main block alone unless its `blocks` name others of {@link BLOCKS}, such as
+   * the function row, the arrow keys and the numeric keypad.
    *
-   * @param params A manufacturer's model or the author's own sizes, the margin,
-   *   the build and an optional model identifier.
+   * @param params A manufacturer's model or the author's own sizes, the margin, the
+   *   key blocks, the build and an optional model identifier.
    * @param seed The seed used to select a model when omitted.
    * @returns A model declaration with the selected keyboard layout.
    */
@@ -43,6 +45,9 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
    *
    * - `numericKeypad`: the Magic Keyboard with Numeric Keypad, 0.39 kg.
    * - `touchId`: the Magic Keyboard with Touch ID and Numeric Keypad, 0.369 kg.
+   *
+   * Apple states no places of their keys. All blocks fit on them only closer together
+   * and at a `pitch` below the full one, which their author estimates.
    */
   export type Model = "numericKeypad" | "touchId";
 
@@ -66,9 +71,9 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
    * The affordance ids. The keyboard lies flat with its front edge toward `+Z`,
    * and each frame is unrotated with `+Y` up on the keys' top:
    *
-   * - `keys`: five 19.05 mm rows with the supplied front and side margin.
-   * - `homeRow`: the home row, the third row from the front, ten keys wide and
-   *   one key deep, framed at its middle, where the fingers rest to type.
+   * - `keys`: all rows of keys together, with the supplied front and side margin.
+   * - `homeRow`: the home row from `a` to `;`, ten keys wide and one key deep, framed
+   *   at its middle, where the fingers rest to type.
    * - Each character of the US layout (`Key`): that
    *   key's cap, a key-pitch square at its centre, with the rows staggered as
    *   on an ANSI keyboard.
@@ -112,8 +117,9 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
   export type Digit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9";
 
   /**
-   * The keys that type no character, each also the id of its contact site: one
-   * pitch deep and as wide as the key.
+   * The keys that type no character, and those of the numeric keypad, whose
+   * characters the main block has too. Each is also the id of its contact site, as
+   * wide and as deep as the key.
    */
   export type NamedKey =
     | "backspace"
@@ -128,7 +134,24 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
     | "altRight"
     | "metaRight"
     | "menu"
-    | "controlRight";
+    | "controlRight"
+    | "escape"
+    | `f${Exclude<Digit, "0"> | "10" | "11" | "12"}`
+    | "printScreen"
+    | "scrollLock"
+    | "pause"
+    | "insert"
+    | "home"
+    | "pageUp"
+    | "delete"
+    | "end"
+    | "pageDown"
+    | "arrowUp"
+    | "arrowLeft"
+    | "arrowDown"
+    | "arrowRight"
+    | "numLock"
+    | `numpad${Digit | "Divide" | "Multiply" | "Subtract" | "Add" | "Enter" | "Decimal"}`;
 
   /**
    * The character keys' site ids, one per character of the US layout and named by
@@ -186,6 +209,61 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
     | "/"
     | " ";
 
+  /**
+   * The blocks of a full-size keyboard.
+   *
+   * - `main`: the characters with the keys round them, five rows.
+   * - `functions`: Escape and F1 to F12.
+   * - `system`: Print Screen, Scroll Lock and Pause, in the row of the functions.
+   * - `navigation`: Insert, Home, Page Up, Delete, End and Page Down.
+   * - `arrows`: the arrow keys.
+   * - `keypad`: the numeric keypad.
+   */
+  export type BlockName =
+    | "main"
+    | "functions"
+    | "system"
+    | "navigation"
+    | "arrows"
+    | "keypad";
+
+  /** Keys that stand together in one opening of the board. */
+  export interface IKeyBlock {
+    /** Its left edge, in key pitches from that of the main block. */
+    left: number;
+
+    /**
+     * Its rows. Keys do not overlap.
+     *
+     * @minItems 1
+     */
+    rows: readonly IKeyRow[];
+  }
+
+  /** Keys side by side. */
+  export interface IKeyRow {
+    /** The middle of the row, in key pitches from the home row toward the typist. */
+    row: number;
+
+    /** Its left edge, in key pitches from that of its block; 0 when absent. */
+    left?: number;
+
+    /** How deep its keys are, in key pitches; 1 when absent. */
+    depth?: number;
+
+    /**
+     * Its keys from the left.
+     *
+     * @minItems 1
+     */
+    keys: readonly LaidKey[];
+  }
+
+  /** A key with its width in key pitches, and the character it types if it types one. */
+  export type LaidKey =
+    | readonly [name: Exclude<KeyName, NamedKey>, width: number, character: Key]
+    | readonly [name: NamedKey, width: number];
+
   /** A maker's keyboard or one of the author's own sizes. */
   export type IParams = IPublishedParams | ISpecimenParams;
 
@@ -210,6 +288,16 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
     location?: IAutoMovieCompilerLocation;
     /** Front and side key field inset in metres. */
     margin: number;
+
+    /**
+     * Its key blocks, `BLOCKS.main` when absent. Take others from {@link BLOCKS}, move
+     * one with another `left`, or state blocks of its own. No key stands twice, and
+     * blocks keep apart.
+     *
+     * @minItems 1
+     */
+    blocks?: readonly IKeyBlock[];
+
     /** The identifier the scene uses. */
     id?: string;
 
@@ -239,10 +327,19 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
 
     /** The gap between two caps, of the key pitch. */
     gap: number;
+
+    /** Distance between the centres of two neighbouring keys, metres; {@link PITCH} at full size. */
+    pitch: number;
   }
 
   /** The authored build. */
   export const BUILD: Readonly<IBuild> = DESKTOP_KEYBOARD_BUILD;
+
+  /**
+   * The blocks of a full-size keyboard, each where it stands beside the main one. All
+   * together, 22.5 key pitches by 6.25, are `Object.values(BLOCKS).flat()`.
+   */
+  export const BLOCKS: Readonly<Record<BlockName, readonly IKeyBlock[]>> = KEYBOARD_BLOCKS;
 
   /** What has a colour of its own. */
   export type Colored = "board" | "key";
@@ -258,8 +355,8 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
     Record<Model, Readonly<Partial<Record<Dimension, number>>>>
   > = DESKTOP_KEYBOARD_MODELS;
 
-  /** Distance between the centres of two neighbouring keys, metres. */
-  export const PITCH: number = KEYBOARD_HARDWARE_BLOCK.pitch;
+  /** Distance between the centres of two neighbouring keys of full size, metres. */
+  export const PITCH: number = KEY_PITCH;
 
   /** No dimension has a sampling range; every figure is a model's or the author's. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> = {};
