@@ -14,4 +14,5 @@ export type * from "./IAutoMovieStagedSample";
 export type * from "./IAutoMovieStagedSampleAbsent";
 export type * from "./IAutoMovieStagedSampleBody";
 export type * from "./IAutoMovieStagedSamplePresent";
+export type * from "./IAutoMovieStagedState";
 export type * from "./IAutoMovieStagingContinuation";
