@@ -71,6 +71,7 @@ export function declareOar<Id extends string, D extends string>({
     rise,
     loom: own("loom"),
     thick: own("lockBar"),
+    shank: own("lockShank"),
     closed: false,
     color: colors.oarlock,
   });
