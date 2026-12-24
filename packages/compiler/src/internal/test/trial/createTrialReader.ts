@@ -85,7 +85,8 @@ export function createTrialReader(staging: IAutoMovieStaging): ITrialReader {
     .sort((one, two) => one.start - two.start);
 
   return {
-    staging, compiled: value, findings: findings.map((finding) => JSON.stringify(finding)), end: motion.interval.end, spans, frame,
+    staging, compiled: value, findings: findings.map((finding) => JSON.stringify(finding)),
+    warnings: (compiled.warnings ?? []).map((finding) => JSON.stringify(finding)), end: motion.interval.end, spans, frame,
     statements: new Map(listStatements(staging.statements).map((statement) => [statement.id, statement])),
     moment: (id, pass) => {
       const second = motion.instants.find(({ statement }) =>
