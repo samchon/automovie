@@ -3,10 +3,10 @@ import type { IAutoMovieFluidDomain } from "@automovie/interface";
 import type { IFluidAxis } from "./IFluidAxis";
 
 /**
- * Push the water through the faces across one axis for a step, and take what passes from the
+ * Push the fluid through the faces across one axis for a step, and take what passes from the
  * cell that it leaves.
  *
- * An open edge is a dry cell at the height of the bed next to it. Water spills over it and
+ * An open edge is a dry cell at the height of the bed next to it. Fluid spills over it and
  * nothing seeps back.
  *
  * @returns Whether every speed is finite.

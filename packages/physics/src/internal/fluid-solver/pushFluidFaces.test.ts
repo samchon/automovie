@@ -5,7 +5,7 @@ import type { IAutoMovieFluidDomain } from "@automovie/interface";
 import { fluidDomain } from "../test/motions/fluidDomain";
 import { simulateFluidDomain } from "./simulateFluidDomain";
 
-test("water runs along X as it runs along Z", (): void => {
+test("fluid runs along X as it runs along Z", (): void => {
   const [columns, rows] = [4, 3];
   const cells: readonly number[] = Array.from({ length: columns * rows }, (_, cell) => cell);
   const solver: IAutoMovieFluidDomain["solver"] = { fixedStepDuration: 0.02, gravity: 8, drag: 0.1, dryDepth: 0, referenceDepth: 1, maxSteps: 100 };

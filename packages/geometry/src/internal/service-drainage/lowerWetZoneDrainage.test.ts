@@ -21,7 +21,7 @@ const DOMAIN: IAutoMovieFluidDomain = {
   solid: [false, false, false, false],
   sources: [{ id: "authored", column: 0, row: 0, flowRate: 0.001, start: 0, end: null }],
   drains: [],
-  sprays: [],
+  emitters: [],
 };
 
 function network(unit: string = "cubic-meter-per-second"): IAutoMovieServiceNetwork {

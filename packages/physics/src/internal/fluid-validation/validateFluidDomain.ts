@@ -8,7 +8,7 @@ import type {
   IAutoMovieFluidDomain,
   IAutoMovieFluidDrain,
   IAutoMovieFluidSource,
-  IAutoMovieFluidSpray,
+  IAutoMovieFluidEmitter,
   IAutoMovieValidateFluidDomain,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
@@ -25,7 +25,7 @@ const lengthVector3 = AutoMovieGeometryVector3.length;
 
 /**
  * Validate a fluid domain's lattice, scalars, design-depth
- * Courant stability, per-cell arrays, and declared sources, drains and sprays.
+ * Courant stability, per-cell arrays, and declared sources, drains and emitters.
  */
 export function validateFluidDomain(
   props: IAutoMovieValidateFluidDomain.IProps,
@@ -112,14 +112,14 @@ export function validateFluidDomain(
       `${root}.depth[${index}]`,
       0,
       deepest,
-      "water depth",
+      "fluid depth",
       out.items,
     );
     if (domain.solid[index] === true && value !== 0)
       out.push(
         "type",
         `${root}.depth[${index}]`,
-        "a solid cell must hold no water",
+        "a solid cell must hold no fluid",
         value,
       );
   });
@@ -158,39 +158,39 @@ export function validateFluidDomain(
     window(out, path, drain.start, drain.end);
   });
 
-  const sprayIds: Set<string> = new Set<string>();
-  domain.sprays.forEach((spray: IAutoMovieFluidSpray, index: number): void => {
-    const path: string = `${root}.sprays[${index}]`;
-    identity(out, path, "spray emitter", spray.id, sprayIds);
-    site(out, path, domain, spray.column, spray.row);
-    positive(out, `${path}.rate`, "spray rate", spray.rate);
-    positive(out, `${path}.lifetime`, "spray lifetime", spray.lifetime);
+  const emitterIds: Set<string> = new Set<string>();
+  domain.emitters.forEach((emitter: IAutoMovieFluidEmitter, index: number): void => {
+    const path: string = `${root}.emitters[${index}]`;
+    identity(out, path, "emitter", emitter.id, emitterIds);
+    site(out, path, domain, emitter.column, emitter.row);
+    positive(out, `${path}.rate`, "emitter rate", emitter.rate);
+    positive(out, `${path}.lifetime`, "emitter lifetime", emitter.lifetime);
     Diagnostics.validateRange(
-      spray.speed,
+      emitter.speed,
       `${path}.speed`,
       0,
       Infinity,
-      "spray speed",
+      "emitter speed",
       out.items,
     );
     Diagnostics.validateRange(
-      spray.spread,
+      emitter.spread,
       `${path}.spread`,
       0,
       1,
-      "spray spread",
+      "emitter spread",
       out.items,
     );
-    positive(out, `${path}.size`, "spray particle size", spray.size);
+    positive(out, `${path}.size`, "drop size", emitter.size);
 
     // Match the sampler's norm helper, including its hypot fallback for failed
     // squares.
-    const axis: IAutoMovieFluidSpray["direction"] = spray.direction;
+    const axis: IAutoMovieFluidEmitter["direction"] = emitter.direction;
     if (lengthVector3(axis) === 0)
       out.push(
         "type",
         `${path}.direction`,
-        "spray direction must be a non-zero vector",
+        "emitter direction must be a non-zero vector",
         axis,
       );
   });

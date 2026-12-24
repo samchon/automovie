@@ -1,0 +1,131 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import type {
+  IAutoMovieFluidDomain,
+  IAutoMovieFluidFeature,
+  IAutoMovieFluidFeatureFrame,
+} from "@automovie/interface";
+
+import type { IAutoMovieLowerFluidFeature } from "@automovie/interface";
+import { AutoMoviePhysicsFluid } from "../../physics/AutoMoviePhysicsFluid";
+import { prepareFluidFeature } from "./prepareFluidFeature";
+
+function lowerFluidFeature(input: IAutoMovieLowerFluidFeature.IProps): IAutoMovieFluidFeatureFrame {
+  return prepareFluidFeature(input)(input.time);
+}
+
+/** A walled two-cell dam at dt = 0.1, g = 10 with one upward jet. */
+const dam: IAutoMovieFluidDomain = {
+  version: 1,
+  id: "dam",
+  units: "meter",
+  grid: { columns: 2, rows: 1, cellX: 1, cellZ: 1, origin: { x: 0, y: 0, z: 0 } },
+  solver: {
+    fixedStepDuration: 0.1,
+    gravity: 10,
+    drag: 0,
+    dryDepth: 0,
+    referenceDepth: 1,
+    maxSteps: 10,
+  },
+  boundaries: { xMin: "wall", xMax: "wall", zMin: "wall", zMax: "wall" },
+  bed: [0, 0],
+  depth: [1, 0],
+  solid: [false, false],
+  sources: [],
+  drains: [],
+  emitters: [
+    {
+      id: "jet",
+      column: 0,
+      row: 0,
+      rate: 10,
+      lifetime: 1,
+      speed: 1,
+      direction: { x: 0, y: 1, z: 0 },
+      spread: 0,
+      size: 0.02,
+      seed: 7,
+    },
+  ],
+};
+
+function feature(mode: IAutoMovieFluidFeature["mode"], domain: string = "dam"): IAutoMovieFluidFeature {
+  return {
+    id: "pool",
+    environment: "house",
+    space: "court",
+    domain,
+    mode,
+    boundaries: [],
+    material: null,
+  };
+}
+
+test("solves a simulated feature at the step of its shot second", () => {
+  // One step moves the 0.1 m³ upwind flux across the dam.
+  const frame: IAutoMovieFluidFeatureFrame = lowerFluidFeature({
+    feature: feature("simulated"),
+    domain: dam,
+    time: 0.1,
+  });
+  assert.equal(frame.feature, "pool");
+  assert.equal(frame.state.step, 1);
+  assert.deepEqual(frame.state.depth, [1 - 0.1, 0.1]);
+  assert.equal(frame.surface.step, 1);
+  assert.equal(frame.drops.step, 1);
+  assert.deepEqual(frame.drops.particles.map((particle) => particle.index), [0, 1]);
+});
+
+test("tops the frame's surface at the frame's own deepest fluid", () => {
+  // The bed and the lattice origin are both at zero height.
+  const frame: IAutoMovieFluidFeatureFrame = lowerFluidFeature({ feature: feature("simulated"), domain: dam, time: 0.1 });
+  assert.ok(frame.surface.bounds !== null);
+  assert.equal(frame.surface.bounds.max.y, Math.max(...frame.state.depth));
+});
+
+test("reads step zero for a static feature at any second", () => {
+  const frame = lowerFluidFeature({ feature: feature("static"), domain: dam, time: 0.5 });
+  assert.equal(frame.state.step, 0);
+  assert.deepEqual(frame.state.depth, [1, 0]);
+  assert.deepEqual(frame.drops.particles.map((particle) => particle.index), [0]);
+});
+
+test("reads a prepared feature at seconds in any order as single lowerings", () => {
+  for (const mode of ["static", "simulated"] as const) {
+    const read = prepareFluidFeature({ feature: feature(mode), domain: dam });
+    for (const time of [0.3, 0.1, 0.5, 0.5, 0])
+      assert.deepStrictEqual(
+        read(time),
+        lowerFluidFeature({ feature: feature(mode), domain: dam, time }),
+      );
+  }
+});
+
+test("shares one step's state and surface without exposing mutable replay data", () => {
+  const read = prepareFluidFeature({ feature: feature("simulated"), domain: dam });
+  const first: IAutoMovieFluidFeatureFrame = read(0.1);
+  assert.throws(() => { first.state.depth[0] = 0; }, TypeError);
+  assert.throws(() => { first.surface.mesh.positions[0] = 50; }, TypeError);
+  const second: IAutoMovieFluidFeatureFrame = read(0.15);
+  assert.equal(second.state, first.state);
+  assert.equal(second.surface, first.surface);
+  assert.deepEqual(second.state.depth, [0.9, 0.1]);
+  assert.equal(second.surface.mesh.positions[0], 0);
+  assert.notEqual(read(0.2).state, first.state);
+});
+
+test("refuses a feature bound to another domain", () => {
+  assert.throws(() => lowerFluidFeature({ feature: feature("static", "lake"), domain: dam, time: 0 }), {
+    message: 'fluid feature "pool" binds fluid domain "lake", not "dam"',
+  });
+});
+
+test("drops alone follow the same fixed steps across seeks and respect the budget", () => {
+  const drops = AutoMoviePhysicsFluid.prepareDrops(dam);
+  const fluid = prepareFluidFeature({ feature: feature("simulated"), domain: dam });
+  for (const time of [0, 0.3, 1, 0.1, 0.3])
+    assert.deepEqual(drops(time), fluid(time).drops);
+  assert.equal(drops(-0.1), null);
+  assert.equal(drops(1.1), null);
+});

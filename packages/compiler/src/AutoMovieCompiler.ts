@@ -126,7 +126,7 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
     return this.families.environment;
   }
 
-  /** Read faces, rigs, water, effects and cloth, and measure what is displayed. */
+  /** Read faces, rigs, fluids, effects and cloth, and measure what is displayed. */
   public get motion(): AutoMovieCompilerMotion {
     this.families.motion ??= new AutoMovieCompilerMotion(this);
     return this.families.motion;

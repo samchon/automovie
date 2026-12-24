@@ -166,7 +166,7 @@ function pond(level: number): IAutoMovieFluidDomain {
     solid: [false],
     sources: [],
     drains: [],
-    sprays: [],
+    emitters: [],
   };
 }
 
@@ -423,7 +423,7 @@ describe("the lobby fern bed in its room", () => {
     solid: new Array<boolean>(16).fill(false),
     sources: [],
     drains: [],
-    sprays: [],
+    emitters: [],
     ...overrides,
   });
   /** One fixed, unscaled, unturned member at the cluster's anchor. */

@@ -20,6 +20,6 @@ export interface IFluidAxis {
   /** Cubic metres through each face in a step. */
   readonly flux: Float64Array;
 
-  /** The cell that gives the water of each face, or -1. */
+  /** The cell that gives the fluid of each face, or -1. */
   readonly donor: Int32Array;
 }

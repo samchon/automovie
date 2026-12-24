@@ -4,26 +4,26 @@ import type {
   IAutoMovieCompilerGarmentInspection,
   IAutoMovieCompilerReader,
   IAutoMovieEffectSample,
-  IAutoMovieLowerWaterFeature,
+  IAutoMovieLowerFluidFeature,
   IAutoMovieMaterializeCompiledEffects,
   IAutoMovieResult,
-  IAutoMovieWaterFeatureFrame,
+  IAutoMovieFluidFeatureFrame,
 } from "..";
 import type { IAutoMovieCompilerMotion } from "./IAutoMovieCompilerMotion";
 
-/** Water and effects at a time of their own clock, and measurements of worn cloth. */
+/** Fluids and effects at a time of their own clock, and measurements of worn cloth. */
 export interface IAutoMovieCompilerMotionPhysics
   extends IAutoMovieCompilerGarmentInspection {
   /**
-   * Bind a water feature to its domain. A sample holds the same surface and drops
+   * Bind a fluid feature to its domain. A sample holds the same surface and drops
    * from anywhere, so views share it.
    */
-  water(
-    input: Pick<IAutoMovieLowerWaterFeature.IProps, "feature" | "domain">,
+  fluid(
+    input: Pick<IAutoMovieLowerFluidFeature.IProps, "feature" | "domain">,
   ): IAutoMovieResult<
     IAutoMovieCompilerReader<
-      Pick<IAutoMovieLowerWaterFeature.IProps, "time">,
-      IAutoMovieResult<IAutoMovieWaterFeatureFrame, IAutoMovieCompilerFinding, null>
+      Pick<IAutoMovieLowerFluidFeature.IProps, "time">,
+      IAutoMovieResult<IAutoMovieFluidFeatureFrame, IAutoMovieCompilerFinding, null>
     >,
     IAutoMovieCompilerFinding,
     null

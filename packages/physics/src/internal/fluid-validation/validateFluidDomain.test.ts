@@ -5,7 +5,7 @@ import type {
   IAutoMovieFluidDomain,
   IAutoMovieFluidDrain,
   IAutoMovieFluidSource,
-  IAutoMovieFluidSpray,
+  IAutoMovieFluidEmitter,
   IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
@@ -13,7 +13,7 @@ import { hasViolation } from "../test/archetypes/hasViolation";
 import { flatBasin } from "../test/motions/flatBasin";
 import { validateFluidDomain } from "./validateFluidDomain";
 
-const jet: IAutoMovieFluidSpray = {
+const jet: IAutoMovieFluidEmitter = {
   id: "jet",
   column: 0,
   row: 0,
@@ -47,7 +47,7 @@ function pond(partial: Partial<IAutoMovieFluidDomain> = {}): IAutoMovieFluidDoma
     solid: [false, false],
     sources: [{ id: "tap", column: 0, row: 0, flowRate: 1, start: 0, end: null }],
     drains: [{ id: "plug", column: 1, row: 0, flowRate: 1, sillLevel: 0, start: 0, end: 1 }],
-    sprays: [jet],
+    emitters: [jet],
     ...partial,
   };
 }
@@ -83,7 +83,7 @@ test("refuses lattice counts and sizes, then the arrays they size", () => {
       ["$input.sources[0].row", "cell row must be an integer within [0, -1]"],
       ["$input.drains[0].column", "cell column must be an integer within [0, 0.5]"],
       ["$input.drains[0].row", "cell row must be an integer within [0, -1]"],
-      ["$input.sprays[0].row", "cell row must be an integer within [0, -1]"],
+      ["$input.emitters[0].row", "cell row must be an integer within [0, -1]"],
     ],
   );
 });
@@ -128,16 +128,16 @@ test("skips the Courant comparison while an operand is nonpositive", () => {
   );
 });
 
-test("refuses depths outside [0, referenceDepth] and water in a solid cell", () => {
+test("refuses depths outside [0, referenceDepth] and fluid in a solid cell", () => {
   assert.deepEqual(
     refusals(
       validateFluidDomain({
-        domain: pond({ depth: [0.2, 0.05], solid: [false, true], drains: [], sources: [], sprays: [] }),
+        domain: pond({ depth: [0.2, 0.05], solid: [false, true], drains: [], sources: [], emitters: [] }),
       }),
     ),
     [
-      ["$input.depth[0]", "water depth must be within [0, 0.1], but was 0.2"],
-      ["$input.depth[1]", "a solid cell must hold no water"],
+      ["$input.depth[0]", "fluid depth must be within [0, 0.1], but was 0.2"],
+      ["$input.depth[1]", "a solid cell must hold no fluid"],
     ],
   );
 });
@@ -154,13 +154,13 @@ test("refuses duplicate ids, solid sites, negative rates and inverted windows", 
             { id: "tap", column: 1, row: 0, flowRate: -1, start: 2, end: 1 },
           ],
           drains: [],
-          sprays: [],
+          emitters: [],
         }),
       }),
     ),
     [
       ["$input.sources[1].id", 'source id "tap" is duplicated'],
-      ["$input.sources[1]", "cell (1, 0) is solid and cannot host a declared source, drain, or spray"],
+      ["$input.sources[1]", "cell (1, 0) is solid and cannot host a declared source, drain, or emitter"],
       ["$input.sources[1].flowRate", "source flow rate must be >= 0, but was -1"],
       ["$input.sources[1].end", "activity end must be strictly after its start (2), but was 1"],
     ],
@@ -173,7 +173,7 @@ function basin(overrides: Partial<IAutoMovieFluidDomain> = {}): IAutoMovieFluidD
 }
 const source = (overrides: Partial<IAutoMovieFluidSource> = {}): IAutoMovieFluidSource => ({ id: "jet", column: 1, row: 1, flowRate: 0.05, start: 0, end: null, ...overrides });
 const drain = (overrides: Partial<IAutoMovieFluidDrain> = {}): IAutoMovieFluidDrain => ({ id: "return", column: 2, row: 2, flowRate: 0.05, sillLevel: 0, start: 0, end: null, ...overrides });
-const spray = (overrides: Partial<IAutoMovieFluidSpray> = {}): IAutoMovieFluidSpray => ({ ...jet, column: 1, row: 1, ...overrides });
+const emitter = (overrides: Partial<IAutoMovieFluidEmitter> = {}): IAutoMovieFluidEmitter => ({ ...jet, column: 1, row: 1, ...overrides });
 const validate = (domain: IAutoMovieFluidDomain): IAutoMovieConstraintValidation => validateFluidDomain({ domain });
 function reports(result: IAutoMovieConstraintValidation, expected: [AutoMovieViolationKind, string][]): void {
   for (const [kind, path] of expected) assert.ok(hasViolation(result, kind, path), `${kind} at ${path}`);
@@ -277,16 +277,16 @@ test("refuses flow sites off the lattice and flows that drain backwards or start
 });
 
 test("refuses a negative spread and admits a tiny finite direction", () => {
-  reports(validate(basin({ sprays: [spray({ id: "under", spread: -0.5 })] })), [["range", "$input.sprays[0].spread"]]);
-  assert.ok(validate(basin({ sprays: [spray({ direction: { x: 1e-200, y: 0, z: 0 } })] })).success);
+  reports(validate(basin({ emitters: [emitter({ id: "under", spread: -0.5 })] })), [["range", "$input.emitters[0].spread"]]);
+  assert.ok(validate(basin({ emitters: [emitter({ direction: { x: 1e-200, y: 0, z: 0 } })] })).success);
 });
 
-test("refuses each spray field outside its interval and a zero direction", () => {
+test("refuses each emitter field outside its interval and a zero direction", () => {
   assert.deepEqual(
     refusals(
       validateFluidDomain({
         domain: pond({
-          sprays: [
+          emitters: [
             {
               ...jet,
               rate: 0,
@@ -301,12 +301,12 @@ test("refuses each spray field outside its interval and a zero direction", () =>
       }),
     ),
     [
-      ["$input.sprays[0].rate", "spray rate must be > 0, but was 0"],
-      ["$input.sprays[0].lifetime", "spray lifetime must be > 0, but was 0"],
-      ["$input.sprays[0].speed", "spray speed must be >= 0, but was -1"],
-      ["$input.sprays[0].spread", "spray spread must be within [0, 1], but was 2"],
-      ["$input.sprays[0].size", "spray particle size must be > 0, but was 0"],
-      ["$input.sprays[0].direction", "spray direction must be a non-zero vector"],
+      ["$input.emitters[0].rate", "emitter rate must be > 0, but was 0"],
+      ["$input.emitters[0].lifetime", "emitter lifetime must be > 0, but was 0"],
+      ["$input.emitters[0].speed", "emitter speed must be >= 0, but was -1"],
+      ["$input.emitters[0].spread", "emitter spread must be within [0, 1], but was 2"],
+      ["$input.emitters[0].size", "drop size must be > 0, but was 0"],
+      ["$input.emitters[0].direction", "emitter direction must be a non-zero vector"],
     ],
   );
 });

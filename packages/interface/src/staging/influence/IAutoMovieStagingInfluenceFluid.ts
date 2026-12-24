@@ -1,5 +1,5 @@
-import type { IAutoMovieWaterSurfaceGerstner } from "../../fluid/IAutoMovieWaterSurfaceGerstner";
-import type { IAutoMovieWaterSurfaceSea } from "../../fluid/IAutoMovieWaterSurfaceSea";
+import type { IAutoMovieFluidWavesGerstner } from "../../fluid/IAutoMovieFluidWavesGerstner";
+import type { IAutoMovieFluidWavesSea } from "../../fluid/IAutoMovieFluidWavesSea";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieBodySet } from "../term/IAutoMovieBodySet";
 import type { IAutoMovieFrameReference } from "../term/IAutoMovieFrameReference";
@@ -30,7 +30,7 @@ export interface IAutoMovieStagingInfluenceFluid {
    * floats rises, leans and goes along with them. Each solid is borne at eight points, so waves
    * much shorter than a solid are not felt by it. Absent, the surface is that XZ plane.
    */
-  readonly waves?: IAutoMovieWaterSurfaceGerstner | IAutoMovieWaterSurfaceSea;
+  readonly waves?: IAutoMovieFluidWavesGerstner | IAutoMovieFluidWavesSea;
 
   /**
    * Kilograms per cubic metre.

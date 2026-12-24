@@ -3,7 +3,7 @@ import type {
   IAutoMovieStagedMotion,
   IAutoMovieStagedSurface,
 } from "@automovie/interface";
-import { AutoMoviePhysicsWaterSurface } from "@automovie/physics";
+import { AutoMoviePhysicsFluidWaves } from "@automovie/physics";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
@@ -81,8 +81,8 @@ export function prepareStagedWaves(
         about,
         message: `The waves of "${name}" are not drawn: ${reason}`,
       });
-      const prepared: ReturnType<typeof AutoMoviePhysicsWaterSurface.prepare> =
-        AutoMoviePhysicsWaterSurface.prepare(waves, gravity);
+      const prepared: ReturnType<typeof AutoMoviePhysicsFluidWaves.prepare> =
+        AutoMoviePhysicsFluidWaves.prepare(waves, gravity);
       if (!prepared.success) {
         leave(prepared.errors.map(({ reason }): string => reason).join(" "));
         continue;
@@ -160,7 +160,7 @@ interface IWaves {
   /** From the axes of the mesh to the frame of the surface. */
   readonly inSurface: THREE.Matrix4;
 
-  readonly reader: AutoMoviePhysicsWaterSurface.IPrepared;
+  readonly reader: AutoMoviePhysicsFluidWaves.IPrepared;
 }
 
 /** What of a shape lies on a still surface. */
@@ -264,7 +264,7 @@ function waveShape(
       for (const [n, corner] of corners.entries()) {
         const x: number = plan[2 * n]!;
         const z: number = plan[2 * n + 1]!;
-        const { height, normal: up }: AutoMoviePhysicsWaterSurface.ISample = read(x, z);
+        const { height, normal: up }: AutoMoviePhysicsFluidWaves.ISample = read(x, z);
         at.set(x, height, z).applyMatrix4(back).toArray(position!.array, 3 * corner);
         if (faces[n])
           at.copy(up).applyMatrix3(turnBack).normalize().toArray(normal!.array, 3 * corner);

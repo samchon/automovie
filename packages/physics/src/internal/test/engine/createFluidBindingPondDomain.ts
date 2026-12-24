@@ -19,7 +19,7 @@ export function createFluidBindingPondDomain(
     depth: 0.25,
     overrides: {
       id: "basin",
-      sprays: [
+      emitters: [
         {
           id: "mist",
           column: 1,

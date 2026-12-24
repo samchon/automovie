@@ -25,7 +25,7 @@ const pond: IAutoMovieFluidDomain = {
   solid: [false, false, false, true],
   sources: [],
   drains: [],
-  sprays: [],
+  emitters: [],
 };
 
 test("admits an in-grid open cell", () => {
@@ -53,7 +53,7 @@ test("refuses a solid in-grid cell at the site's own path", () => {
     {
       kind: "type",
       path: "$s",
-      expected: "cell (1, 1) is solid and cannot host a declared source, drain, or spray",
+      expected: "cell (1, 1) is solid and cannot host a declared source, drain, or emitter",
       value: { column: 1, row: 1 },
       severity: "error",
     },

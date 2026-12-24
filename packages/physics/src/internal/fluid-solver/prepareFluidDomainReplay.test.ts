@@ -24,7 +24,7 @@ const basin: IAutoMovieFluidDomain = {
   solid: [false, false, false, false],
   sources: [{ id: "tap", column: 0, row: 0, flowRate: 0.25, start: 0, end: 0.75 }],
   drains: [{ id: "sink", column: 1, row: 1, flowRate: 0.125, start: 0, end: null, sillLevel: 0 }],
-  sprays: [],
+  emitters: [],
 };
 
 /** Each update consults the source schedule once after updating both face fields. */

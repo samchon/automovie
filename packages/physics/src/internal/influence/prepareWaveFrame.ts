@@ -3,9 +3,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMoviePhysicsWaterSurface } from "../../fluid/AutoMoviePhysicsWaterSurface";
+import type { AutoMoviePhysicsFluidWaves } from "../../fluid/AutoMoviePhysicsFluidWaves";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
-import { prepareWaterSurface } from "../water-surface/prepareWaterSurface";
+import { prepareFluidWaves } from "../fluid-waves/prepareFluidWaves";
 import { turnVector } from "./turnVector";
 
 /** Writes the frame of the surface as it lies at a place, over the frame that carries the fluid. */
@@ -33,13 +33,13 @@ export function prepareWaveFrame(
   waves: NonNullable<IAutoMovieStagingInfluenceFluid["waves"]>,
   gravity: IAutoMovieVector3,
 ): IWaveFrame | IKernelRefusal {
-  const prepared = prepareWaterSurface(
+  const prepared = prepareFluidWaves(
     waves,
     Math.hypot(gravity.x, gravity.y, gravity.z),
   );
   if (!prepared.success) return prepared;
   let known: number = NaN;
-  let read: ReturnType<AutoMoviePhysicsWaterSurface.IPrepared["frame"]>;
+  let read: ReturnType<AutoMoviePhysicsFluidWaves.IPrepared["frame"]>;
   return (second, place, frame): void => {
     if (second !== known) {
       read = prepared.value.frame(second);

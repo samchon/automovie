@@ -2,10 +2,10 @@ import type * as THREE from "three";
 
 import type { IShotEffectPlacement } from "./IShotEffectPlacement";
 
-/** A scene's built shot effects and water features. */
+/** A scene's built shot effects and fluid features. */
 export interface ISceneShotEffects {
   /**
-   * Sample each placed shot's effects and water at its second through the
+   * Sample each placed shot's effects and fluid at its second through the
    * camera, and hide every other shot's.
    */
   update(

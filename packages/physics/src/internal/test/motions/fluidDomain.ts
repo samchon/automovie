@@ -35,7 +35,7 @@ export function fluidDomain(
     solid: [false, false],
     sources: [],
     drains: [],
-    sprays: [],
+    emitters: [],
     ...overrides,
   };
 }

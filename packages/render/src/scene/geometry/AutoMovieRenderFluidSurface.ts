@@ -1,14 +1,14 @@
-import type { IBuildFluidSprayObjectProps } from "../../internal/soft-surface/IBuildFluidSprayObjectProps";
+import type { IBuildFluidDropsObjectProps } from "../../internal/soft-surface/IBuildFluidDropsObjectProps";
 import type { IBuildFluidSurfaceObjectProps } from "../../internal/soft-surface/IBuildFluidSurfaceObjectProps";
-import { buildFluidSpray } from "../../internal/soft-surface/buildFluidSpray";
+import { buildFluidDrops } from "../../internal/soft-surface/buildFluidDrops";
 import { buildFluidSurface } from "../../internal/soft-surface/buildFluidSurface";
-import type { IAutoMovieRenderFluidSprayObject } from "./IAutoMovieRenderFluidSprayObject";
+import type { IAutoMovieRenderFluidDropsObject } from "./IAutoMovieRenderFluidDropsObject";
 import type { IAutoMovieRenderFluidSurfaceObject } from "./IAutoMovieRenderFluidSurfaceObject";
 
 /** Public operations for Auto Movie Render Fluid Surface. */
 export namespace AutoMovieRenderFluidSurface {
   /**
-   * Project one engine-derived spray sample into drops.
+   * Project one engine-derived sample of drops into instanced spheres.
    *
    * Each particle is one instance of a sphere at its position, with its
    * declared size as the diameter, so guide passes, shadows and masks treat the
@@ -17,10 +17,10 @@ export namespace AutoMovieRenderFluidSurface {
    * ratio from the instanced attribute `aAge`, to fade or shrink it over its
    * life.
    */
-  export function buildSprayObject(
-    props: IBuildFluidSprayObjectProps,
-  ): IAutoMovieRenderFluidSprayObject {
-    return buildFluidSpray(props);
+  export function buildDropsObject(
+    props: IBuildFluidDropsObjectProps,
+  ): IAutoMovieRenderFluidDropsObject {
+    return buildFluidDrops(props);
   }
 
   /**
@@ -40,8 +40,8 @@ export namespace AutoMovieRenderFluidSurface {
     return buildFluidSurface(props);
   }
 
-  /** Inputs for projecting one spray sample into drops. */
-  export type IBuildSprayProps = IBuildFluidSprayObjectProps;
+  /** Inputs for projecting one sample of drops into instanced spheres. */
+  export type IBuildDropsProps = IBuildFluidDropsObjectProps;
 
   /** Inputs for projecting one free surface into a mesh. */
   export type IBuildSurfaceProps = IBuildFluidSurfaceObjectProps;

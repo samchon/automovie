@@ -4,5 +4,5 @@ import type { IAutoMovieCompilerMotion } from "@automovie/interface";
 export interface IStatelessCompilerMotion {
   readonly query: Pick<IAutoMovieCompilerMotion["query"], "prepareRig">;
   readonly audit: Pick<IAutoMovieCompilerMotion["audit"], "inspection">;
-  readonly physics: Pick<IAutoMovieCompilerMotion["physics"], "effect" | "water">;
+  readonly physics: Pick<IAutoMovieCompilerMotion["physics"], "effect" | "fluid">;
 }

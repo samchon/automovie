@@ -1,3 +1,3 @@
 export { AutoMovieRenderFluidSurface } from "../geometry/AutoMovieRenderFluidSurface";
-export type { IAutoMovieRenderFluidSprayObject } from "../geometry/IAutoMovieRenderFluidSprayObject";
+export type { IAutoMovieRenderFluidDropsObject } from "../geometry/IAutoMovieRenderFluidDropsObject";
 export type { IAutoMovieRenderFluidSurfaceObject } from "../geometry/IAutoMovieRenderFluidSurfaceObject";

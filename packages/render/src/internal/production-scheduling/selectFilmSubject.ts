@@ -51,7 +51,7 @@ import { refuseFilmMount } from "./refuseFilmMount";
  * Wrap a named film for playback, capture and delivery through the same draw
  * subject. Each mount owns a fresh scene. Placement and film readers share
  * the film's closed time interval, and shot placement keeps the original
- * shot-local second. Declared shot effects and water are drawn after every
+ * shot-local second. Declared shot effects and fluids are drawn after every
  * placement, the bodies of a staged play are written onto their models, and
  * declared event sound is lowered onto the film's frames.
  */

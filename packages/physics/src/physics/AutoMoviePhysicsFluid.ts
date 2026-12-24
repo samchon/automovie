@@ -6,14 +6,14 @@ import type {
 import { fluidDomainBudget } from "../internal/fluid-budget/fluidDomainBudget";
 import { fluidCourantNumber } from "../internal/fluid-courant/fluidCourantNumber";
 import { fluidStateDigest } from "../internal/fluid-digest/fluidStateDigest";
-import { prepareWater } from "../internal/fluid-features/prepareWater";
-import { validateWaterFeatures } from "../internal/fluid-features/validateWaterFeatures";
+import { prepareFluidFeature } from "../internal/fluid-features/prepareFluidFeature";
+import { validateFluidFeatures } from "../internal/fluid-features/validateFluidFeatures";
 import { fluidDomainStep } from "../internal/fluid-solver/fluidDomainStep";
 import { prepareFluidDomainReplay } from "../internal/fluid-solver/prepareFluidDomainReplay";
 import { sampleFluidDomain } from "../internal/fluid-solver/sampleFluidDomain";
 import { simulateFluidDomain } from "../internal/fluid-solver/simulateFluidDomain";
-import { prepareFluidSpray } from "../internal/fluid-spray/prepareFluidSpray";
-import { sampleFluidSpray } from "../internal/fluid-spray/sampleFluidSpray";
+import { prepareFluidDrops } from "../internal/fluid-drops/prepareFluidDrops";
+import { sampleFluidDrops } from "../internal/fluid-drops/sampleFluidDrops";
 import { fluidSurfaceGeometry } from "../internal/fluid-surface/fluidSurfaceGeometry";
 import { fluidSurfaceVertexCount } from "../internal/fluid-surface/fluidSurfaceVertexCount";
 import { prepareFluidSurfaceGeometry } from "../internal/fluid-surface/prepareFluidSurfaceGeometry";
@@ -22,7 +22,7 @@ import { validateFluidDomain } from "../internal/fluid-validation/validateFluidD
 /** Admit, prepare and sample shallow-water domains. */
 export namespace AutoMoviePhysicsFluid {
   /** Validate bindings, rim boundaries and each basin's sampled bed. */
-  export const validateFeatures = validateWaterFeatures;
+  export const validateFeatures = validateFluidFeatures;
 
   /** Dimensionless fixed-step stability measure for this domain. */
   export const courantNumber = fluidCourantNumber;
@@ -40,7 +40,7 @@ export namespace AutoMoviePhysicsFluid {
   export const replay = prepareFluidDomainReplay;
 
   /** Sample the living drops over an already solved state. */
-  export const spray = sampleFluidSpray;
+  export const drops = sampleFluidDrops;
 
   /** Mesh one solved state without preparing a replay. */
   export const surface = fluidSurfaceGeometry;
@@ -54,9 +54,9 @@ export namespace AutoMoviePhysicsFluid {
   }
 
   /** Bind emitters to the admitted domain without preparing a display mesh. */
-  export function prepareSpray(domain: IAutoMovieFluidDomain) {
+  export function prepareDrops(domain: IAutoMovieFluidDomain) {
     const replay = prepareFluidDomainReplay(domain);
-    const sample = prepareFluidSpray(domain);
+    const sample = prepareFluidDrops(domain);
     return (elapsed: number) => {
       const step = fluidDomainStep(domain, elapsed);
       return elapsed >= 0 && step <= domain.solver.maxSteps
@@ -69,7 +69,7 @@ export namespace AutoMoviePhysicsFluid {
   export const prepareSurface = prepareFluidSurfaceGeometry;
 
   /** Retain a single domain replay across arbitrary seeks. */
-  export const prepare = prepareWater;
+  export const prepare = prepareFluidFeature;
 
   /** Count active storage, the most work and the gravity-wave Courant number. */
   export const domainBudget = fluidDomainBudget;

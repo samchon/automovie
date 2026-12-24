@@ -2550,7 +2550,7 @@ describe("AutoMovieGeometryService.validateWetZones drainage", (): void => {
         { id: "rain", column: 0, row: 0, flowRate: 0.001, start: 0, end: null },
       ],
       drains: [],
-      sprays: [],
+      emitters: [],
       ...overrides,
     };
   }
@@ -3270,7 +3270,7 @@ describe("AutoMovieGeometryService.lowerWetZoneDrainage supply units", (): void 
         },
       ],
       drains: [],
-      sprays: [],
+      emitters: [],
     };
 
     /**

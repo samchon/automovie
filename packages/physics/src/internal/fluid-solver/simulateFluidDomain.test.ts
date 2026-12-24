@@ -34,7 +34,7 @@ function row(depth: number[], partial: Partial<IAutoMovieFluidDomain> = {}): IAu
     solid: depth.map(() => false),
     sources: [],
     drains: [],
-    sprays: [],
+    emitters: [],
     ...partial,
   };
 }
@@ -140,7 +140,7 @@ test("closes a 6 x 6 circulation's volume with its source and drain and books no
   assert.ok(state.drainVolume > 0);
 });
 
-test("books no drain over a sill above the water while the source still delivers", () => {
+test("books no drain over a sill above the fluid while the source still delivers", () => {
   const state: IAutoMovieFluidState = simulateFluidDomain(fountain({ sources: [SOURCE], drains: [{ ...DRAIN, sillLevel: 0.5 }] }), STEPS);
   assert.ok(Object.is(state.drainVolume, 0));
   assert.ok(state.sourceVolume > 0);
@@ -308,7 +308,7 @@ describe("shallow-water flow over many steps", () => {
     assert.ok(Object.is(stepped.depth[2], 0) && Object.is(stepped.depth[3], 0));
     assert.ok(Object.is(stepped.velocityX[2], 0));
     near(stepped.volume, 0.25, 1e-12);
-    // A 0.05 m film under a 0.1 m threshold receives but does not pass water.
+    // A 0.05 m film under a 0.1 m threshold receives but does not pass fluid.
     const filmed: IAutoMovieFluidState = simulateFluidDomain(strand([0, 0, 0, 0], [0.5, 0.05, 0, 0], 0.1), 1);
     assert.ok(filmed.depth[1]! > 0.05);
     assert.ok(Object.is(filmed.depth[2], 0));
@@ -361,7 +361,7 @@ describe("shallow-water flow over many steps", () => {
       near(state.volume, authored + state.sourceVolume - state.drainVolume, 1e-9);
     }
     const last: IAutoMovieFluidState = states.at(-1)!;
-    assert.ok(last.depth[pillar + 1]! > 0.25, "water reaches the cell behind");
+    assert.ok(last.depth[pillar + 1]! > 0.25, "fluid reaches the cell behind");
     assert.ok(Object.is(last.outflowVolume, 0));
   });
 

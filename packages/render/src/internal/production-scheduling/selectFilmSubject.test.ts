@@ -14,7 +14,7 @@ import type {
   IAutoMovieSoftBodySurface,
   IAutoMovieStagedEvent,
   IAutoMovieStagedMotion,
-  IAutoMovieWaterFeature,
+  IAutoMovieFluidFeature,
 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -434,7 +434,7 @@ describe("selectFilmSubject", (): void => {
       solid: [false, false],
       sources: [],
       drains: [],
-      sprays: [
+      emitters: [
         {
           id: "jet",
           column: 0,
@@ -449,7 +449,7 @@ describe("selectFilmSubject", (): void => {
         },
       ],
     };
-    const pool: IAutoMovieWaterFeature = {
+    const pool: IAutoMovieFluidFeature = {
       id: "pool",
       environment: "house",
       space: "court",
@@ -464,7 +464,7 @@ describe("selectFilmSubject", (): void => {
     };
     const mounted: IAutoMovieRenderDrawScene = await selectFilmSubject(
       "f",
-      film({ playback, shotEffects: { pond: { effects, fluidDomains: [dam], waterFeatures: [pool] } } }).film,
+      film({ playback, shotEffects: { pond: { effects, fluidDomains: [dam], fluidFeatures: [pool] } } }).film,
     ).create();
     const group: THREE.Object3D | undefined = mounted.scene.getObjectByName("shot-effects");
     assert.ok(group !== undefined);
@@ -483,7 +483,7 @@ describe("selectFilmSubject", (): void => {
     try {
       assert.deepEqual(
         group.children.map((object: THREE.Object3D): string => object.name),
-        ["effect:yard:mist", "water:dam", "water-spray"],
+        ["effect:yard:mist", "fluid:dam", "fluid-drops"],
       );
       await mounted.seekShot!("pond", 0.5, 0.125);
       const early = drawn();
@@ -491,7 +491,7 @@ describe("selectFilmSubject", (): void => {
         early.filter((object) => !object.visible || object.values.length === 0).map((object) => object.name),
         [],
       );
-      const water: THREE.Object3D | undefined = group.getObjectByName("water:dam");
+      const water: THREE.Object3D | undefined = group.getObjectByName("fluid:dam");
       assert.ok(water instanceof THREE.Mesh);
       const bounds: THREE.Box3 | null = water.geometry.boundingBox;
       assert.ok(bounds !== null);

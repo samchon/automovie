@@ -10,7 +10,7 @@ import type { IStrayCellProps } from "./IStrayCellProps";
  * The first bed point of the lattice standing outside the basin, or `null`.
  *
  * Measures origin plus every cell centre's X/Z and authored bed Y, not the
- * depth-shifted water surface or cell footprint. A point is accepted when any
+ * depth-shifted fluid surface or cell footprint. A point is accepted when any
  * root/descendant volume accepts it; subtree membership is built once and
  * volume predicates retain their own numerical limits.
  *

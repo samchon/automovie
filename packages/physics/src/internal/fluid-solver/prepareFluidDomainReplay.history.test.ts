@@ -25,7 +25,7 @@ const basin: IAutoMovieFluidDomain = {
   solid: [false, false, false, false, false, false],
   sources: [{ id: "tap", column: 0, row: 1, flowRate: 0.4, start: 0.1, end: 0.3 }],
   drains: [{ id: "plug", column: 1, row: 0, flowRate: 0.2, start: 0, end: null, sillLevel: 0.15 }],
-  sprays: [],
+  emitters: [],
 };
 
 test("reads steps in any order as replays from zero would", () => {

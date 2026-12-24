@@ -24,7 +24,7 @@ const lake: IAutoMovieFluidDomain = {
   solid: [false],
   sources: [],
   drains: [],
-  sprays: [],
+  emitters: [],
 };
 
 test("reads the step floor(time / dt + 1e-9)", () => {

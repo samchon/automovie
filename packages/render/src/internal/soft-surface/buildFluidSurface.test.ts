@@ -43,7 +43,7 @@ describe("buildFluidSurface", (): void => {
     // Centre (1, 0, 0); radius half the diagonal |(4, 0, 4)|, 2√2.
     assert.deepEqual(sphere.center.toArray(), [1, 0, 0]);
     assert.ok(Math.abs(sphere.radius - 2 * Math.SQRT2) < 1e-12);
-    assert.deepEqual([mesh.name, mesh.visible, mesh.userData.step], ["water:pond", true, 4]);
+    assert.deepEqual([mesh.name, mesh.visible, mesh.userData.step], ["fluid:pond", true, 4]);
     built.dispose();
   });
 

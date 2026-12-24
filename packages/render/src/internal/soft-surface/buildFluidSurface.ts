@@ -45,7 +45,7 @@ export function buildFluidSurface(
     THREE.Object3DEventMap
   > = new THREE.Mesh(geometry, material);
   const domain: string = props.surface.domain;
-  mesh.name = `water:${domain}`;
+  mesh.name = `fluid:${domain}`;
   const uploadPosition: (values: ArrayLike<number> | null) => void =
     prepareFluidSurfaceAttribute(geometry, "position", 3);
   const uploadNormal: (values: ArrayLike<number> | null) => void =
@@ -59,7 +59,7 @@ export function buildFluidSurface(
   function upload(surface: IAutoMovieFluidSurface): void {
     if (surface.domain !== domain)
       throw new Error(
-        `water surface object of "${domain}" cannot upload a surface of "${surface.domain}"`,
+        `fluid surface object of "${domain}" cannot upload a surface of "${surface.domain}"`,
       );
     uploadPosition(surface.mesh.positions);
     uploadNormal(surface.mesh.normals);

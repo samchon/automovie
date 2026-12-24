@@ -10,10 +10,10 @@ export interface IAutoMovieFluidSource {
   /** Stable source identity within the domain. */
   id: string;
 
-  /** Cell column receiving the water; `0 <= column < grid.columns`. */
+  /** Cell column receiving the fluid; `0 <= column < grid.columns`. */
   column: number;
 
-  /** Cell row receiving the water; `0 <= row < grid.rows`. */
+  /** Cell row receiving the fluid; `0 <= row < grid.rows`. */
   row: number;
 
   /**
@@ -26,7 +26,7 @@ export interface IAutoMovieFluidSource {
   flowRate: number;
 
   /**
-   * Nonnegative domain-clock start second; a step receives water when its start
+   * Nonnegative domain-clock start second; a step receives fluid when its start
    * time satisfies start <= t < end.
    *
    * @minimum 0

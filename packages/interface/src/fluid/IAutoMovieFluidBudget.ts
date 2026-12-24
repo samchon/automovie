@@ -3,8 +3,8 @@
  * fluid domain.
  *
  * No step is integrated. validateFluidDomain rejects a computed Courant value
- * above one. measureInventorySimulation reads cells and sprayParticleCap for
- * bound water bodies.
+ * above one. measureInventorySimulation reads cells and dropCap for
+ * bound fluid bodies.
  *
  * They limit nothing by themselves. A production compares them with what it can
  * afford.
@@ -37,7 +37,7 @@ export interface IAutoMovieFluidBudget {
   worstCaseCellUpdates: number;
 
   /** The most drops of all emitters that live at once: rate times lifetime of each, rounded up. */
-  sprayParticleCap: number;
+  dropCap: number;
 
   /**
    * Courant number dt * sqrt(g * referenceDepth) * sqrt(1/dx² + 1/dz²),

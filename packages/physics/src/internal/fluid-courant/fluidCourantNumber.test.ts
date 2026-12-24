@@ -30,7 +30,7 @@ function pond(
     solid: [false],
     sources: [],
     drains: [],
-    sprays: [],
+    emitters: [],
   };
 }
 

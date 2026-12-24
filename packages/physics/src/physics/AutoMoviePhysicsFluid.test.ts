@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import type { IAutoMovieFluidDomain, IAutoMovieFluidSpray, IAutoMovieFluidState } from "@automovie/interface";
+import type { IAutoMovieFluidDomain, IAutoMovieFluidEmitter, IAutoMovieFluidState } from "@automovie/interface";
 
 import { basinEnvironment } from "../internal/test/motions/basinEnvironment";
 import { flatBasin } from "../internal/test/motions/flatBasin";
@@ -88,7 +88,7 @@ describe("AutoMoviePhysicsFluid.domainBudget", () => {
         budget.stateBytes,
         budget.maxSteps,
         budget.worstCaseCellUpdates,
-        budget.sprayParticleCap,
+        budget.dropCap,
       ],
       ["pond", 2, 7, 72, 1000, 2000, 0],
     );
@@ -99,7 +99,7 @@ describe("AutoMoviePhysicsFluid.domainBudget", () => {
       columns: 6,
       rows: 4,
       depth: 0.25,
-      overrides: { id: "budgeted", sprays: [emitter("mist", 1), emitter("veil", 0.3)] },
+      overrides: { id: "budgeted", emitters: [emitter("mist", 1), emitter("veil", 0.3)] },
     });
     const budget = AutoMoviePhysicsFluid.domainBudget(domain);
     // 24 cells; 7 * 4 x-faces and 6 * 5 z-faces; 8 drops and 2.4, rounded up.
@@ -111,7 +111,7 @@ describe("AutoMoviePhysicsFluid.domainBudget", () => {
         budget.stateBytes,
         budget.maxSteps,
         budget.worstCaseCellUpdates,
-        budget.sprayParticleCap,
+        budget.dropCap,
       ],
       ["budgeted", 24, 58, 8 * (24 + 58), domain.solver.maxSteps, 24 * domain.solver.maxSteps, 11],
     );
@@ -182,7 +182,7 @@ describe("AutoMoviePhysicsFluid.simulate", () => {
 });
 
 /** A valid emitter of eight drops a second that live so long. */
-function emitter(id: string, lifetime: number): IAutoMovieFluidSpray {
+function emitter(id: string, lifetime: number): IAutoMovieFluidEmitter {
   return {
     id,
     column: 0,

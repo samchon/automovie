@@ -8,7 +8,7 @@ import type {
   IAutoMovieFluidDomain,
   IAutoMovieMark,
   IAutoMovieRenderSoftPropFrame,
-  IAutoMovieWaterFeature,
+  IAutoMovieFluidFeature,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -66,7 +66,7 @@ export interface IAutoMovieRenderFilmProduction {
   surfaces?: IAutoMovieRenderSurfaces;
 
   /**
-   * Declare each shot's particle effects and water features by shot id.
+   * Declare each shot's particle effects and fluid features by shot id.
    *
    * The host builds every one once into `scene` and, after each placement,
    * samples the placed shot's at its shot-local second through `camera`,
@@ -273,24 +273,24 @@ export namespace IAutoMovieRenderFilmProduction {
       Pick<IAutoMovieRenderBodyPlayer, "write">,
       Partial<Pick<IAutoMovieRenderBodyBinding, "object" | "bare" | "silent">> {}
 
-  /** One shot's compiled effects and water features. */
+  /** One shot's compiled effects and fluid features. */
   export interface IShotEffects {
     /** Effect streams on the shot clock from `materializeCompiledEffects`. */
     readonly effects?: readonly IAutoMovieCompiledEffect[];
 
-    /** The admitted fluid domains that `waterFeatures` bind. */
+    /** The admitted fluid domains that `fluidFeatures` bind. */
     readonly fluidDomains?: readonly IAutoMovieFluidDomain[];
 
     /**
-     * Admitted water features, each drawn as its domain's free surface and
-     * spray at the shot second.
+     * Admitted fluid features, each drawn as its domain's free surface and
+     * drops at the shot second.
      */
-    readonly waterFeatures?: readonly IAutoMovieWaterFeature[];
+    readonly fluidFeatures?: readonly IAutoMovieFluidFeature[];
 
     /**
-     * The shot's material library, which resolves every material that a water
-     * feature or an effect names; a feature naming none uses the default water
-     * material.
+     * The shot's material library, which resolves every material that a fluid
+     * feature or an effect names. A feature that names none is drawn in the
+     * neutral default, with the fault `material-missing`.
      */
     readonly materials?: Pick<IAutoMovieRenderMaterialLibrary, "resolve">;
   }

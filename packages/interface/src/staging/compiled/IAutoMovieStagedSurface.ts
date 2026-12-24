@@ -1,5 +1,5 @@
-import type { IAutoMovieWaterSurfaceGerstner } from "../../fluid/IAutoMovieWaterSurfaceGerstner";
-import type { IAutoMovieWaterSurfaceSea } from "../../fluid/IAutoMovieWaterSurfaceSea";
+import type { IAutoMovieFluidWavesGerstner } from "../../fluid/IAutoMovieFluidWavesGerstner";
+import type { IAutoMovieFluidWavesSea } from "../../fluid/IAutoMovieFluidWavesSea";
 import type { IAutoMovieRigidTransform } from "../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieMotionInterval } from "../../motion/schedule/IAutoMovieMotionInterval";
 import type { IAutoMovieStagingAddress } from "../report/IAutoMovieStagingAddress";
@@ -27,7 +27,7 @@ export interface IAutoMovieStagedSurface {
   readonly place: IAutoMovieRigidTransform;
 
   /** The waves, with their level above the XZ plane of `place`. */
-  readonly waves: IAutoMovieWaterSurfaceGerstner | IAutoMovieWaterSurfaceSea;
+  readonly waves: IAutoMovieFluidWavesGerstner | IAutoMovieFluidWavesSea;
 
   /** Metres per second squared, which the waves run by. */
   readonly gravity: number;

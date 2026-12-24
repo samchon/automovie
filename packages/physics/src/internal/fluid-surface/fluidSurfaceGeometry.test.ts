@@ -30,7 +30,7 @@ const pond: IAutoMovieFluidDomain = {
   solid: [false, false, false, false],
   sources: [],
   drains: [],
-  sprays: [],
+  emitters: [],
 };
 
 function still(depth: number[], domain: string = "pond"): IAutoMovieFluidState {
@@ -125,7 +125,7 @@ describe("pools of half-metre cells at origin (2, 1, -3)", () => {
     assert.deepEqual(alone.mesh.uvs, [0, 0, 1, 0, 0, 1, 1, 1]);
   });
 
-  test("omits a towering interior pier and keeps every surrounding triangle at the water level", () => {
+  test("omits a towering interior pier and keeps every surrounding triangle at the fluid level", () => {
     const solid: boolean[] = new Array<boolean>(16).fill(false);
     solid[5] = true;
     const depth: number[] = new Array<number>(16).fill(0.5);

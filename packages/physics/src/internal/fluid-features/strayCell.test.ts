@@ -69,7 +69,7 @@ function lattice(bed: number[]): IAutoMovieFluidDomain {
     solid: bed.map(() => false),
     sources: [],
     drains: [],
-    sprays: [],
+    emitters: [],
   };
 }
 
@@ -115,7 +115,7 @@ test("returns the first bed centre outside the subtree in row-major order", () =
   );
 });
 
-test("measures the authored bed height, not the water", () => {
+test("measures the authored bed height, not the fluid", () => {
   assert.deepEqual(
     strayCell({ environment: house, space: "basin", domain: lattice([0, 2]) }),
     { x: 1.5, y: 2, z: 1 },

@@ -15,7 +15,7 @@ import type { IAutoMovieCompilerMotionPhysics } from "./IAutoMovieCompilerMotion
 import type { IAutoMovieCompilerMotionQuery } from "./IAutoMovieCompilerMotionQuery";
 
 /**
- * What a picture needs beside the played motion of a staging: rigs, water, effects and
+ * What a picture needs beside the played motion of a staging: rigs, fluids, effects and
  * measurements of what is displayed.
  */
 export interface IAutoMovieCompilerMotion {
@@ -25,7 +25,7 @@ export interface IAutoMovieCompilerMotion {
   /** Measure what is displayed. */
   readonly audit: IAutoMovieCompilerMotionAudit;
 
-  /** Water and effects at a time of their own clock, and measurements of worn cloth. */
+  /** Fluids and effects at a time of their own clock, and measurements of worn cloth. */
   readonly physics: IAutoMovieCompilerMotionPhysics;
 }
 

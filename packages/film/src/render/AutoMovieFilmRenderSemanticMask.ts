@@ -79,7 +79,7 @@ export namespace AutoMovieFilmRenderSemanticMask {
    * panel.
    *
    * Simulated drawables are addressed the same way. A cloth panel, a planting
-   * cluster and a bound water surface are held by no scene node, so they are
+   * cluster and a bound fluid surface are held by no scene node, so they are
    * joined by the names their own viewer builders assign; without those names
    * every one of them would paint the reserved background and a segmentation
    * consumer would read a curtain, a fern bed and a pond as nothing at all.

@@ -8,17 +8,17 @@ export namespace IAutoMovieValidateFluidDomain {
    *
    * For a structurally typed domain, checks schema/id, safe positive grid
    * counts, authored scalars, per-cell array lengths/values,
-   * boundary vocabulary, nonsolid source/drain/spray sites, activity windows
+   * boundary vocabulary, nonsolid source/drain/emitter sites, activity windows
    * and sibling identities. Initial depths must lie in [0, referenceDepth], and
    * solid cells must start dry. Violations retain field paths and authored
    * values; inputs are not modified.
    *
    * The Courant comparison runs only when its five authored inputs are finite
    * and positive. A computed value above one, including Infinity, is refused at
-   * `solver.fixedStepSeconds`. Admission also does not bound finite area,
-   * damping, clock, flow accumulation or spray-index products, and later water
+   * `solver.fixedStepDuration`. Admission also does not bound finite area,
+   * damping, clock, flow accumulation or drop-index products, and later fluid
    * depth may exceed referenceDepth. It does not certify every derived
-   * solver/surface/spray result or perform general unknown-object shape
+   * solver/surface/drop result or perform general unknown-object shape
    * admission.
    */
   export interface IProps {

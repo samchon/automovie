@@ -23,10 +23,10 @@ export interface IAutoMovieFluidState {
   /** Absolute integer step index, `0` being the authored initial state. */
   step: number;
 
-  /** Absolute domain-clock second, exactly `step * solver.fixedStepSeconds`. */
+  /** Absolute domain-clock second, exactly `step * solver.fixedStepDuration`. */
   time: number;
 
-  /** Water depth per cell in metres, row-major, never negative. */
+  /** Fluid depth per cell in metres, row-major, never negative. */
   depth: number[];
 
   /**
@@ -43,7 +43,7 @@ export interface IAutoMovieFluidState {
    */
   velocityZ: number[];
 
-  /** Water volume currently held by the lattice, in m³. */
+  /** Fluid volume currently held by the lattice, in m³. */
   volume: number;
 
   /** Cumulative volume admitted by declared sources since step 0, in m³. */

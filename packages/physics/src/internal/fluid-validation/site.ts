@@ -35,7 +35,7 @@ export function site(
     out.push(
       "type",
       path,
-      `cell (${column}, ${row}) is solid and cannot host a declared source, drain, or spray`,
+      `cell (${column}, ${row}) is solid and cannot host a declared source, drain, or emitter`,
       { column, row },
     );
 }
