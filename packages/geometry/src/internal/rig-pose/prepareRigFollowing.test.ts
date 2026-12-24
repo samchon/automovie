@@ -65,6 +65,18 @@ describe("readJointValues", (): void => {
     );
     [20, -35, 50].forEach((value, index) => assert.ok(nclose(found[index]!, value, NEAR)));
   });
+
+  test("reads the twist of a ball in its range, also past half a round", (): void => {
+    const free = { range: null, rest: 0 };
+    const twist = { range: { least: 150, most: 250 }, rest: 180 };
+    for (const value of [160, 200, 245]) {
+      const found = read({ type: "ball", axis: Y, side: X, x: free, y: free, twist }, [
+        { coordinate: { of: "arm", axis: "x" }, value: 20 },
+        { coordinate: { of: "arm", axis: "twist" }, value },
+      ]);
+      [20, 0, value].forEach((one, index) => assert.ok(nclose(found[index]!, one, NEAR)));
+    }
+  });
 });
 
 describe("prepareRigFollowing", (): void => {

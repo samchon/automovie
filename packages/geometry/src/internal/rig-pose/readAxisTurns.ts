@@ -12,6 +12,7 @@ import {
   prepareAxisAngle,
   rotateVector,
 } from "../rotation/quaternion";
+import { nearTurn } from "./nearTurn";
 
 const DEGREE: number = 180 / Math.PI;
 
@@ -42,7 +43,7 @@ export function readAxisTurns(
 ): readonly number[] {
   const [first, second, third] = axes;
   if (!first) return [];
-  if (!second) return [near(first, twistOf(first.direction, turn))];
+  if (!second) return [nearTurn(first, twistOf(first.direction, turn))];
   const [a, b]: readonly [IAutoMovieVector3, IAutoMovieVector3] = [
     first.direction,
     second.direction,
@@ -50,7 +51,7 @@ export function readAxisTurns(
   if (!third) {
     const one: number = angleAbout(a, b, rotateVector(turn, b)) ?? first.rest;
     const left: IAutoMovieQuaternion = multiply(inverse(about(a, one)), turn);
-    return [near(first, one), near(second, twistOf(b, left))];
+    return [nearTurn(first, one), nearTurn(second, twistOf(b, left))];
   }
   const c: IAutoMovieVector3 = third.direction;
   const constant: number = V.dot(a, b) * V.dot(b, c);
@@ -85,7 +86,7 @@ export function readAxisTurns(
           angle,
           twistOf(c, multiply(inverse(multiply(about(a, one), between)), turn)),
         ];
-    const found: readonly number[] = axes.map((axis, index) => near(axis, read[index]!));
+    const found: readonly number[] = axes.map((axis, index) => nearTurn(axis, read[index]!));
     const past: number = found.reduce((sum, value, index) => sum + outside(axes[index]!, value), 0);
     const far: number = found.reduce(
       (sum, value, index) => sum + Math.abs(value - axes[index]!.rest),
@@ -118,15 +119,6 @@ function angleAbout(
 /** The part of a turn about a unit direction that leaves a swing square to it. */
 function twistOf(axis: IAutoMovieVector3, turn: IAutoMovieQuaternion): number {
   return 2 * atan2Binary64(V.dot(axis, turn), turn.w) * DEGREE;
-}
-
-/** The same turn as an angle that lies in the range where one does, else nearest to the rest. */
-function near({ range, rest }: ITurnAxis, degrees: number): number {
-  const angle: number = degrees - 360 * Math.round((degrees - rest) / 360);
-  if (!range || (angle >= range.least && angle <= range.most)) return angle;
-  return (
-    [angle - 360, angle + 360].find((one) => one >= range.least && one <= range.most) ?? angle
-  );
 }
 
 function outside({ range }: ITurnAxis, degrees: number): number {

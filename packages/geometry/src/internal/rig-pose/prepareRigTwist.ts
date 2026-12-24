@@ -8,12 +8,11 @@ import type {
 import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
 import { atan2Binary64 } from "../binary64/binary64Operations";
 import { inverse, multiply, normalize, prepareAxisAngle } from "../rotation/quaternion";
+import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import type { INumberedRig } from "./INumberedRig";
 import type { IRigTwist } from "./IRigTwist";
 import { findRigNumber } from "./findRigNumber";
 import { linkTurn } from "./linkTurn";
-
-const DEGREE: number = 180 / Math.PI;
 
 /**
  * Prepare the turn that spreads the twist of a segment.
@@ -67,11 +66,11 @@ export function prepareRigTwist(
         const twist: number = projectedTwist(axis, between(base(frames), start));
         if (carriesEnd) {
           carried = twist;
-          start = multiply(start, about(-carried * DEGREE));
+          start = multiply(start, about(-carried * RAD2DEG));
         } else inherited = twist;
       }
       const local: number = tip ? rootTwist(axis, between(start, tip(frames))) : 0;
-      return (inherited * (fraction - 1) + local * fraction - carried) * DEGREE;
+      return (inherited * (fraction - 1) + local * fraction - carried) * RAD2DEG;
     },
   };
 }

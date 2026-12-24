@@ -8,6 +8,7 @@ import type {
 import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
 import { acosBinary64, atan2Binary64, hypotBinary64 } from "../binary64/binary64Operations";
 import { inverse, multiply, rotateVector } from "../rotation/quaternion";
+import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import type { INumberedRig } from "./INumberedRig";
 import type { IPosedRig } from "./IPosedRig";
 import { findRigNumber } from "./findRigNumber";
@@ -16,8 +17,6 @@ import { linkTurn } from "./linkTurn";
 import { placeLinks } from "./placeLinks";
 import { prepareFloorSurface } from "./prepareFloorSurface";
 import { roomInSums } from "./roomInSums";
-
-const DEGREE: number = 180 / Math.PI;
 
 /** Steps back from the full pose, each 1/16 of the way, that look for an opening. */
 const STEPS: number = 16;
@@ -220,9 +219,9 @@ export function prepareRigFloor(
       values[coordinate] = asked;
       if (reach > 0) {
         // Of the two angles at the clearance, take the one nearer to the pose.
-        const peak: number = atan2Binary64(sine, cosine) * DEGREE;
+        const peak: number = atan2Binary64(sine, cosine) * RAD2DEG;
         const half: number =
-          acosBinary64(Math.min(1, Math.max(-1, (need - middle) / reach))) * DEGREE;
+          acosBinary64(Math.min(1, Math.max(-1, (need - middle) / reach))) * RAD2DEG;
         const away: number = asked - peak - 360 * Math.round((asked - peak) / 360);
         const { least, most }: IAutoMovieRigRange = roomInSums(rig, coordinate, values);
         const stopped: number = asked - away + (away < 0 ? -half : half);

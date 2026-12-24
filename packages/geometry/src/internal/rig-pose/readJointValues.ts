@@ -15,6 +15,7 @@ import type { INumberedRig } from "./INumberedRig";
 import { linkPlace } from "./linkPlace";
 import { linkTurn } from "./linkTurn";
 import { listRigFollowers } from "./listRigFollowers";
+import { nearTurn } from "./nearTurn";
 import { readAxisTurns } from "./readAxisTurns";
 
 const DEGREE: number = 180 / Math.PI;
@@ -24,7 +25,8 @@ const DEGREE: number = 180 / Math.PI;
  *
  * It is the way back of `placeLinks`. An axis that follows others is left out, since they tell its
  * value. Turns are read about up to three axes and slides along up to three, which need not be
- * square to each other. What the joint cannot make is left out, as the nearest place would.
+ * square to each other. What the joint cannot make is left out, as the nearest place would. A
+ * turn and the twist of a ball are read in their range where a round more or less brings them there.
  *
  * @param link Number of the link. The root has no joint and gives nothing.
  * @param frames What `placeLinks` wrote.
@@ -41,13 +43,13 @@ export function readJointValues(
   const from: IAutoMovieQuaternion = multiply(linkTurn(frames, parent), frame.rotation);
   const turn: IAutoMovieQuaternion = multiply(inverse(from), linkTurn(frames, link));
   if (motion.type === "ball") {
-    const { axis, side } = motion;
+    const { axis, side, twist: free } = motion;
     const { swing, twist } = prepareSplitSwingTwist(axis)(turn);
     const bent: IAutoMovieVector3 = turnVectorOf(swing);
     return [
       [first, V.dot(bent, side)],
       [first + 1, V.dot(bent, V.cross(axis, side))],
-      [first + 2, V.dot(turnVectorOf(twist), axis)],
+      [first + 2, nearTurn(free, V.dot(turnVectorOf(twist), axis))],
     ];
   }
   const followers: ReadonlySet<number> = new Set(listRigFollowers(rig, new Set()));

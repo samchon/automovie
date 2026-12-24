@@ -7,9 +7,8 @@ import type {
 import { multiplyTurns } from "../rotation-vector/multiplyTurns";
 import { turnOfVector } from "../rotation-vector/turnOfVector";
 import { turnVector } from "../rotation-vector/turnVector";
+import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import type { INumberedRig } from "./INumberedRig";
-
-const RADIAN: number = Math.PI / 180;
 
 /**
  * Place a run of links after their parents, seven numbers for each: its origin and the unit
@@ -45,7 +44,7 @@ export function placeLinks(
     for (let axis: number = 0; axis < 3; ++axis) place[axis] = place[axis]! + step[axis]!;
   };
   const turnBy = ({ x, y, z }: IAutoMovieVector3, degrees: number): void => {
-    const angle: number = RADIAN * degrees;
+    const angle: number = DEG2RAD * degrees;
     turnOfVector(angle * x, angle * y, angle * z, turn, 0);
     multiplyTurns(attitude, 0, turn, 0, attitude, 0);
   };

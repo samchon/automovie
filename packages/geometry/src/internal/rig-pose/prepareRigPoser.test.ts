@@ -190,6 +190,53 @@ describe("A pose of any rig", (): void => {
     near(total(ask(["blink", 1], ["to-lid", 35, "open"])), 50);
   });
 
+  test("links that push one sum past its bound give back one share, and one that turns against them nothing", (): void => {
+    const names: readonly string[] = ["loin", "chest", "neck"];
+    const poser: IRigPoser = poserOf(rowOf(
+      Object.fromEntries(names.map((id) => [id, axes(axis("turn", X))])),
+      {
+        couplings: [{
+          type: "sum", id: "trunk", range: { least: -45, most: 45 },
+          terms: names.map((id) => ({ coordinate: { of: `to-${id}` }, factor: 1 })),
+        }],
+      },
+    ));
+    for (const side of [1, -1]) {
+      const posed: IPosedRig = poser.pose(ask(["to-loin", -5 * side], ["to-chest", 40 * side], ["to-neck", 20 * side]));
+      // The sum is 55. Its excess of 10 is a sixth of the 60 that push.
+      [-5, (40 * 5) / 6, (20 * 5) / 6].forEach((value, index) =>
+        near(poser.valueOf({ of: `to-${names[index]!}` })!(posed), side * value));
+    }
+  });
+
+  test("the bounds of a turn change with the sum of two others, linear between the rows and held beyond them", (): void => {
+    const sum = { of: "to-gauge" };
+    const poser: IRigPoser = poserOf(rowOf(
+      { neck: axes(axis("bend", Z)), skull: axes(axis("nod", Z)), head: axes(axis("roll", X)), gauge: axes(axis("sum", Z)) },
+      {
+        couplings: [
+          {
+            type: "sum", id: "bent", range: { least: 0, most: 0 },
+            terms: [{ coordinate: sum, factor: 1 }, { coordinate: { of: "to-neck" }, factor: -1 }, { coordinate: { of: "to-skull" }, factor: -1 }],
+          },
+          // From -80 to 80 at a sum of 0, and from -40 to 20 at a sum of 40.
+          {
+            type: "sum", id: "right", range: { least: -1000, most: 80 },
+            terms: [{ coordinate: { of: "to-head" }, factor: 1 }, { coordinate: sum, factor: 1, table: { rows: [{ at: 0, value: 0 }, { at: 40, value: 60 }] } }],
+          },
+          {
+            type: "sum", id: "left", range: { least: -80, most: 1000 },
+            terms: [{ coordinate: { of: "to-head" }, factor: 1 }, { coordinate: sum, factor: 1, table: { rows: [{ at: 0, value: 0 }, { at: 40, value: -40 }] } }],
+          },
+        ],
+      },
+    ));
+    for (const [neck, skull, roll, taken] of [
+      [-5, -5, 90, 80], [15, 5, 90, 50], [5, 15, -90, -60], [40, 20, 90, 20], [40, 20, -90, -40], [15, 5, 45, 45],
+    ] as const)
+      near(poser.valueOf({ of: "to-head" })!(poser.pose(ask(["to-neck", neck], ["to-skull", skull], ["to-head", roll]))), taken);
+  });
+
   test("a link halfway along a segment takes half of the twist of its end", (): void => {
     const poser: IRigPoser = poserOf(
       {
