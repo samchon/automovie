@@ -1,6 +1,7 @@
 import type {
   AutoMovieStagingFindingKind,
   IAutoMovieCompilerRegistry,
+  IAutoMovieQuantity,
   IAutoMovieResolvedStaging,
   IAutoMovieStagingAnswer,
   IAutoMovieStagingOpponent,
@@ -107,7 +108,7 @@ function tellPlace(
       kind: kindOf(outcome),
       severity: isDemand ? "error" : "warning",
       segments,
-      value: "remains" in outcome ? outcome.remains.value : null,
+      value: "remains" in outcome && !isEndless(outcome.remains) ? outcome.remains.value : null,
       expected: isDemand ? "A demand that the played motion meets" : "What the played motion reaches",
       reason: [
         `${subject} ${reasonOf(outcome)}`,
@@ -128,6 +129,14 @@ function kindOf(
   return outcome.type === "undecided" ? "undecided" : "missed";
 }
 
+/**
+ * Whether no amount would do, as where no contact can bear the bodies at all. Such a size
+ * is no number that an author could work with or that a record could hold.
+ */
+function isEndless({ value }: IAutoMovieQuantity): boolean {
+  return Math.abs(value) === Infinity;
+}
+
 /** The size of a miss, for answers in one unit. */
 function missOf(outcome: IAutoMovieStagingOutcome): number {
   return "remains" in outcome ? Math.abs(outcome.remains.value) : 0;
@@ -140,10 +149,14 @@ function reasonOf(outcome: IAutoMovieStagingOutcome): string {
     case "undecided":
       return `was not decided: ${outcome.reason}`;
     case "impossible":
-      return `cannot be met by any motion: ${outcome.reason} ${outcome.remains.value} ${outcome.remains.unit} are missing.`;
+      return `cannot be met by any motion: ${outcome.reason} ${isEndless(outcome.remains)
+        ? "No amount would do."
+        : `${outcome.remains.value} ${outcome.remains.unit} are missing.`}`;
     case "met":
     case "nearest":
-      return `is missed by ${outcome.remains.value} ${outcome.remains.unit}.`;
+      return isEndless(outcome.remains)
+        ? "is missed, and no amount would do."
+        : `is missed by ${outcome.remains.value} ${outcome.remains.unit}.`;
   }
 }
 
