@@ -2,23 +2,16 @@ import type { IArticulatedJoint as internalIArticulatedJoint } from "../internal
 import type { IArticulatedRigBinding as internalIArticulatedRigBinding } from "../internal/articulated-rig/IArticulatedRigBinding";
 import { couplingOrder as internalCouplingOrder } from "../internal/articulated-rig/couplingOrder";
 import { prepareApplyCoupling as internalPrepareApplyCoupling } from "../internal/articulated-rig/prepareApplyCoupling";
-import { prepareArticulatedRig as internalPrepareArticulatedRig } from "../internal/articulated-rig/prepareArticulatedRig";
 import { prepareArticulatedRigBinding as internalPrepareArticulatedRigBinding } from "../internal/articulated-rig/prepareArticulatedRigBinding";
 import { prepareArticulatedRigReader as internalPrepareArticulatedRigReader } from "../internal/articulated-rig/prepareArticulatedRigReader";
-import { prepareArticulatedTravelRanges as internalPrepareArticulatedTravelRanges } from "../internal/articulated-rig/prepareArticulatedTravelRanges";
 import { prepareInvertCoupling as internalPrepareInvertCoupling } from "../internal/articulated-rig/prepareInvertCoupling";
 import type { IPlacedEntity as internalIPlacedEntity } from "../internal/entity-preparation/IPlacedEntity";
 import type { IPlacedFrames as internalIPlacedFrames } from "../internal/entity-preparation/IPlacedFrames";
 import { couplingOf as internalCouplingOf } from "../internal/entity-preparation/couplingOf";
-import { entityFromModel as entityFromModelInternal } from "../internal/entity-preparation/entityFromModel";
 import { prepareCompose as internalPrepareCompose } from "../internal/entity-preparation/prepareCompose";
 import { prepareEntity as internalPrepareEntity } from "../internal/entity-preparation/prepareEntity";
-import { prepareEntityDraw as prepareEntityDrawInternal } from "../internal/entity-preparation/prepareEntityDraw";
-import { prepareEntityDrawFromLinks as prepareEntityDrawFromLinksInternal } from "../internal/entity-preparation/prepareEntityDrawFromLinks";
 import { preparePlacedEntity as internalPreparePlacedEntity } from "../internal/entity-preparation/preparePlacedEntity";
-import { slotOf as internalSlotOf } from "../internal/entity-preparation/slotOf";
 import type { IPlacedPart as internalIPlacedPart } from "../internal/entity-reader/IPlacedPart";
-import { prepareEntityReader as internalPrepareEntityReader } from "../internal/entity-reader/prepareEntityReader";
 import type { DigitTaskDescentTermination as internalDigitTaskDescentTermination } from "../internal/kinematics/digit-fit/DigitTaskDescentTermination";
 import type { IDigitTaskDescentMetrics as internalIDigitTaskDescentMetrics } from "../internal/kinematics/digit-fit/IDigitTaskDescentMetrics";
 import type { IDigitTaskDescentProps as DigitTaskProps } from "../internal/kinematics/digit-fit/IDigitTaskDescentProps";
@@ -118,12 +111,6 @@ import { ZERO as internalZERO } from "../internal/vectors/vector3/ZERO";
 
 /** Shared kinematics operations. */
 export namespace AutoMovieGeometryKinematicsOperations {
-  export const prepareEntityReader = internalPrepareEntityReader;
-  export const prepareArticulatedTravelRanges = internalPrepareArticulatedTravelRanges;
-  export const prepareArticulatedRig = internalPrepareArticulatedRig;
-  export const entityFromModel = entityFromModelInternal;
-  export const prepareEntityDrawFromLinks = prepareEntityDrawFromLinksInternal;
-  export const prepareEntityDraw = prepareEntityDrawInternal;
   export type DigitTaskDescentTermination = internalDigitTaskDescentTermination;
   export type IDigitTaskDescentMetrics = internalIDigitTaskDescentMetrics;
   export type IDigitTaskDescentProps = DigitTaskProps;
@@ -274,7 +261,6 @@ export namespace AutoMovieGeometryKinematicsOperations {
   export type IArticulatedRigBinding<Link extends string> = internalIArticulatedRigBinding<Link>;
   export type IPlacedPart<Link extends string> = internalIPlacedPart<Link>;
   export type IPlacedEntity<Link extends string, Site extends string> = internalIPlacedEntity<Link, Site>;
-  export const slotOf = internalSlotOf;
   export const couplingOf = internalCouplingOf;
   export type IPlaybackJointSpec = internalIPlaybackJointSpec;
   export type IPlaybackJointManifold = internalIPlaybackJointManifold;

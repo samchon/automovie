@@ -4,8 +4,7 @@ import { MODEL_ANCHOR_FIELD } from "./MODEL_ANCHOR_FIELD";
 import { MODEL_PLACE } from "./MODEL_PLACE";
 import type { ModelField } from "./ModelField";
 
-/** The rig a model is moved by. The fields of `rig` are the engine's own rig
- * declaration, whose numbers take the unit of the coordinate they belong to. */
+/** The root of a model that moves itself and where it touches the world. */
 export const MODEL_ENTITY_FIELD: ModelField.IRecord<IAutoMovieModelEntity> = {
   fields: {
     profile: MODEL_PLACE.word,
@@ -25,6 +24,5 @@ export const MODEL_ENTITY_FIELD: ModelField.IRecord<IAutoMovieModelEntity> = {
         },
       },
     },
-    rig: { record: "plain" },
   },
 };

@@ -654,7 +654,7 @@ test("running gear and dry friction are resolved independently of unavailable pa
 test("a rig-only fixed link publishes its contact body in the same frame as its solids", () => {
   const physical = { mass: 1, restitution: 0.6, centerOfMass: { x: 1, y: 0, z: 0 } };
   const scene = { ...compile(panel).scene, body: null, parts: [], affordances: [], entity: {
-    id: "ball", profile: null, sites: [], slots: [], effectors: [],
+    id: "ball", profile: null, sites: [], effectors: [],
     rig: { id: "ball", bones: [{ bone: "ball", parent: null, joint: { type: "fixed" as const },
       rest: { ...identity(), translation: { x: 0, y: 2, z: 0 }, rotation: { x: 0, y: 1, z: 0, w: 0 } } }] },
     bodies: [{ link: "ball", body: physical, parts: [], shapes: [] }],
@@ -670,7 +670,7 @@ test("a child-first entity applies a world root separately and keeps model part 
   const { scene } = compile(panel);
   const value = suppliedModel({
     ...scene, affordances: [], entity: {
-      id: "door", profile: null, sites: [], slots: [], effectors: [],
+      id: "door", profile: null, sites: [], effectors: [],
       rig: { id: "door", bones: [
         { bone: "hinge", parent: "root", rest: identity(), joint: {
           type: "revolute", axis: { x: 0, y: 1, z: 0 }, limit: { type: "range", min: 0, max: 90 },
@@ -1061,7 +1061,6 @@ test("an authored joint carries its colliders, sites and mass in a single link f
   assert.equal(body.body.centerOfMass!.x, 0.75);
   assert.equal(body.shapes[0]!.transform.position.x, 0.75);
   assert.equal(entity.sites.find((site) => site.id === "pull")!.affordance.frame.translation.x, 1.75);
-  assert.deepEqual(entity.slots, [{ site: "pull", roles: ["grip"], capacity: 1, load: Infinity }]);
   const reader = modelReader(record, { tables: ["entityPose", "pose"], sites: [] });
   const root = { position: identity().translation, rotation: identity().rotation };
   const [motion, model] = reader.batch([
@@ -1078,7 +1077,7 @@ test("a stated site stands on the link that carries its part, and on the root el
     ({ id, at, surface: { type: "point" } });
   const stated = (sites: readonly IAutoMovieModelRig.ISite[]): IModelInput => ({ ...panel, sites: [],
     joints: [{ id: "hinge", kind: "hinge", at: { part: null, offset: { x: 0.25 }, turn: { z: 90 } }, carries: ["leaf"], travel: 90 }],
-    entity: { effectors: [], rig: { sites } } });
+    entity: { effectors: [] }, rig: { sites } });
   const edge = site("edge", { part: "leaf", align: { x: "max" } });
   const sill = site("sill", { part: null, offset: { x: 1, z: 3 } });
   const record = compile(stated([edge, sill]));
@@ -1096,10 +1095,10 @@ test("a stated site stands on the link that carries its part, and on the root el
   assert.equal(modelProduct(compile(panel), { type: "statedRig" }), null);
   const twice = modelAttempt("model.assembly", () => compile(stated([edge, edge])));
   assert.ok(!twice.success);
-  assert.deepEqual(twice.errors.map((error) => error.segments), [["entity", "rig", "sites", 1, "id"]]);
+  assert.deepEqual(twice.errors.map((error) => error.segments), [["rig", "sites", 1, "id"]]);
   const lost = modelAttempt("model.assembly", () => compile(stated([sill, site("lost", { part: "absent" })])));
   assert.ok(!lost.success);
-  assert.deepEqual(lost.errors[0]!.segments, ["entity", "rig", "sites", 1, "at"]);
+  assert.deepEqual(lost.errors[0]!.segments, ["rig", "sites", 1, "at"]);
 });
 
 test("a light rides the joint of its part and shines along its anchor, also in a nested model", (): void => {

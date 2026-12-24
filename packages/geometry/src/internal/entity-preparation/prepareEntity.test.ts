@@ -38,7 +38,6 @@ describe("prepareEntity", (): void => {
       },
       bodies: [],
       sites: [],
-      slots: [],
       effectors: [
         {
           id: "sole",

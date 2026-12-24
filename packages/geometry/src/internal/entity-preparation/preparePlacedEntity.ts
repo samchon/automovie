@@ -20,7 +20,6 @@ import { prepareArticulatedRigReader } from "../articulated-rig/prepareArticulat
 import { admitBodies } from "../entity-admission/admitBodies";
 import { admitEffectors } from "../entity-admission/admitEffectors";
 import { admitSites } from "../entity-admission/admitSites";
-import { admitSlots } from "../entity-admission/admitSlots";
 import type { IPlacedPart } from "../entity-reader/IPlacedPart";
 import type { IJointRotation } from "./IJointRotation";
 import type { IPlacedEntity } from "./IPlacedEntity";
@@ -55,7 +54,6 @@ export function preparePlacedEntity<Link extends string, Site extends string>(
   );
   admitBodies(entity.bodies, places);
   const sites: IAutoMovieSite<Link, Site>[] = admitSites(entity.sites, places);
-  admitSlots(entity.slots, sites);
   const effectors: IAutoMovieEffector<Link>[] = admitEffectors(
     entity.effectors,
     binding,

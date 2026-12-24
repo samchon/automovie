@@ -55,7 +55,7 @@ const still = { x: 0, y: 0, z: 0, w: 1 };
 const gate: IAutoMovieSuppliedModel = {
   type: "supplied-model", id: "gate", location,
   source: { type: "rig", entity: {
-    profile: null, sites: [], slots: [], effectors: [],
+    profile: null, sites: [], effectors: [],
     rig: { id: "gate", bones: [
       { bone: "post", parent: null, rest: { translation: { x: 0, y: 0, z: 0 }, rotation: still, scale: { x: 1, y: 1, z: 1 } }, joint: { type: "fixed" } },
       { bone: "wing", parent: "post", rest: { translation: { x: 0, y: 1, z: 0 }, rotation: still, scale: { x: 1, y: 1, z: 1 } }, joint: {
@@ -146,7 +146,7 @@ describe("The rig of a declaration", (): void => {
       layers: [[{ type: "disc", at: "tip", radius: 4, color: [1, 0, 0] }]],
     });
     assert.deepEqual(rigOf({ ...lever, landmarks: [picture("arm")] }).landmarks, [picture("arm")]);
-    assert.deepEqual(rigOf({ ...flap, entity: { effectors: [], rig: { landmarks: [picture("swing")] } } }).landmarks, [picture("swing")]);
+    assert.deepEqual(rigOf({ ...flap, entity: { effectors: [] }, rig: { landmarks: [picture("swing")] } }).landmarks, [picture("swing")]);
   });
 
   test("a model without a joint is one link with its mass about its own centre", (): void => {
@@ -220,11 +220,12 @@ describe("The rig of a declaration", (): void => {
   test("what the declaration states for its rig is laid over what is made", (): void => {
     const stated = (least: number): IAutoMovieModelDeclaration => ({
       ...flap,
-      entity: { effectors: [], rig: {
+      entity: { effectors: [] },
+      rig: {
         coordinates: [{ coordinate: { of: "swing" }, range: { least, most: 20 } }],
         sites: [{ id: "edge", at: { part: "block", align: { x: "min" } }, surface: { type: "point" } }],
         ends: [{ id: "reach", from: "root", site: "edge" }],
-      } },
+      },
     });
     const rig = rigOf(stated(-5));
     const { motion } = rig.joints![0]!;

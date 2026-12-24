@@ -22,7 +22,7 @@ test("a declared and a supplied model cannot share an id, and a function is refu
   const supplied: IAutoMovieSuppliedModel = {
     type: "supplied-model", id: "box", location: { file: "rig.ts", line: 2, column: 1 },
     source: { type: "rig", entity: {
-      profile: null, rig: { id: "box", bones: [] }, bodies: [], sites: [], slots: [], effectors: [],
+      profile: null, rig: { id: "box", bones: [] }, bodies: [], sites: [], effectors: [],
     } },
   };
   const duplicate: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [box(), supplied], 2);

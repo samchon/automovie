@@ -1,7 +1,6 @@
 import type { IAutoMovieQuaternion } from "../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieMotionPose } from "../motion/schedule/IAutoMovieMotionPose";
-import type { IAutoMovieMotionSlot } from "../motion/schedule/IAutoMovieMotionSlot";
 import type { IAutoMovieArticulatedRig } from "../skeleton/IAutoMovieArticulatedRig";
 import type { IAutoMovieEffector } from "./IAutoMovieEffector";
 import type { IAutoMovieLinkBody } from "./IAutoMovieLinkBody";
@@ -9,16 +8,15 @@ import type { IAutoMovieSite } from "./IAutoMovieSite";
 
 /**
  * Anything that has a pose at a film second: a person, an animal, a vehicle, a
- * fixture or a prop, described by one rig, its link bodies, its contact sites,
- * the slots others occupy and the effectors it touches the world with.
+ * fixture or a prop, described by one rig, its link bodies, its contact sites
+ * and the effectors it touches the world with.
  *
  * Class-specific behaviour is data on these fields and the laws that read them;
  * no consumer branches on what kind of thing an entity is. A rigid prop is a
  * rig of one root link. Lengths are metres, authored angles degrees and masses
- * kilograms, in the entity's root frame with `+Y` up and `+Z` forward. Engine
- * admission (`AutoMovieCoreEntity.admit`) owns the referential rules: unique
- * ids, a connected acyclic rig, bodies, sites and effectors on existing links,
- * slots on existing sites, and couplings without cycles.
+ * kilograms, in the entity's root frame with `+Y` up and `+Z` forward. Its
+ * ids are unique, its rig is connected and acyclic, its bodies, sites and
+ * effectors ride existing links, and its couplings have no cycle.
  *
  * @template Link The entity's closed link vocabulary.
  * @template Site The entity's closed site vocabulary.
@@ -47,9 +45,6 @@ export interface IAutoMovieEntity<
 
   /** Contact frames carried by links. */
   sites: IAutoMovieSite<Link, Site>[];
-
-  /** The sites others may occupy, with roles, capacity and load. */
-  slots: IAutoMovieMotionSlot.ISlot<Site>[];
 
   /** The links that touch the world. */
   effectors: IAutoMovieEffector<Link>[];

@@ -3,12 +3,11 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { prepareCompose } from "./prepareCompose";
-import { relativeRigidTransform } from "./relativeRigidTransform";
 
 const prepareAxisAngle = AutoMovieGeometryQuaternion.prepareAxisAngle;
 
-describe("prepareCompose and relativeRigidTransform", (): void => {
-  test("prepareCompose and relativeRigidTransform invert each other under rigid rotation and translation", (): void => {
+describe("prepareCompose", (): void => {
+  test("a frame on a turned base lands where the turned offset takes it, whatever the scales", (): void => {
     const yaw90 = prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
     const pitch30 = prepareAxisAngle({ x: 1, y: 0, z: 0 })(30);
 
@@ -23,12 +22,14 @@ describe("prepareCompose and relativeRigidTransform", (): void => {
       scale: { x: 5, y: 5, z: 5 },
     };
 
-    const rel = relativeRigidTransform(base, worldFrame);
-    assert.deepEqual(rel.scale, { x: 1, y: 1, z: 1 });
-    // World offset (0, 2, -2) under inverse(+90° Y) = -90° Y maps (0, 2, -2) -> (2, 2, 0)!
-    assert.ok(Math.abs(rel.translation.x - 2) <= 1e-12);
-    assert.ok(Math.abs(rel.translation.y - 2) <= 1e-12);
-    assert.ok(Math.abs(rel.translation.z) <= 1e-12);
+    // World offset (0, 2, -2) under inverse(+90° Y) = -90° Y maps (0, 2, -2) -> (2, 2, 0).
+    const rel = {
+      translation: { x: 2, y: 2, z: 0 },
+      rotation: AutoMovieGeometryQuaternion.multiply(
+        AutoMovieGeometryQuaternion.inverse(yaw90),
+        pitch30,
+      ),
+    };
 
     const recomposed = prepareCompose({
       position: rel.translation,

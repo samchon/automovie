@@ -26,7 +26,7 @@ function read(
       { channel: "travel", direction: { x: 1, y: 0, z: 0 }, unit: "m", range: [0, id === held ? 0 : 1] },
     ] })),
     entity: {
-      id: "lock", profile: null, bodies: [], sites: [], slots: [], effectors: [],
+      id: "lock", profile: null, bodies: [], sites: [], effectors: [],
       rig: { id: "lock", bones: [
         { bone: "case", parent: null, rest: place, joint: { type: "fixed" } },
         slide("key", {}),

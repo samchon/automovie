@@ -12,7 +12,6 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { slotOf } from "../entity-preparation/slotOf";
 import { combineMassProperties } from "../physical-mass-properties/combineMassProperties";
 import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompose";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
@@ -88,7 +87,6 @@ export function modelEntity(
     bodies: [],
     effectors: [],
     sites,
-    slots: [],
   };
   for (const site of affordances) {
     const link: string = frames.has(site.id) ? site.id : (site.rides ?? root);
@@ -99,9 +97,6 @@ export function modelEntity(
       link,
       affordance: { ...site, frame: compose(inverse, site.frame) },
     });
-    if (!requested) continue;
-    const slot = slotOf(site);
-    if (slot) entity.slots.push(slot);
   }
   const statedRig: IAutoMovieModelProducts.IStatedRig | null = joinStatedRigs([
     ...nested.map((one) => {
@@ -111,7 +106,7 @@ export function modelEntity(
     }),
     ...(assembly.ties.length ? [{ couplings: assembly.ties }] : []),
     ...(input.formings?.length ? [modelFormings(input.formings)] : []),
-    ...(input.rig || input.entity?.rig ? [stateRig({ ...input.entity?.rig, ...input.rig })] : []),
+    ...(input.rig ? [stateRig(input.rig)] : []),
   ]);
   if (!requested) return { sites, entity: null, statedRig };
   const parents = new Map(bones.map(({ bone, parent }) => [bone, parent]));
@@ -223,14 +218,12 @@ export function modelEntity(
     return compose(local.get(link)!, layout.anchor(at));
   }
 
-  /** What the model states itself, each member by its own `rig` before that of its entity. */
+  /** What the model states itself. */
   function stateRig(
     { sites: declared, ...others }: IAutoMovieModelRig,
   ): IAutoMovieModelProducts.IStatedRig {
     if (!declared) return others;
-    const path: readonly string[] = input.rig?.sites
-      ? ["rig", "sites"]
-      : ["entity", "rig", "sites"];
+    const path: readonly string[] = ["rig", "sites"];
     const placed: IAutoMovieRigSite[] = [];
     const known: Set<string> = new Set();
     for (const [i, { at, ...site }] of declared.entries()) {

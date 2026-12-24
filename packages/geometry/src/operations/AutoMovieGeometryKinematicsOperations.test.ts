@@ -1,15 +1,10 @@
 import { AutoMovieGeometryQuaternion } from "../math/algebra/AutoMovieGeometryQuaternion";
 import assert from "node:assert/strict";
-import { qclose, vclose } from "@automovie/config";
-import type { IAutoMovieAffordance, IAutoMovieArticulatedRig, IAutoMovieEntity, IAutoMovieJoint, IAutoMovieModel, IAutoMovieModelPart, IAutoMovieMotionCycle, IAutoMovieMotionEntityPlan, IAutoMovieMotionEntityReader, IAutoMovieMotionFrameSample, IAutoMovieMotionPose, IAutoMovieMotionSlot, IAutoMoviePhysicalShapeBox, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import { vclose } from "@automovie/config";
+import type { IAutoMovieAffordance, IAutoMovieArticulatedRig, IAutoMovieEntity, IAutoMovieJoint, IAutoMovieMotionPose, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
-import { createModel } from "../internal/test/engine/createModel";
 
 import { prepareEntity } from "../internal/entity-preparation/prepareEntity";
-import { prepareEntityDraw } from "../internal/entity-preparation/prepareEntityDraw";
-import { prepareEntityDrawFromLinks } from "../internal/entity-preparation/prepareEntityDrawFromLinks";
-import { entityFromModel } from "../internal/entity-preparation/entityFromModel";
-import { prepareEntityReader } from "../internal/entity-reader/prepareEntityReader";
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
@@ -180,7 +175,6 @@ function entity(bones: IAutoMovieArticulatedRig.IBone[]): IAutoMovieEntity {
     rig: { id: "rig", bones },
     bodies: [],
     sites: [],
-    slots: [],
     effectors: [],
   };
 }
@@ -210,364 +204,6 @@ function pose(x: number): IAutoMovieMotionPose {
     travels: {},
   };
 }
-
-describe("prepareEntityDraw", (): void => {
-  type Link = "frame" | "leaf";
-
-  function at(x: number, y: number, z: number): IAutoMovieTransform {
-    return {
-      translation: { x, y, z },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-      scale: { x: 1, y: 1, z: 1 },
-    };
-  }
-
-  /**
-   * `prepareEntityDraw` moves each part a link body names rigidly with
-   * its link and leaves every other part where the model has it.
-   *
-   * Scenarios:
-   *
-   * 1. At rest every part keeps the model's own transform.
-   * 2. A door leaf hinged at (1, 0, 0) about `+Y`, turned 90°, carries its panel
-   *    from (1.8, 1, 0) to (1, 1, -0.8) and turns it by the same quarter turn;
-   *    the frame's part stays put.
-   * 3. A part with no transform rides as from the identity: turned 90°, the
-   *    leaf's latch at the model's origin goes to (1, 0, 1).
-   * 4. The pose's root is not applied: a root moved 5 m draws the same model.
-   * 5. The input model is unchanged, and drawing twice gives the same model.
-   */
-  test("prepareEntityDraw moves each part a link body names rigidly with its link and leaves every other part where the model has it", (): void => {
-    const base: IAutoMovieModel = createModel(null);
-    const box: IAutoMovieModelPart = base.parts[0]!;
-    const model: IAutoMovieModel = {
-      ...base,
-      parts: [
-        { ...box, id: "post", transform: at(0, 1, 0) },
-        { ...box, id: "panel", transform: at(1.8, 1, 0) },
-        { ...box, id: "latch", transform: null },
-      ],
-    };
-    const entity: IAutoMovieEntity<Link> = {
-      id: "door",
-      profile: null,
-      rig: {
-        id: "door",
-        bones: [
-          {
-            bone: "frame",
-            parent: null,
-            rest: at(0, 0, 0),
-            joint: { type: "fixed" },
-          },
-          {
-            bone: "leaf",
-            parent: "frame",
-            rest: at(1, 0, 0),
-            joint: {
-              type: "revolute",
-              axis: { x: 0, y: 1, z: 0 },
-              limit: { type: "range", min: -180, max: 180 },
-            },
-          },
-        ],
-      },
-      bodies: [
-        {
-          link: "leaf",
-          body: { mass: 20, centerOfMass: { x: 0.8, y: 1, z: 0 } },
-          shapes: [],
-          parts: ["panel", "latch"],
-        },
-      ],
-      sites: [],
-      slots: [],
-      effectors: [],
-    };
-    const prepared: IAutoMovieEntity.IPrepared<Link, string> =
-      prepareEntity(entity);
-    const draw = prepareEntityDraw(model, prepared);
-    const pose: (leaf: number) => IAutoMovieMotionPose<Link> = (
-      leaf: number,
-    ): IAutoMovieMotionPose<Link> => ({
-      root: {
-        position: { x: 0, y: 0, z: 0 },
-        rotation: { x: 0, y: 0, z: 0, w: 1 },
-      },
-      links: {},
-      travels: { leaf },
-    });
-    const part: (drawn: IAutoMovieModel, id: string) => IAutoMovieTransform = (
-      drawn: IAutoMovieModel,
-      id: string,
-    ): IAutoMovieTransform =>
-      drawn.parts.find((p: IAutoMovieModelPart): boolean => p.id === id)!
-        .transform!;
-
-    // 1. Rest.
-    const rest: IAutoMovieModel = draw(pose(0));
-    assert.ok(vclose(part(rest, "panel").translation, { x: 1.8, y: 1, z: 0 }, 1e-12) &&
-        qclose(part(rest, "panel").rotation, { x: 0, y: 0, z: 0, w: 1 }, 1e-12), "at rest the panel keeps its transform");
-    assert.deepEqual(part(rest, "post"), model.parts[0]!.transform!, "at rest the frame's part is the model's own");
-
-    // 2. A quarter turn about the hinge.
-    const open: IAutoMovieModel = draw(pose(90));
-    const quarter: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
-      90,
-    );
-    assert.ok(vclose(part(open, "panel").translation, { x: 1, y: 1, z: -0.8 }, 1e-12), "the panel turns about the hinge");
-    assert.ok(qclose(part(open, "panel").rotation, quarter, 1e-12), "the panel turns by the leaf's quarter turn");
-    assert.deepEqual(part(open, "post"), model.parts[0]!.transform!, "the frame's part stays put");
-
-    // 3. A part without a transform.
-    assert.ok(vclose(part(open, "latch").translation, { x: 1, y: 0, z: 1 }, 1e-12), "the latch rides from the identity");
-
-    // 4. The root is not applied.
-    assert.deepEqual(JSON.stringify(
-        draw({
-          ...pose(90),
-          root: { position: { x: 5, y: 0, z: 0 }, rotation: quarter },
-        }),
-      ), JSON.stringify(open), "a moved root draws the same model");
-
-    // 5. The input is unchanged and drawing is repeatable.
-    assert.deepEqual(model.parts[2]!.transform, null, "the input model is unchanged");
-    assert.deepEqual(JSON.stringify(draw(pose(90))), JSON.stringify(open), "drawing twice gives the same model");
-    const restLinks = prepared.pose(pose(0)).links;
-    const posed = prepared.pose(pose(90));
-    const drawResolved = prepareEntityDrawFromLinks(model, prepared.entity, restLinks);
-    assert.deepEqual(drawResolved(posed.links), open, "drawing resolved links keeps the same rigid part placements");
-  });
-});
-
-describe("entityFromModel", (): void => {
-  function frame(
-    x: number,
-    y: number,
-    z: number,
-    turn: number = 0,
-  ): IAutoMovieTransform {
-    return {
-      translation: { x, y, z },
-      rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
-        turn,
-      ),
-      scale: { x: 1, y: 1, z: 1 },
-    };
-  }
-
-  /*
-   * A door leaf hinged at (0.5, 0, 0) with its handle 0.8 m along, a crank at
-   * (0, 0.5, 0) turned so its axle runs along +X, a pedal on the crank's arm,
-   * and a drawer sliding 0.01 m per degree the door opens.
-   */
-  function doorModel(): IAutoMovieModel {
-    const base: IAutoMovieModel = createModel(null);
-    const affordances: IAutoMovieAffordance[] = [
-      {
-        id: "door",
-        kind: "hinge",
-        frame: frame(0.5, 0, 0),
-        extent: null,
-        travel: 90,
-        parts: ["leaf"],
-      },
-      {
-        id: "handle",
-        kind: "handle",
-        frame: frame(1.3, 1, 0),
-        extent: null,
-        rides: "door",
-        symmetry: "round",
-      },
-      {
-        id: "crank",
-        kind: "crank",
-        frame: frame(0, 0.5, 0, -90),
-        extent: null,
-        radius: 0.17,
-      },
-      {
-        id: "spindle",
-        kind: "crank",
-        frame: frame(0, 0.5, 0.17, -90),
-        extent: null,
-        rides: "crank",
-        follows: { type: "ratio", id: "crank", ratio: -1 },
-      },
-      {
-        id: "pedal",
-        kind: "pedal",
-        frame: frame(0, 0.5, 0.17, -90),
-        extent: null,
-        rides: "spindle",
-        travel: 0.01,
-      },
-      {
-        id: "bare",
-        kind: "pedal",
-        frame: frame(0, 0.5, 0.17, -90),
-        extent: null,
-        rides: "crank",
-        travel: 0.01,
-      },
-      {
-        id: "drawer",
-        kind: "slider",
-        frame: frame(0, 0.2, 0.3),
-        extent: null,
-        travel: 0.9,
-        follows: { type: "ratio", id: "door", ratio: 0.01 },
-      },
-    ];
-    return {
-      ...base,
-      id: "door",
-      parts: [
-        { ...base.parts[0]!, id: "body" },
-        { ...base.parts[0]!, id: "leaf" },
-      ],
-      affordances,
-    };
-  }
-
-  /**
-   * `entityFromModel` lowers a model's articulation affordances
-   * into typed joints that carry every contact.
-   *
-   * Scenarios:
-   *
-   * 1. A door's hinge (revolute about +Y, 0 to 90°) carrying a handle, a crank
-   *    without travel (continuous), and a drawer slider following the hinge by a
-   *    ratio: at several states the handle turns about the hinge by the door
-   *    angle and the drawer slides 0.01 m per degree. Of two pedals on the
-   *    crank's 0.17 m arm, the one on a spindle that follows the crank at -1
-   *    keeps its orientation, and the one on the arm itself turns with it.
-   * 2. Joint types and ranges follow the kinds: the hinge revolute [0, 90], the
-   *    crank continuous, the slider prismatic along +X, the pedal prismatic along
-   *    -Y; the hinge's parts ride its link.
-   * 3. Slots follow the contact kinds: the handle and each crank take one grip, a
-   *    pedal one foot; the hinge offers none.
-   * 4. A model that declares its own entity is returned as declared.
-   */
-  test("lowers articulation affordances into typed joints that carry every contact", (): void => {
-    const model: IAutoMovieModel = doorModel();
-    const entity: IAutoMovieEntity = entityFromModel(model);
-    const prepared: IAutoMovieEntity.IPrepared =
-      prepareEntity(entity);
-
-    // 1. Contacts follow their joints in closed form.
-    for (const state of [
-      { door: 0, crank: 0 },
-      { door: 60, crank: 90 },
-      { door: 90, crank: 400 },
-    ]) {
-      const posed: IAutoMovieEntity.IPosed = prepared.pose({
-        root: {
-          position: { x: 0, y: 0, z: 0 },
-          rotation: { x: 0, y: 0, z: 0, w: 1 },
-        },
-        links: {},
-        travels: state,
-      });
-      const sites = posed.sites as Record<
-        string,
-        IAutoMovieRigidTransform | undefined
-      >;
-      const label: string = `door ${state.door}, crank ${state.crank}`;
-      // The handle sits 0.8 m along and 1 m up from the hinge at (0.5, 0, 0);
-      // a turn by theta about +Y carries it to (0.8 cos, 1, -0.8 sin).
-      const theta: number = (state.door * Math.PI) / 180;
-      const handle: IAutoMovieRigidTransform | undefined = sites.handle;
-      assert.ok(
-        handle !== undefined &&
-          vclose(
-            handle.position,
-            { x: 0.5 + 0.8 * Math.cos(theta), y: 1, z: -0.8 * Math.sin(theta) },
-            1e-9,
-          ) &&
-          qclose(
-            handle.rotation,
-            { x: 0, y: Math.sin(theta / 2), z: 0, w: Math.cos(theta / 2) },
-            1e-9,
-          ),
-        `handle at ${label}`,
-      );
-      // The drawer follows the hinge by 0.01 m per degree along +X.
-      const drawer: IAutoMovieRigidTransform | undefined = sites.drawer;
-      assert.ok(
-        drawer !== undefined &&
-          vclose(drawer.position, { x: 0.01 * state.door, y: 0.2, z: 0.3 }, 1e-9),
-        `drawer at ${label}`,
-      );
-      // The pedal stays on the crank's 0.17 m arm about the +X axle through
-      // (0, 0.5, 0) and keeps its rest orientation through its spindle.
-      const pedal: IAutoMovieRigidTransform | undefined = sites.pedal;
-      const rest: IAutoMovieTransform = model.affordances!.find(
-        (affordance: IAutoMovieAffordance): boolean => affordance.id === "pedal",
-      )!.frame;
-      assert.ok(
-        pedal !== undefined &&
-          Math.abs(pedal.position.x) < 1e-9 &&
-          Math.abs(Math.hypot(pedal.position.y - 0.5, pedal.position.z) - 0.17) <
-            1e-9 &&
-          qclose(pedal.rotation, rest.rotation, 1e-9),
-        `pedal at ${label}`,
-      );
-      // The other pedal turns with the arm about the axle, the +Y of the crank.
-      const half: number = (state.crank * Math.PI) / 360;
-      const { x, y, z, w } = rest.rotation;
-      const bare: IAutoMovieRigidTransform | undefined = sites.bare;
-      assert.ok(
-        bare !== undefined &&
-          vclose(bare.position, pedal!.position, 1e-9) &&
-          qclose(
-            bare.rotation,
-            {
-              x: x * Math.cos(half) - z * Math.sin(half),
-              y: y * Math.cos(half) + w * Math.sin(half),
-              z: z * Math.cos(half) + x * Math.sin(half),
-              w: w * Math.cos(half) - y * Math.sin(half),
-            },
-            1e-9,
-          ),
-        `pedal on the arm at ${label}`,
-      );
-    }
-
-    // 2. Joint types.
-    const joints: Record<string, string> = Object.fromEntries(
-      entity.rig.bones.map(
-        (bone: IAutoMovieEntity["rig"]["bones"][number]): [string, string] => [
-          bone.bone,
-          bone.joint.type,
-        ],
-      ),
-    );
-    assert.deepEqual(joints, {
-      root: "fixed",
-      door: "revolute",
-      crank: "continuous",
-      spindle: "continuous",
-      pedal: "prismatic",
-      bare: "prismatic",
-      drawer: "prismatic",
-    }, "lowered joint types");
-    assert.ok(entity.bodies.some(
-        (body: IAutoMovieEntity["bodies"][number]): boolean =>
-          body.link === "door" && body.parts.includes("leaf"),
-      ), "the hinge's parts ride its link");
-
-    // 3. Slots.
-    assert.deepEqual(entity.slots.map(
-        (slot: IAutoMovieMotionSlot.ISlot): string =>
-          `${slot.site}:${slot.roles[0]}x${slot.capacity}`,
-      ), ["handle:gripx1", "crank:gripx1", "spindle:gripx1", "pedal:footx1", "bare:footx1", "drawer:gripx1"], "lowered slots");
-
-    // 4. A declared entity.
-    assert.ok(entityFromModel({ ...model, entity }) === entity, "a declared entity is kept");
-  });
-});
 
 describe("Entity preparation scoped link reads", (): void => {
   type Link = "trunk" | "shoulder" | "arm" | "hand" | "tail";
@@ -634,7 +270,6 @@ describe("Entity preparation scoped link reads", (): void => {
       },
       bodies: [],
       sites: [],
-      slots: [],
       effectors: [],
     };
   }
@@ -748,7 +383,6 @@ describe("entity pose", (): void => {
     | "knuckle"
     | "wheel"
     | "door"
-    | "doorTip"
     | "seatback";
 
   type Site = "rim" | "handle" | "seat";
@@ -898,10 +532,6 @@ describe("entity pose", (): void => {
         { id: "rim", link: "column", affordance: affordance("rim", 0, 0) },
         { id: "seat", link: "seatback", affordance: affordance("seat", 0, 0.6) },
       ],
-      slots: [
-        { site: "seat", roles: ["seat"], capacity: 1, load: Infinity },
-        { site: "rim", roles: ["grip"], capacity: 2, load: Infinity },
-      ],
       effectors: [
         {
           id: "frontLeft",
@@ -918,9 +548,8 @@ describe("entity pose", (): void => {
   }
 
   /**
-   * `Entity preparation` admits an entity of any kind, poses its links, sites
-   * and effectors by one typed-joint forward kinematics, and reads a planned
-   * entity for every law.
+   * `Entity preparation` admits an entity of any kind and poses its links, sites
+   * and effectors by one typed-joint forward kinematics.
    *
    * Scenarios:
    *
@@ -936,18 +565,9 @@ describe("entity pose", (): void => {
    * 3. A spherical seatback rotated by a quaternion of 30° about its flexion axis
    *    (+X) carries its point 0.6 m up to (0, 0.6 cos 30°, 0.6 sin 30°).
    * 4. Admission refuses a site on a missing link, a site whose affordance id
-   *    differs, two slots on one site, a zero capacity, a broken effector chain
-   *    and a part riding two links. A pose rotating a revolute link is refused.
-   * 5. The reader of a plan answers root, link and site frames at film seconds, the
-   *    root's analytic rate and null elsewhere,
-   *    its cycle by name, and proves rest only through the plan's start.
-   * 6. A collider tilted 30 degrees about the door's long axis intersects the middle
-   *    station's front ray at its depth divided by cos 30 degrees. The hit and
-   *    its outward normal follow the animated door and the placed car. A valid
-   *    station beyond the panel misses, and a reader keeps its original collider
-   *    extent if the author's record is edited later.
+   *    differs, a broken effector chain and a part riding two links. A pose rotating a revolute link is refused.
    */
-  test("Entity preparation admits an entity of any kind, poses its links, sites and effectors by one typed-joint forward kinematics, and reads a planned entity for every law", (): void => {
+  test("Entity preparation admits an entity of any kind, poses its links, sites and effectors by one typed-joint forward kinematics", (): void => {
     // 1. Door and handle.
     const car: IAutoMovieEntity.IPrepared<Link, Site> =
       prepareEntity(entity());
@@ -1028,20 +648,6 @@ describe("entity pose", (): void => {
         "Site handle carries affordance seat",
       ],
       [
-        "two slots on one site",
-        (e: IAutoMovieEntity<Link, Site>): void => {
-          e.slots.push({ ...e.slots[0]! });
-        },
-        "Site seat has two slots",
-      ],
-      [
-        "zero capacity",
-        (e: IAutoMovieEntity<Link, Site>): void => {
-          e.slots[0]!.capacity = 0;
-        },
-        "Slot seat needs a positive whole capacity",
-      ],
-      [
         "broken effector chain",
         (e: IAutoMovieEntity<Link, Site>): void => {
           e.effectors[0]!.chain = ["chassis", "wheel"];
@@ -1066,158 +672,5 @@ describe("entity pose", (): void => {
       "No spherical link door to rotate",
     );
     assert.deepEqual(findings, [], "admission refusals");
-
-    // 5. The reader of a plan.
-    const cycle: IAutoMovieMotionCycle = {
-      name: "stride",
-      phase: (seconds: number): number => seconds % 1,
-      count: (seconds: number): number => Math.floor(seconds),
-      period: (): number => 1,
-      footfalls: (): readonly IAutoMovieMotionCycle.IFootfall[] => [],
-    };
-    const plan: IAutoMovieMotionEntityPlan<Link> = {
-      entity: entity(),
-      start: 1,
-      end: 5,
-      pose: (seconds: number): IAutoMovieMotionPose<Link> => ({
-        ...pose({}),
-        root: {
-          position: { x: Math.max(0, seconds - 1), y: 0, z: 0 },
-          rotation: IDENTITY,
-        },
-      }),
-      rate: (seconds: number): IAutoMovieMotionFrameSample | null =>
-        seconds > 1
-          ? {
-              transform: {
-                position: { x: seconds - 1, y: 0, z: 0 },
-                rotation: IDENTITY,
-              },
-              velocity: { x: 1, y: 0, z: 0 },
-              angularVelocity: ZERO,
-              acceleration: ZERO,
-            }
-          : null,
-      cycles: [cycle],
-      instants: [],
-    };
-    const reader: IAutoMovieMotionEntityReader =
-      prepareEntityReader(plan);
-    const handle = reader.site("handle")(3);
-    assert.ok(vclose(reader.root(3).position, { x: 2, y: 0, z: 0 }) &&
-        vclose(reader.link("door")(3).position, { x: 2, y: 1, z: 0 }) &&
-        vclose(handle.position, { x: 2.8, y: 1, z: 0 }) &&
-        reader.rate({ type: "root" })(3) !== null &&
-        reader.rate({ type: "site", site: "handle" })(3) === null &&
-        reader.cycle("stride") === cycle &&
-        reader.cycle("crank") === undefined &&
-        reader.restsThrough(0.5) &&
-        !reader.restsThrough(2), "reader frames and rates");
-
-    // A segment runs from a link toward its only child. Branching links and
-    // faces without a collider are refused.
-    const knuckle3: IAutoMovieRigidTransform = reader.link("knuckle")(3);
-    const segment = reader.segment("knuckle", 0.5, undefined)(3);
-    assert.ok(vclose(segment.position, knuckle3.position), "segment along a single child");
-    assert.throws(
-      (): unknown => reader.segment("chassis", 0.5, undefined)(3),
-      (error: unknown): boolean =>
-        error instanceof RangeError &&
-        /^Entity car's link chassis has \d+ children, not one to run toward$/u.test(error.message),
-      "a branching link is refused",
-    );
-    assert.throws(
-      (): unknown => reader.segment("knuckle", 0.5, "front")(3),
-      (error: unknown): boolean =>
-        error instanceof RangeError &&
-        error.message === "Entity car reads no front collider surface on knuckle at 0.5",
-      "a face without a collider is refused",
-    );
-
-    // 6. The tilted face on a posed door.
-    const door: IAutoMovieEntity<Link, Site> = entity();
-    door.rig.bones.push({
-      bone: "doorTip",
-      parent: "door",
-      rest: {
-        translation: { x: 1, y: 0, z: 0 },
-        rotation: IDENTITY,
-        scale: { x: 1, y: 1, z: 1 },
-      },
-      joint: { type: "fixed" },
-    });
-    const panel: IAutoMoviePhysicalShapeBox = {
-      id: "panel",
-      material: "door",
-      kind: "box",
-      halfExtents: { x: 0.25, y: 0.4, z: 0.2 },
-      transform: {
-        position: { x: 0.5, y: 0, z: 0.1 },
-        rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
-          30,
-        ),
-      },
-    };
-    door.bodies[1]!.shapes.push(panel);
-    const faced: IAutoMovieMotionEntityReader = prepareEntityReader(
-      {
-        ...plan,
-        entity: door,
-        pose: (seconds: number): IAutoMovieMotionPose<Link> => ({
-          ...pose({ door: seconds <= 1 ? 0 : 90 }),
-          root: {
-            position: { x: 10, y: 0, z: 20 },
-            rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
-              90,
-            ),
-          },
-        }),
-      },
-    );
-    // The reader's collider frame and bounds must come from one owned snapshot.
-    panel.halfExtents.z = 0.5;
-    panel.transform.position.z = 0.3;
-    const cosine: number = Math.sqrt(3) / 2;
-    const depth: number = 0.1 + 0.2 / cosine;
-    const readFace = faced.segment("door", 0.5, "front");
-    // Rounding of a few products of the greatest coordinate, 20 m: a box is met by its planes.
-    const rounding: number = 16 * 2 ** -52 * 20;
-    for (const { seconds, point, normal, along } of [
-      {
-        seconds: 1,
-        point: { x: 10 + depth, y: 1, z: 19.5 },
-        normal: { x: cosine, y: -0.5, z: 0 },
-        along: { x: 0, y: 0, z: -1 },
-      },
-      {
-        seconds: 2,
-        point: { x: 9.5, y: 1, z: 20 - depth },
-        normal: { x: 0, y: -0.5, z: -cosine },
-        along: { x: -1, y: 0, z: 0 },
-      },
-    ]) {
-      const frame: IAutoMovieRigidTransform = readFace(seconds);
-      assert.ok(vclose(frame.position, point, rounding) &&
-          vclose(
-            AutoMovieGeometryQuaternion.rotateVector(frame.rotation, {
-              x: 0,
-              y: 1,
-              z: 0,
-            }),
-            normal,
-            1e-6,
-          ) &&
-          vclose(
-            AutoMovieGeometryQuaternion.rotateVector(frame.rotation, {
-              x: 0,
-              y: 0,
-              z: 1,
-            }),
-            along,
-            1e-6,
-          ), `tilted door face at ${seconds} s`);
-    }
-    assert.throws(() =>
-      faced.segment("door", 0.1, "front")(2), "a station beyond the collider has no face");
   });
 });

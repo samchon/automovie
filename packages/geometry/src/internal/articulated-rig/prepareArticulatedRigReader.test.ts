@@ -1,12 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieArticulatedRig, IAutoMovieArticulatedRigReader, IAutoMovieJoint, IAutoMovieJointPose, IAutoMovieJointSpherical, IAutoMovieRigidTransform, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareArticulatedRig } from "./prepareArticulatedRig";
 import { prepareArticulatedRigBinding } from "./prepareArticulatedRigBinding";
 import { prepareArticulatedRigReader } from "./prepareArticulatedRigReader";
 
 type Link = IAutoMovieArticulatedRig.IBone<string>;
 type Demand = IAutoMovieArticulatedRigReader.IDemand;
+
+function prepareArticulatedRig(
+  rig: IAutoMovieArticulatedRig<string>,
+): IAutoMovieArticulatedRigReader<string> {
+  return prepareArticulatedRigReader(prepareArticulatedRigBinding(rig));
+}
 
 function placedTravel(result: IAutoMovieArticulatedRigReader.IScalarResult): readonly (IAutoMovieTransform | undefined)[] {
   assert.ok(result.success);
@@ -92,7 +97,7 @@ function hinge(
   return { type: "revolute", axis, limit: { type: "range", min, max } };
 }
 
-describe("prepareArticulatedRig", () => {
+describe("prepareArticulatedRigReader", () => {
   test("composes demanded ancestors in parent-first slots and owns the rest frames", () => {
     const upper = spherical();
     const base = link("base", null, upper);
@@ -526,7 +531,7 @@ const ROOT: IAutoMovieTransform = {
 };
 const BASE: Rotation = { flexion: 0, abduction: 90, twist: 0 };
 
-describe("prepareArticulatedRig spherical path", () => {
+describe("prepareArticulatedRigReader spherical path", () => {
   const prepared = prepareArticulatedRig(rig());
   const full = prepared.demand();
   const carried: IAutoMovieTransform = full.read([BASE], ROOT)[0]!;
