@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedSchedule,
@@ -6,6 +5,8 @@ import type {
   IAutoMovieStagingOpponent,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+
+import { placeContacts } from "../internal/contact-placing/placeContacts";
 
 /** Choose the values that relations keep for their whole time. */
 export namespace AutoMovieKinematicsContactPlacing {
@@ -64,9 +65,8 @@ export namespace AutoMovieKinematicsContactPlacing {
    * The cost grows with the relations that rest.
    */
   export function place(props: IProps): IAutoMovieStagingResult<readonly IPlace[]> {
-    // @todo Read each carrier in the middle of the interval, put the end's rest
-    // place onto the met surface and check its reach at both ends. A moving body
-    // finds its next supports with it.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsContactPlacing.place", props);
+    // @todo Move an end off the places that other relations have taken on the same
+    // surface at a common time. Two ends that rest at one place need it.
+    return placeContacts(props);
   }
 }

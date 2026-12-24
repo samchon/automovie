@@ -1,0 +1,101 @@
+import type { IAutoMovieStagingOpponent } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import type { INearestPlace } from "./INearestPlace";
+import type { IPlaceShape } from "./IPlaceShape";
+import type { IPlanePoint } from "./IPlanePoint";
+import { borderShapes } from "./borderShapes";
+import { excessOver } from "./excessOver";
+import { nearestPlace } from "./nearestPlace";
+
+describe("The nearest allowed place in a plane", (): void => {
+  const aside: IPlanePoint = { x: 1, z: 0 };
+  const named = (part: string): IAutoMovieStagingOpponent => ({ type: "limit", body: "body", part, field: "size", limit: { value: 1, unit: "m" } });
+  const draw = (seed: number): (() => number) => {
+    let state: number = seed;
+    return () => {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      return state / 2 ** 31 - 1;
+    };
+  };
+  const square: readonly IPlanePoint[] = [{ x: -1, z: -1 }, { x: 1, z: -1 }, { x: 1, z: 1 }, { x: -1, z: 1 }];
+
+  test("no allowed point of a grid is nearer, and no answer lies outside", (): void => {
+    const random = draw(11);
+    let empty: number = 0;
+    for (let round: number = 0; round < 300; ++round) {
+      const shapes: readonly IPlaceShape[] = [
+        { type: "inside", x: 0.6 * random(), z: 0.6 * random(), size: 0.9 + 0.4 * random(), by: named("first") },
+        { type: "inside", x: 0.6 * random(), z: 0.6 * random(), size: 0.9 + 0.4 * random(), by: named("second") },
+        { type: "outside", x: 0.6 * random(), z: 0.6 * random(), size: 0.35 + 0.3 * random(), by: named("hole") },
+        ...(borderShapes(square, [{ x: 0.1, z: 0.1 }, { x: -0.1, z: -0.2 }], named("border")) ?? []),
+      ];
+      const wanted: IPlanePoint = { x: 2 * random(), z: 2 * random() };
+      const found: INearestPlace | null = nearestPlace(wanted, shapes, aside);
+      let least: number = Number.POSITIVE_INFINITY;
+      for (let column: number = 0; column <= 80; ++column)
+        for (let row: number = 0; row <= 80; ++row) {
+          const place: IPlanePoint = { x: column / 40 - 1, z: row / 40 - 1 };
+          if (shapes.every((shape) => excessOver(shape, place) <= 0)) least = Math.min(least, Math.hypot(place.x - wanted.x, place.z - wanted.z));
+        }
+      if (found) {
+        assert.ok(shapes.every((shape) => excessOver(shape, found) <= 1e-11));
+        assert.ok(found.moved <= least + 1e-11);
+      } else {
+        empty += 1;
+        assert.equal(least, Number.POSITIVE_INFINITY);
+      }
+    }
+    assert.ok(empty < 150);
+  });
+
+  test("an allowed place stays, and a moved one names what it broke", (): void => {
+    const shapes: readonly IPlaceShape[] = [
+      { type: "inside", x: 0, z: 0, size: 2, by: named("reach") }, ...(borderShapes(square, [{ x: 0, z: 0 }], named("border")) ?? []),
+    ];
+    assert.deepEqual(nearestPlace({ x: 0.5, z: -0.5 }, shapes, aside), { x: 0.5, z: -0.5, moved: 0, by: null });
+    const moved: INearestPlace | null = nearestPlace({ x: 1.25, z: 0.5 }, shapes, aside);
+    assert.deepEqual(moved && [moved.x, moved.z, moved.moved, moved.by], [1, 0.5, 0.25, named("border")]);
+    const corner: INearestPlace | null = nearestPlace({ x: 4, z: 5 }, shapes, aside);
+    assert.deepEqual(corner && [corner.x, corner.z], [1, 1]);
+  });
+
+  test("a place at the centre of a hole goes to the stated side", (): void => {
+    const hole: IPlaceShape = { type: "outside", x: 3, z: 4, size: 0.5, by: named("hole") };
+    const found: INearestPlace | null = nearestPlace({ x: 3, z: 4 }, [hole], { x: 0, z: 1 });
+    assert.deepEqual(found && [found.x, found.z, found.moved], [3, 4.5, 0.5]);
+  });
+
+  test("a coordinate held by two opposite lines is kept", (): void => {
+    const lines: readonly IPlaceShape[] = [1, -1].map((sign) => ({ type: "edge", x: sign, z: 0, size: sign * 0.3, by: named("held") }));
+    const found: INearestPlace | null = nearestPlace({ x: 1, z: 7 }, [...lines, { type: "inside", x: 0, z: 0, size: 0.5, by: named("reach") }], aside);
+    assert.ok(found && Math.abs(found.x - 0.3) < 1e-12 && Math.abs(found.z - 0.4) < 1e-12);
+  });
+
+  test("two discs meet up to the distance of both radii and no farther", (): void => {
+    const discs = (distance: number): readonly IPlaceShape[] => [0, distance].map((x) => ({ type: "inside", x, z: 0, size: 1, by: named("reach") }));
+    assert.ok(nearestPlace({ x: 9, z: 9 }, discs(2), aside));
+    assert.ok(nearestPlace({ x: 9, z: 9 }, discs(2 - 1e-6), aside));
+    assert.equal(nearestPlace({ x: 9, z: 9 }, discs(2 + 1e-6), aside), null);
+  });
+
+  test("an outline is convex in either order of its corners, or is refused", (): void => {
+    const inner: IPlanePoint = { x: 0.2, z: 0.3 };
+    for (const outline of [square, [...square].reverse()])
+      assert.ok(borderShapes(outline, [{ x: 0, z: 0 }], named("border"))?.every((side) => excessOver(side, inner) < 0));
+    assert.equal(borderShapes([...square.slice(0, 3), { x: 0.9, z: -0.8 }], [{ x: 0, z: 0 }], named("border")), null);
+  });
+
+  test("all lengths times one factor give the place times it", (): void => {
+    const make = (size: number): INearestPlace | null => nearestPlace({ x: 1.7 * size, z: 0.4 * size }, [
+      { type: "inside", x: -0.2 * size, z: 0, size: size, by: named("first") }, { type: "inside", x: 0.3 * size, z: 0.1 * size, size, by: named("second") },
+      { type: "outside", x: 0.5 * size, z: 0, size: 0.4 * size, by: named("hole") },
+    ], aside);
+    const one: INearestPlace | null = make(1);
+    for (const size of [0.01, 100]) {
+      const other: INearestPlace | null = make(size);
+      assert.ok(one && other && Math.abs(other.x - size * one.x) < 1e-11 * size && Math.abs(other.z - size * one.z) < 1e-11 * size);
+    }
+  });
+});
