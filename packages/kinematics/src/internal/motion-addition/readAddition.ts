@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovieKinematicsMotionAddition";
+import { statementInterval } from "../least-work/statementInterval";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { AdditionStatement } from "./AdditionStatement";
 import type { IAdditionUse } from "./IAdditionUse";
@@ -16,7 +17,6 @@ import { divideUse } from "./divideUse";
 import { followMeasure } from "./followMeasure";
 import { rampPieces } from "./rampPieces";
 import { readTrack } from "./readTrack";
-import { statementSpan } from "./statementSpan";
 import { tellAddition } from "./tellAddition";
 import { writeKeys } from "./writeKeys";
 
@@ -42,7 +42,7 @@ export function readAddition(
   const read = staging.statements[statement]!;
   const addition = read.statement as AdditionStatement;
   const { law, on, size, ramp } = addition;
-  const span: IAutoMovieMotionInterval | null = statementSpan(props, statement);
+  const span: IAutoMovieMotionInterval | null = statementInterval(props.staging.statements[statement]!, props.schedule);
   if (span === null || span.start === span.end) return null;
   const { start: begin, end } = span;
   // An earlier target reads the law beyond its end.

@@ -4,10 +4,10 @@ import type {
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
 
+import { cubicLevels } from "../least-work/cubicLevels";
 import type { IComfortUse } from "./IComfortUse";
 import { coordinateCubic } from "./coordinateCubic";
 import { coordinateKnots } from "./coordinateKnots";
-import { cubicCrossings } from "./cubicCrossings";
 import { existenceEdges } from "./existenceEdges";
 
 /**
@@ -36,9 +36,7 @@ export function comfortCuts(
       );
       const seconds: number = (knots[index] ?? interval.end) - start;
       for (const { least } of parts.slice(1))
-        cuts.push(...cubicCrossings(cubic, seconds, least).map((
-        one,
-      ) => start + one));
+        cuts.push(...cubicLevels(cubic, seconds, least).map((one) => start + one));
     }
   }
   return cuts;

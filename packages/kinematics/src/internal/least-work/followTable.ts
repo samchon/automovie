@@ -1,6 +1,7 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
+import { NEAREST } from "../motion-addition/NEAREST";
 import { cubicLevels } from "./cubicLevels";
 import { curveKnots } from "./curveKnots";
 import { curveStretch } from "./curveStretch";
@@ -39,7 +40,7 @@ export function followTable(
       passed.push(...cubicLevels(own, end - start, rows[row]!));
     const cuts: number[] = [0];
     for (const second of passed.sort((a: number, b: number): number => a - b))
-      if (second - cuts.at(-1)! > SHORTEST && end - start - second > SHORTEST)
+      if (second - cuts.at(-1)! > NEAREST && end - start - second > NEAREST)
         cuts.push(second);
     cuts.push(end - start);
     for (let index: number = 1; index < cuts.length; ++index) {
@@ -71,6 +72,3 @@ export function followTable(
     tolerance,
   );
 }
-
-/** Seconds below which two passages of a row are one. */
-const SHORTEST: number = 1e-9;

@@ -9,7 +9,7 @@ import type { IMeasureSource } from "../motion-measuring/IMeasureSource";
 import { coordinateCubic } from "../motion-measuring/coordinateCubic";
 import { coordinateKnots } from "../motion-measuring/coordinateKnots";
 import { coordinateValue } from "../motion-measuring/coordinateValue";
-import { cubicCrossings } from "../motion-measuring/cubicCrossings";
+import { cubicLevels } from "../least-work/cubicLevels";
 import { existenceEdges } from "../motion-measuring/existenceEdges";
 import { missingBody } from "../motion-measuring/missingBody";
 import { sourceCubics } from "../motion-measuring/sourceCubics";
@@ -54,7 +54,7 @@ export function sourceFollower(
           0,
         ),
       );
-      return cubicCrossings(mixed, to - from, value).map(
+      return cubicLevels(mixed, to - from, value).map(
         (seconds) => from + seconds,
       );
     });

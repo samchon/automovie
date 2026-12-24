@@ -13,7 +13,8 @@ import { fillCells } from "./fillCells";
 const ROUNDING: number = AutoMovieGeometryMath.pow(2, -44);
 
 /**
- * Find where one cubic leaves its bounds, exactly but for rounding.
+ * Find where one cubic leaves its bounds. Whether it does is exact but for rounding, and when is
+ * found as nearly as `cubicLevels` finds a second.
  *
  * It is cut where it passes a bound. A part between two passages lies outside as a whole
  * or not at all, so its middle decides, and its turns give the greatest miss.

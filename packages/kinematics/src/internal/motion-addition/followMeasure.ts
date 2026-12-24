@@ -1,12 +1,10 @@
-import {
-  AutoMovieGeometryCubicPieceOperations,
-  AutoMovieGeometryMath,
-} from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieRigFactor,
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
+import { cubicLevels } from "../least-work/cubicLevels";
 import { NEAREST } from "./NEAREST";
 import { scalarPieces } from "./scalarPieces";
 import { spanPieces } from "./spanPieces";
@@ -25,7 +23,7 @@ export function followMeasure(
   begin: number,
   end: number,
 ): IAutoMovieStagedCurve {
-  const { cubicTurns, cubicValue, restartCubicPiece } = AutoMovieGeometryCubicPieceOperations;
+  const { cubicValue, restartCubicPiece } = AutoMovieGeometryCubicPieceOperations;
   const { times, coefficients } = spanPieces(values, begin, end);
   const knots: number[] = [begin];
   const cubics: number[] = [];
@@ -33,23 +31,10 @@ export function followMeasure(
   for (let piece: number = 0; piece < times.length - 1; ++piece) {
     const seconds: number = times[piece + 1]! - times[piece]!;
     const read = (u: number): number => cubicValue(coefficients, 4 * piece, u);
-    const stations: readonly number[] = [
-      0,
-      ...cubicTurns(coefficients, 4 * piece, 0, seconds),
-      seconds,
-    ];
     const cuts: number[] = [0];
-    const crossings: readonly number[] = stations.slice(1).flatMap((
-      high,
-      index,
-    ) => rows.flatMap((
-      { at },
-    ) => {
-      const low: number = stations[index]!;
-      return (read(low) - at) * (read(high) - at) < 0 ? [AutoMovieGeometryMath.bracketedRoot((
-        u,
-      ) => read(u) - at, low, high, NEAREST)] : [];
-    })).sort((a, b) => a - b);
+    const crossings: readonly number[] = rows
+      .flatMap(({ at }) => cubicLevels(coefficients, seconds, at, 4 * piece))
+      .sort((a, b) => a - b);
     for (const crossing of crossings)
       if (
       crossing - cuts.at(-1)! > NEAREST &&

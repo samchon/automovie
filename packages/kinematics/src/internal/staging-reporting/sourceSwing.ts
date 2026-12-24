@@ -14,7 +14,7 @@ import { controlRange } from "../motion-measuring/controlRange";
 import { coordinateCubic } from "../motion-measuring/coordinateCubic";
 import { coordinateKnots } from "../motion-measuring/coordinateKnots";
 import { coordinateValue } from "../motion-measuring/coordinateValue";
-import { cubicCrossings } from "../motion-measuring/cubicCrossings";
+import { cubicLevels } from "../least-work/cubicLevels";
 import { existenceEdges } from "../motion-measuring/existenceEdges";
 import { instantRange } from "../motion-measuring/instantRange";
 import { missingBody } from "../motion-measuring/missingBody";
@@ -53,7 +53,7 @@ export function sourceSwing(
     ];
     return knots.slice(1).flatMap((to, index) => [
       to,
-      ...cubicCrossings(coordinateCubic(motion, body, coordinate, knots[index]!), to - knots[index]!, 0).map((
+      ...cubicLevels(coordinateCubic(motion, body, coordinate, knots[index]!), to - knots[index]!, 0).map((
         seconds,
       ) => knots[index]! + seconds),
     ]);

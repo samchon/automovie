@@ -11,12 +11,12 @@ import type {
 
 import type { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovieKinematicsMotionAddition";
 import { AutoMovieKinematicsStatementReads } from "../../services/AutoMovieKinematicsStatementReads";
+import { statementInterval } from "../least-work/statementInterval";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { takeStaged } from "../staged-answers/takeStaged";
 import type { IDrawnUse } from "./IDrawnUse";
 import { drawNumber } from "./drawNumber";
 import { scalarPieces } from "./scalarPieces";
-import { statementSpan } from "./statementSpan";
 
 /**
  * Draw a change of the pose for every joint and slide of a body.
@@ -44,7 +44,7 @@ export function drawManner(
   const { staging } = props;
   const read: IAutoMovieResolvedStatement = staging.statements[number]!;
   const { statement } = read;
-  const span: IAutoMovieMotionInterval | null = statementSpan(props, number);
+  const span: IAutoMovieMotionInterval | null = statementInterval(props.staging.statements[number]!, props.schedule);
   if (
     statement.type !== "manner" ||
     statement.seed === undefined ||
@@ -72,7 +72,9 @@ export function drawManner(
   const wishes: readonly IWish[] = named.flatMap((one): readonly IWish[] => {
     const { address, rank } = staging.statements[one]!;
     const unknown = reads.statements[one]!.unknowns.find((other) => other.body === body);
-    const lasts: IAutoMovieMotionInterval | null = rank === null || unknown === undefined ? null : statementSpan(props, one);
+    const lasts: IAutoMovieMotionInterval | null = rank === null || unknown === undefined
+      ? null
+      : statementInterval(props.staging.statements[one]!, props.schedule);
     return lasts && lasts.start <= span.end && lasts.end >= span.start
       ? [{ ...lasts, key: JSON.stringify([address.path, address.passes]), coordinates: new Set(unknown!.coordinates) }] : [];
   }).sort((a, b) => a.start - b.start || (a.key < b.key ? -1 : 1));

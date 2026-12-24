@@ -6,7 +6,7 @@ import type {
 
 import { coordinateCubic } from "../motion-measuring/coordinateCubic";
 import { coordinateKnots } from "../motion-measuring/coordinateKnots";
-import { cubicCrossings } from "../motion-measuring/cubicCrossings";
+import { cubicLevels } from "../least-work/cubicLevels";
 import type { IDifference } from "./IDifference";
 
 /**
@@ -46,7 +46,7 @@ export function compareCoordinate(
     const cubic: Float64Array = coordinateCubic(played, own, coordinate, from).map(
       (one, power) => one - below[power]!,
     );
-    const passes: readonly number[] = [tolerance, -tolerance].flatMap((level) => cubicCrossings(cubic, to - from, level)).sort(
+    const passes: readonly number[] = [tolerance, -tolerance].flatMap((level) => cubicLevels(cubic, to - from, level)).sort(
       (a, b) => a - b,
     );
     const borders: readonly number[] = [0, ...passes, to - from];

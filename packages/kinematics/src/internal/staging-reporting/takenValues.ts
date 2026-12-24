@@ -7,7 +7,7 @@ import type {
 import type { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovieKinematicsMotionAddition";
 import { coordinateCubic } from "../motion-measuring/coordinateCubic";
 import { coordinateKnots } from "../motion-measuring/coordinateKnots";
-import { cubicCrossings } from "../motion-measuring/cubicCrossings";
+import { cubicLevels } from "../least-work/cubicLevels";
 import { curveKnots } from "../motion-measuring/curveKnots";
 import { cutCurve } from "../motion-measuring/cutCurve";
 import { curveEnd } from "../staged-motion/curveEnd";
@@ -90,7 +90,7 @@ export function takenValues(
         seconds / 2,
         seconds,
         ...[correction, ...additions].flatMap((cubic) => cubicTurns(cubic, 0, 0, seconds)),
-        ...[correction, ...additions, ...shares].flatMap((cubic) => cubicCrossings(cubic, seconds, 0)),
+        ...[correction, ...additions, ...shares].flatMap((cubic) => cubicLevels(cubic, seconds, 0)),
       ];
       for (const place of places) {
         const c: number = cubicValue(correction, 0, place);
