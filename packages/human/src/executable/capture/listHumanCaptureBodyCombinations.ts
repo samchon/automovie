@@ -233,8 +233,8 @@ export function listHumanCaptureBodyCombinations(
     {
       name: "neck-rotation",
       joints: [
-        captureJointPose("neck", 0, 0, 50),
-        captureJointPose("head", 0, 0, 30),
+        captureJointPose("neck", 0, 0, 30),
+        captureJointPose("head", 0, 0, 45),
       ],
     },
     {

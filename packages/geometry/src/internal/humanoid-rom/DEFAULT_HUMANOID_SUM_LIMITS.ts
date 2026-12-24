@@ -6,8 +6,8 @@ import type { IAutoMovieJointSumLimit } from "@automovie/interface";
  * The trunk turns 45 degrees to one side in all. The chest turns 24.9 +/- 4.9
  * between its first level and the first lumbar one, and the lumbar levels 1.2
  * to 1.7 each. Two deviations above the chest's mean and ten degrees for the
- * loins make 45. Its joints' own ranges sum to more, so that any of them can
- * take the greater part of a turn.
+ * loins make 45. Its joints' own ranges sum to ten degrees more, so that the upper
+ * chest can take a part of the turn from the other two.
  *
  * @reference Fujimori et al. 2012, "Kinematics of the thoracic spine in trunk
  *   rotation", Spine 37(21):E1318. Fujii et al. 2007, "Kinematics of the lumbar

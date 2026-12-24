@@ -76,7 +76,7 @@ test("a repeated addition swings evenly and returns to where it started", () => 
   assert.ok(ramped && !ramped.success);
   assert.equal(ramped.errors[0]!.kind, "parameter");
 
-  const entered = [{ bone: "head" as const, flexion: 0, abduction: 0, twist: 60 }];
+  const entered = [{ bone: "head" as const, flexion: 0, abduction: 0, twist: 40 }];
   const inward = prepareAddSequence([{ type: "add", props: {
     start: "a", end: "b", angles: { head: [0, 0, -20] }, repeat: { count: 1 },
   } }], times, origin, entered, rig);

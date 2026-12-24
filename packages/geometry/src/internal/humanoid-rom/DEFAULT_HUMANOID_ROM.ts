@@ -16,7 +16,29 @@ import { ballConstraint } from "./ballConstraint";
 import { constraint } from "./constraint";
 import { range } from "./range";
 
-/** Baseline clinical joint limits of the canonical humanoid. */
+/**
+ * Baseline clinical joint limits of the canonical humanoid.
+ *
+ * The turns of the trunk and the neck are one side each, read from the abstracts
+ * of the studies.
+ *
+ * - `chest`: 24.9 +/- 4.9 degrees between the first thoracic and the first lumbar
+ *   level, the mean and two deviations: 35.
+ * - `spine`: the lumbar levels turn 1.2 to 1.7 each, five of them 6 to 8.5: 10.
+ * - `upperChest`: 10, an estimate. No study divides the chest at this joint, and
+ *   `DEFAULT_HUMANOID_SUM_LIMITS` holds the three together to 45.
+ * - `head`: from the skull to the second cervical vertebra, 1.7 and 36.2 +/- 4.5,
+ *   the means and two deviations of the greater one: 47.
+ * - `neck`: what the means of `head` leave of a whole turn of 69.5: 32. Of it 18.4
+ *   were measured down to the first thoracic vertebra, and the rest lies below.
+ *
+ * @reference Fujimori et al. 2012, "Kinematics of the thoracic spine in trunk
+ *   rotation", Spine 37(21):E1318. Fujii et al. 2007, "Kinematics of the lumbar
+ *   spine in trunk rotation", Eur Spine J 16(11):1867-1874. Ishii et al. 2004,
+ *   "Kinematics of the upper cervical spine in rotation", Spine 29(7):E139-E144,
+ *   and "Kinematics of the subaxial cervical spine in rotation", Spine
+ *   29(24):2826-2831.
+ */
 export const DEFAULT_HUMANOID_ROM: Partial<
   Record<AutoMovieHumanoidBone, IAutoMovieJointConstraint>
 > = {
@@ -24,7 +46,7 @@ export const DEFAULT_HUMANOID_ROM: Partial<
   spine: constraint(
     range(-30, 80),
     range(-35, 35),
-    range(-45, 45),
+    range(-10, 10),
   ),
   chest: constraint(
     range(-20, 40),
@@ -34,17 +56,17 @@ export const DEFAULT_HUMANOID_ROM: Partial<
   upperChest: constraint(
     range(-15, 30),
     range(-20, 20),
-    range(-30, 30),
+    range(-10, 10),
   ),
   neck: constraint(
     range(-50, 45),
     range(-40, 40),
-    range(-70, 70),
+    range(-32, 32),
   ),
   head: constraint(
     range(-50, 45),
     range(-40, 40),
-    range(-70, 70),
+    range(-47, 47),
   ),
   // The jaw and eyes have no `AutoMovieGeometryHumanoidJointAxes` entry, so they read the
   // default basis: flexion about X (jaw opening, gaze down), twist about Y (a
