@@ -21,6 +21,7 @@ import { SceneArchetype } from "../package/SceneArchetype";
 import type { IScene } from "../structures/IScene";
 import type { SceneBuildTypes } from "./SceneBuildTypes";
 import { GALLERY_STOCK } from "./GALLERY_STOCK";
+import { sceneFrame } from "./sceneFrame";
 import { SceneTakes } from "./SceneTakes";
 
 /** A region of another performer, as a motion target. */
@@ -472,6 +473,91 @@ export namespace SceneBuild {
         return object(subject, producer, kind, x, z, person.yaw, height, params);
       }),
     ];
+  }
+
+  /**
+   * Set a thing down: its lowest point comes to the height that it states.
+   *
+   * The lowest point is that of the box around the model at rest, so it is the
+   * thing's own where the thing stands or lies on a side of that box.
+   *
+   * @param thing The thing, its height that of what bears it.
+   * @param compiler The session to read its model in.
+   * @returns The thing on what bears it.
+   */
+  export function rested<Thing extends IPlaygroundComposition.IObject>(thing: Thing, compiler: AutoMovieCompiler): Thing {
+    const { declaration } = SceneArchetype.model(thing, undefined, compiler);
+    const { min, max } = ArchetypeRegistry.drawable(compiler.model.product(declaration, { type: "restExtent" }));
+    // A heading alone leaves the thing's own +Y up.
+    const { x, y, z, w } = thing.rotation ?? { x: 0, y: 0, z: 0, w: 1 };
+    const up: IAutoMovieVector3 = sceneFrame.rotateVector({ x: -x, y: -y, z: -z, w }, { x: 0, y: 1, z: 0 });
+    const lowest: number = (["x", "y", "z"] as const).reduce(
+      (sum: number, axis): number => sum + Math.min(up[axis] * min[axis], up[axis] * max[axis]), 0);
+    return { ...thing, y: (thing.y ?? 0) - lowest };
+  }
+
+  /** A thing that hangs at a belt until a hand takes it. */
+  export interface IBelted {
+    /** The thing's id. */
+    subject: string;
+
+    /** Its producer. */
+    producer: string;
+
+    /** Its kind, when the producer has kinds. */
+    kind?: string;
+
+    /** Its stated dimensions. */
+    params?: IPlaygroundComposition.IObjectParameters;
+
+    /** The affordance that it hangs by, such as the handle that the hand takes. */
+    by: string;
+
+    /** Its turn on the hips; upright and facing as the wearer does when absent. */
+    turn?: IPlaygroundComposition.IQuaternion;
+  }
+
+  /** From the outside of the thigh to the point that a belted thing hangs by, metres: the scenes' choice. */
+  const BELT_ROOM: number = 0.03;
+
+  /**
+   * Hang a thing at the hip of a person, at the belt line and beside the thigh
+   * by their own measures. It goes where they go, until a hand takes it.
+   *
+   * It is placed on the bone and not by `IWornPlaced.hip`, because what hangs
+   * by that is a carrier, which no hand takes away.
+   *
+   * @param thing The thing and what it hangs by.
+   * @param wearer The person's id.
+   * @param measure The measures of their body.
+   * @param side The hip it hangs at.
+   * @param compiler The session to read its model in; one of its own when absent.
+   * @returns The thing at the hip.
+   */
+  export function belted(
+    { by, turn = { x: 0, y: 0, z: 0, w: 1 }, ...thing }: IBelted,
+    wearer: string,
+    measure: Pick<IAutoMovieBodyMeasure, "hipHalfWidth" | "thighRadius">,
+    side: AutoMovieHumanSide,
+    compiler?: AutoMovieCompiler,
+  ): IPlaygroundComposition.IObject {
+    const placed: IPlaygroundComposition.IObject = { ...thing, x: 0, z: 0, yaw: 0 };
+    const held: IAutoMovieVector3 = SceneArchetype.model(placed, undefined, compiler).affordance(by).frame.translation;
+    const out: number = measure.hipHalfWidth + measure.thighRadius + BELT_ROOM;
+    return {
+      ...placed,
+      worn: {
+        subject: wearer,
+        bone: "hips",
+        offset: {
+          position: sceneFrame.subtract(
+            { x: side === "left" ? out : -out, y: 0.05, z: 0.08 },
+            sceneFrame.rotateVector(turn, held),
+          ),
+          rotation: turn,
+        },
+      },
+    };
   }
 
   /**
