@@ -1,13 +1,17 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
+import { exactPlanarSide } from "../planar-outline/exactPlanarSide";
 import { isEar } from "./isEar";
 
 /**
  * Cut ears off one counter-clockwise ring until three corners are left.
  *
  * Each cut retains every remaining boundary vertex, including a straight-edge
- * subdivision. Input validation does not prove that a floating-point ear search
- * succeeded; a failed search must refuse before an invalid index is emitted.
+ * subdivision. An ear that stands clear of the rounding of its corners comes
+ * first. Where none does, the exact sides decide: by them every ring that does
+ * not cross itself and encloses an area has an ear.
+ *
+ * @throws {Error} When the ring crosses itself or encloses no area.
  */
 export function earClip(
   points: readonly IAutoMovieVector2[],
@@ -17,10 +21,14 @@ export function earClip(
   const triangles: number[] = [];
   for (let remaining: number = working.length; remaining > 3; --remaining) {
     const size: number = working.length;
-    const at: number = working.findIndex(
+    let at: number = working.findIndex(
       (_corner: number, index: number): boolean =>
         isEar(points, working, index),
     );
+    if (at === -1)
+      at = working.findIndex((_corner: number, index: number): boolean =>
+        isEar(points, working, index, exactPlanarSide),
+      );
     if (at === -1)
       throw new Error("polygon triangulation could not find a valid ear");
     triangles.push(

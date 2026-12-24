@@ -5,6 +5,7 @@ import type {
 
 import type { IPlanarHoleBridge } from "./IPlanarHoleBridge";
 import { bridgeIsClear } from "./bridgeIsClear";
+import { bridgeIsOpen } from "./bridgeIsOpen";
 
 /**
  * Fold every hole into the outer ring along a bridge nothing else crosses.
@@ -14,8 +15,12 @@ import { bridgeIsClear } from "./bridgeIsClear";
  * traversals meet nothing between them. Pending holes are searched in declared
  * order for a visible bridge. A sheltered hole waits until the hole screening
  * it joins the outer boundary, so declaration order cannot make a valid region
- * impossible. Floating-point predicates can still exhaust the search and
- * refuse.
+ * impossible. A bridge that stands clear of the rounding of its corners and
+ * leaves a corner that carries none comes first. Where there is none, the exact
+ * sides decide, and a corner may carry more than one: by them every region
+ * whose rings neither cross nor touch has a bridge.
+ *
+ * @throws {Error} When two rings cross or touch.
  */
 export function bridgeHoles(
   points: readonly IAutoMovieVector2[],
@@ -39,16 +44,13 @@ export function bridgeHoles(
     ),
   );
   while (pending.size !== 0) {
-    let bridge: IPlanarHoleBridge | undefined;
-    search: for (const hole of pending)
-      for (let at: number = 0; at < ring.length; ++at)
-        for (let from: number = 0; from < loops[hole]!.length; ++from)
-          if (
-            bridgeIsClear(points, shapes, ring, loops, pending, hole, at, from)
-          ) {
-            bridge = { hole, at, from };
-            break search;
-          }
+    const bridge: IPlanarHoleBridge | undefined =
+      find((hole: number, at: number, from: number): boolean =>
+        bridgeIsClear(points, shapes, ring, loops, pending, hole, at, from),
+      ) ??
+      find((hole: number, at: number, from: number): boolean =>
+        bridgeIsOpen(points, ring, loops, pending, hole, at, from),
+      );
     if (bridge === undefined)
       throw new Error(
         "polygon triangulation could not find a visible hole bridge",
@@ -66,4 +68,14 @@ export function bridgeHoles(
     pending.delete(hole);
   }
   return ring;
+
+  function find(
+    fits: (hole: number, at: number, from: number) => boolean,
+  ): IPlanarHoleBridge | undefined {
+    for (const hole of pending)
+      for (let at: number = 0; at < ring.length; ++at)
+        for (let from: number = 0; from < loops[hole]!.length; ++from)
+          if (fits(hole, at, from)) return { hole, at, from };
+    return undefined;
+  }
 }

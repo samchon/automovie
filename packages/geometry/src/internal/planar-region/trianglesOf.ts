@@ -13,8 +13,7 @@ import { earClip } from "./earClip";
  * canonicalRegion, with the outer ring counter-clockwise and holes clockwise.
  * Hole bridges are traversed in both directions and ears retain collinear
  * boundary subdivisions. The result is a flat counter-clockwise triangle index
- * array into points. Floating-point bridge and ear searches refuse when no
- * candidate is found.
+ * array into points. Every region that canonicalRegion admits has one.
  */
 export function trianglesOf(
   points: readonly IAutoMovieVector2[],
