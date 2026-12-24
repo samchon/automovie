@@ -9,6 +9,7 @@ import type { AutoMovieKinematicsFrameReading, AutoMovieKinematicsTreeSweep } fr
 
 import type { IPasses } from "./IPasses";
 import { bodiesOfFrame } from "./bodiesOfFrame";
+import { isOnMass } from "./isOnMass";
 
 /**
  * Place frames in the world while the bodies stand in one pose.
@@ -27,6 +28,7 @@ export function placeFramesIn(props: {
   readonly bases?: IAutoMovieResolvedPose | null;
 }): IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IPlaced[]> {
   const relations: AutoMovieKinematicsFrameReading.IRelation[] = [];
+  const weighs: boolean = props.frames.some(isOnMass);
   const named: Set<number> = new Set(props.frames.flatMap(bodiesOfFrame));
   for (const number of props.relations) {
     const resolved: IAutoMovieResolvedStatement = props.staging.statements[number]!;
@@ -47,7 +49,7 @@ export function placeFramesIn(props: {
       const swept: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> = props.passes.sweepTree({
         rig,
         pose: one,
-        want: { velocities: one.velocity !== null && one.rates !== null, mass: rig.mass !== null },
+        want: { velocities: one.velocity !== null && one.rates !== null, mass: weighs || rig.mass !== null },
       });
       if (!swept.success) return swept;
       links[one.body] = swept.value;

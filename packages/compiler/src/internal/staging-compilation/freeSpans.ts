@@ -4,6 +4,7 @@ import type { ILooseRequest } from "./ILooseRequest";
 import type { ITimed } from "./ITimed";
 import { isOnLoose } from "./isOnLoose";
 import { isRootAsked } from "./isRootAsked";
+import { isWeighed } from "./isWeighed";
 import { overlapInTime } from "./overlapInTime";
 import { ownersOfFrame } from "./ownersOfFrame";
 import { rootSections } from "./rootSections";
@@ -16,11 +17,11 @@ import { rootSections } from "./rootSections";
  * thrown to somewhere is not among them, because its flight follows from where it shall arrive.
  *
  * Joints that something leads go on in it as they are led, and its common mass follows its own
- * mechanics. A body whose mass nobody states stays with what leads it.
+ * mechanics. A body that weighs nothing stays with what leads it.
  */
 export function freeSpans(timed: ITimed): readonly ILooseRequest.IMember[] {
   const { staging, schedule: { phases, seconds }, holders, rolling } = timed;
-  const able: readonly boolean[] = staging.bodies.map(({ fixed, rig }) => !fixed && rig.mass !== null);
+  const able: readonly boolean[] = staging.bodies.map(({ fixed, rig }) => !fixed && isWeighed(rig));
   const ruled: readonly { readonly body: number; readonly interval: IAutoMovieMotionInterval }[] = [
     ...rootSections(timed, true).filter(({ by }) => by === "base" || typeof by === "object"),
     ...rolling.led,
