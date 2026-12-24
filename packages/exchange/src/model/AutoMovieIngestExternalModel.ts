@@ -73,23 +73,19 @@ export namespace AutoMovieIngestExternalModel {
   }
 
   /**
-   * Validates an authored motion handoff and returns a detached receipt.
+   * Binds one inspected take to the rig that shall move so and returns a detached receipt.
    *
-   * Use an unmodified `gltf-motion-v1` inspection and the identity of those
-   * same bytes. The caller binds the SHA-256 digest to the bytes. Adoption
-   * checks its spelling, path and byte length. Supply the source rig and
-   * explicit mapping for each animated node. Mapped parents and rests must
-   * match the inspected hierarchy by exact comparison. The rig may be of any body
-   * and have several roots. The take keeps every translation, rotation, scale and
-   * weight channel of a mapped node.
+   * Use an inspection of the profile `gltf-motion-v1` and the identity of those same
+   * bytes. The caller binds the SHA-256 digest to the bytes, and adoption reads its
+   * spelling, the path and the byte length. The rig may be of any body.
    *
-   * Native use omits target identity and translation scale. Retarget use
-   * supplies a non-blank target and finite positive dimensionless scale.
+   * Native use plays the take on the model with which it came and gets a map with a pair
+   * for each node. Retarget use states the target and the map. Pass `take`, `links` and
+   * the map of the handoff to `AutoMovieKinematicsClipFitting.fit`.
    *
    * @param props Inspection, source identity, and adoption decision.
-   * @returns An owned copy of the source identity, take and admitted handoff.
-   * @throws On inconsistent provenance, an invalid map or rest, an unsupported
-   *   track, or options outside the selected mode.
+   * @returns An owned copy of the source identity, take, tree and map, with a finding for
+   *   whatever does not agree.
    */
   export function adoptMotion(
     props: IAutoMovieExternalMotionAdoptionReceipt.IProps,

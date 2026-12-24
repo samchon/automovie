@@ -2,7 +2,6 @@ import type { IAutoMovieMotionImport } from "@automovie/interface";
 
 import type { IMotionParts } from "../../gltf/IMotionParts";
 import { readMotionParts } from "../../gltf/readMotionParts";
-import { motionNameMap } from "../motionNameMap";
 import { recordMotionReading } from "../recordMotionReading";
 import type { IGltfMotionSource } from "./IGltfMotionSource";
 import { openGltfMotion } from "./openGltfMotion";
@@ -36,6 +35,6 @@ export function readGltfMotion(
     reading: recordMotionReading(format, bytes, null, resources, findings),
     nodes,
     takes,
-    mapping: motionNameMap(nodes),
+    declared: { pairs: [], channels: [], gaze: null },
   };
 }

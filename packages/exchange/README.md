@@ -29,32 +29,23 @@ Both read every channel count, whole numbers of up to 32 bits, 32-bit and 64-bit
 
 ## Import motion
 
-Read a take, confirm its bones, then convert it once for every figure that performs it. `readGltf` and `readVrma` need no options. A BVH file states neither its unit nor its facing, so `readBvh` asks for both.
+Read a file and prepare a take once for every body that performs it. The body may be of any kind, and one file may hold several. `readGltf` and `readVrma` need no options. A BVH file states neither its unit nor its facing, so `readBvh` asks for both.
 
 ```ts
 import { AutoMovieIngestMotion } from "@automovie/exchange";
 import type { IAutoMovieMotionImport } from "@automovie/interface";
 
-export function readTake(
-  bytes: Uint8Array,
-  confirm: (
-    proposed: IAutoMovieMotionImport["mapping"],
-  ) => IAutoMovieMotionImport["mapping"],
-): IAutoMovieMotionImport.IPrepared {
+export function readTake(bytes: Uint8Array): IAutoMovieMotionImport.IPrepared {
   const source: IAutoMovieMotionImport = AutoMovieIngestMotion.readGltf(bytes);
-  return AutoMovieIngestMotion.prepare({
-    source,
-    take: source.takes[0]!.id,
-    mapping: confirm(source.mapping),
-    skeleton: "performer",
-    motionId: "walk",
-  });
+  return AutoMovieIngestMotion.prepare({ source, take: source.takes[0]!.id });
 }
 ```
 
-`confirm` receives the proposed bones and returns the ones to use. The source's rest must hold a T-pose, with any local axes. Create an `AutoMovieCompiler` from `@automovie/compiler`. Pass the returned `source` and `motion` to `compiler.motion.author.retarget` with each target figure. Call `compiler.close()` when finished. Declare the soles and palms that must stay put in `contacts.sites`, and the result reports how far each one slips on that figure. `omitted` lists every track the motion leaves out. `source.reading.findings` lists what the reader had to change or leave out, such as a rotation that was not a unit quaternion.
+Pass `clip` and `links` of the result to `AutoMovieKinematicsClipFitting.fit` from `@automovie/kinematics` with a rig and an `IAutoMovieClipMap`. The map says which node stands for which link, how the file lies in the scene, and what touches what. The fit returns statements for a staging, and its report lists every track that no entry of the map takes over.
 
-Keep the result under `receipt.key`. The key is a digest of what was read, your choices and the converted motion, so it changes only when one of them does. Pass `file` to pin the path, digest and size of the source. Other bytes are then refused.
+`declared` proposes entries for the map: the bones, expressions and gaze that a VRMA file names. For other files `AutoMovieIngestJoints.propose` reads the names of the nodes by the conventions of a rig. Confirm both before you use them.
+
+`source.reading.findings` lists what the reader had to change or leave out, such as a rotation that was not a unit quaternion. Pass `file` to pin the path, digest and size of the source. `findings` of the result tells when other bytes were read. `receipt.key` is a digest of the links and tracks, so it changes only when the motion of the file does.
 
 Convert FBX to GLB first, for example with Blender. Record the original file, converter, stack, interval, unit and losses in `file.conversion`.
 
@@ -104,6 +95,9 @@ On failure, inspect `errors` and the partial report in `value`. On success, keep
 
 These changes ask for an edit in code that was written against an earlier version:
 
+- `AutoMovieIngestMotion.prepare` returns the take and the tree of the file for `AutoMovieKinematicsClipFitting.fit`, in place of a human skeleton with its motion. Drop `mapping`, `skeleton`, `motionId`, `tolerance` and `sampleRate`, and state the map in the call of the fit.
+- `mapping`, `expressions` and `lookAt` of a read motion are `declared.pairs`, `declared.channels` and `declared.gaze`. No reader proposes a bone by its name. Call `AutoMovieIngestJoints.propose` for that.
+- `AutoMovieIngestExternalModel.adoptMotion` takes an `IAutoMovieClipMap` in place of `sourceRig`, `mapping` and `translationScale`, and gives the arguments of a fit. It lists in `findings` what it used to refuse.
 - `IAutoMovieMotionImport.IReading` has no `version`. Compare `receipt.key` to learn whether an imported motion changed.
 - `readGltf` and `readVrma` report what they repair or leave out in `source.reading.findings`, where they used to refuse the file. Check that list if your code relied on the error.
 - The readers of fonts, scores, sounds, pictures, looks, models and motion take a part that breaks its format out of the result, or read it in a stated way, and list it in `findings`. They used to throw. Check `findings` where your code caught that error.

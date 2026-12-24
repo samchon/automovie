@@ -1,125 +1,47 @@
-import { AutoMovieGeometryText } from "@automovie/geometry";
-import type {
-  IAutoMovieBone,
-  IAutoMovieExternalMotionNativeHandoff,
-  IAutoMovieExternalMotionNodeInspection,
-  IAutoMovieImportedNodeBoneMapping,
-  IAutoMovieSkeleton,
-  IAutoMovieTransform,
-} from "@automovie/interface";
-
-import type { IInspectedBoneBasisResult } from "./IInspectedBoneBasisResult";
-import type {
-  IValidateMotionBindingProps,
-} from "./IValidateMotionBindingProps";
-import { assertTransformMatches } from "./assertTransformMatches";
-import { inspectedBoneBasis } from "./inspectedBoneBasis";
+import type { IAutoMovieClipMap, IAutoMovieMotionImport } from "@automovie/interface";
 
 /**
- * Verify all animated nodes and mapped rests before detaching the source rig.
+ * Tell what of a map does not fit the tree of a file.
  *
- * The rig may be of any body, with any number of roots. Every channel of a mapped
- * node is admitted, because the receipt carries the take unchanged and only a later
- * conversion can lose a part of it. `helpers` holds, by mapped node, the static
- * nodes its rest folds, nearest first.
+ * A node that is named has to exist, no link of the rig has two partners, and the first
+ * node of a chain carries its last one. Any body, any number of topmost nodes and every
+ * kind of track pass. The rig itself is read by the fit, which leaves out what is told
+ * here.
  */
-export function validateMotionBinding(props: IValidateMotionBindingProps): {
-  binding: Pick<
-    IAutoMovieExternalMotionNativeHandoff,
-    "sourceRig" | "mapping"
-  >;
-  helpers: Map<string, IAutoMovieTransform[]>;
-} {
-  const sourceRig: IAutoMovieSkeleton = props.decision.sourceRig;
-  if (sourceRig.id.trim().length === 0)
-    throw new Error("External motion source rig id must be non-blank.");
-  if (sourceRig.bones.length === 0)
-    throw new Error("External motion source rig has no bones.");
-
-  const sourceBones: Map<IAutoMovieBone["bone"], IAutoMovieBone> = new Map();
-  for (const bone of sourceRig.bones) {
-    if (sourceBones.has(bone.bone))
-      throw new Error(
-        `External motion source rig duplicates bone "${bone.bone}".`,
-      );
-    sourceBones.set(bone.bone, bone);
-  }
-
-  const mapping: IAutoMovieImportedNodeBoneMapping[] = props.decision.mapping;
-  if (mapping.length === 0)
-    throw new Error("External motion semantic mapping must not be empty.");
-  const availableNodes: Map<string, IAutoMovieExternalMotionNodeInspection> =
-    new Map<string, IAutoMovieExternalMotionNodeInspection>(
-      props.nodes.map(
-        (
-          node: IAutoMovieExternalMotionNodeInspection,
-        ): [string, IAutoMovieExternalMotionNodeInspection] => [node.id, node],
-      ),
-    );
-  const nodeToBone: Map<string, IAutoMovieBone["bone"]> = new Map();
-  const mappedBones: Set<IAutoMovieBone["bone"]> = new Set();
-  for (const entry of mapping) {
-    if (availableNodes.has(entry.node) === false)
-      throw new Error(
-        `External motion mapping node "${entry.node}" is not present in the inspected source.`,
-      );
-    if (sourceBones.has(entry.bone) === false)
-      throw new Error(
-        `External motion mapping bone "${entry.bone}" is absent from source rig "${sourceRig.id}".`,
-      );
-    if (nodeToBone.has(entry.node))
-      throw new Error(
-        `External motion mapping duplicates node "${entry.node}".`,
-      );
-    if (mappedBones.has(entry.bone))
-      throw new Error(
-        `External motion mapping duplicates bone "${entry.bone}".`,
-      );
-    nodeToBone.set(entry.node, entry.bone);
-    mappedBones.add(entry.bone);
-  }
-  for (const track of props.take.tracks) {
-    if (track.channel.kind !== "node")
-      throw new Error(
-        "External motion semantic conversion supports only node tracks.",
-      );
-    if (nodeToBone.has(track.channel.node) === false)
-      throw new Error(
-        `External motion track node "${track.channel.node}" has no explicit semantic mapping.`,
-      );
-  }
-  const helpers: Map<string, IAutoMovieTransform[]> = new Map();
-  for (const entry of mapping) {
-    const bone: IAutoMovieBone = sourceBones.get(entry.bone)!;
-    const expected: IInspectedBoneBasisResult = inspectedBoneBasis(
-      availableNodes.get(entry.node)!,
-      availableNodes,
-      nodeToBone,
-    );
-    if (bone.parent !== expected.parent)
-      throw new Error(
-        `External motion source rig bone "${entry.bone}" parent ${JSON.stringify(bone.parent)} does not match inspected parent ${JSON.stringify(expected.parent)}.`,
-      );
-    assertTransformMatches(entry.bone, bone.rest, expected.rest);
-    helpers.set(entry.node, expected.helpers);
-  }
-  return {
-    binding: {
-      sourceRig: structuredClone(sourceRig),
-      mapping: mapping
-        .map(
-          (
-            entry: IAutoMovieImportedNodeBoneMapping,
-          ): IAutoMovieImportedNodeBoneMapping => ({ ...entry }),
-        )
-        .sort(
-          (
-            left: IAutoMovieImportedNodeBoneMapping,
-            right: IAutoMovieImportedNodeBoneMapping,
-          ): number =>
-            AutoMovieGeometryText.compareCodeUnits(left.node, right.node),
-        ),
-    },
-    helpers,
+export function validateMotionBinding(
+  { carrier, pairs, chains, slides, channels, ends, contacts }: IAutoMovieClipMap,
+  links: readonly IAutoMovieMotionImport.ILink[],
+  findings: IAutoMovieMotionImport.IFinding[],
+): void {
+  const parents: ReadonlyMap<string, string | null> = new Map(links.map(({ id, parent }): readonly [string, string | null] => [id, parent]));
+  const known = (path: string, id: string | null): boolean => {
+    if (id === null || parents.has(id)) return true;
+    findings.push({ path: `decision.map.${path}`, reason: `The file has no node ${JSON.stringify(id)}.` });
+    return false;
   };
+  if (carrier !== undefined) known("carrier", carrier);
+  const taken: Set<string> = new Set();
+  pairs.forEach(({ from, to }, index): void => {
+    known(`pairs[${index}].from`, from);
+    if (taken.has(to)) findings.push({ path: `decision.map.pairs[${index}].to`, reason: `An earlier pair already moves ${to}. The first one counts.` });
+    taken.add(to);
+  });
+  chains.forEach(({ from: [first, last] }, index): void => {
+    const path: string = `chains[${index}].from`;
+    if (![known(`${path}[0]`, first), known(`${path}[1]`, last)].every(Boolean)) return;
+    const seen: Set<string> = new Set();
+    for (let at: string | null = last; at !== null && !seen.has(at); at = parents.get(at) ?? null) seen.add(at);
+    if (!seen.has(first)) findings.push({ path: `decision.map.${path}`, reason: `${first} does not carry ${last}.` });
+  });
+  slides.forEach(({ from }, index): boolean => known(`slides[${index}].from`, from));
+  channels.forEach(({ node }, index): boolean => known(`channels[${index}].node`, node));
+  ends.forEach(({ carrier: base, tip }, index): void => {
+    known(`ends[${index}].carrier`, base);
+    known(`ends[${index}].tip.link`, tip.link);
+  });
+  contacts.forEach(({ carrier: base, point, support }, index): void => {
+    known(`contacts[${index}].carrier`, base);
+    known(`contacts[${index}].point.link`, point.link);
+    known(`contacts[${index}].support.link`, support.link);
+  });
 }

@@ -1,94 +1,44 @@
-import { AutoMovieGeometrySha256DigestPattern } from "@automovie/geometry";
 import type {
   IAutoMovieClip,
-  IAutoMovieExternalMotionAdoptionDecision,
   IAutoMovieExternalMotionAdoptionReceipt,
   IAutoMovieExternalMotionInspection,
-  IAutoMovieExternalMotionSource,
+  IAutoMovieMotionImport,
 } from "@automovie/interface";
 
-import { admitMotionConversion } from "../../motion-import/admitMotionConversion";
-import {
-  MOTION_INTERPRETATION_PROFILE,
-} from "../MOTION_INTERPRETATION_PROFILE";
-import { cloneClip } from "./cloneClip";
+import { clipLinks } from "../../motion-import/clipLinks";
+import { copyMotionFile } from "../../motion-import/copyMotionFile";
+import { takeClip } from "../../motion-import/takeClip";
+import { MOTION_INTERPRETATION_PROFILE } from "../MOTION_INTERPRETATION_PROFILE";
+import { nativeClipMap } from "./nativeClipMap";
 import { validateMotionBinding } from "./validateMotionBinding";
-import { validateRetargetDecision } from "./validateRetargetDecision";
 
-/** Bind a byte-identified take to an explicit source skeleton and mapping. */
+/**
+ * Bind one take of an inspected file to the rig that shall move so.
+ *
+ * The receipt holds the arguments of a fit, for any body. What does not agree is told in
+ * its findings, and the take is always that of the inspection.
+ */
 export function adoptExternalModelMotion(
-  props: IAutoMovieExternalMotionAdoptionReceipt.IProps,
+  { inspection: { profile, motion }, source, decision }: IAutoMovieExternalMotionAdoptionReceipt.IProps,
 ): IAutoMovieExternalMotionAdoptionReceipt {
-  if (props.inspection.profile !== "gltf-motion-v1")
-    throw new Error(
-      'External motion adoption requires the "gltf-motion-v1" inspection profile.',
-    );
-  const motion: IAutoMovieExternalMotionInspection | undefined =
-    props.inspection.motion;
-  if (motion === undefined)
-    throw new Error("External source has no inspected motion takes.");
-  if (motion.interpretation !== MOTION_INTERPRETATION_PROFILE)
-    throw new Error(
-      `External motion interpretation "${String(motion.interpretation)}" is unsupported.`,
-    );
-  if (props.source.path.trim().length === 0)
-    throw new Error("External motion source path must be non-blank.");
-  if (props.source.path !== motion.path)
-    throw new Error(
-      `External motion source path "${props.source.path}" does not match inspected path "${motion.path}".`,
-    );
-  if (
-    !Number.isSafeInteger(props.source.byteLength) ||
-    props.source.byteLength <= 0 ||
-    props.source.byteLength !== motion.byteLength
-  )
-    throw new Error(
-      `External motion source byteLength ${props.source.byteLength} does not match inspected byteLength ${motion.byteLength} as a positive safe integer.`,
-    );
-  if (AutoMovieGeometrySha256DigestPattern.test(props.source.digest) === false)
-    throw new Error(
-      `External motion source digest "${props.source.digest}" must be a lowercase SHA-256 digest.`,
-    );
-  const decision: IAutoMovieExternalMotionAdoptionDecision = props.decision;
-  if (decision.mode !== "native" && decision.mode !== "retarget")
-    throw new Error(
-      `Unsupported external motion adoption mode "${String((decision as { mode: unknown }).mode)}".`,
-    );
-  const selected: IAutoMovieClip | undefined = motion.takes.find(
-    (take: IAutoMovieClip): boolean => take.id === decision.take,
-  );
-  if (selected === undefined)
-    throw new Error(
-      `External motion take "${decision.take}" is not present in the inspected source.`,
-    );
-  const { binding, helpers }: ReturnType<typeof validateMotionBinding> =
-    validateMotionBinding({
-      decision,
-      take: selected,
-      nodes: motion.nodes,
-    });
-  const source: IAutoMovieExternalMotionSource = {
-    ...props.source,
-    ...(props.source.conversion === undefined
-      ? {}
-      : { conversion: admitMotionConversion(props.source.conversion) }),
+  const findings: IAutoMovieMotionImport.IFinding[] = [];
+  const tell = (holds: boolean, path: string, reason: string): void => {
+    if (!holds) findings.push({ path, reason });
   };
-  const take: IAutoMovieClip = cloneClip(selected, helpers);
+  tell(profile === "gltf-motion-v1", "inspection.profile", `The source was inspected as ${profile}, which looks for no motion. Inspect it as gltf-motion-v1.`);
+  const { path, byteLength, interpretation, nodes, takes }: Pick<IAutoMovieExternalMotionInspection, "path" | "byteLength" | "interpretation" | "nodes" | "takes"> =
+    motion ?? { path: source.path, byteLength: source.byteLength, interpretation: MOTION_INTERPRETATION_PROFILE, nodes: [], takes: [] };
+  tell(motion !== undefined, "inspection.motion", "The inspection holds no nodes and no takes, so nothing moves.");
+  tell(interpretation === MOTION_INTERPRETATION_PROFILE, "inspection.motion.interpretation", `${interpretation} is read as ${MOTION_INTERPRETATION_PROFILE}.`);
+  tell(path === source.path, "source.path", `The source is ${JSON.stringify(source.path)}, and ${JSON.stringify(path)} was inspected.`);
+  tell(byteLength === source.byteLength, "source.byteLength", `The source has ${source.byteLength} bytes, and ${byteLength} were inspected.`);
+
+  const take: IAutoMovieClip = takeClip(takes, decision.take, findings);
+  const links: readonly IAutoMovieMotionImport.ILink[] = clipLinks(nodes);
+  const bound: IAutoMovieExternalMotionAdoptionReceipt.ISelection = { source: copyMotionFile(source, "source", findings), take, links, findings };
   if (decision.mode === "native")
-    return {
-      source,
-      mode: "native",
-      take,
-      handoff: { mode: "native", ...binding },
-    };
-  return {
-    source,
-    mode: "retarget",
-    take,
-    handoff: {
-      mode: "retarget",
-      ...binding,
-      ...validateRetargetDecision(decision),
-    },
-  };
+    return { ...bound, mode: "native", handoff: { mode: "native", map: nativeClipMap(take, links) } };
+  tell(decision.target.trim().length > 0, "decision.target", "The target is blank, so nothing tells which body shall move.");
+  validateMotionBinding(decision.map, links, findings);
+  return { ...bound, mode: "retarget", handoff: { mode: "retarget", map: structuredClone(decision.map), target: decision.target } };
 }

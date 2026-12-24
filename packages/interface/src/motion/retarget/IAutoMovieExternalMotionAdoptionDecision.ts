@@ -2,8 +2,8 @@ import type { IAutoMovieExternalMotionNativeDecision } from "./IAutoMovieExterna
 import type { IAutoMovieExternalMotionRetargetDecision } from "./IAutoMovieExternalMotionRetargetDecision";
 
 /**
- * How the author uses one inspected take: replayed on its own rig, or
- * retargeted onto a target rig by the engine later.
+ * How the author uses one inspected take: on the rig of its own model, or on another
+ * one by a map.
  */
 export type IAutoMovieExternalMotionAdoptionDecision =
   | IAutoMovieExternalMotionNativeDecision

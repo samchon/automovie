@@ -4,13 +4,13 @@ import { nclose } from "@automovie/config";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionImport,
-  IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieTrack,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieIngestJoints } from "../../../motion/AutoMovieIngestJoints";
 import { AutoMovieIngestMotion } from "../../../motion/AutoMovieIngestMotion";
 import {
   MOTION_FIXTURE_BONES,
@@ -82,21 +82,23 @@ describe("readBvhMotion", (): void => {
       { metersPerUnit: 0.01 },
     );
     const glb: IAutoMovieMotionImport = AutoMovieIngestMotion.readGltf(encodeMotionFixture(createMotionFixture()));
-    const [a, b]: IAutoMovieMotionImport.IPrepared[] = [bvh, glb].map((source) =>
-      AutoMovieIngestMotion.prepare({ source, take: "clip_0", mapping: source.mapping, skeleton: "s", motionId: "m" }),
-    );
-    for (const time of MOTION_FIXTURE_TIMES) {
-      const [pose, other] = [a!, b!].map(
-        ({ motion }) => motion.keyframes.find((keyframe): boolean => keyframe.time === time)!.pose,
-      ) as [IAutoMoviePose, IAutoMoviePose];
-      for (const axis of ["x", "y", "z"] as const)
-        assert.ok(nclose(pose.root!.translation[axis], other.root!.translation[axis], 1e-6));
-      assert.equal(pose.joints.length, MOTION_FIXTURE_BONES.length);
-      for (const [index, joint] of pose.joints.entries())
-        for (const angle of ["flexion", "abduction", "twist"] as const)
-          // FLOAT keys of the GLB resolve about 1e-5 degrees.
-          assert.ok(nclose(joint[angle] ?? 0, other.joints[index]![angle] ?? 0, 1e-4), `${joint.bone} ${angle}`);
-    }
+    const named = ({ nodes }: IAutoMovieMotionImport): ReadonlyMap<string | null, string> => new Map(nodes.map(({ id, name }) => [name, id]));
+    const [ids, others] = [named(bvh), named(glb)];
+    const trackOf = ({ takes }: IAutoMovieMotionImport, id: string, path: string): IAutoMovieTrack =>
+      takes[0]!.tracks.find(({ channel }): boolean => channel.kind === "node" && channel.node === id && channel.path === path)!;
+    assert.equal(ids.size, MOTION_FIXTURE_BONES.length);
+    for (const [bone, parent] of MOTION_FIXTURE_BONES)
+      for (const path of parent === null ? ["rotation", "translation"] : ["rotation"]) {
+        const [own, other] = [trackOf(bvh, ids.get(bone)!, path), trackOf(glb, others.get(bone)!, path)];
+        assert.deepEqual(own.times, other.times);
+        const width: number = path === "rotation" ? 4 : 3;
+        for (const [key] of MOTION_FIXTURE_TIMES.entries()) {
+          const [a, b] = [own, other].map(({ values }): number[] => values.slice(width * key, width * (key + 1))) as [number[], number[]];
+          // A quaternion and its negative are one attitude. FLOAT keys of the GLB are rounded at 2^-24.
+          const sign: number = path === "rotation" && a.reduce((sum: number, value: number, i: number): number => sum + value * b[i]!, 0) < 0 ? -1 : 1;
+          assert.ok(a.every((value: number, i: number): boolean => nclose(value, sign * b[i]!, 1e-6)), `${bone} ${path} ${key}`);
+        }
+      }
   });
 
   test("lets a position channel replace its own offset axis only", (): void => {
@@ -213,8 +215,8 @@ Frame Time: 0.1
     for (const [i, value] of [1, 5, -2].entries()) assert.ok(nclose(at[i]!, value, 1e-12));
   });
 
-  test("proposes no bone for a name two joints share", (): void => {
-    const { mapping }: IAutoMovieMotionImport = read(`HIERARCHY
+  test("declares nothing, and a name that two joints share proposes no joint", (): void => {
+    const { nodes, declared }: IAutoMovieMotionImport = read(`HIERARCHY
 ROOT Hips
 {
   OFFSET 0 0 0
@@ -234,7 +236,8 @@ MOTION
 Frames: 1
 Frame Time: 0.1
 0 0 0`);
-    assert.deepEqual(mapping, [{ node: "node_0", bone: "hips" }]);
+    assert.deepEqual(declared, { pairs: [], channels: [], gaze: null });
+    assert.deepEqual(AutoMovieIngestJoints.propose(nodes, AutoMovieIngestJoints.humanoid), [{ node: "node_0", joint: "hips" }]);
   });
 
   test("tells what it cannot use and reads the rest", (): void => {

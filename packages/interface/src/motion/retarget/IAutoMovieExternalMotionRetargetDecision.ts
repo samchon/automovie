@@ -1,18 +1,6 @@
-import type { IAutoMovieSkeleton } from "../../skeleton/IAutoMovieSkeleton";
-import type { IAutoMovieImportedNodeBoneMapping } from "./IAutoMovieImportedNodeBoneMapping";
+import type { IAutoMovieClipMap } from "../../staging/clip/IAutoMovieClipMap";
 
-/**
- * Retarget use declares the source rig, the mapping and the target identity, so
- * the engine pass that later retargets the take guesses none of them.
- * `AutoMovieIngestExternalModel.adoptMotion` borrows this record and copies an admitted
- * receipt. Mapped parents/rests use its fixed TRS composition, which drops
- * shear from noncommuting helper scale/rotation; constraints and unmapped rests
- * remain unchecked. Source conversion and destination compatibility need a
- * later host.
- *
- * @todo Waits for the engine to map one joint tree to another by data. Then any
- *   joint tree, and that mapping, replace this type.
- */
+/** A take moves another rig of any body, by the map that the author confirms. */
 export interface IAutoMovieExternalMotionRetargetDecision {
   /** Mode discriminator. */
   mode: "retarget";
@@ -20,29 +8,9 @@ export interface IAutoMovieExternalMotionRetargetDecision {
   /** Inspected take id such as `clip_0`. */
   take: string;
 
-  /**
-   * Source skeleton with a non-blank id, unique bones and,
-   * for every mapped bone, the parent and rest the inspected hierarchy implies
-   * with exact number equality.
-   */
-  sourceRig: IAutoMovieSkeleton;
+  /** Which node of the file stands for which link of the rig. No name is matched. */
+  map: IAutoMovieClipMap;
 
-  /**
-   * Non-empty node-to-bone mapping that covers every node the take animates;
-   * ingest never derives it from names.
-   *
-   * @minItems 1
-   */
-  mapping: IAutoMovieImportedNodeBoneMapping[];
-
-  /**
-   * Dimensionless multiplier for source root translation in metres; finite and
-   * positive, with no inferred default.
-   *
-   * @exclusiveMinimum 0
-   */
-  translationScale: number;
-
-  /** Non-blank target rig or actor identity, resolved after ingest. */
+  /** Identity of the rig or of its body, resolved after ingest. */
   target: string;
 }

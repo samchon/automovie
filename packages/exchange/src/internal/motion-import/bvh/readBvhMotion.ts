@@ -12,7 +12,6 @@ import { ImportFault } from "../../fault/ImportFault";
 import { takePart } from "../../fault/takePart";
 import { positiveInteger } from "../../gltf/properties/positiveInteger";
 import { quaternionLength } from "../../gltf/scene/quaternionLength";
-import { motionNameMap } from "../motionNameMap";
 import { recordMotionReading } from "../recordMotionReading";
 import type { IBvhInput } from "./IBvhInput";
 import type { IBvhJoint } from "./IBvhJoint";
@@ -30,7 +29,7 @@ const FRAME_TIME: number = 1 / 30;
  * rotation by the same angle about B u, prepared once per axis.
  *
  * A file whose rows cannot be read gives its joints without a clip. Findings say what
- * was not read.
+ * was not read. The format gives its joints names and no meaning, so nothing is declared.
  *
  * Channels are sampled as in `TransformDataSampleFrame` of orangeduck's BVHView,
  * `bvhview.c` at cd7ba3330d. MIT License, Copyright (c) 2021 Daniel Holden.
@@ -158,7 +157,7 @@ export function readBvhMotion(
       findings,
     ),
     nodes,
-    mapping: motionNameMap(nodes),
+    declared: { pairs: [], channels: [], gaze: null },
     takes,
   };
 }

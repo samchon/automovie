@@ -42,65 +42,39 @@ function declare(change: (extension: Extension, bones: Bones) => void = (): void
 }
 
 describe("readVrmaMotion", (): void => {
-  test("maps declared bones of a skinless take and matches its GLB twin", (): void => {
+  test("gives the bones, expressions and gaze that the file declares", (): void => {
     const vrma: IAutoMovieMotionImport = AutoMovieIngestMotion.readVrma(declare());
-    const glb: IAutoMovieMotionImport = AutoMovieIngestMotion.readGltf(
-      encodeMotionFixture(createMotionFixture()),
-    );
-    assert.deepEqual(vrma.expressions, [
-      { name: "happy", kind: "preset", node: "node_17" },
-      { name: "wink", kind: "custom", node: "node_18" },
+    const { bones } = createMotionFixture();
+    assert.deepEqual(new Map(vrma.declared.pairs.map(({ from, name }): [string, string] => [name, from])), new Map([...bones].map(([bone, node]): [string, string] => [bone, `node_${node}`])));
+    assert.deepEqual(vrma.declared.channels, [
+      { node: "node_17", path: "translation", component: 0, name: "happy" },
+      { node: "node_18", path: "translation", component: 0, name: "wink" },
     ]);
-    assert.deepEqual(vrma.lookAt, { node: "node_19", offsetFromHeadBone: { x: 0, y: 0.06, z: 0 } });
-    const [a, b]: IAutoMovieMotionImport.IPrepared[] = [vrma, glb].map((source) =>
-      AutoMovieIngestMotion.prepare({ source, take: "clip_0", mapping: source.mapping, skeleton: "s", motionId: "m" }),
-    );
-    assert.deepEqual(a!.source, b!.source);
-    assert.deepEqual(a!.motion, b!.motion);
-    assert.deepEqual(a!.omitted, [
-      { node: "node_17", path: "translation", reason: "expression" },
-      { node: "node_19", path: "rotation", reason: "lookAt" },
-    ]);
-    // Reversing mapping order or shuffling VRMC_vrm_animation bone keys must keep source and motion identical.
-    const reversed: IAutoMovieMotionImport.IPrepared = AutoMovieIngestMotion.prepare({
-      source: vrma,
-      take: "clip_0",
-      mapping: [...vrma.mapping].reverse(),
-      skeleton: "s",
-      motionId: "m",
-    });
-    assert.deepEqual(reversed.source, b!.source);
-    assert.deepEqual(reversed.motion, b!.motion);
-    const shuffledVrma: IAutoMovieMotionImport = AutoMovieIngestMotion.readVrma(
-      declare((extension: Extension, bones: Bones): void => {
-        extension.humanoid = {
-          humanBones: Object.fromEntries(Object.entries(bones).reverse()),
-        };
+    assert.deepEqual(vrma.declared.gaze, { node: "node_19", offsetFromHeadBone: { x: 0, y: 0.06, z: 0 } });
+    // The order in which a file lists its bones says nothing.
+    const shuffled: IAutoMovieMotionImport = AutoMovieIngestMotion.readVrma(
+      declare((extension: Extension, own: Bones): void => {
+        extension.humanoid = { humanBones: Object.fromEntries(Object.entries(own).reverse()) };
       }),
     );
-    const shuffled: IAutoMovieMotionImport.IPrepared = AutoMovieIngestMotion.prepare({
-      source: shuffledVrma,
-      take: "clip_0",
-      mapping: shuffledVrma.mapping,
-      skeleton: "s",
-      motionId: "m",
-    });
-    assert.deepEqual(shuffled.source, b!.source);
-    assert.deepEqual(shuffled.motion, b!.motion);
+    assert.deepEqual(shuffled.declared, vrma.declared);
+    // The tracks of expressions and gaze stay in the take.
+    const { clip, declared } = AutoMovieIngestMotion.prepare({ source: vrma, take: "clip_0" });
+    assert.deepEqual([clip, declared], [vrma.takes[0], vrma.declared]);
   });
 
   test("leaves the eyes to the gaze", (): void => {
-    const { mapping }: IAutoMovieMotionImport = AutoMovieIngestMotion.readVrma(
+    const { pairs }: IAutoMovieMotionImport.IDeclared = AutoMovieIngestMotion.readVrma(
       declare((_extension: Extension, bones: Bones): void => {
         bones.leftEye = { node: 18 };
       }),
-    );
-    assert.equal(mapping.length, 17);
-    assert.ok(mapping.every(({ bone }): boolean => bone !== "leftEye"));
+    ).declared;
+    assert.equal(pairs.length, 17);
+    assert.ok(pairs.every(({ name }): boolean => name !== "leftEye"));
   });
 
   test("reads a file without bones, expressions or gaze", (): void => {
-    const source: IAutoMovieMotionImport = AutoMovieIngestMotion.readVrma(
+    const { declared }: IAutoMovieMotionImport = AutoMovieIngestMotion.readVrma(
       declare((extension: Extension): void => {
         delete extension.humanoid;
         delete extension.expressions;
@@ -108,9 +82,7 @@ describe("readVrmaMotion", (): void => {
         extension.specVersion = "1.0-draft";
       }),
     );
-    assert.deepEqual(source.mapping, []);
-    assert.equal("expressions" in source, false);
-    assert.equal("lookAt" in source, false);
+    assert.deepEqual(declared, { pairs: [], channels: [], gaze: null });
   });
 
   const PATH: string = "extensions.VRMC_vrm_animation";
@@ -135,20 +107,17 @@ describe("readVrmaMotion", (): void => {
         places.map((place: string): string => `${PATH}.${place}`),
       );
       assert.equal(source.takes.length, 1);
-      assert.equal(source.mapping.length, bones);
-      assert.equal(source.expressions?.length ?? 0, expressions);
+      assert.equal(source.declared.pairs.length, bones);
+      assert.equal(source.declared.channels.length, expressions);
     });
 
-  test("proposes the bones by name where the extension is missing or no object", (): void => {
-    const names: Map<string, string> = new Map(
-      [...createMotionFixture().bones].map(([bone, node]): [string, string] => [bone, `node_${node}`]),
-    );
+  test("declares nothing where the extension is missing or no object", (): void => {
     for (const [root, places] of [[{}, [PATH]], [{ extensions: { VRMC_vrm_animation: [] } }, [PATH, PATH]]] as const) {
-      const { mapping, takes, reading }: IAutoMovieMotionImport = AutoMovieIngestMotion.readVrma(
+      const { declared, takes, reading }: IAutoMovieMotionImport = AutoMovieIngestMotion.readVrma(
         encodeMotionFixture(createMotionFixture(), root),
       );
       assert.equal(takes.length, 1);
-      assert.deepEqual(new Map(mapping.map(({ bone, node }): [string, string] => [bone, node])), names);
+      assert.deepEqual(declared, { pairs: [], channels: [], gaze: null });
       assert.deepEqual(reading.findings.map(({ path }): string => path), places);
     }
   });

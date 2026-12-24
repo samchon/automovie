@@ -1,8 +1,5 @@
 import { AutoMovieGeometryText } from "@automovie/geometry";
-import type {
-  IAutoMovieImportedNodeBoneMapping,
-  IAutoMovieMotionImport,
-} from "@automovie/interface";
+import type { IAutoMovieMotionImport } from "@automovie/interface";
 
 import { ImportFault } from "../../fault/ImportFault";
 import { takePart } from "../../fault/takePart";
@@ -21,12 +18,13 @@ import { readGltfMotion } from "./readGltfMotion";
 const PATH: string = "extensions.VRMC_vrm_animation";
 
 /**
- * Reads a VRM animation, whose nodes are named by the file instead of guessed.
+ * Reads a VRM animation with the meaning that the file gives its nodes.
  *
- * `leftEye` and `rightEye` are left out of the mapping, because the specification
- * gives their motion to the gaze. Key times are the file's own. An entry that breaks
- * the specification is left out with a finding. A file without the extension is read
- * as plain glTF, whose bones are proposed by name.
+ * `leftEye` and `rightEye` are left out of the declared pairs, because the
+ * specification gives their motion to the gaze. An expression is the first number of the
+ * translation of its node. Key times are the file's own. An entry that breaks the
+ * specification is left out with a finding. A file without the extension is read as
+ * plain glTF, which declares nothing.
  *
  * Follows `VRMC_vrm_animation-1.0/README.md` in vrm-c's `vrm-specification` at
  * 94e82dd346. The known versions are those of `VRMAnimationLoaderPlugin.ts` in
@@ -53,7 +51,7 @@ export function readVrmaMotion(
     findings.push({
       path: PATH,
       reason:
-        "The file declares no VRM animation. It was read as plain glTF, and its names propose the bones.",
+        "The file declares no VRM animation. It was read as plain glTF, which says nothing of its nodes.",
     });
     return source;
   }
@@ -93,15 +91,15 @@ export function readVrmaMotion(
           `${PATH}.humanoid`,
           findings,
         );
-  const mapping: IAutoMovieImportedNodeBoneMapping[] = slots
+  const pairs: IAutoMovieMotionImport.IDeclaredPair[] = slots
     .filter(
       ({ bone }: IHumanoidSlot): boolean =>
         bone !== "leftEye" && bone !== "rightEye",
     )
     .map(
-      ({ bone, node }: IHumanoidSlot): IAutoMovieImportedNodeBoneMapping => ({
-        node: nodes[node]!.id,
-        bone,
+      ({ bone, node }: IHumanoidSlot): IAutoMovieMotionImport.IDeclaredPair => ({
+        from: nodes[node]!.id,
+        name: bone,
       }),
     );
 
@@ -109,10 +107,10 @@ export function readVrmaMotion(
     extension.expressions,
     `${PATH}.expressions`,
   );
-  const expressions: IAutoMovieMotionImport.IExpression[] = (
+  const channels: IAutoMovieMotionImport.IDeclaredChannel[] = (
     ["preset", "custom"] as const
   ).flatMap(
-    (kind: "preset" | "custom"): IAutoMovieMotionImport.IExpression[] => {
+    (kind: "preset" | "custom"): IAutoMovieMotionImport.IDeclaredChannel[] => {
       const path: string = `${PATH}.expressions.${kind}`;
       return Object.entries(record(declared[kind], path))
         .sort(([left]: [string, unknown], [right]: [string, unknown]): number =>
@@ -122,10 +120,10 @@ export function readVrmaMotion(
           ([name, value]: [
             string,
             unknown,
-          ]): IAutoMovieMotionImport.IExpression[] =>
+          ]): IAutoMovieMotionImport.IDeclaredChannel[] =>
             takePart(
               findings,
-              (): IAutoMovieMotionImport.IExpression[] => {
+              (): IAutoMovieMotionImport.IDeclaredChannel[] => {
                 const place: string = `${path}.${name}`;
                 const driven: boolean | undefined =
                   VRM_EXPRESSION_PRESETS.get(name);
@@ -140,9 +138,10 @@ export function readVrmaMotion(
                   throw new ImportFault(place, "It repeats the name of a preset.");
                 return [
                   {
-                    name,
-                    kind,
                     node: nodeId(object(value, place).node, `${place}.node`),
+                    path: "translation",
+                    component: 0,
+                    name,
                   },
                 ];
               },
@@ -153,7 +152,7 @@ export function readVrmaMotion(
     },
   );
 
-  function readGaze(): IAutoMovieMotionImport["lookAt"] {
+  function readGaze(): IAutoMovieMotionImport.IGaze | null {
     const path: string = `${PATH}.lookAt`;
     const lookAt: Record<string, unknown> = object(extension.lookAt, path);
     const offset: number[] | null =
@@ -186,16 +185,14 @@ export function readVrmaMotion(
           : { x: offset[0]!, y: offset[1]!, z: offset[2]! },
     };
   }
-  const lookAt: IAutoMovieMotionImport["lookAt"] =
+  const gaze: IAutoMovieMotionImport.IGaze | null =
     extension.lookAt === undefined
-      ? undefined
-      : takePart(findings, readGaze, undefined, "The gaze was left out.");
+      ? null
+      : takePart(findings, readGaze, null, "The gaze was left out.");
   return {
     reading: source.reading,
     nodes,
     takes,
-    mapping,
-    ...(expressions.length === 0 ? {} : { expressions }),
-    ...(lookAt === undefined ? {} : { lookAt }),
+    declared: { pairs, channels, gaze },
   };
 }
