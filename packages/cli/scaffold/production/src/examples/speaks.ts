@@ -5,17 +5,20 @@ import type {
   IAutoMovieProductionPhonemeChunk,
   IAutoMovieStagingGroup,
 } from "@automovie/interface";
+import { AutoMovieMotionSignal } from "@automovie/motions";
 
-import { both, shows } from "./shows";
-import type { IRow, IWears } from "./shows";
+import { both } from "./shows";
+import type { IWears } from "./shows";
 import { START } from "./stage";
 
 /**
  * The mouth of a person follows the sounds of a recorded line.
  *
- * @todo The rig of a person has channels of the face and none for the sounds of
- *   speech, so the table below names them. Once it has a weight for each sound,
- *   the rows name those weights and the table goes.
+ * The jaw belongs to the line. The lips go along beside what the face shows
+ * meanwhile, such as a smile.
+ *
+ * @todo The table of mouths below is chosen by eye. It goes once the figure
+ *   gives its own shape for each sound.
  */
 export function speaks(
   { speaker, line, start, words }: ILine,
@@ -37,27 +40,28 @@ export function speaks(
     fps: SAMPLE_RATE,
   });
   if (timeline === null) throw new Error(`Nobody speaks the line "${line}".`);
-  // Each sound has its shape in its middle, and the mouth flows from one to the next.
-  const marks = [
-    { frame: 0, wears: MOUTHS.sil },
-    ...timeline.ranges.map(({ startFrame, endFrame, viseme }) => ({
-      frame: (startFrame + endFrame) / 2,
-      wears: MOUTHS[viseme],
-    })),
-    { frame: words[words.length - 1]!.endSample, wears: MOUTHS.sil },
-  ];
-  const [first, ...others] = marks.map(
-    ({ frame, wears }, index): IRow => ({
-      after: (frame - (marks[index - 1]?.frame ?? 0)) / SAMPLE_RATE,
-      wears,
+  const [first, ...others] = timeline.ranges.map(
+    ({
+      startFrame,
+      endFrame,
+      viseme,
+    }): AutoMovieMotionSignal.ISpeak.ICue<AutoMovieViseme> => ({
+      shape: viseme,
+      begin: startFrame / SAMPLE_RATE,
+      end: endFrame / SAMPLE_RATE,
     }),
   );
-  return shows({
+  if (first === undefined)
+    throw new Error(`The line "${line}" has no sounds.`);
+  return AutoMovieMotionSignal.speak({
     id: `${line}Mouth`,
-    person: speaker,
     location,
     from: { ...START, offset: start },
-    rows: [first!, ...others],
+    body: speaker,
+    shapes: SHAPES,
+    owns: [{ of: "jawOpen", value: 0 }],
+    cues: [first, ...others],
+    change: CHANGE,
   });
 }
 
@@ -104,3 +108,14 @@ const MOUTHS: Readonly<Record<AutoMovieViseme, IWears>> = {
   O: { mouthFunnel: 0.45, jawOpen: 0.25 },
   U: { mouthPucker: 0.6, jawOpen: 0.08 },
 };
+
+/** The same as changes of the channels of a rig. */
+const SHAPES = Object.fromEntries(
+  Object.entries(MOUTHS).map(([viseme, wears]) => [
+    viseme,
+    Object.entries(wears).map(([of, value]) => ({ of, value })),
+  ]),
+) as Record<AutoMovieViseme, AutoMovieMotionSignal.ISpeak.IChange[]>;
+
+/** Seconds in which the mouth goes from one sound to the next, chosen by eye. */
+const CHANGE: number = 0.1;
