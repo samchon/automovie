@@ -200,6 +200,30 @@ describe("planRoute", () => {
     assert.ok(Math.hypot(x - 1, z - 5) <= 2.1, `${x}, ${z}`);
   }, 60_000);
 
+  it("turns a horse of 2.4 m in no corridor of 1 m, but in a yard at its end", () => {
+    const corridorTo = (...end: Shape[]): IAutoMovieRoutePlan.IProps => ({
+      scene: [
+        floor("floor", [-6, 6], [-8, 8]), solid("back", [-7, 7], [0, 2.5], [-9, -4]),
+        solid("left", [-7, -0.5], [0, 2.5], [-9, 0]), solid("right", [0.5, 7], [0, 2.5], [-9, 0]), ...end,
+      ],
+      spacing: 0.2, most: 100_000,
+      body: { shapes: [box(0.3, 0.4, 1.2, 1.2)], contacts: wheels(0.2, 0.6),
+        turning: { radius: 0, courses: [0, 180] }, slope: 0.5, step: 0.3, gap: 0.3 },
+      from: { position: { x: 0, y: 0, z: -2 } }, to: { position: { x: 0, y: 0, z: -2 }, heading: 180 },
+    });
+    // It stands there facing either way, and only the turn between them lacks room.
+    const error = refused(corridorTo(solid("shut", [-7, 7], [0, 2.5], [0, 5])));
+    assert.equal(error.kind, "blocked");
+    assert.equal(error.limit, "room");
+    assert.ok(error.measured! < error.bound);
+    // A yard of 3.2 m by 3 m holds the circle of its diagonal, 2.47 m wide.
+    const route = found(corridorTo(solid("west", [-7, -1.6], [0, 2.5], [0, 8]), solid("east", [1.6, 7], [0, 2.5], [0, 8]),
+      solid("far", [-7, 7], [0, 2.5], [3, 8])));
+    near(route.pieces[route.pieces.length - 1]!.to.heading, 180);
+    // Across the corridor's end it is 0.6 m deep, so its middle is at least 0.3 m past the end.
+    assert.ok(route.length >= 2 * (2 + 0.3) - 0.01, String(route.length));
+  }, 60_000);
+
   it("answers a horse, a wheelchair and a cart apart on one way", () => {
     // A rise of 0.1 m, and then a gate of 0.9 m.
     const scene: Shape[] = [

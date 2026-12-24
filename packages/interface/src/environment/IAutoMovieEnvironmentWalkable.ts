@@ -11,7 +11,12 @@ export interface IAutoMovieEnvironmentWalkable {
 
 /** Recast.h:243–254 takes the agent dimensions from its caller. */
 export namespace IAutoMovieEnvironmentWalkable {
-  /** Motion requests the actual body's horizontal and vertical clearance. */
+  /**
+   * A round body, which turns wherever it stands.
+   *
+   * A region says nothing of the turns of a longer one. The environment's `route`
+   * takes such a body by its own shapes and turns it only where they find room.
+   */
   export interface IAgent {
     /**
      * Horizontal radius in metres.

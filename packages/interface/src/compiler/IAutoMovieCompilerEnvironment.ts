@@ -102,7 +102,8 @@ export interface IAutoMovieCompilerEnvironment {
   ): IAutoMovieResult<readonly IAutoMovieEnvironmentSupport[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieEnvironmentSupport[] | null>;
 
   /**
-   * One eroded layer and its clear portals. RecastFilter.cpp:176–201.
+   * One eroded layer and its clear portals for a round agent. {@link route} plans
+   * for a body that is longer than wide. RecastFilter.cpp:176–201.
    *
    * A floor on which the way of the agent cannot be found is left out with a
    * finding, and the other floors of the layer are given.
