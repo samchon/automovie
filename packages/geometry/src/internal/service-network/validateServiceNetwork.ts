@@ -7,7 +7,7 @@ import type {
   IAutoMovieServicePenetration,
   IAutoMovieServicePort,
   IAutoMovieServiceSystem,
-  IAutoMovieValidateServiceNetwork,
+  IAutoMovieServedBuilding,
   IAutoMovieViolationCollector,
   IAutoMovieWetZone,
 } from "@automovie/interface";
@@ -35,7 +35,7 @@ import { positive } from "./positive";
 
 /** Collect the network violations in declaration and validation-phase order. */
 export function validateServiceNetwork(
-  props: IAutoMovieValidateServiceNetwork.IProps,
+  props: IAutoMovieServedBuilding,
 ): IAutoMovieConstraintValidation {
   const { network, environment }: typeof props = props;
   const out: IAutoMovieViolationCollector =

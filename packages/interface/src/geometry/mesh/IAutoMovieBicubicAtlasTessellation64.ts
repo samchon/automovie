@@ -190,6 +190,8 @@ export namespace IAutoMovieBicubicAtlasTessellation64 {
     /**
      * Unique nonblank authority name within this input; coordinate equality
      * does not equate different names.
+     *
+     * @minLength 1
      */
     id: string;
 
@@ -245,6 +247,8 @@ export namespace IAutoMovieBicubicAtlasTessellation64 {
      * Nonblank render-normal sharing identity at a physical boundary point.
      * Equal fan IDs reuse the first emitted normal/index; different fans retain
      * distinct indices at the same physical position.
+     *
+     * @minLength 1
      */
     normalFan: string;
   }

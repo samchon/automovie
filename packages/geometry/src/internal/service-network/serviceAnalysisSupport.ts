@@ -1,6 +1,6 @@
 import type {
   IAutoMovieBuiltBoundary,
-  IAutoMovieServiceAnalysisSupport,
+  IAutoMovieServedBuilding,
   IAutoMovieServiceCheckReport,
   IAutoMovieServicePenetration,
 } from "@automovie/interface";
@@ -11,7 +11,7 @@ import {
 
 /** Report the service checks supported by the supplied declarations. */
 export function serviceAnalysisSupport(
-  props: IAutoMovieServiceAnalysisSupport.IProps,
+  props: IAutoMovieServedBuilding,
 ): IAutoMovieServiceCheckReport[] {
   const disciplines: string[] = [];
   for (const system of props.network.systems)

@@ -1,4 +1,3 @@
-export type * from "./AutoMovieGuidePass";
 export type * from "./AutoMovieToneMapping";
 export type * from "./IAutoMovieCameraFocusPull";
 export type * from "./IAutoMovieCameraIntent";

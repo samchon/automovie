@@ -89,7 +89,7 @@ export function assembleRecoveryChartLeaf(
         start: number = 0,
         end: number = 1,
         normalFan: string = chart.name;
-      let ids: [number, number, number, number] = [
+      let ids: readonly [number, number, number, number] = [
         offset + edge.controlIds[0],
         offset + edge.controlIds[1],
         offset + edge.controlIds[2],

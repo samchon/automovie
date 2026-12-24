@@ -1,3 +1,4 @@
+import type { IAutoMovieBicubicAtlasTessellation64 } from "../geometry/mesh/IAutoMovieBicubicAtlasTessellation64";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 
 /**
@@ -39,13 +40,13 @@ export interface IAutoMovieBicubicAtlasGeometry {
    * Source-free cubic position owners; each interval uses this complete
    * canonical net.
    */
-  boundaryAuthorities?: IAutoMovieBicubicAtlasGeometry.IBoundaryAuthority[];
+  boundaryAuthorities?: IAutoMovieBicubicAtlasTessellation64.IBoundaryAuthority[];
 
   /**
    * Explicit edge constructions from an oriented canonical interval; normal
    * fans stay independent.
    */
-  boundaryBindings?: IAutoMovieBicubicAtlasGeometry.IBoundaryBinding[];
+  boundaryBindings?: IAutoMovieBicubicAtlasTessellation64.IBoundaryBinding[];
 
   /**
    * Positive field-to-triangle approximation request in metres; finite, with a
@@ -87,7 +88,7 @@ export interface IAutoMovieBicubicAtlasGeometry {
   sourceFit?: IAutoMovieBicubicAtlasGeometry.ISourceFit;
 }
 
-/** Authored atlas patch, boundary and source qualification values. */
+/** Authored atlas patch and source qualification values. */
 export namespace IAutoMovieBicubicAtlasGeometry {
   /** One authored bicubic patch and its original control ordinals. */
   export interface IPatch {
@@ -100,55 +101,6 @@ export namespace IAutoMovieBicubicAtlasGeometry {
 
     /** Sixteen safe control ordinals, with U varying fastest in each V row. */
     controlIds: number[];
-  }
-
-  /** One named complete cubic with four ordered control ordinals. */
-  export interface IBoundaryAuthority {
-    /**
-     * Unique nonempty identity of the complete canonical cubic.
-     *
-     * @minLength 1
-     */
-    id: string;
-
-    /** Four ordered safe control ordinals defining the complete cubic net. */
-    controlIds: [number, number, number, number];
-  }
-
-  /** One authored patch-side restriction on a complete cubic. */
-  export interface IBoundaryBinding {
-    /** Existing patch identity whose side is constructed. */
-    patch: string;
-
-    /** Parameter-square side: 0 is v=0, 1 is u=1, 2 is v=1, 3 is u=0. */
-    side: 0 | 1 | 2 | 3;
-
-    /** Existing complete cubic identity in boundaryAuthorities. */
-    authority: string;
-
-    /**
-     * Start parameter on the canonical cubic in [0, 1].
-     *
-     * @minimum 0
-     * @maximum 1
-     */
-    start: number;
-
-    /**
-     * Distinct end parameter in [0, 1]; end below start reverses orientation.
-     *
-     * @minimum 0
-     * @maximum 1
-     */
-    end: number;
-
-    /**
-     * Nonempty identity selecting an independently retained analytic normal
-     * fan.
-     *
-     * @minLength 1
-     */
-    normalFan: string;
   }
 
   /** Independent producer qualification of the earlier source fit. */

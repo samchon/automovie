@@ -1,4 +1,3 @@
-import type { AutoMovieGuidePass } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { test } from "vitest";
@@ -10,7 +9,7 @@ import { sceneFixture } from "../test/engine/sceneFixture";
 import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
 import { applyRenderMode } from "./applyRenderMode";
 
-function install(scene: THREE.Scene, mode: AutoMovieGuidePass | "inverse" | "semantic"): () => void {
+function install(scene: THREE.Scene, mode: string): () => void {
   if (mode === "semantic")
     return applySceneSemanticMask({
       scene, design: { ...sceneFixture(), nodes: [] },

@@ -22,7 +22,7 @@ describe("realizeRecoveryAnalyticDomains", (): void => {
   function tube(id: string): IAutoMovieRecoveryAnalyticDomain {
     const controls: IAutoMovieVector3[] = [];
     const patches: IAutoMovieBicubicAtlasGeometry.IPatch[] = [];
-    const boundaryAuthorities: IAutoMovieBicubicAtlasGeometry.IBoundaryAuthority[] = [];
+    const boundaryAuthorities: NonNullable<IAutoMovieBicubicAtlasGeometry["boundaryAuthorities"]> = [];
     lower.spans.forEach((span, k: number): void => {
       const base: number = controls.length;
       for (let row: number = 0; row < 4; row++)

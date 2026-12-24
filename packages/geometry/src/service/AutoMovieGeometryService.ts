@@ -9,7 +9,7 @@ import type {
   IAutoMovieLowerWetZoneDrainage,
   IAutoMoviePropBox,
   IAutoMovieResult,
-  IAutoMovieServiceAnalysisSupport,
+  IAutoMovieServedBuilding,
   IAutoMovieServiceCheckReport,
   IAutoMovieServiceClash,
   IAutoMovieServiceEnvelopeObstructions,
@@ -21,8 +21,6 @@ import type {
   IAutoMovieServiceSegment,
   IAutoMovieServiceSystemLoad,
   IAutoMovieServiceSystemReach,
-  IAutoMovieValidateServiceNetwork,
-  IAutoMovieValidateWetZones,
   IAutoMovieVector3,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
@@ -295,7 +293,7 @@ export namespace AutoMovieGeometryService {
    * performance row, in first-declaration order. The rows hold no findings.
    */
   export function serviceAnalysisSupport(
-    props: IAutoMovieServiceAnalysisSupport.IProps,
+    props: IAutoMovieServedBuilding,
   ): IAutoMovieServiceCheckReport[] {
     return serviceAnalysisSupportImplementation(props);
   }
@@ -406,7 +404,7 @@ export namespace AutoMovieGeometryService {
    * `validateWetZones` for wet-zone declarations.
    */
   export function validateServiceNetwork(
-    props: IAutoMovieValidateServiceNetwork.IProps,
+    props: IAutoMovieServedBuilding,
   ): IAutoMovieConstraintValidation {
     return validateServiceNetworkImplementation(props);
   }
@@ -417,10 +415,11 @@ export namespace AutoMovieGeometryService {
    * A tanked zone needs full membrane coverage, a positive slope, a drain and a
    * threshold at each handover to a space with less water. A zone that is not
    * tanked owes none of these. Each cited drain must stand in the zone and take a
-   * liquid to its root.
+   * liquid to its root. Slope and upturn are the declared values; neither is
+   * measured on the floor or the walls.
    */
   export function validateWetZones(
-    props: IAutoMovieValidateWetZones.IProps,
+    props: IAutoMovieServedBuilding,
   ): IAutoMovieConstraintValidation {
     return validateWetZonesImplementation(props);
   }

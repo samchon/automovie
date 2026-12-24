@@ -1,3 +1,4 @@
+import type { AutoMovieMotionLoop } from "../motion/schedule/AutoMovieMotionLoop";
 import type { IAutoMovieTrack } from "./IAutoMovieTrack";
 
 /**
@@ -31,7 +32,7 @@ export interface IAutoMovieClip {
    * What a query time past `duration` does: `none` clamps to it, `repeat` wraps
    * modulo it, `mirror` reflects back and forth over it.
    */
-  loop: "none" | "repeat" | "mirror";
+  loop: AutoMovieMotionLoop;
 
   /** The tracks; each targets one channel, and no two share a channel. */
   tracks: IAutoMovieTrack[];
