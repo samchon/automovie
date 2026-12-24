@@ -101,5 +101,6 @@ export type * from "./IAutoMovieModelSwingClearance";
 export type * from "./IAutoMovieModelTravel";
 export type * from "./IAutoMovieModelVehicle";
 export type * from "./IAutoMovieModelYield";
+export type * from "./IAutoMovieModelYieldCord";
 export type * from "./IAutoMovieModelYieldSheet";
 export type * from "./IAutoMovieModelYieldSqueeze";

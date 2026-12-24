@@ -34,6 +34,22 @@ export interface IAutoMovieModelYieldSheet {
    */
   readonly held: readonly string[];
 
+  /**
+   * Ids of other parts that lie on the sheet. Each follows the place of the sheet that is
+   * nearest to it at rest, such as a print, the twine and the tape of a net or a badge.
+   * Absent, none.
+   */
+  readonly carries?: readonly string[];
+
+  /**
+   * Share of its area that is open, as in a net. What is smaller than a mesh is not told
+   * apart from the rest. Absent, 0.
+   *
+   * @minimum 0
+   * @exclusiveMaximum 1
+   */
+  readonly open?: number;
+
   /** The publication or test of each stated value, and what it measured. */
   readonly source: string;
 }

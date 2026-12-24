@@ -1,5 +1,6 @@
 import type { IAutoMovieModelYield } from "@automovie/interface";
 
+import { MODEL_CORD_MATTER_FIELD } from "./MODEL_CORD_MATTER_FIELD";
 import { MODEL_PLACE } from "./MODEL_PLACE";
 import type { ModelField } from "./ModelField";
 
@@ -28,7 +29,16 @@ export const MODEL_YIELD_FIELD: ModelField.IUnion<IAutoMovieModelYield> = {
       },
       along: MODEL_PLACE.fixed,
       held: MODEL_PLACE.contacts,
+      carries: MODEL_PLACE.parts,
+      open: MODEL_PLACE.ratio,
       source: MODEL_PLACE.word,
+    },
+    cord: {
+      type: MODEL_PLACE.fixed,
+      matter: MODEL_CORD_MATTER_FIELD,
+      held: MODEL_PLACE.contacts,
+      carries: MODEL_PLACE.parts,
+      deviation: MODEL_PLACE.metres,
     },
   },
 };

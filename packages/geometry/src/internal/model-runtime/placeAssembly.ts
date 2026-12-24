@@ -59,6 +59,8 @@ export function placeAssembly(
   const mount = prepareCompose(at);
   const point = preparePoint(at);
   const physical = output.physical && !element.drawn;
+  /** What gives way, by its new name. It may name parts that come after it. */
+  const limp: Map<string, IAutoMovieModelYield> = new Map();
   if (physical && child.scene.body && !child.model.properties)
     issues.tell("model.mass", "reference", path, `Missing resolved member inertia for ${parent}`, parent);
   for (const [index, source] of child.model.parts.entries()) {
@@ -96,9 +98,7 @@ export function placeAssembly(
       ? child.model.yields[source.id]
       : undefined;
     if (give)
-      output.yields.set(id, give.type === "sheet" ? { ...give, held: give.held.flatMap((
-      name,
-    ) => contactId(name) ?? []) } : give);
+      limp.set(id, give);
     output.features.push({
       source: { path: [parent], feature: index },
       partId: id,
@@ -106,6 +106,12 @@ export function placeAssembly(
       cells: output.cells.has(id) ? [index] : [],
     });
   }
+  for (const [id, give] of limp)
+    output.yields.set(id, give.type === "squeeze" ? give : {
+      ...give,
+      held: give.held.flatMap((name) => contactId(name) ?? []),
+      ...(give.carries && { carries: give.carries.flatMap(partId) }),
+    });
   for (const feature of child.features) for (const id of partId(feature.partId)) output.features.push({
     partId: id, source: { ...feature.source, path: [parent, ...feature.source.path] },
     frame: compose(frame, feature.frame), cells: physical ? feature.cells : [],

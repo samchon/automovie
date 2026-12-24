@@ -44,6 +44,7 @@ import { checkModelLooks } from "./checkModelLooks";
 import { checkModelMaterials } from "./checkModelMaterials";
 import { checkPartContacts } from "./checkPartContacts";
 import { invertFrame } from "./invertFrame";
+import { isCordMatter } from "./isCordMatter";
 import { modelAssetNames } from "./modelAssetNames";
 import { modelEntity } from "./modelEntity";
 import { modelFragments } from "./modelFragments";
@@ -315,22 +316,25 @@ export function assembleModel(
       normal: rotateVector(value.frame.rotation, { x: 0, y: 1, z: 0 }) });
   }
   const sited: Set<string> = new Set(affordances.map(({ id }) => id));
-  for (const [id, give] of yields) if (
-    give.type === "sheet" &&
-    give.held.some((
-    name,
-  ) => !sited.has(name))
-  ) {
+  for (const [id, give] of yields) {
+    if (give.type === "squeeze") continue;
     const held: string[] = give.held.filter((name) => sited.has(name));
-    issues.tell(
-      "model.yields",
-      "reference",
-      layout.partPath(id),
-      "The sheet hangs without a site that is left out.",
-      give.held.find((name) => !sited.has(name)),
-    );
-    if (held.length) yields.set(id, { ...give, held });
-    else yields.delete(id);
+    if (held.length < give.held.length)
+      issues.tell(
+        "model.yields",
+        "reference",
+        layout.partPath(id),
+        `The ${give.type} hangs without a site that is left out.`,
+        give.held.find((name) => !sited.has(name)),
+      );
+    if (held.length === 0 && give.held.length > 0) {
+      yields.delete(id);
+      continue;
+    }
+    // A part of several pieces is carried by each of them.
+    const carries: string[] | undefined = give.carries?.flatMap((name) =>
+      pieces.filter(({ element, part }) => part.id === name || element.id === name).map(({ part }) => part.id));
+    yields.set(id, { ...give, held, ...(carries && { carries }) });
   }
   const parts: IAutoMovieModelPart[] = pieces.map(
     (piece: IModelPiece): IAutoMovieModelPart => piece.part,
@@ -388,11 +392,7 @@ export function assembleModel(
         );
         share = undefined;
       }
-      if (
-        matter &&
-        (matter.stretch !== null && matter.stretch <= 0 ||
-        Math.min(matter.bend, matter.twist, matter.damping) < 0)
-      ) {
+      if (matter && !isCordMatter(matter)) {
         tell(
           "range",
           "matter",

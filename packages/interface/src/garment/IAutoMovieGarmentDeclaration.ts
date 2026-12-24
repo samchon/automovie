@@ -1,5 +1,6 @@
 import type { IAutoMovieCompilerNode } from "../compiler";
 import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2";
+import type { IAutoMovieGarmentFabric } from "./IAutoMovieGarmentFabric";
 import type { IAutoMovieGarmentFinish } from "./IAutoMovieGarmentFinish";
 import type { IAutoMovieGarmentFold } from "./IAutoMovieGarmentFold";
 import type { IAutoMovieGarmentLeast } from "./IAutoMovieGarmentLeast";
@@ -84,6 +85,13 @@ export interface IAutoMovieGarmentDeclaration extends IAutoMovieCompilerNode {
    * never sewn.
    */
   readonly density: number | null;
+
+  /**
+   * What was measured of the cloth, for a garment that hangs or lies without a wearer.
+   * Its weight is `density`. Absent, a plain woven cloth of that density is assumed, and
+   * a warning tells it.
+   */
+  readonly fabric?: Omit<IAutoMovieGarmentFabric, "density">;
 
   /**
    * Largest distance between neighbouring vertices along the sewn outlines.

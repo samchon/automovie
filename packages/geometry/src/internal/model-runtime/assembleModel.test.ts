@@ -506,6 +506,29 @@ test("a part's own friction and give reach the product through a nested model, u
   assert.deepEqual(modelProduct(compile(panel), { type: "yields" }), {});
 });
 
+test("a cord and what lies on it keep their names through a nested model", (): void => {
+  const cord = { type: "cord", held: ["pull"], carries: ["bead"], deviation: 0.001,
+    matter: { stretch: null, bend: 0, twist: 0, damping: 0.1, source: "test" } } as const;
+  const rope: IModelInput = { ...panel, joints: [], connections: [],
+    parts: [
+      { id: "lash", shape: { type: "path", points: [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }], radius: 0.01 }, yields: cord },
+      { id: "bead", shape: { type: "sphere", radius: 0.02 } },
+    ],
+    sites: [{ id: "pull", kind: "handle", at: { part: "lash" } }] };
+  const child = compile(rope);
+  assert.deepEqual(child.model.yields, { lash: cord });
+  const model = compile({ ...panel, assemblies: { 0: child }, joints: [], connections: [], sites: [],
+    parts: [{ id: "unit", shape: { type: "assembly", model: { type: "reference", target: "model", id: "panel",
+      location: { file: "assembleModel.test.ts", line: 1, column: 1 } } } }] });
+  const [give] = Object.values(model.model.yields);
+  assert.ok(give?.type === "cord");
+  assert.ok(model.model.affordances.some((site) => site.id === give.held[0]));
+  assert.ok(model.model.parts.some((part) => part.id === give.carries![0]));
+  // Loose at both ends, it is a cord as well.
+  assert.deepEqual(compile({ ...rope, parts: [{ ...rope.parts[0]!, yields: { ...cord, held: [], carries: [] } }, rope.parts[1]!] })
+    .model.yields.lash, { type: "cord", held: [], deviation: 0.001, matter: cord.matter });
+});
+
 test("a friction pair or a give that no test could measure is refused at its own field", (): void => {
   const leaf = panel.parts[0]!;
   const pair = { against: "rubber", static: 0.7, kinetic: 0.5, source: "wet" } as const;
@@ -528,6 +551,9 @@ test("a friction pair or a give that no test could measure is refused at its own
     [{ yields: { ...seat, greatest: 0.04 } }, ["yields", "greatest"]],
     [{ yields: { type: "sheet", along: "x", held: ["nowhere"], source: "test",
       fabric: { warp: 1, weft: 1, shear: 1, bending: 1, damping: 0 } } }, ["yields", "held", 0]],
+    [{ yields: { ...film, open: 1 } }, ["yields", "open"]],
+    [{ yields: { ...film, carries: ["leaf"] } }, ["yields", "carries", 0]],
+    [{ yields: { type: "cord", held: [], matter: { stretch: null, bend: 0, twist: 0, damping: 0, source: "test" } } }, ["yields"]],
   ];
   for (const [change, path] of cases) {
     const result = modelAttempt("model.assembly", () => compile({ ...panel, parts: [{ ...leaf, ...change }] }));
