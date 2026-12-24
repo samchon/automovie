@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeHorse } from "@automovie/archetypes";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { HORSE_INPUTS } from "../motions/horseInputs";
+import { HORSE_INPUTS } from "./HORSE_INPUTS";
 import type { IPlacedModel } from "./IPlacedModel";
 import { STAGE_LOCATION } from "./STAGE_LOCATION";
 import { placeModel } from "./placeModel";

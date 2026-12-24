@@ -17,7 +17,7 @@ import {
 } from "@automovie/archetypes";
 import type { IAutoMovieModelDeclaration, IAutoMovieVector3 } from "@automovie/interface";
 
-import { HORSE_INPUTS } from "../../../internal/test/motions/horseInputs";
+import { HORSE_INPUTS } from "../../../internal/test/staging/HORSE_INPUTS";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_LOCATION } from "../../../internal/test/staging/STAGE_LOCATION";
 import { placeModel } from "../../../internal/test/staging/placeModel";

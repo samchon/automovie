@@ -8,7 +8,7 @@ import { HumanPopulationBuild } from "./HumanPopulationBuild";
 import { HumanPopulationConditional } from "./HumanPopulationConditional";
 import { HumanPopulationEnds } from "./HumanPopulationEnds";
 import { HumanPopulationSurvey } from "./HumanPopulationSurvey";
-import { assertDeepClose } from "../../internal/test/motions/assertDeepClose";
+import { assertDeepClose } from "../../internal/test/assertDeepClose";
 
 describe("executable human population", () => {
   /** How near a closed form comes, mm, kg or a share: rounding only. */

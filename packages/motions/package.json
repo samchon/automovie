@@ -39,9 +39,7 @@
     "build": "rimraf lib && ttsc -p tsconfig.build.json && rolldown -c ../../config/rolldown.config.ts",
     "prepack": "node ../../scripts/copy-package-files.ts",
     "evidence": "evidence check && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/satisfied.ts",
-    "node:grip": "ttsx --no-plugins --noCheck src/executable/motionGrip.ts",
-    "node:person": "ttsx --no-plugins --noCheck src/executable/motionPerson.ts",
-    "node:resolve": "ttsx --no-plugins --noCheck src/executable/motionResolve.ts"
+    "node:person": "ttsx --no-plugins --noCheck src/executable/motionPerson.ts"
   },
   "keywords": [],
   "author": "Samchon",

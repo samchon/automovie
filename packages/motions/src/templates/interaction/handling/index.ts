@@ -3,8 +3,6 @@ export * from "./AutoMovieMotionExchange";
 export * from "./AutoMovieMotionFingerActs";
 export * from "./AutoMovieMotionHandling";
 export * from "./AutoMovieMotionHeldTool";
-export * from "./AutoMovieMotionHumanExchange";
-export * from "./AutoMovieMotionHumanHandling";
 export * from "./AutoMovieMotionPropActs";
 export * from "./AutoMovieMotionSelectiveSetDown";
 export * from "./AutoMovieMotionToolUse";

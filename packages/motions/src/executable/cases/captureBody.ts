@@ -2,11 +2,10 @@ import type { IAutoMovieCompilerLocation, IAutoMovieHumanInput } from "@automovi
 
 import { HumanPopulationBuild } from "../population/HumanPopulationBuild";
 import { HumanPopulationEnds } from "../population/HumanPopulationEnds";
-import type { IMotionFeatureCase } from "./feature/IMotionFeatureCase";
 
 /** Keep each actor's original registration paired with its own measurements. */
 export function captureBody(
-  body: IMotionFeatureCase.IPerformer["body"],
+  body: string | IAutoMovieHumanInput,
   location: IAutoMovieCompilerLocation | undefined,
 ): IAutoMovieHumanInput {
   if (typeof body !== "string") return body;
