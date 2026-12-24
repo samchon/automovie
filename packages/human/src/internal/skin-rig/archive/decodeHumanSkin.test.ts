@@ -15,7 +15,6 @@ import { createHumanSkinTubeFace } from "../../test/skin-rig/createHumanSkinTube
 import { createHumanSkinTubeFrames } from "../../test/skin-rig/createHumanSkinTubeFrames";
 import { createHumanSkinTubeMesh } from "../../test/skin-rig/createHumanSkinTubeMesh";
 import { compactHumanSkin } from "../compactHumanSkin";
-import { humanSpeechLining } from "../humanSpeechLining";
 import { pickHumanMouthLining } from "../pickHumanMouthLining";
 import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
 import { PREPARED_MESH_BUFFERS } from "./PREPARED_MESH_BUFFERS";
@@ -417,7 +416,6 @@ describe("decodeHumanSkin zero-boxing and private prepared buffers", (): void =>
       tongue: Float64Array;
     } => {
       pickHumanMouthLining(skin);
-      humanSpeechLining(skin);
       const instance: IAutoMovieHumanSkinInstance = skin.instantiate();
       try {
         assert.ok(

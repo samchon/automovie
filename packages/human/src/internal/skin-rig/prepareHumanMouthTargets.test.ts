@@ -110,11 +110,6 @@ describe("prepareHumanMouthTargets", (): void => {
         corrective,
         full: 10,
         limit: 15,
-        speech: [
-          // One viseme closes the lips over its open jaw, and the other leaves them open.
-          [lift("viseme_PP", -1, 0.004), 4],
-          [lift("viseme_aa", -1, -0.002), 6],
-        ],
         pose: (flexion, active) => ({
           skin: Float64Array.from(fall(flexion, mix(...active))),
           turnBack: (_, shift, out): void => { [out[0], out[1], out[2]] = shift as [number, number, number]; },
@@ -122,7 +117,7 @@ describe("prepareHumanMouthTargets", (): void => {
       },
     );
     assert.deepEqual([...targets.keys()], [
-      "mouthClose", "mouthClose_jaw_1", "mouthClose_jaw_2", "mouthClose_jaw_3", "mouthClose_viseme_PP",
+      "mouthClose", "mouthClose_jaw_1", "mouthClose_jaw_2", "mouthClose_jaw_3",
     ]);
     const close: IAutoMovieMeshMorphTarget = targets.get("mouthClose")!;
     assert.equal(close.driver, undefined);
@@ -139,15 +134,5 @@ describe("prepareHumanMouthTargets", (): void => {
         [flexion],
       );
     });
-    // At 4 degrees the first key weighs 0.8.
-    const spoken: number[] = fall(4, mix(
-      [close, 1], [targets.get("mouthClose_jaw_1"), 0.8], [lift("viseme_PP", -1, 0.004), 1],
-    ));
-    assert.ok(SEAL.crossing(spoken) > 0.001);
-    const corrected: number[] = fall(4, mix(
-      [close, 1], [targets.get("mouthClose_jaw_1"), 0.8], [lift("viseme_PP", -1, 0.004), 1],
-      [targets.get("mouthClose_viseme_PP"), 1],
-    ));
-    assert.ok(SEAL.crossing(corrected) < 1e-9);
   });
 });

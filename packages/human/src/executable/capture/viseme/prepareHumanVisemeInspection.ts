@@ -1,27 +1,19 @@
-import { AutoMovieGeometryMeshInspectionOperations as Inspection } from "@automovie/geometry";
 import type {
-  AutoMovieVector3Tuple,
   AutoMovieViseme,
-  IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanPreparedSkin,
-  IAutoMovieHumanPreparedSkinMouthPart,
   IAutoMovieHumanSkinInstance,
   IAutoMovieHumanSkinInstanceUpdateResult,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieMesh,
-  IAutoMovieMeshMorphTarget,
   IAutoMovieSignedMeshQueryHit,
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../../../internal/head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
 import { HUMAN_MOUTH_CLOSED } from "../../../internal/head/mouth/HUMAN_MOUTH_CLOSED";
-import { HUMAN_VISEME_TONGUE_CONTACTS } from "../../../internal/skin-rig/HUMAN_VISEME_TONGUE_CONTACTS";
-import type { IHumanVisemeTongueContact } from "../../../internal/skin-rig/IHumanVisemeTongueContact";
 import { viewPreparedMesh } from "../../../internal/skin-rig/archive/viewPreparedMesh";
-import { humanVisemeTongueLandmarks } from "../../../internal/skin-rig/humanVisemeTongueLandmarks";
 import { prepareHumanMouthLiningQuery } from "../../../internal/skin-rig/prepareHumanMouthLiningQuery";
 import { readHumanMouthRimSides } from "../../../internal/skin-rig/readHumanMouthRimSides";
+import { AutoMovieHumanSounds } from "../../../skeleton/rig/AutoMovieHumanSounds";
 import type { IHumanVisemeInspection } from "./IHumanVisemeInspection";
 
 /**
@@ -30,13 +22,11 @@ import type { IHumanVisemeInspection } from "./IHumanVisemeInspection";
  * The lining faces the air, so a negative signed distance places a tongue
  * vertex in flesh. The sign is undefined at an open boundary. Count those
  * queries separately so a missing surface cannot pass as containment.
- * For contact, carry each rest landmark on its actual triangle. For PP,
- * measure each rim vertex against the opposite lip's segments.
+ * For PP, measure each rim vertex against the opposite lip's segments.
  * A survey of other oral parts can reuse its prepared lining for speech.
  */
 export function prepareHumanVisemeInspection(
   prepared: IAutoMovieHumanPreparedSkin,
-  mouth: IAutoMovieHumanOralAnatomy,
   lining: ReturnType<typeof prepareHumanMouthLiningQuery> = prepareHumanMouthLiningQuery(
     prepared,
   ),
@@ -75,62 +65,17 @@ export function prepareHumanVisemeInspection(
     )
       to.push(from.at(-1)!);
   }
-  const mesh: IAutoMovieMesh = viewPreparedMesh(prepared.mouthMeshes.find(
-    (part: IAutoMovieHumanPreparedSkinMouthPart): boolean =>
-      part.name === "mouth.tongue",
-  )!.mesh);
-  const landmarks: ReturnType<typeof humanVisemeTongueLandmarks> =
-    humanVisemeTongueLandmarks(mouth.tongue, mouth);
-  const nearest: ReturnType<typeof Inspection.createSignedMeshQuery> = Inspection.createSignedMeshQuery(
-    mesh,
-  );
-  function track(
-    point: AutoMovieVector3Tuple,
-  ): (
-    posed: Float64Array,
-  ) => THREE.Vector3 {
-    const hit: IAutoMovieSignedMeshQueryHit = nearest(point);
-    const start: number = 3 * hit.triangle;
-    const corners: number[] = [
-      mesh.indices![start]!, mesh.indices![start + 1]!, mesh.indices![start + 2]!,
-    ];
-    const rest: THREE.Vector3[] = corners.map((v: number): THREE.Vector3 =>
-      new THREE.Vector3().fromArray(mesh.positions, 3 * v),
-    );
-    const weights: number[] = THREE.Triangle.getBarycoord(
-      new THREE.Vector3().fromArray(hit.point),
-      rest[0]!, rest[1]!, rest[2]!, new THREE.Vector3(),
-    )!.toArray();
-    return (posed: Float64Array): THREE.Vector3 => {
-      const result: THREE.Vector3 = new THREE.Vector3();
-      corners.forEach((v: number, i: number): void => {
-        result.addScaledVector(
-          new THREE.Vector3().fromArray(posed, 3 * v),
-          weights[i]!,
-        );
-      });
-      return result;
-    };
-  }
-  const tip: (posed: Float64Array) => THREE.Vector3 = track(
-    landmarks.points.tip,
-  );
-  const dorsum: (posed: Float64Array) => THREE.Vector3 = track(
-    landmarks.points.dorsum,
-  );
-  const targets: IAutoMovieMeshMorphTarget[] = (body.targets ?? []).filter(
-    (target: IAutoMovieMeshMorphTarget): boolean =>
-      target.name.startsWith("viseme_"),
+  /** Every channel of the sounds at rest, so that no sound keeps the last one's. */
+  const rest: Record<string, number> = Object.fromEntries(
+    Object.values(AutoMovieHumanSounds).flat().map(({ of }) => [of, 0]),
   );
   const probe: IAutoMovieHumanSkinInstance = prepared.instantiate();
   return {
     measure: (
       viseme: AutoMovieViseme,
     ): IAutoMovieInspectionDiagnostics.IFinding[] => {
-      const expressionWeights: Record<string, number> = {};
-      for (const target of targets)
-        expressionWeights[target.name] =
-          viseme !== "sil" && target.name === `viseme_${viseme}` ? 1 : 0;
+      const expressionWeights: Record<string, number> = { ...rest };
+      for (const { of, value } of AutoMovieHumanSounds[viseme]) expressionWeights[of] = value;
       const update: IAutoMovieHumanSkinInstanceUpdateResult = probe.patch({ expressionWeights });
       if (!update.success)
         throw new Error(update.errors.map((e) => e.reason).join("; "));
@@ -154,18 +99,6 @@ export function prepareHumanVisemeInspection(
         { name: "boundary", value: boundary, unit: "vertices", limit: 0 },
         { name: "penetration", value: penetration, unit: "mm", limit: 0 },
       ];
-      const contact: IHumanVisemeTongueContact | undefined =
-        HUMAN_VISEME_TONGUE_CONTACTS[viseme];
-      if (contact !== undefined) {
-        const point: THREE.Vector3 = (contact.point === "tip" ? tip : dorsum)(tongue);
-        const place: THREE.Vector3 = new THREE.Vector3().fromArray(landmarks.places[contact.place]);
-        measurements.push({
-          name: `${contact.point} to ${contact.place}`,
-          value: 1000 * point.distanceTo(place),
-          unit: "mm",
-          limit: HUMAN_MOUTH_PRIOR_MUCOSA,
-        });
-      }
       if (viseme === "PP") {
         const line: THREE.Line3 = new THREE.Line3();
         const sample: THREE.Vector3 = new THREE.Vector3();
@@ -206,7 +139,7 @@ export function prepareHumanVisemeInspection(
         paths: [],
         category: defect ? "error" : "warning",
         confidence: "confirmed",
-        message: `${viseme} tongue containment and oral contact`,
+        message: `${viseme} tongue containment and lip contact`,
         witness: { measurements },
       }];
     },

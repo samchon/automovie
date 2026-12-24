@@ -11,7 +11,6 @@ import type { IHumanJawTargetInput } from "./IHumanJawTargetInput";
 import type { IHumanJawTargetShape } from "./IHumanJawTargetShape";
 import type { IHumanJawTargets } from "./IHumanJawTargets";
 import type { IHumanOralTransfer } from "./IHumanOralTransfer";
-import { closeHumanBilabialRim } from "./closeHumanBilabialRim";
 import { prepareHumanLipCompression } from "./prepareHumanLipCompression";
 import { prepareHumanLipOpening } from "./prepareHumanLipOpening";
 import { prepareHumanMandibularClearance } from "./prepareHumanMandibularClearance";
@@ -40,7 +39,7 @@ import { subtractHumanJawCorrective } from "./subtractHumanJawCorrective";
  * recipient's vestibule. The lining has no HM08 shift of its own, so
  * the soft component is read on the carried skin
  * only. Every channel on the indexed mouth uses one tissue transfer.
- * Speech and opening carry the whole lip through its central and
+ * Opening carries the whole lip through its central and
  * corner controls. The free lining extends the resulting boundary motion
  * with the same harmonic operator as its jaw shares. The mucosa bound to
  * the bone has none, so it rides the jaw as the lower teeth do: the gums and
@@ -61,12 +60,10 @@ import { subtractHumanJawCorrective } from "./subtractHumanJawCorrective";
  * channel's open the same face. `jawLeft`, `jawRight` and `jawForward` keep
  * their channel's name.
  *
- * An unregistered viseme uses the fitted donor motion, `M = H`. A registered
- * jaw keeps the donor's soft component and follows its own opening arc
- * (`deriveHumanVisemeJaws`). After compression against the dental envelope, the soft tissues
+ * After compression against the dental envelope, the soft tissues
  * share a displacement field through their thickness (`prepareHumanOralTransfer`).
  * A direct shape has zero rigid displacement and uses the same material
- * neighbours as the jaw. Each viseme keeps its name. The turn also drives the opening
+ * neighbours as the jaw. The turn also drives the opening
  * corrective. Each channel other than jawOpen therefore stores the difference
  * from the opening at its flexion, for positions and normals alike.
  *
@@ -599,7 +596,6 @@ export function prepareHumanJawTargets(
   const mh: number[] = [0, 0, 0];
   const hm: number[] = [0, 0, 0];
   let opening: IHumanJawTargetShape | undefined;
-  let paths: ReturnType<typeof prepareHumanLipOpening> | null | undefined;
   let transfer: IHumanOralTransfer | null = null;
   const coupled: boolean = mouth !== undefined && input.indices !== undefined &&
     input.lining.length > 0 && open !== undefined;
@@ -836,13 +832,12 @@ export function prepareHumanJawTargets(
     const source: IAutoMovieMeshMorphTarget | undefined = carriedByName.get(
       channel.channel,
     );
-    const speech: boolean = channel.channel.startsWith("viseme_");
-    const active: boolean = channel === open || speech;
-    if (active && paths === undefined)
-      paths = mouth && lipContact && rimSides?.some((side: number): boolean => side !== 0)
-        ? prepareHumanLipOpening(mouth, rimSides, lipContact, positions, lining, includeLip, pivot, lipSides)
-        : null;
-    const whole: boolean = active || coupled;
+    // The lip path adds its vertices to the common ones, so it comes before the list of them.
+    const lip: ReturnType<ReturnType<typeof prepareHumanLipOpening>> | undefined =
+      channel === open && mouth && lipContact && rimSides?.some((side: number): boolean => side !== 0)
+        ? prepareHumanLipOpening(mouth, rimSides, lipContact, positions, lining, includeLip, pivot, lipSides)(channel)
+        : undefined;
+    const whole: boolean = channel === open || coupled;
     const vertices: number[] = whole ? [...weighed] : weighed.slice(0, common);
     if (
       source !== undefined &&
@@ -864,18 +859,11 @@ export function prepareHumanJawTargets(
       }
     }
 
-    const seal: ReturnType<typeof closeHumanBilabialRim> =
-      channel.channel === "viseme_PP" && rimSides
-        ? closeHumanBilabialRim(positions, rimSides, carried, support, vertices)
-        : undefined;
-    const lip: ReturnType<ReturnType<typeof prepareHumanLipOpening>> | undefined =
-      active ? paths?.(channel, carried) : undefined;
-    const compress: boolean = speech || coupled;
-    if (compress) prepareWalls();
+    if (coupled) prepareWalls();
     const relief: ReturnType<typeof prepareHumanLipCompression> | undefined =
-      compress ? compression : undefined;
+      coupled ? compression : undefined;
     const rigid: IBlend["apply"] | undefined =
-      (speech || channel !== open) && relief && clearance
+      channel !== open && relief && clearance
         ? placeJaw.atWeight(1).apply
         : undefined;
     // Read the soft component on the skin. Reuse the consumed donor
@@ -987,7 +975,6 @@ export function prepareHumanJawTargets(
         }
         if (onSubStage !== undefined) ++oralTransferApplies;
         transfer.apply(soft, placeTurn.atWeight(1).apply);
-        seal?.(soft);
       }
     }
     // If `jawOpen` rebuilt `bound` via `redistributeJaw`, bind a fresh turn
@@ -999,8 +986,6 @@ export function prepareHumanJawTargets(
     const base: ArrayLike<number> = coupled ? positions : carried;
     let movedCount: number = 0;
     const sameRest: boolean = rest === positions;
-    const keepRimBase: boolean =
-      !sameRest && seal !== undefined && rimSides !== undefined;
     for (let k: number = 0; k < vertices.length; ++k) {
       const v: number = vertices[k]!;
       const vOff: number = 3 * v;
@@ -1009,13 +994,9 @@ export function prepareHumanJawTargets(
       let jy: number;
       let jz: number;
       if (w === 0) {
-        let tx: number = base[vOff]! + soft[vOff]!;
-        const ty: number = base[vOff + 1]! + soft[vOff + 1]!;
-        const tz: number = base[vOff + 2]! + soft[vOff + 2]!;
-        if (!coupled && relief !== undefined) tx = tx + relief(v, tx, ty, tz);
-        jx = tx - rest[vOff]!;
-        jy = ty - rest[vOff + 1]!;
-        jz = tz - rest[vOff + 2]!;
+        jx = base[vOff]! + soft[vOff]! - rest[vOff]!;
+        jy = base[vOff + 1]! + soft[vOff + 1]! - rest[vOff + 1]!;
+        jz = base[vOff + 2]! + soft[vOff + 2]! - rest[vOff + 2]!;
       } else {
         const bSlot: number = boundSlotOf[v]!;
         if (sameRest && sameTurnJaw && w === jawWeights[v]) {
@@ -1032,16 +1013,12 @@ export function prepareHumanJawTargets(
             joint,
           );
         }
-        let tx: number = base[vOff]! + soft[vOff]!;
-        const ty: number = base[vOff + 1]! + soft[vOff + 1]!;
-        const tz: number = base[vOff + 2]! + soft[vOff + 2]!;
-        if (!coupled && relief !== undefined) tx = tx + relief(v, tx, ty, tz);
         turnBound.solveSlot(
           bSlot,
           w,
-          tx - joint[0]!,
-          ty - joint[1]!,
-          tz - joint[2]!,
+          base[vOff]! + soft[vOff]! - joint[0]!,
+          base[vOff + 1]! + soft[vOff + 1]! - joint[1]!,
+          base[vOff + 2]! + soft[vOff + 2]! - joint[2]!,
           joint,
         );
         jx = joint[0]!;
@@ -1049,9 +1026,7 @@ export function prepareHumanJawTargets(
         jz = joint[2]!;
       }
       if (jx === 0 && jy === 0 && jz === 0) continue;
-      const magnitude: number = Math.hypot(jx, jy, jz);
-      const keepRim: boolean = keepRimBase && rimSides![v] !== 0;
-      if (keepRim ? magnitude === 0 : magnitude <= SIGNIFICANT_SHIFT) continue;
+      if (Math.hypot(jx, jy, jz) <= SIGNIFICANT_SHIFT) continue;
       shift[vOff] = jx;
       shift[vOff + 1] = jy;
       shift[vOff + 2] = jz;

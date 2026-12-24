@@ -143,11 +143,7 @@ describe("prepareHumanLipOpening", (): void => {
       residual: [0.018, -0.008, 0],
       incisorShift: [retreat, fall, 0],
     };
-    const carried: Float64Array = new Float64Array(rawPositions.length);
-    const applyOpening: ReturnType<typeof bindOpening> = bindOpening(
-      motion,
-      carried,
-    );
+    const applyOpening: ReturnType<typeof bindOpening> = bindOpening(motion);
 
     const soft: Float64Array = new Float64Array(rawPositions.length);
     const restOrigin: readonly number[] = [frontM, stomionM, 0];
@@ -222,20 +218,18 @@ describe("prepareHumanLipOpening", (): void => {
     const positions: number[] = [x, y, -0.024, x, y, 0.024, x, y, 0, x, y, 0, x, y + 0.0005, 0];
     const sides: Int8Array = Int8Array.of(1, 1, 1, -1, 0);
     const motion: IHumanJawRig.IMotion = {
-      channel: "viseme_aa", flexion: 0, abduction: 0, twist: 0,
+      channel: "jawOpen", flexion: 0, abduction: 0, twist: 0,
       rotation: [0, 0, 0, 1], residual: [0, 0, 0], incisorShift: [-0.004, -0.01, 0],
-    } as IHumanJawRig.IMotion;
-    const carried: Float64Array = new Float64Array(positions.length);
-    carried.set([-0.004, -0.01, 0], 9);
+    };
     const moved = (near?: Int8Array): number => {
       const soft: Float64Array = new Float64Array(positions.length);
       const rest: number[] = positions.slice(12);
       prepareHumanLipOpening(
         mouth, sides, (): number => mouth.stomion, positions, new Uint8Array(5), (): void => {}, undefined, near,
-      )(motion, carried)(4, rest, rest, soft);
+      )(motion)(4, rest, rest, soft);
       return soft[13]!;
     };
-    assert.ok(Math.abs(moved(Int8Array.of(1, 1, 1, -1, -1)) + 0.01) <= 1e-12);
+    assert.ok(moved(Int8Array.of(1, 1, 1, -1, -1)) < -0.001);
     assert.ok(Math.abs(moved()) <= 1e-12);
   });
 });

@@ -51,7 +51,6 @@ describe("fitHumanFaceUnitJaw", (): void => {
         targets: [
           {
             name: "jawLeft",
-            pack: "faceunits01",
             indices: Uint16Array.of(1, 2, 3, 4, 5),
             deltas: Float32Array.from(deltas),
           },

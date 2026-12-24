@@ -33,12 +33,10 @@ export interface IHumanFaceUnits {
   /** Landmark positions by name, metres in the realized frame. */
   landmarks: ReadonlyMap<string, readonly number[]>;
 
-  /** The targets, `faceunits01`'s then `visemes02`'s. */
+  /** The targets of `faceunits01`. */
   targets: {
     /** The source's name. */
     name: string;
-    /** The source pack. */
-    pack: "faceunits01" | "visemes02";
     /** Region indices of the moved vertices, ascending. */
     indices: Uint16Array;
     /** Shifts in metres, three per moved vertex. */

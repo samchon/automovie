@@ -58,7 +58,7 @@ export function buildHumanCaptureActionMatrix(
     actions =
       plan.frames.map((frame: IHumanCaptureActionFrame) => frame.action);
   } else if (kind === "combined-matrix") {
-    const phrase: IHumanCapturePhrase = prepareHumanCapturePhrase(input.person);
+    const phrase: IHumanCapturePhrase = prepareHumanCapturePhrase();
     fps = phrase.fps;
     actions = listHumanCaptureCombinedActions(
       prepared, phrase, input.touch(HUMAN_CAPTURE_TOUCHES.armAcrossChest),

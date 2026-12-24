@@ -1,8 +1,4 @@
-import type {
-  IAutoMovieHumanPreparedSkin,
-  IAutoMovieHumanVisemeWeights,
-  IAutoMovieJointPose,
-} from "@automovie/interface";
+import type { IAutoMovieHumanPreparedSkin, IAutoMovieJointPose } from "@automovie/interface";
 
 import type { IHumanCaptureAction } from "./IHumanCaptureAction";
 import type { IHumanCapturePoseEntry } from "./IHumanCapturePoseEntry";
@@ -67,22 +63,17 @@ export function listHumanCaptureCombinedActions(
       },
     },
   ];
-  const speech: IAutoMovieHumanVisemeWeights[] = Array.from(
-    { length: phrase.frames },
-    (_: unknown, frame: number): IAutoMovieHumanVisemeWeights =>
-      phrase.at(frame),
-  );
   const across: IHumanCapturePoseEntry = {
     name: "arm-across-chest",
     joints: chest,
   };
   for (const entry of [across, poses.overhead]) {
-    const sample: IHumanCaptureAction["sample"] = {
-      pose: pose(entry),
-      expression: null,
-    };
-    for (const [frame, visemes] of speech.entries())
-      actions.push({ name: `${entry.name} phrase ${frame}`, sample, visemes });
+    const held: IHumanCaptureAction["sample"]["pose"] = pose(entry);
+    for (let frame: number = 0; frame < phrase.frames; ++frame)
+      actions.push({
+        name: `${entry.name} phrase ${frame}`,
+        sample: { pose: held, expression: phrase.at(frame) },
+      });
   }
   return actions;
 }

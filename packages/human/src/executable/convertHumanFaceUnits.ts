@@ -7,16 +7,14 @@
  *   node src/executable/convertHumanFaceUnits.ts <dir>
  *
  * `<dir>` holds `base.obj`, `weights.default.json` and `rig.default.json` from
- * MPFB2 d9648f3, `faceunits/<name>.target` from Anny 8f35dc2 and
- * `visemes02.zip` from files.makehumancommunity.org. Use the original Git
- * blobs to preserve line endings. The script verifies the three MPFB2 files
- * and ZIP against fixed hashes. It records the 52 face-unit hashes in the
+ * MPFB2 d9648f3, and `faceunits/<name>.target` from Anny 8f35dc2. Use the
+ * original Git blobs to preserve line endings. The script verifies the three
+ * MPFB2 files against fixed hashes. It records the 52 face-unit hashes in the
  * output for comparison with the checked-in module.
  */
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { inflateRawSync } from "node:zlib";
 
 const SOURCES = {
   base: {
@@ -30,10 +28,6 @@ const SOURCES = {
   rig: {
     url: "https://github.com/makehumancommunity/mpfb2/blob/d9648f3257a0b9712281d466245f30d656250154/src/mpfb/data/rigs/standard/rig.default.json",
     sha256: "8b949de35c2dd70dbb5094e57a8586c3b9a9f650775a293212581a8f67be6797",
-  },
-  visemes: {
-    url: "https://files.makehumancommunity.org/functional/visemes02.zip",
-    sha256: "a69ab6fb95ddd5f56f70acc7e859f5f9c6ae613c527d577ea1571eff2183d29e",
   },
   faceunits: {
     url: "https://github.com/naver/anny/tree/8f35dc2df1c4062fd2fae86734f9705de50c0c2b/src/anny/data/faceunits01/targets/faceunits",
@@ -126,7 +120,6 @@ function main(dir: string): void {
   const rig = JSON.parse(
     read("rig.default.json", SOURCES.rig.sha256).toString("utf8"),
   ) as Record<string, { parent: string | null }>;
-  const visemeZip: Buffer = read("visemes02.zip", SOURCES.visemes.sha256);
 
   // HM08: positions in decimetres, +X model left, +Y up, +Z forward.
   const hm: number[] = [];
@@ -307,27 +300,14 @@ function main(dir: string): void {
     .sort(byCodeUnits);
   if (faceunitFiles.length !== 52)
     throw new Error(`Expected 52 faceunits, found ${faceunitFiles.length}`);
-  const visemeFiles: Map<string, Buffer> = unzip(visemeZip);
-  const targets = [
-    ...faceunitFiles.map((file) => {
-      const bytes: Buffer = readFileSync(join(faceunitDir, file));
-      return {
-        name: file.replace(/\.target$/, ""),
-        pack: "faceunits01",
-        sha256: createHash("sha256").update(bytes).digest("hex"),
-        rows: parseTarget(bytes.toString("utf8")),
-      };
-    }),
-    ...[...visemeFiles.keys()]
-      .filter((f) => f.startsWith("targets/visemes/") && f.endsWith(".target"))
-      .sort(byCodeUnits)
-      .map((file) => ({
-        name: file.slice("targets/visemes/".length).replace(/\.target$/, ""),
-        pack: "visemes02",
-        sha256: "",
-        rows: parseTarget(visemeFiles.get(file)!.toString("utf8")),
-      })),
-  ].map((target) => {
+  const targets = faceunitFiles.map((file) => {
+    const bytes: Buffer = readFileSync(join(faceunitDir, file));
+    return {
+      name: file.replace(/\.target$/, ""),
+      sha256: createHash("sha256").update(bytes).digest("hex"),
+      rows: parseTarget(bytes.toString("utf8")),
+    };
+  }).map((target) => {
     for (const [v, dx, dy, dz] of target.rows)
       if (
         groupOf[v] === "body" &&
@@ -343,7 +323,6 @@ function main(dir: string): void {
       .sort((a, b) => slot.get(a[0])! - slot.get(b[0])!);
     return {
       name: target.name,
-      pack: target.pack,
       sha256: target.sha256,
       indices: rows.map(([v]) => slot.get(v)!),
       deltas: rows.flatMap(([, dx, dy, dz]) => toMetres(dx, dy, dz)),
@@ -395,8 +374,6 @@ function main(dir: string): void {
     ` * - MPFB2 \`rig.default.json\`, SHA-256 ${SOURCES.rig.sha256},`,
     ` *   ${SOURCES.rig.url}`,
     ` * - \`faceunits01\` by Mika Suominen, ${SOURCES.faceunits.url}`,
-    ` * - \`visemes02.zip\`, SHA-256 ${SOURCES.visemes.sha256} (2026-12-10),`,
-    ` *   ${SOURCES.visemes.url}`,
     ` *`,
     ` * MPFB2's code is GPL-3 and was read as an algorithm only; no code was`,
     ` * copied.`,
@@ -423,7 +400,7 @@ function main(dir: string): void {
     `  targets: [`,
     ...targets.map(
       (t) =>
-        `    { name: ${JSON.stringify(t.name)}, pack: ${JSON.stringify(t.pack)}, sha256: ${JSON.stringify(t.sha256)}, indices: ${JSON.stringify(u16(t.indices))}, deltas: ${JSON.stringify(f32(t.deltas))} },`,
+        `    { name: ${JSON.stringify(t.name)}, sha256: ${JSON.stringify(t.sha256)}, indices: ${JSON.stringify(u16(t.indices))}, deltas: ${JSON.stringify(f32(t.deltas))} },`,
     ),
     `  ],`,
     `};`,
@@ -444,31 +421,6 @@ function main(dir: string): void {
 /** Order strings by UTF-16 code units, as `Array.prototype.sort` does. */
 function byCodeUnits(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
-}
-
-/** Read the stored or deflated entries of a zip archive (APPNOTE 6.3.9). */
-function unzip(zip: Buffer): Map<string, Buffer> {
-  let end: number = zip.length - 22;
-  while (end >= 0 && zip.readUInt32LE(end) !== 0x06054b50) --end;
-  if (end < 0) throw new Error("No end of central directory");
-  const entries: number = zip.readUInt16LE(end + 10);
-  let at: number = zip.readUInt32LE(end + 16);
-  const out: Map<string, Buffer> = new Map();
-  for (let i: number = 0; i < entries; ++i) {
-    const method: number = zip.readUInt16LE(at + 10);
-    const size: number = zip.readUInt32LE(at + 20);
-    const nameLength: number = zip.readUInt16LE(at + 28);
-    const extra: number = zip.readUInt16LE(at + 30);
-    const comment: number = zip.readUInt16LE(at + 32);
-    const local: number = zip.readUInt32LE(at + 42);
-    const name: string = zip.toString("utf8", at + 46, at + 46 + nameLength);
-    const start: number =
-      local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
-    const data: Buffer = zip.subarray(start, start + size);
-    out.set(name, method === 0 ? Buffer.from(data) : inflateRawSync(data));
-    at += 46 + nameLength + extra + comment;
-  }
-  return out;
 }
 
 main(process.argv[2] ?? ".");

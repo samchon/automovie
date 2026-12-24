@@ -51,7 +51,7 @@ const aside = (row: IHumanTongueLaw.IMotion): IHumanTongueLaw.IMotion => {
  * unit answers.
  *
  * Measured: `protrusion` 1, `height`, `lateral` (`aside`) and `curl`.
- * `tongueOut` is the measured unit of the same name.
+ * The channel `tongueOut` is the measured unit of the same name.
  *
  * ESTIMATE, each angle or slide at full weight:
  * - `tipElevation` turns the blade and the tip by `TIP_ELEVATION` each, half the
@@ -125,5 +125,10 @@ export const HUMAN_TONGUE_LAW: IHumanTongueLaw = {
       }),
     ),
   ],
-  tongueOut: { protrusion: 1 },
+  channels: {
+    tongueOut: { protrusion: 1 },
+    tongueTipUp: { tipElevation: 1 },
+    tongueTipLeft: { tipLateral: 1 },
+    tongueTipRight: { tipLateral: -1 },
+  },
 };

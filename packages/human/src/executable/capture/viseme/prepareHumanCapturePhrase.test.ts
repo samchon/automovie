@@ -1,24 +1,18 @@
+import type { IAutoMovieBlendshapeChannel } from "@automovie/interface";
 import assert from "node:assert/strict";
-import type { IAutoMovieHumanVisemeWeights } from "@automovie/interface";
 import { test } from "vitest";
 
-import { HUMAN_CAPTURE_VISEMES } from "./HUMAN_CAPTURE_VISEMES";
 import type { IHumanCapturePhrase } from "./IHumanCapturePhrase";
 import { prepareHumanCapturePhrase } from "./prepareHumanCapturePhrase";
 
-test("the line articulates every isolated mouth on the dialogue clock", (): void => {
-  const phrase: IHumanCapturePhrase = prepareHumanCapturePhrase("speaker");
-  const peaks: Set<string> = new Set();
-  for (let frame: number = 0; frame < phrase.frames; ++frame) {
-    const weights: IAutoMovieHumanVisemeWeights = phrase.at(frame);
-    let peak: number = 0;
-    let strongest: string = "";
-    for (const [name, weight] of Object.entries(weights))
-      if (weight > peak) {
-        strongest = name;
-        peak = weight;
-      }
-    peaks.add(strongest);
+test("the lips are sealed at the /p/ of the line and apart at the /k/ after it", (): void => {
+  const phrase: IHumanCapturePhrase = prepareHumanCapturePhrase();
+  function sealed(frame: number): number {
+    return phrase.at(frame).blendshapes!.find(
+      ({ channel }: IAutoMovieBlendshapeChannel): boolean => channel === "mouthClose",
+    )?.weight ?? 0;
   }
-  assert.deepEqual(peaks, new Set(HUMAN_CAPTURE_VISEMES));
+  // The four phonemes of "packed" share frames 4 to 14 evenly.
+  assert.equal(sealed(5), 1);
+  assert.equal(sealed(10), 0);
 });

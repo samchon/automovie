@@ -1,4 +1,5 @@
 import type {
+  AutoMovieFacialControlChannel,
   AutoMovieQuaternionTuple,
   AutoMovieSkinHelperBone,
   AutoMovieSkinJoint,
@@ -26,7 +27,7 @@ import { prepareHumanTongueWeights } from "./prepareHumanTongueWeights";
 
 /**
  * Derive a Human's tongue helpers from a tongue law: where they sit, how each
- * tongue pose field and ARKit's `tongueOut` move them, and how they weigh the
+ * tongue pose field and channel of the face move them, and how they weigh the
  * tongue.
  *
  * The base lies on the jaw's joint and slides with the jaw
@@ -263,11 +264,14 @@ export function deriveHumanTongueRig(
     ),
   });
 
-  // ARKit tongueOut: each control it sets at its weight.
+  // Each channel of the face: every control that it sets at its weight.
   const expressionJoints: IAutoMovieExpressionJoint[] = [];
-  for (const p of placed) {
+  for (const [channel, fields] of Object.entries(law.channels) as [
+    AutoMovieFacialControlChannel,
+    Partial<Record<keyof IAutoMovieHumanTonguePose, number>>,
+  ][]) for (const p of placed) {
     const sum: number[] = [0, 0, 0, 0, 0, 0];
-    for (const [field, weight] of Object.entries(law.tongueOut) as [
+    for (const [field, weight] of Object.entries(fields) as [
       keyof IAutoMovieHumanTonguePose,
       number,
     ][])
@@ -287,7 +291,7 @@ export function deriveHumanTongueRig(
         }
     if (sum.every((v: number): boolean => v === 0)) continue;
     expressionJoints.push({
-      channel: "tongueOut",
+      channel,
       joint: p.helper,
       flexion: sum[0]!,
       abduction: sum[1]!,

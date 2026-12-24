@@ -6,12 +6,12 @@ import type { IHumanTongueLiningQuery } from "./IHumanTongueLiningQuery";
  * Prepare a fixed-topology open-sheet signed mesh query for the oral lining
  * whose vertex welding, edge manifoldness, vertex-fan topology and static
  * preorder BVH are built once at rest and refitted bottom-up in `O(F)` per
- * viseme directly over `Float64Array` posed coordinates.
+ * pose directly over `Float64Array` posed coordinates.
  *
  * Executes the exact Bærentzen & Aanæs (2005) angle-weighted pseudonormal
  * signed distance, open-rim boundary classification and lowest-triangle
  * tie-breaking of `AutoMovieGeometryMeshInspectionOperations.createSignedMeshQuery(..., { boundary: "open" })`
- * with zero `Array.from` copies or per-viseme BVH/topology rebuilds.
+ * with zero `Array.from` copies or per-pose BVH/topology rebuilds.
  *
  * References: J. A. Bærentzen and H. Aanæs, "Signed distance computation
  * using the angle weighted pseudonormal", IEEE TVCG 11(3), 2005; Bullet
@@ -77,7 +77,7 @@ function instantiateOpenSheetQuery(
     nodeCount,
   }: IOpenSheetTopology = topology;
 
-  // Reusable per-pose geometric buffers refitted in O(F) per viseme.
+  // Reusable per-pose geometric buffers refitted in O(F).
   // Per-triangle layout (26 doubles):
   // [0..2] a, [3..5] b, [6..8] c, [9..11] ab, [12..14] ac,
   // [15..17] unit normal, [18] aa, [19] bb, [20] abac, [21] det,

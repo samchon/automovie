@@ -1,6 +1,5 @@
 import { AutoMovieGeometryKinematicsOperations, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type {
-  AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanJawArticulation,
@@ -9,7 +8,6 @@ import type {
   IAutoMovieHumanSkinInstance,
   IAutoMovieHumanSkinInstanceSnapshot,
   IAutoMovieHumanToothPlacement,
-  IAutoMovieMotionSample,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
@@ -17,7 +15,6 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieHumanJawPose } from "../../skeleton/pose/AutoMovieHumanJawPose";
-import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
 import { humanSkeletonMathRotate } from "../kinematics/skeleton-math/humanSkeletonMathRotate";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
@@ -26,10 +23,7 @@ import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import type { IHumanJawRig } from "./IHumanJawRig";
 import { skinShapeSteps } from "./archive/skinShapeSteps";
 import { deriveHumanSkinSkeleton } from "./deriveHumanSkinSkeleton";
-import { deriveHumanVisemeJaws } from "./deriveHumanVisemeJaws";
 import { deriveRegisteredHumanJaw } from "./deriveRegisteredHumanJaw";
-import { humanVisemeJoints } from "./humanVisemeJoints";
-import { prepareHumanExpression } from "./prepareHumanExpression";
 import { prepareHumanSkin } from "./prepareHumanSkin";
 
 type Registration = IAutoMovieHumanPreparedSkinJaw.IRegistration;
@@ -188,17 +182,7 @@ test("paired yaw endpoints support different left and right excursions", (): voi
   assert.match(notes[0]!, /9\.00 mm aside and the head names 10\.00 mm/u);
 });
 
-test("a donor speech slide cannot supply an unobserved jaw excursion", (): void => {
-  const jaw: IHumanJawRig = deriveRegisteredHumanJaw({ teeth: incisors() }, registration());
-  const motions: IHumanJawRig.IMotion[] = deriveHumanVisemeJaws(
-    jaw, (name: string): IHumanRigidMotion | null => name === "viseme_aa"
-      ? { rotation: [0, 0, 0, 1], translation: [0.01, 0, 0.02] } : null,
-  );
-  assert.ok(V.norm(motions[0]!.incisorShift) < 1e-12);
-  assert.ok(V.norm(motions[0]!.residual) < 1e-12);
-});
-
-test("a skinned tooth follows neutral travel, paired yaw and the spoken opening arc", (): void => {
+test("a skinned tooth follows neutral travel, paired yaw and the opening arc", (): void => {
   const face: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
   // In this symmetric mouth the left edge and the midpoint share X and Y.
   function tip(name: string): [number, number] {
@@ -260,19 +244,19 @@ test("a skinned tooth follows neutral travel, paired yaw and the spoken opening 
       assert.ok(Math.abs(position()[2] - expected) <= tolerance + step);
     }
     assert.ok(instance.restore(rest).success);
-    assert.ok(instance.patch({ expressionWeights: { viseme_aa: 1 } }).success);
-    const speech: AutoMovieVector3Tuple = position();
-    assert.ok(speech[1] < origin[1] - tolerance);
-    assert.ok(Math.abs(speech[2]) <= tolerance);
-    // The same measured chord must reproduce the full speech position
+    assert.ok(instance.patch({ expressionWeights: { jawOpen: 1 } }).success);
+    const opened: AutoMovieVector3Tuple = position();
+    assert.ok(opened[1] < origin[1] - tolerance);
+    assert.ok(Math.abs(opened[2]) <= tolerance);
+    // The same measured chord must reproduce the full opening
     // through the direct joint API, including its front-to-back component.
     const direct: IAutoMovieHumanJawArticulation =
-      AutoMovieHumanJawPose.read(skin, { opening: V.distance(origin, speech) });
+      AutoMovieHumanJawPose.read(skin, { opening: V.distance(origin, opened) });
     assert.ok(instance.restore(rest).success);
     assert.ok(instance.patch({
       joints: [{ bone: "jaw", flexion: direct.flexion, abduction: 0, twist: 0 }],
     }).success);
-    assert.ok(V.distance(position(), speech) <= tolerance);
+    assert.ok(V.distance(position(), opened) <= tolerance);
   } finally {
     instance.dispose();
   }
@@ -348,51 +332,6 @@ test("the resolved jaw reproduces both condyles and the incisor in a tilted fram
     assert.equal(aside.jawLeft, 0);
     assert.equal(aside.diagnostics?.length, 1);
   }
-});
-
-test("viseme targets and playback agree at the registered range boundary", (): void => {
-  const input: Registration = registration();
-  const jaw: IHumanJawRig = deriveRegisteredHumanJaw(createHumanSkinTubeFace().mouth, input);
-  const condyles: AutoMovieVector3Tuple =
-    V.scale(V.add(input.leftCondyle, input.rightCondyle), 0.0005);
-  const rig: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(createHumanSkinTubeFrames(), jaw);
-  // A quarter opening turn followed by a turn about the forward axis.
-  // Both exceed the registered range. The midpoint translates independently.
-  const s: number = Math.sin(0.1) * Math.SQRT1_2;
-  const c: number = Math.cos(0.1) * Math.SQRT1_2;
-  const rotation: AutoMovieQuaternionTuple = [s, s, -c, c];
-  const midpoint: AutoMovieVector3Tuple = V.add(condyles, [0.003, -0.002, 0.001]);
-  const translation: AutoMovieVector3Tuple =
-    V.sub(midpoint, humanSkeletonMathRotate(rotation, condyles));
-  const motions: IHumanJawRig.IMotion[] = deriveHumanVisemeJaws(
-    jaw, (name: string): IHumanRigidMotion | null => name === "viseme_aa" ? { rotation, translation } : null,
-  );
-  const target: IHumanJawRig.IMotion = motions[0]!;
-  assert.equal(target.flexion, jaw.flexionLimit);
-  assert.equal(Math.abs(target.abduction) + Math.abs(target.twist), 0);
-  const sample: IAutoMovieMotionSample = prepareHumanExpression(
-    rig.skeleton, { visemeJoints: humanVisemeJoints(motions, [], [], new Map()) },
-  )({
-    pose: { skeleton: rig.skeleton.id, root: null, joints: [] },
-    expression: null,
-  }, { aa: 1 }).sample;
-  const resolved: IAutoMovieResolvedBone[] = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
-    rig.skeleton, rig.jointAxes, rig.restFrames,
-  )(sample.pose);
-  const bone: IAutoMovieResolvedBone = resolved.find(
-    (entry: IAutoMovieResolvedBone): boolean => entry.bone === "jaw",
-  )!;
-  const { x, y, z, w }: IAutoMovieQuaternion = bone.worldRotation;
-  function moved(point: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-    return V.add(
-      V.add(jaw.pivot, target.residual),
-      humanSkeletonMathRotate([x, y, z, w], V.sub(point, jaw.pivot)),
-    );
-  }
-  // At maximum opening, the physical midpoint reaches the recipient's
-  // observed slide, independently of the mismatched donor displacement.
-  assert.ok(V.distance(moved(condyles),[0.008, 1.536, 0]) < 1e-12);
-  assert.ok(V.distance(moved(jaw.incisor), V.add(jaw.incisor, target.incisorShift)) < 1e-12);
 });
 
 test("refuses conflicting observations, impossible circles and missing named teeth", (): void => {
@@ -492,11 +431,4 @@ test("registered guidance turns about the working condyle", (): void => {
     );
     assert.ok(V.distance(delta, channel.incisorShift) < 1e-12);
   }
-  // A viseme keeps its opening and leaves no donor slide behind.
-  const spoken: IHumanJawRig.IMotion = deriveHumanVisemeJaws(
-    jaw, (name: string): IHumanRigidMotion | null => name === "viseme_aa"
-      ? { rotation: [0, 0, -Math.sin(0.1), Math.cos(0.1)], translation: [0.02, 0, 0.01] } : null,
-  )[0]!;
-  assert.ok(V.norm(spoken.incisorShift) > 0);
-  assert.ok(V.norm(spoken.residual) < 1e-12);
 });

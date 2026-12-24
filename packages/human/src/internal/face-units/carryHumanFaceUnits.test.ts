@@ -4,7 +4,6 @@ import { describe, test } from "vitest";
 import { prepareHumanSkinTargetShape } from "../skin-rig/prepareHumanSkinTargetShape";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { humanBodyTemplateNormals } from "../body-weights/humanBodyTemplateNormals";
-import { humanEyelidPortBand } from "../head/eyelid-port/humanEyelidPortBand";
 import { prepareHumanFaceUnitRegion } from "./prepareHumanFaceUnitRegion";
 import { prepareHumanFaceUnitTargets } from "./prepareHumanFaceUnitTargets";
 import { prepareHumanThinPlateSpline } from "../thin-plate-spline/prepareHumanThinPlateSpline";
@@ -80,42 +79,11 @@ const NO_FOLLOWERS: IHumanFaceUnitsFollowers = {
 };
 
 describe("carryHumanFaceUnits", (): void => {
-  test.each([false, true])("the generated eye lining excludes donor motion without a port (bound %s)", (bound: boolean): void => {
-    const { faceLandmarks } = createHumanSkinTubeFace();
-    const owners: string[] = ["head.mass", "eye.left", "eye.right"];
-    const coordinates: number[] = [0, 0, 0, 1, 1, 0, 2, 1, 0, 1, 0, 0];
-    const region: ReturnType<typeof prepareHumanFaceUnitRegion> = prepareHumanFaceUnitRegion({
-      positions: Array.from({ length: 4 }, (): number[] => [0.09, 1.565, 0.032]).flat(),
-      normals: Array.from({ length: 4 }, (): number[] => [1, 0, 0]).flat(),
-      // A surface without triangles leaves HM08's region where its landmarks do.
-      indices: [],
-      coordinates, owners,
-      palette: ["head"],
-      boneIndices: new Uint8Array(16),
-      weights: Array.from({ length: 4 }, (): number[] => [1, 0, 0, 0]).flat(),
-      rimSides: new Int8Array(4),
-      coincident: Int32Array.of(0, 1, 2, 3),
-      lipContact: (): number => faceLandmarks.stomion[1]!,
-      landmarks: faceLandmarks,
-    });
-    const targets = prepareHumanFaceUnitTargets({
-      region, followers: NO_FOLLOWERS, coincident: Int32Array.of(0, 1, 2, 3),
-      coordinates, owners, influence: bound ? new Map([[3, 0.5]]) : undefined,
-      keep: (name: string): boolean => name === "cheekPuff",
-    });
-    assert.ok(targets.length > 0);
-    for (const target of targets) {
-      assert.ok(target.indices!.includes(0));
-      assert.ok(!target.indices!.includes(1) && !target.indices!.includes(2));
-      assert.equal(target.indices!.includes(3), bound);
-    }
-  });
-
   test.each([false, true])("a donor moves only the free part of the orbit (bound %s)", (bound: boolean): void => {
     const { faceLandmarks }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
-    const owners: string[] = ["trunk", humanEyelidPortBand("eye.pocket"), "eye.pocket"];
+    const owners: string[] = ["trunk", "eye.pocket"];
     const coordinates: number[] = [
-      0, 0, 0, 1, 1, 0, 1, 2, 0, 1, 3, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 1, 0, 0, 2, 0, 0, 3, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0,
     ];
     const positions: number[] = Array.from({ length: 7 }, (): number[] => [0.09, 1.565, 0.032]).flat();
     const region: ReturnType<typeof prepareHumanFaceUnitRegion> = prepareHumanFaceUnitRegion({
@@ -131,7 +99,7 @@ describe("carryHumanFaceUnits", (): void => {
       landmarks: faceLandmarks,
     });
     // A host receives a quarter of its donor motion from a harmonic
-    // cover of three quarters. The shelf is fixed even at its outer end.
+    // cover of three quarters. The pocket stands still at a cover of none.
     const influence: Map<number, number> | undefined = bound
       ? new Map([[0, 0.75], [1, 1], [2, 1], [3, 1], [4, 0]])
       : undefined;
@@ -158,14 +126,8 @@ describe("carryHumanFaceUnits", (): void => {
         `${target.name} keeps ${kept} of the donor shift`,
       );
       assert.ok(magnitude(4) < 1e-12 && magnitude(5) < 1e-12, target.name);
-      const band: number[] = [1, 2, 3].map(magnitude);
-      if (bound)
-        for (const shift of band)
-          assert.ok(shift < 1e-12, `${target.name} moved the strip by ${shift} m`);
-      else {
-        assert.ok(band[0]! > band[1]! && band[1]! > band[2]!);
-        assert.ok(Math.abs(band[1]! / free - 0.5) < 1e-8);
-      }
+      for (const v of [1, 2, 3])
+        assert.ok(Math.abs(magnitude(v) / free - (bound ? 0 : 1)) < 1e-10, `${target.name} at ${v}`);
     }
   });
 
@@ -472,7 +434,6 @@ describe("carryHumanFaceUnits", (): void => {
         targets: [
           {
             name: "shiftX",
-            pack: "faceunits01",
             indices: Uint16Array.of(0, 1, 2, 3),
             deltas: Float32Array.of(
               0.01, 0, 0,

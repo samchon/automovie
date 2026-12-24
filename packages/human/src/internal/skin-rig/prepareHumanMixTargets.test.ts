@@ -108,8 +108,7 @@ describe("prepareHumanMixTargets", (): void => {
     assert.ok(Math.min(...gaps(...targets, ...correctives)) > 0);
   });
 
-  test("asks nothing of two visemes, which share one voice, nor of two ways of one jaw", (): void => {
-    assert.deepEqual(correct({ viseme_PP: [1, 0.7], viseme_aa: [-1, 0.6] }).correctives, []);
+  test("asks nothing of two ways of one jaw", (): void => {
     assert.deepEqual(correct({ jawForward: [1, 0.7], jawLeft: [-1, 0.6] }).correctives, []);
   });
 });

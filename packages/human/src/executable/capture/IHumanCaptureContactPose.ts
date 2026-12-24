@@ -14,7 +14,7 @@ export interface IHumanCaptureContactPose {
   readonly joints: readonly IAutoMovieJointPose[];
 
   /**
-   * Expression weights by ARKit channel or morph target name; every name any
+   * Expression weights by facial channel; every name any
    * pose of the matrix sets is cleared in the others.
    */
   readonly expression: Readonly<Record<string, number>>;

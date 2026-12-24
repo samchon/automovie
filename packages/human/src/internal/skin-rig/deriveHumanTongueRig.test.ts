@@ -516,20 +516,20 @@ describe("deriveHumanTongueRig", (): void => {
     }
   });
 
-  test("binds ARKit tongueOut to the tongue helpers, sliding the tip out", (): void => {
-    assert.ok(rig.expressionJoints.length > 0);
-    assert.ok(rig.expressionJoints.every((j) => j.channel === "tongueOut"));
-    const helpers = rig.expressionJoints.map((j) => ({
+  test("binds the tongue's channels to its helpers, sliding the tip out and lifting it", (): void => {
+    const pose = (channel: string): IAutoMovieHelperPose[] => rig.expressionJoints.filter((j) => j.channel === channel).map((j) => ({
       bone: j.joint as IAutoMovieHelperPose["bone"],
       flexion: j.flexion,
       abduction: j.abduction,
       twist: j.twist,
       translation: j.translation ?? null,
     }));
-    const tip = place(rig, JAW, helpers).get("tongueTip")!.position;
+    const tip = place(rig, JAW, pose("tongueOut")).get("tongueTip")!.position;
+    const raised = place(rig, JAW, pose("tongueTipUp")).get("tongueTip")!.position;
     const still = place(rig, JAW).get("tongueTip")!.position;
     assert.ok(tip[0] - still[0] > 0.01);
     assert.ok(Math.abs(tip[2] - still[2]) < 1e-12, "tongueOut stays on the midline");
+    assert.ok(raised[1] > still[1], "tongueTipUp lifts the tip");
   });
 
   test("weighs every tongue point bilaterally, the tip to the tip and the root to the root", (): void => {

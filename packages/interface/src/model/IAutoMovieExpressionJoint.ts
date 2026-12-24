@@ -1,9 +1,9 @@
-import type { AutoMovieArkitChannel } from "../expression/AutoMovieArkitChannel";
+import type { AutoMovieFacialControlChannel } from "../expression/AutoMovieFacialControlChannel";
 import type { IAutoMovieJointMotion } from "../pose/IAutoMovieJointMotion";
 
 /**
- * Moves a joint by an ARKit channel's weight, for a channel a joint carries,
- * such as `jawOpen` on the jaw or `eyeBlinkLeft` on the left upper lid.
+ * Moves a joint by the weight of a channel of the face, for a channel that a joint
+ * carries, such as `jawOpen` on the jaw or `tongueTipUp` on the tip of the tongue.
  *
  * At weight `w` the joint moves by `w` times the motion, summed with the
  * pose's own articulation and the other channels on the joint and clamped to
@@ -14,6 +14,6 @@ import type { IAutoMovieJointMotion } from "../pose/IAutoMovieJointMotion";
  * name, which carries what the joint cannot, such as a bone's slide.
  */
 export interface IAutoMovieExpressionJoint extends IAutoMovieJointMotion {
-  /** ARKit channel whose weight moves the joint. */
-  channel: AutoMovieArkitChannel;
+  /** Channel of the face whose weight moves the joint. */
+  channel: AutoMovieFacialControlChannel;
 }

@@ -29,7 +29,6 @@ import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeF
 import { createHumanSkinTubeMesh } from "../test/skin-rig/createHumanSkinTubeMesh";
 import { prepareHumanSkinTube } from "../test/skin-rig/prepareHumanSkinTube";
 import { createHumanSkinInstance } from "./createHumanSkinInstance";
-import { humanJawAngles } from "./humanJawAngles";
 import { prepareHumanSkin } from "./prepareHumanSkin";
 
 /**
@@ -257,15 +256,15 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       }
       if (part.name !== "mouth.tongue")
         assert.equal((part.mesh.targets?.length ?? 0) > 0, part.bone === "jaw");
-      else assert.ok((part.mesh.targets ?? []).every(({ name }) => name.startsWith("viseme_")));
+      else assert.equal(part.mesh.targets?.length ?? 0, 0);
     }
     // This jaw has no registered guidance and opens about its centre alone. The
     // other channels also slide it, and the tongue's base with it.
-    // Every ARKit jaw channel turns the jaw joint; tongueOut moves the tongue
-    // helpers.
+    // Every ARKit jaw channel turns the jaw joint; the tongue's channels move the
+    // tongue helpers.
     assert.deepEqual(
       prepared.model.expressionJoints!
-        .filter((j) => j.channel !== "tongueOut")
+        .filter((j) => !j.channel.startsWith("tongue"))
         .map((j) => [j.channel, j.joint])
         .sort(),
       [
@@ -280,29 +279,12 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     );
     assert.ok(
       prepared.model.expressionJoints!
-        .filter((j) => j.channel === "tongueOut")
+        .filter((j) => j.channel.startsWith("tongue"))
         .every((j) => tongueHelpers.has(j.joint)),
     );
     assert.ok(prepared.jaw.reach > 0 && prepared.jaw.protrusion > 0 && prepared.jaw.lateral > 0);
-    // Every viseme but sil turns the jaw joint, and the consonants that close
-    // the tongue on the roof move its helpers.
-    const visemeJoints = prepared.model.visemeJoints!;
-    assert.deepEqual(
-      [...new Set(visemeJoints.filter((j) => j.joint === "jaw").map((j) => j.viseme))].sort(),
-      ["CH", "DD", "E", "FF", "I", "O", "PP", "RR", "SS", "TH", "U", "aa", "kk", "nn"],
-    );
-    assert.deepEqual(
-      [...new Set(visemeJoints.filter((j) => j.joint !== "jaw" && j.joint !== "tongueBase").map((j) => j.viseme))].sort(),
-      ["CH", "DD", "RR", "SS", "TH", "kk", "nn"],
-    );
-    assert.ok(
-      visemeJoints.filter((j) => j.joint !== "jaw").every((j) => tongueHelpers.has(j.joint)),
-    );
-    // Each viseme keeps its own target on the face.
     const bodyTargets = new Set((prepared.bodyMesh.targets ?? []).map((t) => t.name));
     assert.equal(bodyTargets.size, prepared.bodyMesh.targets?.length, "two targets share a name");
-    for (const viseme of ["aa", "PP", "TH", "kk", "U"])
-      assert.ok(bodyTargets.has(`viseme_${viseme}`), `viseme_${viseme}`);
 
     // Passes full engine model validation (including skin weights, correctives and driven targets).
     const validation = Validation.validateModel({
@@ -421,7 +403,6 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     const targets: IAutoMovieMeshMorphTarget[] = [
       "eyeLookDownLeft",
       "mouthSmileRight",
-      "viseme_sil",
     ].map(
       (name: string): IAutoMovieMeshMorphTarget => ({
         name,
@@ -440,7 +421,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     assert.ok(eye >= 0);
     assert.ok(
       instance.patch({
-        expressionWeights: { eyeLookDownLeft: 1, mouthSmileRight: 0.5, viseme_sil: 1 },
+        expressionWeights: { eyeLookDownLeft: 1, mouthSmileRight: 0.5 },
       }).success,
     );
     assert.notDeepEqual(
@@ -449,7 +430,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     );
     assert.deepEqual(
       Array.from(instance.morphWeights(), (value: number | undefined): number => value ?? 0),
-      [0, 0.5, 0],
+      [0, 0.5],
     );
     instance.dispose();
   });
@@ -478,33 +459,6 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       restPos[lowerLip * 3 + 1]! - openPos[lowerLip * 3 + 1]!;
     assert.equal(jawWeight(upperLip), 0, "the upper lip rides the head");
     assert.ok(lowerDrop > 0.015, `lower lip must drop with jaw, dropped ${lowerDrop} m`);
-  });
-
-  test("a viseme's weight moves the joints its viseme binds, in place of their channels", (): void => {
-    const prepared: IAutoMovieHumanPreparedSkin = prepareSyntheticSkin();
-    const flexion = (weights: Record<string, number>): number => {
-      const inst = prepared.instantiate();
-      assert.equal(inst.patch({ expressionWeights: weights }).success, true);
-      const jaw = inst.resolvedBones().find((b) => b.bone === "jaw")!;
-      const rest = prepared.restBones.find((b) => b.bone === "jaw")!;
-      // The jaw's turn from rest, split into its clinical angles.
-      const q = jaw.worldRotation;
-      const r = rest.worldRotation;
-      return humanJawAngles([
-        r.w * q.x - r.x * q.w - r.y * q.z + r.z * q.y,
-        r.w * q.y + r.x * q.z - r.y * q.w - r.z * q.x,
-        r.w * q.z - r.x * q.y + r.y * q.x - r.z * q.w,
-        r.w * q.w + r.x * q.x + r.y * q.y + r.z * q.z,
-      ])[0];
-    };
-    const visemeJoints = prepared.model.visemeJoints!;
-    const aa: number = visemeJoints.find((j) => j.viseme === "aa" && j.joint === "jaw")!.flexion!;
-    const open: number = prepared.model.expressionJoints!.find((j) => j.channel === "jawOpen")!.flexion!;
-    assert.ok(Math.abs(flexion({ viseme_aa: 1 }) - aa) < 1e-6, "aa sets the jaw alone");
-    // A held viseme takes the jaw from its channel; a half-spoken one shares it.
-    assert.ok(Math.abs(flexion({ viseme_aa: 1, jawOpen: 1 }) - aa) < 1e-6);
-    assert.ok(Math.abs(flexion({ viseme_aa: 0.5, jawOpen: 1 }) - (0.5 * aa + 0.5 * open)) < 1e-6);
-    assert.ok(Math.abs(flexion({ jawOpen: 1 }) - open) < 1e-6, "the channel alone outside speech");
   });
 
   test("two interleaved instances pose independently with atomic rollback, disposal and zero warm regen", (): void => {

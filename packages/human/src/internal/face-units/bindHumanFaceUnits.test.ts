@@ -71,7 +71,6 @@ function plane(
     targets: [
       {
         name: "all",
-        pack: "faceunits01",
         indices: Uint16Array.from(indices),
         deltas: new Float32Array(3 * indices.length).fill(0.001),
       },

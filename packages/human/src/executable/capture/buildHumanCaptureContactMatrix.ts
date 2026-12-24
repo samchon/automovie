@@ -1,21 +1,15 @@
-import {
-  AutoMovieGeometryArkitChannels,
-  AutoMovieGeometryFilmToleranceOperations as Tolerance,
-} from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations as Tolerance } from "@automovie/geometry";
 import type {
-  AutoMovieArkitChannel,
-  AutoMovieViseme,
+  AutoMovieFacialControlChannel,
   IAutoMovieBlendshapeChannel,
   IAutoMovieCaptureInstant,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinInstance,
   IAutoMovieHumanSkinInstanceUpdateResult,
   IAutoMovieHumanSkinPreparationStage,
-  IAutoMovieHumanVisemeWeights,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieJointPose,
   IAutoMovieMark,
-  IAutoMovieMeshMorphTarget,
   IAutoMovieMotionSample,
 } from "@automovie/interface";
 import {
@@ -49,7 +43,6 @@ import { listHumanCaptureContactPoses } from "./listHumanCaptureContactPoses";
 import { prepareHumanCaptureCamera } from "./prepareHumanCaptureCamera";
 import { prepareHumanCaptureRegion } from "./prepareHumanCaptureRegion";
 import { prepareHumanCaptureSamples } from "./prepareHumanCaptureSamples";
-import { HUMAN_CAPTURE_VISEMES } from "./viseme/HUMAN_CAPTURE_VISEMES";
 
 /**
  * Build `<person>@contact-matrix` (#5093): seek across the poses
@@ -94,31 +87,16 @@ export function buildHumanCaptureContactMatrix(input: {
 }): IHumanCaptureActionScene {
   const { person, prepared, instance, root, scene, camera } = input;
   const verifyReadback: boolean = input.readback !== false;
-  const targets: Set<string> = new Set(
-    (prepared.bodyMesh.targets ?? [])
-      .filter(
-        (target: IAutoMovieMeshMorphTarget): boolean =>
-          target.name.startsWith("viseme_") && (target.driver ?? null) === null,
-      )
-      .map((target: IAutoMovieMeshMorphTarget): string => target.name),
-  );
-  const visemes: string[] = HUMAN_CAPTURE_VISEMES.map(
-    (viseme: AutoMovieViseme): string => `viseme_${viseme}`,
-  ).filter((name: string): boolean => name === "viseme_sil" || targets.has(name));
   const poses: IHumanCaptureContactPose[] = listHumanCaptureContactPoses(
     prepared,
-    visemes,
     input.touch,
   );
   const actions: IHumanCaptureAction[] = poses.map(
     (pose: IHumanCaptureContactPose): IHumanCaptureAction => {
-      const channels: IAutoMovieBlendshapeChannel[] = [];
-      let visemes: IAutoMovieHumanVisemeWeights | undefined;
-      for (const [name, weight] of Object.entries(pose.expression))
-        if (AutoMovieGeometryArkitChannels.has(name as AutoMovieArkitChannel))
-          channels.push({ channel: name as AutoMovieArkitChannel, weight });
-        else if (name.startsWith("viseme_"))
-          (visemes ??= {})[name.slice("viseme_".length) as AutoMovieViseme] = weight;
+      const channels: IAutoMovieBlendshapeChannel[] = Object.entries(pose.expression).map(
+        ([name, weight]: [string, number]): IAutoMovieBlendshapeChannel =>
+          ({ channel: name as AutoMovieFacialControlChannel, weight }),
+      );
       return {
         name: pose.name,
         sample: {
@@ -127,7 +105,6 @@ export function buildHumanCaptureContactMatrix(input: {
             ? null
             : { preset: "neutral", intensity: 1, blendshapes: channels },
         },
-        visemes,
       };
     },
   );

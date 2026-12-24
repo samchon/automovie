@@ -1,10 +1,12 @@
 import type {
+  AutoMovieViseme,
   IAutoMovieBone,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieJointPose,
 } from "@automovie/interface";
 
 import type { IHumanSelfContactDeclaration } from "../../internal/self-contact/IHumanSelfContactDeclaration";
+import { AutoMovieHumanSounds } from "../../skeleton/rig/AutoMovieHumanSounds";
 import { HUMAN_CAPTURE_SEATED_FLEXION } from "./HUMAN_CAPTURE_SEATED_FLEXION";
 import { HUMAN_CAPTURE_TOUCHES } from "./HUMAN_CAPTURE_TOUCHES";
 import type { IHumanCaptureContactPose } from "./IHumanCaptureContactPose";
@@ -12,13 +14,14 @@ import type { IHumanCaptureTouch } from "./IHumanCaptureTouch";
 import { captureJointPose } from "./captureJointPose";
 import { humanCaptureChinToChest } from "./humanCaptureChinToChest";
 import { prepareHumanCaptureLimit } from "./prepareHumanCaptureLimit";
+import { HUMAN_CAPTURE_VISEMES } from "./viseme/HUMAN_CAPTURE_VISEMES";
 
 /**
  * List the poses of the contact matrix (#5093): neutral, the arms adducted,
  * the elbow and the knee in deep flexion, a deep squat, seated with the
  * thighs together, the legs crossed, the arm across the chest, the hand on
  * the cheek, the chin to the chest, the jaw closed and open, a full blink and
- * each viseme the skin carries, including silence at rest.
+ * each sound of speech, including silence at rest.
  *
  * Deep flexions take the prepared rig's own limits. The two palms and the
  * seated thighs lie on the places that `HUMAN_CAPTURE_TOUCHES` declares.
@@ -34,13 +37,11 @@ import { prepareHumanCaptureLimit } from "./prepareHumanCaptureLimit";
  * the hand on the face are touches, which no crossing satisfies.
  *
  * @param prepared The skin and skeleton whose surfaces and ranges bound the poses.
- * @param visemes The skin's viseme target names, such as `viseme_FF`.
  * @param touching Gives the pose in which one place of this person lies on another.
  * @returns The poses in the subject's order.
  */
 export function listHumanCaptureContactPoses(
   prepared: IAutoMovieHumanPreparedSkin,
-  visemes: readonly string[],
   touching: (touch: IHumanCaptureTouch) => IAutoMovieJointPose[],
 ): IHumanCaptureContactPose[] {
   const { skeleton } = prepared;
@@ -264,12 +265,12 @@ export function listHumanCaptureContactPoses(
     face("jaw-closed", {}),
     face("jaw-open", { jawOpen: 1 }),
     face("full-blink", { eyeBlinkLeft: 1, eyeBlinkRight: 1 }),
-    ...visemes.map(
-      (target: string): IHumanCaptureContactPose =>
+    ...HUMAN_CAPTURE_VISEMES.map(
+      (sound: AutoMovieViseme): IHumanCaptureContactPose =>
         face(
-          target,
-          target === "viseme_sil" ? {} : { [target]: 1 },
-          target === "viseme_FF"
+          `viseme_${sound}`,
+          Object.fromEntries(AutoMovieHumanSounds[sound].map(({ of, value }) => [of, value])),
+          sound === "FF"
             ? [touch("lining", "mouth.teeth.upper"), touch("jaw", "mouth.teeth.upper")]
             : [],
         ),

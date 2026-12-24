@@ -16,7 +16,6 @@ import type {
   IAutoMovieMeshPhysicalVertices,
   IAutoMovieResolvedBone,
   IAutoMovieSkeleton,
-  IAutoMovieVisemeJoint,
 } from "@automovie/interface";
 
 import { HUMAN_LID_LAW } from "../eye-rig/HUMAN_LID_LAW";
@@ -48,9 +47,7 @@ import { quantizeSkinWeightRowU16 } from "./archive/quantizeSkinWeightRowU16";
 import { createHumanHarmonicProfile } from "./createHumanHarmonicProfile";
 import { deriveHumanTongueRig } from "./deriveHumanTongueRig";
 import { deriveHumanTongueSlides } from "./deriveHumanTongueSlides";
-import { deriveHumanVisemeJaws } from "./deriveHumanVisemeJaws";
 import { fillHumanMouthLining } from "./fillHumanMouthLining";
-import { humanVisemeJoints } from "./humanVisemeJoints";
 import { prepareHumanExpression } from "./prepareHumanExpression";
 import { prepareHumanJawPose } from "./prepareHumanJawPose";
 import { prepareHumanJawRedistribution } from "./prepareHumanJawRedistribution";
@@ -62,12 +59,11 @@ import { prepareHumanMouthTargets } from "./prepareHumanMouthTargets";
 import { prepareHumanPhysicalVertices } from "./prepareHumanPhysicalVertices";
 import { prepareHumanSkinTargetShape } from "./prepareHumanSkinTargetShape";
 import { readHumanMouthRimSides } from "./readHumanMouthRimSides";
-import { solveHumanVisemeTongues } from "./solveHumanVisemeTongues";
 import { supportsHumanJawChannel } from "./supportsHumanJawChannel";
 
 /**
  * Bind the face: the lids, the jaw and the mouth's lining, and the targets and
- * joints of its expressions and visemes.
+ * joints of its expressions.
  *
  * The answer follows from the input alone, so a preparation may keep it
  * (`IHumanStageKeeper`). The observer sees the work and decides nothing.
@@ -288,7 +284,7 @@ export function prepareHumanFaceSkin(
   lap("lining");
 
   // Quantize skin weights to their final U16 fixed points before baking
-  // lid/jaw/viseme targets and self-contact so every inverse-skinned target
+  // lid/jaw targets and self-contact so every inverse-skinned target
   // matches runtime skinning bit for bit.
   const quantFloored: Int32Array = new Int32Array(stride);
   const quantRemainder: Float64Array = new Float64Array(stride);
@@ -312,27 +308,9 @@ export function prepareHumanFaceSkin(
     );
     if (motion !== null) motions.set(channel.channel, motion);
   }
-  // The visemes' jaws: each visemes02 target's lower teeth, whose turn the
-  // jaw joint takes and whose target keeps what the turn leaves; the tongue
-  // closes each consonant's contact under its viseme's jaw.
-  for (const unit of region.units.targets)
-    if (unit.pack === "visemes02" && unit.name !== "viseme_sil") {
-      const motion: IHumanRigidMotion | null = fitHumanFaceUnitJaw(
-        region,
-        unit.name,
-      );
-      if (motion !== null) motions.set(unit.name, motion);
-    }
-  const visemeJaws: IHumanJawRig.IMotion[] = deriveHumanVisemeJaws(
-    jaw,
-    (name: string): IHumanRigidMotion | null => motions.get(name) ?? null,
-  );
   // The base of the tongue slides with every one of these jaw motions.
   const slides: ReturnType<typeof deriveHumanTongueSlides> =
-    deriveHumanTongueSlides(
-      [...jaw.channels, ...visemeJaws],
-      jawFrame.rotation,
-    );
+    deriveHumanTongueSlides(jaw.channels, jawFrame.rotation);
 
   const skeleton: IAutoMovieSkeleton = {
     ...rig.skeleton,
@@ -454,44 +432,6 @@ export function prepareHumanFaceSkin(
       },
     });
   }
-  const tVisemeTongue: number =
-    emitSubStage === undefined ? 0 : performance.now();
-  const tongueSolveCounts:
-    | { signBoxes: number; lmIterations: number; reachCalls: number }
-    | undefined =
-    emitSubStage === undefined
-      ? undefined
-      : { signBoxes: 0, lmIterations: 0, reachCalls: 0 };
-  const visemeTongues: ReturnType<typeof solveHumanVisemeTongues> =
-    solveHumanVisemeTongues({
-      rig: tongue,
-      tongue: mouth.tongue,
-      mouth,
-      jaw: jawFrame,
-      jaws: visemeJaws,
-      counts: tongueSolveCounts,
-    });
-  const visemeJoints: IAutoMovieVisemeJoint[] = humanVisemeJoints(
-    visemeJaws,
-    visemeTongues,
-    tongue.motions,
-    slides.motions,
-  );
-  if (emitSubStage !== undefined) {
-    emitSubStage({
-      stage: "faceUnits",
-      subStage: "visemeJawsAndTongues",
-      milliseconds: performance.now() - tVisemeTongue,
-      counts: {
-        jawMotions: motions.size,
-        visemeJaws: visemeJaws.length,
-        tongueContacts: visemeTongues.length,
-        tongueSignBoxes: tongueSolveCounts!.signBoxes,
-        tongueLmIterations: tongueSolveCounts!.lmIterations,
-        tongueReachCalls: tongueSolveCounts!.reachCalls,
-      },
-    });
-  }
   // The lids' and the gaze's motion is the lid helpers' and their
   // correctives; the lid channels' targets keep the face beyond the lids.
   const follow: ReturnType<typeof Rig.prepareResolveHelperFollow> =
@@ -570,7 +510,7 @@ export function prepareHumanFaceSkin(
                 t.name === `${name}${side.eye === "leftEye" ? "Left" : "Right"}`),
           ),
       ),
-      jaw: { ...jaw, channels: [...jaw.channels, ...visemeJaws] },
+      jaw,
       method,
       positions,
       restPositions: Float32Array.from(positions),
@@ -628,14 +568,6 @@ export function prepareHumanFaceSkin(
             corrective: opening,
             full,
             limit: jaw.flexionLimit,
-            speech: visemeJaws.flatMap((
-              spoken: IHumanJawRig.IMotion,
-            ): [IAutoMovieMeshMorphTarget, number][] => {
-              const target: IAutoMovieMeshMorphTarget | undefined = articulation.find(
-                (t: IAutoMovieMeshMorphTarget): boolean => t.name === spoken.channel,
-              );
-              return target === undefined ? [] : [[target, spoken.flexion]];
-            }),
             pose: prepareHumanJawPose({
               mesh: boundMesh,
               skeleton,
@@ -696,10 +628,7 @@ export function prepareHumanFaceSkin(
         restBones,
         resolve: resolveRest,
         follow,
-        express: prepareHumanExpression(skeleton, {
-          expressionJoints,
-          visemeJoints,
-        }),
+        express: prepareHumanExpression(skeleton, { expressionJoints }),
         channels: jaw.channels.map(
           ({ channel }: IHumanJawRig.IChannel): string => channel,
         ),
@@ -740,8 +669,6 @@ export function prepareHumanFaceSkin(
     physicalVertices,
     targets,
     expressionJoints,
-    visemeJoints,
-    visemeJaws,
     notes,
   };
 }

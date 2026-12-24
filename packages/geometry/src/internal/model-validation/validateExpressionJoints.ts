@@ -8,15 +8,13 @@ import type {
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryShapeValidationOperations } from "../../operations/AutoMovieGeometryShapeValidationOperations";
+import { FACIAL_CHANNEL_LAYOUT } from "../expression-channels/FACIAL_CHANNEL_LAYOUT";
 import { GAZE_CHANNELS } from "../gaze-aim/GAZE_CHANNELS";
-
-const ARKIT_CHANNELS = AutoMovieGeometryShapeValidationOperations.ARKIT_CHANNELS;
 
 /**
  * Admit a model's channel-to-joint bindings against its skeleton and gaze.
  *
- * Each binding needs an ARKit channel, a joint among the skeleton's bones and
+ * Each binding needs a channel of the face, a joint among the skeleton's bones and
  * helpers, finite angles and, only on a helper, a finite slide; a channel binds
  * a joint once. A `"bone"` gaze already turns the eyes by the `eyeLook*`
  * channels, so a binding of one is refused, as it would turn the eyes twice.
@@ -47,11 +45,11 @@ export function validateExpressionJoints(
   const seen: Set<string> = new Set();
   bindings.forEach((binding: IAutoMovieExpressionJoint, i: number): void => {
     const bp: string = `${path}[${i}]`;
-    if (!ARKIT_CHANNELS.has(binding.channel))
+    if (!(binding.channel in FACIAL_CHANNEL_LAYOUT))
       collector.push(
         "type",
         `${bp}.channel`,
-        `"${binding.channel}" is not an ARKit channel`,
+        `"${binding.channel}" is not a channel of the face`,
         binding.channel,
       );
     else if (lookAt?.type === "bone" && GAZE_CHANNELS.includes(binding.channel))

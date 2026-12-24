@@ -18,7 +18,7 @@ function motion(channel: string, degrees: number, residual: AutoMovieVector3Tupl
 describe("deriveHumanTongueSlides", (): void => {
   const jaws: IHumanJawRig.IMotion[] = [
     motion("jawOpen", 20, [0.019, -0.008, 0]), motion("jawLeft", 0, [0.004, 0, -0.007]),
-    motion("jawRight", 0, [0.004, 0, 0.007]), motion("viseme_sil", 5, [0, 0, 0]),
+    motion("jawRight", 0, [0.004, 0, 0.007]), motion("jawForward", 5, [0, 0, 0]),
   ];
 
   test("carries the residual slide under the turned jaw, whatever the bone's rest turn", (): void => {

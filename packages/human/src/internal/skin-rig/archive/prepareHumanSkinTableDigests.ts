@@ -46,9 +46,7 @@ import { HUMAN_LIP_OPENING } from "../HUMAN_LIP_OPENING";
 import { HUMAN_MOUTH_FLOOR } from "../HUMAN_MOUTH_FLOOR";
 import { HUMAN_MOUTH_LINING_OWNERS } from "../HUMAN_MOUTH_LINING_OWNERS";
 import { HUMAN_SOMA_JOINTS } from "../HUMAN_SOMA_JOINTS";
-import { HUMAN_SPOKEN_VISEMES } from "../HUMAN_SPOKEN_VISEMES";
 import { HUMAN_TONGUE_LAW } from "../HUMAN_TONGUE_LAW";
-import { HUMAN_VISEME_TONGUE_CONTACTS } from "../HUMAN_VISEME_TONGUE_CONTACTS";
 import type { IHumanSkinTableSelection } from "./IHumanSkinTableSelection";
 import { digestSkinArgument } from "./digestSkinArgument";
 
@@ -65,7 +63,7 @@ export function prepareHumanSkinTableDigests(): (
   let headDigests: readonly string[] | undefined;
   let mouthClosedDigest: string | undefined;
   let contactRefinementDigest: string | undefined;
-  let speechAndEyeDigests: readonly string[] | undefined;
+  let liningAndEyeDigests: readonly string[] | undefined;
   let lidDigests: readonly string[] | undefined;
   let bodyRigDigests: readonly string[] | undefined;
   let allDigests: readonly string[] | undefined;
@@ -118,7 +116,7 @@ export function prepareHumanSkinTableDigests(): (
         ...readHeadDigests(),
         readMouthClosedDigest(),
         readContactRefinementDigest(),
-        ...readSpeechAndEyeDigests(),
+        ...readLiningAndEyeDigests(),
         ...readLidDigests(),
         ...readBodyRigDigests(),
       ]);
@@ -127,7 +125,7 @@ export function prepareHumanSkinTableDigests(): (
       ...readHeadDigests(),
       ...(selection.tongueContact ? [readMouthClosedDigest()] : []),
       ...(selection.contact ? [readContactRefinementDigest()] : []),
-      ...readSpeechAndEyeDigests(),
+      ...readLiningAndEyeDigests(),
       ...(selection.eyes ? readLidDigests() : []),
       ...readBodyRigDigests(),
     ];
@@ -146,7 +144,7 @@ export function prepareHumanSkinTableDigests(): (
       HUMAN_MOUTH_PRIOR_TONGUE,
       // A face without a realized cut binds against the sampled mouth line.
       HUMAN_MOUTH_SAMPLES,
-      // Speech limits lip compression even when the mesh has no oral lining.
+      // The jaw limits lip compression even when the mesh has no oral lining.
       HUMAN_MOUTH_PRIOR_MUCOSA,
     ].map(digestSkinArgument));
   }
@@ -161,10 +159,8 @@ export function prepareHumanSkinTableDigests(): (
     ));
   }
 
-  function readSpeechAndEyeDigests(): readonly string[] {
-    return (speechAndEyeDigests ??= [
-      HUMAN_SPOKEN_VISEMES,
-      HUMAN_VISEME_TONGUE_CONTACTS,
+  function readLiningAndEyeDigests(): readonly string[] {
+    return (liningAndEyeDigests ??= [
       [...HUMAN_MOUTH_LINING_OWNERS].sort(AutoMovieGeometryText.compareCodeUnits),
       HUMAN_EYE_TURN,
     ].map(digestSkinArgument));

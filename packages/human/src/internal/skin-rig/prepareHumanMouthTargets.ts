@@ -23,9 +23,7 @@ import { weighHumanExpression } from "./weighHumanExpression";
  * by the whole opening. So the channel's own target closes the resting gap
  * alone, and keys that follow the product of the channel and the jaw's flexion
  * close what each jaw leaves open. HM08's return is not used, since it lifts the
- * skin under the lower lip as one block. A viseme opens the jaw too, and its
- * target may draw the lips together already. Where `mouthClose` then crosses
- * them, a corrective of the two takes it.
+ * skin under the lower lip as one block.
  *
  * Each corrective stores its shift before the skin turns and the normal that
  * it adds to the targets it corrects, as `prepareHumanJawTargets` stores them.
@@ -238,18 +236,6 @@ export function prepareHumanMouthTargets(
     const { corrective, full, limit }: NonNullable<IHumanMouthTargetInput["jaw"]> = jaw;
     const levels: number[] = [0.5, 1, ...(limit > full ? [limit / full] : [])];
     const keys: IAutoMovieMeshMorphTarget[] = [];
-    /** The weight of a key at a flexion over `full`. */
-    function key(n: number, level: number): number {
-      const [from, to, next]: (number | undefined)[] = [
-        levels[n - 1] ?? 0,
-        levels[n],
-        levels[n + 1],
-      ];
-      if (level <= to!) return Math.max(0, (level - from!) / (to! - from!));
-      return next === undefined
-        ? 1
-        : Math.max(0, (next - level) / (next - to!));
-    }
     levels.forEach((level: number, n: number): void => {
       const active: (readonly [IAutoMovieMeshMorphTarget, number])[] = [
         [corrective, level],
@@ -292,37 +278,6 @@ export function prepareHumanMouthTargets(
       });
     });
     correctives.push(...keys);
-    for (const [spoken, flexion] of jaw.speech) {
-      const level: number = Math.max(0, flexion / full);
-      const active: (readonly [IAutoMovieMeshMorphTarget, number])[] = [
-        [corrective, level],
-        [spoken, 1],
-        ...(sealed ? [[sealed, 1] as const] : []),
-        ...keys.map((target, n) => [target, key(n, level)] as const),
-      ];
-      const { skin, turnBack }: ReturnType<typeof jaw.pose> = jaw.pose(
-        flexion,
-        active,
-      );
-      if (seal.crossing(skin) <= HUMAN_LIP_CLOSURE.cross) continue;
-      const moved: Set<number> = new Set();
-      seal.part(skin, parting);
-      gather(moved, turnBack);
-      seal.vertices.forEach((v: number, i: number): void => {
-        for (let axis: number = 0; axis < 3; ++axis)
-          skin[3 * v + axis]! += parting[3 * i + axis]!;
-      });
-      correctives.push({
-        name: `${CLOSE}_${spoken.name}`,
-        ...store(moved, { at: (v, out): void => copy(skin, v, out), back: turnBack }, active),
-        driver: {
-          factors: [
-            weighHumanExpression(CLOSE),
-            weighHumanExpression(spoken.name),
-          ],
-        },
-      });
-    }
   }
   return [...face, ...correctives];
 }

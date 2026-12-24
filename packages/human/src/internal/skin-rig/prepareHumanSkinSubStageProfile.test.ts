@@ -1,29 +1,19 @@
 import type {
-  AutoMovieQuaternionTuple,
   IAutoMovieConstructionRealization,
-  IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSegmentFrame,
-  IAutoMovieHumanTongueRest,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieHumanPreparedSkin as Skin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
-import type { IHumanTongueSection } from "../head/mouth-construction/IHumanTongueSection";
-import { humanTongueSections } from "../head/mouth-construction/humanTongueSections";
-import { readHumanTongueSection } from "../head/mouth-construction/readHumanTongueSection";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
 import { createHumanSkinTubeMesh } from "../test/skin-rig/createHumanSkinTubeMesh";
 import type { IHumanHarmonicField } from "./IHumanHarmonicField";
 import type { IHumanHarmonicProfile } from "./IHumanHarmonicProfile";
 import type { IHumanSkinSubStageProfile } from "./IHumanSkinSubStageProfile";
-import type { IHumanTongueRig } from "./IHumanTongueRig";
-import type { IHumanVisemeTongue } from "./IHumanVisemeTongue";
-import { deriveHumanTongueRig } from "./deriveHumanTongueRig";
 import { prepareHumanHarmonicField } from "./prepareHumanHarmonicField";
-import { solveHumanVisemeTongues } from "./solveHumanVisemeTongues";
 
 describe("human skin opt-in sub-stage profiling", (): void => {
   const mesh: IAutoMovieConstructionRealization.IMesh =
@@ -154,7 +144,6 @@ describe("human skin opt-in sub-stage profiling", (): void => {
       "lining.mouthLiningHarmonic",
       "faceUnits.carry",
       "faceUnits.targetShapeFan",
-      "faceUnits.visemeJawsAndTongues",
       "faceUnits.jawArticulation",
       "faceUnits.jawDirectFace",
       "mouth.skinPieces",
@@ -296,107 +285,4 @@ describe("human skin opt-in sub-stage profiling", (): void => {
     assert.equal(profile.iterations, 2);
   });
 
-  test("counts viseme tongue sign boxes, LM iterations and reach calls without altering poses", (): void => {
-    const tongue: IAutoMovieHumanTongueRest = {
-      tip: 60,
-      back: 10,
-      tipTop: 8,
-      dorsum: 22,
-      floor: 0,
-      margin: [
-        [15, 18],
-        [30, 17],
-        [45, 13],
-        [58, 6],
-      ],
-      molars: 30,
-    };
-    const jaw: {
-      position: readonly number[];
-      rotation: AutoMovieQuaternionTuple;
-    } = {
-      position: [-0.03, 0.02, 0],
-      rotation: [0, 0, 0, 1],
-    };
-    const sections: IHumanTongueSection[] = humanTongueSections(tongue);
-    const tipY: number = sections.at(-1)!.centre;
-    const molarSection: IHumanTongueSection = readHumanTongueSection(
-      sections,
-      20 / 50,
-    );
-    const dorsumY: number = molarSection.centre + molarSection.up;
-    const roof: (
-      x: number,
-      y: number,
-    ) => {
-      x: number;
-      y: number;
-      width: number;
-      up: number;
-      down: number;
-      sweep: number;
-    } = (
-      x: number,
-      y: number,
-    ): {
-      x: number;
-      y: number;
-      width: number;
-      up: number;
-      down: number;
-      sweep: number;
-    } => ({
-      x,
-      y: y - 4,
-      width: 20,
-      up: 4,
-      down: 20,
-      sweep: 0,
-    });
-    const mouthGeometry: Pick<
-      IAutoMovieHumanOralAnatomy,
-      "edge" | "ridge" | "palate" | "cavity"
-    > = {
-      edge: [62, tipY + 2.5],
-      ridge: [57, tipY + 5],
-      palate: [43, tipY + 9],
-      cavity: [
-        roof(60, tipY + 6),
-        roof(50, tipY + 8),
-        roof(30, dorsumY + 2.5),
-      ],
-    };
-    const rig: IHumanTongueRig = deriveHumanTongueRig(tongue, 0, jaw);
-
-    const baseline: IHumanVisemeTongue[] = solveHumanVisemeTongues({
-      rig,
-      tongue,
-      mouth: mouthGeometry,
-      jaw,
-      jaws: [],
-    });
-    const counts: {
-      signBoxes: number;
-      lmIterations: number;
-      reachCalls: number;
-    } = {
-      signBoxes: 0,
-      lmIterations: 0,
-      reachCalls: 0,
-    };
-    const profiled: IHumanVisemeTongue[] = solveHumanVisemeTongues({
-      rig,
-      tongue,
-      mouth: mouthGeometry,
-      jaw,
-      jaws: [],
-      counts,
-    });
-
-    assert.deepEqual(profiled, baseline);
-    assert.equal(profiled.length, 7);
-    assert.ok(counts.signBoxes >= 7);
-    assert.ok(counts.lmIterations >= 7);
-    assert.ok(counts.reachCalls > counts.lmIterations);
-  });
 });

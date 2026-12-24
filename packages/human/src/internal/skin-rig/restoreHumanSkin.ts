@@ -16,13 +16,11 @@ import { prepareLocateHumanSkinPoint } from "./prepareLocateHumanSkinPoint";
  * Bind the readers shared by newly prepared and decoded skins.
  *
  * Instances share the material charts, strain operator and contact fields.
- * Prepare a CPU projector only on the first query for that surface, reusing
- * any prebuilt tongue strain operator handed off from cold consonant baking.
+ * Prepare a CPU projector only on the first query for that surface.
  * Each instance then owns a workspace for the shared operator.
  */
 export function restoreHumanSkin(
   data: Omit<IAutoMovieHumanPreparedSkin, "coordinate" | "locate" | "instantiate">,
-  tongueStrain?: AutoMovieGeometryImplicitSkinning.IMeshContact,
 ): IAutoMovieHumanPreparedSkin {
   const { bodyMesh, coordinates, owners }: typeof data = data;
   const bodyIndices: ArrayLike<number> | null =
@@ -31,10 +29,8 @@ export function restoreHumanSkin(
     throw new Error("A prepared Human skin needs indexed body triangles.");
   function lazyProjection(
     mesh: IAutoMovieMesh,
-    prebuilt?: AutoMovieGeometryImplicitSkinning.IMeshContact,
   ): () => AutoMovieGeometryImplicitSkinning.IMeshPlacement {
-    let shared: AutoMovieGeometryImplicitSkinning.IMeshContact | undefined =
-      prebuilt;
+    let shared: AutoMovieGeometryImplicitSkinning.IMeshContact | undefined;
     return (): AutoMovieGeometryImplicitSkinning.IMeshPlacement => {
       shared ??= AutoMovieGeometryImplicitSkinning.prepareMeshContact(
         viewPreparedMesh(mesh),
@@ -54,7 +50,7 @@ export function restoreHumanSkin(
   const strain: ReturnType<typeof lazyProjection> | undefined =
     tongue?.skin?.strain === undefined
       ? undefined
-      : lazyProjection(tongue, tongueStrain);
+      : lazyProjection(tongue);
   const prepared: IAutoMovieHumanPreparedSkin = {
     ...data,
     coordinate(vertex: number): IAutoMovieHumanMaterialCoordinate {

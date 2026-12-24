@@ -48,7 +48,6 @@ export function decodeHumanFaceUnits(
         t: IHumanFaceUnitsSource["targets"][number],
       ): IHumanFaceUnits["targets"][number] => ({
         name: t.name,
-        pack: t.pack,
         indices: new Uint16Array(bytes(t.indices)),
         deltas: new Float32Array(bytes(t.deltas)),
       }),

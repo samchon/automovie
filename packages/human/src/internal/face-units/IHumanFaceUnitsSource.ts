@@ -48,13 +48,11 @@ export interface IHumanFaceUnitsSource {
     point: number[];
   }[];
 
-  /** The targets, `faceunits01`'s by name, then `visemes02`'s. */
+  /** The targets of `faceunits01`, by name. */
   targets: {
-    /** The source's name: an ARKit channel or a `viseme_` name. */
+    /** The source's name: an ARKit channel. */
     name: string;
-    /** The source pack. */
-    pack: "faceunits01" | "visemes02";
-    /** SHA-256 of the target file, for a faceunit. */
+    /** SHA-256 of the target file. */
     sha256: string;
     /** Uint16 region indices of the moved vertices, ascending. */
     indices: string;

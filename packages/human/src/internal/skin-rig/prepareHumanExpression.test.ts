@@ -10,7 +10,7 @@ import { test } from "vitest";
 
 import { prepareHumanExpression } from "./prepareHumanExpression";
 
-test("a partial vowel yields the same jaw share to skin and pose while gaze consumes its own shape", (): void => {
+test("a channel yields the same share to skin and pose, a face shows the tongue it has, and gaze consumes its own shape", (): void => {
   const rest: IAutoMovieTransform = {
     translation: { x: 0, y: 0, z: 0 },
     rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -34,8 +34,10 @@ test("a partial vowel yields the same jaw share to skin and pose while gaze cons
   };
   const express: ReturnType<typeof prepareHumanExpression> = prepareHumanExpression(skeleton, {
     lookAt: { type: "bone", horizontalInner: 10, horizontalOuter: 10, verticalUp: 12, verticalDown: 8 },
-    expressionJoints: [{ channel: "jawOpen", joint: "jaw", flexion: 16, abduction: 0, twist: 0 }],
-    visemeJoints: [{ viseme: "aa", joint: "jaw", flexion: 4, abduction: 0, twist: 0 }],
+    expressionJoints: [
+      { channel: "jawOpen", joint: "jaw", flexion: 16, abduction: 0, twist: 0 },
+      { channel: "tongueTipUp", joint: "jaw", flexion: 2, abduction: 0, twist: 0 },
+    ],
   });
   const prepared: number = reads;
   assert.ok(prepared > 0);
@@ -45,20 +47,17 @@ test("a partial vowel yields the same jaw share to skin and pose while gaze cons
       { channel: "jawOpen", weight: 0.5 },
       { channel: "eyeLookDownLeft", weight: 0.25 },
       { channel: "mouthSmileRight", weight: 0.5 },
+      { channel: "tongueTipUp", weight: 0.5 },
     ] },
   };
-  // Binary fractions, with the jaw at 8 degrees in silence and 4 at full speech.
-  for (const [aa, angle, shape] of [[0.5, 6, 0.25], [1, 4, 0], [0, 8, 0.5], [0.5, 6, 0.25]] as const) {
-    const { sample, weights } = express(input, { aa, sil: 1 - aa });
-    const { joints } = sample.pose;
-    assert.ok(nclose(joints.find((row) => row.bone === "jaw")!.flexion!, angle, Number.EPSILON));
-    assert.ok(nclose(joints.find((row) => row.bone === "leftEye")!.flexion!, 2, Number.EPSILON));
-    assert.ok(nclose(weights.get("jawOpen")!, shape, Number.EPSILON));
-    assert.ok(nclose(weights.get("viseme_aa")!, aa, Number.EPSILON));
-    assert.ok(nclose(weights.get("mouthSmileRight")!, 0.5, Number.EPSILON));
-    assert.equal(weights.has("eyeLookDownLeft"), false);
-    assert.equal(weights.has("viseme_sil"), false);
-  }
+  // Binary fractions: 8 degrees of the jaw's own channel and 1 of the other.
+  const { sample, weights } = express(input);
+  const { joints } = sample.pose;
+  assert.ok(nclose(joints.find((row) => row.bone === "jaw")!.flexion!, 9, Number.EPSILON));
+  assert.ok(nclose(joints.find((row) => row.bone === "leftEye")!.flexion!, 2, Number.EPSILON));
+  for (const name of ["jawOpen", "mouthSmileRight", "tongueTipUp"])
+    assert.ok(nclose(weights.get(name)!, 0.5, Number.EPSILON));
+  assert.equal(weights.has("eyeLookDownLeft"), false);
   assert.equal(input.pose.joints.length, 0);
   assert.equal(reads, prepared);
 });

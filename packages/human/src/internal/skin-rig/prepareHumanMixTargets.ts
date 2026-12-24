@@ -6,9 +6,7 @@ import type {
   AutoMovieArkitChannel,
   AutoMovieMorphTargetDriverFactor,
   AutoMovieVector3Tuple,
-  AutoMovieViseme,
   IAutoMovieBlendshapeChannel,
-  IAutoMovieHumanVisemeWeights,
   IAutoMovieMeshMorphTarget,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
@@ -30,8 +28,8 @@ import { weighHumanExpression } from "./weighHumanExpression";
  * (`prepareHumanSkinOpening`). The shift is a combination shape: the product of
  * the weights drives it, so no expression alone changes. An expression with a
  * left and a right half mixes as each half and as the two together, since a
- * smile and a press of both sides fold more than any two halves. Two visemes
- * share one voice and are no pair, nor are two ways of one jaw.
+ * smile and a press of both sides fold more than any two halves. Two ways of one
+ * jaw are no pair.
  *
  * The sum of two poses tells which pairs need a look, and only those are posed
  * with the pairs that raise a target neither raises alone.
@@ -93,19 +91,13 @@ export function prepareHumanMixTargets(
     const drive: ReturnType<typeof AutoMovieGeometrySkinning.prepareMorphTargetWeights> =
       AutoMovieGeometrySkinning.prepareMorphTargetWeights(targets);
     return (names: readonly string[]): IPose => {
-      const blendshapes: IAutoMovieBlendshapeChannel[] = [];
-      const visemes: IAutoMovieHumanVisemeWeights = {};
-      for (const name of names)
-        if (name.startsWith(VISEME))
-          visemes[name.slice(VISEME.length) as AutoMovieViseme] = 1;
-        else blendshapes.push({ channel: name as AutoMovieArkitChannel, weight: 1 });
-      const { sample, weights } = express(
-        {
-          pose: { skeleton: skeleton.id, root: null, joints: [] },
-          expression: { preset: "neutral", intensity: 0, blendshapes },
-        },
-        visemes,
-      );
+      const blendshapes: IAutoMovieBlendshapeChannel[] = names.map((
+        name: string,
+      ): IAutoMovieBlendshapeChannel => ({ channel: name as AutoMovieArkitChannel, weight: 1 }));
+      const { sample, weights } = express({
+        pose: { skeleton: skeleton.id, root: null, joints: [] },
+        expression: { preset: "neutral", intensity: 0, blendshapes },
+      });
       const placed: IAutoMoviePose = follow(sample.pose);
       const bones: readonly IAutoMovieResolvedBone[] = resolve(placed);
       const morphs: (number | undefined)[] = drive(placed, (
@@ -133,7 +125,7 @@ export function prepareHumanMixTargets(
   // What each expression alone does to the skin.
   const rest: ArrayLike<number> = mesh.positions;
   const drawn: IUnit[] = [];
-  const spoken: ReadonlySet<string> = new Set([
+  const channels: ReadonlySet<string> = new Set([
     ...targets.filter(({ driver }: IAutoMovieMeshMorphTarget): boolean => !driver).map((
       { name },
     ) => name),
@@ -141,15 +133,11 @@ export function prepareHumanMixTargets(
   ]);
   for (
     const name of
-    [...spoken].sort((a: string, b: string): number =>
+    [...channels].sort((a: string, b: string): number =>
       a < b ? -1 : a > b ? 1 : 0,
     )
   ) {
-    if (
-      !name.startsWith(VISEME) &&
-      !AutoMovieGeometryArkitChannels.has(name as AutoMovieArkitChannel)
-    )
-      continue;
+    if (!AutoMovieGeometryArkitChannels.has(name as AutoMovieArkitChannel)) continue;
     drawn.push(unite([name], pose([name])));
   }
   function unite(names: readonly string[], posed: IPose): IUnit {
@@ -251,10 +239,7 @@ export function prepareHumanMixTargets(
       });
     };
     for (const [a, b] of pairs) {
-      if (
-        [VISEME, JAW].some((kind: string): boolean => a.names[0]!.startsWith(kind) && b.names[0]!.startsWith(kind))
-      )
-        continue;
+      if (a.names[0]!.startsWith(JAW) && b.names[0]!.startsWith(JAW)) continue;
       const both: Int32Array = common(a.faces, b.faces);
       const parts: IHumanSkinOpening.IPair = [a.skin, b.skin];
       if (opening.turned(null, parts, both) < LOOK && !raiseTogether(a, b))
@@ -366,9 +351,6 @@ interface IPose {
   /** What the expression gives the undriven targets. */
   weights: ReturnType<IHumanMixTargetInput["express"]>["weights"];
 }
-
-/** Prefix of the visemes' targets. */
-const VISEME: string = "viseme_";
 
 /** Prefix of the channels that move the jaw. */
 const JAW: string = "jaw";

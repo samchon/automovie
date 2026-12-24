@@ -23,14 +23,15 @@ import { prepareHumanCaptureSamples } from "./prepareHumanCaptureSamples";
 import { HUMAN_CAPTURE_VISEMES } from "./viseme/HUMAN_CAPTURE_VISEMES";
 import type { IHumanVisemeFrame } from "./viseme/IHumanVisemeFrame";
 import type { IHumanVisemeScene } from "./viseme/IHumanVisemeScene";
+import { expressHumanCaptureSounds } from "./viseme/expressHumanCaptureSounds";
 import { prepareHumanCapturePhrase } from "./viseme/prepareHumanCapturePhrase";
 import { prepareHumanVisemeInspection } from "./viseme/prepareHumanVisemeInspection";
 
 /**
- * Draw each viseme at full weight, then a phrase on the dialogue clock.
+ * Draw each viseme at full weight, then a phrase.
  *
  * Each isolated pose has front, three-quarter, side and low views. The
- * next two seconds show the coarticulated phrase from the front at 24 fps.
+ * next two seconds show the spoken phrase from the front at 24 fps.
  * Four more views show the jaw at its anatomical opening limit.
  * A body framing adds the phrase from the other three oral cameras and
  * all ten full-body views of every action after the original sequence.
@@ -43,16 +44,14 @@ export function buildHumanCaptureVisemeMatrix(
   body?: IHumanCaptureFraming,
   additional: readonly IHumanCaptureAction[] = [],
 ): IHumanCaptureActionScene {
-  const { person, prepared, instance, root, scene, camera, mouth }: IHumanVisemeScene = input;
+  const { person, prepared, instance, root, scene, camera }: IHumanVisemeScene = input;
   const views: IHumanCaptureBodyView[] = [
     ...HUMAN_CAPTURE_BODY_VIEWS.filter((view: IHumanCaptureBodyView): boolean => view.name === "front" || view.name === "front-right"),
     ...HUMAN_CAPTURE_EXPRESSION_VIEWS.filter((
       view: IHumanCaptureBodyView,
     ): boolean => view.name === "right" || view.name === "below"),
   ];
-  const phrase: ReturnType<typeof prepareHumanCapturePhrase> = prepareHumanCapturePhrase(
-    person,
-  );
+  const phrase: ReturnType<typeof prepareHumanCapturePhrase> = prepareHumanCapturePhrase();
   const limit: number = prepared.skeleton.bones.find(
     (bone: IAutoMovieBone): boolean => bone.bone === "jaw",
   )!.constraint!.flexion!.max;
@@ -66,8 +65,7 @@ export function buildHumanCaptureVisemeMatrix(
   for (const viseme of HUMAN_CAPTURE_VISEMES) {
     const action: IHumanCaptureAction = {
       name: viseme,
-      sample: neutral,
-      visemes: { [viseme]: 1 },
+      sample: { ...neutral, expression: expressHumanCaptureSounds({ [viseme]: 1 }) },
     };
     actions.push(action);
     for (const view of views)
@@ -80,8 +78,7 @@ export function buildHumanCaptureVisemeMatrix(
   for (let frame: number = 0; frame < phrase.frames; ++frame) {
     const action: IHumanCaptureAction = {
       name: `phrase ${frame}`,
-      sample: neutral,
-      visemes: phrase.at(frame),
+      sample: { ...neutral, expression: phrase.at(frame) },
     };
     line.push(action);
     frames.push({ action, view: views[0]!, framing, label: action.name });
@@ -139,7 +136,7 @@ export function buildHumanCaptureVisemeMatrix(
       const viseme: AutoMovieViseme | undefined = frames[shown]!.inspect;
       let findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
       if (viseme !== undefined) {
-        inspection ??= prepareHumanVisemeInspection(prepared, mouth);
+        inspection ??= prepareHumanVisemeInspection(prepared);
         findings = inspection.measure(viseme);
       }
       return {

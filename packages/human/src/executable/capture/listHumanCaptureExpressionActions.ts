@@ -6,7 +6,6 @@ import {
 import type {
   AutoMovieArkitChannel,
   AutoMovieExpressionPreset,
-  AutoMovieViseme,
   IAutoMovieBlendshapeChannel,
   IAutoMovieExpression,
   IAutoMoviePose,
@@ -53,9 +52,7 @@ export function listHumanCaptureExpressionActions(
     actions.push({
       name: target,
       sample: { pose, expression: null },
-      ...(target.startsWith("viseme_")
-        ? { visemes: { [target.slice("viseme_".length) as AutoMovieViseme]: 1 } }
-        : { target }),
+      target,
     });
   for (const preset of HUMAN_CAPTURE_EXPRESSION_PRESETS)
     add(`preset ${preset}`, preset, null);

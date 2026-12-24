@@ -24,9 +24,6 @@ export interface IHumanMouthTargetInput {
     full: number;
     limit: number;
 
-    /** The visemes' targets, each with the flexion that its jaw takes, degrees. */
-    speech: readonly (readonly [target: IAutoMovieMeshMorphTarget, flexion: number])[];
-
     /**
      * Pose the skin at a flexion in degrees under weighed targets. `skin` is the
      * caller's to change, and `turnBack` carries a shift in the pose before the

@@ -14,7 +14,7 @@ export interface IHumanTongueRig {
   /** Each tongue pose field's motions of the helpers. */
   motions: IAutoMovieHumanTongueMotion[];
 
-  /** ARKit `tongueOut`'s motions of the helpers. */
+  /** The motions of the helpers by the tongue's channels. */
   expressionJoints: IAutoMovieExpressionJoint[];
 
   /** The floor of the mouth, which stops every pose of the helpers. */

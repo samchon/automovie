@@ -26,6 +26,7 @@ import { test } from "vitest";
 
 import { M_AVERAGE } from "../../internal/test/people/M_AVERAGE";
 import { prepareHumanSkinTube } from "../../internal/test/skin-rig/prepareHumanSkinTube";
+import { AutoMovieHumanSounds } from "../../skeleton/rig/AutoMovieHumanSounds";
 import { buildHumanCaptureContactMatrix } from "./buildHumanCaptureContactMatrix";
 import { humanCaptureSphereDistance } from "./humanCaptureSphereDistance";
 import { prepareHumanCaptureTouch } from "./prepareHumanCaptureTouch";
@@ -332,7 +333,9 @@ test("contact views place the measured jaw during speech and on return to rest",
       if (name === "viseme_sil") matrix.marks!(frame);
       assert.ok(
         probe.patch({
-          expressionWeights: { viseme_aa: name === "viseme_aa" ? 1 : 0 },
+          expressionWeights: Object.fromEntries(AutoMovieHumanSounds.aa.map(
+            ({ of, value }) => [of, name === "viseme_aa" ? value : 0],
+          )),
         }).success,
       );
       const expected: IAutoMovieQuaternion = probe

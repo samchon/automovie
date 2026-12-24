@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryImplicitSkinning,
-  AutoMovieGeometryKinematicsOperations,
-} from "@automovie/geometry";
+import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanSkinPreparationStageName,
   AutoMovieQuaternionTuple,
@@ -35,6 +32,8 @@ import type { IHumanImplicitContact } from "../self-contact/IHumanImplicitContac
 import { prepareHumanImplicitContact } from "../self-contact/prepareHumanImplicitContact";
 import { HUMAN_IRIS_PALETTE } from "../skin-appearance/HUMAN_IRIS_PALETTE";
 import { HUMAN_MOUTH_MATERIALS } from "../skin-appearance/HUMAN_MOUTH_MATERIALS";
+import { HUMAN_USUAL_PIGMENTS } from "../skin-appearance/HUMAN_USUAL_PIGMENTS";
+import { humanSkinReflectance } from "../skin-appearance/humanSkinReflectance";
 import { paintHumanIris } from "../skin-appearance/paintHumanIris";
 import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
 import { alignHumanSkinJoints } from "./alignHumanSkinJoints";
@@ -47,22 +46,18 @@ import type { IHumanSkinStageObserver } from "./IHumanSkinStageObserver";
 import type { IHumanSkinSubStageProfile } from "./IHumanSkinSubStageProfile";
 import type { IHumanStageKeeper } from "./IHumanStageKeeper";
 import type { IHumanTongueBinding } from "./IHumanTongueBinding";
-import type { IHumanTongueRest } from "./IHumanTongueRest";
 import type { IHumanTongueRig } from "./IHumanTongueRig";
 import type { IPrepareHumanSkinOptions } from "./IPrepareHumanSkinOptions";
 import type { IRegisteredHumanSkinRig } from "./IRegisteredHumanSkinRig";
 import { holdHumanSkinRows } from "./holdHumanSkinRows";
 import { quantizeSkinWeightsU16 } from "./archive/quantizeSkinWeightsU16";
-import { viewPreparedMesh } from "./archive/viewPreparedMesh";
 import { compactHumanSkin } from "./compactHumanSkin";
-import { compactHumanSkinTargets } from "./compactHumanSkinTargets";
 import { copyHumanSkinSurface } from "./copyHumanSkinSurface";
 import { deriveHumanSkinSkeleton } from "./deriveHumanSkinSkeleton";
 import { deriveHumanTongueRig } from "./deriveHumanTongueRig";
 import { placeHumanJaw } from "./placeHumanJaw";
 import { prepareHumanFaceSkin } from "./prepareHumanFaceSkin";
 import { prepareHumanSkinWelds } from "./prepareHumanSkinWelds";
-import { prepareHumanTongueContacts } from "./prepareHumanTongueContacts";
 import { restoreHumanSkin } from "./restoreHumanSkin";
 import { splitHumanMouthLining } from "./splitHumanMouthLining";
 import { swapSkinJointSide } from "./swapSkinJointSide";
@@ -307,7 +302,7 @@ export function prepareHumanSkin(
 
   const {
     palette: joints, boneIndices, weights, skeleton, physicalVertices, targets: faceTargets,
-    expressionJoints, visemeJoints, visemeJaws, notes: faceNotes,
+    expressionJoints, notes: faceNotes,
   }: IHumanFaceSkin = keep(
     "face",
     (input: IHumanFaceSkinInput): IHumanFaceSkin => prepareHumanFaceSkin(input, observer),
@@ -396,7 +391,7 @@ export function prepareHumanSkin(
   // tongue's base by the same.
   const tMouthPieces: number =
     emitSubStage === undefined ? 0 : performance.now();
-  const shifts: IMouthSlide[] = [...jaw.channels, ...visemeJaws]
+  const shifts: IMouthSlide[] = jaw.channels
     .filter(
       (channel: IHumanJawRig.IMotion): boolean =>
         Math.hypot(...channel.residual) > SIGNIFICANT_SHIFT_METRES,
@@ -412,7 +407,6 @@ export function prepareHumanSkin(
         };
       },
     );
-  let tongueRest: IHumanTongueRest | undefined;
   const mouthMeshes: IAutoMovieHumanPreparedSkinMouthPart[] = (
     options.mouthPieces ?? []
   ).map((
@@ -421,15 +415,11 @@ export function prepareHumanSkin(
     const bone: "head" | "jaw" = piece.name.endsWith(".upper") ? "head" : "jaw";
     let binding: IHumanTongueBinding | null = null;
     if (piece.name === "mouth.tongue") {
-      tongueRest = {
-        mouth,
-        thickness: (mouth.tongue.dorsum - mouth.tongue.floor) / 1000,
-      };
       // A wave one thickness long keeps half its amplitude, as on the body:
       // the Helmholtz response is 1 / (1 + (k r)^2).
       binding = {
         weigh: tongue.weigh,
-        radius: tongueRest.thickness / (2 * Math.PI),
+        radius: (mouth.tongue.dorsum - mouth.tongue.floor) / 1000 / (2 * Math.PI),
       };
     }
     return {
@@ -560,7 +550,6 @@ export function prepareHumanSkin(
     parts,
     skeleton,
     expressionJoints,
-    ...(visemeJoints.length === 0 ? {} : { visemeJoints }),
     // The gaze turns the eyes over their whole range of motion.
     lookAt: {
       type: "bone",
@@ -608,7 +597,6 @@ export function prepareHumanSkin(
     );
   }
 
-  // The contacts of the tongue add to the notes after `data` holds them.
   const notes: IAutoMovieConstructionDiagnostic[] = [
     ...options.diagnostics ?? [],
     ...jawNotes,
@@ -648,9 +636,6 @@ export function prepareHumanSkin(
     constructionDiagnostics: notes,
     pieceDiagnostics: options.pieceDiagnostics ?? {},
   };
-  // Quantize base mesh attributes before baking consonant tongue contacts so
-  // the single prepared strain operator, baked targets and decoded archives
-  // share the same Float32 rest geometry and octahedral normals.
   if (emitSubStage !== undefined) {
     emitSubStage({
       stage: "model",
@@ -663,6 +648,7 @@ export function prepareHumanSkin(
       },
     });
   }
+  // A prepared skin and a decoded one then share the same rest geometry.
   const tCompact: number = emitSubStage === undefined ? 0 : performance.now();
   compactHumanSkin(data);
   if (emitSubStage !== undefined) {
@@ -678,49 +664,8 @@ export function prepareHumanSkin(
       },
     });
   }
-  const tongueMesh: IAutoMovieMesh | undefined = mouthMeshes.find(
-    (part: IAutoMovieHumanPreparedSkinMouthPart): boolean =>
-      part.name === "mouth.tongue",
-  )?.mesh;
-  let tongueStrain: AutoMovieGeometryImplicitSkinning.IMeshContact | undefined;
-  if (
-    tongueRest !== undefined &&
-    tongueMesh !== undefined &&
-    tongueMesh.skin?.strain !== undefined &&
-    mesh.owners.some((name) => name.startsWith("mouth."))
-  ) {
-    const tTongueContacts: number =
-      emitSubStage === undefined ? 0 : performance.now();
-    tongueStrain = AutoMovieGeometryImplicitSkinning.prepareMeshContact(
-      viewPreparedMesh(tongueMesh),
-      restBones,
-      skeleton.helpers,
-    );
-    prepareHumanTongueContacts(
-      data,
-      tongueRest.mouth,
-      tongueMesh,
-      tongueStrain.instantiatePositions(),
-      tongueRest.thickness,
-      notes,
-    );
-    compactHumanSkinTargets(tongueMesh.targets);
-    if (emitSubStage !== undefined) {
-      emitSubStage({
-        stage: "model",
-        subStage: "tongueContacts",
-        milliseconds: performance.now() - tTongueContacts,
-        counts: {
-          tongueTargets: tongueMesh.targets?.length ?? 0,
-        },
-      });
-    }
-  }
   const tRestore: number = emitSubStage === undefined ? 0 : performance.now();
-  const prepared: IAutoMovieHumanPreparedSkin = restoreHumanSkin(
-    data,
-    tongueStrain,
-  );
+  const prepared: IAutoMovieHumanPreparedSkin = restoreHumanSkin(data);
   if (emitSubStage !== undefined) {
     emitSubStage({
       stage: "model",
@@ -735,8 +680,12 @@ export function prepareHumanSkin(
   return prepared;
 }
 
-/** Colour of the prepared skin before a wearer's pigment, linear RGB. ESTIMATE. */
-const SKIN_BASE: IAutoMovieColor = { r: 0.85, g: 0.72, b: 0.64, a: 1, hex: null };
+/** Colour of the prepared skin before a wearer's pigment, linear RGB. */
+const SKIN_BASE: IAutoMovieColor = ((): IAutoMovieColor => {
+  const { melanin, eumelaninShare, haemoglobin }: typeof HUMAN_USUAL_PIGMENTS = HUMAN_USUAL_PIGMENTS;
+  const [r, g, b]: readonly [number, number, number] = humanSkinReflectance(melanin, eumelaninShare, haemoglobin).rgb;
+  return { r, g, b, a: 1, hex: null };
+})();
 
 /** Colour of the gums, linear RGB. */
 const GUM: IAutoMovieColor = HUMAN_MOUTH_MATERIALS.find(

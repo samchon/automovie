@@ -77,7 +77,7 @@ export interface IPrepareHumanSkinOptions {
    * Optional mouth pieces (metres): `mouth.teeth.upper` and `mouth.gum.upper`
    * follow `head`. The lower teeth and gum follow `jaw`. The tongue blends
    * the jaw with tongue helpers. Its rest thickness sets the half-amplitude
-   * wavelength of the strain correction and the reach of consonant contact.
+   * wavelength of the strain correction.
    */
   mouthPieces?: readonly {
     name: string;

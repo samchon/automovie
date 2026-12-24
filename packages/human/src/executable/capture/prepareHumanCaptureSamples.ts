@@ -20,7 +20,7 @@ export function prepareHumanCaptureSamples(
   const samples: Map<IHumanCaptureAction, IAutoMovieMotionSample> = new Map();
   const weights: Map<IHumanCaptureAction, ReadonlyMap<string, number>> = new Map();
   for (const action of actions) {
-    const face: ReturnType<typeof express> = express(action.sample, action.visemes);
+    const face: ReturnType<typeof express> = express(action.sample);
     if (action.target !== undefined) face.weights.set(action.target, 1);
     samples.set(action, face.sample);
     weights.set(action, face.weights);

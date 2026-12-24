@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryArkitChannels,
+  AutoMovieGeometryExpressionChannelsOperations as Channels,
   AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryMath,
   AutoMovieGeometrySkinning,
@@ -8,7 +9,7 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieArkitChannel,
-  AutoMovieViseme,
+  AutoMovieFacialControlChannel,
   IAutoMovieBlendshapeChannel,
   IAutoMovieExpression,
   IAutoMovieGeometryError,
@@ -23,7 +24,6 @@ import type {
   IAutoMovieHumanSkinInstanceStats,
   IAutoMovieHumanSkinInstanceUpdateResult,
   IAutoMovieHumanSkinPoint,
-  IAutoMovieHumanVisemeWeights,
   IAutoMovieJointPose,
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
@@ -46,17 +46,12 @@ import { supportsHumanJawChannel } from "./supportsHumanJawChannel";
  * Create an independent mutable pose instance backed by an immutable prepared
  * realistic Human shape.
  *
- * The instance places its pose as a film does: each ARKit
+ * The instance places its pose as a film does: each
  * channel of `expressionWeights` moves the joints the model binds to it by its
  * weight clamped to `[0, 1]`, the skeleton's helpers add the shares of the
  * bones they follow, and the placed pose drives the skin, its correctives and
  * the helper frames. Bone gaze consumes its eye channels. The remaining
  * expression channels drive matching undriven shapes on the body and mouth.
- *
- * A `viseme_<name>` weight is that viseme speaking: it drives its target and
- * moves the joints the model's visemes bind (`IAutoMovieModel.visemeJoints`),
- * which the visemes take over from their channels by the speaking share, as
- * the player resolves a line's visemes. Silence has no speaking share.
  *
  * A weight that the skin cannot follow is not drawn, and motions that the jaw
  * does not reach together are drawn at their nearest place. The update then
@@ -246,13 +241,10 @@ export function createHumanSkinInstance(
     // Resolve joints, gaze and helper follow in the player's order. Bone
     // gaze consumes its channels so they cannot also move carried shapes.
     const blendshapes: IAutoMovieBlendshapeChannel[] = [];
-    const visemes: IAutoMovieHumanVisemeWeights = {};
     resolvedWeights.clear();
     for (const [name, weight] of Object.entries(drawnWeights))
-      if (AutoMovieGeometryArkitChannels.has(name as AutoMovieArkitChannel))
-        blendshapes.push({ channel: name as AutoMovieArkitChannel, weight });
-      else if (name.startsWith("viseme_"))
-        visemes[name.slice("viseme_".length) as AutoMovieViseme] = weight;
+      if (name in Channels.FACIAL_CHANNEL_LAYOUT)
+        blendshapes.push({ channel: name as AutoMovieFacialControlChannel, weight });
       else
         resolvedWeights.set(
           name,
@@ -263,10 +255,7 @@ export function createHumanSkinInstance(
       intensity: 0,
       blendshapes,
     };
-    const { sample, weights } = express(
-      { pose: currentPose, expression },
-      visemes,
-    );
+    const { sample, weights } = express({ pose: currentPose, expression });
     cachedPlaced = follow(sample.pose);
     cachedBones = resolvePose(cachedPlaced);
     for (const [name, weight] of weights) resolvedWeights.set(name, weight);
@@ -320,6 +309,14 @@ export function createHumanSkinInstance(
     return positionBuffer;
   }
 
+  /** Whether a name moves something of this face, by itself or through its neighbours. */
+  function shows(name: string): boolean {
+    return AutoMovieGeometryArkitChannels.has(name as AutoMovieArkitChannel) ||
+      targetIndexByName.has(name) ||
+      prepared.model.expressionJoints?.some(({ channel }) => channel === name) === true ||
+      Object.entries(Channels.FACIAL_CHANNEL_PROJECTION).some(([channel, row]) => channel === name && row.length > 0);
+  }
+
   /** The weights that the skin draws of those asked for, and what it does not draw. */
   function admitExpressions(
     weights: Readonly<Record<string, number>>,
@@ -338,11 +335,8 @@ export function createHumanSkinInstance(
       warnings.push({ ...finding!, severity: "warning" });
     };
     for (const [name, value] of Object.entries(weights)) {
-      if (
-        !AutoMovieGeometryArkitChannels.has(name as AutoMovieArkitChannel) &&
-        !targetIndexByName.has(name)
-      )
-        warn(`"${name}" names neither an ARKit channel nor a shape of this skin, so nothing of it is drawn.`, value, "an ARKit channel or a shape of this skin");
+      if (!shows(name))
+        warn(`"${name}" names neither a channel that this face shows nor a shape of this skin, so nothing of it is drawn.`, value, "a channel of the face or a shape of this skin");
       else if (drivenTargetNames.has(name))
         warn(`The shape "${name}" follows the pose, so its weight is not drawn.`, value, "a shape that no joint drives");
       else if (value !== 0 && !supportsHumanJawChannel(prepared.jaw, name))

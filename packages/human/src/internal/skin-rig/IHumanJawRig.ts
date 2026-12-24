@@ -52,12 +52,9 @@ export namespace IHumanJawRig {
     channel: "jawOpen" | "jawLeft" | "jawRight" | "jawForward";
   }
 
-  /**
-   * The jaw's motion under one morph target at weight 1: an ARKit jaw
-   * channel's, or a viseme's (`viseme_<name>`).
-   */
+  /** The jaw's motion under one channel at weight 1. */
   export interface IMotion {
-    /** The target's name. */
+    /** The channel's name. */
     channel: string;
 
     /** The jaw's flexion, degrees. */

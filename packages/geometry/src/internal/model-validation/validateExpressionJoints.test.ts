@@ -2,7 +2,7 @@ import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieG
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  AutoMovieArkitChannel,
+  AutoMovieFacialControlChannel,
   AutoMovieSkinJoint,
   IAutoMovieExpressionJoint,
   IAutoMovieLookAt,
@@ -26,7 +26,7 @@ function binding(
   change: Partial<IAutoMovieExpressionJoint> = {},
 ): IAutoMovieExpressionJoint {
   return {
-    channel: channel as AutoMovieArkitChannel,
+    channel: channel as AutoMovieFacialControlChannel,
     joint: joint as AutoMovieSkinJoint,
     flexion: 10,
     abduction: 0,
@@ -52,13 +52,14 @@ describe("validateExpressionJoints", (): void => {
         binding("eyeBlinkLeft", "leftUpperLid"),
         binding("eyeSquintLeft", "leftUpperLid"),
         binding("tongueOut", "tongueRoot", { translation: { x: 0, y: 0, z: 0.004 } }),
+        binding("tongueTipUp", "tongueRoot"),
         binding("eyeLookDownLeft", "leftEye"),
       ]),
       [],
     );
   });
 
-  test("refuses a name that is not an ARKit channel, an undeclared joint and a repeated pair", (): void => {
+  test("refuses a name that is no channel of the face, an undeclared joint and a repeated pair", (): void => {
     assert.deepEqual(paths([binding("blink", "leftUpperLid")]), ["$joints[0].channel"]);
     assert.deepEqual(paths([binding("jawOpen", "chin")]), ["$joints[0].joint"]);
     assert.deepEqual(paths([binding("jawOpen", "jaw"), binding("jawOpen", "jaw")]), ["$joints[1]"]);

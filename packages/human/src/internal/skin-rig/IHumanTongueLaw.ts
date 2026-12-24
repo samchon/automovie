@@ -1,4 +1,5 @@
 import type {
+  AutoMovieFacialControlChannel,
   AutoMovieSkinHelperBone,
   AutoMovieSkinJoint,
   IAutoMovieHumanTonguePose,
@@ -24,8 +25,15 @@ export interface IHumanTongueLaw {
   /** Each field's motion of each helper. */
   readonly motions: readonly IHumanTongueLaw.IMotion[];
 
-  /** The fields that the `tongueOut` expression channel sets at full weight. */
-  readonly tongueOut: Readonly<Partial<Record<keyof IAutoMovieHumanTonguePose, number>>>;
+  /** The fields that each channel of the face sets at full weight. */
+  readonly channels: Readonly<
+    Partial<
+      Record<
+        AutoMovieFacialControlChannel,
+        Readonly<Partial<Record<keyof IAutoMovieHumanTonguePose, number>>>
+      >
+    >
+  >;
 }
 export namespace IHumanTongueLaw {
   /** One helper joint at rest. */

@@ -1,7 +1,6 @@
 import type {
   IAutoMovieHumanJawPose,
   IAutoMovieHumanTonguePose,
-  IAutoMovieHumanVisemeWeights,
   IAutoMovieMotionSample,
 } from "@automovie/interface";
 
@@ -12,7 +11,6 @@ export interface IHumanCaptureAction {
   /** Requested excursions before conversion to the prepared rig. */
   readonly jaw?: IAutoMovieHumanJawPose;
   readonly tongue?: IAutoMovieHumanTonguePose;
-  readonly visemes?: IAutoMovieHumanVisemeWeights;
-  /** An undriven shape outside the expression and speech vocabularies. */
+  /** An undriven shape outside the expression vocabulary. */
   readonly target?: string;
 }
