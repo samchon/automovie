@@ -7,7 +7,6 @@ import type {
   IAutoMovieInspectionPickPoint,
   IAutoMovieInspectionRayError,
   IAutoMovieInspectionRayHit,
-  IAutoMovieGarmentSlice,
   IAutoMovieInspectionTrail,
   IAutoMovieMark,
   IAutoMovieObservedRenderResult,
@@ -30,7 +29,6 @@ import { applyInspectionShade } from "../../internal/inspection-identity/applyIn
 import { applyRenderInspection } from "../../internal/inspection-identity/applyRenderInspection";
 import { describeDroppedInspectionLabel } from "../../internal/inspection-identity/describeDroppedInspectionLabel";
 import { focusRenderInspection } from "../../internal/inspection-identity/focusRenderInspection";
-import { markGarmentSlice as markGarmentSliceImplementation } from "../../internal/inspection-identity/markGarmentSlice";
 import { markInspectionTrails } from "../../internal/inspection-identity/markInspectionTrails";
 import { observePlacedScene as observePlacedSceneImplementation } from "../../internal/inspection-identity/observePlacedScene";
 import { observePlacedSceneCollisionMotion as observePlacedSceneCollisionMotionImplementation } from "../../internal/inspection-identity/observePlacedSceneCollisionMotion";
@@ -42,6 +40,7 @@ import { planInspectionTrailTimes } from "../../internal/inspection-identity/pla
 import { readInspectionTrailSamples } from "../../internal/inspection-identity/readInspectionTrailSamples";
 import { selectPlacedChecks as selectPlacedChecksImplementation } from "../../internal/inspection-identity/selectPlacedChecks";
 import { prepareShadeDrawImplementation } from "../../internal/render-modes/prepareShadeDrawImplementation";
+import { markSectionLayers as markSectionLayersImplementation } from "../../internal/section-layers/markSectionLayers";
 import type { IAutoMovieRenderObservePlacedSceneProps } from "../assembly/IAutoMovieRenderObservePlacedSceneProps";
 import type { IAutoMovieRenderObservePlacedSceneResult } from "../assembly/IAutoMovieRenderObservePlacedSceneResult";
 import type { IAutoMovieRenderPass } from "../viewer/IAutoMovieRenderPass";
@@ -53,6 +52,7 @@ import type { IAutoMovieRenderInspectionHandle } from "./IAutoMovieRenderInspect
 import type { IAutoMovieRenderInspectionPath } from "./IAutoMovieRenderInspectionPath";
 import type { IAutoMovieRenderObservePlacedSceneCheck } from "./IAutoMovieRenderObservePlacedSceneCheck";
 import type { IAutoMovieRenderPickDescriber } from "./IAutoMovieRenderPickDescriber";
+import type { IAutoMovieRenderSectionLayer } from "./IAutoMovieRenderSectionLayer";
 import type { IAutoMovieRenderSectionRenderer } from "./IAutoMovieRenderSectionRenderer";
 import type { IAutoMovieRenderSelectPlacedChecksProps } from "./IAutoMovieRenderSelectPlacedChecksProps";
 
@@ -453,33 +453,34 @@ export namespace AutoMovieRenderInspection {
     return markInspectionTrails(trails, seconds);
   }
 
-  /** The cut to draw and the path of its wearer. */
-  export interface IMarkGarmentSliceProps {
-    /** Inspection path of the wearer; empty for the scene itself. */
-    readonly path: string;
-    /** The cut. */
-    readonly slice: IAutoMovieGarmentSlice;
+  /** A plane and the surfaces to cut by it. */
+  export interface IMarkSectionLayersProps {
+    /** The plane, any direction. Which side it removes does not matter here. */
+    readonly section: IAutoMovieSectionPlane;
+    /** The surfaces, in any number and in the order of their colours. */
+    readonly layers: readonly IAutoMovieRenderSectionLayer[];
   }
 
   /**
-   * Draw a horizontal cut through a worn outfit as marks, so layers that cross
-   * are seen from above.
+   * Cut surfaces by a plane and draw the cut as marks: clothes over a body, a
+   * wall with its insulation, the casing and the shaft of a motor.
    *
-   * Per layer, at path `<path>/slice/<layer>`, one polyline of kind
-   * `slice/<layer>` for each contour, coloured by the layer's order. Each
-   * crossing is a flagged point of kind `slice-crossing` at path
-   * `<path>/slice/crossing/<layer>/<layer>/<order>`, so a view focused on the
+   * Per layer, at path `section/<layer>`, one polyline of kind
+   * `section/<layer>` for each contour, coloured by the layer's order. Each
+   * place where two layers cross is a flagged point of kind `section-crossing`
+   * at path `section-crossing/<layer>/<layer>/<order>`, so a view focused on the
    * flagged marks frames the crossings. The marks use world metres.
    *
-   * Refuse a cut with more layers than the inspection has distinct colours.
+   * The `section` and `layers` keys of a request give the same marks for the
+   * drawn scene. Use this for surfaces of your own.
    *
-   * @param props The cut and the path of its wearer.
+   * @param props The plane and the surfaces.
    * @returns The contours in layer order, then the crossings.
    */
-  export function markGarmentSlice(
-    props: IMarkGarmentSliceProps,
+  export function markSectionLayers(
+    props: IMarkSectionLayersProps,
   ): IAutoMovieMark[] {
-    return markGarmentSliceImplementation(props);
+    return markSectionLayersImplementation(props);
   }
 
   /**

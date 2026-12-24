@@ -354,6 +354,7 @@ describe("plan request keys", (): void => {
     marks: [["marks", "curve/**"]],
     sliver: [["sliver", "6"]],
     section: [["section", "y:1.2"]],
+    layers: [["section", "y:1.2"], ["layers", "hero/**,prop"]],
     xray: [["xray", "1"]],
     stroke: [["stroke", "5"]],
     label: [["label", "hero/*"]],

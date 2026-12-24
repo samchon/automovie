@@ -27,6 +27,7 @@ The default view is `film`. A fixed view uses `x,y,z:tx,ty,tz` for the eye and t
 | A pass's name | The settings of that [pass](#passes), such as `depth=inverse:0.5,20` |
 | `marks`, `sliver` | Marks by kind and optional `edge` overlay for triangle edges |
 | `section` | A world-space section for inspection |
+| `layers` | Path patterns that the `section` cuts into lines, one color for each pattern, with a flagged point where two of them cross |
 | `xray`, `stroke` | Whether marks draw through surfaces, and their width in pixels |
 | `label` | Names of matching objects and marks, with overlapping labels skipped |
 | `color` | `pattern=rrggbb` overrides for matching objects and mark kinds |
@@ -42,6 +43,8 @@ In a pattern, `*` matches within one name and `**` across names. `!<path>` selec
 `--grid=-4,-3,6,5 --marks=grid,grid/** --label=grid` draws every metre from x = -4 to 6 and z = -3 to 5 on the floor, each line labelled by its coordinate. Neither the grid nor the underlay is ever part of a delivered frame.
 
 `--underlay=plan@pin=120,880,0,0@pin=520,880,5,0` lays the image `plan` with its scale bar's ends, 400 pixels apart, on a 5 m span of the x axis, so the plan's scale is 0.0125 m per pixel. The legend names the resolved scale and turn. A corner rectangle that would stretch the image is refused.
+
+`--section=y:0.88 --layers=woman/**,soft:trousers --views=top` shows in one plane how far the trousers stand off the body and where they pass through it.
 
 ## Passes
 

@@ -27,6 +27,7 @@ export type * from "./IAutoMovieRenderMaterialOverlayShading";
 export type * from "./IAutoMovieRenderMaterialOverlayShape";
 export type * from "./IAutoMovieRenderObservePlacedSceneCheck";
 export type * from "./IAutoMovieRenderPickDescriber";
+export type * from "./IAutoMovieRenderSectionLayer";
 export * from "./IAutoMovieRenderSectionRenderer";
 export type * from "./IAutoMovieRenderSelectPlacedChecksContinuity";
 export type * from "./IAutoMovieRenderSelectPlacedChecksCustody";

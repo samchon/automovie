@@ -63,6 +63,14 @@ export interface IAutoMovieInspectionRequest {
    */
   section: IAutoMovieSectionPlane | null;
 
+  /**
+   * Path patterns of the layers that the `section` cuts into lines, each pattern
+   * one layer. The lines lie in the plane, in one colour for each layer, and a
+   * flagged point shows each place where the lines of two layers cross. They
+   * need a `section` and no entry in `marks`. Empty draws none.
+   */
+  layers: string[];
+
   /** Whether marks are drawn over the surfaces that would hide them. */
   xray: boolean;
 

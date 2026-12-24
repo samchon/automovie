@@ -42,6 +42,7 @@ describe("formatInspectionRequest", (): void => {
       ["marks", "contact"],
       ["sliver", "10"],
       ["section", "0,1.5,0:0,0,1"],
+      ["layers", "hero/**,wall"],
       ["stroke", "4"],
       ["label", "hero"],
       ["color", "lamp=000001"],

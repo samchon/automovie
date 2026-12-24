@@ -37,6 +37,7 @@ describe("readRequestEffects", (): void => {
       ["color", "hero=ff0000"],
       ["label", "hero"],
       ["section", "x:0.2"],
+      ["layers", "hero"],
       ["underlay", "plan:0,0,4,3"],
     ] satisfies [string, string][])
       assert.notEqual(readRequestEffects(request([entry])), 0, entry[0]);

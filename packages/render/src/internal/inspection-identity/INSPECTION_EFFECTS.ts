@@ -24,6 +24,7 @@ export const INSPECTION_EFFECTS: {
   sliver: () => 0,
   section: (cut) =>
     cut === null ? 0 : AutoMovieRenderInspectionEffect.GEOMETRY,
+  layers: (patterns) => some(patterns, AutoMovieRenderInspectionEffect.ADDED),
   xray: () => 0,
   stroke: () => 0,
   label: (patterns) => some(patterns, AutoMovieRenderInspectionEffect.SCREEN),

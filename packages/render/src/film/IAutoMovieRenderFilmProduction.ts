@@ -79,14 +79,6 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
   garments?: IAutoMovieRenderFilmProduction.IGarments;
 
   /**
-   * Declare horizontal cuts through worn outfits.
-   *
-   * Each cut is taken from the drawn meshes when a request marks
-   * `slice/<layer>` or `slice-crossing`.
-   */
-  slices?: readonly IAutoMovieRenderFilmProduction.ISlice[];
-
-  /**
    * Declare each shot's particle effects and water features by shot id.
    *
    * The host builds every one once into `scene` and, after each placement,
@@ -385,24 +377,6 @@ export namespace IAutoMovieRenderFilmProduction {
      * Called once, when the level is first shown.
      */
     readonly layers: () => readonly IAutoMovieGarmentLayer[];
-  }
-
-  /** A horizontal cut through one worn outfit. */
-  export interface ISlice {
-    /** Inspection path of the wearer. Empty: the scene itself. */
-    readonly path: string;
-
-    /** World Y in metres. */
-    readonly height: number;
-
-    /** Inner first, with the body before its garments. */
-    readonly layers: readonly {
-      /** The layer's name, distinct within the cut. */
-      readonly layer: string;
-
-      /** Path pattern of its drawn meshes. A soft prop is `soft:<subject>`. */
-      readonly pattern: string;
-    }[];
   }
 
   /**

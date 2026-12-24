@@ -24,7 +24,7 @@ import { HUMAN_FILM_GARMENT, HUMAN_FILM_PERSON, HUMAN_FILM_WEARER, prepareHumanF
 /**
  * The film of one clothed person, drawn as the polygon man or in the prepared skin.
  *
- * It takes the garment levels, the slices and the voice through the same film path
+ * It takes the garment levels and the voice through the same film path
  * as a production, so a capture or the inspector shows what a production would.
  */
 export function createHumanFilm(figure: "polygon" | "skin"): IAutoMovieRenderFilm {
@@ -120,13 +120,6 @@ function mount(
         levels,
       })],
     },
-    slices: SLICES.map((height): IAutoMovieRenderFilmProduction.ISlice => ({
-      path: "", height,
-      layers: [
-        { layer: "body", pattern: `${HUMAN_FILM_WEARER}/**` },
-        { layer: HUMAN_FILM_GARMENT, pattern: `soft:${HUMAN_FILM_GARMENT}` },
-      ],
-    })),
     views: {
       face: follow(1.5, { x: 0.12, y: 0.02, z: 0.75 }),
       waist: follow(0.9, { x: 0.35, y: 0.1, z: 1.1 }),
@@ -158,9 +151,6 @@ function aim(
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld(true);
 }
-
-/** World heights of the cuts, metres: the hips and the thighs. */
-const SLICES: readonly number[] = [0.88, 0.62];
 
 const INDIGO: IAutoMovieGarmentLayer["finish"] = {
   id: "indigo", baseColor: { r: 0.05, g: 0.1, b: 0.24, a: 1, hex: null }, roughness: 0.8, metallic: 0,

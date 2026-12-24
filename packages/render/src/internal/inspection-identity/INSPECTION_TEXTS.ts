@@ -48,6 +48,7 @@ export const INSPECTION_TEXTS: {
         ? null
         : `${cut.point.x},${cut.point.y},${cut.point.z}:${cut.normal.x},${cut.normal.y},${cut.normal.z}`,
   },
+  layers: PATTERNS_TEXT,
   xray: {
     read: (text) => flag("xray", text, false),
     write: writeInspectionFlag,

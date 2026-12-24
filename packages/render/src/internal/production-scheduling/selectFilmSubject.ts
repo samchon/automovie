@@ -29,7 +29,6 @@ import { inspectFilmProduction } from "../production-admission/inspectFilmProduc
 import { listPerformanceMarks } from "../production-admission/listPerformanceMarks";
 import { prepareDiagnosticFrame } from "../production-admission/prepareDiagnosticFrame";
 import { prepareMarkFilmProduction } from "../production-admission/prepareMarkFilmProduction";
-import { prepareSliceMarks } from "../production-admission/prepareSliceMarks";
 import { projectInspectionRefusal } from "../production-admission/projectInspectionRefusal";
 import { projectMotionDiagnostics } from "../production-admission/projectMotionDiagnostics";
 import { bindFilmShotEffects } from "./bindFilmShotEffects";
@@ -83,7 +82,7 @@ export function selectFilmSubject<VerdictSource>(
           new Error("Event sound requires a retained playback production and eventSound: true."),
           "Invalid event sound and film disposal both failed",
         );
-      const { garments, slices } = production;
+      const { garments } = production;
       if (garments !== undefined && reader === undefined)
         refuseFilmMount(
           production,
@@ -207,7 +206,7 @@ export function selectFilmSubject<VerdictSource>(
       const seekShot: IAutoMovieRenderFilmProduction<VerdictSource>["seekShot"] =
         production.seekShot?.bind(production);
       const prepareMarks: ReturnType<typeof prepareMarkFilmProduction> =
-        prepareSliceMarks(production, prepareMarkFilmProduction(production));
+        prepareMarkFilmProduction(production);
       let allMarks: IAutoMovieRenderDrawScene["marks"];
       const collisions: IFilmProductionCollisionCache =
         createFilmProductionCollisionCache();
@@ -268,12 +267,6 @@ export function selectFilmSubject<VerdictSource>(
           ...listPerformanceMarks(production.performance).map(
             ({ kind }): string => kind,
           ),
-          ...(slices === undefined
-            ? []
-            : [
-                ...new Set(slices.flatMap(({ layers }) => layers.map(({ layer }): string => `slice/${layer}`))),
-                "slice-crossing",
-              ]),
         ],
         ...(production.views === undefined ? {} : { views: production.views }),
         ...(production.passes === undefined

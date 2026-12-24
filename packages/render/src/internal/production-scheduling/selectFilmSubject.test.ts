@@ -184,7 +184,7 @@ describe("selectFilmSubject", (): void => {
     ]);
   });
 
-  test("draws the garment level of each placed frame beside the film's soft props and offers its slices", async (): Promise<void> => {
+  test("draws the garment level of each placed frame beside the film's soft props", async (): Promise<void> => {
     const surface = (domain: string, step: number): IAutoMovieSoftBodySurface => ({
       domain, step,
       bounds: { min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 1, z: 0 } },
@@ -212,15 +212,12 @@ describe("selectFilmSubject", (): void => {
       playback: { production: createTestProduction([{ shot: "a", duration: 4 }]) },
       softPropsAt: () => [{ subject: "flag", surface: surface("flag", 0), status: "derived" }],
       garments,
-      slices: [{ path: "", height: 0.5, layers: [{ layer: "coat", pattern: "soft:coat" }] }],
     }).film).create();
     const names = (): string[] => mounted.scene.children.map(({ name }: THREE.Object3D): string => name);
     await mounted.seek(1);
     assert.deepEqual(names(), ["soft:flag", "soft:coat"]);
     await mounted.seekShot?.("a", 2, 2);
     assert.deepEqual(names(), ["soft:flag", "soft:coat"]);
-    assert.deepEqual(mounted.markKinds, ["slice/coat", "slice-crossing"]);
-    assert.deepEqual(mounted.marks?.(2).map(({ kind }): string => kind), ["slice/coat"]);
     mounted.dispose();
 
     const bare: ReturnType<typeof film> = film({ garments });

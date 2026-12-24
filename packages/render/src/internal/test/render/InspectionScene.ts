@@ -51,6 +51,7 @@ export namespace InspectionScene {
       marks: [],
       sliver: null,
       section: null,
+      layers: [],
       xray: false,
       stroke: 3,
       label: [],

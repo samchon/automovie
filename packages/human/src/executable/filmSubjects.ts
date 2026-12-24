@@ -9,8 +9,9 @@ import { createHumanFilm } from "./film/createHumanFilm";
  *
  * `greeting@polygon` draws the polygon man and `greeting@skin` the prepared skin. Both
  * take every pose, face and garment from one compiled performance, whose trousers are
- * drawn by the coarsest mesh that the picture admits. Mark `slice/**` or
- * `slice-crossing` to see the cuts at the hips and the thighs.
+ * drawn by the coarsest mesh that the picture admits. Take `--section=y:0.88` with
+ * `--layers=woman/**,soft:trousers --views=top` to see the hips under the trousers in
+ * one plane, and `y:0.62` for the thighs.
  */
 export const subjects: AutoMovieRenderDrawSubjects = AutoMovieRenderFilm.subjects({
   "greeting@polygon": createHumanFilm("polygon"),
