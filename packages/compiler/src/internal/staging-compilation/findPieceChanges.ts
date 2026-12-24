@@ -66,9 +66,16 @@ function compare(
       );
       return found === null ? [] : [{ interval: found, root }];
     };
+    const [off, then] = [one.parted ?? [], other.parted ?? []];
     return [
       ...find(one.place, other.place, true),
       ...find(one.attitude, other.attitude, true),
+      // A link that came off moves what hangs on it and not the root.
+      ...[...new Set([...off, ...then].map(({ link }) => link))].flatMap((link) => {
+        const [a, b] = [off, then].map((list) => list.find((part) => part.link === link));
+        return (["place", "attitude"] as const).flatMap((kind) =>
+          find(a?.[kind] ?? null, b?.[kind] ?? null, false));
+      }),
       ...one.coordinates.flatMap((curve, coordinate) => {
         const next: IAutoMovieStagedCurve | null =
           other.coordinates[coordinate]!;

@@ -347,7 +347,7 @@ export function simulateLoose(
     }
     moved.push(
       ...value.pieces
-        .filter(({ place, coordinates }) => place !== null || coordinates.some((
+        .filter(({ place, coordinates, parted }) => place !== null || parted !== undefined || coordinates.some((
           curve,
         ) => curve !== null))
         .map((one) => (isStill ? stopPieces(one, life) : one)),
@@ -487,5 +487,8 @@ function stopPieces(
     place: stop(one.place),
     attitude: stop(one.attitude),
     coordinates: one.coordinates.map(stop),
+    ...(one.parted === undefined
+      ? {}
+      : { parted: one.parted.map(({ link, place, attitude }) => ({ link, place: stop(place)!, attitude: stop(attitude)! })) }),
   };
 }

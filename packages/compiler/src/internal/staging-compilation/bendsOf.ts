@@ -27,9 +27,9 @@ export function bendsOf(
     }
   return pieces
     .filter((entry) => bodies.has(entry.body))
-    .flatMap(({ interval, place, attitude, coordinates }) => [
+    .flatMap(({ interval, place, attitude, coordinates, parted = [] }) => [
       interval.start,
       interval.end,
-      ...[place, attitude, ...coordinates].flatMap((curve) => (curve === null ? [] : [...curve.times])),
+      ...[place, attitude, ...coordinates, ...parted.flatMap((one) => [one.place, one.attitude])].flatMap((curve) => (curve === null ? [] : [...curve.times])),
     ]);
 }

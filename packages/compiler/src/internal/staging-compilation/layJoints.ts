@@ -4,11 +4,13 @@ import type {
 } from "@automovie/interface";
 
 import type { ILaidRun } from "./ILaidRun";
+import { chainParted } from "./chainParted";
 import { overwriteCurve } from "./overwriteCurve";
 import { standCurve } from "./standCurve";
 
 /**
- * Lay the loose joints of runs into the movement of the joints, before anything hangs on them.
+ * Lay the loose joints of runs into the movement of the joints, before anything hangs on them, with the
+ * links that came off.
  *
  * @param pieces One entry for each body over its whole time. It stays one.
  */
@@ -17,7 +19,7 @@ export function layJoints(
   runs: readonly ILaidRun[],
 ): readonly IAutoMovieResolvedPieces[] {
   const laid: readonly IAutoMovieResolvedPieces[] = runs.flatMap(({ run }) => run.pieces).filter(
-    ({ coordinates }) => coordinates.some((curve) => curve !== null),
+    ({ coordinates, parted }) => parted !== undefined || coordinates.some((curve) => curve !== null),
   );
   if (laid.length === 0) return pieces;
   return pieces.map((one) => {
@@ -50,6 +52,7 @@ export function layJoints(
           below,
         ),
     );
-    return { ...one, coordinates, still };
+    const parted: NonNullable<IAutoMovieResolvedPieces["parted"]> = chainParted(own, one.interval.end);
+    return { ...one, coordinates, still, ...(parted.length === 0 ? {} : { parted }) };
   });
 }

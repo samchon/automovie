@@ -5,6 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { ILooseRun } from "./ILooseRun";
+import { chainParted } from "./chainParted";
+import { cutParted } from "./cutParted";
 import { cutPieces } from "./cutPieces";
 import { secondsWithin } from "./secondsWithin";
 
@@ -12,7 +14,8 @@ import { secondsWithin } from "./secondsWithin";
  * Put what moved by itself into the movement that is played.
  *
  * A run gives the root of a free body and the loose joints. Over its seconds these take the place of
- * what was there, and every other coordinate keeps its curve.
+ * what was there, and every other coordinate keeps its curve. A link that came off is off for good, also
+ * behind the runs.
  *
  * @param pieces The movement as it is played, whose entries of one body follow each other.
  */
@@ -24,7 +27,21 @@ export function layRuns(
     (run) => run.pieces,
   );
   if (laid.length === 0) return pieces;
-  return pieces.flatMap((one) => {
+  const off: ReadonlyMap<number, NonNullable<IAutoMovieResolvedPieces["parted"]>> = new Map(
+    [...new Set(laid.map(({ body }) => body))].map((body) => [
+      body,
+      chainParted(
+        laid.filter((one) => one.body === body),
+        Math.max(...pieces.filter((one) => one.body === body).map(({ interval }) => interval.end)),
+      ),
+    ]),
+  );
+  return pieces.flatMap(layOn).map((one) => {
+    const parted = off.get(one.body) ?? [];
+    return parted.length === 0 ? one : { ...one, ...cutParted(parted, one.interval) };
+  });
+
+  function layOn(one: IAutoMovieResolvedPieces): readonly IAutoMovieResolvedPieces[] {
     const { start, end }: IAutoMovieMotionInterval = one.interval;
     const own: readonly IAutoMovieResolvedPieces[] = laid.filter(
       ({ body, interval }) =>
@@ -41,7 +58,7 @@ export function layRuns(
         .filter((run) => run.interval.start <= interval.start && interval.end <= run.interval.end)
         .reduce((below, run) => cover(below, cutPieces(run, interval)), cutPieces(one, interval));
     });
-  });
+  }
 }
 
 /** Take what a run states, and the rest from below it. */

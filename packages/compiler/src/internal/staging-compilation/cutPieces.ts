@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { cutCurve } from "./cutCurve";
+import { cutParted } from "./cutParted";
 
 /** Take the part of a body's curves between two seconds. No value changes. */
 export function cutPieces(
@@ -27,8 +28,10 @@ export function cutPieces(
     if (curve !== null)
       AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, start, "right", still, null, coordinate);
   });
+  const { parted, ...rest } = pieces;
   return {
-    ...pieces,
+    ...rest,
+    ...(parted === undefined ? {} : cutParted(parted, interval)),
     interval,
     place: cut(pieces.place),
     attitude: cut(pieces.attitude),

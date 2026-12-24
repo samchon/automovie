@@ -26,7 +26,7 @@ import { tellAt } from "./tellAt";
  *
  * What was moved by itself before goes on, also from the end of an earlier motion. Anything else is as its body has it at that second: the
  * links behind loose joints at the values of these, and a part of points in the shape that its rig
- * lays, carried along by the root.
+ * lays, carried along by the root. A link that came off before stays off.
  *
  * @param props.known States at that second of what was already moved.
  * @param props.tell Takes the findings, each at its body.
@@ -69,6 +69,7 @@ export function beginStates(props: {
           part,
           places: Float64Array.from(links.flatMap((link) => [...frames.subarray(7 * link, 7 * link + 7)])),
           speeds: Float64Array.from(links.flatMap((link) => [...velocities!.subarray(6 * link, 6 * link + 6)])),
+          ...partedOf(pose.value, links),
         },
       ];
     }
@@ -89,6 +90,20 @@ export function beginStates(props: {
     }
     return [{ ...root, part, places, speeds }];
   });
+
+  function partedOf(
+    { body, values, parted = [] }: IAutoMovieResolvedPose.IBody,
+    links: readonly number[],
+  ): Pick<IState, "parted"> {
+    const off = parted.filter(({ link }) => links.includes(link));
+    if (off.length === 0) return {};
+    return {
+      parted: off.map(({ link }) => {
+        const { first, count } = timed.staging.bodies[body]!.rig.links[link]!;
+        return { link, values: values.slice(first, first + count) };
+      }),
+    };
+  }
 }
 
 type IState = AutoMoviePhysicsLooseSimulation.IState;
