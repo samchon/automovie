@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelLine,
 } from "@automovie/interface";
 
 import { createRopeStanchionsArchetype } from "../../../internal/mounted-fixtures/createRopeStanchionsArchetype";
@@ -45,8 +46,14 @@ export namespace AutoMovieArchetypeRopeStanchions {
    *   A straight rope has its top at the posts' `height` and runs `length` less
    *   one post. A hanging one lies `sag` lower at its middle, and the bar is its
    *   level middle ninth.
+   * - `leftEnd`, `rightEnd`: where the rope hangs on each post.
    */
-  export type Affordance = "leftPost" | "rightPost" | "rope";
+  export type Affordance =
+    | "leftPost"
+    | "rightPost"
+    | "rope"
+    | "leftEnd"
+    | "rightEnd";
 
   /**
    * The dimensions the author states, metres unless stated:
@@ -71,5 +78,11 @@ export namespace AutoMovieArchetypeRopeStanchions {
     readonly location: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
+
+    /**
+     * What was measured of the rope. With it the rope is a limp cord between its
+     * two posts; without it, it keeps its shape.
+     */
+    matter?: IAutoMovieModelLine.IMatter;
   }
 }

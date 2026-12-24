@@ -12,8 +12,9 @@ export namespace AutoMovieArchetypeSandbag {
    * A filled sandbag with a low crossing surface and a grasp at each end.
    *
    * The laid bag's section defines the crossing rise and depth; end grasps keep
-   * their own centres. Its four long edges are cut back. The object stands on
-   * Y = 0 and is approached from +Z.
+   * their own centres. Its four long edges are cut back. With a `sag` the
+   * channel `sandbagSag` lowers its middle by metres while two hands hold its
+   * ends. The object stands on Y = 0 and is approached from +Z.
    *
    * @param params The scene identifier and any dimensions to fix inside their
    *   bands.
@@ -54,9 +55,17 @@ export namespace AutoMovieArchetypeSandbag {
    *   when absent.
    * - `edge`: what each long edge is cut back by, both ways; 0.3 of the height
    *   when absent.
+   * - `sag`: how far its middle sags at most between two hands at its ends; it
+   *   stays straight when absent.
    * - `mass`: the filled bag's, kilograms; always stated.
    */
-  export type Dimension = "edge" | "height" | "length" | "mass" | "width";
+  export type Dimension =
+    | "edge"
+    | "height"
+    | "length"
+    | "mass"
+    | "sag"
+    | "width";
 
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {

@@ -13,13 +13,15 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { cordOf } from "../yielding-parts/cordOf";
 
 /**
  * Two posts on round bases and a rope between their shafts, its ends level with
  * their tops. The rope is straight unless its author states how far it hangs
  * down.
  *
- * The rope keeps this shape and stays on its posts.
+ * With its author's matter the rope is a limp cord made fast to both posts.
+ * Without it, it keeps this shape.
  */
 export function declareRopeStanchions(
   params: AutoMovieArchetypeRopeStanchions.IParams,
@@ -36,8 +38,8 @@ export function declareRopeStanchions(
   const plate = quantity<Dimension>("plate");
   const run = difference(length, post);
   const sides = [
-    { id: "leftPost", x: scaled(0.5, length) },
-    { id: "rightPost", x: scaled(-0.5, length) },
+    { id: "leftPost", end: "leftEnd", inner: "min", x: scaled(0.5, length) },
+    { id: "rightPost", end: "rightEnd", inner: "max", x: scaled(-0.5, length) },
   ] as const;
   const hang = scaled(-0.5, ropeDiameter);
   const slack = params.sag !== undefined;
@@ -93,6 +95,7 @@ export function declareRopeStanchions(
         id: "rope",
         color: "#8a1c2b",
         surface: "fabric",
+        ...cordOf(params.matter, sides.map(({ end }) => end)),
         shape: slack
           ? {
               type: "path",
@@ -181,6 +184,24 @@ export function declareRopeStanchions(
           },
           aperture: post,
           length: height,
+        }),
+      ),
+      ...sides.map(
+        ({
+          id: side,
+          end,
+          inner,
+        }): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelSite<AutoMovieArchetypeRopeStanchions.Affordance>,
+          Dimension
+        > => ({
+          id: end,
+          kind: "hook",
+          at: {
+            part: `${side}-post`,
+            align: { x: inner, y: "max" },
+            offset: { y: hang },
+          },
         }),
       ),
       {

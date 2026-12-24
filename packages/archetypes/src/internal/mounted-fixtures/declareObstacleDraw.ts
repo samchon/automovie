@@ -66,6 +66,7 @@ export function declareObstacleDraw(
                 height: "The bag has a height.",
                 width: "The bag has a width.",
                 edge: "The bag's long edges are cut back.",
+                sag: "The bag's middle sags between two hands.",
               }),
               mass,
             },

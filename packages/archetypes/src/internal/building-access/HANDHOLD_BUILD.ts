@@ -10,4 +10,5 @@ export const HANDHOLD_BUILD: AutoMovieArchetypeHandhold.IBuild = {
   opening: 0.13,
   clamp: 0.004,
   swing: 80,
+  give: 90,
 };

@@ -14,7 +14,7 @@ import { touching } from "../contact-surfaces/touching";
  * short run of that rail: a clamp round the rail, a tape, and a loop whose two
  * sides spread to the ends of the grip.
  *
- * The tape is stiff and swings as one piece about the rail.
+ * The strap swings about the rail, and its tape bends along the rail.
  */
 export function declareHandhold(
   params: AutoMovieArchetypeHandhold.IParams,
@@ -163,8 +163,19 @@ export function declareHandhold(
         },
         travel: build.swing,
         reverse: build.swing,
-        carries: ["clamp", "strap", ...sides.map(({ part }) => part), "grip"],
+        carries: ["clamp", "strap"],
         rides: null,
+      },
+    ],
+    bends: [
+      {
+        id: "tape",
+        part: "strap",
+        about: { x: 0, y: 0, z: 1 },
+        turn: build.give,
+        longest: tape,
+        halvings: HALVINGS,
+        carries: [...sides.map(({ part }) => part), "grip"],
       },
     ],
     sites: touching([
@@ -198,3 +209,6 @@ export function declareHandhold(
     physics: { mass, material: "composite", acoustic: "plastic" },
   };
 }
+
+/** Authored fineness: four links follow the curve of a tape. */
+const HALVINGS: number = 2;

@@ -107,6 +107,13 @@ export namespace AutoMovieArchetypeHandhold {
     /** Degrees it swings either way. */
     swing: number;
 
+    /**
+     * Degrees its tape bends either way along the rail, over its whole length.
+     *
+     * @exclusiveMinimum 0
+     */
+    give: number;
+
     /** Colour of a pole, as `#rrggbb`. */
     poleColor: string;
 
@@ -129,7 +136,7 @@ export namespace AutoMovieArchetypeHandhold {
    * from a short run of the overhead rail along `X` above the origin, its
    * loop's foot the strap's length below the rail; its `rail` contact is the
    * overhead rail, a bar, and `strap` the loop's foot, a handle. The strap swings
-   * about the rail as one stiff piece.
+   * about the rail, and its tape bends along the rail.
    *
    * @param params The kind, required authored dimensions, optional strap model
    *   and any banded dimension the author fixes.

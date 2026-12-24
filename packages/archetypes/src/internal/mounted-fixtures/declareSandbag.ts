@@ -10,14 +10,14 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { saggingBar } from "../rig-ties/saggingBar";
 
 /**
  * A laid bag, stepped on or over and lifted by the top edges of its ends. Its
  * four long edges are cut back, so that it lies and is stepped on by flat faces
  * narrower than itself.
  *
- * The bag is a stiff block, which neither gives under a foot nor sags between
- * two hands.
+ * Held by its two ends, its middle sags as far as its author states.
  */
 export function declareSandbag(
   params: AutoMovieArchetypeSandbag.IParams,
@@ -37,6 +37,14 @@ export function declareSandbag(
     scaled(0.5, height),
     edge,
   );
+  const give = params.sag === undefined
+    ? undefined
+    : saggingBar<Dimension>({
+        part: "sandbag",
+        span: length,
+        sag: quantity<Dimension>("sag"),
+        about: { x: 0, y: 0, z: -1 },
+      });
   const grasp = {
     out: { x: 0, y: 1, z: 0 },
     along: { x: 0, y: 0, z: 1 },
@@ -47,6 +55,7 @@ export function declareSandbag(
     id: params.id ?? "sandbag",
     name: "sandbag",
     draw,
+    ...(give && { bends: [give.bend], rig: { channels: give.channels } }),
     parts: [
       {
         id: "sandbag",
