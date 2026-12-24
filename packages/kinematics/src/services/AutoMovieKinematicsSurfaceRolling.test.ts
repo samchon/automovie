@@ -54,8 +54,11 @@ describe("A round surface that rolls", (): void => {
     /** Whether it is the first side. */
     readonly first?: boolean;
     readonly hold?: IAutoMovieDirections;
+
+    /** Changes its curves, which else have no jump. */
+    readonly change?: (own: IAutoMovieResolvedPieces) => IAutoMovieResolvedPieces;
   }
-  const drive = ({ rig, place, attitude = [0, 0, 0, 1], values = {}, treads = ["tread"], first = false, hold = FREE }: IDrive) => {
+  const drive = ({ rig, place, attitude = [0, 0, 0, 1], values = {}, treads = ["tread"], first = false, hold = FREE, change = (own) => own }: IDrive) => {
     const played = playStated({
       end: 2,
       bodies: [{ id: "ground", rig: GROUND_RIG, fixed: true }, { id: "cart", rig, place, attitude, values }],
@@ -68,7 +71,7 @@ describe("A round surface that rolls", (): void => {
       }),
     });
     const { staging, schedule, motion, numberOf } = played;
-    const pieces: readonly IAutoMovieResolvedPieces[] = viewPieces(staging, motion);
+    const pieces: readonly IAutoMovieResolvedPieces[] = viewPieces(staging, motion).map((one) => (one.body === 1 ? change(one) : one));
     const { coordinates } = staging.bodies[1]!.rig;
     const read = (tread: string, stated: readonly string[] = []): AutoMovieKinematicsSurfaceRolling.IRolling => {
       const found = acceptStaged(AutoMovieKinematicsSurfaceRolling.read({
@@ -342,6 +345,51 @@ describe("A round surface that rolls", (): void => {
     // Of 802 degrees the two whole turns stay.
     near(stopped.turnOf("hub", 1.5, "right"), -720, 1e-9);
     near(stopped.turnOf("hub", 2), -720, 1e-9);
+  });
+
+  test("a statement that begins at the turn that is there takes the wheel over without a jump", (): void => {
+    const radius: number = 0.25;
+    const rig: IAutoMovieRig = drawWheel({ kind: "cylinder", radius });
+    const place: playStated.ICurve = [[0, 1, 1], radius, 0];
+    const taken = [{ coordinate: 0, second: 1.5 }];
+    const untaken = drive({ rig, place });
+    const there: number = untaken.roll(untaken.lead({ interval: { start: 0, end: 1 } })).turnOf("hub", 1.5);
+    // The curve below stands at 0 until the statement begins, so it jumps by all that was rolled.
+    for (const [more, kept, kinds] of [[0, 0, []], [720, -720, []], [130, 0, ["conflict"]], [-1000, 1080, ["conflict"]]] as const) {
+      const driven = drive({
+        rig, place,
+        change: (own) => ({ ...own, coordinates: [{ kind: "scalar", width: 1, times: Float64Array.of(0, 1.5, 2), coefficients: Float64Array.of(0, 0, 0, 0, there + more, 0, 0, 0) }] }),
+      });
+      const rolled = driven.roll(driven.lead({ interval: { start: 0, end: 1 } }), taken);
+      const findings = rolled.answer.success ? [] : refuseStaged(rolled.answer);
+      assert.deepEqual(findings.map(({ kind }) => kind), kinds, `${more}`);
+      // What it stands ahead of the statement, less the whole turns that stay.
+      findings.forEach(({ value }) => near(value as number, -more - kept, 1e-9));
+      near(rolled.turnOf("hub", 1.5, "left"), there, 1e-9);
+      for (const side of ["left", "right"] as const) near(rolled.turnOf("hub", side === "left" ? 2 : 1.5, side), there + more + kept, 1e-9);
+    }
+  });
+
+  test("a statement that begins at the place that is there takes the body over without a jump", (): void => {
+    const radius: number = 0.3;
+    const values = { hub: [0, -90] };
+    const rig: IAutoMovieRig = drawWheel({ kind: "cylinder", radius });
+    const way: number = (90 / DEGREE) * radius;
+    for (const [more, kinds] of [[0, []], [1, ["conflict"]]] as const) {
+      const driven = drive({
+        rig, values, place: [0, radius, 0],
+        change: (own) => ({
+          ...own,
+          place: { kind: "place", width: 3, times: Float64Array.of(0, 1, 2), coefficients: Float64Array.of(0, 0, 0, 0, radius, 0, 0, 0, 0, 0, 0, 0, way + more, 0, 0, 0, radius, 0, 0, 0, 0, 0, 0, 0) },
+        }),
+      });
+      const rolled = driven.roll(driven.lead({ shifts: true, turns: true, interval: { start: 0, end: 1 } }, ["hub"]), [{ coordinate: -1, second: 1 }]);
+      const findings = rolled.answer.success ? [] : refuseStaged(rolled.answer);
+      assert.deepEqual(findings.map(({ kind }) => kind), kinds);
+      findings.forEach(({ value }) => near(value as number, more, SUMMED));
+      assert.ok(apart(rolled.placeAt(1), { x: way, y: radius, z: 0 }) < SUMMED);
+      assert.ok(apart(rolled.placeAt(2), { x: way + more, y: radius, z: 0 }) < 1e-9);
+    }
   });
 
   test("a movement that is not known adds nothing and is told", (): void => {

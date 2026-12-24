@@ -19,6 +19,7 @@ import { coordinateTolerance } from "../least-work/coordinateTolerance";
 import { curveKnots } from "../least-work/curveKnots";
 import { cutSeconds } from "../least-work/cutSeconds";
 import { placeSeenFrom } from "../least-work/placeSeenFrom";
+import { readCoordinate } from "../least-work/readCoordinate";
 import { readKnot } from "../least-work/readKnot";
 import { refuseWay } from "../path-laying/refuseWay";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
@@ -53,7 +54,7 @@ interface IWorked {
  *
  * Each stretch goes on from where the one before it ends, so a wheel keeps its turns from one
  * touch to the next. What nothing leads any more runs on with the rate that it had. Where a
- * statement takes a coordinate over, only its whole turns stay.
+ * statement takes a coordinate over, only the whole turns stay by which it is ahead of it.
  */
 export function rollBody({ staging, pieces, body, leads: asked, taken }: AutoMovieKinematicsSurfaceRolling.ILed): IAutoMovieStagingResult<Answer, Answer> {
   const { rig } = staging.bodies[body]!;
@@ -140,11 +141,11 @@ export function rollBody({ staging, pieces, body, leads: asked, taken }: AutoMov
     };
     const roll: ReturnType<typeof prepareRollSection> = prepareRollSection(staging, pieces, section);
     if (movesRoot && last !== undefined) {
-      if (isTaken(-1, interval.start)) giveBackRoot(interval.start);
-      else if (last.section.anchor !== section.anchor || last.section.pivot !== section.pivot) {
-        const fault: string | null = restate(last, section, roll, interval.start);
-        if (fault !== null) return stop(fault);
-      }
+      const isOther: boolean = last.section.anchor !== section.anchor || last.section.pivot !== section.pivot;
+      const fault: string | null = isTaken(-1, interval.start)
+        ? giveBackRoot(last, roll, interval.start)
+        : isOther ? restate(last, section, roll, interval.start) : null;
+      if (fault !== null) return stop(fault);
     }
     for (const [coordinate, curve] of steers) {
       const own: number = state[ROLL_COORDINATES + coordinate]!;
@@ -317,28 +318,44 @@ export function rollBody({ staging, pieces, body, leads: asked, taken }: AutoMov
     return null;
   }
 
-  /** Leave of a coordinate that a statement takes over its whole turns. */
+  /** Leave of a coordinate that a statement takes over the whole turns by which it is ahead of that statement. */
   function giveBack(coordinate: number, second: number): void {
     const own: number = state[ROLL_COORDINATES + coordinate]!;
+    if (own === 0) return;
+    const below = (side: AutoMovieCompilerSide): number => readCoordinate(staging, pieces, { body, coordinates: Int32Array.of(coordinate) }, second, side).value;
+    // The statement may begin where the rolling has led, so what counts is the played value against its own.
+    const ahead: number = below("left") + own - below("right");
     const { unit, least, most } = rig.coordinates[coordinate]!;
-    const kept: number = unit === "deg" && least === -Infinity && most === Infinity ? 360 * Math.round(own / 360) : 0;
-    if (own === kept) return;
-    state = state.slice();
-    state[ROLL_COORDINATES + coordinate] = kept;
-    jumps.add(second);
-    if (Math.abs(own - kept) > coordinateTolerance(rig, coordinate, { distance, angle, time }))
-      tell("conflict", own - kept, "A statement that begins where the rolling has led the coordinate", `At ${second} s rolling has turned "${coordinateName(rig, coordinate)}" ${own - kept} further than the statement that begins there asks. It jumps to the statement.`, "Let the statement begin at the value that is there, or let it state a change.");
+    const kept: number = unit === "deg" && least === -Infinity && most === Infinity ? 360 * Math.round(ahead / 360) : 0;
+    if (kept !== own) {
+      state = state.slice();
+      state[ROLL_COORDINATES + coordinate] = kept;
+      jumps.add(second);
+    }
+    if (Math.abs(ahead - kept) > coordinateTolerance(rig, coordinate, { distance, angle, time }))
+      tell("conflict", ahead - kept, "A statement that begins where the rolling has led the coordinate", `At ${second} s "${coordinateName(rig, coordinate)}" stands ${ahead - kept} further than the statement that begins there asks. It jumps to the statement.`, "Let the statement begin at the value that is there, or let it state a change.");
   }
 
-  function giveBackRoot(second: number): void {
-    const moved: number = Math.sqrt(state[0]! ** 2 + state[1]! ** 2 + state[2]! ** 2);
-    const turned: number = AutoMovieGeometryMath.degrees(2 * Math.sqrt(state[3]! ** 2 + state[4]! ** 2 + state[5]! ** 2));
-    if (moved === 0 && turned === 0) return;
-    state = state.slice();
-    state.set([0, 0, 0, 0, 0, 0, 1]);
-    jumps.add(second);
+  /** Leave the root to the statement that takes it over, and give what is missing. */
+  function giveBackRoot(last: IWorked, roll: ReturnType<typeof prepareRollSection>, second: number): string | null {
+    const { length, subtract } = AutoMovieGeometryVector3;
+    const reached: IRolledBody | string = last.read(second, "left");
+    if (typeof reached === "string") return reached;
+    const plain: Float64Array = state.slice();
+    plain.set([0, 0, 0, 0, 0, 0, 1]);
+    const wanted: IRolledBody | string = roll(second, "right", plain);
+    if (typeof wanted === "string") return wanted;
+    if (state.subarray(0, 6).some((one: number): boolean => one !== 0)) {
+      state = plain;
+      jumps.add(second);
+    }
+    const [one, other] = [reached.root.at, wanted.root.at];
+    const moved: number = length(subtract(one.position, other.position));
+    const { x, y, z } = AutoMovieGeometryQuaternion.multiply(one.rotation, AutoMovieGeometryQuaternion.inverse(other.rotation));
+    const turned: number = AutoMovieGeometryMath.degrees(2 * AutoMovieGeometryMath.asin(Math.min(1, length({ x, y, z }))));
     if (moved > distance || turned > angle)
-      tell("conflict", moved, "A statement that begins where the rolling has led the body", `At ${second} s rolling has led ${staging.bodies[body]!.id} by ${moved} m away from where the statement that begins there wants it. It jumps to the statement.`, "Let the statement begin at the place that is there.");
+      tell("conflict", moved > distance ? moved : turned, "A statement that begins where the rolling has led the body", `At ${second} s ${staging.bodies[body]!.id} stands ${moved} m and ${turned} degrees away from where the statement that begins there wants it. It jumps to the statement.`, "Let the statement begin at the place that is there.");
+    return null;
   }
 
   function stop(missing: string): IAutoMovieStagingResult<Answer, Answer> {
