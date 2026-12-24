@@ -12,7 +12,6 @@ import { swapSkinJointSide } from "./swapSkinJointSide";
 export function prepareHumanSkinSlotTables(
   palette: readonly AutoMovieSkinJoint[],
   paletteIndex: ReadonlyMap<AutoMovieSkinJoint, number>,
-  fallback: AutoMovieSkinJoint = "hips",
 ): IHumanSkinSlotTables {
   const count: number = palette.length;
   const mirrorSlot: Int32Array = new Int32Array(count);
@@ -30,6 +29,5 @@ export function prepareHumanSkinSlotTables(
   const nameRank: Int32Array = new Int32Array(count);
   for (let rank: number = 0; rank < count; ++rank)
     nameRank[order[rank]!] = rank;
-  const fallbackSlot: number = paletteIndex.get(fallback) ?? 0;
-  return { mirrorSlot, nameRank, fallbackSlot };
+  return { mirrorSlot, nameRank };
 }

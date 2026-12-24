@@ -11,7 +11,8 @@ import type { IHumanBodyWeightDenseRows } from "./IHumanBodyWeightDenseRows";
  *
  * A vertex with a transferred row is read from `rows`, and any other from its
  * packed one. Each seam copy takes its group's first vertex's binding, so copies move
- * together. Each omitted output reuses and resizes its corresponding input.
+ * together. A vertex that follows no joint is an error: tied to some joint, it would tear
+ * the skin only when a limb moves. Each omitted output reuses and resizes its corresponding input.
  * The two streams must remain distinct even when one is written out of place.
  */
 export function packHumanBodySkinWeights(props: {
@@ -62,7 +63,6 @@ export function packHumanBodySkinWeights(props: {
   const slotTables: IHumanSkinSlotTables = prepareHumanSkinSlotTables(
     palette,
     paletteIndex,
-    "hips",
   );
   const largest: Float64Array = new Float64Array(slots + 1);
   const accumulated: Float64Array = new Float64Array(paletteCount);
@@ -149,16 +149,7 @@ export function packHumanBodySkinWeights(props: {
           }
           continue;
         }
-        if (singleSlot === -1) {
-          const fallback: number = slotTables.fallbackSlot;
-          outBoneIndices[outOff] = fallback;
-          outWeights[outOff] = 1;
-          for (let k: number = 1; k < slots; ++k) {
-            outBoneIndices[outOff + k] = fallback;
-            outWeights[outOff + k] = 0;
-          }
-          continue;
-        }
+        throw new Error(`Skin vertex ${v} follows no joint.`);
       }
       for (let k: number = 0; k < inStride; ++k) {
         const weight: number = weights[wOff + k]!;
@@ -178,11 +169,11 @@ export function packHumanBodySkinWeights(props: {
       const w0: number = accumulated[s0]!;
       usedMark[s0] = 0;
       accumulated[s0] = 0;
-      const outSlot: number = w0 > 1e-9 ? s0 : slotTables.fallbackSlot;
-      outBoneIndices[outOff] = outSlot;
+      if (w0 <= 1e-9) throw new Error(`Skin vertex ${v} follows no joint.`);
+      outBoneIndices[outOff] = s0;
       outWeights[outOff] = 1;
       for (let k: number = 1; k < slots; ++k) {
-        outBoneIndices[outOff + k] = outSlot;
+        outBoneIndices[outOff + k] = s0;
         outWeights[outOff + k] = 0;
       }
       continue;

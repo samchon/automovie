@@ -8,7 +8,7 @@ import type { IHumanSkinSlotTables } from "./IHumanSkinSlotTables";
  * Sparsemax" (ICML 2016), Proposition 1, and mirror-aware packing
  * (`truncateAndNormalizeWeights`) directly over
  * `accumulated[used[0..usedCount-1]]`. Clears every touched slot of
- * `accumulated` before returning.
+ * `accumulated` before returning. A vertex without weight is an error.
  */
 export function packHumanSkinSlotWeights(
   accumulated: Float64Array,
@@ -23,7 +23,7 @@ export function packHumanSkinSlotWeights(
   outWeights: number[],
   outOff: number,
 ): void {
-  const { mirrorSlot, nameRank, fallbackSlot }: IHumanSkinSlotTables = tables;
+  const { mirrorSlot, nameRank }: IHumanSkinSlotTables = tables;
   // Compact strictly positive active slots and apply sparsemax when > slots.
   let activeCount: number = 0;
   for (let i: number = 0; i < usedCount; ++i) {
@@ -76,13 +76,8 @@ export function packHumanSkinSlotWeights(
       ++entryCount;
     }
   }
-  if (entryCount === 0 || totalAll <= 1e-12) {
-    for (let k: number = 0; k < slots; ++k) {
-      outBoneIndices[outOff + k] = fallbackSlot;
-      outWeights[outOff + k] = k === 0 ? 1 : 0;
-    }
-    return;
-  }
+  if (entryCount === 0 || totalAll <= 1e-12)
+    throw new Error(`Skin vertex ${outOff / slots} follows no joint.`);
 
   // Insertion sort by weight descending, then precomputed code-unit rank ascending.
   for (let i: number = 1; i < entryCount; ++i) {

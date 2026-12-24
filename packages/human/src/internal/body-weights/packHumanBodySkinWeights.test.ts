@@ -124,6 +124,20 @@ test("a symmetric pair tied across the fourth slot leaves the midline symmetric"
   assert.ok(boneIndices.every((index: number): boolean => index < 3));
 });
 
+test("a vertex that follows no joint is refused by its number", (): void => {
+  const palette: AutoMovieSkinJoint[] = ["spine", "chest", "leftHand"];
+  const empty: readonly (readonly (readonly [AutoMovieSkinJoint, number])[])[] = [
+    [], [["chest", 0]], [["chest", 1e-10]], [["chest", 1e-10], ["leftHand", 1e-10]],
+  ];
+  const pack = (rows: IHumanBodyWeightDenseRows | undefined, weights: number[]) => (): void => packHumanBodySkinWeights({
+    coincident: Int32Array.of(0, 1), palette, paletteIndex: indexOf(palette),
+    boneIndices: [2, 0, 0, 0, 2, 0, 0, 0], weights, ...(rows && { rows }),
+  });
+  for (const row of empty)
+    assert.throws(pack(rowsOf(palette, [[["spine", 1]], row]), [1, 0, 0, 0, 1, 0, 0, 0]), /vertex 1 follows no joint/u);
+  assert.throws(pack(undefined, [1, 0, 0, 0, 0, 0, 0, 0]), /vertex 1 follows no joint/u);
+});
+
 test("a weight left on a joint outside the palette is refused", (): void => {
   const palette: AutoMovieSkinJoint[] = ["hips", "leftUpperArm"];
   for (const slot of [2, 1]) {
