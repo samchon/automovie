@@ -551,6 +551,9 @@ describe("render delivery", () => {
             compareVideoProfile:
               render.AutoMovieRenderDelivery.compareVideoProfile,
             auditContent: render.AutoMovieRenderDelivery.auditContent,
+            orderPresentation: render.AutoMovieRenderDelivery.orderPresentation,
+            compareEncodedPresentation:
+              render.AutoMovieRenderDelivery.compareEncodedPresentation,
             isBlockingInspectionFinding:
               render.AutoMovieRenderDelivery.isBlockingInspectionFinding,
             isUnresolvedRequiredCoverage:

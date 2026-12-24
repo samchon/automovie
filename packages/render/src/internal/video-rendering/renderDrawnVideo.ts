@@ -84,6 +84,13 @@ export async function renderDrawnVideo(
   props: IAutoMovieRenderDrawnVideoProps,
 ): Promise<IAutoMovieResult<IAutoMovieDrawnVideoResult, IAutoMovieVideoEncodingError, IAutoMovieDrawnVideoResult | null>> {
   const { subject } = props.session;
+  if (props.encode === undefined && props.streamEncode === undefined)
+    return refuseVideoEncoding(
+      "encode", "$input.streamEncode", null,
+      "An encoder for the drawn frames.",
+      `Subject "${subject.name}" has no encoder to take its frames.`,
+      "Supply streamEncode, or encode for frames written to files.",
+    );
   const spec: IAutoMovieRenderSpec = {
     ...props.spec,
     frameFormat: {
@@ -108,7 +115,7 @@ export async function renderDrawnVideo(
     );
   // A transparent layer carries no sound; the film it is composited into does.
   const transparent: boolean = props.background === "transparent";
-  const soundtrack: string | null = transparent
+  const soundtrack: string | null = transparent || props.silent === true
     ? null
     : filmSound === undefined
       ? props.audio
@@ -169,7 +176,7 @@ export async function renderDrawnVideo(
   const passes: Exclude<AutoMovieGuidePass, "beauty">[] = admittedPasses.value;
 
   // The sound list is mixed before any frame is drawn, so a refused receipt
-  // or a missing file costs no drawing. A transparent layer writes no
+  // or a missing file costs no drawing. A silent delivery writes no
   // soundtrack, but its figures still speak, so its lines are admitted alone.
   const frameRate: IAutoMovieMixFilmSound.IProps["frameRate"] = plan.frameRate;
   const warnings: IAutoMovieVideoEncodingError[] = [
@@ -711,7 +718,8 @@ export async function renderDrawnVideo(
   const value: IAutoMovieDrawnVideoResult = { ...drawn, args, frameRate };
   try {
     if (stream !== undefined) await stream.end(drawn);
-    else await props.encode(args, drawn);
+    // Without a stream the first check has found this one.
+    else await props.encode!(args, drawn);
   } catch (cause: unknown) {
     const errors: IAutoMovieVideoEncodingError[] = [
       videoBackendFailure(

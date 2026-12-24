@@ -1,22 +1,28 @@
+import type { IAutoMovieDeliveryFormat } from "@automovie/interface";
+
 import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 import { assertFolderName } from "../production/layout/assertFolderName";
 import { readProductionSettings } from "../production/readProductionSettings";
 import { DELIVERY_PROFILES } from "./DELIVERY_PROFILES";
+import { readDeliveryFormat } from "./readDeliveryFormat";
 
 /**
  * Read one delivery by name: a shipped one, or one the production declares
  * under `automovie.deliveries` in its `package.json`.
  *
  * A declared delivery starts from the shipped `base` it names and may change
- * its `suffix`, its `crf` and the content `checks` that block it. Its files lie
- * in a folder of its own name, so two deliveries of one film never replace each
- * other's report.
+ * its `suffix`, its `format` (container, codecs, pixel format and colour), its
+ * `crf`, its `audio` (`film` or `none`) and the content `checks` that block it.
+ * Its files lie in a folder of its own name, so two deliveries of one film
+ * never replace each other's report.
  *
+ * @param formats The formats `render` ships, which `format` may name.
  * @throws For an unknown name or a malformed declaration.
  */
 export function readDeliveryProfile(
   root: string,
   name: string,
+  formats: Readonly<Record<string, IAutoMovieDeliveryFormat>>,
 ): AutoMovieHostRender.IDeliveryProfile {
   const declared: Readonly<Record<string, unknown>> = readDeclarations(root);
   if (isShipped(name)) return DELIVERY_PROFILES[name];
@@ -39,22 +45,62 @@ export function readDeliveryProfile(
     );
   const base: AutoMovieHostRender.IDeliveryProfile =
     DELIVERY_PROFILES[given.base];
+  if (given.format !== undefined && base.background === "transparent")
+    throw new Error(`${at}.format does not apply; a layer keeps its drawn frames.`);
+  const format: IAutoMovieDeliveryFormat | undefined =
+    given.format === undefined
+      ? undefined
+      : readDeliveryFormat(`${at}.format`, name, given.format, formats);
+  const suffix: string =
+    given.suffix !== undefined
+      ? readSuffix(at, given.suffix)
+      : format === undefined
+        ? base.suffix
+        : `.${format.container}`;
+  if (format !== undefined && !suffix.endsWith(`.${format.container}`))
+    throw new Error(
+      `${at}.suffix must end in .${format.container}, the container of its format.`,
+    );
   return {
     name,
     folder: name,
     background: base.background,
-    suffix: given.suffix === undefined ? base.suffix : readSuffix(at, given.suffix),
+    ...(given.audio === undefined
+      ? {}
+      : { audio: readAudio(at, base, given.audio) }),
+    suffix,
     encoding:
-      given.crf === undefined
-        ? base.encoding
-        : { ...base.encoding, crf: readCrf(at, base, given.crf) },
+      format !== undefined
+        ? {
+            ...base.encoding,
+            delivery:
+              given.crf === undefined
+                ? format
+                : {
+                    ...format,
+                    video: {
+                      ...format.video,
+                      rate: { type: "quality", crf: readRateFactor(at, given.crf) },
+                    },
+                  },
+          }
+        : given.crf === undefined
+          ? base.encoding
+          : { ...base.encoding, crf: readCrf(at, base, given.crf) },
     checks: given.checks === undefined ? base.checks : readChecks(at, given.checks),
   };
 }
 
 type Check = AutoMovieHostRender.IDeliveryProfile["checks"][number];
 
-const FIELDS: readonly string[] = ["base", "suffix", "crf", "checks"];
+const FIELDS: readonly string[] = [
+  "base",
+  "suffix",
+  "format",
+  "crf",
+  "audio",
+  "checks",
+];
 const CHECKS: readonly Check[] = DELIVERY_PROFILES.film.checks;
 
 /** The folders of a film that belong to the shipped deliveries and drafts. */
@@ -118,6 +164,25 @@ function readCrf(
     throw new Error(`${at}.crf does not apply; a layer keeps its drawn frames.`);
   if (typeof value !== "number" || !(value > 0 && value <= 51))
     throw new Error(`${at}.crf must be a number above 0 and at most 51.`);
+  return value;
+}
+
+/** The factor of a stated format, whose upper limit `render` knows by encoder. */
+function readRateFactor(at: string, value: unknown): number {
+  if (typeof value !== "number" || !(value >= 0 && value < Infinity))
+    throw new Error(`${at}.crf must be a number of zero or more.`);
+  return value;
+}
+
+function readAudio(
+  at: string,
+  base: AutoMovieHostRender.IDeliveryProfile,
+  value: unknown,
+): "film" | "none" {
+  if (value !== "film" && value !== "none")
+    throw new Error(`${at}.audio must be film or none.`);
+  if (value === "film" && base.background === "transparent")
+    throw new Error(`${at}.audio must be none; a layer carries no sound.`);
   return value;
 }
 

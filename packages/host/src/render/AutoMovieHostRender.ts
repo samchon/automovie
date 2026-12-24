@@ -1,5 +1,7 @@
 import type {
   IAutoMovieAssertProductionVideoProfileProps,
+  IAutoMovieAuditEncodedPresentationExpected,
+  IAutoMovieAuditEncodedPresentationProbe,
   IAutoMovieCapturePlanRequest,
   IAutoMovieCaptureSubject,
   IAutoMovieDeliveryContentAudit,
@@ -22,6 +24,7 @@ import type {
   IAutoMovieResult,
   IAutoMovieTrackSeed,
   IAutoMovieVideoEncodingError,
+  IAutoMovieVideoEncodingPlan,
   IAutoMovieWholeBodyLandmark,
 } from "@automovie/interface";
 import type {
@@ -171,28 +174,29 @@ export namespace AutoMovieHostRender {
     readonly folder: string;
 
     /**
-     * `scene` encodes the picture and carries the film's sound. `transparent`
-     * keeps each drawn frame with straight alpha and has no sound, because the
-     * film it is composited into keeps it, and draws no guide pass.
-     *
-     * @todo A silent film needs `AutoMovieRenderVideo.renderDrawnVideo` in
-     *   `render` to take the choice of sound apart from the background; an
-     *   `audio` field here then replaces the rule above.
+     * `scene` encodes the picture. `transparent` keeps each drawn frame with
+     * straight alpha and has no sound, because the film it is composited into
+     * keeps it. Its guide passes keep in alpha where they drew something.
      */
     readonly background: "scene" | "transparent";
 
     /**
-     * How a `scene` delivery is encoded.
+     * Whether a `scene` delivery carries the film's sound. The figures speak in
+     * the picture either way.
      *
-     * @todo Full colour resolution and other codecs need
-     *   `IAutoMovieRenderSpec.codec` and `pixelFormat` in `interface` to admit
-     *   them and `render` to encode and audit them; `automovie.deliveries`
-     *   then offers both beside `crf`.
+     * @default "film"
+     */
+    readonly audio?: "film" | "none";
+
+    /**
+     * How a `scene` delivery is encoded. With its `delivery` the file has that
+     * container, codec, pixel format and sound, and is checked against them;
+     * without it, it is H.264 with AAC.
      */
     readonly encoding: Omit<IAutoMovieRenderSpec, "frameFormat">;
 
     /** The content detectors whose findings block the delivery. */
-    readonly checks: readonly (keyof IAutoMovieDeliveryContentAudit.IThresholds)[];
+    readonly checks: readonly IAutoMovieDeliveryContentAudit.Detector[];
   }
 
   /** Input for rendering one subject through its opened draw host. */
@@ -455,6 +459,32 @@ export namespace AutoMovieHostRender {
     auditContent(
       props: IAutoMovieDeliveryContentAudit.IProps,
     ): IAutoMovieDeliveryContentAudit.IResult;
+
+    /**
+     * State what the file of a stated delivery format must hold.
+     *
+     * @param spec The spec it was encoded with.
+     * @param plan Its frame count and exact rate.
+     * @param sound Whether a soundtrack was muxed.
+     * @returns The ordered duration and streams.
+     */
+    orderPresentation(
+      spec: IAutoMovieRenderSpec,
+      plan: Pick<IAutoMovieVideoEncodingPlan, "frameCount" | "frameRate">,
+      sound: boolean,
+    ): IAutoMovieAuditEncodedPresentationExpected;
+
+    /**
+     * List how an encoded file differs from its order.
+     *
+     * @param probe What the file holds.
+     * @param expected What it was ordered to hold.
+     * @returns The differences, empty for a file as ordered.
+     */
+    compareEncodedPresentation(
+      probe: IAutoMovieAuditEncodedPresentationProbe,
+      expected: IAutoMovieAuditEncodedPresentationExpected,
+    ): IAutoMovieAuditEncodedPresentationExpected.IDifference[];
   }
 
   /** The release decisions of `AutoMovieRenderDelivery`. */

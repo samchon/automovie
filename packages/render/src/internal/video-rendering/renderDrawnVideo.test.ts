@@ -255,6 +255,23 @@ describe("renderDrawnVideo", (): void => {
     assert.deepEqual(await freezes("aaaaabaaaaa"), []);
   });
 
+  test("refuses a host without an encoder before it draws", async (): Promise<void> => {
+    const { events, props }: IHost = host(SUBJECT, {});
+    const { encode: _encode, ...bare }: IAutoMovieRenderDrawnVideoProps = props;
+    const result: Awaited<ReturnType<typeof renderDrawnVideo>> = await renderDrawnVideo(bare);
+    assert.equal(result.success, false);
+    assert.equal(result.errors[0]?.kind, "encode");
+    assert.deepEqual(events, []);
+  });
+
+  test("encodes a silent film without the soundtrack its production supplies", async (): Promise<void> => {
+    for (const [silent, sounds] of [[false, true], [true, false]] as const) {
+      const { props }: IHost = host(SUBJECT, { audio: "score.wav", silent });
+      const { args }: IAutoMovieDrawnVideoResult = requireVideoValue(await renderDrawnVideo(props));
+      assert.equal(args.includes("score.wav"), sounds);
+    }
+  });
+
   test("reports the sound host failure before drawing a transparent layer",async (): Promise<void> => {
     const cause: Error = new Error("Dialogue track rejected by the draw host");
     const { events, props }: IHost = host({

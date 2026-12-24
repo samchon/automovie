@@ -4,6 +4,7 @@ import type {
   IAutoMovieControlRecord,
   IAutoMovieDeliveryContentAudit,
   IAutoMovieDeliveryDecodeError,
+  IAutoMovieDeliveryFormat,
   IAutoMovieDialogueLipSync,
   IAutoMovieDrawnVideoResult,
   IAutoMovieInspectionDiagnostics,
@@ -25,6 +26,7 @@ import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 import type { IDeliveryProfileFinding } from "../delivery/IDeliveryProfileFinding";
 import { DELIVERY_THRESHOLDS } from "../delivery/DELIVERY_THRESHOLDS";
 import type { IDeliveryVideoLog } from "../delivery/IDeliveryVideoLog";
+import { auditDeliveryFormat } from "../delivery/auditDeliveryFormat";
 import { auditDeliveryProfile } from "../delivery/auditDeliveryProfile";
 import { createDeliveryVideoLog } from "../delivery/createDeliveryVideoLog";
 import { decodeDelivery } from "../delivery/decodeDelivery";
@@ -64,7 +66,8 @@ import { writeRenderReportJson } from "./writeRenderReportJson";
  * subject read on each drawn frame, fails the report's verdict blocks. The
  * encoded file must also carry its declared picture profile and, with a
  * soundtrack, the AAC profile, or no audio track without one
- * (`auditDeliveryProfile`); a mismatch blocks like a blocking audit
+ * (`auditDeliveryProfile`), or what its stated delivery format orders
+ * (`auditDeliveryFormat`); a mismatch blocks like a blocking audit
  * finding and the report's `profile` records each field with its expected and
  * observed values. A blocked attempt replaces the report and preserves the
  * former film; its own encoded file is kept beside them with `.blocked` before
@@ -207,6 +210,11 @@ export async function renderVideoImplementation(
   const intent: IAutoMovieCaptureSubject["delivery"] =
     session?.subject.delivery;
   const transparent: boolean = delivery.background === "transparent";
+  const format: IAutoMovieDeliveryFormat | undefined = transparent
+    ? undefined
+    : delivery.encoding.delivery;
+  const silent: boolean =
+    transparent || delivery.audio === "none" || format?.audio === null;
   const file: string = PRODUCTION_FILES.film + delivery.suffix;
   const refused: string =
     PRODUCTION_FILES.film + ".blocked" + delivery.suffix;
@@ -353,7 +361,7 @@ export async function renderVideoImplementation(
     }
     phase = "mount";
     let recordingRefusal: boolean = false;
-    const declaredSound: string | null = transparent
+    const declaredSound: string | null = silent
       ? null
       : (intent?.audio?.path ?? null);
     const suppliedSound: string | null =
@@ -551,6 +559,7 @@ export async function renderVideoImplementation(
               },
             }),
         audio: suppliedSound,
+        ...(silent ? { silent } : {}),
         write: (filePath: string, data: Uint8Array): Promise<void> =>
           fs.writeFile(filePath, data),
         read: async (filePath: string): Promise<Uint8Array> =>
@@ -573,9 +582,6 @@ export async function renderVideoImplementation(
           attempt.diagnostics = audit;
         },
         streamEncode,
-        // Render calls this only for a host that streams no frames.
-        encode: (): Promise<void> =>
-          Promise.reject(new Error("The render did not stream its frames.")),
       });
 
       drawWarnings = drawnResult.warnings;
@@ -608,7 +614,7 @@ export async function renderVideoImplementation(
       ];
       // The encoder read the soundtrack mixed from the subject's sound list, or
       // the one the subject supplies.
-      const encodedSound: string | null = transparent
+      const encodedSound: string | null = silent
         ? null
         : (result.sound?.file ?? suppliedSound);
       phase = "audit";
@@ -628,7 +634,7 @@ export async function renderVideoImplementation(
       const expected: IAutoMovieDeliveryContentAudit.IPropsExpected = {
         frameCount: result.frames.length,
         frameRate: auditRate,
-        audioRequired: transparent ? false : (intent?.audio?.required ?? false),
+        audioRequired: silent ? false : (intent?.audio?.required ?? false),
         contentRequired: intent !== undefined,
         ...(intent?.allowances === undefined
           ? {}
@@ -661,10 +667,11 @@ export async function renderVideoImplementation(
                 encodedSound,
                 (result.frames.length * result.frameRate.denominator) /
                   result.frameRate.numerator,
-                await readDeliverySoundFormat(
-                  candidate,
-                  props.host.render.AutoMovieRenderMp4SrgbColour,
-                ),
+                format?.audio ??
+                  (await readDeliverySoundFormat(
+                    candidate,
+                    props.host.render.AutoMovieRenderMp4SrgbColour,
+                  )),
                 thresholds.silence,
                 run,
               );
@@ -702,17 +709,36 @@ export async function renderVideoImplementation(
       );
 
       // The file must carry the picture and sound profiles its types declare.
-      // A transparent layer instead holds each drawn PNG frame as one sample.
+      // A stated format is compared with its own order. A transparent layer
+      // instead holds each drawn PNG frame as one sample.
       attempt.profile = transparent
         ? await auditAlphaSamples({ path: candidate, digests: alphaDigests })
-        : await auditDeliveryProfile({
-            render: props.host.render,
-            path: candidate,
-            width: session.subject.width,
-            height: session.subject.height,
-            frameRate: auditRate,
-            audio: encodedSound !== null,
-          });
+        : format !== undefined
+          ? await auditDeliveryFormat({
+              render: props.host.render.AutoMovieRenderDelivery,
+              ffmpeg: props.ffmpeg,
+              path: candidate,
+              spec: {
+                ...delivery.encoding,
+                frameFormat: {
+                  width: session.subject.width,
+                  height: session.subject.height,
+                  fps: session.subject.fps,
+                },
+              },
+              frameCount: result.frames.length,
+              frameRate: result.frameRate,
+              audio: encodedSound !== null,
+              run,
+            })
+          : await auditDeliveryProfile({
+              render: props.host.render,
+              path: candidate,
+              width: session.subject.width,
+              height: session.subject.height,
+              frameRate: auditRate,
+              audio: encodedSound !== null,
+            });
 
       const failures: string[] = [
         ...listReleaseFindings(

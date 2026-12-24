@@ -32,14 +32,14 @@ export const RENDER_OPTIONS: readonly IHostOption[] = [
     name: "background",
     modes: [RENDER_MODES.film],
     value: "scene|transparent",
-    text: "Draw the film, or its beauty layer alone with straight alpha and without --passes.",
+    text: "Draw the film, or its beauty layer alone with straight alpha. With --passes, each guide of a layer keeps in alpha where it drew something.",
     default: "scene",
   },
   {
     name: "delivery",
     modes: [RENDER_MODES.film],
     value: "<name>",
-    text: "In place of --background, the delivery to write: film, layer, or one that automovie.deliveries in package.json declares with a base, suffix, crf and checks.",
+    text: "In place of --background, the delivery to write: film, layer, or one that automovie.deliveries in package.json declares with a base, suffix, format, crf, audio and checks.",
   },
   {
     name: "track",

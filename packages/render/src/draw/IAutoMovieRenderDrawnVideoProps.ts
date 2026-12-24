@@ -34,8 +34,16 @@ export interface IAutoMovieRenderDrawnVideoProps {
   write: (path: string, data: Uint8Array) => Promise<void>;
   /** Read one sound-list file whole. */
   read: (path: string) => Promise<Uint8Array>;
-  /** Run FFmpeg with the arguments and completed draw record. */
-  encode: (
+  /**
+   * Encode no sound, though the subject has some. Its dialogue still moves the
+   * mouths. A transparent layer is always silent.
+   */
+  silent?: boolean;
+  /**
+   * Run FFmpeg on the written frame files with the arguments and completed draw
+   * record. A host gives either this or `streamEncode`, which wins over it.
+   */
+  encode?: (
     args: readonly string[],
     drawn: Pick<
       IAutoMovieDrawnVideoResult,

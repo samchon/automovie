@@ -21,7 +21,6 @@ import type { IFrameBufferSlot } from "../page/IFrameBufferSlot";
 import { createFrameBufferSlot } from "../page/createFrameBufferSlot";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import { createCaptureSdkReader } from "../production/imports/createCaptureSdkReader";
-import { assertRenderBackgroundPasses } from "./assertRenderBackgroundPasses";
 import { createRenderIdentityReader } from "./createRenderIdentityReader";
 import { readDeliveryProfile } from "./readDeliveryProfile";
 import { renderVideoImplementation } from "./renderVideoImplementation";
@@ -43,8 +42,8 @@ export async function renderProduction(
     root,
     options.delivery ??
       (options.background === "transparent" ? "layer" : "film"),
+    render.AutoMovieRenderVideo.DELIVERY_FORMATS,
   );
-  assertRenderBackgroundPasses(delivery, passes);
   if (options.tracks !== undefined && passes.length === 0)
     throw new Error(
       "Render --track is recorded beside control channels and needs --passes",
@@ -213,7 +212,7 @@ export async function renderProduction(
 
 interface IProductionRender extends AutoMovieHostRender.IRenderVideoRenderer {
   readonly AutoMovieRenderVideo: AutoMovieHostRender.IRenderVideoDraw &
-    Pick<typeof AutoMovieRenderVideo, "renderPreview">;
+    Pick<typeof AutoMovieRenderVideo, "renderPreview" | "DELIVERY_FORMATS">;
 }
 
 interface IProductionRenderOwner {
