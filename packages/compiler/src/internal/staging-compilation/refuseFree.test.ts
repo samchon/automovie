@@ -8,6 +8,7 @@ import { createDatabase } from "../records/createDatabase";
 import { read } from "../test/read";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
+import { createExcavatorRig } from "../test/trial/createExcavatorRig";
 import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
@@ -72,5 +73,50 @@ describe("A contact whose second nobody states", (): void => {
       bounded([{ after: atMoment("begin"), least: 0, prefers: 1 }]),
     ];
     for (const met of stated) assert.ok(!refusals(stage(true, met)).includes(`statements.${GOAL}`), JSON.stringify(met));
+  });
+
+  test("a target that a goal moves is no target that stands", (): void => {
+    const still: IAutoMovieStaging = stage(false, early);
+    const shoved: IAutoMovieStagingStatement = {
+      type: "goal", id: "shoved", location: TRIAL_LOCATION, when: { type: "moment", at: atMoment("end") },
+      aim: { type: "frame", in: TRIAL_WORLD, frame: onBody("cart"), hold: { z: { type: "held", value: 2 } } },
+    };
+    assert.deepEqual(refusals({ ...still, statements: [...still.statements, shoved] }), [`statements.${GOAL}`]);
+  });
+
+  test("a distance between two things that move is refused, and one to a thing that stands is not", (): void => {
+    const apart = (stands: boolean): IAutoMovieStaging => {
+      const own: IAutoMovieStaging = stage(true, early);
+      return {
+        ...own,
+        bodies: own.bodies.map((body) => (body.id === "box" ? { ...body, fixed: stands } : body)),
+        statements: own.statements.map((statement) =>
+          statement.type === "goal"
+            ? { ...statement, aim: { type: "measure", measure: { type: "distance", from: onBody("cart"), to: onBody("box") }, within: { most: 1 } } }
+            : statement,
+        ),
+      };
+    };
+    assert.deepEqual(refusals(apart(false)), [`statements.${GOAL}`]);
+    assert.ok(!refusals(apart(true)).includes(`statements.${GOAL}`));
+  });
+
+  test("a target on the same body is refused when a joint moves it and not on its root", (): void => {
+    const own = (target: string, frame: string): IAutoMovieStaging => ({
+      ...TRIAL_SETTING, id: "own", end: atMoment("end"),
+      bodies: [placeBody("machine", createExcavatorRig(1), {}, true)],
+      statements: [
+        momentAt("begin", 0), momentAt("end", 4), early,
+        {
+          type: "goal", id: "own", location: TRIAL_LOCATION, when: { type: "moment", at: atMoment("met") },
+          aim: {
+            type: "frame", in: onBody("machine", target), frame: onBody("machine", frame),
+            hold: { x: { type: "open" }, y: { type: "held", value: 2 }, z: { type: "open" }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+          },
+        },
+      ],
+    });
+    assert.deepEqual(refusals(own("hook", "tracks")), [`statements.${GOAL}`]);
+    assert.ok(!refusals(own("tracks", "hook")).includes(`statements.${GOAL}`));
   });
 });

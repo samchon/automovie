@@ -1,0 +1,42 @@
+import type { IAutoMovieResolvedFrame, IAutoMovieResolvedRig } from "@automovie/interface";
+
+/**
+ * Whether a joint can move some frames of a body against others of the same body.
+ *
+ * What lies above both moves them together, so only the joints between the frames and the
+ * link that bears them all count.
+ */
+export function isJointedApart(
+  { links }: IAutoMovieResolvedRig,
+  frames: readonly IAutoMovieResolvedFrame[],
+  others: readonly IAutoMovieResolvedFrame[],
+): boolean {
+  const own: readonly number[] | null = linksOf(frames);
+  if (own === null) return true;
+  // What is rigid in no link is read from all of them, so only the root bears it.
+  const chains: readonly (readonly number[])[] = [...own, ...(linksOf(others) ?? [0])].map(chainOf);
+  const bearer: number = chains[0]?.find((link) => chains.every((chain) => chain.includes(link))) ?? 0;
+  return own.map(chainOf).some((chain) => chain.slice(0, chain.indexOf(bearer)).some((link) => links[link]!.count > 0));
+
+  /** A link and all above it, up to the root. */
+  function chainOf(link: number): readonly number[] {
+    return link > 0 ? [link, ...chainOf(links[link]!.parent)] : [0];
+  }
+}
+
+/** The links in which frames are rigid, or `null` when one is rigid in none. */
+function linksOf(frames: readonly IAutoMovieResolvedFrame[]): readonly number[] | null {
+  const found: number[] = [];
+  for (const frame of frames) {
+    if (frame.type === "fixed") {
+      found.push(frame.link);
+      continue;
+    }
+    // A frame at another moment stays where it was, whatever the body does.
+    const inner: readonly number[] | null =
+      frame.type === "loose" || frame.rule.type === "held" || frame.bodies.length > 0 ? null : linksOf(frame.of);
+    if (inner === null) return null;
+    found.push(...inner);
+  }
+  return found;
+}

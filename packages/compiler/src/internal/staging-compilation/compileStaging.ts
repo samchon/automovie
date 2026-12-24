@@ -71,11 +71,11 @@ export function compileStaging(props: {
   let state: IPassState = { durations: [], wanted: [], refused: new Set(), counts: new Map() };
   const first: IAutoMovieStagingResult<ITimed> = solve(state);
   if (!first.success) return first;
-  const free: ReturnType<typeof refuseFree> = refuseFree(first.value);
-  if (free.length > 0) return { success: false, value: null, errors: free };
   let timed: ITimed = first.value;
   let played: IPlayed;
   for (;;) {
+    const free: ReturnType<typeof refuseFree> = refuseFree(timed);
+    if (free.length > 0) return { success: false, value: null, errors: free };
     const one: IAutoMovieStagingResult<IPlayed> = playSteps(timed);
     if (!one.success) return one;
     played = one.value;
