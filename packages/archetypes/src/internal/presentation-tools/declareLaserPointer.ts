@@ -23,6 +23,7 @@ const LYING = { z: -90 } as const;
 export function declareLaserPointer(
   params: AutoMovieArchetypePresentationTools.IParams,
   draw: IAutoMovieModelDraw<Dimension>,
+  build: AutoMovieArchetypePresentationTools.IBuild,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypePresentationTools.Affordance,
   Dimension
@@ -31,7 +32,8 @@ export function declareLaserPointer(
   const diameter = quantity<Dimension>("diameter");
   const buttonTravel = quantity<Dimension>("buttonTravel");
   const radius = scaled(0.5, diameter);
-  const nose = scaled(0.3, diameter);
+  const nose = scaled(build.nose, diameter);
+  const lens = scaled(build.lens.diameter, radius);
   const front = scaled(0.5, length);
   const noseX = difference(front, nose);
   return {
@@ -41,10 +43,14 @@ export function declareLaserPointer(
     name: "laser pointer",
     draw,
     stands: true,
+    // The key's foot stays in the body, up and pressed, across its whole width.
+    relations: [
+      { type: "inside", things: [{ part: "thumbKey", end: "y-min" }], of: "body" },
+    ],
     parts: [
       roundPart("body", radius, difference(length, nose), "#2a2c31"),
-      roundPart("nose", radius, nose, "#8a8f96", scaled(0.5, radius)),
-      roundPart("lens", scaled(0.5, radius), scaled(0.4, nose), "#8b1a1a"),
+      roundPart("nose", radius, nose, "#8a8f96", lens),
+      roundPart("lens", lens, scaled(build.lens.length, nose), "#8b1a1a"),
       roundPart(
         "thumbKey",
         scaled(0.5, quantity<Dimension>("buttonDiameter")),
@@ -58,7 +64,7 @@ export function declareLaserPointer(
       placeAt("lens", { x: noseX }, undefined, LYING),
       placeAt(
         "thumbKey",
-        { x: scaled(0.2, length), y: sum(radius, scaled(1.5, buttonTravel)) },
+        { x: scaled(build.button, length), y: sum(radius, scaled(1.5, buttonTravel)) },
         { y: "max" },
       ),
     ],

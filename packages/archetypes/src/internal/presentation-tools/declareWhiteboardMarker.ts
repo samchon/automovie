@@ -23,6 +23,7 @@ const LYING = { z: -90 } as const;
 export function declareWhiteboardMarker(
   params: AutoMovieArchetypePresentationTools.IParams,
   draw: IAutoMovieModelDraw<Dimension>,
+  build: AutoMovieArchetypePresentationTools.IBuild,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypePresentationTools.Affordance,
   Dimension
@@ -34,7 +35,8 @@ export function declareWhiteboardMarker(
   const front = scaled(0.5, length);
   const back = scaled(-0.5, length);
   const shoulder = sum(back, tipLength);
-  const neck = scaled(0.4, tipLength);
+  const neck = scaled(build.neck, tipLength);
+  const plug = scaled(build.plug, radius);
   return {
     type: "model",
     location: params.location,
@@ -44,18 +46,18 @@ export function declareWhiteboardMarker(
     stands: true,
     parts: [
       roundPart("barrel", radius, difference(length, tipLength), "#e8e9ec"),
-      roundPart("plug", scaled(0.7, radius), tipLength, "#e8e9ec"),
-      roundPart("neck", scaled(0.7, radius), neck, "#2b2d31"),
+      roundPart("plug", plug, tipLength, "#e8e9ec"),
+      roundPart("neck", plug, neck, "#2b2d31"),
       {
         id: "tip",
         shape: {
           type: "tube",
           segments: 16,
           stations: [
-            { y: 0, outer: scaled(0.4, radius) },
+            { y: 0, outer: scaled(build.nibBase, radius) },
             {
-              y: scaled(0.6, tipLength),
-              outer: scaled(0.25, radius),
+              y: scaled(1 - build.neck, tipLength),
+              outer: scaled(build.nibEnd, radius),
             },
           ],
         },
@@ -93,8 +95,8 @@ export function declareWhiteboardMarker(
           align: { y: "max" },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        width: scaled(0.5, radius),
-        depth: scaled(0.5, radius),
+        width: scaled(build.nibEnd, diameter),
+        depth: scaled(build.nibEnd, diameter),
       },
       {
         id: "frontSeat",

@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { createPresentationToolsArchetype } from "../../../internal/presentation-tools/createPresentationToolsArchetype";
+import { PRESENTATION_BUILD } from "../../../internal/presentation-tools/PRESENTATION_BUILD";
 import { PRESENTATION_UNITS } from "../../../internal/presentation-tools/PRESENTATION_UNITS";
 
 /** Declares the hand tools of a presentation at a whiteboard or screen. */
@@ -76,7 +77,67 @@ export namespace AutoMovieArchetypePresentationTools {
     location: IAutoMovieCompilerLocation;
     id?: string;
     kind: Kind;
+
+    /** How it is made; what is absent is as in {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
+
+  /** How the tools are made. Each kind reads its own rows. */
+  export interface IBuild {
+    /**
+     * A marker's plug and neck, of its diameter. A cap reads it too, since it goes
+     * on over either.
+     */
+    plug: number;
+
+    /** The neck's part of the tip's length; the felt nib has the rest. */
+    neck: number;
+
+    /** The nib at the neck, of the marker's diameter. */
+    nibBase: number;
+
+    /** The nib's writing end, of the marker's diameter. */
+    nibEnd: number;
+
+    /** A cap's bore, of its diameter. */
+    bore: number;
+
+    /** The cap's closed end, of its diameter. */
+    capEnd: number;
+
+    /** The round of an eraser's corners, of its width. */
+    corner: number;
+
+    /** The flat plate over the felt, of the body's height; the ridge has the rest. */
+    backing: number;
+
+    /** The ridge for the hand, of the eraser's length and width. */
+    ridge: IRidge;
+
+    /** The pointer's open nose, of its diameter. */
+    nose: number;
+
+    /** The lens set back in the nose, of the diameter and of the nose's length. */
+    lens: ILens;
+
+    /** The thumb button's place before the middle, of the pointer's length. */
+    button: number;
+  }
+
+  /** The ridge on an eraser's back. */
+  export interface IRidge {
+    length: number;
+    width: number;
+  }
+
+  /** The lens in a pointer's nose. */
+  export interface ILens {
+    diameter: number;
+    length: number;
+  }
+
+  /** The authored build. */
+  export const BUILD: Readonly<IBuild> = PRESENTATION_BUILD;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

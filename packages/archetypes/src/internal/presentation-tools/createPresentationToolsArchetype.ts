@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypePresentationTools } from "../../models/props/instrument/AutoMovieArchetypePresentationTools";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
+import { PRESENTATION_BUILD } from "./PRESENTATION_BUILD";
 import { PRESENTATION_UNITS } from "./PRESENTATION_UNITS";
 import { declareBoardEraser } from "./declareBoardEraser";
 import { declareLaserPointer } from "./declareLaserPointer";
@@ -18,6 +19,10 @@ export function createPresentationToolsArchetype(
   AutoMovieArchetypePresentationTools.Affordance,
   Dimension
 > {
+  const build: AutoMovieArchetypePresentationTools.IBuild = {
+    ...PRESENTATION_BUILD,
+    ...params.build,
+  };
   const draw = authoredKindDraw<
     Dimension,
     AutoMovieArchetypePresentationTools.Kind
@@ -50,26 +55,31 @@ export function createPresentationToolsArchetype(
         minimum: 0,
         reason: "The cap closes over the tip.",
       },
+      ...(params.kind === "whiteboardMarkerCap"
+        ? [
+            {
+              // The marker it fits has the same diameter and the same build.
+              terms: { diameter: build.bore - build.plug },
+              minimum: 0,
+              reason: "The cap goes on over the marker's neck.",
+            },
+          ]
+        : []),
       {
         terms: { diameter: 0.2, buttonTravel: -1 },
         minimum: 0,
         reason: "The button's travel stays inside the body.",
       },
-      {
-        terms: { diameter: 0.6, buttonDiameter: -1 },
-        minimum: 0,
-        reason: "The button lies on the round of the body.",
-      },
     ],
   );
   switch (params.kind) {
     case "whiteboardMarker":
-      return declareWhiteboardMarker(params, draw);
+      return declareWhiteboardMarker(params, draw, build);
     case "whiteboardMarkerCap":
-      return declareWhiteboardMarkerCap(params, draw);
+      return declareWhiteboardMarkerCap(params, draw, build);
     case "boardEraser":
-      return declareBoardEraser(params, draw);
+      return declareBoardEraser(params, draw, build);
     case "laserPointer":
-      return declareLaserPointer(params, draw);
+      return declareLaserPointer(params, draw, build);
   }
 }

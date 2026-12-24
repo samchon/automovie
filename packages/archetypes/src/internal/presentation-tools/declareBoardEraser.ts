@@ -21,6 +21,7 @@ type Dimension = AutoMovieArchetypePresentationTools.Dimension;
 export function declareBoardEraser(
   params: AutoMovieArchetypePresentationTools.IParams,
   draw: IAutoMovieModelDraw<Dimension>,
+  build: AutoMovieArchetypePresentationTools.IBuild,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypePresentationTools.Affordance,
   Dimension
@@ -29,7 +30,10 @@ export function declareBoardEraser(
   const width = quantity<Dimension>("width");
   const bodyHeight = quantity<Dimension>("bodyHeight");
   const feltThickness = quantity<Dimension>("feltThickness");
-  const ridgeWidth = scaled(0.8, width);
+  const outline = roundedOutline(length, width, scaled(build.corner, width));
+  const backing = scaled(build.backing, bodyHeight);
+  const ridgeLength = scaled(build.ridge.length, length);
+  const ridgeWidth = scaled(build.ridge.width, width);
   return {
     type: "model",
     location: params.location,
@@ -37,24 +41,15 @@ export function declareBoardEraser(
     name: "board eraser",
     draw,
     stands: true,
+    relations: [{ type: "on", things: ["ridge"], of: "backing" }],
     parts: [
-      extrudedPart(
-        "felt",
-        roundedOutline(length, width, scaled(0.1, width)),
-        feltThickness,
-        "#3d3f46",
-      ),
-      extrudedPart(
-        "backing",
-        roundedOutline(length, width, scaled(0.1, width)),
-        scaled(0.3, bodyHeight),
-        "#c4432f",
-      ),
+      extrudedPart("felt", outline, feltThickness, "#3d3f46"),
+      extrudedPart("backing", outline, backing, "#c4432f"),
       bevelledBlock(
         "ridge",
         {
-          x: scaled(0.94, length),
-          y: scaled(0.7, bodyHeight),
+          x: ridgeLength,
+          y: scaled(1 - build.backing, bodyHeight),
           z: ridgeWidth,
         },
         scaled(0.15, bodyHeight),
@@ -66,7 +61,7 @@ export function declareBoardEraser(
       placeAt("backing", { y: feltThickness }, { z: "max" }, { x: 90 }),
       placeAt(
         "ridge",
-        { y: sum(feltThickness, scaled(0.3, bodyHeight)) },
+        { y: sum(feltThickness, backing) },
         { y: "min" },
       ),
     ],
@@ -81,7 +76,7 @@ export function declareBoardEraser(
         },
         grip: "power",
         aperture: ridgeWidth,
-        length: scaled(0.94, length),
+        length: ridgeLength,
       },
       {
         id: "feltFace",

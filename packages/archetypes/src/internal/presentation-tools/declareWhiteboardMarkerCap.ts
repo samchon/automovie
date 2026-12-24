@@ -18,6 +18,7 @@ const LYING = { z: -90 } as const;
 export function declareWhiteboardMarkerCap(
   params: AutoMovieArchetypePresentationTools.IParams,
   draw: IAutoMovieModelDraw<Dimension>,
+  build: AutoMovieArchetypePresentationTools.IBuild,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypePresentationTools.Affordance,
   Dimension
@@ -34,8 +35,8 @@ export function declareWhiteboardMarkerCap(
     draw,
     stands: true,
     parts: [
-      roundPart("wall", radius, capLength, "#1f4fa8", scaled(0.8, radius)),
-      roundPart("end", radius, scaled(0.12, diameter), "#1f4fa8"),
+      roundPart("wall", radius, capLength, "#1f4fa8", scaled(build.bore, radius)),
+      roundPart("end", radius, scaled(build.capEnd, diameter), "#1f4fa8"),
     ],
     connections: [
       placeAt("wall", { x: scaled(-1, half) }, undefined, LYING),
