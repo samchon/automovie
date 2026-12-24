@@ -15,6 +15,9 @@ import type {
 import type { CaptureJournalDrawnRow } from "../capture-evidence/CaptureJournalDrawnRow";
 import type { ICaptureJournal } from "../capture-evidence/ICaptureJournal";
 import type { ICaptureJournalReuse } from "../capture-evidence/ICaptureJournalReuse";
+import type { IAutoMovieRenderFrameSequence } from "../../capture/IAutoMovieRenderFrameSequence";
+import { describeFrames } from "../capture-guides/describeFrames";
+import { framePath } from "../capture-guides/framePath";
 import { openCaptureJournal } from "../capture-evidence/openCaptureJournal";
 import { markCaptureCell } from "../capture-layout/markCaptureCell";
 import { scaleCaptureLabels } from "../capture-layout/scaleCaptureLabels";
@@ -56,7 +59,7 @@ import { formatCapturePlanRequest } from "./formatCapturePlanRequest";
  * a still that is a view of it for a normal screen. A cell whose draw
  * throws, or returns a picture that is not the subject's raster, is recorded
  * with the cause and stands on the sheet as a marked cell, and the run
- * continues. Sheets are written as `sheet-001.png` onwards as each fills.
+ * continues. Sheets are written as `sheet-1.png` onwards as each fills.
  * Diagnostics supplied by the drawn cells are reduced in film time for the
  * record. A drawn cell can also retain its selected source-backed trail
  * samples with their own exact clocks. With a `compare` round,
@@ -111,10 +114,15 @@ export async function run(
   // Claim every still, sheet and journal entry before the first is written.
   const journal: ICaptureJournal | null =
     props.resume === undefined ? null : openCaptureJournal(props, props.resume);
+  const sheetFiles: IAutoMovieRenderFrameSequence = describeFrames({
+    prefix: "sheet-",
+    first: 1,
+    count: layout.sheets,
+  });
   const sheetNames: string[] = Array.from(
     { length: layout.sheets },
     (_: unknown, index: number): string =>
-      `sheet-${String(index + 1).padStart(3, "0")}.png`,
+      framePath(sheetFiles, index),
   );
   await folder.claim([
     ...plan.cells.map(

@@ -7,9 +7,11 @@ import type {
   IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
 
-import { frameName } from "../capture-guides/frameName";
+import type { IAutoMovieRenderFrameSequence } from "../../capture/IAutoMovieRenderFrameSequence";
+import { describeFrames } from "../capture-guides/describeFrames";
+import { framePath } from "../capture-guides/framePath";
+import { framePattern } from "../capture-guides/framePattern";
 import { statelessFilm } from "../compiler-services/statelessFilm";
-import { framePattern } from "../encoded-media/framePattern";
 import { writeVideoArguments } from "../encoded-media/writeVideoArguments";
 import { refuseVideoEncoding } from "../video-rendering/refuseVideoEncoding";
 
@@ -38,6 +40,7 @@ export function planClip(
         : `renderVideo requires at least one frame; fps ${fps} and duration ${durationSeconds} produced zero frames`,
       "Adjust the frame rate or clip duration.",
     );
+  const files: IAutoMovieRenderFrameSequence = describeFrames({ folder: frameDir, count });
   const frames: IAutoMovieSequenceRenderFrame[] = [];
   for (let index: number = 0; index < count; ++index) {
     const timeSeconds: number | null = clock.seconds(index, rate).value;
@@ -48,13 +51,13 @@ export function planClip(
     frames.push({
       index,
       timeSeconds,
-      path: `${frameDir}/${frameName(index)}`,
+      path: framePath(files, index),
       shot: spec.target,
       shotTimeSeconds: timeSeconds,
       blend: null,
     });
   }
-  const inputPattern: string = `${frameDir}/${framePattern()}`;
+  const inputPattern: string = framePattern(files);
   return {
     success: true,
     value: {

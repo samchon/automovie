@@ -118,7 +118,7 @@ export namespace IAutoMovieControlRecord {
 
     /**
      * FFmpeg-style input pattern of the frame files, relative to the record's
-     * folder, such as `frame_%05d.depth.png`.
+     * folder, such as `frame_%03d.depth.png`.
      */
     inputPattern: string;
 

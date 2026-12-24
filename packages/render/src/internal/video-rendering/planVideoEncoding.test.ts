@@ -40,7 +40,7 @@ describe("planVideoEncoding", (): void => {
     assert.deepEqual(plan.args.slice(0, 2), ["-v", "warning"]);
     assert.equal(value(plan.args, "-framerate"), "24");
     assert.equal(value(plan.args, "-r"), "24");
-    assert.equal(value(plan.args, "-i"), "frames/frame_%05d.png");
+    assert.equal(value(plan.args, "-i"), "frames/frame_%02d.png");
     assert.equal(value(plan.args, "-movie_timescale"), "24");
     assert.equal(value(plan.args, "-video_track_timescale"), "24");
     assert.equal(value(plan.args, "-frames:v"), "48");
@@ -78,7 +78,7 @@ describe("planVideoEncoding", (): void => {
     const inputs: string[] = plan.args.flatMap((arg: string, index: number): string[] =>
       arg === "-i" ? plan.args.slice(index + 1, index + 2) : [],
     );
-    assert.deepEqual(inputs, ["f/frame_%05d.png", "voice.wav"]);
+    assert.deepEqual(inputs, ["f/frame_%02d.png", "voice.wav"]);
     const maps: string[] = plan.args.flatMap((arg: string, index: number): string[] =>
       arg === "-map" ? plan.args.slice(index + 1, index + 2) : [],
     );

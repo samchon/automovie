@@ -9,15 +9,15 @@ describe("guide pass output plan", () => {
     const expected: readonly IAutoMovieGuidePassOutput[] = [
       {
         pass: "depth",
-        firstFrame: "frames/frame_00000.depth.png",
-        lastFrame: "frames/frame_00009.depth.png",
-        inputPattern: "frames/frame_%05d.depth.png",
+        firstFrame: "frames/frame_0.depth.png",
+        lastFrame: "frames/frame_9.depth.png",
+        inputPattern: "frames/frame_%01d.depth.png",
       },
       {
         pass: "beauty",
-        firstFrame: "frames/frame_00000.png",
-        lastFrame: "frames/frame_00009.png",
-        inputPattern: "frames/frame_%05d.png",
+        firstFrame: "frames/frame_0.png",
+        lastFrame: "frames/frame_9.png",
+        inputPattern: "frames/frame_%01d.png",
       },
     ];
     assert.deepEqual(

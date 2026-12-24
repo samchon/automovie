@@ -1,7 +1,8 @@
 import { AutoMovieGeometryPicture } from "@automovie/geometry";
 import type { IAutoMovieDrawnPass } from "@automovie/interface";
 
-import { guidePassFrameName } from "../capture-guides/guidePassFrameName";
+import { framePath } from "../capture-guides/framePath";
+import { passFrames } from "../capture-guides/passFrames";
 import { encodeRasterPng } from "../raster-processing/encodeRasterPng";
 import { findRenderPass } from "../render-passes/findRenderPass";
 import type { IControlChannelWriter } from "./IControlChannelWriter";
@@ -12,9 +13,8 @@ import { readSha256Hex } from "./readSha256Hex";
  * Write one output frame's control pictures, `pictures` holding one drawn pass
  * per control pass in the same order.
  *
- * Each picture is PNG-encoded and written as
- * `<frameDir>/<guidePassFrameName(index, pass)>`, such as
- * `frame_00042.depth.png`, through the host's `write`, and the SHA-256 of the
+ * Each picture is PNG-encoded and written beside the writer's own files under
+ * its pass, such as `frame_042.depth.png`, through the host's `write`, and the SHA-256 of the
  * written bytes is kept, not of the pixels, because a manifest digests files.
  * Frames must be added once each, in index order.
  *
@@ -48,7 +48,7 @@ export async function writeControlChannelFrame(
         writer.transparent === true || findRenderPass(pass).transparent === true,
     });
     await writer.write(
-      `${writer.frameDir}/${guidePassFrameName(index, pass)}`,
+      framePath(passFrames(writer.files, pass), index),
       bytes,
     );
     writer.frames[slot]!.push({

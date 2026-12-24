@@ -1229,7 +1229,7 @@ describe("run order", (): void => {
       "writeFile out/duel/record.json",
       "writeFile out/duel/f10-film-beauty.png",
       "writeFile out/duel/f20-film-beauty.png",
-      "writeFile out/duel/sheet-001.png",
+      "writeFile out/duel/sheet-1.png",
       "writeFile out/duel/record.json",
     ]);
 
@@ -1266,18 +1266,18 @@ describe("run order", (): void => {
           ["subject", "duel"],
           ["at", "1,2"],
         ],
-        ["sheet-001.png"],
+        ["sheet-1.png"],
         [
           "f10-film-beauty.png",
           "f20-film-beauty.png",
-          "sheet-001.png",
+          "sheet-1.png",
           "record.json",
         ],
         [
           [
             "f10-film-beauty",
             "drawn",
-            "sheet-001.png",
+            "sheet-1.png",
             0,
             0,
             [
@@ -1291,7 +1291,7 @@ describe("run order", (): void => {
           [
             "f20-film-beauty",
             "drawn",
-            "sheet-001.png",
+            "sheet-1.png",
             0,
             1,
             [
@@ -1337,7 +1337,7 @@ describe("run order", (): void => {
       [
         "out/duel/f5-film-beauty.png",
         "out/duel/record.json",
-        "out/duel/sheet-001.png",
+        "out/duel/sheet-1.png",
       ],
     );
 
@@ -1486,7 +1486,7 @@ describe("failed cells", (): void => {
     assert.deepEqual([...memory.files.keys()].sort((a: string, b: string): number =>
         a < b ? -1 : a > b ? 1 : 0,
       ),
-      ["out/f5-film-beauty.png", "out/record.json", "out/sheet-001.png"],
+      ["out/f5-film-beauty.png", "out/record.json", "out/sheet-1.png"],
     );
 
     // 2. Rows with causes.
@@ -1511,7 +1511,7 @@ describe("failed cells", (): void => {
     // 3. Marked cells on the sheet.
     const sheet: IAutoMovieRasterImage =
       await AutoMovieRenderPicture.decodeRasterPng(
-        memory.files.get("out/sheet-001.png")!,
+        memory.files.get("out/sheet-1.png")!,
       );
     function at(x: number, y: number): number[] {
       return Array.from(
@@ -1531,7 +1531,7 @@ describe("failed cells", (): void => {
     // 4. The file list.
     assert.deepEqual(record.files, [
       "f5-film-beauty.png",
-      "sheet-001.png",
+      "sheet-1.png",
       "record.json",
     ]);
   });

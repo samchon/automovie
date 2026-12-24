@@ -10,12 +10,12 @@ describe("renderChunkedSequence", (): void => {
   const FRAME: IAutoMovieSequenceRenderFrame = {
     index: 0,
     timeSeconds: 0,
-    path: "plan/frame_00000.png",
+    path: "plan/frame_0.png",
     shot: "incoming",
     shotTimeSeconds: 0.25,
     blend: { shot: "outgoing", shotTimeSeconds: 0.75, alpha: 0.5, kind: "crossDissolve" },
   };
-  const NEXT: IAutoMovieSequenceRenderFrame = { ...FRAME, index: 1, timeSeconds: 0.25, path: "plan/frame_00001.png", shotTimeSeconds: 0.5, blend: null };
+  const NEXT: IAutoMovieSequenceRenderFrame = { ...FRAME, index: 1, timeSeconds: 0.25, path: "plan/frame_1.png", shotTimeSeconds: 0.5, blend: null };
   const PLAN: IAutoMovieSequenceRenderPlan = {
     target: { kind: "sequence", id: "cut" },
     sequenceFps: 4,
@@ -29,9 +29,9 @@ describe("renderChunkedSequence", (): void => {
     frameDir: "plan",
     firstFrame: FRAME.path,
     lastFrame: NEXT.path,
-    inputPattern: "plan/frame_%05d.png",
+    inputPattern: "plan/frame_%01d.png",
     outputPath: "planned.mp4",
-    ffmpegArgs: ["-i", "plan/frame_%05d.png", "planned.mp4"],
+    ffmpegArgs: ["-i", "plan/frame_%01d.png", "planned.mp4"],
   };
 
   test("captures each planned sample in order, then encodes the planned arguments once", async (): Promise<void> => {
@@ -59,7 +59,7 @@ describe("renderChunkedSequence", (): void => {
     assert.equal(result.plan, PLAN);
     assert.equal(result.frames[0]?.blend, FRAME.blend);
     assert.equal(result.frames[0]?.shot, "incoming");
-    assert.equal(FRAME.path, "plan/frame_00000.png");
+    assert.equal(FRAME.path, "plan/frame_0.png");
   });
 
   test("names a refused encode and keeps the captured frames", async (): Promise<void> => {

@@ -12,7 +12,7 @@ export function createControlChannelWriter(
 ): IControlChannelWriter {
   return {
     passes: props.passes,
-    frameDir: props.frameDir,
+    files: props.files,
     write: props.write,
     depth: props.depth,
     pose: props.pose,

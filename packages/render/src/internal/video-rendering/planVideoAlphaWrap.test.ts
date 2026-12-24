@@ -10,7 +10,7 @@ describe("planVideoAlphaWrap", (): void => {
       [
         "-y", "-v", "error",
         "-framerate", "30000/1001",
-        "-i", "frames/frame_%05d.png",
+        "-i", "frames/frame_%01d.png",
         "-frames:v", "10",
         "-map", "0:v:0",
         "-c:v", "copy",

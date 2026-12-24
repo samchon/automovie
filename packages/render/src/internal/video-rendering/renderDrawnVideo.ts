@@ -24,7 +24,9 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRenderDrawnVideoProps";
-import { frameName } from "../capture-guides/frameName";
+import type { IAutoMovieRenderFrameSequence } from "../../capture/IAutoMovieRenderFrameSequence";
+import { describeFrames } from "../capture-guides/describeFrames";
+import { framePath } from "../capture-guides/framePath";
 import type { IControlChannelWriter } from "../delivery-verification/IControlChannelWriter";
 import type { IControlDepth } from "../delivery-verification/IControlDepth";
 import type { IFlowChannelWriter } from "../delivery-verification/IFlowChannelWriter";
@@ -289,7 +291,10 @@ export async function renderDrawnVideo(
       ? undefined
       : createControlChannelWriter({
           passes,
-          frameDir: props.controls.frameDir,
+          files: describeFrames({
+            folder: props.controls.frameDir,
+            count: times.length,
+          }),
           write: props.write,
           ...(transparent ? { transparent } : {}),
           ...(depth === undefined ? {} : { depth }),
@@ -358,7 +363,7 @@ export async function renderDrawnVideo(
   const poseSlot: number = 1 + passes.indexOf("pose");
   const flows: IFlowChannelWriter | undefined =
     props.controls?.flow === true && channels !== undefined
-      ? { frameDir: channels.frameDir, write: props.write, frames: [] }
+      ? { files: channels.files, write: props.write, frames: [] }
       : undefined;
   const bound: Awaited<ReturnType<typeof bindTrackSeeds>> =
     await bindTrackSeeds(props.session, seeds, times);
@@ -366,6 +371,10 @@ export async function renderDrawnVideo(
   const surfaces: IAutoMovieDrawnSurfacePoint[] = bound.value;
 
   let args: string[] = plan.args;
+  const files: IAutoMovieRenderFrameSequence = describeFrames({
+    folder: props.frameDir,
+    count: times.length,
+  });
   if (transparent) {
     if (streaming)
       args = planVideoAlphaPipeWrap({
@@ -549,7 +558,7 @@ export async function renderDrawnVideo(
           time: { ...time, outputFrame: index },
         });
       }
-      const file: string = `${props.frameDir}/${frameName(index)}`;
+      const file: string = framePath(files, index);
       path =
         stream === undefined ? "$input.write" : "$input.streamEncode.writeFrame";
       await observeDrawActivity(

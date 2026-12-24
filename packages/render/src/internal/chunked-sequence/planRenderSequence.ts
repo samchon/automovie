@@ -4,9 +4,11 @@ import type {
   IAutoMovieSequenceRenderPlan,
 } from "@automovie/interface";
 
-import { frameName } from "../capture-guides/frameName";
+import type { IAutoMovieRenderFrameSequence } from "../../capture/IAutoMovieRenderFrameSequence";
+import { describeFrames } from "../capture-guides/describeFrames";
+import { framePath } from "../capture-guides/framePath";
+import { framePattern } from "../capture-guides/framePattern";
 import { portableFileName } from "../capture-layout/portableFileName";
-import { framePattern } from "../encoded-media/framePattern";
 import { writeVideoArguments } from "../encoded-media/writeVideoArguments";
 import { productionSchedule } from "../production-scheduling/productionSchedule";
 import { frameSamples } from "./frameSamples";
@@ -47,7 +49,8 @@ export function planRenderSequence(
   const stem: string = portableFileName(id);
   const frameDir: string = props.frameDir ?? `frames/${stem}`;
   const outputPath: string = props.outputPath ?? `${stem}.mp4`;
-  const inputPattern: string = `${frameDir}/${framePattern()}`;
+  const files: IAutoMovieRenderFrameSequence = describeFrames({ folder: frameDir, count: times.length });
+  const inputPattern: string = framePattern(files);
   return {
     target: { kind: "sequence", id },
     ...(schedule.editorialMarkers.length === 0 ? {} : { editorialMarkers: [...schedule.editorialMarkers] }),
@@ -58,10 +61,10 @@ export function planRenderSequence(
     times,
     shots,
     transitionSpans: [...schedule.transitionSpans],
-    frames: frameSamples(schedule, frameDir),
+    frames: frameSamples(schedule, files),
     frameDir,
-    firstFrame: `${frameDir}/${frameName(0)}`,
-    lastFrame: `${frameDir}/${frameName(times.length - 1)}`,
+    firstFrame: framePath(files, 0),
+    lastFrame: framePath(files, times.length - 1),
     inputPattern,
     outputPath,
     ffmpegArgs: writeVideoArguments({

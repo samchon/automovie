@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 
 import type { IAutoMovieControlRecord } from "@automovie/interface";
 
+import { describeFrames } from "../capture-guides/describeFrames";
 import { createControlChannelWriter } from "./createControlChannelWriter";
 import { finishControlChannels } from "./finishControlChannels";
 import type { IControlChannelWriter } from "./IControlChannelWriter";
@@ -16,7 +17,7 @@ describe("finishControlChannels", (): void => {
   test("lists the channels in pass order with convention, pattern, count and the digest of their frame lines", (): void => {
     const writer: IControlChannelWriter = createControlChannelWriter({
       passes: ["normal", "depth"],
-      frameDir: "c",
+      files: describeFrames({ folder: "c", count: 2 }),
       write: async (): Promise<void> => {},
     });
     const frames: IAutoMovieControlRecord.IFrame[] = [
@@ -28,7 +29,7 @@ describe("finishControlChannels", (): void => {
     assert.deepEqual(normal, {
       pass: "normal",
       convention: { pass: "normal", kind: "camera" },
-      inputPattern: "frame_%05d.normal.png",
+      inputPattern: "frame_%01d.normal.png",
       frameCount: 2,
       sequenceSha256: hexOf("aa\nbb\n"),
       frames,
@@ -41,7 +42,7 @@ describe("finishControlChannels", (): void => {
 
   test("reads the mask convention from the adopted palette, or colours by name without one", (): void => {
     const open = (): IControlChannelWriter =>
-      createControlChannelWriter({ passes: ["mask"], frameDir: "c", write: async (): Promise<void> => {} });
+      createControlChannelWriter({ passes: ["mask"], files: describeFrames({ folder: "c", count: 2 }), write: async (): Promise<void> => {} });
     const unwritten: IControlChannelWriter = open();
     assert.deepEqual(finishControlChannels(unwritten)[0]?.convention, { pass: "mask", kind: "by-name" });
     const ramp: IControlChannelWriter = open();

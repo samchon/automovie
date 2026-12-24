@@ -1,6 +1,10 @@
 import type { IAutoMoviePlanVideoFramesProps } from "@automovie/interface";
 
 import type { AutoMovieRenderCapture } from "../../capture/AutoMovieRenderCapture";
+import type { IAutoMovieRenderFrameSequence } from "../../capture/IAutoMovieRenderFrameSequence";
+import { describeFrames } from "../capture-guides/describeFrames";
+import { framePath } from "../capture-guides/framePath";
+import { framePattern } from "../capture-guides/framePattern";
 import { videoStreamMap } from "../encoded-media/videoStreamMap";
 import { FILTER_TEXT_LIMIT } from "./FILTER_TEXT_LIMIT";
 
@@ -75,7 +79,10 @@ export function planCaptureVideoFrames(
     filterFile !== undefined && filter.length > FILTER_TEXT_LIMIT
       ? { path: filterFile.path, text: filter }
       : undefined;
-  const digits: number = String(sorted.length - 1).length;
+  const stills: IAutoMovieRenderFrameSequence = describeFrames({
+    prefix: "s",
+    count: sorted.length,
+  });
   // Both outputs select the same frames of the one decoded stream.
   const selection: readonly string[] = [
     "-map",
@@ -101,7 +108,7 @@ export function planCaptureVideoFrames(
       ...selection,
       "-start_number",
       "0",
-      `${props.directory}/s%0${digits}d.png`,
+      framePattern({ ...stills, folder: props.directory }),
       ...(clock === undefined
         ? []
         : [
@@ -117,7 +124,7 @@ export function planCaptureVideoFrames(
     files: new Map(
       sorted.map((frame: number, index: number): [number, string] => [
         frame,
-        `s${String(index).padStart(digits, "0")}.png`,
+        framePath(stills, index),
       ]),
     ),
   };

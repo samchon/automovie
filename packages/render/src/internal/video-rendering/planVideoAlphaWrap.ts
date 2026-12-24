@@ -4,7 +4,8 @@ import type {
   IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
 
-import { guidePassFramePattern } from "../capture-guides/guidePassFramePattern";
+import { describeFrames } from "../capture-guides/describeFrames";
+import { framePattern } from "../capture-guides/framePattern";
 import { refuseVideoEncoding } from "./refuseVideoEncoding";
 
 /** Plan a lossless, silent QuickTime wrapper for transparent PNG frames. */
@@ -18,7 +19,9 @@ export function planVideoAlphaWrap(
       `An alpha wrap needs a positive whole number of frames, not ${props.frameCount}`,
       "Supply the actual number of captured frames.",
     );
-  const pattern: string = guidePassFramePattern("beauty");
+  const pattern: string = framePattern(
+    describeFrames({ folder: props.frameDir, count: props.frameCount }),
+  );
   const value: string[] = [
     "-y",
     "-v",
@@ -26,7 +29,7 @@ export function planVideoAlphaWrap(
     "-framerate",
     `${props.frameRate.numerator}/${props.frameRate.denominator}`,
     "-i",
-    `${props.frameDir}/${pattern}`,
+    pattern,
     "-frames:v",
     String(props.frameCount),
     "-map",

@@ -93,7 +93,7 @@ async function still(folder: IAutoMovieCaptureFolder, cell: IAutoMovieCaptureCel
     view: cell.view,
     pass: cell.pass,
     label: null,
-    sheet: "sheet-001.png",
+    sheet: "sheet-1.png",
     row: 0,
     column: cell.index,
     success: true,

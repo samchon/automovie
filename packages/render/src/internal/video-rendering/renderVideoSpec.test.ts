@@ -26,7 +26,7 @@ describe("renderVideoSpec", (): void => {
         { index, timeSeconds, path }: IAutoMovieSequenceRenderFrame,
         plan: IAutoMovieSequenceRenderPlan,
       ): Promise<string> => {
-        assert.equal(path, `${plan.frameDir}/frame_0000${index}.png`);
+        assert.equal(path, `${plan.frameDir}/frame_${index}.png`);
         events.push(`capture ${plan.frameDir} ${index} ${timeSeconds}`);
         if (index === refuse) throw new Error("capture refused");
         await Promise.resolve();
@@ -48,11 +48,11 @@ describe("renderVideoSpec", (): void => {
       "done 0",
       "capture capture 1 0.25",
       "done 1",
-      "encode capture/frame_%05d.png result.mp4 result.mp4",
+      "encode capture/frame_%01d.png result.mp4 result.mp4",
     ]);
     assert.deepEqual(
       [result.output, result.frameCount, result.times, result.frameDir, result.inputPattern],
-      ["encoded.mp4", 2, [0, 0.25], "capture", "capture/frame_%05d.png"],
+      ["encoded.mp4", 2, [0, 0.25], "capture", "capture/frame_%01d.png"],
     );
     assert.deepEqual(result.frames, [
       { index: 0, timeSeconds: 0, path: "written-0.png", shot: "clip", shotTimeSeconds: 0, blend: null },

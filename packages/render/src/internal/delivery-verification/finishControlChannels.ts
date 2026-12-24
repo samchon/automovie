@@ -4,7 +4,8 @@ import type {
   IAutoMovieControlRecord,
 } from "@automovie/interface";
 
-import { guidePassFramePattern } from "../capture-guides/guidePassFramePattern";
+import { framePattern } from "../capture-guides/framePattern";
+import { passFrames } from "../capture-guides/passFrames";
 import { controlConvention } from "../encoded-media/controlConvention";
 import { findRenderPass } from "../render-passes/findRenderPass";
 import type { IControlChannelWriter } from "./IControlChannelWriter";
@@ -50,7 +51,9 @@ export function finishControlChannels(
         ...(writer.undrawn[slot]!.size === 0
           ? {}
           : { undrawn: [...writer.undrawn[slot]!] }),
-        inputPattern: guidePassFramePattern(pass),
+        inputPattern: framePattern(
+          passFrames({ ...writer.files, folder: "" }, pass),
+        ),
         frameCount: frames.length,
         sequenceSha256: readSha256Hex(
           AutoMovieGeometryPicture.digestAutoMovieBytes(

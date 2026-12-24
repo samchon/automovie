@@ -8,11 +8,12 @@ import type {
   IAutoMovieVideoEncodingPlan,
 } from "@automovie/interface";
 
+import { describeFrames } from "../capture-guides/describeFrames";
+import { framePattern } from "../capture-guides/framePattern";
 import { statelessFilm } from "../compiler-services/statelessFilm";
 import type { IVideoArguments } from "../encoded-media/IVideoArguments";
 import { chromaStep } from "../encoded-media/chromaStep";
 import { findDeliveryFormatFault } from "../encoded-media/findDeliveryFormatFault";
-import { framePattern } from "../encoded-media/framePattern";
 import { readDeliveryFormat } from "../encoded-media/readDeliveryFormat";
 import { writeVideoArguments } from "../encoded-media/writeVideoArguments";
 import { refuseVideoEncoding } from "./refuseVideoEncoding";
@@ -110,7 +111,9 @@ export function planVideoEncoding(
               ? { type: "pipe" }
               : {
                   type: "files",
-                  pattern: `${props.frameDir}/${framePattern()}`,
+                  pattern: framePattern(
+                    describeFrames({ folder: props.frameDir, count: frameCount }),
+                  ),
                 },
           film,
           outputPath: props.outputPath,

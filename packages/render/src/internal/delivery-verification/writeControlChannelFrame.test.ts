@@ -8,6 +8,7 @@ import type {
   IAutoMovieSemanticMask,
 } from "@automovie/interface";
 
+import { describeFrames } from "../capture-guides/describeFrames";
 import { createControlChannelWriter } from "./createControlChannelWriter";
 import type { IControlChannelWriter } from "./IControlChannelWriter";
 import { writeControlChannelFrame } from "./writeControlChannelFrame";
@@ -29,7 +30,7 @@ function open(
   const files: Map<string, Uint8Array> = new Map();
   const writer: IControlChannelWriter = createControlChannelWriter({
     passes,
-    frameDir: "out/controls",
+    files: describeFrames({ folder: "out/controls", count: 43 }),
     write: async (path: string, data: Uint8Array): Promise<void> => {
       files.set(path, data);
     },
@@ -47,8 +48,8 @@ describe("writeControlChannelFrame", (): void => {
     const { writer, files } = open(["depth", "graphics"]);
     await writeControlChannelFrame(writer, 42, 1.75, [drawn("depth"), drawn("graphics")]);
     assert.deepEqual([...files.keys()], [
-      "out/controls/frame_00042.depth.png",
-      "out/controls/frame_00042.graphics.png",
+      "out/controls/frame_42.depth.png",
+      "out/controls/frame_42.graphics.png",
     ]);
     for (const [slot, bytes] of [...files.values()].entries())
       assert.deepEqual(writer.frames[slot], [
@@ -63,14 +64,14 @@ describe("writeControlChannelFrame", (): void => {
   test("keeps straight alpha only on the graphics plate", async (): Promise<void> => {
     const { writer, files } = open(["normal", "graphics"]);
     await writeControlChannelFrame(writer, 0, 0, [drawn("normal"), drawn("graphics")]);
-    assert.equal(colourType(files.get("out/controls/frame_00000.normal.png")), 2);
-    assert.equal(colourType(files.get("out/controls/frame_00000.graphics.png")), 6);
+    assert.equal(colourType(files.get("out/controls/frame_00.normal.png")), 2);
+    assert.equal(colourType(files.get("out/controls/frame_00.graphics.png")), 6);
   });
 
   test("keeps the coverage of every pass of a transparent render", async (): Promise<void> => {
     const { writer, files } = open(["normal"]);
     await writeControlChannelFrame({ ...writer, transparent: true }, 0, 0, [drawn("normal")]);
-    assert.equal(colourType(files.get("out/controls/frame_00000.normal.png")), 6);
+    assert.equal(colourType(files.get("out/controls/frame_00.normal.png")), 6);
   });
 
   test("adopts the first mask palette and refuses a later frame painted with another", async (): Promise<void> => {
@@ -98,7 +99,7 @@ describe("writeControlChannelFrame", (): void => {
       writeControlChannelFrame(writer, 3, 0, [drawn("depth"), drawn("outline")]),
       /^Error: Control frame 3 has no normal picture in its place$/,
     );
-    assert.deepEqual([...files.keys()], ["out/controls/frame_00003.depth.png"]);
+    assert.deepEqual([...files.keys()], ["out/controls/frame_03.depth.png"]);
     assert.deepEqual(writer.frames.map((frames): number => frames.length), [1, 0]);
     await assert.rejects(
       writeControlChannelFrame(open(["depth"]).writer, 4, 0, []),
@@ -109,7 +110,7 @@ describe("writeControlChannelFrame", (): void => {
   test("rejects with the host's write failure and records no frame for it", async (): Promise<void> => {
     const writer: IControlChannelWriter = createControlChannelWriter({
       passes: ["depth"],
-      frameDir: "x",
+      files: describeFrames({ folder: "x", count: 1 }),
       write: async (): Promise<void> => {
         throw new Error("disk full");
       },

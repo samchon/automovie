@@ -3,6 +3,7 @@ import type {
   IAutoMovieWholeBodyLandmark,
 } from "@automovie/interface";
 
+import type { IAutoMovieRenderFrameSequence } from "../../capture/IAutoMovieRenderFrameSequence";
 import type { IControlDepth } from "./IControlDepth";
 
 /** The `props` argument of `createControlChannelWriter`. */
@@ -13,9 +14,10 @@ export interface IControlChannelWriterProps {
   passes: readonly Exclude<AutoMovieGuidePass, "beauty">[];
 
   /**
-   * Folder the frame files are written into.
+   * The files of the picture the passes stand beside, one for each output
+   * frame. Each pass is written under these names with its tag.
    */
-  frameDir: string;
+  files: IAutoMovieRenderFrameSequence;
 
   /**
    * Store one file whole.

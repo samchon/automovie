@@ -1256,8 +1256,8 @@ describe("control channels", () => {
         [...controls.keys()],
         [
           ...[0, 1, 2, 3].flatMap((index: number): string[] => [
-            `frame_0000${index}.depth.png`,
-            `frame_0000${index}.mask.png`,
+            `frame_${index}.depth.png`,
+            `frame_${index}.mask.png`,
           ]),
           "record.json",
         ].sort(),
@@ -1280,7 +1280,7 @@ describe("control channels", () => {
           assert.equal(
             frame.sha256,
             sha256(
-              controls.get(`frame_0000${frame.index}.${channel.pass}.png`)!,
+              controls.get(`frame_${frame.index}.${channel.pass}.png`)!,
             ),
           );
       assert.deepEqual(

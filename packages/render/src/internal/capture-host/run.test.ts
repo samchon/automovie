@@ -445,7 +445,7 @@ describe("run", (): void => {
     assert.deepEqual(snapshot(journaled), expected);
     assert.deepEqual(
       expected.map(([path]: [string, string]): string => path),
-      [`${ROOT}/record.json`, `${ROOT}/sheet-001.png`, ...CELLS.map((name: string): string => `${ROOT}/${name}.png`)],
+      [`${ROOT}/record.json`, `${ROOT}/sheet-1.png`, ...CELLS.map((name: string): string => `${ROOT}/${name}.png`)],
     );
   });
 
@@ -509,7 +509,7 @@ describe("run", (): void => {
     assert.deepEqual(events.slice(3), [`write ${CELLS[0]}`, `draw ${CELLS[3]}`]);
     for (const name of CELLS.slice(1)) gates.get(name)!();
     await running;
-    assert.deepEqual(events.slice(5), [...CELLS.slice(1).map((name: string): string => `write ${name}`), "write sheet-001"]);
+    assert.deepEqual(events.slice(5), [...CELLS.slice(1).map((name: string): string => `write ${name}`), "write sheet-1"]);
     assert.deepEqual(snapshot(memory), await reference());
   });
 

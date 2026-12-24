@@ -170,9 +170,9 @@ describe("renderDrawnVideo", (): void => {
     assert.deepEqual(events, [
       "frame 0 beauty delivery undefined beauty",
       "frame 0.25 beauty delivery undefined beauty",
-      "write frames/frame_00000.png",
+      "write frames/frame_0.png",
       "written 0",
-      "write frames/frame_00001.png",
+      "write frames/frame_1.png",
       "written 1",
       "encode out.mp4 2",
     ]);
@@ -185,21 +185,21 @@ describe("renderDrawnVideo", (): void => {
         ],
       ),
       [
-        [0, 0, "frames/frame_00000.png"],
-        [1, 0.25, "frames/frame_00001.png"],
+        [0, 0, "frames/frame_0.png"],
+        [1, 0.25, "frames/frame_1.png"],
       ],
     );
     // One picture drawn twice hashes the same.
     assert.equal(result.frames[0]?.hash, result.frames[1]?.hash);
     assert.deepEqual(result.frameRate, { numerator: 4, denominator: 1 });
     assert.equal(result.args.at(-1), "out.mp4");
-    assert.equal(result.args[result.args.indexOf("-i") + 1], "frames/frame_%05d.png");
+    assert.equal(result.args[result.args.indexOf("-i") + 1], "frames/frame_%01d.png");
     assert.equal("diagnostics" in result, false);
     assert.equal("sound" in result, false);
     assert.equal("cut" in result, false);
     assert.equal("controls" in result, false);
     // The opaque film drops alpha: an 8-bit RGB PNG, colour type 2.
-    const png: Uint8Array | undefined = files.get("frames/frame_00000.png");
+    const png: Uint8Array | undefined = files.get("frames/frame_0.png");
     assert.ok(png !== undefined, "the first frame is written");
     assert.deepEqual([...png.subarray(0, 8)], PNG_SIGNATURE);
     assert.equal(png[COLOUR_TYPE_OFFSET], 2);
@@ -304,17 +304,17 @@ describe("renderDrawnVideo", (): void => {
         "frame 0",
         "frame 0.25",
         "frame 0.5",
-        "write frames/frame_00000.png",
+        "write frames/frame_0.png",
         "written 0",
         "frame 0.75",
-        "write frames/frame_00001.png",
+        "write frames/frame_1.png",
         "written 1",
         "frame 1",
-        "write frames/frame_00002.png",
+        "write frames/frame_2.png",
         "written 2",
-        "write frames/frame_00003.png",
+        "write frames/frame_3.png",
         "written 3",
-        "write frames/frame_00004.png",
+        "write frames/frame_4.png",
         "written 4",
         "encode out.mp4",
       ],
@@ -361,7 +361,7 @@ describe("renderDrawnVideo", (): void => {
     assert.equal(result.errors[0]?.path, "$input.write");
     assert.equal(result.errors[0]?.reason, "disk full");
     events.push("reported");
-    assert.deepEqual(events.slice(-4), ["write frames/frame_00000.png", "settled 0.25", "settled 0.5", "reported"]);
+    assert.deepEqual(events.slice(-4), ["write frames/frame_0.png", "settled 0.25", "settled 0.5", "reported"]);
   });
 
   test("wraps a transparent layer's straight-alpha frames as they are", async (): Promise<void> => {
@@ -373,16 +373,16 @@ describe("renderDrawnVideo", (): void => {
     assert.deepEqual(events, [
       "frame 0 beauty delivery transparent beauty",
       "frame 0.25 beauty delivery transparent beauty",
-      "write frames/frame_00000.png",
+      "write frames/frame_0.png",
       "written 0",
-      "write frames/frame_00001.png",
+      "write frames/frame_1.png",
       "written 1",
       "encode out.mov 2",
     ]);
     assert.deepEqual(result.args, [
       "-y", "-v", "error",
       "-framerate", "4/1",
-      "-i", "frames/frame_%05d.png",
+      "-i", "frames/frame_%01d.png",
       "-frames:v", "2",
       "-map", "0:v:0",
       "-c:v", "copy",
@@ -393,7 +393,7 @@ describe("renderDrawnVideo", (): void => {
       "out.mov",
     ]);
     // Straight alpha survives: an 8-bit RGBA PNG, colour type 6.
-    assert.equal(files.get("frames/frame_00001.png")?.[COLOUR_TYPE_OFFSET], 6);
+    assert.equal(files.get("frames/frame_1.png")?.[COLOUR_TYPE_OFFSET], 6);
   });
 
   test("streams opaque raw RGBA frames straight to streamEncode with zero disk PNG writes", async (): Promise<void> => {
@@ -593,7 +593,7 @@ describe("renderDrawnVideo", (): void => {
     const result: IAutoMovieDrawnVideoResult = requireVideoValue(await renderDrawnVideo(props));
     assert.equal(result.controls?.[0]?.alpha, "coverage");
     // Colour type 6 is RGBA.
-    assert.equal(files.get("controls/frame_00000.normal.png")?.[25], 6);
+    assert.equal(files.get("controls/frame_0.normal.png")?.[25], 6);
   });
 
   test("records every frame's cameras beside the control channels it draws", async (): Promise<void> => {
@@ -879,17 +879,17 @@ describe("renderDrawnVideo", (): void => {
     view.setInt32(8, 2, true);
     [1, 2, 1e10, 1e10, 1e10, 1e10, 1e10, 1e10].forEach((value: number, at: number): void =>
       view.setFloat32(12 + at * 4, value, true));
-    assert.deepEqual(files.get("controls/frame_00000.flow.flo"), flo);
+    assert.deepEqual(files.get("controls/frame_0.flow.flo"), flo);
     for (const name of ["flow-valid.png", "flow.png"])
-      assert.ok(files.has(`controls/frame_00000.${name}`), name);
-    assert.equal([...files.keys()].some((path: string): boolean => path.includes("frame_00001.flow")), false);
+      assert.ok(files.has(`controls/frame_0.${name}`), name);
+    assert.equal([...files.keys()].some((path: string): boolean => path.includes("frame_1.flow")), false);
 
     const sha256 = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
     const flow = result.flow!;
     assert.deepEqual(flow.inputPattern, {
-      flow: "frame_%05d.flow.flo",
-      valid: "frame_%05d.flow-valid.png",
-      color: "frame_%05d.flow.png",
+      flow: "frame_%01d.flow.flo",
+      valid: "frame_%01d.flow-valid.png",
+      color: "frame_%01d.flow.png",
     });
     assert.equal(flow.frameCount, 1);
     assert.deepEqual(flow.frames, [{
@@ -899,8 +899,8 @@ describe("renderDrawnVideo", (): void => {
       known: 1,
       sha256: {
         flow: sha256(flo),
-        valid: sha256(files.get("controls/frame_00000.flow-valid.png")!),
-        color: sha256(files.get("controls/frame_00000.flow.png")!),
+        valid: sha256(files.get("controls/frame_0.flow-valid.png")!),
+        color: sha256(files.get("controls/frame_0.flow.png")!),
       },
     }]);
     assert.equal(flow.sequenceSha256, sha256(new TextEncoder().encode(`${sha256(flo)}\n`)));
@@ -922,7 +922,7 @@ describe("renderDrawnVideo", (): void => {
     assert.deepEqual(events, [
       "frame 0 beauty delivery undefined beauty",
       "frame 0.25 beauty delivery undefined beauty",
-      "write frames/frame_00000.png",
+      "write frames/frame_0.png",
       "written 0",
     ]);
   });
@@ -956,9 +956,9 @@ describe("renderDrawnVideo", (): void => {
         "frame 0",
         "frame 0.25",
         "frame 0.5",
-        "write frames/frame_00000.png",
+        "write frames/frame_0.png",
         "written 0",
-        "write frames/frame_00001.png",
+        "write frames/frame_1.png",
         "written 1",
       ],
     );
