@@ -1,0 +1,72 @@
+import type { IAutoMovieResolvedFrameDerived, IAutoMovieStagedCurve } from "@automovie/interface";
+import type { AutoMovieKinematicsFrameReading } from "@automovie/kinematics";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { momentAt } from "../test/trial/momentAt";
+import { timeStaging } from "../test/trial/timeStaging";
+import { createDrive } from "../test/trial/createDrive";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
+import type { ITimed } from "./ITimed";
+import { chainCurves } from "./chainCurves";
+import { lineCurve } from "./lineCurve";
+import { movedTracks } from "./movedTracks";
+
+type Track = AutoMovieKinematicsFrameReading.ITrack;
+type Plan = Pick<ITimed, "staging" | "tracks">;
+
+/** Where a body would be by its base alone. Each call makes another object, as each statement has. */
+const based = (body: number): IAutoMovieResolvedFrameDerived => ({
+  type: "derived", rule: { type: "base" } as IAutoMovieResolvedFrameDerived["rule"],
+  of: [{ type: "fixed", body, link: 0, site: -1, transform: TRIAL_ORIGIN }],
+  bodies: new Int32Array(0), statements: new Int32Array(0), moment: -1,
+});
+
+/** It goes along X from 0 m through one place at 2 s to another one at 4 s. */
+const trackOf = (middle: number, last: number, end: number = 4): Track => ({
+  frame: based(0), interval: { start: 0, end },
+  place: chainCurves([lineCurve("place", 0, 2, [0, 0, 0], [middle, 0, 0]), lineCurve("place", 2, end, [middle, 0, 0], [last, 0, 0])]),
+  attitude: lineCurve("attitude", 0, end, [0, 0, 0, 1], [0, 0, 0, 1]),
+});
+
+const READS: number = 4;
+
+/** The drive with a statement that reads the frame, behind as many that read none. */
+const planOf = (tracks: readonly Track[], ahead: number = 0): Plan => {
+  const added = Array.from({ length: ahead }, (_, index) => momentAt(`ahead ${index}`, 3));
+  const { staging } = timeStaging(createDrive([...added, momentAt("reads", 3)]));
+  const statements = staging.statements.map((one, number) => ({ ...one, frames: number === READS + ahead ? [based(0)] : [] }));
+  return { staging: { ...staging, statements }, tracks };
+};
+
+describe("Statements that read a frame of another movement", (): void => {
+  test("one is told when the frame has changed behind the second", (): void => {
+    assert.deepEqual(movedTracks(planOf([trackOf(1, 2)]), planOf([trackOf(1, 3)]), 1), [READS]);
+  });
+
+  test("the same curves in other objects change nothing", (): void => {
+    assert.deepEqual(movedTracks(planOf([trackOf(1, 2)]), planOf([trackOf(1, 2)]), 1), []);
+  });
+
+  test("what differs only before the second counts for nothing", (): void => {
+    const other: Track = trackOf(1, 2);
+    const place: IAutoMovieStagedCurve = chainCurves([lineCurve("place", 0, 2, [-5, 0, 0], [1, 0, 0]), lineCurve("place", 2, 4, [1, 0, 0], [2, 0, 0])]);
+    assert.deepEqual(movedTracks(planOf([{ ...other, place }]), planOf([other]), 2), []);
+    assert.deepEqual(movedTracks(planOf([{ ...other, place }]), planOf([other]), 1), [READS]);
+  });
+
+  test("a frame that is over by then counts for nothing, and one that lasts longer does", (): void => {
+    assert.deepEqual(movedTracks(planOf([trackOf(1, 2)]), planOf([trackOf(1, 3)]), 4), []);
+    assert.deepEqual(movedTracks(planOf([trackOf(1, 2, 3)]), planOf([trackOf(1, 2)]), 2.5), [READS]);
+  });
+
+  test("a frame that only the later plan knows is new", (): void => {
+    assert.deepEqual(movedTracks(planOf([]), planOf([trackOf(1, 2)]), 1), [READS]);
+    assert.deepEqual(movedTracks(planOf([trackOf(1, 2)]), planOf([]), 1), []);
+  });
+
+  test("a statement is found again under another number", (): void => {
+    assert.deepEqual(movedTracks(planOf([trackOf(1, 2)]), planOf([trackOf(1, 2)], 2), 1), []);
+    assert.deepEqual(movedTracks(planOf([trackOf(1, 2)]), planOf([trackOf(1, 3)], 2), 1), [READS + 2]);
+  });
+});

@@ -1,5 +1,6 @@
 import type {
   IAutoMovieResolvedDuration,
+  IAutoMovieResolvedStaging,
   IAutoMovieStaging,
   IAutoMovieStagingPath,
   IAutoMovieStagingResult,
@@ -22,7 +23,9 @@ import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
+import type { ILeg } from "./ILeg";
 import { layWays } from "./layWays";
+import { momentKeys } from "./momentKeys";
 import { readDeclaration } from "./readDeclaration";
 import { registerPasses } from "./registerPasses";
 import { setTimes } from "./setTimes";
@@ -65,21 +68,29 @@ const stage = (soon: readonly [length: number, second: number] | null): IAutoMov
     [COMES, drive("free", 0, 3, "comes"), ...(soon === null ? [] : [momentAt("soon", soon[1]), drive("bound", 5, soon[0], "soon")])],
   );
 
-/** Set the times. A moment is found by a duration that leads to it. */
-const settle = (staging: IAutoMovieStaging) => {
+/** The number of the moment that a statement names. */
+const numberOf = ({ statements }: IAutoMovieResolvedStaging, id: string): number =>
+  statements.find(({ address }) => address.path[0] === id)!.from;
+
+/** Set the times, of a leg where one is given. A moment is found by a duration that leads to it, or by its statement. */
+const settle = (staging: IAutoMovieStaging, legOf?: (staging: IAutoMovieResolvedStaging) => ILeg) => {
   const db = createDatabase();
   const register = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
   const answer = read(db, (context) => {
     const passes = register(context);
     const declared = valueOf(readDeclaration({ passes, staging, rig: () => { throw new Error("Every body states its rig in place."); } }));
     const laid = valueOf(layWays({ passes, ...declared }));
-    const timed = valueOf(setTimes({ passes, ...declared, ways: laid, state: { durations: [], limits: new Map(), wanted: [] } }));
+    const timed = valueOf(setTimes({
+      passes, ...declared, ways: laid, state: { durations: [], limits: new Map(), wanted: [] },
+      ...(legOf === undefined ? {} : { leg: legOf(declared.staging) }),
+    }));
     const { seconds } = timed.schedule;
     const { durations, statements } = declared.staging;
     return {
       told: timed.told.map(({ kind, segments }) => [kind, segments.join(".")] as const),
       kept: timed.ways.map(({ way }) => laid.includes(way)),
       secondBehind: (isIt: (duration: IAutoMovieResolvedDuration) => boolean): number => seconds[durations.find(isIt)!.to]!,
+      secondOf: (id: string): number => seconds[numberOf(declared.staging, id)]!,
       lengths: timed.ways.map(({ way }) => seconds[statements[way.statement]!.to]! - seconds[statements[way.statement]!.from]!),
     };
   });
@@ -125,6 +136,40 @@ describe("Stated seconds that exclude each other", (): void => {
     // The bound that is stated last gives way.
     near(both.secondBehind(isLate), 3, 1e-9, "The late moment with a contradiction");
     near(both.secondBehind(isComing), sound.secondBehind(isComing), 1e-9, "The cart, which has no part in the contradiction");
+  });
+});
+
+describe("The times of a leg that an event has begun", (): void => {
+  /** The cart comes a metre far, and something follows on that. */
+  const staging: IAutoMovieStaging = stageOf([cart("free", 0)], [
+    {
+      type: "instant", id: "arrives", location: TRIAL_LOCATION,
+      at: {
+        type: "event",
+        that: { type: "within", within: { least: 1 }, measure: { type: "distance", from: TRIAL_WORLD, to: onBody("free"), along: { x: 0, y: 0, z: 1 } } },
+      },
+    },
+    { type: "instant", id: "follows", location: TRIAL_LOCATION, bounds: [{ after: atMoment("arrives"), least: 0.5, most: 0.5 }] },
+  ]);
+  const COME: number = 10 / 3;
+
+  test("an event that no leg has decided never comes, nor does what follows on it", (): void => {
+    const first: ILeg = { second: -Infinity, by: null, decided: [], passed: new Map(), curved: new Map(), locks: [] };
+    for (const { secondOf } of [settle(staging), settle(staging, () => first)]) {
+      assert.deepEqual(["arrives", "follows"].map(secondOf), [Number.NaN, Number.NaN]);
+      assert.equal(secondOf("end"), 60);
+    }
+  });
+
+  test("one that has come keeps its second to the last bit, and what follows counts from it", (): void => {
+    const { secondOf } = settle(staging, (read) => {
+      const keys: readonly string[] = momentKeys(read);
+      const [begin, by] = [keys[numberOf(read, "begin")]!, keys[numberOf(read, "arrives")]!];
+      return { second: COME, by, decided: [], passed: new Map([[keys[0]!, 0], [begin, 0], [by, COME]]), curved: new Map(), locks: [] };
+    });
+    assert.equal(secondOf("arrives"), COME);
+    near(secondOf("follows"), COME + 0.5, 1e-9, "What follows on the event");
+    assert.equal(secondOf("end"), 60);
   });
 });
 

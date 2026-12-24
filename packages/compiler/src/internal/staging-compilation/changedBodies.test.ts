@@ -63,6 +63,15 @@ describe("The bodies that a decision concerns", (): void => {
     assert.deepEqual(changed(plan, plan, 1, [plan.staging.statements.length - 1]), ["box"]);
   });
 
+  test("one that begins anew for another reason takes along what is worked out together with it", (): void => {
+    const plan = play([reaches(1)]);
+    const begins = (together: readonly (readonly string[])[], begun: readonly string[] = ["box"]): readonly string[] =>
+      [...changedBodies({ before: plan, after: plan, second: 1, tracked: [], begun, together })].sort();
+    assert.deepEqual([begins([]), begins([["box", "crate"]]), begins([["box", "crate"]], [])], [["box"], ["box", "crate"], []]);
+    // A group reaches as far as the groups of its members.
+    assert.deepEqual(begins([["cart", "crate"], ["box", "crate"]]), ["box", "cart", "crate"]);
+  });
+
   test("nothing has to be known first where nothing is kept", (): void => {
     assert.deepEqual(orderKept(play([reaches(1)])), { success: true, value: [] });
   });
