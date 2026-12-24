@@ -39,13 +39,6 @@ When a consumer of the child's output fails, stop the child and reject with that
 
 ## Verify
 
-Cover each exit path:
-
-- A pre-aborted call reads no payload and touches no destination.
-- Cancellation after a partial write leaves no destination and removes only the stage.
-- Concurrent publications leave one complete tree with the original bytes and refuse an overwrite.
-- Linked parents and case or normalization collisions are refused.
-
-For a child process, cover success, a failing status, abort without a hang, an exit during a write and a failed output consumer. In unit tests, run `process.execPath` with a short inline script in place of the encoder.
+Cover each exit path: a call aborted before it starts, cancellation after a partial write, concurrent publications, linked parents and name collisions. For a child process, cover success, a failing status, abort without a hang, an exit during a write and a failed output consumer. In unit tests, run `process.execPath` with a short inline script in place of the encoder.
 
 The CI jobs run on Linux. After changing renames, links, path comparison or process termination, also run the affected unit tests on Windows, or report Windows as unverified. Create directory links there as junctions. Emit a signal's event instead of sending the signal, because `process.kill` terminates a Windows process without running its handlers.

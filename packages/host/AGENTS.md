@@ -1,6 +1,6 @@
 # Host
 
-`@automovie/host` is AutoMovie's Node operational boundary for productions. It runs production commands, publishes files atomically, manages browser and encoder processes and transfers artifacts. The compiler decides identity, planning, admission and reuse. `automovie` installs the scaffold and launches commands. `@automovie/render` owns drawing and plans, and `@automovie/viewer` owns the interactive display. Follow the [package boundaries](../../.agents/skills/project/SKILL.md#packages).
+`@automovie/host` is AutoMovie's Node operational boundary for productions. It runs production commands, publishes files atomically, manages browser and encoder processes and transfers artifacts. The compiler decides identity, planning, admission and reuse. `automovie` installs the scaffold and launches commands. `@automovie/render` owns drawing and plans, and `@automovie/viewer` owns the interactive display.
 
 | Task | Skill |
 | --- | --- |
@@ -13,7 +13,7 @@ Expose Node operations through the package root. Keep the [executable](src/comma
 
 Declare each command once in the [command table](src/internal/command/HOST_COMMANDS.ts), with its options and defaults in the records that its parser and help read. Load a command's operation only when it runs. Declare each tool or sibling package a command uses as an optional peer, and require it only for commands that use it.
 
-Submit declarations in one batch to the [compiler SDK](../../.agents/skills/project/SKILL.md#compiler-ownership). Forward findings and failures unchanged, and retry only on a plan the compiler issues.
+Submit declarations in one batch to the [compiler SDK](../../.agents/skills/project/SKILL.md#compiler-ownership). Deliver what it returns together with its findings, unchanged, and retry only on a plan the compiler issues. A film that no one has approved is still delivered with its findings.
 
 Fix drawing in `render`, never by adapting a host.
 

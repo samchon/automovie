@@ -24,12 +24,13 @@ Provide the observed digest, stored identity and requested scope to the compiler
 
 - For a missing or damaged private entry, execute the issued preparation plan.
 - For a damaged or mismatched checkpoint in a user directory, surface the refusal and preserve its files.
+- For a saved take whose inputs changed, open it as it is built today and name each change.
 
 Write an entry in place only when its reader turns a torn file into a miss. Otherwise publish it as [Publish a result](../commands/SKILL.md#publish-a-result) describes.
 
 ## Share work in one host
 
-Open one compiler database per host and release it on close. Supply byte limits and forced rebuild requests to its owner. A bundle identity keyed by its path without the bundle text expires when the host closes or a rebuild is forced.
+Open one compiler database per host and release it on close. Supply byte limits and forced rebuild requests to its owner.
 
 Verify through host operations that the compiler follows the [store rules](../../../../../.agents/skills/optimization/reuse.md#change-an-input) and that:
 
@@ -49,10 +50,4 @@ Hash a film or archive as a stream.
 
 ## Verify
 
-Count builds, child starts, draws and page opens through injected hosts.
-
-- An unchanged repeat does none of the work its stored result covers.
-- Truncated and altered bytes are never decoded as a result.
-- Concurrent identical requests prepare once.
-- Closing the host stops pending work and empties its memory.
-- With more frames in flight than buffers, every consumer receives the exact bytes.
+Count builds, child starts, draws and page opens through injected hosts. Require that an unchanged repeat does none of the work its stored result covers, that truncated and altered bytes are never decoded as a result, and that every consumer receives the exact bytes with more frames in flight than buffers.
