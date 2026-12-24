@@ -9,7 +9,7 @@ export interface ILooseTouch {
   /** Metres by which both overlap beyond what they did at the begin, or by which a stuck place gave way. Behind a measured layer what the firm part gives. */
   readonly depth: number;
 
-  /** Where it holds to the solid from now on, in the axes of its link. */
+  /** Where it holds to the solid from now on, or how far a piece has drawn its spring, in the axes of the link. */
   readonly anchor: readonly [number, number, number];
 
   /** Whether both meet in this step with a speed that something firm ends at once. */

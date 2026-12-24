@@ -99,7 +99,10 @@ export interface ILooseState {
    */
   marks: Uint8Array;
 
-  /** Where each of them holds to the solid, in the axes of its link, metres. */
+  /**
+   * Where each point holds to the solid, in the axes of its link, metres. Of a piece it is how far
+   * its matter has drawn the spring of the friction, in the same axes.
+   */
   anchors: Float64Array;
 
   /** Metres by which each of them overlapped the solid at the begin and still does. They push nothing. */

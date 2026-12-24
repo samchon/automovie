@@ -37,6 +37,11 @@ const FIRM: Pick<ILooseRule, "sides" | "ratio"> = { sides: null, ratio: readDamp
  * nothing, because it would throw both apart. What gives way takes something of the energy with
  * which a cord goes in, and what is firm takes all of it.
  *
+ * Friction counts by how far the matter of the cord has gone over the solid. A point is always the
+ * same matter. A piece is met where it lies nearest, and a cord that runs along itself over a round
+ * solid leaves that place where it is while its matter goes through it. So of a piece the way of its
+ * matter in each step is added up, and not the way of the place.
+ *
  * @param states Thirteen numbers for each rigid body at the present places.
  * @param from The state at the begin of the step.
  * @param frames The link of each solid at the begin and at the end of the step.
@@ -161,13 +166,11 @@ export function writeTouches(
       if (rule.layers.length > 0) depth = from.give * push;
       const most: number = middle
         ? (rule.resists * masses[item]) / inside.get(cord * carriers.length + solid)! : (rule.friction ?? 0) * push;
-      const kept: [number, number, number] = mark === 1
-        ? [from.anchors[3 * slot], from.anchors[3 * slot + 1], from.anchors[3 * slot + 2]]
-        : ((): [number, number, number] => {
-          // Where this place of the cord was at the begin of the step.
-          const start: readonly number[] = [0, 1, 2].map((axis) => points.reduce((sum, point, k) => sum + shares[k] * from.places[3 * point + axis], -radius * up[axis]) - before[axis]);
-          return turnInto(before, 0, start[0], start[1], start[2]);
-        })();
+      // Where this place of the cord was at the begin of the step.
+      const start: readonly number[] = [0, 1, 2].map((axis) => points.reduce((sum, point, k) => sum + shares[k] * from.places[3 * point + axis], -radius * up[axis]) - before[axis]);
+      const begun: [number, number, number] = turnInto(before, 0, start[0], start[1], start[2]);
+      const drawn: [number, number, number] = [from.anchors[3 * slot], from.anchors[3 * slot + 1], from.anchors[3 * slot + 2]];
+      const kept: [number, number, number] = mark !== 1 ? begun : points.length > 1 ? [begun[0] - drawn[0], begun[1] - drawn[1], begun[2] - drawn[2]] : drawn;
       const [x, y, z] = readPoint(after, 0, { x: kept[0], y: kept[1], z: kept[2] });
       const way: [number, number, number] = [at[0] - x, at[1] - y, at[2] - z];
       const rise: number = middle ? 0 : way[0] * up[0] + way[1] * up[1] + way[2] * up[2];
@@ -184,9 +187,9 @@ export function writeTouches(
         }
       }
       eased = up.map((value, axis) => deepen * (value - (spring.slips ? (rule.friction ?? 0) * spring.along[axis] : 0)));
-      const moved: readonly number[] = spring.slips
-        ? [0, 1, 2].map((axis) => at[axis] + give * spring.force[axis] - after[axis]) : [];
-      anchor = spring.slips ? turnInto(after, 0, moved[0], moved[1], moved[2]) : kept;
+      const [p, q, r]: readonly number[] = points.length > 1 ? spring.force.map((value) => -give * value)
+        : [0, 1, 2].map((axis) => at[axis] + give * spring.force[axis] - after[axis]);
+      anchor = points.length > 1 || spring.slips ? turnInto(after, 0, p, q, r) : kept;
     }
 
     const { rigid } = solids[solid];
