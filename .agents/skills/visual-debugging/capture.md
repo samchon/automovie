@@ -28,7 +28,6 @@ Add angles to expose occlusions and a second view to tell shape from foreshorten
 
 Draw every pass and overlay of a cell from the same subjects, camera, time and evaluated state. Draw each kind of thing in one color throughout a capture.
 
-#### Marks
 
 Mark measured defect locations in a reserved color and name each finding in the legend. The measurement's owner supplies the locations. A mark shows where a measurement fired, never that the unmarked rest is right.
 
