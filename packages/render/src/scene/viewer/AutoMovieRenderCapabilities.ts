@@ -2,6 +2,7 @@ import type { IAutoMovieRenderCapabilities } from "@automovie/interface";
 import type * as THREE from "three";
 
 import { SHADOW_FILTERS } from "../../internal/environment-lighting/SHADOW_FILTERS";
+import { COORDINATE_SETS } from "../../internal/material-textures/COORDINATE_SETS";
 
 /** What this package's WebGL 2 backend can do. */
 export namespace AutoMovieRenderCapabilities {
@@ -22,6 +23,7 @@ export namespace AutoMovieRenderCapabilities {
     return {
       shadowFilters: SHADOW_FILTERS,
       textureEdge: renderer.capabilities.maxTextureSize,
+      coordinateSets: COORDINATE_SETS,
     };
   }
 }

@@ -1,4 +1,5 @@
 import type { IAutoMovieMesh } from "../model/IAutoMovieMesh";
+import type { IAutoMovieRenderCapabilities } from "../render/scene/IAutoMovieRenderCapabilities";
 import type { AutoMovieTextureCoordinateSource } from "./AutoMovieTextureCoordinateSource";
 
 /** One renderer-resolved texture and its deterministic sampling intent. */
@@ -10,11 +11,12 @@ export interface IAutoMovieTextureReference {
    * The coordinate set the texture is read by: zero for
    * {@link IAutoMovieMesh.uvs}, and `i + 1` for entry `i` of
    * {@link IAutoMovieMesh.moreUvs}. Every part that cites the material needs the
-   * set. Generated meshes emit set zero.
+   * set. Generated meshes emit set zero. A mesh may carry any number of sets; a
+   * renderer states how many it reads as
+   * {@link IAutoMovieRenderCapabilities.coordinateSets}.
    *
    * @type int64
    * @minimum 0
-   * @maximum 3
    */
   texCoord: number;
 

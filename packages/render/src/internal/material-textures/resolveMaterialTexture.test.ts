@@ -31,6 +31,14 @@ describe("resolveMaterialTexture", (): void => {
     assert.equal(texture.minFilter, THREE.LinearMipmapLinearFilter);
   });
 
+  test("reads the four sets the shaders declare and refuses a fifth by name", (): void => {
+    const texture: THREE.Texture = new THREE.Texture();
+    const read = (texCoord: number): THREE.Texture | null =>
+      resolveMaterialTexture({ asset: "label.png", texCoord, colorSpace: "srgb" }, "srgb", (): THREE.Texture => texture);
+    assert.equal(read(3)!.channel, 3);
+    assert.throws((): void => void read(4), /"label\.png" reads coordinate set 4, but this renderer reads the sets 0 to 3/);
+  });
+
   test("writes the reference's transform, channel and sampler", (): void => {
     const texture: THREE.Texture = new THREE.Texture();
     resolveMaterialTexture(

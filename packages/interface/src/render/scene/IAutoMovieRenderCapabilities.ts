@@ -27,4 +27,13 @@ export interface IAutoMovieRenderCapabilities {
    * @minimum 1
    */
   textureEdge: number;
+
+  /**
+   * How many coordinate sets of a mesh its textures can read. A material that
+   * reads a set beyond them is refused by this backend alone.
+   *
+   * @type int64
+   * @minimum 1
+   */
+  coordinateSets: number;
 }
