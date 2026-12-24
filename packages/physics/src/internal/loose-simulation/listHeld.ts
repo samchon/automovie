@@ -1,6 +1,7 @@
 import type { ILooseHold } from "./ILooseHold";
+import { leavesOf } from "./leavesOf";
 
-/** List every point that a hold holds, those included that only tell the axes of an end. */
-export function listHeld({ a, b }: Pick<ILooseHold, "a" | "b">): readonly number[] {
-  return [a, b].flatMap(({ points, site }) => [...points, ...(site?.points ?? [])]);
+/** List every point that a hold holds, those included that only tell the axes of an end or over which its way leads. */
+export function listHeld({ a, b, over }: Pick<ILooseHold, "a" | "b" | "over">): readonly number[] {
+  return [a, ...(over ?? []), b].flatMap(leavesOf).flatMap(({ points, site }) => [...points, ...(site?.points ?? [])]);
 }

@@ -22,13 +22,13 @@ import { shapeMeshes } from "./shapeMeshes";
  * @returns `null` without a sheet or a volume.
  */
 export function prepareMeshSpan(one: ILooseCase, middle: number, acts: readonly boolean[], base: (second: number) => Float64Array): ILooseMeshSpan | null {
-  const { props: { contacts }, cords, matters, meshes, solids, holds, ties, links, radii, strung, report } = one;
+  const { props: { contacts }, cords, matters, meshes, solids, holds, ties, links, radii, strung } = one;
   if (!meshes) return null;
   const pins: ILooseMeshSpan.IPin[] = [];
   const others: number[] = [];
   const held: Set<number> = new Set(ties.map(({ point }) => point));
-  for (const [hold, { a, b, directions, turns, rows }] of holds.entries()) {
-    const points: readonly number[] = listHeld({ a, b });
+  for (const [hold, { a, b, over, directions, turns, rows }] of holds.entries()) {
+    const points: readonly number[] = listHeld({ a, b, over });
     if (!acts[hold] || points.every((point) => point < strung)) continue;
     const [own, other]: readonly ILooseEnd[] = a.points.length > 0 ? [a, b] : [b, a];
     if (own.points.length === 1 && other.mover >= 0 && directions.length === 9 && !turns && rows.length === 0 && !own.site?.offset && !held.has(own.points[0])) pins.push({ hold, point: own.points[0], first: own === a });
@@ -50,18 +50,13 @@ export function prepareMeshSpan(one: ILooseCase, middle: number, acts: readonly 
     }
   }
 
-  const crosses: Map<number, ILooseCross> = new Map();
+  const [crosses, passes]: readonly Map<number, ILooseCross>[] = [new Map(), new Map()];
   for (const [first, a] of matters.entries())
     for (let second: number = Math.max(first, cords.length); second < matters.length; ++second) {
       const b = matters[second];
       const rule: ILooseRule = readLooseRule(contacts, a.part, b.part, a.material, b.material, middle);
-      if (rule.kind === "passes") {
-        // @todo Let what passes through a sheet or a volume push against it by the stated force.
-        if (rule.resists > 0 && report.once(`resists/${rule.statement}/${first}/${second}`))
-          report.tell("uncalculated", rule.statement, "a pass without a resistance", `Loose parts "${a.declared.id}" and "${b.declared.id}" pass each other against ${rule.resists} newtons. They pass freely here.`, "Nothing in the declaration has to change.", [rule.statement]);
-        continue;
-      }
-      crosses.set(first * matters.length + second, { first, second, rule, near: widest(first) + widest(second) });
+      if (rule.kind === "passes" && rule.resists === 0) continue;
+      (rule.kind === "passes" ? passes : crosses).set(first * matters.length + second, { first, second, rule, near: widest(first) + widest(second) });
     }
   function widest(matter: number): number {
     const { first, count } = matters[matter];
@@ -75,7 +70,7 @@ export function prepareMeshSpan(one: ILooseCase, middle: number, acts: readonly 
     return own.type === "ground" ? null : own;
   });
   return {
-    pairs, walls, crosses, pins, holds: others, solids: walled, work: createClearanceWorkspace(walled.flatMap((own) => (own ? [own] : []))),
+    pairs, walls, crosses, passes, pins, holds: others, solids: walled, work: createClearanceWorkspace(walled.flatMap((own) => (own ? [own] : []))),
     orders: matters.map((matter, number) => {
       if (number < cords.length) return { cells: [], threads: [], branches: [] };
       const own: ReadonlySet<number> = new Set([...held].filter((point) => point >= matter.first && point < matter.first + matter.count).map((point) => point - matter.first));

@@ -61,7 +61,7 @@ export function writeCurls(
       addForce(forces, point, [0, 1, 2].map((column) => moves[k][column] * moment[0] + moves[k][3 + column] * moment[1] + moves[k][6 + column] * moment[2]), -1);
     for (const { node, wide, move } of parts.slice(3)) {
       for (let k: number = 0; k < wide; ++k) right[starts[node] + k] -= move[k] * moment[0] + move[wide + k] * moment[1] + move[2 * wide + k] * moment[2];
-      if (wide === 1) addBlock(system, node, node, [1], FREE * curl.bend);
+      if (wide === 1) addBlock(system, node, node, [1], FREE * Math.max(curl.bend, curl.flat?.bend ?? 0));
     }
     for (const one of parts)
       for (const other of parts) {

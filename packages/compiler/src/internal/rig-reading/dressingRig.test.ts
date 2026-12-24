@@ -160,6 +160,25 @@ describe("The rig of a dressing", (): void => {
     }
   });
 
+  test("states cloth of several plies in runs of its own, and keeps the mass of the garment", (): void => {
+    const topology = layer.cut.topology!;
+    const [plain] = rigOf(layer).loose!;
+    // The front of three plies, with its share of the mass.
+    const plies: readonly number[] = topology.panels.map((panel) => (panel === "front" ? 3 : 1));
+    const [sheet] = rigOf({ ...layer, cut: { ...layer.cut, topology: { ...topology, plies } } }).loose!;
+    assert.ok(sheet?.type === "sheet" && plain?.type === "sheet");
+    const front: readonly number[] = Array.from({ length: topology.indices.length / 3 }, (_, cell) => cell).filter((cell) => topology.panels[topology.indices[3 * cell]!] === "front");
+    assert.deepEqual(sheet.panels!.flatMap(({ from, count }) => Array.from({ length: count }, (_, k) => from + k)), front);
+    for (const run of sheet.panels!) {
+      assert.ok(nclose(run.thickness!, 0.003, 0.000001) && nclose(run.density! / sheet.density, 3, 0.001));
+      assert.deepEqual([run.stretch, run.across, run.shear], [2400, 1200, 150]);
+      assert.ok(nclose(run.bend!, 0.0009, 0.0000001));
+    }
+    // Both pieces are alike, so the same mass lies on twice as much cloth as before.
+    assert.ok(nclose(sheet.density / plain.density, 1 / 2, 0.001));
+    assert.equal(plain.panels, undefined);
+  });
+
   test("names what one sheet does not carry, and leaves out pieces that are not sewn with an error", (): void => {
     const shut = dressingRig("stand", [{ ...layer, support: { ...layer.support, fastened: ["zipper"] } }]);
     assert.ok(shut.success);

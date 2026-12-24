@@ -23,6 +23,9 @@ export interface ILooseMeshSpan {
   /** Every two matters with a sheet or a volume among them that do not pass each other freely, by the first times the count of all matters plus the second. */
   readonly crosses: ReadonlyMap<number, ILooseCross>;
 
+  /** The same for every two that pass each other against a stated force. */
+  readonly passes: ReadonlyMap<number, ILooseCross>;
+
   /** Holds that act and that have one point on what leads. Such a point goes with it. */
   readonly pins: readonly ILooseMeshSpan.IPin[];
 

@@ -1,0 +1,132 @@
+import type { IAutoMovieResolvedRig, IAutoMovieRigLoose, IAutoMovieRigMaterial, IAutoMovieStagedCurve } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMoviePhysicsLooseSimulation } from "./AutoMoviePhysicsLooseSimulation";
+
+type IProps = AutoMoviePhysicsLooseSimulation.IProps;
+type IBody = AutoMoviePhysicsLooseSimulation.IBody;
+
+describe("Sheets and volumes that are moved", (): void => {
+  const zero = { x: 0, y: 0, z: 0 }, still = { x: 0, y: 0, z: 0, w: 1 };
+  const always = { start: 0, end: 100 };
+  const GRAVITY: number = 9;
+  const linen: IAutoMovieRigMaterial = { id: "linen", friction: 0.5, restitution: 0 };
+  function curve(kind: IAutoMovieStagedCurve["kind"], values: readonly number[]): IAutoMovieStagedCurve {
+    return { kind, width: values.length as 1 | 3 | 4, times: Float64Array.of(0, 100), coefficients: Float64Array.from(values.flatMap((value) => [value, 0, 0, 0])) };
+  }
+  const stands = { place: curve("place", [0, 0, 0]), attitude: curve("attitude", [0, 0, 0, 1]) };
+  /** One loose part on a root that stands at the origin. */
+  function body(number: number, loose: IAutoMovieRigLoose): IBody {
+    const rig: IAutoMovieResolvedRig = {
+      rig: { type: "rig", id: `body${number}`, location: { file: "sheets.ts", line: 1, column: 1 }, links: [{ id: "root", mass: null, solids: [] }], materials: [linen], loose: [loose] },
+      digest: `body${number}`, links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+      coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null,
+    };
+    return { body: number, loose: [0], shape: [], rig, pieces: { body: number, interval: always, holder: -1, ...stands, coordinates: [], still: new Float64Array(0) } };
+  }
+  /** Points of a grid and its triangles, row by row. */
+  function grid(columns: number, rows: number, place: (column: number, row: number) => readonly number[]): { readonly rest: Float64Array; readonly triangles: Uint32Array } {
+    const rest: number[] = [];
+    const triangles: number[] = [];
+    for (let row: number = 0; row <= rows; ++row) for (let column: number = 0; column <= columns; ++column) rest.push(...place(column / columns, row / rows));
+    for (let row: number = 0; row < rows; ++row)
+      for (let column: number = 0; column < columns; ++column) {
+        const a: number = row * (columns + 1) + column;
+        triangles.push(a, a + 1, a + columns + 1, a + 1, a + columns + 2, a + columns + 1);
+      }
+    return { rest: Float64Array.from(rest), triangles: Uint32Array.from(triangles) };
+  }
+  function simulate(props: Pick<IProps, "bodies"> & Partial<IProps>): AutoMoviePhysicsLooseSimulation.ISimulated {
+    const read = AutoMoviePhysicsLooseSimulation.simulate({
+      led: [], holds: [], contacts: [], changes: [], laws: [], gravity: { x: 0, y: -GRAVITY, z: 0 },
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, interval: { start: 0, end: 0.1 }, start: "settled", most: 1e12, ...props,
+    });
+    assert.ok(read.success, read.success ? "" : read.errors[0].reason);
+    return read.value;
+  }
+  function near(found: number, wanted: number, most: number, what: string): void {
+    assert.ok(Math.abs(found - wanted) <= most, `${what}: ${found} instead of ${wanted}`);
+  }
+
+  const [LONG, STRETCH, DENSITY]: readonly [number, number, number] = [0.4, 18, 0.5];
+  /** A strip of 0.1 m width that hangs by its upper edge. A shear of half the stretch draws nothing in. */
+  function strip(panels?: readonly { readonly from: number; readonly count: number; readonly stretch: number; readonly density: number }[]): IBody {
+    return body(0, {
+      type: "sheet", id: "strip", ...grid(2, 8, (x, y) => [0.1 * x, -LONG * y, 0]), thickness: 0.001, density: DENSITY, stretch: STRETCH, shear: STRETCH / 2, bend: 1e-6,
+      material: "linen", damping: 0.95, fixed: [{ link: "root", points: Uint32Array.of(0, 1, 2) }], ...(panels ? { panels } : {}),
+    });
+  }
+
+  test("a hanging strip grows by its own weight as an elastic one does", (): void => {
+    const { end } = simulate({ bodies: [strip()] });
+    // Its pull falls evenly to nothing at the lower edge, so it grows by w L² / 2 k.
+    near(end[0].places[3 * 25 + 1], -LONG - (DENSITY * GRAVITY * LONG ** 2) / (2 * STRETCH), 0.001, "height of the lower edge");
+  });
+
+  test("a run of triangles with twice the stretch and twice the weight grows by its own numbers", (): void => {
+    // The lower half: 16 of 32 triangles.
+    const { end } = simulate({ bodies: [strip([{ from: 16, count: 16, stretch: 2 * STRETCH, density: 2 * DENSITY }])] });
+    const [half, weight]: readonly [number, number] = [LONG / 2, DENSITY * GRAVITY];
+    const upper: number = (weight * half ** 2) / (2 * STRETCH) + (2 * weight * half * half) / STRETCH;
+    const lower: number = (2 * weight * half ** 2) / (2 * 2 * STRETCH);
+    near(end[0].places[3 * 25 + 1], -LONG - upper - lower, 0.001, "height of the lower edge");
+  });
+
+  test("a way of a stated length keeps a point of a sheet no farther away", (): void => {
+    const { end } = simulate({
+      bodies: [strip()], led: [{ body: 9, link: 0, solid: null, material: null, move: stands }],
+      strands: [{
+        statement: 3, during: always, over: [], length: curve("scalar", [LONG + 0.005]), breaks: null,
+        a: { type: "points", body: 0, part: 0, points: Uint32Array.of(25), weights: Float64Array.of(1) }, b: { type: "link", body: 9, link: 0, at: { position: { x: 0.05, y: 0, z: 0 }, rotation: still } },
+      }],
+    });
+    near(end[0].places[3 * 25 + 1], -LONG - 0.005, 0.001, "height of the held point");
+  });
+
+  test("a sheet comes to rest on a plate by half its thickness, and the plate bears its weight", (): void => {
+    const { end, loads } = simulate({
+      bodies: [body(0, {
+        type: "sheet", id: "cloth", ...grid(4, 4, (x, z) => [0.2 * x, 0.02, -0.2 * z]), thickness: 0.004, density: 1, stretch: 500, shear: 200, bend: 1e-4, material: "linen", damping: 0.9, fixed: [],
+      })],
+      led: [{ body: 9, link: 0, material: linen, solid: { kind: "box", id: "plate", material: "linen", halfExtents: { x: 1, y: 0.1, z: 1 }, transform: { position: { x: 0, y: -0.1, z: 0 }, rotation: still } }, move: stands }],
+    });
+    for (let point: number = 0; point < 25; ++point) near(end[0].places[3 * point + 1], 0.002, 0.001, `height of point ${point}`);
+    const borne: number = loads.filter((load) => load.body === 9).reduce((sum, { force }) => sum + force.coefficients[4 * (3 * (force.times.length - 2) + 1)], 0);
+    near(borne, -GRAVITY * 0.04, 0.02 * GRAVITY * 0.04, "push on the plate");
+  });
+
+  test("a sheet that passes another against half of its weight falls with half of the acceleration", (): void => {
+    const falls = grid(4, 4, (x, z) => [0.2 * x - 0.1, 0, 0.1 - 0.2 * z]);
+    const wall = grid(1, 1, (y, z) => [0.013, 2 * y - 1, 2 * z - 1]);
+    const cloth = { thickness: 0.001, density: 1, stretch: 5000, shear: 2000, bend: 1, material: "linen", damping: 0 };
+    const { end } = simulate({
+      bodies: [body(0, { type: "sheet", id: "falling", ...falls, ...cloth, fixed: [] }), body(1, { type: "sheet", id: "wall", ...wall, ...cloth, fixed: [{ link: "root", points: Uint32Array.of(0, 1, 2, 3) }] })],
+      contacts: [{ statement: 4, a: [{ body: 0, link: null, loose: 0 }], b: [{ body: 1, link: null, loose: 0 }], during: always, response: "passes", resists: (GRAVITY * 0.04) / 2, breaks: null }],
+      start: [falls.rest, wall.rest].map((places, number) => ({ part: { body: number, link: null, loose: 0 }, places, speeds: new Float64Array(places.length), rest: null, memory: new Float64Array(0) })),
+      interval: { start: 0, end: 0.2 },
+    });
+    const mean: number = Array.from({ length: 25 }, (_, point) => end[0].places[3 * point + 1]).reduce((sum, value) => sum + value, 0) / 25;
+    // Each point counts alike here, and the corners weigh less, so the shape may add what the sheet bends.
+    near(mean, -(GRAVITY / 2) * 0.2 ** 2 / 2, 0.005, "way of the sheet");
+  });
+
+  test("a column that does not widen sinks by its own weight as an elastic one does", (): void => {
+    const [high, stiffness, density]: readonly [number, number, number] = [0.2, 40_000, 1000];
+    const layers: number = 4;
+    const rest: number[] = [];
+    for (let layer: number = 0; layer <= layers; ++layer) for (const [x, z] of [[0, 0], [0.1, 0], [0, 0.1], [0.1, 0.1]]) rest.push(x, (high * layer) / layers, z);
+    const tetrahedra: number[] = [];
+    // The six ways from one corner of a box to the opposite one along its edges.
+    for (let layer: number = 0; layer < layers; ++layer)
+      for (const [first, second] of [[1, 2], [1, 4], [2, 1], [2, 4], [4, 1], [4, 2]]) tetrahedra.push(4 * layer, 4 * layer + first, 4 * layer + first + second, 4 * layer + 7);
+    const { end } = simulate({
+      bodies: [body(0, {
+        type: "volume", id: "foam", rest: Float64Array.from(rest), tetrahedra: Uint32Array.from(tetrahedra), density, stiffness, contraction: 0, material: "linen", damping: 0.95,
+        fixed: [{ link: "root", points: Uint32Array.of(0, 1, 2, 3) }],
+      })],
+    });
+    const top: number = [0, 1, 2, 3].reduce((sum, corner) => sum + end[0].places[3 * (4 * layers + corner) + 1] / 4, 0);
+    near(top, high - (density * GRAVITY * high ** 2) / (2 * stiffness), 0.001, "height of the top");
+  });
+});

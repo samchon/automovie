@@ -85,6 +85,9 @@ export function prepareLoose(report: IFindingReport, given: AutoMoviePhysicsLoos
     const frame: AutoMoviePhysicsInfluencePreparing.IFrame = law.type === "field" ? law.in : law.surface;
     const mover: number = frame.type === "told" ? -1 : findLooseMover(props, movers, frame);
     if (mover < 0) {
+      // @todo It waits for the present state of the rigid bodies in `readWetting.ts` and `writeWeights.ts`. Then
+      // a field or a fluid on a loose part whose frame lies on a link that is moved here is read by `readSeat`,
+      // as `prepareRigids.ts` does for a law on a rigid body, instead of being left out.
       report.tell("reference", law.statement, "a frame whose movement is given", `Influence ${law.statement} is stated in a link whose movement is not given. It does not act on loose parts.`, "Name the link among the led ones.", [law.statement]);
       continue;
     }

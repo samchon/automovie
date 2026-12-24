@@ -141,11 +141,25 @@ describe("A line of a model with matter and a length", (): void => {
     assert.deepEqual(cordOf(1).rest, cordOf().rest);
   });
 
-  test("becomes a round cord of the same cross section when it is flat", (): void => {
-    const { cord, warnings } = read({ ...crane, lines: [{
-      ...line, radius: null, section: { width: 0.04, thickness: 0.002, across: { x: 0, y: 0, z: 1 } },
-    }] });
+  test("has the radius of its cross section when it is flat, and bends hard within its flat side", (): void => {
+    const strap = { width: 0.04, thickness: 0.002, across: { x: 0, y: 0, z: 1 } };
+    const { cord, warnings } = read({ ...crane, lines: [{ ...line, radius: null, section: strap, matter: { ...line.matter!, bend: 0.001 } }] });
     assert.ok(nclose(Math.PI * cord!.radius ** 2, 0.04 * 0.002, 0.0000001));
+    // The second moment of a rectangle grows with the cube of the side that lies in the bend.
+    assert.ok(nclose(cord!.flat!.bend / cord!.bend, (0.04 ** 3 * 0.002) / (0.002 ** 3 * 0.04), 0.001));
+    const [first, second] = pointsOf(cord!);
+    const [x, y, z] = [...cord!.flat!.out] as [number, number, number];
+    assert.equal(cord!.flat!.out.length, cord!.rest.length - 3);
+    // Out of the flat side is square to the line and to the width.
+    assert.ok(nclose(AutoMovieGeometryVector3.dot({ x, y, z }, AutoMovieGeometryVector3.subtract(second!, first!)), 0, 0.000001));
+    assert.ok(nclose(z, 0, 0.000001) && nclose(Math.hypot(x, y, z), 1, 0.000001));
+    assert.equal(warnings, 2);
+  });
+
+  test("bends to all sides alike when its width lies along it", (): void => {
+    const across = AutoMovieGeometryVector3.subtract({ x: 1.2, y: 3, z: 0 }, { x: 0, y: 3, z: 0 });
+    const { cord, warnings } = read({ ...crane, lines: [{ ...line, radius: null, section: { width: 0.04, thickness: 0.002, across } }] });
+    assert.equal(cord!.flat, undefined);
     assert.equal(warnings, 2);
   });
 

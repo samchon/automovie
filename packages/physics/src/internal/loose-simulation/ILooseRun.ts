@@ -41,7 +41,7 @@ export interface ILooseRun {
   /** What matters and solids do to each other, by the number of the matter times the count of all solids plus that of the solid. */
   readonly touches: Map<number, ILooseSum>;
 
-  /** What two matters do to each other, by their key in `ILooseMeshSpan.crosses`. */
+  /** What two matters do to each other, by their key in `ILooseMeshSpan.crosses` and `passes`. */
   readonly laps: Map<number, ILooseSum>;
 
   /** Touches that part again behind the step. */

@@ -103,18 +103,6 @@ export function prepareHolds(
   function lack(statement: number): void {
     report.tell("reference", statement, "two ends that are moved here or whose movement is given", `An end of relation ${statement} is neither on a part of this request nor on a link with a known movement. Nothing is held.`, "Name the link among the led ones, or the part among the loose ones.", [statement]);
   }
-  /**
-   * Whether an end lies on a sheet or a volume, which only holds between two plain ends move so far.
-   *
-   * @todo It waits for `holdMeshes`, which keeps the holds of sheets and volumes: it has to read a way as
-   *   `writeStrand` does, and to hand the loads of an end that is made of others on by `loadEnd`. Then this
-   *   finding goes, and such holds are handed on like all others.
-   */
-  function isOnMesh(statement: number, ends: readonly ILooseEnd[]): boolean {
-    const found: boolean = ends.flatMap(leavesOf).some(({ points: [point] }) => point !== undefined && matters.some(({ declared, first, count }) => declared.type !== "cord" && point >= first && point < first + count));
-    if (found) report.tell("uncalculated", statement, "places on links and on cords", `Relation ${statement} leads a way over a sheet or a volume, or holds a frame that is made of places on one. The engine does not calculate that yet, and holds nothing there.`, "Hold a single place on it to a link.", [statement]);
-    return found;
-  }
 
   const holds: ILooseHold[] = [];
   for (const { statement, during, a, b, directions, turns, rows = [], breaks } of props.holds) {
@@ -131,7 +119,7 @@ export function prepareHolds(
       continue;
     }
     const leaves: readonly ILooseEnd[] = [one, other].flatMap(leavesOf);
-    if (isFirm(leaves) || ((one.made || other.made) && isOnMesh(statement, leaves))) continue;
+    if (isFirm(leaves)) continue;
     if (turned && leaves.every(({ rigid }) => rigid < 0) && [one, other].some(({ site }) => site?.site.tangent))
       report.tell("missing", [statement, 3], "a cord whose points tell its twist", `Relation ${statement} holds the attitude of a place on a cord. The points of a cord tell its direction and not its twist, so it is taken as free to turn about its own line there.`, "Hold the place and the direction of the cord alone.", [statement]);
     // Two conditions on one number have no single answer, and three directions leave no fourth.
@@ -152,7 +140,7 @@ export function prepareHolds(
       continue;
     }
     const ends: readonly ILooseEnd[] = [one, ...known, other];
-    if (isFirm(ends) || isOnMesh(statement, ends)) continue;
+    if (isFirm(ends)) continue;
     holds.push({ statement, a: one, b: other, over: known, directions: new Float64Array(0), turns: false, rows: [{ axis: 0, least: null, most: length }], breaks, during });
   }
   return holds;

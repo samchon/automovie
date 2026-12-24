@@ -1,8 +1,9 @@
-import { AutoMovieGeometryGravity, AutoMovieGeometryMath, AutoMovieGeometryRigidTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMovieGeometryGravity, AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieAffordance,
   IAutoMovieCompiledModel,
   IAutoMovieModelLine,
+  IAutoMovieQuaternion,
   IAutoMovieRigLooseCord,
   IAutoMovieRigLooseMatter,
   IAutoMovieRigSite,
@@ -29,6 +30,9 @@ const LEAST_SHARE: number = 1 / 32;
 /** The share of a length that counts as rounding. */
 const ROUNDING: number = 1e-9;
 
+/** The axes of the model. */
+const UPRIGHT: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+
 /** Where a cord is made fast. */
 interface ICordEnd {
   /** Id of the link. */
@@ -36,6 +40,9 @@ interface ICordEnd {
 
   /** The place in the model at rest. */
   readonly at: IAutoMovieVector3;
+
+  /** The axes in the model in which the end states a direction. */
+  readonly axes: IAutoMovieQuaternion;
 
   /** How far the line runs on beyond it, metres. */
   readonly beyond: number;
@@ -56,8 +63,10 @@ interface ICordEnd {
  * and a joint that moves changes it. So a warning tells how long the pieces are and what they
  * miss.
  *
- * A flat line becomes a round cord of the same cross section, because a cord has one
- * stiffness to all sides. A line that makes no cord is named in a warning. One that is
+ * A flat line bends over its flat side by its stated stiffness. Within that side it is taken as
+ * even matter, whose resistance is greater by the square of the width over the thickness. It
+ * meets others as a round cord of the same cross section, because a cord has one radius. A
+ * warning tells both. A line that makes no cord is named in a warning. One that is
  * shorter than the distance of what holds it, and does not stretch, is reported and gets
  * that distance as its length.
  *
@@ -84,6 +93,7 @@ export function modelCords(
   const toRoot = AutoMovieGeometryRigidTransform.preparePoint(
     AutoMovieGeometryRigidTransform.inverse(tree.frames.get(tree.root)!),
   );
+  const turnToRoot = AutoMovieGeometryRigidTransform.prepareLocalDirection(tree.frames.get(tree.root)!);
   const cords: readonly IAutoMovieRigLooseCord[] = source.lines.flatMap((line): readonly IAutoMovieRigLooseCord[] => {
     if (stated.has(line.id)) return [];
     const cord: IAutoMovieRigLooseCord | string | null = lay(line);
@@ -139,8 +149,9 @@ export function modelCords(
       return AutoMovieGeometryVector3.addScaled(from.at, along, way);
     });
     losses.push([line.id, `${deviation === undefined ? "It states no deviation." : `Its deviation of ${deviation} m is kept for a limp line at rest.`} Its pieces are up to ${Math.max(...steps)} m long and miss the curve in which a limp line would hang there at rest by up to ${cordError(curvature, free / inside)} m, and one of the radius r by the square of that length over 8 r.`]);
-    /** @todo State the flat side and its stiffness in `flat`, once the simulation of cords reads it. The loss then goes. */
-    if (line.section !== null) losses.push([line.id, "A flat line is a round cord of the same cross section."]);
+    const flat: IAutoMovieRigLooseCord.IFlat | null = line.section === null ? null : flatOf(line.section, from.axes, along, matter.bend, steps.length);
+    if (line.section !== null)
+      losses.push([line.id, `${flat === null ? "Its width has no direction across it, so it bends to all sides alike." : `It is taken as even matter, so it resists a bend within its flat side by ${flat.bend} N m².`} It meets others as a round cord of the same cross section.`]);
     return {
       type: "cord",
       id: looseId(line.id, taken),
@@ -154,7 +165,24 @@ export function modelCords(
       bend: matter.bend,
       twist: matter.twist,
       damping: matter.damping,
+      ...(flat === null ? {} : { flat }),
     };
+  }
+
+  /** The flat side of a line, or `null` where its width lies along it. */
+  function flatOf(
+    { width, thickness, across }: IAutoMovieModelLine.ISection,
+    axes: IAutoMovieQuaternion,
+    along: IAutoMovieVector3,
+    bend: number,
+    count: number,
+  ): IAutoMovieRigLooseCord.IFlat | null {
+    const wide: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(AutoMovieGeometryQuaternion.rotateVector(axes, across));
+    const out: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(along, wide);
+    const size: number = AutoMovieGeometryVector3.length(out);
+    if (!(size > ROUNDING)) return null;
+    const side: readonly number[] = AutoMovieGeometryVector3.toTuple(turnToRoot(AutoMovieGeometryVector3.scale(out, 1 / size)));
+    return { out: Float64Array.from({ length: 3 * count }, (_, k) => side[k % 3]!), bend: bend * (width / thickness) ** 2 };
   }
 
   /** Where an end is made fast, or `null` where nothing rigid holds it. */
@@ -164,13 +192,13 @@ export function modelCords(
       if (contact === undefined) return null;
       const id: string = tree.frames.has(contact.id) ? `${contact.id}#contact` : contact.id;
       if (sites.some((site) => site.id === id && site.on.type === "loose")) return null;
-      return { link: contactLink(contact, source.joints, tree), at: contact.frame.translation, beyond: end.overhang ?? 0 };
+      return { link: contactLink(contact, source.joints, tree), at: contact.frame.translation, axes: contact.frame.rotation, beyond: end.overhang ?? 0 };
     }
-    if (end.part === null) return { link: tree.root, at: end.at, beyond: 0 };
+    if (end.part === null) return { link: tree.root, at: end.at, axes: UPRIGHT, beyond: 0 };
     const link: string | undefined = carriers.get(end.part);
     const frame: IAutoMovieRigidTransform | undefined = frames.get(end.part);
     if (link === undefined || frame === undefined || limp.has(end.part)) return null;
-    return { link, at: AutoMovieGeometryRigidTransform.preparePoint(frame)(end.at), beyond: 0 };
+    return { link, at: AutoMovieGeometryRigidTransform.preparePoint(frame)(end.at), axes: frame.rotation, beyond: 0 };
   }
 
   /** Each held point on its link, at the place where the line is made fast to it. */

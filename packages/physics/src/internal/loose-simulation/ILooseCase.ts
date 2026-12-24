@@ -65,7 +65,7 @@ export interface ILooseCase extends IPreparedPoses {
   /** Neighbouring pieces that resist a bend: three points and newton metres. */
   readonly bends: readonly (readonly [a: number, b: number, c: number, stiffness: number])[];
 
-  /** The same for cords whose pieces need an attitude: those that are bent at rest, and those whose stress runs ahead. */
+  /** The same for cords whose pieces need an attitude: those that are bent at rest, flat ones, and those whose stress runs ahead. */
   readonly curls: readonly ILooseCurl[];
 
   /** Pieces of these that turn with a link. */

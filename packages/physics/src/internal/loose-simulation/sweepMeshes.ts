@@ -37,6 +37,7 @@ import { readMover } from "./readMover";
 import { readPairs } from "./readPairs";
 import { readRigidFrame } from "./readRigidFrame";
 import { readSpeed } from "./readSpeed";
+import { resistPasses } from "./resistPasses";
 import { searchMeshes } from "./searchMeshes";
 import { solveSmall } from "./solveSmall";
 import { stickMeshes } from "./stickMeshes";
@@ -168,6 +169,7 @@ export function sweepMeshes(one: ILooseCase, span: ILooseSpan, before: ILooseSta
   const watch: ILooseWatch = known && measureMost(known.places, before.places) + 2 * way <= known.slack ? known : searchMeshes(one, own, before.places, 2 * SERVES * way + distance);
   const close: readonly ILooseClose[] = listClose(run, watch, way);
   meetMeshes(run, close);
+  resistPasses(run);
   const passed: number = limitMoves(sweep, close, distance);
   settle();
   // A point that went beyond what is near may have gone through a solid unseen.
@@ -234,7 +236,7 @@ export function sweepMeshes(one: ILooseCase, span: ILooseSpan, before: ILooseSta
   });
   const laps: readonly ILooseLapTouch[] = [...run.laps].map(([key, sum]): ILooseLapTouch => {
     const { place, normal, approach } = meanOf(sum);
-    return { pair: { a: -1, b: -1, cross: own.crosses.get(key)!, last: null, gone: false }, depth: sum.depth, anchor: [0, 0, 0], feet: [0, 0], strikes: sum.strikes, slides: false, turns: false, place, normal, approach, force: sum.force };
+    return { pair: { a: -1, b: -1, cross: (own.crosses.get(key) ?? own.passes.get(key))!, last: null, gone: false }, depth: sum.depth, anchor: [0, 0, 0], feet: [0, 0], strikes: sum.strikes, slides: false, turns: false, place, normal, approach, force: sum.force };
   });
 
   const momenta: Float64Array = shoved ? readMomenta(rigids, states, end) : state.momenta;
