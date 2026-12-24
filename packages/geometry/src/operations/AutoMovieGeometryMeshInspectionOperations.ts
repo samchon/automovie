@@ -29,6 +29,15 @@ export type { IMorphTargetShape } from "../internal/mesh-normals/IMorphTargetSha
 export { computeAngleWeightedVertexNormals } from "../internal/mesh-normals/computeAngleWeightedVertexNormals";
 export { prepareMorphTargetShape } from "../internal/mesh-normals/prepareMorphTargetShape";
 export { createSignedMeshQuery } from "../internal/mesh-signed-query/createSignedMeshQuery";
+export type { IMeshRegionContact } from "../internal/mesh-region-contact/IMeshRegionContact";
+export type { IMeshRegionSurface } from "../internal/mesh-region-contact/IMeshRegionSurface";
+export type { IRegionContactDepth } from "../internal/mesh-region-contact/IRegionContactDepth";
+export type { IRegionContactFaceEvidence } from "../internal/mesh-region-contact/IRegionContactFaceEvidence";
+export type { IRegionContactMeasurement } from "../internal/mesh-region-contact/IRegionContactMeasurement";
+export type { IRegionContactPair } from "../internal/mesh-region-contact/IRegionContactPair";
+export type { IRegionContactPocket } from "../internal/mesh-region-contact/IRegionContactPocket";
+export type { IRegionContactWitness } from "../internal/mesh-region-contact/IRegionContactWitness";
+export { prepareMeshRegionContact } from "../internal/mesh-region-contact/prepareMeshRegionContact";
 export type { ICompactMeshVertices } from "../internal/mesh-topology/ICompactMeshVertices";
 export { compactMeshVertices } from "../internal/mesh-topology/compactMeshVertices";
 export { meshWeldDistance } from "../internal/mesh-topology/meshWeldDistance";

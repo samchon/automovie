@@ -1,5 +1,5 @@
-import type { IHumanContactFaceEvidence } from "./IHumanContactFaceEvidence";
-import type { IHumanSelfContactTopology } from "./IHumanSelfContactTopology";
+import type { IRegionContactFaceEvidence } from "./IRegionContactFaceEvidence";
+import type { IRegionContactTopology } from "./IRegionContactTopology";
 
 /**
  * Inspect one directed face using the same welded corner fans as the contact
@@ -7,11 +7,11 @@ import type { IHumanSelfContactTopology } from "./IHumanSelfContactTopology";
  * vertices lie on the same side of the same edge in one plane. A steep
  * dihedral angle alone is inconclusive. No adjacent face becomes a crossing.
  */
-export function inspectHumanContactFace(
-  topology: IHumanSelfContactTopology,
+export function inspectRegionContactFace(
+  topology: IRegionContactTopology,
   positions: ArrayLike<number>,
   triangle: number,
-): IHumanContactFaceEvidence {
+): IRegionContactFaceEvidence {
   const { indices, representatives, offsets, corners } = topology;
   if (
     !Number.isSafeInteger(triangle) ||

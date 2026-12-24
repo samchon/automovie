@@ -3,22 +3,25 @@ import { describe, it } from "vitest";
 
 import { throwsError } from "@automovie/config";
 
-import type { IHumanSelfContactMeasurement } from "./IHumanSelfContactMeasurement";
-import type { IHumanSelfContactPocket } from "./IHumanSelfContactPocket";
-import type { IHumanSelfContactSurface } from "./IHumanSelfContactSurface";
-import type { IHumanSelfContactSurfaceQuery } from "./IHumanSelfContactSurfaceQuery";
-import { prepareHumanSelfContactSurface } from "./prepareHumanSelfContactSurface";
+import type { IRegionContactMeasurement } from "./IRegionContactMeasurement";
+import type { IRegionContactPocket } from "./IRegionContactPocket";
+import type { IMeshRegionSurface } from "./IMeshRegionSurface";
+import type { IMeshRegionContact } from "./IMeshRegionContact";
+import { prepareMeshRegionContact } from "./prepareMeshRegionContact";
 
-describe("prepareHumanSelfContactSurface", (): void => {
+/** Metres within which the faces of these tests touch. */
+const MARGIN: number = 0.001;
+
+describe("prepareMeshRegionContact", (): void => {
   it("keeps an exterior tip out of a closed edge and vertex in either face order", (): void => {
     const unit: number = 1 / 256;
-    const readings: (IHumanSelfContactPocket | null)[] = [];
+    const readings: (IRegionContactPocket | null)[] = [];
     for (const height of [0, -5])
       for (const order of [
         [0, 2, 1, 0, 1, 3],
         [0, 1, 3, 0, 2, 1],
       ]) {
-        const surface: IHumanSelfContactSurface = join([
+        const surface: IMeshRegionSurface = join([
           {
             region: 0,
             positions: [
@@ -39,7 +42,7 @@ describe("prepareHumanSelfContactSurface", (): void => {
             indices: [0, 1, 2],
           },
         ]);
-        const [pair]: IHumanSelfContactMeasurement["pairs"] = prepareHumanSelfContactSurface(surface).measure(
+        const [pair]: IRegionContactMeasurement["pairs"] = prepareMeshRegionContact(surface, MARGIN).measure(
           surface.positions,
         ).pairs;
         assert.equal(pair!.crossings, 2);
@@ -50,12 +53,12 @@ describe("prepareHumanSelfContactSurface", (): void => {
 
   it("keeps a remote corner out of a deep pocket search", (): void => {
     const plane: Omit<IPiece, "region"> = sheet(18, 0.04 / 18, 0, false);
-    const surface: IHumanSelfContactSurface = join([
+    const surface: IMeshRegionSurface = join([
       { region: 0, ...plane },
       { region: 1, ...cup(0.003, 0.001, 0.002, 0.004) },
     ]);
-    const query: IHumanSelfContactSurfaceQuery =
-      prepareHumanSelfContactSurface(surface);
+    const query: IMeshRegionContact =
+      prepareMeshRegionContact(surface, MARGIN);
     const centreZ: number = plane.positions.length + 2;
     function reads(depth: number): number {
       let count: number = 0;
@@ -68,7 +71,7 @@ describe("prepareHumanSelfContactSurface", (): void => {
           return surface.positions[0]!;
         },
       };
-      const [pair]: IHumanSelfContactMeasurement["pairs"] = query.measure(posed).pairs;
+      const [pair]: IRegionContactMeasurement["pairs"] = query.measure(posed).pairs;
       assert.ok(Math.abs(pair!.depth! - depth) < 1e-12);
       return count;
     }
@@ -76,7 +79,7 @@ describe("prepareHumanSelfContactSurface", (): void => {
   });
 
   it("does not flood a crossing pocket beyond the opposing rim", (): void => {
-    const surface: IHumanSelfContactSurface = join([
+    const surface: IMeshRegionSurface = join([
       { region: 0, ...sheet(4, 0.01, 0, false) },
       {
         region: 1,
@@ -88,7 +91,7 @@ describe("prepareHumanSelfContactSurface", (): void => {
         indices: [0, 1, 2],
       },
     ]);
-    const [pair]: IHumanSelfContactMeasurement["pairs"] = prepareHumanSelfContactSurface(surface).measure(
+    const [pair]: IRegionContactMeasurement["pairs"] = prepareMeshRegionContact(surface, MARGIN).measure(
       surface.positions,
     ).pairs;
     assert.ok(pair!.crossings > 0);
@@ -100,7 +103,7 @@ describe("prepareHumanSelfContactSurface", (): void => {
       [0, 2, 3, 0, 1, 2, 0, 3, 4],
       [0, 3, 4, 0, 1, 2, 0, 2, 3],
     ]) {
-      const surface: IHumanSelfContactSurface = join([
+      const surface: IMeshRegionSurface = join([
         {
           region: 0,
           positions: [
@@ -122,7 +125,7 @@ describe("prepareHumanSelfContactSurface", (): void => {
           indices: [0, 1, 2],
         },
       ]);
-      const [pair]: IHumanSelfContactMeasurement["pairs"] = prepareHumanSelfContactSurface(surface).measure(
+      const [pair]: IRegionContactMeasurement["pairs"] = prepareMeshRegionContact(surface, MARGIN).measure(
         surface.positions,
       ).pairs;
       assert.ok(pair!.crossings > 0);
@@ -132,16 +135,16 @@ describe("prepareHumanSelfContactSurface", (): void => {
 
   it("reads a cone pressed through a sheet as one pair at the tip's depth", (): void => {
     const depth: number = 0.006;
-    const surface: IHumanSelfContactSurface = join([
+    const surface: IMeshRegionSurface = join([
       { region: 0, ...sheet(4, 0.01, 0, false) },
       { region: 1, ...cone(0.004, 0.006, -depth, [0.004, 0.006]) },
     ]);
-    const query: IHumanSelfContactSurfaceQuery = prepareHumanSelfContactSurface(surface);
-    const measured: IHumanSelfContactMeasurement = query.measure(
+    const query: IMeshRegionContact = prepareMeshRegionContact(surface, MARGIN);
+    const measured: IRegionContactMeasurement = query.measure(
       surface.positions,
     );
     assert.equal(measured.pairs.length, 1);
-    const [pair]: IHumanSelfContactMeasurement["pairs"] = measured.pairs;
+    const [pair]: IRegionContactMeasurement["pairs"] = measured.pairs;
     assert.deepEqual(pair!.regions, ["sheet", "cone"]);
     assert.ok(pair!.crossings > 0);
     assert.ok(pair!.crossingArea > 0);
@@ -158,12 +161,13 @@ describe("prepareHumanSelfContactSurface", (): void => {
 
   it("measures the depth of the deepest vertex, not the crossing corners", (): void => {
     // A ring of corners at a shallow depth around a deeper centre.
-    const surface: IHumanSelfContactSurface = join([
+    const surface: IMeshRegionSurface = join([
       { region: 0, ...sheet(4, 0.01, 0, false) },
       { region: 1, ...cup(0.003, 0.006, 0.009, 0.004) },
     ]);
-    const measured: IHumanSelfContactMeasurement = prepareHumanSelfContactSurface(
+    const measured: IRegionContactMeasurement = prepareMeshRegionContact(
       surface,
+      MARGIN,
     ).measure(surface.positions);
     assert.equal(measured.pairs.length, 1);
     assert.ok(Math.abs(measured.pairs[0]!.depth! - 0.009) < 1e-12);
@@ -174,17 +178,17 @@ describe("prepareHumanSelfContactSurface", (): void => {
     const shifted: number[] = plane.positions.map(
       (x: number, i: number): number => i % 3 === 0 ? x + 0.1 : x,
     );
-    const surface: IHumanSelfContactSurface = join([
+    const surface: IMeshRegionSurface = join([
       { region: 0, ...plane },
       { region: 1, ...cone(0.004, 0.006, -0.006, [0.004, 0.006]) },
       { region: 1, positions: shifted, indices: plane.indices },
       { region: 0, ...cone(0.004, 0.006, -0.003, [0.104, 0.006]) },
     ]);
-    const query: IHumanSelfContactSurfaceQuery = prepareHumanSelfContactSurface(surface);
-    const first: IHumanSelfContactMeasurement = query.measure(surface.positions);
+    const query: IMeshRegionContact = prepareMeshRegionContact(surface, MARGIN);
+    const first: IRegionContactMeasurement = query.measure(surface.positions);
     const raised: Float64Array = Float64Array.from(surface.positions);
     raised[3 * 63 + 2] = 0.002;
-    const second: IHumanSelfContactMeasurement = query.measure(raised);
+    const second: IRegionContactMeasurement = query.measure(raised);
     assert.equal(first.pairs[0]!.pockets?.[0]?.vertex, 63);
     assert.equal(first.pairs[0]!.pockets?.[1]?.vertex, 25);
     assert.ok(Math.abs(first.pairs[0]!.pockets![0]!.depth - 0.003) < 1e-12);
@@ -203,7 +207,7 @@ describe("prepareHumanSelfContactSurface", (): void => {
       piece.positions.push(...tip);
       for (let at: number = 0; at < piece.indices.length; at += 3)
         if ((at % 6 === 0) === reverse) piece.indices[at] = copy;
-      const surface: IHumanSelfContactSurface = join([
+      const surface: IMeshRegionSurface = join([
         { region: 0, ...sheet(4, 0.01, 0, false) },
         { region: 0, positions: tip, indices: [] },
         { region: 1, ...piece },
@@ -213,9 +217,9 @@ describe("prepareHumanSelfContactSurface", (): void => {
       ).fill(null);
       for (const v of [25, 26, 26 + copy]) vertices[v] = 0;
       surface.physicalVertices = { sources: [{ domain: "tip", id: 1 }], vertices };
-      const result: IHumanSelfContactMeasurement =
-        prepareHumanSelfContactSurface(surface).measure(surface.positions);
-      const pocket: IHumanSelfContactPocket = result.pairs[0]!.pockets![1]!;
+      const result: IRegionContactMeasurement =
+        prepareMeshRegionContact(surface, MARGIN).measure(surface.positions);
+      const pocket: IRegionContactPocket = result.pairs[0]!.pockets![1]!;
       assert.ok(Math.abs(pocket.depth - 0.006) < 1e-12);
       tips.push(pocket.vertex);
     }
@@ -223,39 +227,40 @@ describe("prepareHumanSelfContactSurface", (): void => {
   });
 
   it("does not give a region another region's deepest corner", (): void => {
-    const surface: IHumanSelfContactSurface = join([
+    const surface: IMeshRegionSurface = join([
       { region: 0, ...sheet(4, 0.01, 0, false) },
       { region: 1, ...cone(0.004, 0.006, -0.006, [0.004, 0.006]) },
     ]);
     surface.vertexRegions[25] = 0;
-    const measured: IHumanSelfContactMeasurement =
-      prepareHumanSelfContactSurface(surface).measure(surface.positions);
+    const measured: IRegionContactMeasurement =
+      prepareMeshRegionContact(surface, MARGIN).measure(surface.positions);
     assert.ok(measured.pairs[0]!.crossings > 0);
     assert.equal(measured.pairs[0]!.depth, null);
     assert.deepEqual(measured.pairs[0]!.pockets, [null, null]);
   });
 
-  it("follows a connected pocket beyond the allowed skin compression", (): void => {
-    const surface: IHumanSelfContactSurface = join([
+  it("follows a connected pocket however deep it goes", (): void => {
+    const surface: IMeshRegionSurface = join([
       { region: 0, ...sheet(4, 0.01, 0, false) },
       { region: 1, ...cup(0.003, 0.001, 0.06, 0.004) },
     ]);
-    const [pair]: IHumanSelfContactMeasurement["pairs"] = prepareHumanSelfContactSurface(surface).measure(
+    const [pair]: IRegionContactMeasurement["pairs"] = prepareMeshRegionContact(surface, MARGIN).measure(
       surface.positions,
     ).pairs;
     assert.ok(Math.abs(pair!.depth! - 0.06) < 1e-12, String(pair!.depth));
   });
 
   it("counts sheets facing within a millimetre as contact without crossing", (): void => {
-    const surface: IHumanSelfContactSurface = join([
+    const surface: IMeshRegionSurface = join([
       { region: 0, ...sheet(4, 0.01, 0, false) },
       { region: 1, ...sheet(4, 0.01, 0.0005, true) },
     ]);
-    const measured: IHumanSelfContactMeasurement = prepareHumanSelfContactSurface(
+    const measured: IRegionContactMeasurement = prepareMeshRegionContact(
       surface,
+      MARGIN,
     ).measure(surface.positions);
     assert.equal(measured.pairs.length, 1);
-    const [pair]: IHumanSelfContactMeasurement["pairs"] = measured.pairs;
+    const [pair]: IRegionContactMeasurement["pairs"] = measured.pairs;
     assert.equal(pair!.crossings, 0);
     assert.equal(pair!.depth, 0);
     assert.equal(pair!.crossingArea, 0);
@@ -264,38 +269,38 @@ describe("prepareHumanSelfContactSurface", (): void => {
   });
 
   it("reports nothing for regions apart", (): void => {
-    const surface: IHumanSelfContactSurface = join([
+    const surface: IMeshRegionSurface = join([
       { region: 0, ...sheet(4, 0.01, 0, false) },
       { region: 1, ...sheet(4, 0.01, 0.005, true) },
     ]);
     assert.deepEqual(
-      prepareHumanSelfContactSurface(surface).measure(surface.positions).pairs,
+      prepareMeshRegionContact(surface, MARGIN).measure(surface.positions).pairs,
       [],
     );
   });
 
   it("measures posed positions against the rest it was prepared on", (): void => {
-    const rest: IHumanSelfContactSurface = join([
+    const rest: IMeshRegionSurface = join([
       { region: 0, ...sheet(4, 0.01, 0, false) },
       { region: 1, ...cone(0.004, 0.009, 0.002, [0.004, 0.006]) },
     ]);
-    const query: IHumanSelfContactSurfaceQuery = prepareHumanSelfContactSurface(rest);
+    const query: IMeshRegionContact = prepareMeshRegionContact(rest, MARGIN);
     assert.deepEqual(query.measure(rest.positions).pairs, []);
     // The cone lowered by eight millimetres presses its tip six below.
     const posed: number[] = Array.from(rest.positions);
     for (let v: number = 25; v < posed.length / 3; ++v)
       posed[3 * v + 2] = posed[3 * v + 2]! - 0.008;
-    const [pair]: IHumanSelfContactMeasurement["pairs"] = query.measure(posed).pairs;
+    const [pair]: IRegionContactMeasurement["pairs"] = query.measure(posed).pairs;
     assert.ok(Math.abs(pair!.depth! - 0.006) < 1e-12);
   });
 
   it("reads a region crossing itself by its deepest crossing corner", (): void => {
     // The cone crosses one sheet triangle, below whose face its tip lies.
-    const surface: IHumanSelfContactSurface = join([
+    const surface: IMeshRegionSurface = join([
       { region: 0, ...sheet(4, 0.01, 0, false) },
       { region: 0, ...cone(0.004, 0.006, -0.003, [0.003, 0.007]) },
     ]);
-    const [pair]: IHumanSelfContactMeasurement["pairs"] = prepareHumanSelfContactSurface(surface).measure(
+    const [pair]: IRegionContactMeasurement["pairs"] = prepareMeshRegionContact(surface, MARGIN).measure(
       surface.positions,
     ).pairs;
     assert.deepEqual(pair!.regions, ["sheet", "sheet"]);
@@ -310,11 +315,11 @@ describe("prepareHumanSelfContactSurface", (): void => {
     const posed: number[] = rest.slice();
     posed[16] = 0.5;
     for (const indices of [[0, 1, 2, 3, 4, 5], [3, 4, 5, 0, 1, 2]]) {
-      const query: IHumanSelfContactSurfaceQuery = prepareHumanSelfContactSurface({
+      const query: IMeshRegionContact = prepareMeshRegionContact({
         regions: ["strip"], vertexRegions: new Int32Array(6), positions: rest, indices,
-      });
-      const open: IHumanSelfContactMeasurement = query.measure(rest);
-      const fold: IHumanSelfContactMeasurement = query.measure(posed);
+      }, MARGIN);
+      const open: IRegionContactMeasurement = query.measure(rest);
+      const fold: IRegionContactMeasurement = query.measure(posed);
       assert.deepEqual(fold.pairs, []);
       for (const triangle of [0, 1]) {
         assert.deepEqual(open.inspect(triangle), {
@@ -325,10 +330,10 @@ describe("prepareHumanSelfContactSurface", (): void => {
         });
       }
     }
-    const wrong: IHumanSelfContactMeasurement = prepareHumanSelfContactSurface({
+    const wrong: IRegionContactMeasurement = prepareMeshRegionContact({
       regions: ["strip"], vertexRegions: new Int32Array(6), positions: rest,
       indices: [0, 1, 2, 4, 3, 5],
-    }).measure(rest);
+    }, MARGIN).measure(rest);
     assert.equal(wrong.inspect(0).invalidEdges, 1);
     assert.equal(wrong.inspect(1).folds, 0);
     assert.throws(() => wrong.inspect(-1), /triangle/u);
@@ -336,32 +341,77 @@ describe("prepareHumanSelfContactSurface", (): void => {
   });
 
   it("rejects lossy index conversion before assigning regions", (): void => {
-    const surface: IHumanSelfContactSurface = join([
+    const surface: IMeshRegionSurface = join([
       { region: 0, ...sheet(1, 1, 0, false) },
     ]);
     for (const index of [0.5, 0x100000000, NaN])
       assert.throws(
-        (): IHumanSelfContactSurfaceQuery => prepareHumanSelfContactSurface({
+        (): IMeshRegionContact => prepareMeshRegionContact({
           ...surface,
           indices: [index, 1, 2],
-        }),
+        }, MARGIN),
         /indexes a vertex/u,
       );
   });
 
+  it("finds the legs of a bent tube in each other at the depth of their overlap", (): void => {
+    // A hairpin of a thick tube, whose axes stand nearer than two radii.
+    const [radius, apart]: [number, number] = [0.04, 0.06];
+    const path: number[][] = [];
+    for (let k: number = 0; k <= 10; ++k) path.push([-apart / 2, 0.03 * k, 0]);
+    for (let k: number = 1; k < 8; ++k) path.push([
+      (-apart / 2) * Math.cos((Math.PI * k) / 8), 0.3 + (apart / 2) * Math.sin((Math.PI * k) / 8), (Math.PI * k) / 8,
+    ]);
+    for (let k: number = 10; k >= 0; --k) path.push([apart / 2, 0.03 * k, Math.PI]);
+    const { positions, indices } = tube(path, radius);
+    const surface: IMeshRegionSurface = {
+      positions,
+      indices,
+      regions: ["up", "bend", "down"],
+      vertexRegions: Int32Array.from({ length: positions.length / 3 }, (_, v): number => {
+        const ring: number = Math.floor(v / SIDES);
+        return ring <= 10 ? 0 : ring < path.length - 11 ? 1 : 2;
+      }),
+    };
+    const pair = prepareMeshRegionContact(surface, MARGIN).measure(positions).pairs
+      .find(({ regions }): boolean => regions[0] === "up" && regions[1] === "down")!;
+    const depth: number = 2 * radius - apart;
+    assert.ok(Math.abs(pair.depth! - depth) <= 0.01 * depth, String(pair.depth));
+    for (const pocket of pair.pockets!) assert.ok(Math.abs(pocket!.depth - depth) <= 0.01 * depth);
+  });
+
+  it("tells how far an arm comes through a sleeve", (): void => {
+    const along = (x: number, from: number, to: number): number[][] =>
+      Array.from({ length: 21 }, (_, k): number[] => [x, from + ((to - from) * k) / 20, 0]);
+    const [arm, sleeve, aside]: [number, number, number] = [0.04, 0.05, 0.02];
+    for (const shift of [0, aside]) {
+      const surface: IMeshRegionSurface = join([
+        { region: 0, ...tube(along(0, -0.4, 0.4), arm) },
+        { region: 1, ...tube(along(shift, -0.1, 0.1), sleeve) },
+      ]);
+      const { pairs } = prepareMeshRegionContact(surface, MARGIN).measure(surface.positions);
+      if (shift === 0) {
+        assert.deepEqual(pairs, []);
+        continue;
+      }
+      const depth: number = aside + arm - sleeve;
+      assert.ok(Math.abs(pairs[0]!.pockets![1]!.depth - depth) <= 0.01 * depth, String(pairs[0]!.pockets![1]!.depth));
+    }
+  });
+
   it("refuses a pose or a region map of another vertex count", (): void => {
-    const surface: IHumanSelfContactSurface = join([
+    const surface: IMeshRegionSurface = join([
       { region: 0, ...sheet(2, 0.01, 0, false) },
     ]);
-    const query: IHumanSelfContactSurfaceQuery = prepareHumanSelfContactSurface(surface);
+    const query: IMeshRegionContact = prepareMeshRegionContact(surface, MARGIN);
     assert.ok(throwsError(() => query.measure([0, 0, 0]), "vertex count"));
     assert.ok(
       throwsError(
         () =>
-          prepareHumanSelfContactSurface({
+          prepareMeshRegionContact({
             ...surface,
             vertexRegions: new Int32Array(1),
-          }),
+          }, MARGIN),
         "one region per vertex",
       ),
     );
@@ -372,6 +422,29 @@ interface IPiece {
   region: number;
   positions: number[];
   indices: number[];
+}
+
+const SIDES: number = 64;
+
+/**
+ * Open tube round a path in the plane z = 0, wound outward. Each station of the
+ * path gives x, y and the angle by which it has turned right from +Y.
+ */
+function tube(path: readonly number[][], radius: number): Omit<IPiece, "region"> {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  path.forEach(([x, y, turn]: number[], ring: number): void => {
+    for (let k: number = 0; k < SIDES; ++k) {
+      const angle: number = (2 * Math.PI * k) / SIDES;
+      const side: number = radius * Math.cos(angle);
+      positions.push(x! + side * Math.cos(turn!), y! - side * Math.sin(turn!), radius * Math.sin(angle));
+      if (ring === 0) continue;
+      const a: number = SIDES * (ring - 1) + k;
+      const b: number = SIDES * (ring - 1) + ((k + 1) % SIDES);
+      indices.push(a, a + SIDES, b, b, a + SIDES, b + SIDES);
+    }
+  });
+  return { positions, indices };
 }
 
 /** Square sheet of `n` by `n` cells at height `z`, facing +Z or, flipped, -Z. */
@@ -461,7 +534,7 @@ function cup(
 }
 
 /** One surface of the pieces, regions `sheet` and `cone`. */
-function join(pieces: IPiece[]): IHumanSelfContactSurface {
+function join(pieces: IPiece[]): IMeshRegionSurface {
   const positions: number[] = [];
   const indices: number[] = [];
   const regions: number[] = [];

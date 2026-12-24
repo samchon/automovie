@@ -1,3 +1,4 @@
+import type { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import type {
   IAutoMovieHumanSkinInstance,
   IAutoMovieHumanSkinInstanceUpdateResult,
@@ -16,8 +17,6 @@ import { HUMANOID_SKIN_GIVE } from "../../internal/humanoid-surfaces/HUMANOID_SK
 import type { HumanContactPieceVisitor } from "../../internal/self-contact/HumanContactPieceVisitor";
 import type { IHumanContactInspection } from "../../internal/self-contact/IHumanContactInspection";
 import type { IHumanSelfContact } from "../../internal/self-contact/IHumanSelfContact";
-import type { IHumanSelfContactDepth } from "../../internal/self-contact/IHumanSelfContactDepth";
-import type { IHumanSelfContactPocket } from "../../internal/self-contact/IHumanSelfContactPocket";
 import type { IHumanSelfContactVerdict } from "../../internal/self-contact/IHumanSelfContactVerdict";
 import { judgeHumanSelfContact } from "../../internal/self-contact/judgeHumanSelfContact";
 import { prepareHumanContactParity } from "../../internal/self-contact/prepareHumanContactParity";
@@ -170,12 +169,12 @@ export function buildHumanCaptureContactMatrix(figure: IHumanCaptureFigure, { re
   }
 
   function pocketMeasurements(
-    pockets: IHumanSelfContactDepth["pockets"],
+    pockets: AutoMovieGeometryMeshInspectionOperations.IRegionContactDepth["pockets"],
   ): IAutoMovieInspectionDiagnostics.IMeasurement[] {
     const readings: IAutoMovieInspectionDiagnostics.IMeasurement[] = [];
     if (pockets === null) return readings;
     for (const side of [0, 1] as const) {
-      const pocket: IHumanSelfContactPocket | null = pockets[side];
+      const pocket: AutoMovieGeometryMeshInspectionOperations.IRegionContactPocket | null = pockets[side];
       const prefix: string = side === 0 ? "first" : "second";
       readings.push({
         name: prefix + " region depth",

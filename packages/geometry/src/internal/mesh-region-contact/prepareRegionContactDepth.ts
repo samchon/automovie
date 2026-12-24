@@ -1,22 +1,16 @@
-import {
-  AutoMovieGeometryMeshQueryHierarchyOperations as Hierarchy,
-  AutoMovieGeometryTriangleGeometryOperations as Triangle,
-} from "@automovie/geometry";
-import type {
-  IAutoMovieMeshQueryHierarchy,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { IHumanContactBucket } from "./IHumanContactBucket";
-import type { IHumanContactFace } from "./IHumanContactFace";
-import type { IHumanSelfContactDepth } from "./IHumanSelfContactDepth";
-import type { IHumanSelfContactDepthQuery } from "./IHumanSelfContactDepthQuery";
-import type { IHumanSelfContactPocket } from "./IHumanSelfContactPocket";
-import type { IHumanSelfContactTopology } from "./IHumanSelfContactTopology";
-import { buildHumanContactBuckets } from "./buildHumanContactBuckets";
+import type { INearestSurfacePoint } from "../mesh-nearest/INearestSurfacePoint";
+import { prepareNearestSurfacePoint } from "../mesh-nearest/prepareNearestSurfacePoint";
+import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
+import type { IRegionContactFace } from "./IRegionContactFace";
+import type { IRegionContactDepth } from "./IRegionContactDepth";
+import type { IRegionContactDepthQuery } from "./IRegionContactDepthQuery";
+import type { IRegionContactPocket } from "./IRegionContactPocket";
+import type { IRegionContactTopology } from "./IRegionContactTopology";
 
 /**
- * Prepare the depth reading of self-contact: how deep the deepest vertex of
+ * Prepare the depth reading of region contact: how deep the deepest vertex of
  * either region of a crossing pair lies inside the other.
  *
  * A region's vertices behind the other region form a pocket the crossing
@@ -41,15 +35,15 @@ import { buildHumanContactBuckets } from "./buildHumanContactBuckets";
  * https://github.com/isl-org/Open3D/blob/2ce4f7e0270a53694e2be651496313256e453c89/cpp/open3d/geometry/TriangleMesh.cpp#L1520-L1545
  *
  * The nearest point can lie anywhere on the opposing region. A region
- * builds its posed boxes on the first search and shares them across all
- * crossing pairs in this measurement. No box survives a subsequent pose.
+ * prepares its posed search at the first question and shares it across all
+ * crossing pairs in this measurement. No search survives a subsequent pose.
  */
-export function prepareHumanSelfContactDepth(
-  input: IHumanSelfContactTopology,
+export function prepareRegionContactDepth(
+  input: IRegionContactTopology,
 ): (
   positions: ArrayLike<number>,
-  face: (t: number) => IHumanContactFace,
-) => IHumanSelfContactDepthQuery {
+  face: (t: number) => IRegionContactFace,
+) => IRegionContactDepthQuery {
   const {
     indices,
     triangleRegions,
@@ -59,16 +53,13 @@ export function prepareHumanSelfContactDepth(
     offsets,
     corners,
     regionTriangles,
-  }: IHumanSelfContactTopology = input;
+  }: IRegionContactTopology = input;
   const vertexCount: number = representatives.length;
   const seen: Int32Array = new Int32Array(vertexCount);
   let stamp: number = 0;
   const share: Float64Array = new Float64Array(3);
 
-  /**
-   * Squared distance from a point to a triangle. `share` receives the
-   * barycentric weights of the triangle's nearest point.
-   */
+  /** Squared distance from a point to a triangle. */
   function reachFace(
     positions: ArrayLike<number>,
     t: number,
@@ -79,7 +70,7 @@ export function prepareHumanSelfContactDepth(
     const a: number = 3 * indices[3 * t]!;
     const b: number = 3 * indices[3 * t + 1]!;
     const c: number = 3 * indices[3 * t + 2]!;
-    return Triangle.closestPointOnTriangle(
+    return closestPointOnTriangle(
       px,
       py,
       pz,
@@ -126,7 +117,7 @@ export function prepareHumanSelfContactDepth(
   /** Add an incident unit normal weighted by its contribution to the sign. */
   function addNormal(
     sum: IAutoMovieVector3,
-    plane: IHumanContactFace,
+    plane: IRegionContactFace,
     weight: number,
   ): void {
     const scale: number = weight / plane.twiceArea;
@@ -144,13 +135,13 @@ export function prepareHumanSelfContactDepth(
   const link: Map<number, number> = new Map();
   function prepareNormals(
     positions: ArrayLike<number>,
-    face: (t: number) => IHumanContactFace,
+    face: (t: number) => IRegionContactFace,
   ): (t: number, mask: number) => IAutoMovieVector3 | null {
     // Adjacent pockets can reach a shared feature repeatedly. Cache both
     // its posed pseudonormal and an absent sign at an open regional rim.
     let cache: Map<string, IAutoMovieVector3 | null> | undefined;
     return (t: number, mask: number): IAutoMovieVector3 | null => {
-      const plane: IHumanContactFace = face(t);
+      const plane: IRegionContactFace = face(t);
       if (plane.twiceArea === 0) return null;
       if (mask === 0) return plane;
       const region: number = triangleRegions[t]!;
@@ -178,7 +169,7 @@ export function prepareHumanSelfContactDepth(
       t: number,
       a: number,
       b: number,
-      plane: IHumanContactFace,
+      plane: IRegionContactFace,
     ): boolean {
       let twin: number = -1;
       for (let at: number = offsets[a]!; at < offsets[a + 1]!; ++at) {
@@ -191,7 +182,7 @@ export function prepareHumanSelfContactDepth(
         twin = other;
       }
       if (twin === -1) return false;
-      const other: IHumanContactFace = face(twin);
+      const other: IRegionContactFace = face(twin);
       if (other.twiceArea === 0) return false;
       addNormal(sum, plane, 1);
       addNormal(sum, other, 1);
@@ -210,7 +201,7 @@ export function prepareHumanSelfContactDepth(
         const other: number = Math.floor(corner / 3);
         if (triangleRegions[other] !== region) continue;
         const from: number = neighbour(corner, 1);
-        const incident: IHumanContactFace = face(other);
+        const incident: IRegionContactFace = face(other);
         if (link.has(from) || incident.twiceArea === 0) return false;
         addNormal(
           sum,
@@ -236,7 +227,7 @@ export function prepareHumanSelfContactDepth(
     positions: ArrayLike<number>,
     v: number,
     t: number,
-    plane: IHumanContactFace,
+    plane: IRegionContactFace,
   ): boolean {
     const a: number = 3 * indices[3 * t]!;
     return (
@@ -251,7 +242,7 @@ export function prepareHumanSelfContactDepth(
     positions: ArrayLike<number>,
     t: number,
     o: number,
-    plane: IHumanContactFace,
+    plane: IRegionContactFace,
   ): number {
     let deepest: number = 0;
     for (let corner: number = 0; corner < 3; ++corner) {
@@ -276,7 +267,7 @@ export function prepareHumanSelfContactDepth(
   /** Deepest crossing, each read by the shallower of its two triangles. */
   function cornerDepth(
     positions: ArrayLike<number>,
-    face: (t: number) => IHumanContactFace,
+    face: (t: number) => IRegionContactFace,
     crossings: readonly number[],
   ): number {
     let depth: number = 0;
@@ -295,100 +286,46 @@ export function prepareHumanSelfContactDepth(
   function pocketDepth(
     positions: ArrayLike<number>,
     normalAt: ReturnType<typeof prepareNormals>,
-    regions: Map<number, IAutoMovieMeshQueryHierarchy<IHumanContactBucket>>,
+    regions: Map<number, ReturnType<typeof prepareNearestSurfacePoint>>,
     inner: number,
     outer: number,
     seeds: readonly number[],
-  ): IHumanSelfContactPocket | null {
+  ): IRegionContactPocket | null {
     if (seeds.length === 0) return null;
-    let hierarchy: IAutoMovieMeshQueryHierarchy<IHumanContactBucket> | undefined =
-      regions.get(outer);
-    if (hierarchy === undefined) {
-      hierarchy =
-        buildHumanContactBuckets(positions, indices, regionTriangles[outer]!);
-      regions.set(outer, hierarchy);
+    let nearest: ReturnType<typeof prepareNearestSurfacePoint> | undefined = regions.get(outer);
+    if (nearest === undefined) {
+      nearest = prepareNearestSurfacePoint(
+        positions,
+        Array.from(regionTriangles[outer]!).flatMap((t: number): number[] =>
+          [indices[3 * t]!, indices[3 * t + 1]!, indices[3 * t + 2]!]),
+      );
+      regions.set(outer, nearest);
     }
-    const root: IAutoMovieMeshQueryHierarchy<IHumanContactBucket> = hierarchy;
-    const point: number[] = [0, 0, 0];
-    let best2: number;
-    let bestTriangle: number;
-    let mask: number;
-
-    // three-mesh-bvh closestPointToPoint visits the closer box first and
-    // rechecks the other against the improved bound. Keep equal boxes
-    // eligible here so the source triangle breaks ties across buckets.
-    // https://github.com/gkjohnson/three-mesh-bvh/blob/6b3a1aaff80b1a84c2f06f7a2ec3cae0160b1425/src/core/cast/closestPointToPoint.js#L21-L47
-    function visit(
-      node: IAutoMovieMeshQueryHierarchy<IHumanContactBucket>,
-    ): void {
-      if (node.type === "branch") {
-        const left: number = Hierarchy.boundMeshQueryPoint(
-          node.left,
-          point,
-          best2,
-        );
-        const right: number = Hierarchy.boundMeshQueryPoint(
-          node.right,
-          point,
-          best2,
-        );
-        if (left <= right) {
-          if (left <= best2) visit(node.left);
-          if (right <= best2) visit(node.right);
-        } else {
-          if (right <= best2) visit(node.right);
-          if (left <= best2) visit(node.left);
-        }
-        return;
-      }
-      for (const bucket of node.triangles) {
-        if (
-          Hierarchy.boundMeshQueryPoint(bucket, point, best2) >
-          best2
-        )
-          continue;
-        for (const t of bucket.faces) {
-          const distance2: number = reachFace(
-            positions,
-            t,
-            point[0]!,
-            point[1]!,
-            point[2]!,
-          );
-          if (distance2 < best2 || (distance2 === best2 && t < bestTriangle)) {
-            best2 = distance2;
-            bestTriangle = t;
-            mask =
-              (share[0] === 0 ? 1 : 0) |
-              (share[1] === 0 ? 2 : 0) |
-              (share[2] === 0 ? 4 : 0);
-          }
-        }
-      }
-    }
+    const find: ReturnType<typeof prepareNearestSurfacePoint> = nearest;
 
     /** Closest distance signed at the feature shared by the tied faces. */
     function reach(v: number): number {
       const px: number = positions[3 * v]!;
       const py: number = positions[3 * v + 1]!;
       const pz: number = positions[3 * v + 2]!;
-      point[0] = px;
-      point[1] = py;
-      point[2] = pz;
-      best2 = Infinity;
-      bestTriangle = -1;
-      visit(root);
-      if (bestTriangle === -1) return Infinity;
-      const normal: IAutoMovieVector3 | null = normalAt(bestTriangle, mask);
+      // Of triangles at one distance the first is found, whatever the search meets first.
+      const found: INearestSurfacePoint | null = find([px, py, pz]);
+      if (found === null) return Infinity;
+      const t: number = regionTriangles[outer]![found.triangle]!;
+      const mask: number = found.weights.reduce(
+        (sum: number, weight: number, k: number): number => sum | (weight === 0 ? 1 << k : 0),
+        0,
+      );
+      const normal: IAutoMovieVector3 | null = normalAt(t, mask);
       if (!normal) return Infinity;
       // The nearest point shares its feature with every corner that weighs in it,
       // and the normal belongs to that feature.
-      const near: number = 3 * indices[3 * bestTriangle + (mask & 1 ? mask & 2 ? 2 : 1 : 0)]!;
+      const near: number = 3 * indices[3 * t + (mask & 1 ? mask & 2 ? 2 : 1 : 0)]!;
       const side: number =
         (px - positions[near]!) * normal.x +
         (py - positions[near + 1]!) * normal.y +
         (pz - positions[near + 2]!) * normal.z;
-      return side < 0 ? -Math.sqrt(best2) : Math.sqrt(best2);
+      return side < 0 ? -found.distance : found.distance;
     }
 
     ++stamp;
@@ -426,15 +363,15 @@ export function prepareHumanSelfContactDepth(
 
   return (
     positions: ArrayLike<number>,
-    face: (t: number) => IHumanContactFace,
-  ): IHumanSelfContactDepthQuery => {
-    const regions: Map<number, IAutoMovieMeshQueryHierarchy<IHumanContactBucket>> = new Map();
+    face: (t: number) => IRegionContactFace,
+  ): IRegionContactDepthQuery => {
+    const regions: Map<number, ReturnType<typeof prepareNearestSurfacePoint>> = new Map();
     let normals: ReturnType<typeof prepareNormals> | undefined;
     return (
       low: number,
       high: number,
       crossings: readonly number[],
-    ): IHumanSelfContactDepth => {
+    ): IRegionContactDepth => {
       if (low === high)
         return { depth: cornerDepth(positions, face, crossings), pockets: null };
       if (crossings.length === 0) return { depth: 0, pockets: [null, null] };
@@ -443,8 +380,8 @@ export function prepareHumanSelfContactDepth(
       for (let at: number = 0; at < crossings.length; at += 2) {
         const t: number = crossings[at]!;
         const o: number = crossings[at + 1]!;
-        const firstPlane: IHumanContactFace = face(t);
-        const secondPlane: IHumanContactFace = face(o);
+        const firstPlane: IRegionContactFace = face(t);
+        const secondPlane: IRegionContactFace = face(o);
         for (let corner: number = 0; corner < 3; ++corner) {
           const tv: number = indices[3 * t + corner]!;
           if (
@@ -464,9 +401,9 @@ export function prepareHumanSelfContactDepth(
         return { depth: null, pockets: [null, null] };
       const normalAt: ReturnType<typeof prepareNormals> =
         normals ??= prepareNormals(positions, face);
-      const first: IHumanSelfContactPocket | null =
+      const first: IRegionContactPocket | null =
         pocketDepth(positions, normalAt, regions, low, high, lowSeeds);
-      const second: IHumanSelfContactPocket | null =
+      const second: IRegionContactPocket | null =
         pocketDepth(positions, normalAt, regions, high, low, highSeeds);
       return {
         depth: first === null && second === null

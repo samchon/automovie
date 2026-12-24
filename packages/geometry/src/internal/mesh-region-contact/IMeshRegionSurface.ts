@@ -1,7 +1,7 @@
 import type { IAutoMovieMeshPhysicalVertices } from "@automovie/interface";
 
-/** A rest surface split into regions, as self-contact measures it. */
-export interface IHumanSelfContactSurface {
+/** A mesh at rest and the regions it is split into. */
+export interface IMeshRegionSurface {
   /** Rest positions, `[x, y, z, ...]`, metres. */
   positions: ArrayLike<number>;
 

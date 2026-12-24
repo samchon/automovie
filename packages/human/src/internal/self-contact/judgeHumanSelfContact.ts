@@ -1,6 +1,6 @@
+import type { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import { HUMANOID_SKIN_GIVE } from "../humanoid-surfaces/HUMANOID_SKIN_GIVE";
 import type { IHumanSelfContactDeclaration } from "./IHumanSelfContactDeclaration";
-import type { IHumanSelfContactPair } from "./IHumanSelfContactPair";
 import type { IHumanSelfContactVerdict } from "./IHumanSelfContactVerdict";
 
 /**
@@ -11,7 +11,7 @@ import type { IHumanSelfContactVerdict } from "./IHumanSelfContactVerdict";
  * but no crossing. Declared pairs that never met close the list as `apart`.
  */
 export function judgeHumanSelfContact(
-  pairs: readonly IHumanSelfContactPair[],
+  pairs: readonly AutoMovieGeometryMeshInspectionOperations.IRegionContactPair[],
   declarations: readonly IHumanSelfContactDeclaration[],
 ): IHumanSelfContactVerdict[] {
   const key = (regions: readonly [string, string]): string =>
@@ -26,7 +26,7 @@ export function judgeHumanSelfContact(
   }
   const met: Set<string> = new Set();
   const verdicts: IHumanSelfContactVerdict[] = pairs.map(
-    (pair: IHumanSelfContactPair): IHumanSelfContactVerdict => {
+    (pair: AutoMovieGeometryMeshInspectionOperations.IRegionContactPair): IHumanSelfContactVerdict => {
       const at: string = key(pair.regions);
       met.add(at);
       const kind: "touch" | "press" | null = declared.get(at)?.kind ?? null;

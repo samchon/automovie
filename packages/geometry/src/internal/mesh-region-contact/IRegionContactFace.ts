@@ -1,5 +1,5 @@
 /** The oriented cross product of two posed edges and its magnitude. */
-export interface IHumanContactFace {
+export interface IRegionContactFace {
   x: number;
   y: number;
   z: number;

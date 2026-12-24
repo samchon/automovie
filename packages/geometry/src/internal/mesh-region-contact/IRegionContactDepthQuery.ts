@@ -1,10 +1,10 @@
-import type { IHumanSelfContactDepth } from "./IHumanSelfContactDepth";
+import type { IRegionContactDepth } from "./IRegionContactDepth";
 
 /** Read one pair's depth from a posed surface and ordered triangle pairs. */
-export interface IHumanSelfContactDepthQuery {
+export interface IRegionContactDepthQuery {
   (
     low: number,
     high: number,
     crossings: readonly number[],
-  ): IHumanSelfContactDepth;
+  ): IRegionContactDepth;
 }

@@ -1,5 +1,5 @@
 /** Local incidence and geometry at one posed triangle. Counts can coexist. */
-export interface IHumanContactFaceEvidence {
+export interface IRegionContactFaceEvidence {
   /** Edges with no adjacent physical triangle. */
   readonly openEdges: number;
   /** Edges with conflicting winding, collapsed endpoints or extra neighbours. */

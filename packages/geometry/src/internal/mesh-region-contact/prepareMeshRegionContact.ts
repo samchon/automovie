@@ -1,41 +1,47 @@
-import {
-  AutoMovieGeometryMeshCrossingQuery,
-} from "@automovie/geometry";
 import type {
   IAutoMovieMeshSelfContact,
   IAutoMovieMeshSelfCrossingOptions,
 } from "@automovie/interface";
 
-import { HUMAN_CONTACT_MARGIN } from "./HUMAN_CONTACT_MARGIN";
-import type { IHumanContactAccumulator } from "./IHumanContactAccumulator";
-import type { IHumanContactFace } from "./IHumanContactFace";
-import type { IHumanContactFaceEvidence } from "./IHumanContactFaceEvidence";
-import type { IHumanSelfContactMeasurement } from "./IHumanSelfContactMeasurement";
-import type { IHumanSelfContactPair } from "./IHumanSelfContactPair";
-import type { IHumanSelfContactSurface } from "./IHumanSelfContactSurface";
-import type { IHumanSelfContactSurfaceQuery } from "./IHumanSelfContactSurfaceQuery";
-import type { IHumanSelfContactTopology } from "./IHumanSelfContactTopology";
-import { inspectHumanContactFace } from "./inspectHumanContactFace";
-import { prepareHumanSelfContactDepth } from "./prepareHumanSelfContactDepth";
+import { prepareMeshSelfContact } from "../mesh-crossing/prepareMeshSelfContact";
+import type { IRegionContactAccumulator } from "./IRegionContactAccumulator";
+import type { IRegionContactFace } from "./IRegionContactFace";
+import type { IRegionContactFaceEvidence } from "./IRegionContactFaceEvidence";
+import type { IRegionContactMeasurement } from "./IRegionContactMeasurement";
+import type { IRegionContactPair } from "./IRegionContactPair";
+import type { IMeshRegionSurface } from "./IMeshRegionSurface";
+import type { IMeshRegionContact } from "./IMeshRegionContact";
+import type { IRegionContactTopology } from "./IRegionContactTopology";
+import { inspectRegionContactFace } from "./inspectRegionContactFace";
+import { prepareRegionContactDepth } from "./prepareRegionContactDepth";
 
 /**
- * Prepare self-contact over a rest surface split into regions, measured per
- * pose.
+ * Prepare the contact between the regions of one mesh, and of each region with
+ * itself, for any pose of the mesh. Parts of one body, a sleeve and an arm or
+ * the pieces of a machine are regions alike once they stand in one mesh.
  *
- * The engine's self crossing query is built once over the rest surface and
+ * The self crossing query is built once over the rest surface and
  * refitted per pose; it skips triangles that share a vertex or a physical
  * vertex. Each crossing and each pair of triangles facing each other within
- * `HUMAN_CONTACT_MARGIN` falls to the pair of its
+ * `margin` falls to the pair of its
  * triangles' regions: crossings count there with the area of their distinct
  * triangles, and contact area is half the area of the distinct triangles
  * crossing or facing, one side's worth of both.
+ *
+ * Depth needs a surface that closes round what lies behind it. An open tube
+ * such as a sleeve holds what is in it, so there the pocket of the tube in the
+ * other region tells how far that region comes through.
+ *
+ * @param surface The mesh at rest and the region of each vertex.
+ * @param margin Metres within which two faces that face each other touch.
  */
-export function prepareHumanSelfContactSurface(
-  surface: IHumanSelfContactSurface,
-): IHumanSelfContactSurfaceQuery {
+export function prepareMeshRegionContact(
+  surface: IMeshRegionSurface,
+  margin: number,
+): IMeshRegionContact {
   const vertexCount: number = surface.positions.length / 3;
   if (surface.vertexRegions.length !== vertexCount)
-    throw new Error("Self-contact needs one region per vertex.");
+    throw new Error("Region contact needs one region per vertex.");
   // Validate original numbers before narrowing. A fractional index or a
   // multiple of 2^32 would otherwise silently become a different vertex.
   const original: number[] = Array.from(surface.indices);
@@ -44,7 +50,7 @@ export function prepareHumanSelfContactSurface(
   const contact: (
     positions: ArrayLike<number>,
     options?: IAutoMovieMeshSelfCrossingOptions,
-  ) => IAutoMovieMeshSelfContact = AutoMovieGeometryMeshCrossingQuery.prepareSelf(
+  ) => IAutoMovieMeshSelfContact = prepareMeshSelfContact(
     {
       positions: Array.from(surface.positions),
       normals: null,
@@ -128,7 +134,7 @@ export function prepareHumanSelfContactSurface(
       filled[v] = at + 1;
     }
 
-  const topology: IHumanSelfContactTopology = {
+  const topology: IRegionContactTopology = {
     indices,
     triangleRegions,
     vertexRegions: surface.vertexRegions,
@@ -138,13 +144,13 @@ export function prepareHumanSelfContactSurface(
     corners,
     regionTriangles,
   };
-  const bindDepth: ReturnType<typeof prepareHumanSelfContactDepth> =
-    prepareHumanSelfContactDepth(topology);
+  const bindDepth: ReturnType<typeof prepareRegionContactDepth> =
+    prepareRegionContactDepth(topology);
 
   function measureFace(
     positions: ArrayLike<number>,
     t: number,
-  ): IHumanContactFace {
+  ): IRegionContactFace {
     const a: number = 3 * indices[3 * t]!;
     const b: number = 3 * indices[3 * t + 1]!;
     const c: number = 3 * indices[3 * t + 2]!;
@@ -164,18 +170,18 @@ export function prepareHumanSelfContactSurface(
     regions,
     indices,
     triangleRegions,
-    measure: (positions: ArrayLike<number>): IHumanSelfContactMeasurement => {
+    measure: (positions: ArrayLike<number>): IRegionContactMeasurement => {
       const start: number = performance.now();
       if (positions.length !== 3 * vertexCount)
-        throw new Error("Self-contact needs the prepared surface's vertex count.");
-      const pairs: Map<number, IHumanContactAccumulator> = new Map();
-      function accumulator(t: number, o: number): IHumanContactAccumulator {
+        throw new Error("Region contact needs the prepared surface's vertex count.");
+      const pairs: Map<number, IRegionContactAccumulator> = new Map();
+      function accumulator(t: number, o: number): IRegionContactAccumulator {
         const a: number = triangleRegions[t]!;
         const b: number = triangleRegions[o]!;
         const low: number = Math.min(a, b);
         const high: number = Math.max(a, b);
         const key: number = low * regionCount + high;
-        let entry: IHumanContactAccumulator | undefined = pairs.get(key);
+        let entry: IRegionContactAccumulator | undefined = pairs.get(key);
         if (entry === undefined) {
           entry = {
             low,
@@ -189,22 +195,22 @@ export function prepareHumanSelfContactSurface(
         return entry;
       }
       // A triangle contributes its area once per region pair, even when
-      // millions of nearby pairs share the same small patch of skin.
+      // millions of nearby pairs share the same small patch.
       const found: IAutoMovieMeshSelfContact = contact(positions, {
-        margin: HUMAN_CONTACT_MARGIN,
+        margin,
         onFacing: (triangle: number, other: number): void => {
-          const pair: IHumanContactAccumulator = accumulator(triangle, other);
+          const pair: IRegionContactAccumulator = accumulator(triangle, other);
           pair.touching.add(triangle).add(other);
           // Facing callbacks arrive in hierarchy order. Keep one canonical
-          // pair, with constant storage per region pair even on dense skin.
-          const prior: IHumanContactAccumulator["witness"] = pair.witness;
+          // pair, with constant storage per region pair even on a dense mesh.
+          const prior: IRegionContactAccumulator["witness"] = pair.witness;
           if (prior === undefined || triangle < prior.triangle ||
             (triangle === prior.triangle && other < prior.other))
             pair.witness = { triangle, other, kind: "facing" };
         },
       });
       for (const crossing of found.crossings) {
-        const pair: IHumanContactAccumulator = accumulator(crossing.triangle, crossing.other);
+        const pair: IRegionContactAccumulator = accumulator(crossing.triangle, crossing.other);
         // Geometry already orders crossings by the two original ordinals.
         if (pair.crossings.length === 0)
           pair.witness = {
@@ -221,9 +227,9 @@ export function prepareHumanSelfContactSurface(
       }
       // The areas, crossing planes and nearest features use the same posed
       // triangles. Only faces these measurements reach need a cross product.
-      const faces: Map<number, IHumanContactFace> = new Map();
-      function face(t: number): IHumanContactFace {
-        let value: IHumanContactFace | undefined = faces.get(t);
+      const faces: Map<number, IRegionContactFace> = new Map();
+      function face(t: number): IRegionContactFace {
+        let value: IRegionContactFace | undefined = faces.get(t);
         if (value === undefined) {
           value = measureFace(positions, t);
           faces.set(t, value);
@@ -236,13 +242,13 @@ export function prepareHumanSelfContactSurface(
         return total / 2;
       }
       const depthOf: ReturnType<typeof bindDepth> = bindDepth(positions, face);
-      const measured: IHumanSelfContactPair[] = [...pairs.values()]
+      const measured: IRegionContactPair[] = [...pairs.values()]
         .sort(
-          (x: IHumanContactAccumulator, y: IHumanContactAccumulator): number =>
+          (x: IRegionContactAccumulator, y: IRegionContactAccumulator): number =>
             x.low - y.low || x.high - y.high,
         )
         .map(
-          (pair: IHumanContactAccumulator): IHumanSelfContactPair => {
+          (pair: IRegionContactAccumulator): IRegionContactPair => {
             const triangles: number[] = [...pair.crossing].sort((
               x: number,
               y: number,
@@ -264,8 +270,8 @@ export function prepareHumanSelfContactSurface(
       return {
         pairs: measured,
         milliseconds: performance.now() - start,
-        inspect: (triangle: number): IHumanContactFaceEvidence =>
-          inspectHumanContactFace(topology, positions, triangle),
+        inspect: (triangle: number): IRegionContactFaceEvidence =>
+          inspectRegionContactFace(topology, positions, triangle),
       };
     },
   };

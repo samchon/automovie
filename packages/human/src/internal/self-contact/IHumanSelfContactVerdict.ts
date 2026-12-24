@@ -1,4 +1,4 @@
-import type { IHumanSelfContactPair } from "./IHumanSelfContactPair";
+import type { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 
 /** How one region pair of a pose stands against the pose's declarations. */
 export interface IHumanSelfContactVerdict {
@@ -6,7 +6,7 @@ export interface IHumanSelfContactVerdict {
   regions: readonly [string, string];
 
   /** The pair's measurement; `null` when a declared pair never met. */
-  pair: IHumanSelfContactPair | null;
+  pair: AutoMovieGeometryMeshInspectionOperations.IRegionContactPair | null;
 
   /** The declared kind, or `null` for an undeclared pair. */
   declared: "touch" | "press" | null;

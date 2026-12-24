@@ -1,6 +1,6 @@
 /** Deepest physical point of one region behind the other region. */
-export interface IHumanSelfContactPocket {
-  /** Zero-based vertex in the combined body and part buffers. */
+export interface IRegionContactPocket {
+  /** Zero-based vertex of the mesh. */
   readonly vertex: number;
 
   /**

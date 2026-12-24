@@ -1,12 +1,12 @@
 /** Rest connectivity used by every posed penetration-depth query. */
-export interface IHumanSelfContactTopology {
+export interface IRegionContactTopology {
   /** Three source vertices per triangle. */
   readonly indices: Int32Array;
 
   /** Dominant region of each triangle. */
   readonly triangleRegions: Int32Array;
 
-  /** Skin region of each source vertex. */
+  /** Region of each source vertex. */
   readonly vertexRegions: Int32Array;
 
   /** First vertex sharing the same physical point, including across seams. */

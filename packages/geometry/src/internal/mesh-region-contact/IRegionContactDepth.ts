@@ -1,7 +1,7 @@
-import type { IHumanSelfContactPocket } from "./IHumanSelfContactPocket";
+import type { IRegionContactPocket } from "./IRegionContactPocket";
 
 /** Penetration evidence for an ordered pair of regions. */
-export interface IHumanSelfContactDepth {
+export interface IRegionContactDepth {
   /**
    * The greater penetration in metres, or the local depth of a self fold.
    * Null where the regions cross and neither has a vertex found inside the
@@ -15,7 +15,7 @@ export interface IHumanSelfContactDepth {
    * separate sides, so the entire tuple is null.
    */
   readonly pockets: readonly [
-    IHumanSelfContactPocket | null,
-    IHumanSelfContactPocket | null,
+    IRegionContactPocket | null,
+    IRegionContactPocket | null,
   ] | null;
 }

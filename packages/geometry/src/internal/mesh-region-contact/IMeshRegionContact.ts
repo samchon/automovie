@@ -1,7 +1,7 @@
-import type { IHumanSelfContactMeasurement } from "./IHumanSelfContactMeasurement";
+import type { IRegionContactMeasurement } from "./IRegionContactMeasurement";
 
-/** Self-contact prepared once over a rest surface and measured per pose. */
-export interface IHumanSelfContactSurfaceQuery {
+/** Contact between the regions of a mesh, prepared once at rest and measured per pose. */
+export interface IMeshRegionContact {
   /** Region names by region number. */
   regions: readonly string[];
 
@@ -15,5 +15,5 @@ export interface IHumanSelfContactSurfaceQuery {
    * Measure posed positions of the prepared surface's vertices, `[x, y, z,
    * ...]`, metres.
    */
-  measure(positions: ArrayLike<number>): IHumanSelfContactMeasurement;
+  measure(positions: ArrayLike<number>): IRegionContactMeasurement;
 }

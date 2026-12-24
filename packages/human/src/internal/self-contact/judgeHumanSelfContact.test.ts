@@ -1,8 +1,8 @@
+import type { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { HUMANOID_SKIN_GIVE } from "../humanoid-surfaces/HUMANOID_SKIN_GIVE";
-import type { IHumanSelfContactPair } from "./IHumanSelfContactPair";
 import { judgeHumanSelfContact } from "./judgeHumanSelfContact";
 
 describe("judgeHumanSelfContact", (): void => {
@@ -11,7 +11,7 @@ describe("judgeHumanSelfContact", (): void => {
     b: string,
     crossings: number,
     depth: number | null,
-  ): IHumanSelfContactPair => ({
+  ): AutoMovieGeometryMeshInspectionOperations.IRegionContactPair => ({
     regions: [a, b],
     crossings,
     crossingArea: crossings * 1e-6,

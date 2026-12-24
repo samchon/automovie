@@ -298,6 +298,7 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "onTriangle",
     "prepareFeatureEdgeDistance",
     "prepareLocateChartPoint",
+    "prepareMeshRegionContact",
     "prepareMorphTargetShape",
     "prepareNearestSurfacePoint",
     "prepareSegmentTriangleDistance",

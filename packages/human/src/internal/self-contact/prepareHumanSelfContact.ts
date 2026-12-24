@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinInstance,
@@ -9,13 +10,11 @@ import type {
 
 import { HUMAN_MOUTH_LINING_OWNERS } from "../skin-rig/HUMAN_MOUTH_LINING_OWNERS";
 import { humanSkinPhysicalRows } from "../skin-rig/humanSkinPhysicalRows";
+import { HUMAN_CONTACT_MARGIN } from "./HUMAN_CONTACT_MARGIN";
 import type { IHumanContactInspection } from "./IHumanContactInspection";
 import type { IHumanContactTrace } from "./IHumanContactTrace";
 import type { IHumanSelfContact } from "./IHumanSelfContact";
-import type { IHumanSelfContactMeasurement } from "./IHumanSelfContactMeasurement";
-import type { IHumanSelfContactSurfaceQuery } from "./IHumanSelfContactSurfaceQuery";
 import { inspectHumanContactNormals } from "./inspectHumanContactNormals";
-import { prepareHumanSelfContactSurface } from "./prepareHumanSelfContactSurface";
 import { readHumanSelfContactRegions } from "./readHumanSelfContactRegions";
 
 /**
@@ -131,7 +130,7 @@ export function prepareHumanSelfContact(
       vertexCount: meshPositionsLength(part.mesh) / 3,
     })),
   });
-  const surface: IHumanSelfContactSurfaceQuery = prepareHumanSelfContactSurface(
+  const surface: AutoMovieGeometryMeshInspectionOperations.IMeshRegionContact = AutoMovieGeometryMeshInspectionOperations.prepareMeshRegionContact(
     {
       positions,
       indices,
@@ -139,6 +138,7 @@ export function prepareHumanSelfContact(
       regions,
       vertexRegions,
     },
+    HUMAN_CONTACT_MARGIN,
   );
   return {
     ...surface,
@@ -152,7 +152,7 @@ export function prepareHumanSelfContact(
       const posed: Float64Array = place(instance);
       const placement: number = performance.now() - start;
       const snapshot: IAutoMovieHumanSkinInstanceSnapshot = instance.snapshot();
-      const measurement: IHumanSelfContactMeasurement = surface.measure(posed);
+      const measurement: AutoMovieGeometryMeshInspectionOperations.IRegionContactMeasurement = surface.measure(posed);
       return {
         kind: "placed",
         positions: posed,
