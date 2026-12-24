@@ -7,7 +7,6 @@ import { facing } from "../../../internal/statement/facing";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
-import { placeBox } from "../../../internal/test/staging/placeBox";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
@@ -20,7 +19,7 @@ import { graspOf } from "./graspOf";
 import { palmsMeet } from "./palmsMeet";
 import { placeSitter } from "./placeSitter";
 import { promised } from "./promised";
-import { seated } from "./seated";
+import { seatOf } from "./seatOf";
 import { sitsStill } from "./sitsStill";
 import { tableAt } from "./tableAt";
 import { tilted } from "../../../internal/whole-body/tilted";
@@ -47,13 +46,10 @@ function wrestled(winner: "one" | "other", side: AutoMovieHumanSide): IStagedCas
   const outward: number = side === "right" ? 1 : -1;
   return companyCase(`social-arm-wrestle-${winner}-wins${side === "left" ? "-left-handed" : ""}`, {
     seconds: 0.3 + arrives + loads + 3 + pins + stays + back + 0.3, persons: [],
-    things: (person) => people.map(({ id, z, facing: turned }) => placeSitter({ id, person, on: { x: 0, y: seated.HEIGHT, z }, facing: turned })),
-    boxes: [
-      tableAt({ x: 0, y: TOP, z: 0 }, { x: 0.5, z: 0.27 }),
-      ...people.map(({ id, z }) => placeBox({ id: `stool ${id}`, half: { x: 0.18, y: seated.HEIGHT / 2, z: 0.18 }, mass: null, at: { x: 0, y: seated.HEIGHT / 2, z } })),
-    ],
+    things: (person) => people.flatMap(({ id, z, facing: turned }) => [placeSitter({ id, person, on: { x: 0, y: seatOf.HEIGHT, z }, facing: turned }), seatOf({ id: `stool-${id}`, z })]),
+    boxes: [tableAt({ x: 0, y: TOP, z: 0 }, { x: 0.5, z: 0.27 })],
     does: () => [
-      ...people.map(({ id }) => sitsStill(id, here(), onPart(`stool ${id}`, "top"))),
+      ...people.map(({ id }) => sitsStill(id, here(), onPart(`stool-${id}`, "seat"))),
       AutoMovieMotionSocial.armWrestle({
         id: "bout", location: here(), from: at(STAGE_START.id, 0.3), arrives, loads, stance: UNSTATED,
         holds: [

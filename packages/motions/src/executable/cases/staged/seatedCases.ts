@@ -38,15 +38,14 @@ function rises(push: "thighs" | "armrests"): IStagedCase {
   const [seatOff, standing, still] = [0.9, 2.15, setCase.BEGIN];
   const meets = push === "armrests" ? chairArms.palms() : chairArms.onThighs();
   const hands = { left: {}, right: {} } as const;
-  const shown = seated(setCase(`seated-rise-${push}`, {
+  return seated(setCase(`seated-rise-${push}`, {
     positions: [
       { ...seatWay.gathered(0.3), hands, meets, name: "seatOff", arrives: seatOff - still }, { ...seatWay.rising(), hands, meets, name: "halfway", arrives: 0.6 },
       { ...seatWay.risen(), name: "standing", arrives: standing - seatOff - 0.6 }, { ...seatWay.risen(), name: "stood", arrives: 0.35 },
     ],
     contacts: [...seatWay.feet(), seatWay.bears({ from: "begin", to: "seatOff", sets: null })], balanced: [{ bodies: ["a"], from: "standing", to: null }],
     also: [seen.moved(onPart("a"), "set/seatOff", "set/standing", { least: limbs.leg(0.27) }, seen.UP)],
-  }));
-  return push === "armrests" ? chairArms.beside(shown) : shown;
+  }), push === "armrests" ? "armchair" : "stool");
 }
 
 /** The hips come off the seat, go a little way along it and sit down again. */

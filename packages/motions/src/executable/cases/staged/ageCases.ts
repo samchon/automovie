@@ -42,8 +42,6 @@ import { walkCase } from "./walkCase";
  * a tug at a sleeve of a child, the first steps of a toddler and a sudden end on the seat.
  *
  * All sizes, degrees and seconds are chosen.
- *
- * The armchair is a stool between two posts at the height of its arms, on which the hands bear.
  */
 export function ageCases(): readonly IStagedCase[] {
   return [
@@ -60,7 +58,7 @@ function rises(push: "armrests" | "thighs"): IStagedCase {
   const sat = (ahead: number) => ({ ...seatWay.gathered(ahead), hands, ...pushing });
   const up = seatWay.risen();
   const bowed = { ...up, chest: limbs.legs({ z: 0.57 }) };
-  const shown = seated(setCase(`age-careful-rise-${push}`, {
+  return seated(setCase(`age-careful-rise-${push}`, {
     positions: [
       { ...sat(0.05), name: "braced", arrives: 0.9 },
       ...[1, 2].flatMap((n) => [{ ...sat(0.13), name: `rock${n}`, arrives: 0.5 }, { ...sat(0.05), name: `rockBack${n}`, arrives: 0.5 }]),
@@ -74,8 +72,7 @@ function rises(push: "armrests" | "thighs"): IStagedCase {
       seen.moved("sternum", "set/braced", "set/rock1", { least: limbs.leg(0.05) }, seen.AHEAD), seen.moved("sternum", "set/rock1", "set/rockBack1", { most: limbs.leg(-0.05) }, seen.AHEAD),
       seen.moved(onPart("a"), "set/seatOff", "set/standing", { least: limbs.leg(0.22) }, seen.UP),
     ],
-  }));
-  return push === "armrests" ? chairArms.beside(shown) : shown;
+  }), push === "armrests" ? "armchair" : "stool");
 }
 
 /** The hands bear before the seat does, and the way down takes its time. */
@@ -83,14 +80,14 @@ function sits(): IStagedCase {
   const hands = onSides({ fingers: FINGERS.eased });
   const meets = chairArms.palms();
   const on = { ...seatWay.sitting(), hands, meets };
-  return chairArms.beside(seatWay.before(setCase("age-careful-sit", {
+  return seatWay.before(setCase("age-careful-sit", {
     positions: [
       { ...seatWay.lowering(0.4), hands, meets, name: "braced", arrives: 1.1 }, { ...seatWay.sitting(0.24), hands, meets, name: "seatContact", arrives: 1.9 },
       { ...on, name: "settled", arrives: 0.8 }, { ...on, name: "released", arrives: 0.6 }, { ...seatWay.sitting(), name: "rests", arrives: 0.6 },
     ],
     contacts: [...seatWay.feet(), seatWay.bears({ from: "seatContact", to: null, sets: "braced" })],
     balanced: [{ bodies: ["a"], from: "begin", to: "braced" }],
-  })), -0.42);
+  }), "armchair");
 }
 
 /** Three hops on one foot while the other shank is folded behind. */

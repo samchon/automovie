@@ -9,7 +9,6 @@ import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
-import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
@@ -20,6 +19,7 @@ import { placeOnSeat } from "./placeOnSeat";
 import { placeSitter } from "./placeSitter";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
+import { seatOf } from "./seatOf";
 import { seated } from "./seated";
 import { voiceOf } from "./voiceOf";
 
@@ -66,13 +66,13 @@ function pedalled(): IStagedCase {
   const ball = onPart("a", "rightToePads");
   const ground = onPart("ground", "top");
   return companyCase("handling-play-piano-pedal", {
-    seconds: 3.2, persons: [], boxes: [stool()],
-    things: (person) => [placeSitter({ id: "a", person, on: { x: 0, y: seated.HEIGHT, z: 0 } }), piano({ x: -0.059, y: 0, z: 0.955 })],
+    seconds: 3.2, persons: [],
+    things: (person) => [seatOf(), placeSitter({ id: "a", person, on: { x: 0, y: seatOf.HEIGHT, z: 0 } }), piano({ x: -0.059, y: 0, z: 0.955 })],
     does: () => [
       AutoMovieMotionContact.bear({
         id: "a sits", location: here(), from: STAGE_START, lasts: null, balanced: ["a"], pose: UNSTATED,
         ends: [
-          { a: onPart("stool", "top"), b: onPart("a", "seat"), hold: placeOnSeat.LEANS }, ...placeOnSeat.soles({ left: ground }),
+          { a: seatOf.TOP, b: onPart("a", "seat"), hold: placeOnSeat.LEANS }, ...placeOnSeat.soles({ left: ground }),
           // The foot tips over its heel, which stays.
           { a: ground, b: onPart("a", "rightHeel"), hold: { ...keptFrom(STAGE_START), turnX: { type: "open" } } },
         ],
@@ -95,10 +95,6 @@ function plucked(): IStagedCase {
       ...NOTES.map(({ pitch, digit }) => promised(`the ${digit} is off its string`, here(), at(`plays/way/${digit}/end`, 0.15), { type: "distance", from: onPart("harp", `string${pitch}`), to: onPart("a", `right${digit}Pad`) }, { least: 0.004 })),
     ],
   }));
-}
-
-function stool(): ReturnType<typeof placeBox> {
-  return placeBox({ id: "stool", half: { x: 0.18, y: seated.HEIGHT / 2, z: 0.18 }, mass: null, at: { x: 0, y: seated.HEIGHT / 2, z: 0 } });
 }
 
 /** An upright piano whose keyboard looks at whoever faces +Z. */

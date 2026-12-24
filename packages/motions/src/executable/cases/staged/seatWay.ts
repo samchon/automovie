@@ -5,14 +5,13 @@ import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
-import { placeBox } from "../../../internal/test/staging/placeBox";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import type { IStagedCase } from "./IStagedCase";
 import { footing } from "./footing";
 import { limbs } from "./limbs";
-import { seated } from "./seated";
+import { seatOf } from "./seatOf";
 import type { setCase } from "./setCase";
 import type { sized } from "../../../internal/whole-body/sized";
 import { tilted } from "../../../internal/whole-body/tilted";
@@ -22,14 +21,11 @@ type IContact = AutoMovieMotionPassage.ICourse.IContact;
 /**
  * Ways of the person `a` between both feet and a seat behind them, for the positions of `setCase`.
  *
- * Hips and chest go by shares of a leg, chosen for a seat as high as that of `seated`. The seat
+ * Hips and chest go by shares of a leg, chosen for a seat as high as `seatOf.HEIGHT`. The seat
  * itself says how low the body comes. On the way down the places count from the person who stands,
  * and on the way up from the one who sits.
  */
 export namespace seatWay {
-  /** Id of the seat. */
-  export const SEAT: string = "stool";
-
   /** Legs from the feet back to the hips of a sitter, and from the hips of who stands down to them. */
   const BACK: number = -0.46;
   const LOW: number = -0.41;
@@ -67,7 +63,7 @@ export namespace seatWay {
   }
 
   /** The seat bears the body where it then is. */
-  export function bears(span: Pick<IContact, "from" | "to" | "sets">, on: IAutoMovieFrameReference = onPart(SEAT, "top")): IContact {
+  export function bears(span: Pick<IContact, "from" | "to" | "sets">, on: IAutoMovieFrameReference = seatOf.TOP): IContact {
     const kept = { type: "kept", at: span.from === "begin" ? STAGE_START : at(`set/${span.from}`) } as const;
     return { a: on, b: onPart("a", "seat"), hold: { ...tilted(50), x: kept, y: { type: "held", value: 0 }, z: kept }, ...span };
   }
@@ -78,13 +74,13 @@ export namespace seatWay {
   }
 
   /** The case with the seat behind the person who stands. */
-  export function before(shown: IStagedCase): IStagedCase {
-    const [half, level] = [seated.HEIGHT / 2, 0.2];
+  export function before(shown: IStagedCase, kind: seatOf.Kind = "stool"): IStagedCase {
     return {
       name: shown.name,
       stage: (person) => {
-        const { bodies, ...stage } = shown.stage(person);
-        return { ...stage, bodies: [...bodies, placeBox({ id: SEAT, half: { x: level, y: half, z: level }, mass: null, at: { x: 0, y: half, z: SEAT_BACK } })] };
+        const { bodies, declarations = [], ...stage } = shown.stage(person);
+        const seat = seatOf({ kind, z: SEAT_BACK });
+        return { ...stage, bodies: [...bodies, seat.body], declarations: [...declarations, seat.declaration] };
       },
     };
   }

@@ -166,7 +166,7 @@ function stand(): readonly IPlacedModel[] {
     inHand.loose(AutoMovieArchetypeClayWorkpiece.create({ location: here(), id: "clay", kind: "cylinder", ...cylinder })),
   ];
 }
-const onDisc = (): IAutoMovieStagingGroup => inHand.holds("clay", { a: onPart("clay", "baseMount"), b: facing(onPart("stand", "top")) });
+const onDisc = (): IAutoMovieStagingGroup => inHand.holds("clay", { a: onPart("clay", "mount"), b: facing(onPart("stand", "top")) });
 
 /** An end crosses the near face of the clay at a height over the disc, along its curve, and comes off again. */
 function marks(id: string, from: IAutoMovieInstantReference, end: IAutoMovieFrameReference, up: number, turned: (place: Parameters<typeof worldAt>[0]) => IAutoMovieFrameReference, hold: IAutoMovieDirections): IAutoMovieStagingGroup {
@@ -229,7 +229,7 @@ function sawn(): IStagedCase {
       // The thumb lies toward the blade.
       inHand.holds("saw", barGrip.join("right", { on: onPart("saw", "grip"), radius: 0.014, turn: 180, hold: "firm" })), propAct.leads("comes", BEGIN, teeth, [[along(-stroke / 2), 1]], propAct.nearly(3)),
       propAct.rounds({ id: "saws", from: at("comes/end"), end: teeth, places: [[along(stroke / 2), 0.45], [along(-stroke / 2), 1]], count, seconds: cycle, hold: propAct.nearly(3) }),
-      propAct.home(at("saws/end"), "right", 0.9), ...propAct.steadies("steadies", "left", BEGIN, { a: onPart("a", "leftPalm"), b: facing(onPart("plank", "grip")), hold: tilted(25) }, 0.9, "saws/end"), looks("sees the line", STAGE_START, onPart("plank", "cutLine"), done),
+      propAct.home(at("saws/end"), "right", 0.9), ...propAct.steadies("steadies", "left", BEGIN, { a: onPart("a", "leftPalm"), b: facing(onPart("plank", "hold")), hold: tilted(25) }, 0.9, "saws/end"), looks("sees the line", STAGE_START, onPart("plank", "cutLine"), done),
       danceWay.steps({ steps: [{ name: "back", at: 1.1, side: "right", foot: { z: -0.3 }, rises: -0.054 }, { name: "home", at: done + 0.6, side: "right", foot: {} }], lift: 0.043 }),
       // The teeth stay in the plane of the cut and go the whole stroke, and no part of the thumb comes near them.
       seen.past(teeth, onPart("plank", "cutLine"), AXES.left, ["comes/end", "saws/end"], { least: -0.003, most: 0.003 }), seen.past("leftThumbTip", teeth, AXES.left, ["comes/end", "saws/end"], { least: 0.12 }),
@@ -241,7 +241,7 @@ function sawn(): IStagedCase {
 /** Ten quick strokes along the grain, and the dust swept away with the left palm. */
 function sanded(): IStagedCase {
   const [cycle, count] = [0.4, 10] as const;
-  const [grit, wood] = [onPart("block", "gritFace"), onPart("plank", "grip")] as const;
+  const [grit, wood] = [onPart("block", "gritFace"), onPart("plank", "hold")] as const;
   const on = (z: number) => facing(shifted(wood, { z }));
   const surface = worldAt({ x: 0, y: workBench.TOP + PLANK.thickness, z: 0.5 });
   const done: number = 1.1 + count * cycle;
@@ -271,7 +271,7 @@ function measured(): IStagedCase {
       // The hook hangs two millimetres over the edge. The blade then goes out as the case goes away from it.
       propAct.brings("hooks", BEGIN, [propAct.comes(hook, facing(shifted(onPart("plank", "measureEnd"), { z: PLANK.thickness / 2 - 0.002 })), 0.9, propAct.nearly(5))], 3.5),
       AutoMovieMotionPosture.play({ id: "draws", location: here(), from: at("hooks/brought"), body: "tape", pace: { type: "eased" }, keys: [drawn(0, 0), drawn(1.2, length), drawn(1.35, length), drawn(0.9, 0)] }),
-      propAct.presses("locks", at("draws/key1"), onPart("a", "rightThumbPad"), [[onPart("tape", "bladeLockPad"), 0.25, 1]], { clear: 0.01, hold: propAct.nearly(60) }),
+      propAct.presses("locks", at("draws/key1"), onPart("a", "rightThumbPad"), [[onPart("tape", "bladeLockPush"), 0.25, 1]], { clear: 0.01, hold: propAct.nearly(60) }),
       ...propAct.steadies("steadies", "left", at(STAGE_START.id, 0.8), { a: onPart("a", "leftIndexPad"), b: outAt({ x: ends + 0.001, y: workBench.TOP + PLANK.thickness + 0.006, z: 0.5 }, AXES.right, AXES.ahead), hold: tilted(60) }, 0.5, "draws/end"),
       looks("sees the tape", STAGE_START, held, 4.8), propAct.home(at("hooks/end"), "right", 0.7),
       seen.moved(held, "draws/key0", "draws/key1", { least: length - 0.005 }, AXES.right), seen.moved(held, "draws/key1", "draws/key2", { most: 0.005 }), seen.moved(held, "draws/key2", "draws/key3", { least: length - 0.005 }, AXES.left),
