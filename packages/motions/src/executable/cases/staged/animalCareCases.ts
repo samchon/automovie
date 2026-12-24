@@ -24,6 +24,7 @@ import { companyCase } from "./companyCase";
 import type { goesOn } from "./goesOn";
 import { gripOf } from "./gripOf";
 import { knelt } from "./knelt";
+import { letsOut } from "./letsOut";
 import { limbs } from "./limbs";
 import { propAct } from "./propAct";
 import { runsOut } from "./runsOut";
@@ -81,12 +82,14 @@ function serving(name: string, seconds: number, more: Omit<goesOn.IMore, "second
 
 /** The left hand tips the bag over the bowl. */
 function poursAndServes(): IStagedCase {
-  const { bagWidth, bagHeight } = REFERENCE.foodBag;
+  const { bagWidth, bagDepth, bagHeight } = REFERENCE.foodBag;
+  /** Share of the bag that is poured, and metres from its mouth into the bowl. */
+  const [share, gap] = [0.15, 0.12] as const;
   const place: IAutoMovieVector3 = { x: 0.28, y: TOP, z: 0.52 };
   const times = { approach: 0.8, tip: 0.6, flow: 1.4, right: 0.6 } as const;
   const poured: number = 0.3 + 0.7 + 0.15 + 0.3 + times.approach + times.tip + times.flow + times.right + 0.8 + 0.4;
   return serving("animal-care-pour-and-serve", poured, {
-    things: () => [bowl(0), placeModel({ declaration: create({ location: here(), id: "bag", kind: "foodBag", ...REFERENCE.foodBag }), at: place })],
+    things: () => [bowl(0), placeModel({ declaration: create({ location: here(), id: "bag", kind: "foodBag", ...REFERENCE.foodBag, stream: { flow: letsOut.flow(share * bagWidth * bagDepth * bagHeight, times.flow), speed: 0.3, falls: gap } }), at: place })],
     does: () => [
       propAct.shapes("spreads", BEGIN, "left", FINGERS.cupped, 0.5, at("puts bag/leaves")),
       propAct.takes({
@@ -95,10 +98,10 @@ function poursAndServes(): IStagedCase {
         holds: at("puts bag/leaves"), carry: comesTo(onPart("bag"), worldAt({ ...place, y: TOP + 0.15 }), 0.3),
       }),
       AutoMovieMotionHandling.pour({
-        id: "pours", location: here(), from: at("takes bag/end"), lip: onPart("bag", "mouth"), mouth: onPart("bowl", "inside"), gap: 0.12, times,
+        id: "pours", location: here(), from: at("takes bag/end"), lip: onPart("bag", "mouth"), mouth: onPart("bowl", "inside"), gap, times,
         upright: { turnX: ZERO, turnZ: ZERO }, tipped: { turnX: { type: "held", value: 105 }, turnZ: ZERO }, stance: UNSTATED,
       }),
-      ...runsOut("bag", at("pours/tipped"), times.flow, 0.15),
+      ...runsOut("bag", at("pours/tipped"), times.flow, share), ...letsOut("bag", at("pours/tipped"), letsOut.once(times.flow)),
       propAct.puts({ id: "puts bag", from: at("pours/end"), thing: "bag", on: worldAt(place), arrives: 0.8, returns: { side: "left", arrives: 0.4 } }),
       ...serves(0, poured),
     ],

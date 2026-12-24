@@ -29,6 +29,7 @@ import { floorTool } from "./floorTool";
 import { gripOf } from "./gripOf";
 import { inHand } from "./inHand";
 import { jointKept } from "./jointKept";
+import { letsOut } from "./letsOut";
 import { limbs } from "./limbs";
 import { outAt } from "./outAt";
 import { propAct } from "./propAct";
@@ -49,7 +50,7 @@ import { workBench } from "./workBench";
  *
  * A towel, a cover, a sheet and linen are cloth that the hands take and lead. The back of the jacket keeps its form, since the hanger
  * bears it by its shoulders, and its fronts and sleeves are limp. The mattress goes as one piece too, for only cloth and a pillow lie
- * on it. Water is none of the bodies: the tilt and the place of the can say where it falls.
+ * on it. Water leaves the rose of the can while it is tipped, and ends at the soil.
  */
 export function houseworkCases(): readonly IStagedCase[] {
   return [
@@ -277,7 +278,14 @@ const [SOIL, PLANTS, GAP] = [TOP + 0.2, 0.86, 0.15] as const;
 /** The rose of the can at a place across the plants while the can is tipped ahead by some degrees, and the seconds since the place before. */
 type IPoured = readonly [x: number, tipped: number, when: number];
 
-/** The rose goes from place to place above the soil and the can tips and comes level: `<id>` and `<id> tips`, each with `arrival0` and so on. */
+/** The soil in a planter behind the bench. */
+const planter = () => placeBox({ id: "planter", half: { x: 0.32, y: SOIL / 2, z: 0.08 }, mass: null, at: { x: 0.03, y: SOIL / 2, z: PLANTS + 0.045 } });
+
+/**
+ * The rose goes from place to place above the soil and the can tips and comes level: `<id>` and `<id> tips`, each with `arrival0` and so on.
+ *
+ * The can begins level. Water runs from half of the way down until half of the way up again.
+ */
 function poured(id: string, from: IAutoMovieInstantReference, stops: readonly [IPoured, ...IPoured[]]): readonly IAutoMovieStagingStatement[] {
   const [first, ...others] = stops;
   const rose = ([x, , when]: IPoured): propAct.IStop => [outAt({ x, y: SOIL + GAP, z: PLANTS }, AXES.up, AXES.ahead), when];
@@ -285,17 +293,24 @@ function poured(id: string, from: IAutoMovieInstantReference, stops: readonly [I
     const angle: number = (degrees * Math.PI) / 180;
     return [outAt({ x: 0, y: 0, z: 0 }, { x: 0, y: Math.cos(angle), z: Math.sin(angle) }, { x: 0, y: -Math.sin(angle), z: Math.cos(angle) }), when];
   };
-  return [propAct.leads(id, from, onPart("can", "roseHead"), [rose(first), ...others.map(rose)], ANYHOW), propAct.leads(`${id} tips`, from, onPart("can"), [tipped(first), ...others.map(tipped)], { ...within(4), ...ANYWHERE })];
+  const water = others.flatMap(([, tipped, when], index): readonly letsOut.IShare[] => {
+    const [before, now] = [at(`${id}/arrival${index}`), at(`${id}/arrival${index + 1}`)];
+    const half = at(`${id}/arrival${index}`, when / 2);
+    const wet: boolean = stops[index]![1] > 0;
+    if (wet === tipped > 0) return [];
+    return wet ? [[1, before], [0, half]] : [[0, half], [1, now]];
+  });
+  return [...letsOut("can", from, [[0, 0], ...water]), propAct.leads(id, from, onPart("can", "roseHead"), [rose(first), ...others.map(rose)], ANYHOW), propAct.leads(`${id} tips`, from, onPart("can"), [tipped(first), ...others.map(tipped)], { ...within(4), ...ANYWHERE })];
 }
 const ANYWHERE: IAutoMovieDirections = { x: { type: "open" }, y: { type: "open" }, z: { type: "open" } };
-const can = () => AutoMovieArchetypeWateringCan.create({ location: here(), id: "can", ...AutoMovieArchetypeWateringCan.REFERENCE });
+const can = () => AutoMovieArchetypeWateringCan.create({ location: here(), id: "can", ...AutoMovieArchetypeWateringCan.REFERENCE, stream: { flow: 0.0001, speed: 0.5, falls: GAP, color: letsOut.WATER } });
 
 /** Two plants are watered one after the other, and the can goes back to its place. */
 function watersPlants(): IStagedCase {
   const [spot, tilt, sweep, place] = [workBench.spot(-0.32, 0.55), 30, 0.04, [-0.12, 0.18] as const];
   const plant = (x: number): readonly [IPoured, ...IPoured[]] => [[x + sweep, 0, 1], [x + sweep, tilt, 0.6], [x - sweep, tilt, 0.5], [x + sweep, tilt, 0.5], [x - sweep, tilt, 0.5], [x + sweep, tilt, 0.5], [x + sweep, 0, 0.6]];
   return companyCase("housework-water-plants", {
-    seconds: 0.3 + 0.8 + 0.3 + 2 * 4.2 + 0.9 + 0.2 + 0.7, boxes: [workBench()], things: () => [lying(can(), { at: workBench.place(-0.32, 0.55) })],
+    seconds: 0.3 + 0.8 + 0.3 + 2 * 4.2 + 0.9 + 0.2 + 0.7, boxes: [workBench(), planter()], things: () => [lying(can(), { at: workBench.place(-0.32, 0.55) })],
     does: () => [
       propAct.takes({ id: "takes", from: BEGIN, thing: "can", grip: worked(barGrip.join("right", { on: onPart("can", "topGrip"), radius: 0.011, hold: "firm" })), lies: spot, arrives: 0.8, clear: 0.1, closes: { digits: ["Thumb", "Index", "Middle", "Ring", "Little"], open: "cupped" }, holds: at("puts/leaves") }),
       ...poured("pours", at("takes/end"), [...plant(place[0]), ...plant(place[1])]), propAct.puts({ id: "puts", from: at("pours/arrival13"), thing: "can", on: spot, arrives: 0.9, clear: 0.1, returns: { arrives: 0.6 } }),
@@ -308,7 +323,7 @@ function watersPlants(): IStagedCase {
 function watersWithBoth(): IStagedCase {
   const [x, tilt, sweep, rear] = [-0.05, 25, 0.03, onPart("can", "rearGrip")];
   return companyCase("housework-water-both-hands", {
-    seconds: 0.3 + 1.2 + 0.6 + 1.4 + 0.6 + 0.9, boxes: [workBench()], things: () => [loose(can())],
+    seconds: 0.3 + 1.2 + 0.6 + 1.4 + 0.6 + 0.9, boxes: [workBench(), planter()], things: () => [loose(can())],
     does: () => [
       inHand.round("right", "can", "topGrip", 0.011), grips("right"), ...steadies("bears", "left", BEGIN, { a: rear, b: facing(onPart("a", "leftPalm")), hold: nearly(35) }, 0.9, "pours/arrival4"),
       ...poured("pours", BEGIN, [[x + sweep, 0, 1.2], [x + sweep, tilt, 0.6], [x - sweep, tilt, 0.7], [x + sweep, tilt, 0.7], [x + sweep, 0, 0.6]]),

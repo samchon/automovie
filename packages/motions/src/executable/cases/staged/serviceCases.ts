@@ -41,7 +41,7 @@ import { workBench } from "./workBench";
  *
  * All metres, degrees and seconds are chosen.
  *
- * The receipt is stiff along its short way out of the slot. Milk runs from the pitcher into the cup.
+ * The receipt is stiff along its short way out of the slot. The drink runs from the tin and milk from the pitcher into the cup.
  */
 export function serviceCases(): readonly IStagedCase[] {
   return [scansOnGlass(), scansWithGun(), taps(), insertsChip(), swipes(), enters(), tears(), serves("service-tray-high-right", "right", "high"), serves("service-tray-high", "left", "high"), serves("service-tray-low-clear", "left", "low"), shakes(), tamps(), steams()];
@@ -213,9 +213,12 @@ const STAND = { x: -0.15, z: 0.46 } as const;
 /** Seconds for which what is poured runs. */
 const FLOW = 1;
 
-/** The cup on the bench, filled by a share with coffee. */
+/** Color of the coffee and of the shaken drink. */
+const DRINK = "#b98a5a";
+
+/** The cup on the bench, filled by a share with the drink. */
 function cup(share: number = 0): IPlacedModel {
-  return lying(cupFilling.cup("#b98a5a", share), { at: workBench.place(CUP.x, CUP.z), fixed: true });
+  return lying(cupFilling.cup(DRINK, share), { at: workBench.place(CUP.x, CUP.z), fixed: true });
 }
 
 /** A lip over the cup, tipped to the left and set upright again: the act `pours`. */
@@ -235,7 +238,7 @@ function shakes(): IStagedCase {
   const held = (y: number, z: number): IAutoMovieFrameReference => outAt({ x: -0.12, y: 1.32 + y, z: 0.3 + z }, { x: 0.6, y: 0.8, z: 0 }, AXES.ahead);
   return companyCase("service-cocktail-shake", {
     seconds: 10.4, boxes: [workBench()],
-    things: () => [cup(), lying(create({ location: here(), id: "shaker", kind: "cocktailShaker", ...REFERENCE.cocktailShaker }), { at: workBench.place(STAND.x, STAND.z) }), loose(create({ location: here(), id: "cap", kind: "shakerCap", ...REFERENCE.shakerCap }))],
+    things: () => [cup(), lying(create({ location: here(), id: "shaker", kind: "cocktailShaker", ...REFERENCE.cocktailShaker, stream: { ...cupFilling.stream(FLOW, 0.08), color: DRINK } }), { at: workBench.place(STAND.x, STAND.z) }), loose(create({ location: here(), id: "cap", kind: "shakerCap", ...REFERENCE.shakerCap }))],
     does: () => [
       inHand.holds("cap", { a: onPart("cap", "seat"), b: onPart("shaker", "capSeat") }, at("uncaps/begin")),
       propAct.takes({ id: "takes", from: BEGIN, thing: "shaker", grip: roundBody("shaker", "right", 0.07, 0.04), lies: rest, arrives: 0.7, closes: ROUND, holds: at("puts/leaves") }),
@@ -243,7 +246,7 @@ function shakes(): IStagedCase {
       propAct.leads("raises", at("takes/end"), tin, [[held(0, 0), 0.6]], within(15)), propAct.rounds({ id: "shakes", from: at("raises/arrival0"), end: tin, places: [[held(0.03, 0.09), 0.25], [held(-0.03, -0.09), 0.75], [held(0, 0), 1]], count: 7, seconds: 2 / 7, hold: within(15) }),
       propAct.brings("steadies", at("shakes/end"), [propAct.comes(tin, worldAt({ x: -0.12, y: 1.15, z: 0.34 }), 0.4, within(8))], at("uncaps/arrival0")),
       propAct.leads("uncaps", at("steadies/brought"), cap, [[shifted(tin, { x: 0.02, y: 0.3 }), 0.3]], within(25)), propAct.puts({ id: "lays", from: at("uncaps/arrival0"), thing: "cap", on: workBench.spot(0.3, 0.4), arrives: 0.6, returns: { side: "left" } }),
-      ...pours(at("uncaps/arrival0"), onPart("shaker", "mouth"), { turnX: { type: "held", value: 100 } }), propAct.puts({ id: "puts", from: at("pours/end"), thing: "shaker", on: rest, arrives: 0.6 }),
+      ...pours(at("uncaps/arrival0"), onPart("shaker", "mouth"), { turnX: { type: "held", value: 100 } }), ...cupFilling.fills("shaker", at("pours/tipped"), FLOW), propAct.puts({ id: "puts", from: at("pours/end"), thing: "shaker", on: rest, arrives: 0.6 }),
       seen.apart(onPart("cap", "grip"), onPart("shaker", "capSeat"), "pours/tipped", { least: 0.1 }),
     ],
   });
