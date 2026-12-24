@@ -9,7 +9,7 @@ description: Decides which motion and rig types, union variants and fields the c
 
 Write authorable types as closed unions and parameters.
 
-Apply this page to every type in `@automovie/interface` that describes a motion, a rig or the result of compiling them. Let such a type name only what the [general engine](../../../../../.agents/skills/project/SKILL.md#general-engine) works on. Express an action, body part or body as a value, such as a parameter, a path or the identifier of a joint that the rig declares, never as its own type, union variant or field.
+Apply this page to every type in `@automovie/interface` that describes a motion, a rig or the result of compiling them. Let such a type name only what the engine works on: joint hierarchies with limits and masses, frames, constraints with priorities and tolerances, contacts and attachments that begin and end, paths, time and dependencies. The engine knows no action, body part or human, so a new motion or body needs no new type. Express an action, body part or body as a value, such as a parameter, a path or the identifier of a joint that the rig declares, never as its own type, union variant or field.
 
 Never list the names of actions or body parts in a string-literal union. Such a union fixes them in the language as separate types would.
 

@@ -13,7 +13,9 @@ This package has no test code and runs no tests. Check changed contracts with th
 
 ## Contracts
 
-Put authorable types here, following [compiler ownership](../../.agents/skills/project/SKILL.md#compiler-ownership) and the [declaration rules](../../.agents/skills/development/convention.md#declarations).
+Put authorable types here, following the [declaration rules](../../.agents/skills/development/convention.md#declarations). A declaration states the intended result and its inputs. What follows from them is a result type that the compiler fills. Expose a missing design choice as an authored parameter.
+
+- Keep a type with the package that uses it. When a contract crosses package boundaries, put the shared part here, and let others import it by type.
 
 - Keep all source type-only, with zero runtime dependencies, every import inside `src/` and `export type *` in every barrel.
 - Name contract files `IAutoMovie<Name>.ts` and tag files `AutoMovie<Name>.ts`, with no package name in either prefix.
