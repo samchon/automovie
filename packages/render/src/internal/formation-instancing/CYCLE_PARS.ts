@@ -4,6 +4,9 @@
  * adjacent samples. A rigid vertex has one row and a skinned one up to four,
  * so both bend by one law, that of linear blend skinning.
  *
+ * A motion that is played once runs for all members together, whatever their
+ * phase, and stays at its last sample.
+ *
  * A member's own radius comes out of the instance matrix it already carries,
  * which is stated relative to the unit's origin: the pivot a turning cue turns
  * the unit about. So the ground a turn covers is per member without a byte of
@@ -13,6 +16,7 @@
 export const CYCLE_PARS: string = `
 uniform sampler2D automovieCycleTexture;
 uniform float automovieCycleSamples;
+uniform float automovieCycleOnce;
 uniform float automovieCycleRows;
 uniform float automovieCycleAdvance;
 uniform float automovieCycleTurn;
@@ -43,15 +47,20 @@ float automovieCycleRadius() {
 }
 
 mat4 automovieCycleMatrix() {
-  float scaled =
-    fract(
+  bool once = automovieCycleOnce > 0.5;
+  float last = automovieCycleSamples - 1.0;
+  float scaled = once
+    ? clamp(automovieCycleAdvance, 0.0, 1.0) * last
+    : fract(
       automoviePhase +
       automovieCycleAdvance +
       automovieCycleRadius() * automovieCycleTurn
     ) * automovieCycleSamples;
   float first = floor(scaled);
   float blend = scaled - first;
-  float second = mod(first + 1.0, automovieCycleSamples);
+  float second = once
+    ? min(first + 1.0, last)
+    : mod(first + 1.0, automovieCycleSamples);
   mat4 carried = mat4(0.0);
   for (int i = 0; i < 4; ++i)
     if (automovieShares[i] > 0.0)

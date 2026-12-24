@@ -20,14 +20,15 @@ test("bakes a matrix for each part, joint and sample of each motion", (): void =
     read: (): IAutoMovieStagedSampleBody => motion.read(0, "right"),
   };
   const cycle = AutoMovieRenderFormationCycle.bakeFormationCycle({
-    built, parts, samples: 4, motions: [{ ...still, name: "stand" }, { ...still, name: "wait" }],
+    built, parts, samples: 4, motions: [{ ...still, name: "stand" }, { ...still, name: "wait", samples: 9 }],
   });
   assert.ok(cycle);
   try {
     assert.deepEqual(
-      [cycle.samples, [...cycle.takes.keys()], cycle.fallback.motion],
+      [cycle.fallback.samples, [...cycle.takes.keys()], cycle.fallback.motion],
       [4, ["stand", "wait"], "stand"],
     );
+    assert.equal(cycle.takes.get("wait")!.matrices.length, cycle.names.length * 3 * 9 * 4);
     // The tube has a skin, whose joints follow the parts.
     assert.ok(cycle.names.length > parts.length, cycle.names.join(" "));
     const { matrices, strideMeters }: typeof cycle.fallback = cycle.fallback;

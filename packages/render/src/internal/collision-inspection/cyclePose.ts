@@ -10,8 +10,9 @@ import type { ICollisionTopology } from "./ICollisionTopology";
 /**
  * The vertex stage's law for one member: fract(phase + advance + radius *
  * turn), with the radius read from the instance translation in the unit's XZ
- * plane, then the mixed baked matrices of the rows that carry the vertex, by
- * their shares, and the member's placement.
+ * plane, or the advance alone where the motion is played once, then the mixed
+ * baked matrices of the rows that carry the vertex, by their shares, and the
+ * member's placement.
  */
 export function cyclePose(
   mesh: THREE.InstancedMesh,
@@ -29,14 +30,14 @@ export function cyclePose(
   const visit: ReturnType<typeof readCycleInfluences> = readCycleInfluences(mesh.geometry);
   if (phases === undefined || visit === null) return null;
   const e: number[] = instance.elements;
-  const position: number = AutoMovieGeometryPopulationFormation.formationCyclePosition(
-    {
-      advance: cycle.uniforms.automovieCycleAdvance.value,
-      turn: cycle.uniforms.automovieCycleTurn.value,
-    },
-    phases.getX(index),
-    Math.hypot(e[12]!, e[14]!),
-  );
+  const advance: number = cycle.uniforms.automovieCycleAdvance.value;
+  const position: number = take.once
+    ? advance
+    : AutoMovieGeometryPopulationFormation.formationCyclePosition(
+        { advance, turn: cycle.uniforms.automovieCycleTurn.value },
+        phases.getX(index),
+        Math.hypot(e[12]!, e[14]!),
+      );
   const matrices: Map<number, THREE.Matrix4> = new Map();
   const rest: THREE.Vector3 = new THREE.Vector3();
   const carried: THREE.Vector3 = new THREE.Vector3();

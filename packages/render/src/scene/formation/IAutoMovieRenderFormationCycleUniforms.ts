@@ -8,6 +8,9 @@ export interface IAutoMovieRenderFormationCycleUniforms {
   /** Columns in the table: samples across one cycle. */
   automovieCycleSamples: THREE.IUniform<number>;
 
+  /** One where the take is played once and holds its last sample, else zero. */
+  automovieCycleOnce: THREE.IUniform<number>;
+
   /** Rows in the table: three per part. */
   automovieCycleRows: THREE.IUniform<number>;
 

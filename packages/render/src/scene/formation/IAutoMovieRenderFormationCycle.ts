@@ -17,8 +17,6 @@ import type { IAutoMovieRenderFormationCycleUniforms } from "./IAutoMovieRenderF
  * they perform, and how fast, belongs to the unit and changes with its cues.
  */
 export interface IAutoMovieRenderFormationCycle {
-  /** Even samples across one cycle; sample `samples` wraps to sample zero. */
-  samples: number;
 
   /** Names of the rigid parts and the joints of the skins, in the order of the rows of the table. */
   names: readonly string[];

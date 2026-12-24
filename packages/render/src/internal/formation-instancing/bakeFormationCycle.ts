@@ -25,7 +25,8 @@ import { prepareFormationMotion } from "./prepareFormationMotion";
  * object is left at the last sample, so extract geometry before baking.
  *
  * The sample that closes the loop is left out, because playback wraps the last
- * column to the first. The table holds even samples and the picture blends
+ * column to the first. A motion that is played once keeps the sample at its end.
+ * Each motion has its own number of samples. The table holds even samples and the picture blends
  * between two of them, so a turn between two samples is not exact.
  *
  * A motion that cannot be used is named by an error beside the cycles of the
@@ -36,7 +37,7 @@ export function bakeFormationCycle({
   built,
   parts,
   motions = [],
-  samples = FORMATION_CYCLE_SAMPLES,
+  samples: shared = FORMATION_CYCLE_SAMPLES,
 }: IAutoMovieRenderBakeFormationCycleProps): IAutoMovieResult<
   IAutoMovieRenderFormationCycle | null,
   IAutoMovieConstraintError
@@ -70,7 +71,22 @@ export function bakeFormationCycle({
       });
     }
     names.add(motion.name);
-    if (motion.interval.end <= motion.interval.start || samples < 1) {
+    const samples: number = motion.samples ?? shared;
+    const least: number = motion.once ? 2 : 1;
+    if (!Number.isSafeInteger(samples) || samples < least) {
+      errors.push({
+        domain: "constraint",
+        kind: "range",
+        severity: "error",
+        path: motion.samples === undefined ? "$input.samples" : `${path}.samples`,
+        value: samples,
+        expected: `A whole number of at least ${least}`,
+        reason: `The motion "${motion.name}" of a crowd cannot be baked at ${samples} samples`,
+        fix: "State more samples, or leave the number out.",
+      });
+      continue;
+    }
+    if (motion.interval.end <= motion.interval.start) {
       errors.push({
         domain: "constraint",
         kind: "range",
@@ -115,6 +131,8 @@ export function bakeFormationCycle({
         admitted.map(
           ({
             motion,
+            samples,
+            once,
             strideMeters,
             periodSeconds,
             place,
@@ -153,13 +171,12 @@ export function bakeFormationCycle({
             texture.generateMipmaps = false;
             texture.colorSpace = THREE.NoColorSpace;
             texture.needsUpdate = true;
-            return { motion, strideMeters, periodSeconds, matrices, texture };
+            return { motion, samples, once, strideMeters, periodSeconds, matrices, texture };
           },
         ),
     );
   const fallback: IAutoMovieRenderFormationCycleTake = takes[0]!;
   const value: IAutoMovieRenderFormationCycle = {
-    samples,
     names: rows.map(({ name }): string => name),
     takes: new Map(
       takes.map((take): readonly [string, IAutoMovieRenderFormationCycleTake] => [
@@ -171,7 +188,8 @@ export function bakeFormationCycle({
     active: fallback,
     uniforms: {
       automovieCycleTexture: { value: fallback.texture },
-      automovieCycleSamples: { value: samples },
+      automovieCycleSamples: { value: fallback.samples },
+      automovieCycleOnce: { value: fallback.once ? 1 : 0 },
       automovieCycleRows: { value: rows.length * 3 },
       automovieCycleAdvance: { value: 0 },
       automovieCycleTurn: { value: 0 },

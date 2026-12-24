@@ -3,6 +3,12 @@ export interface IFormationCycleSource {
   /** The name that a cue selects it by. */
   readonly motion: string;
 
+  /** Even samples that are baked. */
+  readonly samples: number;
+
+  /** Whether it holds its last sample instead of going on with the first. */
+  readonly once: boolean;
+
   readonly periodSeconds: number;
 
   /** Metres a member goes in one cycle. */

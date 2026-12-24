@@ -6,7 +6,8 @@ import { readFormationCycleMatrix } from "./readFormationCycleMatrix";
 
 /**
  * Read and linearly mix two neighboring canonical baked samples into a CPU
- * rest-to-posed matrix, closing the last sample back into the first. Valid
+ * rest-to-posed matrix, closing the last sample back into the first, or staying
+ * at the last where the take is played once. Valid
  * finite position, positive sample count and complete selected take are
  * producer premises. JavaScript arithmetic over Float32 table data follows the
  * shader law without claiming bit-identical native GLSL or observed
@@ -22,15 +23,19 @@ export function sampleFormationCycleMatrix(
     throw new RangeError(
       `Formation cycle part ${part} is outside 0..${cycle.names.length - 1}.`,
     );
-  const wrapped: number = position - Math.floor(position);
-  const scaled: number = wrapped * cycle.samples;
+  const { samples, once }: IAutoMovieRenderFormationCycleTake = take;
+  const scaled: number = once
+    ? Math.min(Math.max(position, 0), 1) * (samples - 1)
+    : (position - Math.floor(position)) * samples;
   const first: number = Math.floor(scaled);
   const blend: number = scaled - first;
-  const second: number = (first + 1) % cycle.samples;
+  const second: number = once
+    ? Math.min(first + 1, samples - 1)
+    : (first + 1) % samples;
   return readFormationCycleMatrix({
     matrices: take.matrices,
     part,
-    samples: cycle.samples,
+    samples,
     sample: first,
     blend: { second, share: blend },
   });

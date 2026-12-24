@@ -18,13 +18,14 @@ export function createFormationCycleLiteral(): IAutoMovieRenderFormationCycle {
   );
   const take: IAutoMovieRenderFormationCycle["active"] = {
     motion: "walk",
+    samples: 2,
+    once: false,
     strideMeters: 1,
     periodSeconds: 1,
     matrices,
     texture,
   };
   return {
-    samples: 2,
     names: ["body"],
     takes: new Map([["walk", take]]),
     fallback: take,
@@ -32,6 +33,7 @@ export function createFormationCycleLiteral(): IAutoMovieRenderFormationCycle {
     uniforms: {
       automovieCycleTexture: { value: texture },
       automovieCycleSamples: { value: 2 },
+      automovieCycleOnce: { value: 0 },
       automovieCycleRows: { value: 3 },
       automovieCycleAdvance: { value: 0 },
       automovieCycleTurn: { value: 0 },

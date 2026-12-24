@@ -20,7 +20,7 @@ export interface IAutoMovieRenderBakeFormationCycleProps {
   parts: readonly THREE.Mesh[];
 
   /**
-   * Even samples across one cycle; omission uses
+   * Even samples across each motion that states none; omission uses
    * AutoMovieRenderFormationCycleSamples.
    */
   samples?: number;

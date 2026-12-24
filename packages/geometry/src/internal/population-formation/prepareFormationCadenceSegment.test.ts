@@ -23,6 +23,14 @@ describe("prepareFormationCadenceSegment", (): void => {
     assert.deepEqual(step(start, { motion: "idle", seconds: 2, distance: 3, turn: 1 }), { take: idle, advance: 1.5, turn: 0.5 });
   });
 
+  test("begins a take that is played once where its motion begins and goes on through the gap behind", (): void => {
+    const fall = { ...take("fall", 0, 2), once: true };
+    const read = prepareFormationCadenceSegment({ takes: new Map([["fall", fall]]), fallback: walk });
+    const begun = read(start, { motion: "fall", seconds: 1, distance: 3, turn: 1 });
+    assert.deepEqual(begun, { take: fall, advance: 0.5, turn: 0 });
+    assert.equal(read(begun, { motion: "fall", seconds: 3, distance: 0, turn: 0 }).advance, 2);
+  });
+
   test("plays the first take for a segment without a motion and leaves the previous cadence unchanged", (): void => {
     assert.deepEqual(step(start, { motion: null, seconds: 0, distance: 1, turn: 0 }).take, walk);
     assert.deepEqual(start, { take: walk, advance: 1, turn: 0.5 });

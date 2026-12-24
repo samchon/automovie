@@ -126,7 +126,7 @@ export function readCollisionInstances(
           ? null
           : cycle === undefined || take === undefined
             ? topology.bounds
-            : cycleBounds(mesh.geometry, topology, cycle, take);
+            : cycleBounds(mesh.geometry, topology, take);
       surface = { topology, local };
     }
     const { topology, local }: IInstanceSurface = surface;

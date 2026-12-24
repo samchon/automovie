@@ -172,12 +172,12 @@ describe("occludeFilmIndirectStage", (): void => {
         matrices, 1, 3, THREE.RGBAFormat, THREE.FloatType,
       );
       const take: IAutoMovieRenderFormationCycle["active"] = {
-        motion: "walk", strideMeters: 1, periodSeconds: 1, matrices, texture,
+        motion: "walk", samples: 1, once: false, strideMeters: 1, periodSeconds: 1, matrices, texture,
       };
       const cycles: IAutoMovieRenderFormationCycle[] = cards.map(() => ({
-        samples: 1, names: ["card"], active: take, fallback: take, takes: new Map([["walk", take]]),
+        names: ["card"], active: take, fallback: take, takes: new Map([["walk", take]]),
         uniforms: {
-          automovieCycleTexture: { value: texture }, automovieCycleSamples: { value: 1 },
+          automovieCycleTexture: { value: texture }, automovieCycleSamples: { value: 1 }, automovieCycleOnce: { value: 0 },
           automovieCycleRows: { value: 3 }, automovieCycleAdvance: { value: 0 }, automovieCycleTurn: { value: 0 },
         },
       }));

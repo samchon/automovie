@@ -10,7 +10,9 @@ export interface IAutoMovieFormationMotion {
   formation: string;
 
   /**
-   * Name of the motion that the members repeat during this cue.
+   * Name of the motion that the members repeat during this cue. One that is given
+   * to be played once, as a fall, begins with the cue and then holds its last
+   * pose, also after the cue, until a cue names another motion.
    *
    * Omitted, each model repeats the first motion that is given for it. A name
    * that a model does not have is told, and its members repeat the first one.

@@ -8,25 +8,28 @@ import type * as THREE from "three";
  * of the cycle itself: how far one turn of it carries a body, and how long one
  * turn of it lasts when nothing carries the body at all.
  *
- * Stride is a bake-derived estimate: the lowest part's closed horizontal path
- * and lower-half-height occupancy approximate contact, rather than proving
- * no-slip contact for arbitrary authored motions.
+ * A foot stays on the ground as well as it does in the motion, while the unit
+ * goes evenly.
  */
 export interface IAutoMovieRenderFormationCycleTake {
+  /** Even samples across one cycle; sample `samples` wraps to sample zero. */
+  samples: number;
+
+  /**
+   * Whether it is played once and holds its last sample, which is then the pose
+   * at the end of the motion.
+   */
+  once: boolean;
+
   /** Name of the motion this take was baked from. */
   motion: string;
 
   /**
-   * Ground meters one turn of this cycle carries a member.
+   * Ground meters one turn of this cycle carries a member: what the root of the
+   * motion travels in its interval.
    *
-   * Estimated from the lowest part's closed horizontal path, halved and divided
-   * by the fraction of samples in its lower half-height range. This
-   * approximates a reciprocating planted foot; arbitrary paths and contact
-   * schedules need not satisfy that premise.
-   *
-   * Zero when the cycle carries a body nowhere: an idle, a salute, a figure
-   * with nothing to plant. Such a take is played on {@link periodSeconds}
-   * instead, which is the only honest reading of a cycle no ground drives.
+   * Zero when the cycle carries a body nowhere, as an idle or a salute, and when
+   * it is played once. Such a take is played on {@link periodSeconds} instead.
    */
   strideMeters: number;
 

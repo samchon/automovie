@@ -482,11 +482,11 @@ export function checkRenderCoverage(report?: (line: string) => void): string[] {
     const rows = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0]);
     const table = new THREE.DataTexture(rows, 1, 3, THREE.RGBAFormat, THREE.FloatType);
     table.needsUpdate = true;
-    const take = { motion: "walk" as const, strideMeters: 1, periodSeconds: 1, matrices: rows, texture: table };
+    const take = { motion: "walk" as const, samples: 1, once: false, strideMeters: 1, periodSeconds: 1, matrices: rows, texture: table };
     const cycle = {
-      samples: 1, names: ["card"], active: take, fallback: take, takes: new Map([["walk", take]]),
+      names: ["card"], active: take, fallback: take, takes: new Map([["walk", take]]),
       uniforms: {
-        automovieCycleTexture: { value: table }, automovieCycleSamples: { value: 1 },
+        automovieCycleTexture: { value: table }, automovieCycleSamples: { value: 1 }, automovieCycleOnce: { value: 0 },
         automovieCycleRows: { value: 3 }, automovieCycleAdvance: { value: 0 }, automovieCycleTurn: { value: 0 },
       },
     };

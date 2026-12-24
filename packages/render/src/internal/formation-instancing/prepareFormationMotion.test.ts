@@ -38,8 +38,7 @@ describe("a crowd that repeats a compiled motion", (): void => {
   test("keeps the hop of the body and gives its way to the crowd", (): void => {
     const baked: ReturnType<typeof bakeFormationCycle> = bake([hop(3)]);
     assert.ok(baked.success && baked.value);
-    const { takes, samples } = baked.value;
-    const { strideMeters, periodSeconds, matrices } = takes.get("hop")!;
+    const { samples, strideMeters, periodSeconds, matrices } = baked.value.takes.get("hop")!;
     assert.equal(samples, 4);
     assert.equal(periodSeconds, 2);
     assert.ok(Math.abs(strideMeters - 3) < 1e-6);
@@ -57,6 +56,19 @@ describe("a crowd that repeats a compiled motion", (): void => {
     assert.ok(baked.value?.takes.has("hop"));
     // The hop is 0.1 m high where it is cut off.
     assert.ok((baked.errors[0]!.value as number) > 0.005);
+  });
+
+  test("bakes a motion that is played once to its end, with its way", (): void => {
+    const baked: ReturnType<typeof bakeFormationCycle> = bake([{ ...hop(3, { start: 0, end: 1 }), once: true }]);
+    assert.ok(baked.success && baked.value);
+    const { once, strideMeters, matrices } = baked.value.takes.get("hop")!;
+    assert.deepEqual([once, strideMeters], [true, 0]);
+    const moved = (row: number): number[] => [0, 1, 2, 3].map((sample): number => matrices[(row * 4 + sample) * 4 + 3]!);
+    for (const [i, x] of moved(0).entries()) assert.ok(Math.abs(x - i / 2) < 1e-5, `${x} m along the way`);
+    assert.ok(Math.abs(moved(1)[3]! - 0.1) < 1e-5);
+    const few: ReturnType<typeof bakeFormationCycle> = bake([{ ...hop(0), once: true, samples: 1 }, { ...hop(0), name: "sway" }]);
+    assert.ok(!few.success);
+    assert.deepEqual([few.errors.map(({ path }) => path), [...few.value!.takes.keys()]], [["$input.motions[0].samples"], ["sway"]]);
   });
 
   test("names a period without length and a name that is used twice, and bakes the rest", (): void => {
