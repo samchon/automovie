@@ -194,7 +194,11 @@ export function traceMotionDemand({ staging, reads, outputs }: AutoMovieKinemati
     for (const { from, to, prefers } of durations) {
       if (from !== moment && to !== moment) continue;
       [from, to].forEach(use);
-      if (prefers === null || typeof prefers === "number" || !("type" in prefers)) continue;
+      if (prefers === null || typeof prefers === "number") continue;
+      if (prefers.type === "curve") {
+        prefers.keys.forEach(({ moment: key }): void => use(key));
+        continue;
+      }
       need(frameUnknowns(staging, prefers.frame), { from, to: from });
       need(frameUnknowns(staging, prefers.to), { from: to, to });
     }

@@ -12,6 +12,7 @@ import { addMoment } from "./addMoment";
 import { checkNumber } from "./checkNumber";
 import { findCallers } from "./findCallers";
 import { findEntry } from "./findEntry";
+import { isLateChoice } from "./isLateChoice";
 import { momentFields } from "./momentFields";
 import { ownMomentKey } from "./ownMomentKey";
 
@@ -19,8 +20,9 @@ import { ownMomentKey } from "./ownMomentKey";
  * Find the number of the moment that a reference means. An offset, or a share of a time,
  * makes a moment of its own once and is tied to its origin.
  *
- * A statement in a group that is called off owns its begin and its end. Each is made once
- * and stands at the moment that the author named.
+ * A statement in a group that is called off owns its begin and its end, and a choice that
+ * waits for its condition owns its begin. Each is made once and stands at the moment that the
+ * author named.
  *
  * @returns -1 when it was not found, with the fault in the report.
  */
@@ -69,7 +71,8 @@ export function findMoment(reading: IReading, reader: IMomentReader, reference: 
     const stated = momentFields(node);
     const [name, own] = stated[side === "begin" ? 0 : 1];
     const named: number = own === null ? 1 : guard(ownMomentKey(entry.address, name.join(".")), node.id, (): number => findMoment(reading, entry, own, [...entry.segments, ...name]));
-    if (named < 0 || findCallers(entry).length === 0) return named;
+    const late: boolean = node.type === "choice" && isLateChoice(node);
+    if (named < 0 || (late === false && findCallers(entry).length === 0)) return named;
     // What is called off must not take the moment of another statement with it.
     const one: "begin" | "end" = own !== null && stated[0][1] === stated[1][1] ? "begin" : side;
     return derive(ownMomentKey(entry.address, one), segments, (): number => {

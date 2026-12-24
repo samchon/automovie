@@ -153,9 +153,62 @@ describe("Seconds of all moments", (): void => {
     assert.ok([3, 4, 5].every((late) => Number.isNaN(seconds[late])));
   });
 
-  test("a form that is not solved yet is refused and never passed over", (): void => {
-    const falling: IAutoMovieResolvedDuration = { ...bound(0, 1, 0, Infinity), prefers: { keys: [{ at: { type: "instant", id: "start" }, value: 1 }] } };
-    assert.deepEqual(refuseStaged(solve(free(0), [falling])).map(({ kind }) => kind), ["unsupported"]);
+  describe("wanted seconds that follow a curve", (): void => {
+    const curve = (...keys: readonly (readonly [moment: number, value: number])[]): IAutoMovieResolvedDuration.ICurve => ({
+      type: "curve", keys: keys.map(([at, value]) => ({ moment: at, value, rate: null })),
+    });
+    /** Passes that follow each other from the begin on, all with one curve. */
+    const passes = (count: number, prefers: IAutoMovieResolvedDuration.ICurve): IAutoMovieResolvedDuration[] =>
+      Array.from({ length: count }, (_, pass) => ({ ...bound(pass === 0 ? 0 : pass + 1, pass + 2, 0.01, Infinity), prefers }));
+    const lengths = (seconds: Float64Array, count: number): readonly number[] =>
+      Array.from({ length: count }, (_, pass) => seconds[pass + 2]! - (pass === 0 ? 0 : seconds[pass + 1]!));
+
+    test("one key is a number, and none that comes is no wish", (): void => {
+      near(acceptStaged(solve(free(3), passes(3, curve([0, 0.7])))).seconds, [0, 0, 0.7, 1.4, 2.1]);
+      const { seconds, missed } = acceptStaged(solve([...free(3), moment()], passes(3, curve([5, 0.7])), [{ moment: 5, second: null }]));
+      near(seconds, [0, 0, 0.01, 0.02, 0.03]);
+      assert.equal(missed.length, 0);
+    });
+
+    test("each pass is as long as the curve says at its begin", (): void => {
+      // Two keys without a rate rest at both ends: v(t) = 1.2 - 0.6 (3 s^2 - 2 s^3) with s = t / 60.
+      const { seconds, missed } = acceptStaged(solve([...free(40), moment(60)], passes(40, curve([0, 1.2], [42, 0.6]))));
+      assert.equal(missed.length, 0);
+      lengths(seconds, 40).forEach((length, pass) => {
+        const s: number = (pass === 0 ? 0 : seconds[pass + 1]!) / 60;
+        assert.ok(Math.abs(length - (1.2 - 0.6 * s * s * (3 - 2 * s))) < 1e-3);
+      });
+    });
+
+    test("passes that are pressed give way in proportion to the curve", (): void => {
+      const count: number = 100;
+      const wide: Float64Array = acceptStaged(solve(free(count), passes(count, curve([0, 1.2], [count + 1, 0.6])))).seconds;
+      const end: number = 0.8 * wide[count + 1]!;
+      const { seconds } = acceptStaged(solve(
+        free(count, end), [...passes(count, curve([0, 1.2], [count + 1, 0.6])), bound(count + 1, 1, 0, 0)],
+      ));
+      const shares: readonly number[] = lengths(seconds, count).map((length, pass) => {
+        const s: number = (pass === 0 ? 0 : seconds[pass + 1]!) / end;
+        return length / (1.2 - 0.6 * s * s * (3 - 2 * s));
+      });
+      assert.ok(Math.max(...shares) - Math.min(...shares) < 1e-3);
+    });
+
+    test("the order of the durations changes no second beyond the tolerance", (): void => {
+      const rows = passes(30, curve([0, 0.6], [31, 1.2]));
+      const [first, turned] = [rows, [...rows].reverse()].map((durations) => acceptStaged(solve(free(30), durations)).seconds);
+      first!.forEach((second, index) => assert.ok(Math.abs(second - turned![index]!) < 1e-3));
+    });
+
+    test("a key at an event changes no pass that began before it", (): void => {
+      const rows = passes(6, curve([0, 1], [8, 0.4]));
+      const moments = [...free(6), moment()];
+      const open: Float64Array = acceptStaged(solve(moments, rows, [{ moment: 8, second: null }])).seconds;
+      near(open, [0, 0, 1, 2, 3, 4, 5, 6]);
+      const { seconds, missed } = acceptStaged(solve(moments, rows, [{ moment: 8, second: 2.5 }]));
+      near(seconds, [0, 2.5, 1, 2, 3, 3.4, 3.8, 4.2]);
+      assert.equal(missed.length, 0);
+    });
   });
 
   /** A bound that the staging itself needs. */

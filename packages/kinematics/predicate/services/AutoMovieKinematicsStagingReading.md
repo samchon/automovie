@@ -33,7 +33,7 @@ A cycle whose passes nothing bounds is refused as `missing`. No other number end
 
 `AutoMovieKinematicsStagingReading.test.ts` reads three stagings of unlike rigs and stagings of a machine with six equal legs. It compares every order of the statements, passes and phases, 500 steps along a screw with the closed formula, a mirror and a sixth of a turn with their own repetition, places on surfaces, numbers of a rig, the weights of a choice over 8,000 draws, rings, groups, own starts and ranks. These 28 tests passed in a plain Node process on 2026-12-24.
 
-The rest was written afterwards and was not run. It covers cycles until a moment, statements that are called off, events, choices with conditions, the moments of drawn numbers and scattered places over 4,000 passes, a shift in time, places on round solids, names of an outer scope, a cord that is cut and formed, unlike approaches of equal wishes, and three warnings. Every expected value follows from the declaration, from the law or from geometry.
+The rest was written afterwards and was not run. It covers cycles until a moment, statements that are called off, events, choices with conditions, the own moment of a choice that waits, the moments of a wish that follows a curve, the moments of drawn numbers and scattered places over 4,000 passes, a shift in time, places on round solids, names of an outer scope, a cord that is cut and formed, unlike approaches of equal wishes, and three warnings. Every expected value follows from the declaration, from the law or from geometry.
 
 These refusals are of possible requests:
 

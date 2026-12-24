@@ -59,7 +59,7 @@ export interface IReading {
   /** The moment from which each moment with an offset is counted. */
   readonly bases: Map<number, number>;
 
-  /** The moment that the author named for each moment that a called off statement owns. */
+  /** The moment that the author named for each moment that a called off statement or a late choice owns. */
   readonly named: Map<number, number>;
 
   /** What times and poses have decided so far. */

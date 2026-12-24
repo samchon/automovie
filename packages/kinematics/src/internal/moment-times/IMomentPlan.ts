@@ -30,4 +30,7 @@ export interface IMomentPlan {
 
   /** Seconds of the plan before this one, `null` for the first plan. */
   readonly before: Float64Array | null;
+
+  /** Seconds that curves gave in the plan before, by the number of the duration. */
+  readonly wishes: ReadonlyMap<number, number>;
 }

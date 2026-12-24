@@ -10,7 +10,12 @@ export interface IAutoMovieResolvedChoice {
   /** The choice as it was declared. */
   readonly choice: IAutoMovieStagingChoice;
 
-  /** Number of the moment of choice. */
+  /**
+   * Number of its own moment of choice, which is bound 0 to 0 to the one that the author
+   * names. It is the `begin` of the address and stays when the choice was decided. While
+   * the choice is open it is an event that does not come, so what waits for it does not
+   * either, and everything else keeps its second.
+   */
   readonly moment: number;
 
   /** Number of the last moment of the group that will be taken. */
@@ -18,7 +23,8 @@ export interface IAutoMovieResolvedChoice {
 
   /**
    * When each group can be taken, in the order of the groups: a condition at the
-   * moment of choice, with its names already found, or `null` for always.
+   * moment that the author names, whose second is known while the choice is open, with
+   * its names already found, or `null` for always.
    */
   readonly when: readonly (IAutoMovieResolvedStatement | null)[];
 

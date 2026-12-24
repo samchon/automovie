@@ -633,8 +633,14 @@ describe("Reading of a staging", (): void => {
     const read = (...groups: readonly (readonly number[])[]): IAutoMovieResolvedStaging =>
       acceptStaged(readStaged(stageSixLegged([START, which]), groups.map((taken) => ({ type: "taken", address: { path: ["which"], passes: [] }, groups: taken }))));
     const [open] = read().choices;
-    assert.equal(open?.moment, read().statements[0]?.from);
-    assert.deepEqual(open?.when.map((condition) => condition?.from ?? null), [open?.moment, null]);
+    const start: number | undefined = read().statements[0]?.from;
+    assert.deepEqual(open?.when.map((condition) => condition?.from ?? null), [start, null]);
+    // The choice waits at a moment of its own, which stays when it was decided.
+    for (const staging of [read(), read([0, 1]), read([1])]) {
+      const own: number = staging.moments.findIndex(({ statement, side }) => side === "begin" && statement?.path.join("/") === "which");
+      assert.equal(own, open?.moment);
+      assert.ok(staging.durations.some(({ from, to, least, most }) => from === start && to === own && least === 0 && most === 0));
+    }
     assert.deepEqual(open?.groups.map((group) => group.map(({ address }) => address.path.join("/"))), [["which/one/asks"], []]);
     assert.equal(read().statements.length, 1);
     assert.deepEqual(read([0, 1]).statements.map(({ address }) => address.path.join("/")), ["start", "which/one/asks"]);
@@ -658,7 +664,7 @@ describe("Reading of a staging", (): void => {
   });
 
   test("a choice in a cycle asks at the moment of each pass", (): void => {
-    const { choices }: IAutoMovieResolvedStaging = acceptStaged(readStaged(stageSixLegged([START, {
+    const { choices, durations }: IAutoMovieResolvedStaging = acceptStaged(readStaged(stageSixLegged([START, {
       type: "cycle", id: "steps", location, from: at("start"), until: { type: "passes", count: 3 }, period: { prefers: 1 },
       members: [{ phase: 0, statements: [
         { type: "instant", id: "down", location, bounds: [{ after: { type: "edge", statement: "steps", side: "begin" }, least: 0.1 }] },
@@ -667,7 +673,23 @@ describe("Reading of a staging", (): void => {
     }])));
     assert.deepEqual(choices.map(({ address }) => address), [0, 1, 2].map((pass) => ({ path: ["steps", "which"], passes: [pass] })));
     assert.equal(new Set(choices.map(({ moment }) => moment)).size, 3);
-    for (const { moment, when } of choices) assert.equal(when[0]?.from, moment);
+    for (const { moment, when } of choices)
+      assert.ok(durations.some(({ from, to, least, most }) => from === when[0]?.from && to === moment && least === 0 && most === 0));
+  });
+
+  test("the wanted seconds of a cycle may follow a curve over moments", (): void => {
+    const staging = (id: string): IAutoMovieStaging => stageSixLegged([START, { type: "instant", id: "last", location, bounds: [{ after: at("start"), least: 9 }] }, {
+      type: "cycle", id: "steps", location, from: at("start"), until: { type: "passes", count: 3 },
+      period: { prefers: { keys: [{ at: at("start"), value: 1.2 }, { at: at(id), value: 0.6, rate: 0.1 }] } },
+      members: [{ phase: 0, statements: [asks("asks", { type: "edge", statement: "steps", side: "begin" })] }],
+    }]);
+    const { durations, statements }: IAutoMovieResolvedStaging = acceptStaged(readStaged(staging("last")));
+    const of = (id: string): number => statements.find(({ address }) => address.path.join("/") === id)!.from;
+    const wishes = durations.flatMap(({ prefers }) => (prefers === null ? [] : [prefers]));
+    assert.deepEqual(wishes, Array.from({ length: 3 }, () => ({
+      type: "curve", keys: [{ moment: of("start"), value: 1.2, rate: null }, { moment: of("last"), value: 0.6, rate: 0.1 }],
+    })));
+    assert.deepEqual(refuseStaged(readStaged(staging("nowhere"))).map(({ kind }) => kind), ["reference"]);
   });
 
   test("a draw leaves out the groups that cannot be taken", (): void => {

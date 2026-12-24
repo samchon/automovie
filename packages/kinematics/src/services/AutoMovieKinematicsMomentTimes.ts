@@ -24,8 +24,9 @@ export namespace AutoMovieKinematicsMomentTimes {
     readonly tolerance: number;
 
     /**
-     * Every event. One that is still open is handed over as one that never comes,
-     * because the plan up to it is the same.
+     * Every event, and the own moment of every choice that waits for its condition. One
+     * that is still open is handed over as one that never comes, because the plan up to
+     * it is the same. A choice that was decided comes at the planned second.
      */
     readonly events: readonly IEvent[];
 

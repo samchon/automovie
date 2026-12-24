@@ -1,9 +1,9 @@
-import type { IAutoMovieResolvedBody, IAutoMovieResolvedStatement, IAutoMovieStagingChoice } from "@automovie/interface";
+import type { IAutoMovieResolvedBody, IAutoMovieResolvedStatement } from "@automovie/interface";
 
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import { addDuration } from "./addDuration";
-import { findMoment } from "./findMoment";
+import { choiceMoment } from "./choiceMoment";
 import { isUnsurePass } from "./isUnsurePass";
 import { isWithin } from "./isWithin";
 import { statementBodyIds } from "./statementBodyIds";
@@ -34,7 +34,7 @@ export function boundMoments(reading: IReading, bodies: readonly IAutoMovieResol
   const limited: readonly IAutoMovieResolvedBody[] = present.filter(({ from, to }): boolean => from !== 0 || to !== 1);
   for (const entry of entries) {
     const { node, number, address } = entry;
-    if (node.type === "choice") boundChoice(entry, node);
+    if (node.type === "choice") boundChoice(entry);
     if (number < 0 || limited.length === 0 || node.type === "replace" || node.type === "manner") continue;
     const { from, to } = statements[number]!;
     const ids: ReadonlySet<string> = statementBodyIds(entry);
@@ -45,9 +45,9 @@ export function boundMoments(reading: IReading, bodies: readonly IAutoMovieResol
     }
   }
 
-  function boundChoice(choice: IReadingEntry, { at }: IAutoMovieStagingChoice): void {
-    const { address, segments, moment } = choice;
-    const begin: number = findMoment(reading, choice, at, [...segments, "at"]);
+  function boundChoice(choice: IReadingEntry): void {
+    const { address, moment } = choice;
+    const begin: number = choiceMoment(reading, choice);
     addDuration(reading, address, begin, moment, 0);
     for (const inner of entries) {
       if (inner.number < 0 || isWithin(inner, choice) === false) continue;

@@ -56,7 +56,7 @@ export function solvePlan(
       const seconds: Float64Array = shiftMoments(network, moments, answer.seconds, answer.giving);
       return {
         success: true,
-        value: { seconds: seconds.map((second: number, moment: number): number => never[moment] ? Number.NaN : second), rows, late },
+        value: { seconds: seconds.map((second: number, moment: number): number => never[moment] ? Number.NaN : second), rows, late, wishes: new Map() },
       };
     }
     if (answer.type !== "ring")

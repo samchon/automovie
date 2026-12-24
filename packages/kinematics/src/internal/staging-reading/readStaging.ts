@@ -19,6 +19,7 @@ import { checkMaterials } from "./checkMaterials";
 import { checkNumber } from "./checkNumber";
 import { checkPlaced } from "./checkPlaced";
 import { checkWishes } from "./checkWishes";
+import { choiceMoment } from "./choiceMoment";
 import { closeReport } from "./closeReport";
 import { countPasses } from "./countPasses";
 import { createReading } from "./createReading";
@@ -90,10 +91,9 @@ function count(reading: IReading, entry: IReadingEntry, needed: Map<string, numb
 }
 
 function writeChoice(reading: IReading, { entry, when, trials }: IReadingChoice): IAutoMovieResolvedChoice {
-  const { address, node, moment, segments } = entry;
-  const choice = node as IAutoMovieResolvedChoice["choice"];
+  const { address, node, moment } = entry;
   return {
-    address, choice, moment: findMoment(reading, entry, choice.at, [...segments, "at"]), end: moment, when,
+    address, choice: node as IAutoMovieResolvedChoice["choice"], moment: choiceMoment(reading, entry), end: moment, when,
     groups: trials.map(({ statements }): readonly IAutoMovieResolvedStatement[] => statements),
   };
 }

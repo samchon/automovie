@@ -13,6 +13,7 @@ import { addFinding } from "./addFinding";
 import { addressKey } from "./addressKey";
 import { closeReport } from "./closeReport";
 import { createReading } from "./createReading";
+import { isLateChoice } from "./isLateChoice";
 import { listStatements } from "./listStatements";
 import { orderFindings } from "./orderFindings";
 import { ownMomentKey } from "./ownMomentKey";
@@ -42,12 +43,15 @@ export function resolveStatement({ staging, statement }: AutoMovieKinematicsStat
   });
   return closeReport({ ...report, errors: orderFindings(report.errors), warnings: orderFindings(report.warnings) }, read!);
 
-  /** Find again which moments an offset, a share or a called off group has made. */
+  /** Find again which moments an offset, a share, a called off group or a late choice has made. */
   function recall({ durations, moments: all, statements }: IAutoMovieResolvedStaging, listed: number): void {
-    const called: ReadonlySet<string> = new Set(statements.flatMap(({ address, cuts }): readonly string[] => (cuts.length > 0 ? [addressKey(address)] : [])));
+    const owners: ReadonlySet<string> = new Set([
+      ...statements.flatMap(({ address, cuts }): readonly string[] => (cuts.length > 0 ? [addressKey(address)] : [])),
+      ...reading.entries.flatMap(({ address, node }): readonly string[] => (node.type === "choice" && isLateChoice(node) ? [addressKey(address)] : [])),
+    ]);
     all.forEach(({ between, statement: owner, side }: IAutoMovieResolvedMoment, moment: number): void => {
       if (between !== null) reading.derived.set(`${between.from} ${between.to} ${between.share}`, moment);
-      if (moment < listed || owner === null || side === "at" || called.has(addressKey(owner)) === false) return;
+      if (moment < listed || owner === null || side === "at" || owners.has(addressKey(owner)) === false) return;
       // An offset of the edge has the same owner and side, and it always comes later.
       const key: string = ownMomentKey(owner, side);
       if (reading.derived.has(key) === false) reading.derived.set(key, moment);

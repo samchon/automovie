@@ -10,4 +10,7 @@ export interface IMomentSolution {
 
   /** Numbers of durations that would bring a moment before one that already came. */
   readonly late: ReadonlySet<number>;
+
+  /** Seconds that curves gave, by the number of the duration. */
+  readonly wishes: ReadonlyMap<number, number>;
 }

@@ -1,7 +1,5 @@
 import type { IAutoMovieStagingAddress } from "../report/IAutoMovieStagingAddress";
 import type { IAutoMovieStagingOpponentLimit } from "../report/IAutoMovieStagingOpponentLimit";
-import type { IAutoMovieStagingCurve } from "../term/IAutoMovieStagingCurve";
-import type { AutoMovieResolvedNumbers } from "./AutoMovieResolvedNumbers";
 import type { IAutoMovieResolvedFrame } from "./IAutoMovieResolvedFrame";
 
 /** A bound between two moments. */
@@ -24,7 +22,7 @@ export interface IAutoMovieResolvedDuration {
    */
   readonly prefers:
     | number
-    | AutoMovieResolvedNumbers<IAutoMovieStagingCurve>
+    | IAutoMovieResolvedDuration.ICurve
     | IAutoMovieResolvedDuration.IReach
     | null;
 
@@ -35,6 +33,32 @@ export interface IAutoMovieResolvedDuration {
   readonly limit: IAutoMovieStagingOpponentLimit | null;
 }
 export namespace IAutoMovieResolvedDuration {
+  /** Seconds that change over time, joined between the keys as a declared curve. */
+  export interface ICurve {
+    /** The variant. */
+    readonly type: "curve";
+
+    /**
+     * The keys in the author's order.
+     *
+     * @minItems 1
+     */
+    readonly keys: readonly ICurve.IKey[];
+  }
+  export namespace ICurve {
+    /** One given value. */
+    export interface IKey {
+      /** Number of the moment at which it is given. */
+      readonly moment: number;
+
+      /** Seconds that are wanted there. */
+      readonly value: number;
+
+      /** Their change per second, or `null` for the one that the keys beside it give. */
+      readonly rate: number | null;
+    }
+  }
+
   /** `seconds` times `(distance now / distance)^power`. */
   export interface IReach {
     /** The variant. */
