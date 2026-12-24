@@ -46,11 +46,7 @@ export function createSackLoad(
         sag: params.sag,
         about: { x: 0, y: 0, z: -1 },
       });
-  return {
-    ...(hanging === undefined
-      ? {}
-      : { bends: [hanging.bend], rig: { channels: hanging.channels } }),
-    ...declareLoad(params, seed, {
+  const sack = declareLoad(params, seed, {
     name: "sack",
     parts: [
       {
@@ -89,8 +85,14 @@ export function createSackLoad(
     held: depth,
     mass: quantity<Dimension>("mass"),
     acoustic: "soft",
-  }),
-  };
+  });
+  return hanging === undefined
+    ? sack
+    : {
+        ...sack,
+        bends: [hanging.bend],
+        rig: { ...sack.rig, channels: hanging.channels },
+      };
 }
 
 type Dimension = AutoMovieArchetypeLoad.Dimension;

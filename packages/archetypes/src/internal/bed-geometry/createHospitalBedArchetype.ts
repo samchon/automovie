@@ -6,6 +6,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { BED_BUILD } from "./BED_BUILD";
 import { declareCareRails } from "./declareCareRails";
@@ -167,6 +168,7 @@ export function createHospitalBedArchetype(
     rig: {
       channels: [...under.channels, ...rails.channels],
       couplings: [...under.couplings, ...rails.couplings],
+      symmetries: sidesAlike([["leftSide", "rightSide"], ...rails.pairs]),
     },
     physics: {
       mass: quantity<Dimension>("mass"),

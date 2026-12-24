@@ -9,6 +9,7 @@ import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArch
 import type { AutoMovieArchetypeBunkBed } from "../../models/furniture/AutoMovieArchetypeBunkBed";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
 import { BED_BUILD } from "./BED_BUILD";
@@ -237,6 +238,13 @@ export function createBunkBedArchetype(
         aperture: BASE,
       }),
     ]),
+    rig: {
+      symmetries: sidesAlike([
+        ["leftSide", "rightSide"],
+        ["frontLeftLift", "frontRightLift"],
+        ["rearLeftLift", "rearRightLift"],
+      ]),
+    },
     physics: {
       mass,
       material: "composite",

@@ -7,6 +7,7 @@ import type {
 import type { AutoMovieArchetypeBarrel } from "../../models/furniture/AutoMovieArchetypeBarrel";
 import { difference } from "../authored-measures/difference";
 import { specimenChoice } from "../authored-measures/specimenChoice";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { BARREL_BANDS } from "./BARREL_BANDS";
 import { BARREL_DRUMS } from "./BARREL_DRUMS";
@@ -163,6 +164,7 @@ export function createBarrelArchetype(
         at: { part: kind, align: { y: "max" } },
       },
     ]),
+    rig: { symmetries: sidesAlike([["left", "right"]]) },
     physics: {
       mass: contents === undefined ? mass : { operator: "+", left: mass, right: { dimension: "load" } },
       material: "steel", rests: "steel",

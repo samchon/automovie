@@ -26,6 +26,9 @@ export interface ICareRails {
   /** The hold on top of each panel. */
   sites: Node<IAutoMovieModelSite<AutoMovieArchetypeBed.CareRail>>[];
 
+  /** The names of the left panel, each with the right panel's. */
+  pairs: readonly (readonly [string, string])[];
+
   /** The release of each panel. */
   channels: IAutoMovieRigChannel[];
 

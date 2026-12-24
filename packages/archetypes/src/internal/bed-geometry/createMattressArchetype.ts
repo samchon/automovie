@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import type { AutoMovieArchetypeMattress } from "../../models/furniture/AutoMovieArchetypeMattress";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { MATTRESS_COLOR } from "./MATTRESS_COLOR";
 import { declareBedSites } from "./declareBedSites";
@@ -41,6 +42,7 @@ export function createMattressArchetype(
       },
     ],
     sites: touching(declareBedSites("mattress", width, length)),
+    rig: { symmetries: sidesAlike([["leftSide", "rightSide"]]) },
     physics: { mass, material: "composite", acoustic: "soft" },
   };
 }

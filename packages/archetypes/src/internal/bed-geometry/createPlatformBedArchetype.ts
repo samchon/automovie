@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArch
 import type { AutoMovieArchetypePlatformBed } from "../../models/furniture/AutoMovieArchetypePlatformBed";
 import { difference } from "../authored-measures/difference";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
 import { BED_BUILD } from "./BED_BUILD";
@@ -116,6 +117,17 @@ export function createPlatformBedArchetype(
           })
         : []),
     ]),
+    rig: {
+      symmetries: sidesAlike([
+        ["leftSide", "rightSide"],
+        ...(raised
+          ? ([
+              ["frontLeftLift", "frontRightLift"],
+              ["rearLeftLift", "rearRightLift"],
+            ] as const)
+          : []),
+      ]),
+    },
     physics: { mass, material: "composite", acoustic: "soft" },
   };
 }

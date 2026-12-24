@@ -11,6 +11,7 @@ import type { AutoMovieArchetypeLoad } from "../../models/furniture/AutoMovieArc
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { LOAD_UNITS } from "./LOAD_UNITS";
 
@@ -80,6 +81,7 @@ export function declareLoad(
         })),
       },
     ]),
+    rig: { symmetries: sidesAlike([["left", "right"]]) },
     physics: { mass: form.mass, material: "composite", acoustic: form.acoustic },
   };
 }

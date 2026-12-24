@@ -8,6 +8,7 @@ import type {
 
 import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import type { AutoMovieArchetypeCrib } from "../../models/furniture/AutoMovieArchetypeCrib";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
 import { BED_BUILD } from "./BED_BUILD";
@@ -223,6 +224,13 @@ export function createCribArchetype(
         aperture: DECK,
       }),
     ]),
+    rig: {
+      symmetries: sidesAlike([
+        ["leftRail", "rightRail"],
+        ["frontLeftLift", "frontRightLift"],
+        ["rearLeftLift", "rearRightLift"],
+      ]),
+    },
     physics: { mass, material: "composite", acoustic: "soft" },
   };
 }

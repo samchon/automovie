@@ -94,6 +94,10 @@ export function declareCareRails(props: {
         length,
       }),
     ),
+    pairs: [
+      ["leftRail", "rightRail"],
+      ["leftRailDrop", "rightRailDrop"],
+    ],
     channels: RAILS.map(([side]) => releaseChannel(`${side}RailRelease`)),
     couplings: RAILS.map(([side]) =>
       shutUntilAny<Dimension>(`${side}RailDrop`, [{ by: `${side}RailRelease` }]),
