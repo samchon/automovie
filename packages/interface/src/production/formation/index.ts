@@ -26,7 +26,6 @@ export type * from "./IAutoMovieFormationSlotPlacement";
 export type * from "./IAutoMovieFormationSlotRecord";
 export type * from "./IAutoMovieFormationSlotState";
 export type * from "./IAutoMovieFormationStageMarkSet";
-export type * from "./IAutoMovieGeometryQueryFormation";
 export type * from "./IAutoMovieMaterializeCompiledFormation";
 export type * from "./IAutoMovieMaterializeCompiledFormationInventory";
 export type * from "./IAutoMoviePlaceFormationSlot";

@@ -1,4 +1,3 @@
-export type * from "./IAutoMovieGeometryQueryCamera";
 export type * from "./IAutoMovieProductionCheckCapture";
 export type * from "./IAutoMovieProductionCheckCaptureFrames";
 export type * from "./IAutoMovieProductionCheckCaptureSecond";

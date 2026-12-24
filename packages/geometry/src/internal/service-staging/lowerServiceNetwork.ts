@@ -6,7 +6,6 @@ import type {
   IAutoMovieModel,
   IAutoMovieServiceSegment,
   IAutoMovieStageSetPiece,
-  IAutoMovieSubjectContribution,
   IAutoMovieVector2,
 } from "@automovie/interface";
 
@@ -71,7 +70,7 @@ export function lowerServiceNetwork(
     // consumer could compose against, and there is nothing here to compose.
     set.push({ node: id, model: id, position: { x: 0, y: 0, z: 0 } });
   }
-  const value: IAutoMovieSubjectContribution = { models, set };
+  const value: IAutoMovieLowerServiceNetwork.IRuns = { models, set };
   const advice: Pick<IAutoMovieLowerServiceNetwork.IResult, "warnings"> =
     warnings.length === 0 ? {} : { warnings };
   return errors.length === 0
