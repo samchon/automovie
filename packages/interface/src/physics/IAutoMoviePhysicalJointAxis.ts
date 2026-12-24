@@ -3,10 +3,7 @@
  *
  * The parent-frame axis is unique within the joint. Physical limits are ordered
  * radians within [-pi, pi]. Motor stiffness and damping are nonnegative,
- * maximum torque positive. Runtime readers use zero passiveDamping and +1
- * coordinateSign when absent. A supplied sourceDomain describes the provider's
- * pre-sign authoring interval; physical limits must lie inside it after
- * applying the sign. validatePhysicalProfile checks these relationships.
+ * maximum torque positive. An absent passiveDamping is zero.
  */
 export interface IAutoMoviePhysicalJointAxis {
   /** Unique angular coordinate in the joint frame. */
@@ -48,28 +45,4 @@ export interface IAutoMoviePhysicalJointAxis {
 
   /** Provider's authoring coordinate, for honest ROM correspondence. */
   channel: string;
-
-  /**
-   * Clinical/source coordinate sign relative to this physical axis; defaults to
-   * +1.
-   */
-  coordinateSign?: 1 | -1;
-
-  /**
-   * Source authoring domain in radians before coordinateSign; physical limits
-   * must lie inside it.
-   */
-  sourceDomain?: IAutoMoviePhysicalJointAxis.ISourceDomain;
-}
-
-/** Named shapes of `IAutoMoviePhysicalJointAxis`. */
-export namespace IAutoMoviePhysicalJointAxis {
-  /** The `sourceDomain` of `IAutoMoviePhysicalJointAxis`. */
-  export interface ISourceDomain {
-    /** Lower source radians. */
-    minimum: number;
-
-    /** Upper source radians. */
-    maximum: number;
-  }
 }

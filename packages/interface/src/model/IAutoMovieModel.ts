@@ -1,4 +1,3 @@
-import type { IAutoMovieProfile } from "../core/IAutoMovieProfile";
 import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
 import type { AutoMovieAcousticMaterial } from "../material/AutoMovieAcousticMaterial";
 import type { IAutoMovieImage } from "../material/IAutoMovieImage";
@@ -119,15 +118,6 @@ export interface IAutoMovieModel {
    * ingest or authoritative VRM metadata, never a runtime name guess.
    */
   imported?: IAutoMovieImportedModel;
-
-  /**
-   * Declarative profiles bound to this runtime model.
-   *
-   * Omitted means the model proves no semantic engine capability. Imported
-   * appearance inherits no traits unless its registered deterministic proxy
-   * supplies them.
-   */
-  profiles?: IAutoMovieProfile[];
 
   /**
    * How the gaze channels of an expression turn this model's eyes.

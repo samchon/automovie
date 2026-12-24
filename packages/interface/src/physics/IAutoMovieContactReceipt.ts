@@ -73,18 +73,6 @@ export namespace IAutoMovieContactReceipt {
     b: number;
   }
 
-  /** The compliant component of a completed sample, before mixing rigid witnesses. */
-  export interface ICompliantSample {
-    /** World application point of the compliant impulse. */
-    point: IAutoMovieVector3;
-    /** Unit world normal from the receipt's side a toward side b. */
-    normal: IAutoMovieVector3;
-    /** Least signed separation of its compliant surfaces, metres. */
-    separation: number;
-    /** Normal impulse transferred by the compliant solver to each side, N s. */
-    appliedImpulse: ISampleAppliedImpulse;
-  }
-
   /** One element of `samples` of `IAutoMovieContactReceipt`. */
   export interface ISample {
     /** Completed fixed-step second. */
@@ -99,8 +87,6 @@ export namespace IAutoMovieContactReceipt {
      * compliant-solver support requires this authority explicitly.
      */
     appliedImpulse?: IAutoMovieContactReceipt.ISampleAppliedImpulse;
-    /** The compliant solver's contribution when a sample has one. */
-    compliant?: IAutoMovieContactReceipt.ICompliantSample;
     /** This step's world application point. */
     point: IAutoMovieVector3;
     /** This step's normal from a toward b. */

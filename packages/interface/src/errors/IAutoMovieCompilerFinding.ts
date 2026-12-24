@@ -27,9 +27,6 @@ export interface IAutoMovieCompilerFinding<
   /** Upstream findings, absent for a direct failure. */
   readonly causes?: readonly IAutoMovieCompilerFinding[];
 
-  /** Earliest dropped action when it prevented this action from running. */
-  readonly firstDroppedAction?: string;
-
   /** Solver stop, absent when no solver stopped. Only `infeasible` proves no solution exists. */
   readonly termination?: AutoMovieSolverTermination;
 

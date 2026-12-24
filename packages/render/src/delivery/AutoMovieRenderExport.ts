@@ -6,7 +6,6 @@ import type {
   IAutoMovieModel,
   IAutoMoviePlaybackTimeline,
   IAutoMovieProductionFrameRate,
-  IAutoMovieResolveOutput,
   IAutoMovieResult,
   IAutoMovieSceneDisplay,
   IAutoMovieShotDisplay,
@@ -25,8 +24,8 @@ import type { IAutoMovieRenderModelObject } from "../scene/mesh/IAutoMovieRender
 export namespace AutoMovieRenderExport {
   /**
    * Bind final world poses to a fixed export hierarchy. Each seek evaluates
-   * the selected world frame once. An unrepresentable local transform or
-   * unresolved driver stops delivery at the affected sample.
+   * the selected world frame once. An unrepresentable local transform stops
+   * delivery at the affected sample.
    */
   export function prepareClip(
     props: IClip,
@@ -59,10 +58,19 @@ export namespace AutoMovieRenderExport {
      */
     readonly read: (
       seconds: number, side: "at" | "before" | "after",
-    ) => Pick<IAutoMovieResolveOutput, "world" | "weights" | "deferredDrivers">;
+    ) => IFrame;
 
     /** Independent local clips already retimed to the same output duration, in delivery order. */
     readonly additional?: readonly IAutoMovieExportSource.IClip[];
+  }
+
+  /** The final frame of a composition at one second. */
+  export interface IFrame {
+    /** World matrix of each node, 16 numbers by columns. */
+    readonly world: Map<string, number[]>;
+
+    /** Weights of the morph targets of each node that has any, in mesh target order. */
+    readonly weights: Map<string, number[]>;
   }
 
   /** One property of a final world frame expressed in the recipient hierarchy. */

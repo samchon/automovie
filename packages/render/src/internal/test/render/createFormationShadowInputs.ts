@@ -9,9 +9,8 @@ import { IDENTITY_TRANSFORM } from "../engine/IDENTITY_TRANSFORM";
 import { createModel } from "../engine/createModel";
 
 /**
- * A rigid box with two declared idle cycles, assembled through the ordinary
- * model and compact-formation boundaries. Root bob has zero ground stride, so
- * seconds independently determine its phase without a hand-written table.
+ * A rigid box in a compact formation, under two cues of unlike gaits when
+ * `cyclic`.
  */
 export function createFormationShadowInputs(
   count: number = 2,
@@ -67,30 +66,6 @@ export function createFormationShadowInputs(
     name: "third-box",
     material: "second-palette",
   });
-  model.profiles = [
-    {
-      id: "box-cycles",
-      name: "box-cycles",
-      drivers: [],
-      limits: [],
-      gaits: cyclic
-        ? [
-            {
-              name: "bob",
-              period: 1,
-              rootBob: { center: 1.5, amplitude: 0.5, phase: 0 },
-              limbs: [],
-            },
-            {
-              name: "high",
-              period: 2,
-              rootBob: { center: 2, amplitude: 0.25, phase: 0 },
-              limbs: [],
-            },
-          ]
-        : [],
-    },
-  ];
   const still: IAutoMovieFormationMotion["from"] = {
     translation: { x: 0, y: 0, z: 0 },
     facingOffsetDeg: 0,

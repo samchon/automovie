@@ -34,7 +34,6 @@ import { validateMaterialProcedural } from "./validateMaterialProcedural";
 import { validateMaterialWear } from "./validateMaterialWear";
 import { validateModelImages } from "./validateModelImages";
 import { validatePartSkin } from "./validatePartSkin";
-import { validateProfileCapabilities } from "./validateProfileCapabilities";
 import { validateSkeletonGraph } from "./validateSkeletonGraph";
 import { validateSkeletonHelpers } from "./validateSkeletonHelpers";
 import { validateTextureReference } from "./validateTextureReference";
@@ -242,15 +241,6 @@ export function validateModel(
     );
 
   if (model.body !== null) validateBody(model.body, `${path}.body`, collector);
-
-  const profileValidation: IAutoMovieConstraintValidation = validateProfileCapabilities(
-    {
-      profiles: model.profiles ?? [],
-    },
-  );
-  if (!profileValidation.success)
-    collector.items.push(...profileValidation.errors);
-  collector.items.push(...(profileValidation.warnings ?? []));
 
   const affordances: IAutoMovieAffordance[] | null = model.affordances ?? null;
   if (affordances !== null) {

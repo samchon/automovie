@@ -21,9 +21,4 @@ export interface IAutoMoviePhysicalOwnershipEvent {
 
   /** Return is a C1 kinematic reconciliation, not a dynamic force response. */
   kind: "dynamic" | "return" | "authored";
-
-  /**
-   * Optional producer-reported adjustment of a returning joint, radians.
-   */
-  stabilization?: number;
 }

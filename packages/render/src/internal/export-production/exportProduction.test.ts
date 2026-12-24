@@ -180,7 +180,7 @@ test("the world evaluator delivers the same hard cuts as the analytic local chan
                 world: new Map([["prop", [
                   1, 0, 0, 0, broken ? 1 : 0, 1, 0, 0, 0, 0, 1, 0, opening + second, 0, 0, 1,
                 ]]]),
-                weights: new Map(), deferredDrivers: [],
+                weights: new Map(),
               };
             },
           });

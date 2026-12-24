@@ -1,4 +1,3 @@
-import type { IAutoMovieGaitCycle } from "../entity/legged/IAutoMovieGaitCycle";
 import type { IAutoMovieKeyframe } from "../frame/IAutoMovieKeyframe";
 
 /**
@@ -45,12 +44,4 @@ export interface IAutoMovieMotion {
    * @minItems 2
    */
   keyframes: IAutoMovieKeyframe[];
-
-  /**
-   * The gait cycle this motion carries ({@link IAutoMovieGaitCycle}), when it
-   * was baked from or composed around a cyclic locomotion, lets the beat-end
-   * handoff read a stride phase off a non-looping composite. Absent/`null` = no
-   * carried cycle; a looping clip can still resume its duration-based phase.
-   */
-  gaitCycle?: IAutoMovieGaitCycle | null;
 }

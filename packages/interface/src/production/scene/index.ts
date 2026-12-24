@@ -1,9 +1,6 @@
 export type * from "./AutoMovieProductionPngColor";
 export type * from "./IAutoMovieAdmitProductionTtsReceipt";
 export type * from "./IAutoMovieApplyInteriorAcousticResponse";
-export type * from "./IAutoMovieCollisionProxyReference";
-export type * from "./IAutoMovieCollisionProxyReferenceGeneratedBoxV1";
-export type * from "./IAutoMovieCollisionProxyReferenceGeneratedCapsuleV1";
 export type * from "./IAutoMovieCompiledEffect";
 export type * from "./IAutoMovieCompiledPopulationRepresentation";
 export type * from "./IAutoMovieCreateCompiledSlotSummary";
@@ -21,8 +18,6 @@ export type * from "./IAutoMovieLayoutCheck";
 export type * from "./IAutoMovieMaterializeCompiledEffects";
 export type * from "./IAutoMovieMaterializeCompiledEffectsFilm";
 export type * from "./IAutoMovieMeasureLipSyncLag";
-export type * from "./IAutoMovieMeasurementProxyReference";
-export type * from "./IAutoMovieMeasurementProxyReferenceGeneratedBoxV1";
 export type * from "./IAutoMovieNamedState";
 export type * from "./IAutoMoviePhysicalShapeBounds";
 export type * from "./IAutoMoviePreparationHost";

@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCopyDriver,
   IAutoMovieExportError,
   IAutoMovieExportSource,
 } from "@automovie/interface";
@@ -41,7 +40,7 @@ test("expresses a handoff in its fixed exported parent and reads one final frame
           ["van", [0, 2, 0, 0, -3, 0, 0, 0, 0, 0, 1, 0, 4, time, 0, 1]],
           ["token", [-3, 0, 0, 0, 0, -2, 0, 0, 0, 0, 1, 0, 4, Math.min(time, 3) + 6, 0, 1]],
         ]),
-        weights: new Map([["token", scratch]]), deferredDrivers: [],
+        weights: new Map([["token", scratch]]),
       };
     },
     additional: [{
@@ -76,28 +75,17 @@ test("expresses a handoff in its fixed exported parent and reads one final frame
   assert.deepEqual(sample(1, "at"), released);
 });
 
-test("uses the final driver result and refuses the same pose if a driver is unresolved", (): void => {
-  const copy: IAutoMovieCopyDriver = {
-    type: "copy", source: "handle", owner: "token", influence: 0.5,
-    translation: true, rotation: false, scale: false,
-  };
+test("writes the final place of a node in its exported parent", (): void => {
   function at(x: number): number[] {
     return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, 0, 0, 1];
   }
-  // The token stands at its driven place, not at the 2 m that it states.
   const read = (): Frame => ({
-    world: new Map([["van", at(8)], ["handle", at(14)], ["token", at(12)]]),
-    weights: new Map(), deferredDrivers: [],
+    world: new Map([["van", at(8)], ["token", at(12)]]),
+    weights: new Map(),
   });
   const props: AutoMovieRenderExport.IClip = { id: "carry", duration: 1, channels: [prop], read };
   // World x 12 under a van at 8 is 4 in the van.
   assert.deepEqual(prepare(props)(0, "at"), [[4, 0, 0]]);
-  const deferred: Sample = prepare({
-    ...props, read: (): Frame => ({ ...read(), deferredDrivers: [copy] }),
-  });
-  const error: ReturnType<Sample> = deferred(0, "at");
-  assert.ok("domain" in error);
-  assert.equal(error.path, "frame.deferredDrivers");
 });
 
 test("keeps an authored step instant through a non-integral clip clock", (): void => {
@@ -111,7 +99,7 @@ test("keeps an authored step instant through a non-integral clip clock", (): voi
     }],
     read(second: number, side: "before" | "at" | "after"): Frame {
       const open: boolean = second > 1 || (second === 1 && side !== "before");
-      return { world: new Map(), weights: new Map([["token", [open ? 1 : 0]]]), deferredDrivers: [] };
+      return { world: new Map(), weights: new Map([["token", [open ? 1 : 0]]]) };
     },
   });
   assert.ok(output.success);
@@ -157,7 +145,7 @@ test("recovers a rotation under a thin rotated parent and rejects a real local s
   const sample: Sample = prepare({
     id: "hinge", duration: 1, channels: [{ ...prop, path: "rotation" }, { ...prop, path: "scale" }],
     read: (): Frame => ({
-      world: new Map([["van", parent], ["token", child]]), weights: new Map(), deferredDrivers: [],
+      world: new Map([["van", parent], ["token", child]]), weights: new Map(),
     }),
   });
   const rows: ReturnType<Sample> = sample(0, "at");
@@ -178,7 +166,7 @@ test("rejects an invalid local basis before reading any later track", (): void =
   const world: Map<string, number[]> = new Map([["token", unit]]);
   const sample: Sample = prepare({
     id: "bad", duration: 1, channels: [prop],
-    read: (): Frame => ({ world, weights: new Map(), deferredDrivers: [] }),
+    read: (): Frame => ({ world, weights: new Map() }),
     additional: [{
       id: "later", duration: 1, channels: [{ ...prop, interpolation: "LINEAR", path: "scale" }],
       sample(): never { throw new Error("unreachable track"); },

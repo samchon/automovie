@@ -3,16 +3,12 @@ import type { IAutoMovieShotDisplay } from "../../cinematics/IAutoMovieShotDispl
 import type { IAutoMovieFluidDomain } from "../../fluid/IAutoMovieFluidDomain";
 import type { IAutoMovieWaterFeature } from "../../fluid/IAutoMovieWaterFeature";
 import type { IAutoMoviePropSpec } from "../../harness/IAutoMoviePropSpec";
-import type { IAutoMovieModel } from "../../model/IAutoMovieModel";
 import type { IAutoMovieMotion } from "../../motion/schedule/IAutoMovieMotion";
 import type { IAutoMovieSceneDisplay } from "../../scene/IAutoMovieSceneDisplay";
-import type { IAutoMovieServiceNetwork } from "../../service/IAutoMovieServiceNetwork";
 import type { IAutoMoviePlantingCluster } from "../../soft/IAutoMoviePlantingCluster";
-import type { IAutoMoviePlantingDomain } from "../../soft/IAutoMoviePlantingDomain";
 import type { IAutoMoviePlantingInstallation } from "../../soft/IAutoMoviePlantingInstallation";
 import type { IAutoMovieFormationMotion } from "../formation/IAutoMovieFormationMotion";
 import type { IAutoMovieFormationSlotMotion } from "../formation/IAutoMovieFormationSlotMotion";
-import type { IAutoMovieShotEffectCue } from "./IAutoMovieShotEffectCue";
 
 /**
  * Engine-compiled shot source with optional host-attached semantic carriers.
@@ -21,8 +17,6 @@ import type { IAutoMovieShotEffectCue } from "./IAutoMovieShotEffectCue";
  *   record. Then that declaration or that record replaces this type.
  */
 export interface IAutoMovieShotSourceOutput {
-  /** Source-owned generated models retained for materialization and evidence. */
-  authoredModels?: IAutoMovieModel[];
 
   /** Source-owned production props retained with their semantic contracts. */
   props?: IAutoMoviePropSpec[];
@@ -36,17 +30,11 @@ export interface IAutoMovieShotSourceOutput {
   /** Bindings that make those domains a building's own water features. */
   waterFeatures?: IAutoMovieWaterFeature[];
 
-  /** Growth recipes for the planting this shot's source declares. */
-  plantingDomains?: IAutoMoviePlantingDomain[];
-
   /** Arrangements those recipes are grown into. */
   plantingClusters?: IAutoMoviePlantingCluster[];
 
   /** Bindings that plant those clusters in a building's own spaces. */
   plantingInstallations?: IAutoMoviePlantingInstallation[];
-
-  /** Port networks that serve the buildings this shot stages. */
-  serviceNetworks?: IAutoMovieServiceNetwork[];
 
   /** Event sample times selected inside authoritative event windows. */
   eventSamples: Array<IAutoMovieShotSourceOutput.IEventSample>;
@@ -70,9 +58,6 @@ export interface IAutoMovieShotSourceOutput {
    * full-population execution work.
    */
   formationSlotMotions?: IAutoMovieFormationSlotMotion[];
-
-  /** Optional bounded shot-local deterministic effect cues. */
-  effectCues?: IAutoMovieShotEffectCue[];
 
   /** Engine-compiled shot choreography. */
   shot: IAutoMovieShotDisplay;

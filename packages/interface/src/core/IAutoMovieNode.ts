@@ -9,9 +9,7 @@ import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransf
  * glTF's `node.mesh` and `node.camera` so it round-trips. The hierarchy is the
  * `parent` reference: a node has at most one parent, so the graph is a forest,
  * and a group is simply a node with children whose TRS moves the subtree and
- * whose local frame is the rotation pivot. A
- * relationship between nodes in different branches, such as a sword following a
- * hand, is an `IAutoMovieDriver` rather than a second parent.
+ * whose local frame is the rotation pivot.
  *
  * `composeScene` resolves parents on demand, so the node list may be in any
  * order, and it throws on a duplicate id, a missing parent or a parent cycle.

@@ -1,7 +1,6 @@
 import { measureModelContacts as internalMeasureModelContacts } from "../internal/model-contacts/measureModelContacts";
 import { measureModelCrossings as internalMeasureModelCrossings } from "../internal/model-contacts/measureModelCrossings";
 import { separateMeshSequence as internalSeparateMeshSequence } from "../internal/model-contacts/separateMeshSequence";
-import { modelGaits as internalModelGaits } from "../internal/model-parts/modelGaits";
 import { modelPartMatrices as internalModelPartMatrices } from "../internal/model-parts/modelPartMatrices";
 import { modelPartPoints as internalModelPartPoints } from "../internal/model-parts/modelPartPoints";
 import { placementChildNode as internalPlacementChildNode } from "../internal/production-model/placementChildNode";
@@ -19,6 +18,5 @@ export namespace AutoMovieGeometryProductionModelOperations {
   export const placementChildNode = internalPlacementChildNode;
   export const placementNodePrefix = internalPlacementNodePrefix;
   export const productionRuntimeModelId = internalProductionRuntimeModelId;
-  export const modelGaits = internalModelGaits;
   export const modelPartMatrices = internalModelPartMatrices;
 }

@@ -19,7 +19,6 @@ export type * from "./IAutoMoviePracticalSurfaceTrack";
 export type * from "./IAutoMovieProjectIrradianceProbe";
 export type * from "./IAutoMovieRenderFrameFormat";
 export type * from "./IAutoMovieRenderSpec";
-export type * from "./IAutoMovieResolveCameraAt";
 export type * from "./IAutoMovieResolvedCamera";
 export type * from "./IAutoMovieSampleIrradianceVolume";
 export type * from "./IAutoMovieSequence";

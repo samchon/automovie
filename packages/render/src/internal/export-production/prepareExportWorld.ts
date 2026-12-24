@@ -48,8 +48,6 @@ export function prepareExportWorld(
     frame: ReturnType<AutoMovieRenderExport.IClip["read"]>,
     time: number,
   ): ArrayLike<number>[] | IAutoMovieExportError => {
-    if (frame.deferredDrivers.length)
-      return exportFrameError("frame.deferredDrivers", time, "a final pose with all drivers resolved");
     const values: ArrayLike<number>[] = new Array(channels.length);
     for (const slot of weights) {
       const key: string = channels[slot]!.node;

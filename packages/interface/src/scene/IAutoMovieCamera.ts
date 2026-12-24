@@ -1,5 +1,4 @@
 import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
-import type { IAutoMovieCameraClearanceEnvelope } from "./IAutoMovieCameraClearanceEnvelope";
 import type { IAutoMovieCameraDepthPrecisionConstraint } from "./IAutoMovieCameraDepthPrecisionConstraint";
 
 /**
@@ -47,13 +46,4 @@ export interface IAutoMovieCamera {
 
   /** Required standard depth-buffer capability and accepted quantization step. */
   depthPrecision: IAutoMovieCameraDepthPrecisionConstraint;
-
-  /**
-   * Physical camera-body and optional parent-rig clearance envelopes.
-   *
-   * Omitted when the camera declares no physical envelope. When present, a shot
-   * builder must evaluate this camera on the current scene revision before
-   * publishing the take.
-   */
-  clearance?: IAutoMovieCameraClearanceEnvelope;
 }

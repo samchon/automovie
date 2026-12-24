@@ -1,8 +1,6 @@
 export type * from "./AutoMovieLightProperty";
 export type * from "./IAutoMovieAreaLight";
 export type * from "./IAutoMovieCamera";
-export type * from "./IAutoMovieCameraClearanceEnvelope";
-export type * from "./IAutoMovieCameraClearanceSphere";
 export type * from "./IAutoMovieCameraDepthPrecisionConstraint";
 export type * from "./IAutoMovieClampViolation";
 export type * from "./IAutoMovieDirectionalLight";
@@ -16,9 +14,6 @@ export type * from "./IAutoMovieLightPointer";
 export type * from "./IAutoMovieLightShadow";
 export type * from "./IAutoMovieMedium";
 export type * from "./IAutoMoviePointLight";
-export type * from "./IAutoMovieResolveMiss";
-export type * from "./IAutoMovieResolveOutput";
-export type * from "./IAutoMovieResolveViolation";
 export type * from "./IAutoMovieSampledChannel";
 export type * from "./IAutoMovieScene";
 export type * from "./IAutoMovieSceneDisplay";

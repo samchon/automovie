@@ -7,7 +7,6 @@ import { readImageFacts as internalReadImageFacts } from "../internal/model-vali
 import { validateDeclaredReferences as internalValidateDeclaredReferences } from "../internal/model-validation/validateDeclaredReferences";
 import { validateExpressionJoints as internalValidateExpressionJoints } from "../internal/model-validation/validateExpressionJoints";
 import { validateModel as internalValidateModel } from "../internal/model-validation/validateModel";
-import { validateProfileCapabilities as internalValidateProfileCapabilities } from "../internal/model-validation/validateProfileCapabilities";
 import { validateSkeletonHelpers as internalValidateSkeletonHelpers } from "../internal/model-validation/validateSkeletonHelpers";
 import { validateTextureAssets as internalValidateTextureAssets } from "../internal/model-validation/validateTextureAssets";
 import { validateTextureScale as internalValidateTextureScale } from "../internal/model-validation/validateTextureScale";
@@ -29,7 +28,6 @@ export namespace AutoMovieGeometryModelValidationOperations {
   export const readImageFacts = internalReadImageFacts;
   export const validateModel = internalValidateModel;
   export const validateSkeletonHelpers = internalValidateSkeletonHelpers;
-  export const validateProfileCapabilities = internalValidateProfileCapabilities;
   export const validateVisemeJoints = internalValidateVisemeJoints;
   export const validateUniqueValues = internalValidateUniqueValues;
   export const validateTransformScalars = internalValidateTransformScalars;
