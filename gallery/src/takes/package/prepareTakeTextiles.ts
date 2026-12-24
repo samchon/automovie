@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import { PlaygroundConstraintRefusal } from "../../playground/package/PlaygroundConstraintRefusal";
-import { playgroundTrousers } from "../../playground/package/playgroundTrousers";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { ITake } from "../structures/ITake";
 
@@ -59,7 +58,7 @@ export interface ITextileSourceInput {
 export function prepareTakeTextiles(
   built: ITextileSourceInput,
   objects: readonly { readonly subject: string; readonly soft?: { readonly staff?: string } }[],
-  garments: readonly IPlaygroundComposition.IGarment[],
+  garments: readonly Pick<IPlaygroundComposition.IGarment, "subject" | "material">[],
 ): IAutoMovieResult<ITextileSource, IAutoMovieError> {
   const errors: IAutoMovieError[] = [];
   const warnings: IAutoMovieError[] = [];
@@ -93,7 +92,7 @@ export function prepareTakeTextiles(
       return [];
     }
     const staff = objects.find((object) => object.subject === subject)?.soft?.staff;
-    const sewn: boolean = garments.some((garment) => garment.subject === subject);
+    const garment = garments.find((worn) => worn.subject === subject);
     const columns: number | undefined =
       domain.type === "lattice"
         ? domain.lattice.columns
@@ -138,7 +137,7 @@ export function prepareTakeTextiles(
         topology: { indices: [], uvs: [] },
         status: "solved",
         frames: [],
-        ...(sewn ? { material: playgroundTrousers.MATERIAL } : {}),
+        ...(garment === undefined ? {} : { material: garment.material }),
         ...(cordRadius === undefined ? {} : { shape: { type: "line" as const, radius: cordRadius } }),
       };
       return {

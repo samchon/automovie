@@ -411,23 +411,23 @@ ${parts.map(({ subject, id, role, act }) =>
   if (garments.length !== 0) {
     imports.add("AutoMovieMotionGarmentPose");
     const worn: string[] = garments.flatMap((garment): string[] => {
-      const { subject, kind } = garment;
-      const performer: IPlaygroundComposition.IPerformer | undefined =
-        composition.performers.find((person) => person.subject === garment.wearer);
-      if (performer === undefined) {
+      const { subject, wearer: wearing, layer } = garment;
+      const placed: Pick<IPlaygroundComposition.IObject, "x" | "y" | "z" | "yaw" | "rotation"> | undefined =
+        [...composition.performers, ...objects].find((one) => one.subject === wearing);
+      if (placed === undefined) {
         sessionBody.push(`errors.push(${value(PlaygroundConstraintRefusal.finding(
-          subject, "garments.wearer", garment.wearer,
-          `No performer is named ${garment.wearer}.`,
-          "Name a performer of the composition as the wearer.",
+          subject, "garments.wearer", wearing,
+          `Nobody and nothing in the scene is named ${wearing}.`,
+          "Name a performer or an object of the composition as the wearer.",
         ))});`);
         return [];
       }
       const cloth: string = nameOf(subject);
-      const { x, y, z, yaw } = performer;
-      const rotation = sceneFrame.axisAngle({ x: 0, y: 1, z: 0 }, yaw);
-      sessionBody.push(`declare const ${cloth}: IAutoMovieIndexedSoftCloth; // ${kind} cut to ${performer.body}'s measures and worn at rest`);
+      const { x, y, z, yaw } = placed;
+      const rotation = placed.rotation ?? sceneFrame.axisAngle({ x: 0, y: 1, z: 0 }, yaw);
+      sessionBody.push(`declare const ${cloth}: IAutoMovieMotionGarmentFit; // ${layer.garment.name} as a layer on ${wearing}`);
       return [
-        `  { id: ${JSON.stringify(subject)}, location, frame: { position: { x: ${x}, y: ${y ?? 0}, z: ${z} }, rotation: ${literal(rotation, imports)} }, points: {}, soft: AutoMovieMotionGarmentPose.follow({ cloth: ${cloth}, wearer: ${JSON.stringify(performer.subject)} }) },`,
+        `  { id: ${JSON.stringify(subject)}, location, frame: { position: { x: ${x}, y: ${y ?? 0}, z: ${z} }, rotation: ${literal(rotation, imports)} }, points: {}, soft: AutoMovieMotionGarmentPose.follow({ cloth: ${cloth}, wearer: ${JSON.stringify(wearing)} }) },`,
       ];
     });
     sessionBody.push("", "const garments: IAutoMovieMotionPerformance.IProp[] = [", ...worn, "];");
@@ -471,7 +471,7 @@ ${parts.map(({ subject, id, role, act }) =>
 
   const header: string[] = [
     'import { AutoMovieCompiler } from "@automovie/compiler";',
-    `import type { IAutoMovieError, IAutoMovieHumanDeclaration, IAutoMovieMotionPerformance, IAutoMoviePerformanceReader, IAutoMovieResult${layered ? ", IAutoMovieBodyMeasure" : ""}${garments.length === 0 ? "" : ", IAutoMovieIndexedSoftCloth"}${trajectories.size === 0 ? "" : ", IAutoMovieMotionMovement, IAutoMovieMotionTrajectory"}${templates.size === 0 ? "" : ", IAutoMovieMotionHumanPlay"} } from "@automovie/interface";`,
+    `import type { IAutoMovieError, IAutoMovieHumanDeclaration, IAutoMovieMotionPerformance, IAutoMoviePerformanceReader, IAutoMovieResult${layered ? ", IAutoMovieBodyMeasure" : ""}${garments.length === 0 ? "" : ", IAutoMovieMotionGarmentFit"}${trajectories.size === 0 ? "" : ", IAutoMovieMotionMovement, IAutoMovieMotionTrajectory"}${templates.size === 0 ? "" : ", IAutoMovieMotionHumanPlay"} } from "@automovie/interface";`,
     ...(imports.size === 0
       ? []
       : [`import { ${[...imports].sort(compareCodeUnits).join(", ")} } from "@automovie/motions";`]),

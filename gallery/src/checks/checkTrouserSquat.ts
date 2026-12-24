@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 
 import { PlaygroundBodies } from "../playground/package/PlaygroundBodies";
 import { playgroundRefusal } from "../playground/package/playgroundRefusal";
-import { playgroundTrousers } from "../playground/package/playgroundTrousers";
+import { playgroundGarments } from "../playground/package/playgroundGarments";
 import { readPerformance } from "../takes/package/readPerformance";
 import type { checkSceneTakes } from "./checkSceneTakes";
 import { measureWornCloth } from "./measureWornCloth";
@@ -27,23 +27,20 @@ export const checkTrouserSquat: checkSceneTakes.IReader = {
   takes: [0, 1, 2, 3],
   read({ composition, performance, baked, compiler: played }): void {
     const garment = composition.garments![0]!;
-    const { subject, wearer } = garment;
+    const { subject, wearer, layer: { garment: pattern, stretch } } = garment;
     const body = readPerformance.bodyOf(composition, wearer);
     const compiler: AutoMovieCompiler = played ?? new AutoMovieCompiler();
     try {
-      const cut = playgroundTrousers.draft(body, compiler);
+      const cut = compiler.model.product(pattern, { type: "cut" });
       assert(cut.success && cut.value.topology !== null);
       const { topology } = cut.value;
       const track = baked.textiles?.find((textile) => textile.subject === subject);
       assert(track, `${subject} is drawn`);
       assert.equal(track.frames.length, baked.track.frames);
 
-      const performer = composition.performers.find((one) => one.subject === wearer)!;
-      const clear = prepareDrawnWearer(
-        playgroundTrousers.dressing(garment, performer, body, compiler),
-        PlaygroundBodies.source(body, wearer),
-        compiler,
-      );
+      const dressing = playgroundGarments.dressing(composition, wearer, new Map());
+      assert(dressing, `${wearer} is a performer`);
+      const clear = prepareDrawnWearer(dressing, PlaygroundBodies.source(body, wearer), compiler);
       const faces: number[] = topology.indices.map((row) => topology.particles[row]!);
       const bones = readPerformance.bones(performance, wearer);
       const inspect = measureWornCloth.prepare(topology, compiler);
@@ -60,7 +57,7 @@ export const checkTrouserSquat: checkSceneTakes.IReader = {
         const gap: number = clear(posed, positions, faces);
         assert(gap >= -AutoMovieGeometryFilmToleranceOperations.FILM_RIGID, `the cloth lies ${-gap} m inside the body at ${time} s`);
         const extension: number = inspect.extension(positions);
-        assert(extension <= playgroundTrousers.STRETCH, `the cloth stretches by ${extension} at ${time} s`);
+        assert(extension <= stretch, `the cloth stretches by ${extension} at ${time} s`);
         const { y } = posed[AutoMovieGeometryBoneIndex.hips]!.worldPosition;
         if (y < lowest) {
           lowest = y;
@@ -75,7 +72,7 @@ export const checkTrouserSquat: checkSceneTakes.IReader = {
         assert(rise <= AutoMovieGeometryFilmToleranceOperations.FILM_RIGID, `the cloth stands ${rise} m above the waist`);
         for (const side of ["left", "right"] as const) {
           const drop: number = inspect.drop(positions, "waist", `${side}.cuff`);
-          assert(Math.abs(drop - 1) <= playgroundTrousers.STRETCH, `the ${side} leg hangs ${drop} of its cut length`);
+          assert(Math.abs(drop - 1) <= stretch, `the ${side} leg hangs ${drop} of its cut length`);
         }
       }
       const atDeepest = bones(deepestTime);
@@ -86,8 +83,8 @@ export const checkTrouserSquat: checkSceneTakes.IReader = {
           height: knee,
           reach: KNEE,
         });
-        assert(area >= 1 - playgroundTrousers.STRETCH, `the cloth behind the ${side} knee shrinks to ${area}`);
-        assert(span <= 1 - playgroundTrousers.STRETCH, `the cloth behind the ${side} knee spans ${span} without a fold`);
+        assert(area >= 1 - stretch, `the cloth behind the ${side} knee shrinks to ${area}`);
+        assert(span <= 1 - stretch, `the cloth behind the ${side} knee spans ${span} without a fold`);
       }
     } finally {
       if (!played) compiler.close();

@@ -816,7 +816,7 @@ export namespace SceneBuild {
    * @param cues Named cue tracks the actions sync to or read, such as a
    *   trumpet's `charge`; none by default. Each ridden animal adds its own
    *   `<subject>:gaits` track.
-   * @param garments The sewn garments the performers wear; none by default.
+   * @param garments The garments that are worn; none by default.
    * @returns The record.
    */
   export function scene(
@@ -887,6 +887,9 @@ export namespace SceneBuild {
 
     /** The named cue tracks the actions sync to or read; none when absent. */
     cues?: IPlaygroundComposition["cues"];
+
+    /** The garments that are worn; none when absent. */
+    garments?: IPlaygroundComposition.IGarment[];
   }
 
   /**
@@ -924,8 +927,8 @@ export namespace SceneBuild {
         ) as Record<Subject, IMember>;
       }
       function record(chosen: Readonly<Record<string, string>>): IScene {
-        const { performers, objects, mutuals, cues }: IStage = stage(cast(chosen), compiler);
-        return scene(about, seed, performers, objects, mutuals, undefined, cues);
+        const { performers, objects, mutuals, cues, garments }: IStage = stage(cast(chosen), compiler);
+        return scene(about, seed, performers, objects, mutuals, undefined, cues, garments);
       }
       const own: IScene = record({});
       return {

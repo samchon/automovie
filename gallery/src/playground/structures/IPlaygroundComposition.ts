@@ -2,12 +2,16 @@ import type { AutoMovieMotionQuadrupedGait } from "@automovie/motions";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
+  IAutoMovieDressing,
+  IAutoMovieGarmentDeclaration,
   IAutoMovieIntent,
+  IAutoMovieMaterial,
   IAutoMovieMotionHumanChainCore,
   IAutoMovieMotionHumanCueTrack,
   IAutoMovieMotionHumanImpulse,
   IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanProp,
+  IAutoMovieMotionMovementClothFollow,
   IAutoMovieMotionRowing,
   IAutoMovieMotionTrajectory,
   IAutoMovieVector3,
@@ -46,8 +50,8 @@ export interface IPlaygroundComposition {
   objects?: IPlaygroundComposition.IObject[];
 
   /**
-   * The sewn garments the performers wear, each cut to its wearer's measures;
-   * none when absent.
+   * The garments the people and the objects wear, those of one wearer from the skin
+   * outward; none when absent.
    */
   garments?: IPlaygroundComposition.IGarment[];
 
@@ -98,16 +102,22 @@ export namespace IPlaygroundComposition {
     cloth?: IClothExchange;
   }
 
-  /** One garment cut for a performer, worn from the film's start. */
+  /** One garment, worn from the film's start. */
   export interface IGarment {
     /** The garment's subject id, unique among the objects and performers. */
     subject: string;
 
-    /** What is cut. */
-    kind: "trousers";
-
-    /** The wearing performer's subject id. */
+    /** The subject id of the performer or the object that wears it. */
     wearer: string;
+
+    /** Its pattern, its cloth, and where and how close it lies on the wearer. */
+    layer: IGarmentLayer;
+
+    /** The wearer's joint it goes with, and how far down that joint holds it. */
+    band: IAutoMovieMotionMovementClothFollow.IBand;
+
+    /** How the cloth is drawn. */
+    material: IAutoMovieMaterial;
   }
 
   /** One named instant of a cue track. */
@@ -459,6 +469,10 @@ export namespace IPlaygroundComposition {
 
     /** The shared parameters. */
     params: Record<string, unknown>;
+  }
+
+  interface IGarmentLayer extends Omit<IAutoMovieDressing.ILayer, "id" | "location" | "garment" | "cutFor"> {
+    garment: IAutoMovieGarmentDeclaration;
   }
 
   interface IClothExchange {

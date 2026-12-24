@@ -4,6 +4,7 @@ import { AutoMovieKinematicsScheduleCut } from "@automovie/kinematics";
 import LZString from "lz-string";
 import { PlaygroundConstraintRefusal } from "./package/PlaygroundConstraintRefusal";
 import { SavedMotionNames } from "./package/SavedMotionNames";
+import { savedTrousers } from "./package/savedTrousers";
 import type { IPlaygroundComposition } from "./structures/IPlaygroundComposition";
 
 /**
@@ -104,7 +105,7 @@ export namespace PlaygroundAddress {
     if (objects !== undefined)
       value.objects = each(objects, "objects", lose, (one, path) => object(one, path, lose));
     if (garments !== undefined)
-      value.garments = each(garments, "garments", lose, (one) => admit(one, garment));
+      value.garments = each(garments, "garments", lose, (one) => garment(one, people));
     if (forces !== undefined)
       value.forces = each(forces, "forces", lose, (one) => admit(one, (force) =>
         impulse(force) && people.some(({ subject }): boolean => subject === force.subject)));
@@ -198,9 +199,22 @@ export namespace PlaygroundAddress {
     return typeof name === "string" && record(cast) && record(params);
   }
 
-  /** Whether a record names a garment the page cuts and the performer it is cut for. */
-  function garment({ subject, kind, wearer }: Fields): boolean {
-    return token(subject) && kind === "trousers" && token(wearer);
+  /** Read a declared garment, or cut the one that an earlier address names by its kind. */
+  function garment(value: unknown, people: readonly Fields[]): Fields | null {
+    if (!record(value) || !token(value.subject) || !token(value.wearer)) return null;
+    const { subject, wearer, kind, layer, band, material } = value;
+    if (kind === "trousers") {
+      const body: unknown = people.find((person): boolean => person.subject === wearer)?.body;
+      const cut = typeof body === "string" ? savedTrousers(subject, wearer, body) : null;
+      return cut === null ? null : { ...cut };
+    }
+    return record(layer) && record(layer.garment) && layer.garment.type === "garment" &&
+      Array.isArray(layer.garment.pieces) && Array.isArray(layer.garment.seams) &&
+      record(layer.at) && record(layer.fabric) && numeric(layer.clearance) &&
+      record(band) && token(band.joint) && (band.depth === undefined || numeric(band.depth)) &&
+      record(material) && token(material.id) && record(material.baseColor)
+      ? value
+      : null;
   }
 
   /** Whether a value is a tagged cut. */

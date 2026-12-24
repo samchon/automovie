@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 
 import LZString from "lz-string";
 
+import { sewnTrousers } from "../scenes/data/sewnTrousers";
 import { PlaygroundAddress } from "./PlaygroundAddress";
 import type { IPlaygroundComposition } from "./structures/IPlaygroundComposition";
 
@@ -127,13 +128,18 @@ describe("PlaygroundAddress", (): void => {
     for (const [value, kept, lost] of cases) assert.deepEqual(rest(value), { value: kept, lost: [lost] });
   });
 
-  test("round-trips a garment and leaves out one without a wearer or an unsupported cloth law", (): void => {
-    const trousers = { subject: "trousers", kind: "trousers", wearer: "ana" };
+  test("round-trips a declared garment and leaves out one without a wearer or a pattern, or an unsupported cloth law", (): void => {
+    const trousers: Record<string, unknown> = JSON.parse(JSON.stringify(sewnTrousers("trousers", "ana", {
+      waist: 0.8, waistHeight: 1.05, hip: 1, waistToSeat: 0.2, crotchFront: 0.32, crotchBack: 0.38,
+      glutealFurrow: 0.8, inseam: 0.76, thigh: 0.56, knee: 0.38, kneeHeight: 0.47, heel: 0.33,
+    })));
     const worn: Record<string, unknown> = composition(3, [], { garments: [trousers] });
     assert.deepEqual(whole(saved(worn)), worn);
     assert.deepEqual(
-      rest(composition(3, [], { garments: [{ ...trousers, wearer: "" }, trousers] })),
-      { value: worn, lost: ["garments[0]"] },
+      rest(composition(3, [], { garments: [
+        { ...trousers, wearer: "" }, trousers, { ...trousers, layer: { at: { x: 0, y: 1, z: 0 } } },
+      ] })),
+      { value: worn, lost: ["garments[0]", "garments[2]"] },
     );
     const still = { ...composition(3, []), performers: [], entityMotion: { end: 1, laws: [] } };
     assert.deepEqual(
@@ -141,6 +147,22 @@ describe("PlaygroundAddress", (): void => {
         ...still.entityMotion, cloth: { name: "AutoMovieMotionGarmentPose.carry", subject: "trousers", lift: 0.3 },
       } }),
       { value: still, lost: ["entityMotion.cloth"] },
+    );
+  });
+
+  test("cuts trousers saved by their kind to their wearer, and names those whose wearer has no installed body", (): void => {
+    const trousers = { subject: "trousers", kind: "trousers", wearer: "ana" };
+    const [cut, ...others] = whole(saved({
+      ...composition(3, []), performers: [{ ...performer([]), body: "f1" }], garments: [trousers],
+    })).garments!;
+    assert.equal(others.length, 0);
+    assert.equal(cut!.subject, "trousers");
+    assert.equal(cut!.wearer, "ana");
+    assert.equal(cut!.layer.garment.type, "garment");
+    assert.deepEqual(cut!.band, { joint: "hips" });
+    assert.deepEqual(
+      rest(composition(3, [], { garments: [trousers] })),
+      { value: composition(3, [], { garments: [] }), lost: ["garments[0]"] },
     );
   });
 

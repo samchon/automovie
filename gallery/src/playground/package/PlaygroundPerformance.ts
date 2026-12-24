@@ -17,7 +17,7 @@ import { PlaygroundChain } from "./PlaygroundChain";
 import { PlaygroundObjects } from "./PlaygroundObjects";
 import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 import { playgroundObjectInstants } from "./playgroundObjectInstants";
-import { playgroundTrousers } from "./playgroundTrousers";
+import { playgroundGarments } from "./playgroundGarments";
 import { playgroundWaterLaw } from "./playgroundWaterLaw";
 
 /**
@@ -201,7 +201,7 @@ export namespace PlaygroundPerformance {
       compiler,
     );
     const { models } = staged.value;
-    const worn = garments(composition, compiler);
+    const worn = playgroundGarments(composition, models);
     const props = [...(staged.value.props ?? []), ...worn.value];
     const node = PlaygroundChain.build(composition, models, hold);
     const figures: IFigure[] = composition.performers.map(({ subject, body }) => ({ subject, body }));
@@ -273,34 +273,5 @@ export namespace PlaygroundPerformance {
       ...(textiles.length ? { textiles } : {}),
     };
     return errors.length ? { success: false, value, errors, warnings } : { success: true, value, warnings };
-  }
-
-  /** Cut and fit each garment on the performer who wears it. */
-  function garments(
-    composition: IPlaygroundComposition,
-    compiler: AutoMovieCompiler,
-  ): IAutoMovieResult<IAutoMovieMotionPerformance.IProp[], IAutoMovieError> {
-    const value: IAutoMovieMotionPerformance.IProp[] = [];
-    const errors: IAutoMovieError[] = [];
-    const warnings: IAutoMovieError[] = [];
-    for (const garment of composition.garments ?? []) {
-      const { subject, wearer } = garment;
-      const performer = composition.performers.find((one) => one.subject === wearer);
-      if (performer === undefined) {
-        errors.push(PlaygroundConstraintRefusal.finding(
-          subject, "garments.wearer", wearer,
-          `No performer is named ${wearer}.`,
-          "Name a performer of the composition as the wearer.",
-        ));
-        continue;
-      }
-      const made = PlaygroundConstraintRefusal.located(playgroundTrousers(garment, performer, compiler), subject);
-      warnings.push(...(made.warnings ?? []));
-      if (made.success) value.push(made.value);
-      else errors.push(...made.errors);
-    }
-    return errors.length === 0
-      ? { success: true, value, warnings }
-      : { success: false, value, errors, warnings };
   }
 }
