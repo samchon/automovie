@@ -450,6 +450,16 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
+        name: "a rod draws one hoop toward the other",
+        read: { type: "gap", from: ["rod1"], to: ["shellHoop", "shellResonantHoop"] },
+        most: 0.001,
+      },
+      {
+        name: "a rod goes through its lug",
+        read: { type: "gap", from: ["rod3"], to: ["lug3"] },
+        most: 0.001,
+      },
+      {
         name: "the snares lie against the lower skin",
         read: { type: "distance", from: { parts: ["snare1"], align: { y: "max" } }, to: { parts: ["shellResonant"], align: { y: "min" } }, along: "y" },
         equals: 0,
@@ -459,6 +469,17 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the snares hang clear of the floor",
         read: { type: "distance", from: { at: {} }, to: { parts: ["snare10"], align: { y: "min" } }, along: "y" },
         least: 0.001,
+      },
+    ],
+  },
+  "instrument-side-drum-roped": {
+    create: () => AutoMovieArchetypeSideDrum.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 466, column: 19 }, ...INSTRUMENT_INPUTS.sideDrum, build: { rods: null } }, 1),
+    promises: [
+      {
+        name: "without rods the drum ends at its hoops",
+        read: { type: "extent", along: "z" },
+        equals: { read: { type: "extent", along: "z", parts: ["shellHoop"] } },
+        within: 1e-9,
       },
     ],
   },

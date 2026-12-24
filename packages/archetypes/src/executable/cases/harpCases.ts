@@ -53,6 +53,28 @@ export const harpCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "harp-tuned": {
+    create: () => harp(),
+    state: { pin60: 90 },
+    promises: [
+      {
+        name: "a turned pin stays at the head of its string",
+        read: { type: "gap", from: ["string60Pin"], to: ["string60"] },
+        most: 0.001,
+      },
+    ],
+  },
+  "harp-with-a-straight-neck": {
+    create: () => harp({ build: { neck: [] } }),
+    promises: [
+      {
+        name: "the neck stands no higher than the pillar's top and half its width",
+        read: { type: "distance", from: { at: {} }, to: { parts: ["neck"], align: { y: "max" } }, along: "y" },
+        equals: REFERENCE.height + REFERENCE.neckWidth / 2,
+        within: 1e-6,
+      },
+    ],
+  },
   "harp-shoulder-over-the-pillar": {
     create: () => harp({ shoulderHeight: 1.2 }),
     faults: "The neck does not climb toward the player.",

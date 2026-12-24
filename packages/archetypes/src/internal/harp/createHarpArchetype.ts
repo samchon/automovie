@@ -2,6 +2,7 @@ import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelJoint,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHarp } from "../../models/music/AutoMovieArchetypeHarp";
@@ -16,6 +17,7 @@ import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { HARP_BUILD } from "./HARP_BUILD";
 import { HARP_UNITS } from "./HARP_UNITS";
+import { neckRise } from "./neckRise";
 
 type Dimension = AutoMovieArchetypeHarp.Dimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
@@ -27,8 +29,9 @@ const NYLON: string = "#e9e4d4";
 const STEEL: string = "#b9bdc2";
 
 /**
- * A foot, a leaning hollow sound box, a pillar, a neck and its row of strings,
- * which stand on the soundboard and pass the neck at its side.
+ * A foot, a leaning hollow sound box, a pillar, a curved neck and its row of
+ * strings, which stand on the soundboard and pass the neck at its side to the
+ * pins they are tuned by.
  */
 export function createHarpArchetype(
   params: AutoMovieArchetypeHarp.IParams,
@@ -91,20 +94,36 @@ export function createHarpArchetype(
       corner(which, 0, 0, board),
       WOOD,
     );
-  /** Where a string leaves its pin beside the neck. */
-  const pin = (index: number, aside: Bind = scaled(-1, neckX)): Anchor => ({
-    part: "neck",
-    align: { y: { share: row.from } },
-    spread: {
-      index,
-      count: pitches.length,
-      to: { part: "neck", align: { y: { share: row.to } } },
-    },
-    offset: { x: aside },
-    axes: "model",
+  /** The neck's bends from the pillar to the sound box, over a straight line. */
+  const bends = [{ at: 0, rise: 0 }, ...build.neck, { at: 1, rise: 0 }];
+  /** The neck's middle a share of the way from the pillar to the sound box. */
+  const course = (at: number): { y: Bind; z: Bind } => ({
+    y: sum(
+      sum(scaled(1 - at, height), scaled(at, neckEnd)),
+      scaled(neckRise(bends, at), depth),
+    ),
+    z: scaled(1 - at, depth),
   });
+  /** One edge of the neck's outline, half its width off its middle. */
+  const edge = (side: 0.5 | -0.5) =>
+    bends.map(({ at }) => {
+      const { y, z } = course(at);
+      return { x: z, y: sum<Dimension>(y, scaled(side, neckWidth)) };
+    });
+  /** The middle of a string's pin, `aside` of the neck's own middle. */
+  const pin = (index: number, aside: Bind = scaled(-1, neckX)): Anchor => {
+    const share = pitches.length === 1 ? 0 : index / (pitches.length - 1);
+    return {
+      part: null,
+      offset: {
+        x: sum<Dimension>(neckX, aside),
+        ...course(row.from + (row.to - row.from) * share),
+      },
+    };
+  };
   const strings = pitches.map((pitch, index) => ({
     id: `string${pitch}` as const,
+    turn: `pin${pitch}` as const,
     index,
     diameter: scaled<Dimension>(
       1 - (1 - build.highest) * (index / Math.max(1, pitches.length - 1)),
@@ -164,14 +183,15 @@ export function createHarpArchetype(
         WOOD,
         false,
       ),
-      plank(
-        "neck",
-        neckWidth,
-        neckWidth,
-        { part: null, offset: { x: neckX, y: height, z: depth } },
-        { part: null, offset: { x: neckX, y: neckEnd } },
-        WOOD,
-      ),
+      {
+        id: "neck",
+        color: WOOD,
+        shape: {
+          type: "extrusion",
+          outer: [...edge(0.5), ...edge(-0.5).reverse()],
+          depth: neckWidth,
+        },
+      },
       plank(
         "neckBlock",
         neckWidth,
@@ -213,7 +233,29 @@ export function createHarpArchetype(
         { z: sum<Dimension>(depth, boxThickness) },
         { y: "min", z: "max" },
       ),
+      {
+        // Its outline lies in the plane of the strings, `+X` toward the pillar.
+        parent: { part: null, offset: { x: neckX }, turn: { y: -90 } },
+        child: { part: "neck" },
+      },
     ],
+    joints: touching(strings.map(
+      (string): IAutoMovieModelDeclaration.INode<
+        IAutoMovieModelJoint<AutoMovieArchetypeHarp.Affordance>,
+        Dimension
+      > => ({
+        // A crank without a travel turns on without an end.
+        id: string.turn,
+        kind: "crank",
+        at: {
+          ...pin(string.index, 0),
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        radius: scaled<Dimension>(pins.thick / 2, neckWidth),
+        carries: [`${string.id}Pin`],
+        rides: null,
+      }),
+    )),
     relations: [
       { type: "apart", things: ids, from: ids },
       { type: "apart", things: ids, from: ["neck", "neckBlock", "pillar"] },

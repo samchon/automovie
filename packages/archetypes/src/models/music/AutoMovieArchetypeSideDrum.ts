@@ -67,8 +67,37 @@ export namespace AutoMovieArchetypeSideDrum {
     /** The hoops round both skins. */
     hoop: AutoMovieArchetypeDrumKit.IHoop;
 
+    /** The rods that stretch both skins; none for a drum tensioned by rope. */
+    rods: IRods | null;
+
     /** The strands across the lower skin; none for a tenor drum. */
     snares: ISnares | null;
+  }
+
+  /** The rods from hoop to hoop, evenly round the drum. */
+  export interface IRods {
+    /**
+     * How many there are.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    count: number;
+
+    /** Diameter of a rod, of the drum's. */
+    thick: number;
+
+    /** The lug on the shell that a rod goes through. */
+    lug: ILug;
+  }
+
+  /** A lug, from the shell's wall out to the middle of its rod. */
+  export interface ILug {
+    /** Across the rod along the shell, of the drum's diameter. */
+    wide: number;
+
+    /** Along the rod, of the drum's depth. */
+    high: number;
   }
 
   /** The strands that rattle on the lower skin, of the drum's diameter. */
