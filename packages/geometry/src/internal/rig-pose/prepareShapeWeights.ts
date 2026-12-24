@@ -1,0 +1,37 @@
+import type { IAutoMovieMeshMorphTarget } from "@automovie/interface";
+
+import { prepareEvaluateDrivenCurve } from "../scene-graph/resolve/prepareEvaluateDrivenCurve";
+import type { IPosedRig } from "./IPosedRig";
+import type { IRigPoser } from "./IRigPoser";
+
+const ZERO = (): number => 0;
+
+/**
+ * Prepare the weights of morph targets, one for each, for the poses of a rig.
+ *
+ * A target with a `weight` takes the product of its factors. Any other one takes the value of the
+ * channel of its own name. What the rig does not have reads zero.
+ */
+export function prepareShapeWeights(
+  targets: readonly Pick<IAutoMovieMeshMorphTarget, "name" | "weight">[],
+  { valueOf }: Pick<IRigPoser, "valueOf">,
+): (posed: IPosedRig) => number[] {
+  const readers: readonly ((posed: IPosedRig) => number)[] = targets.map(({ name, weight }) => {
+    if (!weight) return valueOf({ of: name }) ?? ZERO;
+    const factors = weight.factors.map(({ coordinate, curve }) => {
+      const value = valueOf(coordinate) ?? ZERO;
+      const evaluate = prepareEvaluateDrivenCurve(curve);
+      return (posed: IPosedRig): number => evaluate(value(posed));
+    });
+    return (posed): number => {
+      let product: number = 1;
+      for (const factor of factors) {
+        // Without this a zero could take the sign of a later factor.
+        if (product === 0) return 0;
+        product *= factor(posed);
+      }
+      return product === 0 ? 0 : product;
+    };
+  });
+  return (posed) => readers.map((read) => read(posed));
+}

@@ -14,6 +14,12 @@ export interface IAutoMovieResolvedBone {
   bone: string;
 
   /**
+   * The one it hangs on, which stands before it. `null` for the one that hangs on none. Absent
+   * where whoever resolved it tells nothing of it.
+   */
+  parent?: string | null;
+
+  /**
    * Local rotation to set on the bone: its rest rotation times the pose's
    * articulation.
    */

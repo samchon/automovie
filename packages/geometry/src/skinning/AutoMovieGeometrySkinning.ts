@@ -14,6 +14,7 @@ import { prepareHelperLocals as prepareHelperLocalsOwner } from "../internal/hel
 import type { IBoneHeat as internalIBoneHeat } from "../internal/model-skin/IBoneHeat";
 import type { IBoneHeatInput as internalIBoneHeatInput } from "../internal/model-skin/IBoneHeatInput";
 import { meshBoneHeat as meshBoneHeatOwner } from "../internal/model-skin/meshBoneHeat";
+import type { ILinkContactRequest as internalILinkContactRequest } from "../internal/skinning/ILinkContactRequest";
 import type { ISkinContactBinding as internalISkinContactBinding } from "../internal/skinning/ISkinContactBinding";
 import type { ISkinContactRequest as internalISkinContactRequest } from "../internal/skinning/ISkinContactRequest";
 import type { ISkinEnvelopeInput as internalISkinEnvelopeInput } from "../internal/skinning/ISkinEnvelopeInput";
@@ -235,6 +236,7 @@ export namespace AutoMovieGeometrySkinning {
   export type ISkinEnvelopeInput = internalISkinEnvelopeInput;
   export type ISkinEnvelopeResult = internalISkinEnvelopeResult;
   export type ISkinContactRequest = internalISkinContactRequest;
+  export type ILinkContactRequest = internalILinkContactRequest;
   export type ISkinContactBinding = internalISkinContactBinding;
 
   /** Compute the AABB-centred bounding sphere of packed rest positions `[x, y, z, ...]`. */
@@ -289,7 +291,7 @@ export namespace AutoMovieGeometrySkinning {
    * displacement bindings without Three.js coupling.
    */
   export function prepareSkinContact(
-    request: ISkinContactRequest,
+    request: ISkinContactRequest | ILinkContactRequest,
   ): ISkinContactBinding {
     return prepareSkinContactOwner(request);
   }

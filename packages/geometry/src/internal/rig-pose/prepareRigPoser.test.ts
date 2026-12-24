@@ -12,11 +12,14 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { prepareAxisAngle } from "../rotation/quaternion";
+import { prepareJointTransforms } from "../skinning/prepareJointTransforms";
 import type { IPosedRig } from "./IPosedRig";
 import type { IRigPoser } from "./IRigPoser";
 import { checkRigPose } from "./checkRigPose";
+import { linkBones } from "./linkBones";
 import { linkPlace } from "./linkPlace";
 import { prepareRigPoser } from "./prepareRigPoser";
+import { prepareShapeWeights } from "./prepareShapeWeights";
 
 const X: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 const Y: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
@@ -176,6 +179,36 @@ describe("A pose of any rig", (): void => {
       near(poser.valueOf({ of: "look", axis: "raise" })!(posed), raise);
       near(poser.valueOf({ of: "look", axis: "roll" })!(posed), roll);
     }
+  });
+
+  test("a skin and its shapes follow links and values of any names", (): void => {
+    const poser: IRigPoser = poserOf(rowOf(
+      { boom: axes(axis("lift", Z)), bucket: axes() },
+      { channels: [{ id: "dent", unit: "m", range: null, rest: 0 }] },
+    ));
+    const posed: IPosedRig = poser.pose(ask(["to-boom", 90], ["dent", 0.25]));
+    const [bucket] = prepareJointTransforms(["bucket"], linkBones(poser.rig, poser.rest.frames))(
+      linkBones(poser.rig, posed.frames),
+    );
+    // The rest lies at (2, 0, 0) and the pose at (1, 1, 0), turned by 90 degrees about Z.
+    nearPlace(bucket!.translation, 1, -1, 0);
+    const [press, bulge] = prepareShapeWeights(
+      [
+        { name: "dent" },
+        {
+          name: "bulge",
+          weight: {
+            factors: [
+              { coordinate: { of: "to-boom" }, curve: { points: [{ source: 0, output: 0 }, { source: 180, output: 1 }] } },
+              { coordinate: { of: "dent" }, curve: { points: [{ source: 0, output: 0 }, { source: 1, output: 2 }] } },
+            ],
+          },
+        },
+      ],
+      poser,
+    )(posed);
+    near(press!, 0.25);
+    near(bulge!, 0.25);
   });
 
   test("a link that another rig has moved stands where it is held, and what hangs on it follows", (): void => {

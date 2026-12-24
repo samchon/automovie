@@ -2,15 +2,14 @@ import type {
   IAutoMovieHelperBone,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
   IAutoMovieSkinRollHelper,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IHelperLocal } from "../helper-joints/IHelperLocal";
-import { indexResolvedBones } from "../kinematics/indexResolvedBones";
 import { inverse, multiply, rotateVector } from "../rotation/quaternion";
 import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
+import { BONE_NAMES } from "../skeleton-bones/BONE_NAMES";
 import { BONE_PARENT } from "../skeleton-bones/BONE_PARENT";
 import type { IBoundJoint } from "./IBoundJoint";
 import type { IJointTransform } from "./IJointTransform";
@@ -19,10 +18,11 @@ import { takeSkinSide } from "./takeSkinSide";
 import { writeJointStretch } from "./writeJointStretch";
 
 /**
- * Prepare a skin joint-transform evaluator supporting canonical humanoid bones,
- * VRM-style roll-constrained twist helpers and the skeleton's posed helpers,
- * writing into a reused scratch array so warm pose updates allocate nothing per
- * joint.
+ * Prepare a skin joint-transform evaluator over bones of any names, VRM-style
+ * roll-constrained twist helpers and the skeleton's posed helpers, writing into a
+ * reused scratch array so warm pose updates allocate nothing per joint.
+ *
+ * A joint names a bone of `rest`, whose place there is its number here.
  *
  * A skeleton helper rides its parent, a humanoid bone or an earlier helper, by
  * the local frame the caller resolved from the pose (`prepareHelperLocals`),
@@ -50,7 +50,17 @@ export function prepareJointTransforms(
   posed: readonly IAutoMovieResolvedBone[],
   helperLocals?: readonly IHelperLocal[],
 ) => readonly IJointTransform[] {
-  const restBones: IAutoMovieResolvedBones = indexResolvedBones(rest);
+  const numbers: Map<string, number> = new Map(
+    rest.map(({ bone }, index): [string, number] => [bone, index]),
+  );
+  const numberOf = (name: string): number => numbers.get(name) ?? -1;
+  const above: readonly number[] = rest.map((bone): number => {
+    if (bone.parent !== undefined)
+      return bone.parent === null ? -1 : numberOf(bone.parent);
+    let named: number = BONE_PARENT[BONE_INDEX[bone.bone] ?? 0]!;
+    while (named >= 0 && numberOf(BONE_NAMES[named]!) < 0) named = BONE_PARENT[named]!;
+    return named < 0 ? -1 : numberOf(BONE_NAMES[named]!);
+  });
   const rollByName: Map<string, IAutoMovieSkinRollHelper> = new Map(
     (rollHelpers ?? []).map(
       (helper: IAutoMovieSkinRollHelper): [string, IAutoMovieSkinRollHelper] => [
@@ -59,7 +69,7 @@ export function prepareJointTransforms(
       ],
     ),
   );
-  const chain: IHelperLink[] = prepareHelperChain(helpers ?? [], restBones);
+  const chain: IHelperLink[] = prepareHelperChain(helpers ?? [], rest, numberOf);
   const chainByName: Map<string, number> = new Map(
     chain.map((link: IHelperLink, index: number): [
       string,
@@ -85,12 +95,12 @@ export function prepareJointTransforms(
         };
       const helper: IAutoMovieSkinRollHelper | undefined = rollByName.get(joint);
       if (helper !== undefined) {
-        const parentBone: number = BONE_INDEX[helper.parent];
-        const sourceBone: number = BONE_INDEX[helper.source];
+        const parentBone: number = numberOf(helper.parent);
+        const sourceBone: number = numberOf(helper.source);
         const parentRest: IAutoMovieResolvedBone | undefined =
-          restBones[parentBone];
+          rest[parentBone];
         const sourceRest: IAutoMovieResolvedBone | undefined =
-          restBones[sourceBone];
+          rest[sourceBone];
         if (parentRest === undefined || sourceRest === undefined)
           return {
             joint,
@@ -118,12 +128,11 @@ export function prepareJointTransforms(
           },
         };
       }
-      const bone: number = BONE_INDEX[joint];
-      const r: IAutoMovieResolvedBone | undefined =
-        bone === undefined ? undefined : restBones[bone];
+      const bone: number = numberOf(joint);
+      const r: IAutoMovieResolvedBone | undefined = rest[bone];
       return {
         joint,
-        bone: bone ?? -1,
+        bone,
         parentBone: -1,
         sourceBone: -1,
         helper: null,
@@ -139,21 +148,21 @@ export function prepareJointTransforms(
       };
     },
   );
-  // The bones the joints hang on, parents first, as the fixed index orders them.
+  // The bones the joints hang on, parents first, as they are resolved.
   const carrying: Set<number> = new Set();
   for (const at of [
     ...bound.flatMap((entry: IBoundJoint): number[] => [entry.bone, entry.parentBone]),
     ...chain.map((link: IHelperLink): number => link.parentBone),
   ])
-    for (let bone: number = at; bone >= 0; bone = BONE_PARENT[bone]!)
-      if (restBones[bone] !== undefined) carrying.add(bone);
+    for (let bone: number = at; bone >= 0; bone = above[bone]!) carrying.add(bone);
   const carriers: ICarrier[] = [...carrying]
     .sort((a: number, b: number): number => a - b)
     .map((bone: number): ICarrier => ({
       bone,
-      inverse: inverse(restBones[bone]!.worldRotation),
+      inverse: inverse(rest[bone]!.worldRotation),
     }));
   const turns: (IAutoMovieQuaternion | undefined)[] = [];
+  const posedBones: (IAutoMovieResolvedBone | undefined)[] = [];
   const output: IJointTransform[] = bound.map(
     (): IJointTransform => ({
       rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -168,17 +177,21 @@ export function prepareJointTransforms(
     posed: readonly IAutoMovieResolvedBone[],
     helperLocals?: readonly IHelperLocal[],
   ): readonly IJointTransform[] => {
-    const posedBones: IAutoMovieResolvedBones = indexResolvedBones(posed);
+    posedBones.length = 0;
+    for (const bone of posed) {
+      const number: number = numberOf(bone.bone);
+      if (number >= 0) posedBones[number] = bone;
+    }
     turns.length = 0;
     for (const { bone, inverse: back } of carriers) {
       const at: IAutoMovieResolvedBone | undefined = posedBones[bone];
       if (at === undefined) continue;
-      let above: number = BONE_PARENT[bone]!;
-      while (above >= 0 && turns[above] === undefined)
-        above = BONE_PARENT[above]!;
+      let carrier: number = above[bone]!;
+      while (carrier >= 0 && turns[carrier] === undefined)
+        carrier = above[carrier]!;
       turns[bone] = takeSkinSide(
         multiply(at.worldRotation, back),
-        turns[above],
+        turns[carrier],
       );
     }
     // Each helper's posed frame, parents first, once per call.
@@ -300,9 +313,9 @@ interface ICarrier {
 
 interface IHelperLink {
   helper: IAutoMovieHelperBone;
-  /** The parent's humanoid bone index, or -1 when it is a helper. */
+  /** The parent's number among the bones, or -1 when it is a helper. */
   parentBone: number;
-  /** The parent's place in the chain, or -1 when it is a humanoid bone. */
+  /** The parent's place in the chain, or -1 when it is a bone. */
   parentLink: number;
   restPosition: IAutoMovieVector3;
   restRotation: IAutoMovieQuaternion;
@@ -314,7 +327,8 @@ interface IHelperLink {
 
 function prepareHelperChain(
   helpers: readonly IAutoMovieHelperBone[],
-  restBones: IAutoMovieResolvedBones,
+  rest: readonly IAutoMovieResolvedBone[],
+  numberOf: (name: string) => number,
 ): IHelperLink[] {
   const chain: IHelperLink[] = [];
   for (const helper of helpers) {
@@ -322,16 +336,14 @@ function prepareHelperChain(
       (link: IHelperLink): boolean => link.helper.bone === helper.parent,
     );
     const parentBone: number =
-      parentLink >= 0 ? -1 : BONE_INDEX[helper.parent];
+      parentLink >= 0 ? -1 : numberOf(helper.parent);
     const parent: IFrame | undefined =
       parentLink >= 0
         ? {
             worldPosition: chain[parentLink]!.restPosition,
             worldRotation: chain[parentLink]!.restRotation,
           }
-        : parentBone === undefined
-          ? undefined
-          : restBones[parentBone];
+        : rest[parentBone];
     if (parent === undefined)
       throw new Error(
         `skin helper "${helper.bone}" rides "${helper.parent}", which neither the rest bones nor an earlier helper resolve`,
