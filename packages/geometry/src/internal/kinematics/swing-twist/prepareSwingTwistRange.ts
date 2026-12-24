@@ -14,6 +14,14 @@ import { prepareSwingTwistRegion } from "../swing-twist-region/prepareSwingTwist
 import { HUMANOID_SWING_TWIST } from "./HUMANOID_SWING_TWIST";
 import { swingTwistBasisOf } from "./swingTwistBasisOf";
 
+/**
+ * Prepare the range of a joint that swings and twists.
+ *
+ * @todo The measured border of a shoulder is found by the name of its bone.
+ * This waits until the callers hand over the rig of the figure, which states
+ * that border. The border is then read from the joint, and no name is compared
+ * here or in `HUMANOID_SWING_TWIST`.
+ */
 export function prepareSwingTwistRange(
   bone: AutoMovieHumanoidBone,
   joint: IAutoMovieJointRotationFrame,
