@@ -12,9 +12,6 @@ import type { ISeparationWorkspace } from "./ISeparationWorkspace";
 import { centreSharedFeature } from "./centreSharedFeature";
 import { separateByFacets } from "./separateByFacets";
 
-/** Supports read before the present simplex is taken as the answer. */
-const STEPS: number = 64;
-
 /**
  * How far rounding can move the closest points of two nearly parallel axes
  * from the least distance, for each metre of their length: the angle whose
@@ -27,7 +24,9 @@ const PARALLEL_SLIP: number = 2 * Math.sqrt(Number.EPSILON);
  *
  * Apart, the point of the Minkowski difference nearest the origin is found by
  * GJK (`jrouwe/JoltPhysics@7f019b736a`, MIT, `GJKClosestPoint.h`). A simplex
- * of a polytope repeats a support at the end, so the search ends by itself.
+ * of a polytope repeats a support at the end, so the search ends by itself:
+ * every round lowers the distance, and a polytope has a finite number of
+ * simplices. No count of rounds ends it before the answer.
  * Touching or inside, {@link separateByFacets} answers. The radii apply after,
  * as in Coal (`coal-library/coal@dfe836c3e2`, BSD-3-Clause,
  * `include/coal/narrowphase/narrowphase.h:440-834`).
@@ -105,11 +104,11 @@ export function separateCores(
   let used: number = 1;
   let length: number = 0;
   ({ x: vx, y: vy, z: vz } = supports[0]!.w);
-  for (let step: number = 0; ; ++step) {
+  for (;;) {
     const square: number = vx * vx + vy * vy + vz * vz;
     length = Math.sqrt(square);
     if (out === null && length - radii < within) return true;
-    if (length <= touching || step === STEPS) break;
+    if (length <= touching) break;
     let free: number = 0;
     while (used & (1 << free)) ++free;
     const next: IHullSegmentVertex = supports[free]!;

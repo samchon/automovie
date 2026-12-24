@@ -211,6 +211,17 @@ describe("separateCores", () => {
     nearPoint(across.normal, at(1, 0, 0));
   });
 
+  it("follows finely faceted, stretched solids to the end, however many supports that takes", () => {
+    // Long flat lenses of 300 corners: many facets of nearly one distance lie between the start and the answer.
+    const lens = hull(DIRECTIONS.filter((_, i) => i % 2 === 0).map(({ x, y, z }) => at(2 * x, 0.02 * y, 0.5 * z)));
+    for (const [lift, turn] of [[0.3, 3], [0.05, 0.5], [0.041, 17]] as const) {
+      const a = place(lens, at(0, 0, 0), about(1, 0, 0, turn)), b = place(lens, at(0.7, 0.3 + lift, 0.2), about(0, 0, 1, turn / 2));
+      const read = separate(a, b)!;
+      verify(a, b, read);
+      near(separate(b, a)!.distance, read.distance, 1e-12);
+    }
+  });
+
   it("refuses a hull that spans no volume", () => {
     assert.throws(() => prepareSeparationCore(hull([at(0, 0, 0), at(1, 0, 0), at(0, 1, 0), at(1, 1, 0)])), RangeError);
   });
