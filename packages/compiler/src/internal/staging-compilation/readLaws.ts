@@ -39,8 +39,9 @@ import { writeSize } from "./writeSize";
  * Every frame is handed over by its rule, whatever carries it. A push on it acts at its origin, on
  * whoever bears it, and physics shares it among several by their weights. One on matter that is found now
  * is handed over as its points, which bear it by theirs. Only frames that give axes or a
- * place in a finished movement come with their curves. An influence that reaches none of the
- * bodies, or that acts at another time, is not in the answer.
+ * place in a finished movement come with their curves. One on a loose part whose movement comes behind that of the
+ * bodies is read where the part lies on its body in the shape that is known, which is told. An influence that reaches
+ * none of the bodies, or that acts at another time, is not in the answer.
  *
  * One on a common mass is written anew where a body is taken up or let go, so a statement may give
  * several laws. A tie that cannot be stretched is no force. A run of loose things holds it, and between
@@ -142,13 +143,12 @@ export function readLaws(props: {
           segments: ["law"],
           value: life === null ? exists.start : life.end,
           expected: "Matter whose movement is known where it is read",
-          reason: `One of its frames lies on a loose part that comes to its movement behind the bodies of this influence. From ${life === null ? exists.start : life.end} s on they are played without it.`,
-          fix: "Name a frame on a link, or let the bodies follow the part.",
+          reason: `One of its frames lies on a loose part that comes to its movement behind the bodies of this influence. From ${life === null ? exists.start : life.end} s on the part is taken to go along with its body in ${life === null ? "the shape that its rig lays" : "its last shape"}.`,
+          fix: "Name a frame on a link to state another place.",
         }),
       );
-    if (life === null || (law.type === "impulse" && life.start > exists.start)) return [];
 
-    const acts: IAutoMovieMotionInterval = law.type === "impulse" ? { start: life.start, end: life.start } : life;
+    const acts: IAutoMovieMotionInterval = law.type === "impulse" ? { start: exists.start, end: exists.start } : exists;
     if (
       law.type === "impulse" ? acts.start < interval.start || interval.end < acts.start : !overlapInTime(acts, interval)
     )

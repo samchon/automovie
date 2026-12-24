@@ -71,6 +71,20 @@ describe("A contact with matter that gives way", (): void => {
     assert.deepEqual(sink(drive({ hold: { y: { type: "held", value: 0 } } })).depths, []);
   });
 
+  test("a ball goes in until its cap bears the load", (): void => {
+    // The rows run evenly, so the pressure is 2 W / A over 20 mm. A cap of depth d shows pi d (2 r - d).
+    const radius: number = 0.1;
+    const ball = drive({}, (rig) => ({
+      ...rig,
+      links: rig.links.map((link) => (rig.id === "crate" ? { ...link, solids: [{ kind: "sphere" as const, id: "ball", material: "surface", radius, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } }] } : link)),
+      sites: (rig.sites ?? []).map((site) => (rig.id === "crate" ? { ...site, surface: { type: "solid" as const, solid: "ball" } } : site)),
+    }));
+    const { depths: [depth], told } = sink(ball);
+    const pressure: number = WEIGHT / (Math.PI * depth! * (2 * radius - depth!));
+    near(depth!, (0.02 * pressure) / ((2 * WEIGHT) / AREA), 1e-3, "the depth that its own cap gives");
+    assert.deepEqual([depth! > 0.01, told.includes("uncalculated")], [true, false]);
+  });
+
   test("a load without a mass or an area is told, and nothing goes in", (): void => {
     const light = sink(drive({}, (rig) => (rig.id === "crate" ? { ...rig, links: rig.links.map((link) => ({ ...link, mass: null })) } : rig)));
     assert.deepEqual([light.depths, light.told], [[], ["uncalculated"]]);

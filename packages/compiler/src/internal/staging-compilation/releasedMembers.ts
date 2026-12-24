@@ -1,11 +1,13 @@
 import type { ILooseRequest } from "./ILooseRequest";
 import type { ITimed } from "./ITimed";
+import { goingApart } from "./goingApart";
 import { releasesAt } from "./releasesAt";
 
 /**
  * List the times in which joints of a body are released, for each body in order of time.
  *
- * While the same joints are released it is one time, whichever changes release them. Joints that the
+ * While the same joints are released it is one time, whichever changes release them. A link that came off in
+ * an earlier motion and was still on its way has its joint released for all of the time. Joints that the
  * rig itself leaves to their mechanics are not among them. All times of a body are one loose part
  * behind those of its rig, so its number is the same in every reading.
  */
@@ -20,6 +22,7 @@ export function releasedMembers({
       const own: ReadonlySet<string> = new Set(
         loose.flatMap((one) => (one.type === "joints" ? one.joints : [])),
       );
+      const apart: ReadonlySet<string> = goingApart(staging, body);
       const times: {
         from: number;
         to: number;
@@ -39,7 +42,7 @@ export function releasedMembers({
           .filter(
             (id) =>
               !own.has(id) &&
-              releases.some((one) => one.joints?.includes(id) ?? true),
+              (apart.has(id) || releases.some((one) => one.joints?.includes(id) ?? true)),
           );
         if (free.length === 0) continue;
         const before = times.at(-1);

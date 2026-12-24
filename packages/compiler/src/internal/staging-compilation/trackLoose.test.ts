@@ -2,6 +2,7 @@ import type { IAutoMovieRig, IAutoMovieStagedLoose, IAutoMovieStaging, IAutoMovi
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
@@ -10,6 +11,7 @@ import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
+import { spanOf } from "../test/trial/spanOf";
 import { withTimed } from "../test/trial/withTimed";
 import type { ILooseRequest } from "./ILooseRequest";
 import type { ILooseRun } from "./ILooseRun";
@@ -17,6 +19,7 @@ import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";
 import { groundMovement } from "./groundMovement";
 import { readFrameCurves } from "./readFrameCurves";
+import { readLaws } from "./readLaws";
 import { trackLoose } from "./trackLoose";
 
 const { distance } = TRIAL_SETTING.tolerance;
@@ -35,11 +38,17 @@ const CART: IAutoMovieRig = {
 
 /** The box comes twice to the end of the cord, which the cart takes along. */
 function drive(): IAutoMovieStaging {
-  const stage: IAutoMovieStaging = createDrive(["half", "end"].map((moment) => {
-    const goal = goalOnPlace(moment, atMoment(moment), onBody("box"), { x: 0, y: 0, z: 0 });
-    assert.ok(goal.aim.type === "frame");
-    return { ...goal, id: `at-${moment}`, aim: { ...goal.aim, in: onBody("cart", "tip") } };
-  }));
+  const stage: IAutoMovieStaging = createDrive([
+    ...["half", "end"].map((moment) => {
+      const goal = goalOnPlace(moment, atMoment(moment), onBody("box"), { x: 0, y: 0, z: 0 });
+      assert.ok(goal.aim.type === "frame");
+      return { ...goal, id: `at-${moment}`, aim: { ...goal.aim, in: onBody("cart", "tip") } };
+    }),
+    {
+      type: "influence", id: "pull", location: TRIAL_LOCATION, when: spanOf(atMoment("begin"), atMoment("end")),
+      law: { type: "force", at: onBody("box"), in: onBody("cart", "tip"), force: { x: 1, y: 0, z: 0 } },
+    },
+  ]);
   return { ...stage, bodies: stage.bodies.map((body) => (body.id === "cart" ? placeBody("cart", CART, {}, true) : body)) };
 }
 
@@ -79,6 +88,22 @@ describe("The curves of a frame on a loose part of the played movement", (): voi
           near(y, HEIGHTS[2]!, distance / 8, `the height at ${second} s`);
           near(linear.x, 0.1 * second, 0.01, `the speed at ${second} s`);
         }
+      }
+    });
+  });
+
+  test("an influence is read where the part lies as long as no simulation has come to it, and that is told", (): void => {
+    withMovement((timed, movement) => {
+      const told: string[] = [];
+      const [law] = readLaws({
+        timed, pieces: movement.pieces, runs: [], bodies: [2], owns: () => true, interval: { start: 0, end: 4 }, tell: ({ kind }) => told.push(kind),
+      });
+      assert.ok(law?.type === "force" && law.in.type === "moves");
+      assert.deepEqual([told, law.during], [["uncalculated"], { start: 0, end: 4 }]);
+      for (const second of [0.5, 2, 3.5]) {
+        const { at: { position: { x, y } } } = readFrameCurves(law.in.move.place, law.in.move.attitude, second, "left");
+        near(x, 0, distance, `the way at ${second} s`);
+        near(y, HEIGHTS[2]!, distance, `the height at ${second} s`);
       }
     });
   });

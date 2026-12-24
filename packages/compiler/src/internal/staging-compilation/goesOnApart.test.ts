@@ -24,9 +24,9 @@ import { layRuns } from "./layRuns";
 import { loopsOpened } from "./loopsOpened";
 import { openedOf } from "./openedOf";
 import { placeStarts } from "./placeStarts";
+import { releasedMembers } from "./releasedMembers";
 import { standCurve } from "./standCurve";
 import { standParted } from "./standParted";
-import { tellStopped } from "./tellStopped";
 import { writeMovement } from "./writeMovement";
 
 /** Number of the last link, which came off, and of the only coupling, which let go. */
@@ -163,14 +163,15 @@ describe("A thing that goes on after it came apart", (): void => {
     });
   });
 
-  test("a link that was on its way and that nothing moves on is named", (): void => {
-    goOn(({ staging }) => {
-      assert.deepEqual(tellStopped(staging).map(({ kind, severity, segments, value }) => [kind, severity, segments, value]), [["uncalculated", "warning", ["bodies", 0], "h1Link"]]);
+  test("a link that was on its way goes on by its mechanics, also where the rig does not leave its joint to them", (): void => {
+    goOn(({ staging, schedule }) => {
+      const { seconds } = schedule;
+      assert.deepEqual(releasedMembers({ staging, schedule }).map(({ part, from, to, joints }) => [part, seconds[from], seconds[to], joints]), [[{ body: 0, link: null, loose: 0 }, 0, 4, ["h1"]]]);
       const still: IAutoMovieResolvedStaging = continueStaging(
         { ...staging, bodies: staging.bodies.map((body) => ({ ...body, start: null })) },
         stateOf(staging, { parted: [OFF], velocities: new Float64Array(18) }),
       );
-      assert.deepEqual(tellStopped(still), []);
+      assert.deepEqual(releasedMembers({ staging: still, schedule }), []);
     });
   });
 });

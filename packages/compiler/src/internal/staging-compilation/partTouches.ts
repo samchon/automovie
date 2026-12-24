@@ -52,11 +52,11 @@ export function partTouches(
     });
     if (missing !== null) {
       passes.tell(placeFinding(staging, laid.meeting, stagingFinding({
-        kind: "uncalculated",
+        kind: "missing",
         segments: ["law", "breaks"],
         value: met.law.breaks,
         expected: "A force between both that is known",
-        reason: `Nobody can tell the force between the two that stick together at ${seconds[from]!} s, so they never part: ${missing}.`,
+        reason: `The force between the two that stick together at ${seconds[from]!} s cannot be known, so they never part. This is missing: ${missing}.`,
         fix: "State the masses of both bodies, or state a relation that ends when they part.",
       })), seconds[from]!);
       return touch;

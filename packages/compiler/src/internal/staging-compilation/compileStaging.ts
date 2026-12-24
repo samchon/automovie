@@ -22,7 +22,6 @@ import { locateFindings } from "./locateFindings";
 import { playStaging } from "./playStaging";
 import { readDeclaration } from "./readDeclaration";
 import { standStaging } from "./standStaging";
-import { tellStopped } from "./tellStopped";
 
 /**
  * Compile one staging: read it, and play as much of it as can be played.
@@ -101,7 +100,6 @@ export function compileStaging(props: {
     const errors: readonly IPasses.IFinding[] = [
       ...findingsOf(again),
       ...declare(staging, findingsOf(reads)),
-      ...declare(staging, tellStopped(staging)),
     ];
     if (!reads.success) return { success: false, value: null, errors };
     const value: ILegRead = { staging, reads: reads.value };

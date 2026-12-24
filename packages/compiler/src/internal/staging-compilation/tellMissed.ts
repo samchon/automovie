@@ -115,9 +115,11 @@ function tellPlace(
         `This concerns ${part ?? "the whole"} from ${interval.start} s to ${interval.end} s${second === null ? "" : `, most at ${second} s`}.`,
         ...againstOf(outcome),
       ].join(" "),
-      fix: isDemand
-        ? "Give it more time or a nearer aim, let the statements against it yield, or make it a wish."
-        : "Give it more time or a nearer aim, or let what stands against it yield.",
+      fix: outcome.type === "untested"
+        ? "State what is missing."
+        : isDemand
+          ? "Give it more time or a nearer aim, let the statements against it yield, or make it a wish."
+          : "Give it more time or a nearer aim, or let what stands against it yield.",
     }),
   );
 }
