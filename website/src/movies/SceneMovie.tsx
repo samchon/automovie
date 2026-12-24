@@ -18,8 +18,8 @@ import { useSceneClock } from "../components/scenes/useSceneClock";
 import { Transport } from "../components/stage/Transport";
 import { TransportKeys } from "../components/stage/TransportKeys";
 import { formatArchetypeLabel } from "../gallery/formatArchetypeLabel";
-import { formatSceneChain, IScene } from "@automovie/gallery";
-import type { IPlaygroundComposition, ISceneChainNames } from "@automovie/gallery";
+import { IScene } from "@automovie/gallery/page";
+import type { IPlaygroundComposition } from "@automovie/gallery";
 import type { SceneClock } from "../scenes/SceneClock";
 import { SceneFacts } from "../scenes/SceneFacts";
 import type { IScenePlayer } from "../scenes/structures/IScenePlayer";
@@ -59,15 +59,14 @@ const VIEWS: readonly IScene.ICamera["view"][] = [
  * the other takes in the page only when it is opened. A planned scene shows
  * what it will compose and the issues it waits on.
  *
- * @param props The scene's record, whether its first take was baked, the
- *   exported names its code refers to, and which of its actions have a motion
- *   page.
+ * @param props The scene's record, whether its first take was baked, the code
+ *   that writes it, and which of its actions have a motion page.
  * @returns The page.
  */
 export default function SceneMovie(props: {
   scene: IScene;
   baked: boolean;
-  names: ISceneChainNames | null;
+  code: string;
   motions: string[];
 }): ReactElement {
   const { scene }: typeof props = props;
@@ -182,8 +181,7 @@ export default function SceneMovie(props: {
                 : undefined
             }
             onLoad={(take: IScenePlayer, redraw: () => void): void => {
-              clock.duration = take.duration;
-              clock.fps = take.fps;
+              clock.load(take);
               clock.seek(clock.time);
               setPlayer({ take, redraw });
             }}
@@ -363,9 +361,7 @@ export default function SceneMovie(props: {
           </p>
         ) : null}
         <pre className="am-code">
-          <code>{composition.entityMotion === undefined
-            ? formatSceneChain(composition, props.names!)
-            : JSON.stringify({ objects: composition.objects, ...composition.entityMotion }, null, 2)}</code>
+          <code>{props.code}</code>
         </pre>
       </section>
       <section
@@ -416,10 +412,11 @@ export default function SceneMovie(props: {
                         : undefined
                     }
                     onLoad={(loaded: IScenePlayer): void => {
-                      clock.duration = Math.max(
-                        clock.duration,
-                        loaded.duration,
-                      );
+                      clock.load({
+                        duration: Math.max(clock.duration, loaded.duration),
+                        fps: loaded.fps,
+                        grid: loaded.grid,
+                      });
                       clock.seek(clock.time);
                     }}
                   />

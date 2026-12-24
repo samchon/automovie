@@ -441,6 +441,7 @@ export namespace ScenePlayer {
       camera,
       duration: take.duration,
       fps: track.fps,
+      grid: AutoMovieRenderFrameGrid,
       timeline: take.timeline,
       ...(refusal === undefined ? {} : { refusal }),
       ...(warnings.length === 0 ? {} : { warnings }),

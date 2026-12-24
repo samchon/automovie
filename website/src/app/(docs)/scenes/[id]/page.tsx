@@ -4,8 +4,8 @@ import type { ReactElement } from "react";
 import { BakedManifest } from "../../../../baked/BakedManifest";
 import { MotionIndex } from "../../../../motions/package/MotionIndex";
 import SceneMovie from "../../../../movies/SceneMovie";
-import { SCENES } from "@automovie/gallery";
-import type { IScene } from "@automovie/gallery";
+import { formatSceneChain, SCENES } from "@automovie/gallery";
+import type { IPlaygroundComposition, IScene } from "@automovie/gallery";
 import { SceneFacts } from "../../../../scenes/SceneFacts";
 import { SceneChainNames } from "../../../../scenes/package/SceneChainNames";
 
@@ -45,9 +45,20 @@ export async function generateMetadata(props: IPageProps): Promise<Metadata> {
     : { title: scene.title, description: scene.summary };
 }
 
+/** What an agent writes for a composition: its chains, or the motion of its things. */
+function code(composition: IPlaygroundComposition): string {
+  return composition.entityMotion === undefined
+    ? formatSceneChain(composition, SceneChainNames.read(composition))
+    : JSON.stringify(
+        { objects: composition.objects, ...composition.entityMotion },
+        null,
+        2,
+      );
+}
+
 /**
- * One scene's route: its record, whether the build baked its first take, and
- * which of its actions have a motion page.
+ * One scene's route: its record, whether the build baked its first take, the
+ * code that writes it, and which of its actions have a motion page.
  *
  * @param props The route's parameters.
  * @returns The page.
@@ -65,11 +76,7 @@ export default async function ScenePage(
       motions={SceneFacts.actions(scene).filter((name: string): boolean =>
         MotionIndex.has(name),
       )}
-      names={
-        scene.composition === null
-          ? null
-          : SceneChainNames.read(scene.composition)
-      }
+      code={scene.composition === null ? "" : code(scene.composition)}
     />
   );
 }

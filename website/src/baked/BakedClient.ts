@@ -1,5 +1,5 @@
 import { SITE_BASE } from "../SITE_BASE";
-import { BakedTake } from "@automovie/gallery";
+import { BakedTake } from "@automovie/gallery/page";
 import type { ITake } from "@automovie/gallery";
 
 /**

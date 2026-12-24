@@ -3,7 +3,10 @@ import type {
   IScene,
   ITake,
 } from "@automovie/gallery";
+import { AutoMovieRenderFrameGrid } from "@automovie/render";
 import { Color } from "three";
+
+import { FIGURE_COLOURS } from "./FIGURE_COLOURS";
 import { FigureProjection } from "./FigureProjection";
 import type { PropShapes } from "./PropShapes";
 
@@ -23,22 +26,6 @@ export namespace FigurePoster {
 
   /** Height of the drawing. */
   export const HEIGHT: number = 360;
-
-  /**
-   * The colours of a still: its ground, the floor lines, each performer in
-   * turn, and the paths.
-   */
-  export const COLOUR: {
-    ground: string;
-    grid: string;
-    figures: readonly string[];
-    path: string;
-  } = {
-    ground: "#e9e7e1",
-    grid: "#d5d1c7",
-    figures: ["#262a31", "#46597a", "#7a5a3a", "#3f6b5a"],
-    path: "#d0861b",
-  };
 
   /** What to draw and how. */
   export interface IOptions {
@@ -147,7 +134,11 @@ export namespace FigurePoster {
     );
 
     // Sample the take at its own rate from the first drawn second.
-    const sample: ReturnType<typeof FigureProjection.prepare> = FigureProjection.prepare(take, camera);
+    const sample: ReturnType<typeof FigureProjection.prepare> = FigureProjection.prepare(
+      take,
+      camera,
+      AutoMovieRenderFrameGrid,
+    );
     const cloth: IPaint | undefined =
       take.cloth === undefined ? undefined : paint(take.cloth);
     const textiles: readonly IPaint[] = (take.textiles ?? []).map(paint);
@@ -223,7 +214,7 @@ export namespace FigurePoster {
 
     const out: string[] = [
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${HEIGHT}" width="${WIDTH}" height="${HEIGHT}">`,
-      `<rect width="${WIDTH}" height="${HEIGHT}" fill="${COLOUR.ground}"/>`,
+      `<rect width="${WIDTH}" height="${HEIGHT}" fill="${FIGURE_COLOURS.ground}"/>`,
       grid(frames[key]!, camera, pxPair),
     ];
 
@@ -676,7 +667,7 @@ export namespace FigurePoster {
     const out: string[] = new Array<string>(frame.figures.length);
     for (let index: number = 0; index < frame.figures.length; ++index) {
       const figure: FigureProjection.IFigure = frame.figures[index]!;
-      const colour: string = COLOUR.figures[index % COLOUR.figures.length]!;
+      const colour: string = FIGURE_COLOURS.figures[index % FIGURE_COLOURS.figures.length]!;
       const capsules: FigureProjection.ICapsule[] = FigureProjection.capsules(figure);
       const parts: string[] = new Array<string>(capsules.length);
       for (let i: number = 0; i < capsules.length; ++i) {
@@ -713,7 +704,7 @@ export namespace FigurePoster {
         }
         if (points.length > 1) out.push(`<path d="M${points.join("L")}"/>`);
       }
-    return `<g stroke="${COLOUR.path}" stroke-width="1.4" fill="none" stroke-linejoin="round" opacity="0.75">${out.join("")}</g>`;
+    return `<g stroke="${FIGURE_COLOURS.path}" stroke-width="1.4" fill="none" stroke-linejoin="round" opacity="0.75">${out.join("")}</g>`;
   }
 
   /** Floor lines a metre apart around the key frame's figures. */
@@ -745,7 +736,7 @@ export namespace FigurePoster {
       lines.push(`M${at(x, z0)}L${at(x, z1)}`);
     for (let z: number = z0; z <= z1; z++)
       lines.push(`M${at(x0, z)}L${at(x1, z)}`);
-    return `<path d="${lines.join("")}" stroke="${COLOUR.grid}" stroke-width="1" fill="none"/>`;
+    return `<path d="${lines.join("")}" stroke="${FIGURE_COLOURS.grid}" stroke-width="1" fill="none"/>`;
   }
 
   /** Widen a box to hold a point. */

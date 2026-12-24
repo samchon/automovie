@@ -1,5 +1,7 @@
 import type { IPlaygroundComposition, IScene } from "@automovie/gallery";
 
+import type { ISceneCard } from "./structures/ISceneCard";
+
 /**
  * What a card and a page say about a scene, read from its record: who and what
  * is in it, and which actions it composes.
@@ -141,13 +143,25 @@ export namespace SceneFacts {
   }
 
   /**
-   * The line a card shows under its title.
+   * A scene's card.
    *
    * @param scene The scene.
-   * @param seconds Its baked take's length, when known.
-   * @returns Such as "3 people · 15.2 s".
+   * @param seconds Its baked take's length; absent when no take was baked.
    */
-  export function counts(scene: IScene, seconds?: number): string {
+  export function card(scene: IScene, seconds?: number): ISceneCard {
+    return {
+      id: scene.id,
+      title: scene.title,
+      summary: scene.summary,
+      setting: scene.setting,
+      facts: counts(scene, seconds),
+      words: words(scene),
+      baked: seconds !== undefined,
+    };
+  }
+
+  /** The line a card shows under its title. */
+  function counts(scene: IScene, seconds?: number): string {
     function plural(n: number, one: string, many: string): string {
       return `${n} ${n === 1 ? one : many}`;
     }
@@ -160,16 +174,9 @@ export namespace SceneFacts {
       : `${subjects} · ${seconds.toFixed(1)} s`;
   }
 
-  /**
-   * Whether a scene matches a search: every word is in its title, its summary,
-   * its roles or its actions.
-   *
-   * @param scene The scene.
-   * @param query The words typed.
-   * @returns Whether it matches; every scene matches an empty query.
-   */
-  export function matches(scene: IScene, query: string): boolean {
-    const haystack: string = [
+  /** The words of a scene's title, summary, roles and actions, in lower case. */
+  function words(scene: IScene): string {
+    return [
       scene.title,
       scene.summary,
       ...scene.cast.map((c: IScene.ICast): string => c.role),
@@ -178,10 +185,20 @@ export namespace SceneFacts {
     ]
       .join(" ")
       .toLowerCase();
+  }
+
+  /**
+   * Whether a scene matches a search: its card holds every word typed.
+   *
+   * @param scene The scene's card.
+   * @param query The words typed.
+   * @returns Whether it matches; every scene matches an empty query.
+   */
+  export function matches(scene: ISceneCard, query: string): boolean {
     return query
       .toLowerCase()
       .split(/\s+/)
       .filter((word: string): boolean => word !== "")
-      .every((word: string): boolean => haystack.includes(word));
+      .every((word: string): boolean => scene.words.includes(word));
   }
 }

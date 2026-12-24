@@ -3,7 +3,6 @@
 import { type ReactElement, useEffect, useState } from "react";
 
 import { SITE_BASE } from "../../SITE_BASE";
-import { PlaygroundAddress } from "@automovie/gallery";
 import type { IPlaygroundComposition, IPlaygroundRefusal, IScene } from "@automovie/gallery";
 import type { IAutoMovieError } from "@automovie/interface";
 import type { SceneClock } from "../../scenes/SceneClock";
@@ -21,20 +20,30 @@ export function GallerySavedTake(): ReactElement | null {
   const [saved, setSaved] = useState<Saved | null>(null);
   const [open, setOpen] = useState<boolean>(false);
   useEffect((): (() => void) => {
-    function read(): void {
+    let alive: boolean = true;
+    async function read(): Promise<void> {
       const { hash, search }: Location = window.location;
       setOpen(false);
-      try {
-        const composition: IPlaygroundComposition | null =
-          PlaygroundAddress.decode(hash);
-        setSaved(composition === null ? null : { composition });
-        if (composition !== null) return;
-      } catch (error: unknown) {
-        setSaved({
-          error: error instanceof Error ? error.message : String(error),
-        });
-        return;
-      }
+      setSaved(null);
+      if (hash.length > 1)
+        try {
+          // The reader of an address knows the bodies and motions of old
+          // versions, so only a page with a fragment loads it.
+          const { PlaygroundAddress } = await import("@automovie/gallery");
+          const composition: IPlaygroundComposition | null =
+            PlaygroundAddress.decode(hash);
+          if (!alive || window.location.hash !== hash) return;
+          if (composition !== null) {
+            setSaved({ composition });
+            return;
+          }
+        } catch (error: unknown) {
+          if (alive && window.location.hash === hash)
+            setSaved({
+              error: error instanceof Error ? error.message : String(error),
+            });
+          return;
+        }
       const fields: URLSearchParams = new URLSearchParams(search);
       const archetype: boolean = [...fields.keys()].some(
         (key: string): boolean =>
@@ -44,9 +53,15 @@ export function GallerySavedTake(): ReactElement | null {
       if (archetype)
         window.location.replace(`${SITE_BASE}/archetypes/${search}`);
     }
-    read();
-    window.addEventListener("hashchange", read);
-    return (): void => window.removeEventListener("hashchange", read);
+    function changed(): void {
+      void read();
+    }
+    changed();
+    window.addEventListener("hashchange", changed);
+    return (): void => {
+      alive = false;
+      window.removeEventListener("hashchange", changed);
+    };
   }, []);
   if (saved === null) return null;
   return (
@@ -105,8 +120,7 @@ function SavedPlayer(props: {
         orbit
         preview
         onLoad={(player: IScenePlayer): void => {
-          clock.duration = player.duration;
-          clock.fps = player.fps;
+          clock.load(player);
           setReady(true);
           setRefusal(player.refusal);
           setWarnings(player.warnings ?? []);

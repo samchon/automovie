@@ -1,7 +1,7 @@
-import { SceneTrack } from "@automovie/gallery";
+import { SceneTrack } from "@automovie/gallery/page";
 import type { IScene, ITake } from "@automovie/gallery";
 import type { IAutoMovieFluidSprayParticle } from "@automovie/interface";
-import { AutoMovieRenderFrameGrid } from "@automovie/render";
+import type { AutoMovieRenderFrameGrid } from "@automovie/render";
 
 /**
  * A take's figures seen orthographically from a named view, as flat capsules:
@@ -143,10 +143,29 @@ export namespace FigureProjection {
     return { right, up, toward };
   }
 
-  /** Bind the skeleton and camera once for all stills and playback seeks. */
-  export function prepare(take: ITake, view: ICamera): (seconds: number) => IFrame {
+  /**
+   * Bind the skeleton and camera once for all stills and playback seeks.
+   *
+   * @param take The take.
+   * @param view The camera.
+   * @param grid The film clock that names the frame of a soft surface at a
+   *   second. Without it, water, cloth and textiles are left out, so a drawing
+   *   of figures alone does not load the packages behind the clock.
+   */
+  export function prepare(
+    take: ITake,
+    view: ICamera,
+    grid?: typeof AutoMovieRenderFrameGrid,
+  ): (seconds: number) => IFrame {
     const reader: SceneTrack.IPrepared = SceneTrack.prepare(take.track);
-    return (seconds: number): IFrame => projectFrame(take, view, seconds, reader.sample(seconds));
+    return (seconds: number): IFrame =>
+      projectFrame(
+        take,
+        view,
+        seconds,
+        reader.sample(seconds),
+        grid?.nearest(seconds, take.duration, take.track.fps, take.track.frames - 1),
+      );
   }
 
   function projectFrame(
@@ -154,6 +173,7 @@ export namespace FigureProjection {
     view: ICamera,
     seconds: number,
     groups: SceneTrack.IPlacement[][],
+    frame: number | undefined,
   ): IFrame {
     const m: number[] = take.reflection;
     const m0: number = m[0]!;
@@ -210,10 +230,9 @@ export namespace FigureProjection {
       figures[f] = out;
     }
     const props: SceneTrack.IPlacement[][] = groups.slice(figureCount);
+    if (frame === undefined)
+      return { seconds, figures, hips, props, water: [], spray: [], textiles: [] };
     const surfaces: ITake.IWater[] = take.water ?? [];
-    const frame: number = surfaces.length === 0 && take.cloth === undefined && take.textiles === undefined ? 0 : AutoMovieRenderFrameGrid.nearest(
-      seconds, take.duration, take.track.fps, take.track.frames - 1,
-    );
     const water: number[][] = new Array<number[]>(surfaces.length);
     const spray: IAutoMovieFluidSprayParticle[] = [];
     for (let i: number = 0; i < surfaces.length; ++i) {

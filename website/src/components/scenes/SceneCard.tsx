@@ -5,13 +5,14 @@ import {
   type Dispatch,
   type ReactElement,
   type SetStateAction,
+  useEffect,
   useState,
 } from "react";
 
 import { BakedClient } from "../../baked/BakedClient";
 import type { SceneClock } from "../../scenes/SceneClock";
-import { SceneFacts } from "../../scenes/SceneFacts";
 import type { IScene } from "@automovie/gallery";
+import type { ISceneCard } from "../../scenes/structures/ISceneCard";
 import type { IScenePlayer } from "../../scenes/structures/IScenePlayer";
 import { SceneView } from "./SceneView";
 import { useSceneClock } from "./useSceneClock";
@@ -25,15 +26,10 @@ import { useSceneClock } from "./useSceneClock";
  * The link is named by the title alone; the still and the view are decoration
  * inside it.
  *
- * @param props The scene and whether its first take was baked.
+ * @param props The scene's card.
  * @returns The card.
  */
-export function SceneCard(props: {
-  scene: IScene;
-  baked: boolean;
-  /** The baked take's length, seconds; absent when it was not baked. */
-  seconds?: number;
-}): ReactElement {
+export function SceneCard(props: { scene: ISceneCard }): ReactElement {
   const { scene }: typeof props = props;
   const [live, setLive]: [boolean, Dispatch<SetStateAction<boolean>>] =
     useState<boolean>(false);
@@ -48,7 +44,7 @@ export function SceneCard(props: {
     >
       <Link href={`/scenes/${scene.id}/`} className="am-scene-card-link">
         <span className="am-scene-card-view">
-          {props.baked ? (
+          {scene.baked ? (
             <img
               src={poster}
               alt=""
@@ -60,36 +56,53 @@ export function SceneCard(props: {
           ) : (
             <span className="am-scene-card-blank" aria-hidden="true" />
           )}
-          {live && props.baked ? (
-            <LiveTake scene={scene} poster={poster} />
+          {live && scene.baked ? (
+            <LiveTake id={scene.id} poster={poster} />
           ) : null}
         </span>
         <span className="am-scene-card-title">{scene.title}</span>
       </Link>
       <span className="am-scene-card-summary">{scene.summary}</span>
       <span className="am-scene-card-facts">
-        {SceneFacts.counts(scene, props.seconds)}
+        {scene.facts}
       </span>
     </li>
   );
 }
 
 /** The scene's first take, playing over the still while the card is pointed at. */
-function LiveTake(props: { scene: IScene; poster: string }): ReactElement {
+function LiveTake(props: { id: string; poster: string }): ReactElement | null {
   const clock: SceneClock = useSceneClock();
+  const [scene, setScene]: [
+    IScene | null,
+    Dispatch<SetStateAction<IScene | null>>,
+  ] = useState<IScene | null>(null);
+
+  // The record is loaded with the first card pointed at, so a page of cards
+  // does not carry the compositions and the packages behind them. The still
+  // stays in place when it cannot be loaded.
+  useEffect((): (() => void) => {
+    let alive: boolean = true;
+    import("@automovie/gallery")
+      .then(({ requireScene }): void => {
+        if (alive) setScene(requireScene(props.id));
+      })
+      .catch((error: unknown): void => console.error(error));
+    return (): void => {
+      alive = false;
+    };
+  }, [props.id]);
+  if (scene === null) return null;
   return (
     <span className="am-scene-card-live">
       <SceneView
-        scene={props.scene}
+        scene={scene}
         take={0}
         clock={clock}
         decorative
         baked="scene"
         poster={props.poster}
-        onLoad={(player: IScenePlayer): void => {
-          clock.duration = player.duration;
-          clock.fps = player.fps;
-        }}
+        onLoad={(player: IScenePlayer): void => clock.load(player)}
       />
     </span>
   );

@@ -12,8 +12,9 @@ import {
 
 import { GalleryNav } from "../components/gallery/GalleryNav";
 import { SceneCard } from "../components/scenes/SceneCard";
-import { SCENES, IScene, UNSTAGED_ENTITY_LAWS } from "@automovie/gallery";
+import { IScene } from "@automovie/gallery/page";
 import { SceneFacts } from "../scenes/SceneFacts";
+import type { ISceneCard } from "../scenes/structures/ISceneCard";
 
 /** The address's query: the setting shown and the words searched. */
 interface IFilter {
@@ -55,12 +56,14 @@ const ORDER: readonly IScene.Setting[] = [...IScene.SETTINGS].sort(
  * The setting and the search live in the address's query, so a link shows
  * the same selection.
  *
- * @param props The ids of the scenes that play, and the length in seconds of each whose first take was baked.
+ * @param props The cards of the listed scenes, the ids of those that play, and
+ *   why each motion of a thing without a scene has none.
  * @returns The page.
  */
 export default function ScenesMovie(props: {
+  scenes: ISceneCard[];
   playing: string[];
-  baked: Record<string, number>;
+  unstaged: Readonly<Record<string, string>>;
 }): ReactElement {
   const [filter, setFilter]: [IFilter, Dispatch<SetStateAction<IFilter>>] =
     useState<IFilter>({ setting: null, query: "" });
@@ -90,12 +93,9 @@ export default function ScenesMovie(props: {
   }
 
   const playing: Set<string> = new Set(props.playing);
-  const baked: Record<string, number> = props.baked;
-  const listed: IScene[] = SCENES.filter(
-    (s: IScene): boolean => s.hidden !== true,
-  );
-  const shown: IScene[] = listed.filter(
-    (scene: IScene): boolean =>
+  const listed: ISceneCard[] = props.scenes;
+  const shown: ISceneCard[] = listed.filter(
+    (scene: ISceneCard): boolean =>
       playing.has(scene.id) &&
       (filter.setting === null || scene.setting === filter.setting) &&
       SceneFacts.matches(scene, filter.query),
@@ -103,11 +103,11 @@ export default function ScenesMovie(props: {
   const settings: IScene.Setting[] = ORDER.filter(
     (setting: IScene.Setting): boolean =>
       listed.some(
-        (s: IScene): boolean => s.setting === setting && playing.has(s.id),
+        (s: ISceneCard): boolean => s.setting === setting && playing.has(s.id),
       ),
   );
-  const coming: IScene[] = listed.filter(
-    (s: IScene): boolean => !playing.has(s.id),
+  const coming: ISceneCard[] = listed.filter(
+    (s: ISceneCard): boolean => !playing.has(s.id),
   );
 
   return (
@@ -136,10 +136,12 @@ export default function ScenesMovie(props: {
                 {setting === null ? "All" : IScene.SETTING_LABELS[setting]}
                 <span className="am-chip-count">
                   {setting === null
-                    ? listed.filter((s: IScene): boolean => playing.has(s.id))
+                    ? listed.filter((s: ISceneCard): boolean =>
+                        playing.has(s.id),
+                      )
                         .length
                     : listed.filter(
-                        (s: IScene): boolean =>
+                        (s: ISceneCard): boolean =>
                           s.setting === setting && playing.has(s.id),
                       ).length}
                 </span>
@@ -161,8 +163,8 @@ export default function ScenesMovie(props: {
       </div>
 
       {settings.map((setting: IScene.Setting): ReactElement | null => {
-        const group: IScene[] = shown.filter(
-          (s: IScene): boolean => s.setting === setting,
+        const group: ISceneCard[] = shown.filter(
+          (s: ISceneCard): boolean => s.setting === setting,
         );
         if (group.length === 0) return null;
         return (
@@ -177,13 +179,8 @@ export default function ScenesMovie(props: {
             </h2>
             <ul className="am-scene-grid">
               {group.map(
-                (scene: IScene): ReactElement => (
-                  <SceneCard
-                    key={scene.id}
-                    scene={scene}
-                    baked={baked[scene.id] !== undefined}
-                    seconds={baked[scene.id]}
-                  />
+                (scene: ISceneCard): ReactElement => (
+                  <SceneCard key={scene.id} scene={scene} />
                 ),
               )}
             </ul>
@@ -198,7 +195,7 @@ export default function ScenesMovie(props: {
         <details className="am-roadmap">
           <summary>Entity laws without a scene</summary>
           <ul className="am-roadmap-list">
-            {Object.entries(UNSTAGED_ENTITY_LAWS).map(([name, reason]) => (
+            {Object.entries(props.unstaged).map(([name, reason]) => (
               <li key={name}>
                 <code>{name}</code>
                 <span>{reason}</span>
@@ -220,7 +217,7 @@ export default function ScenesMovie(props: {
           </p>
           <ul className="am-roadmap-list">
             {coming.map(
-              (scene: IScene): ReactElement => (
+              (scene: ISceneCard): ReactElement => (
                 <li key={scene.id}>
                   <Link href={`/scenes/${scene.id}/`}>{scene.title}</Link>
                   <span>{scene.summary}</span>

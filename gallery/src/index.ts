@@ -1,8 +1,10 @@
 /**
- * Browser-safe gallery catalog, archetypes, baked take codec, scene records,
- * and shared types. Motion planning, human posing, and Node-only checks live
- * under `@automovie/gallery/compute` and `@automovie/gallery/checks` so page
- * bundles never pull `@automovie/motions`, `@automovie/human`, or `node:*`.
+ * Scene catalog, archetypes, baked take codec, scene records and shared types.
+ * It runs in a browser, but its scenes and archetypes load `@automovie/motions`,
+ * `@automovie/archetypes` and the compiler. A page that shows a baked take
+ * imports `@automovie/gallery/page` instead and loads this on demand. Motion
+ * planning lives under `@automovie/gallery/compute`, and checks that need
+ * `node:*` under `@automovie/gallery/checks`.
  */
 export * from "./archetypes/ArchetypeRegistry";
 export * from "./baked/BakedTake";
