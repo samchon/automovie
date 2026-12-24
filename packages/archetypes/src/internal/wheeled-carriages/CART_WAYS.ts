@@ -1,10 +1,5 @@
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
-
-/** Whether a carrier is towed by what goes ahead of it, and what it sounds of. */
-interface ICartWay {
-  towed: boolean;
-  acoustic: "metal" | "wood";
-}
+import type { ICartWay } from "./ICartWay";
 
 /** A person walks behind the first two and pushes them; the others are towed. */
 export const CART_WAYS: Readonly<Record<AutoMovieArchetypeCart.Kind, ICartWay>> = {

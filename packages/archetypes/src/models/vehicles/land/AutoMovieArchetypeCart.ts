@@ -60,13 +60,16 @@ export namespace AutoMovieArchetypeCart {
    * ahead of the rear axle, carrying the pole. Each road wheel
    * spins on a `knob`. The runningGear product gives a drawn kind's running gear.
    *
+   * Each drawn kind is a name for the parts it has. A carrier without a name here, such
+   * as a handcart or a wagonette, is `own` and states those parts itself.
+   *
    * @param params The kind, its read model and options, and any dimension the
-   *   author fixes.
+   *   author fixes; or an `own` carrier's parts and sizes.
    * @param seed Required when a catalogue choice or range remains open.
    * @returns A declaration with contact sites and, for drawn kinds, running gear.
    */
   export function create(
-    params: AutoMovieArchetypeCart.IParams,
+    params: AutoMovieArchetypeCart.IParams | AutoMovieArchetypeCart.IOwnParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCart.Affordance,
@@ -565,6 +568,23 @@ export namespace AutoMovieArchetypeCart {
    * - `turnAcross`, `turnAlong`, `turnReach`: how far a carriage's front wheel
    *   reaches from the pivot, across, along and straight, which follow from its
    *   other sizes and cannot be fixed.
+   * - `floorBoard` is also the thickness of the floor under a bench and of a chariot's.
+   * - `seatWidth`: a rickshaw's seat, as wide as its floor. A cart's floor fills the way
+   *   between the hubs but for `hubGap` beside each.
+   * - `floorBehind`: that floor's rear end behind the axle. `seatAhead`: the seat's front
+   *   edge ahead of the axle. `footRoom`: the floor ahead of that edge, which a cart's
+   *   single tree ends instead.
+   * - `benchDepth`, `backHeight` and `backDepth` are also a cart's or rickshaw's seat and
+   *   the back of it; `cushion`: the cushion's thickness, and `cushionInset` how much
+   *   narrower than the floor it is at each side.
+   * - `dashHeight`, `dashDepth`: the board across the front of a cart's floor.
+   * - `hoodRoom`: how much wider than the seat a hood is.
+   * - `shaftDiameter`, `stayDiameter`: a shaft with its struts, and the iron between a
+   *   cart's bar and its single tree.
+   * - `siding`, `railDiameter`: the thickness of a chariot's siding and of the rim along it.
+   * - `frameWidth`, `frameHeight`: also the section of a limber's frame.
+   * - `pintleLength`, `pintleHook`, `pintleDiameter`: a limber's hook, from the frame to its
+   *   end and to where a trail hangs, and its thickness.
    * - `mass`: the empty carrier, kilograms.
    */
   export type Dimension =
@@ -676,6 +696,24 @@ export namespace AutoMovieArchetypeCart {
     | "turnAcross"
     | "turnAlong"
     | "turnReach"
+    | "seatWidth"
+    | "floorBehind"
+    | "seatAhead"
+    | "footRoom"
+    | "cushion"
+    | "cushionInset"
+    | "backDepth"
+    | "dashHeight"
+    | "dashDepth"
+    | "hoodRoom"
+    | "shaftDiameter"
+    | "stayDiameter"
+    | "siding"
+    | "railDiameter"
+    | "frameHeight"
+    | "pintleLength"
+    | "pintleHook"
+    | "pintleDiameter"
     | "mass";
 
   /** How the wheels and axles of every drawn kind are built. */
@@ -743,14 +781,83 @@ export namespace AutoMovieArchetypeCart {
      */
     spokes?: number;
 
-    /** A rickshaw's folding hood over its seat; none when absent. */
+    /** A folding hood over a rickshaw's seat or an own bench; none when absent. */
     hood?: IHood;
 
     /** The model's id, unique in a scene; `cart` when absent. */
     id?: string;
   }
 
-  /** A rickshaw hood's figures. */
+  /**
+   * A drawn carrier of its author's own parts. The sizes that give its outline are
+   * required, and a finding names each one left out; the others have authored ones.
+   */
+  export interface IOwnParams
+    extends Omit<
+        IParams,
+        "kind" | "measurements" | "model" | "castor" | "rearCastors" | "shaft"
+      >,
+      IRestsEntry {
+    kind: "own";
+
+    /** Its parts. */
+    carrier: Traits;
+
+    /** What it is called, such as `handcart`; `carrier` when absent. */
+    name?: string;
+  }
+
+  /** What a drawn carrier has: its axles, what stands on them and what draws it. */
+  export type Traits = ITwoWheeled | IFourWheeled;
+
+  /** A body on one axle, held level by what draws it. */
+  export interface ITwoWheeled extends IFittings {
+    axles: 1;
+    body: OpenBody;
+    draught: Draught;
+  }
+
+  /** A body on two axles, the front one steered by the pole it carries. */
+  export interface IFourWheeled extends IFittings {
+    axles: 2;
+    body: OpenBody | "cabin";
+  }
+
+  /**
+   * What stands on the axles:
+   *
+   * - `bench`: a seat over the only or hind axle with a floor for the feet ahead of it.
+   * - `bed`: an open body of boards to load.
+   * - `chest`: a frame with a chest over the axle, whose lid is sat on.
+   * - `platform`: a floor to stand on ahead of the axle, within a siding.
+   *
+   * A `cabin`, which needs two axles, is a carriage's closed body with its doors, its
+   * bench and the driver's box.
+   */
+  export type OpenBody = "bench" | "bed" | "chest" | "platform";
+
+  /**
+   * What draws a two-wheeler:
+   *
+   * - `harness`: shafts fitted to one horse, with a single tree for the traces.
+   * - `hands`: shafts that a person holds.
+   * - `pole`: a pole that ends `tongueHeight` above the ground.
+   */
+  export type Draught = "harness" | "hands" | "pole";
+
+  /** What some bodies have besides. */
+  export interface IFittings {
+    /** A board across the front of a bench's floor. */
+    dash?: boolean;
+
+    /** A back to a bench's seat. */
+    back?: boolean;
+
+    /** A hook behind a chest's frame, from which another load trails. */
+    hook?: boolean;
+  }
+
+  /** The figures of a folding hood over a bench. */
   export interface IHood {
     /**
      * The hood's reach from the line across the seat that it turns about, metres.

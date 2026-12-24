@@ -47,6 +47,17 @@ export namespace AutoMovieArchetypeRickshaw {
     | "shaftSpacing"
     | "wheelDiameter"
     | "width"
+    | "floorBoard"
+    | "floorBehind"
+    | "seatAhead"
+    | "benchDepth"
+    | "cushion"
+    | "shaftDiameter"
+    | "seatWidth"
+    | "footRoom"
+    | "backHeight"
+    | "backDepth"
+    | "hoodRoom"
     | AutoMovieArchetypeCart.WheelDimension;
 
   /**

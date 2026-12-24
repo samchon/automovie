@@ -41,6 +41,12 @@ export namespace AutoMovieArchetypeLimber {
     | "chestDepth"
     | "frameRear"
     | "pintleHeight"
+    | "frameWidth"
+    | "frameHeight"
+    | "poleDiameter"
+    | "pintleLength"
+    | "pintleHook"
+    | "pintleDiameter"
     | AutoMovieArchetypeCart.WheelDimension;
 
   /**

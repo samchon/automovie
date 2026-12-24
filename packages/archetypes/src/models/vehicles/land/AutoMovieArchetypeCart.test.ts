@@ -98,6 +98,68 @@ describe("AutoMovieArchetypeCart forms", (): void => {
     });
 });
 
+describe("AutoMovieArchetypeCart of an author's own parts", (): void => {
+  const handcart: AutoMovieArchetypeCart.IOwnParams = {
+    location: LOCATION,
+    kind: "own",
+    name: "handcart",
+    carrier: { axles: 1, body: "bed", draught: "hands" },
+    mass: 40,
+    wheelDiameter: 0.7,
+    track: 1.1,
+    length: 1.2,
+    width: 0.7,
+    bedDepth: 0.25,
+    gripHeight: 0.9,
+    gripLength: 0.3,
+    shaftSpacing: 0.55,
+    shaftLength: 0.9,
+  };
+
+  test("a handcart has a bed on one axle and shafts for the hands", (): void => {
+    const { model } = requireArchetypeFixture(
+      compiler.model.compile(AutoMovieArchetypeCart.create(handcart)),
+    );
+    for (const id of ["bed", "leftShaft", "rightShaft", "leftSpin", "rightSpin", "coupling"])
+      siteOf(model, id);
+    near(siteOf(model, "leftShaft").frame.translation.x, 0.275, "left shaft");
+    near(siteOf(model, "leftShaft").frame.translation.y, 0.9, "grip height");
+  });
+
+  test("a wagonette has a bench on two axles, the front one turning", (): void => {
+    const { model } = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeCart.create({
+          location: LOCATION,
+          kind: "own",
+          name: "wagonette",
+          carrier: { axles: 2, body: "bench", back: true, dash: true },
+          mass: 250,
+          wheelDiameter: 1,
+          frontWheelDiameter: 0.7,
+          track: 1.4,
+          wheelbase: 1.6,
+          poleLength: 2.5,
+          seatHeight: 0.95,
+          footRoom: 1.8,
+        }),
+      ),
+    );
+    for (const id of ["seat", "footboard", "frontAxle", "drawbarPitch", "rearLeftSpin"])
+      siteOf(model, id);
+    near(siteOf(model, "seat").frame.translation.y, 0.95, "seat height");
+  });
+
+  test("names the size without which its body has no outline", (): void => {
+    const { width: _, ...rest } = handcart;
+    const faults = requireDrawnFaults(
+      compiler.model.compile(AutoMovieArchetypeCart.create(rest)),
+      "handcart",
+    );
+    assert.ok(faults.some(({ segments }) => segments.at(-1) === "width"), JSON.stringify(faults));
+  });
+});
+
 describe("AutoMovieArchetypeCart.harnessLines", (): void => {
   test("declares the paired traces and 14 ft 3/4 in driving lines as fresh descriptors", (): void => {
     const first = AutoMovieArchetypeCart.harnessLines(0.014);

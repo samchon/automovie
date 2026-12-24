@@ -14,10 +14,11 @@ import { sum } from "../authored-measures/sum";
 import { AXLE } from "../vehicle-structures/AXLE";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
+import { CART_BARROW_CONSTRAINTS } from "./CART_BARROW_CONSTRAINTS";
 import { CART_SIDES } from "./CART_SIDES";
 import type { ICartForm } from "./ICartForm";
 import { declareCart } from "./declareCart";
-import { drawCart } from "./drawCart";
+import { designCart } from "./designCart";
 import { placeCart } from "./placeCart";
 
 /** Wheelbarrow. */
@@ -29,10 +30,13 @@ export function createWheelbarrowArchetype(
   AutoMovieArchetypeCart.Dimension
 > {
   return declareCart(
-    "wheelbarrow",
+    designCart(
+      "wheelbarrow",
+      { forms: [declareWheelbarrow()], constraints: CART_BARROW_CONSTRAINTS },
+      params,
+    ),
     params,
-    drawCart("wheelbarrow", params, seed),
-    [declareWheelbarrow()],
+    seed,
   );
 }
 type Dimension = AutoMovieArchetypeCart.Dimension;

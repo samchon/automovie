@@ -1,0 +1,107 @@
+import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
+import { declareBars } from "../vehicle-structures/declareBars";
+import { CART_COLORS } from "./CART_COLORS";
+import { CART_LINE } from "./CART_LINE";
+import { CART_SIDES } from "./CART_SIDES";
+import type { ICartForm } from "./ICartForm";
+import { declareCartShafts } from "./declareCartShafts";
+import { placeCart } from "./placeCart";
+
+type Dimension = AutoMovieArchetypeCart.Dimension;
+
+/**
+ * Two shafts level at a horse's tugs, and a single tree as wide as its barrel, level
+ * with the points of shoulder, for the traces. The driver holds the lines at the
+ * measured grips.
+ *
+ * @param floor The body's part from whose front corners the shafts are strutted.
+ */
+export function declareCartHarnessShafts(floor: string): ICartForm {
+  const tree = quantity<Dimension>("singleTreeAhead");
+  const barrel = {
+    operator: "*",
+    left: quantity<Dimension>("halfWidthPerGirth"),
+    right: quantity<Dimension>("girth"),
+  } as const;
+  const draft = quantity<Dimension>("draftHeight");
+  const tug = quantity<Dimension>("tugHeight");
+  const radius = scaled(0.5, quantity<Dimension>("shaftDiameter"));
+  const tip = sum(tree, quantity<Dimension>("shaftLength"));
+  const coupling = difference(tip, quantity<Dimension>("saddleBehind"));
+  const wood = { color: CART_COLORS.wood, density: MATERIAL_DENSITIES.ash };
+  return {
+    parts: [
+      ...declareCartShafts({
+        // Each beside the barrel.
+        half: sum(barrel, radius),
+        height: tug,
+        from: tree,
+        to: tip,
+        floor,
+      }),
+      ...declareBars<Dimension>([
+        {
+          id: "bar",
+          radius,
+          // Across between the two shafts' rear ends.
+          from: { part: "shaft-right", align: { y: "min" } },
+          to: { part: "shaft-left", align: { y: "min" } },
+          ...wood,
+        },
+        {
+          id: "stay",
+          radius: scaled(0.5, quantity<Dimension>("stayDiameter")),
+          // From the middle of the bar up to the single tree's middle.
+          from: { part: "bar" },
+          to: { part: "single-tree" },
+          color: CART_COLORS.metal,
+          density: MATERIAL_DENSITIES.wroughtIron,
+        },
+        {
+          id: "single-tree",
+          radius,
+          from: placeCart(scaled(-1, barrel), draft, tree),
+          to: placeCart(barrel, draft, tree),
+          ...wood,
+        },
+      ]),
+    ],
+    sites: [
+      { id: "coupling", at: placeCart(0, tug, coupling) },
+      {
+        id: "leftTrace",
+        at: { part: "single-tree", align: { y: "max" }, ...UPRIGHT },
+      },
+      {
+        id: "rightTrace",
+        at: { part: "single-tree", align: { y: "min" }, ...UPRIGHT },
+      },
+      ...CART_SIDES.map(({ side, sign }) => {
+        const x = scaled(sign, quantity<Dimension>("terretX"));
+        return {
+          id: `${side}LineGrip`,
+          symmetry: "round",
+          at: {
+            ...placeCart(
+              x,
+              quantity<Dimension>("lineGripHeight"),
+              quantity<Dimension>("lineGripAhead"),
+            ),
+            facing: {
+              out: { x: 0, y: 1, z: 0 },
+              along: { to: placeCart(x, quantity<Dimension>("terretHeight"), coupling) },
+            },
+          },
+          grip: "power",
+          aperture: CART_LINE,
+        } as const;
+      }),
+    ],
+  };
+}

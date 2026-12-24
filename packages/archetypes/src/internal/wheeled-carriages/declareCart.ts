@@ -1,39 +1,47 @@
-import type {
-  IAutoMovieModelDeclaration,
-  IAutoMovieModelDraw,
-} from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
 import { CART_TOWED } from "../towing-geometry/CART_TOWED";
-import { CART_NAMES } from "./CART_NAMES";
-import { CART_RESTS } from "./CART_RESTS";
-import { CART_WAYS } from "./CART_WAYS";
-import type { ICartForm } from "./ICartForm";
+import { CART_UNITS } from "./CART_UNITS";
+import type { ICartDesign } from "./ICartDesign";
 
 /**
- * A carrier of one kind, joined from the forms it is made of.
+ * A carrier joined from the forms it is made of.
  *
  * Along the way of any of them each wheel rolls on its radius, and a castor turns
  * its wheel behind the pin.
  */
 export function declareCart(
-  kind: AutoMovieArchetypeCart.Kind,
+  design: ICartDesign,
   params: Omit<AutoMovieArchetypeCart.IParams, "kind">,
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeCart.Dimension>,
-  forms: readonly ICartForm[],
+  seed: number | undefined,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCart.Affordance,
   AutoMovieArchetypeCart.Dimension
 > {
-  const { towed, acoustic } = CART_WAYS[kind];
+  const { kind, build, limits, reference, catalogue } = design;
+  const { forms, constraints, laws } = build;
   return {
     type: "model",
     id: params.id ?? "cart",
     location: params.location,
-    name: CART_NAMES[kind],
-    draw,
-    ...(towed ? { runningGear: CART_TOWED } : {}),
+    name: design.name,
+    draw: withReference<AutoMovieArchetypeCart.Dimension>(
+      {
+        family: "cart",
+        units: CART_UNITS,
+        seed,
+        fixed: params,
+        limits,
+        constraints,
+        ...(laws === undefined ? {} : { laws }),
+        choices: { kind: { value: kind, options: { [kind]: catalogue } } },
+      },
+      reference,
+    ),
+    ...(design.towed ? { runningGear: CART_TOWED } : {}),
     parts: forms.flatMap((form) => form.parts),
     connections: forms.flatMap((form) => form.connections ?? []),
     joints: forms.flatMap((form) => form.joints ?? []),
@@ -43,8 +51,8 @@ export function declareCart(
     physics: {
       mass: { dimension: "mass" },
       material: "composite",
-      acoustic,
-      ...CART_RESTS[kind],
+      acoustic: design.acoustic,
+      ...design.rests,
     },
   };
 }

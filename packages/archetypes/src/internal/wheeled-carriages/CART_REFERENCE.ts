@@ -1,9 +1,11 @@
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
-import { CART_BOARD } from "./CART_BOARD";
 import { CART_CARRIAGE } from "./CART_CARRIAGE";
-import { CART_LIMBER } from "./CART_LIMBER";
-import { CART_WAGON } from "./CART_WAGON";
+import { CART_PART_REFERENCE } from "./CART_PART_REFERENCE";
+import { CART_RICKSHAW_FOOTBOARD } from "./CART_RICKSHAW_FOOTBOARD";
+import { CART_RICKSHAW_SEAT_WIDTH } from "./CART_RICKSHAW_SEAT_WIDTH";
+
+const { wheels, front, pole, shafts, stay, bodies, dash, back, hood, hook } = CART_PART_REFERENCE;
 
 /**
  * Sizes a carrier has where its author states none and its kind's bands publish
@@ -17,9 +19,9 @@ import { CART_WAGON } from "./CART_WAGON";
  * - `wheelbarrow`: the places of the frame and of the tray's floor, which no maker
  *   publishes, authored after the picture in the M-130-L4's data sheet.
  * - The drawn kinds: the build of their wheels and axles is authored, since no
- *   catalogue entry that was read gives it. A limber's chest and frame, a wagon's
- *   tongue and a carriage's places are those of `CART_LIMBER`, `CART_WAGON` and
- *   `CART_CARRIAGE`, which name their sources.
+ *   catalogue entry that was read gives it. The parts they share hold the sizes of
+ *   `CART_PART_REFERENCE`, and a row states only what its kind has otherwise. A
+ *   carriage's places are those of `CART_CARRIAGE`.
  *
  * @reference [Wanzl shopping trolleys](https://www.wanzl.com/Downloads/Prospekte/Retail/1193_Shopping-trolleys_EN.pdf)
  * @reference [TENTE 8377UOO125P62](https://docs.rs-online.com/7e03/A700000012773310.pdf)
@@ -65,13 +67,11 @@ export const CART_REFERENCE: Readonly<
     rimWidth: 0.04,
   },
   cart: {
-    wheelWidth: 0.038,
-    tyreDepth: 0.01,
-    rimDepth: 0.045,
-    hubDiameter: 0.14,
-    hubLength: 0.15,
-    axleDiameter: 0.05,
-    spokeDiameter: 0.026,
+    ...wheels,
+    ...shafts,
+    ...stay,
+    ...bodies.bench,
+    ...dash,
   },
   rickshaw: {
     wheelWidth: AutoMovieArchetypeUnits.INCH,
@@ -81,6 +81,16 @@ export const CART_REFERENCE: Readonly<
     hubLength: 0.12,
     axleDiameter: 0.035,
     spokeDiameter: 0.016,
+    ...shafts,
+    ...back,
+    ...hood,
+    seatWidth: CART_RICKSHAW_SEAT_WIDTH,
+    floorBoard: 0.04,
+    floorBehind: 0.25,
+    seatAhead: 0.2,
+    footRoom: CART_RICKSHAW_FOOTBOARD,
+    benchDepth: 0.45,
+    cushion: 0.05,
   },
   chariot: {
     wheelWidth: 0.035,
@@ -90,6 +100,8 @@ export const CART_REFERENCE: Readonly<
     hubLength: 0.36,
     axleDiameter: 0.06,
     spokeDiameter: 0.03,
+    ...bodies.platform,
+    poleDiameter: 0.056,
   },
   limber: {
     wheelWidth: 0.065,
@@ -99,12 +111,9 @@ export const CART_REFERENCE: Readonly<
     hubLength: 0.35,
     axleDiameter: 0.075,
     spokeDiameter: 0.04,
-    board: CART_LIMBER.board,
-    chestLength: CART_LIMBER.chest.length,
-    chestWidth: CART_LIMBER.chest.width,
-    chestDepth: CART_LIMBER.chest.depth,
-    frameRear: CART_LIMBER.rear,
-    pintleHeight: CART_LIMBER.pintle,
+    ...bodies.chest,
+    ...hook,
+    poleDiameter: 0.08,
   },
   wagon: {
     wheelWidth: 0.05,
@@ -114,13 +123,9 @@ export const CART_REFERENCE: Readonly<
     hubLength: 0.36,
     axleDiameter: 0.08,
     spokeDiameter: 0.04,
-    board: CART_BOARD,
-    tongueHeight: CART_WAGON.drop,
-    bedRise: CART_WAGON.bed,
-    floorBoard: 0.04,
-    bolsterDepth: 0.1,
-    poleDiameter: 0.08,
-    poleHitch: 0.1,
+    ...bodies.bed,
+    ...pole,
+    ...front,
     houndDiameter: 0.05,
     turnGap: 0.01,
   },

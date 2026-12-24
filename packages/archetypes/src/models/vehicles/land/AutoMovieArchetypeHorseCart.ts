@@ -56,6 +56,17 @@ export namespace AutoMovieArchetypeHorseCart {
     | "track"
     | "wheelDiameter"
     | "withersHeight"
+    | "floorBoard"
+    | "floorBehind"
+    | "seatAhead"
+    | "benchDepth"
+    | "cushion"
+    | "shaftDiameter"
+    | "cushionInset"
+    | "hubGap"
+    | "dashHeight"
+    | "dashDepth"
+    | "stayDiameter"
     | AutoMovieArchetypeCart.WheelDimension;
 
   /**

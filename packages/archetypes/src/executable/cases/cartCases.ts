@@ -436,7 +436,7 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
   "cart-limber-chest-wider-than-its-track": {
     create: () =>
       AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartCases.ts", line: 329, column: 7 }, kind: "limber", chestLength: 1.3 }),
-    faults: "The chest lies between the wheels' hubs.",
+    faults: "The body lies between the wheels' hubs.",
   },
   "cart-rickshaw-hood-open": {
     create: () => rickshaw(),

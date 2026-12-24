@@ -39,6 +39,10 @@ export namespace AutoMovieArchetypeChariot {
     | "track"
     | "wheelDiameter"
     | "withersHeight"
+    | "floorBoard"
+    | "siding"
+    | "railDiameter"
+    | "poleDiameter"
     | AutoMovieArchetypeCart.WheelDimension;
 
   /**

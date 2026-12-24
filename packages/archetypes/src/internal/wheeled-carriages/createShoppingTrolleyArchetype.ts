@@ -15,9 +15,10 @@ import { declareTrayWalls } from "../vehicle-structures/declareTrayWalls";
 import { declareWirePanels } from "../vehicle-structures/declareWirePanels";
 import { CART_CASTORS } from "./CART_CASTORS";
 import { CART_SIDES } from "./CART_SIDES";
+import { CART_TROLLEY_CONSTRAINTS } from "./CART_TROLLEY_CONSTRAINTS";
 import type { ICartForm } from "./ICartForm";
 import { declareCart } from "./declareCart";
-import { drawCart } from "./drawCart";
+import { designCart } from "./designCart";
 import { placeCart } from "./placeCart";
 
 /** Shopping trolley. */
@@ -28,9 +29,18 @@ export function createShoppingTrolleyArchetype(
   AutoMovieArchetypeShoppingTrolley.Affordance,
   AutoMovieArchetypeCart.Dimension
 > {
-  return declareCart("trolley", params, drawCart("trolley", params, seed), [
-    declareTrolley(params.rearCastors !== "fixed"),
-  ]);
+  return declareCart(
+    designCart(
+      "trolley",
+      {
+        forms: [declareTrolley(params.rearCastors !== "fixed")],
+        constraints: CART_TROLLEY_CONSTRAINTS,
+      },
+      params,
+    ),
+    params,
+    seed,
+  );
 }
 type Dimension = AutoMovieArchetypeCart.Dimension;
 
