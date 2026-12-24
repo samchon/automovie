@@ -7,7 +7,7 @@ import { isSameRotation } from "../internal/comparison/isSameRotation.ts";
 export function qclose(
   q: { readonly x: number; readonly y: number; readonly z: number; readonly w: number },
   e: { readonly x: number; readonly y: number; readonly z: number; readonly w: number },
-  eps: number = 1e-6,
+  eps: number,
 ): boolean {
   return isSameRotation(q, e, eps);
 }

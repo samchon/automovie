@@ -1059,7 +1059,7 @@ test("an authored joint carries its colliders, sites and mass in a single link f
   const entity = record.model.entity!;
   assert.deepEqual(entity.bodies.map((body) => body.link), ["hinge"]);
   const links = modelProduct(record, { type: "restLinks" }) as IAutoMovieModelProducts["restLinks"];
-  assert.ok(links && nclose(links.hinge!.position.x, 0.25));
+  assert.ok(links && nclose(links.hinge!.position.x, 0.25, 1e-6));
   assert.equal(modelProduct(compile(panel), { type: "restLinks" }), null);
   const body = entity.bodies[0]!;
   assert.ok(body.body);
