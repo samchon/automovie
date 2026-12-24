@@ -16,6 +16,7 @@ import type { IDrawn } from "./IDrawn";
 import type { ILegRead } from "./ILegRead";
 import type { IPasses } from "./IPasses";
 import { addressKey } from "./addressKey";
+import { continueStaging } from "./continueStaging";
 import { distinctFindings } from "./distinctFindings";
 import { failedStatements } from "./failedStatements";
 import { findingsOf } from "./findingsOf";
@@ -25,7 +26,6 @@ import { omitMissing } from "./omitMissing";
 import { playStaging } from "./playStaging";
 import { readDeclaration } from "./readDeclaration";
 import { silenceStatements } from "./silenceStatements";
-import { stagingFinding } from "./stagingFinding";
 import { standStaging } from "./standStaging";
 
 /**
@@ -50,20 +50,10 @@ export function compileStaging(props: {
   const { passes, continues } = props;
   const declared: ReturnType<typeof readDeclaration> = readDeclaration(props);
   if (declared.value === null) return answer(findingsOf(declared), null);
-  const { staging: whole, reads: all, rigs } = declared.value;
+  const { reads: all, rigs } = declared.value;
+  const whole: IAutoMovieResolvedStaging = continueStaging(declared.value.staging, continues);
   const { id } = whole.staging;
   const told: IPasses.IFinding[] = [...findingsOf(declared)];
-  if (continues !== null)
-    told.push(
-      stagingFinding({
-        kind: "uncalculated",
-        segments: [],
-        value: null,
-        expected: "A staging that begins at stated places",
-        reason: "The engine does not take over the state of an earlier motion yet. Every body begins at its own start.",
-        fix: "Give every body a start.",
-      }),
-    );
 
   /** Statements that are left out because the staging could not be played with them, by `addressKey`. */
   const failed: Set<string> = new Set();
@@ -90,9 +80,9 @@ export function compileStaging(props: {
       unread = failedStatements(playable(whole), []);
       return { success: false, value: null, errors: findingsOf(again) };
     }
-    const staging: IAutoMovieResolvedStaging = playable(again.value);
+    const staging: IAutoMovieResolvedStaging = playable(continueStaging(again.value, continues));
     const reads: IAutoMovieStagingResult<IAutoMovieResolvedReads> =
-      staging === whole
+      staging === declared.value!.staging
         ? { success: true, value: all }
         : locateFindings(staging, staging.statements, passes.findReads(`${id}/${decided.length}/played`, { staging }));
     const errors: readonly IPasses.IFinding[] = [...findingsOf(again), ...declare(staging, [...omitMissing(staging), ...findingsOf(reads)])];
