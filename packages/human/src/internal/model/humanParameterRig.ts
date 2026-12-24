@@ -89,7 +89,6 @@ function calibrate(
   const { skeleton, bind, canonical } = calibrated.value;
   const dimensions = humanCanonicalBodyDimensions(
     definition,
-    sources,
     anatomy,
     1 / 1000,
     "resolved",

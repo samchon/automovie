@@ -1,6 +1,5 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
-  IAutoMovieHumanBodySources,
   IAutoMovieResolveHumanoidRingModules,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -13,7 +12,6 @@ import { humanCanonicalBodyVector } from "./humanCanonicalBodyVector";
 /** Native bind points and drawing dimensions in forward/up/left metres. */
 export function humanCanonicalBodyDimensions(
   definition: IHumanBodyDefinition,
-  sources: IAutoMovieHumanBodySources.IOriginal,
   anatomy: Omit<AutoMovieHumanCanonicalBind.IOutput, "earRayOffset">,
   scale: number,
   calipers: "observed" | "resolved" = "observed",
@@ -24,17 +22,7 @@ export function humanCanonicalBodyDimensions(
   }
   const headRadius: number = girth(params.head.circumference);
   const wristRadius = girth(measures.wristCircumference);
-  const hands = sources.limbs.arms;
-  const left = humanCanonicalBodyDigitRadii(
-    measures.sex,
-    hands.left.length,
-  );
-  const right = hands.left.length === hands.right.length
-    ? left
-    : humanCanonicalBodyDigitRadii(
-        measures.sex,
-        hands.right.length,
-      );
+  const digits = humanCanonicalBodyDigitRadii(measures.sex, measures.handCircumference);
   // A single observed caliper also constrains the inferred companion
   // dimension. The registered polygon requires both axes for a section.
   // Stock drawings without observations use the original girth rings.
@@ -94,7 +82,7 @@ export function humanCanonicalBodyDimensions(
     if (toe !== null)
       return anatomy.toeRadii[toe[1] as "left" | "right"][toe[2] === undefined ? 0 : Number(toe[2]) - 1]! *
         scale;
-    return (bone.startsWith("left") ? left : right)[part]!;
+    return digits[part]!;
   }
   return anatomy.bones.map(
     (b): IBind => ({

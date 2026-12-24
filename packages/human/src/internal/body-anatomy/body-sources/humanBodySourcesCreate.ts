@@ -48,7 +48,6 @@ export function humanBodySourcesCreate(
       arms: limbs.arms,
       feet: limbs.feet,
       sex: measures.sex,
-      diagnostics,
       shoulder,
     }));
   }

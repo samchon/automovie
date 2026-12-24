@@ -1,4 +1,3 @@
-import type { IAutoMovieLoftContract } from "../../construction/assembly/IAutoMovieLoftContract";
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
 import type { AutoMovieHumanSide } from "../anatomy/AutoMovieHumanSide";
 import type { IAutoMovieHumanArmConstruction } from "../construction/IAutoMovieHumanArmConstruction";
@@ -75,9 +74,6 @@ export namespace IAutoMovieHumanLimbRest {
 
     /** Resolved anatomical sex for the original hand law. */
     sex: AutoMovieHumanSex;
-
-    /** Same call-owned diagnostics sink used by hand placement. */
-    diagnostics: IAutoMovieLoftContract.IDiagnostic[];
 
     /** The common shoulder from which both arms hang. */
     shoulder: IShoulder;

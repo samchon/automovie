@@ -10,13 +10,13 @@ import type {
   IAutoMovieHumanHandFrame,
   IAutoMovieHumanHandMeasures,
   IAutoMovieHumanHandThumbPosture,
-  IAutoMovieLoftContract,
 } from "@automovie/interface";
 
 import { HUMAN_ARM_BONES_STYLION_WRIST } from "../../arm/arm-bones/HUMAN_ARM_BONES_STYLION_WRIST";
 import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
-import { humanDigitJointsAt } from "../../digit/digit-joints/humanDigitJointsAt";
 import { turnHumanDigitTowardPalm } from "../../digit/turnHumanDigitTowardPalm";
+import { HAND_DIGIT_JOINTS } from "../../hand-anthropometry/HAND_DIGIT_JOINTS";
+import { HUMAN_MEASURE_TABLE } from "../../measure-estimate/HUMAN_MEASURE_TABLE";
 import { humanHandJointsProximal } from "../hand-joints/humanHandJointsProximal";
 import { humanHandJointsToward } from "../hand-joints/humanHandJointsToward";
 import { humanHandVectorAcross } from "../hand-vector/humanHandVectorAcross";
@@ -31,7 +31,6 @@ export function humanHandBonesOf(
   wrist: AutoMovieVector3Tuple,
   given: IAutoMovieHumanHandMeasures,
   sex: AutoMovieHumanSex,
-  diagnostics: IAutoMovieLoftContract.IDiagnostic[],
 ): IAutoMovieHumanHandBones.IOutput {
   if (
     given.length <= given.palm ||
@@ -73,36 +72,19 @@ export function humanHandBonesOf(
   const external: number = (terminal - reach) / (1 + WEB[1]!);
   const third: number = THIRD[sex === "female" ? 0 : 1]! * reach;
 
-  // Packing is a location convention, not a claim that PIP equals MCP.
-  // Contradictory dimensions report the compression of these proxies only;
-  // the actual digit breadth laws retain their measured values.
-  const widths: number[] = [2, 3, 4, 5].map(
-    (digit: number): number =>
-      humanDigitJointsAt(
-        sex,
-        given.length,
-        digit as 2 | 3 | 4 | 5,
-        2,
-      ).breadth,
-  );
-  const sum: number = widths.reduce(
-    (total: number, width: number): number => total + width,
-    0,
-  );
-  const packing: number = Math.min(1, given.breadth / sum);
-  if (packing < 1)
-    diagnostics.push({
-      producer: "definition.hand",
-      level: 1,
-      contract: "PIP breadth proxies fit the hand breadth",
-      detail: `proxy sum ${sum} mm exceeds hand breadth ${given.breadth} mm; location proxies scaled by ${packing}, digit breadths unchanged`,
-    });
-  const gap: number = (given.breadth - packing * sum) / 3;
+  // The knuckles lie side by side as the middle joints of the fingers would, with one
+  // gap between any two. ESTIMATE: the breadth of a finger goes with that of the hand.
+  const k: 0 | 1 = sex === "female" ? 0 : 1;
+  const scale: number = given.breadth / HUMAN_MEASURE_TABLE[sex].handBreadth[0]!;
+  const widths: number[] = HAND_DIGIT_JOINTS[k].slice(1)
+    .map(([, middle]): number => scale * middle.breadth);
+  const gap: number =
+    (given.breadth - widths.reduce((total: number, width: number): number => total + width, 0)) / 3;
   const centres: number[] = [];
   let edge: number = given.breadth / 2;
   for (const width of widths) {
-    centres.push(edge - (packing * width) / 2);
-    edge -= packing * width + gap;
+    centres.push(edge - width / 2);
+    edge -= width + gap;
   }
   function point(a: number, b: number, c: number = 0): AutoMovieVector3Tuple {
     return AutoMovieGeometrySolidVector.add(

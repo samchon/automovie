@@ -10,7 +10,6 @@ describe("humanHandBonesSided", () => {
     [12, 840, 230],
     { length: 190, palm: 108, breadth: 95, thumb: 60 },
     "male",
-    [],
   );
 
 

@@ -15,7 +15,6 @@ const INPUT: IAutoMovieHumanLimbRest.IInput = {
   arms: ORIGINAL.limbs.arms,
   feet: ORIGINAL.limbs.feet,
   sex: humanBodyAnatomySexOf(M_AVERAGE.params),
-  diagnostics: [],
   // The glenohumeral centre 40 mm below and 20 mm medial of the acromion.
   shoulder: {
     glenohumeral: [0, 1400, 170],

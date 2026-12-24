@@ -6,7 +6,6 @@ import type {
   IAutoMovieHumanHandBones,
   IAutoMovieHumanHandFrame,
   IAutoMovieHumanHandMeasures,
-  IAutoMovieLoftContract,
 } from "@automovie/interface";
 
 import { HUMAN_ARM_BONES_STYLION_WRIST } from "../../arm/arm-bones/HUMAN_ARM_BONES_STYLION_WRIST";
@@ -25,7 +24,7 @@ describe("humanHandBonesOf", () => {
     ];
     for (const given of measures) {
       const hand: IAutoMovieHumanHandBones.IOutput =
-        humanHandBonesOf(wrist, given, "female", []);
+        humanHandBonesOf(wrist, given, "female");
       const [knuckle, pip, dip, tip] = hand.fingers.Middle.centres;
       assert.ok(knuckle && pip && dip && tip);
       const toKnuckle: number = HUMAN_ARM_BONES_STYLION_WRIST + distance(wrist, knuckle);
@@ -37,7 +36,7 @@ describe("humanHandBonesOf", () => {
   });
 
   test("builds an orthonormal hand frame", () => {
-    const frame: IAutoMovieHumanHandFrame = humanHandBonesOf([0, 0, 0], GIVEN, "male", []).frame;
+    const frame: IAutoMovieHumanHandFrame = humanHandBonesOf([0, 0, 0], GIVEN, "male").frame;
     for (const v of [frame.along, frame.across, frame.palmar]) assert.ok(Math.abs(Math.hypot(...v) - 1) <= TOLERANCE);
     assert.ok(Math.abs(dot(frame.along, frame.across)) <= TOLERANCE);
     assert.ok(Math.abs(dot(frame.along, frame.palmar)) <= TOLERANCE);
@@ -45,8 +44,8 @@ describe("humanHandBonesOf", () => {
   });
 
   test("moves every centre with the wrist", () => {
-    const at: IAutoMovieHumanHandBones.IOutput = humanHandBonesOf([0, 0, 0], GIVEN, "female", []);
-    const moved: IAutoMovieHumanHandBones.IOutput = humanHandBonesOf([10, -20, 30], GIVEN, "female", []);
+    const at: IAutoMovieHumanHandBones.IOutput = humanHandBonesOf([0, 0, 0], GIVEN, "female");
+    const moved: IAutoMovieHumanHandBones.IOutput = humanHandBonesOf([10, -20, 30], GIVEN, "female");
     const shift: AutoMovieVector3Tuple = [10, -20, 30];
     const shifted: (centres: AutoMovieVector3Tuple[]) => number[] = (centres: AutoMovieVector3Tuple[]): number[] =>
       centres.flatMap((p: AutoMovieVector3Tuple): number[] => add(p, shift));
@@ -57,16 +56,16 @@ describe("humanHandBonesOf", () => {
 
   test("a longer thumb leaves the wrist, palm frame and four other rays unchanged", (): void => {
     const before: IAutoMovieHumanHandBones.IOutput =
-      humanHandBonesOf([4, 8, 6], GIVEN, "female", []);
+      humanHandBonesOf([4, 8, 6], GIVEN, "female");
     const after: IAutoMovieHumanHandBones.IOutput =
-      humanHandBonesOf([4, 8, 6], { ...GIVEN, thumb: 64 }, "female", []);
+      humanHandBonesOf([4, 8, 6], { ...GIVEN, thumb: 64 }, "female");
     assert.deepEqual(after.frame, before.frame);
     for (const name of FINGERS)
       assert.deepEqual(after.fingers[name].centres, before.fingers[name].centres);
     const [, mcp, ip, tip]: AutoMovieVector3Tuple[] = after.thumb.centres;
     assert.ok(mcp !== undefined && ip !== undefined && tip !== undefined);
     assert.ok(Math.abs(distance(mcp, ip) + distance(ip, tip) - 64) <= TOLERANCE);
-    assert.throws(() => humanHandBonesOf([0, 0, 0], { ...GIVEN, thumb: 0 }, "female", []));
+    assert.throws(() => humanHandBonesOf([0, 0, 0], { ...GIVEN, thumb: 0 }, "female"));
   });
 
   test("a measured finger keeps its own length and leaves the others at the share of the middle one", (): void => {
@@ -76,7 +75,7 @@ describe("humanHandBonesOf", () => {
       return distance(knuckle, pip) + distance(pip, dip) + distance(dip, tip);
     };
     const at = (given: Partial<IAutoMovieHumanHandMeasures>): IAutoMovieHumanHandBones.IOutput =>
-      humanHandBonesOf([4, 8, 6], { ...GIVEN, ...given }, "female", []);
+      humanHandBonesOf([4, 8, 6], { ...GIVEN, ...given }, "female");
     const [usual, short, long] = [at({}), at({ ring: 60 }), at({ ring: 90 })];
     assert.ok(Math.abs(length(long, "Ring") / length(short, "Ring") - 1.5) <= TOLERANCE);
     for (const name of ["Index", "Middle", "Little"] as const)
@@ -84,27 +83,26 @@ describe("humanHandBonesOf", () => {
   });
 
   test("splits the thumb's length between its proximal and distal phalanges", () => {
-    const hand: IAutoMovieHumanHandBones.IOutput = humanHandBonesOf([0, 0, 0], GIVEN, "male", []);
+    const hand: IAutoMovieHumanHandBones.IOutput = humanHandBonesOf([0, 0, 0], GIVEN, "male");
     const [, mcp, ip, tip]: AutoMovieVector3Tuple[] = hand.thumb.centres;
     assert.ok(mcp !== undefined && ip !== undefined && tip !== undefined);
     assert.ok(Math.abs(distance(mcp, ip) + distance(ip, tip) - GIVEN.thumb) <= TOLERANCE);
   });
 
-  test("reports packed location proxies only when the hand is narrower than its PIP breadths", () => {
-    const wide: IAutoMovieLoftContract.IDiagnostic[] = [];
-    humanHandBonesOf([0, 0, 0], GIVEN, "male", wide);
-    assert.equal(wide.length, 0);
-    const narrow: IAutoMovieLoftContract.IDiagnostic[] = [];
-    humanHandBonesOf([0, 0, 0], { ...GIVEN, breadth: 30 }, "male", narrow);
-    assert.equal(narrow.length, 1);
-    assert.equal(narrow[0]?.producer, "definition.hand");
+  test("spreads the knuckles with the breadth of the hand and not with its length", () => {
+    const spread = (given: Partial<IAutoMovieHumanHandMeasures>): number => {
+      const { fingers } = humanHandBonesOf([0, 0, 0], { ...GIVEN, ...given }, "male");
+      const across = (name: IAutoMovieHumanHandBones.Finger): number => fingers[name].centres[0]![2];
+      return Math.abs(across("Index") - across("Little"));
+    };
+    assert.ok(Math.abs(spread({ breadth: 95 }) / spread({ breadth: 75 }) - 95 / 75) <= 1e-9);
   });
 
   test("refuses a hand no longer than its palm and non-positive measures", () => {
-    assert.throws(() => humanHandBonesOf([0, 0, 0], { ...GIVEN, length: 108 }, "male", []));
-    assert.throws(() => humanHandBonesOf([0, 0, 0], { ...GIVEN, palm: 1 }, "male", []));
-    assert.throws(() => humanHandBonesOf([0, 0, 0], { ...GIVEN, breadth: 0 }, "male", []));
-    assert.throws(() => humanHandBonesOf([0, 0, 0], { ...GIVEN, thumb: 0 }, "male", []));
+    assert.throws(() => humanHandBonesOf([0, 0, 0], { ...GIVEN, length: 108 }, "male"));
+    assert.throws(() => humanHandBonesOf([0, 0, 0], { ...GIVEN, palm: 1 }, "male"));
+    assert.throws(() => humanHandBonesOf([0, 0, 0], { ...GIVEN, breadth: 0 }, "male"));
+    assert.throws(() => humanHandBonesOf([0, 0, 0], { ...GIVEN, thumb: 0 }, "male"));
   });
 });
 

@@ -56,7 +56,6 @@ export function humanLimbRestCreate(
             original.wrist,
             input.arms[side],
             input.sex,
-            input.diagnostics,
           ),
           sign,
         );
