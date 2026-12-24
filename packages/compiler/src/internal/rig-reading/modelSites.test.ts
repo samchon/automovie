@@ -100,6 +100,20 @@ describe("The sites of a model", (): void => {
     assert.deepEqual(plain?.on.type === "link" && plain.on.frame.position, frame.translation);
   });
 
+  test("one that fits after half a turn turns about its length, and a face about its normal", (): void => {
+    const surface = { type: "point" } as const;
+    // A quarter turn about +X lays the outward normal along +Z of the contact.
+    const quarter = { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 };
+    const turnsOf = (contact: Parameters<typeof read>[0]) => read({ surface, symmetry: "half", ...contact })[0]!.turns;
+    assert.deepEqual(turnsOf({ kind: "handle" }), { about: { x: 1, y: 0, z: 0 }, count: 2 });
+    assert.deepEqual(turnsOf({ kind: "surface" }), { about: { x: 0, y: 1, z: 0 }, count: 2 });
+    assert.equal(turnsOf({ kind: "handle", symmetry: "round" }), undefined);
+    const laid = turnsOf({ kind: "surface", surfaceFrame: { position: { x: 0, y: 0.2, z: 0 }, rotation: quarter } });
+    assert.ok(laid !== undefined && nclose(laid.about.z, -1, 0.001) && nclose(laid.about.y, 0, 0.001));
+    // Half a turn about the length brings the other side of a flat handle there, and not this one.
+    assert.equal(turnsOf({ kind: "handle", surfaceFrame: { position: { x: 0, y: 0.02, z: 0 }, rotation: upright } }), undefined);
+  });
+
   test("takes the material of the solid on which it lies and the load that it bears", (): void => {
     const [site] = read({ kind: "surface", surface: { type: "point" }, load: 900 }, {
       contacts: [{ id: "spot", part: "top", point: frame.translation, normal: { x: 0, y: 1, z: 0 } }],

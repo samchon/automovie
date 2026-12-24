@@ -3,6 +3,7 @@ import type { IAutoMovieRigLink } from "@automovie/interface";
 import type { IModelSource } from "./IModelSource";
 import type { IRigFinding } from "./IRigFinding";
 import { rigLoss } from "./rigLoss";
+import { siteTurns } from "./siteTurns";
 import { soleSphere } from "./soleSphere";
 
 /**
@@ -13,6 +14,8 @@ import { soleSphere } from "./soleSphere";
  * without a sign. A part that the model states as a loose part of its rig is carried
  * there and is not named. A limp part and a line name their own losses where they are laid
  * out.
+ *
+ * @param links The links of the rig, with what they state about a stream.
  */
 export function modelLosses(
   source: Pick<
@@ -24,11 +27,6 @@ export function modelLosses(
   const joints: ReadonlySet<string> = new Set(source.joints.map((joint) => joint.id));
   const loose: ReadonlySet<string> = new Set((source.statedRig?.loose ?? []).map((part) => part.id));
   const rigid = (names: readonly string[]): readonly string[] => names.filter((name) => !loose.has(name));
-  const oneWay: Set<string> = new Set(
-    source.affordances.filter((contact) => contact.follows?.reversible === false).map((contact) => contact.id),
-  );
-  for (const { bone, joint } of source.entity?.rig.bones ?? [])
-    if (joint.type !== "fixed" && joint.type !== "spherical" && joint.coupling?.reversible === false) oneWay.add(bone);
   const round: boolean = soleSphere(links) !== null;
   const struck: readonly string[] = Object.entries(source.outcome ?? {})
     .filter(([name, value]) => value !== undefined && !(name === "rolling" && round))
@@ -41,7 +39,6 @@ export function modelLosses(
     ? []
     : (["belts", "chain", "resistance", "suspension"] as const).filter((name) => Object.hasOwn(gear, name));
   return [
-    rigLoss([...oneWay], "A follower that cannot drive its leader is coupled in both directions."),
     rigLoss(
       source.affordances
         .filter((contact) => contact.travel !== undefined && !joints.has(contact.id))
@@ -49,14 +46,16 @@ export function modelLosses(
       "A contact that travels without a joint stands still.",
     ),
     rigLoss(
-      source.affordances.filter((contact) => contact.symmetry === "half").map((contact) => contact.id),
-      "A grip that fits after half a turn as well is held one way.",
+      source.affordances.filter((contact) => contact.symmetry === "half" && siteTurns(contact) === null).map((contact) => contact.id),
+      "A grip that fits after half a turn as well is held one way, because its surface lies beside the line about which it turns.",
     ),
     rigLoss(rigid(Object.keys(source.beams)), "Blades that bend in the wind do so in the drawing only."),
     rigLoss(rigid(hollow), "A filled part without a solid has no surface to press."),
     rigLoss(
-      source.drag === null || round ? [] : ["drag"],
-      "The measured drag belongs to one side of the body, and the model does not say to which.",
+      source.drag === null || round || links.some((link) => link.flow !== undefined) ? [] : ["drag"],
+      source.drag?.out === undefined
+        ? "The measured drag belongs to one side of the body, and the model does not say to which."
+        : "No face of the body can take the measured drag, because it shows none to that side or its round parts take more. It is pushed as a body without a measurement.",
     ),
     rigLoss(struck, "What an impact does to the body is stated by the staging and not by the rig."),
     rigLoss(drive, "How the wheels are driven, slowed and sprung is no part of the rig. Wheels that turn together state at their joints what they follow."),

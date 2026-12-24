@@ -15,6 +15,7 @@ import { faceAt } from "./faceAt";
 import { rigFinding } from "./rigFinding";
 import { rigidFrame } from "./rigidFrame";
 import { siteSurface } from "./siteSurface";
+import { siteTurns } from "./siteTurns";
 
 /**
  * Make a site for each contact of a model.
@@ -25,7 +26,8 @@ import { siteSurface } from "./siteSurface";
  * already is called `<id>#contact`.
  *
  * A contact without a surface gets the face that its part has there, and a point where that
- * part has none. One warning names all of them. What a contact is for decides nothing.
+ * part has none. One warning names all of them. What a contact is for decides nothing but the line
+ * about which one turns that fits after half a turn as well.
  */
 export function modelSites(
   source: Pick<IModelSource, "affordances" | "contacts" | "joints" | "solids">,
@@ -48,6 +50,7 @@ export function modelSites(
     const link: string = contactLink(contact, source.joints, tree);
     const part: string | undefined = parts.get(contact.id) ?? contact.materialPart;
     const solids: readonly IAutoMovieRigSolid[] = part === undefined ? [] : source.solids[part] ?? [];
+    const turns: IAutoMovieRigSite.ITurns | null = siteTurns(contact);
     return [{
       id: tree.frames.has(contact.id) ? `${contact.id}#contact` : contact.id,
       on: {
@@ -57,6 +60,7 @@ export function modelSites(
       },
       surface: stated ?? faceAt(frame, solids),
       ...(solids.length === 0 ? {} : { material: solids[0]!.material }),
+      ...(turns === null ? {} : { turns }),
       ...(holds === undefined ? {} : { holds }),
       ...(load === undefined ? {} : { load }),
     }];

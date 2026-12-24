@@ -51,7 +51,7 @@ export function modelRig(products: IModelSource): IAutoMovieStagingResult<IMadeR
   const cords: readonly IAutoMovieRigLooseCord[] = modelCords(whole, tree, sheets.sites, sheets.parts, taken, report);
   // From here on a link has only the parts that are rigid with it.
   const source: IModelSource = withoutParts(whole, tree, sheets.parts);
-  const bare: readonly IAutoMovieRigLink[] = modelFlow(source, modelLinks(source, tree));
+  const bare: readonly IAutoMovieRigLink[] = modelFlow(source, modelLinks(source, tree), tree);
   report.push(...modelLosses(whole, bare));
   const reach = modelEnds(source, tree, bare, new Set(contacts.map((site) => site.id)), report);
   const wheels = modelWheels(source, tree, bare, report);

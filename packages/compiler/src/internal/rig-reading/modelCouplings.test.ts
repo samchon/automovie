@@ -91,9 +91,26 @@ describe("The couplings of a model", (): void => {
     assert.deepEqual(report, []);
   });
 
-  test("a rod is left out by name, because nothing calculates it", (): void => {
-    const { couplings, report } = read({ type: "crankSlider", leader: "key", crank: 0.1, rod: 0.4 });
-    assert.deepEqual(couplings, []);
-    assert.deepEqual(report.map(({ kind, severity, value }) => [kind, severity, value]), [["uncalculated", "error", "bolt"]]);
+  test("a rod keeps the lengths that the model states", (): void => {
+    const { couplings, report } = read({ type: "crankSlider", leader: "key", crank: 0.1, rod: 0.4, dead: 30 });
+    assert.deepEqual(couplings, [
+      { type: "rod", id: "bolt#follows", leader: { of: "key" }, follower: { of: "bolt" }, crank: 0.1, rod: 0.4, dead: 30 },
+    ]);
+    assert.deepEqual(report, []);
+  });
+
+  test("a follower that cannot drive its leader is held by its coupling", (): void => {
+    const points = [{ leader: 0, follower: 0 }, { leader: 1, follower: 0.2 }];
+    const holdsOf = (law: IAutoMovieJointCoupling): unknown => {
+      const [row] = read(law).couplings;
+      return row !== undefined && "holds" in row ? row.holds : undefined;
+    };
+    for (const [reversible, bears] of [[false, true], [true, false], [undefined, false]] as const) {
+      const way = reversible === undefined ? {} : { reversible };
+      assert.equal(holdsOf({ type: "table", leader: "key", points, ...way }), bears ? true : undefined);
+      assert.equal(holdsOf({ type: "crankSlider", leader: "key", crank: 0.1, rod: 0.4, ...way }), bears ? true : undefined);
+      assert.deepEqual(holdsOf({ type: "ratio", leader: "key", ratio: 2, ...way }), bears ? { of: "bolt" } : undefined);
+    }
+    assert.equal(holdsOf({ type: "ratio", leader: "key", ratio: 0, reversible: false }), undefined);
   });
 });

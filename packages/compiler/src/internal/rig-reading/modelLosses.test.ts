@@ -19,16 +19,17 @@ describe("What a rig cannot carry of a model", (): void => {
     const found = modelLosses(modelSource({
       affordances: [
         contact("dial", { follows: { type: "ratio", id: "shaft", ratio: 2, reversible: false } }),
-        contact("needle", { follows: { type: "ratio", id: "shaft", ratio: 3, reversible: false } }),
-        contact("shaft", { follows: { type: "ratio", id: "motor", ratio: 1, reversible: true } }),
         contact("latch", { travel: 30 }),
+        contact("bolt", { travel: 2 }),
         contact("rail", { kind: "bar", symmetry: "half" }),
+        contact("strap", {
+          kind: "handle", symmetry: "half", surface: { type: "point" }, surfaceFrame: { position: { x: 0, y: 0.1, z: 0 }, rotation: frame.rotation },
+        }),
       ],
     }), []);
     assert.deepEqual(found.map(({ severity, kind, value }) => [severity, kind, value]), [
-      ["warning", "unsupported", "dial, needle"],
-      ["warning", "unsupported", "latch"],
-      ["warning", "unsupported", "rail"],
+      ["warning", "unsupported", "latch, bolt"],
+      ["warning", "unsupported", "strap"],
     ]);
   });
 
@@ -53,7 +54,7 @@ describe("What a rig cannot carry of a model", (): void => {
     assert.deepEqual(named(ball), ["embed"]);
     assert.deepEqual(named(ball, { ...ball, id: "twin" }), ["drag", "rolling, embed"]);
     // The same numbers in the terms of a rig: over the disc of the ball, and as a length ahead of its touch.
-    const links = modelFlow(source, [{ id: "root", mass: null, solids: [ball] }]);
+    const links = modelFlow(source, [{ id: "root", mass: null, solids: [ball] }], { frames: new Map() });
     assert.ok(nclose(links[0]!.flow!.round! * Math.PI * 0.01, 0.5 * 0.02, 0.00001));
     assert.ok(nclose(modelMaterials({ ...source, substances: {} }, links, [], [])[0]!.rolling!, 0.003, 0.000003));
   });
