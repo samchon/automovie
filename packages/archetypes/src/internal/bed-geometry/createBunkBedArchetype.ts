@@ -90,6 +90,7 @@ export function createBunkBedArchetype(
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "power",
+        aperture: RUNG,
         length: build.guardGap - POST / 2,
       },
     ]),
@@ -198,6 +199,7 @@ export function createBunkBedArchetype(
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "power",
+        aperture: BAR,
         length: rail,
       },
       {
@@ -209,6 +211,7 @@ export function createBunkBedArchetype(
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "power",
+        aperture: RUNG,
         length: guard,
       },
       {

@@ -222,6 +222,7 @@ export function createWheelchairArchetype(
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "power" as const,
+        aperture: { part: `arm-${side}` },
         length: seatDepth,
       })),
       ...fittings.flatMap((fitting) => fitting.sites),

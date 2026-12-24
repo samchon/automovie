@@ -51,6 +51,17 @@ export function declareCue(
   const leatherAt = difference(shaftLength, leather);
   const ferruleAt = difference(leatherAt, ferrule);
   const thinAt = difference(ferruleAt, quantity<Dimension>("taper"));
+  const shaftSpan = difference(ferruleAt, collar);
+  /** How much of the shaft's taper is left at its middle, from 1 at the joint. */
+  const middleTaper = {
+    operator: "max",
+    left: 0,
+    right: difference(1, {
+      operator: "/",
+      left: scaled(0.5, shaftSpan),
+      right: difference(thinAt, collar),
+    }),
+  } as const;
   const along = { x: 1, y: 0, z: 0 };
   const turned = (
     id: string,
@@ -166,7 +177,16 @@ export function declareCue(
               facing: { out: { x: 0, y: 0, z: 1 }, along },
             },
             grip: "precision",
-            length: difference(ferruleAt, collar),
+            // The shaft's thickness at its middle.
+            aperture: scaled(
+              2,
+              sum(tip, {
+                operator: "*",
+                left: difference(neck, tip),
+                right: middleTaper,
+              }),
+            ),
+            length: shaftSpan,
           },
           {
             id: "tip",
