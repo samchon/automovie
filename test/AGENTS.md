@@ -13,7 +13,7 @@ Put a workspace host scenario in `src/e2e/<workflow>/test_e2e_<behavior>.ts` and
 
 Put a case that needs installation or published exports in `src/fixtures/e2e-template-sdk/test_sdk_<behavior>.ts`. The [template runner](../scripts/e2e-template.ts) copies these cases into a scaffolded production's `test/features/sdk/`, with `src/internal/people/{M_AVERAGE,IMotionHumanPerson}.ts`, and runs them against the installed packages. Keep their relative paths to `internal/people/` unchanged and keep workspace-only helpers out of them. Before a case imports another file outside that folder, add the file to `copySdkCases` in the runner.
 
-Import each new SDK package root in [typeCoverage.ts](src/features/typeCoverage.ts). Keep side-effecting binaries out of the coverage module. Keep the `@automovie/host/executable` import in the [host export test](../packages/host/src/internal/export/exportCommand.test.ts), which brings that entry into the [test program](tsconfig.json).
+The [test program](tsconfig.json) type-checks every package through the entries that its `include` patterns match. When a package publishes an entry in another place, the [entry check](../config/src/internal/workspace/testProgram.test.ts) names it: add a pattern for that place.
 
 Put a check that Node runs directly in `src/executable/`. Git ignores the folder, so register the check under the [commit rules](../.agents/skills/pull-request/SKILL.md#commits) and run it from a step of an existing CI job.
 
