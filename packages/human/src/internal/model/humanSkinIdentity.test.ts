@@ -16,7 +16,7 @@ test("skin preparation identities exclude the envelope and distinguish requested
     },
   };
   const input: Omit<IAutoMovieModelProducts.ISkinPreparation, "identity"> = {
-    construction: { piecesChord: 0.001, detail: "draw" },
+    construction: { accuracy: 0.0001, detail: "draw" },
     skeleton: { bones: [], centerlines: [], helpers: [] },
     parameters: createHumanParameterExample(),
   };
@@ -32,11 +32,11 @@ test("skin preparation identities exclude the envelope and distinguish requested
   }), identity);
 });
 
-test("skin preparation needs a positive finite piece tolerance", (): void => {
-  assert.deepEqual(admitSkinConstruction({ detail: "draw", piecesChord: 0.001 }), []);
-  for (const piecesChord of [0, -1, NaN, Infinity])
+test("skin preparation needs a positive finite accuracy", (): void => {
+  assert.deepEqual(admitSkinConstruction({ detail: "draw", accuracy: 0.0001 }), []);
+  for (const accuracy of [0, -1, NaN, Infinity])
     assert.deepEqual(
-      admitSkinConstruction({ detail: "draw", piecesChord }).map(({ segments }) => segments),
-      [["piecesChord"]],
+      admitSkinConstruction({ detail: "draw", accuracy }).map(({ segments }) => segments),
+      [["accuracy"]],
     );
 });

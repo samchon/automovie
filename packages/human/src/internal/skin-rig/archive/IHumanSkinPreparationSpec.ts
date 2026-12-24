@@ -2,7 +2,7 @@ import type { IAutoMovieHumanParameters } from "@automovie/interface";
 
 /**
  * The complete input of one captured skin before any surface exists: one
- * person's parameters, the eye and mouth piece chord and the static preparation
+ * person's parameters, the accuracy of the drawn skin and the static preparation
  * flags. Everything preparation also reads derives from this document, so its
  * content keys the published archive without running construction.
  *
@@ -21,8 +21,11 @@ export interface IHumanSkinPreparationSpec {
   /** The person's measurements and authored appearance. */
   parameters: IAutoMovieHumanParameters;
 
-  /** The eye and mouth piece tessellation chord in metres. */
-  piecesChord: number;
+  /**
+   * Greatest error of a point of the drawn skin that is allowed, metres, as
+   * `IPrepareHumanSkinOptions.accuracy`.
+   */
+  accuracy?: number;
 
   /** Bake and resolve skin contact. */
   contact?: boolean;

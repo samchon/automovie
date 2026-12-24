@@ -4,13 +4,14 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { createHumanSkinTubeFace } from "../../test/skin-rig/createHumanSkinTubeFace";
+import { humanMouthAccuracy } from "../mouth/humanMouthAccuracy";
 import { buildHumanMouthPieces } from "./buildHumanMouthPieces";
 import { sketchHumanMouthSac } from "./sketchHumanMouthSac";
 
 for (const scale of [0.8, 1, 1.15])
   test(`the lining holds the tongue and the front of the gums of a face of size ${scale}`, (): void => {
     const mouth: IAutoMovieHumanOralAnatomy = createHumanSkinTubeFace(scale).mouth;
-    const sketch: AutoMovieGeometryLoftAssembly.ISketch = sketchHumanMouthSac(mouth);
+    const sketch: AutoMovieGeometryLoftAssembly.ISketch = sketchHumanMouthSac(mouth, humanMouthAccuracy(1e-4));
     for (const row of sketch.rows) {
       assert.equal(row.length, sketch.rows[0]!.length);
       // The two halves reflect each other exactly.
@@ -41,7 +42,7 @@ for (const scale of [0.8, 1, 1.15])
     // Off the edges of the mesh, whose vertices can lie on the midline.
     const nudge: number = 1.234e-4;
     const pieces: Map<string, number[]> =
-      new Map(buildHumanMouthPieces(mouth).map(({ name, positions: places }) => [name, places]));
+      new Map(buildHumanMouthPieces(mouth, 1e-4).map(({ name, positions: places }) => [name, places]));
     const tongue: number[] = pieces.get("mouth.tongue")!;
     for (let i = 0; i < tongue.length; i += 3)
       assert.ok(

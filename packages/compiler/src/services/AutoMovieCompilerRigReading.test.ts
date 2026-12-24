@@ -318,7 +318,7 @@ describe("The rig of a declaration", (): void => {
     const rig = rigOf(adult);
     assert.equal(rig.id, "adult");
     assert.ok(nclose(rig.links.reduce((sum, { mass }) => sum + mass!.mass, 0), 75, 0.001));
-    const skin = rigOf({ type: "skin", id: "suit", location, human: adult, detail: "draw", piecesChord: 0.001 });
+    const skin = rigOf({ type: "skin", id: "suit", location, human: adult, detail: "draw" });
     assert.deepEqual(skin, { ...rig, id: "suit" });
   });
 

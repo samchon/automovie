@@ -13,6 +13,7 @@ import { humanBodyAnatomySexOf } from "../body-anatomy/body-anatomy/humanBodyAna
 import { resolveHumanEyeGlobe } from "../head/eye-globe/resolveHumanEyeGlobe";
 import { humanHeadAnatomyResolve } from "../head/head-anatomy/humanHeadAnatomyResolve";
 import { sketchHumanMouthSac } from "../head/mouth-construction/sketchHumanMouthSac";
+import { humanMouthAccuracy } from "../head/mouth/humanMouthAccuracy";
 import { HUMAN_SKIN_ASSEMBLY } from "../profile-loft/HUMAN_SKIN_ASSEMBLY";
 import type { IHumanSurface } from "../profile-loft/IHumanSurface";
 import { buildHumanSurface } from "../profile-loft/buildHumanSurface";
@@ -70,12 +71,13 @@ export function prepareHumanSkinSurface(
       drawn,
       joints,
       sex,
+      construction.accuracy,
       head.face.mouth.dentition,
       mouth,
     );
     const surface: IHumanSurface = buildHumanSurface(HUMAN_SKIN_ASSEMBLY, {
       ...sketches,
-      "mouth.sac": turn(sketchHumanMouthSac(face.mouth)),
+      "mouth.sac": turn(sketchHumanMouthSac(face.mouth, humanMouthAccuracy(construction.accuracy))),
     });
     sealHumanLips(drawn.mouth, surface.positions);
     return {
@@ -101,6 +103,7 @@ export function prepareHumanSkinSurface(
         options: {
           revision: identity,
           contact: construction.detail === "contact",
+          accuracy: construction.accuracy,
           jaw: head,
           ...(head.face.eyeTurn && { eyeTurn: head.face.eyeTurn }),
           ...(head.face.gains && { gains: head.face.gains }),

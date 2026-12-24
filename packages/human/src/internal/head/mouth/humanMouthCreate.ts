@@ -27,7 +27,7 @@ import { HUMAN_MOUTH_PRIOR_TONGUE } from "../mouth-prior/HUMAN_MOUTH_PRIOR_TONGU
 import type { IHumanDentition } from "../mouth-prior/IHumanDentition";
 import type { IHumanMouthTongueLaw } from "../mouth-prior/IHumanMouthTongueLaw";
 import { resolveHumanDentition } from "../mouth-prior/resolveHumanDentition";
-import { HUMAN_MOUTH_ACCURACY } from "./HUMAN_MOUTH_ACCURACY";
+import { humanMouthAccuracy } from "./humanMouthAccuracy";
 import { sampleHumanMouthContact } from "./sampleHumanMouthContact";
 
 /** The smallest way that two decimals of a millimetre show. */
@@ -43,7 +43,8 @@ export function humanMouthCreate(
   inputs: IHumanMouthConstruction.IInputs,
   notes: IAutoMovieConstructionDiagnostic[] = [],
 ): IHumanMouthConstruction.IOutput {
-  const contact: number[] = sampleHumanMouthContact(inputs.contact, HUMAN_MOUTH_ACCURACY);
+  const accuracy: number = humanMouthAccuracy(inputs.accuracy);
+  const contact: number[] = sampleHumanMouthContact(inputs.contact, accuracy);
   const front: number = inputs.front(inputs.stomion, 0);
   const labrale: number = inputs.front(inputs.stomion + inputs.upper, 0);
 
@@ -78,7 +79,7 @@ export function humanMouthCreate(
   // the plane through their own edge, they give their edge's and face's places
   // on it; the face at the labrale's height fixes the arch's front.
   const upperArch: IHumanMouthArch.IArch =
-    humanMouthArch(usual, dentition.intermolarWidth);
+    humanMouthArch(usual, dentition.intermolarWidth, accuracy);
   function central(at: number): IAutoMovieHumanToothPlacement {
     return humanMouthArchPlace(
       { right: usual.slice(0, 1), left: [] },
@@ -89,6 +90,7 @@ export function humanMouthCreate(
       cant,
       0,
       "upper",
+      accuracy,
     )[0]!;
   }
   const probe: IAutoMovieHumanToothPlacement = central(0);
@@ -114,6 +116,7 @@ export function humanMouthCreate(
       cant,
       0,
       "upper",
+      accuracy,
       notes,
     ),
     ...humanMouthArchPlace(
@@ -125,6 +128,7 @@ export function humanMouthCreate(
       cant,
       dentition.overbite,
       "lower",
+      accuracy,
       notes,
     ),
   ];

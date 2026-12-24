@@ -14,7 +14,6 @@ export function sdkParameters(
       {
         type: "skin",
         id: "record",
-        piecesChord: 0.001,
         detail: "draw",
         human: { type: "human", id: "person", parameters: { body: { anatomy: { sex } } } },
       },

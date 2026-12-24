@@ -12,7 +12,7 @@ describe("loadHumanCaptureSkin", (): void => {
   const spec: Skin.IPrepareSpec = {
     revision: "synthetic-tube",
     parameters: createHumanParameterExample(),
-    piecesChord: 1,
+    accuracy: 1,
   };
   const identity: string = Skin.specIdentity(spec);
   const prepared: IAutoMovieHumanPreparedSkin = Skin.prepare(createHumanTubeConstruction(1, {
@@ -164,7 +164,7 @@ describe("loadHumanCaptureSkin", (): void => {
 
   const damaged: Uint8Array<ArrayBuffer> = archive.slice();
   damaged[damaged.length - 1] = damaged[damaged.length - 1]! ^ 1;
-  const reduced: Skin.IPrepareSpec = { ...spec, piecesChord: 2 };
+  const reduced: Skin.IPrepareSpec = { ...spec, accuracy: 2 };
   const other: string = Skin.specIdentity(reduced);
   const coarse: Uint8Array<ArrayBuffer> = Skin.encode(prepared, other, 64 * 1024 * 1024);
   test.each([

@@ -32,7 +32,6 @@ export function checkAssembledWaist(
     id: "skin",
     human: { type: "human", id: "subject", parameters },
     detail: "coordinates",
-    piecesChord: 0.001,
   };
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {

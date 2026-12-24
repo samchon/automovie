@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_MOUTH_PRIOR_GINGIVA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_GINGIVA";
-import { HUMAN_MOUTH_ACCURACY } from "../mouth/HUMAN_MOUTH_ACCURACY";
 import type { IHumanToothCrownSections } from "./IHumanToothCrownSections";
 import { humanCrownReach } from "./humanCrownReach";
 import { humanMouthCell } from "./humanMouthCell";
@@ -39,7 +38,7 @@ import { humanToothCrownSections } from "./humanToothCrownSections";
  */
 export function sketchHumanTooth(
   tooth: IAutoMovieHumanToothPlacement,
-  accuracy: number = HUMAN_MOUTH_ACCURACY,
+  accuracy: number,
 ): AutoMovieGeometryLoftAssembly.INode {
   const { name, crown: { kind, width, depth, recession = 0 } } = tooth;
   const height: number = humanCrownReach(tooth.crown);

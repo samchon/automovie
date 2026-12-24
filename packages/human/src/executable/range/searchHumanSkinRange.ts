@@ -17,7 +17,6 @@ import type {
 } from "@automovie/interface";
 import { readFileSync } from "node:fs";
 
-import { HUMAN_REFERENCE_SAMPLING } from "../../internal/model/HUMAN_REFERENCE_SAMPLING";
 import { AutoMovieHumanPreparedSkin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import { HUMAN_CAPTURE_PEOPLE } from "../capture/HUMAN_CAPTURE_PEOPLE";
 import { HUMAN_CAPTURE_STANCES } from "../capture/HUMAN_CAPTURE_STANCES";
@@ -103,7 +102,6 @@ function load(name: string, file?: string, identity?: string): IAutoMovieHumanPr
     : prepareArchive({
         revision: person.shape,
         parameters: bareHumanParameters(person.parameters),
-        ...HUMAN_REFERENCE_SAMPLING,
         contact: true,
       });
   return AutoMovieHumanPreparedSkin.decode(made.archive, made.identity, AutoMovieGeometryMath.pow(1024, 3));

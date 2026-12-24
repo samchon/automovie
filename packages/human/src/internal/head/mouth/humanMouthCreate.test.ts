@@ -14,7 +14,7 @@ function mouth(
 ): IAutoMovieHumanOralAnatomy {
   return humanMouthCreate({
     stomion: 1508, width: 25, upper: 8, lower: 10, gap: 0, subnasale: 1528, menton: [85, 1453], cervical: [55, 1453],
-    sex: 1, gonion, jaw: [10, 1528], contact: () => 1508, front: (y) => (y === 1508 ? 100 : 101),
+    sex: 1, accuracy: 1e-4, gonion, jaw: [10, 1528], contact: () => 1508, front: (y) => (y === 1508 ? 100 : 101),
     ...(dentition && { dentition }),
   }, notes).mouth;
 }

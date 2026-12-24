@@ -34,7 +34,7 @@ export function prepareArchive(
   host?: { readonly divide?: IHumanWorkDivision; readonly keep?: IHumanStageKeeper },
 ): { identity: string; archive: Uint8Array } {
   const spec: IHumanSkinPreparationSpec = input as IHumanSkinPreparationSpec;
-  const { revision, skeletonId, parameters, piecesChord, contact, includeCoordinates } = spec;
+  const { revision, skeletonId, parameters, accuracy, contact, includeCoordinates } = spec;
   const location = { file: "prepareHumanSkinArchive.ts", line: 1, column: 1 };
   const construction: boolean = process.env.AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE === "1";
   const profiled: boolean = construction || process.env.AUTOMOVIE_HUMAN_SKIN_PROFILE === "1";
@@ -51,7 +51,8 @@ export function prepareArchive(
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
     const preparation = takeHumanProduct("the skin's preparation", compiler.model.product({
-      type: "skin", id: revision, location, piecesChord, detail: contact ? "contact" : "coordinates",
+      type: "skin", id: revision, location, detail: contact ? "contact" : "coordinates",
+      ...(accuracy !== undefined && { accuracy }),
       human: { type: "human", id: revision, location, parameters },
     }, { type: "skinPreparation" }));
     const resolved: number = performance.now();

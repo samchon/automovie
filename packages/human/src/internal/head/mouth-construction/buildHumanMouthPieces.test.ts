@@ -4,12 +4,17 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { HUMAN_TEST_FACES } from "../../test/skin-rig/HUMAN_TEST_FACES";
+import { humanMouthAccuracy } from "../mouth/humanMouthAccuracy";
 import { buildHumanMouthPieces } from "./buildHumanMouthPieces";
 import { sketchHumanGum } from "./sketchHumanGum";
 import { sketchHumanTongue } from "./sketchHumanTongue";
 import { sketchHumanTooth } from "./sketchHumanTooth";
 
 type IPiece = ReturnType<typeof buildHumanMouthPieces>[number];
+
+/** Greatest error of a drawn point, metres, and the share of a mesh in it, millimetres. */
+const ACCURACY: number = 1e-4;
+const SHARE: number = humanMouthAccuracy(ACCURACY);
 
 /** Least and greatest coordinate along an axis, millimetres. */
 function span({ positions }: IPiece, axis: number, keep: (v: number) => boolean = () => true): [number, number] {
@@ -26,12 +31,12 @@ function detailOf(node: AutoMovieGeometryLoftAssembly.INode): number {
 
 describe.each(Object.entries(HUMAN_TEST_FACES))("the mouth of a %s face", (_name, face): void => {
   const MOUTH: IAutoMovieHumanOralAnatomy = face.mouth;
-  const PIECES: readonly IPiece[] = buildHumanMouthPieces(MOUTH);
+  const PIECES: readonly IPiece[] = buildHumanMouthPieces(MOUTH, ACCURACY);
   const piece = (name: string): IPiece => PIECES.find((p) => p.name === name)!;
   /** The mesh cells of the pieces, millimetres: a surface lies where its law puts it to a share of these. */
-  const TONGUE: number = sketchHumanTongue(MOUTH.tongue).detail;
+  const TONGUE: number = sketchHumanTongue(MOUTH.tongue, SHARE).detail;
   const gumOf = (jaw: "upper" | "lower"): number =>
-    sketchHumanGum(MOUTH.teeth.filter((t) => t.jaw === jaw), MOUTH.gum).detail;
+    sketchHumanGum(MOUTH.teeth.filter((t) => t.jaw === jaw), MOUTH.gum, SHARE).detail;
   const CELLS: Readonly<Record<string, number>> = {
     "mouth.gum.upper": gumOf("upper"), "mouth.gum.lower": gumOf("lower"), "mouth.tongue": TONGUE,
   };
@@ -73,7 +78,7 @@ describe.each(Object.entries(HUMAN_TEST_FACES))("the mouth of a %s face", (_name
       const solids: number[] = [...new Set(group.map((_, v) => root(v)))];
       assert.equal(solids.length, placed.length);
       // A front tooth reaches its tip to a mesh cell. A back one has its fossa there.
-      const cell: number = Math.max(...placed.map((tooth) => detailOf(sketchHumanTooth(tooth))));
+      const cell: number = Math.max(...placed.map((tooth) => detailOf(sketchHumanTooth(tooth, SHARE))));
       for (const { name, neck, axis, crown } of placed) {
         const tip: number[] = neck.map((x, a) => x + axis[a]! * crown.height);
         const gap: number = Math.min(...group.map((_, v) =>
@@ -108,7 +113,7 @@ describe.each(Object.entries(HUMAN_TEST_FACES))("the mouth of a %s face", (_name
 test("a lost canine leaves the gum alone and a worn crown loses its height", (): void => {
   const { mouth } = HUMAN_TEST_FACES[Object.keys(HUMAN_TEST_FACES)[0]! as keyof typeof HUMAN_TEST_FACES];
   const size = (teeth: IAutoMovieHumanOralAnatomy["teeth"], name: string): number =>
-    buildHumanMouthPieces({ ...mouth, teeth }).find((piece) => piece.name === name)!.positions.length;
+    buildHumanMouthPieces({ ...mouth, teeth }, ACCURACY).find((piece) => piece.name === name)!.positions.length;
   const lost: IAutoMovieHumanOralAnatomy["teeth"] = mouth.teeth.map((tooth) => tooth.name === "upper.left.canine"
     ? { ...tooth, crown: { ...tooth.crown, missing: true } } : tooth);
   assert.ok(size(lost, "mouth.teeth.upper") < size(mouth.teeth, "mouth.teeth.upper"));

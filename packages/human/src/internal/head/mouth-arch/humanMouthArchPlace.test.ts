@@ -11,11 +11,15 @@ import { HUMAN_MOUTH_PRIOR_UPPER } from "../mouth-prior/HUMAN_MOUTH_PRIOR_UPPER"
 import { humanMouthArch } from "./humanMouthArch";
 import { humanMouthArchPlace } from "./humanMouthArchPlace";
 
+/** Millimetres. */
+const ACCURACY: number = 0.03;
+
 function place(
   crowns: readonly IAutoMovieHumanMouthPrior.ITooth[], notes: IAutoMovieConstructionDiagnostic[],
 ): IAutoMovieHumanToothPlacement[] {
   return humanMouthArchPlace(
-    { right: crowns, left: crowns }, humanMouthArch(HUMAN_MOUTH_PRIOR_UPPER, HUMAN_MOUTH_PRIOR_INTERMOLAR), 0, 0, [0, 0], 0, 0, "upper", notes,
+    { right: crowns, left: crowns }, humanMouthArch(HUMAN_MOUTH_PRIOR_UPPER, HUMAN_MOUTH_PRIOR_INTERMOLAR, ACCURACY),
+    0, 0, [0, 0], 0, 0, "upper", ACCURACY, notes,
   );
 }
 
@@ -44,8 +48,9 @@ test("a row of twenty equal cones is built as any other row", (): void => {
     name: `cone${i}`, kind: "canine", width: 5, depth: 5, height: 12, neck: 5,
   }));
   const notes: IAutoMovieConstructionDiagnostic[] = [];
-  const row: IAutoMovieHumanToothPlacement[] =
-    humanMouthArchPlace({ right: cones, left: cones }, humanMouthArch(cones, 50), 0, 0, [0, 3], 0, 0, "upper", notes);
+  const row: IAutoMovieHumanToothPlacement[] = humanMouthArchPlace(
+    { right: cones, left: cones }, humanMouthArch(cones, 50, ACCURACY), 0, 0, [0, 3], 0, 0, "upper", ACCURACY, notes,
+  );
   assert.deepEqual(notes, []);
   assert.equal(new Set(row.map(({ name }) => name)).size, 20);
   row.forEach(({ neck, axis, crown }, i) => {
@@ -59,9 +64,9 @@ test("a row of twenty equal cones is built as any other row", (): void => {
 });
 
 test("each side stands on its own crowns", (): void => {
-  const arch = humanMouthArch(HUMAN_MOUTH_PRIOR_UPPER, HUMAN_MOUTH_PRIOR_INTERMOLAR);
+  const arch = humanMouthArch(HUMAN_MOUTH_PRIOR_UPPER, HUMAN_MOUTH_PRIOR_INTERMOLAR, ACCURACY);
   const put = (left: readonly IAutoMovieHumanMouthPrior.ITooth[]): IAutoMovieHumanToothPlacement[] =>
-    humanMouthArchPlace({ right: HUMAN_MOUTH_PRIOR_UPPER, left }, arch, 0, 0, [0, 0], 0, 0, "upper");
+    humanMouthArchPlace({ right: HUMAN_MOUTH_PRIOR_UPPER, left }, arch, 0, 0, [0, 0], 0, 0, "upper", ACCURACY);
   const usual: IAutoMovieHumanToothPlacement[] = put(HUMAN_MOUTH_PRIOR_UPPER);
   const own: IAutoMovieHumanToothPlacement[] =
     put(HUMAN_MOUTH_PRIOR_UPPER.map((tooth) => tooth.name === "centralIncisor" ? { ...tooth, turn: 30 } : tooth));

@@ -34,6 +34,9 @@ export namespace IHumanMouthConstruction {
     /** Masculine (-1) to feminine (1). */
     sex: number;
 
+    /** Greatest error of a point of the drawn skin that is allowed, metres. */
+    accuracy: number;
+
     /** Teeth of the person, where they are measured. */
     dentition?: IAutoMovieHumanDentition;
 

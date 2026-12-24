@@ -4,7 +4,6 @@ import type {
   IAutoMovieHumanTongueRest,
 } from "@automovie/interface";
 
-import { HUMAN_MOUTH_ACCURACY } from "../mouth/HUMAN_MOUTH_ACCURACY";
 import { HUMAN_TONGUE_ROUND } from "./HUMAN_TONGUE_ROUND";
 import type { IHumanTongueSection } from "./IHumanTongueSection";
 import { humanMouthCell } from "./humanMouthCell";
@@ -23,7 +22,7 @@ import { humanTongueSections } from "./humanTongueSections";
  */
 export function sketchHumanTongue(
   tongue: IAutoMovieHumanTongueRest,
-  accuracy: number = HUMAN_MOUTH_ACCURACY,
+  accuracy: number,
 ): AutoMovieGeometryLoftAssembly.ISketch {
   const sections: IHumanTongueSection[] = humanTongueSections(tongue);
   const place = (

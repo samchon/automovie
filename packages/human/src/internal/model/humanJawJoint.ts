@@ -32,7 +32,9 @@ import { readHumanSkinJoints } from "./readHumanSkinJoints";
  * @param producer Product that asks for the joint. The findings name it.
  */
 export function humanJawJoint(
-  { parameters, bind }: Pick<IAutoMovieModelProducts.ISkinPreparation, "parameters"> & {
+  { parameters, bind, construction }: Pick<
+    IAutoMovieModelProducts.ISkinPreparation, "parameters" | "construction"
+  > & {
     readonly bind: readonly IAutoMovieHumanSharedSkeleton.ILine[];
   },
   producer: string,
@@ -60,6 +62,7 @@ export function humanJawJoint(
       layHumanFace(joints, measures, head, notes),
       joints,
       humanBodyAnatomySexOf(parameters),
+      construction.accuracy,
       head.face.mouth.dentition,
     );
     const jawNotes: IAutoMovieConstructionDiagnostic[] = [];

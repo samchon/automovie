@@ -1,9 +1,8 @@
 import type { IAutoMovieHumanMouthPrior } from "@automovie/interface";
 
 import type { IHumanMouthArch } from "../IHumanMouthArch";
-import { HUMAN_MOUTH_ARCH_BETA } from "./HUMAN_MOUTH_ARCH_BETA";
 import type { IHumanMouthArchStep } from "./IHumanMouthArchStep";
-import { humanMouthArchShape } from "./humanMouthArchShape";
+import { humanMouthArchLine } from "./humanMouthArchLine";
 import { humanMouthArchWalk } from "./humanMouthArchWalk";
 
 /**
@@ -12,89 +11,63 @@ import { humanMouthArchWalk } from "./humanMouthArchWalk";
  * molars' mesiobuccal cusps, a quarter of the molar past its mesial contact
  * and a quarter of its depth outside the curve, stand their own
  * distance apart. Two conditions fix width and depth. For a fixed depth/width
- * ratio every sampled chord scales with width, so its unit-width length fixes
- * width directly. Bisection retains the original ratio interval, up to 60
- * iterations and 2000-chord cusp walk.
+ * ratio the arch scales with its width, so its length at unit width gives the
+ * width directly. The search for the ratio halves its interval until the depth can
+ * move by a tenth of the accuracy only.
+ *
+ * An intermolar distance that no ratio of the search gives ends at the nearest one.
  *
  * @param teeth One quadrant's crowns from the central incisor back.
  * @param intermolar Distance between the first molars' mesiobuccal cusps, mm.
+ * @param accuracy Greatest distance between the walked chords and the arch, mm.
  * @returns The arch.
  */
 export function humanMouthArch(
   teeth: readonly IAutoMovieHumanMouthPrior.ITooth[],
   intermolar: number,
+  accuracy: number,
 ): IHumanMouthArch.IArch {
-  const total: number = teeth.reduce(
-    (s: number, t: IAutoMovieHumanMouthPrior.ITooth): number => s + t.width,
-    0,
-  );
+  const lengthOf = (row: readonly IAutoMovieHumanMouthPrior.ITooth[]): number =>
+    row.reduce((sum: number, { width }): number => sum + width, 0);
+  const total: number = lengthOf(teeth);
   // Without a molar the last tooth takes its part.
   const found: number = teeth.findIndex(({ kind }): boolean => kind === "molar");
   const molar: number = found < 0 ? teeth.length - 1 : found;
-  const cusp: number =
-    teeth
-      .slice(0, molar)
-      .reduce(
-        (s: number, t: IAutoMovieHumanMouthPrior.ITooth): number =>
-          s + t.width,
-        0,
-      ) +
-    teeth[molar]!.width / 4;
+  const cusp: number = lengthOf(teeth.slice(0, molar)) + teeth[molar]!.width / 4;
   const buccal: number = teeth[molar]!.depth / 4;
-  // The unit-width lateral samples do not move during the ratio solve.
-  // Keep the depth multiplication before the shape factor for exact parity.
-  const steps: number = 2000;
-  const shape: Float64Array = new Float64Array(steps + 1);
-  for (let i: number = 0; i <= steps; i++)
-    shape[i] = humanMouthArchShape(0.5 * (i / steps));
 
-  function sized(ratio: number): IHumanMouthArch.IArch {
-    // Chord lengths are positively homogeneous in width. Keep the former
-    // solve's bounds, including saturation, without remeasuring 60 scales.
-    const w: number = Math.min(
-      4 * total,
-      Math.max(1, total / halfLength(shape, ratio)),
+  // Half an arch is at least half its width long, so no arch is wider than this.
+  const widest: number = 2 * total;
+  const sized = (ratio: number): IHumanMouthArch.IArch => {
+    const line: IHumanMouthArchStep[] = humanMouthArchLine(
+      { width: 1, depth: ratio }, 0, accuracy / widest,
     );
-    return { width: w, depth: ratio * w };
-  }
-  let lo: number = 0.1;
-  let hi: number = 2;
-  for (let k: number = 0; k < 60; k++) {
-    const r: number = (lo + hi) / 2;
-    // Adjacent floating-point bounds have no further midpoint to test.
-    if (r === lo || r === hi) return sized(r);
-
-    // A deeper arch for the same length is narrower at the molars.
+    let length: number = 0;
+    for (let i: number = 1; i < line.length; ++i)
+      length += Math.hypot(
+        line[i]!.lateral - line[i - 1]!.lateral,
+        line[i]!.depth - line[i - 1]!.depth,
+      );
+    const width: number = total / length;
+    return { width, depth: ratio * width };
+  };
+  let [lo, hi]: readonly [number, number] = RATIOS;
+  while ((hi - lo) * widest > accuracy / 10) {
+    const ratio: number = (lo + hi) / 2;
+    // Two neighbouring numbers have none between them.
+    if (ratio === lo || ratio === hi) break;
     const step: IHumanMouthArchStep = humanMouthArchWalk(
-      sized(r),
-      [cusp],
-      0,
-      shape,
+      sized(ratio), [cusp], 0, accuracy,
     )[0]!;
-    if (
-      (step.lateral +
-      buccal * step.out[0]) * 2 >
-      intermolar
-    )
-      lo = r;
-    else hi = r;
+    // A deeper arch for the same length is narrower at the molars.
+    if ((step.lateral + buccal * step.out[0]) * 2 > intermolar) lo = ratio;
+    else hi = ratio;
   }
   return sized((lo + hi) / 2);
 }
 
-/** Arc length of one side at unit width. */
-function halfLength(shape: Float64Array, ratio: number): number {
-  const steps: number = shape.length - 1;
-  const scale: number = HUMAN_MOUTH_ARCH_BETA * ratio;
-  let travelled: number = 0;
-  let previousLateral: number = 0;
-  let previousDepth: number = scale * shape[0]!;
-  for (let i: number = 1; i <= steps; i++) {
-    const lateral: number = 0.5 * (i / steps);
-    const depth: number = scale * shape[i]!;
-    travelled += Math.hypot(lateral - previousLateral, depth - previousDepth);
-    previousLateral = lateral;
-    previousDepth = depth;
-  }
-  return travelled;
-}
+/**
+ * Depths of an arch in its widths between which the search runs, from almost a
+ * straight row to a narrow snout.
+ */
+const RATIOS: readonly [number, number] = [0.1, 2];

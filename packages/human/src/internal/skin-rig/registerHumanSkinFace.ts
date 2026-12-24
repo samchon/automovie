@@ -16,6 +16,7 @@ import type { IHumanFace } from "../profile-loft/face/IHumanFace";
  *
  * @param face Landmarks and borders of the lips on the person: millimetres left, up and forward.
  * @param joints Joints of the person with the jaw, in the same space.
+ * @param accuracy Greatest error of a point of the drawn skin that is allowed, metres.
  * @param dentition Teeth of the person. Without them the means of adults hold.
  * @param notes Takes an entry for each piece of the mouth that does not fit.
  */
@@ -23,6 +24,7 @@ export function registerHumanSkinFace(
   { landmarks, right, vermilion }: Pick<IHumanFace, "landmarks" | "right" | "vermilion">,
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>,
   sex: "female" | "male",
+  accuracy: number,
   dentition?: IAutoMovieHumanDentition,
   notes: IAutoMovieConstructionDiagnostic[] = [],
 ): { faceLandmarks: IHumanFaceStations; mouth: IAutoMovieHumanOralAnatomy } {
@@ -69,6 +71,7 @@ export function registerHumanSkinFace(
     menton: [menton[0], menton[1]],
     cervical: [cervical[0], cervical[1]],
     sex: sex === "female" ? 1 : -1,
+    accuracy,
     ...(dentition && { dentition }),
     gonion: place("gonion")[0],
     jaw: [jaw[0], jaw[1]],

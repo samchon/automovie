@@ -75,7 +75,7 @@ function identify(input: Omit<IPreparation, "identity">): IPreparation {
 test("detached edits refuse before construction, while missing registration reports the actual evidence", (): void => {
   const queries: IFixture = fixture();
   const input: IPreparation = identify({
-    construction: { piecesChord: 0.001, detail: "draw" },
+    construction: { accuracy: 0.0001, detail: "draw" },
     skeleton: { bones: [], centerlines: [], helpers: [] },
     parameters: createHumanParameterExample(),
   });
@@ -217,7 +217,7 @@ test("one registered binding supplies detached archives, anatomical toes and mat
   assert.ok(verifyHumanPreparation(input, context.digest));
   assert.ok(verifyHumanArchive(input, archive));
   const general: string = digestHumanSkinSpec({
-    revision: input.identity, parameters: input.parameters, piecesChord: input.construction.piecesChord,
+    revision: input.identity, parameters: input.parameters, accuracy: input.construction.accuracy,
   });
   assert.equal(verifyHumanArchive({ identity: general }, archive), false);
   const restored: IAutoMovieHumanPreparedSkin = decodeHumanSkin(archive, identity, archive.length);

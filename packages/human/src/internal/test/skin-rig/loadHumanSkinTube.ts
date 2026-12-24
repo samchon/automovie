@@ -14,7 +14,7 @@ export async function loadHumanSkinTube(
   entry: string = "src/internal/test/skin-rig/archiveHumanTube.ts",
 ): Promise<[number, number]> {
   const skin: IAutoMovieHumanPreparedSkin = await loadHumanCaptureSkin({
-    revision, parameters: createHumanParameterExample(), piecesChord: 1,
+    revision, parameters: createHumanParameterExample(), accuracy: 1,
   }, { entry });
   return [skin.coordinates.length, 0];
 }

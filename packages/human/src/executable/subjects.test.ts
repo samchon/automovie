@@ -2,7 +2,6 @@ import type { IAutoMovieHumanParameters } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { HUMAN_REFERENCE_SAMPLING } from "../internal/model/HUMAN_REFERENCE_SAMPLING";
 import { AutoMovieHumanPreparedSkin } from "../skeleton/skin/AutoMovieHumanPreparedSkin";
 import { HUMAN_CAPTURE_PEOPLE } from "./capture/HUMAN_CAPTURE_PEOPLE";
 import { HUMAN_CAPTURE_POSES } from "./capture/HUMAN_CAPTURE_POSES";
@@ -12,7 +11,7 @@ import { subjects } from "./subjects";
 test("every person names a shape without appearance that prepares the same skin", (): void => {
   function identity(shape: string, parameters: IAutoMovieHumanParameters): string {
     return AutoMovieHumanPreparedSkin.specIdentity({
-      revision: shape, parameters, ...HUMAN_REFERENCE_SAMPLING, contact: true,
+      revision: shape, parameters, contact: true,
     });
   }
   for (const [name, { shape, parameters }] of Object.entries(HUMAN_CAPTURE_PEOPLE)) {

@@ -12,7 +12,7 @@ const SPEC: IHumanSkinPreparationSpec = {
   revision: "specimen",
   skeletonId: "human-realistic",
   parameters: PARAMETERS,
-  piecesChord: 0.001,
+  accuracy: 0.0001,
   contact: true,
 };
 
@@ -24,7 +24,7 @@ describe("digestHumanSkinSpec", (): void => {
     assert.equal(
       digestHumanSkinSpec({
         contact: true,
-        piecesChord: 0.001,
+        accuracy: 0.0001,
         parameters: { ...PARAMETERS, head: PARAMETERS.head, body: PARAMETERS.body },
         skeletonId: "human-realistic",
         revision: "specimen",
@@ -47,7 +47,7 @@ describe("digestHumanSkinSpec", (): void => {
     const variants: IHumanSkinPreparationSpec[] = [
       { ...SPEC, revision: "specimen.mirror" },
       { ...SPEC, skeletonId: "another" },
-      { ...SPEC, piecesChord: 0.002 },
+      { ...SPEC, accuracy: 0.0002 },
       {
         ...SPEC,
         parameters: { ...PARAMETERS, head: { ...PARAMETERS.head, mouthOpening: 51 } },

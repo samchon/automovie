@@ -36,8 +36,8 @@ import { measureGarmentWearer } from "../garment-wearer/measureGarmentWearer";
 import type { IHumanJointAxes } from "../humanoid-rom/IHumanJointAxes";
 import { DEFAULT_HUMANOID_FOLLOWS } from "../humanoid-rom/DEFAULT_HUMANOID_FOLLOWS";
 import { settleHumanFollows } from "../humanoid-rom/settleHumanFollows";
+import { HUMAN_SKIN_ACCURACY } from "../skin-rig/HUMAN_SKIN_ACCURACY";
 import { HUMAN_MEASURES } from "./HUMAN_MEASURES";
-import { HUMAN_REFERENCE_SAMPLING } from "./HUMAN_REFERENCE_SAMPLING";
 import type { IHumanHumanoid } from "./IHumanHumanoid";
 import type { IHumanJawJoint } from "./IHumanJawJoint";
 import type { IHumanRings } from "./IHumanRings";
@@ -479,7 +479,7 @@ export function installHumanModel(
               const human = readHumanScope(local, scope, (owners) => context.member("human", target.id, owners));
               if (!human) return unavailable("wearer", "a registered Human");
               return hear(prepareHumanSurface(context, human, {
-                piecesChord: HUMAN_REFERENCE_SAMPLING.piecesChord,
+                accuracy: HUMAN_SKIN_ACCURACY,
                 detail: "coordinates",
               }, calibration, skeleton));
             }
@@ -603,7 +603,7 @@ export function installHumanModel(
                 return unavailable("bodySections", "a registered Human");
               // The same demand as a dressed Human's, so both read one surface.
               const prepared = hear(prepareHumanSurface(context, member, {
-                piecesChord: HUMAN_REFERENCE_SAMPLING.piecesChord,
+                accuracy: HUMAN_SKIN_ACCURACY,
                 detail: "coordinates",
               }, calibration, skeleton));
               return prepared.success ? registered.sections(context, prepared.value) : prepared;
@@ -944,10 +944,10 @@ export function installHumanModel(
               const anatomy = member.child("parameters")?.child("body")?.child("anatomy");
               // The jaw turns about the hinge of the skin that this person would have.
               const face = member.child("parameters") ? prepareHumanSurface(context, member, {
-                piecesChord: HUMAN_REFERENCE_SAMPLING.piecesChord, detail: "coordinates",
+                accuracy: HUMAN_SKIN_ACCURACY, detail: "coordinates",
               }, calibration, skeleton) : null;
               const hinge = face?.success && face.value.bind ? jaw(context, { input: {
-                parameters: face.value.parameters, bind: face.value.bind,
+                parameters: face.value.parameters, bind: face.value.bind, construction: face.value.construction,
               } }) : null;
               // Without a hinge the figure keeps the weights of its face, and the reason stands beside it.
               const reasons = [...unweighedParts(member), ...[face, hinge].flatMap((

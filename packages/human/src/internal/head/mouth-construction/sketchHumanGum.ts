@@ -10,7 +10,6 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_MOUTH_PRIOR_GINGIVA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_GINGIVA";
-import { HUMAN_MOUTH_ACCURACY } from "../mouth/HUMAN_MOUTH_ACCURACY";
 import { humanMouthCell } from "./humanMouthCell";
 
 /**
@@ -33,7 +32,7 @@ import { humanMouthCell } from "./humanMouthCell";
 export function sketchHumanGum(
   teeth: readonly IAutoMovieHumanToothPlacement[],
   gum: Required<IAutoMovieHumanDentition.IGum>,
-  accuracy: number = HUMAN_MOUTH_ACCURACY,
+  accuracy: number,
 ): AutoMovieGeometryLoftAssembly.ISketch {
   const row = (
     origin: AutoMovieVector3Tuple, out: AutoMovieVector3Tuple, axis: AutoMovieVector3Tuple,

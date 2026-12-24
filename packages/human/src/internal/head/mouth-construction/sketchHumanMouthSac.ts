@@ -8,7 +8,6 @@ import type {
 
 import { HUMAN_MOUTH_PRIOR_GINGIVA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_GINGIVA";
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
-import { HUMAN_MOUTH_ACCURACY } from "../mouth/HUMAN_MOUTH_ACCURACY";
 import { findHumanArchTurns } from "./findHumanArchTurns";
 import { foldHumanArch } from "./foldHumanArch";
 import { humanCrownReach } from "./humanCrownReach";
@@ -36,7 +35,7 @@ import { humanMouthCell } from "./humanMouthCell";
  */
 export function sketchHumanMouthSac(
   { teeth, cavity, pharynx }: Pick<IAutoMovieHumanOralAnatomy, "teeth" | "cavity" | "pharynx">,
-  accuracy: number = HUMAN_MOUTH_ACCURACY,
+  accuracy: number,
 ): AutoMovieGeometryLoftAssembly.ISketch {
   const [upperRow, lowerRow] = [foldHumanArch(teeth, "upper"), foldHumanArch(teeth, "lower")];
   const [upperTurns, lowerTurns] = [findHumanArchTurns(upperRow), findHumanArchTurns(lowerRow)];

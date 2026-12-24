@@ -384,7 +384,7 @@ export namespace IAutoMovieModelProducts {
      * by path and joint identity and refuse missing correspondences.
      */
     readonly bind?: readonly IAutoMovieHumanSharedSkeleton.ILine[];
-    readonly construction: Omit<IAutoMovieHumanConstructionInput, "location" | "id" | "type" | "human">;
+    readonly construction: Required<Omit<IAutoMovieHumanConstructionInput, "location" | "id" | "type" | "human">>;
   }
 
   /** Completed skin archive owned by the recipient. */

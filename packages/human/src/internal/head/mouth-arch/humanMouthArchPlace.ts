@@ -47,6 +47,7 @@ import { humanMouthArchWalk } from "./humanMouthArchWalk";
  * @param cant Slope of the occlusal plane, rise per millimetre backward.
  * @param overbite Vertical overlap of the incisors, mm. The upper jaw takes none.
  * @param jaw Which jaw.
+ * @param accuracy Greatest distance between the walked chords and the arch, mm.
  * @param notes Takes an entry for each crown that crosses its neighbours.
  * @returns The jaw's teeth, the +Z (anatomical right) side first.
  */
@@ -59,6 +60,7 @@ export function humanMouthArchPlace(
   cant: number,
   overbite: number,
   jaw: "upper" | "lower",
+  accuracy: number,
   notes: IAutoMovieConstructionDiagnostic[] = [],
 ): IAutoMovieHumanToothPlacement[] {
   const front: number = humanMouthArchBeta(upper, 0);
@@ -71,6 +73,7 @@ export function humanMouthArchPlace(
       upper,
       lengths,
       inset,
+      accuracy,
     );
     // Each chord's mesiodistal direction `[lateral, depth]`, from the midline.
     const alongs: [number, number][] = row.map(

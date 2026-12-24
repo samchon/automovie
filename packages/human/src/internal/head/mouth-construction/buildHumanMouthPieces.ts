@@ -4,7 +4,7 @@ import type {
   IAutoMovieHumanToothPlacement,
 } from "@automovie/interface";
 
-import { HUMAN_MOUTH_ACCURACY } from "../mouth/HUMAN_MOUTH_ACCURACY";
+import { humanMouthAccuracy } from "../mouth/humanMouthAccuracy";
 import { reflectHumanTooth } from "./reflectHumanTooth";
 import { sketchHumanGum } from "./sketchHumanGum";
 import { sketchHumanTongue } from "./sketchHumanTongue";
@@ -19,12 +19,13 @@ import { sketchHumanTooth } from "./sketchHumanTooth";
  * reflect each other share one mesh.
  *
  * @param mouth The teeth, the gums and the tongue.
- * @param accuracy Greatest distance between a mesh and its form, millimetres.
+ * @param accuracy Greatest error of a point of the drawn skin that is allowed, metres.
  */
 export function buildHumanMouthPieces(
   { teeth, gum, tongue }: Pick<IAutoMovieHumanOralAnatomy, "teeth" | "gum" | "tongue">,
-  accuracy: number = HUMAN_MOUTH_ACCURACY,
+  accuracy: number,
 ): IHumanMouthPiece[] {
+  const share: number = humanMouthAccuracy(accuracy);
   const jaw = (name: "upper" | "lower"): IHumanMouthPiece[] => {
     const row: IAutoMovieHumanToothPlacement[] = teeth.filter((tooth): boolean => tooth.jaw === name);
     const meshes: Map<string, AutoMovieGeometryLoftAssembly.IMesh> = new Map();
@@ -40,16 +41,16 @@ export function buildHumanMouthPieces(
       const { crown, neck, axis, along, out } = placed;
       const key: string = JSON.stringify([crown, neck, axis, along, out]);
       const mesh: AutoMovieGeometryLoftAssembly.IMesh = meshes.get(key) ??
-        AutoMovieGeometryLoftAssembly.mesh(sketchHumanTooth(placed, accuracy));
+        AutoMovieGeometryLoftAssembly.mesh(sketchHumanTooth(placed, share));
       meshes.set(key, mesh);
       append(crowns, mesh, left);
     }
-    return [crowns, loft(`mouth.gum.${name}`, sketchHumanGum(row, gum, accuracy))];
+    return [crowns, loft(`mouth.gum.${name}`, sketchHumanGum(row, gum, share))];
   };
   return [
     ...jaw("upper"),
     ...jaw("lower"),
-    loft("mouth.tongue", sketchHumanTongue(tongue, accuracy)),
+    loft("mouth.tongue", sketchHumanTongue(tongue, share)),
   ];
 }
 

@@ -10,6 +10,7 @@ import { buildHumanMouthPieces } from "../head/mouth-construction/buildHumanMout
 import type { IHumanSurface } from "../profile-loft/IHumanSurface";
 import type { IHumanEyeGlobe } from "../skin-appearance/IHumanEyeGlobe";
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
+import { HUMAN_SKIN_ACCURACY } from "./HUMAN_SKIN_ACCURACY";
 import { HUMAN_SURFACE_PARTS } from "./HUMAN_SURFACE_PARTS";
 import type { IPrepareHumanSkinOptions } from "./IPrepareHumanSkinOptions";
 import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
@@ -38,7 +39,7 @@ export function registerHumanSurface(input: {
   readonly eyeGlobe?: IAutoMovieHumanPair<IHumanEyeGlobe.IDimensions>;
   /** Measured feet. Without them the survey's proportions for the sex hold. */
   readonly feet?: IAutoMovieHumanExtremityDimensions["feet"];
-  readonly options: Pick<IPrepareHumanSkinOptions, "revision" | "contact" | "jaw" | "eyeTurn" | "gains">;
+  readonly options: Pick<IPrepareHumanSkinOptions, "revision" | "contact" | "accuracy" | "jaw" | "eyeTurn" | "gains">;
 }): IRegisteredHumanConstruction.IPacked {
   const { surface, face, skeleton, bind, sex, eyeGlobe, feet, options } = input;
   const { positions, indices, charts } = surface;
@@ -93,7 +94,7 @@ export function registerHumanSurface(input: {
       eyePieces,
       ...(eyeGlobe && { eyeGlobe }),
       diagnostics: notes,
-      mouthPieces: buildHumanMouthPieces(face.mouth),
+      mouthPieces: buildHumanMouthPieces(face.mouth, options.accuracy ?? HUMAN_SKIN_ACCURACY),
     },
   };
 }

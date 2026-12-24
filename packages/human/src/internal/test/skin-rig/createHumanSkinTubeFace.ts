@@ -32,6 +32,7 @@ export function createHumanSkinTubeFace(scale: number = 1, sex: number = 0): {
     menton: [85 * scale, 1453 * scale],
     cervical: [55 * scale, 1453 * scale],
     sex,
+    accuracy: 1e-4,
     gonion: 0,
     jaw: [10 * scale, 1528 * scale],
     contact: (u: number): number => (stomion - 1.5 * u * u) * scale,

@@ -25,6 +25,14 @@ export interface IPrepareHumanSkinOptions {
   contact?: boolean;
 
   /**
+   * Greatest error of a point of the drawn skin that is allowed, metres. Without it
+   * `HUMAN_SKIN_ACCURACY` holds.
+   *
+   * @exclusiveMinimum 0
+   */
+  accuracy?: number;
+
+  /**
    * Receive elapsed milliseconds after each cold stage. Observer work is
    * excluded from the next stage. Errors propagate. Cache hits run no stages.
    */

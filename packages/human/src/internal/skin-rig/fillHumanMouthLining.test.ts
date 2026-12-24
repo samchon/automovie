@@ -18,6 +18,7 @@ const INPUTS: IHumanMouthConstruction.IInputs = {
   menton: [65, -45],
   cervical: [40, -45],
   sex: 0,
+  accuracy: 1e-4,
   gonion: 0,
   jaw: [-90, 20],
   contact: (u: number): number => -1.5 * u * u,

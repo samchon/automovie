@@ -3,7 +3,6 @@ import type {
   IAutoMovieRenderDrawSubject,
 } from "@automovie/render";
 
-import { HUMAN_REFERENCE_SAMPLING } from "../internal/model/HUMAN_REFERENCE_SAMPLING";
 import { buildAuthoredPoseMatrix } from "./buildAuthoredPoseMatrix";
 import type { HumanCaptureMatrixName } from "./capture/HUMAN_CAPTURE_POSES";
 import type { IHumanCapturePerson } from "./capture/IHumanCapturePerson";
@@ -29,7 +28,6 @@ export function createHumanCommissionedSubject(
       const prepared = await loadHumanCaptureSkin({
         revision: shape,
         parameters: bareHumanParameters(parameters),
-        ...HUMAN_REFERENCE_SAMPLING,
         contact: pose !== "contact-matrix-before",
       }, { entry: "src/executable/prepareHumanSkinArchive.ts" });
       return buildAuthoredPoseMatrix(

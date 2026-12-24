@@ -12,6 +12,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { HUMAN_SKIN_ACCURACY } from "../skin-rig/HUMAN_SKIN_ACCURACY";
 import { humanFinding } from "./humanFinding";
 import type { installHumanParameters } from "./installHumanParameters";
 import { prepareHumanSurface } from "./prepareHumanSurface";
@@ -62,7 +63,7 @@ export function prepareModelSkin(
     errors: [humanFinding(producer, "reference", ["human"], "a registered Human", "Unknown wearer.", id)],
   };
   const construction: IAutoMovieModelProducts.ISkinPreparation["construction"] = {
-    piecesChord: skin.field("piecesChord")!.value,
+    accuracy: skin.field("accuracy")?.value ?? HUMAN_SKIN_ACCURACY,
     detail: skin.field("detail")!.value,
   };
   return prepareHumanSurface(

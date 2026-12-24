@@ -10,9 +10,9 @@ import type {
 import { AutoMovieHumanBodyAnatomy } from "../../../generation/anatomy/AutoMovieHumanBodyAnatomy";
 import type { IAutoMovieHumanCalibrationBone } from "../../../typings/IAutoMovieHumanCalibrationBone";
 import { humanCanonicalBindOf } from "../../canonical-body/canonical-bind/humanCanonicalBindOf";
-import { HUMAN_REFERENCE_SAMPLING } from "../../model/HUMAN_REFERENCE_SAMPLING";
 import { humanBindPaths } from "../../model/humanBindPaths";
 import { humanObservedSkeleton } from "../../model/humanObservedSkeleton";
+import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
 import type { IHumanTestPerson } from "./IHumanTestPerson";
 import { HUMAN_TEST_PEOPLE } from "./HUMAN_TEST_PEOPLE";
 
@@ -44,6 +44,6 @@ export function createRegisteredHumanSurvey(
   assert.ok(rig.success && bind.success);
   return {
     identity: "synthetic", parameters, skeleton: rig.value, bind: [...bind.value].reverse(),
-    construction: { detail: "coordinates", ...HUMAN_REFERENCE_SAMPLING },
+    construction: { detail: "coordinates", accuracy: HUMAN_SKIN_ACCURACY },
   };
 }
