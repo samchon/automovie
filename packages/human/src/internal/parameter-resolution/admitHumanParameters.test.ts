@@ -91,6 +91,8 @@ test("requires every place of the body below those above it", (): void => {
     [{ stature: 1700, waistHeight: 1000, midpatellaHeight: 1000 }, ["midpatellaHeight"]],
     [{ stature: 1700, acromialHeight: 1400, waistHeight: 1100, calfHeight: 350 }, []],
     [{ chestCircumference: 900, chestBreadth: 500 }, ["chestCircumference"]],
+    [{ forearmCircumference: 240, forearmBreadth: 130 }, ["forearmCircumference"]],
+    [{ forearmCircumference: 240, forearmBreadth: 82, forearmDepth: 68 }, []],
   ] as const) {
     input.body.anatomy = { ...anatomy };
     const result: ReturnType<typeof AutoMovieHumanParameters.admit> = AutoMovieHumanParameters.admit(input);

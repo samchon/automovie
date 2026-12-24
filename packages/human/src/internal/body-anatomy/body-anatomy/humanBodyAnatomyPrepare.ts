@@ -110,12 +110,9 @@ export function humanBodyAnatomyPrepare(
     elbowCircumference: likely("elbowCircumference"),
     forearmCircumference: forearm,
     wristCircumference: wrist.girth,
-    // ESTIMATE. The half axes a fifth of the way from radiale to stylion, as
-    // shares of the forearm tape, are published (Perry et al. 2021, Front.
-    // Robot. AI 8:576783, Table 3, supination, six subjects). Their tape lies
-    // at the elbow crease; the largest relaxed forearm girth stands for it.
-    forearmBreadth: given.forearmBreadth ?? 2 * 0.1749 * forearm,
-    forearmDepth: given.forearmDepth ?? 2 * 0.1365 * forearm,
+    // Where neither is stated, the form of the arm has the section.
+    ...(given.forearmBreadth !== undefined && { forearmBreadth: given.forearmBreadth }),
+    ...(given.forearmDepth !== undefined && { forearmDepth: given.forearmDepth }),
     wristSkinBreadth: wrist.breadth,
     wristDepth: wrist.depth,
     handCircumference: likely("handCircumference"),

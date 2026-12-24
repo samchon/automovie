@@ -14,7 +14,7 @@ const CALLIPER: number = 0.1;
 /** The chest has the person's proportion when both agree to this share, a hundredth of a millimetre in its depth. */
 const EVEN: number = 5e-5;
 const ROUNDS: number = 60;
-const SECTION: readonly [string, string] = ["waistBreadth", "waistDepth"];
+const SPANS: readonly [string, string] = ["Breadth", "Depth"];
 const CHEST: readonly [string, string] = ["chestBreadth", "chestDepth"];
 /** A section stands no farther out of its ellipse, nor in, than a trunk does. */
 const SQUARE: readonly [number, number] = [-0.12, 0.2];
@@ -25,7 +25,8 @@ const SQUARE: readonly [number, number] = [-0.12, 0.2];
  * for each millimetre. Newton's method with that slope corrects all stations at
  * once until every tape agrees. Where the person's breadth and depth are known,
  * they set the radius and the ratio, and the tape sets how square the section
- * is. If no such section has all three, the tape and the ratio stand. The tape over the
+ * is. If no such section has all three, the tape and the ratio stand. Where only one of
+ * the two is known, the tape sets the radius and that one the ratio. The tape over the
  * bust sets the projection of the breasts, which is never negative, and their
  * points stand on the section as far apart as the person's do.
  *
@@ -43,7 +44,7 @@ export function fitHumanLimb(
 ): IHumanLimbSkin {
   let state: IState = {
     radii: girths.map((girth) => girth / (2 * Math.PI)), stations: form.stations, height: 0,
-    held: girths.map((_, i) => !sections[i]),
+    held: girths.map((_, i) => sections[i]?.every((span) => span !== undefined) !== true),
   };
   const draw = ({ radii, stations, height }: IState, bare: boolean, open: boolean): IHumanLimbSkin => {
     const reach: IHumanLimbForm.IReach = open ? { ...form.reach, round: undefined } : form.reach;
@@ -57,18 +58,23 @@ export function fitHumanLimb(
     const bare: IHumanLimbSkin = draw(state, true, true);
     const misses: IMiss[] = [];
     const next = { radii: [...radii], stations: [...stations], height, held: [...held] };
-    form.stations.forEach(({ place, girth }, i) => {
+    form.stations.forEach(({ place, girth, section }, i) => {
       const radius = (direction: number): number => bare.radius(place, direction);
       const drawn: number = tapeHumanSkin(radius);
       const error: number = girths[i]! - drawn;
       misses.push(weigh(Object.keys(girth).join(" with "), place, girths[i]!, drawn, TOLERANCE));
-      const size: readonly [number, number] | undefined = sections[i];
-      if (!size) {
+      const own: readonly (number | undefined)[] | undefined = sections[i];
+      if (!own) {
         next.radii[i] = radii[i]! + error / (2 * Math.PI);
         return;
       }
       const [breadth, depth]: [number, number] = [spanHumanSkin(radius, 0), spanHumanSkin(radius, 90)];
-      misses.push(...[breadth, depth].map((span, k) => weigh(SECTION[k]!, place, size[k]!, span, CALLIPER, held[i])));
+      // Round one tape the other of the two gives way by about the share that the known one takes.
+      const size: readonly [number, number] = [own[0] ?? breadth * depth / own[1]!, own[1] ?? breadth * depth / own[0]!];
+      const both: boolean = own[0] !== undefined && own[1] !== undefined;
+      [breadth, depth].forEach((span, k) => {
+        if (own[k] !== undefined) misses.push(weigh(`${section}${SPANS[k]}`, place, size[k]!, span, CALLIPER, both && held[i]));
+      });
       const { ratio, square }: IHumanLimbForm.IStation = stations[i]!;
       const turned: number = ratio * (size[1] / size[0]) / (depth / breadth);
       const wanted: number = square + (error - Math.PI * (size[0] + size[1] - breadth - depth) / 2) / (Math.PI * radii[i]!);

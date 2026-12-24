@@ -7,6 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_ARM_BONES_STYLION_WRIST } from "../../arm/arm-bones/HUMAN_ARM_BONES_STYLION_WRIST";
 import type { IHumanSkinContour } from "../../garment-wearer/IHumanSkinContour";
 import { findHumanSkinTape } from "../../garment-wearer/findHumanSkinTape";
 import { prepareHumanSkinContours } from "../../garment-wearer/prepareHumanSkinContours";
@@ -18,7 +19,8 @@ type Measure = Exclude<keyof IAutoMovieHumanBodyAnatomy, "sex">;
  * `IAutoMovieHumanBodyAnatomy` puts it.
  *
  * @param input Skin in metres forward, up and left, joints in millimetres left, up and
- *   forward, and the stated measures, of which only heights are read, to find a level.
+ *   forward, and the stated measures, of which only heights and the length of the forearm
+ *   are read, to find a level.
  * @returns Millimetres, or the reason why the skin does not show a measure.
  */
 export function readHumanSkinMeasures(input: {
@@ -102,6 +104,9 @@ export function readHumanSkinMeasures(input: {
     [low, high] = [Math.min(low, positions[i]!), Math.max(high, positions[i]!)];
   const crotch: number = Math.min(...median.map(([a]) => a.y).filter((y) => y > knee!.y));
   const forearm: number = best(0.05, 0.5, (share) => round("leftLowerArm", "leftHand", share).girth);
+  // A fifth of the way from radiale to stylion. Both lie on the bone from the elbow to the wrist.
+  const calliper: ISection = round("leftLowerArm", "leftHand", 1 - (0.8 * stated.forearmLength + HUMAN_ARM_BONES_STYLION_WRIST) /
+    V.length(V.subtract(at("leftHand"), at("leftLowerArm"))));
   const armpit: IAutoMovieVector3 = [at("leftUpperArm"), at("leftLowerArm")].reduce((a, b) =>
     mix(a, b, (stated.axillaHeight - a.y) / (b.y - a.y)));
   const foot: IAutoMovieVector3 = V.subtract({ ...at("leftToes"), y: 0 }, { ...ankle!, y: 0 });
@@ -136,8 +141,8 @@ export function readHumanSkinMeasures(input: {
     axillaryArmCircumference: tape(armpit, V.subtract(at("leftLowerArm"), at("leftUpperArm"))).girth,
     elbowCircumference: round("leftUpperArm", "leftLowerArm", 1).girth,
     forearmCircumference: round("leftLowerArm", "leftHand", forearm).girth,
-    forearmBreadth: calipers(round("leftLowerArm", "leftHand", 0.2))[1],
-    forearmDepth: calipers(round("leftLowerArm", "leftHand", 0.2))[0],
+    forearmBreadth: calipers(calliper)[1],
+    forearmDepth: calipers(calliper)[0],
     wristCircumference: round("leftLowerArm", "leftHand", 1).girth,
     wristSkinBreadth: calipers(round("leftLowerArm", "leftHand", 1))[1],
     wristDepth: calipers(round("leftLowerArm", "leftHand", 1))[0],

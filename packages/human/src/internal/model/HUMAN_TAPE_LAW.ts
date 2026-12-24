@@ -11,6 +11,7 @@ export const HUMAN_TAPE_LAW: IHumanMeasureLaw<Pick<IAutoMovieHumanParameters, "b
   fields: [
     "waistCircumference", "waistBreadth", "waistDepth",
     "wristCircumference", "wristSkinBreadth", "wristDepth",
+    "forearmCircumference", "forearmBreadth", "forearmDepth",
     "crotchLength", "posteriorCrotchLength", "chestCircumference", "chestBreadth",
     "stature", "cervicaleHeight", "sideNeckPointHeight", "suprasternaleHeight", "acromialHeight", "axillaHeight",
     "waistHeight", "glutealFurrowHeight", "midpatellaHeight", "calfHeight", "inseam",

@@ -32,8 +32,11 @@ export function measureHumanLimb(
         tissue, height, radius, bone: bone ? read(bone) : 0, layer: fatAt(place, radius), half: width * Math.PI / 180 * radius,
       }) : height * radius];
     })),
-    sections: Object.fromEntries(stations.flatMap(({ section }, i) => section === "waist"
-      ? [[i, [read("waistBreadth"), read("waistDepth")] as const]] : [])),
+    sections: Object.fromEntries(stations.flatMap(({ section }, i) => {
+      if (section === undefined || section === "chest") return [];
+      const size: readonly [number | undefined, number | undefined] = [body[`${section}Breadth` as const], body[`${section}Depth` as const]];
+      return size.some((span) => span !== undefined) ? [[i, size] as const] : [];
+    })),
     ...(body.chestBreadth !== undefined && body.chestDepth !== undefined && { chest: [body.chestBreadth, body.chestDepth] as const }),
     ...(breast && read("sex") === "female" && { breast: { width: read("bustPointWidth"), girth: body.chestCircumference } }),
   };

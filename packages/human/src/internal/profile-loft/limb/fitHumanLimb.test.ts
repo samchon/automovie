@@ -41,6 +41,19 @@ describe("the skin of a trunk", (): void => {
     }
   });
 
+  test("has one of the two beside the girth, and the other gives way", (): void => {
+    for (const [k, way] of [[0, 0], [1, 90]] as const) for (const share of [0.94, 1.06]) {
+      const bare: IHumanLimbSkin = fit({ sections: undefined }).skin;
+      const asked: number = share * spanHumanSkin(at(bare, 1), way);
+      const { skin, told } = fit({ sections: { 1: k ? [undefined, asked] : [asked, undefined] } });
+      assert.deepEqual(told, []);
+      near(tapeHumanSkin(at(skin, 1)), 672, 0.01);
+      near(spanHumanSkin(at(skin, 1), way), asked, 0.1);
+      const [other, usual] = [skin, bare].map((one) => spanHumanSkin(at(one, 1), 90 - way));
+      assert.equal(Math.sign(other! - usual!), Math.sign(1 - share));
+    }
+  });
+
   test("keeps the girth and tells of a breadth that it cannot have", (): void => {
     const { skin, told } = fit({ sections: { 1: [300, 250] } });
     near(tapeHumanSkin(at(skin, 1)), 672, 0.01);

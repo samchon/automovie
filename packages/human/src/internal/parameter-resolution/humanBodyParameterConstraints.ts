@@ -9,7 +9,8 @@ import { humanParameterError } from "./humanParameterError";
 /**
  * Compare taut tapes with their own light-contact calipers.
  *
- * The natural waist and stylion wrist each have a shared section. A bony
+ * The natural waist, the stylion wrist and the forearm, whose calipers lie at its
+ * largest girth, each have a shared section. A bony
  * wrist caliper uses a different pressure and landmarks. Hip breadth and
  * buttock depth need not share a plane, so no such bound applies there. The chest
  * breadth bounds its tape alone, since a survey may take the depth at another breath.
@@ -34,6 +35,12 @@ export function humanBodyParameterConstraints(
     "wristSkinBreadth",
     "wristDepth",
     "wristSkinBreadth and wristDepth over stylion",
+  );
+  section(
+    "forearmCircumference",
+    "forearmBreadth",
+    "forearmDepth",
+    "forearmBreadth and forearmDepth at the largest girth of the forearm",
   );
   section("chestCircumference", "chestBreadth", null, "chestBreadth at the chest");
   for (const places of PLACES_DOWNWARD) {
@@ -73,9 +80,9 @@ export function humanBodyParameterConstraints(
 
   /** Total variation bounds constrain the tape in a single plane. */
   function section(
-    key: "waistCircumference" | "wristCircumference" | "chestCircumference",
-    across: "waistBreadth" | "wristSkinBreadth" | "chestBreadth",
-    through: "waistDepth" | "wristDepth" | null,
+    key: "waistCircumference" | "wristCircumference" | "forearmCircumference" | "chestCircumference",
+    across: "waistBreadth" | "wristSkinBreadth" | "forearmBreadth" | "chestBreadth",
+    through: "waistDepth" | "wristDepth" | "forearmDepth" | null,
     protocol: string,
   ): void {
     const [girth, width, depth]: (number | undefined)[] = [

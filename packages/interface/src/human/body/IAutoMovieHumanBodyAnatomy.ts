@@ -195,9 +195,9 @@ export interface IAutoMovieHumanBodyAnatomy {
   /**
    * Forearm skin breadth, mm: a caliper's light-contact reading across the
    * forearm along the epicondyle line, at Perry et al. 2021's station 0.2
-   * radiale-stylion distal of radiale, arm hanging, palm forward. Absent, it
-   * resolves to Perry's supination relation to the forearm girth (the fitted
-   * ellipse's major semi-axis 0.1749 of the girth, doubled).
+   * radiale-stylion distal of radiale, arm hanging, palm forward. It sets the
+   * section of the forearm there, and the forearm girth stays. Absent, the
+   * girth alone sizes the section, whose shape is that of every adult.
    *
    * @exclusiveMinimum 0
    */
@@ -205,8 +205,7 @@ export interface IAutoMovieHumanBodyAnatomy {
 
   /**
    * Forearm skin depth, mm: the same caliper across the epicondyle line at the
-   * same station. Absent, Perry's minor semi-axis 0.1365 of the forearm girth,
-   * doubled.
+   * same station. It sets the section as the breadth does, with it or alone.
    *
    * @exclusiveMinimum 0
    */

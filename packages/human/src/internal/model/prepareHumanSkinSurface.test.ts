@@ -78,8 +78,12 @@ test.each([
 ] satisfies [string, IAutoMovieHumanParameters][])("the skin of %s has the measures that were asked for and holds every joint", (_, person): void => {
   // Every other measure is asked for a little beside the one that the others predict,
   // so a measure that the skin does not follow cannot hide behind the prediction.
-  const usual: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(person);
-  const stated: IAutoMovieHumanBodyMeasures = { ...usual };
+  const known: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(person);
+  // Nothing predicts the calipers of the forearm. Perry et al. 2021 (Front. Robot. AI 8:576783, Table 3) give the half axes of six people.
+  const usual: Required<IAutoMovieHumanBodyMeasures> = {
+    ...known, forearmBreadth: 2 * 0.1749 * known.forearmCircumference, forearmDepth: 2 * 0.1365 * known.forearmCircumference,
+  };
+  const stated: Required<IAutoMovieHumanBodyMeasures> = { ...usual };
   (Object.keys(usual) as (keyof IAutoMovieHumanBodyMeasures)[]).forEach((name, i) => {
     if (name !== "sex" && /Circumference|Breadth|Depth/u.test(name)) stated[name] = usual[name] * (i % 2 ? 1.03 : 0.97);
   });

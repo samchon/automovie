@@ -12,7 +12,8 @@ import { humanBodyAnatomySexOf } from "../../internal/body-anatomy/body-anatomy/
 /**
  * The body's measures under their published names, every field of
  * `IAutoMovieHumanBodyAnatomy`: stature, tapes, segment lengths, skeletal
- * breadths, landmark heights and fat percentage.
+ * breadths, landmark heights and fat percentage. The breadth and the depth of
+ * the forearm, which no survey took, are there only where the person states them.
  *
  * The measures of adults vary together. A measure that the person did not state
  * is the mean among adults of the same sex who share every stated one, by the

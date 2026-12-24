@@ -35,11 +35,11 @@ export namespace IHumanLimbForm {
     readonly side: number;
     readonly front: number;
     /**
-     * The person's own breadth and depth set the section here. `ratio` and `square`
-     * then only start the search. Those of the chest are taken over the breasts and
-     * set its ratio alone.
+     * The person's own breadth and depth, where they are stated, set the section
+     * here. `ratio` and `square` then only start the search. Those of the chest are
+     * taken over the breasts and set its ratio alone.
      */
-    readonly section?: "waist" | "chest";
+    readonly section?: "waist" | "chest" | "forearm";
   }
 
   /** Share of the section's area that is fat, for each hundredth of the body that is. */

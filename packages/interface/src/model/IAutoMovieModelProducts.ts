@@ -399,9 +399,9 @@ export namespace IAutoMovieModelProducts {
   }
 
   export type IAnthropometry = {
-    readonly [Name in keyof IAutoMovieHumanBodyMeasures]:
-      | IAutoMovieModelObservation<IAutoMovieHumanBodyMeasures[Name]>
-      | IAutoMovieModelEstimate<IAutoMovieHumanBodyMeasures[Name]>
+    readonly [Name in keyof Required<IAutoMovieHumanBodyMeasures>]:
+      | IAutoMovieModelObservation<Required<IAutoMovieHumanBodyMeasures>[Name]>
+      | IAutoMovieModelEstimate<Required<IAutoMovieHumanBodyMeasures>[Name]>
       | IAutoMovieModelMissingMeasure;
   };
 

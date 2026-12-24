@@ -5,6 +5,6 @@ import type { HumanLimbTape } from "./HumanLimbTape";
 
 /** Measures of one person that the skin reads, in millimetres. Only the skin of the head reads the head's own girth. */
 export interface IHumanGirths extends Readonly<Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape>>, Readonly<Partial<Pick<IAutoMovieHumanBodyMeasures,
-  HumanBoneBreadth | "sex" | "bodyFatPercentage" | "bustPointWidth" | "waistBreadth" | "waistDepth" | "chestBreadth" | "chestDepth">>> {
+  HumanBoneBreadth | "sex" | "bodyFatPercentage" | "bustPointWidth" | "waistBreadth" | "waistDepth" | "forearmBreadth" | "forearmDepth" | "chestBreadth" | "chestDepth">>> {
   readonly headCircumference?: number;
 }
