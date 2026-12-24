@@ -1,9 +1,10 @@
 import type {
   IAutoMovieSubdivisionCrease,
   IAutoMovieSubdivisionStencil,
-  IAutoMovieSubdivisionTopology,
 } from "@automovie/interface";
 
+import type { ISubdivisionStencilRows } from "../subdivision-fitting/ISubdivisionStencilRows";
+import { identitySubdivisionStencils } from "../subdivision-fitting/identitySubdivisionStencils";
 import { admitSubdivisionCage } from "../subdivision-refinement/admitSubdivisionCage";
 import { limitSubdivisionTopologyRows } from "./limitSubdivisionTopologyRows";
 import { stencilSubdivisionGraphLimit } from "./stencilSubdivisionGraphLimit";
@@ -29,30 +30,10 @@ export function stencilSubdivisionLimit(
     faces,
     creases,
   });
-  const topology: IAutoMovieSubdivisionTopology = level.topology;
-  const sourceRows: Array<Map<number, number>> = Array.from(
-    { length: count },
-    (_: unknown, i: number): Map<number, number> => new Map([[i, 1]]),
-  );
-  const rows: Array<Map<number, number>> = limitSubdivisionTopologyRows(
-    topology,
-    sourceRows,
-  );
-  const offsets: Int32Array = new Int32Array(count + 1);
-  const indices: number[] = [];
-  const weights: number[] = [];
-  rows.forEach((row: ReadonlyMap<number, number>, i: number): void => {
-    for (const [index, weight] of row)
-      if (weight !== 0) {
-        indices.push(index);
-        weights.push(weight);
-      }
-    offsets[i + 1] = indices.length;
-  });
-  return {
-    count,
-    offsets,
-    indices: Int32Array.from(indices),
-    weights: Float64Array.from(weights),
-  };
+  const { offsets, indices, weights }: ISubdivisionStencilRows =
+    limitSubdivisionTopologyRows(
+      level.topology,
+      identitySubdivisionStencils(count),
+    );
+  return { count, offsets, indices, weights };
 }

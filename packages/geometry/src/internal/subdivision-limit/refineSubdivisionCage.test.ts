@@ -100,6 +100,31 @@ describe("refineSubdivisionCage", () => {
       }
   });
 
+  test("takes the fewest levels whose vertices keep a permitted distance from their limits", () => {
+    const cage = cube();
+    const miss = (levels: number): number => {
+      const [controls, limits] = [false, true].map((projectToLimit: boolean): Float64Array => {
+        const table = refineSubdivisionCage({ cage, levels, projectToLimit });
+        const out = new Float64Array(3 * table.refinedVertexCount);
+        evaluateSubdivisionStencilTable(table, CUBE_POSITIONS, out);
+        return out;
+      });
+      let most: number = 0;
+      for (let i: number = 0; i < controls!.length; i += 3)
+        most = Math.max(
+          most,
+          Math.hypot(controls![i]! - limits![i]!, controls![i + 1]! - limits![i + 1]!, controls![i + 2]! - limits![i + 2]!),
+        );
+      return most;
+    };
+    for (const deviation of [0.5, 0.02, 0.002]) {
+      const { levels } = refineSubdivisionCage({ cage, levels: { deviation } });
+      assert.ok(miss(levels) <= deviation, `${deviation}: ${levels}`);
+      assert.ok(levels === 1 || miss(levels - 1) > deviation, `${deviation}: ${levels}`);
+    }
+    assert.throws(() => refineSubdivisionCage({ cage, levels: { deviation: 0 } }), /positive deviation/);
+  });
+
   test("orients refined cube normals outward for smooth and infinitely sharp cages", () => {
     for (const sharpness of [undefined, Infinity]) {
       const table = refineSubdivisionCage({

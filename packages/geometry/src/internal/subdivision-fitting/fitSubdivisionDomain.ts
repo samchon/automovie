@@ -2,17 +2,19 @@ import type {
   IAutoMovieFitSubdivisionDomain,
   IAutoMovieQuadraticRow,
   IAutoMovieSubdivisionLevel,
-  IAutoMovieSubdivisionStencil,
 } from "@automovie/interface";
 
 import type { IAutoMovieSolveQuadraticProgram } from "../../math/algebra/IAutoMovieSolveQuadraticProgram";
 import { powBinary64 } from "../binary64/binary64Operations";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { prepareEqualityQuadraticProgram } from "../quadratic-program/quadraticProgram";
-import { stencilSubdivisionLimit } from "../subdivision-limit/stencilSubdivisionLimit";
+import { limitSubdivisionTopologyRows } from "../subdivision-limit/limitSubdivisionTopologyRows";
 import { admitSubdivisionCage } from "../subdivision-refinement/admitSubdivisionCage";
 import { refineSubdivisionLevel } from "../subdivision-refinement/refineSubdivisionLevel";
 import type { IFitSubdivisionDomainEquality } from "./IFitSubdivisionDomainEquality";
+import type { ISubdivisionStencilRows } from "./ISubdivisionStencilRows";
+import { identitySubdivisionStencils } from "./identitySubdivisionStencils";
+import { readSubdivisionStencil } from "./readSubdivisionStencil";
 import { refineSubdivisionStencils } from "./refineSubdivisionStencils";
 import { subdivisionBendingRows } from "./subdivisionBendingRows";
 
@@ -27,35 +29,23 @@ export function fitSubdivisionDomain(
     throw new Error("fitting control positions must be source vertex triples");
   if (props.anchors.length !== old || props.limitTargets.length !== old)
     throw new Error("fitting constraints must match the source vertex count");
-  for (let e: number = 0; e < level.topology.edgeSharpness.length; e++) {
-    if (
-      level.topology.edgeSharpness[e] === 0 ||
-      level.topology.edgeCorners[2 * e + 1] === -1
-    )
-      continue;
-    for (let end: number = 0; end < 2; end++) {
-      const vertex: number = level.topology.edgeVertices[2 * e + end]!;
-      if (props.limitTargets[vertex] !== null)
-        throw new Error(
-          `fitting limit target ${vertex} is incident to an unsupported interior crease`,
-        );
-    }
-  }
   for (const face of props.regionFaces)
     if (face < 0 || face >= props.cage.faces.length)
       throw new Error("fitting region face is out of range");
-  const coarseStencil: IAutoMovieSubdivisionStencil = stencilSubdivisionLimit(
-    props.cage.faces,
-    old,
+  const coarseLimits: ISubdivisionStencilRows = limitSubdivisionTopologyRows(
+    level.topology,
+    identitySubdivisionStencils(old),
   );
-  let refinement: Array<Map<number, number>> = Array.from(
-    { length: old },
-    (_: unknown, i: number): Map<number, number> => new Map([[i, 1]]),
-  );
+  let rowsOverCage: ISubdivisionStencilRows = identitySubdivisionStencils(old);
   for (let step: number = 0; step < props.refinements; step++) {
-    refinement = refineSubdivisionStencils(level.topology, refinement);
+    rowsOverCage = refineSubdivisionStencils(level.topology, rowsOverCage);
     level = refineSubdivisionLevel(level);
   }
+  const refinement: Array<Map<number, number>> = Array.from(
+    { length: rowsOverCage.rowCount },
+    (_: unknown, i: number): Map<number, number> =>
+      readSubdivisionStencil(rowsOverCage, i),
+  );
   const count: number = level.topology.vertexCount;
   const fineFaces: number[][] = Array.from(
     { length: level.topology.faceOffsets.length - 1 },
@@ -65,28 +55,20 @@ export function fitSubdivisionDomain(
         level.topology.faceOffsets[f + 1],
       ),
   );
-  const fineStencil: IAutoMovieSubdivisionStencil = stencilSubdivisionLimit(
-    fineFaces,
-    count,
+  const fineLimits: ISubdivisionStencilRows = limitSubdivisionTopologyRows(
+    level.topology,
+    identitySubdivisionStencils(count),
   );
   const equalities: Array<IFitSubdivisionDomainEquality> = [];
-  function stencil(
-    input: IAutoMovieSubdivisionStencil,
-    i: number,
-  ): Map<number, number> {
-    const terms: Map<number, number> = new Map();
-    for (let k: number = input.offsets[i]!; k < input.offsets[i + 1]!; k++) {
-      const j: number = input.indices[k]!;
-      terms.set(j, (terms.get(j) ?? 0) + input.weights[k]!);
-    }
-    return terms;
-  }
   for (let i: number = 0; i < old; i++) {
     const target: readonly [number, number, number] | null =
       props.limitTargets[i]!;
     if (target !== null) {
-      const terms: Map<number, number> = stencil(coarseStencil, i);
-      for (const [j, weight] of stencil(fineStencil, i))
+      const terms: Map<number, number> = readSubdivisionStencil(
+        coarseLimits,
+        i,
+      );
+      for (const [j, weight] of readSubdivisionStencil(fineLimits, i))
         if (j >= old) terms.set(j, (terms.get(j) ?? 0) + weight);
       equalities.push({ terms, target });
     }

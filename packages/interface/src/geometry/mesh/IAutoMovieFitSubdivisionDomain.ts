@@ -7,9 +7,9 @@ import type { IAutoMovieSubdivisionLevel } from "./IAutoMovieSubdivisionLevel";
  *
  * All positions are local metre triples; anchors constrain original controls
  * while limit targets constrain the refined surface. Supply finite controls and
- * targets in a manifold quad domain. The fitter refuses targets on interior
- * creases and incomplete solves. The caller checks support adequacy and the
- * fitted surface against the required measurements.
+ * targets in a manifold quad domain. The fitter refuses incomplete solves. The
+ * caller checks support adequacy and the fitted surface against the required
+ * measurements.
  */
 export namespace IAutoMovieFitSubdivisionDomain {
   /**
@@ -31,9 +31,8 @@ export namespace IAutoMovieFitSubdivisionDomain {
    * rule.
    *
    * The input is a manifold quad crop with a caller-owned support collar.
-   * Active limit targets incident to an interior sharp edge are refused because
-   * their limit masks are not smooth/boundary masks. Other support creases
-   * retain their actual affine refinement and sharpness. The caller must
+   * A limit target on a crease takes the limit mask of that crease, and every
+   * crease keeps its affine refinement and sharpness. The caller must
    * validate support against the whole joined consumer and preserve physical
    * measurements not implied by point equations. No embedding, no-fold,
    * clinical measurement, or pose guarantee is made.

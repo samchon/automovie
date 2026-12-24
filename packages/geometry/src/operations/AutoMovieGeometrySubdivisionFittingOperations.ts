@@ -5,9 +5,16 @@ import { subdivisionBendingRows as internalSubdivisionBendingRows } from "../int
 
 /** Shared subdivision fitting operations. */
 export namespace AutoMovieGeometrySubdivisionFittingOperations {
+  /**
+   * Compose one Catmull-Clark step with a packed table of stencil rows.
+   *
+   * Rows of the result follow the refined level: old vertices, then edges, then
+   * faces. Its columns are those of the source table.
+   */
   export const refineSubdivisionStencils = internalRefineSubdivisionStencils;
   /**
-   * Fit a manifold quad crop to authored limit points after two refinements.
+   * Fit a manifold quad crop to authored limit points after the asked number of
+   * refinements.
    *
    * Supply finite cage-local controlling positions and optional finite limit
    * targets in metres, dense anchor flags and safe integer source-face
@@ -16,7 +23,7 @@ export namespace AutoMovieGeometrySubdivisionFittingOperations {
    * detail compose on the same refinement identities.
    *
    * The support collar and the refined surface outside the region stay fixed.
-   * Active limit targets along unsupported interior creases are refused. Output
+   * A limit target on a crease takes the limit mask of that crease. Output
    * contains the generating level, solved coarse controls and largest local
    * equality residual. The caller checks the resulting shape and poses.
    *
@@ -29,8 +36,8 @@ export namespace AutoMovieGeometrySubdivisionFittingOperations {
    * Fit disjoint source-face regions and compose their deltas on the joined
    * cage.
    *
-   * The requested refinement level is a whole number from 2 through 6 and
-   * defaults to 2. Each nonempty region names a disjoint set of source faces,
+   * The result has any whole number of levels, of which the fitted ones come
+   * first. Each nonempty region names a disjoint set of source faces,
    * with finite samples and limit targets in cage-local metres. All constraint
    * vertices must belong to the region. An empty list uniformly refines the
    * original cage and returns zero fitting residual.
