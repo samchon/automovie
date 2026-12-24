@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
-import { nclose, vclose } from "@automovie/config";
+import { namedFacts, nclose, vclose } from "@automovie/config";
 import type { AutoMovieChannelValueType, IAutoMovieChannel, IAutoMovieClip, IAutoMovieLight, IAutoMovieLightShadow, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
-import { namedFacts } from "../internal/test/archetypes/namedFacts";
 import { IDENTITY_TRANSFORM } from "../internal/test/engine/IDENTITY_TRANSFORM";
 import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
 import { resolveShotLighting } from "../internal/lighting/resolveShotLighting";

@@ -1,3 +1,4 @@
+import { namedFacts } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -6,7 +7,6 @@ import type {
   IAutoMovieRenderedProductionSound,
 } from "@automovie/interface";
 
-import { namedFacts } from "../test/archetypes/namedFacts";
 import { createSoundPropagationTestInputs } from "../test/engine/audio/createSoundPropagationTestInputs";
 import { productionSoundRefused } from "../test/engine/productionSoundRefused";
 import { requireProductionSoundMix as renderProductionSound } from "../test/engine/audio/requireProductionSoundMix";

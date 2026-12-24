@@ -1,3 +1,4 @@
+export { namedFacts } from "./namedFacts.ts";
 export { nclose } from "./nclose.ts";
 export { nrows } from "./nrows.ts";
 export { qclose } from "./qclose.ts";

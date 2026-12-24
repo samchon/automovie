@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
-import { nclose, vclose } from "@automovie/config";
+import { namedFacts, nclose, vclose } from "@automovie/config";
 import { IAutoMoviePopulationDesign, IAutoMovieFormationMotion, type IAutoMoviePopulationPlacement, type IAutoMovieFormationSlotMotion, type IAutoMovieFormationSlotPlacement, type IAutoMovieFormationStageMarkSet, type IAutoMovieSampledFormationMotion, IAutoMovieVector3, type IAutoMovieWorldSurface } from "@automovie/interface";
 import { describe, test } from "vitest";
-import { namedFacts } from "../internal/test/archetypes/namedFacts";
 import { AutoMovieGeometryPopulationFormation } from "./AutoMovieGeometryPopulationFormation";
 
 describe("AutoMovieGeometryPopulationFormation reform", (): void => {

@@ -1,4 +1,4 @@
-import { nclose, throwsError } from "@automovie/config";
+import { namedFacts, nclose, throwsError } from "@automovie/config";
 import type {
   IAutoMovieDialogueVisemeTimeline,
   IAutoMovieLoudnessIntent,
@@ -16,7 +16,6 @@ import { phonemesToVisemes } from "../dialogue-visemes/phonemesToVisemes";
 import { createLoudnessMeter } from "../loudness-metering/createLoudnessMeter";
 import { measureIntegratedLoudness } from "../loudness-metering/measureIntegratedLoudness";
 import { deriveSoundPropagation } from "../sound-propagation/deriveSoundPropagation";
-import { namedFacts } from "../test/archetypes/namedFacts";
 import { createInteriorAcousticTestInputs } from "../test/engine/audio/createInteriorAcousticTestInputs";
 import { createProductionSoundAssetTestInputs } from "../test/engine/audio/createProductionSoundAssetTestInputs";
 import { createSoundPropagationTestInputs } from "../test/engine/audio/createSoundPropagationTestInputs";

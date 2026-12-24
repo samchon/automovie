@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { throwsError } from "@automovie/config";
+import { namedFacts, throwsError } from "@automovie/config";
 import type {
   IAutoMovieBuiltElement,
   IAutoMovieBuiltEnvironment,
@@ -13,7 +13,6 @@ import { describe, test } from "vitest";
 
 import { environmentSpacePopulations } from "../internal/built-topology/environmentSpacePopulations";
 import { hasViolation } from "../internal/test/archetypes/hasViolation";
-import { namedFacts } from "../internal/test/archetypes/namedFacts";
 import { builtOpeningTestPartition } from "../internal/test/engine/builtOpeningTestPartition";
 import { AutoMovieGeometryArchitecture } from "./AutoMovieGeometryArchitecture";
 

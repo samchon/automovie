@@ -1,4 +1,7 @@
-/** Evaluate authored named facts lazily in order and stop at the first false result, retaining its name. Guarding facts and one-shot operations are not repeated. */
+/**
+ * Read named facts in order up to the first false one, so that a failed
+ * comparison shows its name. The facts behind it are not read.
+ */
 export function namedFacts(
   entries: ReadonlyArray<readonly [string, () => boolean]>,
 ): Record<string, boolean> {

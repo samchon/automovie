@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
-import { nclose, vclose } from "@automovie/config";
+import { namedFacts, nclose, vclose } from "@automovie/config";
 import { AutoMovieServiceFlow, IAutoMovieBuiltEnvironment, type IAutoMovieBuiltSpace, IAutoMovieConstraintViolation, type IAutoMovieFluidDomain, type IAutoMovieLowerWetZoneDrainage, IAutoMovieMesh, IAutoMovieMeshGeometry, IAutoMovieModel, IAutoMoviePropBox, IAutoMovieServiceNetwork, IAutoMovieServiceNode, IAutoMovieServicePenetration, IAutoMovieServicePort, IAutoMovieServiceSegment, IAutoMovieServiceSystem, IAutoMovieStageSetPiece, IAutoMovieConstraintValidation, IAutoMovieVector3, type IAutoMovieViolationAppendSink, IAutoMovieWetZone } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { AutoMovieGeometryArchitecture } from "../architecture/AutoMovieGeometryArchitecture";
 import { hasViolation } from "../internal/test/archetypes/hasViolation";
 import { hasWarning } from "../internal/test/archetypes/hasWarning";
-import { namedFacts } from "../internal/test/archetypes/namedFacts";
 import { validationHasNoWarnings } from "../internal/test/archetypes/validationHasNoWarnings";
 import { validationHasWarning } from "../internal/test/archetypes/validationHasWarning";
 import { validationHasWarningCount } from "../internal/test/archetypes/validationHasWarningCount";

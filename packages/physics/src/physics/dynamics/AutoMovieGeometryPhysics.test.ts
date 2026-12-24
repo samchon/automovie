@@ -1,3 +1,4 @@
+import { ulps } from "@automovie/config";
 import {
   AutoMovieGeometryPhysicalHull,
   AutoMovieGeometryPhysicalHullFaces,
@@ -21,7 +22,10 @@ import type {
 import assert from "node:assert/strict";
 import { describe, it, test } from "vitest";
 
-import { PhysicalTolerance } from "../../internal/test/engine/PhysicalTolerance";
+/** The rounding of a chain of some thousand operations on values of order one. */
+const ROUNDING: number = ulps(1, 2 ** 12);
+/** The rounding that an iteration or a long sum of some million operations gathers on such values. */
+const ACCUMULATED: number = ulps(1, 2 ** 22);
 
 const preparePhysicalShapeNormal = AutoMovieGeometryPhysicalShapeOperations.preparePhysicalShapeNormal;
 const IDENTITY: IAutoMovieRigidTransform = pose(point());
@@ -295,14 +299,14 @@ describe("AutoMovieGeometryPhysics.preparePhysicalShapeNearest", (): void => {
       { x: 0.8, y: 0.6, z: 1 },
     );
     assert.ok(
-      Math.abs(parallel.distance - 0.3) < PhysicalTolerance.ROUNDING &&
-        Math.abs(through.distance + 0.1) < PhysicalTolerance.ROUNDING &&
-        Math.abs(through.at.x) <= 0.4 + PhysicalTolerance.ROUNDING &&
-        Math.abs(skew.distance - 0.5) < PhysicalTolerance.ROUNDING &&
-        Math.abs(skew.at.z) < PhysicalTolerance.ACCUMULATED &&
+      Math.abs(parallel.distance - 0.3) < ROUNDING &&
+        Math.abs(through.distance + 0.1) < ROUNDING &&
+        Math.abs(through.at.x) <= 0.4 + ROUNDING &&
+        Math.abs(skew.distance - 0.5) < ROUNDING &&
+        Math.abs(skew.at.z) < ACCUMULATED &&
         AutoMovieGeometryVector3.length(
           AutoMovieGeometryVector3.subtract(skew.normal, { x: 0.6, y: 0.8, z: 0 }),
-        ) < PhysicalTolerance.ACCUMULATED,
+        ) < ACCUMULATED,
       "box hull segments",
     );
 
@@ -555,12 +559,12 @@ describe("AutoMovieGeometryPhysics.preparePhysicalShapeNearest", (): void => {
     assert.ok(
       count >= 7900 &&
         apart <= SEGMENT_END &&
-        above <= PhysicalTolerance.ROUNDING &&
-        read <= PhysicalTolerance.ROUNDING,
+        above <= ROUNDING &&
+        read <= ROUNDING,
       `hull segments match the search (${count} segments, apart ${apart}, above ${above}, read ${read})`,
     );
     assert.ok(
-      off <= PhysicalTolerance.ROUNDING,
+      off <= ROUNDING,
       `hull points match brute force (${off})`,
     );
   });

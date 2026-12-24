@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
-import { nclose, qclose, throwsError } from "@automovie/config";
+import { namedFacts, nclose, qclose, throwsError } from "@automovie/config";
 import type { AutoMovieMotionLoop, IAutoMovieChannel, IAutoMovieClip, IAutoMovieSampledChannel, IAutoMovieTrack } from "@automovie/interface";
 import { describe, test } from "vitest";
-import { namedFacts } from "../internal/test/archetypes/namedFacts";
 import { clip } from "../internal/test/engine/clip";
 import { verifyFiniteClipSampling } from "../internal/test/engine/verifyFiniteClipSampling";
 import { AutoMovieKinematicsSequence, AutoMovieKinematicsSequence as Sequence } from "./AutoMovieKinematicsSequence";

@@ -1,3 +1,4 @@
+import { ulps } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -5,8 +6,10 @@ import type {
   IAutoMoviePreparePhysicalGeometry,
 } from "@automovie/interface";
 
-import { PhysicalTolerance } from "../../internal/test/engine/PhysicalTolerance";
 import { AutoMoviePhysicsPhysicalGeometry as Geometry } from "./AutoMoviePhysicsPhysicalGeometry";
+
+/** The rounding of a chain of some thousand operations on values of order one. */
+const ROUNDING: number = ulps(1, 2 ** 12);
 
 /**
  * How far a native clearance query may stand from the closed-form height,
@@ -85,7 +88,7 @@ describe("AutoMoviePhysicsPhysicalGeometry.prepare", (): void => {
     const clearance: ReturnType<
       IAutoMoviePreparePhysicalGeometry.IQueries["contact"]
     > = geometry.contact(box, floor, 0, 1);
-    assert.ok(Math.abs(geometry.minimumY(box) - 0.775) < PhysicalTolerance.ROUNDING &&
+    assert.ok(Math.abs(geometry.minimumY(box) - 0.775) < ROUNDING &&
         clearance !== null &&
         Math.abs(clearance.separation - 0.775) < CLEARANCE &&
         clearance.normal.y < -0.999 &&
