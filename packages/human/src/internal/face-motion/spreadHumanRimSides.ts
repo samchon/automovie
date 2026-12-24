@@ -7,7 +7,9 @@
  * them apart where the rims rise and fall within the distance between them.
  *
  * Distances are shortest paths over the skin's edges. At equal distances the
- * upper lip takes a vertex, as it takes a corner that both touch.
+ * upper lip takes a vertex. A corner of the mouth, which both rims touch, keeps
+ * its own side and hands it to no skin, or the skin under it would go with the
+ * upper lip.
  *
  * @param positions The skin's positions.
  * @param indices The skin's triangles.
@@ -47,11 +49,18 @@ export function spreadHumanRimSides(
         links.set(from, list.add(to));
       }
     }
+  // A vertex of the upper rim that follows one of the lower rim along the skin.
+  const corners: Set<number> = new Set();
+  sides.forEach((side: number, v: number): void => {
+    const node: number = coincident[v]!;
+    if (side > 0 && [...links.get(node) ?? []].some((next: number): boolean => sides[next]! < 0))
+      corners.add(node);
+  });
   const spread: Int8Array = new Int8Array(sides.length);
   const distance: Float64Array = new Float64Array(sides.length).fill(Infinity);
   for (let v: number = 0; v < sides.length; ++v) {
     const node: number = coincident[v]!;
-    if (sides[v] === 0 || spread[node] === 1) continue;
+    if (sides[v] === 0 || spread[node] === 1 || corners.has(node)) continue;
     spread[node] = sides[v]!;
     distance[node] = 0;
   }
@@ -60,7 +69,8 @@ export function spreadHumanRimSides(
   );
   while (front.size > 0) {
     const next: Set<number> = new Set();
-    for (const a of front)
+    for (const a of front) {
+      if (corners.has(a)) continue;
       for (const b of links.get(a)!) {
         const reach: number = distance[a]! + Math.hypot(
           positions[3 * a]! - positions[3 * b]!,
@@ -77,9 +87,10 @@ export function spreadHumanRimSides(
         spread[b] = spread[a]!;
         next.add(b);
       }
+    }
     front = next;
   }
   return spread.map(
-    (_side: number, v: number): number => spread[coincident[v]!]!,
+    (_side: number, v: number): number => corners.has(coincident[v]!) ? 1 : spread[coincident[v]!]!,
   );
 }

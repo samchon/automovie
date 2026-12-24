@@ -1,4 +1,4 @@
-import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
+import type { IHumanRigidMotion } from "../face-motion/IHumanRigidMotion";
 
 /**
  * Blend rigid motions with the identity by their weights, as the engine skins

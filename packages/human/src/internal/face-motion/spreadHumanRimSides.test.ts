@@ -42,6 +42,16 @@ describe("spreadHumanRimSides", (): void => {
     assert.ok(spread.slice(12).every((side) => side === 1));
   });
 
+  test("parts the skin beside a corner that both rims touch", (): void => {
+    const { positions, indices, sides } = strip();
+    // The first shared vertex is the corner, on the upper rim by convention.
+    sides[4 * 3 + 1] = 1;
+    const spread: Int8Array = spreadHumanRimSides(positions, indices, sides, COINCIDENT, () => true);
+    assert.equal(spread[4 * 3 + 1], 1);
+    assert.equal(spread[4 * 3], 1);
+    assert.equal(spread[4 * 3 + 3], -1);
+  });
+
   test("stops at the skin beside the mouth", (): void => {
     const { positions, indices, sides } = strip();
     const spread: Int8Array = spreadHumanRimSides(positions, indices, sides, COINCIDENT, (v) => positions[3 * v]! < 4);

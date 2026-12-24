@@ -12,8 +12,6 @@ import { nclose } from "@automovie/config";
 
 import type {
   AutoMovieQuaternionTuple,
-  AutoMovieSkinHelperBone,
-  AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
   IAutoMovieConstructionRealization,
@@ -31,7 +29,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
+import type { IHumanRigidMotion } from "../face-motion/IHumanRigidMotion";
 import type { IHumanDerivedSkinRig } from "../skin-rig/IHumanDerivedSkinRig";
 import { deriveHumanJawRig } from "../skin-rig/deriveHumanJawRig";
 import { deriveHumanSkinSkeleton } from "../skin-rig/deriveHumanSkinSkeleton";
@@ -781,7 +779,7 @@ describe("deriveHumanLidRig", (): void => {
       AutoMovieGeometryKinematicsOperations.prepareResolvePose(skeleton, rig.jointAxes, rig.restFrames);
     const follow: ReturnType<typeof Rig.prepareResolveHelperFollow> =
       Rig.prepareResolveHelperFollow(skeleton, rig.jointAxes, rig.restFrames);
-    const palette: AutoMovieSkinJoint[] = ["head", side.upper, side.lower];
+    const palette: string[] = ["head", side.upper, side.lower];
     const boneIndices: number[] = new Array<number>(4 * points.length).fill(0);
     const weights: number[] = new Array<number>(4 * points.length).fill(0);
     for (let v: number = 0; v < points.length; ++v) weights[4 * v] = 1;
@@ -887,7 +885,7 @@ describe("deriveHumanLidRig", (): void => {
       AutoMovieGeometryKinematicsOperations.prepareResolvePose(skeleton, rig.jointAxes, rig.restFrames);
     const follow: ReturnType<typeof Rig.prepareResolveHelperFollow> =
       Rig.prepareResolveHelperFollow(skeleton, rig.jointAxes, rig.restFrames);
-    const palette: AutoMovieSkinJoint[] = ["head", side.upper, side.lower];
+    const palette: string[] = ["head", side.upper, side.lower];
     const boneIndices: number[] = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
     const weights: number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
     const name: string = side.eye === "leftEye" ? "eyeBlinkLeft" : "eyeBlinkRight";
@@ -1059,7 +1057,7 @@ describe("deriveHumanLidRig", (): void => {
         const single: IHumanLidRig | null = deriveHumanLidRig({ ...input, [band]: weights });
         assert.ok(single !== null, `lost ${other.eye} without ${missing.eye}'s ${band} lid`);
         assert.deepEqual(
-          single.helpers.map((helper: IAutoMovieHelperBone): AutoMovieSkinHelperBone => helper.bone),
+          single.helpers.map((helper: IAutoMovieHelperBone): string => helper.bone),
           [other.upper, other.lower],
         );
         for (const v of other.vertices) {
@@ -1268,9 +1266,9 @@ describe("deriveHumanLidRig", (): void => {
       Rig.prepareResolveHelperFollow(skeleton, rig.jointAxes, rig.restFrames);
     const add: ReturnType<typeof Rig.prepareAddJointMotions> =
       Rig.prepareAddJointMotions(skeleton, lids.expressionJoints);
-    const palette: AutoMovieSkinJoint[] = [
+    const palette: string[] = [
       "head",
-      ...lids.helpers.map((h: IAutoMovieHelperBone): AutoMovieSkinJoint => h.bone),
+      ...lids.helpers.map((h: IAutoMovieHelperBone): string => h.bone),
     ];
     const count: number = positions.length / 3;
     const coordinates: number[] = new Array<number>(positions.length).fill(0);
@@ -1385,9 +1383,9 @@ describe("deriveHumanLidRig", (): void => {
       Rig.prepareResolveHelperFollow(skeleton, rig.jointAxes, rig.restFrames);
     const add: ReturnType<typeof Rig.prepareAddJointMotions> =
       Rig.prepareAddJointMotions(skeleton, lids.expressionJoints);
-    const palette: AutoMovieSkinJoint[] = [
+    const palette: string[] = [
       "head",
-      ...lids.helpers.map((h: IAutoMovieHelperBone): AutoMovieSkinJoint => h.bone),
+      ...lids.helpers.map((h: IAutoMovieHelperBone): string => h.bone),
     ];
     const boneIndices: number[] = new Array<number>(4 * count).fill(0);
     const weights: number[] = new Array<number>(4 * count).fill(0);
@@ -1584,7 +1582,7 @@ describe("deriveHumanLidRig", (): void => {
                     lids.expressionJoints.map((row: IAutoMovieExpressionJoint): number => weight(row.channel)),
                   ),
                 );
-                const angle = (bone: AutoMovieSkinHelperBone): number =>
+                const angle = (bone: string): number =>
                   (pose.helpers ?? []).filter((h) => h.bone === bone).at(-1)?.flexion ?? 0;
                 const closing: number = angle(side.upper) - angle(side.lower);
                 assert.ok(

@@ -133,13 +133,10 @@ describe("human skin opt-in sub-stage profiling", (): void => {
     const expectedKeys: readonly string[] = [
       "bodyWeights.heat",
       "faceBinding.rimAndContact",
-      "faceBinding.tpsWarpAndClassify",
-      "faceBinding.surfaceFit",
-      "faceBinding.subdivide",
       "faceBinding.splitJaw",
       "faceBinding.lidRig",
       "lining.mouthLiningHarmonic",
-      "faceUnits.carry",
+      "faceUnits.muscles",
       "faceUnits.targetShapeFan",
       "faceUnits.jawArticulation",
       "faceUnits.jawDirectFace",
@@ -157,11 +154,8 @@ describe("human skin opt-in sub-stage profiling", (): void => {
 
     assert.equal(byKey.get("bodyWeights.heat")!.counts?.vertices, vertexCount);
 
-    const subdivCounts: Readonly<Record<string, number>> =
-      byKey.get("faceBinding.subdivide")!.counts!;
-    assert.ok(subdivCounts.subdividedQuads! > 0);
-    // Every vertex of the subdivision reads at least one of the donor's.
-    assert.ok(subdivCounts.stencilEntries! >= subdivCounts.subdividedVertices!);
+    assert.ok(byKey.get("faceBinding.splitJaw")!.counts!.boundVertices! > 0);
+    assert.ok(byKey.get("faceUnits.muscles")!.counts!.carriedTargets! > 0);
     if ((byKey.get("faceBinding.lidRig")!.counts?.lidSides ?? 0) > 0) {
       assert.ok(byKey.has("faceBinding.lidWeighAndHarmonic"));
       assert.ok(byKey.has("faceUnits.lidTargets"));

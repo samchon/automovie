@@ -6,8 +6,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
  * Bilateral landmarks use the right side. The other side mirrors them across
  * the median plane unless independently registered.
  *
- * The thin-plate spline that carries MakeHuman's face targets onto the face
- * registers HM08's same landmarks onto these (#5089).
+ * The laws of the face's motion place their muscles by them (`HUMAN_FACE_PLACES`).
  *
  * References: L. G. Farkas, Anthropometry of the Head and Face, 2nd ed., Raven
  * Press, 1994; ISO 8559-1:2017.

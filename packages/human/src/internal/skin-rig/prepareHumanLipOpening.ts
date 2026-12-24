@@ -23,8 +23,8 @@ import type { IHumanJawRig } from "./IHumanJawRig";
  *
  * ESTIMATE: narrowing is odd and linear in the lateral share.
  * What the lower lip sinks past the mandible changes linearly from the free
- * edge to the vermilion border and stays the same below it. The influence fades to the donor by the subnasale
- * and menton and over a half-width into each cheek, with zero end slopes.
+ * edge to the vermilion border and stays the same below it. The influence fades to nothing
+ * by the subnasale and menton and over a half-width into each cheek, with zero end slopes.
  * These ranges do not model individual lip stiffness.
  *
  * Inputs use metres except for the mouth's dimensions in millimetres.

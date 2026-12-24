@@ -1,8 +1,6 @@
 export type * from "./AutoMovieBodySide";
 export type * from "./AutoMovieJointRotationOrder";
 export type * from "./AutoMovieJointTwistPlacement";
-export type * from "./AutoMovieSkinHelperBone";
-export type * from "./AutoMovieSkinJoint";
 export type * from "./IAutoMovieAngleRange";
 export type * from "./IAutoMovieBodyMeasure";
 export type * from "./IAutoMovieBone";

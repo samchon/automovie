@@ -19,12 +19,9 @@ import { weighHumanExpression } from "./weighHumanExpression";
  * closing expressions at weights `a` and `b` then leaves `(1 - a) (1 - b)` of the
  * resting gap.
  *
- * `mouthClose` seals the lips whatever the jaw does. HM08 draws it as the return
- * from the open jaw, which pushes the lips of a closed jaw through each other
- * by the whole opening. So the channel's own target closes the resting gap
- * alone, and keys that follow the product of the channel and the jaw's flexion
- * close what each jaw leaves open. HM08's return is not used, since it lifts the
- * skin under the lower lip as one block.
+ * `mouthClose` seals the lips whatever the jaw does. The channel's own target
+ * closes the resting gap alone, and keys that follow the product of the channel
+ * and the jaw's flexion close what each jaw leaves open.
  *
  * Each corrective stores its shift before the skin turns and the normal that
  * it adds to the targets it corrects, as `prepareHumanJawTargets` stores them.
@@ -34,7 +31,7 @@ import { weighHumanExpression } from "./weighHumanExpression";
  *   doi:10.2312/egst.20141042: combination shapes driven by a product.
  * @param input The closure, the direct expressions, the jaw's poses and the
  *   target storer.
- * @returns The expressions with their own partings, then the correctives.
+ * @returns The expressions with their own partings and the closing, then the correctives.
  */
 export function prepareHumanMouthTargets(
   input: IHumanMouthTargetInput,
@@ -135,35 +132,32 @@ export function prepareHumanMouthTargets(
   }
 
   const edges: Set<number> = new Set(seal.edges);
-  const drawn: IAutoMovieMeshMorphTarget | undefined = input.face.find(
-    ({ name }): boolean => name === CLOSE,
-  );
   const face: IAutoMovieMeshMorphTarget[] = [];
   const oral: IAutoMovieMeshMorphTarget[] = [];
   for (const target of input.face) {
-    if (target !== drawn && !moves(target, edges)) {
+    if (!moves(target, edges)) {
       face.push(target);
       continue;
     }
-    const moved: Set<number> = new Set();
-    let own: IAutoMovieMeshMorphTarget | undefined = target;
-    if (target === drawn) {
-      seal.close(posed, parting);
+    let own: IAutoMovieMeshMorphTarget = target;
+    add(target);
+    if (seal.crossing(posed) > HUMAN_LEAST_SHIFT) {
+      const moved: Set<number> = new Set();
+      seal.part(posed, parting);
+      carry(target, 1, moved);
       gather(moved);
-      // Lips that touch at rest leave the channel nothing to close there.
-      own =
-        moved.size === 0 ? undefined : { name: CLOSE, ...store(moved, undefined, []) };
-    } else {
-      add(target);
-      if (seal.crossing(posed) > HUMAN_LEAST_SHIFT) {
-        seal.part(posed, parting);
-        carry(target, 1, moved);
-        gather(moved);
-        own = { ...target, ...store(moved, undefined, []) };
-      }
-      reset(target);
+      own = { ...target, ...store(moved, undefined, []) };
     }
-    if (own === undefined) continue;
+    reset(target);
+    face.push(own);
+    oral.push(own);
+  }
+  const closing: Set<number> = new Set();
+  seal.close(posed, parting);
+  gather(closing);
+  // Lips that touch at rest leave the channel nothing to close there.
+  if (closing.size > 0) {
+    const own: IAutoMovieMeshMorphTarget = { name: CLOSE, ...store(closing, undefined, []) };
     face.push(own);
     oral.push(own);
   }
@@ -230,7 +224,7 @@ export function prepareHumanMouthTargets(
       }
     }
 
-  if (drawn && jaw) {
+  if (jaw) {
     const sealed: IAutoMovieMeshMorphTarget | undefined = face.find(
       ({ name }): boolean => name === CLOSE,
     );

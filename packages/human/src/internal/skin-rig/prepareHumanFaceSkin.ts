@@ -4,7 +4,6 @@ import {
   AutoMovieGeometryRigOperations as Rig,
 } from "@automovie/geometry";
 import type {
-  AutoMovieSkinJoint,
   IAutoMovieBone,
   IAutoMovieConstructionDiagnostic,
   IAutoMovieExpressionJoint,
@@ -24,13 +23,11 @@ import { deriveHumanLidMargins } from "../eye-rig/deriveHumanLidMargins";
 import { deriveHumanLidRig } from "../eye-rig/deriveHumanLidRig";
 import { prepareHumanLidTargets } from "../eye-rig/prepareHumanLidTargets";
 import { weighHumanLids } from "../eye-rig/weighHumanLids";
-import type { IHumanFaceUnitsRegion } from "../face-units/IHumanFaceUnitsRegion";
-import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
-import { carryHumanFaceUnitLids } from "../face-units/carryHumanFaceUnitLids";
-import { fitHumanFaceUnitJaw } from "../face-units/fitHumanFaceUnitJaw";
-import { prepareHumanFaceUnitRegion } from "../face-units/prepareHumanFaceUnitRegion";
-import { prepareHumanFaceUnitTargets } from "../face-units/prepareHumanFaceUnitTargets";
-import { splitHumanFaceUnitJaw } from "../face-units/splitHumanFaceUnitJaw";
+import type { IHumanFaceRegion } from "../face-motion/IHumanFaceRegion";
+import { moveHumanFaceSkin } from "../face-motion/moveHumanFaceSkin";
+import { readHumanFaceRegion } from "../face-motion/readHumanFaceRegion";
+import { shareHumanJawSkin } from "../face-motion/shareHumanJawSkin";
+import { shareHumanLidSkin } from "../face-motion/shareHumanLidSkin";
 import { HUMAN_EYE_POCKET_OWNERS } from "./HUMAN_EYE_POCKET_OWNERS";
 import type { IHumanFaceSkin } from "./IHumanFaceSkin";
 import type { IHumanFaceSkinInput } from "./IHumanFaceSkinInput";
@@ -73,10 +70,10 @@ export function prepareHumanFaceSkin(
   } = input;
   const { positions, indices } = mesh;
   const vertexCount: number = positions.length / 3;
-  const palette: AutoMovieSkinJoint[] = [...input.palette];
-  const paletteIndex: Map<AutoMovieSkinJoint, number> = new Map(
+  const palette: string[] = [...input.palette];
+  const paletteIndex: Map<string, number> = new Map(
     palette.map(
-      (joint: AutoMovieSkinJoint, slot: number): [AutoMovieSkinJoint, number] => [
+      (joint: string, slot: number): [string, number] => [
         joint,
         slot,
       ],
@@ -99,8 +96,7 @@ export function prepareHumanFaceSkin(
       rig.restFrames,
     );
 
-  // The measured face bound to the skin, and its head and jaw weights carried onto
-  // the face, as MPFB2 carries a proxy's weights from its base mesh.
+  // The skin of the head, and what of it the jaw moves.
   const tRim: number = emitSubStage === undefined ? 0 : performance.now();
   const notes: IAutoMovieConstructionDiagnostic[] = [];
   const rimSides: Int8Array = readHumanMouthRimSides(
@@ -122,9 +118,9 @@ export function prepareHumanFaceSkin(
       milliseconds: performance.now() - tRim,
     });
   }
-  const region: IHumanFaceUnitsRegion = prepareHumanFaceUnitRegion({
+  const tSplitJaw: number = emitSubStage === undefined ? 0 : performance.now();
+  const region: IHumanFaceRegion = readHumanFaceRegion({
     positions: mesh.positions,
-    normals,
     indices: mesh.indices,
     coordinates: mesh.coordinates,
     owners: mesh.owners,
@@ -134,24 +130,21 @@ export function prepareHumanFaceSkin(
     rimSides,
     coincident,
     lipContact,
-    landmarks: faceLandmarks,
-    onSubStage: emitSubStage,
+    stations: faceLandmarks,
   });
-  const tSplitJaw: number = emitSubStage === undefined ? 0 : performance.now();
-  splitHumanFaceUnitJaw(region, palette, coincident, boneIndices, weights);
+  shareHumanJawSkin(region, { positions, palette, boneIndices, weights }, faceLandmarks);
   if (emitSubStage !== undefined) {
     emitSubStage({
       stage: "faceBinding",
       subStage: "splitJaw",
       milliseconds: performance.now() - tSplitJaw,
       counts: {
-        boundVertices: region.binding.vertices.length,
+        boundVertices: region.vertices.length,
       },
     });
   }
 
-  // Each eye's lids turn about its globe and take MPFB2's orbicularis shares
-  // of the head weight.
+  // Each eye's lids turn about its globe and take their shares of the head's weight.
   const tLidRig: number = emitSubStage === undefined ? 0 : performance.now();
   const lids: IHumanLidRig | null =
     eyeMeshes.length === 0
@@ -160,7 +153,7 @@ export function prepareHumanFaceSkin(
           positions: mesh.positions,
           gains,
           ...deriveHumanLidMargins(mesh, notes),
-          ...carryHumanFaceUnitLids(region, vertexCount, coincident),
+          ...shareHumanLidSkin(region, positions, faceLandmarks),
           eyes: (["leftEye", "rightEye"] as const).flatMap(
             (
               bone: "leftEye" | "rightEye",
@@ -269,14 +262,6 @@ export function prepareHumanFaceSkin(
       quantUsed,
     );
 
-  const motions: Map<string, IHumanRigidMotion> = new Map();
-  for (const channel of jaw.channels) {
-    const motion: IHumanRigidMotion | null = fitHumanFaceUnitJaw(
-      region,
-      channel.channel,
-    );
-    if (motion !== null) motions.set(channel.channel, motion);
-  }
   // The base of the tongue slides with every one of these jaw motions.
   const slides: ReturnType<typeof deriveHumanTongueSlides> =
     deriveHumanTongueSlides(jaw.channels, jawFrame.rotation);
@@ -296,24 +281,29 @@ export function prepareHumanFaceSkin(
     prepareHumanPhysicalVertices(coincident);
   lap("physical");
 
-  // The measured face targets, carried onto the face; the jaw
-  // channels' turn the jaw joint, and their targets keep what the turn leaves.
+  // The muscles of the face move its skin. The pocket of the eye stands still, and the
+  // lids keep what their own rig leaves to the face.
   const tCarry: number = emitSubStage === undefined ? 0 : performance.now();
-  const carried: IAutoMovieMeshMorphTarget[] = prepareHumanFaceUnitTargets({
+  const hidden: boolean[] = mesh.owners.map((name: string): boolean =>
+    HUMAN_EYE_POCKET_OWNERS.has(name),
+  );
+  const carried: IAutoMovieMeshMorphTarget[] = moveHumanFaceSkin({
     region,
-    coincident,
-    coordinates: mesh.coordinates,
-    owners: mesh.owners,
-    influence: lids?.influence,
+    positions,
+    stations: faceLandmarks,
+    mobility: Float64Array.from(region.vertices, (v: number, row: number): number =>
+      hidden[mesh.coordinates[3 * v]!]
+        ? 0
+        : region.head[row]! * (1 - (lids?.influence.get(v) ?? 0))),
   });
   if (emitSubStage !== undefined) {
     emitSubStage({
       stage: "faceUnits",
-      subStage: "carry",
+      subStage: "muscles",
       milliseconds: performance.now() - tCarry,
       counts: {
         carriedTargets: carried.length,
-        boundVertices: region.binding.vertices.length,
+        boundVertices: region.vertices.length,
       },
     });
   }
@@ -424,9 +414,9 @@ export function prepareHumanFaceSkin(
     prepareHumanJawTargets({
       face: carried.filter(
         (t: IAutoMovieMeshMorphTarget): boolean =>
-          !motions.has(t.name) && !lids?.sides.some(
+          !lids?.sides.some(
             (side: IHumanLidRig.ISide): boolean =>
-              LID_TARGETS.some((name: string): boolean =>
+              Object.keys(HUMAN_LID_LAW.channels).some((name: string): boolean =>
                 t.name === `${name}${side.eye === "leftEye" ? "Left" : "Right"}`),
           ),
       ),
@@ -436,8 +426,6 @@ export function prepareHumanFaceSkin(
       indices,
       jawWeights,
       redistributeJaw,
-      carried,
-      motions,
       liningField,
       lining: region.lining,
       rimSides,
@@ -541,9 +529,6 @@ export function prepareHumanFaceSkin(
   );
   // A pair of expressions can fold skin that neither folds alone.
   const tMix: number = emitSubStage === undefined ? 0 : performance.now();
-  const hidden: boolean[] = mesh.owners.map((name: string): boolean =>
-    HUMAN_EYE_POCKET_OWNERS.has(name),
-  );
   const mixed: IAutoMovieMeshMorphTarget[] = targets.length === 0
     ? []
     : prepareHumanMixTargets({
@@ -604,12 +589,3 @@ export function prepareHumanFaceSkin(
     notes,
   };
 }
-
-/**
- * The carried lid and gaze targets the lid helpers and their correctives
- * replace.
- */
-const LID_TARGETS: readonly string[] = [
-  ...Object.keys(HUMAN_LID_LAW.channels),
-  "eyeLookUp", "eyeLookDown", "eyeLookIn", "eyeLookOut",
-];

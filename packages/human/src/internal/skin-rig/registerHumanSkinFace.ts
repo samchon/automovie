@@ -5,7 +5,7 @@ import type {
   IAutoMovieHumanOralAnatomy,
 } from "@automovie/interface";
 
-import type { IHumanFaceStations } from "../face-units/IHumanFaceStations";
+import type { IHumanFaceStations } from "../face-motion/IHumanFaceStations";
 import { humanMouthCreate } from "../head/mouth/humanMouthCreate";
 import type { HumanFaceLandmark } from "../profile-loft/face/HumanFaceLandmark";
 import type { IHumanFace } from "../profile-loft/face/IHumanFace";

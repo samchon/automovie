@@ -65,7 +65,7 @@ describe("prepareHumanMouthTargets", (): void => {
 
   test("parts an expression that crosses the lips by itself", (): void => {
     const targets: ReturnType<typeof run> = run([lift("press", -1, 0.004)]);
-    assert.deepEqual([...targets.keys()], ["press"]);
+    assert.deepEqual([...targets.keys()].slice(0, 2), ["press", "mouthClose"]);
     assert.ok(SEAL.crossing(mix([lift("press", -1, 0.004), 1])) > 0.001);
     assert.ok(SEAL.crossing(mix([targets.get("press"), 1])) < 1e-9);
   });
@@ -77,7 +77,7 @@ describe("prepareHumanMouthTargets", (): void => {
       name: "brow", indices: [SHEETS.at(1, 12, 10)], positions: [0, 0.01, 0], normals: [0, 0, 0],
     };
     const targets: ReturnType<typeof run> = run([raise, brow, drop]);
-    assert.deepEqual([...targets.keys()], ["raise", "brow", "drop", "raise_drop"]);
+    assert.deepEqual([...targets.keys()].slice(0, 5), ["raise", "brow", "drop", "mouthClose", "raise_drop"]);
     // Expressions that stay clear of the lips' edges, or on their own side, pass untouched.
     for (const target of [raise, brow, drop]) assert.equal(targets.get(target.name), target);
     const corrective: IAutoMovieMeshMorphTarget = targets.get("raise_drop")!;
@@ -91,7 +91,7 @@ describe("prepareHumanMouthTargets", (): void => {
 
   test("leaves a pair alone whose crossing no one sees", (): void => {
     const targets: ReturnType<typeof run> = run([lift("raise", -1, 0.0012), lift("drop", 1, -0.0012)]);
-    assert.deepEqual([...targets.keys()], ["raise", "drop"]);
+    assert.ok(!targets.has("raise_drop"));
   });
 
   test("seals the lips at any jaw", (): void => {
@@ -104,8 +104,7 @@ describe("prepareHumanMouthTargets", (): void => {
       name: "jaw_open_corrective", indices: [], positions: [], normals: [],
     };
     const targets: ReturnType<typeof run> = run(
-      // The donor's return from an open jaw gives the channel its name alone.
-      [lift("mouthClose", -1, 0.012)],
+      [],
       {
         corrective,
         full: 10,

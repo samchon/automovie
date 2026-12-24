@@ -7,8 +7,9 @@ import { traceHumanOpeningRim } from "./traceHumanOpeningRim";
 /**
  * Identify the two lips by the boundary of the mouth.
  *
- * The rim of the lining on the skin splits at the lateral ends,
- * and the path with the greater mean height is the upper lip.
+ * The rim of the lining on the skin splits at the lateral ends, and the path under the higher skin is
+ * the upper lip. Closed lips touch along their whole rims, so the heights of the rims themselves do
+ * not tell the two apart.
  * Both lips touch a single corner, which takes the upper label by convention.
  * The motion there is shared.
  *
@@ -49,11 +50,22 @@ export function readHumanMouthRimSides(
     });
     return sides;
   }
-  const [a, b] = paths.map(
-    (path) => path.reduce((sum, v) => sum + positions[3 * v + 1]!, 0) / path.length,
-  );
-  const [upper, lower] = a! >= b! ? paths : [paths[1], paths[0]];
+  const [a, b] = paths.map(rise) as [number, number];
+  const [upper, lower] = a >= b ? paths : [paths[1], paths[0]];
   for (const v of lower) sides[v] = -1;
   for (const v of upper) sides[v] = 1;
   return sides;
+
+  /** How high the triangles of the skin along a rim stand over it, summed. */
+  function rise(path: readonly number[]): number {
+    const own: ReadonlySet<number> = new Set(path);
+    let sum: number = 0;
+    for (let t: number = 0; t < indices.length; t += 3)
+      for (let k: number = 0; k < 3; ++k) {
+        const [p, q, r] = [indices[t + k]!, indices[t + (k + 1) % 3]!, indices[t + (k + 2) % 3]!];
+        if (!own.has(p) || !own.has(q) || own.has(r) || lining[coordinates[3 * r]!] === 1) continue;
+        sum += 2 * positions[3 * r + 1]! - positions[3 * p + 1]! - positions[3 * q + 1]!;
+      }
+    return sum;
+  }
 }

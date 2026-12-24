@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieHumanSegmentFrame } from "../../typings/IAutoMovieHumanSegmentFrame";
-import type { IHumanFaceStations } from "../face-units/IHumanFaceStations";
+import type { IHumanFaceStations } from "../face-motion/IHumanFaceStations";
 import type { IHumanWorkDivision } from "../self-contact/IHumanWorkDivision";
 import type { IHumanEyeGlobe } from "../skin-appearance/IHumanEyeGlobe";
 import type { IHumanJawLimits } from "./IHumanJawLimits";

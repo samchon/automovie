@@ -4,12 +4,11 @@ import type {
   IAutoMovieMeshMorphTarget,
 } from "@automovie/interface";
 
-import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
 import type { IHumanJawTargetRig } from "./IHumanJawTargetRig";
 import type { IHumanMouthLiningField } from "./IHumanMouthLiningField";
 import type { IHumanSkinSubStageProfile } from "./IHumanSkinSubStageProfile";
 
-/** Face-unit donors and the recipient's material and joint binding. */
+/** The jaw's motions, the direct shapes of the face and the binding that carries both. */
 export interface IHumanJawTargetInput {
   jaw: IHumanJawTargetRig;
   positions: ArrayLike<number>;
@@ -22,11 +21,8 @@ export interface IHumanJawTargetInput {
   indices?: ArrayLike<number>;
   jawWeights: Float64Array;
   redistributeJaw?: (vertex: number, share: number) => number;
-  /** All sparse donor targets, before completing any normal fan. */
-  carried: readonly IAutoMovieMeshMorphTarget[];
-  /** The direct donors remaining after routing the jaw and the eyes. */
+  /** The sparse shapes that neither the jaw nor the lids move, before any normal is stored. */
   face?: readonly IAutoMovieMeshMorphTarget[];
-  motions: ReadonlyMap<string, IHumanRigidMotion>;
   lining: readonly number[];
   liningField?: IHumanMouthLiningField | null;
   mouth?: IAutoMovieHumanOralAnatomy;
