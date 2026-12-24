@@ -6,10 +6,12 @@ import { armourPadding } from "./armourPadding";
  * The fitted crown clears the padded head and keeps the record's brim depth.
  *
  * @param crown An unfitted crown's radius of the brim's breadth.
+ * @param lining The density of a fitted helmet's lining over the plate's.
  */
 export function declareBrimmedHelmet(
   fitted: boolean,
   crown: number,
+  lining: number,
 ): IArmourShell {
   const thickness = { dimension: "thickness" } as const;
   const height = { dimension: "height" } as const;
@@ -40,7 +42,7 @@ export function declareBrimmedHelmet(
           touch: fitted ? "face" : "vertex",
         },
       },
-      ...(fitted ? [armourPadding()] : []),
+      ...(fitted ? [armourPadding(lining)] : []),
       {
         id: "brim",
         ...ARMOUR_PLATE,

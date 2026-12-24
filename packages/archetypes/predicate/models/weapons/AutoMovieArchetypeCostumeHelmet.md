@@ -8,7 +8,7 @@ Open, closed and brimmed helmets are hollow domes with the openings of their kin
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The author picks the kind and gives the plate, and the pad when a wearer is named. Openings, rim, crown and visor are inputs with authored defaults. The compiler refuses a visor that meets the helmet down or raised.
+The author picks the kind and gives the plate, and the pad when a wearer is named. Openings, rim, crown, visor and the lining's density are inputs with authored defaults. The compiler refuses a visor that meets the helmet down or raised.
 
 - satisfied: true
 

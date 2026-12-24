@@ -96,7 +96,7 @@ export function declareHelmet(
         { ...course("upper", radii, { from: brow, to: 0 }, cover.upper), when },
         { ...course("lower", radii, { from: rim - 90, to: brow }, cover.lower), when },
       ]),
-      ...(fitted ? [armourPadding()] : []),
+      ...(fitted ? [armourPadding(build.lining)] : []),
       ...visored.flatMap(({ across, front, band, when }): IArmourShell.Part[] => [
         {
           ...course(

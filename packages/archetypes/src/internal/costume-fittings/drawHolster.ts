@@ -1,12 +1,15 @@
 import type {
+  IAutoMovieModelBand,
   IAutoMovieModelDraw,
   IAutoMovieModelLimit,
+  IAutoMovieModelOption,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
 import { HOLSTER_BANDS } from "../wearable-geometry/HOLSTER_BANDS";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { HOLSTER_BLADES } from "../wearable-geometry/HOLSTER_BLADES";
+import { HOLSTER_BLADE_BANDS } from "../wearable-geometry/HOLSTER_BLADE_BANDS";
 import { HOLSTER_MODELS } from "./HOLSTER_MODELS";
 import { HOLSTER_UNITS } from "./HOLSTER_UNITS";
 
@@ -79,7 +82,34 @@ export function drawHolster(
   seed?: number,
 ): IAutoMovieModelDraw<Dimension> {
   const { midRide, lowRide, highRide } = HOLSTER_MODELS.holster!;
-  const { scabbard } = HOLSTER_BLADES;
+  const { scabbard, sheath } = HOLSTER_BLADES;
+  // The author states the size of the blade's carrier, or its source does.
+  const made = (
+    fit: AutoMovieArchetypeHolster.Fitted,
+    ranges: Readonly<Partial<Record<"length", IAutoMovieModelBand>>> = {},
+  ): IAutoMovieModelOption<Dimension> => {
+    const { length, width } = params;
+    const banded = length === undefined ? ranges.length : undefined;
+    return {
+      limits: {
+        ...(length === undefined && (banded ?? fit.length) !== undefined
+          ? {}
+          : { length: POSITIVE_LENGTH }),
+        ...(width === undefined && fit.width !== undefined
+          ? {}
+          : { width: POSITIVE_LENGTH }),
+      },
+      ...(banded === undefined ? {} : { bands: { length: banded } }),
+      laws: {
+        ...(length === undefined && fit.length !== undefined
+          ? { length: fit.length }
+          : {}),
+        ...(width === undefined && fit.width !== undefined
+          ? { width: fit.width }
+          : {}),
+      },
+    };
+  };
   return {
     family: "holster",
     units: HOLSTER_UNITS,
@@ -146,32 +176,15 @@ export function drawHolster(
                   regent: { laws: scabbard.regent },
                   knight: { laws: scabbard.knight },
                   poitiers: { laws: scabbard.poitiers },
-                  sabre: {
-                    limits: {
-                      length: POSITIVE_LENGTH,
-                      width: POSITIVE_LENGTH,
-                    },
-                  },
-                  katana: {
-                    limits: {
-                      length: POSITIVE_LENGTH,
-                      width: POSITIVE_LENGTH,
-                    },
-                  },
-                  rapier: {
-                    limits: {
-                      length: POSITIVE_LENGTH,
-                      width: POSITIVE_LENGTH,
-                    },
-                  },
+                  sabre: made({}, HOLSTER_BLADE_BANDS.sabre),
+                  katana: made({}, HOLSTER_BLADE_BANDS.katana),
+                  rapier: made(scabbard.rapier),
                 },
               },
             },
           },
           sheath: {
             limits: {
-              length: POSITIVE_LENGTH,
-              width: POSITIVE_LENGTH,
               thickness: POSITIVE_LENGTH,
               wall: POSITIVE_LENGTH,
               throat: THROAT_LENGTH,
@@ -182,8 +195,8 @@ export function drawHolster(
               blade: {
                 value: kind === "sheath" ? params.blade : undefined,
                 options: {
-                  dagger: {},
-                  knife: {},
+                  dagger: made(sheath.dagger),
+                  knife: made(sheath.knife),
                 },
               },
             },

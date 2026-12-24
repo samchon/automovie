@@ -1,7 +1,11 @@
 import type { IArmourShell } from "./IArmourShell";
 
-/** A helmet's lining: the author's pad between the plate and the wearer's head. */
-export function armourPadding(): IArmourShell.Part {
+/**
+ * A helmet's lining: the author's pad between the plate and the wearer's head.
+ *
+ * @param density The lining's density over the plate's.
+ */
+export function armourPadding(density: number): IArmourShell.Part {
   const inside: IArmourShell.Length = {
     operator: "-",
     left: { dimension: "shellRadius" },
@@ -11,8 +15,7 @@ export function armourPadding(): IArmourShell.Part {
     id: "padding",
     color: "#8a7a62",
     surface: "felt",
-    // Authored: a lining weighs little beside its steel.
-    density: 0.02,
+    density,
     shape: {
       type: "dome",
       radii: { x: inside, y: inside, z: inside },

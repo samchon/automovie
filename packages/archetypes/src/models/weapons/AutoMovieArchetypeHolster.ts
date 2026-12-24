@@ -15,6 +15,7 @@ import { HOLSTER_UNITS } from "../../internal/costume-fittings/HOLSTER_UNITS";
 import { createHolsterArchetype } from "../../internal/seeded-parameters/createHolsterArchetype";
 import { HOLSTER_BANDS } from "../../internal/wearable-geometry/HOLSTER_BANDS";
 import { HOLSTER_BLADES } from "../../internal/wearable-geometry/HOLSTER_BLADES";
+import { HOLSTER_BLADE_BANDS } from "../../internal/wearable-geometry/HOLSTER_BLADE_BANDS";
 import { AutoMovieArchetypeStageBladeCarrier } from "./AutoMovieArchetypeStageBladeCarrier";
 import { AutoMovieArchetypeStageHolster } from "./AutoMovieArchetypeStageHolster";
 import { AutoMovieArchetypeStagePouch } from "./AutoMovieArchetypeStagePouch";
@@ -284,7 +285,8 @@ export namespace AutoMovieArchetypeHolster {
   /**
    * A carrier's length and width made from its sword's blade.
    *
-   * A blade that leaves them out needs an authored `length` and `width`.
+   * What a blade leaves out needs an authored `length` or `width`. A scabbard for
+   * a sabre, a katana or a rapier and a sheath take an authored one in any case.
    */
   export type Fitted = Readonly<
     Partial<
@@ -295,8 +297,13 @@ export namespace AutoMovieArchetypeHolster {
     >
   >;
 
-  /** The fit of each kind's blades, empty where the sword has no read measurements. */
+  /** The fit of each kind's blades, without what a blade's source leaves out. */
   export const BLADES: Readonly<IBlades> = HOLSTER_BLADES;
+
+  /** The range of a scabbard's length for a blade whose source gives a range. */
+  export const BLADE_BANDS: Readonly<
+    Record<"sabre" | "katana", Readonly<Record<"length", IAutoMovieModelBand>>>
+  > = HOLSTER_BLADE_BANDS;
 
   /**
    * The parameters: source location, kind, a holster's ride, a scabbard's or

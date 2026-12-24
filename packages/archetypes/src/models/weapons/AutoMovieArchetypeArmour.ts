@@ -70,6 +70,9 @@ export namespace AutoMovieArchetypeArmour {
     /** Radius of an unfitted brimmed helmet's crown, of the brim's breadth. */
     crown: number;
 
+    /** Density of a fitted helmet's lining over its plate's. */
+    lining: number;
+
     /** How a visor hangs. */
     visor: IVisor;
 

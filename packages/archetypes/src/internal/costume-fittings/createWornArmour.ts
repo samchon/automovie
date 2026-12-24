@@ -211,7 +211,7 @@ function shell(
     case "closedHelmet":
       return declareHelmet(fitted, kind === "closedHelmet", build);
     case "brimmedHelmet":
-      return declareBrimmedHelmet(fitted, build.crown);
+      return declareBrimmedHelmet(fitted, build.crown, build.lining);
     case "cuirass":
     case "mail":
       return declareTorsoArmour(kind === "mail", fitted, build);
