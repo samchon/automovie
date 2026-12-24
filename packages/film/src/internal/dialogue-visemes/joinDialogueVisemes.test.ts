@@ -1,10 +1,18 @@
 import { throwsError } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieJoinDialogueVisemes, IAutoMovieProductionDialogueLine, IAutoMovieProductionLipSyncJoin } from "@automovie/interface";
+import type {
+  IAutoMovieDialogueExpressionLayers,
+  IAutoMovieDialogueVisemeCompilation,
+  IAutoMovieExpression,
+  IAutoMovieHumanVisemeWeights,
+  IAutoMovieJoinDialogueVisemes,
+  IAutoMovieProductionDialogueLine,
+  IAutoMovieProductionLipSyncJoin,
+  IAutoMovieProductionViseme,
+} from "@automovie/interface";
 
 import { joinDialogueVisemes } from "./joinDialogueVisemes";
-import type { IAutoMovieDialogueExpressionLayers, IAutoMovieDialogueVisemeCompilation, IAutoMovieExpression, IAutoMovieHumanVisemeWeights, IAutoMovieProductionViseme } from "@automovie/interface";
 import { test12ValuesClose } from "../test/engine/test12ValuesClose";
 import { sampleDialogueExpression } from "./sampleDialogueExpression";
 

@@ -194,7 +194,7 @@ export function locatePhotoCamera(
   const close: ICandidate[] = ranked.filter(({ fit }: ICandidate): boolean => Math.max(...fit.errorsPx) <= tolerancePx);
   const confirmed: ICandidate[] = close.filter(({ checksPx }: ICandidate): boolean =>
     checksPx.every((error: number): boolean => error <= tolerancePx));
-  const chosen: ICandidate[] = confirmed.length > 0 ? confirmed : [close[0] ?? ranked[0]!];
+  const chosen: ICandidate[] = confirmed.length > 0 ? confirmed : [(close.length > 0 ? close : ranked)[0]!];
   const [best] = chosen as [ICandidate, ...ICandidate[]];
   if (close.length === 0) {
     const worst: number = best.fit.errorsPx.indexOf(Math.max(...best.fit.errorsPx));
