@@ -17,6 +17,7 @@ import { humanBodyAnatomyPrepare } from "../../body-anatomy/body-anatomy/humanBo
 import { humanBodySourcesCreate } from "../../body-anatomy/body-sources/humanBodySourcesCreate";
 import type { IHumanJointStrengthPerson } from "../../joint/read-human-joint-strength/IHumanJointStrengthPerson";
 import { humanCanonicalBindFromSources } from "../canonical-bind/humanCanonicalBindFromSources";
+import { humanDigitAxes } from "../../model/humanDigitAxes";
 import { humanCanonicalProfileBuild } from "../canonical-profile/humanCanonicalProfileBuild";
 import { humanCanonicalBodyDimensions } from "./humanCanonicalBodyDimensions";
 import { humanCanonicalBodyStations } from "./humanCanonicalBodyStations";
@@ -29,10 +30,10 @@ import { humanCanonicalBodyStations } from "./humanCanonicalBodyStations";
  * planes lie, moves to Y = 0 with the lower foot, and each heel plane follows
  * the final ankle translation. Each toe's joints take its pad's half depth.
  *
- * Each humanoid joint has identity rest rotation. Extra Human joints follow
- * their rig carriers, and the hallux root sets the toes pivot. The stock
- * profile reads the same joint centres, girth radii and heel planes as the
- * drawing. The ear ray starts at the measured upper ear station relative to
+ * Each humanoid joint has identity rest rotation, and each finger and thumb the
+ * axes of its own bones. Extra Human joints follow their rig carriers, and the
+ * hallux root sets the toes pivot. The stock profile reads the same joint
+ * centres, girth radii and heel planes as the drawing. The ear ray starts at the measured upper ear station relative to
  * the head. Girth radii use the resolved circumferences divided by 2π, with
  * the jaw and eyes using model conventions. Each hand scales its digit
  * tapes independently. The anthropometry carries the hand breadth across the
@@ -170,8 +171,15 @@ function canonical(
         position.get(bone.bone)!,
       );
   }
+  const digits = humanDigitAxes(bones);
   return {
-    skeleton: { id: options.id, bones },
+    skeleton: {
+      id: options.id,
+      bones: bones.map((bone: IAutoMovieBone): IAutoMovieBone => {
+        const axes = digits.get(bone.bone);
+        return axes ? { ...bone, axes } : bone;
+      }),
+    },
     profile: humanCanonicalProfileBuild(
       new Map(
         bind.map(

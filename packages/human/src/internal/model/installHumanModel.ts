@@ -17,6 +17,7 @@ import type {
   IAutoMovieHumanSharedSkeleton,
   IAutoMovieHumanSurveyPrior,
   IAutoMovieGarmentSolver,
+  IAutoMovieJointAxes,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
   IAutoMovieResult,
@@ -46,6 +47,7 @@ import { headSite } from "./headSite";
 import { thighSite } from "./thighSite";
 import { materialSiteInput } from "./materialSiteInput";
 import { materialSiteMesh } from "./materialSiteMesh";
+import { humanDigitAxes } from "./humanDigitAxes";
 import { humanHumanoid } from "./humanHumanoid";
 import { humanPolygonContacts } from "./humanPolygonContacts";
 import { humanPolygonModules } from "./humanPolygonModules";
@@ -213,6 +215,8 @@ export function installHumanModel(
       try {
         const made = figureRig("human", {
           joints, solids: geometry.value, segments: masses?.value.segments ?? null,
+          axes: new Map(person.value.skeleton.bones.flatMap(({ bone, axes }): [string, IAutoMovieJointAxes][] =>
+            axes ? [[bone, axes]] : [])),
           person: masses && sex && stature ? { male: sex === "male", height: stature / 1000, mass: masses.value.mass } : null,
         });
         return { success: true, value: made, warnings: figureWarnings(made) };
@@ -244,10 +248,15 @@ export function installHumanModel(
     execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<IControls>): IProjection<"jointTable"> =>
       ({ success: true, value: humanJointTable(key.input) }),
   });
-  // Clinical axes follow the ordered controls. Changing a segment's length
-  // moves its pivot but keeps those controls and their ranges.
+  // Clinical axes follow the ordered controls, and those of a digit the way its
+  // bone points. Changing the length of another segment moves its pivot but keeps
+  // the controls and their ranges.
   function controls(context: IAutoMovieCompilerQueryContext, rig: IAutoMovieHumanSharedSkeleton): IProjection<"jointTable"> {
-    return table(context, { type: "content", input: { bones: rig.bones.map(({ bone }) => ({ bone })) } });
+    const digits = humanDigitAxes(rig.bones);
+    return table(context, { type: "content", input: { bones: rig.bones.map(({ bone }) => {
+      const axes = digits.get(bone);
+      return axes ? { bone, axes } : { bone };
+    }) } });
   }
   type IMeasureInput = ReturnType<typeof humanMeasureInput>;
   const dimension: IQuery<IMeasureInput, "bodyMeasure"> = registry.register<

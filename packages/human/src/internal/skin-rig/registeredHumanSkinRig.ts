@@ -68,7 +68,8 @@ export function registeredHumanSkinRig(
     const [x, y, z] = jointPositions.get(name)!;
     return { x, y, z };
   }
-  for (const entry of projection.skeleton.bones) {
+  // The axes of a digit belong to T too. The skin's own are derived in its posture.
+  for (const { axes: _axes, ...entry } of projection.skeleton.bones) {
     // The normalized mesh starts in the native posture. Direct-parent
     // translations on the shared skeleton describe T and are only correct
     // there. Rebase each native pivot against its retained motion parent.

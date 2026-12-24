@@ -228,7 +228,8 @@ test("holds each displayed clinical range end on its native joint limit", () => 
       joint,
     );
     const rotate = Pose.prepareJointToQuaternion(
-      AutoMovieGeometryHumanoidJointAxes[bone] ?? AutoMovieGeometryDefaultJointAxes,
+      body.skeleton.bones.find((entry) => entry.bone === bone)!.axes ??
+        AutoMovieGeometryHumanoidJointAxes[bone] ?? AutoMovieGeometryDefaultJointAxes,
       AutoMovieHumanoidRestFrame[bone],
     );
     const pose = (
