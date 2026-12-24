@@ -34,7 +34,7 @@ interface ILaid extends ILegRead {
  * A touch of solid bodies is a push at one second. It needs neither a statement nor a moment.
  *
  * @todo Find the touches of a movement without some statements for that movement alone. It keeps those
- *   of the whole staging now, although both may not touch there.
+ *   of the whole staging now, although both may not touch there. Where such a movement is read, that is told.
  *
  * @returns Without touches the same reading.
  */

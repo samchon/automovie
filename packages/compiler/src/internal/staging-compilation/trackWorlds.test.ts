@@ -125,6 +125,21 @@ describe("Frames that are read from a movement without some statements", (): voi
     });
   });
 
+  test("a touch that is taken over from the whole staging is told where its frame is read", (): void => {
+    withTimed(createDrive([EVADES, reach("strikes", "box", cartWithout(["evades"]))]), (timed) => {
+      for (const [second, kinds] of [[1, ["uncalculated"]], [100, []]] as const) {
+        const told: IPasses.IFinding[] = [];
+        const passes: IPasses = { ...timed.passes, tell: (finding) => told.push(finding) };
+        const [a, b] = [0, 1].map((body) => ({ type: "fixed", body, link: 0, site: -1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } }) as const);
+        // Statement 5 asks for the frame, and none of these is left out with the evasion.
+        const touches: ITimed["touches"] = [{ meeting: 5, relation: -1, second, a: a!, b: b! }];
+        const { tracks } = valueOf(trackWorlds({ ...timed, passes, touches }, worldsOf(timed, (own, inside) => whole({ ...own, touches: [] }, inside))));
+        assert.equal(tracks.length, 1);
+        assert.deepEqual(told.map(({ kind }) => kind), kinds);
+      }
+    });
+  });
+
   test("a staging without such a frame stays as it is", (): void => {
     withTimed(createDrive([EVADES, reach("strikes", "box", onBody("cart"))]), (timed) => {
       const answer = valueOf(trackWorlds(timed, worldsOf(timed, () => assert.fail("nobody asks for another movement"))));

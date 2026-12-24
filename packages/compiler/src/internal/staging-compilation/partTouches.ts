@@ -13,8 +13,6 @@ import { stagingFinding } from "./stagingFinding";
  * The whole force between them counts, as for a loose thing that sticks. Where nobody has computed
  * it, both stay together and that is told.
  *
- * @todo Read the force over the joint of two legs. Each leg reads that of its own movement now.
- *
  * @param timed The staging that was played, with the relations of these touches.
  * @param touches Those that were laid in it.
  * @param begin What lies before that second is finished.
