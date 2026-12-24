@@ -11,6 +11,7 @@ import { admitHumanParameters } from "../../internal/parameter-resolution/admitH
 import { decodeHumanParameters } from "../../internal/parameter-resolution/decodeHumanParameters";
 import { estimateHumanBody } from "../../internal/parameter-resolution/estimateHumanBody";
 import { listHumanParameterLimits } from "../../internal/parameter-resolution/listHumanParameterLimits";
+import { listHumanParameterUnits } from "../../internal/parameter-resolution/listHumanParameterUnits";
 import { replayHumanParameters } from "../../internal/parameter-resolution/replayHumanParameters";
 import { resolveHumanParameters } from "../../internal/parameter-resolution/resolveHumanParameters";
 import { restoreHumanBodyEstimate } from "../../internal/parameter-resolution/restoreHumanBodyEstimate";
@@ -194,6 +195,18 @@ export namespace AutoMovieHumanParameters {
     group: string = "",
   ): Readonly<Record<string, { readonly minimum: number; readonly maximum: number }>> {
     return listHumanParameterLimits(group);
+  }
+
+  /**
+   * List the unit of each length, angle and index. A field without
+   * an entry, such as a density, names its unit in its own description.
+   *
+   * @param group Path of a group, as {@link limits} takes it.
+   */
+  export function units(
+    group: string = "",
+  ): Readonly<Record<string, "millimetre" | "degree" | "percent" | "ratio">> {
+    return listHumanParameterUnits(group);
   }
 
   /**

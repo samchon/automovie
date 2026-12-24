@@ -7,5 +7,7 @@
 export interface IHumanParameterMeasure {
   readonly type: "measure";
   readonly sign: "positive" | "unsigned" | "signed";
+  /** Unit of an index, which is a share or a hundredfold one. Omit it for a length in millimetres. */
+  readonly unit?: "percent" | "ratio";
   readonly optional?: boolean;
 }
