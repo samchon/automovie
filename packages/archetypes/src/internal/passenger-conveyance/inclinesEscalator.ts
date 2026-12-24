@@ -1,7 +1,7 @@
 import type { IAutoMovieModelOption } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEscalator } from "../../models/architecture/building/AutoMovieArchetypeEscalator";
-import { ESCALATOR_BANDS } from "./ESCALATOR_BANDS";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { ESCALATOR_PITCH } from "./ESCALATOR_PITCH";
 
 type Option = IAutoMovieModelOption<AutoMovieArchetypeEscalator.Dimension>;
@@ -11,7 +11,9 @@ function landing(level: number, upperRadius: number, lowerRadius: number) {
   return { level, flat: level * ESCALATOR_PITCH, upperRadius, lowerRadius };
 }
 
-const rise = { ...ESCALATOR_BANDS.rise, required: true } as const;
+const rise = authoredLimit<AutoMovieArchetypeEscalator.Dimension>(
+  "m", "The upper floor lies above the lower one.",
+);
 const low: Option = {
   limits: { rise: { ...rise, maximum: 6 } },
   figures: landing(2, 1, 1),

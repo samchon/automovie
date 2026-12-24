@@ -7,6 +7,7 @@ import { AutoMovieArchetypeEscalator } from "../../models/architecture/building/
 import { AutoMovieArchetypeMovingWalkway } from "../../models/architecture/building/AutoMovieArchetypeMovingWalkway";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 
 const transport = new AutoMovieCompiler();
 afterAll((): void => transport.close());
@@ -253,6 +254,23 @@ describe("an escalator", (): void => {
     assert.ok(lower.z < 0, `lower ${lower.z}`);
     near(upper.y, 4.5, "upper floor");
     assert.ok(upper.z > 0, `upper ${upper.z}`);
+  });
+
+  test("climbs its author's own incline between transitions of the author's own", (): void => {
+    const own = (rise: number, transition: AutoMovieArchetypeEscalator.ITransition) =>
+      AutoMovieArchetypeEscalator.create({ location: { file: "src/executable/cases/conveyanceModels.test.ts", line: 262, column: 7 },  ...frame, incline: 40, transition, rise }, 6);
+    const { affordances, dimensions } = requireArchetypeFixture(transport.model.compile(
+      own(3, { level: 2, upperRadius: 1.2, lowerRadius: 0.9 }),
+    )).model;
+    near(affordances.find(({ id }) => id === "upperLanding")!.frame.translation.y, 3, "upper floor");
+    assert.deepEqual(
+      [dimensions.incline, dimensions.level, dimensions.upperRadius, dimensions.lowerRadius],
+      [40, 2, 1.2, 0.9],
+    );
+    assertArchetypeFault(
+      own(0.3, { level: 2, upperRadius: 2, lowerRadius: 2 }),
+      /leave an incline between them/,
+    );
   });
 
   test("reports 35 degrees above a 6 m rise or 0.5 m/s", (): void => {

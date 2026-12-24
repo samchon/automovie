@@ -43,6 +43,14 @@ describe("AutoMovieArchetypeBoxingGlove", (): void => {
     }
   });
 
+  test("weighs what its author states in place of one of the rules' weights", (): void => {
+    const { weight: _weight, ...unweighed } = sparring;
+    const { model } = prepareArchetype(
+      AutoMovieArchetypeBoxingGlove.create({ location, ...unweighed, mass: 0.41 }),
+    );
+    assertNear(model.properties!.mass, 0.41, "mass");
+  });
+
   test("gives only as it was measured, in the fist and the thumb", (): void => {
     const squeeze = {
       type: "squeeze", area: 0.01, readings: [{ load: 500, depth: 0.02 }], greatest: 0.06,

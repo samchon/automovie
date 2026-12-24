@@ -56,8 +56,8 @@ export namespace AutoMovieArchetypeChariot {
     | Dimension
   > {
     /**
-     * Which read chariot, by Carter's object number; drawn from the seed when
-     * absent.
+     * Which read chariot, by Carter's object number, whose own sizes stay, or a
+     * `specimen`, whose author states them all; drawn from the seed when absent.
      */
     model?:
       | "carter120"
@@ -65,6 +65,7 @@ export namespace AutoMovieArchetypeChariot {
       | "carter122"
       | "carter161"
       | "carter332"
-      | "carter333";
+      | "carter333"
+      | "specimen";
   }
 }

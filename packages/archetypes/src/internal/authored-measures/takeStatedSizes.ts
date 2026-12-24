@@ -15,7 +15,8 @@ import { authoredLimit } from "./authoredLimit";
  * author states takes any positive value, inside the range or not.
  *
  * A range that begins at zero or below it keeps that side: there a stated size
- * may be zero, or fall below it. A count stays a whole number.
+ * may be zero, or fall below it. A count stays a whole number. What an option
+ * itself fixes, such as its author's measure of one model, is stated there.
  *
  * @param draw The family's own draw, in which a published range refuses.
  * @returns The draw, in which a stated size has a limit in its range's place.
@@ -28,15 +29,13 @@ export function takeStatedSizes<D extends string>(
       (key) => draw.fixed?.[key] !== undefined,
     ),
   );
-  return stated.size === 0
-    ? draw
-    : { ...draw, ...opened<D>(draw, draw.units, stated, new Set()) };
+  return { ...draw, ...opened<D>(draw, draw.units, stated, new Set()) };
 }
 
 /** What a draw and each of its options hold of ranges. */
 type Level<D extends string> = Pick<
   IAutoMovieModelOption<D>,
-  "bands" | "limits" | "choices"
+  "bands" | "limits" | "choices" | "fixed"
 >;
 
 /**
@@ -49,9 +48,15 @@ type Level<D extends string> = Pick<
 function opened<D extends string>(
   level: Level<D>,
   units: Readonly<Record<D, AutoMovieModelUnit>>,
-  stated: ReadonlySet<D>,
+  outer: ReadonlySet<D>,
   above: ReadonlySet<D>,
-): Level<D> {
+): Omit<Level<D>, "fixed"> {
+  const stated: ReadonlySet<D> = new Set([
+    ...outer,
+    ...(Object.keys(level.fixed ?? {}) as D[]).filter(
+      (key) => level.fixed?.[key] !== undefined,
+    ),
+  ]);
   const bands: Partial<
     Record<D, IAutoMovieModelBand | IAutoMovieModelFigures<D>>
   > = {};

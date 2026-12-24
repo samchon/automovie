@@ -40,6 +40,23 @@ describe("a car", (): void => {
     ]);
   });
 
+  test("becomes a car of its author's own sizes", (): void => {
+    const own = {
+      length: 4.7, width: 1.8, height: 1.47, wheelbase: 2.75, mass: 1400, seatHeight: 0.42,
+      doorSwing: 80,
+    } as const;
+    const car = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeCar.create({
+      location: { file: "src/executable/cases/roadVehicleModels.test.ts", line: 48, column: 5 },
+      ...CAR_INPUTS.sedan, kind: "sedan", model: "specimen", ...own,
+    }, 3)));
+    const { dimensions } = car.model;
+    for (const [dimension, size] of Object.entries(own))
+      assert.equal(dimensions[dimension], size, dimension);
+    const sheet = readRunningGear(compiler, car);
+    assert.ok("wheelbase" in sheet);
+    near(sheet.wheelbase, own.wheelbase, "wheelbase");
+  });
+
   // The figures each class's sources give per model; the rest are drawn.
   for (const [kind, read] of [
     [

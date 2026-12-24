@@ -59,9 +59,12 @@ export namespace AutoMovieArchetypeRickshaw {
   /** The model's id, its free dimensions and which rickshaw. */
   export interface IParams extends Pick<
     AutoMovieArchetypeCart.IParams,
-    "location" | "measurements" | "id" | "spokes" | "hood" | Exclude<Dimension, "length" | "width">
+    "location" | "measurements" | "id" | "spokes" | "hood" | Dimension
   > {
-    /** Which read rickshaw; drawn from the seed when absent. */
-    model?: Model;
+    /**
+     * Which read rickshaw, whose own sizes stay, or a `specimen` of the author's
+     * `length`, `width` and `wheelDiameter`; drawn from the seed when absent.
+     */
+    model?: Model | "specimen";
   }
 }

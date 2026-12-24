@@ -381,8 +381,8 @@ export namespace AutoMovieArchetypeCar {
     CAR_RECIPE_UNITS;
 
   /**
-   * The parameters: the class, the driving side, and any free dimension the
-   * class has fixed to a value inside its band.
+   * The parameters: the class, the driving side, and any free dimension of the
+   * class that the author states, inside its published range or not.
    */
   export type IParams =
     | ISedanParams
@@ -395,8 +395,8 @@ export namespace AutoMovieArchetypeCar {
     /** Selects the sedan class. */
     kind: "sedan";
 
-    /** The Corolla or Camry; drawn from the seed when absent. */
-    model?: "corolla" | "camry";
+    /** The Corolla or Camry, or the author's own `specimen`; drawn from the seed when absent. */
+    model?: "corolla" | "camry" | "specimen";
 
     /** Never present: a sedan model has a single tyre. */
     tyre?: never;
@@ -407,8 +407,8 @@ export namespace AutoMovieArchetypeCar {
     /** Selects the hatchback class. */
     kind: "hatchback";
 
-    /** A Jazz or Civic grade; drawn from the seed when absent. */
-    model?: Extract<Model, `jazz${string}` | `civic${string}`>;
+    /** A Jazz or Civic grade, or the author's own `specimen`; drawn from the seed when absent. */
+    model?: Extract<Model, `jazz${string}` | `civic${string}`> | "specimen";
 
     /** Never present: a hatchback grade has a single tyre. */
     tyre?: never;
@@ -419,10 +419,10 @@ export namespace AutoMovieArchetypeCar {
     /** Selects the van class. */
     kind: "van";
 
-    /** The Transit Custom L1 or L2; drawn from the seed when absent. */
-    model?: "transitL1" | "transitL2";
+    /** The Transit Custom L1 or L2, or the author's own `specimen`; drawn from the seed when absent. */
+    model?: "transitL1" | "transitL2" | "specimen";
 
-    /** Which of the model's two tyres; drawn from the seed when absent. */
+    /** Which of the read model's two tyres; drawn from the seed when absent. A specimen's author states its sizes. */
     tyre?: "r16c" | "r17c";
   }
 
@@ -431,10 +431,10 @@ export namespace AutoMovieArchetypeCar {
     /** Selects the pickup class. */
     kind: "pickup";
 
-    /** The Ranger 4x2 or 4x4; drawn from the seed when absent. */
-    model?: "ranger4x2" | "ranger4x4";
+    /** The Ranger 4x2 or 4x4, or the author's own `specimen`; drawn from the seed when absent. */
+    model?: "ranger4x2" | "ranger4x4" | "specimen";
 
-    /** Which of the model's two tyres; drawn from the seed when absent. */
+    /** Which of the read model's two tyres; drawn from the seed when absent. A specimen's author states its sizes. */
     tyre?: "r17" | "r18";
   }
 
@@ -516,9 +516,11 @@ export namespace AutoMovieArchetypeCar {
    * and id, its installed equipment, and a figure for any other dimension, in
    * that dimension's unit.
    *
-   * A figure out of its band is reported. A dimension left out comes from the
-   * chosen model or is drawn from the seed, and is reported where neither has
-   * it, unless `measurements` gives it.
+   * A read model keeps its own figures, so a figure stated for one of them is
+   * reported. A `specimen` is a car of no read model, whose author states every
+   * size that a read model of its class would give. A dimension left out comes
+   * from the chosen model or is drawn from the seed, and is reported where
+   * neither has it, unless `measurements` gives it.
    */
   interface ISharedParams
     extends Record<Installed, number>,
@@ -529,8 +531,8 @@ export namespace AutoMovieArchetypeCar {
     /** Which class. */
     kind: Kind;
 
-    /** Which read model of the class; drawn from the seed when absent. */
-    model?: Model;
+    /** Which read model of the class, or a `specimen`; drawn from the seed when absent. */
+    model?: Model | "specimen";
 
     /**
      * Which of the model's tyres, for a model offered on more than one; drawn

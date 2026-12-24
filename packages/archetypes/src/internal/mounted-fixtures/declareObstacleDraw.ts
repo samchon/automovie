@@ -10,6 +10,7 @@ import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { OBSTACLE_BANDS } from "../outdoor-structures/OBSTACLE_BANDS";
 import { SANDBAG_STACK } from "../outdoor-structures/SANDBAG_STACK";
 import { TIE_SIZES } from "./TIE_SIZES";
+import { JERSEY_BARRIER_LOWER_FACE } from "../street-fixtures/JERSEY_BARRIER_LOWER_FACE";
 import { fixtureDrawObstacle } from "./fixtureDrawObstacle";
 
 type Dimension = AutoMovieArchetypeObstacle.Dimension;
@@ -37,6 +38,10 @@ export function declareObstacleDraw(
     fixtureDrawObstacle,
     params,
   );
+  // A tie of a stated section or length is its author's, none of the read ones.
+  const sawn: boolean =
+    params.section === undefined && (params.height !== undefined || params.width !== undefined);
+  const cut: boolean = params.tieLength === undefined && params.length !== undefined;
   return {
     family: "obstacle",
     units: fixtureDrawObstacle,
@@ -46,7 +51,7 @@ export function declareObstacleDraw(
       kind: {
         value: params.kind,
         options: {
-          jerseyBarrier: { bands: OBSTACLE_BANDS.jerseyBarrier },
+          jerseyBarrier: statedOrPublished<Dimension>(OBSTACLE_BANDS.jerseyBarrier, fixtureDrawObstacle, params),
           sandbag: {
             bands: bag.bands,
             limits: {
@@ -82,24 +87,28 @@ export function declareObstacleDraw(
             },
           },
           crosstie: {
-            limits: { mass },
+            limits: {
+              mass,
+              ...(sawn ? { height: length, width: length } : {}),
+              ...(cut ? { length } : {}),
+            },
             choices: {
-              section: {
+              ...(sawn ? {} : { section: {
                 value: params.section,
                 options: {
                   "7x9in": { figures: section["7x9in"] },
                   "6x8in": { figures: section["6x8in"] },
                   "7x8in": { figures: section["7x8in"] },
                 },
-              },
-              tieLength: {
+              } }),
+              ...(cut ? {} : { tieLength: {
                 value: params.tieLength,
                 options: {
                   "8ft6in": { figures: span["8ft6in"] },
                   "8ft": { figures: span["8ft"] },
                   "9ft": { figures: span["9ft"] },
                 },
-              },
+              } }),
             },
           },
         },
@@ -124,6 +133,22 @@ function rows(
         terms: { width: 1, edge: -2 },
         minimum: 0.001,
         reason: "The bag has a flat top between its two cut edges.",
+      },
+    ];
+  if (params.kind === "jerseyBarrier")
+    return [
+      {
+        terms: { height: 1, curb: -1, lowerFace: -1 },
+        minimum: 0.001,
+        reason: "The barrier's upper faces rise from its lower ones.",
+      },
+      {
+        terms: {
+          width: 1,
+          lowerFace: -2 / Math.tan((JERSEY_BARRIER_LOWER_FACE * Math.PI) / 180),
+        },
+        minimum: 0.001,
+        reason: "The barrier's lower faces end before they meet.",
       },
     ];
   if (params.kind === "ropeAndPosts" && params.sag !== undefined)

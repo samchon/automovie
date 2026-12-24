@@ -126,10 +126,6 @@ export namespace AutoMovieArchetypeObstacle {
     Record<Dimension, AutoMovieModelUnit>
   > = fixtureDrawObstacle;
   /**
-   * The parameters: the kind, and any free dimension fixed to a value inside
-   * its band.
-   */
-  /**
    * A crosstie's sections read, depth by face in inches: FOR-108's most common
    * 7 x 9 and its 6 x 8 and 7 x 8.
    */
@@ -141,13 +137,16 @@ export namespace AutoMovieArchetypeObstacle {
   export type TieLength = "8ft6in" | "8ft" | "9ft";
   /** The saved obstacle kind and optional authored dimensions. */
   export type IParams = ICrosstieParams | IOtherObstacleParams;
-  /** A crosstie, with its read section and length. */
+  /**
+   * A crosstie of a read section and length, or of its author's: `height` and
+   * `width` in place of a section, `length` in place of a read length.
+   */
   export interface ICrosstieParams extends ISharedParams {
     /** Which obstacle. */
     kind: "crosstie";
-    /** A crosstie's section, depth by face; drawn from the seed when absent. */
+    /** A crosstie's section, depth by face; drawn from the seed when neither it nor a `height` or `width` is stated. */
     section?: Section;
-    /** A crosstie's length; drawn from the seed when absent. */
+    /** A crosstie's length; drawn from the seed when neither it nor a `length` is stated. */
     tieLength?: TieLength;
   }
   /** Any other obstacle, which reads no tie section or length. */
@@ -177,9 +176,9 @@ export namespace AutoMovieArchetypeObstacle {
     ropeAndPosts: AutoMovieArchetypeRopeStanchions.create,
   } as const;
   /**
-   * The parameters every obstacle shares: its id and an override for any of its
-   * dimensions, in that dimension's unit. An override out of its band is
-   * reported, and each dimension left out is drawn from the seed.
+   * The parameters every obstacle shares: its id and its own size for any of its
+   * dimensions, in that dimension's unit, inside its published range or not. Each
+   * dimension left out is drawn from the seed.
    */
   interface ISharedParams extends Partial<Record<Dimension, number>> {
     readonly location: IAutoMovieCompilerLocation;

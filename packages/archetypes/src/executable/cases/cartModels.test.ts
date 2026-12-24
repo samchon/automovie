@@ -16,7 +16,7 @@ type Model = AutoMovieArchetypeCart.Model;
 
 function create(
   kind: Kind,
-  model: Model | undefined,
+  model: Model | "specimen" | undefined,
   params: Partial<Record<AutoMovieArchetypeCart.Dimension, number>>,
   seed = 1,
 ) {
@@ -57,9 +57,9 @@ test("reports a model on a trolley and castors on a wagon, naming the option", (
 
 test("reports a model another kind of cart makes, listing the kind's own", () => {
   for (const [kind, model, values] of [
-    ["cart", "brewster", ["multiUse", "dennettGig"]],
-    ["rickshaw", "carter120", ["edo89210382", "edo90360001", "powerhouse245268"]],
-    ["carriage", "dennettGig", ["brewster", "minerStevens", "peters"]],
+    ["cart", "brewster", ["multiUse", "dennettGig", "specimen"]],
+    ["rickshaw", "carter120", ["edo89210382", "edo90360001", "powerhouse245268", "specimen"]],
+    ["carriage", "dennettGig", ["brewster", "minerStevens", "peters", "specimen"]],
   ] as const) {
     const faulty = create(kind, model, {});
     const faults = requireDrawnFaults(faulty, `${kind} admits ${model}`);
@@ -72,6 +72,41 @@ test("reports a model another kind of cart makes, listing the kind's own", () =>
       values: [...values].sort(),
     });
   }
+});
+
+/** Carriers of an author's own sizes, which no read model has. */
+const OWN = {
+  cart: { wheelDiameter: 1.2, track: 1.4, clearance: 0.3 },
+  rickshaw: { length: 2.3, width: 1.1, wheelDiameter: 1 },
+  chariot: {
+    floorWidth: 1, railHeight: 0.8, floorDepth: 0.5, poleLength: 2.5,
+    wheelDiameter: 0.95, track: 1.7, mass: 35,
+  },
+  carriage: {
+    height: 2, width: 1.74, length: 3.72, wheelbase: 2.35,
+    frontWheelDiameter: 0.93, wheelDiameter: 1.22,
+  },
+} as const;
+
+for (const kind of ["cart", "rickshaw", "chariot", "carriage"] as const)
+  test(`builds a ${kind} of its author's own sizes and asks for the wheel left out`, () => {
+    const own: Readonly<Partial<Record<AutoMovieArchetypeCart.Dimension, number>>> = OWN[kind];
+    const { dimensions } = requireArchetypeFixture(create(kind, "specimen", own)).model;
+    for (const [dimension, size] of Object.entries(own))
+      assert.equal(dimensions[dimension], size, dimension);
+    const { wheelDiameter: _wheel, ...rest } = own;
+    const faulty = create(kind, "specimen", rest);
+    requireDrawnFaults(faulty, kind);
+    assert.ok(axes(faulty).includes("wheelDiameter"), axes(faulty).join(", "));
+  });
+
+test("takes the shafts of an author's own cart by their length as well", () => {
+  const { clearance: _clearance, ...own } = OWN.cart;
+  const { dimensions } = requireArchetypeFixture(
+    create("cart", "specimen", { ...own, shaftLength: 2.1 }),
+  ).model;
+  assert.equal(dimensions.shaftLength, 2.1);
+  assert.ok(Math.abs(dimensions.clearance! - (2.1 - CART_INPUTS.cart.buttockLength)) <= 1e-12);
 });
 
 test("reports a mass of nothing beside a model its kind does not take", () => {

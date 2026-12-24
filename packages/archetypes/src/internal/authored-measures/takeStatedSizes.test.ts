@@ -54,7 +54,25 @@ const draw = (
 
 test("leaves a draw alone whose author states nothing", (): void => {
   const free = draw({ length: undefined });
-  assert.equal(takeStatedSizes(free), free);
+  assert.deepEqual(takeStatedSizes(free), free);
+});
+
+test("a size that one option fixes takes a limit in that option alone", (): void => {
+  const { choices } = takeStatedSizes<Dimension>({
+    ...draw({}),
+    choices: {
+      model: {
+        options: {
+          own: { bands: { length: band(1, 1.2) }, fixed: { length: 9 } },
+          read: { bands: { length: band(1, 1.2) } },
+        },
+      },
+    },
+  });
+  assert.deepEqual(choices?.model?.options, {
+    own: { bands: {}, fixed: { length: 9 }, limits: { length: limit("length", 0, "minimum") } },
+    read: { bands: { length: band(1, 1.2) } },
+  });
 });
 
 test("a stated size takes a limit where its range stood, and a count a whole one", (): void => {

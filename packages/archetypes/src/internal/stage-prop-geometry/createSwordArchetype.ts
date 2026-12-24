@@ -22,7 +22,8 @@ const balanceLimit = (source: string): IAutoMovieModelLimit<Dimension> => ({
 
 /**
  * Declare a sword, sabre, dagger or knife. A longsword and an arming sword are
- * one of their maker's swords whole, and a sabre's pattern fixes its weight.
+ * one of their maker's swords whole, and a sabre's pattern fixes its weight. A
+ * specimen of the three is its author's.
  */
 export function createSwordArchetype(
   params: AutoMovieArchetypeSword.IParams,
@@ -88,6 +89,7 @@ export function createSwordArchetype(
                 options: {
                   crecy: { figures: longsword!.crecy },
                   regent: { figures: longsword!.regent },
+                  specimen: { limits: unmodeledLimits("longsword") },
                 },
               },
             },
@@ -99,6 +101,7 @@ export function createSwordArchetype(
                 options: {
                   knight: { figures: armingSword!.knight },
                   poitiers: { figures: armingSword!.poitiers },
+                  specimen: { limits: unmodeledLimits("arming sword") },
                 },
               },
             },
@@ -111,6 +114,7 @@ export function createSwordArchetype(
                 options: {
                   officer: { figures: sabre!.officer },
                   trooper: { figures: sabre!.trooper },
+                  specimen: { limits: { mass: authoredLimit("kg", "Author-supplied sabre mass") } },
                 },
               },
             },

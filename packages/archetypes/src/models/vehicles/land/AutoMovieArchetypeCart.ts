@@ -690,8 +690,9 @@ export namespace AutoMovieArchetypeCart {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = CART_UNITS;
 
   /**
-   * The parameters: the kind, its read model and options, and any free
-   * dimension the kind has fixed to a value inside its band.
+   * The parameters: the kind, its read model and options, and any free dimension
+   * of the kind that the author states, inside its published range or not. A
+   * read model keeps its own figures, so a value for one of them is reported.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     readonly location: IAutoMovieCompilerLocation;
@@ -707,11 +708,14 @@ export namespace AutoMovieArchetypeCart {
     kind: Kind;
 
     /**
-     * Which read model of the kind; drawn from the seed when absent, a cart's
-     * among those made for a fixed withers height and, with a clearance fixed,
-     * those without read shafts.
+     * Which read model of the kind, or a `specimen`, another carrier of the kind
+     * whose author states every size that a read model would give; a cart's
+     * specimen takes its shafts by `shaftLength` or by `clearance`. Drawn from
+     * the seed when absent, a cart's among those made for a fixed withers height
+     * and, with a clearance fixed, those without read shafts. A kind without
+     * read models takes its sizes with none named.
      */
-    model?: Model;
+    model?: Model | "specimen";
 
     /** Which castors, for a trolley; drawn from the seed when absent. */
     castor?: Castor;

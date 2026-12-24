@@ -166,6 +166,14 @@ export const vaultingCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("bend7", { y: ((92 * INCH - 0.15) * 7) / 8 }),
     ],
   },
+  "vaulting-pole-of-an-own-length": {
+    create: () =>
+      AutoMovieArchetypeVaultingPole.create(
+        { location, ...SPORT_INPUTS.vaultingPole, length: 3.9 },
+        1,
+      ),
+    promises: [RESTING_PROMISE, partReaches("link", "y", "max", 3.9)],
+  },
   "vaulting-pole-305": {
     create: () => AutoMovieArchetypeVaultingPole.create({ location: { file: "src/executable/cases/vaultingCases.ts", line: 61, column: 19 },  ...SPORT_INPUTS.vaultingPole, series: "305" }, 1),
     promises: [

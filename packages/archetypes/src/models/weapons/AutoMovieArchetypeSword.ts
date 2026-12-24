@@ -153,8 +153,8 @@ export namespace AutoMovieArchetypeSword {
   export type Model = IKindModels[Kind];
 
   /**
-   * The parameters: the kind, the model, and any free dimension fixed to a
-   * value inside its band.
+   * The parameters: the kind, the model, and any free dimension the author
+   * states.
    */
   export type IParams = {
     [K in Kind]: IKindParams<K>;
@@ -171,10 +171,12 @@ export namespace AutoMovieArchetypeSword {
     kind: K;
 
     /**
-     * Which of the kind's read models; picked from the seed when absent. A
-     * katana, a rapier, a dagger and a knife have none.
+     * Which of the kind's read models, or a `specimen`, another sword of the
+     * kind whose sizes the author states; picked from the seed when absent. A
+     * katana, a rapier, a dagger and a knife have no read models and are always
+     * their author's.
      */
-    model?: IKindModels[K];
+    model?: IKindModels[K] | ([IKindModels[K]] extends [never] ? never : "specimen");
 
     /** What this blade is made to, over its kind's row of {@link SHAPES}. */
     build?: Partial<IShape>;

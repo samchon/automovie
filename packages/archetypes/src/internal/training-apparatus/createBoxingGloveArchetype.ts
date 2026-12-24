@@ -19,20 +19,23 @@ export function createBoxingGloveArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeBoxingGlove.Affordance, Dimension> {
   const {
-    length, height, width, cuff, cuffShare = BOXING_GLOVE_FORM.cuffShare, thumb, thumbLength,
+    length, height, width, cuff, mass, cuffShare = BOXING_GLOVE_FORM.cuffShare, thumb, thumbLength,
     swell = BOXING_GLOVE_FORM.swell, knuckles = BOXING_GLOVE_FORM.knuckles,
   } = params;
   const { bands, limits } = statedOrPublished<Dimension>(
     BOXING_GLOVE_BANDS, BOXING_GLOVE_UNITS, { length, height, cuff },
   );
+  // A glove of a stated mass is none of the rules' weights.
+  const own: boolean = params.weight === undefined && mass !== undefined;
   return declareBoxingGlove({
     family: "boxingGlove",
     units: BOXING_GLOVE_UNITS,
     seed,
-    fixed: { length, height, width, cuff, cuffShare, thumb, thumbLength, swell, knuckles },
+    fixed: { length, height, width, cuff, mass, cuffShare, thumb, thumbLength, swell, knuckles },
     bands,
     limits: {
       ...limits,
+      ...(own ? { mass: authoredLimit<Dimension>("kg", "The glove has a mass.") } : {}),
       width: authoredLimit("m", "Measured fist width across the knuckles."),
       cuffShare: { ...authoredLimit<Dimension>("", "The cuff lies above the floor the fist lies on."), maximum: 1 },
       swell: {
@@ -54,7 +57,7 @@ export function createBoxingGloveArchetype(
       { terms: { thumbLength: 1, length: -1 }, maximum: 0, reason: "The thumb lies along the fist." },
       { terms: { thumbLength: 1, thumb: -1 }, minimum: 0, reason: "The thumb is longer than it is thick." },
     ],
-    choices: {
+    choices: own ? undefined : {
       weight: {
         value: params.weight,
         options: {

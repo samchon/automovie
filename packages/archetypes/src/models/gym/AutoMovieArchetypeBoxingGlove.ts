@@ -89,12 +89,10 @@ export namespace AutoMovieArchetypeBoxingGlove {
   > = BOXING_GLOVE_WEIGHTS;
 
   /**
-   * The parameters: the weight, and any free dimension fixed to a value inside
-   * its band.
+   * The parameters: the weight, and any free dimension the author states, inside
+   * its published range or not.
    */
-  export interface IParams extends Partial<
-    Record<Exclude<Dimension, "mass">, number>
-  > {
+  export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
     width: number;
 
@@ -104,7 +102,7 @@ export namespace AutoMovieArchetypeBoxingGlove {
     /** How deep the padding gives under a measured load; rigid when absent. */
     squeeze?: IAutoMovieModelYieldSqueeze;
 
-    /** The glove's weight; drawn from the seed when absent. */
+    /** The glove's weight by the rules; drawn from the seed when neither it nor a `mass` is stated. */
     weight?: Weight;
 
     /** The model's id, unique in a scene; `boxingGlove` when absent. */

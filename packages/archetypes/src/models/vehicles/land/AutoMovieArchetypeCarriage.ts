@@ -95,12 +95,12 @@ export namespace AutoMovieArchetypeCarriage {
     | "measurements"
     | "id"
     | "spokes"
-    | Exclude<
-        Dimension,
-        "frontWheelDiameter" | "height" | "length" | "wheelDiameter" | "width"
-      >
+    | Dimension
   > {
-    /** Which read brougham; drawn from the seed when absent. */
-    model?: Model;
+    /**
+     * Which read brougham, whose own sizes stay, or a `specimen` of the author's
+     * overall sizes, wheelbase and wheels; drawn from the seed when absent.
+     */
+    model?: Model | "specimen";
   }
 }
