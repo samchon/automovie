@@ -1,10 +1,12 @@
+import { AutoMovieGeometryPrimitiveMeshingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieFilmDeliveryMeshes,
   IAutoMovieMaterial,
+  IAutoMovieMesh,
   IAutoMovieModel,
 } from "@automovie/interface";
 
-/** Read a model at rest as plain meshes over its bones and helpers. A part that is no mesh is left out and told. */
+/** Read a model at rest as plain meshes over its bones and helpers. A primitive part gives the mesh that is drawn for it. */
 export function modelMeshes(
   model: Pick<IAutoMovieModel, "id" | "parts" | "skeleton" | "materials" | "images">,
 ): Omit<IAutoMovieFilmDeliveryMeshes, "type"> & { lacks: string[] } {
@@ -13,19 +15,17 @@ export function modelMeshes(
   const lacks: string[] = [];
   let rigged: boolean = false;
   for (const part of model.parts) {
-    if (part.geometry.type !== "mesh") {
-      lacks.push(
-        `The part "${part.id}" is a primitive and is left out. Declare its mesh.`,
-      );
-      continue;
-    }
     const material: IAutoMovieMaterial | null = materials.find((
       item,
     ): boolean => item.id === part.material) ??
       null;
     if (part.material !== null && !material)
       lacks.push(`The part "${part.id}" names the absent material "${part.material}".`);
-    const { mesh } = part.geometry;
+    const mesh: IAutoMovieMesh = part.geometry.type === "mesh"
+      ? part.geometry.mesh
+      : AutoMovieGeometryPrimitiveMeshingOperations.tessellateToMesh(
+          part.geometry.shape,
+        );
     rigged ||= part.attachedBone !== null || !!mesh.skin;
     meshes.push({
       id: part.id,

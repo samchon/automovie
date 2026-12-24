@@ -75,3 +75,15 @@ test("a rigged model at rest hangs its parts on its joints", (): void => {
   assert.match(bare.lacks.join(), /absent material "red"/u);
   assert.equal(bare.meshes[0]?.material, null);
 });
+
+test("a primitive part is delivered as its mesh with its material", (): void => {
+  const model = { id: "crate", materials: [red], skeleton: null, parts: [{ id: "box", name: null, material: "red", attachedBone: null,
+    transform: at(1), geometry: { type: "primitive", shape: { type: "box", width: 2, height: 1, depth: 1 } } }],
+  } as unknown as IAutoMovieModel;
+  const { lacks, ...meshes } = modelMeshes(model);
+  assert.deepEqual(lacks, []);
+  const [box] = meshes.meshes;
+  assert.deepEqual([box?.id, box?.material, box?.transform], ["box", red, at(1)]);
+  assert.equal(Math.max(...Array.from(box!.mesh.positions).filter((_, i) => i % 3 === 0)), 1);
+  assert.ok([...deliver(meshes).features].includes("geometry"));
+});
