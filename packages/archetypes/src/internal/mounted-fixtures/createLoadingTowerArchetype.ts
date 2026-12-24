@@ -1,11 +1,21 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLoadingTower } from "../../models/architecture/structure/AutoMovieArchetypeLoadingTower";
+import { openLaws } from "../authored-measures/openLaws";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { LOADING_TOWER_UNITS } from "./LOADING_TOWER_UNITS";
 import { declareLoadingTower } from "./declareLoadingTower";
 
 type Dimension = AutoMovieArchetypeLoadingTower.Dimension;
+
+/** Authored: the running gear of a tower whose author states no measure of it. */
+const WHEEL_LAWS = {
+  wheelbase: scaled<Dimension>(0.5, quantity("depth")),
+  hubRadius: scaled<Dimension>(0.24, quantity("wheelRadius")),
+  hubReach: scaled<Dimension>(0.3, quantity("wheelWidth")),
+} as const;
 
 /** Declare a fictional timber loading tower. */
 export function createLoadingTowerArchetype(
@@ -20,6 +30,11 @@ export function createLoadingTowerArchetype(
     location,
     id,
     authoredDraw<Dimension>("loading tower", LOADING_TOWER_UNITS, fixed, seed, [
+      {
+        terms: { wheelRadius: 1, hubRadius: -1 },
+        minimum: 0,
+        reason: "The hub is no wider than its wheel.",
+      },
       {
         terms: { width: 1, thickness: -2, doorWidth: -1 },
         minimum: 0,
@@ -36,10 +51,10 @@ export function createLoadingTowerArchetype(
         reason: "The boarding floor lies above the ground.",
       },
       {
-        terms: { depth: 0.5, wheelRadius: -2 },
+        terms: { wheelbase: 1, wheelRadius: -2 },
         minimum: 0,
         reason: "The wheels of one side stand apart.",
       },
-    ]),
+    ], undefined, openLaws<Dimension>(params, WHEEL_LAWS)),
   );
 }

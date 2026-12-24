@@ -22,9 +22,10 @@ export namespace AutoMovieArchetypeMirror {
    * at `z = 0` behind it and its
    * face toward `+Z`, the bottom of its reflecting surface at the authored
    * height. A standing mirror stands on the floor at the origin, its panel
-   * upright facing `+Z` on two feet running front to back. `face` is the
-   * reflecting surface, a surface a person stands before and looks into, its
-   * `+Y` out of the glass.
+   * upright facing `+Z` on two pins between two posts, each on a foot running
+   * front to back. It tilts about the pins where its author states how far.
+   * `face` is the reflecting surface, a surface a person stands before and looks
+   * into, its `+Y` out of the glass.
    *
    * @param params Total mass, installation dimensions and any selected size.
    * @param seed Required for an unselected wall mirror size.
@@ -78,10 +79,14 @@ export namespace AutoMovieArchetypeMirror {
   }> = MIRROR_SIZES;
 
   /**
-   * The affordance id: `face`, the reflecting surface, its `+Y` out of the
-   * glass.
+   * The affordance ids:
+   *
+   * - `face`: the reflecting surface, its `+Y` out of the glass.
+   * - `tilt`: a standing mirror's hinge about its pins, its `+Y` along `+X`; it
+   *   leans the glass's top forward as it turns up from rest. Only a mirror
+   *   whose author states `tilt` has it.
    */
-  export type Affordance = "face";
+  export type Affordance = "face" | "tilt";
 
   /**
    * The free dimensions, metres unless stated:
@@ -92,8 +97,14 @@ export namespace AutoMovieArchetypeMirror {
    * - `frame`: a wall mirror's frame around the glass; `offset`: its face off the
    *   wall.
    * - `depth`: a standing mirror's feet front to back.
-   * - `panel`: a standing mirror's thickness, which its feet are wide; `foot`:
-   *   the height of its feet.
+   * - `panel`: a standing mirror's thickness, its glass and the board behind it;
+   *   `foot`: the height of its feet.
+   * - `post`: how wide its posts and feet are; the panel's thickness when absent.
+   * - `pivot`: its pins above the floor; the middle of the panel when absent.
+   * - `tilt`: how far it tilts to either side of upright, degrees; fixed upright
+   *   when absent.
+   * - `glass`: the glass's thickness; the wall mirror's published 1/4 in when
+   *   absent.
    * - `mass`: kilograms.
    */
   export type Dimension =
@@ -105,6 +116,10 @@ export namespace AutoMovieArchetypeMirror {
     | "depth"
     | "panel"
     | "foot"
+    | "post"
+    | "pivot"
+    | "tilt"
+    | "glass"
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */

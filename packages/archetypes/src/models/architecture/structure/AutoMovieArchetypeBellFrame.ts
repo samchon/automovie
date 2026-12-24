@@ -83,10 +83,52 @@ export namespace AutoMovieArchetypeBellFrame {
     | "clapperTravel"
     | "mass";
 
+  /**
+   * The bell's drawn form and its ironwork, as shares of the radius of its mouth,
+   * and of its height where the name says so.
+   */
+  export interface IBellForm {
+    /** From the crossbeam down to the axle: the crown turns under the beam. */
+    drop: number;
+
+    /** From the axle down to the bell's crown. */
+    yoke: number;
+
+    /** Radius of the crown. */
+    crown: number;
+
+    /** Radius where the shoulder meets the flare. */
+    waist: number;
+
+    /** The flare's height, as a share of the bell's height. */
+    flareHeight: number;
+
+    /** Radius of the thickened lip. */
+    lip: number;
+
+    /** The lip's height, as a share of the bell's height. */
+    lipHeight: number;
+
+    /** Radius of the clapper's ball. */
+    ball: number;
+
+    /** Radius of the clapper's rod. */
+    rod: number;
+
+    /** Radius of the axle, its hangers and the yoke. */
+    iron: number;
+
+    /** From the middle of the axle to either hanger. */
+    hanger: number;
+  }
+
   /** Source location, author-supplied dimensions and an optional model id. */
   export interface IParams extends Record<AuthoredDimension, number> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
+
+    /** The bell's form; an authored one stands in for each share left out. */
+    bell?: Partial<IBellForm>;
 
     /** Scene-unique model id, defaulting to the producer's name. */
     id?: string;

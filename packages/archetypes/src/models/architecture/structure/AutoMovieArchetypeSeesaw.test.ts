@@ -58,8 +58,9 @@ describe("AutoMovieArchetypeSeesaw.beam", (): void => {
       [AutoMovieArchetypeSeesaw.create({ location, ...seesaw, pivot: seesaw.beamDepth / 4 }), /rocks above the ground/],
       [AutoMovieArchetypeSeesaw.create({ location, ...seesaw, length: seesaw.postWidth / 2 }), /reaches beyond its post/],
       [AutoMovieArchetypeSeesaw.beam({ location, ...seesaw, length: 2 * seesaw.seatDepth }), /own sides of the pivot/],
-      [AutoMovieArchetypeSeesaw.beam({ location, ...seesaw, handleInset: 0.01 }), /inboard of its seat/],
+      [AutoMovieArchetypeSeesaw.beam({ location, ...seesaw, handleInset: 0.01 }), /Seat enters .* into .*HandleBarPost/],
       [AutoMovieArchetypeSeesaw.beam({ location, ...seesaw, gripOffset: 0.05 }), /own side of the post/],
+      [AutoMovieArchetypeSeesaw.beam({ location, ...seesaw, handleDiameter: 0.13 }), /over the edge of a face of/],
     ] as const) {
       const result = compiler.model.compile(declaration);
       assert.ok(!result.success);

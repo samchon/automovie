@@ -1,20 +1,28 @@
 import type {
+  IAutoMovieModelConstraint,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelLimit,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMirror } from "../../models/architecture/interior/AutoMovieArchetypeMirror";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { authoredLimit } from "../authored-measures/authoredLimit";
-import { difference } from "../authored-measures/difference";
-import { quantity } from "../authored-measures/quantity";
-import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { MIRROR_BANDS } from "./MIRROR_BANDS";
 import { MIRROR_SIZES } from "./MIRROR_SIZES";
 import { MIRROR_UNITS } from "./MIRROR_UNITS";
+import { declareStandingMirror } from "./declareStandingMirror";
+import { declareWallMirror } from "./declareWallMirror";
 
 type Dimension = AutoMovieArchetypeMirror.Dimension;
+type Row = IAutoMovieModelConstraint<Dimension>;
+
+/**
+ * The glass of a mirror whose author states none, metres: the 1/4 in that
+ * Bobrick's B-290 technical data gives for its wall mirror.
+ */
+const GLASS: number = 0.25 * AutoMovieArchetypeUnits.INCH;
 
 /** Declare a wall mirror or a standing one. */
 export function createMirrorArchetype(
@@ -22,26 +30,23 @@ export function createMirrorArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeMirror.Affordance, Dimension> {
   const { kind, location, id, size, source, ...fixed } = params;
-  const width = quantity<Dimension>("width");
-  const height = quantity<Dimension>("height");
-  const bottom = quantity<Dimension>("bottom");
-  const frame = quantity<Dimension>("frame");
-  const offset = quantity<Dimension>("offset");
-  const depth = quantity<Dimension>("depth");
-  const panel = quantity<Dimension>("panel");
-  const foot = quantity<Dimension>("foot");
   const draw: IAutoMovieModelDraw<Dimension> = {
     family: "mirror",
     units: MIRROR_UNITS,
     seed,
-    fixed,
-    limits: { mass: authoredLimit("kg", "The complete mirror has a weight.") },
+    fixed: { ...fixed, glass: params.glass ?? GLASS },
+    limits: {
+      mass: authoredLimit("kg", "The complete mirror has a weight."),
+      glass: authoredLimit("m", "The glass has a thickness."),
+    },
     choices: {
       kind: {
         value: kind,
         options: {
           wall: {
-            limits: { bottom: BOTTOM },
+            limits: {
+              bottom: authoredLimit("m", "The glass hangs above the floor."),
+            },
             choices: {
               source: specimenChoice<Dimension>(
                 source,
@@ -68,6 +73,9 @@ export function createMirrorArchetype(
             limits: {
               panel: authoredLimit("m", "The panel and its feet have a thickness."),
               foot: authoredLimit("m", "The feet have a height."),
+              post: optional("m", "The posts have a width."),
+              pivot: optional("m", "The panel hangs on pins above the floor."),
+              tilt: optional("degrees", "The panel tilts so far to either side."),
             },
             choices: {
               source: specimenChoice<Dimension>(
@@ -80,125 +88,84 @@ export function createMirrorArchetype(
         },
       },
     },
-    constraints:
-      kind === "wall"
-        ? [
-            {
-              terms: { width: 1, frame: -2 },
-              minimum: 0.001,
-              reason: "The frame leaves a glass to look into.",
-            },
-            {
-              terms: { height: 1, frame: -2 },
-              minimum: 0.001,
-              reason: "The frame leaves a glass to look into.",
-            },
-            {
-              terms: { bottom: 1, frame: -1 },
-              minimum: 0,
-              reason: "The frame hangs above the floor.",
-            },
-          ]
-        : [
-            {
-              terms: { width: 1, panel: -2 },
-              minimum: 0,
-              reason: "Both feet stand within the panel's width.",
-            },
-            {
-              terms: { depth: 1, panel: -1 },
-              minimum: 0,
-              reason: "The feet reach before and behind the panel.",
-            },
-            {
-              terms: { height: 1, foot: -1 },
-              minimum: 0.001,
-              reason: "The panel stands on its feet.",
-            },
-          ],
+    constraints: kind === "wall" ? WALL_ROWS : standingRows(params),
   };
-  const mass = quantity<Dimension>("mass");
-  const physics = { mass, material: "composite", acoustic: "glass" } as const;
-  const out = { x: 0, y: 0, z: 1 } as const;
-  if (kind === "wall") {
-    const border = scaled(2, frame);
-    return {
-      type: "model",
-      id: id ?? "mirror",
-      location,
-      draw,
-      name: "wall mirror",
-      parts: [
-        {
-          id: "frame",
-          color: "#b9bec4",
-          shape: { type: "box", width, height, depth: offset },
-        },
-      ],
-      connections: [
-        {
-          parent: { part: null, offset: { y: difference(bottom, frame) } },
-          child: { part: "frame", align: { y: "min", z: "min" } },
-        },
-      ],
-      sites: [
-        {
-          id: "face",
-          kind: "surface",
-          at: { part: "frame", align: { z: "max" }, facing: { out } },
-          width: difference(width, border),
-          depth: difference(height, border),
-        },
-      ],
-      physics,
-    };
-  }
-  const wood: string = "#a9825a";
-  const footing = { type: "box", width: panel, height: foot, depth } as const;
-  const glass = difference(height, foot);
-  return {
-    type: "model",
-    id: id ?? "mirror",
-    location,
-    draw,
-    name: "standing mirror",
-    parts: [
-      {
-        id: "panel",
-        color: wood,
-        shape: { type: "box", width, height: glass, depth: panel },
-      },
-      { id: "foot-left", color: wood, shape: footing },
-      { id: "foot-right", color: wood, shape: footing },
-    ],
-    connections: [
-      {
-        parent: { part: null, offset: { y: foot } },
-        child: { part: "panel", align: { y: "min" } },
-      },
-      {
-        parent: { part: "panel", align: { x: "max", y: "min" } },
-        child: { part: "foot-left", align: { x: "max", y: "max" } },
-      },
-      {
-        parent: { part: "panel", align: { x: "min", y: "min" } },
-        child: { part: "foot-right", align: { x: "min", y: "max" } },
-      },
-    ],
-    sites: [
-      {
-        id: "face",
-        kind: "surface",
-        at: { part: "panel", align: { z: "max" }, facing: { out } },
-        width,
-        depth: glass,
-      },
-    ],
-    physics,
-  };
+  return kind === "wall"
+    ? declareWallMirror(draw, params)
+    : declareStandingMirror(draw, params);
 }
 
-const BOTTOM: IAutoMovieModelLimit<Dimension> = authoredLimit(
-  "m",
-  "The glass hangs above the floor.",
-);
+/** A measure the author may leave out, above zero where stated. */
+function optional(
+  unit: "m" | "degrees",
+  source: string,
+): IAutoMovieModelLimit<Dimension> {
+  return { unit, minimum: 0, maximum: null, open: "minimum", source };
+}
+
+const WALL_ROWS: readonly Row[] = [
+  {
+    terms: { width: 1, frame: -2 },
+    minimum: 0.001,
+    reason: "The frame leaves a glass to look into.",
+  },
+  {
+    terms: { height: 1, frame: -2 },
+    minimum: 0.001,
+    reason: "The frame leaves a glass to look into.",
+  },
+  {
+    terms: { bottom: 1, frame: -1 },
+    minimum: 0,
+    reason: "The frame hangs above the floor.",
+  },
+  {
+    terms: { offset: 1, glass: -1 },
+    minimum: 0,
+    reason: "The glass lies within its frame's depth.",
+  },
+];
+
+/** What keeps a standing mirror's glass and feet at a positive size. */
+function standingRows(params: AutoMovieArchetypeMirror.IParams): readonly Row[] {
+  const post: Row["terms"] =
+    params.post === undefined
+      ? { width: 1, panel: -2 }
+      : { width: 1, post: -2 };
+  const rows: Row[] = [
+    {
+      terms: post,
+      minimum: 0.01,
+      reason: "The two posts leave room for a glass between them.",
+    },
+    {
+      terms: { depth: 1, panel: -1 },
+      minimum: 0,
+      reason: "The feet reach before and behind the panel.",
+    },
+    {
+      terms: { height: 1, foot: -1 },
+      minimum: 0.001,
+      reason: "The panel stands over its feet.",
+    },
+    {
+      terms: { panel: 1, glass: -1 },
+      minimum: 0.0005,
+      reason: "The glass has a board behind it.",
+    },
+  ];
+  if (params.pivot !== undefined)
+    rows.push(
+      {
+        terms: { pivot: 1, foot: -1 },
+        minimum: 0.001,
+        reason: "The panel hangs on pins over its lower edge.",
+      },
+      {
+        terms: { height: 1, pivot: -1 },
+        minimum: 0.001,
+        reason: "The panel hangs on pins under its upper edge.",
+      },
+    );
+  return rows;
+}

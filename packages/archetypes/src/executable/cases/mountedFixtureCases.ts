@@ -41,11 +41,45 @@ const BELL_POSTS = [
 function bellFrame(
   change: Partial<
     Record<AutoMovieArchetypeBellFrame.AuthoredDimension, number>
-  > = {},
+  > & { bell?: Partial<AutoMovieArchetypeBellFrame.IBellForm> } = {},
 ) {
   return AutoMovieArchetypeBellFrame.create({
     location: { file: "src/executable/cases/mountedFixtureCases.ts", line: 45, column: 10 },
     ...MOUNTED_FIXTURE_INPUTS.bellFrame,
+    ...change,
+  });
+}
+
+/** A low bar on two posts of its author's own sizes, with some of them changed. */
+function ownBar(
+  change: Partial<Omit<AutoMovieArchetypeBar.IParams, "kind" | "location">>,
+) {
+  return AutoMovieArchetypeBar.create({
+    location: { file: "src/executable/cases/mountedFixtureCases.ts", line: 57, column: 10 },
+    kind: "high",
+    source: "specimen",
+    height: 1.9,
+    diameter: 0.034,
+    length: 1.2,
+    post: 0.08,
+    mass: 30,
+    ...change,
+  });
+}
+
+/** A short grab bar of its author's own sizes, with some of them changed. */
+function ownGrab(
+  change: Partial<Omit<AutoMovieArchetypeBar.IParams, "kind" | "location">>,
+) {
+  return AutoMovieArchetypeBar.create({
+    location: { file: "src/executable/cases/mountedFixtureCases.ts", line: 74, column: 10 },
+    kind: "grab",
+    source: "specimen",
+    height: 1.1,
+    diameter: 0.03,
+    length: 0.45,
+    gap: 0.06,
+    mass: 0.8,
     ...change,
   });
 }
@@ -67,6 +101,48 @@ function specimenBoard(
     mass: 9,
     ...change,
   });
+}
+
+/** A long lever of its author's own sizes, with some of them changed. */
+function lever(
+  change: Partial<Omit<AutoMovieArchetypeControl.ILeverParams, "kind" | "location">>,
+) {
+  return AutoMovieArchetypeControl.create({
+    location: { file: "src/executable/cases/mountedFixtureCases.ts", line: 78, column: 10 },
+    kind: "lever",
+    source: "specimen",
+    height: 1.4,
+    length: 0.2,
+    knob: 0.045,
+    arm: 0.016,
+    hub: 0.04,
+    bore: 0.03,
+    rise: 10,
+    mass: 0.6,
+    ...change,
+  });
+}
+
+/** A dial of its author's own sizes that turns a quarter round. */
+function dial(change: Partial<Omit<AutoMovieArchetypeControl.IDialParams, "kind" | "location">>) {
+  return AutoMovieArchetypeControl.create({
+    location: { file: "src/executable/cases/mountedFixtureCases.ts", line: 97, column: 10 },
+    kind: "dial",
+    source: "specimen",
+    height: 1,
+    head: 0.06,
+    proud: 0.03,
+    turn: 90,
+    mass: 0.1,
+    ...change,
+  });
+}
+
+/** The standing mirror, tilting 20 degrees either way, with some measures changed. */
+function standingMirror(
+  change: Partial<Record<AutoMovieArchetypeMirror.Dimension, number>>,
+) {
+  return AutoMovieArchetypeMirror.create({ ...MIRROR_INPUTS.cheval, tilt: 20, ...change });
 }
 
 /** The loading tower with some of its measures changed. */
@@ -529,6 +605,68 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ]),
   ),
+  "bar-high-of-an-own-size": {
+    create: () => ownBar({}),
+    promises: [
+      ...placedAt("bar", { x: 0, y: 1.9 - 0.017, z: 0 }),
+      {
+        name: "a low bar is as long as its author says",
+        read: { type: "size", site: "bar", of: "length" },
+        equals: 1.2,
+      },
+      {
+        name: "a post is as thick as its author says",
+        read: { type: "extent", parts: ["support-left"], along: "z" },
+        equals: 0.08,
+        within: MM,
+      },
+      {
+        name: "the posts stand on the floor",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: null, align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+    ],
+  },
+  "bar-grab-of-an-own-size": {
+    create: () => ownGrab({}),
+    promises: [
+      {
+        name: "a short grab bar is as long as its author says",
+        read: { type: "size", site: "bar", of: "length" },
+        equals: 0.45,
+      },
+      {
+        name: "it stands off its wall by its author's gap",
+        read: {
+          type: "distance",
+          from: { parts: ["support-left"], align: { z: "min" } },
+          to: { parts: ["bar"], align: { z: "min" } },
+          along: "z",
+        },
+        equals: 0.06,
+        within: MM,
+      },
+    ],
+  },
+  ...refusalCases(ownBar, {
+    "bar-high-with-posts-that-meet": [{ post: 1.3 }, "enters"],
+    "bar-high-on-a-wall": [{ wall: "rear" }, "Unknown option on wall"],
+  }),
+  ...refusalCases(ownGrab, {
+    "bar-grab-measured-and-on-a-wall": [{ wall: "rear" }, "Unknown option on wall"],
+  }),
+  "bar-high-with-a-gap": { create: () => ownBar({ gap: 0.04 }), refused: true },
+  "bar-high-published-of-another-height": {
+    create: () => ownBar({ source: "published" }),
+    refused: true,
+  },
+  "bar-grab-in-its-wall": { create: () => ownGrab({ gap: 0 }), refused: true },
   "bin-wheelie-240": {
     // SULO 240 litre: bin depth 660 mm, total depth 730 mm, bin height 990 mm,
     // handle 400 mm, 12.5 kg; the lid hinges at the back edge of its 1060 mm top.
@@ -914,7 +1052,66 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 45,
       },
       { name: "the selector weighs 40 g", read: { type: "mass" }, equals: 0.04 },
+      {
+        name: "its bar stands on the bezel and ends where the head does",
+        read: { type: "extent", along: "z" },
+        equals: 0.027,
+        within: 1e-9,
+      },
+      {
+        name: "its bar stays within the head",
+        read: { type: "extent", along: "y" },
+        equals: 0.0285,
+        within: MM,
+      },
     ],
+  },
+  "control-selector-turned": {
+    create: () => dial({}),
+    state: travelEndState("dial"),
+    promises: [
+      travelPromise("dial"),
+      {
+        name: "a dial turned a quarter carries its bar round",
+        read: { type: "extent", parts: ["bar"], along: "x" },
+        equals: 0.94 * 0.06,
+        within: 1e-6,
+      },
+    ],
+  },
+  "control-lever-without-a-stop": {
+    create: () => lever({}),
+    state: { shaft: 270 },
+    promises: [
+      {
+        name: "a lever without a stop turns three quarters round to its right",
+        read: { type: "distance", from: { at: {} }, to: { site: "knob" }, along: "x" },
+        equals: 0.2 * Math.cos((10 * Math.PI) / 180),
+        within: 1e-6,
+      },
+    ],
+  },
+  "control-lever-with-a-stop": {
+    create: () => lever({ turn: 60, reverse: 30 }),
+    state: travelEndState("shaft"),
+    promises: [
+      travelPromise("shaft"),
+      {
+        name: "a lever turned 60 degrees leans to its left",
+        read: { type: "distance", from: { at: {} }, to: { site: "knob" }, along: "x" },
+        equals: -0.2 * Math.cos((10 * Math.PI) / 180) * Math.sin(Math.PI / 3),
+        within: 1e-6,
+      },
+    ],
+  },
+  ...refusalCases(lever, {
+    "control-lever-thicker-than-its-hub": [{ arm: 0.05 }, "The arm is no thicker than the hub it stands in."],
+    "control-lever-shorter-than-its-hub": [{ length: 0.03 }, "The knob lies beyond the hub."],
+    "control-lever-measured-and-catalogued": [{ lever: "80" }, "Unknown option on lever"],
+  }),
+  "control-dial-published-of-another-head": {
+    create: () => dial({ source: "published" }),
+    refused: true,
   },
   "mirror-wall": {
     create: () => AutoMovieArchetypeMirror.create(MIRROR_INPUTS.wall, 3),
@@ -1010,6 +1207,78 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       }),
     refused: "The frame leaves a glass to look into.",
   },
+  "mirror-wall-glass": {
+    create: () => AutoMovieArchetypeMirror.create(MIRROR_INPUTS.wall, 3),
+    promises: [
+      {
+        name: "the glass is 1/4 in thick",
+        read: { type: "extent", parts: ["glass"], along: "z" },
+        equals: 0.25 * INCH,
+        within: 1e-9,
+      },
+      {
+        name: "the glass is flush with its frame",
+        read: {
+          type: "distance",
+          from: { parts: ["frame"], align: { z: "max" } },
+          to: { parts: ["glass"], align: { z: "max" } },
+          along: "z",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "nothing but glass lies behind its middle",
+        read: {
+          type: "crossings",
+          from: { at: { x: 0, y: 40 * INCH + 0.2, z: 1 } },
+          to: { at: { x: 0, y: 40 * INCH + 0.2, z: -1 } },
+          parts: ["frame"],
+        },
+        equals: 0,
+      },
+    ],
+  },
+  "mirror-cheval-tilted-forward": {
+    create: () => standingMirror({}),
+    state: travelEndState("tilt"),
+    promises: [
+      travelPromise("tilt"),
+      {
+        name: "the tilted glass faces 20 degrees down",
+        read: { type: "angle", from: { site: "face", axis: "y" }, to: "y" },
+        equals: 110,
+        within: 1e-6,
+      },
+      {
+        name: "the tilted panel clears its posts, feet and rail",
+        read: {
+          type: "gap",
+          from: ["panel", "glass"],
+          to: ["post-left", "post-right", "foot-left", "foot-right", "rail"],
+        },
+        least: 0.002,
+      },
+    ],
+  },
+  "mirror-cheval-tilted-back": {
+    create: () => standingMirror({ pivot: 1 }),
+    state: travelEndState("tilt", "reverse"),
+    promises: [
+      travelPromise("tilt", "reverse"),
+      {
+        name: "the glass tilted back faces 20 degrees up",
+        read: { type: "angle", from: { site: "face", axis: "y" }, to: "y" },
+        equals: 70,
+        within: 1e-6,
+      },
+    ],
+  },
+  ...refusalCases(standingMirror, {
+    "mirror-cheval-all-post": [{ post: 0.26 }, "The two posts leave room for a glass between them."],
+    "mirror-cheval-pinned-over-its-top": [{ pivot: 1.7 }, "The panel hangs on pins under its upper edge."],
+    "mirror-cheval-all-glass": [{ glass: 0.03 }, "The glass has a board behind it."],
+  }),
   "mirror-cheval-specimen": {
     create: () =>
       AutoMovieArchetypeMirror.create({
@@ -1214,9 +1483,35 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "bell-frame-with-its-author's-bell": {
+    create: () => bellFrame({ bell: { waist: 0.7, crown: 0.5, ball: 0.1, iron: 0.04 } }),
+    state: travelEndState({ bell: "travel", clapper: "reverse" }),
+    promises: [
+      {
+        name: "the bell's waist is as wide as its author says",
+        read: { type: "extent", parts: ["bell-shoulder"], along: "x" },
+        equals: 0.7 * MOUNTED_FIXTURE_INPUTS.bellFrame.bellDiameter,
+        within: 2 * MM,
+      },
+      {
+        name: "the clapper's ball is as thick as its author says",
+        read: { type: "extent", parts: ["clapper"], along: "x" },
+        equals: 0.1 * MOUNTED_FIXTURE_INPUTS.bellFrame.bellDiameter,
+        within: 2 * MM,
+      },
+      {
+        name: "the swung bell clears its hangers",
+        read: { type: "gap", from: BELL, to: ["hanger--1", "hanger-1", "axle"] },
+        least: 0.01,
+      },
+    ],
+  },
   ...refusalCases<
-    Partial<Record<AutoMovieArchetypeBellFrame.AuthoredDimension, number>>
+    Partial<Record<AutoMovieArchetypeBellFrame.AuthoredDimension, number>> & {
+      bell?: Partial<AutoMovieArchetypeBellFrame.IBellForm>;
+    }
   >(bellFrame, {
+    "bell-frame-bell-against-its-hangers": [{ bell: { yoke: 0.02 } }, "enters"],
     "bell-frame-low-eaves": [
       { width: 2, height: 0.7 },
       "The swinging bell clears the plinth.",
@@ -1363,9 +1658,47 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "loading-tower-rolling": {
+    create: () => tower({ wheelbase: 1.4, hubRadius: 0.12, hubReach: 0.06 }),
+    state: { "left-front-wheel": 200, "right-rear-wheel": 200 },
+    promises: [
+      {
+        name: "the axles stand as far apart as stated",
+        read: {
+          type: "distance",
+          from: { parts: ["wheel-left-rear"] },
+          to: { parts: ["wheel-left-front"] },
+          along: "z",
+        },
+        equals: 1.4,
+        within: MM,
+      },
+      {
+        name: "a turned wheel stays on the ground",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["wheel-left-front"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 2 * MM,
+      },
+      {
+        name: "a turned wheel stays beside its wall",
+        read: { type: "gap", from: ["wheel-right-rear"], to: ["lower-side-right"] },
+        equals: 0,
+        within: 1e-6,
+      },
+    ],
+  },
   ...refusalCases<
     Partial<Record<AutoMovieArchetypeLoadingTower.Dimension, number>>
   >(tower, {
+    "loading-tower-hub-wider-than-its-wheel": [
+      { hubRadius: 0.5 },
+      "The hub is no wider than its wheel.",
+    ],
     "loading-tower-door-wider-than-its-front": [
       { doorWidth: 2.1 },
       "The doorway opens between the side walls.",

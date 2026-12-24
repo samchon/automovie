@@ -17,16 +17,20 @@ export function createBellFrameArchetype(
   params: AutoMovieArchetypeBellFrame.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeBellFrame.Affordance, Dimension> {
-  const { location, id, ...fixed } = params;
+  const { location, id, bell, ...fixed } = params;
   const diameter = quantity<Dimension>("bellDiameter");
   const height = quantity<Dimension>("bellHeight");
-  const { drop, yoke, lip, lipHeight, ball } = BELL_PROFILE;
+  const form = { ...BELL_PROFILE, ...bell };
+  const { drop, yoke, crown, flareHeight, lip, lipHeight, ball } = form;
   return declareBellFrame(
     location,
     id,
-    // @todo Waits for the engine's statement that parts stay clear of one
-    // another in every position of their joints. Then it replaces the rows on
-    // the swinging bell and its clapper, and the laws they read.
+    form,
+    // @todo Waits for the engine's relation to hold in every position between
+    // the ends of a joint. Today it reads a joint at rest and at either end,
+    // and a swinging bell comes nearest the plinth in between. Then `apart`
+    // replaces the rows on the swinging bell and its clapper, and the laws they
+    // read.
     authoredDraw<Dimension>(
       "bell frame",
       BELL_FRAME_UNITS,
@@ -69,13 +73,13 @@ export function createBellFrameArchetype(
           reason: "The clapper hangs clear of the plinth.",
         },
         {
-          terms: { bellDiameter: 0.5 * BELL_PROFILE.crown, bellWall: -1 },
+          terms: { bellDiameter: 0.5 * crown, bellWall: -1 },
           minimum: 0.001,
           reason: "The bell is hollow up to its crown.",
         },
         {
           terms: {
-            bellHeight: 1 - BELL_PROFILE.flareHeight - lipHeight,
+            bellHeight: 1 - flareHeight - lipHeight,
             bellWall: -1,
           },
           minimum: 0.001,

@@ -11,7 +11,6 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { BELL_PROFILE } from "./BELL_PROFILE";
 
 type Dimension = AutoMovieArchetypeBellFrame.Dimension;
 type Quantity =
@@ -30,6 +29,7 @@ const dim = quantity<Dimension>;
 export function declareBellFrame(
   location: IAutoMovieCompilerLocation,
   id: string | undefined,
+  form: Readonly<AutoMovieArchetypeBellFrame.IBellForm>,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBellFrame.Affordance,
@@ -53,12 +53,12 @@ export function declareBellFrame(
     scaled(0.5 * factor, dim("bellDiameter"));
   const wall: Quantity = dim("bellWall");
   const inside = (outer: Quantity): Quantity => difference(outer, wall);
-  const waist: Quantity = times(BELL_PROFILE.waist);
-  const crown: Quantity = times(BELL_PROFILE.crown);
-  const iron: Quantity = times(BELL_PROFILE.iron);
+  const waist: Quantity = times(form.waist);
+  const crown: Quantity = times(form.crown);
+  const iron: Quantity = times(form.iron);
   const bellHeight: Quantity = dim("bellHeight");
-  const flare: Quantity = scaled(BELL_PROFILE.flareHeight, bellHeight);
-  const lipHeight: Quantity = scaled(BELL_PROFILE.lipHeight, bellHeight);
+  const flare: Quantity = scaled(form.flareHeight, bellHeight);
+  const lipHeight: Quantity = scaled(form.lipHeight, bellHeight);
   const shoulder: Quantity = difference(
     difference(difference(bellHeight, flare), lipHeight),
     wall,
@@ -69,8 +69,10 @@ export function declareBellFrame(
     align: { y: "min" as const },
     offset: { x, y: times(-down) },
   });
-  const axle = under(0, BELL_PROFILE.drop);
-  const crownTop = under(0, BELL_PROFILE.drop + BELL_PROFILE.yoke);
+  const axle = under(0, form.drop);
+  const crownTop = under(0, form.drop + form.yoke);
+  // The axle ends at the far side of each hanger.
+  const reach = form.hanger + form.iron;
   const forward = {
     out: { x: 1, y: 0, z: 0 },
     along: { x: 0, y: 0, z: 1 },
@@ -90,6 +92,31 @@ export function declareBellFrame(
     id: id ?? "bellFrame",
     name: "bell frame",
     draw,
+    relations: [
+      {
+        type: "apart",
+        things: ["clapper-rod", "clapper"],
+        from: ["bell-shoulder", "bell-flare", "bell-lip"],
+      },
+      {
+        type: "apart",
+        things: ["bell-crown", "bell-shoulder", "bell-flare", "bell-lip"],
+        from: [
+          "axle",
+          "hanger--1",
+          "hanger-1",
+          "crossbeam",
+          "plinth",
+          "post--1--1",
+          "post--1-1",
+          "post-1--1",
+          "post-1-1",
+          "side-beam--1",
+          "side-beam-1",
+          "canopy",
+        ],
+      },
+    ],
     parts: [
       {
         id: "plinth",
@@ -170,8 +197,8 @@ export function declareBellFrame(
           shape: {
             type: "strut",
             radius: iron,
-            from: under(times(0.3 * side), 0),
-            to: under(times(0.3 * side), BELL_PROFILE.drop),
+            from: under(times(form.hanger * side), 0),
+            to: under(times(form.hanger * side), form.drop),
           },
         }),
       ),
@@ -181,8 +208,8 @@ export function declareBellFrame(
         shape: {
           type: "strut",
           radius: iron,
-          from: under(times(-0.36), BELL_PROFILE.drop),
-          to: under(times(0.36), BELL_PROFILE.drop),
+          from: under(times(-reach), form.drop),
+          to: under(times(reach), form.drop),
         },
       },
       {
@@ -204,7 +231,6 @@ export function declareBellFrame(
             { y: 0, outer: waist, inner: inside(waist) },
             { y: shoulder, outer: crown, inner: inside(crown) },
           ],
-          segments: 24,
         },
       },
       {
@@ -216,7 +242,6 @@ export function declareBellFrame(
             { y: 0, outer: times(1), inner: inside(times(1)) },
             { y: flare, outer: waist, inner: inside(waist) },
           ],
-          segments: 24,
         },
       },
       {
@@ -227,16 +252,15 @@ export function declareBellFrame(
           stations: [
             {
               y: 0,
-              outer: times(BELL_PROFILE.lip),
+              outer: times(form.lip),
               inner: inside(times(1)),
             },
             {
               y: lipHeight,
-              outer: times(BELL_PROFILE.lip),
+              outer: times(form.lip),
               inner: inside(times(1)),
             },
           ],
-          segments: 24,
         },
       },
       {
@@ -244,7 +268,7 @@ export function declareBellFrame(
         color: dark,
         shape: {
           type: "strut",
-          radius: scaled(0.6, iron),
+          radius: times(form.rod),
           from: { part: "bell-crown", align: { y: "min" } },
           to: {
             part: "bell-crown",
@@ -256,7 +280,7 @@ export function declareBellFrame(
       {
         id: "clapper",
         color: lip,
-        shape: { type: "sphere", radius: times(BELL_PROFILE.ball) },
+        shape: { type: "sphere", radius: times(form.ball) },
       },
     ],
     connections: [

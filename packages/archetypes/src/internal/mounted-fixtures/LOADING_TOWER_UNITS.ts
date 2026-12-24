@@ -18,5 +18,8 @@ export const LOADING_TOWER_UNITS: Readonly<
   parapetHeight: "m",
   wheelRadius: "m",
   wheelWidth: "m",
+  wheelbase: "m",
+  hubRadius: "m",
+  hubReach: "m",
   mass: "kg",
 };

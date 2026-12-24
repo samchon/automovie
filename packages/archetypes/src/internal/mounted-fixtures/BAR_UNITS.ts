@@ -9,5 +9,7 @@ export const BAR_UNITS: Readonly<
   height: "m",
   diameter: "m",
   length: "m",
+  post: "m",
+  gap: "m",
   mass: "kg",
 };

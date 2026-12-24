@@ -73,8 +73,7 @@ export function declareSeesawBeam(
       },
       undefined,
       [
-        // @todo Waits for the engine's statement that parts stay clear of one
-        // another. Then it replaces the row on the two handles.
+        // An order along the beam: two handles past one another are apart too.
         {
           terms: {
             length: 1,
@@ -85,11 +84,8 @@ export function declareSeesawBeam(
           minimum: 0.001,
           reason: "The two handles stand on their own sides of the pivot.",
         },
-        {
-          terms: { handleInset: 1, handleDiameter: -0.5 },
-          minimum: 0,
-          reason: "A handle stands inboard of its seat.",
-        },
+        // The holds lie on the bar's axis, level with the post's top, so they
+        // touch the post even where they cross it.
         {
           terms: { gripOffset: 1, gripLength: -0.5, handleDiameter: -0.5 },
           minimum: 0,
@@ -97,6 +93,10 @@ export function declareSeesawBeam(
         },
       ],
     ),
+    relations: ENDS.flatMap(({ seat, bar }) => [
+      { type: "apart" as const, things: [seat], from: [`${bar}Post`, bar] },
+      { type: "on" as const, things: [`${bar}Post`], of: "beam" },
+    ]),
     connections: [
       { parent: { part: null }, child: { part: "beam" } },
       ...ENDS.map(({ seat, tip }) => ({

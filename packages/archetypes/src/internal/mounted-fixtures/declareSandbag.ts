@@ -1,23 +1,44 @@
-import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
 import type { AutoMovieArchetypeSandbag } from "../../models/architecture/structure/AutoMovieArchetypeSandbag";
+import { chamferedSection } from "../authored-measures/chamferedSection";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 
-/** A laid bag, stepped on or over and lifted by the top edges of its ends. */
+type Dimension = AutoMovieArchetypeObstacle.Dimension;
+
+/**
+ * A laid bag, stepped on or over and lifted by the top edges of its ends. Its
+ * four long edges are cut back, so that it lies and is stepped on by flat faces
+ * narrower than itself.
+ *
+ * @todo A filled bag takes its shape from its filling. The compiler has no cloth
+ *   shell that settles round a loose filling, gives under a foot and sags between
+ *   two hands; one replaces the stiff block.
+ */
 export function declareSandbag(
   params: AutoMovieArchetypeSandbag.IParams,
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeObstacle.Dimension>,
+  draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSandbag.Affordance,
-  AutoMovieArchetypeObstacle.Dimension
+  Dimension
 > {
-  const length = { dimension: "length" } as const;
-  const height = { dimension: "height" } as const;
-  const width = { dimension: "width" } as const;
-  const mass = { dimension: "mass" } as const;
+  const length = quantity<Dimension>("length");
+  const height = quantity<Dimension>("height");
+  const width = quantity<Dimension>("width");
+  const edge = quantity<Dimension>("edge");
+  const across = chamferedSection<Dimension>(
+    "xy",
+    0,
+    scaled(0.5, width),
+    scaled(0.5, height),
+    edge,
+  );
   const grasp = {
     out: { x: 0, y: 1, z: 0 },
     along: { x: 0, y: 0, z: 1 },
@@ -32,7 +53,14 @@ export function declareSandbag(
       {
         id: "sandbag",
         color: "#b8a47a",
-        shape: { type: "box", width: length, height, depth: width },
+        surface: "fabric",
+        shape: {
+          type: "loft",
+          // The bag's section stands across its length, from one end to the other.
+          outer: [-0.5, 0.5].map((end) =>
+            across.map(({ x, y }) => ({ x: scaled(end, length), y, z: x })),
+          ),
+        },
       },
     ],
     connections: [
@@ -47,12 +75,16 @@ export function declareSandbag(
         kind: "surface",
         at: { part: "sandbag", align: { y: "max" } },
         width: length,
-        depth: width,
+        depth: difference(width, scaled(2, edge)),
       },
       {
         id: "edge",
         kind: "ledge",
-        at: { part: "sandbag", align: { y: "max", z: "max" } },
+        at: {
+          part: "sandbag",
+          align: { y: "max", z: "max" },
+          offset: { z: scaled(-1, edge) },
+        },
         length,
       },
       {
@@ -80,6 +112,10 @@ export function declareSandbag(
         length: width,
       },
     ],
-    physics: { mass, material: "composite", acoustic: "soft" },
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: "composite",
+      acoustic: "soft",
+    },
   };
 }

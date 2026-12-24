@@ -6,8 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBar } from "../../models/architecture/structure/AutoMovieArchetypeBar";
-import { BAR_GAP } from "./BAR_GAP";
-import { BAR_POST } from "./BAR_POST";
 
 type Dimension = AutoMovieArchetypeBar.Dimension;
 type Quantity =
@@ -33,7 +31,11 @@ export function declareBar(
   const left: Quantity = { operator: "*", left: length, right: -0.5 };
   const right: Quantity = { operator: "*", left: length, right: 0.5 };
   // From the bar's axis back to the wall behind a grab bar.
-  const wall: Quantity = { operator: "-", left: -BAR_GAP, right: radius };
+  const wall: Quantity = {
+    operator: "-",
+    left: { operator: "*", left: { dimension: "gap" }, right: -1 },
+    right: radius,
+  };
   const ends = [
     { id: "support-left", end: "max", x: right },
     { id: "support-right", end: "min", x: left },
@@ -44,6 +46,9 @@ export function declareBar(
     id: id ?? kind,
     name: NAMES[kind],
     draw,
+    relations: [
+      { type: "apart", things: ["support-left"], from: ["support-right"] },
+    ],
     parts: [
       {
         id: "bar",
@@ -68,7 +73,10 @@ export function declareBar(
           color: "#55595f",
           shape: {
             type: "strut",
-            radius: kind === "grab" ? radius : BAR_POST,
+            radius:
+              kind === "grab"
+                ? radius
+                : { operator: "*", left: { dimension: "post" }, right: 0.5 },
             from: { part: "bar", align: { y: end } },
             to:
               kind === "grab"

@@ -6,82 +6,47 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeControl } from "../../models/architecture/interior/AutoMovieArchetypeControl";
-import { CONTROL_RISE } from "./CONTROL_RISE";
-import { CONTROL_SELECTOR } from "./CONTROL_SELECTOR";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 
 type Dimension = AutoMovieArchetypeControl.Dimension;
-type Quantity =
-  | number
-  | IAutoMovieModelDeclaration.IQuantity<Dimension>
-  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
 /**
- * A control turning about an axis straight out of its panel: a hub whose arm
- * leans off the panel to a ball, or a selector head.
+ * A lever turning about an axis straight out of its panel: a hub whose arm
+ * leans off the panel to a ball.
  */
 export function declareControl(
-  kind: AutoMovieArchetypeControl.Kind,
-  location: IAutoMovieCompilerLocation,
-  id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
+  params: {
+    location: IAutoMovieCompilerLocation;
+    id?: string;
+    turn?: number;
+    reverse?: number;
+  },
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeControl.Affordance, Dimension> {
-  const height: Quantity = { dimension: "height" };
-  const out = { x: 0, y: 0, z: 1 } as const;
-  const black: string = "#1d1d1d";
   const steel: string = "#2b2b2e";
+  const bore = quantity<Dimension>("bore");
+  const length = quantity<Dimension>("length");
+  const half = (dimension: "hub" | "arm" | "knob" | "bore") =>
+    scaled(0.5, quantity<Dimension>(dimension));
   const axis = (
-    z: Quantity,
+    z: IAutoMovieModelDeclaration.IBind<number, Dimension>,
   ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension> => ({
     part: null,
-    offset: { y: height, z },
+    offset: { y: quantity<Dimension>("height"), z },
   });
-  if (kind === "dial")
-    return {
-      type: "model",
-      location,
-      id: id ?? "dial",
-      name: "selector dial",
-      draw,
-      parts: [
-        {
-          id: "head",
-          color: black,
-          shape: {
-            type: "strut",
-            radius: CONTROL_SELECTOR.head / 2,
-            from: axis(0),
-            to: axis(CONTROL_SELECTOR.proud),
-          },
-        },
-      ],
-      joints: [
-        {
-          id: "dial",
-          kind: "knob",
-          grip: "precision",
-          at: { ...axis(CONTROL_SELECTOR.proud), facing: { out } },
-          travel: CONTROL_SELECTOR.turn,
-          reverse: CONTROL_SELECTOR.turn,
-          carries: ["head"],
-        },
-      ],
-      physics: {
-        mass: CONTROL_SELECTOR.mass,
-        material: "composite",
-        acoustic: "metal",
-      },
-    };
-  const half = (
-    dimension: "hub" | "arm" | "knob" | "bore",
-  ): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
-    operator: "*",
-    left: { dimension },
-    right: 0.5,
-  });
+  const carried = {
+    id: "shaft",
+    at: {
+      ...axis(0),
+      facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
+    },
+    carries: ["hub", "arm", "ball"],
+  } as const;
   return {
     type: "model",
-    location,
-    id: id ?? "lever",
+    location: params.location,
+    id: params.id ?? "lever",
     name: "ball lever",
     draw,
     parts: [
@@ -92,7 +57,7 @@ export function declareControl(
           type: "strut",
           radius: half("hub"),
           from: axis(0),
-          to: axis({ dimension: "bore" }),
+          to: axis(bore),
         },
       },
       {
@@ -104,14 +69,14 @@ export function declareControl(
           from: axis(half("bore")),
           to: {
             ...axis(half("bore")),
-            turn: { x: CONTROL_RISE },
-            reach: { y: { dimension: "length" } },
+            turn: { x: quantity<Dimension>("rise") },
+            reach: { y: length },
           },
         },
       },
       {
         id: "ball",
-        color: black,
+        color: "#1d1d1d",
         shape: { type: "sphere", radius: half("knob") },
       },
     ],
@@ -122,12 +87,21 @@ export function declareControl(
       },
     ],
     joints: [
-      {
-        id: "shaft",
-        kind: "knob",
-        at: { ...axis(0), facing: { out } },
-        carries: ["hub", "arm", "ball"],
-      },
+      // Without a stop the lever turns all the way round.
+      params.turn === undefined && params.reverse === undefined
+        ? { ...carried, kind: "crank", radius: quantity<Dimension>("radius") }
+        : {
+            ...carried,
+            kind: "knob",
+            travel:
+              params.turn === undefined
+                ? undefined
+                : quantity<Dimension>("turn"),
+            reverse:
+              params.reverse === undefined
+                ? undefined
+                : quantity<Dimension>("reverse"),
+          },
     ],
     sites: [
       {
@@ -135,12 +109,16 @@ export function declareControl(
         kind: "handle",
         symmetry: "round",
         grip: "power",
-        at: { part: "ball", axes: "model", facing: { out } },
-        aperture: { dimension: "knob" },
+        at: {
+          part: "ball",
+          axes: "model",
+          facing: { out: { x: 0, y: 0, z: 1 } },
+        },
+        aperture: quantity<Dimension>("knob"),
       },
     ],
     physics: {
-      mass: { dimension: "mass" },
+      mass: quantity<Dimension>("mass"),
       material: "composite",
       acoustic: "metal",
     },

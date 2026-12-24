@@ -1,10 +1,18 @@
-import type { IAutoMovieModelDraw } from "@automovie/interface";
+import type {
+  IAutoMovieModelConstraint,
+  IAutoMovieModelDraw,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
+import { openLaws } from "../authored-measures/openLaws";
+import { statedLimits } from "../authored-measures/statedLimits";
+import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { OBSTACLE_BANDS } from "../outdoor-structures/OBSTACLE_BANDS";
 import { SANDBAG_STACK } from "../outdoor-structures/SANDBAG_STACK";
 import { TIE_SIZES } from "./TIE_SIZES";
 import { fixtureDrawObstacle } from "./fixtureDrawObstacle";
+
+type Dimension = AutoMovieArchetypeObstacle.Dimension;
 
 const length = {
   minimum: 0, maximum: null, open: "minimum", required: true,
@@ -14,13 +22,21 @@ const mass = {
   ...length, unit: "kg", source: "Weigh the assembled obstacle in kilograms.",
 } as const;
 
+/** What a bag's long edge is cut back by where its author states nothing, over its height: authored. */
+const BAG_EDGE: number = 0.3;
+
 /** A dimension belongs to the selected obstacle only. */
 export function declareObstacleDraw(
   params: AutoMovieArchetypeObstacle.IParams,
   seed?: number,
-): IAutoMovieModelDraw<AutoMovieArchetypeObstacle.Dimension> {
+): IAutoMovieModelDraw<Dimension> {
   const section = TIE_SIZES.section.crosstie!;
   const span = TIE_SIZES.length.crosstie!;
+  const bag = statedOrPublished<Dimension>(
+    OBSTACLE_BANDS.sandbag,
+    fixtureDrawObstacle,
+    params,
+  );
   return {
     family: "obstacle",
     units: fixtureDrawObstacle,
@@ -32,12 +48,21 @@ export function declareObstacleDraw(
         options: {
           jerseyBarrier: { bands: OBSTACLE_BANDS.jerseyBarrier },
           sandbag: {
-            bands: OBSTACLE_BANDS.sandbag,
-            limits: { mass },
-            laws: {
+            bands: bag.bands,
+            limits: {
+              ...bag.limits,
+              ...statedLimits<Dimension>(params, fixtureDrawObstacle, {
+                height: "The bag has a height.",
+                width: "The bag has a width.",
+                edge: "The bag's long edges are cut back.",
+              }),
+              mass,
+            },
+            laws: openLaws<Dimension>(params, {
               height: { operator: "/", left: SANDBAG_STACK.height, right: SANDBAG_STACK.bags },
               width: { operator: "/", left: SANDBAG_STACK.width, right: SANDBAG_STACK.bags },
-            },
+              edge: { operator: "*", left: BAG_EDGE, right: { dimension: "height" } },
+            }),
           },
           crowdBarrier: {
             limits: {
@@ -51,6 +76,9 @@ export function declareObstacleDraw(
               length, height: length, base: length, ropeDiameter: length, mass,
               post: { ...length, maximum: "length", open: "both" },
               plate: { ...length, maximum: "height", open: "both" },
+              ...statedLimits<Dimension>(params, fixtureDrawObstacle, {
+                sag: "The rope's middle hangs below its ends.",
+              }),
             },
           },
           crosstie: {
@@ -77,5 +105,34 @@ export function declareObstacleDraw(
         },
       },
     },
+    constraints: rows(params),
   };
+}
+
+/** What the sizes of one kind have to keep among themselves. */
+function rows(
+  params: AutoMovieArchetypeObstacle.IParams,
+): readonly IAutoMovieModelConstraint<Dimension>[] {
+  if (params.kind === "sandbag")
+    return [
+      {
+        terms: { height: 1, edge: -2 },
+        minimum: 0.001,
+        reason: "The bag's ends stand upright between their two cut edges.",
+      },
+      {
+        terms: { width: 1, edge: -2 },
+        minimum: 0.001,
+        reason: "The bag has a flat top between its two cut edges.",
+      },
+    ];
+  if (params.kind === "ropeAndPosts" && params.sag !== undefined)
+    return [
+      {
+        terms: { height: 1, ropeDiameter: -1, sag: -1 },
+        minimum: 0,
+        reason: "The rope hangs clear of the ground.",
+      },
+    ];
+  return [];
 }

@@ -73,18 +73,6 @@ export function declareSwingSeat(
           minimum: 0.001,
           reason: "The seat hangs below its pivot.",
         },
-        // @todo Waits for the engine's statement that a grip's whole length lies
-        // on the bar that carries it. Then it replaces the two rows below.
-        {
-          terms: { length: 1, grip: -1, gripLength: -0.5 },
-          minimum: 0,
-          reason: "The full grip must lie below the pivot.",
-        },
-        {
-          terms: { grip: 1, gripLength: -0.5 },
-          minimum: 0,
-          reason: "The grip must clear the seat.",
-        },
       ],
       undefined,
       {
@@ -94,6 +82,12 @@ export function declareSwingSeat(
         ),
       },
     ),
+    // A hand's whole hold lies on its chain, over the seat and under the pivot.
+    relations: CHAINS.map(({ id, link }) => ({
+      type: "inside" as const,
+      things: [{ site: id }],
+      of: link,
+    })),
     parts: [
       {
         id: "seat",

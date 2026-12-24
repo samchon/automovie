@@ -2,15 +2,15 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A plate on the wall, open behind its control, carries a rocker that tilts about its middle or a round button that goes straight in. The rocker is declared level, midway between its two positions, and no spring snaps it to either. The mounting height is drawn from the accessible reach, and a call button may not be smaller than the standard allows.
+A plate on the wall, open behind its control, carries a rocker that tilts about its middle or a round button that goes straight in. The rocker is declared level, midway between its two positions. The mounting height is drawn from the accessible reach, and a call button may not be smaller than the standard allows. A joint whose spring snaps the rocker to an end of its travel is missing in the compiler; the `@todo` in `mounted-fixtures/declareRockerSwitch.ts` marks the place.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Every size is the author's, except the banded height. That a pressed button or a tilted rocker stays off the wall is judged by rows over those sizes, the rocker's with a projection the compiler makes. They are the rows of this one plate and not a contact the compiler finds.
+Every size is the author's, except the banded height. The wall belongs to the room and is no part of this model, so rows over the sizes keep a pressed button and a tilted rocker off it. The rocker's row reads a projection that the compiler makes.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

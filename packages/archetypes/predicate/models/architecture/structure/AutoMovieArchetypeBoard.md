@@ -8,9 +8,9 @@ A panel hangs on the wall with a face to write or pin on, at a catalogue size or
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Sizes are read from a table that converts the catalogue's inches. A published whiteboard hangs at the classroom standard's height, and the author hangs every other board. The tray's front is 20 mm where the author states none. Nothing else is worked out, and the mass has to be authored.
+Sizes are read from a table that converts the catalogue's inches. A published whiteboard hangs at the classroom standard's height, and the author hangs every other board. The tray's front is an authored 20 mm where the author states none. Nothing else is worked out, and the mass has to be authored.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

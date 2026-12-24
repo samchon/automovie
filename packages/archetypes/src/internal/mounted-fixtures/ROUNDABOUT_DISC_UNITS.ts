@@ -15,5 +15,4 @@ export const ROUNDABOUT_DISC_UNITS: Readonly<
   gripLength: "m",
   mass: "kg",
   barReach: "m",
-  barSpacing: "m",
 };

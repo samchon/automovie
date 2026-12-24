@@ -56,17 +56,18 @@ export namespace AutoMovieArchetypeRoundabout {
    * - `platform`: the disc's top at its centre, `height` above the ground, an
    *   unrotated surface frame the disc's diameter across, where riders stand or
    *   sit.
-   * - `bar0` to `bar3`: the four grab bars, bar `k` at `k` quarter turns from
-   *   `+Z` toward `+X`, inboard of the rim. Each grip follows its post and ends at its top.
+   * - `bar0`, `bar1` and so on: the grab bars, spaced evenly from `+Z` toward
+   *   `+X`, inboard of the rim. Four of them stand a quarter turn apart. Each
+   *   grip follows its post and ends at its top.
    */
-  export type DiscAffordance = "platform" | "bar0" | "bar1" | "bar2" | "bar3";
+  export type DiscAffordance = "platform" | `bar${number}`;
 
   /**
    * The disc's `radius`, the `height` of its top, its thickness `deck`, how far
    * a bar's axis stands `inboard` of the rim, `barHeight` over the platform,
    * `barDiameter` and the `gripLength` a hand may take below a bar's top,
    * metres, and the disc's `mass`, kilograms. The compiler reads `barReach`, a
-   * bar's distance from the spindle, and `barSpacing`, that of two neighbours.
+   * bar's distance from the spindle.
    */
   export type DiscDimension =
     | "radius"
@@ -77,19 +78,24 @@ export namespace AutoMovieArchetypeRoundabout {
     | "barDiameter"
     | "gripLength"
     | "mass"
-    | "barReach"
-    | "barSpacing";
+    | "barReach";
 
   /** Every size of the base and the disc, metres, and their masses, kilograms. */
   export interface IParams
     extends Readonly<
       Record<
-        | Dimension
-        | Exclude<DiscDimension, "mass" | "barReach" | "barSpacing">,
+        Dimension | Exclude<DiscDimension, "mass" | "barReach">,
         number
       >
     > {
     location: IAutoMovieCompilerLocation;
+
+    /**
+     * How many grab bars stand on the disc; four when omitted.
+     *
+     * @minimum 1
+     */
+    bars?: number;
 
     /** The scene's model identifier, `roundabout` when omitted. */
     id?: string;
@@ -104,10 +110,9 @@ export namespace AutoMovieArchetypeRoundabout {
   > = ROUNDABOUT_UNITS;
 
   /**
-   * The disc with its four grab bars as one rigid model whose origin is on the
-   * spindle at ground level: the platform's top at the roundabout's height, bar
-   * `k` at the angle `k` quarter turns from `+z` toward `+x`, just inboard of
-   * the rim.
+   * The disc with its grab bars as one rigid model whose origin is on the
+   * spindle at ground level: the platform's top at the roundabout's height, the
+   * bars spaced evenly from `+z` toward `+x`, just inboard of the rim.
    *
    * @param roundabout The roundabout whose disc this is.
    * @returns The disc model.

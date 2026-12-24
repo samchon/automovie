@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-An invented timber tower is declared with a boarding step, an upper floor, a gangway and a doorway to pass through. Its wheels are scenery without joints.
+An invented timber tower is declared with a boarding step, an upper floor, a gangway and a doorway to pass through. Its four wheels stand on the ground outside the side walls, each on a joint that turns without a stop. That the tower travels as its wheels turn is a motion's to say.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Every size and the mass are the author's. The jambs fill the front beside the doorway, and the hubs are drawn at authored shares of their wheels. Rows keep the doorway between the side walls, the floors over one another and the wheels of one side apart.
+Every size and the mass are the author's. The jambs fill the front beside the doorway. The wheelbase and the hubs' radius and reach are the author's too, and laws with authored shares of the depth and of the wheel stand in for those left out. Rows keep the doorway between the side walls, the floors over one another, the hubs within their wheels and the wheels of one side apart.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The tower case spans the clear doorway from jamb to jamb and up to the lintel at its author's width, sets its threshold on the platform at the gangway's end, stands the wheels apart and on the ground. A door wider than the front, a platform on the boarding floor and wheels that meet are refused.
+The tower cases span the clear doorway from jamb to jamb and up to the lintel at its author's width, set its threshold on the platform at the gangway's end, stand the wheels apart and on the ground, and turn two of them on a stated wheelbase. A door wider than the front, a platform on the boarding floor, a hub wider than its wheel and wheels that meet are refused. The cases have not run since the wheels got their joints.
 
-- satisfied: true
+- satisfied: false

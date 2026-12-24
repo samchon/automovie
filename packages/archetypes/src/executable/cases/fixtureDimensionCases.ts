@@ -47,11 +47,27 @@ export const fixtureDimensionCases: Readonly<Record<string, IArchetypeCase>> =
     "roundabout-bars-that-meet-refused": {
       // Bars 30 mm thick, 20 mm from the axis: neighbours are 28 mm apart.
       create: () => AutoMovieArchetypeRoundabout.disc({ location: { file: "src/executable/cases/fixtureDimensionCases.ts", line: 50, column: 21 },  ...PLAYGROUND_INPUTS.roundabout, inboard: 1.48 }),
-      refused: "Neighbouring grab bars stand apart.",
+      refused: "enters",
+    },
+    "roundabout-of-six-bars": {
+      create: () => AutoMovieArchetypeRoundabout.disc({ location: { file: "src/executable/cases/fixtureDimensionCases.ts", line: 53, column: 21 },  ...PLAYGROUND_INPUTS.roundabout, bars: 6 }),
+      promises: [
+        {
+          name: "the sixth bar stands a sixth of a turn from the first",
+          read: { type: "distance", from: { site: "bar0" }, to: { site: "bar5" } },
+          equals: 1.4,
+          within: MM,
+        },
+      ],
+    },
+    "roundabout-of-more-bars-than-fit-refused": {
+      // Twelve bars 30 mm thick, 50 mm from the axis: neighbours are 26 mm apart.
+      create: () => AutoMovieArchetypeRoundabout.disc({ location: { file: "src/executable/cases/fixtureDimensionCases.ts", line: 64, column: 21 },  ...PLAYGROUND_INPUTS.roundabout, inboard: 1.45, bars: 12 }),
+      refused: "enters",
     },
     "roundabout-bars-off-the-rim-refused": {
       create: () => AutoMovieArchetypeRoundabout.disc({ location: { file: "src/executable/cases/fixtureDimensionCases.ts", line: 54, column: 21 },  ...PLAYGROUND_INPUTS.roundabout, inboard: 0.01 }),
-      refused: "The grab bars stand on the platform.",
+      refused: "over the edge of a face of",
     },
     "roundabout-hold-below-its-bar-refused": {
       create: () => AutoMovieArchetypeRoundabout.disc({ location: { file: "src/executable/cases/fixtureDimensionCases.ts", line: 58, column: 21 },  ...PLAYGROUND_INPUTS.roundabout, gripLength: 0.9 }),

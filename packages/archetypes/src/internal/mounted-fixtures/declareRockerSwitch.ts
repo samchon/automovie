@@ -21,6 +21,10 @@ const HALVES = [
  * A flat rocker that tilts about the level line through the middle of its back,
  * so that one end goes into the wall plate while the other comes out. It is
  * declared level, midway between its two positions.
+ *
+ * @todo The rocker stops wherever a finger leaves it. The compiler has no joint
+ *   whose spring snaps it to the nearer end of its travel; one replaces the free
+ *   hinge.
  */
 export function declareRockerSwitch(
   location: IAutoMovieCompilerLocation,

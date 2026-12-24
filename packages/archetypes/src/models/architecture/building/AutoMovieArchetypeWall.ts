@@ -112,10 +112,17 @@ export namespace AutoMovieArchetypeWall {
 
     /** Its height. */
     height: number;
+
+    /**
+     * The block the wall is laid in, its mortar joint included, metres: a brick's
+     * or another stone's. `MODULE` when absent.
+     */
+    block?: Readonly<{ length: number; height: number }>;
   }
 
   /**
-   * The masonry module a breaking wall is coursed on: an ASTM C90 concrete
+   * The masonry module a breaking wall is coursed on where its author states no
+   * block: an ASTM C90 concrete
    * block, nominally 16 in long and 8 in high, whose faces are 3/8 in short of
    * the module for the mortar joint
    * (https://en.wikipedia.org/wiki/Concrete_masonry_unit). Each block fills

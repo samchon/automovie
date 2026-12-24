@@ -13,8 +13,7 @@ import { createLoadingTowerArchetype } from "../../../internal/mounted-fixtures/
  */
 export namespace AutoMovieArchetypeLoadingTower {
   /**
-   * A fictional timber loading tower with fixed wheel faces and a stage
-   * gangway.
+   * A fictional timber loading tower on four wheels with a stage gangway.
    *
    * The scene origin lies at floor level under the middle of the tower. The
    * rear boarding area projects along `-Z`. The upper platform opens through
@@ -48,8 +47,17 @@ export namespace AutoMovieArchetypeLoadingTower {
    * - `door`: the front doorway between the platform and the gangway, an aperture
    *   at the platform's height in the tower's front plane, `doorWidth` across
    *   and `doorHeight` tall.
+   *
+   * The wheels are named `<side>-<end>-wheel`, such as `left-front-wheel`; the
+   * left ones stand on `-X`. Each is a crank that turns without a stop about
+   * `+X`, and a positive turn rolls the tower along `+Z`.
    */
-  export type Affordance = "boarding" | "platform" | "gangway" | "door";
+  export type Affordance =
+    | "boarding"
+    | "platform"
+    | "gangway"
+    | "door"
+    | `${"left" | "right"}-${"rear" | "front"}-wheel`;
 
   /**
    * Shell `width` along X and `depth` along Z, the upper floor's top above grade
@@ -59,6 +67,10 @@ export namespace AutoMovieArchetypeLoadingTower {
    * floor and wall, the front doorway's `doorWidth` and `doorHeight`, the side
    * walls' height above the platform (`parapetHeight`), a wheel's `wheelRadius`
    * and `wheelWidth`, metres, and the scenic `mass`, kilograms.
+   *
+   * The running gear's own measures may be left out: the `wheelbase` between the
+   * front and rear axles is then half the depth, and a hub's `hubRadius` and its
+   * `hubReach` beyond the wheel are authored shares of the wheel's.
    */
   export type Dimension =
     | "width"
@@ -73,10 +85,16 @@ export namespace AutoMovieArchetypeLoadingTower {
     | "parapetHeight"
     | "wheelRadius"
     | "wheelWidth"
-    | "mass";
+    | "mass"
+    | RunningDimension;
+
+  /** The measures of the running gear that an author may leave out. */
+  export type RunningDimension = "wheelbase" | "hubRadius" | "hubReach";
 
   /** Source location, author-supplied dimensions and an optional model id. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams
+    extends Record<Exclude<Dimension, RunningDimension>, number>,
+      Partial<Record<RunningDimension, number>> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 

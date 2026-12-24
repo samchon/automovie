@@ -20,17 +20,18 @@ export namespace AutoMovieArchetypeControl {
    * A hand control on a panel: a ball lever or a selector dial.
    *
    * The panel is the `XY` plane facing `+Z`, not built, and the control's axis
-   * stands out of it at the drawn height above the origin on the floor, within
-   * the reach range for operable parts.
+   * stands out of it above the origin on the floor, at the author's height or at
+   * one drawn within the reach range for operable parts.
    *
    * - A lever's hub turns on a shaft along `+Z`, its arm pointing up at rest and
-   *   rising off the panel at the drawing's 20 degrees to its ball knob. It is
-   *   one of the maker's five levers read, whole: the lever given, or one drawn
-   *   from the seed. `knob` is the ball, a handle riding `shaft`, the shaft's
-   *   turn about `+Z`; the shaft states no travel.
-   * - A dial is a selector head, its handle standing proud of the panel; `dial`
-   *   turns it about `+Z` by the maker's 45 degrees, and as far the other way
-   *   as its `reverse`.
+   *   rising off the panel to its ball knob. It is one of the maker's five levers
+   *   read, whole, the lever given or one drawn from the seed, or a `specimen`
+   *   of the author's own sizes. `knob` is the ball, a handle riding `shaft`,
+   *   the shaft's turn about `+Z`. The shaft turns all the way round unless its
+   *   author states where it stops.
+   * - A dial is a selector head with a bar across it, standing proud of the
+   *   panel, at the maker's sizes or the author's; `dial` turns it about `+Z` by
+   *   the maker's 45 degrees, and as far the other way as its `reverse`.
    *
    * @param params The kind, a lever's model and any dimension the author fixes.
    * @param seed The seed that draws a lever's model when it is not given and
@@ -100,24 +101,44 @@ export namespace AutoMovieArchetypeControl {
    * The affordance ids:
    *
    * - `knob`: a lever's ball, a handle riding `shaft`.
-   * - `shaft`: a lever's turn about `+Z`, carrying its hub, arm and ball; it
-   *   states no travel.
+   * - `shaft`: a lever's turn about `+Z`, carrying its hub, arm and ball: a crank
+   *   without a stop, or a knob with the author's `turn` and `reverse`.
    * - `dial`: a dial's head, turned about `+Z`.
    */
   export type Affordance = "knob" | "shaft" | "dial";
 
   /**
-   * The dimensions: `height`, the control's axis above the floor, metres, free;
-   * and a lever's figures, its model's.
+   * The dimensions, metres unless stated:
+   *
+   * - `height`: the control's axis above the floor.
+   * - `LeverDimension`: a lever's figures, its model's or its author's.
+   * - `rise`: a lever's arm off the panel, degrees; the drawing's 20 when absent.
+   * - `radius`: how far a lever's knob then lies from its axis.
+   * - `head`, `proud`: a dial's diameter and how far it stands off the panel.
+   * - `turn`, `reverse`: how far the control turns either way from rest, degrees.
    */
-  export type Dimension = "height" | LeverDimension;
+  export type Dimension =
+    | "height"
+    | LeverDimension
+    | "rise"
+    | "radius"
+    | "head"
+    | "proud"
+    | "turn"
+    | "reverse";
+
+  /**
+   * Where a control takes its sizes from: `published` is one maker's product and
+   * `specimen` the author's own.
+   */
+  export type Source = "published" | "specimen";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = CONTROL_UNITS;
 
-  /** The parameters: the kind, and the height fixed to a value inside its band. */
+  /** The parameters: the kind, and any dimension the author states. */
   export type IParams = ILeverParams | IDialParams;
 
   /** A DIN 6337 lever, optionally with a fixed lever model. */
@@ -158,16 +179,20 @@ export namespace AutoMovieArchetypeControl {
   }
 
   /**
-   * The parameters a lever and a dial share. `height`, in metres, overrides the
-   * control's height; out of its band it is refused, and when absent it is
-   * drawn from the seed.
+   * The parameters a lever and a dial share. A `height` left out is drawn from
+   * the seed. A `specimen` states each of its kind's sizes, and a `published`
+   * control refuses other sizes than its maker's.
    */
-  interface ISharedParams extends Partial<Record<"height", number>> {
+  interface ISharedParams
+    extends Partial<Record<Exclude<Dimension, "radius">, number>> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
     /** Which control. */
     kind: Kind;
+
+    /** Whose sizes the control has, `published` when absent. */
+    source?: Source;
 
     /** A lever's model; drawn from the seed when absent. A dial has none. */
     lever?: Lever;

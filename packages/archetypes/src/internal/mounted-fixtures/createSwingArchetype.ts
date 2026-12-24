@@ -50,9 +50,9 @@ export function createSwingArchetype(
         minimum: 0.001,
         reason: "The posts carry the beam.",
       },
-      // @todo Waits for the engine's statements that a grip's whole length lies
-      // on its bar and that parts of two models stay clear of one another. Then
-      // they replace the three rows below.
+      // @todo Waits for a relation between the parts of two models. The seat and
+      // its chains are a model of their own that hangs in this frame; that
+      // relation then replaces the three rows below.
       {
         terms: { pivot: 1, clearance: -1, grip: -1, gripLength: -0.5 },
         minimum: 0,

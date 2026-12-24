@@ -1,0 +1,89 @@
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDraw,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetypeMirror } from "../../models/architecture/interior/AutoMovieArchetypeMirror";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { extrudedPart } from "../device-parts/extrudedPart";
+import { rectangleOutline } from "../device-parts/rectangleOutline";
+
+type Dimension = AutoMovieArchetypeMirror.Dimension;
+
+/** A glass in an open frame on the wall at `z = 0`, both facing `+Z`. */
+export function declareWallMirror(
+  draw: IAutoMovieModelDraw<Dimension>,
+  params: { location: IAutoMovieCompilerLocation; id?: string },
+): IAutoMovieModelDeclaration<AutoMovieArchetypeMirror.Affordance, Dimension> {
+  const width = quantity<Dimension>("width");
+  const height = quantity<Dimension>("height");
+  const border = scaled(2, quantity<Dimension>("frame"));
+  const across = difference(width, border);
+  const up = difference(height, border);
+  return {
+    type: "model",
+    id: params.id ?? "mirror",
+    location: params.location,
+    draw,
+    name: "wall mirror",
+    parts: [
+      extrudedPart<Dimension>(
+        "frame",
+        rectangleOutline<Dimension>(width, height),
+        quantity<Dimension>("offset"),
+        "#b9bec4",
+        [rectangleOutline<Dimension>(across, up)],
+      ),
+      {
+        id: "glass",
+        color: "#dfe6ea",
+        roughness: 0.05,
+        shape: {
+          type: "box",
+          width: across,
+          height: up,
+          depth: quantity<Dimension>("glass"),
+        },
+      },
+    ],
+    connections: [
+      {
+        parent: {
+          part: null,
+          offset: {
+            y: difference(
+              quantity<Dimension>("bottom"),
+              quantity<Dimension>("frame"),
+            ),
+          },
+        },
+        child: { part: "frame", align: { y: "min", z: "min" } },
+      },
+      {
+        parent: { part: "frame", align: { y: "center", z: "max" } },
+        child: { part: "glass", align: { z: "max" } },
+      },
+    ],
+    sites: [
+      {
+        id: "face",
+        kind: "surface",
+        at: {
+          part: "glass",
+          align: { z: "max" },
+          facing: { out: { x: 0, y: 0, z: 1 } },
+        },
+        width: across,
+        depth: up,
+      },
+    ],
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: "composite",
+      acoustic: "glass",
+    },
+  };
+}

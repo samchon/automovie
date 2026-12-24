@@ -14,5 +14,9 @@ export const MIRROR_UNITS: Readonly<
   depth: "m",
   panel: "m",
   foot: "m",
+  post: "m",
+  pivot: "m",
+  tilt: "degrees",
+  glass: "m",
   mass: "kg",
 };

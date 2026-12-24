@@ -9,9 +9,12 @@ import { ROUNDABOUT_DISC_UNITS } from "./ROUNDABOUT_DISC_UNITS";
 
 type Dimension = AutoMovieArchetypeRoundabout.DiscDimension;
 
+/** Grab bars of a disc whose author states no count: authored. */
+const BARS: number = 4;
+
 /**
- * A round platform on the spindle with four upright grab bars inboard of its
- * rim, a quarter turn apart.
+ * A round platform on the spindle with upright grab bars inboard of its rim,
+ * spaced evenly round it.
  */
 export function declareRoundaboutDisc(
   params: AutoMovieArchetypeRoundabout.IParams,
@@ -59,19 +62,9 @@ export function declareRoundaboutDisc(
           reason: "The platform turns above the ground.",
         },
         {
-          terms: { inboard: 1, barDiameter: -0.5 },
-          minimum: 0,
-          reason: "The grab bars stand on the platform.",
-        },
-        {
           terms: { radius: 1, inboard: -1 },
           minimum: 0,
           reason: "The grab bars stand on their own side of the spindle.",
-        },
-        {
-          terms: { barSpacing: 1, barDiameter: -1 },
-          minimum: 0,
-          reason: "Neighbouring grab bars stand apart.",
         },
         {
           terms: { barHeight: 1, gripLength: -1 },
@@ -85,10 +78,12 @@ export function declareRoundaboutDisc(
           quantity<Dimension>("radius"),
           quantity<Dimension>("inboard"),
         ),
-        // Two bars a quarter turn apart.
-        barSpacing: { type: "distance", offsets: ["barReach", "barReach"] },
       },
     ),
+    relations: [
+      { type: "on", things: ["bar"], of: "platform" },
+      { type: "apart", things: ["bar"], from: ["bar"] },
+    ],
     parts: [
       {
         id: "platform",
@@ -110,8 +105,8 @@ export function declareRoundaboutDisc(
         },
       },
     ],
-    // Four posts a quarter turn apart, the first toward +Z: `bar0Post` to
-    // `bar3Post`, each with its grab site `bar0` to `bar3`.
+    // Posts spaced evenly round the disc, the first toward +Z: `bar0Post`,
+    // `bar1Post` and so on, each with its grab site `bar0`, `bar1`.
     repeats: [
       {
         parts: ["bar"],
@@ -119,7 +114,7 @@ export function declareRoundaboutDisc(
         tail: "Post",
         at: { part: "platform", align: { y: "max" } },
         course: { type: "circle" },
-        count: 4,
+        count: params.bars ?? BARS,
         sites: [
           {
             id: "bar",

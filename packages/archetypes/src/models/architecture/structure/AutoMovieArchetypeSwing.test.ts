@@ -115,7 +115,8 @@ describe("AutoMovieArchetypeSwing", (): void => {
       ]) {
         const result = compiler.model.compile(declaration);
         assert.ok(!result.success);
-        assert.match(JSON.stringify(result.errors), /grip/i);
+        // The frame states its rule, and the seat names the chain that ends inside the hold.
+        assert.match(JSON.stringify(result.errors), /grip must|Chain reaches .* out of .*ChainLink/);
       }
     }
   });

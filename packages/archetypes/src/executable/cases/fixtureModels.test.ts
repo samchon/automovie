@@ -181,6 +181,20 @@ describe("a wall", (): void => {
     );
   });
 
+  test("breaks a brick wall into its own bricks", (): void => {
+    const block = { length: 0.225, height: 0.075 };
+    const wall = build({ ...BREACHING, breach: { ...BREACHING.breach, block } });
+    const pieces = impact(wall, BREACHING.fractureEnergy);
+    assert.ok(pieces !== null);
+    const { breach } = BREACHING;
+    assert.ok(pieces.fragments.length > (breach.width * breach.height) / (2 * block.length * block.height));
+    for (const { model: brick } of pieces.fragments) {
+      const box = rectangle(wall, brick.parts[0]!.id);
+      near(box.right - box.left, block.length, "brick length", 1e-12);
+      near(box.high - box.low, block.height, "brick height", 1e-12);
+    }
+  });
+
   test("keeps a wall without a breach one slab that does not break", (): void => {
     const wall = build(WALL_INPUTS.low);
     assert.deepEqual(
@@ -320,6 +334,45 @@ describe("rope stanchions", (): void => {
     near(rope.length!, LENGTH - POST, "rope length");
     near(rope.aperture!, ROPE, "rope aperture");
   });
+
+  const slack = (change: Partial<Record<AutoMovieArchetypeRopeStanchions.Dimension, number>>) =>
+    obstacleCompiler.model.compile(AutoMovieArchetypeRopeStanchions.create({
+      location: { file: "src/executable/cases/fixtureModels.test.ts", line: 325, column: 36 },
+      ...OBSTACLE_INPUTS.ropeAndPosts,
+      ...change,
+    }, 3));
+
+  test("hang a slack rope from the post tops down to its author's sag", (): void => {
+    const sag = 0.25;
+    const stanchions = requireArchetypeFixture(slack({ sag }));
+    const [left, right] = obstacleSpan(stanchions, "x", ["rope"]);
+    // The round ends of the tilted outer pieces reach into the shafts they are made fast to.
+    near(right - left, LENGTH - POST + ROPE, "rope run");
+    const [low, high] = obstacleSpan(stanchions, "y", ["rope"]);
+    near(high, HEIGHT, "rope ends");
+    near(low, HEIGHT - ROPE - sag, "rope middle");
+    const rope = stanchions.model.affordances.find((site) => site.id === "rope")!;
+    near(rope.frame.translation.x, 0, "rope x");
+    near(rope.frame.translation.y, HEIGHT - ROPE / 2 - sag, "rope y");
+    near(rope.frame.translation.z, BASE / 2, "rope z");
+    near(rope.length!, (LENGTH - POST) / 9, "gripped length");
+  });
+
+  test("refuses a rope on the ground or on a base and bases that meet", (): void => {
+    for (const [change, reason] of [
+      [{ sag: 1 }, "The rope hangs clear of the ground."],
+      [{ plate: 0.99 }, "enters"],
+      [{ length: 0.3 }, "enters"],
+      [{ post: 0.4 }, "over the edge"],
+    ] as const) {
+      const refused = slack(change);
+      assert.ok(!refused.success, JSON.stringify(change));
+      assert.ok(
+        refused.errors.some((error) => JSON.stringify(error).includes(reason)),
+        `${JSON.stringify(change)}: ${JSON.stringify(refused.errors)}`,
+      );
+    }
+  });
 });
 
 describe("a sandbag", (): void => {
@@ -344,5 +397,30 @@ describe("a sandbag", (): void => {
       }
       assert.equal(bag.model.affordances.find((site) => site.id === "top")!.frame.translation.y, height);
     }
+  });
+
+  const own = (change: Partial<Record<AutoMovieArchetypeSandbag.Dimension, number>>) =>
+    obstacleCompiler.model.compile(AutoMovieArchetypeSandbag.create({
+      location: { file: "src/executable/cases/fixtureModels.test.ts", line: 385, column: 36 },
+      length: 0.55, height: 0.14, width: 0.33, edge: 0.04, mass: 22,
+      ...change,
+    }));
+
+  test("takes its author's sizes and is stepped on inside its cut edges", (): void => {
+    const bag = requireArchetypeFixture(own({}));
+    for (const [axis, size] of [["x", 0.55], ["y", 0.14], ["z", 0.33]] as const) {
+      const [least, most] = obstacleSpan(bag, axis);
+      near(most - least, size, `size along ${axis}`, 1e-9);
+    }
+    const top = bag.model.affordances.find((site) => site.id === "top")!;
+    near(top.depth!, 0.33 - 2 * 0.04, "flat top", 1e-9);
+    const edge = bag.model.affordances.find((site) => site.id === "edge")!;
+    near(edge.frame.translation.y, 0.14, "ledge height", 1e-9);
+    near(edge.frame.translation.z, 0.33 - 0.04, "ledge", 1e-9);
+  });
+
+  test("refuses edges that leave no flat face", (): void => {
+    for (const change of [{ edge: 0.07 }, { width: 0.08 }, { height: 0 }])
+      assert.ok(!own(change).success, JSON.stringify(change));
   });
 });
