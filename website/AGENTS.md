@@ -18,7 +18,7 @@ Write every page, label and doc under [documentation](../.agents/skills/promptin
 
 Show a card or a player from a baked take. Read `BakedManifest` at export. Load the gallery computation on demand only for an unbaked take, such as another take or a playground composition.
 
-A scene that plays must bake. The bake exits 1 and leaves `public/baked/` unchanged when a package refuses a scene's first take or the take fails its scene check. Resolve the failure under [scene records](../gallery/.agents/skills/scenes/records.md).
+The bake writes every take that can be drawn and prints what is wrong with it. A page shows such a take with its findings beside it. `pnpm run scenes` fails when a scene's first take has an error or fails its scene check. Resolve the failure under [scene records](../gallery/.agents/skills/scenes/records.md). The bake itself exits 1 only for a failed process or still.
 
 The guide in `src/content/docs/` tells the filmmaker what to do, what happens and why.
 

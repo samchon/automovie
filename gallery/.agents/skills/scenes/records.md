@@ -8,9 +8,9 @@ Review each declaration a scene uses under compiler ownership. Report an incorre
 
 Import only the roots of packages that the [production scaffold's manifest](../../../../packages/cli/scaffold/production/package.json) declares. A record that reaches internal paths or another package passes in the repository yet describes nothing a production can stage.
 
-## The specification survives a refusal
+## The specification survives a failure
 
-Write the scene as it should play. When a package refuses it, keep the grip, approach, objects, bodies and timing, and send the package's owner the smallest failing take. Changing inputs until the refusal disappears tests a different scene and hides the defect from every consumer.
+Write the scene as it should play. When a package cannot play it as declared, keep the grip, approach, objects, bodies and timing, and send the package's owner the smallest failing take. Changing inputs until the finding disappears tests a different scene and hides the defect from every consumer.
 
 Change a record only when the record itself contradicts its stated outcome, and name the input that was wrong.
 
@@ -21,7 +21,7 @@ A scene plays or is planned.
 - A composed scene publishes at least one take, and its first take is the scene itself.
 - A planned scene has no composition and no take, and names the open issues it waits on. A scene that needs a command, mutual or archetype the packages do not ship is planned.
 
-A refusal of a shipped command is no status. The scene keeps playing, fails the bake and shows the refusal as an error until its owner fixes the package.
+A shipped command that fails is no status. The scene is still drawn and baked, shows the failure as an error and fails `pnpm run scenes` until its owner fixes the package.
 
 ## Takes on independent axes
 
