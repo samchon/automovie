@@ -1,0 +1,37 @@
+import type { IAutoMovieResolvedFrame, IAutoMovieResolvedStatement } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { growOpenSet } from "./growOpenSet";
+
+const frame = (link: number): IAutoMovieResolvedFrame =>
+  ({ type: "fixed", body: 0, link, site: -1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } });
+
+/** An addition on one frame of a body with two coordinates. It may move both. */
+const addition = (link: number): IAutoMovieResolvedStatement => ({
+  statement: { type: "addition", on: [{ type: "frame" }] }, frames: [frame(link), frame(0)], from: 0, to: 1, cuts: new Int32Array(),
+}) as unknown as IAutoMovieResolvedStatement;
+
+/** What is open once the first coordinate is, by the statements for whose frame a place is asked. */
+const grow = (statements: readonly IAutoMovieResolvedStatement[], asked: readonly number[]): readonly [unknowns: readonly number[], statements: readonly number[]] => {
+  const props = {
+    staging: { bodies: [{ rig: { couplings: [] } }], statements },
+    schedule: { seconds: Float64Array.of(0, 2) },
+    reads: { statements: statements.map(() => ({ may: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }] })) },
+    wanted: asked.map((statement) => ({ statement, target: 0, place: null, attitude: null })),
+  } as unknown as AutoMovieKinematicsBaseChecking.IProps;
+  const open = growOpenSet(props, Int32Array.of(0), new Set(), { start: 0, end: 2 }, { unknowns: new Set([1]), statements: new Set() });
+  return [[...open.unknowns].sort(), [...open.statements].sort()];
+};
+
+describe("What joins an open set", (): void => {
+  test("an addition joins once a place is asked for its frame, and not before", (): void => {
+    assert.deepEqual(grow([addition(1)], []), [[1], []]);
+    assert.deepEqual(grow([addition(1)], [0]), [[1, 2], [0]]);
+  });
+
+  test("the place that is asked for the first addition on a frame counts for every later one on it", (): void => {
+    assert.deepEqual(grow([addition(1), addition(1), addition(2)], [0]), [[1, 2], [0, 1]]);
+  });
+});
