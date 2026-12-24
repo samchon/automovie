@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+
 /** Share of the width below which a slab is none. Its mean would only tell rounding. */
 const THIN: number = 1 / 67_108_864;
 
@@ -33,6 +35,6 @@ function sumBelow(level: number, low: number, middle: number, high: number): num
   if (level <= low) return 0;
   if (level >= high) return level - (low + middle + high) / 3;
   // Below the middle corner the cut part grows with the square, and above it the rest shrinks so.
-  if (level < middle) return (level - low) ** 3 / (3 * (middle - low) * (high - low));
-  return level - (low + middle + high) / 3 + (high - level) ** 3 / (3 * (high - low) * (high - middle));
+  if (level < middle) return Math3.pow(level - low, 3) / (3 * (middle - low) * (high - low));
+  return level - (low + middle + high) / 3 + Math3.pow(high - level, 3) / (3 * (high - low) * (high - middle));
 }

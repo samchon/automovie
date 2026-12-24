@@ -1,22 +1,11 @@
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import { FRAME } from "./FRAME";
 import type { IFrameReader } from "./IFrameReader";
+import type { IShade } from "./IShade";
 import { readPoint } from "./readPoint";
 import { readSize } from "./readSize";
 import { readSolidSphere } from "./readSolidSphere";
 import { turnVector } from "./turnVector";
-
-/** A body that lies in the lee of another one. */
-export interface IShade {
-  /** Second at which it was read first. */
-  readonly second: number;
-
-  /** Place in the list of the body that meets the stream first. */
-  readonly front: number;
-
-  /** Place of the one behind it. */
-  readonly back: number;
-}
 
 /** A ball around all solids of a body, with the speed of the link of the first one. */
 interface IExtent {

@@ -19,7 +19,7 @@ import { walkToCommonLink } from "./walkToCommonLink";
 const SLACK: number = 0.001;
 
 /** Share of a parameter at which halving ends when the request states no resolution. */
-const RESOLUTION: number = 2 ** -20;
+const RESOLUTION: number = 1 / 1_048_576;
 
 /**
  * Prove each pair over the domain.
