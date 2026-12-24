@@ -3,12 +3,12 @@ import type { IAutoMovieModelLod } from "../subject/IAutoMovieModelLod";
 /**
  * One camera-selected runtime representation for a compiled population. A
  * resolvable canonically encodable model group digest covers its parts,
- * skeleton and materials; a missing or unencodable group instead hashes an
+ * rig and materials; a missing or unencodable group instead hashes an
  * explicit identity marker.
  */
 export interface IAutoMovieCompiledFormationLod extends IAutoMovieModelLod {
   /**
-   * Canonical digest of the referenced model group, including parts, skeleton
+   * Canonical digest of the referenced model group, including parts, rig
    * and materials, or the producer's explicit missing/unencodable reference
    * marker digest.
    */

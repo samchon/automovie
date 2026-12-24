@@ -8,9 +8,9 @@ export namespace IAutoMovieModelPartPoints {
    *
    * A primitive part is tessellated by the engine's kernel and a mesh part read
    * as stated; each vertex is moved by the part's own transform and, for a part
-   * attached to a bone of the model's skeleton, then by that bone's world rest
-   * placement (position and rotation, unit scale). A bone the rest pose does
-   * not resolve leaves its parts unattached. Positions are read as whole `x, y,
+   * attached to a link of the model's rig, then by the place of that link at rest
+   * (position and rotation, unit scale). A link that the rig does not have
+   * leaves its parts unattached. Positions are read as whole `x, y,
    * z` triples and a trailing partial triple is ignored. Units are model
    * metres.
    *

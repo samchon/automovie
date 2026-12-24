@@ -50,6 +50,6 @@ export interface IAutoMovieNode {
   /** Id of an attached light, or `null`. */
   light: string | null;
 
-  /** Id of the skin that binds this node's mesh to a skeleton, or `null`. */
+  /** Id of the skin that binds this node's mesh to other nodes, or `null`. */
   skin: string | null;
 }
