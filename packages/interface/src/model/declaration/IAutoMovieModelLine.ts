@@ -61,6 +61,16 @@ export interface IAutoMovieModelLine {
    * the line is drawn between its ends and no more.
    */
   matter?: IAutoMovieModelLine.IMatter;
+
+  /**
+   * Greatest distance in metres by which the pieces of a line with `matter` and a
+   * `length` may leave the curve in which it hangs. A smaller one makes more pieces.
+   * Absent, the pieces follow from its stiffness, and a warning tells how far they can
+   * miss.
+   *
+   * @exclusiveMinimum 0
+   */
+  deviation?: number;
 }
 
 /** Where a line is made fast, and how a flat one lies. */

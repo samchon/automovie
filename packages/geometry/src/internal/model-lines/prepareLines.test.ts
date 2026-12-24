@@ -235,6 +235,17 @@ test("the measured matter of a line reaches the compiled line and changes nothin
     assert.ok(!refused.success);
     assert.deepEqual(refused.errors.map((error) => error.segments), [["lines", 0]]);
   }
+  // How closely its pieces follow the hanging curve is stated for a line that can hang.
+  const hanging: IAutoMovieModelLine = { ...rein, matter, length: 5 };
+  const [loose, close] = [compile([hanging]), compile([{ ...hanging, deviation: 0.001 }])];
+  assert.deepEqual(close.model.spans, [{ ...loose.model.spans[0]!, deviation: 0.001 }]);
+  assert.deepEqual([close.model.parts, close.model.masses], [loose.model.parts, loose.model.masses]);
+  assert.notEqual(close.key, loose.key);
+  for (const wrong of [{ ...hanging, deviation: 0 }, { ...hanging, matter: undefined, deviation: 0.001 }, { ...hanging, length: undefined, deviation: 0.001 }]) {
+    const refused = modelAttempt("model.assembly", () => compile([wrong]));
+    assert.ok(!refused.success);
+    assert.match(refused.errors[0]!.reason, /deviation of line/);
+  }
 });
 
 test("missing, negative and unrepresentable line inputs report their own source rows", (): void => {

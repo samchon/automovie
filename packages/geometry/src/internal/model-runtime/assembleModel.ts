@@ -163,14 +163,16 @@ export function assembleModel(
   const aligned: Map<string, IAutoMovieTransform> = new Map();
   for (const [index, line] of input.lines.entries()) {
     try {
-      const { id, radius = null, section = null, length, from, to, matter = null, ...appearance } = line;
+      const { id, radius = null, section = null, length, from, to, matter = null, deviation, ...appearance } = line;
       if ((radius === null) === (section === null)) throw new RangeError(`Line ${id} needs a radius or a section`);
       if (radius !== null && radius <= 0 || section && Math.min(section.width, section.thickness, norm(section.across)) <= 0 || (length ?? 0) < 0 || (line.density ?? 1) <= 0 || (line.share ?? 0) < 0)
         throw new RangeError(`Invalid line dimensions or mass basis on ${id}`);
       if (matter && (matter.stretch !== null && matter.stretch <= 0 || Math.min(matter.bend, matter.twist, matter.damping) < 0))
         throw new RangeError(`The matter of line ${id} needs a stretch above 0 and no other value below it`);
+      if (deviation !== undefined && (deviation <= 0 || matter === null || length === undefined))
+        throw new RangeError(`The deviation of line ${id} needs a value above 0, and the matter and the length of the line`);
       const spec: IAutoMovieCompiledModel.ILine = { id, radius, section: section && { ...section, across: across(from, section.across) },
-        length: length ?? null, matter, from: endpoint(from), to: endpoint(to) };
+        length: length ?? null, matter, ...(deviation !== undefined && { deviation }), from: endpoint(from), to: endpoint(to) };
       const { span, frames, across: width } = resolveLine(spec, parts, affordances);
       for (const [site, frame] of frames) {
         if (aligned.has(site)) throw new RangeError(`Several lines orient ${site}`);

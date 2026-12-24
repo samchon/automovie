@@ -32,5 +32,6 @@ export const MODEL_LINE_FIELD: ModelField.IRecord<IAutoMovieModelLine> = {
         source: MODEL_PLACE.word,
       },
     },
+    deviation: MODEL_PLACE.metres,
   },
 };

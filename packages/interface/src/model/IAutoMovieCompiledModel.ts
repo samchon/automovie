@@ -303,6 +303,12 @@ export namespace IAutoMovieCompiledModel {
 
     /** What was measured of its matter, or `null` for a line that is only drawn. */
     matter: IAutoMovieModelLine.IMatter | null;
+
+    /**
+     * Greatest distance in metres by which its pieces may leave the curve in which it
+     * hangs. Absent, none was stated.
+     */
+    deviation?: number;
   }
 
   /** Where a line is made fast. */
