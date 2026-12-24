@@ -34,7 +34,7 @@ import {
   AutoMovieKinematicsStretchOrder,
   AutoMovieKinematicsTreeSweep,
 } from "@automovie/kinematics";
-import { AutoMoviePhysicsFlight } from "@automovie/physics";
+import { AutoMoviePhysicsFlight, AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
 
 import type { IPasses } from "./IPasses";
 
@@ -87,6 +87,7 @@ export function registerPasses(
   const layApproach = keep("approach", AutoMovieKinematicsApproachLaying.lay);
   const moveMass = keep("mass", AutoMovieKinematicsMassMovement.move);
   const fly = keep("flight", AutoMoviePhysicsFlight.fly);
+  const simulateLoose = keep("loose", AutoMoviePhysicsLooseSimulation.simulate);
   const proveMass = keep("massProof", AutoMovieKinematicsMassProof.prove);
   const checkBase = keep("check", AutoMovieKinematicsBaseChecking.check);
   const writeMotion = keep("motion", AutoMovieKinematicsMotionWriting.write);
@@ -106,6 +107,7 @@ export function registerPasses(
     layApproach: layApproach(context),
     moveMass: moveMass(context),
     fly: fly(context),
+    simulateLoose: simulateLoose(context),
     proveMass: proveMass(context),
     checkBase: checkBase(context),
     writeMotion: writeMotion(context),

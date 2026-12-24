@@ -54,7 +54,10 @@ export function boundKeys(
           if (way === 0 || !isBounded || end < 0) continue;
           const timed: IAutoMovieStagingResult<AutoMovieKinematicsPathTiming.ITiming, AutoMovieKinematicsPathTiming.ITiming | null> = passes.timeWay(
             `${unitOf(staging, number)}/${key.moment}/${coordinate}`,
-            { along, pace, start: Math.max(0, start), end, duration: null, marks: [], rests: [], tolerance: staging.staging.tolerance.time },
+            {
+              along, pace, start: Math.max(0, start), end, duration: null, marks: [], rests: [],
+              tolerance: staging.staging.tolerance.time, angle: staging.staging.tolerance.angle,
+            },
           );
           if (!timed.success) {
             timed.errors.forEach((error) => passes.tell(placeFinding(staging, number, error)));

@@ -94,6 +94,6 @@ function checkedAt(...worst: readonly number[]): AutoMovieKinematicsBaseChecking
     holds: [],
     untested: [],
     spans: [],
-    answers: { requirements: [], supports: [] },
+    answers: { requirements: [], supports: [], clearances: [] },
   };
 }

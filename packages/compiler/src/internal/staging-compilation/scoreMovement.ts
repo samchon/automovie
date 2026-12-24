@@ -7,9 +7,6 @@ import { needsTime } from "./needsTime";
 
 type IMiss = AutoMovieKinematicsBaseChecking.IMiss;
 
-/** Cells of time in a second. They count from second 0 and follow no knot of a movement. */
-const CELLS: number = 60;
-
 /** Rank of the distance between two bodies that no statement asks for. */
 const CLEARANCE_RANK: AutoMovieStagingRank = 200;
 
@@ -29,15 +26,15 @@ export function scoreMovement(
   { answers }: Pick<AutoMovieKinematicsBaseChecking.IChecked, "answers">,
 ): IMovementScore {
   const found: Map<AutoMovieStagingRank, number[]> = new Map();
-  for (const list of [answers.requirements, answers.supports])
+  for (const list of [answers.requirements, answers.supports, answers.clearances])
     for (const { violations } of list)
       for (const miss of violations) {
         const rank: AutoMovieStagingRank | null = rankOf(statements, miss);
-        // A knot is allowed to miss by its tolerance.
-        if (rank === null || !(miss.weight > 1)) continue;
-        const misses: number[] = found.get(rank) ?? [];
-        found.set(rank, misses);
-        for (let cell: number = 0; cell < cellsOf(miss); ++cell) misses.push(Math.ceil(miss.weight));
+        if (rank === null) continue;
+        // A cell is allowed to miss by its tolerance.
+        const over: readonly number[] = Array.from(miss.cells.weights).filter((weight) => weight > 1);
+        if (over.length === 0) continue;
+        found.set(rank, [...(found.get(rank) ?? []), ...over.map(Math.ceil)]);
       }
   return Array.from(found, ([rank, misses]): IMovementScore.IRank => ({ rank, misses: misses.sort((a, b) => (a < b ? 1 : a > b ? -1 : 0)) })).sort(
     (a, b) => (a.rank < b.rank ? -1 : 1),
@@ -58,14 +55,4 @@ function rankOf(
   if (needsTime({ of })) return Infinity;
   if (of.field === "support") return SUPPORT_RANK;
   return of.field === "clearance" ? CLEARANCE_RANK : -Infinity;
-}
-
-/**
- * Number of cells that a miss touches. One second alone lies in one cell.
- *
- * @todo Read the greatest miss of each cell once the check hands it out. Until then the greatest
- * one of the interval stands in all of its cells.
- */
-function cellsOf({ interval: { start, end } }: IMiss): number {
-  return Math.max(1, Math.ceil(end * CELLS) - Math.floor(start * CELLS));
 }

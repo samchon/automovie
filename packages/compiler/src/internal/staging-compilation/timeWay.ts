@@ -42,6 +42,7 @@ export function timeWay(props: {
     }),
     rests: Array.from(laid.corners, (at): AutoMovieKinematicsPathTiming.IRest => ({ at, seconds: 0 })),
     tolerance: props.staging.staging.tolerance.time,
+    angle: props.staging.staging.tolerance.angle,
   });
   // A timing beside an error is not taken over here, only what the error says.
   return answer.success ? answer : { ...answer, value: null };

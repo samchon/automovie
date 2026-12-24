@@ -29,7 +29,7 @@ import type {
   AutoMovieKinematicsStretchOrder,
   AutoMovieKinematicsTreeSweep,
 } from "@automovie/kinematics";
-import type { AutoMoviePhysicsFlight } from "@automovie/physics";
+import type { AutoMoviePhysicsFlight, AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
 
 /**
  * The services that one compilation calls, bound to its request.
@@ -51,6 +51,7 @@ export interface IPasses {
   readonly layApproach: IPasses.IRecorded<typeof AutoMovieKinematicsApproachLaying.lay>;
   readonly moveMass: IPasses.IRecorded<typeof AutoMovieKinematicsMassMovement.move>;
   readonly fly: IPasses.IRecorded<typeof AutoMoviePhysicsFlight.fly>;
+  readonly simulateLoose: IPasses.IRecorded<typeof AutoMoviePhysicsLooseSimulation.simulate>;
   readonly proveMass: IPasses.IRecorded<typeof AutoMovieKinematicsMassProof.prove>;
   readonly checkBase: IPasses.IRecorded<typeof AutoMovieKinematicsBaseChecking.check>;
   readonly writeMotion: IPasses.IRecorded<typeof AutoMovieKinematicsMotionWriting.write>;
