@@ -10,13 +10,13 @@ description: Maintains the shared test runner, comparison helpers, the SDK bound
 - Load one instance of each module for all test files of a run. Leave an installed package to Node, because a bundled copy is a second instance and an addon can install into a different `three`. Declare each installed package a source imports in the manifest of that source's package.
 - Build from the current sources on every run. Vitest's `fsModuleCache` keys a test file by its own text, so keep it off.
 - Give each run its own output folder. Remove another run's folder only after its process has exited.
-- Hold a file to its limit from outside the worker, since a loop that never gives back control lets no timer of the worker fire. Record a stopped file as `not finished`, fail the run for it and play the files behind it. Keep a file's limit above every limit a test states for itself.
+- Hold a file to its limit from outside the worker, since a loop that never yields lets no timer of the worker fire. Record a stopped file as `not finished`, fail the run for it and play the files behind it. Keep a file's limit above every limit a test states for itself.
 
 After changing the runner, run one suite before and after a change to a workspace source it reaches, and a suite each that imports a library addon, replaces modules and reaches a source locating files beside itself.
 
 ## Comparison helpers
 
-Add a helper here only when it is pure, used by several packages and independent of any package's code. Write its comparison under [expectations](../../../../.agents/skills/development/testing/unit.md#expectations).
+Add a helper here only when it is pure, used by several packages and independent of any package's code.
 
 ## SDK boundary
 
