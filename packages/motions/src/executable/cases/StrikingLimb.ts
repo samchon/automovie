@@ -10,9 +10,9 @@ export namespace StrikingLimb {
     return m.upperArm + m.forearm + m.hand;
   }
 
-  /** Metres from the hip through the shank and the pointed foot. */
-  export function leg(m: Pick<IAutoMovieBodyMeasure, "thigh" | "shank" | "footLength">): number {
-    return m.thigh + m.shank + m.footLength;
+  /** Metres from the hip to the ankle, where the shin that lands a kick ends. */
+  export function leg(m: Pick<IAutoMovieBodyMeasure, "thigh" | "shank">): number {
+    return m.thigh + m.shank;
   }
 
   /** Metres from the hip to the front of the folded knee. */

@@ -45,8 +45,9 @@ export function strikingScenarios(
   a: IAutoMovieBodyMeasure,
   b: IAutoMovieBodyMeasure,
 ): Record<strikingScenarios.Family, () => strikingScenarios.IScenario> {
-  const punching: number = PUNCH_RANGE * Math.min(StrikingLimb.arm(a), StrikingLimb.arm(b));
-  const kicking: number = KICK_RANGE * Math.min(StrikingLimb.leg(a), StrikingLimb.leg(b));
+  // The fingertips touch before a punch, and the ankle before a kick that lands with the shin.
+  const punching: number = touching(a, b, StrikingLimb.arm);
+  const kicking: number = touching(a, b, StrikingLimb.leg);
   return {
     "striking-jab-cover": () => ({
       a: guarded("a", "left").play(straight("jab", "left", "left", "b")),
@@ -144,7 +145,7 @@ export function strikingScenarios(
         id: "knee", location: LOCATION,
       }),
       b: guarded("b", "left", 2),
-      gap: KNEE_RANGE * StrikingLimb.knee(a) + b.chestDepth / 2,
+      gap: StrikingLimb.knee(a) + b.chestDepth / 2,
       strikes: [{ performer: "a", action: "knee", bone: "rightLowerLeg", meets: ["trunk", "guard"] }],
     }),
     "striking-air": () => ({
@@ -224,10 +225,15 @@ export namespace strikingScenarios {
   }
 }
 
-/** Partner distances as shares of the bare limb: inside its full reach, so a short step lands. */
-const PUNCH_RANGE: number = 1.14;
-const KICK_RANGE: number = 0.89;
-const KNEE_RANGE: number = 1;
+/**
+ * Metres between two people who may both strike: each touches the front of the other's chest
+ * with the end of a stretched limb, so that a turn of the body or a short step drives it in.
+ */
+function touching(
+  a: IAutoMovieBodyMeasure, b: IAutoMovieBodyMeasure, limb: (body: IAutoMovieBodyMeasure) => number,
+): number {
+  return Math.min(limb(a) + b.chestDepth / 2, limb(b) + a.chestDepth / 2);
+}
 
 type Outcome = Strike.IBlow["outcome"];
 type Against = Strike.IDefend["against"];
