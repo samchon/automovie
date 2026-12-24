@@ -18,8 +18,10 @@ import { readLayerGarment } from "./readLayerGarment";
 /**
  * Cut only the sections read by each garment. Retain errors in dressing order.
  *
- * @returns The cuts of the layers up to the first that has none, or null where a layer
- *   states a support or a cloth that nothing can hang on.
+ * A layer that has no sewn cut, or whose support or cloth nothing can hang on, is left out
+ * by itself and all others are worn.
+ *
+ * @returns The cut of each layer that is worn, with the layer's place in the dressing.
  */
 export function dressingCuts(
   context: IAutoMovieCompilerQueryContext,
@@ -31,16 +33,16 @@ export function dressingCuts(
     target: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing["wearer"]> | undefined,
   ) => IAutoMovieResult<IAutoMovieGarmentSection, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null>,
 ): IAutoMovieResult<
-  IAutoMovieGarmentCut[],
+  IDressingCut[],
   IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
-  IAutoMovieGarmentCut[] | null
+  IDressingCut[]
 > {
   const errors: ReturnType<typeof admitDressingLayers> = admitDressingLayers(
     layers,
   );
-  const admitted: boolean = errors.length === 0;
+  const unfit: ReadonlySet<string | number | undefined> = new Set(errors.map(({ segments }) => segments[1]));
   const warnings: typeof errors = [];
-  const cuts: IAutoMovieGarmentCut[] = [];
+  const cuts: IDressingCut[] = [];
   for (const [index, layer] of layers.entries()) {
     const garment: ReturnType<typeof readLayerGarment> = readLayerGarment(
       context,
@@ -108,10 +110,17 @@ export function dressingCuts(
         "the support fabric density", "The cut and the fabric assign different masses."));
     if (result.value.topology === null)
       errors.push(humanFinding("human.layers", "closure", path, "a sewn topology", "A flat pattern cannot be worn."));
-    if (cuts.length === index) cuts.push(result.value);
+    else if (!unfit.has(index)) cuts.push({ layer: index, cut: result.value });
   }
   const told = warnings.length ? { warnings } : {};
   return errors.length
-    ? { success: false, value: admitted ? cuts : null, errors, ...told }
+    ? { success: false, value: cuts, errors, ...told }
     : { success: true, value: cuts, ...told };
+}
+
+/** A layer that can be worn. */
+interface IDressingCut {
+  /** The layer's place in the dressing. */
+  readonly layer: number;
+  readonly cut: IAutoMovieGarmentCut;
 }

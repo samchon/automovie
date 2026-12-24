@@ -9,7 +9,11 @@ import type {
   IAutoMovieModelProducts,
 } from "@automovie/interface";
 
-/** Publish a static dressing only after the requested rest coverage has passed. */
+/**
+ * Publish a static dressing only after the requested rest coverage has passed.
+ *
+ * @param layers The declared layers, of which some may not be worn.
+ */
 export function dressingScene(
   id: string,
   layers: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing["layers"]>,
@@ -46,8 +50,8 @@ export function dressingScene(
   }
   for (const [index, mesh] of dressed.body.entries())
     append(`body.${index}`, "body", mesh);
-  for (const [index, layer] of dressed.layers.entries())
-    append(`layer.${layer.id}`, layer.id, layer.surface.mesh, layers[index]!.color);
+  for (const { id, surface } of dressed.layers)
+    append(`layer.${id}`, id, surface.mesh, layers.find((layer) => layer.id === id)!.color);
   return {
     id,
     name: id,

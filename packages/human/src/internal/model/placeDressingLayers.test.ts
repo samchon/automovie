@@ -142,6 +142,39 @@ test("the solver meets a coarser skin and keeps its deviation as further clearan
   assert.equal(support.clearance, layer.clearance + WEARER_DEVIATION);
 });
 
+test("a layer without a place leaves the ones outside it on the person", (): void => {
+  const outer = {
+    ...layer, id: "outer", at: { x: 0, y: 0, z: 2 }, fabric: { ...layer.fabric, id: "felt", thickness: 0.02 }, color: "#00ff00",
+  };
+  const layers = [{ ...layer, color: "#ff0000" }, { ...layer, id: "loose", color: "#0000ff" }, outer];
+  // Its triangles are sewn to nothing that could be placed.
+  const loose: IAutoMovieGarmentCut = { ...cut, topology: null };
+  const placed = placeDressingLayers(surface, layers, [cut, loose, cut], {});
+  assert.ok(!placed.success);
+  assert.deepEqual(placed.errors.map(({ segments }) => segments), [["layers", 1]]);
+  assert.deepEqual(placed.value!.map(({ id, support }) => [id, support.fabric.id]), [["patch", "synthetic"], ["outer", "felt"]]);
+  const fit = bindDressingFit(surface, layers, placed.value!, undefined);
+  assert.ok(fit.success);
+  assert.deepEqual(fit.value.layers.map(({ name, color }) => [name, color]),
+    [["patch", { r: 1, g: 0, b: 0 }], ["outer", { r: 0, g: 1, b: 0 }]]);
+  // A layer that was left out before is still counted by the findings on the others.
+  const later = placeDressingLayers(surface, [layers[0]!, { ...outer, index: 2 }], [cut, loose], {});
+  assert.ok(!later.success);
+  assert.deepEqual(later.errors.map(({ segments }) => segments), [["layers", 2]]);
+});
+
+test("a garment without a colour or a region without a garment leaves the others bound", (): void => {
+  const layers = [{ ...layer, color: "#ff0000" }, { ...layer, id: "outer", at: { x: 0, y: 0, z: 2 } }];
+  const placed = placeDressingLayers(surface, layers, [cut, cut], {});
+  assert.ok(placed.success);
+  const fit = bindDressingFit(surface, layers, placed.value, {
+    standoff: { minimum: 0, maximum: 1 }, regions: [{ name: "hand", by: ["glove"], parts: [] }],
+  });
+  assert.ok(!fit.success);
+  assert.deepEqual(fit.errors.map(({ segments }) => segments), [["layers", 1, "color"], ["coverage", "regions", 0]]);
+  assert.deepEqual(fit.value?.layers.map(({ name }) => name), ["patch"]);
+});
+
 test("a layer publishes the resolved origin of its landmark and offset", (): void => {
   const panel: IAutoMovieGarmentCut = { ...cut, topology: {
     flat: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 },

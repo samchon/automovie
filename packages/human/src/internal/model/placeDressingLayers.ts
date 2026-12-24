@@ -35,13 +35,17 @@ import { separated } from "./separated";
  * A rigid chart preserves both yarn lengths. A seam whose endpoints still
  * disagree requires a drape solution and cannot be averaged into contact.
  *
- * What is wrong with a layer is told beside the layers that could be placed, the innermost ones up to the first that has
- * no place. A garment that the solver could not bring to rest, or that does not fit, is worn as well as it can be.
+ * What is wrong with a layer is told beside the layers that could be placed. A layer that has no place is left out by
+ * itself, and the next one lies on those that are there. A garment that the solver could not bring to rest, or that does
+ * not fit, is worn as well as it can be.
+ *
+ * @param layers The supports of the cuts, innermost first. Each may state its `index` in the dressing, which the findings
+ *   name. Absent: its place in this list.
  */
 export function placeDressingLayers(
   wearer: IAutoMovieModelProducts["wearer"],
-  layers: readonly Pick<IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing.ILayer>,
-    "id" | "at" | "clearance" | "fabric" | "stretch" | "fastened">[],
+  layers: readonly (Pick<IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing.ILayer>,
+    "id" | "at" | "clearance" | "fabric" | "stretch" | "fastened"> & { readonly index?: number })[],
   cuts: readonly IAutoMovieGarmentCut[],
   centers: Readonly<Record<string, IAutoMovieVector3>>,
   vertices?: readonly number[],
@@ -74,7 +78,7 @@ export function placeDressingLayers(
       return humanFinding(
         "human.layers",
         kind,
-        ["layers", index],
+        ["layers", layer.index ?? index],
         "a separated, fully registered rest placement",
         reason,
       );
@@ -175,7 +179,6 @@ export function placeDressingLayers(
         );
         continue;
       }
-      if (placed.length !== index) continue;
       bearing ??= bear(wearer);
       const solved = solver.wear(
         cut,
@@ -186,10 +189,10 @@ export function placeDressingLayers(
           clearance: layer.clearance + WEARER_DEVIATION,
         },
         left,
-        placed.map((other, i) => ({
+        placed.map((other) => ({
           positions: other.surface.mesh.positions,
           indices: other.surface.mesh.indices!,
-          clearance: (layers[i]!.fabric.thickness + layer.fabric.thickness) / 2,
+          clearance: (other.support.fabric.thickness + layer.fabric.thickness) / 2,
         })),
       );
       if (!solved.success)
@@ -260,8 +263,8 @@ export function placeDressingLayers(
     if (positions.length !== topology.flat.length * 3) continue;
     const box: IAutoMovieSoftBounds = bounds(positions);
     if (!drape && (!separated(box, body, layer.clearance) || placed.some(
-      (other: IAutoMovieModelProducts.ILayer, i: number): boolean =>
-        !separated(box, other.surface.bounds!, (layers[i]!.fabric.thickness + layer.fabric.thickness) / 2),
+      (other: IAutoMovieModelProducts.ILayer): boolean =>
+        !separated(box, other.surface.bounds!, (other.support.fabric.thickness + layer.fabric.thickness) / 2),
     ))) {
       refuse(
         "uncertain",
@@ -269,7 +272,6 @@ export function placeDressingLayers(
       );
       continue;
     }
-    if (placed.length !== index) continue;
     placed.push({
       id: layer.id,
       origin: { ...origin },

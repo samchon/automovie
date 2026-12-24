@@ -31,6 +31,11 @@ import { separated } from "./separated";
  * extension, separation and coverage after rounding to the requested draw
  * buffers, including for a translation. On request a solver also measures how
  * each garment lies on the skin and on those beneath it.
+ *
+ * A layer that cannot be drawn is left out by itself, and a region that no layer covers
+ * keeps none from being bound. Both are told beside the fit.
+ *
+ * @param declarations The declared layers, of which some may not be placed.
  */
 export function bindDressingFit(
   wearer: IAutoMovieModelProducts["wearer"],
@@ -40,11 +45,21 @@ export function bindDressingFit(
   vertices?: readonly number[],
   covered?: (triangle: number, layer: string) => void,
   solver?: IAutoMovieGarmentSolver,
-): IAutoMovieResult<IAutoMovieGarmentStretchFit, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
+): IAutoMovieResult<
+  IAutoMovieGarmentStretchFit,
+  IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
+  IAutoMovieGarmentStretchFit | null
+> {
   const errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
   const layers: IAutoMovieGarmentStretchFit.ILayer[] = [];
-  for (const [index, layer] of placed.entries()) {
-    const color: string | undefined = declarations[index]!.color;
+  const worn: {
+    readonly declared: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing.ILayer>;
+    readonly cut: IAutoMovieModelProducts.ILayer["cut"];
+  }[] = [];
+  for (const layer of placed) {
+    const index: number = declarations.findIndex(({ id }) => id === layer.id);
+    const declared = declarations[index]!;
+    const color: string | undefined = declared.color;
     const { positions, indices } = layer.surface.mesh;
     if (!color || !indices) {
       errors.push(
@@ -58,6 +73,7 @@ export function bindDressingFit(
       );
       continue;
     }
+    worn.push({ declared, cut: layer.cut });
     layers.push({
       name: layer.id,
       color: AutoMovieGeometryMath.srgbHexToLinearColor(color),
@@ -66,14 +82,11 @@ export function bindDressingFit(
     });
   }
   for (const [index, region] of coverage?.regions.entries() ?? []) {
-    const present: boolean = placed.some(
-      (layer: IAutoMovieModelProducts.ILayer): boolean =>
-        region.by.includes(layer.id),
-    );
+    const present: boolean = layers.some(({ name }): boolean => region.by.includes(name));
     if (!present) errors.push(humanFinding("human.fit", "reference", ["coverage", "regions", index],
       "a garment assigned to this region", `${region.name}: No layer covers the requested region.`, region.name));
   }
-  if (errors.length) return { success: false, value: null, errors };
+  if (errors.length && !layers.length) return { success: false, value: null, errors };
   const rest: Float64Array = Float64Array.from(wearer.positions);
   const neutral: IAutoMovieModelProducts["wearer"] = {
     positions: rest,
@@ -92,16 +105,13 @@ export function bindDressingFit(
     (layer: IAutoMovieGarmentStretchFit.ILayer): Float64Array =>
       layer.positions.slice(),
   );
-  const limits = declarations.map((
-    layer: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing.ILayer>,
-    i: number,
-  ) => ({
+  const limits = worn.map(({ declared: layer, cut }) => ({
     clearance: layer.clearance, thickness: layer.fabric.thickness, stretch: layer.stretch,
     fabric: structuredClone(layer.fabric),
-    sewn: placed[i]!.cut.holds.length > 0 || placed[i]!.cut.topology!.seams.length > 0 ||
-      placed[i]!.cut.pattern.panels.length > 1,
-    flat: structuredClone(placed[i]!.cut.topology!),
-    held: placed[i]!.cut.holds.map(({ opening }) => opening),
+    sewn: cut.holds.length > 0 || cut.topology!.seams.length > 0 ||
+      cut.pattern.panels.length > 1,
+    flat: structuredClone(cut.topology!),
+    held: cut.holds.map(({ opening }) => opening),
     fastened: new Set(layer.fastened),
   }));
   const indices = limits.map(({ flat }) =>
@@ -436,5 +446,6 @@ export function bindDressingFit(
     }
     return report;
   }
-  return { success: true, value: { layers, update } };
+  const value: IAutoMovieGarmentStretchFit = { layers, update };
+  return errors.length ? { success: false, value, errors } : { success: true, value };
 }

@@ -129,6 +129,40 @@ test("sew a held tube around a post and preserve its rest placement on display",
   }
 });
 
+test("one faulty garment of three leaves the two others on the person in their own fabric", () => {
+  const stand = post(0.06);
+  const flat: IAutoMovieGarmentDeclaration = {
+    ...declaration, pieces: declaration.pieces.slice(0, 1), seams: [], holds: [],
+  };
+  // Three flat pieces before the post, one behind the other.
+  const layer = (id: string, color: string, z: number) => ({
+    id, location, garment: { ...flat, id, name: id }, color, at: { x: 0, y: 1, z }, fabric, clearance: 0.002, stretch: 0.05,
+  });
+  const dressing: IAutoMovieDressing = {
+    type: "dressing", id: "stand", location,
+    wearer: { type: "surface", positions: stand.positions, indices: stand.indices, joints: {} },
+    layers: [
+      layer("bib", "#ff0000", 0),
+      { ...layer("ghost", "#0000ff", 0.1), clearance: 0 },
+      { ...layer("apron", "#00ff00", 0.2), fabric: { ...fabric, id: "felt", thickness: 0.003 } },
+    ],
+  };
+  const compiler = new AutoMovieCompiler();
+  try {
+    const layers = compiler.model.product(dressing, { type: "layers" });
+    assert.ok(!layers.success);
+    assert.deepEqual(layers.errors.map(({ path }) => path), ["$.layers[1].clearance"]);
+    assert.deepEqual(layers.value?.map(({ id, support }) => [id, support.fabric.id]), [["bib", "sheet"], ["apron", "felt"]]);
+    const fit = compiler.model.product(dressing, { type: "fit" });
+    assert.deepEqual(fit.value?.layers.map(({ name, color }) => [name, color]),
+      [["bib", { r: 1, g: 0, b: 0 }], ["apron", { r: 0, g: 1, b: 0 }]]);
+    const scene = compiler.model.product(dressing, { type: "scene" });
+    assert.deepEqual(scene.value?.parts.map(({ id }) => id), ["body.0", "layer.bib", "layer.apron"]);
+  } finally {
+    compiler.close();
+  }
+});
+
 test("a cuff is held round the one of two legs that its layer names", () => {
   const legs = body(12, ...[0, 0.5].map((x) => [0.7, 1.2].map((y): Section => [x, y, 0.06, 0.06, 0.06])));
   const compiler = new AutoMovieCompiler();
