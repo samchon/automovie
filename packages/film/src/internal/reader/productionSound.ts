@@ -16,18 +16,27 @@ import type { ISpan } from "../edit-clock/ISpan";
 import { displayTime } from "../edit-clock/displayTime";
 import { exactSeconds } from "../edit-clock/exactSeconds";
 import { frameIndex } from "../edit-clock/frameIndex";
-import { frameTime } from "../edit-clock/frameTime";
 import { outputTime } from "../edit-clock/outputTime";
 import { subtractTime } from "../edit-clock/subtractTime";
+import type { ISoundOccurrenceSample } from "../sound-planning/ISoundOccurrenceSample";
 import { clonePropagationProfile } from "../sound-planning/clonePropagationProfile";
 import { prepareSoundPropagation } from "../sound-propagation/prepareSoundPropagation";
 import { soundPropagationProfileFindings } from "../sound-propagation/soundPropagationProfileFindings";
+import { addressText } from "../staged/addressText";
+import { slides } from "../staged/slides";
 import type { IShotReader } from "./IShotReader";
 import type { ProductionReader } from "./ProductionReader";
+import { filmInterval } from "./filmInterval";
+import { heardAt } from "./heardAt";
 import { isDeclaredEvent } from "./isDeclaredEvent";
 import { occurrenceSound } from "./occurrenceSound";
+import { slideOccurrence } from "./slideOccurrence";
 import { undeclaredTouches } from "./undeclaredTouches";
 
+/**
+ * List every sound that the plays of a film make by themselves: what their shots
+ * declare, what touches, and what slides.
+ */
 export function productionSound(
   production: ProductionReader,
 ): IAutoMovieMixFilmSound.IEventPreparation {
@@ -61,6 +70,38 @@ export function productionSound(
   }
   function sounds(event: IAutoMovieCompilerFilm.IEvent): boolean {
     return !!event.footfall || isDeclaredEvent(event) || touches.has(event);
+  }
+  /** What the air leaves of a sound on its way. Null when it cannot be told, which is an error. */
+  function propagate(span: ISpan, frame: number, path: string, filmSecond: number,
+    { rmsDistanceMeters, ...sample }: Pick<ISoundOccurrenceSample, "rmsDistanceMeters" | "sound" | "emitter">): IHeard | null {
+    let propagation: IAutoMovieProductionSoundEvent["propagation"];
+    if (profile) {
+      let end: number = Math.min(
+        edit.count,
+        frameIndex(span.activeEnd, edit.display.rate, "ceiling") ?? edit.count,
+      );
+      const boundary: IRatio | undefined = edit.boundaries.get(end - 1);
+      if (boundary && subtractTime(boundary, span.activeEnd).n === 0n) --end;
+      const arrival: ReturnType<typeof prepareSoundPropagation> = prepareSoundPropagation(
+        {
+          distanceMeters: rmsDistanceMeters,
+          referenceMeters: sample.sound?.referenceMeters,
+          emissionFrame: frame,
+          segmentEndFrame: end,
+          fps,
+          totalFrames: edit.count,
+          profile,
+        },
+        failures,
+      );
+      if (!arrival.success) {
+        for (const error of arrival.errors)
+          errors.push({ ...error, path, location: { filmTime: filmSecond, point: sample.emitter } });
+        return null;
+      }
+      propagation = arrival.value;
+    }
+    return propagation ? { propagation } : {};
   }
   const counts: Map<string, Map<string, number>> = new Map();
   for (const event of production.events) {
@@ -104,33 +145,8 @@ export function productionSound(
         );
     const t: IRatio | null = frame === null ? null : heardAt(edit, span, frame);
     if (frame === null || !t) continue;
-    let propagation: IAutoMovieProductionSoundEvent["propagation"];
-    if (profile) {
-      let end: number = Math.min(
-        edit.count,
-        frameIndex(span.activeEnd, edit.display.rate, "ceiling") ?? edit.count,
-      );
-      const boundary: IRatio | undefined = edit.boundaries.get(end - 1);
-      if (boundary && subtractTime(boundary, span.activeEnd).n === 0n) --end;
-      const arrival: ReturnType<typeof prepareSoundPropagation> = prepareSoundPropagation(
-        {
-          distanceMeters: rmsDistanceMeters,
-          referenceMeters: sample.sound?.referenceMeters,
-          emissionFrame: frame,
-          segmentEndFrame: end,
-          fps,
-          totalFrames: edit.count,
-          profile,
-        },
-        failures,
-      );
-      if (!arrival.success) {
-        for (const error of arrival.errors)
-          errors.push({ ...error, path, location: { filmTime: event.filmSecond, point: sample.emitter } });
-        continue;
-      }
-      propagation = arrival.value;
-    }
+    const heard: IHeard | null = propagate(span, frame, path, event.filmSecond, { rmsDistanceMeters, ...sample });
+    if (!heard) continue;
     let soundId: string = `${entry}:${shot}:${id}`;
     let seedKey: string = `${production.sequenceId}|${entry}|${shot}|${id}|${frame}`;
     if ((counts.get(event.entryId)?.get(id) ?? 0) > 1) {
@@ -171,9 +187,37 @@ export function productionSound(
       shot,
       frame,
       timeSeconds: displayTime(t),
-      ...(propagation ? { propagation } : {}),
+      ...heard,
       seed: AutoMovieGeometryCounterRandomOperations.hashFnv1a32(seedKey),
     });
+  }
+  for (const [entryId, play] of failures.length ? [] : production.plays) {
+    const entry: number = production.entryIndex(entryId)!;
+    const span: ISpan | undefined = edit.spans[entry];
+    if (!span || !play.staged) continue;
+    const [start, end] = filmInterval(span);
+    const rate: number = displayTime(span.speed);
+    for (const slide of slides(play.staged, { start, end }, rate / fps)) {
+      const { second } = slide;
+      const id: string = `${addressText(slide.relation.statement)}@slide`;
+      const path: string = `$input.entries[${span.index}].events[${JSON.stringify(id)}]`;
+      const result: ReturnType<typeof slideOccurrence> = slideOccurrence(play, slide, rate, path);
+      warnings.push(...(result.warnings ?? []).map((finding) => ({ ...finding, location: { ...finding.location, filmTime: second } })));
+      if (!result.success) errors.push(...result.errors.map((error) => ({ ...error, location: { ...error.location, filmTime: second } })));
+      if (!result.value) continue;
+      const frame: number | null = frameIndex(
+        outputTime(span, subtractTime(exactSeconds(second), span.origin)), edit.display.rate, "ceiling");
+      const t: IRatio | null = frame === null ? null : heardAt(edit, span, frame);
+      const heard: IHeard | null = frame === null || !t ? null : propagate(span, frame, path, second, result.value);
+      if (frame === null || !t || !heard) continue;
+      const { rmsDistanceMeters: _, ...sample } = result.value;
+      const { id: shot } = play.binding.shot;
+      const soundId: string = `${entry}:${shot}:${id}`;
+      events.push({
+        ...sample, id: soundId, event: id, shot, kind: "contact", frame, timeSeconds: displayTime(t), ...heard,
+        seed: AutoMovieGeometryCounterRandomOperations.hashFnv1a32(`${production.sequenceId}|${soundId}|${frame}`),
+      });
+    }
   }
   events.sort(
     (a, b): number => a.frame - b.frame || AutoMovieGeometryText.compareCodeUnits(a.id, b.id),
@@ -188,11 +232,5 @@ export function productionSound(
     : { success: true, value, ...advice };
 }
 
-/** The time of a frame, or null when the frame lies outside the visible part of the play. */
-function heardAt(edit: IEdit, span: ISpan, frame: number): IRatio | null {
-  const time: IRatio = edit.boundaries.get(frame) ??
-    frameTime(frame, edit.display.rate);
-  return subtractTime(time, span.activeStart).n < 0n || subtractTime(time, span.activeEnd).n >= 0n
-    ? null
-    : time;
-}
+/** The way of a sound through the air, or nothing where no profile tells it. */
+type IHeard = Pick<IAutoMovieProductionSoundEvent, "propagation">;
