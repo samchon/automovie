@@ -9,26 +9,7 @@ Measure what AutoMovie delivers by running commissions in the [examples workspac
 
 ## Scaffold wiring
 
-If `examples/` is missing, clone it at the AutoMovie root:
-
-```powershell
-git clone https://github.com/samchon/automovie-examples.git examples
-```
-
-Install this checkout's dependencies and run `pnpm --filter automovie prepare`. Run `pnpm run build` only if the benchmark resolves emitted packages.
-
-On a fresh checkout or after a scaffold change, refresh the workspace from the AutoMovie root:
-
-```powershell
-pnpm automovie create examples --workspace --name automovie-examples --force
-```
-
-To add missing scaffold files to a member, set `$member` to its path from `examples/` and run the checkout's CLI there instead of the examples wrapper:
-
-```powershell
-& ../node_modules/.bin/ttsx --no-plugins -P ../packages/cli/tsconfig.json `
-  ../packages/cli/src/bin.ts add $member --force
-```
+Clone a missing `examples/` at the AutoMovie root. On a fresh checkout or after a scaffold change, run `pnpm --filter automovie prepare` and refresh the workspace with this checkout's launcher, `pnpm automovie create examples --workspace --name automovie-examples --force`. Add missing scaffold files to a member with this checkout's CLI, run in `examples/`, never with the examples wrapper.
 
 Bring each selected member in line with the [starter manifest](../../../packages/cli/scaffold/production/package.json) and the current public SDK. Keep `resolve: { dedupe: ["three"] }` in its `vite.config.ts`, because a linked checkout resolves its own copy of Three. Report migrations outside the commission's authority before running affected cases.
 
