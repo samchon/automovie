@@ -1,4 +1,5 @@
 import type {
+  AutoMovieModelMaterial,
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
@@ -81,6 +82,8 @@ export namespace AutoMovieArchetypeTray {
    * - `leftHandle`, `rightHandle`: a tray's short end rims at `+X` and `-X`,
    *   taken from outside.
    * - `handle`: a basket's bar over its middle, along `Z`.
+   * - `fold`: the hinge that lets a basket's bar down toward `-X`; upright at
+   *   zero.
    * - `palm`: a serving tray's flat-hand hold under its floor's centre.
    * - `rest`: a serving tray's socket on its floor's centre, where a glass
    *   stands.
@@ -90,6 +93,7 @@ export namespace AutoMovieArchetypeTray {
     | "leftHandle"
     | "rightHandle"
     | "handle"
+    | "fold"
     | "palm"
     | "rest";
 
@@ -102,6 +106,7 @@ export namespace AutoMovieArchetypeTray {
    * - `wall`: floor and wall thickness.
    * - `grip`: basket carrying handle diameter.
    * - `clearance`: basket carrying bar height above rim.
+   * - `fold`: how far a basket's bar folds down, degrees; 80 when absent.
    * - `mass`: kilograms.
    */
   export type Dimension =
@@ -111,6 +116,7 @@ export namespace AutoMovieArchetypeTray {
     | "wall"
     | "grip"
     | "clearance"
+    | "fold"
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
@@ -132,8 +138,14 @@ export namespace AutoMovieArchetypeTray {
     /** Which carrier. */
     kind: K;
 
-    /** The kind's model; drawn from the seed when absent. */
+    /**
+     * The kind's model, or `specimen` for the author's own width, depth and
+     * height; drawn from the seed when absent.
+     */
     model?: IKindModels[K];
+
+    /** What it is made of; `composite` when absent. */
+    material?: AutoMovieModelMaterial;
 
     /** The model's id, unique in a scene; `tray` when absent. */
     id?: string;
@@ -147,11 +159,11 @@ export namespace AutoMovieArchetypeTray {
    * without read models.
    */
   export interface IKindModels {
-    /** IKEA's SMÖRLING, GRILLTIDER and SMULA trays. */
-    tray: "smorling" | "grilltider" | "smula";
+    /** IKEA's SMÖRLING, GRILLTIDER and SMULA trays, or the author's own. */
+    tray: "specimen" | "smorling" | "grilltider" | "smula";
 
-    /** IKEA's two RISATORP baskets. */
-    basket: "risatorp25" | "risatorp42";
+    /** IKEA's two RISATORP baskets, or the author's own. */
+    basket: "specimen" | "risatorp25" | "risatorp42";
   }
 
   /** The catalogued trays and baskets. */
@@ -159,7 +171,9 @@ export namespace AutoMovieArchetypeTray {
 
   /** Catalogued outer width, depth and height by kind and model. */
   export const MODELS: Readonly<{
-    [K in Kind]: Readonly<Record<IKindModels[K], Figures>>;
+    [K in Kind]: Readonly<
+      Record<Exclude<IKindModels[K], "specimen">, Figures>
+    >;
   }> = TRAY_MODELS;
 
   /** Published ranges by kind, of which there are none. */

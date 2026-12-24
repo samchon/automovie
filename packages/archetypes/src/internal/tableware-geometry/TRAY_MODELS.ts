@@ -13,7 +13,7 @@ import type { AutoMovieArchetypeTray } from "../../models/props/household/AutoMo
 export const TRAY_MODELS: Readonly<{
   [K in AutoMovieArchetypeTray.Kind]: Readonly<
     Record<
-      AutoMovieArchetypeTray.IKindModels[K],
+      Exclude<AutoMovieArchetypeTray.IKindModels[K], "specimen">,
       AutoMovieArchetypeTray.Figures
     >
   >;

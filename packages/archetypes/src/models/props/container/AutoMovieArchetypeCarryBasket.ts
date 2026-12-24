@@ -4,18 +4,20 @@ import { createCarryBasketArchetype } from "../../../internal/tableware-geometry
 import type { AutoMovieArchetypeTray } from "../household/AutoMovieArchetypeTray";
 
 /**
- * Constructs a RISATORP basket proxy with an inner floor and a raised carrying
- * bar.
+ * Constructs a carry basket with an inner floor, closed walls and a carrying bar
+ * that folds down.
  */
 export namespace AutoMovieArchetypeCarryBasket {
   /**
    * Build the selected carry basket with its base at model Y zero.
    *
    * The `inside` rectangle lies on the floor below the walls. The `handle` bar
-   * runs along Z above the rim at the authored `clearance`.
+   * runs along Z above the rim at the authored `clearance` and turns down toward
+   * `-X` about the hinge `fold`. Its posts stand outside the walls.
    *
-   * @param params Source location, scene ID, catalogue size and authored mass,
-   *   wall thickness, grip diameter and handle clearance.
+   * @param params Source location, scene ID, catalogue size or the author's own
+   *   outside, material, and authored mass, wall thickness, grip diameter,
+   *   handle clearance and fold.
    * @param seed Numeric seed for an omitted model choice.
    * @returns The carry basket model declaration.
    */
@@ -31,13 +33,15 @@ export namespace AutoMovieArchetypeCarryBasket {
 
   /**
    * The two recorded basket bodies, `risatorp25` and `risatorp42` by their
-   * width in centimetres.
+   * width in centimetres. With `specimen` the author states width, depth and
+   * height.
    */
-  export type Model = "risatorp25" | "risatorp42";
+  export type Model = "specimen" | "risatorp25" | "risatorp42";
 
   /**
    * Outer body width, depth, rim height, wall thickness, handle diameter and
-   * handle clearance in metres, and mass in kilograms.
+   * handle clearance in metres, the handle's fold in degrees, and mass in
+   * kilograms.
    */
   export type Dimension =
     | "depth"
@@ -45,15 +49,19 @@ export namespace AutoMovieArchetypeCarryBasket {
     | "wall"
     | "grip"
     | "clearance"
+    | "fold"
     | "mass"
     | "width";
 
-  /** Supported inner `inside` floor and raised `handle` along model Z. */
-  export type Affordance = "handle" | "inside";
+  /**
+   * Supported inner `inside` floor, raised `handle` along model Z and the hinge
+   * `fold` that lets the handle down, upright at zero.
+   */
+  export type Affordance = "handle" | "inside" | "fold";
 
-  /** Source location, scene ID, model and authored construction dimensions. */
+  /** Source location, scene ID, model, material and construction dimensions. */
   export type IParams = Pick<
     AutoMovieArchetypeTray.IKindParams<"basket">,
-    "location" | "id" | "model" | "mass" | "wall" | "grip" | "clearance"
+    "location" | "id" | "model" | "material" | Dimension
   >;
 }

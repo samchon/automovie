@@ -8,12 +8,12 @@ An open tray is a floor and four walls. Two end walls take a hooked hand each, a
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The clear inside is the outside less the walls, stated as a difference. Relations between wall, floor and rim are constraints that the compiler checks.
+The clear inside is the outside less the walls, stated as a difference. No inequality is written for it: the compiler refuses a tray whose walls leave no inside.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The carrier cases span the authored length, width and height. The tray tests refuse missing measurements and walls that leave no room.
+The carrier cases span a read tray's and an author's own length, width and height and read the places of palm, load and hand. The tray tests refuse missing measurements and walls that leave no room. The author's own tray is written and has not run; the repair is its first run in CI.
 
-- satisfied: true
+- satisfied: false
