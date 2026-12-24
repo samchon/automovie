@@ -17,7 +17,8 @@ export const F_FINISHED_PARAMETERS: IAutoMovieHumanParameters = {
   pigmentation: { ...HUMAN_DRESSED_PIGMENTATION, melanin: 0.033, haemoglobin: 0.0045, iris: "brown" },
   appearance: {
     // A young adult has only the lines that every skin has.
-    skin: { oiliness: 0.4, wrinkles: 0 },
+    // Oil that gives every region of the face about four fifths of its measured mean gloss.
+    skin: { oiliness: 0.65, wrinkles: 0 },
     hair: { style: "bob", color: "brown", length: 200, curl: "I", hairline: "round" },
     browPair: { left: { color: "brown" }, right: { color: "brown" } },
     // The upper lash of the source of `HUMAN_LASH_LAW`, one shade darker than

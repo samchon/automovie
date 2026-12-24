@@ -263,7 +263,7 @@ test("nails shine more than the skin, whatever the skin around them", (): void =
       assert.ok(nclose(material(drawn).roughness * factor, 0.32, 0.003));
       assert.equal(shine, 1);
     } else {
-      assert.ok(Math.abs(material(drawn).roughness * factor - Math.sqrt(0.35)) < 0.119 + 0.003, "skin keeps its own");
+      assert.ok(Math.abs(material(drawn).roughness * factor - Math.sqrt(0.274)) < 0.119 + 0.04, "skin keeps its own");
       assert.equal(shine, 0, "skin without oil reflects nothing");
     }
   });
@@ -273,7 +273,8 @@ test("nails shine more than the skin, whatever the skin around them", (): void =
   );
   const rough: Uint8Array = read(oily, material(oily).metallicRoughnessTexture);
   const shade: Uint8Array = read(oily, material(oily).baseColorTexture);
-  const bare: number = Math.round(255 * Math.sqrt(0.35));
+  // The regions of the face are between as smooth as the nose and as rough as the upper lip.
+  const [smooth, coarse]: number[] = [0.234, 0.304].map((width: number): number => 255 * Math.sqrt(width));
   let deep: number = 0;
   for (let i: number = 0; i < shade.length / 3; ++i) {
     // The bed of a nail is darker than its edge too, and as smooth as the edge.
@@ -282,7 +283,8 @@ test("nails shine more than the skin, whatever the skin around them", (): void =
     // The shade of blue light gives the depth that the gloss must follow, within its
     // rounding: half a byte of the shade is 1.06 of the gloss, whose two are rounded too.
     const depth: number = -2.4 * Math.log((shade[3 * i + 2]! / 255 + 0.055) / 1.055) / (0.3 * 0.45);
-    assert.ok(Math.abs(rough[3 * i + 1]! - bare - 255 * 0.119 * depth) < 2.1);
+    const bare: number = rough[3 * i + 1]! - 255 * 0.119 * depth;
+    assert.ok(bare > smooth! - 2.1 && bare < coarse! + 2.1, String(bare));
   }
   assert.ok(deep > 20, `${deep} hollows`);
   // Skin without nails draws no such image.
@@ -370,7 +372,7 @@ test("each finish control changes only its own output", (): void => {
   const pores: Uint8Array = read(plain, material(plain).baseColorTexture);
   assert.ok(pores.some((value: number): boolean => value < 255) && pores.every((value: number): boolean => value >= 245));
   for (let i: number = 0; i < pores.length; i += 3) assert.ok(pores[i]! >= pores[i + 1]! && pores[i + 1]! >= pores[i + 2]!);
-  assert.ok(nclose(material(plain).roughness ** 2, 0.35, 1e-12));
+  assert.ok(nclose(material(plain).roughness ** 2, 0.274, 1e-12));
   assert.equal(material(plain).ior, 1.4);
   assert.equal(material(plain).specularIntensity, 0.4);
   // The grain is one tile of 51.2 mm at the texel of the body.

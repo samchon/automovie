@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
+import { HUMAN_FACE_GLOSS } from "./HUMAN_FACE_GLOSS";
 import { HUMAN_IRIS_PALETTE } from "./HUMAN_IRIS_PALETTE";
 import type { IHumanSkinPigmentChange } from "../skin-marks/IHumanSkinPigmentChange";
 import type { IHumanIrisPaint } from "./IHumanIrisPaint";
@@ -45,8 +46,9 @@ import { prepareHumanSkinTone } from "./prepareHumanSkinTone";
  *
  * Oil follows Donner and Jensen (2006, "A Spectral BSSRDF for Shading Human
  * Skin", Eurographics Symposium on Rendering): oiliness scales the surface
- * reflection of a rough dielectric of index 1.4, whose microfacet width stays
- * 0.35. It never changes diffuse colour.
+ * reflection of a rough dielectric of index 1.4. Its microfacets are as wide as
+ * measured on the cheek (`HUMAN_FACE_GLOSS`), and an image over the skin gives
+ * the other regions theirs. It never changes diffuse colour.
  *
  * The flush and the shade under the eyes blend toward their colours by their
  * weight times twice the authored share, so half keeps the usual face.
@@ -213,8 +215,8 @@ interface IRows {
   readonly imaged: boolean;
 }
 
-/** Perceptual roughness whose square is Donner and Jensen's microfacet width. */
-const ROUGHNESS: number = Math.sqrt(0.35);
+/** Perceptual roughness of the skin of the cheek. */
+const ROUGHNESS: number = Math.sqrt(HUMAN_FACE_GLOSS.cheek.width);
 
 /** Donner and Jensen's index of refraction of the skin surface. */
 const IOR: number = 1.4;

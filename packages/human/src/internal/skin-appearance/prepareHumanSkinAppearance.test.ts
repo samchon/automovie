@@ -153,10 +153,10 @@ test("omitted groups keep the prepared appearance without scanning the surface",
     assert.equal(paint.base, null);
     assert.equal(paint.vertices.length + paint.factors.length + paint.eyes.length, 0);
   }
-  // Oil scales the reflection of one rough dielectric: microfacet width 0.35,
+  // Oil scales the reflection of one rough dielectric: microfacet width 0.274,
   // the square of perceptual roughness, and index 1.4.
   for (const paint of [dry, oily]) {
-    assert.ok(nclose(paint.roughness! ** 2, 0.35, 1e-12));
+    assert.ok(nclose(paint.roughness! ** 2, 0.274, 1e-12));
     assert.equal(paint.ior, 1.4);
   }
   assert.deepEqual([dry.specularIntensity, oily.specularIntensity], [0, 1]);

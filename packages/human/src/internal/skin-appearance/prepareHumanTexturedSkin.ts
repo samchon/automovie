@@ -43,6 +43,7 @@ import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuff
 import { copyPreparedMesh } from "../skin-rig/archive/copyPreparedMesh";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import type { IHumanLipTexels } from "./IHumanLipTexels";
+import type { IHumanFaceGloss } from "./IHumanFaceGloss";
 import type { IHumanNailTexels } from "./IHumanNailTexels";
 import type { IHumanPoreTexels } from "./IHumanPoreTexels";
 import type { IHumanSkinMarkTint } from "./IHumanSkinMarkTint";
@@ -51,6 +52,7 @@ import type { IHumanSkinRegions } from "./IHumanSkinRegions";
 import type { IHumanSkinSites } from "./IHumanSkinSites";
 import type { IHumanTexturedSkin } from "./IHumanTexturedSkin";
 import { HUMAN_CONJUNCTIVA_RATIO } from "./HUMAN_CONJUNCTIVA_RATIO";
+import { HUMAN_FACE_GLOSS } from "./HUMAN_FACE_GLOSS";
 import { HUMAN_GLOSS_ROUGHNESS } from "./HUMAN_GLOSS_ROUGHNESS";
 import { HUMAN_SCLERA_WHITE } from "./HUMAN_SCLERA_WHITE";
 import { HUMAN_SKIN_DIFFUSION } from "./HUMAN_SKIN_DIFFUSION";
@@ -69,7 +71,7 @@ import { prepareHumanSkinAppearance } from "./prepareHumanSkinAppearance";
 import { prepareHumanSkinRegions } from "./prepareHumanSkinRegions";
 import { prepareHumanSkinTone } from "./prepareHumanSkinTone";
 import { unwrapHumanGlobe } from "./unwrapHumanGlobe";
-import { weighHumanFaceOil } from "./weighHumanFaceOil";
+import { weighHumanFaceGloss } from "./weighHumanFaceGloss";
 import { weighHumanSkinPlaces } from "./weighHumanSkinPlaces";
 import { weighHumanSkinSites } from "./weighHumanSkinSites";
 import { settleHumanSkinFinish } from "./settleHumanSkinFinish";
@@ -562,14 +564,19 @@ function drawSkin(
     // No light reaches the inside of a nostril to be thrown back.
     const dark: Uint8Array = Uint8Array.from(prepared.owners, (name: string): number =>
       Number(name.startsWith("nose.nostril")));
+    // Oiliness is that of the body, and the material's roughness that of the cheek.
+    const { body, cheek }: typeof HUMAN_FACE_GLOSS = HUMAN_FACE_GLOSS;
+    const regional: readonly IHumanFaceGloss[] | null = face && Array.from(plate, (_: number, v: number): IHumanFaceGloss =>
+      weighHumanFaceGloss(face, positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!, normals[3 * v]!));
     const gloss: ReturnType<typeof bakeHumanNailGloss> =
-      bakeHumanNailGloss(unwrap, owners, plate, roughness, Float32Array.from(
+      bakeHumanNailGloss(unwrap, owners, plate, Float32Array.from(
         plate,
-        (_: number, v: number): number => dark[prepared.coordinates[3 * v]!] === 1 ? 0 : Math.min(1, finish.oiliness * (face === null
-          ? 1
-          : weighHumanFaceOil(
-              face, positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!, normals[3 * v]!,
-            ))),
+        (_: number, v: number): number => roughness * Math.sqrt((regional?.[v] ?? body).width / cheek.width),
+      ), Float32Array.from(
+        plate,
+        (_: number, v: number): number => dark[prepared.coordinates[3 * v]!] === 1
+          ? 0
+          : Math.min(1, finish.oiliness * (regional?.[v] ?? body).strength / body.strength),
       ), finish.oiliness, pores === null
         ? null
         : (triangle, weights): number => active[triangle] === 0

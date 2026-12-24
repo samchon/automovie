@@ -19,7 +19,7 @@ import { HUMAN_SKIN_HOLLOW_GLOSS } from "./HUMAN_SKIN_HOLLOW_GLOSS";
  * @param unwrap The image layout.
  * @param owners Triangle per texel.
  * @param nail Share of nail per prepared vertex, 0 to 1.
- * @param bareRoughness Roughness of the skin at its mean height.
+ * @param bareRoughness Roughness of the skin at its mean height per prepared vertex.
  * @param oil Strength of the skin's reflection over that of a nail per prepared
  *   vertex, 0 to 1.
  * @param oiliness Oil of the body's skin, 0 to 1.
@@ -36,7 +36,7 @@ export function bakeHumanNailGloss(
   unwrap: Pick<IHumanSkinUnwrap, "indices" | "size" | "sources" | "uvs">,
   owners: Int32Array,
   nail: Float32Array,
-  bareRoughness: number,
+  bareRoughness: Float32Array,
   oil: Float32Array,
   oiliness: number,
   hollow: ((triangle: number, weights: readonly [number, number, number]) => number) | null,
@@ -45,7 +45,6 @@ export function bakeHumanNailGloss(
 ): { readonly roughness: Uint8Array; readonly strength: Uint8Array } {
   const { size, sources, indices, uvs }: typeof unwrap = unwrap;
   const roughness: Uint8Array = new Uint8Array(3 * owners.length).fill(255);
-  for (let i: number = 1; i < roughness.length; i += 3) roughness[i] = Math.round(255 * bareRoughness);
   const strength: Uint8Array = new Uint8Array(2 * owners.length).fill(255);
   for (let i: number = 0; i < owners.length; ++i) {
     const t: number = owners[i]!;
@@ -62,8 +61,12 @@ export function bakeHumanNailGloss(
     const oa: number = oil[sa]!;
     const ob: number = oil[sb]!;
     const oc: number = oil[sc]!;
+    const ra: number = bareRoughness[sa]!;
+    const rb: number = bareRoughness[sb]!;
+    const rc: number = bareRoughness[sc]!;
     const bare: boolean = na === 0 && nb === 0 && nc === 0;
-    if (hollow === null && lip === null && bare && oa === ob && ob === oc) {
+    if (hollow === null && lip === null && bare && oa === ob && ob === oc && ra === rb && rb === rc) {
+      roughness[3 * i + 1] = Math.round(255 * ra);
       strength[2 * i + 1] = Math.round(255 * oa);
       continue;
     }
@@ -84,7 +87,9 @@ export function bakeHumanNailGloss(
       (1 - w1 - w2) * oa + w1 * ob + w2 * oc - deep * oiliness * HUMAN_SKIN_HOLLOW_GLOSS.oil, 0, 1,
     );
     const own: number = dry + moist * (Math.max(dry, LIP) - dry);
-    const grain: number = AutoMovieGeometryMath.clamp(bareRoughness + deep * HUMAN_SKIN_HOLLOW_GLOSS.roughness, 0, 1);
+    const grain: number = AutoMovieGeometryMath.clamp(
+      (1 - w1 - w2) * ra + w1 * rb + w2 * rc + deep * HUMAN_SKIN_HOLLOW_GLOSS.roughness, 0, 1,
+    );
     const rough: number = grain + moist * (HUMAN_GLOSS_ROUGHNESS.lip - grain);
     if (bare) {
       roughness[3 * i + 1] = Math.round(255 * rough);
