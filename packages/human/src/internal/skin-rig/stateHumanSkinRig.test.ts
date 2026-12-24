@@ -78,6 +78,37 @@ describe("the rig of a drawn skin", () => {
     assert.ok(Math.abs(turnBetween(still, turned.get("jaw")!.worldRotation) - 10) < 1e-6);
     assert.ok(turnBetween(still, stated.get("jaw")!.worldRotation) < 1e-6);
   });
+
+  test("moves alike whatever its links, joints and channels are named", () => {
+    const { rig } = prepare();
+    const { links, joints = [], channels = [] } = rig.rig;
+    const names: ReadonlyMap<string, string> = new Map(
+      [...new Set([...links, ...joints, ...channels].map(({ id }) => id))].map((id, index) => [id, `#${(index * 7919) % 100003}`]),
+    );
+    assert.equal(new Set(names.values()).size, names.size);
+    const rename = (value: unknown): unknown =>
+      typeof value === "string"
+        ? names.get(value) ?? value
+        : Array.isArray(value)
+          ? value.map(rename)
+          : value !== null && typeof value === "object"
+            ? Object.fromEntries(Object.entries(value).map(([key, one]) => [key, rename(one)]))
+            : value;
+    const pose: IAutoMovieRigPose = {
+      root: null,
+      values: joints.flatMap(({ id, motion }, index): readonly IAutoMovieRigPose.IValue[] =>
+        motion.type === "axes"
+          ? motion.axes.map((axis, number) => ({
+              coordinate: { of: id, axis: axis.id }, value: axis.rest + ((index * 5 + number * 3) % 11) - 5,
+            }))
+          : [{ coordinate: { of: id, axis: "y" }, value: id === "leftUpperArm" ? -60 : 60 }]),
+    };
+    const [own, other] = [
+      RigPose.prepareRigPoser(rig).pose(pose),
+      RigPose.prepareRigPoser(rename(rig) as IAutoMovieSkinRig).pose(rename(pose) as IAutoMovieRigPose),
+    ];
+    assert.deepEqual(other, own);
+  });
 });
 
 function prepare() {
