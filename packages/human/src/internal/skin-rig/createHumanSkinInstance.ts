@@ -39,6 +39,7 @@ import { viewPreparedMesh } from "./archive/viewPreparedMesh";
 import { prepareAdmitHumanSkinPose } from "./prepareAdmitHumanSkinPose";
 import { prepareHumanExpression } from "./prepareHumanExpression";
 import { admitsHumanJawMix } from "./admitsHumanJawMix";
+import { nameHumanSkinMiss } from "./nameHumanSkinMiss";
 import { supportsHumanJawChannel } from "./supportsHumanJawChannel";
 
 /**
@@ -126,6 +127,7 @@ export function createHumanSkinInstance(
   let cachedBones: readonly IAutoMovieResolvedBone[] = prepared.restBones;
   let morphRevision: number = -1;
   let bodyRevision: number = -1;
+  let bodyMiss: AutoMovieGeometryImplicitSkinning.IMiss | undefined;
   let cachedDriven: (number | undefined)[] = [];
   let cachedMorphs: (number | undefined)[] = [];
   let positionBuffer: Float64Array | null = null;
@@ -152,7 +154,7 @@ export function createHumanSkinInstance(
       return {
         revision: -1,
         buffer: new Float64Array(local.length),
-        pose: (out: Float64Array): void => {
+        pose: (out: Float64Array): undefined => {
           // The globe rides its bone rigidly, carried from the bone's rest
           // frame to its posed frame about the rest origin.
           const posed: IAutoMovieResolvedBone = cachedBones[index]!;
@@ -207,7 +209,7 @@ export function createHumanSkinInstance(
       buffer: new Float64Array(
         (readPreparedMeshBuffers(mesh)?.positions ?? mesh.positions).length,
       ),
-      pose: (out: Float64Array): void => {
+      pose: (out: Float64Array): AutoMovieGeometryImplicitSkinning.IMiss | undefined => {
         const driven: (number | undefined)[] = readPartMorphs(cachedPlaced, weightOf);
         let morphs: (number | undefined)[] = driven;
         partTargets.forEach(
@@ -219,8 +221,9 @@ export function createHumanSkinInstance(
           },
         );
         if (placement)
-          placement.project(cachedBones, out, driven, cachedPlaced.helpers, morphs);
-        else skin!(cachedBones, out, morphs, cachedPlaced.helpers);
+          return placement.project(cachedBones, out, driven, cachedPlaced.helpers, morphs);
+        skin!(cachedBones, out, morphs, cachedPlaced.helpers);
+        return undefined;
       },
     };
   }
@@ -288,7 +291,7 @@ export function createHumanSkinInstance(
     );
     if (body) {
       contact ??= body();
-      contact.project(
+      bodyMiss = contact.project(
         cachedBones,
         positionBuffer,
         cachedDriven,
@@ -451,10 +454,18 @@ export function createHumanSkinInstance(
         parts.set(name, part);
       }
       if (part.revision !== poseRevision) {
-        part.pose(part.buffer);
+        part.miss = part.pose(part.buffer);
         part.revision = poseRevision;
       }
       return part.buffer;
+    },
+    missed(): readonly IAutoMovieGeometryError[] {
+      assertAlive();
+      const findings: IAutoMovieGeometryError[] = [];
+      if (bodyMiss && bodyRevision === poseRevision) findings.push(nameHumanSkinMiss("body", bodyMiss));
+      for (const [name, { miss, revision }] of parts)
+        if (miss && revision === poseRevision) findings.push(nameHumanSkinMiss(name, miss));
+      return findings;
     },
     resolvedBones(): readonly IAutoMovieResolvedBone[] {
       ensureEvaluated();
@@ -503,8 +514,11 @@ interface IPosedPart {
   /** The posed positions, `[x, y, z, ...]` in the body's frame, metres. */
   buffer: Float64Array;
 
-  /** Write the part's positions under the evaluated pose. */
-  pose: (out: Float64Array) => void;
+  /** What the part did not meet of its strain at `revision`. */
+  miss?: AutoMovieGeometryImplicitSkinning.IMiss | undefined;
+
+  /** Write the part's positions under the evaluated pose and return what they do not meet. */
+  pose: (out: Float64Array) => AutoMovieGeometryImplicitSkinning.IMiss | undefined;
 }
 
 function clonePose(pose: IAutoMoviePose): IAutoMoviePose {

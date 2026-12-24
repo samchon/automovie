@@ -113,6 +113,52 @@ test("reading a mouth part does not project the whole body", (): void => {
   }
 });
 
+test("what a skin does not meet is named for the pose and the parts that were read", (): void => {
+  const face: IAutoMovieHumanPreparedSkin = prepareFaceSkin();
+  const prepared: IAutoMovieHumanPreparedSkin = {
+    ...face, mouthMeshes: [{ ...face.mouthMeshes[0]!, name: "mouth.tongue" }],
+  };
+  let calls: number = 0;
+  const missing = (
+    miss: AutoMovieGeometryImplicitSkinning.IMiss,
+  ) => (): AutoMovieGeometryImplicitSkinning.IMeshPlacement => ({
+    project(): AutoMovieGeometryImplicitSkinning.IMiss | undefined {
+      ++calls;
+      return instance.poseRevision === 0 ? miss : undefined;
+    },
+    skin(): never { throw new Error("Both readers need the placed skin."); },
+  });
+  const instance: IAutoMovieHumanSkinInstance = createHumanSkinInstance(
+    prepared,
+    missing({ load: 0.25, stretched: false, leaned: false, flat: 0 }),
+    missing({ load: 0, stretched: true, leaned: true, flat: 3 }),
+  );
+  const told = (): string[] => instance.missed().map(({ severity, reason }) => `${severity}: ${reason}`);
+  try {
+    assert.deepEqual(told(), []);
+    assert.equal(calls, 0);
+    instance.partPositions("eye.globe");
+    assert.deepEqual(told(), []);
+    instance.partPositions("mouth.tongue");
+    assert.equal(told().length, 1);
+    assert.match(told()[0]!, /^warning: .*"mouth\.tongue".*longer.*leans.*3 of its vertices/u);
+    instance.positions();
+    assert.equal(told().length, 2);
+    assert.match(told()[0]!, /^warning: .*"body".*25\.0 percent/u);
+    assert.equal(calls, 2);
+    // The next pose has read nothing, and then meets all that is asked.
+    assert.ok(instance.patch({ expressionWeights: { jawOpen: 1 } }).success);
+    assert.deepEqual(told(), []);
+    instance.positions();
+    instance.partPositions("mouth.tongue");
+    assert.equal(calls, 4);
+    assert.deepEqual(told(), []);
+  } finally {
+    instance.dispose();
+  }
+  assert.throws((): void => { instance.missed(); }, /disposed/);
+});
+
 test("a pose is told past its limit where the gate of motion stops it", (): void => {
   const prepared: IAutoMovieHumanPreparedSkin = prepareFaceSkin();
   const instance: IAutoMovieHumanSkinInstance = createHumanSkinInstance(prepared, undefined);

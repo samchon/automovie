@@ -1,3 +1,4 @@
+import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMoviePose } from "../../pose/IAutoMoviePose";
 import type { IAutoMovieResolvedBone } from "../../pose/IAutoMovieResolvedBone";
@@ -75,6 +76,14 @@ export interface IAutoMovieHumanSkinInstance {
    * buffer; throws for a name the prepared skin has no part of.
    */
   partPositions(name: string): Float64Array;
+
+  /**
+   * What the skin does not meet of its strain under the active pose, for the body
+   * and each part whose positions were read at this `poseRevision`. Each is a
+   * warning. Empty where all is met, and where nothing was read yet, because
+   * reading this places nothing.
+   */
+  missed(): readonly IAutoMovieGeometryError[];
 
   /**
    * Read the resolved world transforms of all skeleton bones for the active
