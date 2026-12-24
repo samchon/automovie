@@ -1,4 +1,4 @@
-import { AutoMovieFilmPass } from "@automovie/film";
+import { AutoMovieGeometryFilmPassOperations } from "@automovie/geometry";
 import type { IAutoMovieFilmOptics } from "@automovie/interface";
 
 import type { IAutoMovieRenderFilmGlareKernel } from "../../scene/lighting/IAutoMovieRenderFilmGlareKernel";
@@ -36,7 +36,7 @@ export function planFilmGlareImplementation(
     throw new Error(
       `A glare plan needs a positive whole frame height, got ${height}`,
     );
-  const levels: number[] = AutoMovieFilmPass.glareLevels(height, kernels);
+  const levels: number[] = AutoMovieGeometryFilmPassOperations.filmGlareLevels(height, kernels);
   return kernels.map(
     (
       kernel: IAutoMovieFilmOptics.IGlareKernel,

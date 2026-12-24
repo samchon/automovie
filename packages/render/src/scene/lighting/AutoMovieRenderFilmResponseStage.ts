@@ -1,4 +1,4 @@
-import { AutoMovieFilmPass } from "@automovie/film";
+import { AutoMovieGeometryFilmPassOperations } from "@automovie/geometry";
 import type {
   IAutoMovieFilmBeautyComposition,
   IAutoMovieFilmBeautyLayer,
@@ -89,7 +89,7 @@ export class AutoMovieRenderFilmResponseStage {
   ): IAutoMovieRenderFilmGlareKernel[] {
     return planFilmGlareImplementation(
       height,
-      AutoMovieFilmPass.glareKernels(glare),
+      AutoMovieGeometryFilmPassOperations.filmGlareKernels(glare),
     );
   }
 

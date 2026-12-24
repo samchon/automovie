@@ -1,5 +1,7 @@
-import { AutoMovieFilmPass } from "@automovie/film";
-import { AutoMovieGeometryFilmGlareKernels } from "@automovie/geometry";
+import {
+  AutoMovieGeometryFilmGlareKernels,
+  AutoMovieGeometryFilmPassOperations,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -75,7 +77,7 @@ function allocate(props: IAutoMovieFilmPassPlan.IProps): Held[] {
   }
   if (shading?.probes !== undefined) {
     // A 2 x 1 x 3 grid; the bake itself needs a renderer.
-    const [strip] = AutoMovieFilmPass.probeTargets(6);
+    const [strip] = AutoMovieGeometryFilmPassOperations.planFilmProbeTargets(6);
     const grid: THREE.DataTexture = createFilmProbeTexture({
       min: { x: 0, y: 0, z: 0 },
       spacing: 1,
@@ -168,7 +170,7 @@ describe("createFilmPassTarget", (): void => {
               };
               assert.deepEqual(
                 allocate(props),
-                AutoMovieFilmPass.plan(props).passes.flatMap((pass) =>
+                AutoMovieGeometryFilmPassOperations.planFilmPasses(props).passes.flatMap((pass) =>
                   pass.targets.map(
                     (target): Held => [
                       target.width,

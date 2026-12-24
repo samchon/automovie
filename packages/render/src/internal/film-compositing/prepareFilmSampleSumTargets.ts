@@ -1,4 +1,4 @@
-import { AutoMovieFilmPass } from "@automovie/film";
+import { AutoMovieGeometryFilmPassOperations } from "@automovie/geometry";
 import * as THREE from "three";
 
 import type { IFilmSampleSum } from "./IFilmSampleSum";
@@ -21,7 +21,7 @@ export function prepareFilmSampleSumTargets(
   )
     return sum.sums;
   releaseFilmSampleSumTargets(sum);
-  const [first, second] = AutoMovieFilmPass.sampleTargets(width, height);
+  const [first, second] = AutoMovieGeometryFilmPassOperations.planFilmSampleTargets(width, height);
   sum.sums = [
     createFilmPassTarget(first, THREE.NearestFilter),
     createFilmPassTarget(second, THREE.NearestFilter),

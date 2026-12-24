@@ -1,4 +1,5 @@
-import { AutoMovieFilmPass, AutoMovieFilmResponse } from "@automovie/film";
+import { AutoMovieFilmResponse } from "@automovie/film";
+import { AutoMovieGeometryFilmPassOperations } from "@automovie/geometry";
 import type { IAutoMovieFilmOptics } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -31,7 +32,7 @@ export function prepareFilmResponseTargets(
   optics: IAutoMovieFilmOptics,
 ): IFilmTargets {
   const kernels: IAutoMovieFilmOptics.IGlareKernel[] =
-    AutoMovieFilmPass.glareKernels(optics.glare);
+    AutoMovieGeometryFilmPassOperations.filmGlareKernels(optics.glare);
   if (
     stage.targets === null ||
     stage.targets.width !== width ||

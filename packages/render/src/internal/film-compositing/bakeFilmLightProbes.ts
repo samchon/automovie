@@ -1,5 +1,7 @@
-import { AutoMovieFilmPass } from "@automovie/film";
-import { AutoMovieGeometryFilmShading } from "@automovie/geometry";
+import {
+  AutoMovieGeometryFilmPassOperations,
+  AutoMovieGeometryFilmShading,
+} from "@automovie/geometry";
 import type {
   IAutoMovieIrradianceProbe,
   IAutoMovieIrradianceVolume,
@@ -73,7 +75,7 @@ export function bakeFilmLightProbes(
     message: `The bounced light is measured every ${grid.spacing.toFixed(3)} m instead of ${probes.spacing} m, because this renderer stores at most ${renderer.capabilities?.maxTextureSize} probes.`,
     category: "warning",
   });
-  const [strip] = AutoMovieFilmPass.probeTargets(grid.positions.length);
+  const [strip] = AutoMovieGeometryFilmPassOperations.planFilmProbeTargets(grid.positions.length);
   const side: number = strip.height;
   const target: THREE.WebGLRenderTarget = createFilmPassTarget(
     strip,
