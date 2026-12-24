@@ -4,13 +4,19 @@
 
 A garment in the hand goes through the author's poses in a frame. The hand's offset from its grip is held by the custody operation.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 It is the custody move under the word used for cloth.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The case `grooming-garment-pinch` draws a pinched garment. How the cloth folds is outside of what it asks.
+Two unlike people draw a pinched jacket, one to the left and one to the right, and its edge has to go the way it is told while the hand keeps it. A garment that nobody holds is refused. How the cloth folds is outside of what the cases ask.
+
+- satisfied: true
 
 # src/primitives/human/authoring/grooming/AutoMovieMotionHumanGrooming.ts#AutoMovieMotionHumanGrooming.fingers
 
@@ -18,13 +24,19 @@ The case `grooming-garment-pinch` draws a pinched garment. How the cloth folds i
 
 A named shape is held by the fingers while they gather or smooth. What each joint does in that shape is the hand compiler's.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The props pass to the hand's own shape.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Both grooming cases hold such a shape while the hand moves. Nothing asserts the shape by itself.
+In both hair cases the middle finger has to lie folded from the temple until the hand lets go, on either hand. Other shapes and the extra curl are not told apart, and no shape is refused here.
+
+- satisfied: false
 
 # src/primitives/human/authoring/grooming/AutoMovieMotionHumanGrooming.ts#AutoMovieMotionHumanGrooming.head
 
@@ -42,7 +54,9 @@ Everything is handed on. The default way of a wipe is the rule of `Reach.wipe`.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Tucking hair behind the ear is played by `grooming-hair-tuck`. The grooming template brings combs and brushes to the head with it.
+A fingertip of either hand has to be at the temple and then at the ear of two unlike people. A wipe, a palm laid over a region and a tool are played by the reach's own suite and by the grooming template, not through this function.
+
+- satisfied: false
 
 # src/primitives/human/authoring/grooming/AutoMovieMotionHumanGrooming.ts#AutoMovieMotionHumanGrooming.pinch
 
@@ -50,13 +64,19 @@ Tucking hair behind the ear is played by `grooming-hair-tuck`. The grooming temp
 
 A precision grip on a garment's site which takes the garment into the hand. The digits and the custody are the compiler's.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The words `precision` and `take` are what pinching cloth means, and the freedom stays the author's.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The garment case closes such a pinch before it draws. A pinch that slips has not been declared.
+The garment cases close such a pinch before they draw, and the hand has to hold the jacket to the end on two unlike people. A garment that is not there is refused. A left hand, a release, a way back and a freedom are not played.
+
+- satisfied: false
 
 # src/primitives/human/authoring/grooming/AutoMovieMotionHumanGrooming.ts#AutoMovieMotionHumanGrooming.sweep
 
@@ -64,10 +84,16 @@ The garment case closes such a pinch before it draws. A pinch that slips has not
 
 A surface of the hand or a tool follows a contour laid out in a live frame. The arm behind it is solved.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 Points of the contour are neither smoothed nor resampled.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Fingers go along the head side in the hair case. A palm that brushes a sleeve is promised by the description alone.
+A fingertip of either hand has to go the length of the contour along the head of two unlike people, and a contour that leaves the arm's reach is refused. A palm and a tool on a contour are the trace's own suite's.
+
+- satisfied: true

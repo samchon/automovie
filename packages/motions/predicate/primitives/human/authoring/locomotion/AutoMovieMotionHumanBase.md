@@ -94,7 +94,7 @@ The spin is given and not worked out.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It is admitted in the shared test of the moving bases and played nowhere. So nothing shows the drift.
+Two bodies push off with both feet and drift the way of the push's speed, up and ahead, with nothing under the soles; the case fails until the compiler plays the kind. The spin and a catch at the end are not played.
 
 - satisfied: false
 
@@ -294,7 +294,7 @@ It keeps the author's order of holds.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It is admitted and has no other test. No template uses it yet. The holds are read nowhere.
+Two bodies grip a bar of their own height with both hands and hang with the mass under it and the feet free; the case fails until the compiler plays the kind. One hand, and a second stance after the first, are not played.
 
 - satisfied: false
 
@@ -354,7 +354,7 @@ The seat is a named place of the partner. Lean and rest are the author's; withou
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The place, the lean and the rest are compared in the declaration. Nobody is played on a lap here.
+A small body sits on a larger one and a larger on a smaller, with the seat on the partner from the contact on and the hips above theirs. The lean and the rest are compared in the declaration alone.
 
 - satisfied: false
 
@@ -414,7 +414,7 @@ The direction is one field and is not reversed here by a list of its own.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The primitive is only admitted. The floor suite plays a bed in both directions through its template. One body and one bed are what it has.
+Two bodies, each on a bed of its height, lie down from the edge and come back to it, with the back on the bed and then free, and the seat bearing again. The other edge and the other positions are not played.
 
 - satisfied: false
 
@@ -454,7 +454,7 @@ No rung count or speed is used.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The shared test reads the kind of this length. Its value in seconds is not compared. So a wrong length would pass.
+The traverse along a bar is as long as this length says and has to end where it is told; it fails until the compiler lets a body hang. The length between two events of a climb is not tried.
 
 - satisfied: false
 
@@ -474,7 +474,7 @@ It refers to the rise and holds no second.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The declared length is compared with the rise it refers to. Its seconds are not read.
+Two bodies rise from their chair in the lengths up to the seat's release and from there to standing, within 0.5 to 5 seconds in all. The seconds are not compared with a second source.
 
 - satisfied: false
 
@@ -494,7 +494,7 @@ The distance stays inside the operation it refers to.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Its kind is asserted. The seated-transition template times its shift with it. Its seconds are not read.
+Two bodies shift along their chair in the lengths up to the seat's release and from there to its contact, within 0.5 to 5 seconds in all. The seconds are not compared with a second source.
 
 - satisfied: false
 
@@ -514,7 +514,7 @@ Strokes are not multiplied by a rate.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It stands in the shared declaration test with a swim. A swimmer's lap time is not checked. Its seconds are not read.
+One cycle and three cycles of a front crawl last as long as this length says on two bodies, and the hand has gone back and forth that often. The seconds of a cycle are not compared with a swimmer's.
 
 - satisfied: false
 
@@ -534,7 +534,7 @@ The two events `bottom1` and `bottom2` are the definition of the half period.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The gymnastics template times its giant swings by it. The unit test only declares it. Half a period in seconds is not compared with the pendulum's.
+On two bodies the half period between the two turns is compared with that of a rod of the body's length under gravity; it fails until the compiler plays a swing. Other events than the two turns are not tried.
 
 - satisfied: false
 
@@ -554,7 +554,7 @@ The gap is passed on, not turned into a displacement.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It is admitted with the other bases. The social template's cuddling is where it is seen. The distance to the partner is not read.
+Two bodies slide to a lying partner until the shoulders touch, or stay five centimetres apart; the case fails until the compiler plays the kind. Other regions, and a partner out of reach, are not played.
 
 - satisfied: false
 
@@ -634,7 +634,7 @@ The duration is a reference to the climb.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The crossing is declared and admitted, and the apparatus template crosses a rope with it. The holds along the rope are not read here.
+Two bodies go hand over hand along a bar, one way and the other, by the stated distance with the feet free; the case fails until the compiler lets a body hang. The styles that hook the legs are not played.
 
 - satisfied: false
 
@@ -654,7 +654,7 @@ The bend of the trunk on the way down is the author's, or `SEAT_LEAN` where none
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The timed form is compared with `sitDown`, which is what the films play. The crossing of the legs is only declared.
+Two bodies on chairs of their own size sit down by it before a rise, a shift and a lap, and it is compared with `sitDown`, whose descent the films read. The crossing of the legs is only declared.
 
 - satisfied: false
 
@@ -674,7 +674,7 @@ Neither length is a number.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It is declared in the shared test. That the body is back at the end is not read from a film. So the clock is not shown to fit the pendulum.
+Both lengths are compared with the measured half period, and the events and the amplitude with what was asked. The swing under it is played with a clock of its own, so this clock is not shown to fit the film.
 
 - satisfied: false
 
@@ -734,7 +734,7 @@ Minus one or one turn is the direction.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A forward roll is admitted. The floor template carries the film of it. Nothing of it is read in this suite.
+Two bodies roll forward and backward: the hips are over the neck half way, the root has gone at least half a metre the stated way, and the body ends on its feet. The size of the tuck is not read.
 
 - satisfied: false
 
@@ -834,7 +834,7 @@ The posture is passed on as it is.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It is admitted with the other bases and has not been played. The posture it reaches is not read.
+Two bodies bring an elbow to 20 and to 45 degrees with the root in place; the case fails until the compiler plays the kind. A frame that moves and points on the way are not played.
 
 - satisfied: false
 
@@ -874,7 +874,7 @@ The stopping distance is not calculated here, although two numbers would do.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The declaration is admitted. A slide into a base is played by the sport template. Where it stops is not read.
+At one and at two metres a second two bodies stop where friction has used up their speed and stay there with the soles down; the case fails until the compiler plays the kind. Another part of the body and another friction are not played.
 
 - satisfied: false
 
@@ -894,7 +894,7 @@ It has no default for the sway.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The root has to stay in place in the played film of one body. The size of a stated sway is not read.
+A body keeps its root where the sway is zero, and three times the stated sway is three times the spread over thirty seconds. That is one body, and another seed is not tried.
 
 - satisfied: false
 
@@ -954,7 +954,7 @@ The number of strokes on a path is not worked out.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The shared test admits a swim. The aquatic template is the one that swims. The way through the water is not read.
+Two bodies take the hand from ahead of the shoulder back to the hip as often as the cycles say and end immersed. The other strokes, a path and the height of the water are not read.
 
 - satisfied: false
 
@@ -974,7 +974,7 @@ The period is absent, since it is a result.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Only the timed swing built on it is named by a unit test. Bars and rings of the templates use it. Its amplitude is not read.
+Two bodies hang 30 degrees out at each turn and straight down between them, with both grips held; the case fails until the compiler plays the kind. Another amplitude and the draw forward are not played.
 
 - satisfied: false
 
