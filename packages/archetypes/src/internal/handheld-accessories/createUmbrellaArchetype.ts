@@ -7,6 +7,7 @@ import type {
 import type { AutoMovieArchetypeUmbrella } from "../../models/props/household/AutoMovieArchetypeUmbrella";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { inclined } from "../authored-measures/inclined";
+import { modelChoice } from "../authored-measures/modelChoice";
 import { touching } from "../contact-surfaces/touching";
 import { UMBRELLA_BUILD } from "./UMBRELLA_BUILD";
 import { UMBRELLA_MODELS } from "./UMBRELLA_MODELS";
@@ -97,27 +98,16 @@ export function createUmbrellaArchetype(
         },
       },
       choices: {
-        model: {
-          value: model,
-          options:
-            model === "specimen"
-              ? {
-                  specimen: {
-                    limits: authoredLimits<AutoMovieArchetypeUmbrella.Dimension>(
-                      UMBRELLA_UNITS,
-                      {
-                        length: "The specimen reaches from its handle to its ferrule.",
-                        canopy: "The specimen has an open canopy.",
-                        mass: "The specimen has a mass.",
-                      },
-                    ),
-                  },
-                }
-              : {
-                  classic: { figures: UMBRELLA_MODELS.classic },
-                  exec: { figures: UMBRELLA_MODELS.exec },
-                },
-        },
+        model: modelChoice<AutoMovieArchetypeUmbrella.Dimension>(
+          model,
+          UMBRELLA_MODELS,
+          UMBRELLA_UNITS,
+          {
+            length: "The specimen reaches from its handle to its ferrule.",
+            canopy: "The specimen has an open canopy.",
+            mass: "The specimen has a mass.",
+          },
+        ),
       },
       laws: {
         droop: { operator: "-", left: 90, right: opening },

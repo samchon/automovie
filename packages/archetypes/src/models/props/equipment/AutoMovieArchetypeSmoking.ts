@@ -83,7 +83,9 @@ export namespace AutoMovieArchetypeSmoking {
 
   /** The original models for the saved smoking prop recipe. */
   export const MODELS: Readonly<{
-    [K in Kind]?: Readonly<Record<ISmokingPropDrawKindModels[K], Figures>>;
+    [K in Kind]?: Readonly<
+      Record<Exclude<ISmokingPropDrawKindModels[K], "specimen">, Figures>
+    >;
   }> = SMOKING_PROP_DRAW_MODELS;
 
   /** The original bands for the saved smoking prop recipe. */

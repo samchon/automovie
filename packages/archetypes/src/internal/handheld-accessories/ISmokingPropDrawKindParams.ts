@@ -17,7 +17,9 @@ export interface ISmokingPropDrawKindParams<K extends SmokingPropDrawKind> exten
   kind: K;
 
   /**
-   * A lighter's model; drawn from the seed when absent.
+   * A lighter's model, or `specimen` for one of the author's own `length`,
+   * `width`, `diameter` and `mass`. Absent, the seed draws a read model, or the
+   * specimen where all four are stated.
    */
   model?: ISmokingPropDrawKindModels[K];
 

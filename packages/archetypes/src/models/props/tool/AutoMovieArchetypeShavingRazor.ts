@@ -63,7 +63,7 @@ export namespace AutoMovieArchetypeShavingRazor {
     headLength: number;
     headHeight: number;
     headWidth: number;
-    /** Overall length and mass of a razor no `model` lists. */
+    /** Overall length and mass of a `specimen`, a razor no `model` lists. */
     length?: number;
     mass?: number;
     /** Greatest tilt of the cartridge, degrees; 40 when absent. */
@@ -72,6 +72,10 @@ export namespace AutoMovieArchetypeShavingRazor {
     bladeRise?: number;
     /** How many blades; three when absent. */
     blades?: number;
-    model?: Extract<GroomingPropDrawModel, "edwinJagger" | "gilletteMach3">;
+    /**
+     * Which razor. Absent, the seed draws one of the read ones, or the specimen
+     * where the author states its length and mass.
+     */
+    model?: Extract<GroomingPropDrawModel, "edwinJagger" | "gilletteMach3"> | "specimen";
   }
 }

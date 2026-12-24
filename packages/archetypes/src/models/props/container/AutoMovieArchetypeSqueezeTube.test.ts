@@ -43,7 +43,7 @@ describe("AutoMovieArchetypeSqueezeTube", (): void => {
     for (const given of [undefined, squeeze]) {
       const publication = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeSqueezeTube.create({
         location: { file: "src/models/props/container/AutoMovieArchetypeSqueezeTube.test.ts", line: 47, column: 79 },
-        ...CARE_INPUTS.tube, length: 0.21, width: 0.045, capDiameter: 0.03, squeeze: given,
+        ...CARE_INPUTS.tube, model: "specimen", length: 0.21, width: 0.045, capDiameter: 0.03, squeeze: given,
       })));
       const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["extent"], sites: [] }));
       assert.ok(Math.abs(archetypeExtent(reader, "z").size - 0.21) <= 1e-12, "length");

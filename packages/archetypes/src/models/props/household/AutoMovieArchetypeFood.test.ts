@@ -151,6 +151,7 @@ describe("AutoMovieArchetypeFood", (): void => {
     const apple = compileFood({
       location: LOCATION,
       kind: "apple",
+      model: "specimen",
       diameter: 0.09,
       mass: 0.3,
       stalkLength: 0.02,

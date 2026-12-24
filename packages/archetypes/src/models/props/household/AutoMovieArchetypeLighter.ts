@@ -62,8 +62,8 @@ export namespace AutoMovieArchetypeLighter {
     | "width";
 
   /**
-   * Parameters accepted by the lighter producer. An author's own lighter leaves
-   * `model` out and states `length`, `width`, `diameter` and `mass`; the other
+   * Parameters accepted by the lighter producer. An author's own lighter is a
+   * `specimen` and states `length`, `width`, `diameter` and `mass`; the other
    * sizes may be stated on any lighter.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -71,7 +71,10 @@ export namespace AutoMovieArchetypeLighter {
     location?: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `smoking` when absent. */
     id?: string;
-    /** BIC lighter model; drawn from the seed when it and `length` are omitted. */
+    /**
+     * BIC lighter model, or `specimen`. Absent, the seed draws a BIC model, or the
+     * specimen where the author states all four of its sizes.
+     */
     model?: SmokingPropDrawModel;
   }
 }

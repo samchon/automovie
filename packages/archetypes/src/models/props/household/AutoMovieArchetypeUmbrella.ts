@@ -96,7 +96,8 @@ export namespace AutoMovieArchetypeUmbrella {
 
     /**
      * One of BLUNT's models, or `specimen` for the author's own `length`, `canopy`
-     * and `mass`; one of BLUNT's drawn from the seed when absent.
+     * and `mass`. Absent, the seed draws one of BLUNT's, or the specimen where all
+     * three are stated.
      */
     model?: Model;
 

@@ -10,7 +10,10 @@ import type { AutoMovieArchetypeFood } from "../../models/props/household/AutoMo
  */
 export const FOOD_MODELS: Readonly<{
   [K in AutoMovieArchetypeFood.Kind]?: Readonly<
-    Record<AutoMovieArchetypeFood.IKindModels[K], AutoMovieArchetypeFood.Figures>
+    Record<
+      Exclude<AutoMovieArchetypeFood.IKindModels[K], "specimen">,
+      AutoMovieArchetypeFood.Figures
+    >
   >;
 }> = {
   apple: {

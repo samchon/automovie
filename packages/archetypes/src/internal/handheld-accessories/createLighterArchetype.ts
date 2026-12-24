@@ -36,7 +36,7 @@ export function createLighterArchetype(
     type: "model",
     location: params.location,
     id: params.id ?? "lighter",
-    name: params.model !== undefined ? `lighter ${params.model}` : "lighter",
+    name: "lighter",
     draw: drawSmoking(
       "lighter",
       { buttonTravel: BUTTON_TRAVEL, flameHeight: FLAME_HEIGHT, ...params },

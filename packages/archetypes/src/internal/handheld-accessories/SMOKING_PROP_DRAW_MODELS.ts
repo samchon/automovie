@@ -13,7 +13,9 @@ import type { SmokingPropDrawKind } from "./SmokingPropDrawKind";
  *   2.2 cm and 13 g.
  */
 export const SMOKING_PROP_DRAW_MODELS: Readonly<{
-  [K in SmokingPropDrawKind]?: Readonly<Record<ISmokingPropDrawKindModels[K], SmokingPropDrawFigures>>;
+  [K in SmokingPropDrawKind]?: Readonly<
+    Record<Exclude<ISmokingPropDrawKindModels[K], "specimen">, SmokingPropDrawFigures>
+  >;
 }> = {
   lighter: {
     J26: { length: 0.082, diameter: 0.015, width: 0.025, mass: 0.024667 },

@@ -23,7 +23,7 @@ export function createClipboardArchetype(
   const length = { dimension: "length" } as const;
   const width = { dimension: "width" } as const;
   const thickness = { dimension: "thickness" } as const;
-  const { location, id, model } = params;
+  const { location, id, size } = params;
   const clip = declareClipboardClip();
   return {
     type: "model",
@@ -32,9 +32,9 @@ export function createClipboardArchetype(
     name: STATIONERY_DRAW_NAMES.clipboard,
     draw: drawStationery(
       "clipboard",
-      { ...CLIPBOARD_CLIP, ...params.clip, ...params.size },
+      { ...CLIPBOARD_CLIP, ...params.clip, ...size },
       seed,
-      model,
+      size === undefined ? params.model : "specimen",
     ),
     parts: [
       {

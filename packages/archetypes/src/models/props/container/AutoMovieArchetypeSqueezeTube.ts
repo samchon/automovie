@@ -51,10 +51,14 @@ export namespace AutoMovieArchetypeSqueezeTube {
     capDiameter: number;
     capTravel: number;
     length?: number;
-    /** Diameter of a tube no `model` lists, beside its `length`. */
+    /** Diameter of a `specimen`, a tube no `model` lists, beside its `length`. */
     width?: number;
     /** How deep the filled barrel gives under measured loads; absent, it is firm. */
     squeeze?: IAutoMovieModelYieldSqueeze;
-    model?: Exclude<GroomingPropDrawModel, "edwinJagger" | "gilletteMach3">;
+    /**
+     * Which tube. Absent, the seed draws one of Alltub's, or the specimen where
+     * the author states its length and diameter.
+     */
+    model?: Exclude<GroomingPropDrawModel, "edwinJagger" | "gilletteMach3"> | "specimen";
   }
 }

@@ -126,7 +126,11 @@ export namespace AutoMovieArchetypeFood {
     /** Which food. */
     kind: K;
 
-    /** An apple's portion size; drawn from the seed when it and `diameter` are absent. */
+    /**
+     * An apple's portion size, or `specimen` for the author's own `diameter` and
+     * `mass`. Absent, the seed draws a portion, or the specimen where both are
+     * stated.
+     */
     model?: IKindModels[K];
 
     /** The model's id, unique in a scene; `food` when absent. */
@@ -144,14 +148,14 @@ export namespace AutoMovieArchetypeFood {
     /** None: a loaf has no read models. */
     bread: never;
 
-    /** USDA's extra small, small, medium and large apple portions. */
-    apple: "extraSmall" | "small" | "medium" | "large";
+    /** USDA's extra small, small, medium and large apple portions, or the author's own. */
+    apple: "extraSmall" | "small" | "medium" | "large" | "specimen";
 
     /** None: a drumstick has no read models. */
     drumstick: never;
   }
 
-  /** The apples read: USDA's extra small, small, medium and large portions. */
+  /** USDA's extra small, small, medium and large apples, and the author's own. */
   export type Model = IKindModels[Kind];
 
   /**
@@ -160,7 +164,9 @@ export namespace AutoMovieArchetypeFood {
    * 101, 149, 182 and 223 g (https://api.nal.usda.gov/fdc/v1/food/171688).
    */
   export const MODELS: Readonly<{
-    [K in Kind]?: Readonly<Record<IKindModels[K], Figures>>;
+    [K in Kind]?: Readonly<
+      Record<Exclude<IKindModels[K], "specimen">, Figures>
+    >;
   }> = FOOD_MODELS;
 
   /** The band of each free dimension, by kind. */

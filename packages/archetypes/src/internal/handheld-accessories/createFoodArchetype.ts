@@ -8,6 +8,7 @@ import type {
 
 import type { AutoMovieArchetypeFood } from "../../models/props/household/AutoMovieArchetypeFood";
 import { authoredLimit } from "../authored-measures/authoredLimit";
+import { modelChoice } from "../authored-measures/modelChoice";
 import { touching } from "../contact-surfaces/touching";
 import { FOOD_BANDS } from "./FOOD_BANDS";
 import { FOOD_KNUCKLE } from "./FOOD_KNUCKLE";
@@ -54,9 +55,27 @@ type Form = Pick<
   "parts" | "connections" | "joints" | "sites"
 >;
 
+/** Authored sizes of the parts of each food that no source measures. */
+const PARTS: Readonly<
+  Record<
+    AutoMovieArchetypeFood.Kind,
+    Readonly<Partial<Record<AutoMovieArchetypeFood.Dimension, number>>>
+  >
+> = {
+  bread: {},
+  apple: {
+    stalkLength: FOOD_STALK.length,
+    stalkDiameter: 2 * FOOD_STALK.radius,
+  },
+  drumstick: {
+    knuckleLength: FOOD_KNUCKLE.length,
+    knuckleDiameter: FOOD_KNUCKLE.diameter,
+  },
+};
+
 /**
- * An apple is one of USDA's four portion sizes whole or, given a `diameter`
- * without a model, the author's own.
+ * An apple is one of USDA's four portion sizes whole or its author's own. The
+ * cited mass of a drumstick stands in until the author weighs it.
  */
 function drawFood(
   params: AutoMovieArchetypeFood.IParams,
@@ -65,26 +84,11 @@ function drawFood(
   AutoMovieArchetypeFood.Dimension,
   { kind: AutoMovieArchetypeFood.Kind }
 > {
-  const own = params.model === undefined && params.diameter !== undefined;
   return {
     family: "food",
     units: FOOD_UNITS,
     seed,
-    fixed: {
-      ...(params.kind === "apple"
-        ? {
-            stalkLength: FOOD_STALK.length,
-            stalkDiameter: 2 * FOOD_STALK.radius,
-          }
-        : {}),
-      ...(params.kind === "drumstick"
-        ? {
-            knuckleLength: FOOD_KNUCKLE.length,
-            knuckleDiameter: FOOD_KNUCKLE.diameter,
-          }
-        : {}),
-      ...params,
-    },
+    fixed: { ...PARTS[params.kind], ...params },
     choices: {
       kind: {
         value: params.kind,
@@ -113,32 +117,23 @@ function drawFood(
                 ...authoredLimit("m", "The stalk is thinner than the apple"),
                 maximum: "diameter",
               },
-              ...(own
-                ? {
-                    diameter: authoredLimit("m", "Measured apple diameter"),
-                    mass: authoredLimit("kg", "Measured apple mass"),
-                  }
-                : {}),
             },
-            choices: own ? undefined : {
-              model: {
-                value: params.model,
-                options: Object.fromEntries(
-                  Object.entries(FOOD_MODELS.apple!).map(([model, figures]) => [
-                    model,
-                    { figures },
-                  ]),
-                ),
-              },
+            choices: {
+              model: modelChoice<AutoMovieArchetypeFood.Dimension>(
+                params.model,
+                FOOD_MODELS.apple!,
+                FOOD_UNITS,
+                {
+                  diameter: "Measured apple diameter",
+                  mass: "Measured apple mass",
+                },
+              ),
             },
           },
           drumstick: {
-            // The cited mass stands in until the author weighs the drumstick.
-            bands: params.mass === undefined ? FOOD_BANDS.drumstick : {},
+            bands: FOOD_BANDS.drumstick,
             limits: {
-              ...(params.mass === undefined
-                ? {}
-                : { mass: authoredLimit("kg", "Measured drumstick mass") }),
+              mass: authoredLimit("kg", "Measured drumstick mass"),
               knuckleLength: authoredLimit("m", "Length of the bare knuckle"),
               knuckleDiameter: {
                 ...authoredLimit("m", "The bare knuckle is thinner than the meat"),

@@ -153,6 +153,7 @@ function ownToothbrush(change: Partial<AutoMovieArchetypeToothbrush.IParams>) {
 function ownLighter(change: Partial<AutoMovieArchetypeLighter.IParams>) {
   return AutoMovieArchetypeLighter.create({
     location: { file: "src/executable/cases/pocketCases.ts", line: 72, column: 10 },
+    model: "specimen",
     length: 0.09,
     width: 0.036,
     diameter: 0.02,

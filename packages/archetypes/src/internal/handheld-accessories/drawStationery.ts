@@ -1,5 +1,10 @@
-import type { IAutoMovieModelDraw } from "@automovie/interface";
+import type {
+  IAutoMovieModelDraw,
+  IAutoMovieModelLimit,
+} from "@automovie/interface";
 
+import { authoredLimit } from "../authored-measures/authoredLimit";
+import { modelChoice } from "../authored-measures/modelChoice";
 import { STATIONERY_DRAW_BANDS } from "./STATIONERY_DRAW_BANDS";
 import { STATIONERY_DRAW_MODELS } from "./STATIONERY_DRAW_MODELS";
 import { STATIONERY_DRAW_UNITS } from "./STATIONERY_DRAW_UNITS";
@@ -7,48 +12,26 @@ import type { StationeryDrawDimension } from "./StationeryDrawDimension";
 import type { StationeryDrawKind } from "./StationeryDrawKind";
 import type { StationeryDrawModel } from "./StationeryDrawModel";
 
+type Limit = IAutoMovieModelLimit<StationeryDrawDimension>;
+
 /**
- * Keep the Esselte rows whole. Only the map has a published footprint, which an
- * author may state in its place.
+ * The dimensions of a stationery item. A clipboard is one of Esselte's two,
+ * whole, or its author's own; a map has a published footprint, and everything
+ * else is measured.
  */
 export function drawStationery(
   kind: StationeryDrawKind,
   fixed: Readonly<Partial<Record<StationeryDrawDimension, number>>>,
   seed: number | undefined,
-  model?: StationeryDrawModel,
+  model?: StationeryDrawModel | "specimen",
 ): IAutoMovieModelDraw<StationeryDrawDimension> {
-  const thickness = {
-    required: true,
-    minimum: 0,
-    maximum: null,
-    open: "minimum",
-    unit: "m",
-    source: "Closed thickness or barrel diameter.",
-  } as const;
-  const mass = {
-    required: true,
-    minimum: 0,
-    maximum: null,
-    open: "minimum",
-    unit: "kg",
-    source: "Mass of the specimen.",
-  } as const;
-  const width = {
-    required: true,
-    minimum: 0,
-    maximum: null,
-    open: "minimum",
-    unit: "m",
-    source: "Measured panel width.",
-  } as const;
-  const length = {
-    required: true,
-    minimum: 0,
-    maximum: null,
-    open: "minimum",
-    unit: "m",
-    source: "Measured length.",
-  } as const;
+  const thickness: Limit = authoredLimit(
+    "m",
+    "Closed thickness or barrel diameter.",
+  );
+  const mass: Limit = authoredLimit("kg", "Mass of the specimen.");
+  const width: Limit = authoredLimit("m", "Measured panel width.");
+  const length: Limit = authoredLimit("m", "Measured length.");
   const clip = {
     clipWidth: {
       ...width,
@@ -71,11 +54,7 @@ export function drawStationery(
       source: "The clip's tail reaches down to the board.",
     },
     clipThickness: { ...thickness, source: "Sheet the clip is bent from." },
-  } as const;
-  // An author's own board has no catalogue model.
-  const own = kind === "clipboard" &&
-    model === undefined &&
-    fixed.width !== undefined;
+  } satisfies Partial<Record<StationeryDrawDimension, Limit>>;
   return {
     family: "stationery",
     units: STATIONERY_DRAW_UNITS,
@@ -160,24 +139,17 @@ export function drawStationery(
               },
             },
           },
-          clipboard: own
-            ? { limits: { ...clip, width, length, thickness, mass } }
-            : {
-                limits: clip,
-                choices: {
-                  model: {
-                    value: model,
-                    options: {
-                      "56055": {
-                        figures: STATIONERY_DRAW_MODELS.clipboard!["56055"],
-                      },
-                      "604037": {
-                        figures: STATIONERY_DRAW_MODELS.clipboard!["604037"],
-                      },
-                    },
-                  },
-                },
-              },
+          clipboard: {
+            limits: clip,
+            choices: {
+              model: modelChoice<StationeryDrawDimension>(
+                model,
+                STATIONERY_DRAW_MODELS.clipboard!,
+                STATIONERY_DRAW_UNITS,
+                { width, length, thickness, mass },
+              ),
+            },
+          },
           map: {
             bands: STATIONERY_DRAW_BANDS.map,
             limits: { thickness, mass },
