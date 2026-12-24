@@ -7,6 +7,7 @@ import { prepareStream } from "../influence/prepareStream";
 import { prepareWaveFrame } from "../influence/prepareWaveFrame";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseCord } from "./ILooseCord";
+import type { ILooseGroup } from "./ILooseGroup";
 import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseHold } from "./ILooseHold";
 import type { ILooseLaw } from "./ILooseLaw";
@@ -14,6 +15,7 @@ import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseMover } from "./ILooseMover";
 import type { IPartMesh } from "./IPartMesh";
 import { bendCords } from "./bendCords";
+import { crossJoints } from "./crossJoints";
 import { findLooseMover } from "./findLooseMover";
 import { labelPieces } from "./labelPieces";
 import { listClamps } from "./listClamps";
@@ -63,7 +65,7 @@ export function prepareLoose(
   const { matters } = listed;
   const props: AutoMoviePhysicsLooseSimulation.IProps = {
     ...read,
-    changes: keepChanges(report, read, matters, listed.carried),
+    changes: keepChanges(report, read, matters, listed.carried, groups),
   };
   const masses: Float64Array = new Float64Array(
     matters.reduce((sum, { count }) => sum + count, 0),
@@ -208,6 +210,7 @@ export function prepareLoose(
     laws,
     shifts,
     joints,
+    unlinks: crossJoints(report, props, { groups, joints, rigids: loosened }),
     coordinates,
     groups,
     masses,
@@ -289,6 +292,7 @@ function keepChanges(
   { changes }: AutoMoviePhysicsLooseSimulation.IProps,
   matters: readonly ILooseMatter[],
   carried: readonly ILooseMatter[],
+  groups: readonly ILooseGroup[],
 ): readonly AutoMoviePhysicsLooseSimulation.IChange[] {
   return changes.flatMap((
     change,
@@ -297,8 +301,15 @@ function keepChanges(
     const named: readonly ILooseMatter[] = [...matters, ...carried].filter((
       matter,
     ) => namesPart([part], matter.part));
-    if (named.length === 0) {
-      report.tell("reference", statement, "a loose part of this request that is made of points", `Change ${statement} names no cord, sheet or volume of body ${part.body} that is moved here. It is left out.`, "Name a loose part that is listed.", [statement]);
+    const jointed: readonly ILooseGroup[] = groups.filter(
+      (group) => group.joints > 0 && namesPart([part], group.part),
+    );
+    if (named.length + jointed.length === 0) {
+      report.tell("reference", statement, "a loose part of this request", `Change ${statement} names no loose part of body ${part.body} that is moved here. It is left out.`, "Name a loose part that is listed.", [statement]);
+      return [];
+    }
+    if (change.type !== "cut" && named.length === 0) {
+      report.tell("unsupported", statement, change.type === "edge" ? "a known line through a part of joints" : "points that can take another shape", `Change ${statement} is ${change.type === "edge" ? "an edge" : "another rest shape"} for a loose part of body ${part.body} that is made of joints. It is left out.`, change.type === "edge" ? "State the surface that the edge sweeps as a line with its way." : "Lead the joints to other values.", [statement]);
       return [];
     }
     if (change.type !== "shape") {
@@ -309,7 +320,13 @@ function keepChanges(
         report.tell("range", [statement, change.path.length, change.seconds.length], "two places or more with rising seconds", `The line of cut ${statement} has no way that can be followed in time. Nothing is cut.`, "State three numbers for each place of the line and a later second for each next one.", [statement]);
         return [];
       }
-      return matters.filter((matter) => named.includes(matter)).map((matter) => ({ ...change, part: matter.part }));
+      const soft: readonly ILooseMatter[] = change.type === "edge" ? matters.filter((matter) => named.includes(matter) && matter.declared.type === "volume") : [];
+      if (soft.length > 0)
+        report.tell("unsupported", statement, "a known line through a volume", `Change ${statement} is an edge that is led through ${soft.map(({ declared: { id } }) => `"${id}"`).join(", ")}. A volume is divided before it moves, so it stays whole.`, "State the surface that the edge sweeps as a line with its way.", [statement]);
+      return [
+        ...matters.filter((matter) => named.includes(matter) && !soft.includes(matter)).map(({ part: own }) => ({ ...change, part: own })),
+        ...(change.type === "cut" ? jointed.map(({ part: own }) => ({ ...change, part: own })) : []),
+      ];
     }
     const wrong: readonly ILooseMatter[] = named.filter(({ declared }) => declared.rest.length !== change.rest.length);
     for (const { declared } of wrong)

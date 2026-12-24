@@ -7,17 +7,10 @@ import type { ILooseSheet } from "./ILooseSheet";
 import type { ILooseVolume } from "./ILooseVolume";
 import { labelPieces } from "./labelPieces";
 import { readFabric } from "./readFabric";
+import { wrapVolume } from "./wrapVolume";
 
 /** Share by which a stated shear may differ from the one that counts through rounding. */
 const SAME: number = 1 / 1_048_576;
-
-/** The four sides of a tetrahedron whose corners turn as a right hand does, each seen from outside. */
-const SIDES: readonly (readonly [number, number, number])[] = [
-  [0, 2, 1],
-  [0, 1, 3],
-  [1, 2, 3],
-  [2, 0, 3],
-];
 
 /**
  * Prepare the sheets and volumes of a request for the small steps.
@@ -65,7 +58,8 @@ export function prepareMeshes(
     } else if (isVolume(matter)) {
       volumes.push({ matter: number, volume: matter, wear });
       wear += 9 * parents.length;
-      facets.push(...wrapVolume(matter));
+      for (const corners of wrapVolume(matter))
+        for (const corner of corners) facets.push(first + corner);
     }
   }
   if (sheets.length + volumes.length === 0) return null;
@@ -112,37 +106,6 @@ function isSheet(matter: ILooseMatter): matter is ILooseSheet {
 
 function isVolume(matter: ILooseMatter): matter is ILooseVolume {
   return "volume" in matter;
-}
-
-/** List the triangles around a volume, seen from outside: the sides that belong to one tetrahedron alone. */
-function wrapVolume(
-  { first, mesh: { cells, parents }, rest, sizes }: ILooseVolume,
-): readonly number[] {
-  const sides: Map<string, readonly number[] | null> = new Map();
-  for (let cell: number = 0; cell < parents.length; ++cell) {
-    if (!(sizes[cell] > 0)) continue;
-    const corners: readonly number[] = [
-      ...cells.subarray(4 * cell, 4 * cell + 4),
-    ];
-    const [u, v, w]: readonly (readonly number[])[] = [1, 2, 3].map((corner) =>
-      [0, 1, 2].map(
-        (axis) => rest[3 * corners[corner] + axis] - rest[3 * corners[0] + axis],
-      ),
-    );
-    const right: boolean = u[0] * (v[1] * w[2] -
-      v[2] * w[1]) + u[1] * (v[2] * w[0] -
-      v[0] * w[2]) + u[2] * (v[0] * w[1] -
-      v[1] * w[0]) >
-      0;
-    for (const [a, b, c] of SIDES) {
-      const own: readonly number[] = (right ? [a, b, c] : [a, c, b]).map(
-        (corner) => first + corners[corner],
-      );
-      const key: string = [...own].sort((x, y) => x - y).join("/");
-      sides.set(key, sides.has(key) ? null : own);
-    }
-  }
-  return [...sides.values()].flatMap((side) => side ?? []);
 }
 
 /** Tell where a sheet that is alike in all directions states a shear that no such matter has. */

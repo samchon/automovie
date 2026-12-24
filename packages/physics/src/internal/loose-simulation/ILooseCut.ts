@@ -1,10 +1,16 @@
-/** A straight cut through one cell of a mesh, from where it enters to where it leaves. */
+/**
+ * A straight cut through one cell of a mesh, from where it enters to where it leaves, or a face between two
+ * tetrahedra.
+ */
 export interface ILooseCut {
   /** Where it enters. */
   readonly from: ILooseCut.ISpot;
 
   /** Where it leaves. The same spot in a cord, which parts at a point. */
   readonly to: ILooseCut.ISpot;
+
+  /** The third corner of a face of a volume, whose corners are all points already. Absent for all others. */
+  readonly also?: ILooseCut.IPoint;
 
   /** Second from which it is cut. */
   readonly second: number;

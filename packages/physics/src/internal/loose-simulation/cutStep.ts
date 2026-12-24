@@ -27,7 +27,7 @@ export function cutStep(
   for (const [matter, own] of followed.cuts.entries())
     cuts[matter].push(...own);
   for (const [matter, own] of tearMatters(one, to, end).entries())
-    if (own) cuts[matter].push(own);
+    cuts[matter].push(...own);
   const state: ILooseState = to.swept && followed.changed
     ? { ...to, swept: { ...to.swept, entries: followed.entries } }
     : to;

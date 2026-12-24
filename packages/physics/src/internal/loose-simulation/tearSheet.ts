@@ -1,5 +1,7 @@
 import type { ILooseCut } from "./ILooseCut";
 import type { ILooseSheet } from "./ILooseSheet";
+import type { ILooseTension } from "./ILooseTension";
+import { strainSheet } from "./strainSheet";
 
 /** Share of a corner that is rounding and no place inside. */
 const NONE: number = 1 / 1_073_741_824;
@@ -7,8 +9,7 @@ const NONE: number = 1 / 1_073_741_824;
 /**
  * Find where a sheet tears: in the triangle of the rig that is drawn farthest, across its pull.
  *
- * With a thread its strain is that along the thread or across it, whichever is greater, and without one
- * the greatest in any direction. The tear goes on from the end of a cut or a tear where the triangle
+ * The tear goes on from the end of a cut or a tear where the triangle
  * has one from which it can, else through its middle.
  *
  * @param now Places of its points.
@@ -16,56 +17,15 @@ const NONE: number = 1 / 1_073_741_824;
  * @returns `null` when it holds.
  */
 export function tearSheet(
-  { mesh: { cells, parents, sides }, rest, sheet, slopes, areas }: ILooseSheet,
+  sheet: ILooseSheet,
   now: Float64Array,
   most: number,
   second: number,
 ): ILooseCut | null {
-  /** Six numbers for each triangle of the rig: its two directions, each times its area. */
-  const wholes: Map<number, { readonly sum: Float64Array; area: number; cell: number }> = new Map();
-  for (const [cell, parent] of parents.entries()) {
-    const whole = wholes.get(parent) ??
-      { sum: new Float64Array(6), area: 0, cell };
-    wholes.set(parent, whole);
-    whole.area += areas[cell];
-    if (areas[cell] > areas[whole.cell]) whole.cell = cell;
-    for (let corner: number = 0; corner < 3; ++corner)
-      for (let k: number = 0; k < 6; ++k)
-        whole.sum[k] += areas[cell] * slopes[6 * cell +
-        2 * corner +
-        Math.floor(k / 3)] * now[3 * cells[3 * cell +
-        corner] +
-        (k %
-        3)];
-  }
-  let worst: { readonly strain: number; readonly cell: number; readonly way: readonly [number, number] } | null = null;
-  for (const { sum, area, cell } of wholes.values()) {
-    if (area === 0) continue;
-    const [uu, uv, vv]: readonly number[] = [[0, 0], [0, 3], [3, 3]].map(
-      ([a, b]) =>
-        [0, 1, 2].reduce(
-          (total, axis) => total + (sum[a + axis] * sum[b + axis]) / (area * area),
-          0,
-        ),
-    );
-    let [square, way]: [number, readonly [number, number]] = uu >= vv
-      ? [uu, [1, 0]]
-      : [vv, [0, 1]];
-    if (sheet.thread === undefined && uv !== 0) {
-      const half: number = (uu - vv) / 2;
-      const more: number = Math.sqrt(half * half + uv * uv);
-      square = (uu + vv) / 2 + more;
-      // Of both rows that give the direction the longer one keeps its digits.
-      const [x, y]: readonly [number, number] = half > 0
-        ? [half + more, uv]
-        : [uv, more - half];
-      way = [x / Math.sqrt(x * x + y * y), y / Math.sqrt(x * x + y * y)];
-    }
-    const strain: number = Math.sqrt(square) - 1;
-    if (strain > most && (!worst ||
-      strain > worst.strain))
-      worst = { strain, cell, way };
-  }
+  const { mesh: { cells, sides }, rest, slopes } = sheet;
+  let worst: ILooseTension | null = null;
+  for (const own of strainSheet(sheet, now).values())
+    if (own.strain > most && (!worst || own.strain > worst.strain)) worst = own;
   if (!worst) return null;
 
   const { cell, way: [x, y] } = worst;

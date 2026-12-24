@@ -16,6 +16,7 @@ import type { ILooseMover } from "./ILooseMover";
 import type { ILooseRigid } from "./ILooseRigid";
 import type { ILooseShift } from "./ILooseShift";
 import type { ILooseSolid } from "./ILooseSolid";
+import type { ILooseUnlink } from "./ILooseUnlink";
 import type { IPreparedPoses } from "./IPreparedPoses";
 
 /** Everything of a request that does not change while it is stepped. */
@@ -91,6 +92,9 @@ export interface ILooseCase extends IPreparedPoses {
 
   /** Loose joints, in the order of the bodies that they move. */
   readonly joints: readonly ILooseJoint[];
+
+  /** Loose joints that known cuts open, in the order of the changes. */
+  readonly unlinks: readonly ILooseUnlink[];
 
   /** Coordinates of all loose joints together. */
   readonly coordinates: number;

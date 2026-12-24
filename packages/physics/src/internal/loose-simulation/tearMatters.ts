@@ -3,77 +3,72 @@ import type { ILooseCut } from "./ILooseCut";
 import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseSheet } from "./ILooseSheet";
 import type { ILooseState } from "./ILooseState";
+import type { ILooseTension } from "./ILooseTension";
+import type { ILooseVolume } from "./ILooseVolume";
 import { readBase } from "./readBase";
+import { strainCord } from "./strainCord";
+import { strainSheet } from "./strainSheet";
+import { strainVolume } from "./strainVolume";
 import { tearSheet } from "./tearSheet";
+import { tearVolume } from "./tearVolume";
+import { tearWeaker } from "./tearWeaker";
 
 /**
  * Find where each part tears because it is drawn farther than it bears.
  *
  * A strain is read over a whole cell of the rig, also when it was divided, because the parts of a
- * cut cell may be as short as they like. A strain that stayed counts too. Each part tears at its
- * worst place alone, since that takes the load off the places beside it, and the next step looks
- * again.
+ * cut cell may be as short as they like. A strain that stayed counts too. A line on which a part is weaker
+ * opens wherever it is drawn too far. Beside such lines each part tears at its worst place alone, since that
+ * takes the load off the places beside it, and the next step looks again.
  *
- * @returns For each matter the tear, or `null`.
+ * A part that states no strain which it bears is not looked at.
+ *
+ * @returns The tears of each matter.
  */
 export function tearMatters(
   one: ILooseCase,
   { places, bases }: Pick<ILooseState, "places" | "bases">,
   second: number,
-): readonly (ILooseCut | null)[] {
-  if (one.matters.every(({ declared: { breaks } }) => breaks === undefined))
-    return one.matters.map(() => null);
+): readonly (readonly ILooseCut[])[] {
+  if (one.matters.every(isWhole)) return one.matters.map(() => []);
   const base: Float64Array = readBase(one, bases, second);
   return one.matters.map((matter) => {
-    const { declared, first, count } = matter;
-    if (declared.breaks === undefined) return null;
+    if (isWhole(matter)) return [];
+    const { declared: { breaks = Infinity }, first, count } = matter;
     const [now, still]: readonly Float64Array[] = [places, base].map((all) =>
       all.subarray(3 * first, 3 * (first + count)),
     );
-    if (declared.type === "cord")
-      return tearCord(matter, now, still, declared.breaks, second);
-    return isSheet(matter)
-      ? tearSheet(matter, now, declared.breaks, second)
-      : null;
+    const strains: ReadonlyMap<number, ILooseTension> = isSheet(matter)
+      ? strainSheet(matter, now)
+      : isVolume(matter)
+        ? strainVolume(matter, now)
+        : strainCord(matter, now, still);
+    const lines: readonly ILooseCut[] = tearWeaker(matter, strains, second);
+    if (lines.length > 0) return lines;
+    const worst: ILooseCut | null = isSheet(matter)
+      ? tearSheet(matter, now, breaks, second)
+      : isVolume(matter)
+        ? tearVolume(matter, strains, breaks, second)
+        : tearCord(matter, strains, breaks, second);
+    return worst ? [worst] : [];
   });
 }
 
-/** Find the piece that is drawn farthest beyond the bound. Its strain is the same all over it, so it parts in its middle. */
+/** Whether a part never tears. */
+function isWhole({ declared: { breaks, weaker } }: ILooseMatter): boolean {
+  return breaks === undefined && weaker === undefined;
+}
+
+/** Part the piece that is drawn farthest beyond the bound. Its strain is the same all over it, so it parts in its middle. */
 function tearCord(
-  { mesh: { cells, parents }, rest }: ILooseMatter,
-  now: Float64Array,
-  still: Float64Array,
+  { mesh: { cells }, rest }: ILooseMatter,
+  strains: ReadonlyMap<number, ILooseTension>,
   most: number,
   second: number,
 ): ILooseCut | null {
-  function measure(all: Float64Array, cell: number): number {
-    const [a, b]: [number, number] = [
-      3 * cells[2 * cell],
-      3 * cells[2 * cell + 1],
-    ];
-    return Math.sqrt(
-      (all[b] - all[a]) ** 2 + (all[b + 1] - all[a + 1]) ** 2 + (all[b + 2] - all[a + 2]) ** 2,
-    );
-  }
-  const wholes: Map<number, { long: number; short: number; cell: number; most: number }> = new Map();
-  for (const [cell, parent] of parents.entries()) {
-    const whole = wholes.get(parent) ?? { long: 0, short: 0, cell, most: 0 };
-    wholes.set(parent, whole);
-    const [long, short]: [number, number] = [
-      measure(now, cell),
-      measure(still, cell),
-    ];
-    whole.long += long;
-    whole.short += short;
-    if (short > whole.most) [whole.cell, whole.most] = [cell, short];
-  }
-  let worst: { readonly strain: number; readonly cell: number } | null = null;
-  for (const { long, short, cell } of wholes.values()) {
-    const strain: number = long / short - 1;
-    if (strain > most && (!worst ||
-      strain > worst.strain))
-      worst = { strain, cell };
-  }
+  let worst: ILooseTension | null = null;
+  for (const own of strains.values())
+    if (own.strain > most && (!worst || own.strain > worst.strain)) worst = own;
   if (!worst) return null;
   const { cell } = worst;
   const place: ILooseCut.IPlace = {
@@ -87,4 +82,8 @@ function tearCord(
 
 function isSheet(matter: ILooseMatter): matter is ILooseSheet {
   return "sheet" in matter;
+}
+
+function isVolume(matter: ILooseMatter): matter is ILooseVolume {
+  return "volume" in matter;
 }

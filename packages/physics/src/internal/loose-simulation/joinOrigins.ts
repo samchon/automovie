@@ -2,7 +2,8 @@
  * Trace points through two changes that follow each other.
  *
  * A new point lies on a side or in a triangle of the mesh before, and so in one cell of
- * every mesh before that. So three origins are always enough.
+ * every mesh before that. So three origins are enough for a cord and a sheet. A volume is divided only where
+ * they are. Of a point with more the three heaviest are kept, whose weights are 1 together again.
  *
  * @param first Origins of the points between both changes.
  * @param second Origins of the points behind both, in the numbers of those between.
@@ -30,11 +31,13 @@ export function joinOrigins(first: IOrigins, second: IOrigins): IOrigins {
       0,
       3,
     );
+    const whole: number =
+      sums.size > 3 ? most.reduce((sum, [, weight]) => sum + weight, 0) : 1;
     for (let k: number = 0; k < 3; ++k) {
       const [point, weight]: readonly [number, number] = most[k] ??
         [most[0][0], 0];
       points[at + k] = point;
-      weights[at + k] = weight;
+      weights[at + k] = weight / whole;
     }
   }
   return { points, weights };

@@ -8,6 +8,7 @@ import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseStep } from "./ILooseStep";
 import type { ILooseWatch } from "./ILooseWatch";
+import { SAME as INSTANT } from "./SAME";
 import { blendPoints } from "./blendPoints";
 import { cutStep } from "./cutStep";
 import { dropJoints } from "./dropJoints";
@@ -45,7 +46,7 @@ const KEPT: number = 4;
  * step goes on from there. A cord that met something firm in a step gets the speed of its rebound behind it.
  * Sheets and volumes are moved behind each step by {@link sweepMeshes}.
  *
- * What an edge goes through, what is drawn too far and a joint that bears no more comes apart behind the step in
+ * What an edge goes through, what is drawn too far and a joint that is cut or bears no more comes apart behind the step in
  * which it does. The next one goes on with the meshes and the joints that are left.
  *
  * @param settles Whether only the place of rest is wanted. All speeds are then set to 0
@@ -158,6 +159,16 @@ export function stepFrame(
         ) => a < 0)],
       };
     }
+    // A known cut takes its joint away with the step that ends there.
+    const cutOff: readonly number[] = settles
+      ? []
+      : one.unlinks.flatMap(({ joint, second }) =>
+          second <= step.second + INSTANT && one.joints[joint].off === null
+            ? [joint]
+            : [],
+        );
+    if (cutOff.length > 0)
+      step = { ...step, dropped: [...new Set([...step.dropped, ...cutOff])] };
     const before: ILooseState = state;
     ({ state } = step);
     if (settles) {

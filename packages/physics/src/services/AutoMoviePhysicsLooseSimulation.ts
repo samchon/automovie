@@ -403,7 +403,10 @@ export namespace AutoMoviePhysicsLooseSimulation {
   /** Something that changes a loose part itself. */
   export type IChange = ICut | IEdge | IShaped;
 
-  /** A straight edge that cuts the part wherever it passes through it. */
+  /**
+   * A straight edge that cuts a cord or a sheet wherever it passes through it. A volume and a part of joints are divided
+   * before they move, so there the surface that it sweeps is stated as {@link ICut}.
+   */
   export interface IEdge {
     /** The variant. */
     readonly type: "edge";
@@ -427,7 +430,12 @@ export namespace AutoMoviePhysicsLooseSimulation {
     readonly during: IAutoMovieMotionInterval;
   }
 
-  /** A cut that runs through a part on a known line. */
+  /**
+   * A cut that runs through a part on a known line.
+   *
+   * A cord parts at points, a sheet along sides and a volume at faces, each when the line has passed it. A part of joints
+   * parts at the joint nearest to the cut, and how far off that is, is told.
+   */
   export interface ICut {
     /** The variant. */
     readonly type: "cut";
@@ -443,6 +451,13 @@ export namespace AutoMoviePhysicsLooseSimulation {
 
     /** Second at which it passes each place, rising. */
     readonly seconds: Float64Array;
+
+    /**
+     * The way along which the line is led through the matter, metres in the rest shape, so that the cut is the surface
+     * that it sweeps. Absent, it goes through the whole thickness of a cord or a sheet, and into a volume square
+     * to the nearest surface and through all of it, which is told.
+     */
+    readonly into?: IAutoMovieVector3;
   }
 
   /** Another rest shape that is reached over a time. */

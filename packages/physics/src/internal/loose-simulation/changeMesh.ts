@@ -4,6 +4,7 @@ import type { ILooseGrowth } from "./ILooseGrowth";
 import type { ILooseState } from "./ILooseState";
 import type { IMeshChange } from "./IMeshChange";
 import { blendPoints } from "./blendPoints";
+import { loseJoints } from "./loseJoints";
 import { prepareLoose } from "./prepareLoose";
 import { traceHolds } from "./traceHolds";
 import { traceLaps } from "./traceLaps";
@@ -28,13 +29,19 @@ export function changeMesh(
   changes: readonly (IMeshChange | null)[],
   second: number,
 ): IChanged {
-  const one: ILooseCase = {
+  const fresh: ILooseCase = {
     ...prepareLoose(given.report.open(), given.props, given.matters.map((
       { part, mesh },
       matter,
     ) => ({ body: part.body, loose: part.loose!, mesh: changes[matter]?.mesh ?? mesh }))),
     report: given.report,
   };
+  // What came off its joint stays off.
+  const one: ILooseCase = given.joints.reduce(
+    (all, { off }, joint) =>
+      off ? loseJoints(all, new Map([[joint, off.values]]), off.second) : all,
+    fresh,
+  );
   const growth: ILooseGrowth = traceGrowth(given, one, changes);
   function blend(values: Float64Array): Float64Array {
     return blendPoints(growth, values);

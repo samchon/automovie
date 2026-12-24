@@ -158,8 +158,8 @@ function fits(
     && parents.every((cell) => cell < whole.parents.length) && points.every((
       point,
     ) => point < whole.count) && sides.every((
-      { a, b },
-    ) => a < count && b < count);
+      { a, b, c = 0 },
+    ) => a < count && b < count && c < count);
 }
 
 /** Keep the share of its speed that a part loses in a second below 1. */

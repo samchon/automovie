@@ -5,6 +5,7 @@ import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseFrame } from "./ILooseFrame";
 import type { ILooseMeet } from "./ILooseMeet";
 import type { ILooseRule } from "./ILooseRule";
+import { SAME } from "./SAME";
 import { collectLaps } from "./collectLaps";
 import { leavesOf } from "./leavesOf";
 import { readEnd } from "./readEnd";
@@ -209,7 +210,11 @@ export function collectEvents(
         const [x, y, z] = readRigidFrame(one, state.rigids, child, second, -1, "left");
         events.push({
           second,
-          statement: -1,
+          // Without a cut it was the pull that parted it.
+          statement:
+            one.unlinks.find(
+              (own) => own.joint === joint && own.second <= second + SAME,
+            )?.statement ?? -1,
           kind: "parted",
           a: carrierOf(child, -1, -1),
           b: carrierOf(parent, mover, shift),

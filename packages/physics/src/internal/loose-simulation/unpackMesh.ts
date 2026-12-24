@@ -16,7 +16,7 @@ export function unpackMesh(
     1,
     1 + COUNTS,
   );
-  if (size !== COUNTS + corners + cells + 6 * count + 4 * sides + laid + parted)
+  if (size !== COUNTS + corners + cells + 6 * count + 5 * sides + laid + parted)
     return null;
   let at: number = 1 + COUNTS;
   function take(length: number): Float64Array {
@@ -32,8 +32,8 @@ export function unpackMesh(
       points: Uint32Array.from(take(3 * count)),
       weights: take(3 * count).slice(),
       sides: Array.from({ length: sides }, () => {
-        const [a, b, second, statement] = take(4);
-        return { a, b, second, statement };
+        const [a, b, c, second, statement] = take(5);
+        return { a, b, ...(c < 0 ? {} : { c }), second, statement };
       }),
       laid: [...take(laid)],
       parted: [...take(parted)],

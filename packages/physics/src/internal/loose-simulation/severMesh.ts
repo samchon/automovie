@@ -2,6 +2,7 @@ import type { ILooseCut } from "./ILooseCut";
 import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseMesh } from "./ILooseMesh";
 import type { IMeshChange } from "./IMeshChange";
+import { cornersOfSide } from "./cornersOfSide";
 import { divideMesh } from "./divideMesh";
 import { joinOrigins } from "./joinOrigins";
 import { openMesh } from "./openMesh";
@@ -30,8 +31,8 @@ export function severMesh(
   const told: Set<number> = new Set(mesh.parted);
   const parted: { statement: number; point: number }[] = [];
   for (const side of whole.sides) {
-    const point: number | undefined = [side.a, side.b].find((end) =>
-      met.has(end),
+    const point: number | undefined = cornersOfSide(side).find((corner) =>
+      met.has(corner),
     );
     if (side.second > second || point === undefined) continue;
     if (
