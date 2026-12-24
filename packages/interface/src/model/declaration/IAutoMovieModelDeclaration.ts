@@ -220,8 +220,9 @@ export namespace IAutoMovieModelDeclaration {
    * Ordinary arithmetic over the same placement's chosen dimensions.
    *
    * Addition, subtraction, minimum and maximum preserve the common unit.
-   * A literal in these operations takes the other operand's unit. Literal
-   * factors are dimensionless. Two lengths multiply to an area in `m2`, and
+   * A literal in these operations takes the other operand's unit. A literal
+   * factor is dimensionless beside a measure with a unit; beside a plain ratio
+   * it may be a rate, such as 180 degrees for each half turn. Two lengths multiply to an area in `m2`, and
    * an area and a length to a volume in `m3`. Division reverses both.
    * Validate both operands even when selecting an extremum. Reject
    * incompatible units, zero divisors and nonfinite values.

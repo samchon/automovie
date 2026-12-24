@@ -186,7 +186,7 @@ export function createDressGloveArchetype(
       id: "web",
       shape: {
         type: "extrusion",
-        outer: chamferedSection("xy", 0, palmHalf, depthHalf, corner),
+        outer: chamferedSection("xy", 0, palmHalf, depthHalf, corner).map(({ x, y }) => ({ x, y })),
         holes: digits.map(({ x }) => [
           {
             center: { x, y: 0 },

@@ -36,17 +36,26 @@ export function modelArithmetic(
         : input.operator === "+" ? a.value + b.value : a.value - b.value;
       break;
     case "*":
-      unit = a.unit === undefined ? b.unit
-        : b.unit === undefined ? a.unit : combineModelUnits(a.unit, b.unit, "*");
+      unit = a.unit === undefined ? carried(b)
+        : b.unit === undefined ? carried(a) : combineModelUnits(a.unit, b.unit, "*");
       value = a.value * b.value;
       break;
     case "/":
       if (!b.value) throw new RangeError("A dimension divisor is zero");
-      unit = b.unit === undefined ? a.unit : combineModelUnits(a.unit ?? "", b.unit, "/");
+      unit = b.unit === undefined || (a.unit === undefined && b.unit === "") ? carried(a)
+        : combineModelUnits(a.unit ?? "", b.unit, "/");
       value = a.value / b.value;
       break;
   }
   // Own arithmetic operation can overflow binary64.
   if (Math.abs(value) === Infinity) throw new RangeError("Dimension arithmetic overflowed");
   return unit === undefined ? { value } : { value, unit };
+}
+
+/**
+ * Unit of a measure times a literal. A literal beside a plain ratio may be a
+ * rate, such as 180 degrees for each half turn, so the unit stays open.
+ */
+function carried({ unit }: IModelMeasure): string | undefined {
+  return unit === "" ? undefined : unit;
 }

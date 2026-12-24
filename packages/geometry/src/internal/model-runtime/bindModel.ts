@@ -12,10 +12,35 @@ import type { IModelDraw } from "../model-draw/IModelDraw";
 import type { IModelMeasure } from "../model-draw/IModelMeasure";
 import { MODEL_UNIT_EXPONENTS } from "../model-draw/MODEL_UNIT_EXPONENTS";
 import { modelArithmetic } from "../model-draw/modelArithmetic";
+import type { IModelField } from "../model-fields/IModelField";
+import { MODEL_ANCHOR_FIELD } from "../model-fields/MODEL_ANCHOR_FIELD";
+import { MODEL_BEND_FIELD } from "../model-fields/MODEL_BEND_FIELD";
+import { MODEL_CONNECTION_FIELD } from "../model-fields/MODEL_CONNECTION_FIELD";
+import { MODEL_ELEMENT_FIELD } from "../model-fields/MODEL_ELEMENT_FIELD";
+import { MODEL_ENTITY_FIELD } from "../model-fields/MODEL_ENTITY_FIELD";
+import { MODEL_FRAGMENT_FIELD } from "../model-fields/MODEL_FRAGMENT_FIELD";
+import { MODEL_JOINT_FIELD } from "../model-fields/MODEL_JOINT_FIELD";
+import { MODEL_LINE_FIELD } from "../model-fields/MODEL_LINE_FIELD";
+import { MODEL_PHYSICS_FIELD } from "../model-fields/MODEL_PHYSICS_FIELD";
+import { MODEL_RELATION_FIELD } from "../model-fields/MODEL_RELATION_FIELD";
+import { MODEL_REPEAT_FIELD } from "../model-fields/MODEL_REPEAT_FIELD";
+import { MODEL_SITE_FIELD } from "../model-fields/MODEL_SITE_FIELD";
+import { MODEL_VEHICLE_FIELD } from "../model-fields/MODEL_VEHICLE_FIELD";
+import type { ModelField } from "../model-fields/ModelField";
+import { modelFieldsOf } from "../model-fields/modelFieldsOf";
+import { readModelField } from "../model-fields/readModelField";
 import type { IModelInput } from "./IModelInput";
 import type { ModelIssues } from "./ModelIssues";
 import { detachModelData } from "./detachModelData";
 
+/**
+ * Resolve every expression of a declaration to its number.
+ *
+ * What a value means is read from the table of its type in `model-fields`, never
+ * from the name of the field that holds it: the unit an expression must have,
+ * and the declarations that are taken whole because their dimensions are their
+ * own. A field the table lacks is refused.
+ */
 export function bindModel(
   context: IAutoMovieCompilerQueryContext,
   member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieModelDeclaration>,
@@ -45,22 +70,22 @@ export function bindModel(
     ...(draw ?? { dimensions: {}, provenance: { models: {}, units: {}, bands: {}, figures: {} } }),
     id: member.id, name: member.field("name")!.value,
     family: member.field("draw")!.value.family, stands: member.field("stands")?.value ?? false,
-    parts: list<IAutoMovieModelElement>("parts", member.field("parts")!.value),
+    parts: list<IAutoMovieModelElement>("parts", MODEL_ELEMENT_FIELD, member.field("parts")!.value),
     partIndices,
-    repeats: list<IAutoMovieModelRepeat>("repeats", member.field("repeats")?.value),
-    bends: list<IAutoMovieModelBend>("bends", member.field("bends")?.value),
-    relations: list<IAutoMovieModelRelation>("relations", member.field("relations")?.value),
-    sites: list<IAutoMovieModelSite>("sites", member.field("sites")?.value),
-    joints: list<IAutoMovieModelJoint>("joints", member.field("joints")?.value),
-    connections: list<IAutoMovieModelConnection>("connections", member.field("connections")?.value),
-    fragments: list<IAutoMovieModelFragment>("fragments", member.field("fragments")?.value),
-    lines: list<IAutoMovieModelLine>("lines", member.field("lines")?.value),
+    repeats: list<IAutoMovieModelRepeat>("repeats", MODEL_REPEAT_FIELD, member.field("repeats")?.value),
+    bends: list<IAutoMovieModelBend>("bends", MODEL_BEND_FIELD, member.field("bends")?.value),
+    relations: list<IAutoMovieModelRelation>("relations", MODEL_RELATION_FIELD, member.field("relations")?.value),
+    sites: list<IAutoMovieModelSite>("sites", MODEL_SITE_FIELD, member.field("sites")?.value),
+    joints: list<IAutoMovieModelJoint>("joints", MODEL_JOINT_FIELD, member.field("joints")?.value),
+    connections: list<IAutoMovieModelConnection>("connections", MODEL_CONNECTION_FIELD, member.field("connections")?.value),
+    fragments: list<IAutoMovieModelFragment>("fragments", MODEL_FRAGMENT_FIELD, member.field("fragments")?.value),
+    lines: list<IAutoMovieModelLine>("lines", MODEL_LINE_FIELD, member.field("lines")?.value),
     materials: detachModelData<IModelInput["materials"]>(member.field("materials")?.value ?? []),
     images: detachModelData<IModelInput["images"]>(member.field("images")?.value ?? []),
-    physics: physics && active(physics, ["physics"]) ? bind<IAutoMovieModelPhysics>(physics, "physics") : null,
-    ...(origin && active(origin, ["origin"]) ? { origin: bind<IAutoMovieModelAnchor>(origin, "origin") } : {}),
-    ...(entity && active(entity, ["entity"]) ? { entity: bind<IAutoMovieModelEntity>(entity, "entity") } : {}),
-    ...(gear && active(gear, ["runningGear"]) ? { runningGear: bind<IAutoMovieModelVehicle>(gear, "runningGear") } : {}),
+    physics: physics && active(physics, ["physics"]) ? bind<IAutoMovieModelPhysics>(physics, "physics", MODEL_PHYSICS_FIELD) : null,
+    ...(origin && active(origin, ["origin"]) ? { origin: bind<IAutoMovieModelAnchor>(origin, "origin", MODEL_ANCHOR_FIELD) } : {}),
+    ...(entity && active(entity, ["entity"]) ? { entity: bind<IAutoMovieModelEntity>(entity, "entity", MODEL_ENTITY_FIELD) } : {}),
+    ...(gear && active(gear, ["runningGear"]) ? { runningGear: bind<IAutoMovieModelVehicle>(gear, "runningGear", MODEL_VEHICLE_FIELD) } : {}),
     ...(mount && { mount }),
     ...(correction ? { correction } : {}),
   };
@@ -77,16 +102,16 @@ export function bindModel(
     return draw.provenance.models[axis] === option;
   }
 
-  function list<Value>(field: string, nodes?: readonly IAutoMovieCompilerQueryContext.IData<
+  function list<Value>(field: string, item: ModelField<Value>, nodes?: readonly IAutoMovieCompilerQueryContext.IData<
     IAutoMovieModelDeclaration.INode<Value, string>
   >[]): Value[];
-  function list(field: string, nodes?: readonly IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDeclaration.IOccurrence>[]): unknown[] {
+  function list(field: string, item: IModelField.Reference, nodes?: readonly IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDeclaration.IOccurrence>[]): unknown[] {
     const result: unknown[] = [];
     for (const [index, node] of (nodes ?? []).entries()) {
       const path: Path = [field, index];
       if (!active(node, path)) continue;
       unresolved = false;
-      const value: unknown = visit(node, "", path);
+      const value: unknown = visit(occurrence(node), item, path);
       if (unresolved) {
         if (field === "parts" && "id" in node && typeof node.id === "string") issues.blocked.add(node.id);
         continue;
@@ -99,14 +124,20 @@ export function bindModel(
 
   function bind<Value>(node: IAutoMovieCompilerQueryContext.IData<
     IAutoMovieModelDeclaration.INode<Value, string>
-  >, field: string): Value;
-  function bind(node: unknown, field: string): unknown {
-    return visit(node, "", [field]);
+  >, field: string, item: ModelField<Value>): Value;
+  function bind(node: IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDeclaration.IOccurrence>, field: string,
+    item: IModelField.Reference): unknown {
+    return visit(occurrence(node), item, [field]);
   }
 
-  function visit(node: unknown, field: string, path: Path): unknown {
+  /** What a node declares, without the selection that admits it. */
+  function occurrence({ when: _when, ...node }: IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDeclaration.IOccurrence>): object {
+    return node;
+  }
+
+  function visit(node: unknown, field: IModelField.Reference, path: Path): unknown {
     try {
-      return evaluate(node, field, path);
+      return evaluate(node, readModelField(field), path);
     } catch (error) {
       issues.collect(error, "model.bind", path);
       unresolved = true;
@@ -114,33 +145,41 @@ export function bindModel(
     }
   }
 
-  function evaluate(node: unknown, field: string, path: Path): unknown {
-    // The masonry opening is admitted as one rectangle, including when
-    // one of its coordinates cannot enter a finite comparison.
-    if (field === "loose" && node && typeof node === "object" &&
-      Object.values(node).some((v) => typeof v === "number" && !Number.isFinite(v)))
-      issues.fail("model.bind", "range", path, "Expected a finite loose rectangle.");
+  function evaluate(node: unknown, field: IModelField, path: Path): unknown {
     if (typeof node === "number" && !Number.isFinite(node))
       issues.fail("model.bind", "range", path, "Expected a finite scalar.");
     if (node === null || typeof node !== "object" || ArrayBuffer.isView(node)) return node;
-    // A nested declaration owns its draw and its references. Only its own scope may bind them.
-    if (field === "model" && "type" in node && (node.type === "model" || node.type === "supplied-model"))
-      return node;
-    if (Array.isArray(node)) return node.map((item: unknown, i: number): unknown => visit(item, field, [...path, i]));
-    if (expression(node)) {
+    // A mesh or a nested declaration owns its names and its draw. Only its own scope may bind them.
+    if (field.record === "whole") return node;
+    if (Array.isArray(node)) {
+      const item = field.record === "plain" ? field : field.list;
+      if (!item) return issues.fail("model.bind", "unsupported", path, "No list is declared here.");
+      return node.map((value: unknown, i: number): unknown =>
+        visit(value, i === 0 && field.head ? field.head : item, [...path, i]));
+    }
+    if ((field.number !== undefined || field.record === "plain") && expression(node)) {
       const measure: IModelMeasure = modelArithmetic(node, read, path);
-      const unit: AutoMovieModelUnit | undefined =
-        ["width", "height", "depth", "radius", "diameter", "length", "thickness", "spacing"].includes(field)
-          ? "m" : ["angle", "degrees"].includes(field) ? "degrees" : field === "mass" ? "kg"
-          : ["count", "segments", "pieces", "opacity", "roughness", "share"].includes(field) ? "" : undefined;
-      if (unit !== undefined && measure.unit !== undefined && measure.unit !== unit)
-        throw new RangeError(`Unexpected unit for ${field}`);
-      if (measure.unit !== undefined && !Object.hasOwn(MODEL_UNIT_EXPONENTS, measure.unit))
-        throw new RangeError(`No field takes ${measure.unit}, but ${field} was given it`);
+      const unit = field.number ?? null;
+      if (unit !== null && measure.unit !== undefined && measure.unit !== unit)
+        throw new RangeError(`Expected ${unit || "a ratio"}, but was given ${measure.unit || "a ratio"}`);
+      if (unit === null && measure.unit !== undefined && !Object.hasOwn(MODEL_UNIT_EXPONENTS, measure.unit))
+        throw new RangeError(`No field takes ${measure.unit}`);
       return measure.value;
     }
-    return Object.fromEntries(Object.entries(node).filter(([name]) => field || name !== "when")
-      .map(([name, value]) => [name, visit(value, name, [...path, name])]));
+    if (field.together && Object.values(node).some((v) => typeof v === "number" && !Number.isFinite(v)))
+      issues.fail("model.bind", "range", path, "Expected finite numbers.");
+    if (field.record === "plain" || field.entries) {
+      const each: IModelField.Reference = field.entries ?? field;
+      return Object.fromEntries(Object.entries(node).map(([name, value]) => [name, visit(value, each, [...path, name])]));
+    }
+    const fields: IModelField.Fields | undefined = modelFieldsOf(field, node);
+    if (!fields) return issues.fail("model.bind", "unsupported", path, "No such record is declared here.");
+    return Object.fromEntries(Object.entries(node).map(([name, value]) => {
+      const at: Path = [...path, name];
+      if (Object.hasOwn(fields, name)) return [name, visit(value, fields[name]!, at)];
+      if (value !== undefined) issues.fail("model.bind", "unsupported", at, `The declaration has no field ${name}.`, name);
+      return [name, value];
+    }));
   }
 
   function expression(node: object): node is IAutoMovieCompilerQueryContext.IData<
