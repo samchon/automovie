@@ -57,7 +57,7 @@ const LIES: number = 1.9;
 const ROLLS: number = 0.9;
 const RISES: number = 2.2;
 
-const BED: IAutoMovieFrameReference = onPart("bed", "surface");
+const BED: IAutoMovieFrameReference = onPart("bed", "top");
 
 /** Down on the right side, `held` for a while, and then what follows. */
 function rests(name: string, seconds: number, does: companyCase.ICompany["does"], stays: number = 0): IStagedCase {

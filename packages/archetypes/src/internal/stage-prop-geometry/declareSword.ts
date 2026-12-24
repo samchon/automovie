@@ -249,7 +249,7 @@ export function declareSword(
       depth: scaled(1 - (1 - shape.narrowing) * reached, bladeWidth),
     },
     {
-      id: "point",
+      id: "tip",
       kind: "surface",
       direction: "along",
       at: { part: "blade", offset: { y: bladeLength } },

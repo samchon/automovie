@@ -30,14 +30,14 @@ export namespace AutoMovieArchetypeAccessHardware {
   export type Kind = "key" | "keycard" | "accessKeypad" | "doorbell";
 
   /**
-   * - Key: `bowGrip`, `bladeTip`, `bladeAxis`.
+   * - Key: `bowGrip`, `tip`, `bladeAxis`.
    * - Keycard: `pinch`, `tapFace`.
    * - Keypad: `keys0` to `keys9`, `enterKey`, `cardZone`, `mountPlane`.
    * - Doorbell: `button`, `mountPlane`.
    */
   export type Affordance =
     | "bowGrip"
-    | "bladeTip"
+    | "tip"
     | "bladeAxis"
     | "pinch"
     | "tapFace"

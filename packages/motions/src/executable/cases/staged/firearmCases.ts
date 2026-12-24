@@ -230,7 +230,7 @@ const BEGIN = at(STAGE_START.id, 0.3);
 const GRIP = onPart("gun", "grip");
 const SIGHT = onPart("gun", "sight");
 const MUZZLE = onPart("gun", "muzzle");
-const MOUTH = onPart("holster", "socket");
+const MOUTH = onPart("holster", "mount");
 
 /** A case of 9 mm Luger, 19.15 mm long and 9.93 mm across, with a chosen mass. */
 const CASE = { length: 0.01915, diameter: 0.00993, mass: 0.0045 } as const;

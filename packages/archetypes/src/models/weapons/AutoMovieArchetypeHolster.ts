@@ -38,7 +38,7 @@ export namespace AutoMovieArchetypeHolster {
    * the act takes it. How each kind stands:
    *
    * - A holster hangs with the middle of its belt loop at the origin. Its
-   *   `socket` is the mouth the pistol is drawn from and returned to, facing
+   *   `mount` is the mouth the pistol is drawn from and returned to, facing
    *   up. The pistol's butt stands at the `ride` above or below the belt line,
    *   and the mouth lies `exposed` lower. The pouch is open at both ends: a
    *   holstered pistol lies muzzle down in it, which the holstering act places,
@@ -51,7 +51,7 @@ export namespace AutoMovieArchetypeHolster {
    *   point down in it with its shoulder (`AutoMovieArchetypeSword`'s origin)
    *   on the mouth. `belt` is the hanger on the metal throat below the mouth.
    *   It hangs straight.
-   * - A quiver stands on its bottom at the origin, a tube open upward. `socket`
+   * - A quiver stands on its bottom at the origin, a tube open upward. `mount`
    *   is the mouth, facing up, and `slot1` to `slot<slots>` the places the
    *   arrows stand in it, each facing up on its bottom; `belt` hangs it
    *   at a hip from its rim, and `strap` slings it across the back at its
@@ -171,7 +171,7 @@ export namespace AutoMovieArchetypeHolster {
   /**
    * The affordance ids:
    *
-   * - `socket`: a holster's or a quiver's mouth, facing up.
+   * - `mount`: a holster's or a quiver's mouth, facing up.
    * - `mouth`: a scabbard's or a sheath's opening, facing up.
    * - `belt`: the hanger, facing the wearer on `-X`.
    * - `strap`: a quiver's or cartridge box's sling, facing the wearer.
@@ -183,7 +183,7 @@ export namespace AutoMovieArchetypeHolster {
    *   from the wearer.
    */
   export type Affordance =
-    | "socket"
+    | "mount"
     | "mouth"
     | "belt"
     | "strap"

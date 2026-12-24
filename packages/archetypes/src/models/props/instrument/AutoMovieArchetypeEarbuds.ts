@@ -40,7 +40,7 @@ export namespace AutoMovieArchetypeEarbuds {
    * Places and controls:
    *
    * - `stemGrip`: a bud's pinch on the stem.
-   * - `earWear`: the face of the ear tip, toward the ear.
+   * - `wear`: the face of the ear tip, toward the ear.
    * - `touchTap`: a bud's outer face, tapped to pause.
    * - `caseGrip`: a case's pinch across its depth, from below.
    * - `lid`: a case's flip hinge at the back.
@@ -50,7 +50,7 @@ export namespace AutoMovieArchetypeEarbuds {
    */
   export type Affordance =
     | "stemGrip"
-    | "earWear"
+    | "wear"
     | "touchTap"
     | "caseGrip"
     | "lid"

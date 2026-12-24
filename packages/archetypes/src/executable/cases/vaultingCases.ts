@@ -87,13 +87,13 @@ export const vaultingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the landing surface is as wide as the bed",
-        read: { type: "size", site: "surface", of: "width" },
+        read: { type: "size", site: "top", of: "width" },
         equals: 6,
         within: 1e-9,
       },
       {
         name: "the landing surface leaves the pads out",
-        read: { type: "size", site: "surface", of: "depth" },
+        read: { type: "size", site: "top", of: "depth" },
         equals: 6,
         within: 1e-9,
       },
@@ -112,7 +112,7 @@ export const vaultingCases: Readonly<Record<string, IArchetypeCase>> = {
       RESTING_PROMISE,
       partReaches("bed", "z", "max", 2.5),
       partReaches("bed", "x", "min", -4),
-      ...placedAt("surface", { x: 0, y: 0.9, z: 0 }),
+      ...placedAt("top", { x: 0, y: 0.9, z: 0 }),
     ],
   },
   "vaulting-landing-mat-long-pads": {
@@ -124,7 +124,7 @@ export const vaultingCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("bed", "z", "max", 4.75),
       partReaches("rightPad", "x", "max", -0.6),
       partReaches("rightPad", "z", "min", -4.75),
-      ...placedAt("surface", { x: 0, y: 0.85, z: 1.25 }),
+      ...placedAt("top", { x: 0, y: 0.85, z: 1.25 }),
     ],
   },
   "vaulting-landing-mat-smaller-than-the-rule": {
@@ -132,7 +132,7 @@ export const vaultingCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       RESTING_PROMISE,
       partReaches("bed", "z", "max", 1.5),
-      ...placedAt("surface", { x: 0, y: 0.6, z: 0 }),
+      ...placedAt("top", { x: 0, y: 0.6, z: 0 }),
     ],
   },
   ...faultyCases(paddedMat, {
@@ -205,10 +205,10 @@ export const vaultingCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("top", "z", "max", 0.6),
       partReaches("top", "x", "max", 0.45),
       // The level part starts 0.3 m in from the run.
-      ...placedAt("surface", { x: 0, y: 1.35, z: 0.15 }),
+      ...placedAt("top", { x: 0, y: 1.35, z: 0.15 }),
       {
         name: "the hands have the level 0.9 m",
-        read: { type: "size", site: "surface", of: "depth" },
+        read: { type: "size", site: "top", of: "depth" },
         equals: 0.9,
         within: 1e-9,
       },
@@ -222,7 +222,7 @@ export const vaultingCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("top", "y", "min", 1.05),
       partReaches("column", "y", "min", 0.08),
       partReaches("column", "x", "max", 0.1, 1e-3),
-      ...placedAt("surface", { y: 1.35, z: 0.25 }),
+      ...placedAt("top", { y: 1.35, z: 0.25 }),
     ],
   },
   ...faultyCases(menTable, {

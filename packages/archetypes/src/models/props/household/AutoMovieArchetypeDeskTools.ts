@@ -60,8 +60,8 @@ export namespace AutoMovieArchetypeDeskTools {
    *   the palm bears on it.
    * - `capLift`: the stapler's cap, lifted off the magazine; `magazine`: the
    *   channel a strip of staples is laid in.
-   * - `throat`, `base`: the paper mouth and the face on the desk.
-   * - `handle`, `stampFace`: the stamp's grip and printing face.
+   * - `mouth`, `rest`: the paper mouth and the face on the desk.
+   * - `grip`, `stampFace`: the stamp's grip and printing face.
    * - `lid`, `lidEdge`, `padFace`: the ink pad's hinged lid, the edge that lifts
    *   it and the inked face.
    * - `frontCover`, `coverEdge`: the folder's opening cover and its fore edge.
@@ -72,9 +72,9 @@ export namespace AutoMovieArchetypeDeskTools {
     | "pressPad"
     | "capLift"
     | "magazine"
-    | "throat"
-    | "base"
-    | "handle"
+    | "mouth"
+    | "rest"
+    | "grip"
     | "stampFace"
     | "lid"
     | "lidEdge"

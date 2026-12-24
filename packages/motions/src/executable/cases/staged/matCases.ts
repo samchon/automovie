@@ -325,7 +325,7 @@ function onFloor(name: string, down: floorWay.IWay, bears: readonly string[], po
 
 /** A place on the bench that lies across, some metres to one side, with its axes ahead. */
 function onBench(side: AutoMovieHumanSide, x: number): IAutoMovieFrameReference {
-  return shifted(onPart("bench", "surface"), { z: side === "left" ? x : -x }, turnedBy("y", -90));
+  return shifted(onPart("bench", "top"), { z: side === "left" ? x : -x }, turnedBy("y", -90));
 }
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];

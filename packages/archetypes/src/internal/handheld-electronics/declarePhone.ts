@@ -135,7 +135,7 @@ export function declarePhone(
     sites: touching([
       ...declareDeviceGrips(build.hold),
       {
-        id: "screen",
+        id: "face",
         kind: "surface",
         direction: "normal",
         at: {

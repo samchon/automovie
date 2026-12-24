@@ -236,7 +236,7 @@ export function declareDeskStandMicrophone(
     ],
     sites: touching([
       {
-        id: "base",
+        id: "rest",
         kind: "surface",
         direction: "normal",
         at: {

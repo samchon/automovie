@@ -88,7 +88,7 @@ export function declareBench(
     ],
     sites: touching([
       {
-        id: "surface",
+        id: "top",
         kind: "surface",
         at: { part: "pad", align: { y: "max" } },
         width,

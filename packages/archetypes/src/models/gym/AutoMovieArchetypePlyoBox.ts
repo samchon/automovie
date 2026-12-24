@@ -14,7 +14,7 @@ export namespace AutoMovieArchetypePlyoBox {
    * A plyometric box: a closed wooden box stepped or jumped onto.
    *
    * It stands on the floor with the middle of its footprint at the origin, four
-   * boards round a lid and a bottom. `surface` is its top.
+   * boards round a lid and a bottom. `top` is its upper face.
    *
    * @param params The box's three sizes, its boards and its mass.
    * @param seed The draw's seed; no dimension is left to draw.
@@ -36,8 +36,8 @@ export namespace AutoMovieArchetypePlyoBox {
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = kindsOf<Kind>({ wood: true });
 
-  /** The affordance ids: `surface`, the top. */
-  export type Affordance = "surface";
+  /** The affordance ids: `top`, the top. */
+  export type Affordance = "top";
 
   /**
    * The free dimensions, metres unless stated:

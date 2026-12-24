@@ -127,7 +127,7 @@ export function declareDumpster(
     ],
     sites: touching([
       {
-        id: "front",
+        id: "face",
         kind: "surface",
         at: {
           part: null,
@@ -138,7 +138,7 @@ export function declareDumpster(
         depth: waist,
       },
       {
-        id: "opening",
+        id: "mouth",
         kind: "aperture",
         at: {
           part: null,

@@ -48,7 +48,7 @@ export namespace AutoMovieArchetypeStageFootwear {
    *   the wall to pull the footwear on or off. Each `+Y` points out from the
    *   foot and `+X` points down along the wall, orienting the fingers of the
    *   corresponding hand toward the heel.
-   * - `opening`: the open top, an aperture framed at its toe end at the upper's
+   * - `mouth`: the open top, an aperture framed at its toe end at the upper's
    *   rim with `+Y` pointing back toward the heel, the clear `width` across and
    *   the clear `length` long, through which the foot goes in.
    * - `wear`: the heel seat on top of the sole, `heelSeat` ahead of the heel wall, an
@@ -58,7 +58,7 @@ export namespace AutoMovieArchetypeStageFootwear {
     | "hold"
     | "heelLeft"
     | "heelRight"
-    | "opening"
+    | "mouth"
     | "wear";
 
   /** The cavity's length, width and height in metres, and the mass in kilograms. */

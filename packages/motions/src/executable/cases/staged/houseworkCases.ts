@@ -222,7 +222,7 @@ function irons(): IStagedCase {
     ],
     does: () => [
       propAct.takes({
-        id: "takes", from: BEGIN, thing: "iron", base: "heelRest", lies: stand, grip: worked(barGrip.join("right", { on: onPart("iron", "handle"), radius: 0.015, hold: "firm" })), arrives: 0.9,
+        id: "takes", from: BEGIN, thing: "iron", base: "heelRest", lies: stand, grip: worked(barGrip.join("right", { on: onPart("iron", "grip"), radius: 0.015, hold: "firm" })), arrives: 0.9,
         // The thumb is left to the button.
         closes: { digits: ["Index", "Middle", "Ring", "Little"], open: "cupped" }, holds: at("stands/leaves"), carry: propAct.comes(facing(sole), first, 0.8, within(4)),
       }),
@@ -355,7 +355,7 @@ function liftsBlinds(): IStagedCase {
 
 /** A sash is pushed up by its handle, with the other palm on its lower rail. */
 function raisesSash(): IStagedCase {
-  const [way, handle] = [0.35, onPart("window", "handle")];
+  const [way, handle] = [0.35, onPart("window", "grip")];
   return operates("housework-window", {
     join: barGrip.join("right", { on: handle, radius: 0.01, turn: 180 }), joint: ["window", "sash"], values: [[way, 1.3]],
     things: () => [lying(AutoMovieArchetypeWindow.create({ location: here(), id: "window", kind: "hung", width: 0.9, height: 1.05, sillHeight: 0.914, mass: 40, travel: 0.4 }, 1), { at: { x: 0, y: 0, z: 0.55 }, facing: 180, fixed: true, values: [{ of: "sash", value: 0 }] })],
@@ -446,7 +446,7 @@ function vacuumsWay(): IStagedCase {
     seconds: 0.3 + 0.8 + 2 * (out + back) + 0.4, persons: [{ id: "a", moves: true }],
     things: () => [lying(AutoMovieArchetypeVacuumCleaner.create({ location: here(), id: "cleaner", ...REFERENCE }, 1), { at: { x: across, y: 0, z: near }, values: [{ of: "neckHinge", value: 40 }] })],
     does: () => [
-      inHand.round("right", "cleaner", "handle", REFERENCE.handleDiameter / 2), grips("right"),
+      inHand.round("right", "cleaner", "grip", REFERENCE.handleDiameter / 2), grips("right"),
       propAct.slides({ id: "cleans", from: BEGIN, on: shifted(onPart("ground", "top"), { x: across, z: near }), end: head, arrives: 0.8, tilt: 3, points: [[0, 0], [0, STROKE, out], [0, far, back], [0, far + STROKE, out], [0, far, back]] }),
       ...goesOut(at("cleans/contact"), out, back), seen.moved(head, "cleans/contact", "cleans/end", { least: far - 0.02, most: far + 0.02 }, seen.AHEAD),
     ],

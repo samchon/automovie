@@ -308,7 +308,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "surface" },
+          to: { site: "top" },
           along: "y",
         },
         equals: 0.76,
@@ -337,7 +337,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the playing surface is the ITTF's 1.525 m wide",
-        read: { type: "size", site: "surface", of: "width" },
+        read: { type: "size", site: "top", of: "width" },
         equals: 1.525,
         within: 1e-9,
       },
@@ -354,7 +354,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       RESTING_PROMISE,
       MASS_PROMISE,
-      ...placedAt("surface", { x: 0, y: 0.64, z: 0 }),
+      ...placedAt("top", { x: 0, y: 0.64, z: 0 }),
       ...placedAt("net", { x: 0, y: 0.76, z: 0 }),
       ...placedAt("end", { y: 0.64, z: -0.9 }),
       ...placedAt("far", { y: 0.64, z: 0.9 }),
@@ -630,7 +630,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("x", "width", ["tin"]),
       ...placedAt("tin", { x: 0, y: 0.43, z: 3.97 }),
       ...placedAt("t", { x: 0, y: 0, z: -0.5 }),
-      ...placedAt("front", { z: 4 }),
+      ...placedAt("face", { z: 4 }),
       ...placedAt("back", { z: -4 }),
     ],
   },

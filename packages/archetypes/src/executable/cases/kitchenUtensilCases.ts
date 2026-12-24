@@ -30,7 +30,7 @@ export const kitchenUtensilCases: Readonly<Record<string, IArchetypeCase>> = {
   "kitchen-utensil-grater": {
     create: () => AutoMovieArchetypeKitchenUtensil.create({ location: { file: "src/executable/cases/kitchenUtensilCases.ts", line: 22, column: 19 }, kind: "grater", ...R.grater }, 1),
     promises: [
-      RESTING_PROMISE, MASS_PROMISE, facingPromise("topHandle", "y", 0), facingPromise("grateFace", "z", 0), facingPromise("base", "y", 180), spanPromise("x", "width", ["grateFace"]),
+      RESTING_PROMISE, MASS_PROMISE, facingPromise("topHandle", "y", 0), facingPromise("grateFace", "z", 0), facingPromise("rest", "y", 180), spanPromise("x", "width", ["grateFace"]),
       { name: "the teeth stand out of the face", read: { type: "distance", from: { site: "grateFace" }, to: { parts: ["toothMiddle-0"], align: { z: "max" } }, along: "z" }, least: 0.002 },
       { name: "the box is open at its foot", read: { type: "crossings", from: { at: { y: -0.01 } }, to: { at: { y: 0.1 } } }, equals: 0 },
     ],

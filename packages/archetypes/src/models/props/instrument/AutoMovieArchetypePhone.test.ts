@@ -32,7 +32,7 @@ describe("AutoMovieArchetypePhone", (): void => {
       const x = archetypeExtent(phone.reader, "x");
       const y = archetypeExtent(phone.reader, "y");
       const z = archetypeExtent(phone.reader, "z");
-      const screen = stationerySite(phone.model, "screen");
+      const screen = stationerySite(phone.model, "face");
       assert.ok(Math.abs(screen.frame.translation.x - (x.low + x.high) / 2) <= 1e-12 && Math.abs(screen.frame.translation.y - (y.low + y.high) / 2) <= 1e-12, `${seed} centred`);
       assert.ok((screen.width ?? 0) < x.size && (screen.depth ?? 0) < y.size, `${seed} inside the front's edges`);
       const lens = stationerySite(phone.model, "lens");

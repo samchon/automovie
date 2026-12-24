@@ -271,7 +271,7 @@ export function createDeckArchetype(
         length,
       })),
       {
-        id: "deck",
+        id: "top",
         kind: "surface",
         at: { part: "plate", align: { y: "max" } },
         width: clear,

@@ -51,7 +51,7 @@ function flops(name: string, { bar, rises, falls }: IFlop): IStagedCase {
   const [x, z, heading] = [last.x!, last.z, last.turn!];
   /** The middle of the bar, and the mat behind it. */
   const over = { x: x - 0.5, z: z + 0.9 };
-  const [level, mat] = [onPart("bar", "bar"), onPart("mat", "surface")];
+  const [level, mat] = [onPart("bar", "bar"), onPart("mat", "top")];
   const [begin, ...beats] = run.beats;
   /** The hips on their way from the last foot to the bar. */
   const leaves = (far: number, high: number): IAutoMovieMotionPlacing =>

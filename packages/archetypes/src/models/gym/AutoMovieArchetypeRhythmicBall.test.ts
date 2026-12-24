@@ -20,7 +20,7 @@ describe("AutoMovieArchetypeRhythmicBall", (): void => {
       assertNear(archetypeExtent(reader, "y").low, 0, "floor");
       assertNear(affordance("grip").aperture!, diameter, "grip");
       assertNear(site("grip").y, diameter / 2, "centre");
-      assertNear(site("palm").y, 0, "palm");
+      assertNear(site("push").y, 0, "palm");
     }
     // The norm allows 18 to 20 cm.
     const drawn = prepareArchetype(AutoMovieArchetypeRhythmicBall.create({ location, mass: 0.4 }, 6)).model.dimensions.diameter!;

@@ -337,7 +337,7 @@ export function createClothesIron(
         depth: quantity<Dimension>("buttonDiameter"),
       },
       {
-        id: "handle",
+        id: "grip",
         kind: "handle",
         symmetry: "none",
         at: {

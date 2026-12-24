@@ -32,7 +32,7 @@ describe("AutoMovieArchetypeTablet", (): void => {
       const x = archetypeExtent(tablet.reader, "x");
       const y = archetypeExtent(tablet.reader, "y");
       const z = archetypeExtent(tablet.reader, "z");
-      const screen = stationerySite(tablet.model, "screen");
+      const screen = stationerySite(tablet.model, "face");
       assert.ok(Math.abs(screen.frame.translation.y - (y.low + y.high) / 2) <= 1e-12 && Math.abs(screen.frame.translation.z - z.high) <= 1e-12, `${model} centred on the front`);
       assert.ok(Math.abs((screen.width ?? 0) - display.width * x.size) <= 1e-12 && Math.abs((screen.depth ?? 0) - display.height * y.size) <= 1e-12, `${model} the whole display`);
       const grip = stationerySite(tablet.model, "grip");

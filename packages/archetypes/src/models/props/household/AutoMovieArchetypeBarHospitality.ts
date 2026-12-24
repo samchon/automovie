@@ -61,7 +61,7 @@ export namespace AutoMovieArchetypeBarHospitality {
   /**
    * Places and joints:
    *
-   * - `tinGrip`, `strainerTop`, `pourMouth`: the shaker's grip, the perforated
+   * - `tinGrip`, `strainerTop`, `mouth`: the shaker's grip, the perforated
    *   plate in its neck and its mouth.
    * - `capSeat`: the shoulder round the shaker's neck, where the cap goes on.
    * - `grip`, `seat`: the cap's hold and its open rim. The cap is on when its
@@ -77,7 +77,7 @@ export namespace AutoMovieArchetypeBarHospitality {
   export type Affordance =
     | "tinGrip"
     | "strainerTop"
-    | "pourMouth"
+    | "mouth"
     | "capSeat"
     | "grip"
     | "seat"

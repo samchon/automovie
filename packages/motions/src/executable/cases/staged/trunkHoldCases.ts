@@ -41,6 +41,8 @@ function forearmPlank(): IStagedCase {
     ],
     contacts: [
       ...down.contacts, ...["abdomen", "sternum"].map((part) => down.on(part, "props")), ...SIDES.map((side) => down.on(`${side}ToePads`, null)), ...SIDES.map(onElbow),
+      // The whole forearm lies there.
+      ...SIDES.map((side): IContact => ({ ...floorWay.lain(`${side}Forearm`, { from: "props", to: "lies", sets: "prone" }), hold: { x: OPEN, y: ZERO, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN } })),
       ...SIDES.map((side) => floorWay.palm(side, { x: 0.18, z: 0.85 }, { from: "props", to: "lies", sets: "prone" })), ...["abdomen", "sternum"].map((part) => floorWay.lain(part, { from: "lies", to: null, sets: "held" })),
     ],
     balanced: down.balanced,
@@ -136,7 +138,7 @@ function benchDip(variant: string, low: NonNullable<setCase.IPosition["hips"]>, 
       const [leaves, comes] = side === "right" ? ["props", "rightAhead"] : ["rightAhead", "ready"];
       return [
         footing(`${side}Heel`, {}, { from: "begin", to: leaves, sets: null }), footing(`${side}ToePads`, {}, { from: "begin", to: leaves, sets: null }), footing(`${side}Heel`, { z: HEELS }, { from: comes, to: null, sets: null }),
-        floorWay.palm(side, { x: 0.25, z: 0.1 }, { from: "props", to: null, sets: "still" }, shifted(onPart("bench", "surface"), undefined, turnedBy("y", -90))),
+        floorWay.palm(side, { x: 0.25, z: 0.1 }, { from: "props", to: null, sets: "still" }, shifted(onPart("bench", "top"), undefined, turnedBy("y", -90))),
       ];
     }),
     balanced: [{ bodies: ["a"], from: "begin", to: "props" }],
@@ -145,7 +147,7 @@ function benchDip(variant: string, low: NonNullable<setCase.IPosition["hips"]>, 
     })],
     also: TWICE.flatMap((n) => [
       ...SIDES.flatMap((side) => [seen.bent(`${side}LowerArm`, `set/bottom${n}`, ...elbow), seen.bent(`${side}LowerArm`, `set/top${n}`, -2, 25)]),
-      seen.past("seat", onPart("bench", "surface"), seen.AHEAD, `set/bottom${n}`, { least: 0.15 }), seen.moved("hips", `set/bottom${n}`, `set/top${n}`, elbow[0] > 60 ? { least: 0.12 } : { least: 0.02, most: 0.12 }, seen.UP),
+      seen.past("seat", onPart("bench", "top"), seen.AHEAD, `set/bottom${n}`, { least: 0.15 }), seen.moved("hips", `set/bottom${n}`, `set/top${n}`, elbow[0] > 60 ? { least: 0.12 } : { least: 0.02, most: 0.12 }, seen.UP),
     ]),
   });
 }

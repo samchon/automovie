@@ -14,7 +14,7 @@ export namespace AutoMovieArchetypePalette {
    * cloth pinched at its edge while it is sewn, or a ribbon's length stretched
    * for a ceremonial cut.
    *
-   * The board lies in `XZ` centred on the origin, its upper face up. `hold` is
+   * The board lies in `XZ` centred on the origin, its upper face up. `grip` is
    * where the holding hand takes it: a palette's thumb hole near its `-X` edge,
    * a cloth's `-X` edge between thumb and fingers. `face` is its upper face,
    * the working surface, `width` along `X` and `depth` along `Z` a hand's
@@ -48,7 +48,7 @@ export namespace AutoMovieArchetypePalette {
    * The affordance ids. The board lies flat in `XZ`, centred on the origin with
    * its upper face up:
    *
-   * - `hold`: where the holding hand takes the board, on its underside `inset`,
+   * - `grip`: where the holding hand takes the board, on its underside `inset`,
    *   4 cm unless stated, in from the `-X` edge: a palette's thumb hole, or a
    *   cloth's or ribbon's edge pinched between thumb and fingers. It is a handle
    *   `holdLength`, 5 cm unless stated, long, held in a
@@ -59,7 +59,7 @@ export namespace AutoMovieArchetypePalette {
    *   along `X`, set toward `+X` away from the hold, and its whole `depth` along
    *   `Z`.
    */
-  export type Affordance = "hold" | "face";
+  export type Affordance = "grip" | "face";
 
   /** The board's sizes and mass; a cloth and a ribbon have no `thumbHole`. */
   export type Dimension = keyof ISize;

@@ -40,7 +40,7 @@ test("holds the pistol's butt at the chosen ride above the belt, the mouth below
     const { depth, exposed } = compiled.dimensions;
     assert.ok(depth !== undefined && exposed !== undefined);
     const mouth: number = ride - exposed;
-    const socket = compiled.affordances.find(({ id }) => id === "socket")!
+    const socket = compiled.affordances.find(({ id }) => id === "mount")!
       .frame.translation;
     const belt = compiled.affordances.find(({ id }) => id === "belt")!
       .frame.translation;

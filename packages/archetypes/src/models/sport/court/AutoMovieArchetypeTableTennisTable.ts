@@ -22,7 +22,7 @@ export namespace AutoMovieArchetypeTableTennisTable {
    * legs. Each post stands on an arm clamped under the top's edge. The model's
    * origin is the floor under the net's centre.
    *
-   * `surface` is the playing surface's centre, `net` the top of the net's
+   * `top` is the playing surface's centre, `net` the top of the net's
    * centre, and `end` and `far` the middles of the two end lines, where a
    * server stands behind and a receiver faces.
    *
@@ -42,10 +42,10 @@ export namespace AutoMovieArchetypeTableTennisTable {
 
   /* Companion types and constants of {@link AutoMovieArchetypeTableTennisTable.create}. */
   /**
-   * `surface`, the playing surface's centre; `net`, the net's top centre; `end`
+   * `top`, the playing surface's centre; `net`, the net's top centre; `end`
    * and `far`, the middles of the two end lines.
    */
-  export type Affordance = "surface" | "net" | "end" | "far";
+  export type Affordance = "top" | "net" | "end" | "far";
 
   /**
    * The sizes that are the reference's unless the author states them, metres:

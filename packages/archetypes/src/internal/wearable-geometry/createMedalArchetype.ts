@@ -102,7 +102,7 @@ export function createMedalArchetype(
     ],
     sites: touching([
       {
-        id: "hold",
+        id: "grip",
         kind: "handle",
         symmetry: "none",
         at: {

@@ -18,7 +18,7 @@ export function prepareEquinePackLoadArchetype(
     unit: "m",
     source: "Pack load dimensions",
   } as const;
-  const box: IAutoMovieModelDeclaration<"base"> = {
+  const box: IAutoMovieModelDeclaration<"rest"> = {
     type: "model",
     id,
     location: load.location,
@@ -56,7 +56,7 @@ export function prepareEquinePackLoadArchetype(
     connections: [
       { parent: { part: null }, child: { part: "load", align: { y: "min" } } },
     ],
-    sites: touching([{ id: "base", kind: "surface", at: { part: null } }]),
+    sites: touching([{ id: "rest", kind: "surface", at: { part: null } }]),
     physics: { mass: { dimension: "mass" }, material: "wood" },
   };
   return { models: { leftLoad: box, rightLoad: box } };

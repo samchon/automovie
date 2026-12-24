@@ -101,7 +101,7 @@ function glasses(): readonly IStagedCase[] {
   const thing = () => placed(AutoMovieArchetypeSpectacles.create({ location: here(), id: "glasses", ...AutoMovieArchetypeSpectacles.REFERENCE }, 1));
   const shared = { thing, id: "glasses" } as const;
   // From below, with the bridge between the pads.
-  const bridge: IGrip = ["hold", AXES.back];
+  const bridge: IGrip = ["grip", AXES.back];
   const peers: playRows.IShown = { "head.flexion": 10, ...pair({ eyeLookUp: 0.6, browOuterUp: 0.4 }), browInnerUp: 0.3 };
   return [
     adjusted("habit-push-glasses", {
@@ -126,7 +126,7 @@ function glasses(): readonly IStagedCase[] {
   function folds(): IStagedCase {
     // The bridge looks ahead and stands upright.
     const before = (y: number, z: number): IAutoMovieFrameOffset => shifted(worldAt({ x: 0, y, z }), undefined, turnedBy("x", 90));
-    const front = onPart("glasses", "hold");
+    const front = onPart("glasses", "grip");
     const tips = (side: "Left" | "Right", when: string, within: Parameters<typeof seen.apart>[3]) => seen.apart(onPart("glasses", `templeTip${side}`), front, when, within);
     return companyCase("habit-fold-glasses", {
       seconds: 5.4, things: () => [thing()],
@@ -150,7 +150,7 @@ function glasses(): readonly IStagedCase[] {
     return companyCase("habit-chew-glasses", {
       seconds: 3.4, things: () => [inHand.placed(thing())],
       does: () => [
-        inHand.pinched("glasses", { site: "hold", fingers: AXES.back }), propAct.shapes("pinches", STAGE_START, "right", FINGERS.pinched, 0.2, null),
+        inHand.pinched("glasses", { site: "grip", fingers: AXES.back }), propAct.shapes("pinches", STAGE_START, "right", FINGERS.pinched, 0.2, null),
         propAct.brings("chews", BEGIN, [propAct.comes(facing(onPart("glasses", "templeTipRight")), onPart("a", "mouth"), 0.8, tilted(90))], 1.2), propAct.home(at("chews/end"), "right", 0.6),
         playRows("ponders", 0.3, [[0, still(ponders)], [0.8, ponders], [1.2, ponders], [0.6, still(ponders)]]),
       ],
@@ -234,7 +234,7 @@ function watches(): readonly IStagedCase[] {
   const [first, ...others] = Array.from({ length: turns }).flatMap(() => [[degrees, pace / 2], [0, pace / 2]] as const);
   return [
     adjusted("habit-nudge-watch", {
-      thing, id: "watch", from: wornOn.wrist(), to: wornOn.wrist(0.012), grip: ["hold", AXES.ahead], pace: [0.7, 0.3, 0.5],
+      thing, id: "watch", from: wornOn.wrist(), to: wornOn.wrist(0.012), grip: ["grip", AXES.ahead], pace: [0.7, 0.3, 0.5],
       also: [...shows("puts/leaves"), seen.apart(onPart("watch", "wear"), "leftWrist", ["puts/leaves", "puts/end"], { least: 0.009, most: 0.015 })],
     }),
     companyCase("habit-wind-watch", {

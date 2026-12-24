@@ -17,7 +17,7 @@ export namespace AutoMovieArchetypeSpringboard {
    *
    * The run goes along `+Z`; the board lies centred on the origin along `Z`. Its
    * deck rises in an arch from the run-up edge to its crest and runs on level,
-   * over a base with rows of springs between them. `surface` is the level top
+   * over a base with rows of springs between them. `top` is the level top
    * about the crest, `+Y` up, where the feet land. `press` turns the deck down
    * about its run-up edge, as a landing does.
    *
@@ -36,10 +36,10 @@ export namespace AutoMovieArchetypeSpringboard {
   }
 
   /**
-   * The affordance ids: `surface`, the level top about the crest; `press`, the
+   * The affordance ids: `top`, the level top about the crest; `press`, the
    * hinge at the run-up edge, positive as the deck goes down, degrees.
    */
-  export type Affordance = "surface" | "press";
+  export type Affordance = "top" | "press";
 
   /**
    * The free dimensions, metres unless stated:

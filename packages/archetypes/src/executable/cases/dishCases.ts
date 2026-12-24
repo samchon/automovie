@@ -92,7 +92,7 @@ function portion(
       measures("z", "depth"),
       stands("top", height),
       stands("pick", height),
-      stands("base", 0),
+      stands("rest", 0),
     ],
   };
 }
@@ -122,7 +122,7 @@ function dish(
         equals: diameter,
         within: 1e-9,
       },
-      stands("rim", { read: { type: "dimension", id: "height" } }),
+      stands("edge", { read: { type: "dimension", id: "height" } }),
       stands("inside", AutoMovieArchetypeVessel.WALL),
     ],
   };

@@ -746,7 +746,7 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the reading plane runs from the front ledge to the top site",
         read: {
           type: "angle",
-          from: { from: { site: "front" }, to: { site: "top" } },
+          from: { from: { site: "face" }, to: { site: "top" } },
           to: { site: "top", axis: "y" },
         },
         equals: 90,

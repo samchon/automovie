@@ -650,7 +650,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       ...placedAt("stance", { x: 0, y: 0.024, z: 0.03 }),
-      ...placedAt("base", { y: 0.004, z: 0.03 }),
+      ...placedAt("rest", { y: 0.004, z: 0.03 }),
       ...placedAt("leftEdge", { x: -0.0375 }),
       ...placedAt("rightEdge", { x: 0.0375 }),
       {
@@ -749,7 +749,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       {
         name: "the deck is the board's level half",
-        read: { type: "size", site: "deck", of: "depth" },
+        read: { type: "size", site: "top", of: "depth" },
         equals: { read: { type: "dimension", id: "length" }, times: 0.5 },
         within: 1e-9,
       },

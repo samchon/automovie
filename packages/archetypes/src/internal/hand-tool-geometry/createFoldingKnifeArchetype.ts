@@ -241,7 +241,7 @@ export function createFoldingKnifeArchetype(
         length: handle,
       },
       {
-        id: "point",
+        id: "tip",
         kind: "socket",
         at: { part: "blade", align: { y: "max" }, ...upright },
       },

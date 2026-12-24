@@ -26,7 +26,7 @@ describe("AutoMovieArchetypePalette", (): void => {
       );
       const x = archetypeExtent(reader, "x");
       const y = archetypeExtent(reader, "y");
-      const hold = publication.model.affordances.find(({ id }) => id === "hold");
+      const hold = publication.model.affordances.find(({ id }) => id === "grip");
       const face = publication.model.affordances.find(({ id }) => id === "face");
       assert.ok(hold !== undefined && face !== undefined);
       const free: number = face.width ?? 0;

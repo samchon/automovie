@@ -179,7 +179,7 @@ export function createSwimFinArchetype(
         },
       },
       {
-        id: "opening",
+        id: "mouth",
         kind: "aperture",
         at: {
           part: "toe",

@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeMicrophone {
    * slider whose travel raises the upper tube, the boom and the clip from the
    * stand's lowest height to its highest; `tilt` the clamp there, which raises
    * the boom and by the same angle lowers it; `shaftGrip` the lower tube a hand
-   * carries the stand by; `clip` the socket at the boom's tip where a
+   * carries the stand by; `mount` the socket at the boom's tip where a
    * microphone's adapter seats. One leg stands under the boom.
    *
    * A lavalier's `jaw` turns the back jaw on its spring until its lever meets the
@@ -71,12 +71,12 @@ export namespace AutoMovieArchetypeMicrophone {
    *
    * - Handheld: `grip` (handle), `head` (socket, the working point along the
    *   microphone);
-   * - BoomStand: `height` (slider), `tilt` (hinge riding `height`), `clip`
+   * - BoomStand: `height` (slider), `tilt` (hinge riding `height`), `mount`
    *   (socket riding `tilt`), `shaftGrip` (round power grip on the fixed lower
    *   tube);
-   * - Lavalier: `jaw` (hinge of the clip's back jaw), `clip` (precision pinch on
+   * - Lavalier: `jaw` (hinge of the clip's back jaw), `mount` (precision pinch on
    *   the clip's back), `wear` (socket between the jaws toward the lapel);
-   * - DeskStand: `base` (downward surface under the rubber), `head` (socket
+   * - DeskStand: `rest` (downward surface under the rubber), `head` (socket
    *   along the grille), `muteButton` (button on the base's top).
    */
   export type Affordance =
@@ -85,10 +85,10 @@ export namespace AutoMovieArchetypeMicrophone {
     | "height"
     | "tilt"
     | "jaw"
-    | "clip"
+    | "mount"
     | "shaftGrip"
     | "wear"
-    | "base"
+    | "rest"
     | "muteButton";
 
   /**

@@ -28,9 +28,9 @@ export const barHospitalityCases: Readonly<Record<string, IArchetypeCase>> = {
   "bar-hospitality-shaker": {
     create: () => AutoMovieArchetypeBarHospitality.create({ location: { file: "src/executable/cases/barHospitalityCases.ts", line: 15, column: 19 }, kind: "cocktailShaker", ...R.cocktailShaker }, 1),
     promises: [
-      RESTING_PROMISE, MASS_PROMISE, spanPromise("y", "tinHeight", ["tin"]), facingPromise("pourMouth", "y", 0), facingPromise("strainerTop", "y", 0),
+      RESTING_PROMISE, MASS_PROMISE, spanPromise("y", "tinHeight", ["tin"]), facingPromise("mouth", "y", 0), facingPromise("strainerTop", "y", 0),
       { name: "the tin is closed at its foot", read: { type: "crossings", from: { site: "tinGrip" }, to: { at: { y: -0.01 } } }, least: 1 },
-      { name: "the drink runs from the tin out through the strainer", read: { type: "crossings", from: { site: "tinGrip" }, to: { site: "pourMouth", offset: { y: 0.1 } } }, equals: 0 },
+      { name: "the drink runs from the tin out through the strainer", read: { type: "crossings", from: { site: "tinGrip" }, to: { site: "mouth", offset: { y: 0.1 } } }, equals: 0 },
       { name: "the cap's seat lies at the foot of the neck", read: { type: "distance", from: { site: "capSeat" }, to: { parts: ["neck"], align: { y: "min" } }, along: "y" }, equals: 0, within: 1e-9 },
     ],
   },
@@ -88,7 +88,7 @@ export const barHospitalityCases: Readonly<Record<string, IArchetypeCase>> = {
     }, 1),
     promises: [
       RESTING_PROMISE, MASS_PROMISE, spanPromise("y", "tinHeight", ["tin"]),
-      { name: "the plate is closed in its middle, between its rows", read: { type: "crossings", from: { site: "tinGrip" }, to: { site: "pourMouth", offset: { y: 0.1 } } }, least: 1 },
+      { name: "the plate is closed in its middle, between its rows", read: { type: "crossings", from: { site: "tinGrip" }, to: { site: "mouth", offset: { y: 0.1 } } }, least: 1 },
       { name: "the cap's seat lies at the foot of the neck", read: { type: "distance", from: { site: "capSeat" }, to: { parts: ["neck"], align: { y: "min" } }, along: "y" }, equals: 0, within: 1e-9 },
     ],
   },

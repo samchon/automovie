@@ -82,7 +82,7 @@ export function declareExerciseMat(
           ]
         : [
             {
-              id: "surface",
+              id: "top",
               kind: "surface",
               at: { part: "mat", align: { y: "max" } },
               width,

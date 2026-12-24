@@ -46,7 +46,7 @@ export namespace AutoMovieArchetypeTissueBox {
   /**
    * Places and joint of the box:
    *
-   * - `base`: the underside it rests on.
+   * - `rest`: the underside it rests on.
    * - `gripLeft`, `gripRight`: the `+X` and `-X` ends, one hand's flat hold each,
    *   to lift the box or slide it.
    * - `slot`: the opening in the top, an aperture whose `+Z` goes down into the
@@ -57,7 +57,7 @@ export namespace AutoMovieArchetypeTissueBox {
    *   {@link IShared.sheet}.
    */
   export type Affordance =
-    | "base"
+    | "rest"
     | "gripLeft"
     | "gripRight"
     | "slot"

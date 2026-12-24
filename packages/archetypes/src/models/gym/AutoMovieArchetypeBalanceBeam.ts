@@ -32,12 +32,12 @@ export namespace AutoMovieArchetypeBalanceBeam {
 
   /* Companion dimensions and support for the competition balance beam. */
   /**
-   * The affordance id `surface`: the beam's flat top, where a gymnast's feet
+   * The affordance id `top`: the beam's flat top, where a gymnast's feet
    * and hands land, an unrotated frame at its middle `height` above the floor
    * with `+Y` up. It is the top's `width` across along `X` and the beam's
    * `length` along `Z`.
    */
-  export type Affordance = "surface";
+  export type Affordance = "top";
 
   /**
    * Length along Z, top height, top width, section width and depth, and total

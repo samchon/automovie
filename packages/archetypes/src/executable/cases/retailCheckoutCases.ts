@@ -101,7 +101,7 @@ export const retailCheckoutCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-6,
       },
       facingPromise("scanWindow", "z", 0),
-      facingPromise("dock", "y", 180),
+      facingPromise("mount", "y", 180),
       {
         name: "the scan window sits above the grip",
         read: {

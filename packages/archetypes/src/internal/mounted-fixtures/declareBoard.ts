@@ -82,7 +82,7 @@ export function declareBoard(
       ...(hasTray
         ? [
             {
-              id: "tray" as const,
+              id: "top" as const,
               kind: "ledge" as const,
               at: {
                 part: "tray",

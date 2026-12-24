@@ -135,9 +135,9 @@ function takesMedicine(): IStagedCase {
     // Its lip is toward the person and its handle away from them.
     seconds: 5.2, boxes: [shelf()], things: () => [lying(AutoMovieArchetypePourVessel.create({ location: here(), id: "cup", kind: "cup" }, 1), { at: SHELF, facing: 180 })],
     does: () => [
-      propAct.takes({ id: "takes", from: BEGIN, thing: "cup", grip: barGrip.join("right", { on: onPart("cup", "handle"), radius: 0.005 }), lies: tableAt.spot({}, 180, "shelf"), arrives: 0.7, clear: 0.06 }),
+      propAct.takes({ id: "takes", from: BEGIN, thing: "cup", grip: barGrip.join("right", { on: onPart("cup", "grip"), radius: 0.005 }), lies: tableAt.spot({}, 180, "shelf"), arrives: 0.7, clear: 0.06 }),
       propAct.leads("drinks", at("takes/end"), lip, [[atLips(0.004, 0), 0.8], [atLips(0.004, 0, 30), 0.4], [atLips(0.004, 0, 30), 0.8], [worldAt({ x: -0.12, y: 1.15, z: 0.32 }), 0.7]], nearly(6)),
-      playRows("swallows", 2.6, gulpRows(0.16, 0.8)), seen.apart(lip, onPart("a", "mouth"), ["drinks/arrival0", "drinks/arrival2"], { most: 0.015 }), seen.moved(onPart("cup", "handle"), "drinks/arrival0", "drinks/arrival1", { least: 0.02 }, seen.UP),
+      playRows("swallows", 2.6, gulpRows(0.16, 0.8)), seen.apart(lip, onPart("a", "mouth"), ["drinks/arrival0", "drinks/arrival2"], { most: 0.015 }), seen.moved(onPart("cup", "grip"), "drinks/arrival0", "drinks/arrival1", { least: 0.02 }, seen.UP),
     ],
   });
 }
@@ -151,7 +151,7 @@ function sips(cradled: boolean): IStagedCase {
     things: () => [lying(AutoMovieArchetypeDrinkware.create({ location: here(), id: "mug", kind: "mug", wall: 0.004, handleLoop: 0.052, handleOpening: 0.03, handleDiameter: 0.012, mass: 0.31 }, 1), { at: workBench.place(-0.14, 0.44), facing: 180 })],
     does: () => [
       propAct.takes({
-        id: "takes", from: BEGIN, thing: "mug", grip: barGrip.join("right", { on: onPart("mug", "handle"), radius: 0.006, hold: "firm" }), lies: stands, arrives: 0.8, clear: 0.05, closes: { digits: ["Thumb", "Index", "Middle", "Ring"], open: "cupped" }, holds: cradled ? null : at("puts/leaves"),
+        id: "takes", from: BEGIN, thing: "mug", grip: barGrip.join("right", { on: onPart("mug", "grip"), radius: 0.006, hold: "firm" }), lies: stands, arrives: 0.8, clear: 0.05, closes: { digits: ["Thumb", "Index", "Middle", "Ring"], open: "cupped" }, holds: cradled ? null : at("puts/leaves"),
         carry: propAct.comes(lip, atLips(0.05, 0.05), 1, nearly(6)), stays: 1.2,
       }),
       propAct.leads("sips", at("takes/end"), lip, [[atLips(0.004, 0), 0.5], [atLips(0.004, 0, 18), 0.4], [atLips(0.004, 0, 18), 0.8], [atLips(0.05, 0.05), 0.4], [atLips(0.05, 0.05), 0.6]], nearly(6)),

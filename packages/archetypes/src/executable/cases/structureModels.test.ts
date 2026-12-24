@@ -52,7 +52,7 @@ describe("a deck", (): void => {
     deck.affordances.find((contact) => contact.id === id)!;
 
   test("states a walking surface between its stanchions and a toprail at 1 m", (): void => {
-    const surface = site("deck");
+    const surface = site("top");
     near(surface.width!, 1.4 - 2 * 0.06, "width");
     near(surface.depth!, 4, "depth");
     near(archetypeExtent(reader, "x", ["stanchion-left-0"]).low, 0.64, "left inner face", 1e-12);
@@ -79,7 +79,7 @@ describe("a deck", (): void => {
       AutoMovieArchetypeDeck.create({ location, length: 4, beam: 0.13, plate: 0.02 }),
     );
     assert.ok(
-      narrow.model.affordances.find(({ id }) => id === "deck")!.width! > 0,
+      narrow.model.affordances.find(({ id }) => id === "top")!.width! > 0,
     );
   });
 });
@@ -99,7 +99,7 @@ describe("a pram", (): void => {
         near(side > 0 ? extent.high : extent.low, (side * width) / 2, `${seed} ${part}`);
       }
       near(
-        pram.affordances.find(({ id }) => id === "handle")!.length!,
+        pram.affordances.find(({ id }) => id === "grip")!.length!,
         width - 0.1,
         `${seed} bar`,
       );
@@ -218,7 +218,7 @@ describe("a campground fire ring", (): void => {
       near(archetypeExtent(reader, "y").low, 0, "ground");
       near(archetypeExtent(reader, "y").high, 8 * INCH, "height");
       near(ring.dimensions.wall!, (3 / 16) * INCH, "wall");
-      const rim = ring.affordances.find(({ id }) => id === "rim")!.frame.translation;
+      const rim = ring.affordances.find(({ id }) => id === "edge")!.frame.translation;
       assert.ok(
         rim.z > 15 * INCH - ring.dimensions.wall! && rim.z < 15 * INCH,
         `rim ${rim.z} off the wall`,

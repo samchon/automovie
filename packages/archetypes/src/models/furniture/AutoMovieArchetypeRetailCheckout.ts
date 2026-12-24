@@ -45,7 +45,7 @@ export namespace AutoMovieArchetypeRetailCheckout {
    * - `triggerPad`: the lever's hollow front, where the index finger pulls,
    *   facing `+Z` and moving with the lever.
    * - `scanWindow`: the scanner's front glass face, facing `+Z`.
-   * - `dock`: the scanner's bottom face where it rests in a dock, facing `-Y`.
+   * - `mount`: the scanner's bottom face where it rests in a dock, facing `-Y`.
    * - `belt`: the counter's conveyor belt top, facing `+Y`.
    * - `scannerBed`: the counter's scanner glass top, facing `+Y`.
    * - `baggingHook`: the top of the bagging hook's straight wire beyond the `+X`
@@ -58,7 +58,7 @@ export namespace AutoMovieArchetypeRetailCheckout {
     | "trigger"
     | "triggerPad"
     | "scanWindow"
-    | "dock"
+    | "mount"
     | "belt"
     | "scannerBed"
     | "baggingHook"

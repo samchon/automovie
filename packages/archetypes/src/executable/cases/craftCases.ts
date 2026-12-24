@@ -80,7 +80,7 @@ function footwear(
         read: {
           type: "distance",
           from: { site: "wear" },
-          to: { site: "opening" },
+          to: { site: "mouth" },
           along: "z",
         },
         equals: { read: { type: "dimension", id: "length" }, plus: -0.015 },
@@ -184,7 +184,7 @@ export const craftCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("pull", "y", "center", 0.22),
       partReaches("pull", "z", "center", -0.185),
       ...placedAt("wear", { x: 0, y: 0.03, z: -0.13 }),
-      ...placedAt("opening", { y: 0.12, z: 0.15 }),
+      ...placedAt("mouth", { y: 0.12, z: 0.15 }),
     ],
   },
   ...faultyCases(thickShoe, {

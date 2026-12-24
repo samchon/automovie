@@ -21,7 +21,7 @@ import { BAG_BANDS } from "../../../internal/handheld-accessories/BAG_BANDS";
 export namespace AutoMovieArchetypeBag {
   /**
    * A carried bag: a tote open at the top with handles and a shoulder strap,
-   * its hollow reached through its `opening` and its floor the `inside`
+   * its hollow reached through its `mouth` and its floor the `inside`
    * surface, a backpack, a cabin suitcase with a telescopic handle, a
    * briefcase, a toolbox, a handbag or a duffel.
    *
@@ -243,7 +243,7 @@ export namespace AutoMovieArchetypeBag {
    *   on the back.
    * - `telescope`: a suitcase's telescopic handle, a slider travelling up.
    * - `pull`: the bar of that handle, which rides the telescope.
-   * - `opening`: a tote's open top at the rim's centre, an aperture whose `+Y`
+   * - `mouth`: a tote's open top at the rim's centre, an aperture whose `+Y`
    *   points down into the bag, the inside width along `X` by the inside depth
    *   across, through which a hand reaches in.
    * - `inside`: a tote's floor inside, on top of its bottom, an unrotated surface
@@ -259,7 +259,7 @@ export namespace AutoMovieArchetypeBag {
    * - `zipSlide`, `zipTrack`, `zipPull`: with `zip`, the pull's slider along
    *   `+X`, the track it runs on and the pinched pull tab, across the top of a
    *   closed bag or over the front pocket of a tote.
-   * - `wearBack`, `leftShoulderLoop`, `rightShoulderLoop`: with a backpack's
+   * - `wear`, `leftShoulderLoop`, `rightShoulderLoop`: with a backpack's
    *   `wear`, its back panel and the loop at the top of each strap.
    * - `leftStrapOpening`, `rightStrapOpening`: with `wear`, the opening between
    *   each strap and the back panel, an aperture whose `+Y` points toward the
@@ -274,7 +274,7 @@ export namespace AutoMovieArchetypeBag {
     | "rightStrap"
     | "telescope"
     | "pull"
-    | "opening"
+    | "mouth"
     | "inside"
     | "lid"
     | "lidEdge"
@@ -284,7 +284,7 @@ export namespace AutoMovieArchetypeBag {
     | "zipSlide"
     | "zipTrack"
     | "zipPull"
-    | "wearBack"
+    | "wear"
     | "leftShoulderLoop"
     | "rightShoulderLoop"
     | "leftStrapOpening"

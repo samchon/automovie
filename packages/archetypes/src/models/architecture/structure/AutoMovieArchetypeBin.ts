@@ -20,7 +20,7 @@ export namespace AutoMovieArchetypeBin {
    * model given, or one drawn from the seed; or one that its author measured,
    * where `source` is `specimen`. Both bodies are open shells. A
    * wheeled bin has its lid, a recess at its back foot with two wheels that
-   * roll, and a `handle` bar behind its body by the sheet's difference of total
+   * roll, and a `grip` bar behind its body by the sheet's difference of total
    * and bin depth, where it is gripped to tip the bin onto its wheels and haul
    * it. A dumpster's body is narrower at the base than at the lid, which slopes
    * from the higher back to the front, and a sleeve along each side of its upper
@@ -64,19 +64,19 @@ export namespace AutoMovieArchetypeBin {
    * The affordance ids:
    *
    * - `lid`: the lid's hinge along the back top edge, its axis along `-X`.
-   * - `front`: the front face, pushed to move the container; a dumpster's is its
+   * - `face`: the front face, pushed to move the container; a dumpster's is its
    *   upper half.
-   * - `opening`: the mouth under the lid, inside the walls.
-   * - `handle`: a wheeled bin's handle behind its back, a bar.
+   * - `mouth`: the mouth under the lid, inside the walls.
+   * - `grip`: a wheeled bin's handle behind its back, a bar.
    * - `wheel-left`, `wheel-right`: a wheeled bin's wheels, which roll about `+X`.
    * - `pocket-left`, `pocket-right`: the clear openings of a dumpster's fork
    *   pockets, passed along `Z`.
    */
   export type Affordance =
     | "lid"
-    | "front"
-    | "opening"
-    | "handle"
+    | "face"
+    | "mouth"
+    | "grip"
     | "wheel-left"
     | "wheel-right"
     | "pocket-left"

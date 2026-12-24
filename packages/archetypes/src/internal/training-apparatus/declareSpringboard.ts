@@ -119,7 +119,7 @@ export function declareSpringboard(
     ],
     sites: touching([
       {
-        id: "surface",
+        id: "top",
         kind: "surface",
         // The level run about the crest, where the board gives most.
         at: {

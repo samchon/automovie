@@ -37,7 +37,7 @@ describe("an ATM", (): void => {
   test("sets its upright screen back in the cabinet's front", (): void => {
     for (const seed of [1, 2, 3]) {
       const { model: atm, reader } = build(seed);
-      const screen = atm.affordances.find(({ id }) => id === "screen")!;
+      const screen = atm.affordances.find(({ id }) => id === "face")!;
       assert.equal(screen.kind, "surface");
       assert.ok(
         Math.abs(AutoMovieGeometryTransform.axis(screen.frame, "y").z - 1) <=
@@ -53,7 +53,7 @@ describe("an ATM", (): void => {
   // NCR's 381 mm screen diagonal.
   test("splits the screen's 15 in diagonal", (): void => {
     const screen = build(1).model.affordances.find(
-      ({ id }) => id === "screen",
+      ({ id }) => id === "face",
     )!;
     const width: number = screen.width! * 1000;
     const depth: number = screen.depth! * 1000;

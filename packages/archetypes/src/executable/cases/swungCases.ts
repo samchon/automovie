@@ -385,7 +385,7 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "strike" },
+          to: { site: "face" },
           along: "y",
         },
         equals: 0,
@@ -420,7 +420,7 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the sweet spot lies the published striking place below the tip, inside the 5 to 6 in (Nathan, Smith and Russell 2026)",
         read: {
           type: "distance",
-          from: { site: "strike" },
+          from: { site: "face" },
           to: { parts: null, align: { y: "max" } },
           along: "y",
         },

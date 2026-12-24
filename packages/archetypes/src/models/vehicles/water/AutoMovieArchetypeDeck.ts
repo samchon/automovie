@@ -34,10 +34,10 @@ export namespace AutoMovieArchetypeDeck {
   }
 
   /**
-   * The affordance ids: `deck`, the walking surface between the stanchions;
+   * The affordance ids: `top`, the walking surface between the stanchions;
    * `leftRail`, `rightRail`, the toprails along the `+X` and `-X` sides.
    */
-  export type Affordance = "deck" | "leftRail" | "rightRail";
+  export type Affordance = "top" | "leftRail" | "rightRail";
 
   /** The guardrail's dimensions, metres. */
   export type DrawnDimension =

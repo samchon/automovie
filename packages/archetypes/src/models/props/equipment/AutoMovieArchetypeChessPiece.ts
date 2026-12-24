@@ -17,7 +17,7 @@ export namespace AutoMovieArchetypeChessPiece {
    * ball. Its height is the tournament set's unless `fixed` states another, and
    * every other size takes its share of height or base unless stated. Side
    * selects a pale or dark finish; a knight looks toward the other side, `+Z`
-   * for white. Set `base` on a board square and grasp `grip` on the stem.
+   * for white. Set `rest` on a board square and grasp `grip` on the stem.
    *
    * @param params Source, scene identity and specimen inputs.
    * @returns A model declaration with handling sites.
@@ -46,8 +46,8 @@ export namespace AutoMovieArchetypeChessPiece {
   /** The two accepted side labels. */
   export const SIDES: readonly Side[] = CHESS_PIECE_SIDES;
 
-  /** Upper precision `grip` and upright `base` at the bottom centre. */
-  export type Affordance = "grip" | "base";
+  /** Upper precision `grip` and upright `rest` at the bottom centre. */
+  export type Affordance = "grip" | "rest";
 
   /**
    * Metres, and the measured `mass` in kilograms:

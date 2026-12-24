@@ -43,7 +43,7 @@ function loop(publication: IAutoMovieModelPublication): {
     ({ id }) => id === "holdLeft",
   );
   const opening = publication.model.affordances.find(
-    ({ id }) => id === "opening",
+    ({ id }) => id === "mouth",
   );
   assert.ok(holdLeft !== undefined && opening !== undefined);
   const thread: number = (holdLeft.aperture ?? 0) / 2;
@@ -100,7 +100,7 @@ describe("AutoMovieArchetypeNecklace", (): void => {
       ({ id }) => id === "holdRight",
     )!;
     const front = publication.model.affordances.find(
-      ({ id }) => id === "front",
+      ({ id }) => id === "face",
     )!;
     near(wear.frame.translation, { x: 0, y: 0, z: 0 }, "the back");
     const angle: number = (AutoMovieArchetypeNecklace.CLASP * Math.PI) / 180;
@@ -153,7 +153,7 @@ describe("AutoMovieArchetypeNecklace", (): void => {
     assert.equal(chain.model.id, "archive-chain");
     assert.equal(chain.model.dimensions.breadth, 0.22);
     assert.equal(chain.model.dimensions.length, 0.6604);
-    const opening = chain.model.affordances.find(({ id }) => id === "opening")!;
+    const opening = chain.model.affordances.find(({ id }) => id === "mouth")!;
     assert.ok((opening.width ?? 0) > (opening.height ?? 0), "wider than deep");
   });
 

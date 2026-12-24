@@ -44,7 +44,7 @@ export namespace AutoMovieArchetypeSki {
    * - `stance`: the ski's top under the boot, where the binding holds the boot,
    *   an unrotated surface frame with `+Y` up, the waist's width along `X` and
    *   the boot sole's length along `Z`.
-   * - `base`: the running surface under the stance, an unrotated frame with `+Y`
+   * - `rest`: the running surface under the stance, an unrotated frame with `+Y`
    *   up, the waist's width along `X` and `contact` along `Z`. It lies the
    *   camber above the snow until a skier's weight presses it flat.
    * - `leftEdge`, `rightEdge`: the base's two side edges on `-X` and `+X`, the
@@ -53,7 +53,7 @@ export namespace AutoMovieArchetypeSki {
    *   edge and toward the tip on the right; a turning skier sets the ski on one
    *   of them.
    */
-  export type Affordance = "stance" | "base" | "leftEdge" | "rightEdge";
+  export type Affordance = "stance" | "rest" | "leftEdge" | "rightEdge";
 
   /** What a size is where the author states none. */
   export const REFERENCE: Readonly<Record<Shape, number>> = SKI_REFERENCE;

@@ -18,10 +18,10 @@ export namespace AutoMovieArchetypeFootballFlag {
    * in), 1.8 to 2.0 inches wide (1.9 in) and 0.02 to 0.10 inches thick (0.06
    * in), hanging down along -Y from its socket at the origin. It is limp: hinges
    * across it let it swing and fold as the wearer runs. A player wears one at each
-   * hip on a belt of its own model; the belt lets go of `socket` when a
+   * hip on a belt of its own model; the belt lets go of `mount` when a
    * defender's hand pulls the flag.
    *
-   * `socket` is where it clips to the belt, worn on the hips; `tip` its free
+   * `mount` is where it clips to the belt, worn on the hips; `tip` its free
    * end, `grip` the middle a pulling hand closes on.
    *
    * @param params The mass and any size or stiffness the author states.
@@ -40,10 +40,10 @@ export namespace AutoMovieArchetypeFootballFlag {
 
   /* Companion types and constants of {@link AutoMovieArchetypeFootballFlag.create}. */
   /**
-   * `socket`, where it clips to the belt; `grip`, its middle; `tip`, its free
+   * `mount`, where it clips to the belt; `grip`, its middle; `tip`, its free
    * end; `fold1` and on, the hinges across it from the top.
    */
-  export type Affordance = "socket" | "grip" | "tip" | `fold${number}`;
+  export type Affordance = "mount" | "grip" | "tip" | `fold${number}`;
 
   /** The strip's sizes, metres. */
   export type Size = "length" | "width" | "thickness";

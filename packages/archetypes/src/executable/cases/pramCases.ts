@@ -34,7 +34,7 @@ function pram(seed: number): Readonly<Record<string, IArchetypeCase>> {
           read: {
             type: "distance",
             from: { at: {} },
-            to: { site: "handle" },
+            to: { site: "grip" },
             along: "y",
           },
           equals: { read: { type: "dimension", id: "handleHeight" } },

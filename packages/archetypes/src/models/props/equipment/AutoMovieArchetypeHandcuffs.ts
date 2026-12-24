@@ -60,7 +60,7 @@ export namespace AutoMovieArchetypeHandcuffs {
    *   0 to 1, and a turned key lifts its pawl.
    * - `keyhole`, `linkedKeyhole`: each lock box's keyhole in its upper face, `+Y`
    *   out of it.
-   * - `hold`: the chain at its middle, `+X` along it, a power grip round the
+   * - `grip`: the chain at its middle, `+X` along it, a power grip round the
    *   links; any turn about the chain is the same grasp.
    */
   export type Affordance =
@@ -70,7 +70,7 @@ export namespace AutoMovieArchetypeHandcuffs {
     | "linkedSwing"
     | "keyhole"
     | "linkedKeyhole"
-    | "hold";
+    | "grip";
 
   /**
    * The dimensions, metres unless stated:

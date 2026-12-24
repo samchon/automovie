@@ -156,7 +156,7 @@ export function declareMicrophoneStand(
     ],
     sites: touching([
       {
-        id: "clip",
+        id: "mount",
         kind: "socket",
         at: { part: "clip", align: { y: "min" } },
       },

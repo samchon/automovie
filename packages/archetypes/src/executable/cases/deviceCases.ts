@@ -24,7 +24,7 @@ function screenPromises(
       name: "the screen lies on the body's outer face",
       read: {
         type: "distance",
-        from: { site: "screen" },
+        from: { site: "face" },
         to: { parts: [body], align: { [face.axis]: face.side } },
         along: face.axis,
       },
@@ -35,7 +35,7 @@ function screenPromises(
       name: "the screen's normal leaves the face along the model's axis",
       read: {
         type: "angle",
-        from: { site: "screen", axis: "y" },
+        from: { site: "face", axis: "y" },
         to: face.axis,
       },
       equals: face.side === "max" ? 0 : 180,
@@ -45,7 +45,7 @@ function screenPromises(
       name: "the screen reads upright: its top is the model's up",
       read: {
         type: "angle",
-        from: { site: "screen", axis: "z" },
+        from: { site: "face", axis: "z" },
         to: "y",
       },
       equals: 180,
@@ -71,8 +71,8 @@ const LAPTOP_SCREEN: readonly IArchetypePromise[] = (
     read: {
       type: "distance",
       from: { parts: ["lid"] },
-      to: { site: "screen" },
-      along: { site: "screen", axis },
+      to: { site: "face" },
+      along: { site: "face", axis },
     },
     ...(axis === "y"
       ? {
@@ -80,7 +80,7 @@ const LAPTOP_SCREEN: readonly IArchetypePromise[] = (
             read: {
               type: "extent",
               parts: ["lid"],
-              along: { site: "screen", axis: "y" },
+              along: { site: "face", axis: "y" },
             },
             times: 0.5,
           },
@@ -134,7 +134,7 @@ export const deviceCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "screen" },
+          to: { site: "face" },
           along: "y",
         },
         equals: { read: { type: "dimension", id: "height" } },
@@ -145,7 +145,7 @@ export const deviceCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "screen" },
+          to: { site: "face" },
           along: "x",
         },
         equals: 0,
@@ -156,7 +156,7 @@ export const deviceCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "screen" },
+          to: { site: "face" },
           along: "z",
         },
         equals: 0,

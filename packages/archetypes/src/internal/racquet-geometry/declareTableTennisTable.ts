@@ -181,7 +181,7 @@ export function declareTableTennisTable(
     ],
     sites: touching([
       {
-        id: "surface",
+        id: "top",
         kind: "surface",
         at: { part: "top", align: { y: "max" } },
         width,

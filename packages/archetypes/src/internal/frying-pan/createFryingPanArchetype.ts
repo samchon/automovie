@@ -185,7 +185,7 @@ export function createFryingPanArchetype(
   ];
   const sites: Node<IAutoMovieModelSite<Affordance>>[] = [
     {
-      id: "handle",
+      id: "grip",
       kind: "handle",
       symmetry: "half",
       at: {
@@ -227,7 +227,7 @@ export function createFryingPanArchetype(
       depth: floorDiameter,
     },
     {
-      id: "rim",
+      id: "edge",
       kind: "surface",
       at: { part: "wall", align: { y: "max" } },
       width: diameter,

@@ -144,7 +144,7 @@ function goesDown(): IStagedCase {
 /** The knees and the palms come onto a mat ahead of the feet, and the front of the body lies down on it. */
 function onMat(): IStagedCase {
   const [top, middle, palms] = [0.05, 1.3, 0.95] as const;
-  const MAT: IAutoMovieFrameReference = onPart("mat", "surface");
+  const MAT: IAutoMovieFrameReference = onPart("mat", "top");
   const kneels = { hips: { y: -0.39, z: 0.36 }, arms: LOOSE } as const;
   const lying: IPose = { hips: { y: -0.76, z: 0.58 }, chest: { z: 0.88 }, arms: LOOSE, hands: FREE, feet: [floorWay.chestUp(0.12 + top)] };
   const kept = ["set/lain", "set/held"] as const;

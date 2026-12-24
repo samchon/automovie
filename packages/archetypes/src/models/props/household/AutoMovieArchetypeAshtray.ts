@@ -8,7 +8,7 @@ export namespace AutoMovieArchetypeAshtray {
   /**
    * Build an open glass ashtray resting at model Y zero.
    *
-   * The `rim` and supported `inside` face `+Y`. The `body` pinches across floor
+   * The `edge` and supported `inside` face `+Y`. The `body` pinches across floor
    * thickness from below, toward `-Y`. A cigarette lies in a notch of the rim.
    *
    * @param params Optional scene ID, a complete glass ashtray model or a
@@ -37,10 +37,10 @@ export namespace AutoMovieArchetypeAshtray {
   export type Dimension = "diameter" | "height" | "mass";
 
   /**
-   * Upward `rim` and supported `inside`, the downward precision `body` grip and
+   * Upward `edge` and supported `inside`, the downward precision `body` grip and
    * the bottoms of the rim's notches from `rest-0`, whose `+X` leads outward.
    */
-  export type Affordance = "body" | "inside" | "rim" | `rest-${number}`;
+  export type Affordance = "body" | "inside" | "edge" | `rest-${number}`;
 
   /** Optional scene ID, a glass model or a specimen's sizes, and build. */
   export interface IParams extends Omit<

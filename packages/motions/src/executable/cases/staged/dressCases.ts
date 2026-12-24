@@ -42,7 +42,7 @@ const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 
 /** The brim between the thumb below it and the fingers, on the right of the hat. */
 function brimmed(): IAutoMovieMotionJoin {
-  return gripOf({ on: onPart("hat", "hold"), out: AXES.back, fingers: AXES.down });
+  return gripOf({ on: onPart("hat", "grip"), out: AXES.back, fingers: AXES.down });
 }
 
 function felt() {
@@ -159,7 +159,7 @@ function partnerHat(): IStagedCase {
   return companyCase("dressing-partner-hat", {
     seconds: 3.2, persons: [{ id: "a" }, TURNED], things: () => [inHand.loose(felt())],
     does: () => [
-      inHand.pinched("hat", { site: "hold", out: AXES.back, fingers: AXES.down }, at("puts/leaves")), propAct.shapes("pinches", STAGE_START, "right", FINGERS.pinched, 0.2, at("puts/leaves")),
+      inHand.pinched("hat", { site: "grip", out: AXES.back, fingers: AXES.down }, at("puts/leaves")), propAct.shapes("pinches", STAGE_START, "right", FINGERS.pinched, 0.2, at("puts/leaves")),
       propAct.puts({
         id: "puts", from: BEGIN, thing: "hat", on: crown, base: "wear", arrives: 0.5, clear: 0.06, releases: 0.4, returns: { arrives: 0.6 },
         through: [propAct.comes(onPart("hat", "wear"), facing(shifted(crown, { y: 0.12 })), 0.8, propAct.nearly(20))],
@@ -189,7 +189,7 @@ function medal(): IStagedCase {
         id: "puts", from: BEGIN, thing: "medal", on: neck, arrives: 0.8, clear: 0, releases: 0.5, returns: { arrives: 0.8 },
         through: [propAct.comes(onPart("medal"), shifted(onPart("b", "head"), { y: 0.3, z: -middle }), 1, propAct.within(25))],
       }),
-      seen.past(onPart("medal", "front"), onPart("b", "neck"), { x: 0, y: -1, z: 0 }, ["puts/leaves", "puts/end"], { least: 0.15 }),
+      seen.past(onPart("medal", "face"), onPart("b", "neck"), { x: 0, y: -1, z: 0 }, ["puts/leaves", "puts/end"], { least: 0.15 }),
     ],
   });
 }
@@ -204,7 +204,7 @@ function ring(): IStagedCase {
     does: () => [
       propAct.keeps("presents", BEGIN, propAct.comes(palm, outAt({ x: 0, y: 1.05, z: 0.3 }, AXES.down, AXES.back), 0.45, propAct.within(10))),
       // The length of the place on the band runs along the finger, away from the person.
-      inHand.pinched("ring", { site: "hold", fingers: AXES.left }, at("puts/leaves")), propAct.shapes("pinches", STAGE_START, "right", FINGERS.pinched, 0.2, at("puts/leaves")),
+      inHand.pinched("ring", { site: "grip", fingers: AXES.left }, at("puts/leaves")), propAct.shapes("pinches", STAGE_START, "right", FINGERS.pinched, 0.2, at("puts/leaves")),
       ...propAct.steadies("supports", "left", at("presents/arrival"), { a: facing(palm), b: onPart("a", "leftPalm"), hold: propAct.nearly(30) }, 0.45, "puts/end"),
       propAct.puts({ id: "puts", from: at("supports/contact"), thing: "ring", on: finger, base: "wear", hold: propAct.nearly(10), arrives: 1.2, clear: 0.075, releases: 0.35, returns: { arrives: 0.45 } }),
       seen.apart(onPart("ring", "wear"), onPart("b", "leftRingProximal"), ["puts/contact", "puts/end"], { most: 0.03 }),
@@ -229,7 +229,7 @@ function cuffs(): IStagedCase {
     seconds: 6, persons: [{ id: "a" }, TURNED], things: () => [thing()],
     does: () => [
       propAct.keeps("right wrist waits", BEGIN, behind("right")), propAct.brings("left wrist waits", BEGIN, [behind("left")], at("second wrist/begin")),
-      inHand.pinched("cuffs", { site: "hold" }, at("puts/leaves")), propAct.shapes("pinches", STAGE_START, "right", FINGERS.pinched, 0.2, at("puts/leaves")),
+      inHand.pinched("cuffs", { site: "grip" }, at("puts/leaves")), propAct.shapes("pinches", STAGE_START, "right", FINGERS.pinched, 0.2, at("puts/leaves")),
       propAct.puts({ id: "puts", from: at("right wrist waits/arrival"), thing: "cuffs", on: wrist("right"), base: "wear", hold: propAct.within(20), arrives: 1.1, clear: 0.06, releases: 1.3, returns: { arrives: 0.6 } }),
       shuts("swing", "puts/contact"), ...propAct.steadies("second wrist", "left", at("puts/contact", 0.3), { a: onPart("cuffs", "linkedWear"), b: facing(wrist("left")), hold: propAct.within(30) }, 0.6, null), shuts("linkedSwing", "second wrist/contact"),
       seen.apart(onPart("b", "rightWrist"), onPart("b", "leftWrist"), ["second wrist/contact", "puts/end"], { most: limbs.arm(0.35) }),

@@ -84,7 +84,7 @@ function tilt(degrees: number) {
 function unpacks(): IStagedCase {
   const { REFERENCE, create } = AutoMovieArchetypePackingTools;
   const [rest, inside, out] = [{ x: -0.36, z: 0.42 }, { x: 0, z: Z }, { x: -0.42, z: 0.55 }];
-  const tip = onPart("cutter", "bladeTip");
+  const tip = onPart("cutter", "tip");
   const slide = (id: string, from: IAutoMovieInstantReference, value: number, stays: IAutoMovieInstantReference | number) => propAct.drives({
     id, from, join: { a: onPart("cutter", "bladeSliderPad"), b: facing(onPart("a", "rightThumbPad")), hold: tilted(60) }, joint: ["cutter", "bladeSlider"], arrives: 0.15, values: [[value, 0.3]], lasts: stays,
   });
@@ -133,7 +133,7 @@ function packs(): IStagedCase {
     seconds: 12, boxes: [table()], things: () => [carton(160), lying(create({ location: here(), id: "dispenser", kind: "packingTapeDispenser", ...REFERENCE.packingTapeDispenser }), { at: { ...rest, y: TABLE } })],
     does: () => [
       ...folds("minors", BEGIN, 0), ...folds("majors", at("right minors/end"), 0),
-      propAct.takes({ id: "takes", from: at("right majors/end"), thing: "dispenser", grip: barGrip.join("right", { on: onPart("dispenser", "handle"), radius: 0.017, hold: "firm" }), lies: onTable(rest), arrives: 0.7, closes: { digits: ["Thumb", "Index", "Middle", "Ring", "Little"], open: "cupped" }, holds: at("puts/leaves") }),
+      propAct.takes({ id: "takes", from: at("right majors/end"), thing: "dispenser", grip: barGrip.join("right", { on: onPart("dispenser", "grip"), radius: 0.017, hold: "firm" }), lies: onTable(rest), arrives: 0.7, closes: { digits: ["Thumb", "Index", "Middle", "Ring", "Little"], open: "cupped" }, holds: at("puts/leaves") }),
       propAct.leads("lays", at("takes/end"), roller, [first!, ...others]), AutoMovieMotionPosture.play({ id: "unrolls", location: here(), from: at("takes/end"), body: "dispenser", pace: { type: "keyed" }, keys: [turn!, ...turns] }),
       propAct.puts({ id: "puts", from: at("lays/arrival6"), thing: "dispenser", on: onTable(rest), arrives: 0.7 }),
       ...steadies("steadies", "left", at("left majors/end"), { a: worldAt({ x: 0.06, y: LID, z: Z - 0.08 }), b: facing(onPart("a", "leftPalm")), hold: nearly(20) }, 0.6, "lays/arrival1").slice(0, 1),

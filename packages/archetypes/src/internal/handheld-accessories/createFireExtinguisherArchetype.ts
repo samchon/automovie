@@ -311,7 +311,7 @@ export function createFireExtinguisherArchetype(
       {
         // One hand squeezes the lever to the carrying handle, the palm on the
         // lever and the fingers under the handle behind the valve.
-        id: "handle",
+        id: "grip",
         kind: "handle",
         symmetry: "none",
         rides: null,

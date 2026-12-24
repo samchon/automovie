@@ -25,10 +25,10 @@ export namespace AutoMovieArchetypeExerciseMat {
   /**
    * The affordance ids:
    *
-   * - `surface`: the top of a mat laid out.
+   * - `top`: the top of a mat laid out.
    * - `roll`: the middle of a mat rolled up, `+X` along the roll, gripped round.
    */
-  export type Affordance = "surface" | "roll";
+  export type Affordance = "top" | "roll";
 
   /**
    * The free dimensions, metres unless stated:
@@ -103,7 +103,7 @@ export namespace AutoMovieArchetypeExerciseMat {
    * An exercise mat: a thin yoga mat or a thicker gym mat, laid out or rolled up.
    *
    * Laid out it lies flat, centred over the origin, its length along `Z`.
-   * `surface` is its top, where a body lies, kneels or stands for a floor
+   * `top` is its upper face, where a body lies, kneels or stands for a floor
    * exercise. Rolled up it rests on the floor over the origin, its width along
    * `X`, and `roll` is where a hand or an arm closes round it.
    *

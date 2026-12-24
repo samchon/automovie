@@ -31,14 +31,14 @@ export namespace AutoMovieArchetypeLaceUpShoe {
   /**
    * `laceLeft` and `laceRight` are the two rear eyelet apertures beside the
    * tongue. `wear` is the heel's seat on the sole, `heelSeat` ahead of the heel's
-   * wall. `opening` is where the foot goes in, level with the collar. `toes` turns
+   * wall. `mouth` is where the foot goes in, level with the collar. `toes` turns
    * the toe up about the ball, from flat to `toeBend`.
    */
   export type Affordance =
     | "laceLeft"
     | "laceRight"
     | "wear"
-    | "opening"
+    | "mouth"
     | "toes";
 
   /** The sole's footprint in metres and the shoe's mass in kilograms. */

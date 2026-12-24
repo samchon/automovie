@@ -10,7 +10,7 @@ import { touching } from "../contact-surfaces/touching";
 export function declareIcePatch(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeIcePatch.Dimension>,
   params: AutoMovieArchetypeIcePatch.IParams,
-): IAutoMovieModelDeclaration<"surface", AutoMovieArchetypeIcePatch.Dimension> {
+): IAutoMovieModelDeclaration<"top", AutoMovieArchetypeIcePatch.Dimension> {
   const width = { dimension: "width" } as const;
   const length = { dimension: "length" } as const;
   const thickness = { dimension: "thickness" } as const;
@@ -33,7 +33,7 @@ export function declareIcePatch(
     ],
     sites: touching([
       {
-        id: "surface",
+        id: "top",
         kind: "surface",
         materialPart: "ice",
         at: { part: "ice", align: { y: "max" } },

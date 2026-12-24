@@ -189,7 +189,7 @@ export function createBowlArchetype(
       depth: floorDiameter,
     },
     {
-      id: "base",
+      id: "rest",
       kind: "surface",
       direction: "normal",
       at: {

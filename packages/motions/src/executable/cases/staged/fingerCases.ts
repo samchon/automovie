@@ -74,7 +74,7 @@ function lays(name: string, count: 1 | 2): IStagedCase {
     closes: graspOf({ on: id, digits: ["Thumb", "Index", "Middle"], open: "pinched" }), holds: at(`${card ? "deals" : "counts"} ${id}/${card ? "leaves" : "way/counts0/leaves"}`), carry: null, stays: null, stance: UNSTATED,
   });
   const puts = (id: string, index: number) => ({
-    grip: null, place: { a: index === 0 ? worldAt({ x: -0.15, y: 0.95, z: 0.45 }) : onPart(pieces[index - 1]!, "top"), b: facing(onPart(id, "base")), clear: 0.02 },
+    grip: null, place: { a: index === 0 ? worldAt({ x: -0.15, y: 0.95, z: 0.45 }) : onPart(pieces[index - 1]!, "top"), b: facing(onPart(id, "rest")), clear: 0.02 },
     arrives: 0.6, releases: 0.12, opens: null, returns: goesHome({ arrives: 0.4 }), stays: null, stance: UNSTATED,
   });
   return companyCase(name, {
@@ -154,7 +154,7 @@ function types(): readonly IStagedCase[] {
     const { a, b } = behind("thing", holder);
     const thumbs: readonly AutoMovieHumanSide[] = SIDES.filter((side) => keys.some(([thumb]) => thumb === side));
     const voice = (side: AutoMovieHumanSide): AutoMovieMotionHandling.IPlay.IVoice => {
-      const [first, ...others] = keys.map(([thumb, x, z], index) => ({ thumb, index, on: shifted(onPart("thing", "screen"), { x, z }) })).filter(({ thumb }) => thumb === side)
+      const [first, ...others] = keys.map(([thumb, x, z], index) => ({ thumb, index, on: shifted(onPart("thing", "face"), { x, z }) })).filter(({ thumb }) => thumb === side)
         .map(({ on, index }, order, own) => ({ on, when: order === 0 ? APPROACH + index * BEAT : (index - own[order - 1]!.index) * BEAT - DWELL, lasts: DWELL }));
       return { id: `${side} thumb`, end: onPart("a", `${side}ThumbPad`), sites: [first!, ...others], hold: tilted(60), force: null, clear: 0.012 };
     };
@@ -165,7 +165,7 @@ function types(): readonly IStagedCase[] {
         inHand.holds("thing", { a: b, b: a }),
         AutoMovieMotionHandling.bring({
           id: "raises", location: here(), from: at(STAGE_START.id, BEGIN), stays: at("types/end"),
-          brings: [{ end: onPart("thing", "screen"), target: { type: "offset", from: worldAt({ x: 0.04, y: raised, z: 0.36 }), by: { position: { x: 0, y: 0, z: 0 }, rotation: turnedBy("y", 180) } }, arrives: 0.6, hold: tilted(90), stance: UNSTATED }],
+          brings: [{ end: onPart("thing", "face"), target: { type: "offset", from: worldAt({ x: 0.04, y: raised, z: 0.36 }), by: { position: { x: 0, y: 0, z: 0 }, rotation: turnedBy("y", 180) } }, arrives: 0.6, hold: tilted(90), stance: UNSTATED }],
         }),
         AutoMovieMotionFingerActs.text({
           id: "types", location: here(), from: at("raises/brought"), voices: [first!, ...others], places: [], stance: UNSTATED,

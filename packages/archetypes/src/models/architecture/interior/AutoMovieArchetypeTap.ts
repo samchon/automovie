@@ -17,7 +17,7 @@ export namespace AutoMovieArchetypeTap {
    * It stands on the counter at the origin, its body rising along `+Y` and its
    * spout reaching out along `+Z` over the basin, toward whoever uses it.
    * `lever` is the lever's hub on the body's top, a knob turned about its
-   * upright axis, `+Y` up toward the hand that comes from above; `spout` the
+   * upright axis, `+Y` up toward the hand that comes from above; `mouth` the
    * spout's mouth, facing down, where the water comes out and a hand or a glass
    * is held under.
    *
@@ -42,9 +42,9 @@ export namespace AutoMovieArchetypeTap {
    * - `lift`: the lever's lift about a level axis across the body's back edge, a
    *   hinge that lets the water run. It rides `lever`, so a turned lever lifts
    *   in its turned plane.
-   * - `spout`: the spout's mouth, facing down.
+   * - `mouth`: the spout's mouth, facing down.
    */
-  export type Affordance = "lever" | "lift" | "spout";
+  export type Affordance = "lever" | "lift" | "mouth";
 
   /** The dimensions of the published series. */
   export type Published = "height" | "reach" | "outlet";

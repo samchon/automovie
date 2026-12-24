@@ -275,7 +275,7 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("base", "z", "min", -0.4),
       partReaches("base", "z", "max", 0.05),
       partReaches("base", "y", "max", 1.05),
-      ...placedAt("front", { y: 1.1, z: 0.4 }),
+      ...placedAt("face", { y: 1.1, z: 0.4 }),
       MASS_PROMISE,
     ],
   },
@@ -415,7 +415,7 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-6,
       },
       // It falls 0.5 m times the sine of 30 degrees.
-      ...placedAt("front", { x: 0, y: 1.05 }),
+      ...placedAt("face", { x: 0, y: 1.05 }),
       {
         name: "the reading surface falls toward the speaker by the slope",
         read: { type: "angle", from: { site: "top", axis: "y" }, to: "y" },

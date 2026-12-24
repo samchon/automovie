@@ -238,7 +238,7 @@ export function declareWindow(
     ],
     sites: touching([
       {
-        id: "handle",
+        id: "grip",
         kind: "handle",
         symmetry: "none",
         at: {

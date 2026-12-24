@@ -159,7 +159,7 @@ export function declareHighChair(
       ...(tray
         ? [
             {
-              id: "tray",
+              id: "top",
               kind: "surface",
               at: { part: "tray", align: { y: "max" } },
               width: quantity<Dimension>("trayWidth"),

@@ -10,11 +10,11 @@ export function declareBedSites(
   mattress: string,
   width: IAutoMovieModelDeclaration.IQuantity<"width">,
   length: IAutoMovieModelDeclaration.IQuantity<"length">,
-): readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<"surface" | "leftSide" | "rightSide">, AutoMovieArchetypeBed.Dimension>[] {
+): readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<"top" | "leftSide" | "rightSide">, AutoMovieArchetypeBed.Dimension>[] {
   const half = { operator: "/", left: width, right: 2 } as const;
   return [
     {
-      id: "surface",
+      id: "top",
       kind: "surface",
       at: { part: mattress, align: { y: "max" } },
       width,

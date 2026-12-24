@@ -60,7 +60,7 @@ export const overheadBinCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the shelf ends at the opening",
         read: {
           type: "distance",
-          from: { site: "opening" },
+          from: { site: "mouth" },
           to: { site: "shelfSurface" },
           along: "z",
         },
@@ -105,7 +105,7 @@ export const overheadBinCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the latch rides the open door upward",
         read: {
           type: "distance",
-          from: { site: "opening" },
+          from: { site: "mouth" },
           to: { site: "latch" },
           along: "y",
         },

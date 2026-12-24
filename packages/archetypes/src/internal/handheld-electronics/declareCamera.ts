@@ -191,7 +191,7 @@ export function declareCamera(
         },
       },
       {
-        id: "screen",
+        id: "face",
         kind: "surface",
         direction: "normal",
         at: {

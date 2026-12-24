@@ -34,9 +34,9 @@ function travelOf(stand: Microphone): number {
 
 function clipAt(stand: Microphone, state: IAutoMovieModelReader.IState): IAutoMovieVector3 {
   if (Object.keys(state).length === 0)
-    return stand.model.affordances.find(({ id }) => id === "clip")!.frame.translation;
+    return stand.model.affordances.find(({ id }) => id === "mount")!.frame.translation;
   const pose = requireArchetypeFixture(stand.reader.read({ type: "pose", state }));
-  return pose.affordances.find(({ id }) => id === "clip")!.frame.translation;
+  return pose.affordances.find(({ id }) => id === "mount")!.frame.translation;
 }
 
 test("draws the handheld's measured length, head, tail and weight across their stated bands over 200 seeds, reporting a length beyond them", (): void => {

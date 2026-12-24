@@ -253,7 +253,7 @@ export function createStapler(
         rides: "pressTop",
       },
       {
-        id: "throat",
+        id: "mouth",
         kind: "aperture",
         at: {
           part: null,
@@ -265,7 +265,7 @@ export function createStapler(
         rides: null,
       },
       {
-        id: "base",
+        id: "rest",
         kind: "surface",
         at: {
           part: null,

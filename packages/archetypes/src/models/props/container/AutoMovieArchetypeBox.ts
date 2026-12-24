@@ -46,7 +46,7 @@ export namespace AutoMovieArchetypeBox {
    * - `left`, `right`: the +X and -X side walls or the centres of the optional
    *   round handles, at half height.
    * - `top`: the upper face, on which another object rests.
-   * - `front`: the `+Z` face, pushed or leaned on.
+   * - `face`: the `+Z` face, pushed or leaned on.
    *
    * With `flaps`, also:
    *
@@ -61,7 +61,7 @@ export namespace AutoMovieArchetypeBox {
     | "left"
     | "right"
     | "top"
-    | "front"
+    | "face"
     | "flapFront"
     | "flapBack"
     | "flapLeft"

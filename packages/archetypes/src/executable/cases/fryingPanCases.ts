@@ -33,25 +33,25 @@ export const fryingPanCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the rim faces up",
-        read: { type: "angle", from: { site: "rim", axis: "y" }, to: "y" },
+        read: { type: "angle", from: { site: "edge", axis: "y" }, to: "y" },
         equals: 0,
         within: 1e-6,
       },
       {
         name: "the handle climbs handleRise over its handleLength run",
-        read: { type: "angle", from: { site: "handle", axis: "x" }, to: "z" },
+        read: { type: "angle", from: { site: "grip", axis: "x" }, to: "z" },
         equals: HANDLE_LEAN,
         within: 1e-6,
       },
       {
         name: "the handle grip faces up square to the leaning bar",
-        read: { type: "angle", from: { site: "handle", axis: "y" }, to: "y" },
+        read: { type: "angle", from: { site: "grip", axis: "y" }, to: "y" },
         equals: HANDLE_LEAN,
         within: 1e-6,
       },
       {
         name: "the pan turns in the hand about an axis across the handle",
-        read: { type: "angle", from: { site: "handle", axis: "z" }, to: "x" },
+        read: { type: "angle", from: { site: "grip", axis: "z" }, to: "x" },
         equals: 180,
         within: 1e-6,
       },
@@ -72,12 +72,12 @@ export const fryingPanCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the rim stands at the pan's depth",
-        read: { type: "distance", from: { at: {} }, to: { site: "rim" }, along: "y" },
+        read: { type: "distance", from: { at: {} }, to: { site: "edge" }, along: "y" },
         equals: { read: { type: "dimension", id: "depth" } },
       },
       {
         name: "the rim is as wide as the pan's diameter",
-        read: { type: "size", site: "rim", of: "width" },
+        read: { type: "size", site: "edge", of: "width" },
         equals: { read: { type: "dimension", id: "diameter" } },
       },
       {
@@ -95,7 +95,7 @@ export const fryingPanCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { parts: ["handleBracket"], align: { y: "max" } },
-          to: { site: "rim" },
+          to: { site: "edge" },
           along: "y",
         },
         least: 0,
@@ -171,7 +171,7 @@ export const fryingPanCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("helperHandle", "y", "center", 0.018),
       {
         name: "the hold is what the tang leaves of the handle",
-        read: { type: "size", site: "handle", of: "length" },
+        read: { type: "size", site: "grip", of: "length" },
         equals: { read: { type: "dimension", id: "handleLength" }, times: 0.75 },
       },
     ],

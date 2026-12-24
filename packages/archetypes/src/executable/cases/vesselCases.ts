@@ -114,7 +114,7 @@ export const vesselCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { site: "rest-0" },
-          to: { site: "rim" },
+          to: { site: "edge" },
           along: "y",
         },
         least: 0.005,
@@ -135,7 +135,7 @@ export const vesselCases: Readonly<Record<string, IArchetypeCase>> = {
       ...sized([...BODY, "rim-0", "rim-2", "rim-4", "rim-6"], 0.14, 0.045),
       given(
         "the last notch lies at the author's depth",
-        { type: "distance", from: { site: "rest-7" }, to: { site: "rim" }, along: "y" },
+        { type: "distance", from: { site: "rest-7" }, to: { site: "edge" }, along: "y" },
         0.016,
       ),
     ],

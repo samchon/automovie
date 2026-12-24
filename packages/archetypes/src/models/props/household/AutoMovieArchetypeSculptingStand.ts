@@ -37,10 +37,10 @@ export namespace AutoMovieArchetypeSculptingStand {
    *
    * - `turn`: the disc's turn about `+Y`, without limit.
    * - `top`: the disc's upper face, where the work stands. It rides `turn`.
-   * - `rim`: the disc's edge on its `+Z` side, pinched to turn it. It rides
+   * - `edge`: the disc's edge on its `+Z` side, pinched to turn it. It rides
    *   `turn`.
    */
-  export type Affordance = "turn" | "top" | "rim";
+  export type Affordance = "turn" | "top" | "edge";
 
   /**
    * The measurements, metres except `mass` in kilograms: `height` of the disc's

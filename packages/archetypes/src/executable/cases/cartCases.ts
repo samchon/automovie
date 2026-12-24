@@ -185,7 +185,7 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 1.029,
         within: 1e-9,
       },
-      stands("the push bar is held 97 cm up", "handle", "y", 0.971),
+      stands("the push bar is held 97 cm up", "grip", "y", 0.971),
       {
         name: "a castor's wheel trails its pin",
         read: { type: "distance", from: { site: "frontLeftSwivel" }, to: { site: "frontLeftSpin" }, along: "z" },

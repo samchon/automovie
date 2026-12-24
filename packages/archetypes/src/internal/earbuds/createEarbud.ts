@@ -109,7 +109,7 @@ export function createEarbud(
         length: stemLength,
       },
       {
-        id: "earWear",
+        id: "wear",
         kind: "socket",
         at: {
           part: null,

@@ -43,7 +43,7 @@ function near(got: number, wanted: number, label: string): void {
 
 function out(
   built: ReturnType<typeof build>,
-  site: "socket" | "belt",
+  site: "mount" | "belt",
 ): IAutoMovieVector3 {
   const affordance = built.model.affordances.find(({ id }) => id === site)!;
   return AutoMovieGeometryQuaternion.rotateVector(affordance.frame.rotation, {
@@ -100,12 +100,12 @@ describe("AutoMovieArchetypeWeaponLoop", (): void => {
     near(walls.size, built.model.dimensions.length!, "walls' height");
     near(built.model.properties!.mass, built.model.dimensions.mass!, "mass");
 
-    const socket = built.model.affordances.find(({ id }) => id === "socket")!
+    const socket = built.model.affordances.find(({ id }) => id === "mount")!
       .frame.translation;
     near(socket.x, 0, "socket x");
     near(socket.y, walls.high, "socket at the opening's top");
     near(socket.z, 0, "socket z");
-    near(out(built, "socket").y, 1, "socket faces up");
+    near(out(built, "mount").y, 1, "socket faces up");
 
     const strap = {
       x: archetypeExtent(built.reader, "x", ["strap"]),

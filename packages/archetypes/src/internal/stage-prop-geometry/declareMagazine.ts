@@ -194,7 +194,7 @@ export function declareMagazine(
         length: difference(length, plate),
       },
       {
-        id: "base",
+        id: "rest",
         kind: "surface",
         at: {
           part: "basePlate",

@@ -53,7 +53,7 @@ export function createServingTrayArchetype(
         length: half,
       })),
       {
-        id: "palm",
+        id: "push",
         kind: "handle",
         symmetry: "none",
         at: {

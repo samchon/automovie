@@ -200,7 +200,7 @@ function stirs(): IStagedCase {
     seconds: 4.2, boxes: [workBench()], things: () => [pan({ at: workBench.place(middle.x, middle.z), facing: 135 }), loose(create({ location: here(), id: "spatula", kind: "spatula", ...REFERENCE.spatula }, 1))],
     does: () => [
       ...wields("spatula", 0.01), propAct.shapes("grips too", BEGIN, "left", FINGERS.gripped, 0.8, at("stirs/end")),
-      ...steadies("steadies", "left", BEGIN, barGrip.join("left", { on: onPart("pan", "handle"), radius: HANDLE }), 0.8, "stirs/end"),
+      ...steadies("steadies", "left", BEGIN, barGrip.join("left", { on: onPart("pan", "grip"), radius: HANDLE }), 0.8, "stirs/end"),
       propAct.leads("comes", BEGIN, blade, [[place(0.04, 0), 0.8]], nearly(35)), rounds({ id: "stirs", from: at("comes/arrival0"), end: blade, places: propAct.circle(place, 0.04), count: 3, seconds: 0.8, hold: nearly(35) }), propAct.home(at("stirs/end"), "right", 0.6),
       seen.apart(blade, worldAt(middle), ["comes/arrival0", "stirs/end"], { least: 0.035, most: 0.045 }), seen.moved(onPart("pan"), "comes/arrival0", "stirs/end", { most: 0.003 }),
     ],
@@ -216,7 +216,7 @@ function moved(name: string, seconds: number, moves: (from: IAutoMovieInstantRef
     seconds, boxes: [workBench()], things: () => [pan({ at: workBench.place(HOB.x, HOB.z), facing: 180 })],
     does: () => [
       propAct.takes({
-        id: "takes", from: BEGIN, thing: "pan", grip: barGrip.join("right", { on: onPart("pan", "handle"), radius: HANDLE, hold: "firm" }), lies: workBench.spot(HOB.x, HOB.z, 180), arrives: 0.8, holds: at("puts/leaves"),
+        id: "takes", from: BEGIN, thing: "pan", grip: barGrip.join("right", { on: onPart("pan", "grip"), radius: HANDLE, hold: "firm" }), lies: workBench.spot(HOB.x, HOB.z, 180), arrives: 0.8, holds: at("puts/leaves"),
         closes: { digits: ["Thumb", "Index", "Middle", "Ring", "Little"], open: "cupped" },
       }),
       ...moves(at("takes/end")), propAct.puts({ id: "puts", from: at(last), thing: "pan", on: workBench.spot(HOB.x, HOB.z, 180), arrives: 0.6 }), seen.moved(onPart("pan"), "takes/contact", "puts/leaves", { most: 0.004 }),
@@ -278,7 +278,7 @@ function plates(): IStagedCase {
       loose(AutoMovieArchetypeFoodPortion.create({ location: here(), id: "piece", kind: "piece" })),
     ],
     does: () => [
-      ...wields("spatula", 0.01), inHand.holds("piece", { a: onPart("piece", "base"), b: blade }, at("lays/leaves")), propAct.leads("comes", BEGIN, blade, [[over(0.14, 0), 0.9]], nearly(8)),
+      ...wields("spatula", 0.01), inHand.holds("piece", { a: onPart("piece", "rest"), b: blade }, at("lays/leaves")), propAct.leads("comes", BEGIN, blade, [[over(0.14, 0), 0.9]], nearly(8)),
       propAct.puts({ id: "lays", from: at("comes/arrival0"), thing: "piece", on: onPart("plate", "top"), hold: nearly(5), arrives: 0.6, releases: 0.1, returns: null }), propAct.leads("clears", at("lays/end"), blade, [[over(0.14, 0.12), 0.5]], nearly(20)),
       propAct.home(at("clears/arrival0"), "right", 0.6), propAct.shapes("pinches", at("clears/arrival0"), "left", FINGERS.pinched, 0.6, at("strews/end")), propAct.leads("reaches", at("clears/arrival0"), pad, [[strewn(-0.02), 0.8]], ANYHOW),
       rounds({ id: "strews", from: at("reaches/arrival0"), end: pad, places: [[strewn(0.02), 0.5], [strewn(-0.02), 1]], count: 3, seconds: 0.5, hold: ANYHOW }), propAct.home(at("strews/end"), "left", 0.6),

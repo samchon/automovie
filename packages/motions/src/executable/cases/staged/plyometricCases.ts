@@ -38,7 +38,7 @@ function boxJump(side: AutoMovieHumanSide): IStagedCase {
   const clears = (foot: AutoMovieHumanSide) => [footRaised(foot, { y: BOX + 0.08, z: 0.28 })];
   const lowered = { hips: { x: -0.04 * out, y: 0.02, z: 0.26 }, arms: HANGING } as const;
   const on = (foot: AutoMovieHumanSide, n: number, to: string): IContact =>
-    ({ a: shifted(onPart("box", "surface"), { x: foot === "left" ? 0.09 : -0.09 }), b: onPart("a", `${foot}Sole`), from: `land${n}`, to, sets: null });
+    ({ a: shifted(onPart("box", "top"), { x: foot === "left" ? 0.09 : -0.09 }), b: onPart("a", `${foot}Sole`), from: `land${n}`, to, sets: null });
   return setCase(`plyometric-box-jump-${side}`, {
     positions: [
       ...TWICE.flatMap((n): readonly setCase.IPosition[] => [
@@ -64,7 +64,7 @@ function boxJump(side: AutoMovieHumanSide): IStagedCase {
     })],
     also: TWICE.flatMap((n) => [
       ...seen(n, [50, 95]),
-      ...SIDES.map((foot) => promised(`the ${foot} toes are over the box at ${n}`, here(), at(`set/air${n}`), { type: "distance", from: onPart("box", "surface"), to: onPart("a", `${foot}ToePads`), along: UPWARD }, { least: 0 })),
+      ...SIDES.map((foot) => promised(`the ${foot} toes are over the box at ${n}`, here(), at(`set/air${n}`), { type: "distance", from: onPart("box", "top"), to: onPart("a", `${foot}ToePads`), along: UPWARD }, { least: 0 })),
     ]),
   });
 }

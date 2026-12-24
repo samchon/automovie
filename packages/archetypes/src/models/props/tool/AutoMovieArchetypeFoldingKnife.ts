@@ -18,7 +18,7 @@ export namespace AutoMovieArchetypeFoldingKnife {
    * locked at 180 degrees, pointing along `+Z` with its edge up: a lock holds the blade
    * at the hinge's end, which the drive's last travel keeps. `grip` is the
    * handle, its back in the palm from below; `stud` is the thumb stud through
-   * the blade's spine that opens it; `point` the blade's tip.
+   * the blade's spine that opens it; `tip` the blade's tip.
    *
    * @param params The optional scene id and the author's own sizes.
    * @returns The admitted knife, or findings about it.
@@ -44,10 +44,10 @@ export namespace AutoMovieArchetypeFoldingKnife {
    *   down and `+X` along `+Z`; the grasp exists at one turn only.
    * - `stud`: the thumb stud on the blade's spine near the pivot, a button the
    *   thumb pushes to open the blade, an unrotated frame that rides `blade`.
-   * - `point`: the blade's tip, an unrotated socket that rides `blade`, so it
+   * - `tip`: the blade's tip, an unrotated socket that rides `blade`, so it
    *   lies the `blade`'s length beyond the pivot once the blade is open.
    */
-  export type Affordance = "blade" | "grip" | "stud" | "point";
+  export type Affordance = "blade" | "grip" | "stud" | "tip";
 
   /** The knife's sizes, as {@link ISize} states them. */
   export type Dimension = keyof ISize;

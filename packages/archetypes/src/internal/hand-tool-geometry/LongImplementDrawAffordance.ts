@@ -19,7 +19,7 @@
  * - `step`: the tread over a shovel's blade, where a foot drives it, facing up.
  * - `tilt`, `roll`: the two hinges of a mop's pad, about `X` and about `Z`.
  * - `edge`, `strike`: an axe's edge again, where it cuts and where it strikes.
- * - `point`: the floor point under an axe's head, facing down.
+ * - `tip`: the floor point under an axe's head, facing down.
  * - `rammer`, `sponge`: a sponge and rammer's two heads by name, each facing
  *   out of its end: the rammer head at the lower end (as its `face`) and the
  *   sponge at the upper (as its `tip`), which a gun crew's drill reads.
@@ -31,7 +31,6 @@ export type LongImplementDrawAffordance =
   | "step"
   | "tilt"
   | "roll"
-  | "point"
   | "edge"
   | "strike"
   | "tip"

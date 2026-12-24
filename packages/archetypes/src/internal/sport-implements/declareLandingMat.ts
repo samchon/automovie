@@ -85,7 +85,7 @@ export function declareLandingMat(
     ],
     sites: touching([
       {
-        id: "surface",
+        id: "top",
         kind: "surface",
         at: { part: "bed", align: { y: "max" } },
         width,

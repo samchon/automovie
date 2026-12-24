@@ -195,7 +195,7 @@ export function declareStageBladeProp(
       length: gripLength,
     },
     {
-      id: "point",
+      id: "tip",
       kind: "surface",
       direction: "along",
       at: { part: "endCap", align: { y: "max" } },

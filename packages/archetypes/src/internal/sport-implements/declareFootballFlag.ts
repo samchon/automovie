@@ -71,7 +71,7 @@ export function declareFootballFlag(
       }),
     ),
     sites: touching([
-      { id: "socket", kind: "socket", at: { part: null } },
+      { id: "mount", kind: "socket", at: { part: null } },
       {
         id: "grip",
         kind: "handle",

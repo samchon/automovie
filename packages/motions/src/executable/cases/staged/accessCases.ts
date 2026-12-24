@@ -37,10 +37,10 @@ export function accessCases(): readonly IStagedCase[] {
 /** The key comes to the axis of the lock, goes in, turns the bolt back, turns back itself and comes out. */
 function key(): IStagedCase {
   const [gap, depth, turn] = [0.05, -0.025, 90];
-  const tip = facing(onPart("key", "bladeTip"));
+  const tip = facing(onPart("key", "tip"));
   const hole = onPart("door", "keyhole");
   const over = (y: number, degrees: number = 0): IAutoMovieFrameReference => shifted(hole, { y }, turnedBy("y", degrees));
-  const beside = { type: "distance", from: hole, to: onPart("key", "bladeTip") } as const;
+  const beside = { type: "distance", from: hole, to: onPart("key", "tip") } as const;
   return companyCase("access-key", {
     seconds: 4.2,
     things: () => [door([{ of: "deadboltThumbturn", value: turn }]), inHand.placed(hardware("key"))],

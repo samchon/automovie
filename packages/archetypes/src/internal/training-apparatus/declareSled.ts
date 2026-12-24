@@ -89,7 +89,7 @@ export function declareSled(
         }),
       ),
       {
-        id: "deck",
+        id: "top",
         kind: "surface",
         at: { part: "base", align: { y: "max" } },
         width,

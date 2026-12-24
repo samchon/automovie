@@ -83,7 +83,7 @@ export function declareStageShaftHead(
       : [],
     sites: [
       {
-        id: "point",
+        id: "tip",
         kind: "surface",
         direction: "along",
         at: { part: null, offset: { y: height } },

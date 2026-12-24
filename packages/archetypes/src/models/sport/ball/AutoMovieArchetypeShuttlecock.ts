@@ -60,11 +60,11 @@ export namespace AutoMovieArchetypeShuttlecock {
    *   closes round the cork's diameter in a power grip. Its `+Y` points down
    *   along `-Y`, out through the nose, and its `+X` along the model's `+X`;
    *   any turn about the cork is the same grasp.
-   * - `strike`: the nose's lowest point at the model's origin, the face a racket
+   * - `face`: the nose's lowest point at the model's origin, the face a racket
    *   meets. Its `+Y` points out of the nose along `-Y` and its `+X` along the
    *   model's `+X`.
    */
-  export type Affordance = "grip" | "strike";
+  export type Affordance = "grip" | "face";
 
   /** The units of the values a caller fixes or lets the draw choose. */
   export const UNITS: Readonly<

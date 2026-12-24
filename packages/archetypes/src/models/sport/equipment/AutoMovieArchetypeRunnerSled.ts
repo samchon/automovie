@@ -16,7 +16,7 @@ export namespace AutoMovieArchetypeRunnerSled {
    * of the deck where the runners curl up.
    *
    * The sled runs forward along `+Z`, centred on the origin, its runners on the
-   * snow at `y = 0`. A rider sits on `deck` facing `+Z`, hips `seat` ahead of
+   * snow at `y = 0`. A rider sits on `top` facing `+Z`, hips `seat` ahead of
    * the deck's rear edge, hands on the deck's side edges beside those hips and
    * feet against the steering bar, which turns about its middle. The runners
    * are straight and do not bend after the bar. Length, width, height and mass
@@ -36,7 +36,7 @@ export namespace AutoMovieArchetypeRunnerSled {
   /**
    * The affordance ids:
    *
-   * - `deck`: the deck's top, where the rider sits.
+   * - `top`: the deck's top, where the rider sits.
    * - `leftRail`, `rightRail`: the deck's side edges beside the seated hips, the
    *   rider's left (`+X`) and right hand's hold.
    * - `leftFoot`, `rightFoot`: the steering bar's rear face where the rider's
@@ -46,7 +46,7 @@ export namespace AutoMovieArchetypeRunnerSled {
    *   right foot pushes, points the sled to the rider's left.
    */
   export type Affordance =
-    | "deck"
+    | "top"
     | "leftRail"
     | "rightRail"
     | "leftFoot"

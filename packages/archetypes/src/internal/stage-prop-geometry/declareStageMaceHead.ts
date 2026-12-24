@@ -23,13 +23,13 @@ export function declareStageMaceHead(): IStageWeaponHead {
     ],
     sites: [
       {
-        id: "point",
+        id: "tip",
         kind: "surface",
         direction: "along",
         at: { part: "ornament", align: { y: "max" } },
       },
       {
-        id: "strike",
+        id: "face",
         kind: "surface",
         direction: "normal",
         at: {

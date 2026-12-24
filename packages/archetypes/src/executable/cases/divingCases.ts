@@ -411,7 +411,7 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the foot goes in where the roof ends",
-        read: { type: "distance", from: { parts: ["roof"], align: { z: "min" } }, to: { site: "opening" }, along: "z" },
+        read: { type: "distance", from: { parts: ["roof"], align: { z: "min" } }, to: { site: "mouth" }, along: "z" },
         equals: 0,
         within: 1e-9,
       },

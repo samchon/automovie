@@ -123,7 +123,7 @@ export function declareJavelin(
         length: width,
       },
       {
-        id: "point",
+        id: "tip",
         kind: "surface",
         direction: "along",
         at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },

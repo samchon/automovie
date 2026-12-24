@@ -83,7 +83,7 @@ const PARRIES = {
   lowOutside: { grip: v(-0.32, 1.3, 0.38), blade: v(0, -0.92, 0.38), edge: v(-1, 0, 0) }, lowInside: { grip: v(0.1, 1.3, 0.4), blade: v(0, -0.92, 0.38), edge: v(1, 0, 0) },
 } as const satisfies Record<string, IGuard>;
 
-const [GRIP, POINT] = [onPart("sword", "grip"), onPart("sword", "point")];
+const [GRIP, POINT] = [onPart("sword", "grip"), onPart("sword", "tip")];
 
 /** For the hand of one side. All is stated for the right one. */
 function mirrored<T extends IGuard>({ grip, blade, edge }: T, side: AutoMovieHumanSide): IGuard {
@@ -210,14 +210,14 @@ interface IThrust {
 /** The point comes straight ahead. */
 function thrust(name: string, { kind = "sword", side = "right", on, spares, step }: IThrust): IStagedCase {
   const place: IAutoMovieVector3 = { ...on, x: side === "left" ? -on.x : on.x };
-  const point = onPart(kind, "point");
+  const point = onPart(kind, "tip");
   const ends: number = step === undefined || step.returns ? 0 : step.metres;
   return companyCase(name, {
     seconds: step === undefined ? 2.4 : 3.6, persons: [{ id: "a", moves: step !== undefined }], things: () => [bladeAct.thing(kind)],
     does: () => [
       ...(step === undefined ? [] : [lungeWay({ side: "right", metres: step.metres, returns: step.returns, sinks: 0.04 + 0.25 * step.metres })]), ...bladeAct.held({ thing: kind, side }),
       ...bladeAct.strikes({
-        kind, side, site: "point", on: worldAt(place), from: BEGIN, back: v(0, -0.02, step === undefined ? -0.35 : -0.35 - 0.5 * step.metres), along: v(0, 0, 1), speed: spares === undefined ? 3 : null, stands: bladeAct.AHEADS, chest: side === "left" ? [25, -20] : [-25, 20],
+        kind, side, site: "tip", on: worldAt(place), from: BEGIN, back: v(0, -0.02, step === undefined ? -0.35 : -0.35 - 0.5 * step.metres), along: v(0, 0, 1), speed: spares === undefined ? 3 : null, stands: bladeAct.AHEADS, chest: side === "left" ? [25, -20] : [-25, 20],
         ...(step === undefined ? {} : { preparation: at("goes/loads"), delivery: at("goes/plants") }), returns: ends,
       }),
       seen.past(point, onPart(kind, "grip"), seen.AHEAD, "blow/contact", { least: 0.9 * (bladeAct.REACH[kind].ends - 0.04) }),
@@ -236,7 +236,7 @@ function riposte(): IStagedCase {
     seconds: 3.2, things: () => [bladeAct.thing("sword")],
     does: () => [
       ...bladeAct.held({ thing: "sword" }), ...bladeAct.guards({ ...PARRIES.highInside, id: "bind", arrives: 0.4, lasts: 0.6 }), seen.moved(POINT, "bind/arrival", "bind/end", { most: 0.05 }),
-      ...bladeAct.strikes({ kind: "sword", site: "point", on: worldAt(FAR), from: at("bind/end"), back: v(0.05, 0, -0.3), along: v(0, 0, 1), speed: 3, stands: bladeAct.AHEADS, preparation: 0.3 }),
+      ...bladeAct.strikes({ kind: "sword", site: "tip", on: worldAt(FAR), from: at("bind/end"), back: v(0.05, 0, -0.3), along: v(0, 0, 1), speed: 3, stands: bladeAct.AHEADS, preparation: 0.3 }),
     ],
   });
 }
@@ -248,7 +248,7 @@ function duel(): IStagedCase {
     seconds: 3, persons: [{ id: "a" }, { id: "b", at: v(0, 0, 1.4), facing: 180 }], things: () => [bladeAct.thing("sword"), bladeAct.thing("sword", "rival")], misses: ["blow/hits/way/arrives"],
     does: () => [
       ...bladeAct.held({ thing: "sword" }), ...bladeAct.held({ thing: "rival", person: "b" }), metBy(["sword"], ["rival"], { type: "solid" }),
-      ...bladeAct.strikes({ kind: "sword", site: "point", on: { type: "base", frame: onPart("b", "sternum") }, struck: "b", from: BEGIN, back: v(-0.1, -0.05, -0.4), along: v(0.1, 0, 1), speed: null, stands: bladeAct.AHEADS, preparation: 0.45, delivery: 0.25, finish: 0.5, comes: null }),
+      ...bladeAct.strikes({ kind: "sword", site: "tip", on: { type: "base", frame: onPart("b", "sternum") }, struck: "b", from: BEGIN, back: v(-0.1, -0.05, -0.4), along: v(0.1, 0, 1), speed: null, stands: bladeAct.AHEADS, preparation: 0.45, delivery: 0.25, finish: 0.5, comes: null }),
       // The blade of the partner stands in the line, and goes on to the outside with the other one.
       AutoMovieMotionStriking.defend({
         id: "parry", location: here(), from: BEGIN, reads: 0.25, goes: null, arrives: 0.35, contact: at("blow/contact"), lasts: 0.5, stance: UNSTATED, returns: [goesHome({ person: "b" })],
@@ -267,10 +267,10 @@ function stabOverhand(): IStagedCase {
     does: () => [
       ...bladeAct.held({ thing: "knife", handle: "reverseGrip" }),
       ...bladeAct.strikes({
-        kind: "knife", reverse: true, site: "point", on: worldAt(v(-0.12, 1.15, 0.58)), from: BEGIN, back: v(-0.08, 0.38, -0.12), along: v(0, -0.93, 0.35), speed: 4,
+        kind: "knife", reverse: true, site: "tip", on: worldAt(v(-0.12, 1.15, 0.58)), from: BEGIN, back: v(-0.08, 0.38, -0.12), along: v(0, -0.93, 0.35), speed: 4,
         stands: [{ blade: v(0, -0.5, 0.86), edge: v(0, 0.86, 0.5) }, { blade, edge }, { blade, edge }], chest: [-20, 15],
       }),
-      seen.moved(onPart("knife", "point"), "blow/turn", "blow/contact", { most: -0.1 }, seen.UP), seen.past(onPart("knife", "grip"), onPart("knife", "point"), seen.UP, "blow/contact", { least: 0.1 }),
+      seen.moved(onPart("knife", "tip"), "blow/turn", "blow/contact", { most: -0.1 }, seen.UP), seen.past(onPart("knife", "grip"), onPart("knife", "tip"), seen.UP, "blow/contact", { least: 0.1 }),
     ],
   });
 }

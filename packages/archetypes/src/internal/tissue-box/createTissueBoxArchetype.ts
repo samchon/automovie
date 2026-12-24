@@ -337,7 +337,7 @@ export function createTissueBoxArchetype(
     ],
     sites: touching([
       {
-        id: "base",
+        id: "rest",
         kind: "surface",
         direction: "normal",
         at: {

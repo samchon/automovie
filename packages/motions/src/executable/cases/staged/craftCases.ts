@@ -85,7 +85,7 @@ function painted(): IStagedCase {
       inHand.loose(AutoMovieArchetypeCraftTool.create({ location: here(), id: "brush", kind: "paintbrush" })), inHand.loose(AutoMovieArchetypePalette.create({ location: here(), id: "palette", kind: "palette" })),
     ],
     does: () => [
-      inHand.pinched("brush", { site: "grip" }), inHand.pinched("palette", { side: "left", site: "hold" }), propAct.keeps("holds the palette", STAGE_START, propAct.comes(face, worldAt({ x: 0.1, y: 1, z: 0.3 }), 0.6, propAct.nearly(5))),
+      inHand.pinched("brush", { site: "grip" }), inHand.pinched("palette", { side: "left", site: "grip" }), propAct.keeps("holds the palette", STAGE_START, propAct.comes(face, worldAt({ x: 0.1, y: 1, z: 0.3 }), 0.6, propAct.nearly(5))),
       ...dips(1, BEGIN), strokes("dabs", 1, [[into(canvas, -0.05, 0.02, 0.02), 0.7], dab(-0.05, 0.02, 0), dab(-0.03, 0.03, 0.02), dab(-0.01, 0.035, 0), dab(0.01, 0.04, 0.02), dab(0.03, 0.05, 0), dab(0.03, 0.05, 0.06)]),
       ...dips(2, at("dabs/end")), strokes("sweep", 2, [[into(canvas, 0.08, -0.04, 0.06), 0.6], dab(0.08, -0.04, 0), [into(canvas, -0.12, -0.04), 0.9], dab(-0.12, -0.04, 0.06)]),
       ...dips(3, at("sweep/end")), strokes("detail", 3, [[into(canvas, -0.03, -0.02, 0.06), 0.6], dab(-0.03, -0.02, 0), [into(canvas, -0.02, -0.02), 1], dab(-0.02, -0.02, 0.06)]),
@@ -173,14 +173,14 @@ function marks(id: string, from: IAutoMovieInstantReference, end: IAutoMovieFram
   const on = (x: number, z: number) => turned({ x, y: STAND.height + up, z: 0.45 - z });
   return propAct.leads(id, from, end, [[on(-HALF, CHORD + 0.04), 0.6], [on(-HALF, CHORD), 0.15], [on(0, RADIUS), 0.45], [on(HALF, CHORD), 0.45], [on(HALF, CHORD + 0.04), 0.2]], hold);
 }
-const rim = (): gripOf.IHand => ({ side: "left", on: onPart("stand", "rim") });
+const rim = (): gripOf.IHand => ({ side: "left", on: onPart("stand", "edge") });
 
 /** The thumb smears the clay twice, and the other hand turns the stand between. */
 function smeared(): IStagedCase {
   const thumb = onPart("a", "rightThumbPad");
   const flat = (place: Parameters<typeof worldAt>[0]) => outAt(place, AXES.ahead, { x: 0.6, y: 0.8, z: 0 });
   const [first, second] = [marks("mark1", BEGIN, thumb, 0.09, flat, propAct.nearly(40)), marks("mark2", at("turns/value1"), thumb, 0.075, flat, propAct.nearly(40))];
-  const edge = onPart("stand", "rim");
+  const edge = onPart("stand", "edge");
   return companyCase("craft-smear-clay-by-thumb", {
     seconds: 6, things: stand,
     does: () => [
@@ -229,7 +229,7 @@ function sawn(): IStagedCase {
       // The thumb lies toward the blade.
       inHand.holds("saw", barGrip.join("right", { on: onPart("saw", "grip"), radius: 0.014, turn: 180, hold: "firm" })), propAct.leads("comes", BEGIN, teeth, [[along(-stroke / 2), 1]], propAct.nearly(3)),
       propAct.rounds({ id: "saws", from: at("comes/end"), end: teeth, places: [[along(stroke / 2), 0.45], [along(-stroke / 2), 1]], count, seconds: cycle, hold: propAct.nearly(3) }),
-      propAct.home(at("saws/end"), "right", 0.9), ...propAct.steadies("steadies", "left", BEGIN, { a: onPart("a", "leftPalm"), b: facing(onPart("plank", "hold")), hold: tilted(25) }, 0.9, "saws/end"), looks("sees the line", STAGE_START, onPart("plank", "cutLine"), done),
+      propAct.home(at("saws/end"), "right", 0.9), ...propAct.steadies("steadies", "left", BEGIN, { a: onPart("a", "leftPalm"), b: facing(onPart("plank", "grip")), hold: tilted(25) }, 0.9, "saws/end"), looks("sees the line", STAGE_START, onPart("plank", "cutLine"), done),
       danceWay.steps({ steps: [{ name: "back", at: 1.1, side: "right", foot: { z: -0.3 }, rises: -0.054 }, { name: "home", at: done + 0.6, side: "right", foot: {} }], lift: 0.043 }),
       // The teeth stay in the plane of the cut and go the whole stroke, and no part of the thumb comes near them.
       seen.past(teeth, onPart("plank", "cutLine"), AXES.left, ["comes/end", "saws/end"], { least: -0.003, most: 0.003 }), seen.past("leftThumbTip", teeth, AXES.left, ["comes/end", "saws/end"], { least: 0.12 }),
@@ -241,7 +241,7 @@ function sawn(): IStagedCase {
 /** Ten quick strokes along the grain, and the dust swept away with the left palm. */
 function sanded(): IStagedCase {
   const [cycle, count] = [0.4, 10] as const;
-  const [grit, wood] = [onPart("block", "gritFace"), onPart("plank", "hold")] as const;
+  const [grit, wood] = [onPart("block", "gritFace"), onPart("plank", "grip")] as const;
   const on = (z: number) => facing(shifted(wood, { z }));
   const surface = worldAt({ x: 0, y: workBench.TOP + PLANK.thickness, z: 0.5 });
   const done: number = 1.1 + count * cycle;

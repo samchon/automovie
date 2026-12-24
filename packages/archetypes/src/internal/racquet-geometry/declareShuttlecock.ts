@@ -165,7 +165,7 @@ export function declareShuttlecock(
         aperture: corkDiameter,
       },
       {
-        id: "strike",
+        id: "face",
         kind: "surface",
         direction: "normal",
         at: {

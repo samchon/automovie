@@ -253,7 +253,7 @@ export function createNecklaceArchetype(
         at: { part: null, facing: { out: { x: 0, y: 0, z: 1 } } },
       },
       {
-        id: "front",
+        id: "face",
         kind: "socket",
         at: {
           part: "pendant",
@@ -262,7 +262,7 @@ export function createNecklaceArchetype(
         },
       },
       {
-        id: "opening",
+        id: "mouth",
         kind: "aperture",
         at: {
           part: null,

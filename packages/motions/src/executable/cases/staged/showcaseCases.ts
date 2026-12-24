@@ -177,7 +177,7 @@ function phone(): IPlacedModel {
 /** The front of the phone looks at the face from a place, upright. */
 function shown(from: IAutoMovieVector3, arrives: number, tilt: number): IAutoMovieStagingGroup {
   const { x, y, z } = from;
-  return propAct.brings("holds up", BEGIN, [propAct.comes(onPart("phone", "screen"), outAt(from, { x: -x, y: 1.58 - y, z: 0.1 - z }, AXES.down), arrives, { ...propAct.nearly(tilt), turnY: { type: "bounded", least: -25, most: 25 } })], 2);
+  return propAct.brings("holds up", BEGIN, [propAct.comes(onPart("phone", "face"), outAt(from, { x: -x, y: 1.58 - y, z: 0.1 - z }, AXES.down), arrives, { ...propAct.nearly(tilt), turnY: { type: "bounded", least: -25, most: 25 } })], 2);
 }
 
 /** The right hand holds the phone up at arm's length while the left one waves. */
@@ -191,14 +191,14 @@ function withPhone(): IStagedCase {
       inHand.holds("phone", barGrip.join("right", { on: onPart("phone", "selfiePinch"), radius: 0.004, hold: "firm" })), handShown({ shape: "cupped", from: STAGE_START, lasts: null }),
       shown({ x: -0.2, y: 1.68, z: 0.5 }, 0.7, 12), propAct.home(at("holds up/end"), "right", 0.6), ...looks(BEGIN, onPart("phone", "lens")), ...plays("left", open, "five", { ...FACES.grin, "head.abduction": 6 }),
       playRows("waves", 1, [wave(0, 0), ...[1, 2, 3].flatMap(() => [wave(degrees, cycle / 4), wave(-degrees, cycle / 2), wave(0, cycle / 4)])]),
-      seen.apart(onPart("phone", "screen"), "nose", ["holds up/brought", "holds up/end"], { least: 0.3 }),
+      seen.apart(onPart("phone", "face"), "nose", ["holds up/brought", "holds up/end"], { least: 0.3 }),
     ],
   });
 }
 
 /** The left hand holds a drawn stick, in whose clamp the phone looks back. */
 function onStick(): IStagedCase {
-  const screen = onPart("phone", "screen");
+  const screen = onPart("phone", "face");
   return companyCase("showcase-selfie-stick", {
     seconds: 4.1,
     things: () => [inHand.placed(placeModel({ declaration: AutoMovieArchetypeSelfieStick.create({ location: here(), id: "stick", ...AutoMovieArchetypeSelfieStick.REFERENCE }), at: { x: 0, y: 0, z: 0 } })), phone()],

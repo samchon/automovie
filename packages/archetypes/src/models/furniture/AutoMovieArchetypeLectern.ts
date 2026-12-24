@@ -41,9 +41,9 @@ export namespace AutoMovieArchetypeLectern {
    * What touches the lectern, both facing out of the sloped reading surface.
    *
    * - `top`: the whole reading surface.
-   * - `front`: its lower edge, on the speaker's side.
+   * - `face`: its lower edge, on the speaker's side.
    */
-  export type Affordance = "top" | "front";
+  export type Affordance = "top" | "face";
 
   /**
    * The lectern's dimensions.

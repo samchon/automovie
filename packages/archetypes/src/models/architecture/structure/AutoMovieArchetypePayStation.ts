@@ -38,7 +38,7 @@ export namespace AutoMovieArchetypePayStation {
    *   tall.
    * - `side`: the body's `+X` side face, on the right of someone facing the
    *   front, its `depth` across and its `height` tall.
-   * - `display`: the head's display at its middle, a surface facing `+Z`.
+   * - `face`: the head's display at its middle, a surface facing `+Z`.
    * - `keyPlus`, `keyMinus`, `keyCancel`, `keyOk`: the head's buttons, each
    *   pressed along `-Z` by the build's travel.
    * - `coinSlot`, `cardReader`, `ticket`: the slots for coins and a card and the
@@ -48,7 +48,7 @@ export namespace AutoMovieArchetypePayStation {
   export type Affordance =
     | "front"
     | "side"
-    | "display"
+    | "face"
     | ButtonId
     | SlotId;
 

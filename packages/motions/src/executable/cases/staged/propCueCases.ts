@@ -55,7 +55,7 @@ const cup: IAutoMovieFrameReference = onPart("cup");
 /** The right hand holds the cup by its handle, shows it before the face and takes it back to where it was. */
 function shows(person: string, from: number, place: IAutoMovieFrameReference): readonly IAutoMovieStagingStatement[] {
   return [
-    inHand.holds("cup", barGrip.join("right", { person, on: onPart("cup", "handle"), radius: 0.006, turn: 180, hold: "firm" })),
+    inHand.holds("cup", barGrip.join("right", { person, on: onPart("cup", "grip"), radius: 0.006, turn: 180, hold: "firm" })),
     propAct.brings("shows", at(STAGE_START.id, from), [propAct.comes(cup, place, RAISES, propAct.nearly(5))], STAYS), propAct.passes("restores", at("shows/end"), [propAct.comes(cup, held(cup, STAGE_START), BACK)]),
     seen.moved(cup, STAGE_START.id, "shows/brought", { least: 0.2 }), seen.moved(cup, "shows/brought", ["shows/brought", "shows/end"], { most: 0.002 }), seen.moved(cup, STAGE_START.id, "restores/end", { most: 0.002 }),
   ];
@@ -106,7 +106,7 @@ function startled(): IStagedCase {
   const latency: number = 0.15;
   const from: IAutoMovieInstantReference = at("shows/brought", latency);
   return shown("scene-prop-cue-react", SHOWN + 2.6, () => [
-    standsStill("a", here()), playRows("starts", SHOWN + latency, [[0, still(start)], [0.2, start], [0.6, start], [0.7, still(start)]]), AutoMovieMotionAttention.eyes({ body: "a", id: "sees", location: here(), from, toward: onPart("cup", "handle"), arrives: 0.2, lasts: 1 }),
+    standsStill("a", here()), playRows("starts", SHOWN + latency, [[0, still(start)], [0.2, start], [0.6, start], [0.7, still(start)]]), AutoMovieMotionAttention.eyes({ body: "a", id: "sees", location: here(), from, toward: onPart("cup", "grip"), arrives: 0.2, lasts: 1 }),
     AutoMovieMotionReach.look({ id: "head follows", location: here(), from, frame: onPart("a", "head"), axis: AXES.ahead, toward: cup, within: 20, arrives: 0.25, lasts: 1 }), seen.past("sternum", "hips", AXES.back, "starts/key1", { least: -0.09 }),
   ]);
 }

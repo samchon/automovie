@@ -45,7 +45,7 @@ export namespace AutoMovieArchetypeHairClip {
    * - `pinchLeft`, `pinchRight`, `wear`, `jawAngle`, `jawAngleRight`: the claw
    *   clip's wings, its underside and its two jaws.
    * - `grip`, `tip`: the bobby pin's bend and prong ends.
-   * - `leftTip`, `rightTip`, `crownWear`: the headband's ends and inner top.
+   * - `leftTip`, `rightTip`, `wear`: the headband's ends and inner top.
    */
   export type Affordance =
     | "pinchLeft"
@@ -56,8 +56,7 @@ export namespace AutoMovieArchetypeHairClip {
     | "grip"
     | "tip"
     | "leftTip"
-    | "rightTip"
-    | "crownWear";
+    | "rightTip";
 
   /**
    * `width`, `height`, `depth`, `length` and `thickness` in metres, `jawAngle`

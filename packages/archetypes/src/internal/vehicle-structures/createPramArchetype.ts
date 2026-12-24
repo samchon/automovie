@@ -433,7 +433,7 @@ export function createPramArchetype(
         },
       },
       {
-        id: "handle",
+        id: "grip",
         kind: "bar",
         symmetry: "round",
         at: { part: "bar", ...UPRIGHT },

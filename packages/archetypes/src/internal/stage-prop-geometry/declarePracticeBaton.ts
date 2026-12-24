@@ -57,7 +57,7 @@ export function declarePracticeBaton(
         length: quantity<Dimension>("gripLength"),
       },
       {
-        id: "strike",
+        id: "face",
         kind: "surface",
         direction: "normal",
         at: {

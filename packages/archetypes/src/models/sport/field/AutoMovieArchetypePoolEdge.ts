@@ -23,19 +23,19 @@ export namespace AutoMovieArchetypePoolEdge {
   /**
    * Pool-edge contact identifiers, in the model's local frame.
    *
-   * Both kinds expose `deck`, `deckFace`, `wall`, `edge`, `water`, and
-   * `restLedge`. `startingPlatform` also exposes `platform`, `front`, and
+   * Both kinds expose `top`, `deckFace`, `wall`, `edge`, `water`, and
+   * `restLedge`. `startingPlatform` also exposes `platform`, `face`, and
    * `backstrokeGrip`. See {@link create} for their frames and uses.
    */
   export type Affordance =
-    | "deck"
+    | "top"
     | "deckFace"
     | "wall"
     | "edge"
     | "water"
     | "restLedge"
     | "platform"
-    | "front"
+    | "face"
     | "backstrokeGrip";
 
   /**
@@ -106,13 +106,13 @@ export namespace AutoMovieArchetypePoolEdge {
    * is `freeboard` metres below the lip and the floor is `poolDepth` below
    * that.
    *
-   * `deck` marks the lip. `edge` is the transverse ledge, with its normal up.
+   * `top` marks the lip. `edge` is the transverse ledge, with its normal up.
    * `deckFace` and `wall` are bounded surfaces on the same wall part. The deck
    * face points up and carries palm and foot contact during `edgeExit`. The
    * wall face points into the pool. `restLedge` marks the submerged ledge's
    * outer edge.
    *
-   * A `startingPlatform` adds the sloping `platform` face, its `front` ledge,
+   * A `startingPlatform` adds the sloping `platform` face, its `face` ledge,
    * and the horizontal `backstrokeGrip` bar. A separate ladder can be placed at
    * the wall.
    *

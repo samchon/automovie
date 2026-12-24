@@ -97,7 +97,7 @@ export function declareTable(
         at: { part: "top", align: { y: "max" } },
       },
       {
-        id: "front",
+        id: "face",
         kind: "ledge",
         at: { part: "top", align: { y: "max", z: "max" } },
         length,

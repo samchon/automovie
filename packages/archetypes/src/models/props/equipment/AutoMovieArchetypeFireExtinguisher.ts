@@ -12,7 +12,7 @@ export namespace AutoMovieArchetypeFireExtinguisher {
    * A stored-pressure fire extinguisher standing on its base.
    *
    * The cylinder stands along `+Y` from the base's centre at the origin. Its
-   * valve sits on top: `handle` is the carrying handle on the valve with the
+   * valve sits on top: `grip` is the carrying handle on the valve with the
    * lever over it, both in one hand; `lever` is the operating lever, a hinge
    * squeezed down onto the handle to discharge; `pin` is the safety pin between
    * the two, a slider pulled out along `+X` before the lever can move; `ring` is
@@ -38,7 +38,7 @@ export namespace AutoMovieArchetypeFireExtinguisher {
    * The affordance ids. The cylinder stands along `+Y` with the valve on top,
    * the horn toward `+Z` and the handle and lever reaching back toward `-Z`:
    *
-   * - `handle`: the carrying handle behind the valve with the lever above it, a
+   * - `grip`: the carrying handle behind the valve with the lever above it, a
    *   handle one hand closes on from above in a power grip, the palm on the
    *   lever and the fingers under the carrying handle, round the two together,
    *   its `+Y` up and its `+X` along `-Z`; the grasp exists at one turn only.
@@ -55,7 +55,7 @@ export namespace AutoMovieArchetypeFireExtinguisher {
    *   socket whose `+Y` is the discharge direction along `+Z`.
    */
   export type Affordance =
-    | "handle"
+    | "grip"
     | "lever"
     | "leverTip"
     | "pin"

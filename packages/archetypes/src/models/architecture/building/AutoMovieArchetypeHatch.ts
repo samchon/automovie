@@ -39,8 +39,8 @@ export namespace AutoMovieArchetypeHatch {
     return createHatchArchetype(params, seed);
   }
 
-  /** Cover `hinge`, its moving underside `push`, and fixed roof `opening`. */
-  export type Affordance = "hinge" | "push" | "opening";
+  /** Cover `hinge`, its moving underside `push`, and fixed roof `mouth`. */
+  export type Affordance = "hinge" | "push" | "mouth";
 
   /** The hatch's authorable whole mass in kilograms. */
   export type Dimension = "mass";

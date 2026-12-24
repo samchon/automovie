@@ -19,7 +19,7 @@ export namespace AutoMovieArchetypeSpectacles {
    * Build spectacles with the front at Z zero and temples extending toward
    * `-Z`.
    *
-   * The `hold` faces `+Z` from the bridge. The `wear` socket faces `-Z` from
+   * The `grip` faces `+Z` from the bridge. The `wear` socket faces `-Z` from
    * the back of the front at nose height. Each temple bends down toward its tip
    * and turns inward on its hinge about a vertical axis. The declaration stands
    * open; a folded pair is one whose two hinges stand at 90 degrees, and the
@@ -49,13 +49,13 @@ export namespace AutoMovieArchetypeSpectacles {
   }
 
   /**
-   * Front bridge `hold`, rearward nose `wear` socket, `bridge` push site,
+   * Front bridge `grip`, rearward nose `wear` socket, `bridge` push site,
    * lateral `rimLeft` and `rimRight` pinches, `templeLeft` and `templeRight`
    * mid-temple grips, `templeTipLeft` and `templeTipRight` ear-hook ends, and
    * the `leftHinge` and `rightHinge` vertical-axis folds.
    */
   export type Affordance =
-    | "hold"
+    | "grip"
     | "wear"
     | "bridge"
     | "rimLeft"

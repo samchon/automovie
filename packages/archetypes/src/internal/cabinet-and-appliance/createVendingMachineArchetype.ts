@@ -403,7 +403,7 @@ export function createVendingMachineArchetype(
     sites: touching([
       ...declareServiceSides(),
       {
-        id: "display",
+        id: "face",
         kind: "surface",
         at: { part: "display", align: { z: "max" }, facing: { out } },
         width: display.width,

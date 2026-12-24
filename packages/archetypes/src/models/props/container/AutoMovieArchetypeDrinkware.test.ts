@@ -175,7 +175,7 @@ test("declares stemmed wine glasses, stock and specimen beer bottles, and mug ha
   const mug = prepareStationery(
     AutoMovieArchetypeDrinkware.create({ location, ...MUG_INPUTS }),
   );
-  const handle = stationerySite(mug.model, "handle");
+  const handle = stationerySite(mug.model, "grip");
   close(handle.length!, MUG_INPUTS.handleLoop, "mug handle loop");
   close(handle.aperture!, MUG_INPUTS.handleDiameter, "mug handle aperture");
 });

@@ -89,14 +89,14 @@ export const packingToolsCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("y", "bodyThickness", ["body"]),
       liesOn("slider", "body"),
       liesOn("stem", "blade"),
-      facingPromise("bladeTip", "z", 0),
+      facingPromise("tip", "z", 0),
       facingPromise("grip", "y", 180),
       {
         name: "the retracted blade ends at the nose",
         read: {
           type: "distance",
           from: { parts: ["body"], align: { z: "max" } },
-          to: { site: "bladeTip" },
+          to: { site: "tip" },
           along: "z",
         },
         equals: 0,
@@ -139,7 +139,7 @@ export const packingToolsCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { parts: ["body"], align: { z: "max" } },
-          to: { site: "bladeTip" },
+          to: { site: "tip" },
           along: "z",
         },
         equals: { read: { type: "dimension", id: "sliderTravel" } },
@@ -169,7 +169,7 @@ export const packingToolsCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { parts: ["body"], align: { z: "max" } },
-          to: { site: "bladeTip" },
+          to: { site: "tip" },
           along: "z",
         },
         equals: 0.035,
@@ -252,7 +252,7 @@ export const packingToolsCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("z", "handleDepth", ["handle"]),
       spanPromise("x", "rollWidth", ["tape"]),
       liesOn("saddle", "handle"),
-      facingPromise("handle", "z", 180),
+      facingPromise("grip", "z", 180),
       facingPromise("cutterEdge", "z", 0),
       facingPromise("tapeLead", "z", 0),
       {

@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeBench } from "@automovie/archetypes";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { at } from "../../../internal/statement/at";
 import { shifted } from "../../../internal/statement/shifted";
@@ -55,13 +56,14 @@ function barPress(name: string, incline: number, top: IPlace, low: IPlace, [leas
 /** One slow press on a flat bench, with a stop at the chest. */
 function benchPress(): IStagedCase {
   const { positions, ...set } = lain({ incline: null, grip: 0.6 }, (y, z) => ({ feet: [weight.barAt(0.6, y, z)] }));
-  const lies = (place: IPlace): IPose => ({ ...lying(0), arms: LOOSE, hands: GRIPPED, feet: [floorWay.chestUp(CHEST_LOW), weight.barAt(0.6, ...place)] });
+  const touches: IPose = { ...lying(0), arms: LOOSE, hands: GRIPPED, feet: [floorWay.chestUp(CHEST_LOW)] };
+  const lies = (place: IPlace): IPose => ({ ...touches, feet: [floorWay.chestUp(CHEST_LOW), weight.barAt(0.6, ...place)] });
   return setCase("bench-press", {
     ...set,
-    positions: [...positions, { ...lies([1.11, -0.9]), name: "ready", arrives: 0.8 }, { ...lies([0.71, -0.8]), name: "chest1", arrives: 0.75 }, { ...lies([0.71, -0.8]), name: "press1", arrives: 0.24 }, { ...lies([1.11, -0.9]), name: "locked", arrives: 0.65 }],
-    also: SIDES.flatMap((side) => [
+    positions: [...positions, { ...lies([1.11, -0.9]), name: "ready", arrives: 0.8 }, { ...touches, name: "chest1", arrives: 0.75 }, { ...touches, name: "press1", arrives: 0.24 }, { ...lies([1.11, -0.9]), name: "locked", arrives: 0.65 }],
+    also: [weight.onSkin("sternum", 0.6, at("set/ready"), at("set/chest1"), at("set/press1")), ...SIDES.flatMap((side) => [
       seen.moved(gripOf(side), "set/press1", "set/locked", { least: 0.3 }, seen.UP), seen.past(gripOf(side), "sternum", seen.UP, "set/chest1", { least: 0, most: 0.12 }), seen.bent(`${side}LowerArm`, "set/locked", -2, 25),
-    ]),
+    ])],
   });
 }
 
@@ -119,8 +121,10 @@ function supportedRow(side: AutoMovieHumanSide): IStagedCase {
     ],
     contacts: [
       ...["Heel", "ToePads"].flatMap((part) => [footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null }), footing(`${other}${part}`, {}, { from: "begin", to: "props", sets: null })]),
-      floorWay.palm(other, { x: -0.02, z: 0.17 }, { from: "props", to: null, sets: "still" }, onPart("bench", "surface")),
-      { a: shifted(onPart("bench", "surface"), { x: 0.1 * o, z: -0.38 }), b: onPart("a", `${other}Knee`), hold: { ...tilted(40), x: ZERO, y: ZERO, z: ZERO }, from: "ready", to: null, sets: null },
+      floorWay.palm(other, { x: -0.02, z: 0.17 }, { from: "props", to: null, sets: "still" }, onPart("bench", "top")),
+      { a: shifted(onPart("bench", "top"), { x: 0.1 * o, z: -0.38 }), b: onPart("a", `${other}Knee`), hold: { ...tilted(40), x: ZERO, y: ZERO, z: ZERO }, from: "ready", to: null, sets: null },
+      // The lower leg lies along the pad behind the knee.
+      { a: onPart("bench", "top"), b: onPart("a", `${other}Shin`), hold: { ...tilted(40), x: OPEN, y: ZERO, z: OPEN }, from: "ready", to: null, sets: null },
     ],
     balanced: [{ bodies: ["a", side], from: "begin", to: "props" }], fingers: FINGERS.eased,
     beside: () => [
@@ -142,7 +146,7 @@ function hipThrust(): IStagedCase {
   const down: floorWay.IWay = floorWay.seated();
   const low: IPose = { hips: { y: -0.8, z: -0.5 }, chest: { z: -0.7 }, arms: LOOSE, feet: [floorWay.chestUp(0.37)] };
   const high: IPose = { hips: { y: -0.42, z: -0.5 }, chest: { z: -0.81 }, arms: LOOSE, feet: [floorWay.chestUp(0.53)] };
-  const back = (span: Pick<IContact, "from" | "to" | "sets">): IContact => ({ a: onPart("bench", "surface"), b: onPart("a", "upperBack"), hold: { ...tilted(70), x: KEPT, y: ZERO, z: KEPT }, ...span });
+  const back = (span: Pick<IContact, "from" | "to" | "sets">): IContact => ({ a: onPart("bench", "top"), b: onPart("a", "upperBack"), hold: { ...tilted(70), x: KEPT, y: ZERO, z: KEPT }, ...span });
   return setCase("bench-hip-thrust", {
     positions: [...down.positions, { ...low, name: "leans", arrives: 0.6 }, ...TWICE.flatMap((n) => [{ ...high, name: `thrust${n}`, arrives: 1 }, { ...high, name: `held${n}`, arrives: 0.3 }, { ...low, name: `lower${n}`, arrives: 1 }])],
     contacts: [...down.contacts, down.on("seat", "leans"), ...FEET.map((part) => down.on(part, null)), back({ from: "leans", to: null, sets: "seated" })], balanced: down.balanced,
@@ -191,7 +195,7 @@ function lain({ incline, grip, load }: ILain, bar: (y: number, z: number) => Pic
   const lap: IPose = grip === undefined ? { hips: { y: SITS, z: SEAT }, arms: [60, 60], hands: GRIPPED } : { hips: { y: SITS, z: SEAT }, arms: LOOSE, hands: GRIPPED, ...bar(0.66, -0.2) };
   const onChest = grip === undefined ? {} : bar(chestOf(incline ?? 0) + 0.16, -0.72);
   const pad = (part: string, span: Pick<IContact, "from" | "to" | "sets">): IContact => ({
-    a: onPart("bench", part === "seat" ? "seat" : "surface"), b: onPart("a", part), hold: { ...tilted(50), x: { type: "kept", at: at(`set/${span.from}`) }, y: ZERO, z: { type: "kept", at: at(`set/${span.from}`) } }, ...span,
+    a: onPart("bench", part === "seat" ? "seat" : "top"), b: onPart("a", part), hold: { ...tilted(50), x: { type: "kept", at: at(`set/${span.from}`) }, y: ZERO, z: { type: "kept", at: at(`set/${span.from}`) } }, ...span,
   });
   return {
     positions: [

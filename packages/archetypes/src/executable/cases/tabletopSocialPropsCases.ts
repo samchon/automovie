@@ -327,7 +327,7 @@ export const tabletopSocialPropsCases: Readonly<
       spanPromise("x", "cardWidth"),
       spanPromise("z", "cardLength"),
       spanPromise("y", "cardThickness", ["card0"]),
-      ...placedAt("base", { x: 0, y: 0, z: 0 }),
+      ...placedAt("rest", { x: 0, y: 0, z: 0 }),
       ...placedAt("top", { x: 0, y: singleCard.cardThickness, z: 0 }),
       facingPromise("top", "y", 0),
       {

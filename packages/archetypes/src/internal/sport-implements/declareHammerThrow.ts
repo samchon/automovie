@@ -96,7 +96,7 @@ export function declareHammerThrow(
     ],
     sites: touching([
       {
-        id: "handle",
+        id: "grip",
         kind: "bar",
         symmetry: "round",
         at: {

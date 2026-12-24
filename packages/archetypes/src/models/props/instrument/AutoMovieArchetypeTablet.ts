@@ -13,7 +13,7 @@ import type { AutoMovieArchetypeDevice } from "./AutoMovieArchetypeDevice";
  */
 export namespace AutoMovieArchetypeTablet {
   /**
-   * Build the tablet resting on its bottom edge with `screen` facing model
+   * Build the tablet resting on its bottom edge with `face` facing model
    * `+Z`.
    *
    * Both catalogue configurations use a 179.5 by 248.6 by 7 millimetre body.
@@ -51,7 +51,7 @@ export namespace AutoMovieArchetypeTablet {
 
   /**
    * - `grip`: the centred full-height power grip on the back.
-   * - `screen`: the display on the front, inside its bezel.
+   * - `face`: the display on the front, inside its bezel.
    * - `lens`: the camera on the back.
    * - `topButton`: the power key in the top edge, pressed down along `-Y`.
    * - `topButtonPad`: that key's face, moving with it.
@@ -59,7 +59,7 @@ export namespace AutoMovieArchetypeTablet {
   export type Affordance =
     | "grip"
     | "lens"
-    | "screen"
+    | "face"
     | "topButton"
     | "topButtonPad";
 

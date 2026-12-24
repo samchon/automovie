@@ -29,7 +29,7 @@ function batting(): IStagedCase {
   return addressed("sport-baseball-battingStance", {
     model: AutoMovieArchetypeBaseballBat.create({ location: here(), id: "bat", model: "s154", diameter: 0.064, handleDiameter: 0.025 }, 1), grip: "primaryGrip", other: "supportGrip", radii: [0.0125, 0.0125], width: 0.5, sinks: 0.07,
     place: v(-0.08, 1.3, 0.3), turn: hitAct.gripTurn(v(0.9, 0.25, 0.1), v(-0.2, 0.9, -0.3)), chest: -15,
-    shows: [seen.leans(onPart("bat", "primaryGrip"), onPart("bat", "strike"), seen.UP, READY, { most: 45 }), seen.past(onPart("bat", "primaryGrip"), "rightUpperArm", seen.AHEAD, READY, { least: 0.05 })],
+    shows: [seen.leans(onPart("bat", "primaryGrip"), onPart("bat", "face"), seen.UP, READY, { most: 45 }), seen.past(onPart("bat", "primaryGrip"), "rightUpperArm", seen.AHEAD, READY, { least: 0.05 })],
   });
 }
 

@@ -382,7 +382,7 @@ export function createLaceUpShoeArchetype(
         },
       },
       {
-        id: "opening",
+        id: "mouth",
         kind: "aperture",
         at: {
           part: null,

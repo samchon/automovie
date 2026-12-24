@@ -311,7 +311,7 @@ export function createOverheadBinArchetype(
     ],
     sites: touching([
       {
-        id: "opening",
+        id: "mouth",
         kind: "aperture",
         at: {
           ...model,

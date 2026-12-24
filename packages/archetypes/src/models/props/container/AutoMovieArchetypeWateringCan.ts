@@ -40,14 +40,14 @@ export namespace AutoMovieArchetypeWateringCan {
    *
    * - `rearHandle`: the upright bar at the back, gripped from behind.
    * - `topHandle`: the bar over the cover, running along `Z`, taken from above.
-   * - `spout`: the mouth at the end of the spout, pointing along it.
+   * - `mouth`: the mouth at the end of the spout, pointing along it.
    * - `roseHead`: the face of the rose, pointing along the spout.
    * - `fillOpening`: the round opening in the cover, `+Y` into the can.
    */
   export type Affordance =
     | "rearHandle"
     | "topHandle"
-    | "spout"
+    | "mouth"
     | "roseHead"
     | "fillOpening";
 

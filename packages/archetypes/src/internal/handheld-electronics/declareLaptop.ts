@@ -157,7 +157,7 @@ export function declareLaptop(
     sites: touching([
       ...deck.sites!,
       {
-        id: "screen",
+        id: "face",
         kind: "surface",
         at: {
           part: "lid",

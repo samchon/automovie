@@ -136,7 +136,7 @@ function throughDoor(): IStagedCase {
       AutoMovieMotionCarrying.setDown({
         id: "sets down", location: here(), from: at("goes/end"), grip: null, place: lies(far), arrives: 1.2, releases: 0.2, opens: null, returns: null, stays: null, others: [], stance: UNSTATED,
       }),
-      promised("one long edge is higher between the jambs", here(), at("goes/begin", 0.7 * walks), { type: "distance", from: onPart("table", "front"), to: onPart("table", "back"), along: AXES.up }, { least: 0.1 }),
+      promised("one long edge is higher between the jambs", here(), at("goes/begin", 0.7 * walks), { type: "distance", from: onPart("table", "face"), to: onPart("table", "back"), along: AXES.up }, { least: 0.1 }),
       promised("the table has gone through", here(), at("sets down/leaves"), { type: "distance", from: held(onPart("table"), STAGE_START), to: onPart("table"), along: AXES.left }, { least: far - 0.1 }),
     ],
   });

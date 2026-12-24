@@ -81,10 +81,10 @@ export namespace AutoMovieArchetypeClub {
    *   the knob; one hand near a baton's butt.
    * - `primaryGrip`, `supportGrip`: the separate halves of the baseball grip,
    *   nearest the barrel and knob respectively.
-   * - `strike`: the place on the `+Z` side that meets what is hit, at a bat's
+   * - `face`: the place on the `+Z` side that meets what is hit, at a bat's
    *   sweet spot.
    */
-  export type Affordance = "grip" | "primaryGrip" | "supportGrip" | "strike";
+  export type Affordance = "grip" | "primaryGrip" | "supportGrip" | "face";
 
   /** The dimensions of either club, by the names its own family gives them. */
   export type Dimension =

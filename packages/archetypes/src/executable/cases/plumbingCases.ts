@@ -347,7 +347,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { site: "bottom" },
-          to: { site: "rim" },
+          to: { site: "edge" },
           along: "y",
         },
         equals: 0.42,
@@ -416,7 +416,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       {
         name: "a measured basin's rim lies as high as its author says",
-        read: { type: "distance", from: { at: {} }, to: { site: "rim" }, along: "y" },
+        read: { type: "distance", from: { at: {} }, to: { site: "edge" }, along: "y" },
         equals: 0.8,
         within: 1e-9,
       },
@@ -451,7 +451,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "a measured shower's water falls from its author's height",
-        read: { type: "distance", from: { site: "tray" }, to: { site: "spray" }, along: "y" },
+        read: { type: "distance", from: { site: "top" }, to: { site: "spray" }, along: "y" },
         equals: 2.05,
         within: 1e-9,
       },
@@ -647,13 +647,13 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the water leaves at the spout's lower lip",
-        read: { type: "distance", from: { at: {} }, to: { site: "spout" }, along: "y" },
+        read: { type: "distance", from: { at: {} }, to: { site: "mouth" }, along: "y" },
         equals: { read: { type: "dimension", id: "outlet" } },
         within: 1e-9,
       },
       {
         name: "the water leaves one spout radius inside the spout's tip",
-        read: { type: "distance", from: { at: {} }, to: { site: "spout" }, along: "z" },
+        read: { type: "distance", from: { at: {} }, to: { site: "mouth" }, along: "z" },
         equals: {
           read: {
             type: "distance",
@@ -691,7 +691,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the front rim ledge runs the whole length",
-        read: { type: "size", site: "rim", of: "length" },
+        read: { type: "size", site: "edge", of: "length" },
         equals: 60 * INCH,
         within: 1e-9,
       },

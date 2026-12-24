@@ -153,7 +153,7 @@ export function declareRunnerSled(
     ],
     sites: touching([
       {
-        id: "deck",
+        id: "top",
         kind: "surface",
         at: { part: "deck", align: { y: "max" } },
         width,

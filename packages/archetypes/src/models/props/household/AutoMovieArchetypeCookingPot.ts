@@ -44,15 +44,15 @@ export namespace AutoMovieArchetypeCookingPot {
   export type Dimension = "diameter" | "height" | "mass";
 
   /**
-   * Opening `rim` and floor `inside`, plus one `handle` or opposed `leftHandle`
+   * Opening `edge` and floor `inside`, plus one `grip` or opposed `leftHandle`
    * and `rightHandle`. A `lid` adds the knob `lid` and its rise `lift`.
    */
   export type Affordance =
-    | "handle"
+    | "grip"
     | "inside"
     | "leftHandle"
     | "rightHandle"
-    | "rim"
+    | "edge"
     | "lid"
     | "lift";
 

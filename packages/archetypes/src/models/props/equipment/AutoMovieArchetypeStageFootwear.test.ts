@@ -85,7 +85,7 @@ describe("AutoMovieArchetypeStageFootwear", (): void => {
           Math.abs(up.z) <= 1e-9,
       );
 
-      const opening = model.affordances.find(({ id }) => id === "opening")!;
+      const opening = model.affordances.find(({ id }) => id === "mouth")!;
       assert.equal(opening.width, width);
       assert.equal(opening.height, length);
 

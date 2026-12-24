@@ -42,7 +42,7 @@ export function declareRhythmicBall(
         aperture: diameter,
       },
       {
-        id: "palm",
+        id: "push",
         kind: "surface",
         at: {
           part: "ball",

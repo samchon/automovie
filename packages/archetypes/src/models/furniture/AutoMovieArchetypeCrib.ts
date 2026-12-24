@@ -37,7 +37,7 @@ export namespace AutoMovieArchetypeCrib {
     | "width";
 
   /**
-   * The mattress `surface`, the `leftRail` and `rightRail` bar centrelines on
+   * The mattress `top`, the `leftRail` and `rightRail` bar centrelines on
    * opposite sides, and `frontLeftLift`, `frontRightLift`, `rearLeftLift` and
    * `rearRightLift`: hook grips under the flat lower rails of the two sides
    * near the corners, `+Y` down and `+X` along `+Z`, left `+X`, front `+Z`,
@@ -50,7 +50,7 @@ export namespace AutoMovieArchetypeCrib {
     | "rearLeftLift"
     | "rearRightLift"
     | "rightRail"
-    | "surface";
+    | "top";
 
   /**
    * Optional scene ID, build and crib values in the admitted interior, frame,

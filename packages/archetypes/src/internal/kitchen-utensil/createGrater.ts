@@ -257,7 +257,7 @@ export function createGrater(
         depth: height,
       },
       {
-        id: "base",
+        id: "rest",
         kind: "surface",
         direction: "normal",
         at: {

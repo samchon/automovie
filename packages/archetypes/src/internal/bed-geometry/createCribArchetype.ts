@@ -206,7 +206,7 @@ export function createCribArchetype(
         }),
       ),
       {
-        id: "surface",
+        id: "top",
         kind: "surface",
         at: { part: "mattress", align: { y: "max" } },
         width,

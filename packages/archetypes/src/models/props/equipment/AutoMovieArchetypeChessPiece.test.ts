@@ -33,7 +33,7 @@ describe("AutoMovieArchetypeChessPiece", (): void => {
         const base: number = archetypeExtent(reader, "x", ["base"]).size;
         assert.ok(base / height >= 0.4 && base / height <= 0.5, `${kind} ${side} base ${base / height}`);
         assert.ok(archetypeExtent(reader, "x").size <= base + 1e-12, `${kind} ${side} the base is the widest part`);
-        assert.equal(stationerySite(piece, "base").frame.translation.y, 0, `${kind} ${side} base socket on the floor`);
+        assert.equal(stationerySite(piece, "rest").frame.translation.y, 0, `${kind} ${side} base socket on the floor`);
       }
   });
 

@@ -196,7 +196,7 @@ export function createPourVesselArchetype(
     relations: [{ type: "above", things: ["handle"] }],
     sites: touching([
       {
-        id: "handle",
+        id: "grip",
         kind: "handle",
         symmetry: "none",
         at: {

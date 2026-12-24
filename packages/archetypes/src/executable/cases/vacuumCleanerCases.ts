@@ -13,13 +13,13 @@ export const vacuumCleanerCases: Readonly<Record<string, IArchetypeCase>> = {
   "vacuum-cleaner-parked": {
     create: () => AutoMovieArchetypeVacuumCleaner.create({ location: { file: "src/executable/cases/vacuumCleanerCases.ts", line: 14, column: 19 }, ...R }, 1),
     promises: [
-      RESTING_PROMISE, MASS_PROMISE, facingPromise("handle", "y", 0), facingPromise("floorHead", "y", 180), facingPromise("wheelSpin", "x", 0),
+      RESTING_PROMISE, MASS_PROMISE, facingPromise("grip", "y", 0), facingPromise("floorHead", "y", 180), facingPromise("wheelSpin", "x", 0),
       { name: "the wheels stand on the floor", read: { type: "extent", parts: ["wheelLeft", "wheelRight"], along: "y", end: "min" }, equals: 0 },
       { name: "the wheels turn clear of the head", read: { type: "gap", from: ["wheelLeft", "wheelRight"], to: ["floorHead"] }, least: 0.002 },
       { name: "the canister hangs over the head", read: { type: "gap", from: ["canister"], to: ["floorHead", "neckLeft", "neckRight"] }, least: 0.01 },
       {
         name: "the trigger waits its travel below the bar",
-        read: { type: "distance", from: { parts: ["trigger"], align: { y: "max" } }, to: { site: "handle" }, along: "y" },
+        read: { type: "distance", from: { parts: ["trigger"], align: { y: "max" } }, to: { site: "grip" }, along: "y" },
         equals: { read: { type: "dimension", id: "triggerTravel" }, plus: { read: { type: "dimension", id: "handleDiameter" }, times: 0.5 } },
       },
       { name: "fingers reach under the trigger", read: { type: "distance", from: { parts: ["wand"], align: { y: "max" } }, to: { parts: ["trigger"], align: { y: "min" } }, along: "y" }, least: 0.05 },
@@ -30,14 +30,14 @@ export const vacuumCleanerCases: Readonly<Record<string, IArchetypeCase>> = {
     state: travelEndState("powerTrigger"),
     promises: [
       ...padPromises("powerTriggerPad", "trigger", "y", "min"),
-      { name: "the pulled trigger meets the bar", read: { type: "distance", from: { parts: ["trigger"], align: { y: "max" } }, to: { site: "handle" }, along: "y" }, equals: { read: { type: "dimension", id: "handleDiameter" }, times: 0.5 } },
+      { name: "the pulled trigger meets the bar", read: { type: "distance", from: { parts: ["trigger"], align: { y: "max" } }, to: { site: "grip" }, along: "y" }, equals: { read: { type: "dimension", id: "handleDiameter" }, times: 0.5 } },
     ],
   },
   "vacuum-cleaner-leaning-and-triggered": {
     create: () => AutoMovieArchetypeVacuumCleaner.create({ location: { file: "src/executable/cases/vacuumCleanerCases.ts", line: 37, column: 19 }, ...R }, 1),
     state: travelEndState({ neckHinge: "travel", powerTrigger: "travel", wheelSpin: "travel" }),
     promises: [
-      RESTING_PROMISE, facingPromise("handle", "y", 70),
+      RESTING_PROMISE, facingPromise("grip", "y", 70),
       { name: "the leaned canister clears the head", read: { type: "gap", from: ["canister", "canisterMount"], to: ["floorHead", "neckLeft", "neckRight"] }, least: 0.01 },
       { name: "the leaned handle stays above the floor", read: { type: "extent", parts: ["handle"], along: "y", end: "min" }, least: 0.1 },
     ],
@@ -50,7 +50,7 @@ export const vacuumCleanerCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeVacuumCleaner.create({ location: { file: "src/executable/cases/vacuumCleanerCases.ts", line: 49, column: 19 }, ...R, build: { lean: 40, triggerHeight: 1.5, wheelGap: 0.3 } }, 1),
     state: travelEndState("neckHinge"),
     promises: [
-      RESTING_PROMISE, facingPromise("handle", "y", 40),
+      RESTING_PROMISE, facingPromise("grip", "y", 40),
       { name: "the wheels stand off the head by the stated room", read: { type: "gap", from: ["wheelLeft"], to: ["floorHead"] }, equals: 0.3 * R.wheelWidth, within: 1e-6 },
     ],
   },

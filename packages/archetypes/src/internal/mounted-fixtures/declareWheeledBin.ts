@@ -230,7 +230,7 @@ export function declareWheeledBin(
     ],
     sites: touching([
       {
-        id: "front",
+        id: "face",
         kind: "surface",
         at: {
           part: null,
@@ -241,7 +241,7 @@ export function declareWheeledBin(
         depth: height,
       },
       {
-        id: "opening",
+        id: "mouth",
         kind: "aperture",
         at: {
           part: null,
@@ -252,7 +252,7 @@ export function declareWheeledBin(
         height: difference(depth, scaled(2, wall)),
       },
       {
-        id: "handle",
+        id: "grip",
         kind: "bar",
         symmetry: "round",
         grip: "power",

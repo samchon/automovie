@@ -98,7 +98,7 @@ describe("AutoMovieArchetypeWeightPlate", (): void => {
       });
     }
     const plain = prepare(GYM_INPUTS.weightPlate).model.affordances;
-    assert.ok(plain.every(({ id }) => !id.startsWith("opening")));
+    assert.ok(plain.every(({ id }) => !id.startsWith("mouth")));
   });
 
   test("reports openings that leave no rim, no ring or no web", (): void => {

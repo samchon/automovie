@@ -34,7 +34,7 @@ export namespace AutoMovieArchetypeMattress {
    * The affordance ids. The mattress lies on the floor with its head toward
    * `-Z`:
    *
-   * - `surface`: its top, `thickness` above the floor, an unrotated surface frame
+   * - `top`: its top, `thickness` above the floor, an unrotated surface frame
    *   at its centre, `width` along `X` by `length` along `Z`, where a sleeper
    *   lies.
    * - `leftSide`, `rightSide`: its long edges on `+X` and `-X`, seats facing
@@ -46,7 +46,7 @@ export namespace AutoMovieArchetypeMattress {
    * and it is too thick for a hand to close round. Two people who carry it tip it
    * up first by the edge at `leftSide` or `rightSide`.
    */
-  export type Affordance = "leftSide" | "rightSide" | "surface";
+  export type Affordance = "leftSide" | "rightSide" | "top";
 
   /**
    * Optional ID, thickness in metres, mass in kilograms, how it gives, and a UK

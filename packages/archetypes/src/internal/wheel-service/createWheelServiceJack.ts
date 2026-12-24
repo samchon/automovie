@@ -290,7 +290,7 @@ export function createWheelServiceJack(
     ],
     sites: touching([
       {
-        id: "handle",
+        id: "grip",
         kind: "handle",
         at: {
           part: "crank-grip",

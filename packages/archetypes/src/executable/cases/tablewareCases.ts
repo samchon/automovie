@@ -76,7 +76,7 @@ const POT_SPAN: readonly IArchetypePromise[] = [
   },
   {
     name: "the rim is as high as the height",
-    read: { type: "distance", from: { at: {} }, to: { site: "rim" }, along: "y" },
+    read: { type: "distance", from: { at: {} }, to: { site: "edge" }, along: "y" },
     equals: { read: { type: "dimension", id: "height" } },
     within: 1e-9,
   },

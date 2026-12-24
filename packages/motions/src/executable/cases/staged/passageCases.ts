@@ -71,7 +71,7 @@ function overMouth(y: number): IAutoMovieFrameOffset {
 
 /** The knife stays in the sheath until a moment. */
 function stays(lasts: Parameters<typeof inHand.holds>[2]): IAutoMovieStagingGroup {
-  return inHand.holds("knife", { a: onPart("knife", "point"), b: facing(overMouth(-BLADE)) }, lasts);
+  return inHand.holds("knife", { a: onPart("knife", "tip"), b: facing(overMouth(-BLADE)) }, lasts);
 }
 
 /** The hand closes on the grip, whose thumb end looks up. */
@@ -84,14 +84,14 @@ function takes(loads: number, holds: Parameters<typeof AutoMovieMotionHandling.t
 /** The point comes straight out over the mouth. */
 function draws(): IAutoMovieStagingGroup {
   return AutoMovieMotionHandling.drawFromCarrier({
-    id: "draws", location: here(), from: at("takes/end"), guide: { a: onPart("knife", "point"), b: facing(overMouth(0)), hold: { y: OPEN } },
-    free: { end: onPart("knife", "point"), target: facing(overMouth(CLEAR)), arrives: 0.45, stance: UNSTATED }, carry: null,
+    id: "draws", location: here(), from: at("takes/end"), guide: { a: onPart("knife", "tip"), b: facing(overMouth(0)), hold: { y: OPEN } },
+    free: { end: onPart("knife", "tip"), target: facing(overMouth(CLEAR)), arrives: 0.45, stance: UNSTATED }, carry: null,
   });
 }
 
 /** A knife that is drawn as soon as the grip has closed, however short that was. */
 function drawn(name: string, loads: number): IStagedCase {
-  const point = onPart("knife", "point");
+  const point = onPart("knife", "tip");
   return carried(name, 0.3 + 0.4 + loads + 0.45 + 0.4, () => [
     stays(at("takes/end")), takes(loads, null), draws(),
     promised("the blade is out", here(), at("draws/drawn"), { type: "distance", from: held(point, STAGE_START), to: point, along: AXES.up }, { least: BLADE + CLEAR - 0.01 }),
@@ -103,15 +103,15 @@ function sheathed(): IStagedCase {
   return carried("handling-put-down-aperture", 3.6, () => [
     stays(at("takes/end")), takes(0.15, at("goes in/leaves")), draws(),
     AutoMovieMotionHandling.putDownAperture({
-      id: "goes in", location: here(), from: at("draws/end"), grip: null, place: { a: overMouth(-BLADE), b: onPart("knife", "point"), clear: BLADE }, arrives: 0.45, releases: 0.2, opens: null, returns: goesHome(), stays: null, stance: UNSTATED,
-      through: [{ end: onPart("knife", "point"), target: facing(overMouth(CLEAR)), arrives: 0.4, stance: UNSTATED }],
+      id: "goes in", location: here(), from: at("draws/end"), grip: null, place: { a: overMouth(-BLADE), b: onPart("knife", "tip"), clear: BLADE }, arrives: 0.45, releases: 0.2, opens: null, returns: goesHome(), stays: null, stance: UNSTATED,
+      through: [{ end: onPart("knife", "tip"), target: facing(overMouth(CLEAR)), arrives: 0.4, stance: UNSTATED }],
     }),
   ]);
 }
 
 /** The hand turns back before it has the grip, and the knife stays. */
 function notTaken(): IStagedCase {
-  const point = onPart("knife", "point");
+  const point = onPart("knife", "tip");
   const palm = onPart("a", "rightPalm");
   return carried("handling-take-from-carrier-cut-before-grip", 1.6, () => [
     stays(null), propAct.passes("turns back", BEGIN, [propAct.comes(palm, shifted(onPart("knife", "grip"), { y: 0.15 }), 0.3, propAct.nearly(180)), goesHome()]),

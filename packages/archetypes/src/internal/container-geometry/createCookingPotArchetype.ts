@@ -90,7 +90,7 @@ function declareLongHandle(
     ],
     sites: [
       {
-        id: "handle",
+        id: "grip",
         kind: "handle",
         symmetry: "none",
         at: {

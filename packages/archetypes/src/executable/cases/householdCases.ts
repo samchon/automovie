@@ -182,7 +182,7 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "its loop is as long as the author gave",
-        read: { type: "size", site: "handle", of: "length" },
+        read: { type: "size", site: "grip", of: "length" },
         equals: { read: { type: "dimension", id: "handleLength" } },
       },
     ],
@@ -219,7 +219,7 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "rim" },
+          to: { site: "edge" },
           along: "y",
         },
         equals: { read: { type: "dimension", id: "height" } },

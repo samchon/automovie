@@ -219,7 +219,7 @@ export function createBoxArchetype(
         ],
       },
       {
-        id: "front",
+        id: "face",
         kind: "surface",
         at: {
           part: "box",

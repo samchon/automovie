@@ -15,7 +15,7 @@ test("both pairs keep the lock spacing, grip and two wrist sockets at their own 
     const left = archetypeExtent(reader, "x", ["wornBox"]);
     const right = archetypeExtent(reader, "x", ["linkedBox"]);
     assert.ok(Math.abs(right.low - left.high - chain) <= 1e-12);
-    assert.ok(Math.abs(stationerySite(model, "hold").length! - chain) <= 1e-12);
+    assert.ok(Math.abs(stationerySite(model, "grip").length! - chain) <= 1e-12);
     assert.ok(Math.abs(model.properties!.mass - mass) <= 1e-12);
     assert.ok(Math.abs(archetypeExtent(reader, "x").size - model.dimensions.length!) <= 1e-12);
     const a = stationerySite(model, "wear").frame.translation;

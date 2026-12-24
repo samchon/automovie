@@ -168,7 +168,7 @@ export namespace AutoMovieArchetypeBed {
   /**
    * The contacts available across saved bed kinds.
    *
-   * `surface` is the mattress top, with the head at local `-Z`. In a bunk it is
+   * `top` is the mattress top, with the head at local `-Z`. In a bunk it is
    * the lower mattress. `leftSide` and `rightSide` frame its long edges on `+X`
    * and `-X`. A crib has no side seats. Hospital beds and cribs expose
    * `leftRail` and `rightRail` at their side bars. A bunk adds the `upper`
@@ -191,7 +191,7 @@ export namespace AutoMovieArchetypeBed {
     | "frontRightLift"
     | "rearLeftLift"
     | "rearRightLift"
-    | "surface"
+    | "top"
     | "leftSide"
     | "rightSide"
     | "upper"

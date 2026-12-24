@@ -61,7 +61,7 @@ export function createSingleCard(
     },
     ...declareStackedCards(1),
     sites: touching([
-      { id: "base", kind: "socket", at: { part: null } },
+      { id: "rest", kind: "socket", at: { part: null } },
       { id: "top", kind: "socket", at: { part: null, offset: { y: card } } },
       { id: "pivot", kind: "socket", at: { part: null, offset: pivot } },
       {

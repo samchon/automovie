@@ -52,7 +52,7 @@ export namespace AutoMovieArchetypeAccessoryWearable {
    *   back over the strap.
    * - `tongueTip`: the strap's free end.
    * - `strapLoops`: the keeper, entered by the tongue.
-   * - `waistWear`: the waist's place, inside the fastened belt or under the open
+   * - `wear`: the waist's place, inside the fastened belt or under the open
    *   one.
    */
   export type Affordance =
@@ -61,7 +61,7 @@ export namespace AutoMovieArchetypeAccessoryWearable {
     | "pinHinge"
     | "tongueTip"
     | "strapLoops"
-    | "waistWear";
+    | "wear";
 
   /** What both forms measure, metres except `mass` in kilograms. */
   export type StrapDimension = "width" | "buckleWidth" | "thickness" | "mass";

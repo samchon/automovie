@@ -117,7 +117,7 @@ function declareChariot(spokes: number): ICartForm[] {
           depth: d.floorDepth,
         },
         {
-          id: "rim",
+          id: "edge",
           kind: "bar",
           symmetry: "round",
           at: { part: "rim", ...UPRIGHT },

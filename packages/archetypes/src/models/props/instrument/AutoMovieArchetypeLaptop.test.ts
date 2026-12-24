@@ -42,7 +42,7 @@ describe("AutoMovieArchetypeLaptop", (): void => {
       const open = requireArchetypeFixture(laptop.reader.read({ type: "pose", state: { hinge: [travel] } }));
       const deck = { y: archetypeExtent(laptop.reader, "y", ["base"]), z: archetypeExtent(laptop.reader, "z", ["base"]) };
       const pivot: IAutoMovieVector3 = { x: 0, y: deck.y.high, z: deck.z.low };
-      const screen = stationerySite(open, "screen");
+      const screen = stationerySite(open, "face");
       const normal: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(screen.frame.rotation, { x: 0, y: 1, z: 0 });
       assert.ok(Math.abs((Math.acos(normal.y) * 180) / Math.PI - (180 - travel)) <= 1e-9, `${model} the lid stands open by the hinge's whole travel`);
       assert.ok(normal.z > 0, `${model} the screen faces the typist at +Z`);
@@ -69,7 +69,7 @@ describe("AutoMovieArchetypeLaptop", (): void => {
       assert.ok(Math.abs(key.frame.translation.x) + key.width! / 2 <= keys.width! / 2 + 1e-12, key.id);
     for (const id of ["keys", "homeRow", "a", " "] satisfies AutoMovieArchetypeLaptop.Affordance[])
       assert.deepEqual(stationerySite(open, id).frame, stationerySite(shut.model, id).frame, id);
-    assert.ok(stationerySite(open, "screen").frame.translation.y > stationerySite(shut.model, "screen").frame.translation.y, "the screen rises");
+    assert.ok(stationerySite(open, "face").frame.translation.y > stationerySite(shut.model, "face").frame.translation.y, "the screen rises");
   });
 
   test("adds the trackpad and palm rest only when the palm rest is stated", (): void => {

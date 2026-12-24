@@ -72,7 +72,7 @@ function lids(): readonly IStagedCase[] {
       }),
       propAct.home(at("turns/end")),
       ...steadies("steadies", "left", BEGIN, { a: onPart("laptop", "palmRestSteady"), b: facing(onPart("a", "leftPalm")), hold: propAct.nearly(20) }, 0.6, "turns/end"),
-      ...(way === "open" ? [AutoMovieMotionAttention.eyes({ body: "a", id: "looks", location: here(), from: at("turns/contact"), toward: onPart("laptop", "screen"), arrives: turns, lasts: 0.8 })] : []),
+      ...(way === "open" ? [AutoMovieMotionAttention.eyes({ body: "a", id: "looks", location: here(), from: at("turns/contact"), toward: onPart("laptop", "face"), arrives: turns, lasts: 0.8 })] : []),
       seen.moved(onPart("laptop", "lidGrip"), "turns/contact", "turns/value0", way === "open" ? { least: 0.1 } : { most: -0.1 }, seen.UP),
     ],
   }));
@@ -80,7 +80,7 @@ function lids(): readonly IStagedCase[] {
 
 /** A word is typed, the mouse glides, clicks and rolls its wheel, and the person leans in to read. */
 function computer(): IStagedCase {
-  const [grip, from] = [onPart("mouse", "bodyGrip"), 2.3];
+  const [grip, from] = [onPart("mouse", "grip"), 2.3];
   const reads: playRows.IShown = { "chest.flexion": 6 };
   const keys = [["h", "hPress", "right", "Index"], ["e", "ePress", "left", "Middle"], ["l", "lPress", "right", "Ring"], ["l", "lPress", "right", "Ring"], ["o", "oPress", "right", "Ring"]] as const;
   const click = (digit: "Index" | "Middle", button: "leftButton" | "rightButton", first: number, count: number): IAutoMovieStagingGroup => {
@@ -310,7 +310,7 @@ function bag(): readonly IStagedCase[] {
       does: () => [
         propAct.shapes("pinches", BEGIN, "right", FINGERS.pinched, 0.5, at("draws/end")),
         propAct.drives({ id: "draws", from: BEGIN, join: worked(gripOf({ on: onPart("tote", "zipPull"), hold: propAct.nearly(40) })), joint: ["tote", "zipSlide"], arrives: 0.7, values: [[to, 0.7]], lasts: 0.05 }),
-        propAct.home(at("draws/end")), ...steadies("steadies", "left", BEGIN, barGrip.join("left", { on: onPart("tote", "handle"), radius: 0.0125 }), 0.6, "draws/end"),
+        propAct.home(at("draws/end")), ...steadies("steadies", "left", BEGIN, barGrip.join("left", { on: onPart("tote", "grip"), radius: 0.0125 }), 0.6, "draws/end"),
         seen.moved(onPart("tote", "zipPull"), "draws/contact", "draws/value0", way === "open" ? { most: -0.2 } : { least: 0.2 }, seen.LEFT),
       ],
     })),
@@ -319,9 +319,9 @@ function bag(): readonly IStagedCase[] {
       does: () => [
         // The hand goes in and comes out over the rim.
         propAct.leads("dips", BEGIN, onPart("a", "rightPalm"), [[outAt({ x: -0.05, y: TOP + 0.42, z: 0.5 }, { x: 0.8, y: 0, z: 0.6 }, AXES.down), 0.6]], propAct.nearly(50)),
-        propAct.takes({ id: "takes", from: at("dips/arrival0"), thing: "stamp", grip: gripOf({ on: onPart("stamp", "handle"), out: { x: -0.6, y: 0.8, z: 0 }, fingers: { x: 0.8, y: 0.6, z: 0 } }), lies: onPart("tote", "inside"), arrives: 0.6, clear: 0.35 }),
-        propAct.brings("brings", at("takes/end"), [propAct.comes(onPart("stamp", "handle"), worldAt({ x: -0.2, y: TOP + 0.35, z: 0.3 }), 0.7)], 0.4),
-        seen.moved(onPart("stamp", "handle"), "takes/contact", "brings/brought", { least: 0.3 }, seen.UP),
+        propAct.takes({ id: "takes", from: at("dips/arrival0"), thing: "stamp", grip: gripOf({ on: onPart("stamp", "grip"), out: { x: -0.6, y: 0.8, z: 0 }, fingers: { x: 0.8, y: 0.6, z: 0 } }), lies: onPart("tote", "inside"), arrives: 0.6, clear: 0.35 }),
+        propAct.brings("brings", at("takes/end"), [propAct.comes(onPart("stamp", "grip"), worldAt({ x: -0.2, y: TOP + 0.35, z: 0.3 }), 0.7)], 0.4),
+        seen.moved(onPart("stamp", "grip"), "takes/contact", "brings/brought", { least: 0.3 }, seen.UP),
       ],
     }),
     companyCase("office-bag-sling", {
@@ -387,7 +387,7 @@ function paperwork(): readonly IStagedCase[] {
         const press = (id: string, from: IAutoMovieInstantReference, on: IAutoMovieFrameReference, arrives: number, stays: number) =>
           AutoMovieMotionContact.press({ id, location: here(), from, end: face, sites: [{ on, when: arrives, lasts: stays }], hold: propAct.nearly(3), force: null, clear: 0.05 });
         return [
-          propAct.takes({ id: "takes", from: BEGIN, thing: "stamp", grip: gripOf({ on: onPart("stamp", "handle") }), lies: rest, arrives: 0.7, clear: 0.06, holds: at("puts/leaves"), closes: { open: "cupped" } }),
+          propAct.takes({ id: "takes", from: BEGIN, thing: "stamp", grip: gripOf({ on: onPart("stamp", "grip") }), lies: rest, arrives: 0.7, clear: 0.06, holds: at("puts/leaves"), closes: { open: "cupped" } }),
           press("inks", at("takes/end"), onPart("inkPad", "padFace"), 0.45, 0.2), press("stamps", at("inks/end"), workBench.spot(0.12, 0.48), 0.45, 0.3),
           propAct.puts({ id: "puts", from: at("stamps/end"), thing: "stamp", on: rest, arrives: 0.6 }), seen.moved(face, "stamps/contact0", "stamps/leave0", { most: 0.002 }),
         ];

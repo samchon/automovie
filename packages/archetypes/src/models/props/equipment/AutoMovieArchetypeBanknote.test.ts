@@ -27,6 +27,6 @@ describe("AutoMovieArchetypeBanknote", (): void => {
     const { reader, model: note } = prepareStationery(AutoMovieArchetypeBanknote.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeBanknote.test.ts", line: 27, column: 55 }, id: "note" }));
     assert.equal(note.id, "note");
     assert.ok(Math.abs(stationerySite(note, "top").frame.translation.y - archetypeExtent(reader, "y").high) <= 1e-12);
-    assert.equal(stationerySite(note, "base").frame.translation.y, 0);
+    assert.equal(stationerySite(note, "rest").frame.translation.y, 0);
   });
 });

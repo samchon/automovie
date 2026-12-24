@@ -346,7 +346,7 @@ export function createHandcuffsArchetype(
         ],
       ),
       {
-        id: "hold",
+        id: "grip",
         kind: "handle",
         symmetry: "round",
         at: { part: null, offset: { y: high } },

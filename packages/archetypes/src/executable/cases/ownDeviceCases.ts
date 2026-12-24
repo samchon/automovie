@@ -24,13 +24,13 @@ const location = {
 const screenSize = (width: number, depth: number): readonly IArchetypePromise[] => [
   {
     name: "the screen is as wide as the display",
-    read: { type: "size", site: "screen", of: "width" },
+    read: { type: "size", site: "face", of: "width" },
     equals: width,
     within: 1e-9,
   },
   {
     name: "the screen is as high as the display",
-    read: { type: "size", site: "screen", of: "depth" },
+    read: { type: "size", site: "face", of: "depth" },
     equals: depth,
     within: 1e-9,
   },
@@ -207,7 +207,7 @@ export const ownDeviceCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       {
         name: "the window lies over the screen",
-        read: { type: "distance", from: { site: "screen" }, to: { site: "viewfinder" }, along: "y" },
+        read: { type: "distance", from: { site: "face" }, to: { site: "viewfinder" }, along: "y" },
         least: 0.03,
       },
     ],

@@ -87,7 +87,7 @@ export namespace AutoMovieArchetypeSword {
    * - `falseEdge`: the back edge of a double-edged blade, facing `-Z`.
    * - `flat`: the blade's `+X` flat, which takes a parry or lies against a
    *   target; its width runs along the blade.
-   * - `point`: the point, its `+Y` along the blade, the way a thrust goes.
+   * - `tip`: the point, its `+Y` along the blade, the way a thrust goes.
    */
   export type Affordance =
     | "grip"
@@ -95,7 +95,7 @@ export namespace AutoMovieArchetypeSword {
     | "edge"
     | "falseEdge"
     | "flat"
-    | "point";
+    | "tip";
 
   /**
    * The free dimensions, metres unless stated:

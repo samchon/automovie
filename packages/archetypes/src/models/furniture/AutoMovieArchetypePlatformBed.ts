@@ -50,7 +50,7 @@ export namespace AutoMovieArchetypePlatformBed {
   /**
    * The affordance ids. The headboard stands at the `-Z` end:
    *
-   * - `surface`: the mattress's top at `height`, an unrotated surface frame at
+   * - `top`: the mattress's top at `height`, an unrotated surface frame at
    *   its centre, `width` along `X` by `length` along `Z`, where a sleeper
    *   lies.
    * - `leftSide`, `rightSide`: the mattress's long edges on `+X` and `-X`, seats
@@ -71,7 +71,7 @@ export namespace AutoMovieArchetypePlatformBed {
     | "rearLeftLift"
     | "rearRightLift"
     | "rightSide"
-    | "surface";
+    | "top";
 
   /** Required bed size and optional scene ID and fixed band dimensions. */
   export interface IParams extends Pick<

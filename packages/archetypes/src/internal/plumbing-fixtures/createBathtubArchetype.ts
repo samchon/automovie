@@ -107,7 +107,7 @@ export function createBathtubArchetype(
     ],
     sites: touching([
       {
-        id: "rim",
+        id: "edge",
         kind: "ledge",
         at: { part: "apron", align: { y: "max", z: "max" } },
         length,

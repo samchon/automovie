@@ -255,7 +255,7 @@ export function declareShield(
       at: { part: "boss", align: { y: "max" }, axes: "model", facing },
     },
     {
-      id: "rim",
+      id: "edge",
       kind: "ledge",
       direction: "normal",
       at: {

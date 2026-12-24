@@ -49,7 +49,7 @@ test("card stock edits move the top socket and change the pinch and mass togethe
     assert.equal(model.dimensions.thickness, thickness);
     assert.equal(model.properties?.mass, mass);
     assert.equal(stationerySite(model, "grip").aperture, thickness);
-    assert.equal(stationerySite(model, "base").frame.translation.y, 0);
+    assert.equal(stationerySite(model, "rest").frame.translation.y, 0);
     assert.equal(stationerySite(model, "top").frame.translation.y, thickness);
     assert.equal(archetypeExtent(reader, "y").size, thickness);
     assert.ok(Math.abs(archetypeExtent(reader, "x").size - 0.0635) <= 1e-12);

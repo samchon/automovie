@@ -114,7 +114,7 @@ export function declareBaseballBat(
     sites: touching([
       held("grip", "two-hand", half, span),
       {
-        id: "strike",
+        id: "face",
         kind: "surface",
         direction: "normal",
         at: {

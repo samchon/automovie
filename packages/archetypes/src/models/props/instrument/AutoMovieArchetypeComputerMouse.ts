@@ -31,7 +31,7 @@ export namespace AutoMovieArchetypeComputerMouse {
   export type Kind = "mouse" | "mousepad";
 
   /**
-   * - `bodyGrip`: the hand's grasp of the mouse's sides.
+   * - `grip`: the hand's grasp of the mouse's sides.
    * - `palmRest`: the rear top the palm rests on.
    * - `leftButton`, `rightButton`: buttons pressed along `-Y`.
    * - `scrollWheel`: the wheel turning about model `X`.
@@ -39,7 +39,7 @@ export namespace AutoMovieArchetypeComputerMouse {
    * - `padSurface`: a mousepad's writing face.
    */
   export type Affordance =
-    | "bodyGrip"
+    | "grip"
     | "palmRest"
     | "leftButton"
     | "rightButton"

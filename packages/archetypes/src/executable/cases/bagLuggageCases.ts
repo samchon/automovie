@@ -104,7 +104,7 @@ export const bagLuggageCases: Readonly<Record<string, IArchetypeCase>> = {
   "bag-luggage-backpack-worn": {
     create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 51, column: 19 }, ...BAG.backpack, wear: { strapClearance: 0.12 } }),
     promises: [
-      RESTING_PROMISE, facingPromise("wearBack", "z", 180), facingPromise("leftShoulderLoop", "z", 180), facingPromise("rightShoulderLoop", "z", 180),
+      RESTING_PROMISE, facingPromise("wear", "z", 180), facingPromise("leftShoulderLoop", "z", 180), facingPromise("rightShoulderLoop", "z", 180),
       facingPromise("leftStrapOpening", "z", 180), facingPromise("rightStrapOpening", "z", 180),
       ...["left", "right"].map((side): IArchetypePromise => (
         { name: `the ${side} strap leaves its clearance before the panel`, read: { type: "gap", from: [`strap-${side}`], to: ["body", "back"] }, equals: { read: { type: "dimension", id: "strapClearance" } } }

@@ -34,7 +34,7 @@ describe("AutoMovieArchetypeStageQuiver", (): void => {
     );
     const site = (id: string) =>
       model.affordances.find((entry) => entry.id === id)!;
-    assert.deepEqual(site("socket").frame.translation, { x: 0, y: length, z: 0 });
+    assert.deepEqual(site("mount").frame.translation, { x: 0, y: length, z: 0 });
     assert.deepEqual(site("belt").frame.translation, {
       x: -diameter / 2,
       y: length,

@@ -497,7 +497,7 @@ export function createVacuumCleanerArchetype(
         depth: scaled(form.triggerWidth, diameter),
       },
       {
-        id: "handle",
+        id: "grip",
         kind: "handle",
         symmetry: "none",
         at: {

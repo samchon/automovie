@@ -112,7 +112,7 @@ test("stacks on its whole top and shows its front face", (): void => {
   near(Math.max(...top.extent.map((p) => p.x)), x.high - top.frame.translation.x, "top +X");
   near(Math.min(...top.extent.map((p) => p.z)), z.low - top.frame.translation.z, "top -Z");
   near(Math.max(...top.extent.map((p) => p.z)), z.high - top.frame.translation.z, "top +Z");
-  const front = box.model.affordances.find((site) => site.id === "front")!;
+  const front = box.model.affordances.find((site) => site.id === "face")!;
   near(front.frame.translation.z, z.high, "front on the face");
   near(front.frame.translation.y, (y.low + y.high) / 2, "front halfway up");
   near(front.depth!, y.size, "front as tall as the box");

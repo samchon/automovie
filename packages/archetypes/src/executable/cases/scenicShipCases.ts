@@ -55,22 +55,22 @@ export const scenicShipCases: Readonly<Record<string, IArchetypeCase>> = {
         1,
       ),
     promises: [
-      stands("the walkway runs down the middle", "deck", "x", 0),
+      stands("the walkway runs down the middle", "top", "x", 0),
       {
         name: "the walkway passes between the benches of both sides",
         read: { type: "gap", from: ["bench-port-1"], to: ["bench-starboard-1"] },
-        least: { read: { type: "size", site: "deck", of: "width" } },
+        least: { read: { type: "size", site: "top", of: "width" } },
       },
-      stands("the walkway stands at the freeboard", "deck", "y", 0.65),
+      stands("the walkway stands at the freeboard", "top", "y", 0.65),
       {
         name: "the walkway is as wide as the boarding gap is deep; its width is authored",
-        read: { type: "size", site: "deck", of: "width" },
+        read: { type: "size", site: "top", of: "width" },
         equals: { read: { type: "size", site: "boarding", of: "depth" } },
         within: 1e-9,
       },
       {
         name: "the walkway runs the middle two-thirds",
-        read: { type: "size", site: "deck", of: "depth" },
+        read: { type: "size", site: "top", of: "depth" },
         equals: 40 / 3,
         within: 1e-9,
       },

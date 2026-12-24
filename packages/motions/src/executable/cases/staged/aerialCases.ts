@@ -81,7 +81,7 @@ function sinks(): IStagedCase {
 
 /** Up onto a box, where both feet stay. */
 function boards(): IStagedCase {
-  const [box, surface] = [0.3, onPart("box", "surface")] as const;
+  const [box, surface] = [0.3, onPart("box", "top")] as const;
   const flight: airWay.IFlight = { apex: box + 0.2, ahead: SPOT, up: box, on: (side) => shifted(surface, { x: limbs.stance(side === "left" ? 0.5 : -0.5) }) };
   return companyCase("aerial-land-on-box", {
     seconds: airWay.lasts(flight), persons: [{ id: "a", moves: true }],

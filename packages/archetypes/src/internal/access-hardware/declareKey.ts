@@ -80,7 +80,7 @@ export function declareKey(
         length: scaled(0.5, bowSize),
       },
       {
-        id: "bladeTip",
+        id: "tip",
         kind: "socket",
         direction: "along",
         at: {

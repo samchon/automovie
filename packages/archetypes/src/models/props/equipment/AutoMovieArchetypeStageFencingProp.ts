@@ -40,14 +40,14 @@ export namespace AutoMovieArchetypeStageFencingProp {
    * - `grip`: the handle from its end, a handle one hand holds in a power grip,
    *   framed at its middle with `+X` up the weapon and `+Y` toward `-Z`; any
    *   turn about it is the same grasp.
-   * - `point`: the blade's tip at the weapon's `length`, a working surface whose
+   * - `tip`: the blade's tip at the weapon's `length`, a working surface whose
    *   `+Y` runs out along the blade, where a touch lands.
    * - `edge`: a sabre's striking edge on the `+Z` side over `SABRE_EDGE`, or from
    *   the author's `edgeStart`, the
    *   blade above the guard, a ledge whose `+Y` faces out along `+Z`. Only the
    *   sabre builds it.
    */
-  export type Affordance = "grip" | "point" | "edge";
+  export type Affordance = "grip" | "tip" | "edge";
 
   /**
    * The sabre's striking part, as shares of its length from the handle's end:

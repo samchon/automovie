@@ -78,7 +78,7 @@ export function createScenicShipArchetype(
     ],
     sites: touching([
       {
-        id: "deck",
+        id: "top",
         kind: "surface",
         at: { part: null, offset: { x: kind === "oared" ? 0 : beside, y: deck } },
         width: own("walkway"),

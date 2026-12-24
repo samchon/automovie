@@ -216,7 +216,7 @@ export function createBarcodeScannerArchetype(
         depth: windowHeight,
       },
       {
-        id: "dock",
+        id: "mount",
         kind: "surface",
         at: {
           part: "foot",

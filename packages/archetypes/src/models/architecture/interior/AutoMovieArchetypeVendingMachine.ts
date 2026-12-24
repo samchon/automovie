@@ -45,7 +45,7 @@ export namespace AutoMovieArchetypeVendingMachine {
    *
    * - `key1`, `key2` and on: the keypad's buttons from the upper left, row by row,
    *   pressed along `-Z` by the build's travel.
-   * - `display`: the display at its middle, a surface.
+   * - `face`: the display at its middle, a surface.
    * - `noteSlot`, `cardReader`, `coinSlot`: sockets where a note, a card or a coin
    *   goes in.
    *
@@ -63,7 +63,7 @@ export namespace AutoMovieArchetypeVendingMachine {
   export type Affordance =
     | "front"
     | "side"
-    | "display"
+    | "face"
     | "bin"
     | "flap"
     | "flapFace"

@@ -57,30 +57,29 @@ export namespace AutoMovieArchetypeSanitary {
   /**
    * The affordance ids, by kind:
    *
-   * - Washbasin: `rim` (ledge, the top's front edge), `bowl` (surface over the
+   * - Washbasin: `edge` (ledge, the top's front edge), `bowl` (surface over the
    *   basin), `tap` (knob, the mixer's lever turned), `lift` (hinge, the lever
-   *   lifted, riding `tap`), `spout` (socket, the mixer's mouth facing down);
+   *   lifted, riding `tap`), `mouth` (socket, the mixer's mouth facing down);
    * - Toilet: `seat` (seat, facing `+Z`), `lid` (hinge, lowering the lid from
    *   open);
-   * - Bathtub: `rim` (ledge, the apron's top edge), `top` (surface, the apron's
+   * - Bathtub: `edge` (ledge, the apron's top edge), `top` (surface, the apron's
    *   top face), `bottom` (surface, the well's floor), `seat` (seat, on the
    *   well's floor against its `-X` end, facing `+X`), `backrest` (surface,
    *   that end wall's inner face up to the rim);
-   * - Shower: `tray` (surface, the floor), `threshold` (ledge, the front edge),
+   * - Shower: `top` (surface, the floor), `threshold` (ledge, the front edge),
    *   `entry` (aperture, the opening, its `+Z` into the stall), `seat` (seat,
    *   facing `-X`), `control` (knob, the valve), `spray` (socket, the shower
    *   head's face, facing down).
    */
   export type Affordance =
-    | "rim"
+    | "edge"
     | "bowl"
     | "tap"
     | "lift"
-    | "spout"
+    | "mouth"
     | "seat"
     | "lid"
     | "bottom"
-    | "tray"
     | "threshold"
     | "entry"
     | "control"

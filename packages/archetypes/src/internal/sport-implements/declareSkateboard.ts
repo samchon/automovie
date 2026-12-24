@@ -217,7 +217,7 @@ export function declareSkateboard(
         depth: baseplate,
       })),
       {
-        id: "deck",
+        id: "top",
         kind: "surface",
         at: { part: "deck", align: { y: "max" } },
         width,

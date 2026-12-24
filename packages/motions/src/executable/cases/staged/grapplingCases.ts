@@ -167,7 +167,7 @@ function led(armed: boolean): IStagedCase {
       AutoMovieMotionHostage.hold({
         id: "leads", location: here(), from: BEGIN, holds: [on("leftPalm", "leftShoulderTop")], arrives: 0.5, loads: 0.1, stance: UNSTATED, returns: [],
         moves: { type: "walks", steps: [gaitOf(gait), gaitOf({ ...gait, person: "b" })] },
-        points: armed ? { end: onPart("knife", "point"), target: shifted(onPart("b", "rightShoulderTop"), { y: 0.1 }), stance: UNSTATED } : null,
+        points: armed ? { end: onPart("knife", "tip"), target: shifted(onPart("b", "rightShoulderTop"), { y: 0.1 }), stance: UNSTATED } : null,
       }),
       promised("they have gone along", here(), at("leads/leaves"), { type: "distance", from: held(onPart("b"), STAGE_START), to: onPart("b"), along: AXES.ahead }, { least: 0.25 }),
     ],

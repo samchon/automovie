@@ -187,7 +187,7 @@ export function createChessPieceArchetype(
         aperture: stem,
         length: scaled<Dimension>(0.38, body),
       },
-      { id: "base", kind: "socket", at: { part: null } },
+      { id: "rest", kind: "socket", at: { part: null } },
     ]),
     physics: { mass: quantity("mass"), material: "wood" },
   };

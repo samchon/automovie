@@ -29,7 +29,7 @@ describe("AutoMovieArchetypeFoodPortion", (): void => {
       );
       const y = archetypeExtent(reader, "y");
       assert.ok(Math.abs(y.low) <= 1e-12);
-      const base = publication.model.affordances.find(({ id }) => id === "base");
+      const base = publication.model.affordances.find(({ id }) => id === "rest");
       assert.ok(base !== undefined);
       assert.equal(base.frame.translation.y, 0);
       for (const id of ["top", "pick"] satisfies ("top" | "pick")[]) {

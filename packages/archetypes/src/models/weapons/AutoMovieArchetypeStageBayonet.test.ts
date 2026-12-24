@@ -45,7 +45,7 @@ test("slides its socket over the musket's barrel with half a millimetre to spare
     const bayonetReader = requireArchetypeFixture(
       compiler.model.prepare(bayonet, { tables: ["extent"], sites: [] }),
     );
-    const axis = bayonet.model.affordances.find((site) => site.id === "socket")!
+    const axis = bayonet.model.affordances.find((site) => site.id === "mount")!
       .frame.translation;
     for (const [side, along] of [
       ["left", "x"],
@@ -101,7 +101,7 @@ test("opens the socket at the crank's rear end, hung from the crank's top, and h
   const reader = requireArchetypeFixture(
     compiler.model.prepare(bayonet, { tables: ["extent"], sites: [] }),
   );
-  const mouth = bayonet.model.affordances.find((site) => site.id === "socket")!
+  const mouth = bayonet.model.affordances.find((site) => site.id === "mount")!
     .frame.translation;
   const crank = archetypeExtent(reader, "z", ["crank"]);
   assert.ok(Math.abs(mouth.z - crank.low) <= 1e-12);
@@ -113,7 +113,7 @@ test("opens the socket at the crank's rear end, hung from the crank's top, and h
     Math.abs(height.high - archetypeExtent(reader, "y", ["crank"]).high) <=
       1e-12,
   );
-  const handle = bayonet.model.affordances.find((site) => site.id === "handle")!
+  const handle = bayonet.model.affordances.find((site) => site.id === "grip")!
     .frame.translation;
   assert.ok(Math.abs(handle.y - (height.low + height.high) / 2) <= 1e-12);
   assert.ok(Math.abs(handle.z - mouth.z) <= 1e-12);

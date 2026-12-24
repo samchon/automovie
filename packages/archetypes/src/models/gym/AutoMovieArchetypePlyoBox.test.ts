@@ -20,9 +20,9 @@ describe("AutoMovieArchetypePlyoBox", (): void => {
       assertNear(archetypeExtent(reader, "y").size, params.height, "height");
       assertNear(archetypeExtent(reader, "x").size, params.width, "width");
       assertNear(archetypeExtent(reader, "z").size, params.depth, "depth");
-      assertNear(site("surface").y, params.height, "top");
-      assertNear(affordance("surface").width!, params.width, "top width");
-      assertNear(affordance("surface").depth!, params.depth, "top depth");
+      assertNear(site("top").y, params.height, "top");
+      assertNear(affordance("top").width!, params.width, "top width");
+      assertNear(affordance("top").depth!, params.depth, "top depth");
       assertNear(model.properties!.mass, params.mass, "mass");
     }
   });

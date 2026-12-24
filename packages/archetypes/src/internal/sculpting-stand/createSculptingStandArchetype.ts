@@ -139,7 +139,7 @@ export function createSculptingStandArchetype(
         at: { part: "disc", align: { y: "max" } },
       },
       {
-        id: "rim",
+        id: "edge",
         kind: "handle",
         symmetry: "none",
         at: {

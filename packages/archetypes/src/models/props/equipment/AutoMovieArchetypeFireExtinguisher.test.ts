@@ -54,7 +54,7 @@ describe("AutoMovieArchetypeFireExtinguisher", (): void => {
     );
     const valve = archetypeExtent(reader, "z", ["valve"]);
     const handle = archetypeExtent(reader, "z", ["handle"]);
-    const grip = publication.model.affordances.find(({ id }) => id === "handle");
+    const grip = publication.model.affordances.find(({ id }) => id === "grip");
     assert.ok(grip !== undefined);
     assert.equal(grip.grip, "power");
     assert.ok(

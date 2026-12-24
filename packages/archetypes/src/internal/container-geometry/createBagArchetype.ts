@@ -593,7 +593,7 @@ function declareBagWear(): IBagFittings {
     joints: [],
     sites: [
       {
-        id: "wearBack",
+        id: "wear",
         kind: "surface",
         at: {
           part: "back",
@@ -792,7 +792,7 @@ function declareToteWalls(
     joints: [],
     sites: [
       {
-        id: "opening",
+        id: "mouth",
         kind: "aperture",
         at: {
           part: null,

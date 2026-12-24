@@ -51,7 +51,7 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
    * A hand can hold half of it, let the cards run one by one, fan them and take
    * any one away, since nothing joins a card to the next. The ids are `id` and
    * the card's number, from `0` for the lowest. They all lie at the origin until
-   * a scene stacks them: each card's `base` on the `top` of the one below it. For
+   * a scene stacks them: each card's `rest` on the `top` of the one below it. For
    * a fan, a card's `pivot` goes on the `pivotTop` of the one below, turned about
    * it.
    *
@@ -95,7 +95,7 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
    *   pivot, near the short edge at `-Z`.
    * - `slot`: the far edge of a hand's top card, pinched to draw a card there or to
    *   put one in; there it rides `fan`. A single card has it too.
-   * - `base`, `top`: the middle of a single card's face and of its back, where the
+   * - `rest`, `top`: the middle of a single card's face and of its back, where the
    *   card below and the card above it lie.
    * - `pivot`, `pivotTop`: the places under and over a single card near its corner
    *   at `+X` and `-Z`, about which cards fan.
@@ -115,7 +115,7 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
     | "fan"
     | "pinch"
     | "slot"
-    | "base"
+    | "rest"
     | "top"
     | "pivot"
     | "pivotTop"

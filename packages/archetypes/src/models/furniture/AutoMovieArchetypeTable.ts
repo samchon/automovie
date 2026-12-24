@@ -153,7 +153,7 @@ export namespace AutoMovieArchetypeTable {
    *
    * - `top`: the top as a face a person writes, leans or places a hand on.
    * - `stack`: the same top as a face an object is set down on.
-   * - `front`, `back`, `left`, `right`: the top's edges on `+Z`, `-Z`, `+X` and
+   * - `face`, `back`, `left`, `right`: the top's edges on `+Z`, `-Z`, `+X` and
    *   `-X`, each facing out.
    * - `perchEdge`: the front edge as a seat to perch on, facing `+Z`.
    * - `frontLeftLift`, `frontRightLift`, `rearLeftLift`, `rearRightLift`: hook
@@ -163,7 +163,7 @@ export namespace AutoMovieArchetypeTable {
    *   edges, which reach out past its pedestals. A counter, a service counter
    *   and a bar have none: they stay where they are fitted, and the base closes
    *   the back and the sides from the top to the floor. A person works at their
-   *   `front` edge and never carries them.
+   *   `face` edge and never carries them.
    */
   export type Affordance =
     | "perchEdge"
@@ -173,7 +173,7 @@ export namespace AutoMovieArchetypeTable {
     | "rearRightLift"
     | "top"
     | "stack"
-    | "front"
+    | "face"
     | "back"
     | "left"
     | "right";

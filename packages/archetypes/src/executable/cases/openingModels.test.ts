@@ -356,8 +356,8 @@ describe("a roof hatch", (): void => {
     );
     assert.deepEqual(hinge.parts, ["cover"]);
     assert.equal(site(hatch.model.affordances, "push").rides, "hinge");
-    near(site(hatch.model.affordances, "opening").width!, 30 * IN, "opening length");
-    near(site(hatch.model.affordances, "opening").height!, 36 * IN, "opening width");
+    near(site(hatch.model.affordances, "mouth").width!, 30 * IN, "opening length");
+    near(site(hatch.model.affordances, "mouth").height!, 36 * IN, "opening width");
   });
 
   test("stands its four curbs 12 in from the floor and rests the cover on their tops, over their outer faces", (): void => {
@@ -386,7 +386,7 @@ describe("a roof hatch", (): void => {
     exact(push.width!, 30 * IN, "push length");
     exact(push.depth!, 36 * IN, "push width");
     exact(
-      site(hatch.model.affordances, "opening").frame.translation.z,
+      site(hatch.model.affordances, "mouth").frame.translation.z,
       span(hatch.reader, "z", ["curb-ladder"])[0],
       "opening at the ladder curb",
     );
@@ -551,8 +551,8 @@ describe("a window", (): void => {
           `${kind} ${width} pane`,
         );
         point(
-          site(brokenOpened.split.remainder.affordances, "handle").frame.translation,
-          site(opened.affordances, "handle").frame.translation,
+          site(brokenOpened.split.remainder.affordances, "grip").frame.translation,
+          site(opened.affordances, "grip").frame.translation,
           `${kind} ${width} handle`,
         );
         assert.deepEqual(
@@ -644,7 +644,7 @@ describe("a window", (): void => {
       assert.ok(split?.remainder);
       assert.deepEqual(
         split.remainder.affordances.map(({ id }) => id),
-        ["sash", "handle", "sill", "aperture"],
+        ["sash", "grip", "sill", "aperture"],
       );
       for (const part of split.remainder.parts)
         assert.ok(

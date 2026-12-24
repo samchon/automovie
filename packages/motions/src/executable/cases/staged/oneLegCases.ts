@@ -14,6 +14,7 @@ import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
+import { bodySeen as seen } from "./bodySeen";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import { legSeen } from "./legSeen";
@@ -147,7 +148,7 @@ function walkingLunge(name: string, first: AutoMovieHumanSide, { rest, pause }: 
   });
 }
 
-/** The ball of the rear foot is on a bench behind, and the front leg lowers and lifts the body. */
+/** The rear foot lies with its upper side on a bench behind, and the front leg lowers and lifts the body. */
 function splitSquat(side: AutoMovieHumanSide): IStagedCase {
   const rear: AutoMovieHumanSide = otherOf(side);
   const over: footing.IShift = { x: 0.07 * outward(side), z: -0.05 };
@@ -164,7 +165,7 @@ function splitSquat(side: AutoMovieHumanSide): IStagedCase {
     ],
     contacts: [
       ...stood(side, {}, { from: "begin", to: null, sets: null }),
-      ...stepping(rear, [{ leaves: "load", comes: "home", between: [{ a: onPart("bench", "surface"), b: onPart("a", `${rear}ToePads`), hold: ON_BENCH, from: "on", to: "rest2", sets: null }] }]),
+      ...stepping(rear, [{ leaves: "load", comes: "home", between: [{ a: onPart("bench", "top"), b: onPart("a", `${rear}FootTop`), hold: ON_BENCH, from: "on", to: "rest2", sets: null }] }]),
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "load" }, { bodies: ["a"], from: "on", to: "rest2" }, { bodies: ["a"], from: "home", to: null }],
     beside: () => [placeModel({
@@ -172,7 +173,7 @@ function splitSquat(side: AutoMovieHumanSide): IStagedCase {
       // It lies across the way.
       at: { x: 0, y: 0, z: -0.85 }, facing: 90, fixed: true,
     })],
-    also: TWICE.flatMap((n) => [legSeen.bent(side, `set/low${n}`, 75, 105), legSeen.levelThigh(side, `set/low${n}`, 20)]),
+    also: TWICE.flatMap((n) => [legSeen.bent(side, `set/low${n}`, 75, 105), legSeen.levelThigh(side, `set/low${n}`, 20), seen.past(`${rear}Sole`, `${rear}FootTop`, seen.UP, `set/low${n}`, { least: 0.02 })]),
   });
 }
 
@@ -222,7 +223,7 @@ function stepUp(name: string, sides: readonly AutoMovieHumanSide[]): IStagedCase
     also: sides.flatMap((lead, index) => [
       legSeen.bent(lead, `set/on${index + 1}`, 50, 110), legSeen.bent(lead, `set/high${index + 1}`, -2, 25),
       // The other leg gives no push on the way.
-      promised(`the other foot hangs at ${index + 1}`, here(), at(`set/follows${index + 1}`), { type: "distance", from: onPart("box", "surface"), to: onPart("a", `${otherOf(lead)}ToePads`), along: UPWARD }, { least: 0.02 }),
+      promised(`the other foot hangs at ${index + 1}`, here(), at(`set/follows${index + 1}`), { type: "distance", from: onPart("box", "top"), to: onPart("a", `${otherOf(lead)}ToePads`), along: UPWARD }, { least: 0.02 }),
     ]),
   });
 }
@@ -319,7 +320,7 @@ interface IWay {
 
 /** A sole on the middle of the box. */
 function onBox(side: AutoMovieHumanSide, span: Pick<IContact, "from" | "to" | "sets">): IContact {
-  const a: IAutoMovieFrameOffset = shifted(onPart("box", "surface"), { x: 0.09 * outward(side) });
+  const a: IAutoMovieFrameOffset = shifted(onPart("box", "top"), { x: 0.09 * outward(side) });
   return { a, b: onPart("a", `${side}Sole`), ...span };
 }
 

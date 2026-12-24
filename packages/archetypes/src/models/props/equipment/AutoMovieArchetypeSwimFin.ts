@@ -44,10 +44,10 @@ export namespace AutoMovieArchetypeSwimFin {
   /* The swim fin's dimensions and socket. */
   /**
    * `wear` mounts the pocket at the ankle. `blade` is the upper blade face.
-   * `opening` is where the foot goes in under the roof, `+Y` back out of it.
+   * `mouth` is where the foot goes in under the roof, `+Y` back out of it.
    * `root` is the blade's end that grows out of the pocket's toe.
    */
-  export type Affordance = "wear" | "blade" | "opening" | "root";
+  export type Affordance = "wear" | "blade" | "mouth" | "root";
 
   /** Blade length and width in metres and the mass of one fin in kilograms. */
   export type BladeDimension = "length" | "width" | "mass";

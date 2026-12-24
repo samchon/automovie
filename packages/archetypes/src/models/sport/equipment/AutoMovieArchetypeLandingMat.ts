@@ -18,7 +18,7 @@ export namespace AutoMovieArchetypeLandingMat {
    *
    * The mat lies on the floor with the middle of its footprint at the origin,
    * its length along `Z` (the direction of the jump) and its width along `X`.
-   * `surface` is the top of the bed, the place a landing lies on. A pole vault
+   * `top` is the top of the bed, the place a landing lies on. A pole vault
    * mat's front pads lie before the bed at `-Z`, on both sides of the vaulting
    * box.
    *
@@ -51,8 +51,8 @@ export namespace AutoMovieArchetypeLandingMat {
     poleVault: true,
   });
 
-  /** The affordance ids: `surface`, the top of the bed. */
-  export type Affordance = "surface";
+  /** The affordance ids: `top`, the top of the bed. */
+  export type Affordance = "top";
 
   /**
    * The dimensions, metres unless stated:

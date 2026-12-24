@@ -177,9 +177,9 @@ export namespace AutoMovieArchetypeStageWeaponProp {
    *   grip.
    * - `tip`: a pole blade's point at the form's top, a working surface whose `+Y`
    *   runs up along the form.
-   * - `point`: the upper end of a mace's ball and of a pike's, a shuo's and a
+   * - `tip`: the upper end of a mace's ball and of a pike's, a shuo's and a
    *   halberd's head, its `+Y` up.
-   * - `strike`: the forward side of a mace's ball.
+   * - `face`: the forward side of a mace's ball.
    * - `edge`: the middle of a pole blade's marked cutting edge on the outline's
    *   `+X` side, or of a halberd's axe, a working surface whose `+Y` is the
    *   edge's outward normal.
@@ -204,8 +204,6 @@ export namespace AutoMovieArchetypeStageWeaponProp {
     | "grip-upper"
     | "shaft"
     | "tip"
-    | "point"
-    | "strike"
     | "edge"
     | "side-edge"
     | "rear"

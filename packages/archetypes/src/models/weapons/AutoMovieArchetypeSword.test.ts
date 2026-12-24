@@ -57,7 +57,7 @@ test("ends the point a blade length from the guard, curved or straight", (): voi
     const length: number | undefined = publication.model.dimensions.bladeLength;
     assert.ok(length !== undefined);
     const point = publication.model.affordances.find(
-      (site) => site.id === "point",
+      (site) => site.id === "tip",
     )!;
     assert.ok(
       Math.abs(AutoMovieGeometryVector3.length(point.frame.translation) - length) <=
@@ -217,7 +217,7 @@ test("edges a curved blade on the outside of its curve", (): void => {
       compiler.model.prepare(publication, { tables: ["site"], sites: ["edge"] }),
     );
     const point: number = publication.model.affordances.find(
-      (site) => site.id === "point",
+      (site) => site.id === "tip",
     )!.frame.translation.z;
     const edge = requireArchetypeFixture(
       reader.read({

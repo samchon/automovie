@@ -136,9 +136,9 @@ export const drinkwareCases: Readonly<Record<string, IArchetypeCase>> = {
       // 0.6 of a full charge, which stands at 0.8 of the inside.
       partReaches("drink", "y", "max", 0.005 + 0.6 * 0.8 * 0.105),
       ...placedAt("lip", { x: 0, y: 0.11, z: 0.04 }),
-      ...placedAt("handle", { x: 0.04 + 0.035 + 0.007, y: 0.055, z: 0 }),
-      measures("handle", "length", 0.06),
-      measures("handle", "aperture", 0.014),
+      ...placedAt("grip", { x: 0.04 + 0.035 + 0.007, y: 0.055, z: 0 }),
+      measures("grip", "length", 0.06),
+      measures("grip", "aperture", 0.014),
       clear(
         "a finger passes the handle's loop",
         { x: 0.0575, y: 0.055, z: -0.05 },
@@ -169,7 +169,7 @@ export const drinkwareCases: Readonly<Record<string, IArchetypeCase>> = {
       RESTING_PROMISE,
       MASS_PROMISE,
       ...placedAt("lip", { x: 0, y: 0.07, z: 0.05 }),
-      ...placedAt("handle", { x: 0.05 + 0.028 + 0.005, y: 0.035, z: 0 }),
+      ...placedAt("grip", { x: 0.05 + 0.028 + 0.005, y: 0.035, z: 0 }),
       // A cone from the floor to the rim would stand at 0.0327 there.
       clear(
         "the bowl is fuller than a cone",

@@ -37,7 +37,7 @@ export namespace AutoMovieArchetypeWatch {
   /**
    * Places:
    *
-   * - `hold`: the case, pinched across its width.
+   * - `grip`: the case, pinched across its width.
    * - `face`, `bezel`: the dial and the rim toward 12 o'clock.
    * - `wear`: the underside the wrist touches.
    * - `clasp`: the buckle, at the straight strap's end or under the closed one.
@@ -48,7 +48,7 @@ export namespace AutoMovieArchetypeWatch {
    */
   export type Affordance =
     | "face"
-    | "hold"
+    | "grip"
     | "wear"
     | "clasp"
     | "bezel"

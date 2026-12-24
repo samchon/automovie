@@ -60,7 +60,7 @@ test("centres a 16 mm die on its lower face with matching pinch and stack socket
   }
   const site = (name: string) => cube.model.affordances.find(({ id }) => id === name)!;
   assert.ok(Math.abs(site("top").frame.translation.y - max.y) <= 1e-12);
-  assert.ok(Math.abs(site("base").frame.translation.y - min.y) <= 1e-12);
+  assert.ok(Math.abs(site("rest").frame.translation.y - min.y) <= 1e-12);
   assert.ok(Math.abs(site("grip").aperture! - (max.x - min.x)) <= 1e-12);
   assert.equal(cube.model.properties!.mass, 0.005);
   const invalid = die(0);

@@ -63,7 +63,7 @@ function takesArrow(): IStagedCase {
         free: { end: point, target: facing(shifted(slot, { y: TUBE + 0.03 })), arrives: 0.5, stance: UNSTATED },
         carry: propAct.comes(onPart("arrow", "nock"), bodyWish.aimed("a", { x: -0.1, y: 1.15, z: 0.35 }, TO_ARCHER), 0.7, propAct.nearly(15)),
       }),
-      seen.past(point, onPart("quiver", "socket"), seen.UP, "draws/drawn", { least: 0.02 }), seen.apart(onPart("arrow", "nock"), "rightPalm", "draws/end", { most: 0.14 }), seen.apart(GRIP, "leftPalm", "draws/end", { most: 0.03 }),
+      seen.past(point, onPart("quiver", "mount"), seen.UP, "draws/drawn", { least: 0.02 }), seen.apart(onPart("arrow", "nock"), "rightPalm", "draws/end", { most: 0.14 }), seen.apart(GRIP, "leftPalm", "draws/end", { most: 0.03 }),
     ],
   });
 }

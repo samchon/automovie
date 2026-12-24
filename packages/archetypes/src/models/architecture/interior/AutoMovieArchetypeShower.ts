@@ -35,7 +35,7 @@ export namespace AutoMovieArchetypeShower {
    * The affordance ids. The stall's back wall stands at `Z = 0`, and its open
    * front faces `+Z`:
    *
-   * - `tray`: the stall's floor at the `threshold` height, an unrotated surface
+   * - `top`: the stall's floor at the `threshold` height, an unrotated surface
    *   frame at its middle, the `interior` square, where the bather stands.
    * - `threshold`: the tray's front edge at the entry, a ledge the interior's
    *   width long with `+Y` up and `+X` along it, stepped over on the way in.
@@ -59,7 +59,7 @@ export namespace AutoMovieArchetypeShower {
     | "seat"
     | "spray"
     | "threshold"
-    | "tray";
+    | "top";
 
   /** The dimensions the accessibility standard gives a range or a size. */
   export type Published = "control" | "interior" | "seat" | "seatDepth";

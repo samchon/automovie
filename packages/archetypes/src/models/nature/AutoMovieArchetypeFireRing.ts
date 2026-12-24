@@ -49,10 +49,10 @@ export namespace AutoMovieArchetypeFireRing {
   export const SEGMENTS: number = FIRE_RING_SEGMENTS;
 
   /**
-   * The affordance ids: `rim` on the top edge on `+Z`, and `fire` at the
+   * The affordance ids: `edge` on the top edge on `+Z`, and `fire` at the
    * ring's centre.
    */
-  export type Affordance = "rim" | "fire";
+  export type Affordance = "edge" | "fire";
 
   /**
    * The free dimensions, metres unless stated: `diameter` across the outer faces

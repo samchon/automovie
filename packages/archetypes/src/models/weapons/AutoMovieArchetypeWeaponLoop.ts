@@ -21,7 +21,7 @@ export namespace AutoMovieArchetypeWeaponLoop {
    * It stands on its lower end at the origin, its opening straight up along
    * `+Y`: a belt loop is a short round ring on a strap up to the belt, a back
    * sleeve a long square channel with the strap at its middle; `section` draws
-   * either of them the other way. `socket` is
+   * either of them the other way. `mount` is
    * the opening's top, facing up: the club stands grip up through it, drawn out
    * upward by its grip. `belt` is where the strap meets the wearer, facing the
    * body on `-X`.
@@ -55,10 +55,10 @@ export namespace AutoMovieArchetypeWeaponLoop {
   /**
    * The affordance ids:
    *
-   * - `socket`: the opening's top, facing up.
+   * - `mount`: the opening's top, facing up.
    * - `belt`: where the strap meets the wearer, facing the body on `-X`.
    */
-  export type Affordance = "socket" | "belt";
+  export type Affordance = "mount" | "belt";
 
   /**
    * The loop dimensions, metres unless stated:

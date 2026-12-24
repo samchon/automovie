@@ -41,10 +41,10 @@ export namespace AutoMovieArchetypeConsole {
   }
 
   /**
-   * `surface` is centred over the working slab. `edge` is its `+Z` edge along
+   * `top` is centred over the working slab. `edge` is its `+Z` edge along
    * X.
    */
-  export type Affordance = "surface" | "edge";
+  export type Affordance = "top" | "edge";
 
   /**
    * The console's dimensions, metres unless stated:

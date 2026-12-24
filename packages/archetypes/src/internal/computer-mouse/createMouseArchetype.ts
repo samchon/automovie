@@ -250,7 +250,7 @@ export function createMouseArchetype(
     ],
     sites: touching([
       {
-        id: "bodyGrip",
+        id: "grip",
         kind: "handle",
         symmetry: "none",
         at: {

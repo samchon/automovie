@@ -55,7 +55,7 @@ export function createPaletteArchetype(
             id: "board",
             shape: { type: "box", width, height: thickness, depth },
             color: "#d9d2c3",
-            ...sheetOf(params.sheet, "x", ["hold"]),
+            ...sheetOf(params.sheet, "x", ["grip"]),
           },
     ],
     connections: [
@@ -67,7 +67,7 @@ export function createPaletteArchetype(
     ],
     sites: touching([
       {
-        id: "hold",
+        id: "grip",
         kind: "handle",
         symmetry: "none",
         at: {

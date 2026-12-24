@@ -52,7 +52,7 @@ export namespace AutoMovieArchetypeAtm {
    *   hand takes notes from.
    * - `receipt`: the receipt slot 1154 mm up, to the `+X` side, a socket a hand
    *   takes the receipt from.
-   * - `screen`: the 15 in touchscreen's centre on the keypad's centre line, 1126
+   * - `face`: the 15 in touchscreen's centre on the keypad's centre line, 1126
    *   mm up and 70 mm behind the cabinet's front, a surface 305 mm wide and 229
    *   mm tall that a finger touches.
    *
@@ -65,7 +65,7 @@ export namespace AutoMovieArchetypeAtm {
     | "front"
     | KeyId
     | "receipt"
-    | "screen"
+    | "face"
     | "side";
 
   /** The name of a key on the keypad. */

@@ -68,7 +68,7 @@ export const microphoneCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       {
         name: "the clip's pinch faces out of its back",
-        read: { type: "angle", from: { site: "clip", axis: "y" }, to: "z" },
+        read: { type: "angle", from: { site: "mount", axis: "y" }, to: "z" },
         equals: 180,
         within: 1e-6,
       },
@@ -86,7 +86,7 @@ export const microphoneCases: Readonly<Record<string, IArchetypeCase>> = {
       RESTING_PROMISE,
       {
         name: "the desk stand's base faces down onto the desk",
-        read: { type: "angle", from: { site: "base", axis: "y" }, to: "y" },
+        read: { type: "angle", from: { site: "rest", axis: "y" }, to: "y" },
         equals: 180,
         within: 1e-6,
       },

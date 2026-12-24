@@ -210,7 +210,7 @@ export function createFastenedBelt(
         },
       },
       {
-        id: "waistWear",
+        id: "wear",
         kind: "socket",
         at: {
           part: null,

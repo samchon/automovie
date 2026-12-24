@@ -274,7 +274,7 @@ export const woodworkingToolCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       facingPromise("bladeEdge", "y", 0),
       facingPromise("strikeButt", "y", 180),
-      facingPromise("handle", "z", 180),
+      facingPromise("grip", "z", 180),
     ],
   },
   "woodworking-tools-chisel-foreign-dimension": faulty(() =>

@@ -11,7 +11,7 @@
  * joints.
  */
 export type WornPropDrawAffordance =
-  | "hold"
+  | "hold" | "grip"
   | "brace"
   | "wear"
   | "face"

@@ -190,7 +190,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => thinFlag(),
     promises: [
       MASS_PROMISE,
-      ...placedAt("socket", { x: 0, y: 0, z: 0 }),
+      ...placedAt("mount", { x: 0, y: 0, z: 0 }),
       ...placedAt("grip", { x: 0, y: -0.194, z: 0 }),
       ...placedAt("tip", { x: 0, y: -0.388, z: 0 }),
       partReaches("strip4", "y", "max", -0.291),
@@ -697,7 +697,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "socket" },
+          to: { site: "mount" },
           along: "y",
         },
         equals: {
@@ -708,7 +708,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the handgun socket faces up",
-        read: { type: "angle", from: { site: "socket", axis: "y" }, to: "y" },
+        read: { type: "angle", from: { site: "mount", axis: "y" }, to: "y" },
         equals: 0,
         within: 1e-6,
       },
@@ -821,7 +821,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { site: "feed" },
-          to: { site: "base" },
+          to: { site: "rest" },
           along: "z",
         },
         equals: RIFLE_MAGAZINE.curve,
@@ -870,7 +870,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       {
         name: "the opening stands at the top facing up",
-        read: { type: "angle", from: { site: "socket", axis: "y" }, to: "y" },
+        read: { type: "angle", from: { site: "mount", axis: "y" }, to: "y" },
         equals: 0,
         within: 1e-6,
       },
@@ -1025,7 +1025,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "socket" },
+          to: { site: "mount" },
           along: "y",
         },
         equals: {
@@ -1047,7 +1047,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the socket faces up",
-        read: { type: "angle", from: { site: "socket", axis: "y" }, to: "y" },
+        read: { type: "angle", from: { site: "mount", axis: "y" }, to: "y" },
         equals: 0,
         within: 1e-6,
       },
@@ -1208,7 +1208,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "socket" },
+          to: { site: "mount" },
           along: "y",
         },
         equals: { read: { type: "dimension", id: "length" } },
@@ -1216,7 +1216,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the socket faces up",
-        read: { type: "angle", from: { site: "socket", axis: "y" }, to: "y" },
+        read: { type: "angle", from: { site: "mount", axis: "y" }, to: "y" },
         equals: 0,
         within: 1e-6,
       },

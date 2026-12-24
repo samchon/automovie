@@ -254,7 +254,7 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "surface" },
+          to: { site: "top" },
           along: "y",
         },
         equals: { read: { type: "dimension", id: "height" } },

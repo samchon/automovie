@@ -71,7 +71,7 @@ function bent(): IStagedCase {
       },
       stepsTo({ id: "walks", from: at("pushes/contact"), ...way }),
       // It has come round: its basket is on the left of its bar now, which was behind it.
-      promised("the trolley has come round", here(), at("walks/end"), { type: "distance", from: onPart("trolley", "handle"), to: onPart("trolley", "load"), along: AXES.left }, { least: 0.15 }),
+      promised("the trolley has come round", here(), at("walks/end"), { type: "distance", from: onPart("trolley", "grip"), to: onPart("trolley", "load"), along: AXES.left }, { least: 0.15 }),
     ],
   });
 }
@@ -135,8 +135,8 @@ function climbed(): IStagedCase {
           { side: "left", to: worldAt({ x: 0.1, y: 0, z: 0.95 }), waits: 0.6 },
         ],
       }),
-      promised("the bar goes down as the front comes up", here(), at(STAGE_START.id, 2.2), { type: "distance", from: held(onPart("pram", "handle"), STAGE_START), to: onPart("pram", "handle"), along: AXES.down }, { least: 0.05 }),
-      promised("the whole pram is on the kerb", here(), at(STAGE_START.id, 4.9), { type: "distance", from: held(onPart("pram", "handle"), STAGE_START), to: onPart("pram", "handle"), along: AXES.up }, { least: 0.098, most: 0.102 }),
+      promised("the bar goes down as the front comes up", here(), at(STAGE_START.id, 2.2), { type: "distance", from: held(onPart("pram", "grip"), STAGE_START), to: onPart("pram", "grip"), along: AXES.down }, { least: 0.05 }),
+      promised("the whole pram is on the kerb", here(), at(STAGE_START.id, 4.9), { type: "distance", from: held(onPart("pram", "grip"), STAGE_START), to: onPart("pram", "grip"), along: AXES.up }, { least: 0.098, most: 0.102 }),
     ],
   });
 }
@@ -166,7 +166,7 @@ function bears(part: string): IAutoMovieMotionJoin {
 
 /** A hand comes to the bar of the pram and keeps it to the end. */
 function grips(side: AutoMovieHumanSide, x: number, arrives: number): IAutoMovieStagingGroup {
-  return AutoMovieMotionContact.hold({ ...barGrip.join(side, { on: onPart("pram", "handle"), radius: 0.015, x }), id: `${side} hand holds the bar`, location: here(), from: BEGIN, arrives, lasts: null, stance: UNSTATED });
+  return AutoMovieMotionContact.hold({ ...barGrip.join(side, { on: onPart("pram", "grip"), radius: 0.015, x }), id: `${side} hand holds the bar`, location: here(), from: BEGIN, arrives, lasts: null, stance: UNSTATED });
 }
 
 /** A palm on its half of the bar of the trolley, face to face. */

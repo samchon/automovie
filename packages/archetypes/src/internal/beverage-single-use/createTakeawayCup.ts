@@ -184,7 +184,7 @@ export function createTakeawayCup(
             depth: wall,
           } satisfies Node<IAutoMovieModelSite<Affordance>>,
           {
-            id: "opening",
+            id: "mouth",
             kind: "aperture",
             at: { part: null, offset: { y: height } },
             width: scaled(2, difference<Dimension>(rimRadius, wall)),

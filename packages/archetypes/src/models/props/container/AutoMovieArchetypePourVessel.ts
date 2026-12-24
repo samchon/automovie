@@ -49,8 +49,8 @@ export namespace AutoMovieArchetypePourVessel {
   /** The receiving cup or the pouring pitcher. */
   export type Kind = "cup" | "pitcher";
 
-  /** The open `mouth`, the pouring `lip` and the loop `handle` a hand hooks. */
-  export type Affordance = "mouth" | "lip" | "handle";
+  /** The open `mouth`, the pouring `lip` and the loop `grip` a hand hooks. */
+  export type Affordance = "mouth" | "lip" | "grip";
 
   /** Rim height and diameter in metres, and empty mass in kilograms. */
   export type Dimension = "height" | "diameter" | "mass";

@@ -304,7 +304,7 @@ function declareHandle(coat: ICoat, radius: Length, wall: Length): IFittings {
     relations: [{ type: "above", things: ["handle", "handle-low"] }],
     sites: [
       {
-        id: "handle",
+        id: "grip",
         kind: "handle",
         symmetry: "none",
         at: {

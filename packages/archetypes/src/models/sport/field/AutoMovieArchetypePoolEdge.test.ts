@@ -41,10 +41,10 @@ describe("AutoMovieArchetypePoolEdge", (): void => {
 
   test("gives a deck edge no platform and a starting platform its top, front and grip", (): void => {
     const deck = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypePoolEdge.create({ ...SPORT_INPUTS.poolEdge, location: { file: "src/models/sport/field/AutoMovieArchetypePoolEdge.test.ts", line: 42, column: 127 }, kind: "deckEdge" }, 1)));
-    for (const id of ["platform", "front", "backstrokeGrip"])
+    for (const id of ["platform", "face", "backstrokeGrip"])
       assert.ok(!deck.model.affordances.some((affordance) => affordance.id === id), `deck edge ${id}`);
     const block = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypePoolEdge.create(PLATFORM, 1)));
-    for (const id of ["platform", "front", "backstrokeGrip"] as const) assert.equal(block.model.affordances.find((site) => site.id === id)!.id, id);
+    for (const id of ["platform", "face", "backstrokeGrip"] as const) assert.equal(block.model.affordances.find((site) => site.id === id)!.id, id);
   });
 
   test("puts the front edge on the sloped top half its size ahead of the centre, inside the wall's line", (): void => {
@@ -52,7 +52,7 @@ describe("AutoMovieArchetypePoolEdge", (): void => {
     const reader = requireArchetypeFixture(compiler.model.prepare(block, { tables: ["extent"], sites: [] }));
     const platform: IAutoMovieVector3 = block.model.affordances.find((site) => site.id === "platform")!.frame.translation;
     near(platform.y, -FREEBOARD + 0.6, "top above the water at its middle");
-    const front: IAutoMovieVector3 = block.model.affordances.find((site) => site.id === "front")!.frame.translation;
+    const front: IAutoMovieVector3 = block.model.affordances.find((site) => site.id === "face")!.frame.translation;
     const offset: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(front, platform);
     near(AutoMovieGeometryVector3.dot(offset, NORMAL), 0, "front on the top's plane");
     near(AutoMovieGeometryVector3.length(offset), SIZE / 2, "half the top ahead");

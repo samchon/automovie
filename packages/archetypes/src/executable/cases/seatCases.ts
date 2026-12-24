@@ -457,7 +457,7 @@ export const seatCases: Readonly<Record<string, IArchetypeCase>> = {
       standsOnFloor("leg-"),
       partReaches("side-left", "x", "max", 0.17),
       partReaches("back", "y", "max", 1),
-      ...placedAt("tray", { x: 0, y: 0.815, z: 0.155 }),
+      ...placedAt("top", { x: 0, y: 0.815, z: 0.155 }),
       {
         name: "the tray lies on both sides",
         read: { type: "gap", from: ["tray"], to: ["side-left"] },

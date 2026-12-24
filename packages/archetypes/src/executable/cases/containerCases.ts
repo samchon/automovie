@@ -80,7 +80,7 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the front surface is as wide as the box",
-        read: { type: "size", site: "front", of: "width" },
+        read: { type: "size", site: "face", of: "width" },
         equals: { read: { type: "extent", along: "x", parts: ["box"] } },
         within: 1e-9,
       },
@@ -163,11 +163,11 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { parts: ["wallFront"], align: { y: "max" } },
-          to: { site: "handle" },
+          to: { site: "grip" },
           along: "y",
         },
         least: {
-          read: { type: "size", site: "handle", of: "aperture" },
+          read: { type: "size", site: "grip", of: "aperture" },
           times: 0.5,
           plus: HANDLE_CLEARANCE,
         },
@@ -177,7 +177,7 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { parts: null, align: { z: "center" } },
-          to: { site: "handle" },
+          to: { site: "grip" },
           along: "z",
         },
         equals: 0,
@@ -445,7 +445,7 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "a hand hooks the longer loop",
-        read: { type: "size", site: "handle", of: "length" },
+        read: { type: "size", site: "grip", of: "length" },
         equals: 0.1,
       },
     ],
@@ -543,7 +543,7 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the rim's face looks up",
-        read: { type: "angle", from: { site: "rim", axis: "y" }, to: "y" },
+        read: { type: "angle", from: { site: "edge", axis: "y" }, to: "y" },
         equals: 0,
         within: 1e-6,
       },
@@ -606,7 +606,7 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the rim's face looks up",
-        read: { type: "angle", from: { site: "rim", axis: "y" }, to: "y" },
+        read: { type: "angle", from: { site: "edge", axis: "y" }, to: "y" },
         equals: 0,
         within: 1e-6,
       },

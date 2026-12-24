@@ -279,7 +279,7 @@ export function createBoxCutter(
         length: freeLength,
       },
       {
-        id: "bladeTip",
+        id: "tip",
         kind: "surface",
         direction: "along",
         symmetry: "none",

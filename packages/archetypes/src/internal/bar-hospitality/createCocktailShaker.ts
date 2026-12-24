@@ -201,7 +201,7 @@ export function createCocktailShaker(
         depth: scaled(2, mouth),
       },
       {
-        id: "pourMouth",
+        id: "mouth",
         kind: "socket",
         direction: "along",
         at: { part: "neck", align: { y: "max" } },

@@ -40,7 +40,7 @@ export namespace AutoMovieArchetypePram {
   /**
    * Places and controls:
    *
-   * - `handle`: across the back push bar.
+   * - `grip`: across the back push bar.
    * - `bassinet`: the bed on the interior floor.
    * - `axleStep`: the top of the rear axle left of its middle, which a foot
    *   holds down to tip the pram back.
@@ -58,7 +58,7 @@ export namespace AutoMovieArchetypePram {
    * - `brakePedal`, with `brake` figures only: the pedal's top, for the toe.
    */
   export type Affordance =
-    | "handle"
+    | "grip"
     | "bassinet"
     | "axleStep"
     | "frontLeftSpin"

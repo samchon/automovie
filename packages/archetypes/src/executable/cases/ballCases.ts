@@ -274,7 +274,7 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "rim" },
+          to: { site: "edge" },
           along: "z",
         },
         equals: { read: { type: "extent", along: "z" }, times: 0.5 },
@@ -285,7 +285,7 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "rim" },
+          to: { site: "edge" },
           along: "y",
         },
         equals: { read: { type: "extent", along: "y" }, times: 0.5 },
@@ -293,7 +293,7 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the rim spans the puck's whole thickness",
-        read: { type: "size", site: "rim", of: "depth" },
+        read: { type: "size", site: "edge", of: "depth" },
         equals: { read: { type: "extent", along: "y" } },
         within: 1e-12,
       },

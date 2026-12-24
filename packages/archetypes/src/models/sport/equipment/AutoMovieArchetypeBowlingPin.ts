@@ -28,11 +28,11 @@ export namespace AutoMovieArchetypeBowlingPin {
   /**
    * The affordance ids:
    *
-   * - `base`: the socket at the model's origin where the pin stands.
+   * - `rest`: the socket at the model's origin where the pin stands.
    * - `belly`: the socket on its axis at its widest section, 4.5 in above the
    *   base of the USBC pin.
    */
-  export type Affordance = "base" | "belly";
+  export type Affordance = "rest" | "belly";
 
   /**
    * Every measurement of the pin, metres and kilograms:

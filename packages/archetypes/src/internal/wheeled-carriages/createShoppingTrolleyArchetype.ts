@@ -222,7 +222,7 @@ function declareTrolley(free: boolean): ICartForm {
     joints: castors.joints,
     sites: [
       {
-        id: "handle",
+        id: "grip",
         kind: "bar",
         symmetry: "round",
         at: placeCart(0, handleHeight, bar),

@@ -56,7 +56,7 @@ export namespace AutoMovieArchetypePetBowl {
    *
    * - `rimGrip`: a bowl's precision grip across the rim wall on its `+Z` side.
    * - `inside`: a bowl's upper inner floor, facing up.
-   * - `base`: a bowl's underside, facing down.
+   * - `rest`: a bowl's underside, facing down.
    * - `grip`: a scoop's handle grip, taken from above along the `+Z` handle.
    * - `cup`: a scoop's upper inner floor, facing up.
    * - `bagGrip`: a bag's power grip on its `+X` side, across its depth.
@@ -66,7 +66,7 @@ export namespace AutoMovieArchetypePetBowl {
   export type Affordance =
     | "rimGrip"
     | "inside"
-    | "base"
+    | "rest"
     | "grip"
     | "cup"
     | "bagGrip"

@@ -42,7 +42,7 @@ function leap(name: string, { foot, box }: { readonly foot: "left" | "right"; re
       const apex: number = box ? BOX + 0.25 : 0.35;
       const [up, down] = [apex, apex - ground].map((height) => Math.sqrt((2 * height) / 9.81)) as [number, number];
       const free: "left" | "right" = foot === "left" ? "right" : "left";
-      const mark = (x: number): IAutoMovieFrameReference => (box ? shifted(onPart("box", "surface"), { x }) : worldAt({ ...MARK, x }));
+      const mark = (x: number): IAutoMovieFrameReference => (box ? shifted(onPart("box", "top"), { x }) : worldAt({ ...MARK, x }));
       const hips = (y: number, z: number): IAutoMovieMotionPlacing => ({ frame: onPart("a"), in: { type: "world" }, place: { x: 0, y, z }, facing: 0, spread: { distance: 0.05, angle: 5 } });
       const beat = (id: string, arrives: number, root: IAutoMovieMotionPlacing | null = null, sets: string | null = null, named: readonly IAutoMovieMotionPlacing[] = []) =>
         ({ name: id, arrives, sets, turns: null, root, named, joints: [], free: [] });

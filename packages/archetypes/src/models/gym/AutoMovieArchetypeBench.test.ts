@@ -117,7 +117,7 @@ describe("AutoMovieArchetypeBench", (): void => {
     for (const angle of [-inputs.decline, 0, 30, 45, inputs.incline]) {
       const turn = (angle * Math.PI) / 180;
       const state = { backAngle: [angle] };
-      const surface = site("surface", state);
+      const surface = site("top", state);
       near(surface.y, axle.y + arm.y * Math.cos(turn) - arm.z * Math.sin(turn), `${angle} height`);
       near(surface.z, axle.z + arm.z * Math.cos(turn) + arm.y * Math.sin(turn), `${angle} place`);
       assert.deepEqual(site("seat", state), seat);
@@ -132,11 +132,11 @@ describe("AutoMovieArchetypeBench", (): void => {
   test("raises the seat's front edge and leaves the back where it is", (): void => {
     const { site } = prepareAdjustable();
     const rest = site("seat");
-    const back = site("surface");
+    const back = site("top");
     for (const angle of [8, 20, 30]) {
       const state = { seatAngle: [angle] };
       assert.ok(site("seat", state).y > rest.y, `${angle}`);
-      assert.deepEqual(site("surface", state), back);
+      assert.deepEqual(site("top", state), back);
     }
   });
 
@@ -209,7 +209,7 @@ describe("AutoMovieArchetypeBench", (): void => {
     const seat = bench.model.affordances.find(({ id }) => id === "seat")!;
     assert.ok(Math.abs(seat.frame.translation.y - pad.y.high) <= 1e-12, "on the pad's top");
     assert.ok(Math.abs(seat.frame.translation.z + (seat.depth ?? 0) / 2 - pad.z.high) <= 1e-12, "at the front end");
-    const surface = bench.model.affordances.find(({ id }) => id === "surface")!;
+    const surface = bench.model.affordances.find(({ id }) => id === "top")!;
     assert.ok(Math.abs((surface.depth ?? 0) - pad.z.size) <= 1e-12 && Math.abs((surface.width ?? 0) - pad.x.size) <= 1e-12, "the whole pad");
   });
 });

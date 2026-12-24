@@ -173,10 +173,10 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       RESTING_PROMISE,
       facingPromise("probeTip", "x", 0),
-      facingPromise("display", "y", 0),
+      facingPromise("face", "y", 0),
       facingPromise("grip", "y", 0),
       ...placedAt("probeTip", { x: T.length / 2 + T.probeLength }),
-      siteOnTop("display", "screen"),
+      siteOnTop("face", "screen"),
       partReaches("key", "y", "max", T.thickness + 1.5 * T.travel),
       {
         name: "the key slides clear of its hole",
@@ -272,7 +272,7 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
         x: OTHER.medicalThermometer.length / 2 + OTHER.medicalThermometer.probeLength,
       }),
       ...padPromises("buttonPad", "key", "y", "max"),
-      siteOnTop("display", "screen"),
+      siteOnTop("face", "screen"),
       liesOn("key", "body"),
     ],
   },
@@ -340,7 +340,7 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
         build: { key: -0.35, window: { along: 0.05, length: 0.4, width: 0.6 } },
       }),
     promises: [
-      siteOnTop("display", "screen"),
+      siteOnTop("face", "screen"),
       ...placedAt("buttonPad", { x: -0.35 * T.length }),
     ],
   },

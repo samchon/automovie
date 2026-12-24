@@ -137,12 +137,12 @@ export const hairClipCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { site: "leftTip" },
-          to: { site: "crownWear" },
+          to: { site: "wear" },
           along: "y",
         },
         least: { read: { type: "dimension", id: "height" } },
       },
-      facingPromise("crownWear", "y", 180),
+      facingPromise("wear", "y", 180),
     ],
   },
   "hairClip-clawClip-own-sizes": {

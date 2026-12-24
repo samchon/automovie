@@ -51,9 +51,9 @@ export namespace AutoMovieArchetypePackingTools {
    * - `bladeSlider`: the box cutter's slider, moving the blade along `+Z`.
    * - `bladeSliderPad`: the hollow on top of the slider where the thumb pushes,
    *   facing `+Y` and riding `bladeSlider`.
-   * - `bladeTip`: the box cutter's cutting tip, facing `+Z` and riding
+   * - `tip`: the box cutter's cutting tip, facing `+Z` and riding
    *   `bladeSlider`.
-   * - `handle`: the tape dispenser's pistol handle, a power grip along `+Y` with
+   * - `grip`: the tape dispenser's pistol handle, a power grip along `+Y` with
    *   the palm behind it.
    * - `roller`: the rubber roller that presses the tape on, a crank about `+X`.
    *   A negative turn feeds tape.
@@ -66,8 +66,7 @@ export namespace AutoMovieArchetypePackingTools {
     | "grip"
     | "bladeSlider"
     | "bladeSliderPad"
-    | "bladeTip"
-    | "handle"
+    | "tip"
     | "roller"
     | "tapeRoll"
     | "cutterEdge"

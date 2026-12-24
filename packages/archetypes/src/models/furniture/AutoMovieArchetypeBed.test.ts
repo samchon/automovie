@@ -113,7 +113,7 @@ test("adds feet and lift grips to a platform bed only with a foot height", (): v
   const raised = build({ footHeight: 0.12 });
   const ids = (model: IAutoMovieModelPublication.IRest): string[] =>
     model.affordances.map(({ id }) => id);
-  assert.deepEqual(ids(flat), ["surface", "leftSide", "rightSide"]);
+  assert.deepEqual(ids(flat), ["top", "leftSide", "rightSide"]);
   assert.deepEqual(ids(raised), [
     ...ids(flat),
     "frontLeftLift",

@@ -16,9 +16,9 @@ export const deskToolsCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeDeskTools.create({ location: { file: "src/executable/cases/deskToolsCases.ts", line: 16, column: 19 }, kind: "stapler", ...R.stapler }, 1),
     promises: [
       RESTING_PROMISE, MASS_PROMISE, spanPromise("z", "length"), spanPromise("x", "width"),
-      facingPromise("pressPad", "y", 0), facingPromise("base", "y", 180), facingPromise("throat", "y", 0),
-      { name: "paper goes in from the front", read: { type: "angle", from: { site: "throat", axis: "z" }, to: "z" }, equals: 180, within: 1e-6 },
-      { name: "the mouth is open", read: { type: "crossings", from: { site: "throat", offset: { y: 0.006, z: -0.01 } }, to: { site: "throat", offset: { y: 0.006, z: 0.12 } } }, equals: 0 },
+      facingPromise("pressPad", "y", 0), facingPromise("rest", "y", 180), facingPromise("mouth", "y", 0),
+      { name: "paper goes in from the front", read: { type: "angle", from: { site: "mouth", axis: "z" }, to: "z" }, equals: 180, within: 1e-6 },
+      { name: "the mouth is open", read: { type: "crossings", from: { site: "mouth", offset: { y: 0.006, z: -0.01 } }, to: { site: "mouth", offset: { y: 0.006, z: 0.12 } } }, equals: 0 },
     ],
   },
   "desk-tools-stapler-pressed": {

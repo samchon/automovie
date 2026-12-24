@@ -686,7 +686,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       // The bar is 30 mm thick, its back at the total depth and its top level
       // with the body's.
-      ...placedAt("handle", { x: 0, y: 0.99 - 0.015, z: 0.33 - 0.73 + 0.015 }),
+      ...placedAt("grip", { x: 0, y: 0.99 - 0.015, z: 0.33 - 0.73 + 0.015 }),
       {
         name: "the bin is its catalogue depth from its front to its handle",
         read: { type: "extent", along: "z" },
@@ -738,7 +738,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the handle is 400 mm wide",
-        read: { type: "size", site: "handle", of: "length" },
+        read: { type: "size", site: "grip", of: "length" },
         equals: 0.4,
       },
       ...placedAt("lid", { x: 0, y: 1.06, z: -0.33 }),
@@ -874,7 +874,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
         z: -DUMPSTER_DEPTH / 2,
       }),
       // The front face is the upper half of the body, over the narrower base.
-      ...placedAt("front", {
+      ...placedAt("face", {
         x: 0,
         y: 0.75 * (DUMPSTER_FRONT - 0.03),
         z: DUMPSTER_DEPTH / 2,
@@ -925,7 +925,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "tray" },
+          to: { site: "top" },
           along: "z",
         },
         equals: (3 + 1 / 8) * INCH,

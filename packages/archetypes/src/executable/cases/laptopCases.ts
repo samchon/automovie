@@ -46,13 +46,13 @@ export const laptopCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("trackpad", { x: 0, y: 0.011, z: 0.06 }),
       {
         name: "the screen is as wide as the display",
-        read: { type: "size", site: "screen", of: "width" },
+        read: { type: "size", site: "face", of: "width" },
         equals: 0.9 * 0.32,
         within: 1e-9,
       },
       {
         name: "the screen is as high as the display",
-        read: { type: "size", site: "screen", of: "depth" },
+        read: { type: "size", site: "face", of: "depth" },
         equals: 0.88 * 0.22,
         within: 1e-9,
       },
@@ -71,7 +71,7 @@ export const laptopCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       {
         name: "the screen leans back by what the opening leaves of a half turn",
-        read: { type: "angle", from: { site: "screen", axis: "y" }, to: "y" },
+        read: { type: "angle", from: { site: "face", axis: "y" }, to: "y" },
         equals: 180 - 120,
         within: 1e-6,
       },
@@ -107,7 +107,7 @@ export const laptopCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the lid grip rises out of the lid's top edge square to the screen",
-        read: { type: "angle", from: { site: "lidGrip", axis: "y" }, to: { site: "screen", axis: "y" } },
+        read: { type: "angle", from: { site: "lidGrip", axis: "y" }, to: { site: "face", axis: "y" } },
         equals: 90,
         within: 1e-6,
       },

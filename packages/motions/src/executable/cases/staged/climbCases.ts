@@ -129,7 +129,7 @@ function deck(): IPlacedModel {
 }
 
 function landed(side: AutoMovieHumanSide): gripWay.IHold {
-  return [tumbleWay.sole(side, { x: across(side, 0.1), z: LANDS + DECK.behind + DECK.deep / 2 }, 180, SPAN, onPart("deck", "surface"))];
+  return [tumbleWay.sole(side, { x: across(side, 0.1), z: LANDS + DECK.behind + DECK.deep / 2 }, 180, SPAN, onPart("deck", "top"))];
 }
 
 /** Three rungs with the hands on the rails, and over their top onto the landing that is level with the fourth one. */

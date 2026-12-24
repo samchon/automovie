@@ -49,7 +49,7 @@ export namespace AutoMovieArchetypeCart {
    * chariot, an artillery limber, a four-wheeled wagon or a closed carriage.
    *
    * The carrier stands on the floor with its front toward `+Z`. A trolley and a
-   * wheelbarrow are pushed from behind at `-Z`: a trolley by the one `handle`
+   * wheelbarrow are pushed from behind at `-Z`: a trolley by the one `grip`
    * bar across its back, a wheelbarrow lifted and pushed by its two handles,
    * `leftHandle` on `+X`; `load` is the floor of the basket or the tray. A
    * drawn kind's (rear) axle runs along `X` under the origin, and its
@@ -329,7 +329,7 @@ export namespace AutoMovieArchetypeCart {
   /**
    * The affordance ids; a kind lacks the ids of the parts it does not have:
    *
-   * - `handle`: a trolley's push bar.
+   * - `grip`: a trolley's push bar.
    * - `leftHandle`, `rightHandle`: the trolley's hand stations on its bar or the
    *   wheelbarrow's handgrips on `+X` and `-X`.
    * - `load`: the floor of a trolley's basket, a wheelbarrow's tray or a limber's
@@ -343,7 +343,7 @@ export namespace AutoMovieArchetypeCart {
    *   chest's lid the gunners ride on, facing forward.
    * - `footboard`: where the feet rest ahead of a cart's or rickshaw's seat.
    * - `floor`: a chariot's floor, where its crew stands.
-   * - `rim`: the top of a chariot's front siding, held by its crew.
+   * - `edge`: the top of a chariot's front siding, held by its crew.
    * - `chest`: a limber chest's lid on its hinge at its rear edge; a positive
    *   travel lifts its front.
    * - `pintle`: a limber's hook at its rear, which takes a gun's trail.
@@ -378,7 +378,7 @@ export namespace AutoMovieArchetypeCart {
    *   the openings behind them, passed through into the carriage.
    */
   export type Affordance =
-    | "handle"
+    | "grip"
     | "leftHandle"
     | "rightHandle"
     | "load"
@@ -388,7 +388,7 @@ export namespace AutoMovieArchetypeCart {
     | "seat"
     | "footboard"
     | "floor"
-    | "rim"
+    | "edge"
     | "chest"
     | "pintle"
     | "leftSpin"

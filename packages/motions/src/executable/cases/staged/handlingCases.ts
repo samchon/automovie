@@ -171,7 +171,7 @@ function pours(): IStagedCase {
       AutoMovieMotionContact.rest({ id: "stands", location: here(), from: STAGE_START, lasts: null, a: tableAt.spot({ x: 0.05 }), b: facing(onPart("cup")), stance: UNSTATED }),
       AutoMovieMotionHandling.pickUp({
         id: "picks", location: here(), from: at(STAGE_START.id, BEGIN), support: { a: tableAt.spot({ x: -0.15, z: -0.07 }), b: facing(onPart("pitcher")), clear: 0.05 },
-        grip: barGrip.join("right", { on: onPart("pitcher", "handle"), radius: 0.006, turn: 180, hold: "firm" }), arrives: 0.5, loads: 0.2, closes: graspOf({ on: "pitcher" }), holds: null,
+        grip: barGrip.join("right", { on: onPart("pitcher", "grip"), radius: 0.006, turn: 180, hold: "firm" }), arrives: 0.5, loads: 0.2, closes: graspOf({ on: "pitcher" }), holds: null,
         carry: comesTo(onPart("pitcher"), worldAt({ x: -0.25, y: 0.98, z: 0.32 }), 0.4), stays: 0, stance: UNSTATED,
       }),
       AutoMovieMotionHandling.pour({
@@ -194,7 +194,7 @@ function lever(): IStagedCase {
       AutoMovieMotionHandling.pickUp({
         id: "picks", location: here(), from: at(STAGE_START.id, BEGIN), support: { a: tableAt.spot(), b: facing(onPart("extinguisher")), clear: 0.05 },
         // The thumb is left to the lever.
-        grip: barGrip.join("right", { on: onPart("extinguisher", "handle"), radius: 0.0175, hold: "firm" }), arrives: 0.45, loads: 0.15,
+        grip: barGrip.join("right", { on: onPart("extinguisher", "grip"), radius: 0.0175, hold: "firm" }), arrives: 0.45, loads: 0.15,
         closes: graspOf({ on: "extinguisher", digits: ["Index", "Middle", "Ring", "Little"] }), holds: null,
         carry: comesTo(onPart("extinguisher"), worldAt({ ...place, y: 0.6 }), 0.5), stays: null, stance: UNSTATED,
       }),

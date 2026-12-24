@@ -21,8 +21,8 @@ export namespace AutoMovieArchetypeVaultingTable {
    */
   export type Kind = "men" | "women";
 
-  /** The affordance ids: `surface`, the level top the hands come down on. */
-  export type Affordance = "surface";
+  /** The affordance ids: `top`, the level top the hands come down on. */
+  export type Affordance = "top";
 
   /**
    * The free dimensions, metres unless stated:
@@ -75,7 +75,7 @@ export namespace AutoMovieArchetypeVaultingTable {
    *
    * It stands on the floor with the middle of its base at the origin, the
    * gymnast running in from `-Z`. The top is a padded block whose long side
-   * runs along `Z` and whose nose curves down toward the run; `surface` is the
+   * runs along `Z` and whose nose curves down toward the run; `top` is the
    * level rest of it, where the hands come down.
    *
    * @param params The kind and any dimension the author fixes.

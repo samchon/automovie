@@ -66,9 +66,9 @@ export const accessHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => hardware("key"),
     promises: [
       RESTING_PROMISE,
-      facingPromise("bladeTip", "x", 0),
+      facingPromise("tip", "x", 0),
       facingPromise("bowGrip", "y", 0),
-      ...placedAt("bladeTip", {
+      ...placedAt("tip", {
         x: key.bowSize / 2 + key.bladeLength,
         z: 0,
       }),
@@ -135,7 +135,7 @@ export const accessHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
       ),
     promises: [
       RESTING_PROMISE,
-      ...placedAt("bladeTip", { x: 0.074, z: 0 }),
+      ...placedAt("tip", { x: 0.074, z: 0 }),
       partReaches("bow", "x", "min", -0.014),
       partReaches("blade", "x", "max", 0.074),
       partReaches("blade", "z", "min", -0.0055),

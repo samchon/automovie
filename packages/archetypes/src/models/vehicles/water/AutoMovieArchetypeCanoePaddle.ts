@@ -16,8 +16,8 @@ export namespace AutoMovieArchetypeCanoePaddle {
    * Build a single-blade wooden canoe paddle with a transverse T-grip.
    *
    * The blade points along local `-X`. `shaftGrip` lies along the shaft,
-   * `gripSetback` from the blade. The transverse `topGrip` is at the `+X` end.
-   * `bladeTip` marks the opposite end. The paddle is one rigid piece, and its
+   * `gripSetback` from the blade. The transverse `grip` is at the `+X` end.
+   * `tip` marks the opposite end. The paddle is one rigid piece, and its
    * blade has one thickness up to its edges.
    *
    * @param params Source location, optional scene ID and any size in the units of
@@ -37,10 +37,10 @@ export namespace AutoMovieArchetypeCanoePaddle {
 
   /**
    * `shaft` is the whole shaft from the blade to the T-grip, for a hand anywhere
-   * along it, `shaftGrip` one place on it, `topGrip` the T-grip, and `bladeTip`
+   * along it, `shaftGrip` one place on it, `grip` the T-grip, and `tip`
    * the wet end.
    */
-  export type Affordance = "shaft" | "shaftGrip" | "topGrip" | "bladeTip";
+  export type Affordance = "shaft" | "shaftGrip" | "grip" | "tip";
   /**
    * The dimensions, metres unless stated:
    *

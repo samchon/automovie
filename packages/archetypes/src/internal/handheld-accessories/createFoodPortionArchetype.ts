@@ -58,7 +58,7 @@ export function createFoodPortionArchetype(
     sites: touching([
       { id: "top", kind: "surface", at: top, width, depth },
       {
-        id: "base",
+        id: "rest",
         kind: "socket",
         at: { part: "portion", align: { y: "min" } },
       },

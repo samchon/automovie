@@ -93,7 +93,7 @@ export const trainingCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "surface" },
+          to: { site: "top" },
           along: "y",
         },
         equals: 0.6,
@@ -112,13 +112,13 @@ export const trainingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the surface is as wide as the box",
-        read: { type: "size", site: "surface", of: "width" },
+        read: { type: "size", site: "top", of: "width" },
         equals: 0.7,
         within: 1e-9,
       },
       {
         name: "the surface is as deep as the box",
-        read: { type: "size", site: "surface", of: "depth" },
+        read: { type: "size", site: "top", of: "depth" },
         equals: 0.55,
         within: 1e-9,
       },

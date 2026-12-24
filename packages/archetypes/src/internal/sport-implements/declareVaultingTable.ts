@@ -95,7 +95,7 @@ export function declareVaultingTable(
     ],
     sites: touching([
       {
-        id: "surface",
+        id: "top",
         kind: "surface",
         at: {
           part: "top",

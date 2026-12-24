@@ -44,7 +44,7 @@ test("keeps the bath bottom below the overflow by the authored freeboard", () =>
     AutoMovieArchetypeBathtub.create({ location: { file: "src/models/architecture/interior/AutoMovieArchetypeSanitary.test.ts", line: 43, column: 5 },  ...SANITARY_INPUTS.bathtub }, 4),
   )).model;
   const floor = bath.affordances.find(({ id }) => id === "bottom")!;
-  const rim = bath.affordances.find(({ id }) => id === "rim")!;
+  const rim = bath.affordances.find(({ id }) => id === "edge")!;
   assert.ok(Math.abs(rim.frame.translation.y - floor.frame.translation.y - 0.28) < 1e-9);
   assert.equal(bath.dimensions.waterDepth, 0.229);
   assert.ok(Math.abs(bath.properties!.mass - 140.6) < 1e-9);
@@ -59,6 +59,6 @@ test("measures seat and control heights from the transfer shower floor", () => {
     AutoMovieArchetypeShower.create({ location: { file: "src/models/architecture/interior/AutoMovieArchetypeSanitary.test.ts", line: 58, column: 5 },  ...SANITARY_INPUTS.shower, seat: 0.45, control: 1.1 }, 1),
   )).model;
   const y = (name: string) => shower.affordances.find(({ id }) => id === name)!.frame.translation.y;
-  assert.ok(Math.abs(y("seat") - y("tray") - 0.45) < 1e-9);
-  assert.ok(Math.abs(y("control") - y("tray") - 1.1) < 1e-9);
+  assert.ok(Math.abs(y("seat") - y("top") - 0.45) < 1e-9);
+  assert.ok(Math.abs(y("control") - y("top") - 1.1) < 1e-9);
 });

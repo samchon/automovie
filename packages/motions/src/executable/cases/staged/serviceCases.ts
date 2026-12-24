@@ -194,12 +194,12 @@ function serves(name: string, side: AutoMovieHumanSide, height: keyof typeof CAR
     seconds: 0.3 + 0.8 + goesAlong.lasts(gait) + 3.2, persons: [{ id: "a", moves: true }], boxes: [tableAt({ x: 0, y: high, z: 2.75 }, { x: 0.6, z: 0.3175 })],
     things: () => [loose(AutoMovieArchetypeServingTray.create({ location: here(), id: "tray", model: "grilltider", mass: 0.6, wall: 0.004 })), stands ? loose(glass) : lying(glass, { at: spot })],
     does: () => [
-      inHand.holds("tray", { a: onPart("tray", "palm"), b: facing(palm) }), propAct.shapes("bears", STAGE_START, side, FINGERS.eased, 0.2, null), propAct.keeps("carries", BEGIN, propAct.comes(palm, level, 0.8, within(5))),
+      inHand.holds("tray", { a: onPart("tray", "push"), b: facing(palm) }), propAct.shapes("bears", STAGE_START, side, FINGERS.eased, 0.2, null), propAct.keeps("carries", BEGIN, propAct.comes(palm, level, 0.8, within(5))),
       standsUntil("a", at("walks/begin")), goesAlong({ ...gait, id: "walks", from: at("carries/arrival"), carries: ["tray", ...(stands ? ["glass"] : [])] }), ...(stands ? [inHand.holds("glass", { a: onPart("glass"), b: onTray }, at("takes/lifts"))] : []),
       propAct.takes({ id: "takes", from: at("walks/end"), thing: "glass", grip: roundBody("glass", other, 0.06, 0.0375), lies: stands ? null : onTable, arrives: 0.7, closes: { ...ROUND, side: other }, holds: at("puts/leaves") }),
       propAct.puts({ id: "puts", from: at("takes/end"), thing: "glass", on: stands ? onTable : onTray, arrives: 0.8, clear: 0.05, returns: null }),
       seen.moved(onPart("a"), "walks/begin", "walks/end", { least: 1.9 }, seen.AHEAD), seen.past(onPart("tray", "leftHandle"), onPart("tray", "rightHandle"), seen.UP, ["carries/arrival", "puts/end"], { least: -0.04, most: 0.04 }),
-      stands ? seen.past(onPart("tray", "palm"), `${side}ShoulderTop`, side === "left" ? seen.LEFT : { x: -1, y: 0, z: 0 }, "walks/end", { least: 0.03 }) : seen.past(`${side}ShoulderTop`, onPart("tray", "palm"), seen.UP, "walks/end", { least: 0.15 }),
+      stands ? seen.past(onPart("tray", "push"), `${side}ShoulderTop`, side === "left" ? seen.LEFT : { x: -1, y: 0, z: 0 }, "walks/end", { least: 0.03 }) : seen.past(`${side}ShoulderTop`, onPart("tray", "push"), seen.UP, "walks/end", { least: 0.15 }),
       seen.apart(onPart("glass"), stands ? onTable : onTray, "puts/end", { most: 0.02 }),
     ],
   });
@@ -237,7 +237,7 @@ function shakes(): IStagedCase {
       propAct.leads("raises", at("takes/end"), tin, [[held(0, 0), 0.6]], within(15)), propAct.rounds({ id: "shakes", from: at("raises/arrival0"), end: tin, places: [[held(0.03, 0.09), 0.25], [held(-0.03, -0.09), 0.75], [held(0, 0), 1]], count: 7, seconds: 2 / 7, hold: within(15) }),
       propAct.brings("steadies", at("shakes/end"), [propAct.comes(tin, worldAt({ x: -0.12, y: 1.15, z: 0.34 }), 0.4, within(8))], at("uncaps/arrival0")),
       propAct.leads("uncaps", at("steadies/brought"), cap, [[shifted(tin, { x: 0.02, y: 0.3 }), 0.3]], within(25)), propAct.puts({ id: "lays", from: at("uncaps/arrival0"), thing: "cap", on: workBench.spot(0.3, 0.4), arrives: 0.6, returns: { side: "left" } }),
-      ...pours(at("uncaps/arrival0"), onPart("shaker", "pourMouth"), { turnX: { type: "held", value: 100 } }), propAct.puts({ id: "puts", from: at("pours/end"), thing: "shaker", on: rest, arrives: 0.6 }),
+      ...pours(at("uncaps/arrival0"), onPart("shaker", "mouth"), { turnX: { type: "held", value: 100 } }), propAct.puts({ id: "puts", from: at("pours/end"), thing: "shaker", on: rest, arrives: 0.6 }),
       seen.apart(onPart("cap", "grip"), onPart("shaker", "capSeat"), "pours/tipped", { least: 0.1 }),
     ],
   });
@@ -268,7 +268,7 @@ function steams(): IStagedCase {
     seconds: 8.6, boxes: [workBench()],
     things: () => [cup(), lying(AutoMovieArchetypePourVessel.create({ location: here(), id: "pitcher", kind: "pitcher", height: 0.17, diameter: 0.11, mass: 0.68 }, 1), { at: workBench.place(STAND.x, STAND.z), facing: 90 })],
     does: () => [
-      propAct.takes({ id: "takes", from: BEGIN, thing: "pitcher", grip: barGrip.join("right", { on: onPart("pitcher", "handle"), radius: 0.006, turn: 180, hold: "firm" }), lies: stands, arrives: 0.7, closes: { digits: ["Thumb", "Index", "Middle", "Ring", "Little"], open: "cupped" }, holds: at("puts/leaves") }),
+      propAct.takes({ id: "takes", from: BEGIN, thing: "pitcher", grip: barGrip.join("right", { on: onPart("pitcher", "grip"), radius: 0.006, turn: 180, hold: "firm" }), lies: stands, arrives: 0.7, closes: { digits: ["Thumb", "Index", "Middle", "Ring", "Little"], open: "cupped" }, holds: at("puts/leaves") }),
       propAct.brings("steams", at("takes/end"), [propAct.comes(pitcher, place(-0.15, TOP + 0.18, 0.4), 0.5, SQUARE)], 1.2), propAct.leads("comes", at("steams/end"), pitcher, [[swirl(0.025, 0), 0.4]]),
       propAct.rounds({ id: "swirls", from: at("comes/arrival0"), end: pitcher, places: propAct.circle(swirl, 0.025), count: 4, seconds: 0.4 }), ...pours(at("swirls/end"), onPart("pitcher", "lip"), { turnX: { type: "held", value: 70 } }),
       propAct.puts({ id: "puts", from: at("pours/end"), thing: "pitcher", on: stands, arrives: 0.7 }), seen.apart(pitcher, swirl(0, 0), ["comes/arrival0", "swirls/end"], { least: 0.02, most: 0.03 }),

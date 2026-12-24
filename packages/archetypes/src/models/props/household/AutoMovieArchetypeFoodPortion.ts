@@ -15,7 +15,7 @@ export namespace AutoMovieArchetypeFoodPortion {
    *
    * The portion is a slab standing on its underside at the origin, its width
    * along `X`. `top` is its upper face, the surface a knife saws and a fork's
-   * tines pin, facing `+Y`; `base` is the underside, the socket set on a plate;
+   * tines pin, facing `+Y`; `rest` is the underside, the socket set on a plate;
    * `pick` is the centre of its upper face, where a fork's tines or chopstick
    * tips take it.
    *
@@ -53,11 +53,11 @@ export namespace AutoMovieArchetypeFoodPortion {
    *
    * - `top`: the upper face at the portion's height, the surface a knife saws and
    *   a fork's tines pin, its width along `X` by its depth along `Z`.
-   * - `base`: the underside at the origin, the socket set down on a plate.
+   * - `rest`: the underside at the origin, the socket set down on a plate.
    * - `pick`: the centre of the upper face, a socket where a fork's tines or
    *   chopstick tips take the portion.
    */
-  export type Affordance = "top" | "base" | "pick";
+  export type Affordance = "top" | "rest" | "pick";
 
   /** The width, the height, the depth and the mass. */
   export type Dimension = keyof ISize;

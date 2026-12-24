@@ -15,7 +15,7 @@ export namespace AutoMovieArchetypeCamera {
    * Build an upright compact camera with the lens facing model `+Z`.
    *
    * The grip bar and shutter sit on `-X`, and the `support` grasp faces down
-   * from the far `+X` edge. The rear `screen` faces `-Z`. The lens frame is
+   * from the far `+X` edge. The rear `face` faces `-Z`. The lens frame is
    * at the recorded overall depth.
    *
    * @param params Source, optional scene id, a catalogue selection or the
@@ -56,19 +56,19 @@ export namespace AutoMovieArchetypeCamera {
    *   `height`. Its frame has `+Y` down and `+X` along `+Z`.
    * - `lens`: the lens's front, at the recorded overall depth, a working
    *   surface whose `+Y` points out along `+Z`.
-   * - `screen`: the rear screen on the `-Z` face, a surface whose `+Y` points out
+   * - `face`: the rear screen on the `-Z` face, a surface whose `+Y` points out
    *   along `-Z`, as large as the build's `display`, read with its `+X` toward
    *   `-X`.
    * - `button`: the shutter key in the top of the grip bar, an unrotated button
    *   the right index finger presses down into the bar.
    * - `viewfinder`: the window over the screen that the eye looks into, framed
-   *   like `screen`; present only on a camera built with one.
+   *   like `face`; present only on a camera built with one.
    */
   export type Affordance =
     | "button"
     | "grip"
     | "lens"
-    | "screen"
+    | "face"
     | "support"
     | "viewfinder";
 

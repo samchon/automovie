@@ -134,7 +134,7 @@ export function createCanoePaddleArchetype(
         length: own("gripLength"),
       },
       {
-        id: "topGrip",
+        id: "grip",
         kind: "handle",
         symmetry: "round",
         at: {
@@ -146,7 +146,7 @@ export function createCanoePaddleArchetype(
         length: own("topGripLength"),
       },
       {
-        id: "bladeTip",
+        id: "tip",
         kind: "surface",
         at: {
           part: null,

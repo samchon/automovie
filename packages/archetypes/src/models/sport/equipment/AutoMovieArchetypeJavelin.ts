@@ -26,9 +26,9 @@ export namespace AutoMovieArchetypeJavelin {
    * The affordance ids:
    *
    * - `grip`: the cord over the centre of gravity, taken from `-Z`.
-   * - `point`: the tip, its `+Y` out of the javelin.
+   * - `tip`: the tip, its `+Y` out of the javelin.
    */
-  export type Affordance = "grip" | "point";
+  export type Affordance = "grip" | "tip";
 
   /**
    * The free dimensions, metres unless stated:
@@ -110,7 +110,7 @@ export namespace AutoMovieArchetypeJavelin {
    *
    * It stands on its point at the origin, the shaft straight up along `+Y` to
    * its tail. `grip` is the cord binding over the centre of gravity, where the
-   * throwing hand closes, taken from `-Z`; `point` the metal tip, its `+Y`
+   * throwing hand closes, taken from `-Z`; `tip` the metal tip, its `+Y`
    * running out of the javelin, which the throw leads with and the landing
    * plants.
    *

@@ -44,9 +44,9 @@ export namespace AutoMovieArchetypeHighChair {
    *
    * - `seat`: the level place of the child, at the middle of the seat's front
    *   edge.
-   * - `tray`: the top of a tray, for plates and hands.
+   * - `top`: the top of a tray, for plates and hands.
    */
-  export type Affordance = "seat" | "tray";
+  export type Affordance = "seat" | "top";
 
   /**
    * The high chair's dimensions, metres unless stated:

@@ -185,7 +185,7 @@ export function createChisel(
     ],
     sites: touching([
       {
-        id: "handle",
+        id: "grip",
         kind: "handle",
         symmetry: "round",
         at: {

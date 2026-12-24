@@ -40,7 +40,7 @@ export namespace AutoMovieArchetypeGurney {
   /**
    * The affordance ids. The stretcher's head is toward `-Z`:
    *
-   * - `surface`: the mattress's top, the `litter` height plus the mattress
+   * - `top`: the mattress's top, the `litter` height plus the mattress
    *   `thickness` above the floor, an unrotated surface frame at its centre,
    *   `width` along `X` by `length` along `Z`, where a patient lies.
    * - `leftSide`, `rightSide`: the mattress's long edges on `+X` and `-X`, seats
@@ -62,7 +62,7 @@ export namespace AutoMovieArchetypeGurney {
     | AutoMovieArchetypeBed.CareRail
     | "leftSide"
     | "rightSide"
-    | "surface";
+    | "top";
 
   /**
    * Optional ID, build and values in the stretcher bands or a specimen's,

@@ -181,7 +181,7 @@ export namespace AutoMovieArchetypeScenicShip {
    * The affordance ids. The bow points along `+Z`, port is `+X`, and each deck
    * surface lies at the `freeboard` height with `+Y` up:
    *
-   * - `deck`: the passage, `walkway` wide and `straight` long, where crew walk
+   * - `top`: the passage, `walkway` wide and `straight` long, where crew walk
    *   fore and aft: along the port rail, or on the oared profile down the middle
    *   between the benches.
    * - `boarding`: the entry through the port rail amidships, a surface as long as
@@ -203,7 +203,7 @@ export namespace AutoMovieArchetypeScenicShip {
    *   lower corners.
    */
   export type Affordance =
-    | "deck"
+    | "top"
     | "boarding"
     | "aftDeck"
     | "helm"

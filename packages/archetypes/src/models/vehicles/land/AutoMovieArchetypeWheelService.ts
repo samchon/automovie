@@ -83,7 +83,7 @@ export namespace AutoMovieArchetypeWheelService {
   export type WrenchAffordance = "drive" | "grip";
 
   /** Crank travel, its carried grip, the linked rack and upward saddle. */
-  export type JackAffordance = "turn" | "handle" | "lift" | "saddle";
+  export type JackAffordance = "turn" | "grip" | "lift" | "saddle";
 
   /**
    * Build a hub with an outward pilot and an underside lift point.
@@ -160,7 +160,7 @@ export namespace AutoMovieArchetypeWheelService {
    * Build a ground-resting rack jack with one driven crank.
    *
    * `turn` winds from 0 about model +Z, `jackRise` for each full turn, until the
-   * saddle has risen by `jackLift`. `handle` travels around that pivot as a
+   * saddle has risen by `jackLift`. `grip` travels around that pivot as a
    * carried grip. The rack's `lift` follows from 0 to `jackLift` and raises
    * `saddle`. At rest the saddle is level with the hub's underside when
    * the two floor origins have equal height.

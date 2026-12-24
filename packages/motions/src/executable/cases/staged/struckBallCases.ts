@@ -94,7 +94,7 @@ function taken({ direction, leaves }: { readonly direction: IAutoMovieVector3; r
 
 /** Both hands swing the bat from over the right shoulder, and the ball goes to the left of the batter, where the pitcher stands. */
 function baseballHit(): IStagedCase {
-  const [strike, grip] = [onPart("bat", "strike"), onPart("bat", "primaryGrip")];
+  const [strike, grip] = [onPart("bat", "face"), onPart("bat", "primaryGrip")];
   const support = barGrip.join("left", { on: onPart("bat", "supportGrip"), radius: HANDLE, turn: 180 });
   const { gripTurn } = hitAct;
   return companyCase("sport-baseball-hit", {

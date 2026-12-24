@@ -35,12 +35,12 @@ export const petBowlCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the base is as wide as the base diameter",
-        read: { type: "size", site: "base", of: "width" },
+        read: { type: "size", site: "rest", of: "width" },
         equals: { read: { type: "dimension", id: "baseDiameter" } },
       },
       {
         name: "the base is wider than the rim's opening",
-        read: { type: "size", site: "base", of: "width" },
+        read: { type: "size", site: "rest", of: "width" },
         least: { read: { type: "dimension", id: "rimDiameter" } },
       },
       {
@@ -101,7 +101,7 @@ export const petBowlCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the base faces down",
-        read: { type: "angle", from: { site: "base", axis: "y" }, to: "y" },
+        read: { type: "angle", from: { site: "rest", axis: "y" }, to: "y" },
         equals: 180,
         within: 1e-6,
       },

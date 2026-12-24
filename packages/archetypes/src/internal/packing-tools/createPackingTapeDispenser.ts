@@ -387,7 +387,7 @@ export function createPackingTapeDispenser(
     ],
     sites: touching([
       {
-        id: "handle",
+        id: "grip",
         kind: "handle",
         symmetry: "none",
         at: {

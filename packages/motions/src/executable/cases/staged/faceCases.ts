@@ -179,7 +179,7 @@ const ON_BACK = { at: { x: 0, y: 0.06, z: 0 }, out: AXES.back, fingers: { x: -0.
 
 /** A place on the display, metres up from its middle and over the glass. */
 function onGlass(up: number, over: number): IAutoMovieFrameOffset {
-  return shifted(onPart("phone", "screen"), { y: over, z: -up });
+  return shifted(onPart("phone", "face"), { y: over, z: -up });
 }
 
 /** The eyes on something from the begin until an act of the face leaves. */
@@ -193,7 +193,7 @@ function phones(): readonly IStagedCase[] {
   const view: IAutoMovieFrameOffset = shifted(worldAt({ x: -0.08, y: 1.3, z: 0.36 }), undefined, turnedBy("x", -120));
   const thumb: IAutoMovieFrameReference = onPart("a", "rightThumbPad");
   const reads = (from: IAutoMovieInstantReference, works: AutoMovieMotionFace.IPresent["works"], lasts: number, returns: AutoMovieMotionFace.IPresent["returns"]) => AutoMovieMotionFace.present({
-    id: "reads", location: here(), from, shows: { type: "placed", end: onPart("phone", "screen"), target: view, hold: SQUARE }, arrives: 0.6, helps: [], aims: [], works, lasts, returns, stance: UNSTATED,
+    id: "reads", location: here(), from, shows: { type: "placed", end: onPart("phone", "face"), target: view, hold: SQUARE }, arrives: 0.6, helps: [], aims: [], works, lasts, returns, stance: UNSTATED,
   });
   const bows = (start: number, stays: number) => playRows("bows", start, [[0, { "head.flexion": 0 }], [0.5, { "head.flexion": 18 }], [stays, { "head.flexion": 18 }], [0.6, { "head.flexion": 0 }]]);
   // Against the front of the thigh with its top down.
@@ -203,7 +203,7 @@ function phones(): readonly IStagedCase[] {
     companyCase("face-scroll-phone", {
       seconds: 4.7, things: () => [phone()],
       does: () => [
-        inHand.pinched("phone", ON_BACK), pinches(HOLDING), ...watched(onPart("phone", "screen"), "reads/leaves"), bows(0.3, 2.6),
+        inHand.pinched("phone", ON_BACK), pinches(HOLDING), ...watched(onPart("phone", "face"), "reads/leaves"), bows(0.3, 2.6),
         reads(BEGIN, [
           { type: "presses", waits: 0.1, presses: { end: thumb, sites: [{ on: onPart("phone", "sideButtonPad"), when: 0.2, lasts: 0.1 }], hold: propAct.nearly(60), force: null, clear: 0.01 } },
           {
@@ -217,9 +217,9 @@ function phones(): readonly IStagedCase[] {
     companyCase("face-phone-from-pocket", {
       seconds: 5, things: () => [phone()],
       does: () => [
-        propAct.takes({ id: "takes", from: BEGIN, thing: "phone", grip: gripOf(grip), lies: pocket, base: "screen", arrives: 0.6, holds: at("stows/leaves") }), reads(at("takes/end"), [], 0.6, []), ...watched(onPart("phone", "screen"), "reads/leaves"), bows(1.1, 1.1),
-        propAct.puts({ id: "stows", from: at("reads/leaves"), thing: "phone", on: pocket, base: "screen", arrives: 0.7, returns: { arrives: 0.5 } }),
-        seen.moved(onPart("phone", "screen"), "takes/contact", "reads/shown", { least: 0.3 }, seen.UP), seen.apart(onPart("phone", "screen"), "rightPocketFront", "stows/end", { most: 0.02 }),
+        propAct.takes({ id: "takes", from: BEGIN, thing: "phone", grip: gripOf(grip), lies: pocket, base: "face", arrives: 0.6, holds: at("stows/leaves") }), reads(at("takes/end"), [], 0.6, []), ...watched(onPart("phone", "face"), "reads/leaves"), bows(1.1, 1.1),
+        propAct.puts({ id: "stows", from: at("reads/leaves"), thing: "phone", on: pocket, base: "face", arrives: 0.7, returns: { arrives: 0.5 } }),
+        seen.moved(onPart("phone", "face"), "takes/contact", "reads/shown", { least: 0.3 }, seen.UP), seen.apart(onPart("phone", "face"), "rightPocketFront", "stows/end", { most: 0.02 }),
       ],
     }),
   ];
@@ -244,7 +244,7 @@ function films(): readonly IStagedCase[] {
     return companyCase(name, {
       seconds: 0.3 + total + 0.6 + 0.4, ...(walker ? { persons: [{ id: "a" }, { id: "b", at: { x: -1.6, y: 0, z: 2.4 }, facing: 90, moves: true }] } : {}), things: () => [phone()],
       does: () => [
-        inHand.pinched("phone", ON_BACK), pinches(HOLDING), ...(walker ? [walks] : []), ...watched(onPart("phone", "screen"), "films/leaves"),
+        inHand.pinched("phone", ON_BACK), pinches(HOLDING), ...(walker ? [walks] : []), ...watched(onPart("phone", "face"), "films/leaves"),
         AutoMovieMotionFace.present({
           id: "films", location: here(), from: BEGIN, arrives: 0.7, works, lasts, returns: [goesHome({ arrives: 0.6 })], aims: [], stance: UNSTATED,
           shows: { type: "placed", end: onPart("phone", "lens"), hold: SQUARE, target: { type: "aimed", from: placed, axis: AXES.up, toward: target, upright: { axis: AXES.ahead, toward: lower } } },
@@ -256,7 +256,7 @@ function films(): readonly IStagedCase[] {
         top === "up"
           ? seen.past(onPart("phone", "topEdge"), onPart("phone", "microphone"), seen.UP, "films/shown", { least: 0.14 })
           : seen.past(onPart("phone", "topEdge"), onPart("phone", "microphone"), seen.LEFT, "films/shown", { least: 0.1 }),
-        ...(walker ? [seen.past(onPart("phone", "lens"), onPart("phone", "screen"), seen.LEFT, "films/shown", { most: -0.001 }), seen.past(onPart("phone", "lens"), onPart("phone", "screen"), seen.LEFT, "films/leaves", { least: 0.001 })] : []),
+        ...(walker ? [seen.past(onPart("phone", "lens"), onPart("phone", "face"), seen.LEFT, "films/shown", { most: -0.001 }), seen.past(onPart("phone", "lens"), onPart("phone", "face"), seen.LEFT, "films/leaves", { least: 0.001 })] : []),
       ],
     });
   };
@@ -276,19 +276,19 @@ function photographs(): IStagedCase {
       propAct.shapes("cups", BEGIN, "left", FINGERS.cupped, 0.7, at("photographs/leaves")),
       AutoMovieMotionFace.present({
         id: "photographs", location: here(), from: BEGIN, arrives: 0.7, lasts: 0.3, stance: UNSTATED, returns: [goesHome({ arrives: 0.6 })],
-        shows: { type: "laid", touch: { a: onPart("a", "noseBridge"), b: onPart("camera", "screen"), hold: propAct.nearly(20) } },
+        shows: { type: "laid", touch: { a: onPart("a", "noseBridge"), b: onPart("camera", "face"), hold: propAct.nearly(20) } },
         helps: [gripOf({ side: "left", on: onPart("camera", "support"), fingers: AXES.back, before: { z: 0.04 } })],
         aims: [{ frame: onPart("camera", "lens"), axis: AXES.up, toward: worldAt({ x: 0, y: 1.4, z: 3 }), within: 4, arrives: 0.7 }],
         works: [{ type: "presses", waits: 0.2, presses: { end: onPart("a", "rightIndexPad"), sites: [{ on: onPart("camera", "button"), when: 0.2, lasts: 0.1 }], hold: propAct.nearly(50), force: null, clear: 0.005 } }],
       }),
-      propAct.home(at("photographs/leaves"), "left", 0.6), seen.past(onPart("camera", "lens"), onPart("camera", "screen"), seen.AHEAD, "photographs/shown", { least: 0.02 }),
+      propAct.home(at("photographs/leaves"), "left", 0.6), seen.past(onPart("camera", "lens"), onPart("camera", "face"), seen.AHEAD, "photographs/shown", { least: 0.02 }),
     ],
   });
 }
 
 /** The phone at arm's length above the eyes, its screen back at them. */
 function selfie(): IStagedCase {
-  const [screen, eyes] = [onPart("phone", "screen"), onPart("a", "noseBridge")];
+  const [screen, eyes] = [onPart("phone", "face"), onPart("a", "noseBridge")];
   return companyCase("face-selfie-phone", {
     seconds: 2.8, things: () => [phone()],
     does: () => [

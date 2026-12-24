@@ -84,7 +84,7 @@ test("hooks the handle's loop behind the vessel at mid-height, its stubs reachin
     const bar = (axis: "x" | "y" | "z") =>
       archetypeExtent(reader, axis, ["handle"]);
     const handle = publication.model.affordances.find(
-      (site) => site.id === "handle",
+      (site) => site.id === "grip",
     )!;
     near(handle.frame.translation.y, height / 2, `${kind} at mid-height`, 1e-10);
     near(

@@ -27,7 +27,7 @@ export function declareTabletopSites<Dimension extends string = never>(
       aperture,
       length: aperture,
     },
-    { id: "base", kind: "socket", at: { part, align: { y: "min" } } },
+    { id: "rest", kind: "socket", at: { part, align: { y: "min" } } },
     { id: "top", kind: "socket", at: { part, align: { y: "max" } } },
   ];
 }

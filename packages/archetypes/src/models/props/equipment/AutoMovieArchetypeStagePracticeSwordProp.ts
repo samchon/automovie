@@ -37,13 +37,13 @@ export namespace AutoMovieArchetypeStagePracticeSwordProp {
    * - `grip`: the handle from its end, a handle both hands hold in a two-hand
    *   grip, framed at its middle with `+X` up the sword and `+Y` toward `-Z`;
    *   any turn about it is the same grasp.
-   * - `point`: the end cap's tip at the sword's `length`, a working surface whose
+   * - `tip`: the end cap's tip at the sword's `length`, a working surface whose
    *   `+Y` runs out along the sword, where a thrust lands.
    * - `edge`: the striking part on the `+Z` side, from `EDGE`'s start (0.77 of
    *   the length) or the author's `edgeStart` to the tip, a ledge as long as that part whose `+Y` faces out
    *   along `+Z` and whose `+X` runs up the sword.
    */
-  export type Affordance = "grip" | "point" | "edge";
+  export type Affordance = "grip" | "tip" | "edge";
 
   /**
    * The striking part as shares of the length from the handle's end: the

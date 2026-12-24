@@ -82,7 +82,7 @@ export namespace AutoMovieArchetypeDrinkware {
    * The affordance ids:
    *
    * - `body`: a power grip round the body, taken from the `-X` side; every kind.
-   * - `handle`: the centre of a mug's or a cup's hook bar.
+   * - `grip`: the centre of a mug's or a cup's hook bar.
    * - `stem`: a wine glass's stem, pinched.
    * - `neck`: a bottle's neck.
    * - `mouth`: a bottle's opening, a socket facing up.
@@ -90,7 +90,7 @@ export namespace AutoMovieArchetypeDrinkware {
    */
   export type Affordance =
     | "body"
-    | "handle"
+    | "grip"
     | "stem"
     | "neck"
     | "mouth"

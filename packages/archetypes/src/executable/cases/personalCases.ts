@@ -123,8 +123,8 @@ const THUMB_PASSES: IArchetypePromise = {
   name: "the thumb passes through the board",
   read: {
     type: "crossings",
-    from: { site: "hold", offset: { y: 0.02 } },
-    to: { site: "hold", offset: { y: -0.03 } },
+    from: { site: "grip", offset: { y: 0.02 } },
+    to: { site: "grip", offset: { y: -0.03 } },
     parts: ["board"],
   },
   equals: 0,
@@ -241,7 +241,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "hold" },
+          to: { site: "grip" },
           along: "y",
         },
         equals: {
@@ -300,7 +300,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         equals: 0,
       },
-      ...placedAt("hold", { y: -0.33, z: 0 }),
+      ...placedAt("grip", { y: -0.33, z: 0 }),
       ...placedAt("nape", { y: -0.0008 }),
       ...placedAt("wear", { y: -0.405, z: -0.0015 }),
     ],
@@ -475,7 +475,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "front" },
+          to: { site: "face" },
           along: "x",
         },
         equals: 0,
@@ -553,7 +553,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { parts: null, align: { x: "min" } },
-          to: { site: "hold" },
+          to: { site: "grip" },
           along: "x",
         },
         equals: 0.04,
@@ -573,7 +573,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { parts: null, align: { x: "min" } },
-          to: { site: "hold" },
+          to: { site: "grip" },
           along: "x",
         },
         equals: { read: { type: "dimension", id: "inset" } },

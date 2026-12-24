@@ -32,9 +32,9 @@ describe("AutoMovieArchetypeSpringboard", (): void => {
       assertNear(archetypeExtent(reader, "y", ["base"]).low, 0, "the base on the floor");
       assertNear(archetypeExtent(reader, "z", ["base"]).high, size.length! / 2, "the base under the far end");
       assertNear(archetypeExtent(reader, "z", ["base"]).size, size.baseLength!, "the base's length");
-      assertNear(site("surface").y, size.height!, "landing height");
-      assertNear(site("surface").z, size.crest! - size.length! / 2, "landing at the crest");
-      assertNear(affordance("surface").depth!, 2 * (size.length! - size.crest!), "the level run");
+      assertNear(site("top").y, size.height!, "landing height");
+      assertNear(site("top").z, size.crest! - size.length! / 2, "landing at the crest");
+      assertNear(affordance("top").depth!, 2 * (size.length! - size.crest!), "the level run");
       assert.equal(model.spans.length, springs);
     }
   });
@@ -42,7 +42,7 @@ describe("AutoMovieArchetypeSpringboard", (): void => {
   test("turns down about its run-up edge as far as stated and stays above its base", (): void => {
     const { reader, site } = prepareArchetype(AutoMovieArchetypeSpringboard.create({ location, ...junior }));
     const angle = 6 * Math.PI / 180;
-    const pressed = site("surface", { press: [6] });
+    const pressed = site("top", { press: [6] });
     assertNear(pressed.y, 0.04 + 0.11 * Math.cos(angle) - 0.6 * Math.sin(angle), "the crest goes down");
     const rest = archetypeExtent(reader, "y", ["base"]);
     assert.deepEqual(archetypeExtent(reader, "y", ["base"], { press: [6] }), rest);

@@ -54,14 +54,14 @@ export namespace AutoMovieArchetypeNecklace {
   });
 
   /**
-   * Rear `wear` and pendant `front` sockets, inner `opening`, and opposed
+   * Rear `wear` and pendant `face` sockets, inner `mouth`, and opposed
    * `holdLeft` and `holdRight` along the loop. `clasp` is a chain's gate at the
    * back, a hinge about `+Z` that swings its free end up to open.
    */
   export type Affordance =
     | "wear"
-    | "front"
-    | "opening"
+    | "face"
+    | "mouth"
     | "holdLeft"
     | "holdRight"
     | "clasp";

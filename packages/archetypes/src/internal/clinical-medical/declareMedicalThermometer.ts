@@ -172,7 +172,7 @@ export function declareMedicalThermometer(
         },
       },
       {
-        id: "display",
+        id: "face",
         kind: "surface",
         direction: "normal",
         at: { part: "screen", align: { y: "max" }, facing: UP },

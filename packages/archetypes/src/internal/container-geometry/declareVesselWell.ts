@@ -90,7 +90,7 @@ export function declareVesselWell(
     ],
     sites: [
       {
-        id: "rim",
+        id: "edge",
         kind: "surface",
         at: { part: null, offset: { y: height } },
         width: quantity("diameter"),
@@ -157,7 +157,7 @@ interface IVesselWell {
     Dimension
   >[];
   sites: readonly IAutoMovieModelDeclaration.INode<
-    IAutoMovieModelSite<"rim" | "inside">,
+    IAutoMovieModelSite<"edge" | "inside">,
     Dimension
   >[];
 

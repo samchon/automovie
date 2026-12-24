@@ -35,7 +35,7 @@ const SEAMS = [
   "mouth-1",
   "mouth-end--1",
   "mouth-end-1",
-  "base",
+  "rest",
 ] as const;
 
 /**
@@ -319,7 +319,7 @@ export function createZipperPouchArchetype(
         ],
       ),
       {
-        id: "base",
+        id: "rest",
         kind: "surface",
         at: { part: "bottom", align: { y: "max" } },
         width: WIDTH,

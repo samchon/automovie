@@ -54,7 +54,7 @@ export function declareFireRing(
     connections: [{ parent: { part: null }, child: { part: "plate" } }],
     sites: touching([
       {
-        id: "rim",
+        id: "edge",
         kind: "ledge",
         direction: "normal",
         at: {

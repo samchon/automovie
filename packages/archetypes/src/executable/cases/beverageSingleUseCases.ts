@@ -55,7 +55,7 @@ export const beverageSingleUseCases: Readonly<Record<string, IArchetypeCase>> = 
     },
     promises: [
       RESTING_PROMISE, MASS_PROMISE, spanPromise("y", "height"), facingPromise("lip", "y", 0),
-      { name: "a drink falls into the cup", read: { type: "crossings", from: { site: "opening", offset: { y: 0.05 } }, to: { site: "opening", offset: { y: -0.1 } } }, equals: 0 },
+      { name: "a drink falls into the cup", read: { type: "crossings", from: { site: "mouth", offset: { y: 0.05 } }, to: { site: "mouth", offset: { y: -0.1 } } }, equals: 0 },
       { name: "the mouth drinks from the rim", read: { type: "distance", from: { site: "lip" }, to: { parts: ["wall"], align: { y: "max" } }, along: "y" }, equals: 0, within: 1e-9 },
     ],
   },

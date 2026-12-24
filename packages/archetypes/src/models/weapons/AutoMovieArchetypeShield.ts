@@ -85,7 +85,7 @@ export namespace AutoMovieArchetypeShield {
    *   beside the middle, its length along `+Y`.
    * - `face`: the whole front, facing `+Z`, as wide and as high as the diameter.
    * - `boss`: the top of the boss's dome, facing `+Z`.
-   * - `rim`: the top of the edge, facing up.
+   * - `edge`: the top of the edge, facing up.
    * - `forearm`: the rear loop's interior on the strapped stage shield.
    * - `rim-negative-x` and `rim-positive-x`: lateral marks on the strapped stage
    *   shield.
@@ -96,7 +96,7 @@ export namespace AutoMovieArchetypeShield {
     | "grip"
     | "face"
     | "boss"
-    | "rim"
+    | "edge"
     | "slung"
     | "forearm"
     | "rim-negative-x"

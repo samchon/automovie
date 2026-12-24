@@ -104,12 +104,12 @@ export namespace AutoMovieArchetypeStageBladeProp {
    * The affordance ids:
    *
    * - `grip`: the shaft handle for posing the performer, approached from `-Z`.
-   * - `point`: the tip of the end cap, facing along `+Y`, the contact a thrust or
+   * - `tip`: the tip of the end cap, facing along `+Y`, the contact a thrust or
    *   a touch is read from.
    * - `edge`: on a sabre, a shinai and a longsword, the striking part's edge on
    *   the `+Z` side, facing `+Z`, as long as that part.
    */
-  export type Affordance = "grip" | "point" | "edge";
+  export type Affordance = "grip" | "tip" | "edge";
 
   /**
    * The sizes, metres but for `mass`:

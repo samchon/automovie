@@ -107,7 +107,7 @@ export function createRubberStamp(
     ],
     sites: touching([
       {
-        id: "handle",
+        id: "grip",
         kind: "handle",
         symmetry: "round",
         at: {

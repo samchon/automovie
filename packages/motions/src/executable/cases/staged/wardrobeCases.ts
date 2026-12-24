@@ -201,12 +201,12 @@ function packOn(): IStagedCase {
     does: () => [
       inHand.holds("pack", barGrip.join("left", HANDLE), at("puts/leaves")), propAct.shapes("grips", STAGE_START, "left", FINGERS.gripped, 0.2, at("puts/leaves")),
       propAct.puts({
-        id: "puts", from: BEGIN, thing: "pack", on: ON_BACK, base: "wearBack", arrives: 0.6, clear: 0.1, releases: 1.4, returns: null,
-        through: [propAct.comes(onPart("pack", "wearBack"), facing(panelAt(-0.17, -0.61)), 1, propAct.within(25))],
+        id: "puts", from: BEGIN, thing: "pack", on: ON_BACK, base: "wear", arrives: 0.6, clear: 0.1, releases: 1.4, returns: null,
+        through: [propAct.comes(onPart("pack", "wear"), facing(panelAt(-0.17, -0.61)), 1, propAct.within(25))],
       }),
       ...arm("right arm", at("puts/contact"), "right", "in"), propAct.home(at("right arm/arrival1"), "right", 0.4), ...arm("left arm", at("puts/leaves"), "left", "in"), propAct.home(at("left arm/arrival1"), "left", 0.4),
       ...SIDES.flatMap((side) => propAct.steadies(`${side} strap`, side, at("left arm/arrival1", 0.5), barGrip.join(side, { on: onPart("pack", `${side}Strap`), radius: 0.01 }), 0.5, at("left arm/arrival1", 1.8))),
-      seen.past(onPart("pack", "wearBack"), "sternum", { x: 0, y: 0, z: -1 }, ["puts/contact", "left arm/arrival1"], { least: 0.05 }),
+      seen.past(onPart("pack", "wear"), "sternum", { x: 0, y: 0, z: -1 }, ["puts/contact", "left arm/arrival1"], { least: 0.05 }),
     ],
   });
 }
@@ -216,10 +216,10 @@ function packOff(): IStagedCase {
   return companyCase("wardrobe-backpack-off", {
     seconds: 6.6, things: () => [inHand.loose(pack())], boxes: [workBench()],
     does: () => [
-      propAct.joins("pack worn", STAGE_START, { a: onPart("pack", "wearBack"), b: facing(ON_BACK) }, at("takes/lifts")), ...arm("left arm", BEGIN, "left", "out"),
+      propAct.joins("pack worn", STAGE_START, { a: onPart("pack", "wear"), b: facing(ON_BACK) }, at("takes/lifts")), ...arm("left arm", BEGIN, "left", "out"),
       propAct.takes({
         id: "takes", from: at("left arm/arrival1"), thing: "pack", grip: propAct.worked(barGrip.join("left", HANDLE)), lies: null, arrives: 0.7, loads: 1.25, closes: { side: "left", digits: ["Thumb", "Index", "Middle", "Ring", "Little"], open: "cupped" }, holds: at("puts/leaves"),
-        carry: propAct.comes(onPart("pack", "wearBack"), facing(panelAt(0.43, 0.17)), 0.9, propAct.within(40)),
+        carry: propAct.comes(onPart("pack", "wear"), facing(panelAt(0.43, 0.17)), 0.9, propAct.within(40)),
       }),
       ...arm("right arm", at("takes/contact"), "right", "out"), propAct.home(at("right arm/arrival1"), "right", 0.6),
       propAct.puts({ id: "puts", from: at("takes/end"), thing: "pack", on: workBench.spot(0.1, 0.5), hold: propAct.nearly(3), arrives: 0.8, clear: 0.05, returns: { side: "left", arrives: 0.6 } }),

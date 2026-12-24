@@ -34,7 +34,7 @@ export namespace AutoMovieArchetypeBathtub {
    * The affordance ids. The bath stands against the wall at `Z = 0`, its length
    * along `X` and its apron, the front wall, on `+Z`:
    *
-   * - `rim`: the apron top's outer edge at the `rim` height, a ledge the bath's
+   * - `edge`: the apron top's outer edge at the `edge` height, a ledge the bath's
    *   `length` long with `+Y` up and `+X` along it, where a hand steadies the
    *   bather and which a step in or out clears.
    * - `top`: the apron's top face at rim height, an unrotated surface frame at
@@ -53,7 +53,7 @@ export namespace AutoMovieArchetypeBathtub {
    */
   export type Affordance =
     | "bottom"
-    | "rim"
+    | "edge"
     | "top"
     | "seat"
     | "backrest";

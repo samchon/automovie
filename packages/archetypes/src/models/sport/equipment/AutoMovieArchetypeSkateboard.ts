@@ -64,7 +64,7 @@ export namespace AutoMovieArchetypeSkateboard {
    * The affordance ids. Left and right are those of a board that rolls nose
    * first, so its left is `-X`.
    *
-   * - `deck`: the flat deck's top at its centre, an unrotated surface frame with
+   * - `top`: the flat deck's top at its centre, an unrotated surface frame with
    *   `+Y` up, the deck's `width` along `X` and the flat's length along `Z`.
    * - `nose`, `tail`: the upper edges of the kicked ends on `-Z` and `+Z`,
    *   ledges as long as the straight run between an end's rounded corners, with
@@ -89,7 +89,7 @@ export namespace AutoMovieArchetypeSkateboard {
    *   board nose first.
    */
   export type Affordance =
-    | "deck"
+    | "top"
     | "nose"
     | "tail"
     | "frontStance"

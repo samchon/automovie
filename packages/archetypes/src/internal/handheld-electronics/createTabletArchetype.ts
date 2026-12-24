@@ -17,7 +17,7 @@ import { deviceOutline } from "./deviceOutline";
 import { drawHandheldDevice } from "./drawHandheldDevice";
 
 /**
- * An upright tablet with its `screen` facing model `+Z`: a metal shell under one
+ * An upright tablet with its `face` toward model `+Z`: a metal shell under one
  * plate of glass, a bezel round the display, a power key in the top edge and a
  * lens on the back. What the display shows belongs to the renderer.
  */
@@ -125,7 +125,7 @@ export function createTabletArchetype(
         length: height,
       },
       {
-        id: "screen",
+        id: "face",
         kind: "surface",
         direction: "normal",
         at: {

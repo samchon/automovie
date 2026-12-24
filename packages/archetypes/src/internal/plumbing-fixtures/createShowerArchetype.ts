@@ -187,7 +187,7 @@ export function createShowerArchetype(
     ],
     sites: touching([
       {
-        id: "tray",
+        id: "top",
         kind: "surface",
         at: {
           part: "tray",

@@ -95,7 +95,7 @@ export function declareConsole(
     ],
     sites: touching([
       {
-        id: "surface",
+        id: "top",
         kind: "surface",
         at: { part: "surface", align: { y: "max" } },
         width,

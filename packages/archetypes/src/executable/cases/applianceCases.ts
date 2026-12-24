@@ -383,7 +383,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { parts: ["shelf"], align: { z: "max" } },
-          to: { site: "screen" },
+          to: { site: "face" },
           along: "z",
         },
         equals: -0.2,
@@ -440,7 +440,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: { y: 0 } },
-          to: { site: "display" },
+          to: { site: "face" },
           along: "y",
         },
         equals: 1.2 + 0.05 + 0.15 + 0.08,

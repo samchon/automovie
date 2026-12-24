@@ -40,7 +40,7 @@ export namespace AutoMovieArchetypePhone {
    *
    * - `grip`: the power grip on the back over the lower part.
    * - `pinch`: the lateral pinch across the case near the bottom.
-   * - `screen`: the centred front display.
+   * - `face`: the centred front display.
    * - `lens`: the rear lens high on the back.
    * - `earpiece`: the front receiver near the top.
    * - `microphone`: the bottom edge microphone facing down and forward.
@@ -56,7 +56,7 @@ export namespace AutoMovieArchetypePhone {
     | "lens"
     | "microphone"
     | "pinch"
-    | "screen"
+    | "face"
     | "selfiePinch"
     | "sideButton"
     | "sideButtonPad"

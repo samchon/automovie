@@ -56,7 +56,7 @@ export namespace AutoMovieArchetypeBench {
   /**
    * The affordance ids:
    *
-   * - `surface`: the top, lain on along `Z`; the back pad of an adjustable bench.
+   * - `top`: the top, lain on along `Z`; the back pad of an adjustable bench.
    * - `seat`: the top's `+Z` end, sat on facing `+Z`; the seat pad of an
    *   adjustable bench.
    * - `edge`: the middle of the long `+X` side of the top or the back pad, which
@@ -71,7 +71,7 @@ export namespace AutoMovieArchetypeBench {
    * - `seatAngle`: the seat pad's hinge, degrees, positive with the front edge up.
    */
   export type Affordance =
-    | "surface" | "seat" | "edge"
+    | "top" | "seat" | "edge"
     | "headLeft" | "headRight" | "legHold"
     | "backAngle" | "seatAngle";
 

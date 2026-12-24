@@ -159,7 +159,7 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
           }),
         parts: ["board"],
         along: "x",
-        held: ["hold"],
+        held: ["grip"],
       },
     ]),
   ),
@@ -171,7 +171,7 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
       }),
     parts: ["wall--1", "end--1", "wall-1", "end-1"],
     along: "y",
-    held: ["mouth--1", "mouth-1", "mouth-end--1", "mouth-end-1", "base"],
+    held: ["mouth--1", "mouth-1", "mouth-end--1", "mouth-end-1", "rest"],
   },
   "paper sheet": {
     create: (sheet) =>

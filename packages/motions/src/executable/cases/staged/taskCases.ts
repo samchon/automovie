@@ -120,7 +120,7 @@ function vacuums(): IStagedCase {
       return [{ ...model, body: { ...body, start: { ...body.start!, values: [{ of: "neckHinge", value: 40 }] } } }];
     },
     does: () => [
-      inHand.round("right", "cleaner", "handle", REFERENCE.handleDiameter / 2), propAct.shapes("grips", STAGE_START, "right", FINGERS.gripped, 0.3, null),
+      inHand.round("right", "cleaner", "grip", REFERENCE.handleDiameter / 2), propAct.shapes("grips", STAGE_START, "right", FINGERS.gripped, 0.3, null),
       propAct.slides({ id: "goes", from: BEGIN, on: shifted(onPart("ground", "top"), { x: -0.2, z: 0.75 }), end: head, arrives: 0.4, tilt: 3, points: [[0, 0], [0, stroke, 0.9], [0, 0, 0.7]] }),
       seen.moved(head, "goes/begin", "goes/end", { least: -0.02, most: 0.02 }, seen.AHEAD),
     ],

@@ -35,7 +35,7 @@ describe("AutoMovieArchetypeSled", (): void => {
       assertNear(archetypeExtent(reader, "y").low, 0, "floor");
       assertNear(archetypeExtent(reader, "y").size, size.height, "height");
       assertNear(model.properties!.mass, size.mass, "mass");
-      assertNear(site("deck").y, params.base, "deck");
+      assertNear(site("top").y, params.base, "deck");
       assertNear(site("left").x, params.spacing / 2, "left pole");
       assertNear(site("right").x, -params.spacing / 2, "right pole");
       assertNear(affordance("left").aperture!, params.pole, "pole");

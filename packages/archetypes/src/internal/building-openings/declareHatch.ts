@@ -96,7 +96,7 @@ export function declareHatch(
         depth: width,
       },
       {
-        id: "opening",
+        id: "mouth",
         kind: "aperture",
         at: {
           part: "curb-ladder",

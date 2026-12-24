@@ -37,7 +37,7 @@ export function declarePuck(
     sites: touching([
       ...declareBallSites("power", length),
       {
-        id: "rim",
+        id: "edge",
         kind: "surface",
         direction: "normal",
         at: {

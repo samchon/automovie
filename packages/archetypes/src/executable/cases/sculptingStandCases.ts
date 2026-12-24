@@ -56,13 +56,13 @@ export const sculptingStandCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => stand(),
     state: { turn: 90 },
     promises: [
-      facingPromise("rim", "x", 0),
+      facingPromise("edge", "x", 0),
       {
         name: "the rim goes round the axis",
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "rim" },
+          to: { site: "edge" },
           along: "x",
         },
         equals: { read: { type: "dimension", id: "discDiameter" }, times: 0.5 },
@@ -74,10 +74,10 @@ export const sculptingStandCases: Readonly<Record<string, IArchetypeCase>> = {
     state: { turn: 180 },
     promises: [
       MASS_PROMISE,
-      facingPromise("rim", "z", 180),
+      facingPromise("edge", "z", 180),
       {
         name: "the fingers take the author's own run of the edge",
-        read: { type: "size", site: "rim", of: "length" },
+        read: { type: "size", site: "edge", of: "length" },
         equals: { read: { type: "dimension", id: "rimLength" } },
       },
       {

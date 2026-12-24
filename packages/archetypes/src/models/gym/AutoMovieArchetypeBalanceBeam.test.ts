@@ -37,8 +37,8 @@ describe("AutoMovieArchetypeBalanceBeam", (): void => {
           archetypeExtent(reader, axis, ["beam"]).size,
           `the pad's section along ${axis}`,
         );
-      assertNear(site("surface").y, size.height!, "the walked top");
-      assertNear(affordance("surface").width!, size.width!, "its width");
+      assertNear(site("top").y, size.height!, "the walked top");
+      assertNear(affordance("top").width!, size.width!, "its width");
     }
   });
 

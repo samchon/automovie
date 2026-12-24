@@ -1478,7 +1478,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       }),
     promises: [
       ...placedAt("tip", { x: 0, y: 0.5, z: 0 }),
-      ...placedAt("socket", { x: 0, y: 0, z: -0.03 }),
+      ...placedAt("mount", { x: 0, y: 0, z: -0.03 }),
       {
         name: "the slot is open for the stud toward the socket's lower end",
         read: {

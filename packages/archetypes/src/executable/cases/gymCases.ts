@@ -203,7 +203,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeBench.create({ location: { file: "src/executable/cases/gymCases.ts", line: 174, column: 50 }, ...GYM_INPUTS.adjustableBench }),
     promises: [
       FLOOR,
-      atHeight("surface", dimension("height")),
+      atHeight("top", dimension("height")),
       atHeight("seat", dimension("height")),
       spans("z", "back", ["back-pad"]),
       spans("z", "seat", ["seat-pad"]),
@@ -471,12 +471,12 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
       FLOOR,
       spans("y", "height"),
       spans("z", "length"),
-      atHeight("surface", dimension("height")),
+      atHeight("top", dimension("height")),
       spans("x", "sectionWidth", ["beam"]),
       spans("y", "sectionDepth", ["beam"]),
       {
         name: "the walked surface is the beam's top width",
-        read: { type: "size", site: "surface", of: "width" },
+        read: { type: "size", site: "top", of: "width" },
         equals: dimension("width"),
         within: 1e-9,
       },
@@ -592,7 +592,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
       spans("x", "width"),
       spans("y", "thickness"),
       spans("z", "length"),
-      atHeight("surface", dimension("thickness")),
+      atHeight("top", dimension("thickness")),
     ],
   },
   "gym-heavy-bag": {
@@ -716,7 +716,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "palm" },
+          to: { site: "push" },
           along: "y",
         },
         equals: 0,
@@ -803,7 +803,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
       FLOOR,
       spans("x", "width"),
       spans("z", "length"),
-      atHeight("surface", dimension("height")),
+      atHeight("top", dimension("height")),
     ],
   },
   "gym-still-rings": {

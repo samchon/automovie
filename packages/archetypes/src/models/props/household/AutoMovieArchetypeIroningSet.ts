@@ -47,7 +47,7 @@ export namespace AutoMovieArchetypeIroningSet {
   /**
    * Places and controls:
    *
-   * - `handle`: the iron's carrying bar.
+   * - `grip`: the iron's carrying bar.
    * - `soleplate`: the iron's ironing face, facing down.
    * - `heelRest`: the back face the iron stands on when set down upright.
    * - `steamButton`, `dial`: the button on the bar and the heat knob.
@@ -60,7 +60,7 @@ export namespace AutoMovieArchetypeIroningSet {
    * - `outerFrame`, `innerFrame`: the crossed legs, which follow the board.
    */
   export type Affordance =
-    | "handle"
+    | "grip"
     | "soleplate"
     | "heelRest"
     | "steamButton"

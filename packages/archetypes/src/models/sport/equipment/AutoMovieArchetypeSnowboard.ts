@@ -39,7 +39,7 @@ export namespace AutoMovieArchetypeSnowboard {
    * The affordance ids. Left and right are those of a board that slides nose
    * first, so its left is `-X`. Each site is an unrotated frame with `+Y` up:
    *
-   * - `deck`: the board's top at its waist, the centre, the waist's width along
+   * - `top`: the board's top at its waist, the centre, the waist's width along
    *   `X` and as long along `Z` as the board lies on the snow.
    * - `frontBinding`, `rearBinding`: the tops of the binding pads, `stance` apart
    *   about the centre, the front one toward the nose on `-Z`, where the
@@ -52,7 +52,7 @@ export namespace AutoMovieArchetypeSnowboard {
    * `frontStrap` and `rearStrap` are the straps' joints, degrees from closed.
    */
   export type Affordance =
-    | "deck"
+    | "top"
     | "frontBinding"
     | "rearBinding"
     | "leftEdge"

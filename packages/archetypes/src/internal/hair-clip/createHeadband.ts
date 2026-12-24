@@ -89,7 +89,7 @@ export function createHeadband(
         }),
       ),
       {
-        id: "crownWear",
+        id: "wear",
         kind: "socket",
         at: {
           part: "arch",

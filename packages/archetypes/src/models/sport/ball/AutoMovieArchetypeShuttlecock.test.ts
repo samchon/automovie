@@ -112,7 +112,7 @@ test("reports a cork, quills and vanes that do not fit each other", (): void => 
 
 test("points the grip and the strike face down through the cork, which leads in flight", (): void => {
   const shuttle = requireArchetypeFixture(compiler.model.compile(declare({ corkHeight: 0.022 }, 1)));
-  for (const [id, height] of [["grip", shuttle.model.dimensions.corkDiameter! / 2], ["strike", 0]] as const) {
+  for (const [id, height] of [["grip", shuttle.model.dimensions.corkDiameter! / 2], ["face", 0]] as const) {
     const { frame } = shuttle.model.affordances.find((site) => site.id === id)!;
     assert.ok(Math.abs(AutoMovieGeometryTransform.axis(frame, "y").y + 1) <= 1e-12, `${id} faces down`);
     assert.ok(Math.abs(frame.translation.y - height) <= 1e-12, `${id} height`);

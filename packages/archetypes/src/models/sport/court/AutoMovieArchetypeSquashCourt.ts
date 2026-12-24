@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeSquashCourt {
    * floor's centre, and the scene's ground is the floor.
    *
    * A ball is out above a wall's out line, so the walls stand to their lines:
-   * what they return is in play. `front`, `back` and `tin` are the walls' and
+   * what they return is in play. `face`, `back` and `tin` are the walls' and
    * the tin's centres on their faces, `t` the floor's short-line centre a rally
    * returns to. Left is `+X`, the left of a player who faces the front wall.
    *
@@ -45,10 +45,10 @@ export namespace AutoMovieArchetypeSquashCourt {
 
   /* Companion types and constants of {@link AutoMovieArchetypeSquashCourt.create}. */
   /**
-   * `front` and `back`, the walls' centres; `tin`, the tin's top centre; `t`,
+   * `face` and `back`, the walls' centres; `tin`, the tin's top centre; `t`,
    * the short line's centre on the floor.
    */
-  export type Affordance = "front" | "back" | "tin" | "t";
+  export type Affordance = "face" | "back" | "tin" | "t";
 
   /**
    * The sizes that are the reference's unless the author states them, metres:

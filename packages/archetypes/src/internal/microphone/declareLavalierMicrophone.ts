@@ -241,7 +241,7 @@ export function declareLavalierMicrophone(
     ],
     sites: touching([
       {
-        id: "clip",
+        id: "mount",
         kind: "handle",
         symmetry: "none",
         at: {

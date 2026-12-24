@@ -58,7 +58,7 @@ describe("stage prop blades", (): void => {
       near(extent.low, 0, `${kind} starts at the handle`);
       near(extent.high, length, `${kind} ends at its length`);
       assert.equal(model.model.affordances.find(({ id }) => id === "grip")!.kind, "handle");
-      assert.equal(model.model.affordances.find(({ id }) => id === "point")!.kind, "surface");
+      assert.equal(model.model.affordances.find(({ id }) => id === "tip")!.kind, "surface");
       const hasEdge = model.model.affordances.some(({ id }) => id === "edge");
       assert.equal(hasEdge, kind !== "foil" && kind !== "epee", kind);
       assert.deepEqual(inspectArchetypeModel(compiler, model.publication), []);
@@ -74,7 +74,7 @@ describe("stage prop blades", (): void => {
         ),
       );
       near(archetypeExtent(model.reader, "y").high, 1.1, kind);
-      assert.equal(model.model.affordances.find(({ id }) => id === "point")!.kind, "surface");
+      assert.equal(model.model.affordances.find(({ id }) => id === "tip")!.kind, "surface");
       assert.equal(
         model.model.affordances.some(({ id }) => id === "edge"),
         kind === "sabre",
@@ -136,8 +136,8 @@ describe("stage prop shafts and ornaments", (): void => {
     near(vertical.low, 0, "mace foot");
     near(vertical.high, height, "mace");
     const grip = model.model.affordances.find(({ id }) => id === "grip")!;
-    const point = model.model.affordances.find(({ id }) => id === "point")!;
-    const strike = model.model.affordances.find(({ id }) => id === "strike")!;
+    const point = model.model.affordances.find(({ id }) => id === "tip")!;
+    const strike = model.model.affordances.find(({ id }) => id === "face")!;
     assert.equal(grip.kind, "handle");
     assert.ok(Math.abs(point.frame.translation.y - height) <= 1e-12);
     assert.ok(
@@ -225,8 +225,8 @@ describe("stage prop shafts and ornaments", (): void => {
     assert.ok(width(shuo) < width(mace), "the shuo is narrower than the mace");
     const side = archetypeExtent(halberd.reader, "x");
     assert.ok(side.high > 2 * -side.low, "the halberd has a side ornament");
-    const point = mace.model.affordances.find(({ id }) => id === "point")!;
-    const strike = mace.model.affordances.find(({ id }) => id === "strike")!;
+    const point = mace.model.affordances.find(({ id }) => id === "tip")!;
+    const strike = mace.model.affordances.find(({ id }) => id === "face")!;
     assert.ok(Math.abs(point.frame.translation.y - height) <= 1e-12);
     assert.ok(
       Math.abs(

@@ -58,7 +58,7 @@ export const outdoorCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { parts: null, align: { y: "min" } },
-          to: { site: "rim" },
+          to: { site: "edge" },
           along: "y",
         },
         equals: { read: { type: "dimension", id: "height" } },
@@ -96,7 +96,7 @@ export const outdoorCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "rim" },
+          to: { site: "edge" },
           along: "z",
         },
         equals: 0.595,

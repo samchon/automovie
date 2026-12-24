@@ -74,7 +74,7 @@ export function declarePoolEdge(
       },
     ],
     sites: touching([
-      { id: "deck", kind: "surface", at: { part: null }, width },
+      { id: "top", kind: "surface", at: { part: null }, width },
       {
         id: "deckFace",
         kind: "surface",
@@ -235,7 +235,7 @@ export function declarePoolEdge(
         length: platformSize,
       },
       {
-        id: "front",
+        id: "face",
         kind: "ledge",
         at: { part: "top", align: { y: "max", z: "max" } },
         length: platformSize,

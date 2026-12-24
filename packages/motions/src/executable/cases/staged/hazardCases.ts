@@ -224,7 +224,7 @@ function bears(): readonly IAutoMovieStagingStatement[] {
 
 /** The phone before the chest is read, then the third tread is looked at, and then the phone again. */
 function phoned(): readonly IAutoMovieStagingStatement[] {
-  const [screen, tread] = [onPart("phone", "screen"), onPart("stairs", "step3")];
+  const [screen, tread] = [onPart("phone", "face"), onPart("stairs", "step3")];
   return [
     inHand.pinched("phone", { at: { x: 0, y: 0.06, z: 0 }, out: AXES.back, fingers: { x: -0.5, y: 0.8660254, z: 0 }, before: { y: 0.02, z: 0.03 } }), propAct.shapes("right closes", STAGE_START, "right", PHONED, 0.2, null),
     propAct.keeps("phone stays", STAGE_START, propAct.comes(onPart("a", "rightPalm"), handAt("right", { ...limbs.reach(0.03, 0.09, 0.57), fingers: { x: -0.5, y: 0.7, z: 0.5 }, palm: { x: 0, y: 0.6, z: -0.8 } }), 0.6, propAct.within(25))),

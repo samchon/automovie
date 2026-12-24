@@ -144,7 +144,7 @@ function teeth(): IStagedCase {
 
 /** A palm that looks up below the spout, some metres to its side. The second axis of the spout looks down, and its first one to the right. */
 function underSpout(side: AutoMovieHumanSide): IAutoMovieFrameOffset {
-  return outAt({ x: side === "left" ? -0.05 : 0.05, y: 0.06, z: -0.06 }, AXES.down, AXES.ahead, onPart("basin", "spout"));
+  return outAt({ x: side === "left" ? -0.05 : 0.05, y: 0.06, z: -0.06 }, AXES.down, AXES.ahead, onPart("basin", "mouth"));
 }
 
 /** Both palms come under the water and stay there. */
@@ -167,7 +167,7 @@ function washesHands(): IStagedCase {
       propAct.brings("left lies below", at("wets/end"), [propAct.comes(onPart("a", "leftPalm"), below, 0.5, propAct.within(20))], at("rubs/end")),
       ...rubs({ id: "rubs", from: at("wets/end"), end: onPart("a", "rightPalm"), on: onPart("a", "leftPalm"), way: { z: 0.05 }, count: 4, seconds: 2, arrives: 0.5, hold: propAct.nearly(15) }),
       wets("rinses", at("rubs/end"), 0.8, 0.5), lever("closes", at("rinses/end"), 0), propAct.home(at("rinses/end"), "left", BACK), propAct.home(at("closes/end"), "right", BACK),
-      seen.apart("leftPalm", onPart("basin", "spout"), ["rinses/brought", "rinses/end"], { most: 0.13 }),
+      seen.apart("leftPalm", onPart("basin", "mouth"), ["rinses/brought", "rinses/end"], { most: 0.13 }),
     ],
   });
 }

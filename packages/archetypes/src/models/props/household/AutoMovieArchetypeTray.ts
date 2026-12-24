@@ -85,10 +85,10 @@ export namespace AutoMovieArchetypeTray {
    * - `inside`: the floor inside, facing up.
    * - `leftHandle`, `rightHandle`: a tray's short end rims at `+X` and `-X`,
    *   taken from outside.
-   * - `handle`: a basket's bar over its middle, along `Z`.
+   * - `grip`: a basket's bar over its middle, along `Z`.
    * - `fold`: the hinge that lets a basket's bar down toward `-X`; upright at
    *   zero.
-   * - `palm`: a serving tray's flat-hand hold under its floor's centre.
+   * - `push`: a serving tray's flat-hand hold under its floor's centre.
    * - `rest`: a serving tray's socket on its floor's centre, where a glass
    *   stands.
    */
@@ -96,9 +96,9 @@ export namespace AutoMovieArchetypeTray {
     | "inside"
     | "leftHandle"
     | "rightHandle"
-    | "handle"
+    | "grip"
     | "fold"
-    | "palm"
+    | "push"
     | "rest";
 
   /**

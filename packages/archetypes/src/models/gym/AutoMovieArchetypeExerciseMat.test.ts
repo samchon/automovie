@@ -19,8 +19,8 @@ describe("AutoMovieArchetypeExerciseMat", (): void => {
     assertNear(archetypeExtent(reader, "x").size, 1, "width");
     assertNear(archetypeExtent(reader, "z").size, 2, "length");
     assertNear(archetypeExtent(reader, "y").low, 0, "on the floor");
-    assertNear(site("surface").y, 0.05, "its top");
-    assertNear(affordance("surface").depth!, 2, "the whole length to lie on");
+    assertNear(site("top").y, 0.05, "its top");
+    assertNear(affordance("top").depth!, 2, "the whole length to lie on");
     assertNear(model.properties!.mass, 4.5, "mass");
   });
 
@@ -50,7 +50,7 @@ describe("AutoMovieArchetypeExerciseMat", (): void => {
       assertNear(across.low, -across.high, "over the origin");
       assertNear(site("roll").y, rolled.diameter / 2, "held about its axis");
       assertNear(affordance("roll").aperture!, rolled.diameter, "the grasp round it");
-      assert.ok(!model.affordances.some(({ id }) => id === "surface"), "a roll is no place to lie");
+      assert.ok(!model.affordances.some(({ id }) => id === "top"), "a roll is no place to lie");
     }
   });
 

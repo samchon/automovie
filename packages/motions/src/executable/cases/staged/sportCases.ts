@@ -176,7 +176,7 @@ function vaults(): IStagedCase {
     balanced: [{ bodies: ["a"], from: "begin", to: "reaches" }, { bodies: ["a"], from: "closed", to: null }],
     beside: () => [inHand.lying(AutoMovieArchetypeBench.create({ location: here(), id: "bench", kind: "flat", length: 1.25, width: 0.3, height: top, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3 }, 1), { at: { x: 0, y: 0, z: 0.6 }, facing: 90, fixed: true })],
     also: [
-      seen.past("leftPalm", onPart("bench", "surface"), seen.UP, ["set/reaches", "set/through"], { least: -0.02, most: 0.03 }), seen.past("rightSole", onPart("bench", "surface"), seen.UP, ["set/stepped", "set/through"], { least: -0.02, most: 0.03 }),
+      seen.past("leftPalm", onPart("bench", "top"), seen.UP, ["set/reaches", "set/through"], { least: -0.02, most: 0.03 }), seen.past("rightSole", onPart("bench", "top"), seen.UP, ["set/stepped", "set/through"], { least: -0.02, most: 0.03 }),
       seen.moved(onPart("a"), "set/still", "set/stood", { least: 0.6 }, seen.AHEAD),
     ],
   });

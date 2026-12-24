@@ -64,7 +64,7 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
    * - `lip`: where the mouth drinks, facing up: the lid's spout, an open cup's
    *   rim or the can's rim beside its opening.
    * - `lidRim`: the top of the lid or the can's rim, facing up.
-   * - `opening`: an open cup's mouth, level with its rim, where a drink is poured
+   * - `mouth`: an open cup's mouth, level with its rim, where a drink is poured
    *   in and the lid goes on.
    * - `strawTip`: a cup's straw end, present with a straw.
    * - `pullTab`: a can's tab, a hinge that lifts its finger end.
@@ -75,7 +75,7 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
     | "body"
     | "lip"
     | "lidRim"
-    | "opening"
+    | "mouth"
     | "strawTip"
     | "pullTab"
     | "tabEdge"

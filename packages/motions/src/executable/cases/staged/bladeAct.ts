@@ -33,7 +33,7 @@ export namespace bladeAct {
   export const REACH = { sword: { cuts: 0.45, ends: 0.84 }, knife: { cuts: 0.15, ends: 0.235 }, club: { cuts: 0.3, ends: 0.4 } } as const;
 
   /** The site of each thing that cuts or strikes. */
-  export const CUTS = { sword: "edge", knife: "edge", club: "strike" } as const;
+  export const CUTS = { sword: "edge", knife: "edge", club: "face" } as const;
 
   /** A thing without a place of its own. The hand places it. */
   export function thing(kind: IKind, id: string = kind): IPlacedModel {

@@ -24,10 +24,10 @@ export namespace AutoMovieArchetypeHammerThrow {
   /**
    * The affordance ids:
    *
-   * - `handle`: the handle, a bar along `X` taken from above.
+   * - `grip`: the handle, a bar along `X` taken from above.
    * - `head`: the head's centre, its `+Y` along the wire away from the handle.
    */
-  export type Affordance = "handle" | "head";
+  export type Affordance = "grip" | "head";
 
   /**
    * The free dimensions, metres unless stated:
@@ -99,7 +99,7 @@ export namespace AutoMovieArchetypeHammerThrow {
    * straight length of spring steel, so the hammer is one stiff thing.
    *
    * It stands on its head with the wire straight up along `+Y`, the handle
-   * level along `X` at the top. `handle` is the grip both hands close on;
+   * level along `X` at the top. `grip` is the grip both hands close on;
    * `head` the ball's centre, its `+Y` out along the wire's line away from the
    * handle, the end a swing whirls.
    *

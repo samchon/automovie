@@ -34,7 +34,7 @@ export namespace AutoMovieArchetypeVacuumCleaner {
    * Places and joints:
    *
    * - `floorHead`: the head's face on the floor, facing down.
-   * - `handle`: the top bar of the loop handle.
+   * - `grip`: the top bar of the loop handle.
    * - `neckHinge`: the wand's lean back over the head, as far as the build says, about
    *   the knuckle between the head's two cheeks.
    * - `powerTrigger`: the trigger under the loop's top bar, pulled up in its slot
@@ -45,7 +45,7 @@ export namespace AutoMovieArchetypeVacuumCleaner {
    */
   export type Affordance =
     | "floorHead"
-    | "handle"
+    | "grip"
     | "neckHinge"
     | "powerTrigger"
     | "powerTriggerPad"

@@ -113,7 +113,7 @@ describe("AutoMovieArchetypeFoldingKnife", (): void => {
       { x: 1, y: 0, z: 0 },
       "the hinge axis",
     );
-    assert.equal(affordance("point").rides, "blade");
+    assert.equal(affordance("tip").rides, "blade");
     assert.equal(affordance("stud").rides, "blade");
   });
 
@@ -123,7 +123,7 @@ describe("AutoMovieArchetypeFoldingKnife", (): void => {
     const open = requireArchetypeFixture(
       reader.read({ type: "pose", state: openState }),
     );
-    const point = open.affordances.find(({ id }) => id === "point")!;
+    const point = open.affordances.find(({ id }) => id === "tip")!;
     near(
       point.frame.translation,
       { x: 0, y: 0, z: pivot + blade },

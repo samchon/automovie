@@ -180,13 +180,13 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "handle" },
+          to: { site: "grip" },
           along: "y",
         },
         least: {
           read: { type: "dimension", id: "height" },
           plus: {
-            read: { type: "size", site: "handle", of: "aperture" },
+            read: { type: "size", site: "grip", of: "aperture" },
             times: 0.5,
             plus: HANDLE_CLEARANCE,
           },
@@ -205,7 +205,7 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
       spans("z", "depth"),
       ...placedAt("rest", { x: 0, y: 0.006, z: 0 }),
       ...placedAt("leftHandle", { x: 0.25 - 0.003, z: 0 }),
-      ...placedAt("palm", { x: 0, y: 0, z: 0 }),
+      ...placedAt("push", { x: 0, y: 0, z: 0 }),
     ],
   },
   "carrier-basket-of-an-own-size": {
@@ -214,11 +214,11 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
       RESTING,
       MASS_PROMISE,
       spans("x", "width"),
-      ...placedAt("handle", { x: 0, y: 0.22 + 0.15, z: 0 }),
+      ...placedAt("grip", { x: 0, y: 0.22 + 0.15, z: 0 }),
       ...placedAt("inside", { x: 0, y: 0.01, z: 0 }),
       {
         name: "a hand closes on the bar between its posts",
-        read: { type: "size", site: "handle", of: "length" },
+        read: { type: "size", site: "grip", of: "length" },
         equals: 0.35,
       },
     ],
@@ -228,7 +228,7 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
     state: travelEndState("fold"),
     promises: [
       travelPromise("fold"),
-      ...placedAt("handle", {
+      ...placedAt("grip", {
         x: -0.15 * Math.sin((75 * Math.PI) / 180),
         y: 0.22 + 0.15 * Math.cos((75 * Math.PI) / 180),
         z: 0,

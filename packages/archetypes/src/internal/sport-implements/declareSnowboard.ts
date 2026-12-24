@@ -168,7 +168,7 @@ export function declareSnowboard(
     })),
     sites: touching([
       {
-        id: "deck",
+        id: "top",
         kind: "surface",
         at: { part: "deck", offset: { y: thickness } },
         width: waist,

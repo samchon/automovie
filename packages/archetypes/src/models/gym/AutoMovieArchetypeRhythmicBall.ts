@@ -15,7 +15,7 @@ export namespace AutoMovieArchetypeRhythmicBall {
   /**
    * A rubber competition ball for rhythmic gymnastics, filled with air: its mass
    * lies in its skin. It rests at the origin.
-   * `grip` gives throws and catches its centre and diameter. `palm` marks the
+   * `grip` gives throws and catches its centre and diameter. `push` marks the
    * lower pole where the upward-facing hand can bear the ball in a held pose.
    *
    * @param params The ball's mass, any other diameter, and its measured squeeze
@@ -40,10 +40,10 @@ export namespace AutoMovieArchetypeRhythmicBall {
    * - `grip`: the ball's centre, one radius above the floor, an unrotated frame
    *   where a hand closes round the ball's whole diameter; any turn is the same
    *   grasp.
-   * - `palm`: the ball's lowest point at the model's origin, where it rests on an
+   * - `push`: the ball's lowest point at the model's origin, where it rests on an
    *   open palm. Its `+Y` points down, out of the ball.
    */
-  export type Affordance = "grip" | "palm";
+  export type Affordance = "grip" | "push";
 
   /** Diameter in metres and mass in kilograms. */
   export type Dimension = "diameter" | "mass";

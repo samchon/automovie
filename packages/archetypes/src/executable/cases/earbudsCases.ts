@@ -42,7 +42,7 @@ export const earbudsCases: Readonly<Record<string, IArchetypeCase>> = {
       RESTING_PROMISE,
       MASS_PROMISE,
       spanPromise("y", "stemLength", ["stem"]),
-      facingPromise("earWear", "x", 180),
+      facingPromise("wear", "x", 180),
       facingPromise("touchTap", "x", 0),
       {
         name: "the ear tip sits on the head",
@@ -54,7 +54,7 @@ export const earbudsCases: Readonly<Record<string, IArchetypeCase>> = {
   "earbuds-right": {
     create: () => bud("right"),
     promises: [
-      facingPromise("earWear", "x", 0),
+      facingPromise("wear", "x", 0),
       facingPromise("touchTap", "x", 180),
     ],
   },
@@ -128,7 +128,7 @@ export const earbudsCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("z", "headDiameter", ["head"]),
       {
         name: "the tip ends where its author drew it",
-        read: { type: "distance", from: { at: {} }, to: { site: "earWear" }, along: "x" },
+        read: { type: "distance", from: { at: {} }, to: { site: "wear" }, along: "x" },
         equals: -0.019,
       },
     ],

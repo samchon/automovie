@@ -20,9 +20,9 @@ export namespace AutoMovieArchetypeMagazine {
    *
    * It stands on its base plate at the origin, its feed lips up along `+Y` and
    * its front, where the rounds' noses point, toward `+Z`. `feed` is the top,
-   * facing up, the end that leads into the gun's magazine well. `base` is the
+   * facing up, the end that leads into the gun's magazine well. `rest` is the
    * base plate's underside, facing down: the palm strikes it to seat the
-   * magazine, and the magazine is seated when its `base` coincides with the
+   * magazine, and the magazine is seated when its `rest` coincides with the
    * gun's `magazine` socket, the well's mouth facing down out of the grip
    * (`AutoMovieArchetypeHandgun`), so the body stands up inside the well.
    * `grip` is the body a hand closes round, taken from the `-X` side. A rifle's
@@ -71,10 +71,10 @@ export namespace AutoMovieArchetypeMagazine {
    *
    * - `feed`: the top, facing up, which leads into the well.
    * - `grip`: the body, taken from `-X`.
-   * - `base`: the base plate's underside, facing down; coincident with the gun's
+   * - `rest`: the base plate's underside, facing down; coincident with the gun's
    *   `magazine` socket when seated.
    */
-  export type Affordance = "feed" | "grip" | "base";
+  export type Affordance = "feed" | "grip" | "rest";
 
   /**
    * The free dimensions, metres unless stated:

@@ -77,7 +77,7 @@ function answered(answer: "look" | "still" | "acknowledge"): IStagedCase {
 }
 
 const cup = (place: { readonly x: number; readonly y: number; readonly z: number }): IPlacedModel => placeModel({ declaration: AutoMovieArchetypePourVessel.create({ location: here(), kind: "cup", id: "cup" }, 1), at: place });
-const handle = () => barGrip.join("right", { on: onPart("cup", "handle"), radius: 0.006, turn: 180, hold: "firm" });
+const handle = () => barGrip.join("right", { on: onPart("cup", "grip"), radius: 0.006, turn: 180, hold: "firm" });
 
 /** A cup is taken by its handle, lifted and set down 20 cm to the right. */
 function cleared(): IStagedCase {
@@ -87,7 +87,7 @@ function cleared(): IStagedCase {
     does: () => [
       propAct.takes({ id: "takes", from: BEGIN, thing: "cup", grip: handle(), lies: worldAt({ x, y, z }), arrives: 0.45, clear: 0.08, holds: at("puts/leaves"), carry: propAct.comes(onPart("cup"), worldAt({ x, y: y + 0.08, z }), 0.35, propAct.nearly(5)) }),
       propAct.puts({ id: "puts", from: at("takes/end"), thing: "cup", on: worldAt({ x: x - 0.2, y, z }), arrives: 0.45, releases: 0.12 }),
-      seen.moved(onPart("cup"), STAGE_START.id, "puts/end", { least: 0.199, most: 0.201 }, AXES.right), seen.apart(onPart("cup", "handle"), "rightPalm", "puts/end", { least: 0.1 }),
+      seen.moved(onPart("cup"), STAGE_START.id, "puts/end", { least: 0.199, most: 0.201 }, AXES.right), seen.apart(onPart("cup", "grip"), "rightPalm", "puts/end", { least: 0.1 }),
     ],
   });
 }
@@ -97,7 +97,7 @@ function clearedOnto(): IStagedCase {
   const [place, height] = [{ x: -0.45, y: 0.9, z: 0.25 }, 0.85] as const;
   const walk = { step: 0.45, steps: 5, seconds: 0.6 } as const;
   const far: number = walk.step * (walk.steps - 1);
-  const surface = onPart("plinth", "surface");
+  const surface = onPart("plinth", "top");
   return companyCase("scene-clear-away-receptacle", {
     seconds: 0.3 + 0.6 + 0.15 + 0.5 + goesAlong.lasts(walk) + 1.6, persons: [{ id: "a", moves: true }], boxes: [tableAt(place, { x: 0.12, z: 0.12 })],
     things: () => [
@@ -110,7 +110,7 @@ function clearedOnto(): IStagedCase {
         carry: propAct.comes(onPart("cup"), shifted(onPart("a", "chest"), { x: -0.15, y: -0.2, z: 0.34 }), 0.5, propAct.nearly(10)),
       }),
       propAct.puts({ id: "puts", from: at("walks/end"), thing: "cup", on: surface, arrives: 0.6, releases: 0.12, returns: null }), propAct.passes("hand hangs", at("puts/leaves"), [handHangs("right", 0.6)]),
-      seen.moved("hips", STAGE_START.id, "walks/end", { least: far - 0.08, most: far + 0.08 }, AXES.ahead), seen.apart(onPart("cup"), surface, "hand hangs/end", { most: 0.001 }), seen.apart(onPart("cup", "handle"), "rightPalm", "hand hangs/end", { least: 0.1 }),
+      seen.moved("hips", STAGE_START.id, "walks/end", { least: far - 0.08, most: far + 0.08 }, AXES.ahead), seen.apart(onPart("cup"), surface, "hand hangs/end", { most: 0.001 }), seen.apart(onPart("cup", "grip"), "rightPalm", "hand hangs/end", { least: 0.1 }),
     ],
   });
 }

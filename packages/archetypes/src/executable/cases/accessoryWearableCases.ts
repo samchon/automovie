@@ -109,7 +109,7 @@ export const accessoryWearableCases: Readonly<Record<string, IArchetypeCase>> = 
         read: { type: "gap", from: ["keeper"], to: ["tongue"] },
         most: 0,
       },
-      facingPromise("waistWear", "y", 0),
+      facingPromise("wear", "y", 0),
     ],
   },
   "accessoryWearable-belt-wide": {

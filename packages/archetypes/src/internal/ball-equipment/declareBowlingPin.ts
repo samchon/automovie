@@ -134,7 +134,7 @@ export function declareBowlingPin(
       },
     ],
     sites: touching([
-      { id: "base", kind: "socket", at: { part: null } },
+      { id: "rest", kind: "socket", at: { part: null } },
       {
         id: "belly",
         kind: "socket",

@@ -25,9 +25,9 @@ export namespace AutoMovieArchetypeDiscus {
    * The affordance ids:
    *
    * - `grip`: the disc held flat from above, its thickness the aperture.
-   * - `rim`: the top of the rim toward `+Z`, where the fingertips hook.
+   * - `edge`: the top of the rim toward `+Z`, where the fingertips hook.
    */
-  export type Affordance = "grip" | "rim";
+  export type Affordance = "grip" | "edge";
 
   /**
    * The free dimensions, metres unless stated:
@@ -88,7 +88,7 @@ export namespace AutoMovieArchetypeDiscus {
    *
    * It lies on the level middle of its side, its centre over the origin. `grip` is the
    * disc as the throwing hand holds it, laid flat on its top with the fingertips
-   * over the rim, its thickness the aperture; `rim` is the top of the rim the
+   * over the rim, its thickness the aperture; `edge` is the top of the rim the
    * fingertips hook, toward `+Z`.
    *
    * @param params The category and any dimension the author fixes.

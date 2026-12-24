@@ -225,7 +225,7 @@ export function createAtmArchetype(
         }),
       ),
       {
-        id: "screen",
+        id: "face",
         kind: "surface",
         at: {
           part: "screen",

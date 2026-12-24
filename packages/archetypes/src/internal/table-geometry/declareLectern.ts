@@ -80,7 +80,7 @@ export function declareLectern(
         depth,
       },
       {
-        id: "front",
+        id: "face",
         kind: "ledge",
         at: { part: "surface", align: { y: "max", z: "max" } },
         length: width,

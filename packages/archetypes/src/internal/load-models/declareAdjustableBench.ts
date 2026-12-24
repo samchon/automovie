@@ -302,7 +302,7 @@ export function declareAdjustableBench(
       },
     ] satisfies Line[],
     sites: touching([
-      { id: "surface", kind: "surface", at: { part: "back-pad", align: { y: "max" } }, width, depth: back },
+      { id: "top", kind: "surface", at: { part: "back-pad", align: { y: "max" } }, width, depth: back },
       { id: "seat", kind: "seat", at: { part: "seat-pad", align: { y: "max", z: "max" } }, width, depth: seat },
       { id: "edge", kind: "surface", at: { part: "back-pad", align: { x: "max", y: "max" } }, depth: back },
       ...([

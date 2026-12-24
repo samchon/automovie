@@ -85,7 +85,7 @@ function vaults(): IStagedCase {
   const over = (name: string, seconds: number, on: IAutoMovieFrameReference, ahead: number, up: number, degrees: number, before: string): AutoMovieMotionPassage.ICourse.IBeat =>
     beat(name, seconds, { root: tumbleWay.rootAt({ x: 0, z: limbs.leg(ahead) }, limbs.leg(up), undefined, on), turns: tumbleWay.tips(before, "x", degrees) });
   const upright = (on: IAutoMovieFrameReference, ahead: number, up: number) => ({ root: tumbleWay.hipsAt({ x: 0, z: limbs.leg(ahead) }, limbs.leg(up), 0, on) });
-  const [top, mat] = [onPart("box", "surface"), onPart("mat", "surface")] as const;
+  const [top, mat] = [onPart("box", "top"), onPart("mat", "top")] as const;
   const after: readonly AutoMovieMotionPassage.ICourse.IBeat[] = [
     beat("hurdles", 0.14, upright(worldAt({ x: 0, y: 0, z: last }), 0.22, 0.93)), beat("boards", 0.16), over("springs", 0.14, worldAt({ x: 0, y: 0, z: board }), 0.27, 0.99, 20, "boards"), over("handsDown", 0.26, top, -0.59, 0.73, 125, "springs"),
     over("inverted", 0.18, top, -0.02, 1.1, 178, "handsDown"), over("release", 0.12, top, 0.32, 1.16, 212, "inverted"), beat("feetDown", 0.48, { turns: tumbleWay.tips("release", "x", 348) }), beat("absorbed", 0.3, { ...upright(mat, -0.11, 0.74), sets: "feetDown" }),
@@ -108,7 +108,7 @@ function vaults(): IStagedCase {
         ],
       }),
       ...inverted("tumbles/inverted"), ...flies("springs", "handsDown"), ...flies("release", "feetDown"), ...looks("tumbles/stood", AXES.ahead),
-      ...SIDES.map((side) => seen.past(`${side}Palm`, onPart("box", "surface"), AXES.up, ["tumbles/handsDown", "tumbles/release"], { least: -0.01, most: 0.01 })), ...SIDES.map((side) => seen.past(`${side}Sole`, onPart("mat", "surface"), AXES.up, "tumbles/stood", { least: -0.01, most: 0.01 })),
+      ...SIDES.map((side) => seen.past(`${side}Palm`, onPart("box", "top"), AXES.up, ["tumbles/handsDown", "tumbles/release"], { least: -0.01, most: 0.01 })), ...SIDES.map((side) => seen.past(`${side}Sole`, onPart("mat", "top"), AXES.up, "tumbles/stood", { least: -0.01, most: 0.01 })),
     ],
   });
 }

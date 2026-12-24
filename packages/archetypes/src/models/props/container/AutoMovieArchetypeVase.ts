@@ -8,7 +8,7 @@ export namespace AutoMovieArchetypeVase {
   /**
    * Build an open glass vase with its bottom at model Y zero.
    *
-   * The round `body` grip faces `-X` at half height. Both opening `rim` and the
+   * The round `body` grip faces `-X` at half height. Both opening `edge` and the
    * supported inside floor point toward `+Y`.
    *
    * @param params Optional scene ID and finite outside span and height in
@@ -32,8 +32,8 @@ export namespace AutoMovieArchetypeVase {
    */
   export type Dimension = "diameter" | "height" | "mass";
 
-  /** Upward `rim` and floor `inside`, plus a lateral mid-body `body` grasp. */
-  export type Affordance = "body" | "inside" | "rim";
+  /** Upward `edge` and floor `inside`, plus a lateral mid-body `body` grasp. */
+  export type Affordance = "body" | "inside" | "edge";
 
   /** Optional scene ID, outside sizes, mass and build. */
   export type IParams = Omit<

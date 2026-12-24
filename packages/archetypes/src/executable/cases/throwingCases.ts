@@ -98,11 +98,11 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("disc", "y", "max", 0.038),
       partReaches("rim", "x", "max", 0.0905, 1e-4),
       partReaches("rim", "y", "center", 0.019),
-      ...placedAt("rim", { x: 0, y: 0.02525, z: 0.08425 }),
+      ...placedAt("edge", { x: 0, y: 0.02525, z: 0.08425 }),
       ...placedAt("grip", { x: 0, y: 0.019, z: 0 }),
       {
         name: "the fingertips take the stated length of the rim",
-        read: { type: "size", site: "rim", of: "length" },
+        read: { type: "size", site: "edge", of: "length" },
         equals: 0.07,
         within: 1e-12,
       },
@@ -157,7 +157,7 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("wire", "y", "min", 0.12),
       partReaches("wire", "y", "max", 1.08),
       ...placedAt("head", { x: 0, y: 0.06, z: 0 }),
-      ...placedAt("handle", { x: 0, y: 1.207, z: 0 }),
+      ...placedAt("grip", { x: 0, y: 1.207, z: 0 }),
     ],
   },
   "throwing-hammer-outside-the-rule": {

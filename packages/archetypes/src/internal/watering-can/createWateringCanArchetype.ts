@@ -316,7 +316,7 @@ export function createWateringCanArchetype(
       length: difference<Dimension>(scaled(2, halfSpan), scaled(2, handle)),
     },
     {
-      id: "spout",
+      id: "mouth",
       kind: "socket",
       direction: "along",
       at: mouth,

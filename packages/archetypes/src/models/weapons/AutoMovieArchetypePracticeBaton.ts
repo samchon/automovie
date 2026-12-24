@@ -61,10 +61,10 @@ export namespace AutoMovieArchetypePracticeBaton {
    *   baton's `diameter`, `gripLength` long and framed on the axis `hold` up with
    *   `+X` along the baton and `+Y` toward `-Z`, the side the hand closes from;
    *   any turn about it is the same grasp.
-   * - `strike`: the striking place on the `+Z` surface `sweet` below the tip, its
+   * - `face`: the striking place on the `+Z` surface `sweet` below the tip, its
    *   `+Y` out along `+Z`, where a blow lands.
    */
-  export type Affordance = "grip" | "strike";
+  export type Affordance = "grip" | "face";
 
   /**
    * The recorded practice batons, each fixing its length:

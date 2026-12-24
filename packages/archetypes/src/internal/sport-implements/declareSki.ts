@@ -145,7 +145,7 @@ export function declareSki(
         depth: quantity<Dimension>("soleLength"),
       },
       {
-        id: "base",
+        id: "rest",
         kind: "surface",
         at: { part: "ski", offset: { y: camber, z: stance } },
         width: waist,

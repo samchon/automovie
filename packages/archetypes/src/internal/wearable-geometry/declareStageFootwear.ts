@@ -225,7 +225,7 @@ export function declareStageFootwear(
           }) as const,
       ),
       {
-        id: "opening",
+        id: "mouth",
         kind: "aperture",
         at: {
           part: null,

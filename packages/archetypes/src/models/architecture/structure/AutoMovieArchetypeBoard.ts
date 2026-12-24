@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeBoard {
    * the wall at `z = 0` behind it and its face toward `+Z`, its bottom edge at
    * `mount`: a published whiteboard at the classroom standard's height, the
    * others where the author hangs them. `face` is the writing or pinning face,
-   * its `+Y` out of the board; a whiteboard's or blackboard's `tray` is its
+   * its `+Y` out of the board; a whiteboard's or blackboard's `top` is its
    * tray's front edge along its foot, a ledge a marker or chalk rests on.
    *
    * @param params The kind, its size and any dimension the author fixes.
@@ -64,9 +64,9 @@ export namespace AutoMovieArchetypeBoard {
    * The affordance ids:
    *
    * - `face`: the writing or pinning face.
-   * - `tray`: a whiteboard's or blackboard's tray front edge, a ledge along `X`.
+   * - `top`: a whiteboard's or blackboard's tray front edge, a ledge along `X`.
    */
-  export type Affordance = "face" | "tray";
+  export type Affordance = "face" | "top";
 
   /**
    * The read size names each kind selects from in `SIZES`, `never` for a kind

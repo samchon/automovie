@@ -8,7 +8,7 @@ export namespace AutoMovieArchetypeBowl {
   /**
    * Build an open ceramic bowl resting on its floor at model Y zero.
    *
-   * The upward `rim` is the opening height. The `inside` rectangle lies on the
+   * The upward `edge` is the opening height. The `inside` rectangle lies on the
    * round floor, and the two-hand `body` grips from underneath.
    *
    * @param params Optional scene ID, a complete bowl catalogue model or a
@@ -36,8 +36,8 @@ export namespace AutoMovieArchetypeBowl {
    */
   export type Dimension = "diameter" | "height" | "mass";
 
-  /** Upward `rim` and supported `inside`, plus a two-hand underside `body` grip. */
-  export type Affordance = "body" | "inside" | "rim";
+  /** Upward `edge` and supported `inside`, plus a two-hand underside `body` grip. */
+  export type Affordance = "body" | "inside" | "edge";
 
   /** Optional scene ID, a recorded bowl model or a specimen's sizes, and build. */
   export interface IParams extends Omit<

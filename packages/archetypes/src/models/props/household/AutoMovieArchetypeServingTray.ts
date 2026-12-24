@@ -39,13 +39,13 @@ export namespace AutoMovieArchetypeServingTray {
   export type Dimension = "depth" | "height" | "wall" | "mass" | "width";
 
   /**
-   * The affordance ids: `inside`, `leftHandle`, `rightHandle`, `palm`, `rest`.
+   * The affordance ids: `inside`, `leftHandle`, `rightHandle`, `push`, `rest`.
    */
   export type Affordance =
     | "inside"
     | "leftHandle"
     | "rightHandle"
-    | "palm"
+    | "push"
     | "rest";
 
   /**

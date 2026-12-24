@@ -208,7 +208,7 @@ export function createBelt(
         },
       },
       {
-        id: "waistWear",
+        id: "wear",
         kind: "socket",
         at: {
           part: null,

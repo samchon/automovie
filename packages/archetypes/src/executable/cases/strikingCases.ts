@@ -849,7 +849,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "point" },
+          to: { site: "tip" },
         },
         equals: { read: { type: "dimension", id: "bladeLength" } },
         within: 1e-9,
@@ -880,7 +880,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "point" },
+          to: { site: "tip" },
           along: "z",
         },
         equals: -0.05,
@@ -988,7 +988,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       RESTING_PROMISE,
       partReaches("sideOrnament", "x", "max", 0.3),
       partReaches("hook", "x", "min", -0.12),
-      ...placedAt("point", { x: 0, y: 2, z: 0 }),
+      ...placedAt("tip", { x: 0, y: 2, z: 0 }),
       ...placedAt("edge", { x: 0.3, z: 0 }),
       facingPromise("edge", "x", 0),
       ...placedAt("rear", { x: -0.12 }),
@@ -1161,7 +1161,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "point" },
+          to: { site: "tip" },
           along: "y",
         },
         equals: {
@@ -1317,7 +1317,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the strike mark faces out along +Z",
-        read: { type: "angle", from: { site: "strike", axis: "y" }, to: "z" },
+        read: { type: "angle", from: { site: "face", axis: "y" }, to: "z" },
         equals: 0,
         within: 1e-6,
       },
@@ -1331,7 +1331,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("shaft", "y", "max", 0.5),
       partReaches("shaft", "z", "max", 0.014),
       ...placedAt("grip", { x: 0, y: 0.1, z: 0 }),
-      ...placedAt("strike", { x: 0, y: 0.41, z: 0.014 }),
+      ...placedAt("face", { x: 0, y: 0.41, z: 0.014 }),
     ],
   },
   "sport-baseball-bat-short": {
@@ -1344,7 +1344,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("taper", "y", "max", 0.54),
       partReaches("barrel", "y", "max", 0.76),
       partReaches("barrel", "z", "max", 0.0285),
-      ...placedAt("strike", { x: 0, y: 0.63, z: 0.0285 }),
+      ...placedAt("face", { x: 0, y: 0.63, z: 0.0285 }),
       ...placedAt("grip", { x: 0, y: 0.118, z: 0 }),
       ...placedAt("primaryGrip", { x: 0, y: 0.168, z: 0 }),
       ...placedAt("supportGrip", { x: 0, y: 0.068, z: 0 }),
@@ -1397,7 +1397,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the bat's sweet spot lies the published striking place below its tip, inside the 5 to 6 in (Nathan, Smith and Russell 2026)",
         read: {
           type: "distance",
-          from: { site: "strike" },
+          from: { site: "face" },
           to: { parts: null, align: { y: "max" } },
           along: "y",
         },
@@ -1406,7 +1406,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the strike face points out along +Z",
-        read: { type: "angle", from: { site: "strike", axis: "y" }, to: "z" },
+        read: { type: "angle", from: { site: "face", axis: "y" }, to: "z" },
         equals: 0,
         within: 1e-6,
       },

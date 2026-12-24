@@ -107,7 +107,7 @@ export function declareSquashCourt(
     ],
     sites: touching([
       {
-        id: "front",
+        id: "face",
         kind: "socket",
         at: { part: "frontWall", align: { z: "min" } },
       },

@@ -251,7 +251,7 @@ export function createSpectaclesArchetype(
     ),
     sites: touching([
       {
-        id: "hold",
+        id: "grip",
         kind: "handle",
         symmetry: "none",
         at: {

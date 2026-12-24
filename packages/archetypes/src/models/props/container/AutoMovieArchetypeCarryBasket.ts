@@ -11,7 +11,7 @@ export namespace AutoMovieArchetypeCarryBasket {
   /**
    * Build the selected carry basket with its base at model Y zero.
    *
-   * The `inside` rectangle lies on the floor below the walls. The `handle` bar
+   * The `inside` rectangle lies on the floor below the walls. The `grip` bar
    * runs along Z above the rim at the authored `clearance` and turns down toward
    * `-X` about the hinge `fold`. Its posts stand outside the walls.
    *
@@ -54,10 +54,10 @@ export namespace AutoMovieArchetypeCarryBasket {
     | "width";
 
   /**
-   * Supported inner `inside` floor, raised `handle` along model Z and the hinge
+   * Supported inner `inside` floor, raised `grip` along model Z and the hinge
    * `fold` that lets the handle down, upright at zero.
    */
-  export type Affordance = "handle" | "inside" | "fold";
+  export type Affordance = "grip" | "inside" | "fold";
 
   /** Source location, scene ID, model, material and construction dimensions. */
   export type IParams = Pick<

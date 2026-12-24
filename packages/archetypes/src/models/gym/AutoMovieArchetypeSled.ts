@@ -19,7 +19,7 @@ export namespace AutoMovieArchetypeSled {
    * rise from the base's back corners; `left` and `right` are the upper reach
    * of each, the pusher's left and right hand's handle (`left` at `+X`, the
    * pusher's left as it faces `+Z`), taken from behind (`-Z`) with the pole's
-   * axis along `+X` of the frame; `deck` is the base's top, where plates are
+   * axis along `+X` of the frame; `top` is the base's upper face, where plates are
    * loaded.
    *
    * @param params Measurements and source for one apparatus.
@@ -41,9 +41,9 @@ export namespace AutoMovieArchetypeSled {
    *
    * - `left`, `right`: the poles' tops, the pusher's left and right handles,
    *   taken from `-Z`.
-   * - `deck`: the base's top.
+   * - `top`: the base's top.
    */
-  export type Affordance = "left" | "right" | "deck";
+  export type Affordance = "left" | "right" | "top";
 
   /**
    * The free dimensions, metres unless stated:

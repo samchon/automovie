@@ -9,7 +9,7 @@ export namespace AutoMovieArchetypeHospitalBed {
    * Build a hospital bed flat and with raised rails, its litter at `litter`.
    *
    * The side seats mark the long mattress edges, which a raised rail stands
-   * before. `surface` and the side seats span the whole flat mattress; under a
+   * before. `top` and the side seats span the whole flat mattress; under a
    * turned backrest only their foot part still lies on it.
    *
    * @param params Optional ID and fixed dimensions in the hospital bed bands.
@@ -45,7 +45,7 @@ export namespace AutoMovieArchetypeHospitalBed {
   /**
    * The affordance ids. The bed's head is toward `-Z`:
    *
-   * - `surface`: the mattress's top, the `litter` height plus the mattress
+   * - `top`: the mattress's top, the `litter` height plus the mattress
    *   `thickness` above the floor, an unrotated surface frame at its centre,
    *   `width` along `X` by `length` along `Z`, where a patient lies.
    * - `leftSide`, `rightSide`: the mattress's long edges on `+X` and `-X`, seats
@@ -73,7 +73,7 @@ export namespace AutoMovieArchetypeHospitalBed {
     | "backrestTurn"
     | "leftSide"
     | "rightSide"
-    | "surface";
+    | "top";
 
   /**
    * Optional ID, build and values in the hospital bed bands or a specimen's,

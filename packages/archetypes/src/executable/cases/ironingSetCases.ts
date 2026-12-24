@@ -77,9 +77,9 @@ export const ironingSetCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       RESTING_PROMISE, MASS_PROMISE,
       spanPromise("z", "soleLength"), spanPromise("x", "soleWidth"),
-      facingPromise("soleplate", "y", 180), facingPromise("handle", "y", 0), facingPromise("heelRest", "z", 180),
+      facingPromise("soleplate", "y", 180), facingPromise("grip", "y", 0), facingPromise("heelRest", "z", 180),
       { name: "the heel plate and the sole end in one plane to stand on", read: { type: "distance", from: { parts: ["heelPlate"], align: { z: "min" } }, to: { parts: ["soleplate"], align: { z: "min" } }, along: "z" }, equals: 0 },
-      { name: "a palm fits along the bar", read: { type: "size", site: "handle", of: "length" }, least: 0.1 },
+      { name: "a palm fits along the bar", read: { type: "size", site: "grip", of: "length" }, least: 0.1 },
       { name: "fingers pass between bar and dial", read: { type: "gap", from: ["handle"], to: ["dialKnob"] }, least: 0.03 },
     ],
   },

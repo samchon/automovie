@@ -113,12 +113,12 @@ export function declareSocketBayonet(
     ],
     sites: touching([
       {
-        id: "socket",
+        id: "mount",
         kind: "socket",
         at: mouth,
       },
       {
-        id: "handle",
+        id: "grip",
         kind: "handle",
         symmetry: "round",
         at: {

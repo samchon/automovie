@@ -57,7 +57,7 @@ export function createWatchArchetype(
     ...(joints.length === 0 ? {} : { joints }),
     sites: touching([
       {
-        id: "hold",
+        id: "grip",
         kind: "handle",
         symmetry: "none",
         at: {
