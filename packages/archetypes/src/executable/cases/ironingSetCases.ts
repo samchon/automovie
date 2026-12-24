@@ -125,12 +125,20 @@ export const ironingSetCases: Readonly<Record<string, IArchetypeCase>> = {
     faults: "Fingers need room between the handle and the dial.",
   },
   "ironing-set-dial-wider-than-body": {
-    create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 84, column: 19 }, kind: "clothesIron", ...R.clothesIron, soleWidth: 0.069 }, 1),
+    create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 84, column: 19 }, kind: "clothesIron", ...R.clothesIron, soleWidth: 0.055 }, 1),
     faults: "The dial sits on the body.",
   },
   "ironing-set-legs-too-thick-to-cross": {
     create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 88, column: 19 }, kind: "ironingBoard", ...R.ironingBoard, legDiameter: 0.04 }, 1),
     faults: "innerLegLeft enters",
+  },
+  "ironing-set-iron-own-build": {
+    create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 91, column: 19 }, kind: "clothesIron", ...R.clothesIron, build: { heel: { crown: 0.5, deep: 0.08 }, dial: 0.4, button: 3 } }, 1),
+    promises: [
+      RESTING_PROMISE,
+      { name: "the heel plate is as thick as its author says", read: { type: "extent", parts: ["heelPlate"], along: "z" }, equals: 0.08 * R.clothesIron.soleLength, within: 1e-9 },
+      { name: "the dial is as high as its author says", read: { type: "extent", parts: ["dialKnob"], along: "y" }, equals: 0.4 * R.clothesIron.dialDiameter, within: 1e-9 },
+    ],
   },
   "ironing-set-nose-longer-than-board": {
     create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 92, column: 19 }, kind: "ironingBoard", ...R.ironingBoard, noseLength: 1.3 }, 1),
