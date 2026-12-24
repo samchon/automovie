@@ -89,9 +89,9 @@ export function playSteps(
     assumed.push(...led.value.assumed);
   }
   if (checked === null) {
-    const only: IAutoMovieStagingResult<AutoMovieKinematicsBaseChecking.IChecked> = checkMovement(timed, movement);
+    const only: ReturnType<typeof checkMovement> = checkMovement(timed, movement, null);
     if (!only.success) return only;
-    checked = only.value;
+    checked = only.value.checked;
   }
   held.push(...collectHeld(knots));
   held.sort((a, b) => a.second - b.second || a.statement - b.statement);

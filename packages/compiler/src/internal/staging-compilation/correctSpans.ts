@@ -25,7 +25,7 @@ import { tellAt } from "./tellAt";
  * same joints: the spans are united first and are solved again from what was there before
  * the step.
  *
- * It ends by itself, because each time between two solved seconds is halved a counted number
+ * It ends by itself, because each time between two solved seconds is divided a counted number
  * of times, and spans grow a counted number of times. What is then left is told. When a solve
  * finds nothing at all, the movement stays as the round before has left it.
  *
@@ -43,17 +43,20 @@ export function correctSpans(
   const ids: readonly string[] = timed.staging.bodies.map(({ id }) => id);
   let works: readonly ISpanWork[] = [];
   let movement: IMovement = start;
+  let last: AutoMovieKinematicsBaseChecking.ILast | null = null;
   for (let grown: number = 0; ; ) {
-    const checked: IAutoMovieStagingResult<AutoMovieKinematicsBaseChecking.IChecked> = checkMovement(timed, movement);
-    if (!checked.success) return checked;
-    const spans: readonly IAutoMovieResolvedSpan[] = cutSpans(timed, step, checked.value);
-    const plan: ReturnType<typeof planSpans> = planSpans(works, spans, checked.value, grown < growths, ids);
+    const looked: ReturnType<typeof checkMovement> = checkMovement(timed, movement, last);
+    if (!looked.success) return looked;
+    last = looked.value;
+    const { checked }: AutoMovieKinematicsBaseChecking.ILast = last;
+    const spans: readonly IAutoMovieResolvedSpan[] = cutSpans(timed, step, checked);
+    const plan: ReturnType<typeof planSpans> = planSpans(works, spans, checked, grown < growths, ids);
     if (plan.works === null)
-      return { success: true, value: { movement, works, checked: checked.value, grown, rounds: plan.ended } };
+      return { success: true, value: { movement, works, checked, grown, rounds: plan.ended } };
     if (plan.grown) ++grown;
     const stop = (failed: Extract<IAutoMovieStagingResult<unknown>, { readonly success: false }>, { span }: ISpanWork): IAutoMovieStagingResult<ICorrected> => {
       failed.errors.forEach(tellAt(timed.passes, ["bodies", span.unknowns[0]!.body]));
-      return { success: true, value: { movement, works, checked: checked.value, grown, rounds: plan.ended } };
+      return { success: true, value: { movement, works, checked, grown, rounds: plan.ended } };
     };
 
     const next: ISpanWork[] = [...plan.works];
