@@ -1,6 +1,7 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieFrameReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { keptFrom } from "../../../internal/statement/keptFrom";
 import { here } from "../../../internal/test/here";
@@ -35,5 +36,4 @@ export namespace liesOnBack {
 
   /** Metres from the joint of the hips down to what the back lies on. It is chosen. */
   const DEEP: number = 0.11;
-  const OPEN = { type: "open" } as const;
 }

@@ -4,6 +4,9 @@ import {
 } from "@automovie/archetypes";
 import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieModelDeclaration, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
+import { ZERO } from "../../../internal/statement/ZERO";
+import { bounded } from "../../../internal/statement/bounded";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -65,7 +68,7 @@ function lids(): readonly IStagedCase[] {
       propAct.drives({
         id: "turns", from: BEGIN, joint: ["laptop", "hinge"], arrives: 0.7, values: [[to, turns]], lasts: 0.1,
         // The pads follow the edge while the wrist turns less than the lid.
-        join: worked(gripOf({ on: onPart("laptop", "lidGrip"), fingers: AXES.ahead, hold: { turnX: { type: "open" }, turnY: { type: "bounded", least: -40, most: 40 }, turnZ: { type: "bounded", least: -40, most: 40 } } })),
+        join: worked(gripOf({ on: onPart("laptop", "lidGrip"), fingers: AXES.ahead, hold: { turnX: { type: "open" }, turnY: bounded(40), turnZ: bounded(40) } })),
       }),
       propAct.home(at("turns/end")),
       ...steadies("steadies", "left", BEGIN, { a: onPart("laptop", "palmRestSteady"), b: facing(onPart("a", "leftPalm")), hold: propAct.nearly(20) }, 0.6, "turns/end"),
@@ -226,7 +229,7 @@ function board(): readonly IStagedCase[] {
     const spot = (x: number, y: number, z: number): IAutoMovieFrameReference => outAt(hand, AXES.up, { x: x - hand.x, y: y - hand.y, z: z - hand.z });
     // Along the pointer, which runs to its mouth.
     const line: IAutoMovieFrameReference = { type: "aimed", from: mouth, axis: AXES.ahead, toward: shifted(onPart("pointer"), { z: 10 }) };
-    const beam = (id: string, from: IAutoMovieInstantReference, x: number, y: number, z: number): IAutoMovieStagingGroup => propAct.brings(id, from, [propAct.comes(line, spot(x, y, z), 0.5, { turnX: NONE, turnY: NONE, turnZ: OPEN })], 0.8);
+    const beam = (id: string, from: IAutoMovieInstantReference, x: number, y: number, z: number): IAutoMovieStagingGroup => propAct.brings(id, from, [propAct.comes(line, spot(x, y, z), 0.5, { turnX: ZERO, turnY: ZERO, turnZ: OPEN })], 0.8);
     return companyCase("office-laser-point", {
       seconds: 4.2, things: () => [loose(AutoMovieArchetypePresentationTools.create({ location: here(), id: "pointer", kind: "laserPointer", ...tools.laserPointer }))],
       does: () => [
@@ -407,7 +410,5 @@ function paperwork(): readonly IStagedCase[] {
   ];
 }
 
-const OPEN = { type: "open" } as const;
-const NONE = { type: "held", value: 0 } as const;
 /** The pads follow an edge and turn less than the leaf. */
-const LEAF = { turnX: OPEN, turnY: { type: "bounded", least: -40, most: 40 }, turnZ: OPEN } as const;
+const LEAF = { turnX: OPEN, turnY: bounded(40), turnZ: OPEN } as const;

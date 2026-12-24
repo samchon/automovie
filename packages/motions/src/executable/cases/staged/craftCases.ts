@@ -4,6 +4,7 @@ import {
 } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { bounded } from "../../../internal/statement/bounded";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -51,10 +52,9 @@ export function craftCases(): readonly IStagedCase[] {
 }
 
 const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
-const some = (degrees: number) => ({ type: "bounded", least: -degrees, most: degrees }) as const;
 
 /** The tip of a tool meets a surface nearly square and may turn about the length of the tool. */
-const POINTING: IAutoMovieDirections = { turnX: some(40), turnY: some(40), turnZ: { type: "open" } };
+const POINTING: IAutoMovieDirections = { turnX: bounded(40), turnY: bounded(40), turnZ: { type: "open" } };
 
 /** A place on a surface, metres along its axes and off it, whose `+Z` goes into the surface as the length of a tool does. */
 function into(surface: IAutoMovieFrameReference, x: number, z: number, off: number = 0): IAutoMovieFrameReference {
@@ -230,7 +230,7 @@ function sawn(): IStagedCase {
       inHand.holds("saw", barGrip.join("right", { on: onPart("saw", "grip"), radius: 0.014, turn: 180, hold: "firm" })), propAct.leads("comes", BEGIN, teeth, [[along(-stroke / 2), 1]], propAct.nearly(3)),
       propAct.rounds({ id: "saws", from: at("comes/end"), end: teeth, places: [[along(stroke / 2), 0.45], [along(-stroke / 2), 1]], count, seconds: cycle, hold: propAct.nearly(3) }),
       propAct.home(at("saws/end"), "right", 0.9), ...propAct.steadies("steadies", "left", BEGIN, { a: onPart("a", "leftPalm"), b: facing(onPart("plank", "hold")), hold: tilted(25) }, 0.9, "saws/end"), looks("sees the line", STAGE_START, onPart("plank", "cutLine"), done),
-      danceWay.steps({ steps: [{ name: "back", at: 1.1, side: "right", foot: { z: -0.3 }, rises: -0.05 }, { name: "home", at: done + 0.6, side: "right", foot: {} }], lift: 0.04 }),
+      danceWay.steps({ steps: [{ name: "back", at: 1.1, side: "right", foot: { z: -0.3 }, rises: -0.054 }, { name: "home", at: done + 0.6, side: "right", foot: {} }], lift: 0.043 }),
       // The teeth stay in the plane of the cut and go the whole stroke, and no part of the thumb comes near them.
       seen.past(teeth, onPart("plank", "cutLine"), AXES.left, ["comes/end", "saws/end"], { least: -0.003, most: 0.003 }), seen.past("leftThumbTip", teeth, AXES.left, ["comes/end", "saws/end"], { least: 0.12 }),
       seen.past("head", "hips", AXES.ahead, "comes/end", { least: 0.2 }), seen.moved("rightSole", "dances/begin", "dances/stood", { most: 0.02 }),

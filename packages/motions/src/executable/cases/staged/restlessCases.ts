@@ -1,5 +1,6 @@
-import type { AutoMovieHumanSide, IAutoMovieDirectionOpen } from "@automovie/interface";
+import type { AutoMovieHumanSide } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
 import { keptFrom } from "../../../internal/statement/keptFrom";
@@ -162,7 +163,6 @@ const ACROSS = { x: -1, y: 0, z: 0 };
 
 /** To the left in the world. A positive turn about it looks down. */
 const ACROSS_LEFT = { x: 1, y: 0, z: 0 };
-const OPEN: IAutoMovieDirectionOpen = { type: "open" };
 
 /** Rows of one circle of the head. */
 const PARTS: number = 8;

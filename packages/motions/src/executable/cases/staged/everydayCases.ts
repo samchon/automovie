@@ -1,6 +1,9 @@
 import { AutoMovieArchetypeBox, AutoMovieArchetypeDesktopKeyboard } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieInstantReference, IAutoMovieStagingBody, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
+import { ZERO } from "../../../internal/statement/ZERO";
+import { bounded } from "../../../internal/statement/bounded";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
 import { shifted } from "../../../internal/statement/shifted";
@@ -154,7 +157,7 @@ function leansBack(): IStagedCase {
   const face = shifted(worldAt({ x: 0, y: 1.3, z: -wall }), undefined, turnedBy("x", 90));
   return setCase("everyday-lean-back", {
     beside: () => [], positions: [{ ...leans, name: "contact", arrives: 0.8 }, { ...leans, name: "release", arrives: 1.2 }, { hips: {}, arms: LOOSE, name: "stood", arrives: 0.8 }],
-    contacts: [...seatWay.feet(), { a: face, b: onPart("a", "upperBack"), hold: { ...tilted(35), x: OPEN, y: NONE, z: OPEN }, from: "contact", to: "release", sets: "still" }],
+    contacts: [...seatWay.feet(), { a: face, b: onPart("a", "upperBack"), hold: { ...tilted(35), x: OPEN, y: ZERO, z: OPEN }, from: "contact", to: "release", sets: "still" }],
     balanced: [{ bodies: ["a"], from: "stood", to: null }],
     also: [seen.past("yoke", onPart("a"), seen.AHEAD, ["set/contact", "set/release"], { most: -0.03 }), seen.moved("sternum", "set/begin", "set/stood", { most: 0.02 })],
   });
@@ -165,7 +168,7 @@ function leansForearm(): IStagedCase {
   const leans = { hips: limbs.legs({ x: 0.02, z: 0.03 }), chest: limbs.legs({ x: 0.03, z: 0.13 }), arms: LOOSE, hands: { left: { fingers: FINGERS.eased } } } as const;
   const shown = setCase("everyday-lean-forearm", {
     positions: [{ ...leans, name: "contact", arrives: 0.8 }, { ...leans, name: "release", arrives: 1.2 }, { hips: {}, arms: LOOSE, name: "stood", arrives: 0.8 }],
-    contacts: [...seatWay.feet(), { a: tableAt.spot({ x: 0.2 }), b: onPart("a", "leftForearm"), hold: { ...tilted(70), x: SOME, y: NONE, z: SOME }, from: "contact", to: "release", sets: "still" }],
+    contacts: [...seatWay.feet(), { a: tableAt.spot({ x: 0.2 }), b: onPart("a", "leftForearm"), hold: { ...tilted(70), x: SOME, y: ZERO, z: SOME }, from: "contact", to: "release", sets: "still" }],
     balanced: [{ bodies: ["a"], from: "stood", to: null }], also: [seen.past("yoke", onPart("a"), seen.AHEAD, ["set/contact", "set/release"], { least: 0.03 })],
   });
   return { name: shown.name, stage: (person) => { const { bodies, ...stage } = shown.stage(person); return { ...stage, bodies: [...bodies, tableAt({ x: 0, y: 1.05, z: 0.36 })] }; } };
@@ -235,6 +238,4 @@ function laughs(): IStagedCase {
   });
 }
 
-const OPEN = { type: "open" } as const;
-const NONE = { type: "held", value: 0 } as const;
-const SOME = { type: "bounded", least: -0.08, most: 0.08 } as const;
+const SOME = bounded(0.08);

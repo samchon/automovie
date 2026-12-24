@@ -1,6 +1,9 @@
 import { AutoMovieArchetypeBicycle } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieRigidTransform, IAutoMovieStagingInfluence, IAutoMovieStagingInstant } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
+import { ZERO } from "../../../internal/statement/ZERO";
+import { bounded } from "../../../internal/statement/bounded";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
@@ -162,9 +165,7 @@ const CLOSES: number = 0.8;
 const GRIP: number = 0.0115;
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const WHEELS: readonly string[] = ["frontLeftSpin", "frontRightSpin", "rearLeftSpin", "rearRightSpin"];
-const OPEN = { type: "open" } as const;
-const ZERO = { type: "held", value: 0 } as const;
-const NEAR = { type: "bounded", least: -0.1, most: 0.1 } as const;
-const TILTS = { type: "bounded", least: -35, most: 35 } as const;
+const NEAR = bounded(0.1);
+const TILTS = bounded(35);
 /** Somewhere near the place, on the ground. */
 const LYING: IAutoMovieDirections = { x: NEAR, y: ZERO, z: NEAR, turnX: TILTS, turnY: TILTS, turnZ: TILTS };

@@ -1,5 +1,7 @@
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
+import { bounded } from "../../../internal/statement/bounded";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -42,7 +44,7 @@ export function borneCases(): readonly IStagedCase[] {
     // Across the shoulders, face down, with the head to the left of the bearer.
     borne("social-rescue-over-shoulder", {
       holds: [{ grip: laidOn(["b", "abdomen"], ["a", "yoke"], { tilt: 50 }), closes: null }, palm("right", "rightWrist"), palm("left", "leftThighFront")], at: shifted(shifted(onPart("a"), { x: -0.12, y: 0.62, z: -0.05 }, turnedBy("y", 90)), undefined, turnedBy("x", 90)),
-      hold: { ...tilted(20), x: OPEN, y: OPEN, z: OPEN, turnY: { type: "bounded", least: -20, most: 20 } }, bends: legs(20, 20), lift: 1.4,
+      hold: { ...tilted(20), x: OPEN, y: OPEN, z: OPEN, turnY: bounded(20) }, bends: legs(20, 20), lift: 1.4,
     }),
     seatedOnHands(), dragged(),
   ];
@@ -50,7 +52,6 @@ export function borneCases(): readonly IStagedCase[] {
 
 type IGrip = AutoMovieMotionClosing.IGrip;
 
-const OPEN = { type: "open" } as const;
 const BEGIN = at(STAGE_START.id, 0.3);
 const SOLES: readonly string[] = ["leftHeel", "leftToePads", "rightHeel", "rightToePads"];
 
@@ -180,4 +181,4 @@ function dragged(): IStagedCase {
   });
 }
 
-const LEVEL = { type: "bounded", least: -15, most: 15 } as const;
+const LEVEL = bounded(15);

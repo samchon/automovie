@@ -4,6 +4,7 @@ import {
 } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieModelDeclaration, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
 
+import { ZERO } from "../../../internal/statement/ZERO";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -52,10 +53,9 @@ export function faceCases(): readonly IStagedCase[] {
 
 const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 const RIGHT: readonly AutoMovieHumanSide[] = ["right"];
-const NONE = { type: "held", value: 0 } as const;
 
 /** All turns as those of the target. */
-const SQUARE: IAutoMovieDirections = { turnX: NONE, turnY: NONE, turnZ: NONE };
+const SQUARE: IAutoMovieDirections = { turnX: ZERO, turnY: ZERO, turnZ: ZERO };
 
 /** Seconds to the face, there, and back. */
 const [COMES, STAYS, BACK] = [0.45, 0.4, 0.45];
@@ -338,7 +338,7 @@ function matches(): readonly IStagedCase[] {
       AutoMovieMotionFace.strikeMatch({
         id: "lights", location: here(), from: BEGIN, arrives: 0.8, takes: 0.2, burns: 0.8, stance: UNSTATED, returns: [goesHome({ arrives: 0.5 })],
         strikes: {
-          a: strip, b: head, hold: { ...propAct.nearly(70), x: { type: "open" }, y: NONE, z: { type: "open" } },
+          a: strip, b: head, hold: { ...propAct.nearly(70), x: { type: "open" }, y: ZERO, z: { type: "open" } },
           way: { points: [{ place: { x: -0.02, y: 0, z: 0 } }, { place: { x: 0.02, y: 0, z: 0 } }], attitude: { type: "free" }, pace: { type: "eased" } },
         },
         // The strip looks to the right, and the box runs ahead.

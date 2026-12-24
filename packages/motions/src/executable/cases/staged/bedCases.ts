@@ -1,6 +1,8 @@
 import { AutoMovieArchetypeBed } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
+import { ZERO } from "../../../internal/statement/ZERO";
 import { at } from "../../../internal/statement/at";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
@@ -62,7 +64,7 @@ function wakes(): IStagedCase {
   // The person faces the way out of the bed, to the right of who lay in it.
   const [sits, stands] = [placed(edge, HEIGHT + 0.11, -90, { x: edge, y: HEIGHT + 0.38, z }), placed(feet, 0.93, -90, { x: feet, y: 1.21, z })];
   const lain = (part: string, span: Pick<IContact, "from" | "to" | "sets">, hold: IAutoMovieDirections): IContact => ({ a: SURFACE, b: onPart("a", part), hold: { ...tilted(60), ...hold }, ...span });
-  const kept = (moment: IAutoMovieInstantReference): IAutoMovieDirections => ({ x: { type: "kept", at: moment }, y: NONE, z: { type: "kept", at: moment } });
+  const kept = (moment: IAutoMovieInstantReference): IAutoMovieDirections => ({ x: { type: "kept", at: moment }, y: ZERO, z: { type: "kept", at: moment } });
   const shown: IStagedCase = setCase("bed-wake-and-rise", {
     beside: () => [bed({ x: middle, y: 0, z: 0 })],
     positions: [
@@ -73,7 +75,7 @@ function wakes(): IStagedCase {
     contacts: [
       ...["upperBack", "headBack", "leftHeel", "rightHeel"].map((part) => lain(part, { from: "begin", to: "wakes", sets: null }, kept(STAGE_START))),
       // The seat slides over the mattress to its edge.
-      lain("seat", { from: "begin", to: "sat", sets: null }, { x: OPEN, y: NONE, z: OPEN, turnY: OPEN }), lain("seat", { from: "sat", to: "seatOff", sets: null }, kept(at("set/sat"))),
+      lain("seat", { from: "begin", to: "sat", sets: null }, { x: OPEN, y: ZERO, z: OPEN, turnY: OPEN }), lain("seat", { from: "sat", to: "seatOff", sets: null }, kept(at("set/sat"))),
       // Faced to the right, the left foot is toward the foot end.
       ...SIDES.map((side): IContact => ({ a: shifted(onPart("ground", "top"), { x: feet, z: z + (side === "left" ? 0.09 : -0.09) }, turnedBy("y", -90)), b: onPart("a", `${side}Sole`), hold: tilted(20), from: "sat", to: null, sets: "turned" })),
     ],
@@ -124,6 +126,3 @@ function covers(): IStagedCase {
     does: (from) => [liesOnBack.stays("b", SURFACE), ...draws(from, [hem(0.42, 0.21), hem(0.47, -0.42)])],
   });
 }
-
-const NONE = { type: "held", value: 0 } as const;
-const OPEN = { type: "open" } as const;

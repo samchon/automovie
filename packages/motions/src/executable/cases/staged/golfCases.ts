@@ -1,6 +1,8 @@
 import { AutoMovieArchetypeGolfClub, AutoMovieArchetypeGolfTee } from "@automovie/archetypes";
 import type { IAutoMovieDirections, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { ZERO } from "../../../internal/statement/ZERO";
+import { bounded } from "../../../internal/statement/bounded";
 import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
@@ -131,7 +133,6 @@ const TEE: number = 0.0214;
 /** The middle of the ball on its tee. */
 const BALL: IAutoMovieVector3 = v(0.2, TEE + ballAct.RADIUS.golf, 0.82);
 
-const ZERO = { type: "held", value: 0 } as const;
-const SOME = { type: "bounded", least: -12, most: 12 } as const;
+const SOME = bounded(12);
 const PLACE: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO };
 const NEARLY: IAutoMovieDirections = { turnX: SOME, turnY: SOME, turnZ: SOME };

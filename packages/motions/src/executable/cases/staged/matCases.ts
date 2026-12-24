@@ -1,6 +1,8 @@
 import { AutoMovieArchetypeBench } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
+import { ZERO } from "../../../internal/statement/ZERO";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
@@ -339,9 +341,6 @@ const LOOSE = [0, 5] as const;
 /** Metres by which the feet go back into the front support, and from the ground to the top of the bench. */
 const BACK: number = -0.86;
 const BENCH: number = 0.43;
-
-const ZERO = { type: "held", value: 0 } as const;
-const OPEN = { type: "open" } as const;
 
 /** The ball of the foot stays, however the foot stands over it. */
 const TIPPED: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: OPEN, turnY: OPEN, turnZ: OPEN };

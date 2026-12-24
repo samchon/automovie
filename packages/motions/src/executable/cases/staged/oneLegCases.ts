@@ -1,6 +1,9 @@
 import { AutoMovieArchetypeBench, AutoMovieArchetypePlyoBox } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
+import { ZERO } from "../../../internal/statement/ZERO";
+import { bounded } from "../../../internal/statement/bounded";
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
@@ -365,10 +368,6 @@ const STRIDE: number = 0.86;
 const BENCH: number = 0.43;
 const BOX: number = 0.35;
 const ON: number = 0.43;
-
-const ZERO = { type: "held", value: 0 } as const;
-const OPEN = { type: "open" } as const;
-const bounded = (most: number) => ({ type: "bounded", least: -most, most }) as const;
 
 /** The ball stays, and the foot rolls onto its edge. */
 const EDGE: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: bounded(10), turnY: bounded(15), turnZ: bounded(25) };

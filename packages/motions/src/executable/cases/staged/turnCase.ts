@@ -1,5 +1,7 @@
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { ZERO } from "../../../internal/statement/ZERO";
+import { bounded } from "../../../internal/statement/bounded";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -79,6 +81,5 @@ function under(side: AutoMovieHumanSide, degrees: number): IAutoMovieFrameRefere
 }
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-const nearly = { type: "bounded", least: -10, most: 10 } as const;
-const ZERO = { type: "held", value: 0 } as const;
+const nearly = bounded(10);
 const FLAT: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: nearly, turnY: nearly, turnZ: nearly };

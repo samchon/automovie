@@ -1,5 +1,6 @@
 import type { AutoMovieHumanSide, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
@@ -102,7 +103,7 @@ function parties(): readonly IStagedCase[] {
   });
   const bars = (count: number) => inBars(seconds, count, aside(0.13));
   const [first, second, third] = bars(3);
-  const sway = { opens: OPENS, seconds, count: 8, aside: -0.045, sinks: 0.02 } as const;
+  const sway = { opens: OPENS, seconds, count: 8, aside: -0.048, sinks: 0.022 } as const;
   return [
     danced("step", bars(8), 0.4, closed()),
     handCase("dance-party-snap", {
@@ -147,8 +148,8 @@ function clubs(): readonly IStagedCase[] {
       ...(["left", "right"] as const).flatMap((side, index) => [1, 3].map((n) => seen.past(`${side}Palm`, `${side === "left" ? "right" : "left"}Palm`, AXES.up, `dances/beat${n + index}`, { least: 0.1 }))),
     ],
   });
-  const [steps, sway] = [inBars(seconds, count, aside(0.085)), { opens: OPENS, seconds, count, aside: -0.055, sinks: 0.025 }] as const;
-  return [danced("stepTap", () => danceWay.steps({ steps, lift: 0.02 }), danceWay.falls({ steps })), danced("weightShift", () => danceWay.sways(sway), danceWay.swayed(sway))];
+  const [steps, sway] = [inBars(seconds, count, aside(0.085)), { opens: OPENS, seconds, count, aside: -0.059, sinks: 0.027 }] as const;
+  return [danced("stepTap", () => danceWay.steps({ steps, lift: 0.022 }), danceWay.falls({ steps })), danced("weightShift", () => danceWay.sways(sway), danceWay.swayed(sway))];
 }
 
 /** One foot across the other one with a wave down the arm, and ribs that jump between two stops. */
@@ -175,7 +176,7 @@ function hipHop(): readonly IStagedCase[] {
       nods(seconds, count, 5), grooves.run({ id: "hits", from: FIRST, seconds: 2 * seconds, count: count / 2 }, [hits(-8, 6, 0.07)]), ...closed(),
       // A stop lasts from its beat to the next one.
       seen.bent("chest", "dances/up1", -14, -2), seen.bent("chest", "dances/up2", 0, 12), seen.bent("chest", "dances/up3", -14, -2),
-    ], () => [danceWay.sways({ opens: OPENS, seconds, count, sinks: 0.03 })]),
+    ], () => [danceWay.sways({ opens: OPENS, seconds, count, sinks: 0.032 })]),
   ];
 }
 
@@ -204,7 +205,7 @@ function disco(): IStagedCase {
   const high: handAt.IPlace = { out: 0.38, up: 0.6, ahead: 0.12, fingers: { x: 0.6, y: 1, z: 0.2 }, palm: AXES.ahead };
   const low: handAt.IPlace = { out: -0.14, up: -0.28, ahead: 0.3, fingers: { x: -0.8, y: -0.8, z: 0.4 }, palm: AXES.back };
   const waist: handCase.IHand = { at: { out: 0.2, up: -0.3, ahead: 0.06, fingers: { x: -0.6, y: -0.3, z: 1 }, palm: { x: -1, y: 0, z: 0 } }, fingers: FINGERS.eased };
-  const sway = { aside: -0.055, sinks: 0.02 } as const;
+  const sway = { aside: -0.059, sinks: 0.022 } as const;
   return popped("disco", sway, strokesAt([1, 2, 3, 4, 5, 6, 7, 8].map((n) => [beatAt(POP, n), 0.4 * POP, { hands: { right: { at: n % 2 === 1 ? high : low, fingers: FINGERS.one }, left: waist } }])), [
     ...danceWay.swayed({ ...sway, count: 8 }), ...["beat1", "beat3"].map((when) => seen.past("rightIndexTip", "rightShoulderTop", AXES.up, `dances/${when}`, { least: 0.2 })), seen.past("rightIndexTip", "abdomen", AXES.left, "dances/beat2", { least: 0 }),
   ]);
@@ -217,7 +218,7 @@ function chorus(): IStagedCase {
     hands: onSides({ at: { out: 0.15, up: 0.2, ahead: 0.27, fingers: AXES.up, palm: { x: -1, y: 0, z: 0 } }, fingers: heart }), meets: SIDES.map((side) => [`${side}ThumbPad`, facing(onPart("a", `${side}IndexPad`)), tilted(60)]),
   };
   const sign: IStroke = { hands: { right: { at: { from: "head", out: 0.17, up: 0.02, ahead: 0.12, fingers: AXES.up, palm: AXES.ahead }, fingers: FINGERS.victory }, left: { at: LOW, fingers: FINGERS.eased } } };
-  const sway = { aside: -0.055, sinks: 0.025 } as const;
+  const sway = { aside: -0.059, sinks: 0.027 } as const;
   return popped("popChorus", sway, strokesAt([0, 4].flatMap((bar) => [[beatAt(POP, bar + 1.5), 0.75 * POP, hearts], [beatAt(POP, bar + 3.5), 0.75 * POP, sign]] as const)), [
     nods(POP, 8, 4), ...danceWay.swayed({ ...sway, count: 8 }),
     ...SIDES.flatMap((side) => [
@@ -318,8 +319,6 @@ function charleston(): IStagedCase {
 
 const FIRST: IAutoMovieInstantReference = at(STAGE_START.id, OPENS);
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-
-const OPEN = { type: "open" } as const;
 
 /** Hands in the air, before the belly and before the shoulders. */
 const AIR: handAt.IPlace = { out: 0.27, up: 0.55, ahead: 0.2, fingers: { x: 0.2, y: 1, z: 0.2 }, palm: { x: -1, y: 0, z: 0 } };

@@ -2,6 +2,8 @@ import { AutoMovieArchetypeSeat, AutoMovieArchetypeWheelchair } from "@automovie
 import { AutoMovieGeometryRotationOperations } from "@automovie/geometry";
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieQuaternion, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { ZERO } from "../../../internal/statement/ZERO";
+import { bounded } from "../../../internal/statement/bounded";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
@@ -213,8 +215,6 @@ const TRACK: number = 0.565;
 /** Site of each seat, how far behind its front edge somebody sits, and its height. The cushion of the chair falls to the rear. */
 const CHAIR = { seat: shifted(onPart("chair", "seat"), { y: -0.02 }), back: 0.2, height: 0.465 } as const;
 const DINING = { seat: onPart("dining", "seat"), back: 0.17, height: 0.445 } as const;
-const bounded = (value: number) => ({ type: "bounded", least: -value, most: value }) as const;
-const ZERO = { type: "held", value: 0 } as const;
 const SEATED: IAutoMovieDirections = { x: bounded(0.08), y: ZERO, z: bounded(0.08), turnX: { type: "open" }, turnY: { type: "open" }, turnZ: bounded(15) };
 const LEVEL: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: bounded(15), turnY: bounded(20), turnZ: bounded(10) };
 const X: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };

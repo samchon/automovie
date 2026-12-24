@@ -1,5 +1,8 @@
 import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
+import { ZERO } from "../../../internal/statement/ZERO";
+import { bounded } from "../../../internal/statement/bounded";
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { here } from "../../../internal/test/here";
@@ -99,6 +102,4 @@ const FACES: readonly (readonly [degrees: number, parts: readonly [string, strin
   [202, ["rightPocketFront", "rightChest"]], [270, ["rightHip", "rightRibs"]], [330, ["rightKidney", "rightBack"]], [360, ["seat", "upperBack"]],
 ];
 
-const OPEN = { type: "open" } as const;
-const ZERO = { type: "held", value: 0 } as const;
-const TILTED = { type: "bounded", least: -55, most: 55 } as const;
+const TILTED = bounded(55);

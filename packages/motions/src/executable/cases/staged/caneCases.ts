@@ -1,6 +1,8 @@
 import { AutoMovieArchetypeLongCane } from "@automovie/archetypes";
 import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
+import { bounded } from "../../../internal/statement/bounded";
 import { at } from "../../../internal/statement/at";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
@@ -100,6 +102,5 @@ const AHEAD: number = 0.9;
 const TOUCHES: number = 0.06;
 const RISER: number = 2.65;
 const GRIP: number = 0.013;
-const SLACK = { type: "bounded", least: -0.12, most: 0.12 } as const;
-const OPEN = { type: "open" } as const;
+const SLACK = bounded(0.12);
 const NEARBY: IAutoMovieDirections = { x: SLACK, y: SLACK, z: SLACK, turnX: OPEN, turnY: OPEN, turnZ: OPEN };

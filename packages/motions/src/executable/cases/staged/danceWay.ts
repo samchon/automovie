@@ -6,9 +6,10 @@ import { onPart } from "../../../internal/statement/onPart";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { AutoMovieMotionDance } from "../../../templates/performance/music/AutoMovieMotionDance";
+import { limbs } from "./limbs";
 import { promised } from "./promised";
 
-/** `AutoMovieMotionDance` for the person `a`, in metres from the begin of the staging, and what its steps promise. */
+/** `AutoMovieMotionDance` for the person `a`, its steps in metres from the begin of the staging, and what they promise. */
 export namespace danceWay {
   export type IPlace = AutoMovieMotionDance.IPlace;
   export type IStep = AutoMovieMotionDance.IStep;
@@ -43,11 +44,11 @@ export namespace danceWay {
 
   export const { roundOf } = AutoMovieMotionDance;
 
-  export type ISway = Omit<AutoMovieMotionDance.ISway, "id" | "location" | "from" | "until" | "body" | "by" | "stood">;
+  export type ISway = Omit<AutoMovieMotionDance.ISway, "id" | "location" | "from" | "until" | "body" | "stood">;
 
   /** The person `a` dances on both feet: the act `dances`, which ends in the moment `stood`. */
   export function sways(sway: ISway): IAutoMovieStagingGroup {
-    return AutoMovieMotionDance.sway({ ...sway, id: "dances", location: here(), from: STAGE_START, body: "a", by: "scene" });
+    return AutoMovieMotionDance.sway({ ...sway, id: "dances", location: here(), from: STAGE_START, body: "a" });
   }
 
   /** The hips have gone from side to side between the beats. */
@@ -55,7 +56,7 @@ export namespace danceWay {
     const hips = onPart("a", "hips");
     return Array.from({ length: count - 1 }, (_, index) => {
       const n: number = index + 2;
-      return promised(`the hips have changed sides at beat ${n}`, here(), at(`dances/beat${n}`), { type: "distance", from: held(hips, at(`dances/beat${n - 1}`)), to: hips, along: { x: 1, y: 0, z: 0 } }, (n % 2 === 0) === aside > 0 ? { most: -Math.abs(aside) } : { least: Math.abs(aside) });
+      return promised(`the hips have changed sides at beat ${n}`, here(), at(`dances/beat${n}`), { type: "distance", from: held(hips, at(`dances/beat${n - 1}`)), to: hips, along: { x: 1, y: 0, z: 0 } }, (n % 2 === 0) === aside > 0 ? { most: limbs.leg(-Math.abs(aside)) } : { least: limbs.leg(Math.abs(aside)) });
     });
   }
 }

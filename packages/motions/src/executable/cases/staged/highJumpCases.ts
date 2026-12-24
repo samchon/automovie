@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeHighJump, AutoMovieArchetypeLandingMat } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
@@ -147,5 +148,4 @@ function bent(seconds: number, trunk: playRows.IShown, legs: playRows.IShown): A
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 /** What lies on the mat stays at its height and may slide and roll. */
-const OPEN = { type: "open" } as const;
 const LIES: IAutoMovieDirections = { x: OPEN, y: { type: "held", value: 0 }, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN };

@@ -1,3 +1,4 @@
+import { AutoMovieMotionLegs } from "../../../templates/locomotion/walking/AutoMovieMotionLegs";
 import type { IStagedCase } from "./IStagedCase";
 import { beastCase } from "./beastCase";
 import { leggedWay } from "./leggedWay";
@@ -39,7 +40,7 @@ function goes(name: string, kind: placeBeast.Kind, { feet, stride: { x = 0, z = 
         animal, feet, passes, duty, lift: lift * size, sinks: sinks * size, stride: { x: x * size, z: z * size },
         period: swings === undefined ? period : period * Math.sqrt(size / GRAVITY),
       };
-      return { seconds: leggedWay.lasts(gait) + 0.3, statements: leggedWay(gait) };
+      return { seconds: AutoMovieMotionLegs.lasts(gait) + 0.3, statements: leggedWay(gait) };
     },
   });
 }

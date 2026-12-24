@@ -13,6 +13,7 @@ import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
 import { borne } from "../../../internal/statement/borne";
 import { brought } from "../../../internal/statement/brought";
+import { closesBehind } from "../../../internal/statement/closesBehind";
 import { comes } from "../../../internal/statement/comes";
 import { comesLast } from "../../../internal/statement/comesLast";
 import { during } from "../../../internal/statement/during";
@@ -111,9 +112,7 @@ export namespace AutoMovieMotionHandling {
           id: "takes", location, from: at("begin"), giver: support === null ? null : leaving(support), receiver: grip,
           arrives, overlap: loads, lasts: holds, place: null, stance: standing(stance),
         }),
-        ...(closes === null ? [] : [AutoMovieMotionClosing.close({
-          ...closes, id: "closes", location, from: at("begin"), arrives: at("takes/contact"), closes: at("takes/parts"), lasts: holds === null ? null : at("takes/end"),
-        })]),
+        ...closesBehind(location, "takes", at("begin"), closes, holds),
         ...(carry === null ? [] : [brought("carries", location, at("takes/parts"), carry, stays === null && holds !== null ? at("takes/end") : stays)]),
       ],
     }));
@@ -122,22 +121,12 @@ export namespace AutoMovieMotionHandling {
   /**
    * Take hold of a thing that stays with what carries it, before it is drawn out.
    *
-   * @returns The act with the moments `begin`, `contact` and `end`, at which the grip bears.
+   * It is {@link pickUp} without a place that bears the thing and without a way behind it.
+   *
+   * @returns The act with the moments `begin`, `contact`, `lifts` and `end`, at which the grip bears.
    */
   export function takeFromCarrier(props: ITake): IAutoMovieStagingGroup {
-    const { location } = props;
-    return act(props, ({ grip, arrives, loads, closes, holds, stance }) => ({
-      moments: [after("contact", at("way/takes/contact"), 0), after("end", at("way/takes/parts"), 0)],
-      lasting: borne(stance, at("end")),
-      way: [
-        AutoMovieMotionContact.handOver({
-          id: "takes", location, from: at("begin"), giver: null, receiver: grip, arrives, overlap: loads, lasts: holds, place: null, stance: standing(stance),
-        }),
-        ...(closes === null ? [] : [AutoMovieMotionClosing.close({
-          ...closes, id: "closes", location, from: at("begin"), arrives: at("takes/contact"), closes: at("takes/parts"), lasts: holds === null ? null : at("takes/end"),
-        })]),
-      ],
-    }));
+    return pickUp({ ...props, support: null, carry: null, stays: null });
   }
 
   /** A held thing that finds a place. */

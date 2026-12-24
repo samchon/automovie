@@ -1,5 +1,7 @@
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieInstantReference } from "@automovie/interface";
 
+import { ZERO } from "../../../internal/statement/ZERO";
+import { bounded } from "../../../internal/statement/bounded";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
@@ -86,6 +88,4 @@ const STANDS: number = 0.6;
 const LEAVES: number = 0.05;
 const LOWERS: number = -0.03;
 
-const ZERO = { type: "held", value: 0 } as const;
-const bounded = (degrees: number) => ({ type: "bounded", least: -degrees, most: degrees }) as const;
 const LEVEL: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: bounded(15), turnY: bounded(15), turnZ: bounded(10) };

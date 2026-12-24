@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeCableMachine, AutoMovieArchetypeLegPress, AutoMovieArchetypeLeverMachine } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieModelDeclaration, IAutoMovieStagingValue } from "@automovie/interface";
 
+import { bounded } from "../../../internal/statement/bounded";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
@@ -335,5 +336,4 @@ const FREE = { left: {}, right: {} } as const;
 const GRIPPED = onSides({ fingers: FINGERS.gripped });
 const ALWAYS = [{ bodies: ["a"], from: "begin", to: null }] as const;
 
-const bounded = (most: number) => ({ type: "bounded", least: -most, most }) as const;
 const ROLLS: IAutoMovieDirections = { x: bounded(0.05), y: { type: "held", value: 0 }, z: bounded(0.08), turnX: { type: "open" }, turnY: bounded(20), turnZ: bounded(15) };

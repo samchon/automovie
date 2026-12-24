@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeBench } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieDirections } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -197,5 +198,4 @@ const LOOSE = [0, 5] as const;
 
 /** The hands go to what they touch. */
 const FREE: NonNullable<setCase.IPosition["hands"]> = { left: {}, right: {} };
-const OPEN = { type: "open" } as const;
 const ZERO: NonNullable<IAutoMovieDirections["x"]> = { type: "held", value: 0 };

@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeDrinkware } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { shifted } from "../../../internal/statement/shifted";
@@ -128,8 +129,6 @@ const APART: number = 0.6;
 
 /** Metres up a wine glass to the middle of its bowl. */
 const GRIPPED: number = 0.13;
-
-const OPEN = { type: "open" } as const;
 
 /** One place, however both are turned. */
 const TOUCHING: IAutoMovieDirections = { turnX: OPEN, turnY: OPEN, turnZ: OPEN };

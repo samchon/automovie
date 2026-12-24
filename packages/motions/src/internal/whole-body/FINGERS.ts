@@ -1,4 +1,4 @@
-import type { fingerBends } from "../../executable/cases/staged/fingerBends";
+import type { IFingers } from "./IFingers";
 
 const STRAIGHT = [0, 0, 0] as const;
 
@@ -50,4 +50,4 @@ export const FINGERS = {
 
   /** The thumb and the index a finger's breadth apart. */
   pinched: { Thumb: [20, 25, 25], Index: [40, 50, 30], Middle: [75, 85, 45], Ring: [80, 90, 50], Little: [80, 90, 50] },
-} as const satisfies Record<string, fingerBends.IFingers>;
+} as const satisfies Record<string, IFingers>;

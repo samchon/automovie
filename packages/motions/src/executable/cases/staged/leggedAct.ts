@@ -6,6 +6,7 @@ import type {
   IAutoMovieStagingValue,
 } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { held } from "../../../internal/statement/held";
@@ -16,8 +17,8 @@ import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { beat } from "../../../internal/whole-body/beat";
+import { AutoMovieMotionLegs } from "../../../templates/locomotion/walking/AutoMovieMotionLegs";
 import { leaning } from "./leaning";
-import { leggedWay } from "./leggedWay";
 import { levelOf } from "./levelOf";
 
 /**
@@ -33,7 +34,7 @@ export function leggedAct({ animal, size, feet = leggedAct.FEET, over = 0, beats
   const trunk: IAutoMovieFrameReference = levelOf(animal, { z: over * size });
   const [first, ...others] = beats.map(({ name, arrives, raised = {}, sets = null }) => beat(name, arrives, {
     sets, named: Object.entries(raised).map(([foot, place]) => ({
-      frame: onPart(id, foot), in: leggedWay.footing(id, foot), place: scaled(place, size), spread: { distance: 0.03 * size, angle: 40 },
+      frame: onPart(id, foot), in: AutoMovieMotionLegs.foothold({ body: id, foot, stood: STAGE_START }), place: scaled(place, size), spread: { distance: 0.03 * size, angle: 40 },
     })),
   }));
   const marks = beats.flatMap(({ name, trunk: lies }) => (lies === undefined ? [] : [{ moment: momentOf(name), ...lies }]));
@@ -53,7 +54,7 @@ export function leggedAct({ animal, size, feet = leggedAct.FEET, over = 0, beats
       id: "acts", location: here(), from: STAGE_START, beats: [first!, ...others], balanced: [],
       contacts: [
         ...feet.flatMap((foot) => (stands?.[foot] ?? [{}]).map(({ from = "begin", to = null, at: place = {}, sets = null, slides = false }) => ({
-          a: leggedWay.footing(id, foot, scaled(place, size)), b: onPart(id, foot), hold: slides ? SLIDING : leggedWay.SOLE, from, to, sets,
+          a: AutoMovieMotionLegs.foothold({ body: id, foot, stood: STAGE_START, goes: scaled(place, size) }), b: onPart(id, foot), hold: slides ? SLIDING : AutoMovieMotionLegs.STANDS, from, to, sets,
         }))),
         ...rests.map(({ site, on = onPart("ground", "top"), from, to = null, sets = null }) => ({ a: on, b: onPart(id, site), hold: LYING, from, to, sets })),
       ],
@@ -167,8 +168,7 @@ function valuesOf(bends: Readonly<Record<string, number>>): [IAutoMovieStagingVa
 }
 
 const ORIGIN = { x: 0, y: 0, z: 0 } as const;
-const OPEN = { type: "open" } as const;
 
 /** On the ground, wherever it comes to lie. */
 const LYING: IAutoMovieDirections = { x: OPEN, y: { type: "held", value: 0 }, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN };
-const SLIDING: IAutoMovieDirections = { ...leggedWay.SOLE, x: OPEN, z: OPEN };
+const SLIDING: IAutoMovieDirections = { ...AutoMovieMotionLegs.STANDS, x: OPEN, z: OPEN };

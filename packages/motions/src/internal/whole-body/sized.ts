@@ -1,5 +1,6 @@
 import type { IAutoMovieNumberLength } from "@automovie/interface";
 
+import type { IAutoMovieMotionBody } from "../../primitives/act/IAutoMovieMotionBody";
 import { onPart } from "../statement/onPart";
 
 /**
@@ -13,7 +14,7 @@ import { onPart } from "../statement/onPart";
 export namespace sized {
   /** Two sites or links of one body, whose distance at rest is the measure. */
   export interface ISpan {
-    readonly body: string;
+    readonly body: IAutoMovieMotionBody;
 
     /** The root when absent. */
     readonly from?: string;

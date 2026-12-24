@@ -1,5 +1,6 @@
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference } from "@automovie/interface";
 
+import { bounded } from "../../../internal/statement/bounded";
 import { facing } from "../../../internal/statement/facing";
 import { shifted } from "../../../internal/statement/shifted";
 import { onPart } from "../../../internal/statement/onPart";
@@ -16,5 +17,4 @@ export function onHip(side: AutoMovieHumanSide, thumbs: "back" | "ahead" = "back
   return [`${side}Palm`, facing(shifted(onPart("a", `${side}Hip`), undefined, turnedBy("y", degrees))), LAID];
 }
 
-const bounded = (degrees: number) => ({ type: "bounded", least: -degrees, most: degrees }) as const;
 const LAID: IAutoMovieDirections = { turnX: bounded(45), turnY: bounded(30), turnZ: bounded(45) };

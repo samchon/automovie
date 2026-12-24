@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeClinicalMedical } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -249,5 +250,3 @@ function drags(): IStagedCase {
     ],
   });
 }
-
-const OPEN = { type: "open" } as const;

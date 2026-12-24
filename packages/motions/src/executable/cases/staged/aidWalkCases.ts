@@ -1,6 +1,8 @@
 import { AutoMovieArchetypeCane, AutoMovieArchetypeCrutch, AutoMovieArchetypeWalker } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { ZERO } from "../../../internal/statement/ZERO";
+import { bounded } from "../../../internal/statement/bounded";
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
 
@@ -191,9 +193,7 @@ const MOVES: number = 0.6;
 const WAY: number = 2;
 const BEFORE: number = 0.5;
 
-const ZERO = { type: "held", value: 0 } as const;
-const some = (most: number) => ({ type: "bounded", least: -most, most }) as const;
-const LEVEL: IAutoMovieDirections = { turnX: some(3), turnY: { type: "open" }, turnZ: some(3) };
+const LEVEL: IAutoMovieDirections = { turnX: bounded(3), turnY: { type: "open" }, turnZ: bounded(3) };
 
 /** The seat is met by the body where it then is, and does not let it slide. */
-const SEATED: IAutoMovieDirections = { ...tilted(50), x: some(0.06), y: ZERO, z: some(0.1) };
+const SEATED: IAutoMovieDirections = { ...tilted(50), x: bounded(0.06), y: ZERO, z: bounded(0.1) };

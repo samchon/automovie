@@ -1,6 +1,9 @@
 import { AutoMovieArchetypeRelayBaton } from "@automovie/archetypes";
 import type { IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
+import { ZERO } from "../../../internal/statement/ZERO";
+import { bounded } from "../../../internal/statement/bounded";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -104,10 +107,8 @@ const DWELL: number = 0.15;
 /** Metres from the middle line of the baton to a palm. */
 const BATON: number = 0.02;
 
-const SOME = { type: "bounded", least: -15, most: 15 } as const;
-const MUCH = { type: "bounded", least: -30, most: 30 } as const;
-const OPEN = { type: "open" } as const;
-const ZERO = { type: "held", value: 0 } as const;
+const SOME = bounded(15);
+const MUCH = bounded(30);
 const ALONG: IAutoMovieDirections = { turnX: OPEN, turnY: SOME, turnZ: SOME };
 const ABOUT: IAutoMovieDirections = { turnX: MUCH, turnY: MUCH, turnZ: MUCH };
 const TOUCHES: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: MUCH, turnY: OPEN, turnZ: MUCH };

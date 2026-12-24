@@ -1,6 +1,9 @@
 import { AutoMovieArchetypeBicycle, AutoMovieArchetypeHorse, AutoMovieArchetypeMotorcycle } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieModelDeclaration, IAutoMovieRigidTransform, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
+import { ZERO } from "../../../internal/statement/ZERO";
+import { bounded } from "../../../internal/statement/bounded";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -208,7 +211,7 @@ function towed(): IStagedCase {
       ...(["left", "right"] as const).map((side) => AutoMovieMotionContact.hold({
         ...barGrip.join(side, { on: bar, radius: 0.015, x: side === "left" ? 0.1 : -0.1 }), id: `${side} hand holds the bar`, location: here(), from: STAGE_START, lead: 0, lasts: null, stance: UNSTATED,
       })),
-      propAct.keeps("the bar is before the chest", STAGE_START, propAct.comes(bar, onPart("a", "chest"), 0.8, { x: SLACK, y: { type: "bounded", least: -0.2, most: 0.2 }, z: { type: "bounded", least: 0.3, most: 0.55 }, turnX: OPEN, turnY: OPEN, turnZ: OPEN })),
+      propAct.keeps("the bar is before the chest", STAGE_START, propAct.comes(bar, onPart("a", "chest"), 0.8, { x: SLACK, y: bounded(0.2), z: { type: "bounded", least: 0.3, most: 0.55 }, turnX: OPEN, turnY: OPEN, turnZ: OPEN })),
       // The rope reaches from the bar to the rear of the sledge.
       AutoMovieMotionForce.pull({ id: "rope pulls", location: here(), from: STAGE_START, a: onPart("bar"), b: shifted(onPart("sledge"), { z: -1 }), length: 7.7, stretch: null, lasts: null }),
     ],
@@ -273,11 +276,8 @@ const MACHINE_GRIP: number = FRAME.gripDiameter / 2;
 /** Seconds and metres of a stride, and their number. */
 const TROT = { period: 0.75, stride: 2.4, passes: 5 } as const;
 const ASTRIDE: readonly IAutoMovieStagingValue[] = ["left", "right"].map((side) => ({ of: `${side}UpperLeg`, axis: "abduction", value: 20 }));
-const OPEN = { type: "open" } as const;
-const SLACK = { type: "bounded", least: -0.08, most: 0.08 } as const;
-const ZERO = { type: "held", value: 0 } as const;
-const bounded = (degrees: number) => ({ type: "bounded", least: -degrees, most: degrees }) as const;
+const SLACK = bounded(0.08);
 const LEVEL: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: bounded(15), turnY: bounded(20), turnZ: bounded(15) };
-const SEATED: IAutoMovieDirections = { x: { type: "bounded", least: -0.05, most: 0.05 }, y: ZERO, z: SLACK, turnX: OPEN, turnY: bounded(20), turnZ: bounded(15) };
+const SEATED: IAutoMovieDirections = { x: bounded(0.05), y: ZERO, z: SLACK, turnX: OPEN, turnY: bounded(20), turnZ: bounded(15) };
 /** A hoof turns over its toe as the leg goes back. */
 const HOOF: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: bounded(35), turnY: bounded(10), turnZ: bounded(10) };

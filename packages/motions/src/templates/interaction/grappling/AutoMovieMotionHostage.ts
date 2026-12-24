@@ -11,6 +11,7 @@ import { approached } from "../../../internal/statement/approached";
 import { at } from "../../../internal/statement/at";
 import { borne } from "../../../internal/statement/borne";
 import { brought } from "../../../internal/statement/brought";
+import { closesBehind } from "../../../internal/statement/closesBehind";
 import { comes } from "../../../internal/statement/comes";
 import { comesLast } from "../../../internal/statement/comesLast";
 import { follows } from "../../../internal/statement/follows";
@@ -126,10 +127,7 @@ export namespace AutoMovieMotionHostage {
                   id: "passes", location, from: at("begin"), giver: grip, receiver: { ...outcome.grip, begin: approached(outcome.grip.begin, at("struggled")) },
                   arrives: at("reached"), overlap: outcome.overlap, lasts: outcome.keeps, place: null, stance: standing(outcome.stance),
                 }),
-                ...(outcome.closes === null ? [] : [AutoMovieMotionClosing.close({
-                  ...outcome.closes, id: "closes", location, from: at("struggled"), arrives: at("passes/contact"), closes: at("passes/parts"),
-                  lasts: outcome.keeps === null ? null : at("passes/end"),
-                })]),
+                ...closesBehind(location, "passes", at("struggled"), outcome.closes, outcome.keeps),
               ]
             : grip === null ? [] : [AutoMovieMotionContact.hold({ ...grip, id: "keeps", location, from: at("begin"), lasts: null, stance: UNSTATED })]),
           ...back.way,

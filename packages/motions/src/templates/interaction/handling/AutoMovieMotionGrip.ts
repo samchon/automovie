@@ -8,6 +8,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { ZERO } from "../../../internal/statement/ZERO";
+import { bodyOf } from "../../../internal/statement/bodyOf";
+import { bounded } from "../../../internal/statement/bounded";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
@@ -15,10 +18,12 @@ import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import type { IFingers as Fingers } from "../../../internal/whole-body/IFingers";
 import { limbsOf } from "../../../internal/whole-body/limbsOf";
 import { sized } from "../../../internal/whole-body/sized";
 import { squareTo } from "../../../internal/whole-body/squareTo";
 import type { IAutoMovieMotionBend } from "../../../primitives/act/IAutoMovieMotionBend";
+import type { IAutoMovieMotionBody } from "../../../primitives/act/IAutoMovieMotionBody";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import type { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
@@ -29,13 +34,13 @@ type IContact = AutoMovieMotionPassage.ICourse.IContact;
 /**
  * How a hand holds a thing, for the acts that take a grip, a contact or a closing hand.
  *
- * The body declares the sites of a person: `leftPalm` and `leftIndexPad` with their right partners,
+ * The body has the sites of a person, or says which of its own take their place: `leftPalm` and `leftIndexPad` with their right partners,
  * and the joints of its digits, such as `leftIndexProximal`.
  */
 export namespace AutoMovieMotionGrip {
   /** Whose hand. */
   export interface IHand {
-    readonly body: string;
+    readonly body: IAutoMovieMotionBody;
     readonly side: AutoMovieHumanSide;
   }
 
@@ -110,10 +115,10 @@ export namespace AutoMovieMotionGrip {
   }
 
   /** Degrees of the three joints from the hand to the tip, and the spread of the first one. */
-  export type IDigit = readonly [base: number, middle: number, end: number, spread?: number];
+  export type IDigit = Fingers.IDigit;
 
   /** The digits by their names. */
-  export type IFingers = Readonly<Partial<Record<"Thumb" | "Index" | "Middle" | "Ring" | "Little", IDigit>>>;
+  export type IFingers = Fingers;
 
   /** A shape that a hand often takes. */
   export type Shape = keyof typeof FINGERS;
@@ -122,7 +127,7 @@ export namespace AutoMovieMotionGrip {
   export function bends({ body, side }: IHand, fingers: IFingers): readonly IAutoMovieMotionBend[] {
     return Object.entries(fingers).flatMap(([digit, [base, middle, end, spread]]) => {
       const [first, second] = digit === "Thumb" ? ["Metacarpal", "Proximal"] : ["Proximal", "Intermediate"];
-      const bend = (joint: string, axis: string, value: number): IAutoMovieMotionBend => ({ coordinate: { body, of: `${side}${digit}${joint}`, axis }, value, spread: 3 });
+      const bend = (joint: string, axis: string, value: number): IAutoMovieMotionBend => ({ coordinate: bodyOf.joint(body, `${side}${digit}${joint}`, axis), value, spread: 3 });
       return [
         bend(first!, "flexion", base), bend(second!, "flexion", middle), bend("Distal", "flexion", end),
         ...(spread === undefined ? [] : [bend(first!, "abduction", spread)]),
@@ -155,10 +160,10 @@ export namespace AutoMovieMotionGrip {
   /** Digits that close on a body until each segment touches it, and open again when the hold ends. */
   export function closes({ body, side, on, digits = DIGITS, open = "cupped" }: ICloses): AutoMovieMotionClosing.IGrasp {
     const [first, ...others] = digits.flatMap((digit): readonly AutoMovieMotionClosing.IClose.IMember[] => {
-      const bend = (joint: string): IAutoMovieCoordinateReference => ({ body, of: `${side}${digit}${joint}`, axis: "flexion" });
+      const bend = (joint: string): IAutoMovieCoordinateReference => bodyOf.joint(body, `${side}${digit}${joint}`, "flexion");
       const [base, middle] = digit === "Thumb" ? (["Metacarpal", "Proximal"] as const) : (["Proximal", "Intermediate"] as const);
       const member = (segment: string, by: AutoMovieMotionClosing.IClose.IMember["by"]): AutoMovieMotionClosing.IClose.IMember =>
-        ({ solid: { body, part: `${side}${digit}${segment}` }, by, later: 0, spread: 0.015 });
+        ({ solid: { body: bodyOf.id(body), part: bodyOf.part(body, `${side}${digit}${segment}`) }, by, later: 0, spread: 0.015 });
       return [member(middle, [bend(base), bend(middle)]), member("Distal", [bend("Distal")])];
     });
     const opens = shape({ body, side }, open);
@@ -199,7 +204,7 @@ export namespace AutoMovieMotionGrip {
   }
 
   /** A number of lengths of the arm, for the places of a hand, so that they fit every body. */
-  export function arm(body: string, share: number): sized.ILength {
+  export function arm(body: IAutoMovieMotionBody, share: number): sized.ILength {
     return limbsOf(body).arm(share);
   }
 
@@ -233,7 +238,5 @@ const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const Y: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 const Z: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
 
-const ZERO = { type: "held", value: 0 } as const;
-const bounded = (degrees: number) => ({ type: "bounded", least: -degrees, most: degrees }) as const;
 const FREE: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: { type: "open" }, turnY: bounded(20), turnZ: bounded(15) };
 const HOLDS = { free: FREE, firm: { ...FREE, turnX: bounded(15), turnY: bounded(15) } } as const satisfies Record<string, IAutoMovieDirections>;

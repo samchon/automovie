@@ -1,5 +1,6 @@
 import type { AutoMovieHumanSide, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -300,7 +301,6 @@ function thrown(): IStagedCase {
 
 const LOOSE = [0, 5] as const;
 const FREE = { left: {}, right: {} } as const;
-const OPEN = { type: "open" } as const;
 
 /** Metres or legs within which a part is where it is sent. */
 const NEAR: number = 0.02;

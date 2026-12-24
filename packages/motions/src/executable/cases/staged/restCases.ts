@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeTable } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingInterval, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { bounded } from "../../../internal/statement/bounded";
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
@@ -275,8 +276,6 @@ const BEHIND_HIP: handAt.IPlace = { out: limbs.arm(0.43), up: limbs.arm(-0.57), 
 
 /** The upper hand of folded arms as it comes away. */
 const UNCROSSED: handAt.IPlace = { out: limbs.arm(0.17), up: limbs.arm(-0.03), ahead: limbs.arm(0.59), fingers: { x: -0.6, y: 0.2, z: 0.8 }, palm: { x: -0.4, y: -0.3, z: -0.6 } };
-
-const bounded = (degrees: number) => ({ type: "bounded", least: -degrees, most: degrees }) as const;
 
 /** A palm that lies flat with its fingers about ahead. */
 const FLAT: IAutoMovieDirections = { turnX: bounded(12), turnY: bounded(50), turnZ: bounded(12) };

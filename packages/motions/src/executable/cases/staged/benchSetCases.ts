@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeBench } from "@automovie/archetypes";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
+import { ZERO } from "../../../internal/statement/ZERO";
 import { at } from "../../../internal/statement/at";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
@@ -261,7 +262,6 @@ const AHEAD: number = 0.12;
 
 const LOOSE = [0, 5] as const;
 const GRIPPED = onSides({ fingers: FINGERS.gripped });
-const ZERO = { type: "held", value: 0 } as const;
 const KEPT = { type: "kept", at: at("set/leans") } as const;
 
 /** Bent down to the bar with a long back. */

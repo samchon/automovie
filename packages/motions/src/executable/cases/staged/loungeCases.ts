@@ -1,6 +1,8 @@
 import { AutoMovieArchetypePillow, AutoMovieArchetypeSeat } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
+import { ZERO } from "../../../internal/statement/ZERO";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -140,7 +142,7 @@ const legsSeen = (kind: "stretched" | "crossed"): readonly IAutoMovieStagingStat
 
 /** The back of the seat bears the trunk wherever it comes to it. */
 function backed(): IContact {
-  return { a: onPart(SEAT, "back"), b: onPart("a", "upperBack"), hold: { ...tilted(45), x: OPEN, y: NONE, z: OPEN }, ...KEPT };
+  return { a: onPart(SEAT, "back"), b: onPart("a", "upperBack"), hold: { ...tilted(45), x: OPEN, y: ZERO, z: OPEN }, ...KEPT };
 }
 
 function slouches(): IStagedCase {
@@ -220,7 +222,7 @@ function lying(): readonly IStagedCase[] {
 /** On the ground on the back. A head that rolls takes the place that bears it along, and a part that is left out may come up. */
 function stays(free: readonly string[]): IAutoMovieStagingGroup {
   const [first, ...others] = ["seat", "upperBack", "headBack", "leftHeel", "rightHeel"].filter((part) => !free.includes(part)).map((part) => ({
-    a: onPart("ground", "top"), b: onPart("a", part), hold: part === "headBack" ? { ...FREELY, x: OPEN, y: NONE, z: OPEN } : { ...keptFrom(STAGE_START), turnX: OPEN, turnZ: OPEN },
+    a: onPart("ground", "top"), b: onPart("a", part), hold: part === "headBack" ? { ...FREELY, x: OPEN, y: ZERO, z: OPEN } : { ...keptFrom(STAGE_START), turnX: OPEN, turnZ: OPEN },
   }));
   return AutoMovieMotionContact.bear({ id: "a lies", location: here(), from: STAGE_START, lasts: null, balanced: [], pose: UNSTATED, ends: [first!, ...others] });
 }
@@ -273,7 +275,7 @@ function swivels(): IStagedCase {
   return turnsOn("idle-office-chair-swivel", 7, {
     recline: 15, swivel: [[0, 0], [1.3, 0], [0.8, 25], [0.1, 25], [1.6, -25], [0.1, -25], [0.8, 0]],
     does: () => [
-      AutoMovieMotionContact.rest({ id: "leans back", location: here(), from: BEGIN, a: onPart(SEAT, "back"), b: onPart("a", "upperBack"), hold: { ...tilted(45), x: OPEN, y: NONE, z: OPEN }, arrives: 0.5, lasts: at(STAGE_START.id, 5.7), stance: UNSTATED }),
+      AutoMovieMotionContact.rest({ id: "leans back", location: here(), from: BEGIN, a: onPart(SEAT, "back"), b: onPart("a", "upperBack"), hold: { ...tilted(45), x: OPEN, y: ZERO, z: OPEN }, arrives: 0.5, lasts: at(STAGE_START.id, 5.7), stance: UNSTATED }),
       propAct.brings("reaches back", BEGIN, [propAct.comes(onPart("a", "leftPalm"), behind("left"), 0.6, tilted(50)), propAct.comes(onPart("a", "rightPalm"), behind("right"), 0.6, tilted(50))], 4.8),
       ...SIDES.map((side) => propAct.shapes(`${side} hand`, BEGIN, side, FINGERS.eased, 0.6, at("reaches back/end"))),
       ...SIDES.map((side) => propAct.home(at("reaches back/end"), side, 0.6)),
@@ -297,6 +299,4 @@ function greets(): IStagedCase {
 }
 
 const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, setCase.BEGIN);
-const NONE = { type: "held", value: 0 } as const;
-const OPEN = { type: "open" } as const;
 const FREELY: IAutoMovieDirections = { turnX: OPEN, turnY: OPEN, turnZ: OPEN };

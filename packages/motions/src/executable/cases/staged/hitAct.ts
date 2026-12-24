@@ -1,6 +1,8 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieBodySet, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieQuaternion, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { ZERO } from "../../../internal/statement/ZERO";
+import { bounded } from "../../../internal/statement/bounded";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
@@ -119,7 +121,6 @@ export namespace hitAct {
 }
 
 const WHEN = ["back", "at the contact", "through"] as const;
-const ZERO = { type: "held", value: 0 } as const;
-const SOME = { type: "bounded", least: -12, most: 12 } as const;
+const SOME = bounded(12);
 const PLACE: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO };
 const NEARLY: IAutoMovieDirections = { turnX: SOME, turnY: SOME, turnZ: SOME };

@@ -1,6 +1,8 @@
 import { AutoMovieArchetypeBench } from "@automovie/archetypes";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
+import { ZERO } from "../../../internal/statement/ZERO";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { onPart } from "../../../internal/statement/onPart";
@@ -165,8 +167,6 @@ const LOOSE = [0, 5] as const;
 const OVER = [170, 0] as const;
 const UPRIGHT = [90, 0] as const;
 const FLAT = onSides({ fingers: FINGERS.flat });
-const ZERO = { type: "held", value: 0 } as const;
-const OPEN = { type: "open" } as const;
 
 /** A long arm beside the head, and one square to the chest. */
 const OVERHEAD: handAt.IPlace = { out: 0.15, up: 0.76, ahead: 0.05, fingers: { x: 0, y: 1, z: 0 }, palm: { x: -1, y: 0, z: 0 } };

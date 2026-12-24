@@ -1,6 +1,9 @@
 import { AutoMovieArchetypeCandle, AutoMovieArchetypeLighter, AutoMovieArchetypeRitualProps, AutoMovieArchetypeTabletopSocialProps } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieModelDeclaration, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
+import { ZERO } from "../../../internal/statement/ZERO";
+import { bounded } from "../../../internal/statement/bounded";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
@@ -84,7 +87,7 @@ function crossed(name: string, positions: readonly setCase.IPosition[], also: re
     contacts: [
       ...down.contacts, down.on("seat", null), ...SIDES.flatMap((side) => ["Heel", "ToePads"].map((part) => down.on(`${side}${part}`, "seated"))).filter(({ from, to }) => from !== to),
       // The outer edge of each foot lies on the ground.
-      ...SIDES.map((side): IContact => ({ a: onPart("ground", "top"), b: onPart("a", `${side}Heel`), hold: { x: OPEN, y: NONE, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN }, from: "crossed", to: null, sets: "seated" })), ...contacts,
+      ...SIDES.map((side): IContact => ({ a: onPart("ground", "top"), b: onPart("a", `${side}Heel`), hold: { x: OPEN, y: ZERO, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN }, from: "crossed", to: null, sets: "seated" })), ...contacts,
     ],
     balanced: down.balanced, also,
   });
@@ -173,7 +176,7 @@ function tree(on: "thigh" | "shank"): IStagedCase {
     ],
     contacts: [
       ...["Heel", "ToePads"].flatMap((part) => [footing(`right${part}`, {}, { from: "begin", to: null, sets: null }), footing(`left${part}`, {}, { from: "begin", to: "loads", sets: null }), footing(`left${part}`, {}, { from: "landed", to: null, sets: null })]),
-      { a: shifted(onPart("a", "rightThighInner"), limbs.legs({ z: on === "thigh" ? 0 : -0.4 })), b: onPart("a", "leftSole"), hold: { x: SOME, y: NONE, z: SOME, ...tilted(50) }, from: "braced", to: "lowered", sets: "lifts" },
+      { a: shifted(onPart("a", "rightThighInner"), limbs.legs({ z: on === "thigh" ? 0 : -0.4 })), b: onPart("a", "leftSole"), hold: { x: SOME, y: ZERO, z: SOME, ...tilted(50) }, from: "braced", to: "lowered", sets: "lifts" },
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: null }],
     also: [
@@ -189,7 +192,7 @@ function folds(kind: "childs-pose" | "prostration-mat"): IStagedCase {
   const FLOOR: IAutoMovieFrameReference = mat ? onPart("mat", "top") : onPart("ground", "top");
   const pose = (y: number, z: number, chest: { readonly y: number; readonly z: number }) => ({ root: setCase.hipsAt(limbs.legs({ y, z })), named: [floorWay.raised("chest", limbs.legs(chest))] });
   const [propped, folded] = mat ? [pose(-0.55, -0.55, { y: 0.6, z: -0.3 }), pose(-0.66, -0.75, { y: 0.37, z: -0.42 })] : [pose(-0.55, -0.57, { y: 0.57, z: -0.3 }), pose(-0.73, -0.84, { y: 0.34, z: -0.51 })];
-  const palm = (side: AutoMovieHumanSide): IContact => ({ ...floorWay.palm(side, limbs.legs({ x: 0.2, z: mat ? 0.13 : 0.2 }), { from: "palms", to: "propped", sets: "begin" }, onPart("ground", "top")), ...(mat ? { a: shifted(FLOOR, undefined), hold: { x: OPEN, y: NONE, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN } } : {}) });
+  const palm = (side: AutoMovieHumanSide): IContact => ({ ...floorWay.palm(side, limbs.legs({ x: 0.2, z: mat ? 0.13 : 0.2 }), { from: "palms", to: "propped", sets: "begin" }, onPart("ground", "top")), ...(mat ? { a: shifted(FLOOR, undefined), hold: { x: OPEN, y: ZERO, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN } } : {}) });
   const does = (from: IAutoMovieInstantReference): readonly IAutoMovieStagingStatement[] => [
     AutoMovieMotionPassage.course({
       id: "folds", location: here(), from, balanced: [],
@@ -197,7 +200,7 @@ function folds(kind: "childs-pose" | "prostration-mat"): IStagedCase {
       contacts: [
         ...SIDES.map(palm),
         // Wherever the brow comes down. On a mat, in its place there.
-        { a: mat ? onPart("mat", "foreheadZone") : FLOOR, b: onPart("a", "forehead"), hold: mat ? { x: SOME, y: NONE, z: SOME, turnX: OPEN, turnY: OPEN, turnZ: OPEN } : { x: OPEN, y: NONE, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN }, from: "posed", to: "kept", sets: "palms" },
+        { a: mat ? onPart("mat", "foreheadZone") : FLOOR, b: onPart("a", "forehead"), hold: mat ? { x: SOME, y: ZERO, z: SOME, turnX: OPEN, turnY: OPEN, turnZ: OPEN } : { x: OPEN, y: ZERO, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN }, from: "posed", to: "kept", sets: "palms" },
       ],
     }),
     ...SIDES.map((side) => propAct.shapes(`${side} spreads`, from, side, FINGERS.flat, 0.8, at("folds/propped"))),
@@ -312,6 +315,4 @@ function incense(): IStagedCase {
   });
 }
 
-const OPEN = { type: "open" } as const;
-const NONE = { type: "held", value: 0 } as const;
-const SOME = { type: "bounded", least: -0.06, most: 0.06 } as const satisfies IAutoMovieDirections["x"];
+const SOME = bounded(0.06) satisfies IAutoMovieDirections["x"];

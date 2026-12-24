@@ -1,6 +1,8 @@
 import { AutoMovieArchetypeGuitar, AutoMovieArchetypeInstrumentAccessory } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
+import { bounded } from "../../../internal/statement/bounded";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -144,6 +146,5 @@ const LEAD: number = 1.2;
 const FLAT = turnedBy("x", 90);
 const FLAT_LEFT = { x: 0, y: Math.SQRT1_2, z: Math.SQRT1_2, w: 0 } as const;
 
-const OPEN = { type: "open" } as const;
-const TEN = { type: "bounded", least: -10, most: 10 } as const;
+const TEN = bounded(10);
 const ANYWHERE = { x: OPEN, y: OPEN, z: OPEN, turnX: TEN, turnY: TEN, turnZ: TEN } as const;

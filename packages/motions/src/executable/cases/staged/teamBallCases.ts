@@ -1,5 +1,7 @@
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { ZERO } from "../../../internal/statement/ZERO";
+import { bounded } from "../../../internal/statement/bounded";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
@@ -267,6 +269,5 @@ const RISES: IAutoMovieVector3 = v(0, 0.8, 0.6);
 const DRIVES: number = 0.24;
 const COMES: number = 1.1;
 
-const ZERO = { type: "held", value: 0 } as const;
-const SOME = { type: "bounded", least: -25, most: 25 } as const;
+const SOME = bounded(25);
 const MEET: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: SOME, turnY: { type: "open" }, turnZ: SOME };

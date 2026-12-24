@@ -30,8 +30,8 @@ export function setCase(name: string, { positions, contacts, balanced, fingers =
       id: "set", location: here(), from: STAGE_START, contacts, balanced,
       beats: [
         beat("still", setCase.BEGIN),
-        ...positions.map(({ name: id, arrives, hips, chest = hips, feet = [], sets = null }, index) => beat(id, arrives, {
-          root: hips === null ? null : setCase.hipsAt(hips), named: [...(chest === null ? [] : [setCase.chestAt(chest)]), ...feet], sets: index === 0 ? "still" : sets,
+        ...positions.map(({ name: id, arrives, over, hips, chest = hips, feet = [], sets = null }, index) => beat(id, arrives, {
+          root: hips === null ? null : setCase.hipsAt(hips, over), named: [...(chest === null ? [] : [setCase.chestAt(chest, over)]), ...feet], sets: index === 0 ? "still" : sets,
         })),
       ],
     })],
@@ -71,6 +71,9 @@ export namespace setCase {
     /** Seconds since the position before. */
     readonly arrives: number;
 
+    /** What is added to the places of the hips and the chest. Nothing when absent. */
+    readonly over?: sized.IShift;
+
     /** Where the hips are. `null`, the weight and the feet say it, as in a flight. */
     readonly hips: sized.IShift | null;
 
@@ -97,12 +100,12 @@ export namespace setCase {
   export const BEGIN: number = 0.3;
 
   /** The hips at a place, facing ahead. */
-  export function hipsAt(place: sized.IShift): IAutoMovieMotionPlacing {
-    return standsOn({ body: "a", stood: STAGE_START }).hipsAt(place);
+  export function hipsAt(place: sized.IShift, over?: sized.IShift): IAutoMovieMotionPlacing {
+    return standsOn({ body: "a", stood: STAGE_START }).hipsAt(place, over);
   }
 
   /** The chest over a place. Its height follows. */
-  export function chestAt(place: Omit<sized.IShift, "y">): IAutoMovieMotionPlacing {
-    return standsOn({ body: "a", stood: STAGE_START }).chestAt(place);
+  export function chestAt(place: Omit<sized.IShift, "y">, over?: sized.IShift): IAutoMovieMotionPlacing {
+    return standsOn({ body: "a", stood: STAGE_START }).chestAt(place, over);
   }
 }

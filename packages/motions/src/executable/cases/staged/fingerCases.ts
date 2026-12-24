@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeBanknote, AutoMovieArchetypeBook, AutoMovieArchetypePen, AutoMovieArchetypePhone, AutoMovieArchetypePlayingCard } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -113,15 +114,14 @@ function regrasps(): readonly IStagedCase[] {
       ],
     });
   };
-  const open = { type: "open" } as const;
   const pen = (): IPlacedModel => placeModel({ declaration: AutoMovieArchetypePen.create({ location: here(), id: "thing", length: 0.147, thickness: 0.009, mass: 0.007 }, 1), at: AWAY });
   const pinched: IAutoMovieMotionJoin = gripOf({ on: onPart("thing"), at: { x: 0, y: 0, z: 0.115 }, out: AXES.up, fingers: AXES.ahead });
   return [
-    moves("finger-regrasp-twist", pen, pinched, 0.6, { turned: turnedBy("y", 40), hold: { turnY: open } }),
-    moves("finger-regrasp-roll", pen, pinched, 0.8, { turned: turnedBy("z", 120), hold: { turnZ: open } }),
-    moves("finger-regrasp-stow", pen, pinched, 0.6, { by: { x: 0, y: -0.036, z: -0.05 }, hold: { y: open, z: open } }),
+    moves("finger-regrasp-twist", pen, pinched, 0.6, { turned: turnedBy("y", 40), hold: { turnY: OPEN } }),
+    moves("finger-regrasp-roll", pen, pinched, 0.8, { turned: turnedBy("z", 120), hold: { turnZ: OPEN } }),
+    moves("finger-regrasp-stow", pen, pinched, 0.6, { by: { x: 0, y: -0.036, z: -0.05 }, hold: { y: OPEN, z: OPEN } }),
     // The case slides through the hand that lies on its back.
-    moves("finger-regrasp-shift", phone, behind("thing", "right"), 0.6, { by: { x: 0, y: 0, z: 0.03 }, hold: { z: open } }),
+    moves("finger-regrasp-shift", phone, behind("thing", "right"), 0.6, { by: { x: 0, y: 0, z: 0.03 }, hold: { z: OPEN } }),
   ];
 }
 

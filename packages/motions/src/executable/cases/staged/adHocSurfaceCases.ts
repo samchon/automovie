@@ -1,6 +1,8 @@
 import { AutoMovieArchetypePlyoBox, AutoMovieArchetypeWall } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { ZERO } from "../../../internal/statement/ZERO";
+import { bounded } from "../../../internal/statement/bounded";
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
@@ -105,7 +107,7 @@ function perched(name: string, { meets, ahead = 0.02, aside = 0, leans, crosses,
   return setCase(`surface-perch-${name}`, {
     positions, balanced: [{ bodies: ["a"], from: "begin", to: "still" }, ...(stays ? [] : [{ bodies: ["a"], from: "up", to: null } as const])],
     contacts: [
-      ...SIDES.flatMap(feet), { a: onPart("ledge", "seat"), b: onPart("a", "seat"), hold: { ...tilted(50), x: some(0.05), y: ZERO, z: some(0.14) }, from: "contact", to: stays ? null : "gathered", sets: "lowers" },
+      ...SIDES.flatMap(feet), { a: onPart("ledge", "seat"), b: onPart("a", "seat"), hold: { ...tilted(50), x: bounded(0.05), y: ZERO, z: bounded(0.14) }, from: "contact", to: stays ? null : "gathered", sets: "lowers" },
     ],
     beside: () => [inHand.lying(AutoMovieArchetypeWall.create({ location: here(), id: "ledge", kind: "low", height: LEDGE, length: 2, thickness: 0.3, mass: 600 }), { at: { x: 0, y: 0, z: -0.3 }, fixed: true })],
     also: [
@@ -178,6 +180,3 @@ const IN_POCKETS: IMeets = SIDES.map((side) => rests(`${side}Palm`, `${side}Pock
 const LEDGE: number = 0.8;
 const BOX: number = 0.3;
 const PERCH: number = -0.24;
-
-const ZERO = { type: "held", value: 0 } as const;
-const some = (most: number) => ({ type: "bounded", least: -most, most }) as const;

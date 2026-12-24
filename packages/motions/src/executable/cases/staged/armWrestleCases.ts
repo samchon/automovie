@@ -1,5 +1,6 @@
 import type { AutoMovieHumanSide, IAutoMovieDirections } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -75,8 +76,6 @@ const CLASP: number = 1.02;
 
 /** Metres of a sway, some degrees of a forearm. */
 const SWAY: number = 0.03;
-
-const OPEN = { type: "open" } as const;
 
 /** One place on the table, however the arm is turned over it. */
 const PLANTED: IAutoMovieDirections = { turnX: OPEN, turnY: OPEN, turnZ: OPEN };

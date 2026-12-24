@@ -1,5 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieDirectionOpen, IAutoMovieDirections, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieStagingGroup } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
+import { bounded } from "../../../internal/statement/bounded";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
@@ -159,9 +161,8 @@ interface IRubbed extends Pick<handAt.IPlace, "from" | "fingers"> {
 const SLIDE: number = 0.035;
 
 const UP = { x: 0, y: 1, z: 0 };
-const OPEN: IAutoMovieDirectionOpen = { type: "open" };
 
 /** Palms lie on each other within ten degrees, and in a clap the hands may cross by forty. */
-const TEN = { type: "bounded", least: -10, most: 10 } as const;
+const TEN = bounded(10);
 const FLAT: IAutoMovieDirections = { turnX: TEN, turnY: TEN, turnZ: TEN };
-const SLANTED: IAutoMovieDirections = { ...FLAT, turnY: { type: "bounded", least: -40, most: 40 } };
+const SLANTED: IAutoMovieDirections = { ...FLAT, turnY: bounded(40) };

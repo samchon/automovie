@@ -138,7 +138,7 @@ function stepsOf({ beat, opens, apart, beside, figures, rises = [], meter = 4, s
       const turned: number = ((((to.turn - before.turn) % 360) + 540) % 360) - 180;
       const up: boolean = rises.includes(beatOfBar);
       return {
-        name: `beat${place.n}`, at: opens + (place.n - 1) * beat, side, foot: danceWay.footAt(side, to), ball: up, rises: up ? 0.03 : beatOfBar === 1 ? -0.04 : -0.02,
+        name: `beat${place.n}`, at: opens + (place.n - 1) * beat, side, foot: danceWay.footAt(side, to), ball: up, rises: up ? 0.032 : beatOfBar === 1 ? -0.043 : -0.022,
         // The body comes after the foot.
         hips: { x: before.x + LEANS * (to.x - before.x), z: before.z + LEANS * (to.z - before.z), turn: to.turn - (1 - LEANS) * turned },
       };
@@ -171,7 +171,7 @@ function danced(name: string, { style, holds, offers, person, also }: IDance): I
   return companyCase(`dance-${name}`, {
     seconds: lasting + 0.5, persons: [{ id: "a", moves: true }, { id: "b", moves: true, at: { x: -2 * beside, y: 0, z: apart }, facing: 180, ...(person === undefined ? {} : { person }) }],
     does: () => [
-      ...(["a", "b"] as const).flatMap((who) => [danceWay.steps({ person: who, id: `${who} dances`, steps: steps[who], lift: 0.025, closes }), ...danceWay.falls({ person: who, id: `${who} dances`, steps: steps[who] })]),
+      ...(["a", "b"] as const).flatMap((who) => [danceWay.steps({ person: who, id: `${who} dances`, steps: steps[who], lift: 0.027, closes }), ...danceWay.falls({ person: who, id: `${who} dances`, steps: steps[who] })]),
       ...[...holds, ...(offers === null ? [] : [["joins", joined] as const])].map(([id, held, until = lasting]) => AutoMovieMotionGrappling.clinch({
         id, location: here(), from: BEGIN, holds: held, arrives: taken, loads: 0, lasts: until - 0.3 - taken, stance: UNSTATED, returns: [],
       })),
@@ -224,7 +224,7 @@ function alone(): IStagedCase {
       arrives: 0.55, lasts: steps.at(-1)!.at - 0.6,
       hands: { left: { at: SIDEWAYS, fingers: FINGERS.eased }, right: { at: { out: 0.14, up: 0.1, ahead: 0.32, fingers: { x: -1, y: 0, z: 0.2 }, palm: AXES.back }, fingers: FINGERS.eased } },
     }],
-    back: null, stands: () => [danceWay.steps({ steps, lift: 0.025 })],
+    back: null, stands: () => [danceWay.steps({ steps, lift: 0.027 })],
     also: [
       ...danceWay.falls({ steps }), ...([["beat3", AXES.left], ["beat6", AXES.back], ["stood", AXES.ahead]] as const).map(([when, way]) => seen.past("sternum", "upperBack", way, `dances/${when}`, { least: 0.1 })),
     ],

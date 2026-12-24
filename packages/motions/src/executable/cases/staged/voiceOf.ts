@@ -1,5 +1,6 @@
 import type { IAutoMovieDirections, IAutoMovieFrameReference } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import type { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
 
 /**
@@ -23,8 +24,6 @@ export namespace voiceOf {
     readonly hold?: IAutoMovieDirections;
     readonly clear?: number;
   }
-
-  const OPEN = { type: "open" } as const;
 
   /** A pad may stand on its place at any angle. */
   export const TIP: IAutoMovieDirections = { turnX: OPEN, turnY: OPEN, turnZ: OPEN };

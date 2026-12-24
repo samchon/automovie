@@ -1,6 +1,8 @@
 import { AutoMovieGeometryRotationOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { AutoMovieHumanSide, IAutoMovieDirectionHeld, IAutoMovieFrameOffset, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieFrameOffset, IAutoMovieStagingGroup } from "@automovie/interface";
 
+import { ZERO } from "../../../internal/statement/ZERO";
+import { bounded } from "../../../internal/statement/bounded";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
@@ -262,7 +264,7 @@ function curtsy(depth: "light" | "formal", back: AutoMovieHumanSide): IStagedCas
       // Behind it stands on its toes alone, and its heel may rise.
       {
         a: facing(shifted(stood(`${back}ToePads`), { x: back === "right" ? -across : across, z: -behind })), b: onPart("a", `${back}ToePads`),
-        hold: { x: ZERO, y: ZERO, z: ZERO, turnX: { type: "open" }, turnY: { type: "bounded", least: -15, most: 15 }, turnZ: { type: "bounded", least: -15, most: 15 } },
+        hold: { x: ZERO, y: ZERO, z: ZERO, turnX: { type: "open" }, turnY: bounded(15), turnZ: bounded(15) },
         from: "placed", to: "risen", sets: "loaded",
       },
       ...["Heel", "ToePads"].map((part) => ({ a: facing(stood(`${back}${part}`)), b: onPart("a", `${back}${part}`), from: "home", to: null, sets: "risen" })),
@@ -280,9 +282,8 @@ function curtsy(depth: "light" | "formal", back: AutoMovieHumanSide): IStagedCas
 const UP = { x: 0, y: 1, z: 0 };
 const DOWN = { x: 0, y: -1, z: 0 };
 const AHEAD = { x: 0, y: 0, z: 1 };
-const ZERO: IAutoMovieDirectionHeld = { type: "held", value: 0 };
 
 /** A saluting hand has its slant within ten degrees. */
-const TEN = { type: "bounded", least: -10, most: 10 } as const;
+const TEN = bounded(10);
 const SLANTED = { turnX: TEN, turnY: TEN, turnZ: TEN };
 const HEAD_LEVEL: playRows.IShown = { "head.flexion": 0, "head.abduction": 0, "head.twist": 0 };

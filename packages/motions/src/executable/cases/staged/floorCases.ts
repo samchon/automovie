@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeExerciseMat } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
@@ -215,7 +216,6 @@ function stands(when: string): IAutoMovieStagingStatement {
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const GROUND: IAutoMovieFrameReference = onPart("ground", "top");
 const FOURS: readonly string[] = SIDES.flatMap((side) => [`${side}Palm`, `${side}Knee`, `${side}ToePads`]);
-const OPEN = { type: "open" } as const;
 const LOOSE = [0, 5] as const;
 const FREE = { left: {}, right: {} } as const;
 

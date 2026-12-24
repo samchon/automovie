@@ -1,6 +1,7 @@
 import { AutoMovieArchetypePullUpBar, AutoMovieArchetypeTree, AutoMovieArchetypeWall } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieFrameReference } from "@automovie/interface";
 
+import { ZERO } from "../../../internal/statement/ZERO";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
@@ -188,7 +189,7 @@ function scrambles(name: string, knee: AutoMovieHumanSide): IStagedCase {
     contacts: [
       ...["Heel", "ToePads"].map((part) => footing(`${knee}${part}`, {}, { from: "begin", to: "palms", sets: null })), footing(`${other}Heel`, {}, { from: "begin", to: "palms", sets: null }), footing(`${other}ToePads`, {}, { from: "begin", to: "knee", sets: null }),
       ...SIDES.map((side) => tumbleWay.palm(side, on(side, 0.24, 0.3), { from: "palms", to: "feet", sets: "still" }, 180, top)),
-      { a: shifted(top, on(knee, 0.09, 0.12)), b: onPart("a", `${knee}Knee`), hold: { ...tilted(45), x: NONE, y: NONE, z: NONE }, from: "knee", to: "step", sets: null },
+      { a: shifted(top, on(knee, 0.09, 0.12)), b: onPart("a", `${knee}Knee`), hold: { ...tilted(45), x: ZERO, y: ZERO, z: ZERO }, from: "knee", to: "step", sets: null },
       tumbleWay.sole(other, on(other, 0.1, 0.22), 180, { from: "step", to: null, sets: null }, top), tumbleWay.sole(knee, on(knee, 0.1, 0.22), 180, { from: "feet", to: null, sets: null }, top),
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "still" }, { bodies: ["a"], from: "freed", to: null }],
@@ -212,12 +213,10 @@ function slidesOff(): IStagedCase {
       { hips: { y: -0.02, z: inset + 0.14 }, chest: { z: inset + 0.3 }, arms: LOOSE, hands: FREE, name: "lands", arrives: 0.3 }, { hips: { y: 0.93 - height - 0.11, z: feet - seat - 0.03 }, arms: LOOSE, name: "stood", arrives: 0.7 }, { hips: { y: 0.93 - height - 0.11, z: feet - seat - 0.03 }, arms: LOOSE, name: "kept", arrives: 0.3 },
     ],
     contacts: [
-      { a: top, b: onPart("a", "seat"), hold: { ...tilted(50), x: { type: "open" }, y: NONE, z: { type: "open" } }, from: "begin", to: "lands", sets: null }, ...SIDES.map((side) => tumbleWay.palm(side, { x: 0.27 * out(side), z: -0.1 }, { from: "braced", to: "lands", sets: "still" }, 0, top)),
+      { a: top, b: onPart("a", "seat"), hold: { ...tilted(50), x: { type: "open" }, y: ZERO, z: { type: "open" } }, from: "begin", to: "lands", sets: null }, ...SIDES.map((side) => tumbleWay.palm(side, { x: 0.27 * out(side), z: -0.1 }, { from: "braced", to: "lands", sets: "still" }, 0, top)),
       ...SIDES.map((side) => tumbleWay.sole(side, { x: 0.1 * out(side), z: feet }, 0, { from: "lands", to: null, sets: "slides" })),
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "braced" }, { bodies: ["a"], from: "stood", to: null }],
     also: [seen.past("seat", top, seen.UP, "set/braced", { least: -0.01, most: 0.03 }), seen.past("seat", top, seen.UP, "set/kept", { least: 0.1 }), seen.leans("hips", "neck", seen.UP, "set/kept", { most: 15 })],
   });
 }
-
-const NONE = { type: "held", value: 0 } as const;

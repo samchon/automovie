@@ -1,6 +1,8 @@
 import { AutoMovieArchetypeExerciseBike, AutoMovieArchetypeJumpRope, AutoMovieArchetypeRowingMachine } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieStagingGroup, IAutoMovieStagingValue } from "@automovie/interface";
 
+import { ZERO } from "../../../internal/statement/ZERO";
+import { bounded } from "../../../internal/statement/bounded";
 import { at } from "../../../internal/statement/at";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
@@ -224,9 +226,7 @@ const ROWER: number = 0.05;
 
 const LOOSE = [0, 5] as const;
 const GRIPPED = onSides({ fingers: FINGERS.gripped });
-const ZERO = { type: "held", value: 0 } as const;
 const KEPT = { type: "kept", at: at(STAGE_START.id) } as const;
-const bounded = (most: number) => ({ type: "bounded", least: -most, most }) as const;
 
 /** The ball of the foot is on the axle of the pedal, and the foot tilts over it. */
 const PEDALS: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: bounded(30), turnY: bounded(12), turnZ: bounded(10) };

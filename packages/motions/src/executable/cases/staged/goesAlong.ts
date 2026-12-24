@@ -1,5 +1,7 @@
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
+import { ZERO } from "../../../internal/statement/ZERO";
+import { bounded } from "../../../internal/statement/bounded";
 import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
@@ -99,6 +101,4 @@ export namespace goesAlong {
 const LOAD: number = 0.35;
 const SHARED: number = 0.22;
 
-const ZERO = { type: "held", value: 0 } as const;
-const bounded = (degrees: number) => ({ type: "bounded", least: -degrees, most: degrees }) as const;
 const LEVEL: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: bounded(15), turnY: bounded(15), turnZ: bounded(10) };

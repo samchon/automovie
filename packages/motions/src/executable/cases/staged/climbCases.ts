@@ -1,6 +1,8 @@
 import { AutoMovieArchetypeLadder, AutoMovieArchetypePlyoBox, AutoMovieArchetypeTree } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { ZERO } from "../../../internal/statement/ZERO";
+import { bounded } from "../../../internal/statement/bounded";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -33,7 +35,6 @@ export function climbCases(): readonly IStagedCase[] {
 }
 
 const SPAN = { from: "begin", to: null, sets: null } as const;
-const NONE = { type: "held", value: 0 } as const;
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const LIMBS: readonly gripWay.Limb[] = ["leftHand", "rightHand", "leftFoot", "rightFoot"];
 
@@ -60,7 +61,7 @@ function gripped(side: AutoMovieHumanSide, rung: number): gripWay.IHold {
 
 function stepped(side: AutoMovieHumanSide, rung: number): gripWay.IHold {
   // A rung looks at the climber, with its `+Z` down.
-  return rung === 0 ? stood(side) : [{ a: outAt({ x: across(side, 0.1), y: 0, z: -ROUND }, AXES.back, AXES.down, onPart("ladder", `rung${rung}`)), b: onPart("a", `${side}ToePads`), hold: { ...tilted(35), x: NONE, y: NONE, z: NONE, turnY: { type: "bounded", least: -20, most: 20 } }, ...SPAN }];
+  return rung === 0 ? stood(side) : [{ a: outAt({ x: across(side, 0.1), y: 0, z: -ROUND }, AXES.back, AXES.down, onPart("ladder", `rung${rung}`)), b: onPart("a", `${side}ToePads`), hold: { ...tilted(35), x: ZERO, y: ZERO, z: ZERO, turnY: bounded(20) }, ...SPAN }];
 }
 
 /** The foot where it stood at the begin. */
@@ -174,13 +175,13 @@ function branched(side: AutoMovieHumanSide, out: number): gripWay.IHold {
 }
 
 function perched(side: AutoMovieHumanSide, out: number): gripWay.IHold {
-  return [{ a: outAt({ x: 0, y: TOP, z: out }, AXES.up, AXES.right), b: onPart("a", `${side}Sole`), hold: { ...tilted(30), x: NONE, y: NONE, z: NONE, turnY: { type: "bounded", least: -40, most: 40 } }, ...SPAN }];
+  return [{ a: outAt({ x: 0, y: TOP, z: out }, AXES.up, AXES.right), b: onPart("a", `${side}Sole`), hold: { ...tilted(30), x: ZERO, y: ZERO, z: ZERO, turnY: bounded(40) }, ...SPAN }];
 }
 
 /** An end on the bark of the trunk at a height, which looks along the branch. */
 function barked(end: string, height: number): gripWay.IHold {
   const trunk: IAutoMovieFrameReference = onPart("tree", "trunk");
-  return [{ a: outAt({ x: 0, y: 0, z: TREE.breast - height }, AXES.up, AXES.back, trunk), b: onPart("a", end), hold: { ...tilted(45), x: NONE, y: NONE, z: NONE }, ...SPAN }];
+  return [{ a: outAt({ x: 0, y: 0, z: TREE.breast - height }, AXES.up, AXES.back, trunk), b: onPart("a", end), hold: { ...tilted(45), x: ZERO, y: ZERO, z: ZERO }, ...SPAN }];
 }
 
 /** Where the person stands before the branch, and the hips so many legs over its top and on this side of it. */

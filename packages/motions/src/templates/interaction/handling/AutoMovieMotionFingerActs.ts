@@ -11,7 +11,7 @@ import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
 import { borne } from "../../../internal/statement/borne";
 import { brought } from "../../../internal/statement/brought";
-import { comesLast } from "../../../internal/statement/comesLast";
+import { returned } from "../../../internal/statement/returned";
 import { standing } from "../../../internal/statement/standing";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
@@ -49,20 +49,9 @@ export namespace AutoMovieMotionFingerActs {
    */
   export function text(props: IText): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ voices, stance, places, returns }) => ({
-      moments: [
-        after("typed", at("way/taps/end"), 0),
-        returns.length === 0
-          ? after("end", at("typed"), 0)
-          : comesLast(
-              "end",
-              returns.map(
-                (_: AutoMovieMotionReach.IThrough.IPlace, index: number) =>
-                  at(`way/returns${index}/arrival`),
-              ),
-            ),
-      ],
-      way: [
+    return act(props, ({ voices, stance, places, returns }) => {
+      const back = returned(location, at("typed"), returns);
+      return { moments: [after("typed", at("way/taps/end"), 0), back.end], way: [
         AutoMovieMotionHandling.play({
           id: "taps",
           location,
@@ -75,12 +64,9 @@ export namespace AutoMovieMotionFingerActs {
           place: AutoMovieMotionReach.IThrough.IPlace,
           index: number,
         ): StatementDraft => brought(`places${index}`, location, at("begin"), place, at("taps/end"))),
-        ...returns.map((
-          place: AutoMovieMotionReach.IThrough.IPlace,
-          index: number,
-        ): StatementDraft => brought(`returns${index}`, location, at("taps/end"), place)),
-      ],
-    }));
+        ...back.way,
+      ] };
+    });
   }
 
   /** A leaf that turns about a hinge. */

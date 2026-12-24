@@ -1,6 +1,8 @@
 import { AutoMovieArchetypeBed } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
+import { ZERO } from "../../../internal/statement/ZERO";
 import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -56,8 +58,6 @@ const ROLLS: number = 0.9;
 const RISES: number = 2.2;
 
 const BED: IAutoMovieFrameReference = onPart("bed", "surface");
-const OPEN = { type: "open" } as const;
-const NONE = { type: "held", value: 0 } as const;
 
 /** Down on the right side, `held` for a while, and then what follows. */
 function rests(name: string, seconds: number, does: companyCase.ICompany["does"], stays: number = 0): IStagedCase {
@@ -111,12 +111,12 @@ function back(): IStagedCase.IStage["statements"] {
 
 /** A region lies on the mattress. The seat slides over it, and the others stay where they came down. */
 function on(part: string, act: string, span: Pick<IContact, "from" | "to" | "sets">): IContact {
-  const place: IAutoMovieDirections = part === "seat" ? { x: OPEN, y: NONE, z: OPEN, turnX: OPEN } : { x: { type: "kept", at: at(`${act}/${span.from}`) }, y: NONE, z: { type: "kept", at: at(`${act}/${span.from}`) } };
+  const place: IAutoMovieDirections = part === "seat" ? { x: OPEN, y: ZERO, z: OPEN, turnX: OPEN } : { x: { type: "kept", at: at(`${act}/${span.from}`) }, y: ZERO, z: { type: "kept", at: at(`${act}/${span.from}`) } };
   return { a: BED, b: onPart("a", part), hold: { ...tilted(60), ...place }, ...span };
 }
 
 /** The right palm bears the trunk wherever it comes down beside it. */
 function props(act: string, span: Pick<IContact, "from" | "to" | "sets">): IContact {
   const kept = { type: "kept", at: at(`${act}/${span.from}`) } as const;
-  return { a: BED, b: onPart("a", "rightPalm"), hold: { ...tilted(40), x: kept, y: NONE, z: kept }, ...span };
+  return { a: BED, b: onPart("a", "rightPalm"), hold: { ...tilted(40), x: kept, y: ZERO, z: kept }, ...span };
 }

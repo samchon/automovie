@@ -1,5 +1,8 @@
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
+import { ZERO } from "../../../internal/statement/ZERO";
+import { bounded } from "../../../internal/statement/bounded";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { shifted } from "../../../internal/statement/shifted";
@@ -62,8 +65,6 @@ const BOUNCE: number = 0.8;
 const GROUND: number = 0.3125;
 const CATCH: number = 0.6875;
 
-const ZERO = { type: "held", value: 0 } as const;
-const OPEN = { type: "open" } as const;
-const SOME = { type: "bounded", least: -20, most: 20 } as const;
+const SOME = bounded(20);
 const LEVEL: IAutoMovieDirections = { turnX: SOME, turnY: OPEN, turnZ: SOME };
 const ANYWHERE: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: OPEN, turnY: OPEN, turnZ: OPEN };

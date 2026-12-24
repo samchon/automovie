@@ -1,10 +1,14 @@
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference } from "@automovie/interface";
 
+import { ZERO } from "../statement/ZERO";
+import { bounded } from "../statement/bounded";
 import type { IAutoMovieMotionPlacing } from "../../primitives/act/IAutoMovieMotionPlacing";
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
 import { at } from "../statement/at";
+import { bodyOf } from "../statement/bodyOf";
 import { onPart } from "../statement/onPart";
 import { shifted } from "../statement/shifted";
+import { SPREADS } from "./SPREADS";
 import { limbsOf } from "./limbsOf";
 import { sized } from "./sized";
 import { standsOn } from "./standsOn";
@@ -25,7 +29,7 @@ export function floorWays({ body, stood, act, ground }: floorWays.IWho) {
   const { footing, footRaised } = standsOn({ body, stood });
 
   /** A part of the body at a place over the ground. An axis that is not stated is open. */
-  const raised = (part: string, place: sized.IShift): IAutoMovieMotionPlacing => ({ frame: onPart(body, part), in: ground, place, spread: { distance: 0.04, angle: 15 } });
+  const raised = (part: string, place: sized.IShift): IAutoMovieMotionPlacing => ({ frame: onPart(body, part), in: ground, place, spread: SPREADS.chest });
 
   /** The chest so far over the ground, wherever else it is. */
   const chestUp = (y: sized.ILength): IAutoMovieMotionPlacing => raised("chest", { y });
@@ -93,7 +97,7 @@ export function floorWays({ body, stood, act, ground }: floorWays.IWho) {
         const span: ISpan = { from: side === "right" ? "stepped" : "plank", to, sets: null };
         return toes?.(side, span) ?? tucked(side, back, span);
       },
-      balanced: [{ bodies: [body], from: "begin", to: "folds" }],
+      balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: "folds" }],
     };
   };
 
@@ -113,7 +117,7 @@ export function floorWays({ body, stood, act, ground }: floorWays.IWho) {
         if (part.endsWith("Palm")) return palm(side, legs({ x: 0.19, z: REACH }), { from: "folds", to, sets: "still" });
         return part.endsWith("Knee") ? knee(side, leg(KNEES), { from: came, to, sets: null }) : tucked(side, leg(SHANK), { from: came, to, sets: null });
       },
-      balanced: [{ bodies: [body], from: "begin", to: "folds" }],
+      balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: "folds" }],
     };
   };
 
@@ -129,7 +133,7 @@ export function floorWays({ body, stood, act, ground }: floorWays.IWho) {
     on: (part, to) => part === "seat" ? lain(part, { from: "seated", to, sets: "props" })
       // The heels were up in the crouch.
       : part.endsWith("Heel") ? footing(part, {}, { from: "seated", to, sets: "crouches" }) : footing(part, {}, { from: "begin", to, sets: null }),
-    balanced: [{ bodies: [body], from: "begin", to: "still" }],
+    balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: "still" }],
   });
 
   /** Down as `seated`, and then on the back, one region after the other. The seat, the three regions of the back, the heels and the toe pads bear the body. */
@@ -174,6 +178,9 @@ export namespace floorWays {
 
     /** Seconds since the position before. */
     readonly arrives: number;
+
+    /** What is added to the places of the hips and the chest, such as the way of a foot that they are over. Nothing when absent. */
+    readonly over?: sized.IShift;
 
     /** Where the hips are. `null`, the weight and the feet say it. */
     readonly hips: sized.IShift | null;
@@ -253,9 +260,6 @@ const SHANK: number = -0.53;
 /** Legs ahead to the knees on all fours and to where the seat comes down. */
 const KNEES: number = 0.02;
 const SEAT: number = -0.54;
-
-const ZERO = { type: "held", value: 0 } as const;
-const bounded = (degrees: number) => ({ type: "bounded", least: -degrees, most: degrees }) as const;
 
 /** The whole palm lies flat, and the forearm stands over it as it likes. */
 const PALM: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: bounded(12), turnY: bounded(35), turnZ: bounded(12) };

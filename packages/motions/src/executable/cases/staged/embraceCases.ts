@@ -1,5 +1,6 @@
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -192,8 +193,6 @@ function rested(): readonly IStagedCase[] {
 
 /** Metres of half the way from one finger to the next. */
 const LACED: number = 0.01;
-
-const OPEN = { type: "open" } as const;
 
 /** One place, however both are turned. */
 const TOUCHING: IAutoMovieDirections = { turnX: OPEN, turnY: OPEN, turnZ: OPEN };

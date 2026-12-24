@@ -18,6 +18,9 @@ export namespace stairWay {
   /** Metres ahead of the person to the first nosing. */
   const FRONT: number = 0.2;
 
+  /** The same from the middle of the soles, which stand a little ahead of the hips. */
+  const AHEAD: number = 0.16;
+
   /** The flight `stairs`, with a rail on both sides. */
   export function flight(down: boolean = false): IPlacedModel {
     return inHand.lying(AutoMovieArchetypeStairs.create({
@@ -41,7 +44,7 @@ export namespace stairWay {
 
   /** The steps over the flight, with the middle of a sole over the middle of each tread. */
   export function climb(way: IClimb = {}): ReturnType<typeof AutoMovieMotionWalk.stairs> {
-    return AutoMovieMotionWalk.stairs({ ...way, count: COUNT, riser: RISER, tread: TREAD, front: FRONT });
+    return AutoMovieMotionWalk.stairs({ ...way, count: COUNT, riser: RISER, tread: TREAD, front: AHEAD });
   }
 
   /** A hand closes round a rail and glides along it until a moment: the act `rail`. */

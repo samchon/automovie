@@ -1,5 +1,7 @@
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference } from "@automovie/interface";
 
+import { ZERO } from "../../../internal/statement/ZERO";
+import { bounded } from "../../../internal/statement/bounded";
 import { facing } from "../../../internal/statement/facing";
 import { shifted } from "../../../internal/statement/shifted";
 import { onPart } from "../../../internal/statement/onPart";
@@ -49,6 +51,5 @@ export namespace ballGrip {
   }
 }
 
-const ZERO = { type: "held", value: 0 } as const;
-const SOME = { type: "bounded", least: -25, most: 25 } as const;
+const SOME = bounded(25);
 const LIES: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: SOME, turnY: { type: "open" }, turnZ: SOME };

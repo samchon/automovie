@@ -5,8 +5,8 @@ import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
 import { borne } from "../../../internal/statement/borne";
-import { brought } from "../../../internal/statement/brought";
 import { during } from "../../../internal/statement/during";
+import { returned } from "../../../internal/statement/returned";
 import { follows } from "../../../internal/statement/follows";
 import { stood } from "../../../internal/statement/stood";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
@@ -139,10 +139,7 @@ export namespace AutoMovieMotionPropActs {
           carrier: work.type === "travels" ? work.load : null, lasts: work.type === "travels" ? at("walks/end") : work.lasts,
         }),
         ...(work.type === "travels" ? [AutoMovieMotionPassage.steps({ ...work.steps, id: "walks", location, from: at("works/contact") })] : []),
-        ...returns.map((
-          place: AutoMovieMotionReach.IThrough.IPlace,
-          index: number,
-        ) => brought(`returns${index}`, location, at("works/end"), place)),
+        ...returned(location, at("works/end"), returns).way,
       ],
     }));
   }

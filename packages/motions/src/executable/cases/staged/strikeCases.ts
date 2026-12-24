@@ -188,7 +188,7 @@ function jumping(): IStagedCase {
   return companyCase("strike-row-jumpingSideKick", {
     seconds: 3.4, persons: [{ id: "a", moves: true }, { id: "b", at: { x: 0, y: 0, z: 1.4 }, facing: 180 }],
     does: () => [
-      jumpWay({ flight: 0.5, ahead: 0.5, kicks: "left" }), ...fightAct.guards({ arrives: at("goes/low") }),
+      jumpWay({ flight: 0.5, ahead: 0.54, kicks: "left" }), ...fightAct.guards({ arrives: at("goes/low") }),
       ...fightAct.blows({ from: at("goes/takeoff"), end: onPart("a", "leftHeel"), on: onPart("b", "abdomen"), back: v(0, -0.15, -0.5), along: STRAIGHT, speed: 6, preparation: 0.09, delivery: at("goes/air") }),
       ...(["left", "right"] as const).map((side) => liftedAt(side, "blow/contact")),
     ],

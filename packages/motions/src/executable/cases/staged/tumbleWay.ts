@@ -1,6 +1,8 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
+import { ZERO } from "../../../internal/statement/ZERO";
+import { bounded } from "../../../internal/statement/bounded";
 import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
@@ -40,7 +42,6 @@ export namespace tumbleWay {
     /** Added to the names of the beats, so that a second skill has its own. */
     readonly tag?: string;
 
-
     /** The foot and the hand that go first. */
     readonly lead: AutoMovieHumanSide;
   }
@@ -71,7 +72,7 @@ export namespace tumbleWay {
       id: "tumbles", location: here(), from: STAGE_START,
       beats: [begin, ...beats, ...others.flatMap((skill) => skill.beats), beat("stood", rests, { root: standsOver(ends, 1, ends.turn) })],
       contacts: [
-        ...SIDES.map((side): IContact => ({ a: onPart("ground", "top"), b: onPart("a", `${side}Sole`), hold: { x: KEPT, y: ZERO, z: KEPT, turnX: some(40), turnY: some(20), turnZ: some(20) }, from: "begin", to: first.leaves[side], sets: null })),
+        ...SIDES.map((side): IContact => ({ a: onPart("ground", "top"), b: onPart("a", `${side}Sole`), hold: { x: KEPT, y: ZERO, z: KEPT, turnX: bounded(40), turnY: bounded(20), turnZ: bounded(20) }, from: "begin", to: first.leaves[side], sets: null })),
         ...skills.flatMap(({ contacts, stands }, index) => [...contacts, ...SIDES.map((side) => stands(side, skills[index + 1]?.leaves[side] ?? null))]),
       ],
       balanced: [{ bodies: ["a"], from: "begin", to: begin.name }, { bodies: ["a"], from: "stood", to: null }],
@@ -181,18 +182,18 @@ export namespace tumbleWay {
     return {
       from, frame: onPart("a"), in: shifted({ type: "world" }, undefined, multiply(turnedBy(axis, degrees), turnedBy("y", twist))),
       // The axis is stated in the turned frame, and going over leaves it where it is.
-      axis: rotateVector(turnedBy("y", -twist), world), count: 0, hold: { turnX: some(15), turnY: some(25), turnZ: some(15) },
+      axis: rotateVector(turnedBy("y", -twist), world), count: 0, hold: { turnX: bounded(15), turnY: bounded(25), turnZ: bounded(15) },
     };
   }
 
   /** A palm that bears on the ground, or on another level site, with the fingers some degrees to the left of ahead, or anywhere when absent. */
   export function palm(side: AutoMovieHumanSide, { x, z }: IPlace, span: ISpan, turn?: number, on: IAutoMovieFrameReference = onPart("ground", "top")): IContact {
-    return { a: shifted(on, { x, z }, turnedBy("y", turn ?? 0)), b: onPart("a", `${side}Palm`), hold: { ...PLACED, turnX: some(25), turnY: turn === undefined ? { type: "open" } : some(35), turnZ: some(25) }, ...span };
+    return { a: shifted(on, { x, z }, turnedBy("y", turn ?? 0)), b: onPart("a", `${side}Palm`), hold: { ...PLACED, turnX: bounded(25), turnY: turn === undefined ? { type: "open" } : bounded(35), turnZ: bounded(25) }, ...span };
   }
 
   /** A sole on the ground, or on another level site, with the toes some degrees to the left of ahead. */
   export function sole(side: AutoMovieHumanSide, { x, z }: IPlace, turn: number, span: ISpan, on: IAutoMovieFrameReference = onPart("ground", "top")): IContact {
-    return { a: shifted(on, { x, z }, turnedBy("y", turn)), b: onPart("a", `${side}Sole`), hold: { ...PLACED, turnX: some(30), turnY: some(35), turnZ: some(15) }, ...span };
+    return { a: shifted(on, { x, z }, turnedBy("y", turn)), b: onPart("a", `${side}Sole`), hold: { ...PLACED, turnX: bounded(30), turnY: bounded(35), turnZ: bounded(15) }, ...span };
   }
 
   /** Left is out to `+X` for somebody who faces `+Z`. */
@@ -203,9 +204,7 @@ export namespace tumbleWay {
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const OTHER = { left: "right", right: "left" } as const;
-const ZERO = { type: "held", value: 0 } as const;
 const KEPT = { type: "kept", at: STAGE_START } as const;
-const some = (degrees: number) => ({ type: "bounded", least: -degrees, most: degrees }) as const;
 const STOOD: IAutoMovieFrameReference = held(onPart("a"), STAGE_START);
 const PLACED: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO };
 

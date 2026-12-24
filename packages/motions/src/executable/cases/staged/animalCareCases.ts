@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeDog, AutoMovieArchetypePetBowl } from "@automovie/archetypes";
 import type { IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { ZERO } from "../../../internal/statement/ZERO";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { shifted } from "../../../internal/statement/shifted";
@@ -80,7 +81,6 @@ function serving(name: string, seconds: number, more: Omit<goesOn.IMore, "second
 /** The left hand tips the bag over the bowl. */
 function poursAndServes(): IStagedCase {
   const { bagWidth, bagHeight } = REFERENCE.foodBag;
-  const none = { type: "held", value: 0 } as const;
   const place: IAutoMovieVector3 = { x: 0.28, y: TOP, z: 0.52 };
   const times = { approach: 0.8, tip: 0.6, flow: 1.4, right: 0.6 } as const;
   const poured: number = 0.3 + 0.7 + 0.15 + 0.3 + times.approach + times.tip + times.flow + times.right + 0.8 + 0.4;
@@ -95,7 +95,7 @@ function poursAndServes(): IStagedCase {
       }),
       AutoMovieMotionHandling.pour({
         id: "pours", location: here(), from: at("takes bag/end"), lip: onPart("bag", "mouth"), mouth: onPart("bowl", "inside"), gap: 0.12, times,
-        upright: { turnX: none, turnZ: none }, tipped: { turnX: { type: "held", value: 105 }, turnZ: none }, stance: UNSTATED,
+        upright: { turnX: ZERO, turnZ: ZERO }, tipped: { turnX: { type: "held", value: 105 }, turnZ: ZERO }, stance: UNSTATED,
       }),
       propAct.puts({ id: "puts bag", from: at("pours/end"), thing: "bag", on: worldAt(place), arrives: 0.8, returns: { side: "left", arrives: 0.4 } }),
       ...serves(0, poured),

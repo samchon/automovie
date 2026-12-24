@@ -85,6 +85,7 @@ function walkStatement(
     case "addition":
     case "base":
     case "condition":
+    case "coupling":
     case "cut":
     case "goal":
     case "influence":
@@ -94,6 +95,7 @@ function walkStatement(
     case "meeting":
     case "path":
     case "relation":
+    case "release":
     case "replace":
     case "shape":
       return walkFields(statement, scopes);

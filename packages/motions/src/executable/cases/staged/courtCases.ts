@@ -1,6 +1,9 @@
 import { AutoMovieArchetypeBasketballHoop } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
+import { ZERO } from "../../../internal/statement/ZERO";
+import { bounded } from "../../../internal/statement/bounded";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { shifted } from "../../../internal/statement/shifted";
@@ -58,7 +61,7 @@ function jumpShot(side: AutoMovieHumanSide): IStagedCase {
 
 /** The other foot steps ahead and leaves the ground, the knee goes up, and the ball is laid over the ring. */
 function layup(side: AutoMovieHumanSide): IStagedCase {
-  return shot("court-layup", side, { jump: { flight: 0.5, ahead: 0.55, dips: 0.12, step: { free: side, z: 0.6 } }, release: [0.12, 2.32, 1.18], rim: 2.1, flies: 0.65, follows: false });
+  return shot("court-layup", side, { jump: { flight: 0.5, ahead: 0.59, dips: 0.13, step: { free: side, z: 0.645 } }, release: [0.12, 2.32, 1.18], rim: 2.1, flies: 0.65, follows: false });
 }
 
 function shot(name: string, side: AutoMovieHumanSide, { jump, release: [x, y, z], rim, flies, follows }: {
@@ -188,9 +191,7 @@ const WIDE: handAt.IPlace = { out: 0.54, up: 0.02, ahead: 0.12, fingers: { x: 0.
 /** Metres from the middle of the ring to the middle line of its metal and from there to the skin, by the rules, and ahead to the plane of the board. */
 const RIM = { ring: 0.234, bar: 0.009, behind: 0.93 } as const;
 
-const ZERO = { type: "held", value: 0 } as const;
-const OPEN = { type: "open" } as const;
-const SOME = { type: "bounded", least: -20, most: 20 } as const;
+const SOME = bounded(20);
 const NEARLY: IAutoMovieDirections = { turnX: SOME, turnY: SOME, turnZ: SOME };
 
 /** Only the place on the ground counts. */

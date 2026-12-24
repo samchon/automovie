@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeHolster, AutoMovieArchetypeSword } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieFrameOffset, IAutoMovieStagingBody, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
+import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -41,7 +42,6 @@ export function passageCases(): readonly IStagedCase[] {
   return [drawn("handling-draw-from-carrier", 0.15), sheathed(), drawn("handling-take-from-carrier-cut-gripped", 0.02), notTaken(), threaded(), selected("right", ["Thumb", "Index", "Middle"]), selected("left", ["Thumb", "Index"])];
 }
 
-const OPEN = { type: "open" } as const;
 const BEGIN = at(STAGE_START.id, 0.3);
 
 /** Metres from the guard of the knife to its point, of the point over the mouth when it is out, and of the grip round. */

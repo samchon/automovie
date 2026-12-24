@@ -1,5 +1,7 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
+import { ZERO } from "../../../internal/statement/ZERO";
+import { bounded } from "../../../internal/statement/bounded";
 import { onPart } from "../../../internal/statement/onPart";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
@@ -206,5 +208,4 @@ const HELD = ["set/posed", "set/released"] as const;
 const LOOSE = [0, 5] as const;
 const STANDS: IPose = { hips: {}, arms: LOOSE };
 const ALWAYS = [{ bodies: ["a"], from: "begin", to: null }] as const;
-const ZERO = { type: "held", value: 0 } as const;
-const ALONG = { type: "bounded", least: -0.12, most: 0.12 } as const;
+const ALONG = bounded(0.12);

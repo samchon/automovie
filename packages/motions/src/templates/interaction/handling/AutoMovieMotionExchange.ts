@@ -13,9 +13,10 @@ import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
 import { borne } from "../../../internal/statement/borne";
 import { brought } from "../../../internal/statement/brought";
+import { closesBehind } from "../../../internal/statement/closesBehind";
 import { comes } from "../../../internal/statement/comes";
-import { comesLast } from "../../../internal/statement/comesLast";
 import { follows } from "../../../internal/statement/follows";
+import { returned } from "../../../internal/statement/returned";
 import { standing } from "../../../internal/statement/standing";
 import { stated } from "../../../internal/statement/stated";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
@@ -117,8 +118,9 @@ export namespace AutoMovieMotionExchange {
     ) => {
       // One moment for all that ends then, so drawn seconds are drawn once.
       const stays: AutoMovieMotionWhen = dwell === 0 ? 0 : at("leaves");
+      const back = returned(location, at("leaves"), returns);
       return {
-        moments: [after("offered", at("way/offers/arrival"), 0), follows("leaves", at("offered"), dwell), ended(returns)],
+        moments: [after("offered", at("way/offers/arrival"), 0), follows("leaves", at("offered"), dwell), back.end],
         lasting: borne({ bearings, balanced }, at("end")),
         way: [
           brought("offers", location, at("begin"), offers, stays),
@@ -128,17 +130,14 @@ export namespace AutoMovieMotionExchange {
                   id: "passes", location, from: at("begin"), giver: grip, receiver: answer.grip, arrives: at("offers/arrival"), overlap: stays,
                   lasts: answer.holds, place: null, stance: standing(receives),
                 }),
-                ...(answer.closes === null ? [] : [AutoMovieMotionClosing.close({
-                  ...answer.closes, id: "closes", location, from: at("begin"), arrives: at("passes/contact"), closes: at("passes/parts"),
-                  lasts: answer.holds === null ? null : at("passes/end"),
-                })]),
+                ...closesBehind(location, "passes", at("begin"), answer.closes, answer.holds),
                 ...(answer.opens === null ? [] : [AutoMovieMotionPosture.show({ ...answer.opens, id: "opens", location, from: at("passes/contact"), lasts: 0 })]),
               ]
             : [
                 ...(grip === null ? [] : [AutoMovieMotionContact.hold({ ...grip, id: "keeps", location, from: at("begin"), lasts: null, stance: UNSTATED })]),
                 ...(answer.type === "declines" ? [] : [brought("stops", location, at("begin"), { ...answer.place, arrives: at("offers/arrival"), stance: receives }, stays)]),
               ]),
-          ...returning(props, returns),
+          ...back.way,
         ],
       };
     });
@@ -241,12 +240,13 @@ export namespace AutoMovieMotionExchange {
     return act(props, (
       { offers, arrives, answer, receives, bearings, balanced, returns },
     ) => {
+      const back = returned(location, at("leaves"), returns);
       const shaken = answer.type === "refuses" ? 0 : (answer.shake?.lasts ?? 0);
       const parted = answer.type === "refuses" ? [follows("leaves", at("contact"), answer.dwell)] : [
         follows("closed", at("contact"), answer.loads), follows("shaken", at("closed"), shaken), follows("leaves", at("shaken"), answer.dwell),
       ];
       return {
-        moments: [comes("contact", at("begin"), arrives), ...parted, ended(returns)],
+        moments: [comes("contact", at("begin"), arrives), ...parted, back.end],
         lasting: borne({ bearings, balanced }, at("end")),
         way: [
           ...(offers === null ? [] : [brought("offers", location, at("begin"), { ...offers, arrives: at("contact") }, at("leaves"))]),
@@ -262,7 +262,7 @@ export namespace AutoMovieMotionExchange {
             })),
             ...(answer.shake === null ? [] : [shaking(props, answer.shake)]),
           ]),
-          ...returning(props, returns),
+          ...back.way,
         ],
       };
     });
@@ -289,30 +289,5 @@ export namespace AutoMovieMotionExchange {
         law: { type: "wave" as const, period, sines: [{ amplitude, phase: 0 }] },
       }),
     );
-  }
-
-  function returning(
-    { location }: IOffer,
-    returns: IOffer["returns"],
-  ): readonly StatementDraft[] {
-    return returns.map(
-      (
-        place: AutoMovieMotionReach.IThrough.IPlace,
-        index: number,
-      ): StatementDraft =>
-        brought(`returns${index}`, location, at("leaves"), place),
-    );
-  }
-
-  function ended(returns: IOffer["returns"]): StatementDraft {
-    return returns.length === 0
-      ? after("end", at("leaves"), 0)
-      : comesLast(
-          "end",
-          returns.map(
-            (_: AutoMovieMotionReach.IThrough.IPlace, index: number) =>
-              at(`way/returns${index}/arrival`),
-          ),
-        );
   }
 }
