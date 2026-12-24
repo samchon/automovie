@@ -11,7 +11,6 @@ import { paintedMark } from "../device-parts/paintedMark";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import type { IKeyField } from "./IKeyField";
-import { KEY_PITCH } from "./KEY_PITCH";
 import { declareKeyboard } from "./declareKeyboard";
 
 type Dimension = AutoMovieArchetypeLaptop.Dimension;
@@ -56,7 +55,7 @@ export function declareLaptop(
   const deck = declareKeyboard(
     header,
     { name: "laptop", board: colors.case, key: colors.key },
-    { ...build, proud: 0, pitch: KEY_PITCH },
+    { ...build, proud: 0 },
     field,
     palmRest?.depth,
     [
@@ -73,7 +72,7 @@ export function declareLaptop(
       declarePalmRest(
         palmRest,
         field.keys.filter(({ row }) => row === (field.depth - 1) / 2).map(({ name }) => `${name}Cap`),
-        (build.gap / 2) * KEY_PITCH,
+        (build.gap / 2) * build.pitch,
         colors.trackpad,
       );
   const picture = paintedMark<Dimension>(

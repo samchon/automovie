@@ -4,16 +4,20 @@ import type { AutoMovieArchetypeDesktopKeyboard } from "../../models/props/instr
 export interface IKeyField extends Readonly<Record<"width" | "depth", number>> {
   readonly keys: readonly IKeyField.IKey[];
 
-  /** The rectangle round each block. */
-  readonly blocks: readonly IKeyField.IRectangle[];
+  /** The border of each block, counterclockwise with `row` upward. */
+  readonly blocks: readonly (readonly IKeyField.IPoint[])[];
 }
 export namespace IKeyField {
-  export interface IRectangle {
-    /** Its middle toward `+X`. */
+  export interface IPoint {
+    /** Its place toward `+X`. */
     readonly x: number;
 
-    /** Its middle toward the typist (`+Z`). */
+    /** Its place toward the typist (`+Z`). */
     readonly row: number;
+  }
+
+  /** A rectangle about its middle. */
+  export interface IRectangle extends IPoint {
     readonly width: number;
     readonly depth: number;
   }

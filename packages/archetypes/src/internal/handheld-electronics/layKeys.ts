@@ -17,7 +17,7 @@ export function layKeys(
     }),
   );
   const whole: IKeyField.IRectangle = around(laid.flat());
-  const centred = <T extends IKeyField.IRectangle>(one: T): T => ({
+  const centred = <T extends IKeyField.IPoint>(one: T): T => ({
     ...one,
     x: one.x - whole.x,
     row: one.row - whole.row,
@@ -26,8 +26,43 @@ export function layKeys(
     width: whole.width,
     depth: whole.depth,
     keys: laid.flat().map(centred),
-    blocks: laid.map((keys) => centred(around(keys))),
+    blocks: laid.map((keys) => borderOf(keys).map(centred)),
   };
+}
+
+/**
+ * The border of the keys of a block, level by level between the edges of its rows, from
+ * its outermost key on each side. Levels of one width are one step of the border.
+ */
+function borderOf(keys: readonly IKeyField.IRectangle[]): readonly IKeyField.IPoint[] {
+  const edges: readonly number[] = [
+    ...new Set(keys.flatMap(({ row, depth }) => [row - depth / 2, row + depth / 2])),
+  ].sort((a, b) => a - b);
+  const steps: { from: number; to: number; left: number; right: number }[] = [];
+  edges.slice(1).forEach((to, index) => {
+    const from: number = edges[index]!;
+    const level = keys.filter(({ row, depth }) => Math.abs(row - (from + to) / 2) < depth / 2);
+    if (level.length === 0) return;
+    const { x, width } = around(level);
+    const [left, right] = [x - width / 2, x + width / 2];
+    const last = steps.at(-1);
+    if (last && same(last.left, left) && same(last.right, right)) last.to = to;
+    else steps.push({ from, to, left, right });
+  });
+  const border: readonly IKeyField.IPoint[] = [
+    ...steps.flatMap(({ from, to, right }) => [{ x: right, row: from }, { x: right, row: to }]),
+    ...[...steps].reverse().flatMap(({ from, to, left }) => [{ x: left, row: to }, { x: left, row: from }]),
+  ];
+  // Where a side goes straight on, the end of one step is the start of the next.
+  return border.filter(({ x, row }, index) => {
+    const before = border.at(index - 1)!;
+    return !same(before.x, x) || !same(before.row, row);
+  });
+}
+
+/** Whether two places in pitches are one, apart from what adding widths rounds. */
+function same(a: number, b: number): boolean {
+  return Math.abs(a - b) < 1e-9;
 }
 
 function around(keys: readonly IKeyField.IRectangle[]): IKeyField.IRectangle {

@@ -64,6 +64,19 @@ describe("AutoMovieArchetypeDesktopKeyboard", (): void => {
     }
   });
 
+  test("opens the frame along the keys of a block, an inverted T round the arrows", (): void => {
+    const board = { sizes: "specimen", width: 0.45, depth: 0.14, height: 0.03, mass: 0.9, margin: 0.008 } as const;
+    for (const [label, corners, blocks] of [
+      ["the arrows", 8, BLOCKS.arrows],
+      ["the main block", 4, BLOCKS.main],
+      ["the keypad", 4, BLOCKS.keypad],
+    ] as const) {
+      const base = AutoMovieArchetypeDesktopKeyboard.create({ ...board, blocks }).parts!.find(({ id }) => id === "base")!;
+      assert.ok(base.shape?.type === "extrusion", label);
+      assert.deepEqual(base.shape.holes!.map((hole) => hole.length), [corners], label);
+    }
+  });
+
   test("builds each Magic Keyboard whole at Apple's size and weight, whatever the seed", (): void => {
     for (const [model, mass] of MODELS)
       for (const seed of [undefined, 9]) {

@@ -3,7 +3,6 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeLaptop } from "../../models/props/instrument/AutoMovieArchetypeLaptop";
 import type { IKeyField } from "./IKeyField";
 import { KEYBOARD_BLOCKS } from "./KEYBOARD_BLOCKS";
-import { KEY_PITCH } from "./KEY_PITCH";
 import { LAPTOP_BUILD } from "./LAPTOP_BUILD";
 import { declareLaptop } from "./declareLaptop";
 import { drawKeyboardHardware } from "./drawKeyboardHardware";
@@ -22,6 +21,7 @@ export function createLaptopArchetype(
   AutoMovieArchetypeLaptop.Dimension
 > {
   const field: IKeyField = layKeys(KEYBOARD_BLOCKS.main);
+  const build: AutoMovieArchetypeLaptop.IBuild = { ...LAPTOP_BUILD, ...params.build };
   return declareLaptop(
     {
       type: "model",
@@ -30,11 +30,11 @@ export function createLaptopArchetype(
       draw: drawKeyboardHardware(
         "laptop",
         params,
-        { width: field.width * KEY_PITCH, depth: field.depth * KEY_PITCH },
+        { width: field.width * build.pitch, depth: field.depth * build.pitch },
         seed,
       ),
     },
-    { ...LAPTOP_BUILD, ...params.build },
+    build,
     { ...LAPTOP_COLORS, ...params.colors },
     field,
     params.palmRest,

@@ -19,7 +19,7 @@ type Dimension = AutoMovieArchetypeDesktopKeyboard.Dimension;
 
 /**
  * A level board with its typing edge toward `+Z`: a frame on a bottom plate, and
- * the caps of its key blocks pressing down in an opening of the frame for each block.
+ * the caps of its key blocks pressing down in an opening of the frame along the border of each block.
  * The keys stand centred across the board and start a margin behind the typing edge.
  *
  * @param look The model's readable name and the colours of board and caps.
@@ -74,11 +74,8 @@ export function declareKeyboard(
         scaled(1 - build.floor - build.proud, height),
         look.board,
         [
-          ...field.blocks.map((block) =>
-            rectangleOutline<Dimension>(block.width * pitch, block.depth * pitch, {
-              x: block.x * pitch,
-              y: sum<Dimension>(middle, block.row * pitch),
-            }),
+          ...field.blocks.map((border) =>
+            border.map(({ x, row }) => ({ x: x * pitch, y: sum<Dimension>(middle, row * pitch) })),
           ),
           ...openings,
         ],

@@ -51,7 +51,7 @@ export namespace AutoMovieArchetypeLaptop {
   /**
    * The affordance ids. The deck lies flat with its typing edge toward `+Z`:
    *
-   * - `keys`: five 19.05 mm rows with the supplied front and side margin.
+   * - `keys`: five rows, each a key pitch deep, with the supplied front and side margin.
    * - `homeRow`: the home row, the third row from the front, ten keys wide and
    *   one key deep, framed like `keys`, where the fingers rest to type.
    * - Each character of the US layout (`AutoMovieArchetypeDesktopKeyboard.Key`): that
@@ -156,6 +156,9 @@ export namespace AutoMovieArchetypeLaptop {
 
     /** The gap between two caps, of the key pitch. */
     gap: number;
+
+    /** Metres between the centres of two neighbouring keys; a small laptop has them closer. */
+    pitch: number;
 
     /** The display, of the lid's width and height. */
     display: { width: number; height: number };
