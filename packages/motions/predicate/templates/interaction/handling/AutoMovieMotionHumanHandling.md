@@ -14,7 +14,7 @@ Each window is a named instant of the action or its end. A carrier allows a cut 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `handling-pick-up-cut-before-grip` and `handling-pick-up-cut-lifted` cut a pick-up in either window and check a carton that never moved with an empty hand, and a grip that lasts into the next act. `handling-pick-up-cut-refused` checks the refusal in between. The test beside the file checks the windows of a pick-up; those of a carrier are played by no case. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The cases `handling-pick-up-cut-before-grip` and `handling-pick-up-cut-lifted` cut a pick-up in either window and check a carton that never moved with an empty hand, and a grip that lasts into the next act. `handling-pick-up-cut-refused` checks the refusal in between. `handling-take-from-carrier-cut-before-grip` and `-gripped` cut a take from a sheath in either window of a carrier and check a knife that stays with an empty hand, and a grip that lasts until the next act has drawn the knife. The test beside the file checks the windows of a pick-up. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -114,7 +114,7 @@ The sites, the retreat and the seconds of the opening are parameters. The compil
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `handling-put-down-aperture` checks the point of a knife over the mouth of its sheath, a straight way in, a blade seated at its whole length and an empty hand. The tests beside the file check the refusal of a receiver that is not staged. Sites before the opening and behind it are played by no case. Unproven: it is written, not run. Repair: run it when the engine is finished.
+The case `handling-put-down-aperture` checks the point of a knife over the mouth of its sheath, a straight way in, a blade seated at its whole length and an empty hand. `handling-put-down-aperture-by-way` checks the tip of a rod at a site beside a tube, at its mouth, halfway down and at the bottom, each at its own second, and a straight way in. The tests beside the file check the refusal of a receiver that is not staged. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -194,7 +194,7 @@ The instrument, the score, the support, the pedal and the duration are parameter
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `handling-play-piano` checks three fingers of a hand on their keys, keys that have gone down by their dip and notes a beat apart. No case plays a pedal, a strap or an instrument on the lap by this function. The tests beside the file check the authored score and one fingering request. Unproven: it is written, not run. Repair: run it when the engine is finished.
+The case `handling-play-piano` checks three fingers of a hand on their keys, keys that have gone down by their dip and notes a beat apart. `handling-play-piano-pedal` adds a damper pedal that is down by its whole travel under the ball of the foot from the first note to the last, comes up again, and a foot back on the floor. `handling-play-guitar-lap` and `-strap` check two fingertips on their strings behind their frets, a hand that goes down across the strings, and a guitar that bears on the thigh or a strap that bears on the shoulder without slipping. No case joins the strap to the guitar, since each is worn by itself. The tests beside the file check the authored score and one fingering request. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -214,6 +214,6 @@ The harp and the passage are parameters. The names of the sites are those the de
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `handling-play-harp` checks a finger over each string at its onset and notes a beat apart. That the string is let go is not checked. Unproven: it is written, not run. Repair: run it when the engine is finished.
+The case `handling-play-harp` checks a finger over each string at its onset, a finger 1 cm or more off it from 0.15 s later to the end of the note, and notes a beat apart. Unproven: it is written, not run. Repair: run it when the engine is finished.
 
 - satisfied: false

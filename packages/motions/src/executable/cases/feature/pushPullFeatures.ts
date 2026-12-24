@@ -10,6 +10,7 @@ import type {
 
 import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanPropActs as Props } from "../../../templates/interaction/handling/AutoMovieMotionHumanPropActs";
 import { rigidCaptureProp } from "../internal/rigidCaptureProp";
 import { socialActCase } from "../internal/socialActCase";
@@ -25,14 +26,49 @@ const LOCATION = here();
 
 /**
  * A sled with two posts is pushed, pulled backwards, dragged behind and pressed where
- * it stands. The posts stand a shoulder width apart at the height of the bent arms.
+ * it stands, once with a next act that begins before the body is upright again. The posts stand a shoulder width apart at the height of the bent arms.
  */
 export function pushPullFeatures(): readonly IMotionFeatureCase[] {
   return [
     ...(["push", "pull", "drag"] as const).map((way) => travelling(`push-pull-${way}`, way, Props.FORCES.LIGHT)),
     travelling("push-pull-heavy", "push", Props.FORCES.MODERATE),
-    pressing(),
+    pressing(), cut(), {
+      // Hands that bear on a load cannot be cut away from it.
+      ...cut(), name: "push-pull-press-cut-refused", composition: interrupted((SECONDS.set + 0.75) / WHOLE), promises: [{ type: "refuse", axis: "interruptedBy" }],
+    },
   ];
+}
+
+/**
+ * The next act begins halfway through the recovery from a hard press. The body goes on
+ * upright over the stated seconds and does not jump into the new pose.
+ */
+function cut(): IMotionFeatureCase {
+  const next: IMotionFeatureCase.IEvent = { type: "event", subject: "a", action: "next", event: "start" };
+  const after = (seconds: number): IMotionFeatureCase.Instant => ({ type: "after", of: next, seconds });
+  const neck = { type: "joint", bone: "neck" } as const;
+  const hips = { type: "joint", bone: "hips" } as const;
+  const frame = 1 / 24;
+  return {
+    ...staged("push-pull-press-cut", "ahead", PRESS, [
+      { type: "order", instants: [actingEvent("press"), actingEvent("release"), next] },
+      // The trunk still leans at the cut, moves little in the next frame and stands at the end of the blend.
+      { type: "past", point: neck, of: hips, along: AHEAD, minimum: 0.03, during: { type: "at", instants: [next] } },
+      { type: "travel", point: neck, from: next, to: after(frame), maximum: 0.04 },
+      { type: "past", as: "share", point: neck, of: hips, along: AHEAD, maximum: 0.1, during: { type: "at", instants: [after(BLEND + frame)] } },
+      ...SIDES.map((side) => touches(side, "sled", false, { type: "at", instants: [{ type: "film", bound: "end" }] })),
+      { type: "end", base: "standing" },
+    ]),
+    composition: interrupted((SECONDS.set + PRESS.duration + SECONDS.recover / 2) / WHOLE),
+  };
+}
+
+/** The press cut at a share of its own length by a person who only stands. */
+function interrupted(ratio: number): IMotionFeatureCase["composition"] {
+  return AutoMovieMotionHumanChain.subject("a", LOCATION)
+    .play({ id: "act", ...Props.pushPull(PRESS), interruptedBy: { performer: "a", action: "next" } })
+    .until({ type: "share", ratio })
+    .play({ id: "next", ...AutoMovieMotionHumanEveryday.stand({ hold: 1 }) });
 }
 
 /** The load goes the asked way with the body, both hands on it, and the trunk against its resistance. */
@@ -166,6 +202,17 @@ const RADIUS: number = 0.024;
 
 /** Seconds to take the posts and to stand up from them. */
 const SECONDS = { set: 0.6, recover: 0.5 } as const;
+
+/** Seconds the pose left by a cut takes to fade. */
+const BLEND = 0.4;
+
+/** A hard press that another act may cut while the body recovers. */
+const PRESS = {
+  prop: "sled", way: "push", moves: false, force: Props.FORCES.MODERATE, duration: 1.5, blend: BLEND, ...SECONDS,
+} as const;
+
+/** Seconds of the whole press. */
+const WHOLE: number = SECONDS.set + PRESS.duration + SECONDS.recover;
 
 const SITE: number = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
 

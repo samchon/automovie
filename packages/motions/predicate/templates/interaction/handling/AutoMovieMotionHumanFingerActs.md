@@ -14,7 +14,7 @@ Each tap states its key, its lifted place and its seconds. With a held screen th
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `finger-text-reply` checks the thumb's pad on each of three keys through its tap, off the glass by the asked height after it, and a phone that stays in the other hand. The test beside the file checks the refusal of a screen that is not staged. Two typing thumbs and a screen that moves are played by no case. Unproven: it is written, not run. Repair: run it when the engine is finished.
+The case `finger-text-reply` checks the thumb's pad on each of three keys through its tap, off the glass by the asked height after it, and a phone that stays in the other hand. `finger-text-screen-raised` asks the same of a phone that goes up and nearer by the asked metres while it is typed on. `finger-text-two-thumbs` checks both thumbs by turns on a phone in a holder, each off the glass while the other is down. The test beside the file checks the refusal of a screen that is not staged. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -74,7 +74,7 @@ The parameters are those of `dealCard`.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `finger-count-money` asks of a banknote what `finger-deal-card` asks of a card. A pile of several notes is not played. Unproven: it is written, not run. Repair: run it when the engine is finished.
+The case `finger-count-money` asks of a banknote what `finger-deal-card` asks of a card. `finger-count-money-pile` lays a second note on the first, and checks that it lies there and that the first has stayed. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -94,6 +94,6 @@ The prop, the side, the move and the seconds are parameters.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `finger-regrasp-twist` checks a grip on the pen until `regrasped`, a point that stays and a palm that has gone round the pen. The test beside the file checks the angle of the twist. A shift, a roll, a stow and a pass between fingers are played by no case. Unproven: it is written, not run. Repair: run it when the engine is finished.
+The case `finger-regrasp-twist` checks a grip on the pen until `regrasped`, a point that stays and a palm that has gone round the pen. The test beside the file checks the angle of the twist. `finger-regrasp-shift` checks a phone held by one grip at the start and by the other at the end in a hand that stays, `-roll` a dowel that crosses a still hand and is never let go, `-stow` a pen in the palm with the thumb, index and middle finger off it, and `-pass` a phone that at least one hand holds throughout and the left one alone at the end. That the dowel rolls and does not slide is not checked. Unproven: they are written, not run, and the compiler solves the twist alone. Repair: the attachment between two frames that the `@todo` of the four moves names, then run them.
 
 - satisfied: false

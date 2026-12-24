@@ -14,7 +14,7 @@ The hand, the prop, the launch and both lengths are parameters. The compiler com
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `release-held-ball` checks a grip at the start, an empty hand at the end and a ball that falls after `open`. The speed of a launcher is checked by the test beside the file and in no film. Unproven: it is written, not run. Repair: run it when the engine is finished.
+The case `release-held-ball` checks a grip at the start, an empty hand at the end and a ball that falls after `open`. `release-launched-arrow` checks an arrow that stays until the hand opens and then goes along its own line at the stated speed. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -34,6 +34,6 @@ The load, the force, the way, the steps and the lengths are parameters, and `FOR
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `push-pull-push`, `push-pull-pull`, `push-pull-drag` and `push-pull-heavy` check a sled that goes the stated way as far as the body, both hands on its posts meanwhile and off them at the end. `push-pull-press` checks open palms on the posts for the stated seconds, and a sled and feet that stay. All five check a trunk that leans against the stated force, further against a greater one. No case states a blend. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The cases `push-pull-push`, `push-pull-pull`, `push-pull-drag` and `push-pull-heavy` check a sled that goes the stated way as far as the body, both hands on its posts meanwhile and off them at the end. `push-pull-press` checks open palms on the posts for the stated seconds, and a sled and feet that stay. All five check a trunk that leans against the stated force, further against a greater one. `push-pull-press-cut` lets another act begin halfway through the recovery, and checks a trunk that still leans at the cut, does not jump in the next frame and is upright after the stated blend. `-refused` checks that the same cut is refused while the palms bear. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
