@@ -77,6 +77,8 @@ export function transferHumanBodyWeights(
     const a: number = coincident[indices[t]!]!;
     const b: number = coincident[indices[t + 1]!]!;
     const c: number = coincident[indices[t + 2]!]!;
+    // Two corners on one place leave no area, and its neighbours share the edge.
+    if (a === b || b === c || c === a) continue;
     if (asked[a] === 1 && asked[b] === 1 && asked[c] === 1) skin.push(a, b, c);
   }
   const registered: IHumanBodyTemplateRegistration = registerHumanBodyTemplate(
