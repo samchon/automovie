@@ -65,7 +65,7 @@ export class AutoMovieRenderTextureCache {
    * Build a cache over one host-owned loader.
    *
    * With the `capabilities` of the renderer that will draw it, {@link prime}
-   * also rejects an image that renderer cannot store, instead of leaving its
+   * makes an image that renderer cannot store smaller, instead of leaving its
    * surface black.
    */
   public constructor(
@@ -88,14 +88,16 @@ export class AutoMovieRenderTextureCache {
    *
    * An asset id that names one of `images`, the images the binding's model
    * carries, is decoded from those bytes; every other id goes to the host
-   * loader. One id names one image for the whole shot: priming it again from
-   * different carried bytes, or once carried and once from the loader, rejects
-   * before anything is decoded, because {@link resolve} sees only the id.
+   * loader. One id names one image for the whole shot, because {@link resolve}
+   * sees only the id: of different carried bytes, or of an image once carried
+   * and once from the loader, the first is drawn.
    *
    * Awaiting this is what makes {@link resolve} synchronous, which is what lets
-   * `AutoMovieRenderMaterial.build` stay a pure function of a material. A
-   * binding whose asset fails to decode rejects here, naming every asset that
-   * failed, rather than surfacing later as a silently untextured surface.
+   * `AutoMovieRenderMaterial.build` stay a pure function of a material. An asset
+   * that fails to decode rejects nothing. Its texture carries the fault, the
+   * material leaves that slot empty, and every inspection of the placed scene
+   * lists the asset with the objects that lack it. An image made smaller and one
+   * that shares its name with another are listed in the same way.
    */
   public prime(
     bindings: Iterable<AutoMovieTextureBinding | null | undefined>,

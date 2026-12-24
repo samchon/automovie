@@ -3,7 +3,7 @@ import { readRenderRig } from "../skeletal-pose/readRenderRig";
 import { AutoMovieGeometryMaterial, AutoMovieGeometryMeshInspectionOperations, AutoMovieGeometrySkinning } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { nclose, throwsError } from "@automovie/config";
+import { nclose } from "@automovie/config";
 
 import {
   AutoMovieHumanoidBone,
@@ -25,6 +25,7 @@ import {
   type IAutoMovieRenderMaterialShaderSource,
   type IAutoMovieRenderModelObject,
 } from "../../index";
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import type { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { morphTargetDriversOf } from "../skeletal-pose/morphTargetDriversOf";
 import { prepareApplyPose } from "../skeletal-pose/prepareApplyPose";
@@ -40,19 +41,19 @@ import { isMorphRegionMesh } from "./isMorphRegionMesh";
 
 describe("attached bones", (): void => {
   /**
-   * A rigid part naming an absent attachment bone must throw instead of silently
-   * parenting to the model root, which formerly left a held prop at the origin.
+   * A rigid part naming an absent attachment bone stands on the model root and
+   * says so, since formerly a held prop stayed at the origin in silence.
    *
    * Scenarios:
    *
-   * 1. `attachedBone: "rightHand"` on a skeleton without that bone throws naming the
-   *    part and the bone.
+   * 1. `attachedBone: "rightHand"` on a skeleton without that bone is drawn on the
+   *    root, with a fault that names the part and the bone.
    * 2. Negative twin: the same part attached to an existing bone rides that bone
    *    (parented under it, not the group).
    * 3. `attachedBone: null` still parents the part to the model group.
    *
    */
-  test("refuses a rigid part naming an absent attachment bone", (): void => {
+  test("draws a rigid part naming an absent attachment bone on the root, and names it", (): void => {
     function sword(
       attachedBone: AutoMovieHumanoidBone | null,
     ): IAutoMovieModelPart {
@@ -67,16 +68,16 @@ describe("attached bones", (): void => {
       };
     }
 
-    // 1. unknown attachedBone throws with the part and bone named
-    assert.ok(throwsError(
-        (): ReturnType<typeof AutoMovieRenderSceneLayout.buildModel> =>
-          AutoMovieRenderSceneLayout.buildModel({
-            ...createModel(),
-            parts: [sword("rightHand")],
-          }),
-        ['part "sword"', 'missing bone "rightHand"'],
-      ),
-    );
+    // 1. unknown attachedBone: drawn, with the part and bone named
+    const astray: ReturnType<typeof AutoMovieRenderSceneLayout.buildModel> =
+      AutoMovieRenderSceneLayout.buildModel({
+        ...createModel(),
+        parts: [sword("rightHand")],
+      });
+    assert.equal(astray.parts.get("sword")!.parent, astray.object);
+    const [fault, ...others] = readDrawFaults(astray.parts.get("sword")!);
+    assert.deepEqual([fault?.code, others.length], ["bone-missing", 0]);
+    assert.match(fault!.message, /"sword" .* no bone "rightHand"/u);
 
     // 2. negative twin: a known attachedBone rides that bone
     const model: ReturnType<typeof createModel> = createModel();

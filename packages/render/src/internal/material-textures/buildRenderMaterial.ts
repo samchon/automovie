@@ -31,7 +31,7 @@ export function buildRenderMaterial(
         material,
         alphaMode: AutoMovieGeometryRenderMaterial.alphaMode(material),
         texture: (binding, colorSpace): THREE.Texture | null =>
-          resolveMaterialTexture(binding, colorSpace, resolveTexture),
+          resolveMaterialTexture(binding, colorSpace, resolveTexture, target),
       };
       function write<Key extends keyof IAutoMovieMaterial>(key: Key): void {
         const input: IMaterialInput<IAutoMovieMaterial[Key]> =

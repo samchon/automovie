@@ -6,8 +6,8 @@ import type * as THREE from "three";
 
 import type { IGuardSceneShadowRetirementAttempt } from "../../internal/environment-lighting/IGuardSceneShadowRetirementAttempt";
 import { applyShadowParticipation } from "../../internal/environment-lighting/applyShadowParticipation";
-import { assertSceneShadowProfile } from "../../internal/environment-lighting/assertSceneShadowProfile";
 import { guardShadowRetirement } from "../../internal/environment-lighting/guardShadowRetirement";
+import { nameUndrawnShadows } from "../../internal/environment-lighting/nameUndrawnShadows";
 import { invalidateShadowPrograms } from "../../internal/environment-lighting/invalidateShadowPrograms";
 import { readSceneShadowTextureTargets } from "../../internal/environment-lighting/readSceneShadowTextureTargets";
 import { readShadowCubeDepth } from "../../internal/environment-lighting/readShadowCubeDepth";
@@ -130,19 +130,17 @@ export namespace AutoMovieRenderSceneShadow {
   }
 
   /**
-   * Admit an actual scene's punctual shadow casters through the Engine profile.
-   * Include hidden lights because their retained targets can participate in a
-   * later sample. Runtime names, or native UUIDs when unnamed, identify this
-   * scene projection; its light-array paths are not authored AST positions.
-   * Area and ambient lights have no punctual shadow product. The caller
-   * resolves effective renderer policy before any mutable pass state or GPU
-   * allocation; null is a pass that draws no shadow map.
+   * Compare the shadow casters of a scene with the filter it is drawn with.
+   *
+   * A light whose kind has no shadow under the filter, such as a point light
+   * under VSM, is drawn without one. That stands as a fault on the light, which
+   * every inspection of the placed scene lists. Null is a scene without shadows.
    */
   export function assertProfile(
     scene: THREE.Scene,
     shadows: IAutoMovieSceneShadows | null,
   ): void {
-    assertSceneShadowProfile(scene, shadows);
+    nameUndrawnShadows(scene, shadows);
   }
 
   /**

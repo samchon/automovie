@@ -3,6 +3,8 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderLeavesObject } from "../../scene/mesh/IAutoMovieRenderLeavesObject";
 import type { IAutoMovieRenderPrepareLeavesProps } from "../../scene/mesh/IAutoMovieRenderPrepareLeavesProps";
+import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
+import { setDrawFault } from "../draw-faults/setDrawFault";
 import { BLENDED_PROJECTIONS } from "../environment-lighting/BLENDED_PROJECTIONS";
 import { hasGeometryMorphTargets } from "../scene-assembly/hasGeometryMorphTargets";
 import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
@@ -33,9 +35,10 @@ import { readLeafBlades } from "./readLeafBlades";
  * over the least scale of its placements. A mesh carried higher later in a
  * sheared wind is bounded at that height.
  *
- * @throws {Error} After giving back what was changed, if a mesh is skinned,
- *   morphed, batched, marching in a formation or already turned, or projects
- *   its own shadow, or the wind or a beam is refused.
+ * Leaves stand still, and their mesh names why, when it is skinned, morphed,
+ * batched, marching in a formation or already turned, or projects its own shadow,
+ * when a leaf has no base and tip, and when the wind or the beam is refused. A
+ * wind of more gusts than the shader sums keeps those that turn a leaf most.
  */
 export function prepareLeafFlutter(
   props: IAutoMovieRenderPrepareLeavesProps,
@@ -48,6 +51,10 @@ export function prepareLeafFlutter(
   try {
     for (const { mesh, beam } of props.leaves) {
       const { customDepthMaterial, customDistanceMaterial }: THREE.Mesh = mesh;
+      function stand(reason: string): void {
+        setDrawFault(mesh, { code: STILL, message: `The leaves "${mesh.name}" stand still in the wind, because ${reason}.` });
+      }
+      for (const code of [STILL, GUSTS]) clearDrawFaults(mesh, code);
       if (
         isSkinnedMesh(mesh) ||
         isBatchedMesh(mesh) ||
@@ -55,23 +62,33 @@ export function prepareLeafFlutter(
         readVertexDeformations(mesh).length !== 0 ||
         (customDepthMaterial ?? BLENDED_PROJECTIONS.depth) !== BLENDED_PROJECTIONS.depth ||
         (customDistanceMaterial ?? BLENDED_PROJECTIONS.distance) !== BLENDED_PROJECTIONS.distance
-      )
-        throw new Error(
-          `Leaves "${mesh.name}" are skinned, morphed, batched, marching, already turned or project their own shadow`,
-        );
+      ) {
+        stand("their mesh is skinned, morphed, batched, marching, already turned or projects its own shadow");
+        continue;
+      }
       const result: ReturnType<typeof AutoMoviePhysicsWind.leaves> =
         AutoMoviePhysicsWind.leaves(beam, props.wind);
-      if (!result.success)
-        throw new Error(
-          `Leaves "${mesh.name}" cannot turn: ${result.errors.map((error) => error.expected).join("; ")}`,
-        );
+      if (!result.success) {
+        stand(result.errors.map((error) => error.expected).join("; "));
+        continue;
+      }
       const leaves: AutoMoviePhysicsWind.ILeaves = result.value;
       if (leaves.peak(Infinity) === 0) continue;
-      if (leaves.harmonics.length > LEAF_FLUTTER_GUSTS)
-        throw new Error(`Leaves "${mesh.name}" meet more than ${LEAF_FLUTTER_GUSTS} gusts`);
-
       const { geometry } = mesh;
-      const blades: ILeafBlades = readLeafBlades(geometry);
+      const blades: ILeafBlades | string = readLeafBlades(geometry);
+      if (typeof blades === "string") {
+        stand(blades);
+        continue;
+      }
+      const harmonics: readonly AutoMoviePhysicsWind.IGust[] = leaves.harmonics.length <= LEAF_FLUTTER_GUSTS
+        ? leaves.harmonics
+        : [...leaves.harmonics].sort((a, b): number => Math.abs(b.gain) - Math.abs(a.gain)).slice(0, LEAF_FLUTTER_GUSTS);
+      if (harmonics !== leaves.harmonics) setDrawFault(mesh, {
+        code: GUSTS,
+        category: "warning",
+        message: `The leaves "${mesh.name}" turn in the ${LEAF_FLUTTER_GUSTS} strongest of ${leaves.harmonics.length} gusts, which is as many as their shader sums.`,
+      });
+      undo.push((): void => clearDrawFaults(mesh, GUSTS));
       geometry.setAttribute("automovieLeafBase", new THREE.BufferAttribute(blades.base, 3));
       geometry.setAttribute("automovieLeafTip", new THREE.BufferAttribute(blades.tip, 3));
       undo.push((): void => {
@@ -98,14 +115,14 @@ export function prepareLeafFlutter(
             value: Array.from(
               { length: LEAF_FLUTTER_GUSTS },
               (_: unknown, i: number): THREE.Vector3 => {
-                const gust: AutoMoviePhysicsWind.IGust | undefined = leaves.harmonics[i];
+                const gust: AutoMoviePhysicsWind.IGust | undefined = harmonics[i];
                 return new THREE.Vector3(gust?.gain ?? 0, gust?.wavenumber ?? 0, gust?.phase ?? 0);
               },
             ),
           },
         },
       };
-      bound.push([flutter, leaves.harmonics]);
+      bound.push([flutter, harmonics]);
 
       // Grow the rest bounds by the reach, so culling never cuts a turned leaf.
       const box: THREE.Box3 = geometry.boundingBox!.clone();
@@ -166,6 +183,9 @@ export function prepareLeafFlutter(
     dispose: release,
   };
 }
+
+const STILL: string = "leaves-still";
+const GUSTS: string = "leaves-gusts";
 
 /** Measure highest world Y and maximum scale anisotropy across all placements. */
 function measurePlacements(

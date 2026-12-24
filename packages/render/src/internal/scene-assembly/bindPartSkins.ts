@@ -1,6 +1,8 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 import * as THREE from "three";
 
+import { setDrawFault } from "../draw-faults/setDrawFault";
+import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
 import type { IPartSkinBinding } from "./IPartSkinBinding";
 
 /**
@@ -16,11 +18,13 @@ import type { IPartSkinBinding } from "./IPartSkinBinding";
  * bone texture. Each bound mesh is flagged (`readPartSkin`), and the group's
  * world matrices are current on return.
  *
+ * A joint that names no built part stands in the group where the skin was bound,
+ * so its vertices stay at rest, and the mesh names it as a fault.
+ *
  * @param group The model's group.
  * @param parts The built parts by id.
  * @param skins The part-skinned meshes, in part order.
  * @param own Registers each new skeleton with the builder's owner.
- * @throws {Error} For a joint naming no built part.
  */
 export function bindPartSkins(
   group: THREE.Object3D,
@@ -37,6 +41,11 @@ export function bindPartSkins(
     readonly skeleton: THREE.Skeleton;
   }[] = [];
   for (const { part, mesh, skin } of skins) {
+    for (const joint of new Set(skin.joints)) if (!parts.has(joint)) setDrawFault(mesh, {
+      code: "bone-missing",
+      about: joint,
+      message: `What the part "${part}" hangs on its joint "${joint}" stays at rest, because the model has no part of that name.`,
+    });
     let skeleton: THREE.Skeleton | undefined;
     for (let s: number = 0; s < skeletons.length; ++s) {
       const entry = skeletons[s]!;
@@ -47,20 +56,18 @@ export function bindPartSkins(
     }
     if (skeleton === undefined) {
       const bones: THREE.Bone[] = skin.joints.map(
-        (joint: string): THREE.Bone => {
+        (joint: string, j: number): THREE.Bone => {
           let bone: THREE.Bone | undefined = proxies.get(joint);
           if (bone !== undefined) return bone;
           const carrier: THREE.Object3D | undefined = parts.get(joint);
-          if (carrier === undefined)
-            throw new Error(
-              `part "${part}" part skin references missing part "${joint}"`,
-            );
           bone = new THREE.Bone();
           bone.name = joint;
-          carrier.add(bone);
+          if (carrier === undefined) applySceneObjectTransform(bone, skin.binds[j]!);
+          (carrier ?? group).add(bone);
           // At identity under its part, whose world matrix is current.
           bone.updateMatrixWorld();
-          proxies.set(joint, bone);
+          // Each skin has its own bind of a part that is not there.
+          if (carrier !== undefined) proxies.set(joint, bone);
           return bone;
         },
       );

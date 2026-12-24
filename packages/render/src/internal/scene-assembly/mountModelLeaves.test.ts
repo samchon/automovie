@@ -10,6 +10,7 @@ import { describe, it } from "vitest";
 
 import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
 import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
 import { prepareSceneModel } from "./prepareSceneModel";
 
@@ -70,19 +71,16 @@ describe("IAutoMovieRenderModelInstance.leaves", () => {
     prepared.dispose(true);
   });
 
-  it("refuses a stem for a part that is not drawn before changing anything", () => {
+  it("names a stem for a part that is not drawn, and turns the leaves that are", () => {
     const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(
       shrub({ ...STEMS, petals: STEMS.leaves! }),
     );
     const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
     const leaf: THREE.Mesh = instance.model.parts.get("leaves") as THREE.Mesh;
-    const geometry: THREE.BufferGeometry = leaf.geometry;
-    assert.throws(
-      () => instance.leaves(GUSTY),
-      /Model "shrub" has a stem for "petals", which is not one of its drawn parts/,
-    );
-    assert.equal(leaf.geometry, geometry);
-    assert.equal(readVertexDeformations(leaf).length, 0);
+    instance.leaves(GUSTY);
+    assert.equal(readVertexDeformations(leaf).length, 1);
+    const [fault, ...others] = readDrawFaults(instance.model.object);
+    assert.deepEqual([fault?.code, fault?.about, others.length], ["leaves-missing", "petals", 0]);
     prepared.dispose(true);
   });
 

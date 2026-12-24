@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { throwsError, vclose } from "@automovie/config";
+import { vclose } from "@automovie/config";
 import type {
   IAutoMovieModel,
   IAutoMovieModelPart,
@@ -17,6 +17,7 @@ import {
   type IAutoMovieRenderModelObject,
   type IAutoMovieRenderPreparedModel,
 } from "../../index";
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { createPartSkinnedTubeModel } from "../test/render/createPartSkinnedTubeModel";
 import { DUAL_QUATERNION_DEFORMATION } from "../skeletal-pose/DUAL_QUATERNION_DEFORMATION";
 import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
@@ -189,15 +190,10 @@ describe("part skins", (): void => {
   });
 
   /**
-   * A part skin naming a part the model lacks throws in both builders.
-   *
-   * Scenarios:
-   *
-   * 1. `buildModel` throws naming the skinned part and the missing joint.
-   * 2. A prepared model's `instantiate` throws the same and leaves no live
-   *    instance.
+   * A part skin naming a part the model lacks is drawn at rest there in both
+   * builders, and the mesh names the joint.
    */
-  test("refuses a part skin naming a missing joint part", (): void => {
+  test("draws a part skin whose joint part is missing at rest, and names it", (): void => {
     const model: IAutoMovieModel = createPartSkinnedTubeModel();
     const missing: IAutoMovieModel = {
       ...model,
@@ -206,26 +202,20 @@ describe("part skins", (): void => {
       ),
     };
 
-    // 1. built
-    assert.ok(
-      throwsError(
-        (): IAutoMovieRenderModelObject =>
-          AutoMovieRenderSceneLayout.buildModel(missing),
-        ['part "tube"', 'missing part "upper"'],
-      ),
-    );
-
-    // 2. prepared
     const prepared: IAutoMovieRenderPreparedModel =
       AutoMovieRenderPreparedModel.prepare(missing);
     try {
-      assert.ok(
-        throwsError(
-          (): IAutoMovieRenderModelInstance => prepared.instantiate(),
-          ['part "tube"', 'missing part "upper"'],
-        ),
-      );
-      assert.equal(prepared.liveInstanceCount, 0);
+      for (const built of [AutoMovieRenderSceneLayout.buildModel(missing), prepared.instantiate().model]) {
+        const tube: THREE.SkinnedMesh = built.parts.get("tube") as THREE.SkinnedMesh;
+        built.object.updateMatrixWorld(true);
+        const rest: THREE.BufferAttribute | THREE.InterleavedBufferAttribute = tube.geometry.getAttribute("position");
+        for (let i: number = 0; i < rest.count; ++i) {
+          const drawn: THREE.Vector3 = tube.getVertexPosition(i, new THREE.Vector3());
+          assert.ok(drawn.distanceTo(new THREE.Vector3().fromBufferAttribute(rest, i)) < 1e-6, `vertex ${i}`);
+        }
+        const [fault, ...others] = readDrawFaults(tube);
+        assert.deepEqual([fault?.code, fault?.about, others.length], ["bone-missing", "upper", 0]);
+      }
     } finally {
       prepared.dispose(true);
     }

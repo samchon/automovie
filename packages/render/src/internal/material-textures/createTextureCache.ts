@@ -5,8 +5,8 @@ import type { ISharedTexture } from "./ISharedTexture";
 import type { ITextureCache } from "./ITextureCache";
 
 /**
- * An empty, live texture cache over one host-owned loader, which refuses an
- * image longer than `textureEdge` pixels when that is stated.
+ * An empty, live texture cache over one host-owned loader, which makes an image
+ * longer than `textureEdge` pixels smaller when that is stated.
  */
 export function createTextureCache(
   load: AutoMovieRenderTextureLoader,

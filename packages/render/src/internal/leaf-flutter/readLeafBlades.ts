@@ -8,15 +8,15 @@ import type { ILeafBlades } from "./ILeafBlades";
  * by `uv.y`. A leaf's base is the middle of its vertices of least `v`, its tip
  * the middle of those of greatest.
  *
- * @throws {Error} If the mesh has no texture coordinates, or a leaf's `v` does
- *   not rise from its base to its tip.
+ * @returns The leaves, or why they cannot be told: the mesh has no texture
+ *   coordinates, or a leaf's `v` does not rise from its base to its tip.
  */
-export function readLeafBlades(geometry: THREE.BufferGeometry): ILeafBlades {
+export function readLeafBlades(geometry: THREE.BufferGeometry): ILeafBlades | string {
   const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
     geometry.getAttribute("position");
   const uv: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined =
     geometry.getAttribute("uv");
-  if (uv === undefined) throw new Error("its leaves have no texture coordinates");
+  if (uv === undefined) return "it has no texture coordinates";
   const count: number = position.count;
   // Union-find over the triangles' corners.
   const root: Int32Array = new Int32Array(count).map((_, i: number): number => i);
@@ -55,7 +55,7 @@ export function readLeafBlades(geometry: THREE.BufferGeometry): ILeafBlades {
       high = Math.max(high, uv.getY(i));
     }
     if (high <= low)
-      throw new Error(`a leaf of ${vertices.length} vertices has no texture v from its base to its tip`);
+      return `the texture v of a leaf of ${vertices.length} vertices does not rise from its base to its tip`;
     const at = (v: number): [number, number, number] => {
       const sum: [number, number, number] = [0, 0, 0];
       let n: number = 0;

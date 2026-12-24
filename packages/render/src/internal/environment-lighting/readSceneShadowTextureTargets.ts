@@ -1,4 +1,3 @@
-import { AutoMovieFilmRenderShadow } from "@automovie/film";
 import type {
   IAutoMovieRenderTextureTarget,
   IAutoMovieSceneShadows,
@@ -13,7 +12,6 @@ import type { IShadowTextureTargetRecord } from "./IShadowTextureTargetRecord";
 import { guardShadowRetirement } from "./guardShadowRetirement";
 import { matchesShadowTextureProfile } from "./matchesShadowTextureProfile";
 import { planShadowTextureTarget } from "./planShadowTextureTarget";
-import { SHADOW_FILTERS } from "./SHADOW_FILTERS";
 import { SHADOW_TYPES } from "./SHADOW_TYPES";
 import { readShadowLightSource } from "./readShadowLightSource";
 
@@ -25,8 +23,8 @@ import { readShadowLightSource } from "./readShadowLightSource";
  * a claim that every retained and planned attachment is simultaneously live.
  * Supply the scene's effective policy before configuring its render pass, null
  * for a pass that draws no shadow map; omitted, the host's current shadow-map
- * state selects the native VSM or PCF allocator family. The Engine's shadow
- * profile remains the single policy owner.
+ * state selects the native VSM or PCF allocator family. A light whose kind has
+ * no shadow under the filter gets no target, as {@link nameUndrawnShadows} says.
  * Caller scope and light keys identify distinct retained light-owned slots;
  * include each scope once when assembling a context's renderTargets closure.
  */
@@ -44,29 +42,13 @@ export function readSceneShadowTextureTargets(
       return source === null ? [] : [{ id, light, source }];
     },
   );
-  const profile: ReturnType<
-    typeof AutoMovieFilmRenderShadow.resolveAutoMovieShadowProfile
-  > = AutoMovieFilmRenderShadow.resolveAutoMovieShadowProfile({
-    lights: records.map(
-      (
-        record: IShadowTextureTargetRecord,
-      ): NonNullable<ReturnType<typeof readShadowLightSource>> =>
-        record.source,
-    ),
-    shadows:
-      effectiveShadows === undefined
-        ? {
-            enabled: renderer.shadowMap.enabled,
-            type: readShadowFilter(renderer.shadowMap.type),
-          }
-        : effectiveShadows,
-    filters: SHADOW_FILTERS,
-  });
-  if (!profile.success)
-    throw new Error(
-      "Unsupported shadow profile: " + JSON.stringify(profile.errors),
-    );
-  const { enabled, type } = profile.value!;
+  const { enabled, type }: IAutoMovieSceneShadows =
+    effectiveShadows === undefined
+      ? {
+          enabled: renderer.shadowMap.enabled,
+          type: readShadowFilter(renderer.shadowMap.type),
+        }
+      : (effectiveShadows ?? { enabled: false, type: "pcf" });
   const rows: IAutoMovieRenderTextureTarget[] = [];
   for (const { id, light, source } of records) {
     const kind: ILightKind = LIGHT_KINDS[source.type];
@@ -90,7 +72,7 @@ export function readSceneShadowTextureTargets(
       rows.push(actual);
       retained.set(role, actual);
     }
-    if (!enabled || !source.castShadow) continue;
+    if (!enabled || !source.castShadow || !kind.filters.includes(type)) continue;
     for (const role of type === "vsm"
       ? (["map", "blur"] as const)
       : (["map"] as const)) {

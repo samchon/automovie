@@ -1,31 +1,41 @@
 import type { IAutoMovieSceneEnvironment } from "@automovie/interface";
 import * as THREE from "three";
 
+import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
+import type { IDrawFault } from "../draw-faults/IDrawFault";
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
+import { setDrawFault } from "../draw-faults/setDrawFault";
 import { configureEnvironmentTexture } from "./configureEnvironmentTexture";
 import { decodeSrgbTexels } from "./decodeSrgbTexels";
 import { readEnvironmentColorSpace } from "./readEnvironmentColorSpace";
+
+const MISSING: string = "environment-missing";
 
 /**
  * Light and back a scene by its environment. A resolved image drives both with
  * one shared rotation; an environment without an image has its background only.
  *
- * @throws When the environment names an image and no texture is given.
+ * An image that was not loaded, or not read, lights nothing: the background
+ * colour is drawn, and the scene names the image as a fault.
  */
 export function applySceneEnvironment(
   scene: THREE.Scene,
   environment: IAutoMovieSceneEnvironment | null | undefined,
   texture?: THREE.Texture,
 ): void {
+  clearDrawFaults(scene, MISSING);
   if (environment === null || environment === undefined) {
     scene.environment = null;
     scene.background = null;
     return;
   }
-  if (environment.image !== null) {
-    if (texture === undefined)
-      throw new Error(
-        `The scene's environment image "${environment.image}" was not loaded.`,
-      );
+  const unread: IDrawFault | undefined = texture && readDrawFaults(texture).find(({ code }): boolean => code === "texture-missing");
+  if (environment.image !== null && (texture === undefined || unread !== undefined))
+    setDrawFault(scene, {
+      code: MISSING,
+      message: `The scene is drawn without the light and the picture of its environment image "${environment.image}", which was not loaded. ${unread?.message ?? ""}`.trimEnd(),
+    });
+  if (environment.image !== null && texture !== undefined && unread === undefined) {
     const srgb: boolean =
       readEnvironmentColorSpace(texture, environment.imageColorSpace) ===
       "srgb";

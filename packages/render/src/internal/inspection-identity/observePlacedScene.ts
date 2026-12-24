@@ -11,6 +11,7 @@ import type { IPlacedObligation } from "../collision-inspection/IPlacedObligatio
 import { NATIVE_CHECK } from "../collision-inspection/NATIVE_CHECK";
 import { inspectNativePlacement } from "../collision-inspection/inspectNativePlacement";
 import { measurePlacedObligation } from "../collision-inspection/measurePlacedObligation";
+import { listDrawFaults } from "../draw-faults/listDrawFaults";
 import type { IPlacedCheck } from "./IPlacedCheck";
 import type { IPlacedCheckIdentity } from "./IPlacedCheckIdentity";
 import { PLACED_CHECKS } from "./PLACED_CHECKS";
@@ -27,7 +28,9 @@ import { withReceivedContact } from "./withReceivedContact";
  * ownership. Native coverage reads the active transforms and, when given, the
  * physical snapshot. A source check without an authored rule is reported as
  * optional unsupported coverage. Native findings address a node by
- * `autoMovieInspectionEntityPathOf`, which stays unique when names repeat.
+ * `autoMovieInspectionEntityPathOf`, which stays unique when names repeat. What
+ * the scene draws otherwise than it was asked for is listed by
+ * {@link listDrawFaults}.
  *
  * @param props The original scene, delivery camera, placed clock and checks.
  * @returns Findings and coverage for this placed observation.
@@ -48,6 +51,9 @@ function readPlacedScene(
     { check: NATIVE_CHECK, key: "scene", required: true, success: true },
   ];
   inspectNativePlacement(scene, camera, findings);
+  const drawn: ReturnType<typeof listDrawFaults> = listDrawFaults(scene);
+  findings.push(...drawn.findings);
+  coverage.push(...drawn.coverage);
   if (physicalFrame !== undefined)
     for (const [body, segments] of Object.entries(physicalFrame.bodies))
       for (const [bone, segment] of Object.entries(segments)) {

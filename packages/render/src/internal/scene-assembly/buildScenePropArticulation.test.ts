@@ -14,9 +14,9 @@ import {
 } from "../../index";
 import { Group, Object3D, Quaternion, Vector3 } from "three";
 
+import { listDrawFaults } from "../draw-faults/listDrawFaults";
 import { buildImportedModel } from "../skeletal-pose/buildImportedModel";
 import { boxModel } from "../test/engine/boxModel";
-import { throwsError } from "@automovie/config";
 import { vclose } from "@automovie/config";
 
 /**
@@ -29,7 +29,9 @@ import { vclose } from "@automovie/config";
  *    placement's public clip paths. Preserve the part's model-local offset.
  * 2. A turn of the mounted joint moves its part from the preserved position.
  *    Restoring after a frame restores the parent and child transforms.
- * 3. A built model missing the claimed native part refuses by part id.
+ * 3. A built model missing the claimed native part, and a joint without its
+ *    parent, keep their joints and are named. A placement nothing was built for
+ *    has no joints.
  *
  */
 test("builds a prop's articulation", (): void => {
@@ -148,16 +150,23 @@ test("builds a prop's articulation", (): void => {
       ),
   );
 
-  assert.ok(throwsError(
-      (): IAutoMovieRenderBuiltPropArticulation =>
-        AutoMovieRenderSceneLayout.buildPropArticulation({
-          ...input,
-          nodeObjects: new Map([["door", new Group()]]),
-          modelObjects: new Map([["door", { ...built, parts: new Map() }]]),
-        }),
-      [`drives part "${partId}"`, "does not carry"],
-    ),
-  );
+  const partless: Group = new Group();
+  const { joints } = AutoMovieRenderSceneLayout.buildPropArticulation({
+    ...input,
+    props: [{ ...spec, articulation: { ...spec.articulation!, nodes: [hinge] } }],
+    nodeObjects: new Map([["door", partless]]),
+    modelObjects: new Map([["door", { ...built, parts: new Map() }]]),
+  });
+  assert.equal(joints.get("door/hinge")!.parent, partless);
+  const { findings } = listDrawFaults(partless);
+  assert.deepEqual(findings.map(({ code }) => code), ["joint-parent-missing", "joint-part-missing"]);
+  assert.match(findings[1]!.message, new RegExp(`does not carry the part "${partId}"`, "u"));
+
+  const unbuilt: Group = new Group();
+  assert.equal(AutoMovieRenderSceneLayout.buildPropArticulation({
+    ...input, nodeObjects: new Map([["door", unbuilt]]), modelObjects: new Map(),
+  }).joints.size, 0);
+  assert.deepEqual(listDrawFaults(unbuilt).findings.map(({ code }) => code), ["prop-unbuilt"]);
 });
 
 test("a joint carries a node of an imported model by its path, with what the node holds", (): void => {
@@ -215,7 +224,9 @@ test("a joint carries a node of an imported model by its path, with what the nod
       nodeObjects: new Map([["chest", staged]]),
       modelObjects: new Map([["chest", built]]),
     });
-  assert.throws((): void => void open("box/ldi"), /nearest it carries: "box\/lid"/);
+  const wrong: Object3D = open("box/ldi").joints.get("chest/hinge")!;
+  assert.match(listDrawFaults(wrong).findings[0]!.message, /nearest it carries: "box\/lid"/);
+  wrong.removeFromParent();
   const hinge: Object3D = open("box/lid").joints.get("chest/hinge")!;
   assert.ok(vclose(knob.getWorldPosition(new Vector3()), { x: 1, y: 1, z: 0 }, 1e-15));
   hinge.quaternion.copy(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), Math.PI / 2));

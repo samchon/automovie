@@ -137,7 +137,10 @@ export function prepareSceneModel(
         ...template.parts.flatMap((part): THREE.Object3D[] =>
           part.geometry === null
             ? []
-            : (part.partSkin?.joints ?? []).map((id) => parts.get(id)!),
+            : (part.partSkin?.joints ?? []).flatMap((id): THREE.Object3D[] => {
+                const joint: THREE.Object3D | undefined = parts.get(id);
+                return joint === undefined ? [] : [joint];
+              }),
         ),
       ]);
 
@@ -316,6 +319,7 @@ export function prepareSceneModel(
             throw new Error("IAutoMovieRenderModelInstance has been disposed");
           const mounted: IAutoMovieRenderLeavesObject = mountModelLeaves({
             model: model.id,
+            object: group,
             stems: model.stems ?? {},
             parts,
             wind,

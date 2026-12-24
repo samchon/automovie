@@ -141,10 +141,13 @@ export namespace AutoMovieRenderMaterial {
    * call the returned function first, or author opening tracks for parts whose
    * prior shot changed their material.
    *
+   * A cue is left out when its target has no mesh, has not the slot that it asks
+   * for, or has several and the cue names none, when an earlier cue changed the
+   * same material, and when its variant was not prepared. The part, or the model
+   * without that part, names it as a fault, and every other cue is applied. A
+   * cue for a node that is not in the scene changes nothing.
+   *
    * @returns A function that puts the replaced materials back as staged.
-   * @throws {Error} A target has no mesh, asks for a slot it does not have or
-   *   leaves it open among several, is changed twice, or its selected variant is
-   *   unavailable. Nothing is changed then.
    */
   export function applyPracticalSurfaceMaterials(
     view: Pick<IAutoMovieFilmView, "practicalSurfaces">,

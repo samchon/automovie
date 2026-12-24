@@ -24,7 +24,7 @@ export interface IAutoMovieRenderBuildPropArticulationProps {
 
   /**
    * Existing built models by scene node id; named parts may be reparented by
-   * the builder, while unresolved parts or placements are refused.
+   * the builder, while a fault names unresolved parts and placements.
    */
   modelObjects: ReadonlyMap<string, IAutoMovieRenderModelObject>;
 }

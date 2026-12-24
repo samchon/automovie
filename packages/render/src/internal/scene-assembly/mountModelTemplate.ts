@@ -12,6 +12,7 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderRollHelper } from "../../scene/animation/IAutoMovieRenderRollHelper";
 import { bindCollisionAssembly } from "../collision-inspection/bindCollisionAssembly";
+import { setDrawFault } from "../draw-faults/setDrawFault";
 import { INSPECTION_IDENTITY_KEY } from "../inspection-identity/INSPECTION_IDENTITY_KEY";
 import type { IPreparedRenderContact } from "../skeletal-pose/IPreparedRenderContact";
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
@@ -45,10 +46,9 @@ import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
  *
  * A rigid part is parented to its `attachedBone` and rides that bone. A skin
  * is bound to the copy's skeleton, and a part skin to the copy's own joint
- * parts by {@link bindPartSkins} once every part is placed. A bone or a joint
- * part that a part names and the model does not carry throws, because such a
- * part would stand still at the origin while everything else looks right
- * (#1106). Parts with the same ordered joint slots share one skeleton and bone
+ * parts by {@link bindPartSkins} once every part is placed. A part that names a
+ * bone or a joint part that the model does not carry stands on the root of the
+ * model, and a fault on it says so (#1106). Parts with the same ordered joint slots share one skeleton and bone
  * texture. A dual quaternion blend casts shadows through its own depth and
  * distance materials, so the shadow deforms like the surface.
  *
@@ -79,7 +79,7 @@ export function mountModelTemplate(
     }
   }
   const skeletonHelpers: Map<AutoMovieSkinHelperBone, THREE.Bone> =
-    buildSkeletonHelperBones(model.skeleton?.helpers ?? [], bones);
+    buildSkeletonHelperBones(model.skeleton?.helpers ?? [], bones, group);
 
   const helperBones: Map<
     string,
@@ -91,14 +91,15 @@ export function mountModelTemplate(
     for (const helper of tpl.skin.rollHelpers ?? []) {
       if (helperBones.has(helper.name)) continue;
       const parentBone: THREE.Bone | undefined = bones.get(helper.parent);
-      if (parentBone === undefined)
-        throw new Error(
-          `part "${tpl.part.id}" roll helper "${helper.name}" references missing parent bone "${helper.parent}"`,
-        );
       const bone: THREE.Bone = createRigBone(helper.name, helper.rest);
-      parentBone.add(bone);
+      (parentBone ?? group).add(bone);
       helperBones.set(helper.name, { bone, helper });
-      rollHelpers.push({ bone, helper });
+      // Without its bone nothing turns it.
+      if (parentBone !== undefined) rollHelpers.push({ bone, helper });
+      else setDrawFault(bone, {
+        code: "bone-missing",
+        message: `The roll helper "${helper.name}" of the part "${tpl.part.id}" stands still on the root of the model, because the skeleton has no bone "${helper.parent}" to carry it.`,
+      });
     }
   }
 
@@ -166,11 +167,16 @@ export function mountModelTemplate(
               bones.get(joint as AutoMovieHumanoidBone) ??
               skeletonHelpers.get(joint as AutoMovieSkinHelperBone) ??
               helperBones.get(joint)?.bone;
-            if (bone === undefined)
-              throw new Error(
-                `part "${tpl.part.id}" skin references missing bone "${joint}"`,
-              );
-            return bone;
+            if (bone !== undefined) return bone;
+            const still: THREE.Bone = new THREE.Bone();
+            still.name = joint;
+            group.add(still);
+            still.updateMatrixWorld();
+            setDrawFault(still, {
+              code: "bone-missing",
+              message: `What the part "${tpl.part.id}" hangs on the bone "${joint}" stays at rest, because the skeleton has no bone of that name.`,
+            });
+            return still;
           },
         );
         skeleton = own(buildSkinSkeleton(jointBones, tpl.dualQuaternion));
@@ -219,11 +225,11 @@ export function mountModelTemplate(
       const parentBone: THREE.Bone | undefined = bones.get(
         tpl.part.attachedBone,
       );
-      if (parentBone === undefined)
-        throw new Error(
-          `part "${tpl.part.id}" attachedBone references missing bone "${tpl.part.attachedBone}"`,
-        );
-      parentBone.add(mesh);
+      if (parentBone === undefined) setDrawFault(mesh, {
+        code: "bone-missing",
+        message: `The part "${tpl.part.id}" stands on the root of the model, because the skeleton has no bone "${tpl.part.attachedBone}" to carry it.`,
+      });
+      (parentBone ?? group).add(mesh);
     } else {
       group.add(mesh);
     }
