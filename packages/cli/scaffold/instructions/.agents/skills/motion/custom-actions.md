@@ -6,14 +6,14 @@ Write an action only when no installed action and no combination of them express
 
 <!-- @reference Published @automovie/motions package guide and action design skill. -->
 
-Read the motion guide at `node_modules/@automovie/motions/AGENTS.md` in the production's resolved installation. Declare goals, contacts, constraints, freedoms, clocks and effects in primitives. Compose primitives into a template for the action.
+Read the motion guide at `node_modules/@automovie/motions/AGENTS.md` in the production's resolved installation. Declare goals, contacts, constraints, freedoms and instants in primitives. Compose primitives into a template for the action.
 
 ## Order of work
 
 <!-- @reference Published @automovie/motions package guide, action design and verification skills. -->
 
 1. Describe the beat's outcome in terms an observer can check, from the screenplay and the studied performance.
-2. Search the [installed declarations](../development/sdk.md) for a primitive that states each goal, contact and effect. Check its meaning, units, frames and contact ownership against the beat, and declare only the missing outcomes.
+2. Search the [installed declarations](../development/sdk.md) for a primitive that states each goal, contact and constraint. Check its meaning, units, frames and contact ownership against the beat, and declare only the missing outcomes.
 3. Check the template's ordering, overlaps and handoffs. Compile the composition outside the declaration.
 4. Place the files under the [source layout](../development/source-layout.md#laws-interactions-and-consequences).
 5. Vary the performer's body, the target and the starting pose, and compare contacts and timing with the intended performance.
