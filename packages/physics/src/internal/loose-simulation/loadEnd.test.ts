@@ -6,6 +6,7 @@ import { describe, test } from "vitest";
 import { createFindingReport } from "../findings/createFindingReport";
 import { STATE } from "../free-flight/STATE";
 import { FRAME } from "../influence/FRAME";
+import { prepareFrameRule } from "../influence/prepareFrameRule";
 import { writeStillFrame } from "../influence/writeStillFrame";
 import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseEndReading } from "./ILooseEndReading";
@@ -41,7 +42,7 @@ describe("An end that is made of others", (): void => {
     return frame;
   }
   function make(members: readonly { readonly end: ILooseEnd; readonly weight: number }[]): ILooseEnd {
-    return { ...NONE, own: still(vector(), turn()), made: { statement: 1, members } };
+    return { ...NONE, own: still(vector(), turn()), made: { statement: 1, members, rule: prepareFrameRule(undefined, members.map(({ weight }) => weight)) } };
   }
   /** Places of all bodies, and how each goes on. */
   interface IDraft {
@@ -65,8 +66,10 @@ describe("An end that is made of others", (): void => {
       const one = { movers: [], shifts: [], rigids, distance: 0.001, report: createFindingReport("loadEnd") };
       const [first, second, third]: readonly ILooseEnd[] = [0, 1, 2].map((rigid) => ({ ...NONE, rigid, own: still(vector(), turn()) }));
       const end: ILooseEnd = make([{ end: first, weight: 0.3 }, { end: make([{ end: second, weight: 0.8 }, { end: third, weight: 0.2 }]), weight: 0.7 }]);
+      // The mean of attitudes turns exactly as its carriers do where these turn alike.
+      const spun: IAutoMovieVector3 = vector();
       const draft: IDraft = {
-        places: rigids.map(() => vector()), turns: rigids.map(() => turn()), speeds: rigids.map(() => vector()), spins: rigids.map(() => vector()),
+        places: rigids.map(() => vector()), turns: rigids.map(() => turn()), speeds: rigids.map(() => vector()), spins: rigids.map(() => spun),
       };
       const [step, now]: [number, Float64Array] = [1e-4, statesAt(draft, 0)];
       const [before, after]: readonly ILooseEndReading[] = [-step, step].map((at) => readEnd(one, end, empty, statesAt(draft, at), 0));

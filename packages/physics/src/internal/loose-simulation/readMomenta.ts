@@ -11,7 +11,6 @@ export function readMomenta(
 ): Float64Array {
   const out: Float64Array = new Float64Array(MOMENTA * rigids.length);
   for (const [number, rigid] of rigids.entries()) {
-    rigid.watch?.(states);
     out.set(
       readMomentum(rigid, states.subarray(STATE * number, STATE * (number + 1)), second).values,
       MOMENTA * number,

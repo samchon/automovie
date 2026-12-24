@@ -25,6 +25,8 @@ export function prepareFrameReader(
       ? made
       : (second, links, out): void => void made.read(second, links, out);
   }
+  // Whoever moves a loose part tells where its points are.
+  if (frame.type === "points") return frame.body;
   const index: number = bodies.findIndex(({ body }) => body === frame.body);
   if (index < 0) return frame.body;
   const own: Float64Array = new Float64Array(FRAME);

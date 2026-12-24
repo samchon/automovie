@@ -6,10 +6,11 @@ import type { ILooseWetting } from "./ILooseWetting";
 import { addBlock } from "./addBlock";
 import { addForce } from "./addForce";
 import { crossPart } from "./crossPart";
+import { pushPoints } from "./pushPoints";
 import { readLawFrame } from "./readLawFrame";
 
 /**
- * Write weight, fields, the lift and the drag of fluids, and what the speeds need.
+ * Write weight, fields, stated forces, the lift and the drag of fluids, and what the speeds need.
  *
  * A fluid pushes a piece across itself by the speed of its middle against the stream, and
  * bears it by the weight of the volume that it takes.
@@ -18,6 +19,7 @@ import { readLawFrame } from "./readLawFrame";
  * @param old Places that a point would have at the end if it came to rest at once.
  * @param drive Speeds that nothing has changed.
  * @param length Seconds that turn a way from `old` into a speed.
+ * @param kicks Newton seconds that the step gives each point, or `null`.
  */
 export function writeWeights(
   one: ILooseCase,
@@ -29,6 +31,7 @@ export function writeWeights(
   length: number,
   second: number,
   wetted: readonly ILooseWetting[],
+  kicks: Float64Array | null,
 ): void {
   const { props: { gravity }, cords, owners, masses, strung, pieces, lengths, laws } = one;
   const { points, forces } = system;
@@ -36,7 +39,10 @@ export function writeWeights(
     pull,
     number,
   ) =>
-    (pull.law.type === "field" && second > pull.law.during.start && second <= pull.law.during.end ? [[readLawFrame(one, pull, states, second), number] as const] : []));
+    (pull.law.type === "field" && second > pull.law.during.start && second <= pull.law.during.end ? [[readLawFrame(one, pull, places, states, second), number] as const] : []));
+  const pushes: Float64Array | null = pushPoints(one, "force", places, states, second);
+  for (let k: number = 0; k < 3 * strung; ++k)
+    forces[k] += (pushes?.[k] ?? 0) + (kicks?.[k] ?? 0) / length;
   const falls: Float64Array = new Float64Array(3 * masses.length);
   // The small steps drive sheets and volumes by themselves.
   for (const [point, mass] of masses.subarray(0, strung).entries()) {

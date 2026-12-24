@@ -31,6 +31,7 @@ import { measureLaps } from "./measureLaps";
 import { measurePieces } from "./measurePieces";
 import { measureWay } from "./measureWay";
 import { moveRigid } from "./moveRigid";
+import { pushPoints } from "./pushPoints";
 import { readClamps } from "./readClamps";
 import { readLate } from "./readLate";
 import { readMeets } from "./readMeets";
@@ -169,7 +170,12 @@ export function stepLoose(
   ) => length * value));
   const pulls: Float64Array = from.pulls.slice();
   const kicks: Float64Array = new Float64Array(6 * rigids.length);
-  const kicked: boolean = second === span.start && span.pushes.length > 0;
+  const begins: boolean = second === span.start;
+  /** Newton seconds that the points get by themselves. */
+  const shoves: Float64Array | null = begins
+    ? pushPoints(one, "impulse", from.places, from.rigids, second)
+    : null;
+  const kicked: boolean = shoves !== null || (begins && span.pushes.length > 0);
   if (kicked)
     for (const { rigid, push } of span.pushes) {
       const own: Float64Array = new Float64Array(6);
@@ -238,7 +244,7 @@ export function stepLoose(
     system.values.fill(0);
     system.right.fill(0);
     system.forces.fill(0);
-    writeWeights(one, system, places, states, old, drive, reach, end, wetted);
+    writeWeights(one, system, places, states, old, drive, reach, end, wetted, shoves);
     writePulls(one, system, places, lengths, pulls, late);
     writeBends(one, system, places);
     const turned: readonly ILooseLoad[] = writeCurls(

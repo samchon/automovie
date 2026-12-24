@@ -13,6 +13,7 @@ import type { ILooseLaw } from "./ILooseLaw";
 import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseMeshes } from "./ILooseMeshes";
 import type { ILooseMover } from "./ILooseMover";
+import type { ILoosePush } from "./ILoosePush";
 import type { ILooseRigid } from "./ILooseRigid";
 import type { ILooseShift } from "./ILooseShift";
 import type { ILooseSolid } from "./ILooseSolid";
@@ -116,6 +117,9 @@ export interface ILooseCase extends IPreparedPoses {
 
   /** Fields and fluids on what is made of points. */
   readonly laws: readonly ILooseLaw[];
+
+  /** Forces and pushes of one second at a place on such points. */
+  readonly pushes: readonly ILoosePush[];
 
   /** Metres that count as nothing. */
   readonly distance: number;

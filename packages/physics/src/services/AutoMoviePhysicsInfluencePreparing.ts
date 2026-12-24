@@ -74,8 +74,11 @@ export namespace AutoMoviePhysicsInfluencePreparing {
     readonly attitude: IAutoMovieStagedCurve;
   }
 
-  /** A frame that a link carries, one that moves in the world by itself, one that is told at each call, or one placed from others. */
-  export type IFrame = IFrameOnLink | IFrameMoving | IFrameTold | IFrameMade;
+  /**
+   * A frame that a link carries, one on the points of a loose part, one that moves in the world by itself, one that is told
+   * at each call, or one placed from others.
+   */
+  export type IFrame = IFrameOnLink | IFramePoints | IFrameMoving | IFrameTold | IFrameMade;
 
   /**
    * A frame that a rule places from others.
@@ -192,6 +195,35 @@ export namespace AutoMoviePhysicsInfluencePreparing {
 
     /** The frame in the link. */
     readonly at: IAutoMovieRigidTransform;
+  }
+
+  /**
+   * A weighted place on some points of a loose part. Only the loose simulation, which moves these points, can read it and
+   * hand them a push, each by its weight.
+   */
+  export interface IFramePoints {
+    /** The variant. */
+    readonly type: "points";
+
+    /** Number of the body. */
+    readonly body: number;
+
+    /** Number of the loose part. */
+    readonly part: number;
+
+    /** Numbers of the points. */
+    readonly points: Uint32Array;
+
+    /** Their weights, which sum to 1. */
+    readonly weights: Float64Array;
+
+    /**
+     * The frame against that place, in the axes in which the part is stated at rest. It goes with the
+     * matter around the points as a site on the part does. Absent, it is the place itself with these axes.
+     *
+     * The points of a cord do not tell its twist.
+     */
+    readonly at?: IAutoMovieRigidTransform;
   }
 
   /** A frame whose movement in the world is known. */

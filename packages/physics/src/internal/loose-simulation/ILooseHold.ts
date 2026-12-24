@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionInterval } from "@automovie/interface";
+import type { IAutoMovieMotionInterval, IAutoMovieStagedCurve } from "@automovie/interface";
 
 import type { ILooseBreaks } from "./ILooseBreaks";
 import type { ILooseEnd } from "./ILooseEnd";
@@ -24,6 +24,12 @@ export interface ILooseHold {
    * way and no place, and it holds nothing else.
    */
   readonly over?: readonly ILooseEnd[];
+
+  /**
+   * How such a way stretches: newtons for each unit of strain and for each unit of strain per second, and the share of
+   * both that acts over time, `null` for all. Absent, it does not stretch.
+   */
+  readonly yields?: { readonly stretch: number; readonly damping: number; readonly size: IAutoMovieStagedCurve | null };
 
   /** Held directions, three numbers each. */
   readonly directions: Float64Array;

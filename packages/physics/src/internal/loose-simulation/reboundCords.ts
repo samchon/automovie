@@ -195,7 +195,7 @@ export function reboundCords(
   ) => {
     // The length of a way is a bound, and stops nothing at once either.
     if (
-      system.holds[hold] < 0 || over || [a, b].flatMap(leavesOf).every((
+      system.holds[hold] < 0 || over || [a, b].flatMap((end) => leavesOf(end, true)).every((
       { points },
     ) => points.length === 0)
     )

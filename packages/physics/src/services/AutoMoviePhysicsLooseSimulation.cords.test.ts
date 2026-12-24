@@ -85,6 +85,22 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
   }
   const material: IAutoMovieRigMaterial = { id: "stone", friction: 0.5, restitution: 0 };
 
+  test("a cord on an elastic tie hangs lower by its weight, and higher when a force bears a part of it", (): void => {
+    const [length, stretch, weight]: readonly number[] = [0.5, 5, 0.1 * G];
+    const world = { type: "moves", move: move([0, length, 0]) } as const;
+    const top = { type: "points", body: 0, part: 0, points: Uint32Array.of(0), weights: Float64Array.of(1) } as const;
+    const tie: IProps["laws"][number] = {
+      type: "tie", statement: 4, during: always, size: null, a: world, over: [], b: top, length: curve("scalar", [length]), stretch, damping: 0, breaks: null,
+    };
+    for (const share of [0, 0.5]) {
+      const [, y]: readonly number[] = last(simulate({
+        bodies: [body(row(8, 1, [0, 0, 0], [0, -1, 0]), [])],
+        laws: [tie, { type: "force", statement: 5, during: always, size: null, at: top, in: world, force: { x: 0, y: share * weight, z: 0 }, moment: null }],
+      }));
+      near(y, (-(1 - share) * weight * length) / stretch, 2e-3, `height of the top with ${share} of the weight borne`);
+    }
+  });
+
   test("a slack cord hangs in a catenary", (): void => {
     for (const [span, rise, length] of [[1, 0, 1.5], [0.4, 0.3, 2], [1, 0.2, 1.05]]) {
       const count: number = 60;

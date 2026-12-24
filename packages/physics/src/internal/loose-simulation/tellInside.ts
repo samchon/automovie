@@ -18,7 +18,7 @@ export function tellInside(
     for (const { type, statement, over } of outside?.limits ?? []) {
       const key: string = `inside/${statement}/${body}/${link}`;
       if (type !== "inside" || report.knows(key)) continue;
-      watch?.(state.rigids);
+      watch?.(state.rigids, state.places);
       if (
         !(over(second, writeRoot(shape, second, state.rigids.subarray(STATE * number, STATE * (number + 1)), 1)) >
         0)

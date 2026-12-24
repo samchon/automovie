@@ -41,7 +41,7 @@ export function writeRigids(
   for (const [number, rigid] of rigids.entries()) {
     const { mass, shape } = rigid;
     const acting = outside[number];
-    rigid.watch?.(states);
+    rigid.watch?.(states, from.places);
     const node: number = system.rigids[number];
     const to: number = starts[node];
     const at: number = STATE * number;

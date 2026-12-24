@@ -34,7 +34,7 @@ export function readWetting(
         second >= own.during.end
       )
         continue;
-      const frame: Float64Array = readLawFrame(one, law, states, second);
+      const frame: Float64Array = readLawFrame(one, law, places, states, second);
       for (const cord of law.matters.filter((matter) => matter < cords.length))
         for (
           let piece: number = cords[cord].start;

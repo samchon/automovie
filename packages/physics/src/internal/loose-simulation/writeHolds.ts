@@ -67,6 +67,7 @@ export function writeHolds(
         from,
         pulls,
         hold,
+        begin,
         second,
       );
       loads.push(...strand.loads);

@@ -77,7 +77,7 @@ export function turnMarks(
     return rigid >= 0 ? -1 - rigid : mover;
   }
   function keysOf(end: ILooseEnd): readonly number[] {
-    return leavesOf(end).flatMap(
+    return leavesOf(end, true).flatMap(
       ({ rigid, mover, points }) => (points.length > 0
         ? []
         : [keyOf(rigid, mover)]),
@@ -103,7 +103,7 @@ export function turnMarks(
     }
     // What holds an attitude alone lies nowhere, and the ends of a way lie apart.
     if (!over && (directions.length > 0 || rows.some(({ axis }) => axis < 3))) {
-      for (const { points } of [a, b].flatMap(leavesOf))
+      for (const { points } of [a, b].flatMap((end) => leavesOf(end, true)))
         for (
         const point of
         points

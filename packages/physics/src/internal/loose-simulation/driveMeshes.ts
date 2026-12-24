@@ -4,13 +4,14 @@ import type { ILooseCase } from "./ILooseCase";
 import type { ILooseMeshShape } from "./ILooseMeshShape";
 import type { ILooseSheet } from "./ILooseSheet";
 import type { ILooseState } from "./ILooseState";
+import { pushPoints } from "./pushPoints";
 import { readFluid } from "./readFluid";
 import { readLawFrame } from "./readLawFrame";
 import { readSurface } from "./readSurface";
 import { shareBelow } from "./shareBelow";
 
 /**
- * Read weight, fields, the pressure within closed sheets, and the lift and the drag of fluids.
+ * Read weight, fields, stated forces, the pressure within closed sheets, and the lift and the drag of fluids.
  *
  * A fluid pushes a triangle along its normal and by its speed against the stream. That push counts by the speed at
  * the end of the step, so that a light sheet goes with the stream and never beyond it. It bears what it
@@ -19,7 +20,7 @@ import { shareBelow } from "./shareBelow";
  * near each cell.
  *
  * @param second Begin of the step, at which places, streams and speeds are read.
- * @param end Its end, at which fields are read.
+ * @param end Its end, at which fields and forces are read.
  */
 export function driveMeshes(
   one: ILooseCase,
@@ -42,7 +43,7 @@ export function driveMeshes(
       end <= law.during.end)
     )
       continue;
-    const frame: Float64Array = readLawFrame(one, pull, rigids, end);
+    const frame: Float64Array = readLawFrame(one, pull, places, rigids, end);
     for (let point: number = strung; point < masses.length; ++point) {
       if (!reached.includes(owners[point])) continue;
       const more: readonly number[] = readAcceleration(
@@ -59,6 +60,11 @@ export function driveMeshes(
   for (let k: number = 3 *
     strung; k < pushes.length; ++k)
     pushes[k] = masses[Math.floor(k / 3)] * falls[k];
+  const forces: Float64Array | null = pushPoints(one, "force", places, rigids, end);
+  const kicks: Float64Array | null = pushPoints(one, "impulse", places, rigids, second);
+  for (let k: number = 3 *
+    strung; k < pushes.length; ++k)
+    pushes[k] += (forces?.[k] ?? 0) + (kicks?.[k] ?? 0) / (end - second);
 
   /** Twice the area of a triangle along its normal. */
   function spread(
@@ -116,7 +122,7 @@ export function driveMeshes(
         second >= fluid.during.end
       )
         continue;
-      const frame: Float64Array = readLawFrame(one, law, rigids, second);
+      const frame: Float64Array = readLawFrame(one, law, places, rigids, second);
       /** Share of a cell that this fluid holds. */
       function hold(
         corners: ArrayLike<number>,

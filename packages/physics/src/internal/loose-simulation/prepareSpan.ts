@@ -30,7 +30,7 @@ export function prepareSpan(
   one: ILooseCase,
   start: number,
   end: number,
-  { parted, gone, bases, rigids: states }: Pick<ILooseState, "parted" | "gone" | "bases" | "rigids">,
+  { parted, gone, bases, places, rigids: states }: Pick<ILooseState, "parted" | "gone" | "bases" | "places" | "rigids">,
 ): ILooseSpan {
   const { props: { contacts, changes }, cords, solids, holds, masses, pieces, ties, rigids } = one;
   const middle: number = (start + end) / 2;
@@ -147,7 +147,7 @@ export function prepareSpan(
               push: {
                 ...push,
                 read: (state: Float64Array, out: Float64Array): void => {
-                  rigid.watch?.(states);
+                  rigid.watch?.(states, places);
                   push.read(state, out);
                 },
               },

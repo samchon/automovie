@@ -5,7 +5,7 @@ import { leavesOf } from "./leavesOf";
 export function listHeld(
   { a, b, over }: Pick<ILooseHold, "a" | "b" | "over">,
 ): readonly number[] {
-  return [a, ...(over ?? []), b].flatMap(leavesOf).flatMap(
+  return [a, ...(over ?? []), b].flatMap((end) => leavesOf(end)).flatMap(
     ({ points, site }) => [...points, ...(site?.points ?? [])],
   );
 }

@@ -16,6 +16,7 @@ import { readOpening } from "./readOpening";
 import { readRows } from "./readRows";
 import { readStrand } from "./readStrand";
 import { readTurn } from "./readTurn";
+import { yieldStrand } from "./yieldStrand";
 
 /**
  * Keep both ends of the holds of sheets and volumes together in a small step, all directions of a hold at once.
@@ -56,19 +57,16 @@ export function holdMeshes(
       if (!jumped && !isBorne(breaks, force, moment)) parted.push(hold);
     }
     if (over) {
-      const { stops, miss } = readStrand(
-        one,
-        { a, b, over, rows },
-        places,
-        states,
-        second,
-      );
+      const way = { ...one.holds[hold], over };
+      const read = readStrand(one, way, places, states, second);
+      const { stops } = read;
+      const { miss, give: soft } = yieldStrand(one, way, read, give, before, begin, second);
       if (miss <= 0) continue;
       const pulled: ICondition["pulled"] = stops.map(({ end, place, way }) => ({
         way: [...way, 0, 0, 0],
         grips: gripEnd(one, nodes, end, 1, place, places, states, second).grips,
       }));
-      const [pull]: Float64Array = pullRows(sweep, [{ pulled, miss, give }]);
+      const [pull]: Float64Array = pullRows(sweep, [{ pulled, miss, give: soft }]);
       part([pull, 0, 0], [0, 0, 0]);
       for (const { end, place, way: [x, y, z] } of stops)
         loads.push(...loadEnd(one, end, { statement, point: place, force: [-pull * x, -pull * y, -pull * z], moment: [0, 0, 0] }, places, states, second));

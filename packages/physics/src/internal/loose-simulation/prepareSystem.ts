@@ -76,7 +76,7 @@ export function prepareSystem(
       join(node, other);
   }
   function nodesOf(end: ILooseEnd): readonly number[] {
-    if (end.made) return leavesOf(end).flatMap(nodesOf);
+    if (end.made) return leavesOf(end, true).flatMap(nodesOf);
     const { points: own, rigid, site } = end;
     if (rigid >= 0) return [rigids[rigid]];
     const all: readonly number[] = [...own, ...(site?.points ?? [])].map(

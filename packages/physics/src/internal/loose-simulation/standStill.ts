@@ -113,6 +113,7 @@ export function standStill(one: ILooseCase, second: number): ILooseCase {
       a: stopEnd(hold.a),
       b: stopEnd(hold.b),
       ...(hold.over ? { over: hold.over.map(stopEnd) } : {}),
+      ...(hold.yields ? { yields: { ...hold.yields, size: hold.yields.size && stop(hold.yields.size) } } : {}),
       rows: hold.rows.map((
         { axis, least, most },
       ) => ({ axis, least: least && stop(least), most: most && stop(most) })),
@@ -120,9 +121,13 @@ export function standStill(one: ILooseCase, second: number): ILooseCase {
     poses: one.poses.map((pose) => ({ ...pose, led: [], still: readPose({ ...pose, numbers: new Int32Array(pose.numbers.length).fill(-1) }, new Float64Array(0), second) })),
     locks: one.locks.map((lock) => ({ ...lock, during: keep(lock.during) })),
     drives: one.drives.map((drive) => ({ ...drive, during: keep(drive.during), wanted: stop(drive.wanted) })),
+    pushes: one.pushes.flatMap(({ law, at, axes }) => (law.type === "impulse"
+      ? []
+      : [{ law: { ...law, during: keep(law.during), size: law.size && stop(law.size) }, at: stopEnd(at), axes: stopEnd(axes) }])),
     laws: one.laws.map((law) => ({
       ...law,
       law: { ...law.law, during: keep(law.law.during), size: law.law.size && stop(law.law.size) },
+      frame: stopEnd(law.frame),
       vary: law.vary && ((along, height): number => law.vary!(along, height, second)),
       wave: law.wave && ((_second, place, frame): void => law.wave!(second, place, frame)),
     })),

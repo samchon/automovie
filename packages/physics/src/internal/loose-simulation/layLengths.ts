@@ -50,8 +50,9 @@ export function layLengths(
     ...still,
     report: report.open(),
     laws: [],
-    // What is only being drawn together is no fault of the begin.
-    holds: still.holds.map((hold) => (readOpen(hold, second) > 0
+    pushes: [],
+    // What is only being drawn together is no fault of the begin, and a stretch is a strain.
+    holds: still.holds.map((hold) => (hold.yields || readOpen(hold, second) > 0
       ? { ...hold, during: { start: Infinity, end: Infinity } }
       : hold)),
     bends: [],

@@ -206,48 +206,29 @@ export namespace AutoMoviePhysicsLooseSimulation {
   }
 
   /** An end of a hold. */
-  export type IEnd = IEndPoints | IEndAlong | IEndMade | AutoMoviePhysicsInfluencePreparing.IFrameOnLink;
+  export type IEnd = AutoMoviePhysicsInfluencePreparing.IFramePoints | IEndAlong | IEndMade | AutoMoviePhysicsInfluencePreparing.IFrameOnLink;
 
   /**
-   * An end that is the weighted mean of others. Its place is their mean and its attitude the one nearest to
-   * theirs. What pulls it is shared by them so that it does the same work on all of them as on the end.
+   * An end that a rule places from others, as a frame of a law. What pulls it reaches each of its carriers by its share.
+   *
+   * The axes of a mean turn with its carriers. Those of the other rules do not, so a hold on something loose keeps the
+   * place of such an end and leaves its turn free, which is told.
    */
   export interface IEndMade {
     /** The variant. */
     readonly type: "made";
 
-    /** What it is made of. Only the ratios of the weights count, and at least one is positive. */
+    /**
+     * What it is placed from, in the order that its rule names. In a mean and among masses only the ratios of the weights
+     * count, and at least one is positive. Beside the other rules 0 only places the end and carries nothing.
+     */
     readonly members: readonly { readonly end: IEnd; readonly weight: number }[];
 
-    /** The end in that mean. */
+    /** How it is placed. Absent, at the weighted mean of its members, with the attitude nearest to theirs. */
+    readonly rule?: AutoMoviePhysicsInfluencePreparing.IFrameMade.Rule;
+
+    /** The end against the frame that the rule places. */
     readonly at: IAutoMovieRigidTransform;
-  }
-
-  /** A weighted place on some points of a loose part. */
-  export interface IEndPoints {
-    /** The variant. */
-    readonly type: "points";
-
-    /** Number of the body. */
-    readonly body: number;
-
-    /** Number of the loose part. */
-    readonly part: number;
-
-    /** Numbers of the points. */
-    readonly points: Uint32Array;
-
-    /** Their weights, which sum to 1. */
-    readonly weights: Float64Array;
-
-    /**
-     * The end against that place, in the axes in which the part is stated at rest. It goes with the
-     * matter around the points as a site on the part does. Absent, it is the place itself with these axes.
-     *
-     * The points of a cord do not tell its twist. Where the other end is on no body that is moved here, the turn
-     * about the line of the cord stays free, which is told.
-     */
-    readonly at?: IAutoMovieRigidTransform;
   }
 
   /**

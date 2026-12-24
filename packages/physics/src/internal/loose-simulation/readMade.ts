@@ -1,23 +1,24 @@
+import { AutoMovieGeometryFrameRuleOperations as Rule } from "@automovie/geometry";
+
 import { FRAME } from "../influence/FRAME";
-import { carryFrame } from "../influence/carryFrame";
+import { placeFrame } from "../influence/placeFrame";
 import { writeStillFrame } from "../influence/writeStillFrame";
-import type { ILooseCase } from "./ILooseCase";
 import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseEndMade } from "./ILooseEndMade";
 import type { ILooseEndReading } from "./ILooseEndReading";
+import type { ILooseReader } from "./ILooseReader";
 import { readEnd } from "./readEnd";
-import { readFrameTurn } from "./readFrameTurn";
-import { shareTurns } from "./shareTurns";
+import { tellDoubt } from "./tellDoubt";
 
 /**
- * Read an end that is made of others.
+ * Read an end that a rule places from others, as a movement is played.
  *
- * Its place is their mean and its attitude the nearest to theirs, as a movement is played. A place beside the
- * mean goes with that attitude.
+ * Each carrier holds it by its share. So the shares of a pull add up to the pull, their moments too, and a place
+ * beside the frame goes with the mean turn of what carries it.
  */
 export function readMade(
-  one: Pick<ILooseCase, "movers" | "rigids" | "shifts" | "report" | "distance">,
-  { made: { statement, members }, own }: Pick<ILooseEnd, "own"> & { readonly made: ILooseEndMade },
+  one: ILooseReader,
+  { made: { statement, members, rule }, own }: Pick<ILooseEnd, "own"> & { readonly made: ILooseEndMade },
   places: Float64Array,
   states: Float64Array,
   second: number,
@@ -25,74 +26,66 @@ export function readMade(
   const inner: readonly ILooseEndReading[] = members.map(({ end }) =>
     readEnd(one, end, places, states, second),
   );
-  const [x, y, z]: readonly number[] = [0, 1, 2].map((axis) =>
-    inner.reduce(
-      (sum, { place }, member) => sum + members[member].weight * place[axis],
-      0,
+  const { value, shares, doubt }: Rule.IRuledFrame = rule.place(
+    inner.map(({ place: [x, y, z], frame }) =>
+      frame
+        ? placeFrame(frame)
+        : {
+            // What has no axes only gives its place.
+            at: {
+              position: { x, y, z },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+            },
+            sources: [],
+            given: new Float64Array(6),
+          },
     ),
   );
-  const turns: readonly [number, number, number, number][] = inner.flatMap(
-    ({ frame }) => (frame ? [readFrameTurn(frame)] : []),
+  if (doubt !== null) tellDoubt(one.report, statement, second, doubt);
+  const laid: Rule.IFramePlace = Rule.fixFrame(value, placeFrame(own!).at);
+  const { x, y, z } = laid.at.position;
+  const place: readonly [number, number, number] = [x, y, z];
+  const beside: readonly number[] = place.map(
+    (middle, axis) =>
+      middle -
+      inner.reduce((sum, seat, member) => sum + shares[member] * seat.place[axis], 0),
   );
-  if (turns.length < inner.length)
-    return { reading: { place: [x, y, z], frame: null, line: null, reach: Infinity }, beside: [0, 0, 0], places: inner.map((
-      { place },
-    ) => place), more: inner.map(() => null) };
-  const { rotation: [a, b, c, d], shares, single } = shareTurns(
-    turns,
-    members.map(({ weight }) => weight),
+  const framed: boolean = inner.every(
+    ({ frame }, member) =>
+      frame !== null ||
+      rule.axes === "none" ||
+      (rule.axes === "first" && member > 0),
   );
-  if (!single && one.report.once(`made/${statement}`))
-    one.report.tell("undecided", [statement, second], "attitudes with one nearest rotation", `At second ${second} the frames of which an end of relation ${statement} is made are turned so far apart that no single rotation is nearest to all. That of the greatest weight counts there.`, "Give one of them more weight, or name frames that are turned less against each other.", [statement]);
-  const [mean, frame]: readonly Float64Array[] = [
-    new Float64Array(FRAME),
-    new Float64Array(FRAME),
-  ];
-  writeStillFrame(
-    { position: { x, y, z }, rotation: { x: a, y: b, z: c, w: d } },
-    mean,
-    0,
-  );
-  carryFrame(mean, 0, own!, 0, frame, 0);
-  const beside: readonly [number, number, number] = [
-    frame[0] - x,
-    frame[1] - y,
-    frame[2] - z,
-  ];
+  const frame: Float64Array = new Float64Array(FRAME);
+  writeStillFrame(laid.at, frame, 0);
+  frame.set(laid.given!, 12);
   return {
-    reading: {
-      place: [frame[0], frame[1], frame[2]],
-      frame,
-      line: inner.length === 1 ? inner[0].line : null,
-      reach: Math.min(...inner.map(({ reach }) => reach)),
-    },
-    beside,
-    places: inner.map(({ place }) => [
-      place[0] + beside[0],
-      place[1] + beside[1],
-      place[2] + beside[2],
+    shares,
+    seats: inner.map(({ place: seat }) => [
+      seat[0] + beside[0],
+      seat[1] + beside[1],
+      seat[2] + beside[2],
     ]),
-    more: shares.map((share, member) => (inner.length === 1
-      ? null
-      : share.map(
-          (value, entry) => value - (entry % 4 === 0 ? members[member].weight : 0),
-        ))),
+    reading: {
+      place,
+      frame: framed ? frame : null,
+      line: rule.axes === "all" && inner.length === 1 ? inner[0].line : null,
+      reach: Math.min(
+        ...inner.flatMap(({ reach }, member) =>
+          shares[member] > 0 ? [reach] : [],
+        ),
+      ),
+    },
   };
 }
 
-/** An end made of others, with what each of these does for it. */
+/** An end that a rule places from others, with what each of these does for it. */
 interface IMadeReading {
   readonly reading: ILooseEndReading;
 
-  /** From the mean of the places to the end, metres in the world. */
-  readonly beside: readonly [number, number, number];
+  /** Share by which each of the others carries it. They add up to 1. */
+  readonly shares: readonly number[];
 
-  /** Where each of the others is, moved by `beside`. */
-  readonly places: readonly (readonly [number, number, number])[];
-
-  /**
-   * How the attitude follows that of each of the others beyond its weight, row by row. `null` when it does by
-   * its weight alone, or when the end has no attitude.
-   */
-  readonly more: readonly (readonly number[] | null)[];
+  /** Where each of the others is held, metres in the world. Their mean by the shares is the end. */
+  readonly seats: readonly (readonly [number, number, number])[];
 }

@@ -33,6 +33,7 @@ export function collectEvents(
   ): AutoMoviePhysicsLooseSimulation.IPart {
     const [{ mover, rigid, shift, points }]: readonly ILooseEnd[] = leavesOf(
       end,
+      true,
     );
     return points.length > 0
       ? matters[owners[points[0]]].part

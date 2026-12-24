@@ -6,7 +6,7 @@ export interface ILooseLaw {
   /** The law. */
   readonly law: AutoMoviePhysicsInfluencePreparing.ILaw.IField | AutoMoviePhysicsInfluencePreparing.ILaw.IFluid;
 
-  /** Its frame, on something that leads, on a rigid body, or made of such. It has no points. */
+  /** Its frame. */
   readonly frame: ILooseEnd;
 
   /** Numbers of the matters that it reaches. */

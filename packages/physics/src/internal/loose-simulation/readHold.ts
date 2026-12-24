@@ -21,7 +21,7 @@ export function readHold(
   const [near, far]: readonly ILooseEndReading[] = [a, b].map((end) =>
     readEnd(one, end, places, states, second),
   );
-  const leaves: readonly ILooseEnd[] = [a, b].flatMap(leavesOf);
+  const leaves: readonly ILooseEnd[] = [a, b].flatMap((end) => leavesOf(end, true));
   const bare: boolean = leaves.every(({ rigid }) => rigid < 0);
   const line: ILooseEndReading["line"] = bare ? (near.line ?? far.line) : null;
   return {

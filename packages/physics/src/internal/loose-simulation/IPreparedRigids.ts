@@ -1,3 +1,4 @@
+import type { IEndReader } from "./IEndReader";
 import type { ILooseGroup } from "./ILooseGroup";
 import type { ILooseJoint } from "./ILooseJoint";
 import type { ILooseRigid } from "./ILooseRigid";
@@ -27,4 +28,7 @@ export interface IPreparedRigids {
 
   /** Find what carries a link, or `null` when none of them does. */
   readonly seatOf: (body: number, link: number) => ILooseSeat | null;
+
+  /** Find what carries an end or a frame, on them, on what leads or on points. */
+  readonly readEnd: IEndReader;
 }

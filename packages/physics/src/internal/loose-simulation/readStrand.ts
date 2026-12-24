@@ -41,6 +41,7 @@ export function readStrand(
   Cubic.readStagedCurve(most!, second, "left", length);
   return {
     legs,
+    length: length[0],
     miss: legs.reduce((sum, { long }) => sum + long, 0) - length[0],
     stops: seats.map((seat, stop) => ({
       ...seat,
@@ -56,6 +57,9 @@ interface IStrandReading {
 
   /** The straight parts between them: the direction and the length in metres. One without a length has no direction. */
   readonly legs: readonly { readonly along: readonly [number, number, number]; readonly long: number }[];
+
+  /** Greatest length of the way, or that without a pull, metres. */
+  readonly length: number;
 
   /** Metres by which the way is longer than it may be. It is negative while the way is slack. */
   readonly miss: number;

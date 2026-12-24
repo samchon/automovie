@@ -14,16 +14,19 @@ import { loadEnd } from "./loadEnd";
 import { readGrips } from "./readGrips";
 import { readStrand } from "./readStrand";
 import { stiffenArm } from "./stiffenArm";
+import { yieldStrand } from "./yieldStrand";
 
 /**
  * Write the pull of a hold that keeps a way through several places from becoming longer than its length.
  *
  * The pull is one number along the whole way, so each place between both ends lets it slide through without
- * friction. While the way is shorter it is none. Like every bound it gives way as little as a touch does.
+ * friction. While the way is shorter it is none. Like every bound it gives way as little as a touch does, unless it is
+ * stated how it stretches.
  *
  * A taut way also resists a movement across itself, by its pull over the length of each straight part.
  *
  * @param states Thirteen numbers for each rigid body at the present places.
+ * @param from The state at the begin of the step.
  * @param pulls The pulls of the pieces, then six numbers for each hold.
  * @param hold Number of the hold.
  * @returns What the places receive that are no points, and by how much a rigid body gave.
@@ -34,20 +37,17 @@ export function writeStrand(
   { over, ...own }: ILooseHold & { readonly over: readonly ILooseEnd[] },
   places: Float64Array,
   states: Float64Array,
-  { give }: Pick<ILooseState, "give">,
+  from: Pick<ILooseState, "give" | "places" | "rigids">,
   pulls: Float64Array,
   hold: number,
+  begin: number,
   second: number,
 ): { readonly loads: readonly ILooseLoad[]; readonly depth: number } {
   const node: number = system.holds[hold];
   const pull: number = pulls[one.lengths.length + HELD * hold];
-  const { stops, legs, miss } = readStrand(
-    one,
-    { ...own, over },
-    places,
-    states,
-    second,
-  );
+  const read = readStrand(one, { ...own, over }, places, states, second);
+  const { stops, legs } = read;
+  const { miss, give } = yieldStrand(one, { ...own, over }, read, from.give, from, begin, second);
   if (miss <= 0) {
     system.right[system.elimination.starts[node]] -= pull;
     addBlock(system, node, node, [1], 1);
@@ -90,7 +90,7 @@ export function writeStrand(
       ) => -share * pull * value));
   }
   return {
-    depth: give * Math.abs(pull),
+    depth: own.yields ? 0 : give * Math.abs(pull),
     loads: stops.flatMap(({ end, place, way: [x, y, z] }) =>
       loadEnd(
         one,

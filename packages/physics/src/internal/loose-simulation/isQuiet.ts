@@ -1,11 +1,12 @@
 import type { ILooseCase } from "./ILooseCase";
 import { leavesOf } from "./leavesOf";
 import { readOpen } from "./readOpen";
+import { SAME } from "./SAME";
 import { standsWithin } from "./standsWithin";
 
 /** Whether nothing that leads or acts changes between two seconds. */
 export function isQuiet(
-  { props: { changes }, movers, laws, rigids, shifts, poses, holds, drives }: ILooseCase,
+  { props: { changes }, movers, laws, pushes, rigids, shifts, poses, holds, drives }: ILooseCase,
   start: number,
   end: number,
 ): boolean {
@@ -26,11 +27,17 @@ export function isQuiet(
   )
     return false;
   if (
-    holds.some(({ rows }) => rows.some(({ least, most }) => !standsWithin(least, start, end) || !standsWithin(most, start, end)))
+    holds.some(({ rows, yields }) => (yields && !standsWithin(yields.size, start, end)) || rows.some(({ least, most }) => !standsWithin(least, start, end) || !standsWithin(most, start, end)))
   )
     return false;
   if (
-    holds.some(({ a, b, over }) => [a, ...(over ?? []), b].flatMap(leavesOf).some(({ along }) => along && !standsWithin(along.at, start, end)))
+    holds.some(({ a, b, over }) => [a, ...(over ?? []), b].flatMap((end) => leavesOf(end)).some(({ along }) => along && !standsWithin(along.at, start, end)))
+  )
+    return false;
+  if (
+    pushes.some(({ law }) => (law.type === "impulse"
+      ? law.during.start > start - SAME && law.during.start < end - SAME
+      : law.during.start < end && law.during.end > start && !standsWithin(law.size, start, end)))
   )
     return false;
   if (drives.some(({ wanted }) => !standsWithin(wanted, start, end)))

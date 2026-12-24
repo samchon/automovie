@@ -13,11 +13,13 @@ import type { ILooseHold } from "./ILooseHold";
 import type { ILooseLaw } from "./ILooseLaw";
 import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseMover } from "./ILooseMover";
+import type { ILoosePush } from "./ILoosePush";
 import type { IPartMesh } from "./IPartMesh";
 import { bendCords } from "./bendCords";
 import { crossJoints } from "./crossJoints";
 import { findLooseMover } from "./findLooseMover";
 import { labelPieces } from "./labelPieces";
+import { leavesOf } from "./leavesOf";
 import { listClamps } from "./listClamps";
 import { listMatters } from "./listMatters";
 import { namesPart } from "./namesPart";
@@ -28,7 +30,6 @@ import { preparePoses } from "./preparePoses";
 import { prepareRigids } from "./prepareRigids";
 import { prepareSolids } from "./prepareSolids";
 import { readFabric } from "./readFabric";
-import { seatFrame } from "./seatFrame";
 import { tieMatters } from "./tieMatters";
 import { weighMatter } from "./weighMatter";
 
@@ -50,19 +51,27 @@ export function prepareLoose(
   given: AutoMoviePhysicsLooseSimulation.IProps,
   meshes: readonly IPartMesh[] = [],
 ): ILooseCase {
+  // A tie that pulls points is met with them, since a light point would swing against its force.
+  const stretched: readonly AutoMoviePhysicsInfluencePreparing.ILaw.ITie[] = given.laws.flatMap(
+    (law) => (law.type === "tie" && [law.a, ...law.over, law.b].some(hasPoints)
+      ? [law]
+      : []),
+  );
   const read: AutoMoviePhysicsLooseSimulation.IProps = {
     ...given,
+    laws: given.laws.filter((law) => law.type !== "tie" || !stretched.includes(law)),
     interval: keepInterval(report, given),
     tolerance: keepTolerance(report, given),
   };
   const movers: ILooseMover[] = [];
-  const { rigids: loosened, shifts, joints, coordinates, groups, seatOf, solids: carried } = prepareRigids(
-    report,
-    read,
-    movers,
-  );
   const listed = listMatters(report, read, meshes);
   const { matters } = listed;
+  const { rigids: loosened, shifts, joints, coordinates, groups, seatOf, readEnd, solids: carried } = prepareRigids(
+    report,
+    read,
+    listed,
+    movers,
+  );
   const props: AutoMoviePhysicsLooseSimulation.IProps = {
     ...read,
     changes: keepChanges(report, read, matters, listed.carried, groups),
@@ -119,14 +128,38 @@ export function prepareLoose(
 
   const tied = tieMatters(report, props, matters, movers, seatOf);
   const holds: readonly ILooseHold[] = [
-    ...prepareHolds(report, props, listed, movers, seatOf),
+    ...prepareHolds(report, props, stretched, readEnd, seatOf),
     ...tied.holds,
     ...prepareLoops(props, movers, seatOf),
   ];
 
   const laws: ILooseLaw[] = [];
+  const pushes: ILoosePush[] = [];
+  function lack(statement: number): void {
+    report.tell(
+      "reference",
+      statement,
+      "a frame whose movement is given",
+      `Influence ${statement} is stated in a link whose movement is not given, or in a loose part that is not moved here. It does not act on loose parts.`,
+      "Name the link among the led ones, or its body among the loose ones.",
+      [statement],
+    );
+  }
   for (const law of props.laws) {
-    if (law.type !== "field" && law.type !== "fluid") continue;
+    if (law.type === "tie") continue;
+    if (law.type === "force" || law.type === "impulse") {
+      if (!hasPoints(law.at)) continue;
+      const at: ILooseEnd | null = readEnd(law.statement, law.at, law.moment !== null);
+      const axes: ILooseEnd | null = readEnd(law.statement, law.in, true);
+      if (!at || !axes) {
+        lack(law.statement);
+        continue;
+      }
+      if (law.moment !== null && leavesOf(at, true).some(({ site }) => site?.site.tangent))
+        report.tell("uncalculated", law.statement, "a moment across the line of a cord", `Statement ${law.statement} turns a place on a cord. The points of a cord do not tell its twist, so the share of the moment about its line is left out.`, "Turn the cord across its line, or push it alone.", [law.statement]);
+      pushes.push({ law, at, axes });
+      continue;
+    }
     const reached: readonly number[] = matters.flatMap(
       ({ part }, matter) => (law.on.includes(part.body) && (law.only?.some((
         { body, link },
@@ -138,22 +171,9 @@ export function prepareLoose(
     const frame: AutoMoviePhysicsInfluencePreparing.IFrame = law.type === "field"
       ? law.in
       : law.surface;
-    const seat: ILooseEnd | null = seatFrame(
-      law.statement,
-      props,
-      movers,
-      seatOf,
-      frame,
-    );
+    const seat: ILooseEnd | null = readEnd(law.statement, frame, true);
     if (!seat) {
-      report.tell(
-        "reference",
-        law.statement,
-        "a frame whose movement is given",
-        `Influence ${law.statement} is stated in a link whose movement is not given. It does not act on loose parts.`,
-        "Name the link among the led ones, or its body among the loose ones.",
-        [law.statement],
-      );
+      lack(law.statement);
       continue;
     }
     const wave = law.type === "fluid" && law.waves
@@ -208,6 +228,7 @@ export function prepareLoose(
     movers,
     holds,
     laws,
+    pushes,
     shifts,
     joints,
     unlinks: crossJoints(report, props, { groups, joints, rigids: loosened }),
@@ -232,6 +253,13 @@ export function prepareLoose(
     angle: Math3.radians(props.tolerance.angle),
     time: props.tolerance.time,
   };
+}
+
+/** Whether a frame is carried by points of a loose part, alone or among others. */
+function hasPoints(frame: AutoMoviePhysicsInfluencePreparing.IFrame): boolean {
+  return frame.type === "points" ||
+    (frame.type === "made" &&
+    frame.members.some(({ frame: own, weight }) => weight > 0 && hasPoints(own)));
 }
 
 /** Give a request a time with a length. */

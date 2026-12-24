@@ -44,7 +44,7 @@ export function turnLaps(
   for (const [hold, { a, b, over }] of holds.entries()) {
     if (system.holds[hold] < 0 || over) continue;
     const [firsts, others]: readonly (readonly number[])[] = [a, b].map((end) =>
-      leavesOf(end).flatMap(({ points }) => points),
+      leavesOf(end, true).flatMap(({ points }) => points),
     );
     for (const first of firsts)
       for (const other of others)

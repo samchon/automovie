@@ -6,9 +6,9 @@ import type {
 
 import { FRAME } from "../influence/FRAME";
 import { writeStillFrame } from "../influence/writeStillFrame";
-import type { ILooseCase } from "./ILooseCase";
 import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseEndReading } from "./ILooseEndReading";
+import type { ILooseReader } from "./ILooseReader";
 import { placeEndSite } from "./placeEndSite";
 import { readMade } from "./readMade";
 import { readSeat } from "./readSeat";
@@ -23,7 +23,7 @@ import { spotEnd } from "./spotEnd";
  * @param states Thirteen numbers for each rigid body.
  */
 export function readEnd(
-  one: Pick<ILooseCase, "movers" | "rigids" | "shifts" | "report" | "distance">,
+  one: ILooseReader,
   given: ILooseEnd,
   places: Float64Array,
   states: Float64Array,
@@ -59,7 +59,7 @@ export function readEnd(
   );
   const placed = ask(new Float64Array(own.length), { x: 0, y: 0, z: 0 });
   if (!placed && one.report.once(`site/${statement}`))
-    one.report.tell("undecided", [statement, second], "matter that tells one attitude", `The points at an end of relation ${statement} tell no single attitude at second ${second}, because they lie on one place or point straight back. That end has the attitude of the root of its body then.`, "Name points that lie apart, or hold the place alone.", [statement]);
+    one.report.tell("undecided", [statement, second], "matter that tells one attitude", `The points of a frame of statement ${statement} tell no single attitude at second ${second}, because they lie on one place or point straight back. It has the attitude of the root of its body then.`, "Name points that lie apart, or hold the place alone.", [statement]);
   const rotation: IAutoMovieQuaternion = placed?.at.rotation ??
     Quaternion.normalize(Quaternion.multiply(root, rest));
   const beside: IAutoMovieVector3 = offset

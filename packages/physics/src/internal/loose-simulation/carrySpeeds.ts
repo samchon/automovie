@@ -7,6 +7,7 @@ import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseState } from "./ILooseState";
 import { leavesOf } from "./leavesOf";
+import { readMade } from "./readMade";
 import { readMover } from "./readMover";
 import { readRigidFrame } from "./readRigidFrame";
 import { readSpeed } from "./readSpeed";
@@ -70,9 +71,12 @@ export function carrySpeeds(
   /** What carries an end, or `null` for a loose part of which nothing is known yet. */
   function frameOf(end: ILooseEnd): Float64Array | null {
     if (end.made) {
-      // The weighted mean of what carries each of the others, told at the origin of the world.
+      // The mean by the shares of what carries it, told at the origin of the world.
       const mean: Float64Array = new Float64Array(FRAME);
-      for (const { end: own, weight } of end.made.members) {
+      const { shares } = readMade(moving, { made: end.made, own: end.own }, state.places, rigids, second);
+      for (const [member, { end: own }] of end.made.members.entries()) {
+        const weight: number = shares[member];
+        if (weight === 0) continue;
         const frame: Float64Array | null = frameOf(own);
         if (!frame) return null;
         for (const [axis, speed] of readSpeed(frame, [0, 0, 0]).entries())
@@ -101,7 +105,7 @@ export function carrySpeeds(
           state.parted[hold] > 0 || second < during.start || second >= during.end
         )
           return [];
-        return [[a, b], [b, a]].flatMap(([end, other]): IHolder[] => leavesOf(end).flatMap((
+        return [[a, b], [b, a]].flatMap(([end, other]): IHolder[] => leavesOf(end, true).flatMap((
           own,
         ): IHolder[] => {
           if (

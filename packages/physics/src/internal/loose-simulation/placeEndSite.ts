@@ -4,8 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { ILooseCase } from "./ILooseCase";
 import type { ILooseEndSite } from "./ILooseEndSite";
+import type { ILooseReader } from "./ILooseReader";
 import { readFrameTurn } from "./readFrameTurn";
 import { readSeat } from "./readSeat";
 
@@ -18,7 +18,7 @@ import { readSeat } from "./readSeat";
  * @param states Thirteen numbers for each rigid body.
  */
 export function placeEndSite(
-  one: Pick<ILooseCase, "movers" | "rigids" | "shifts">,
+  one: Pick<ILooseReader, "movers" | "rigids" | "shifts">,
   { site, points, root }: ILooseEndSite,
   places: Float64Array,
   states: Float64Array,

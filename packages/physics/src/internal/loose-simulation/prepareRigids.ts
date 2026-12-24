@@ -17,8 +17,11 @@ import { readMoveFrame } from "../influence/readMoveFrame";
 import { writeStillFrame } from "../influence/writeStillFrame";
 import type { IBodyMass } from "./IBodyMass";
 import type { ILooseCarrier } from "./ILooseCarrier";
+import type { IEndReader } from "./IEndReader";
+import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseGroup } from "./ILooseGroup";
 import type { ILooseJoint } from "./ILooseJoint";
+import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseMover } from "./ILooseMover";
 import type { ILooseRigid } from "./ILooseRigid";
 import type { ILooseSeat } from "./ILooseSeat";
@@ -29,14 +32,15 @@ import { combineMasses } from "./combineMasses";
 import { createStillMove } from "./createStillMove";
 import { createUpright } from "./createUpright";
 import { findCarrier } from "./findCarrier";
-import { findLooseMover } from "./findLooseMover";
 import { frameAgainst } from "./frameAgainst";
+import { leavesOf } from "./leavesOf";
 import { moveShape } from "./moveShape";
 import { placeSolid } from "./placeSolid";
+import { prepareEnds } from "./prepareEnds";
 import { readBeginFrames } from "./readBeginFrames";
 import { readBreaks } from "./readBreaks";
+import { readEnd } from "./readEnd";
 import { readFreedoms } from "./readFreedoms";
-import { readSeat } from "./readSeat";
 import { seatLaws } from "./seatLaws";
 import { standsWithin } from "./standsWithin";
 import { weighLink } from "./weighLink";
@@ -49,17 +53,22 @@ import { weighLink } from "./weighLink";
  * moves inside that body by a known movement, and the body has six unknown speeds as before. A joint
  * that something leads and whose movement is not given stands as at the begin, which is told.
  *
- * What acts on a body may have a frame on another one that is moved here as well. So all bodies are listed
- * first, and the laws are seated behind that.
+ * What acts on a body may have a frame on another one that is moved here as well, or on the points of a loose part. So
+ * all bodies are listed first, and the laws are seated behind that.
  *
+ * @param parts The loose parts that are made of points.
  * @param movers What leads so far. The carriers of loose joints are added, and what carries a frame of a law.
  */
 export function prepareRigids(
   report: IFindingReport,
   props: AutoMoviePhysicsLooseSimulation.IProps,
+  parts: { readonly matters: readonly ILooseMatter[]; readonly carried: readonly ILooseMatter[] },
   movers: ILooseMover[],
 ): IPreparedRigids {
   const { bodies, laws, gravity, interval, tolerance } = props;
+  const rest: Float64Array = Float64Array.from(
+    parts.matters.flatMap((matter) => [...matter.rest]),
+  );
   const listed: Omit<ILooseRigid, "reach" | "outside" | "watch">[] = [];
   /** Prepares what acts on each of them, in their order. */
   const acts: (() => Pick<ILooseRigid, "outside" | "watch">)[] = [];
@@ -72,15 +81,16 @@ export function prepareRigids(
   function seatOf(body: number, link: number): ILooseSeat | null {
     return seats.get(`${body}/${link}`) ?? null;
   }
+  const findEnd: IEndReader = prepareEnds(report, props, parts, movers, seatOf);
 
   for (const law of laws)
     if (
       (law.type === "force" ||
       law.type === "impulse") &&
-      law.at.type !== "link" &&
-      law.at.type !== "made"
+      (law.at.type === "moves" ||
+      law.at.type === "told")
     )
-      report.tell("unsupported", law.statement, "a frame on a link", `Statement ${law.statement} pushes at a frame that no link carries. It is left out.`, "Put the frame on the link that is pushed.", [law.statement]);
+      report.tell("unsupported", law.statement, "a frame on a link or a loose part", `Statement ${law.statement} pushes at a frame that nothing carries. It is left out.`, "Put the frame on what is pushed.", [law.statement]);
 
   for (const [index, given] of bodies.entries()) {
     const { body, rig: resolved, loose, pieces, shape, moves: turning } = given;
@@ -166,31 +176,20 @@ export function prepareRigids(
         { length: STATE * listed.length },
         (_, k) => (k % STATE === 6 ? 1 : 0),
       );
+      let places: Float64Array = rest;
       let watches: boolean = false;
       function follow(
-        { body: other, link, at }: AutoMoviePhysicsInfluencePreparing.IFrameOnLink,
+        statement: number,
+        frame: AutoMoviePhysicsInfluencePreparing.IFrameOnLink | AutoMoviePhysicsInfluencePreparing.IFramePoints,
       ): AutoMoviePhysicsInfluencePreparing.IFrameTold | null {
-        const carrier: ILooseSeat | null = seatOf(other, link);
-        const mover: number = carrier
-          ? -1
-          : findLooseMover(props, movers, { type: "link", body: other, link });
-        if (!carrier && mover < 0) return null;
-        const inside: Float64Array = new Float64Array(FRAME);
-        writeStillFrame(at, inside, 0);
-        const own: Float64Array = new Float64Array(FRAME);
-        carryFrame(carrier?.frame ?? createUpright(), 0, inside, 0, own, 0);
-        if (carrier) watches = true;
-        const seat: Parameters<typeof readSeat>[1] = {
-          mover,
-          rigid: carrier?.rigid ?? -1,
-          shift: carrier?.shift ?? -1,
-          own,
-        };
+        const end: ILooseEnd | null = findEnd(statement, frame, true);
+        if (!end) return null;
+        watches ||= leavesOf(end).some(({ mover }) => mover < 0);
         return {
           type: "told",
           read: (second, out): void =>
             out.set(
-              readSeat({ movers, rigids: listed, shifts }, seat, states, second),
+              readEnd({ movers, rigids: listed, shifts, report, distance: tolerance.distance }, end, places, states, second).frame!,
             ),
         };
       }
@@ -225,8 +224,9 @@ export function prepareRigids(
       if (!watches) return { outside };
       return {
         outside,
-        watch: (now): void => {
+        watch: (now, points): void => {
           states = now;
+          places = points;
         },
       };
     }
@@ -407,6 +407,7 @@ export function prepareRigids(
     groups,
     solids,
     seatOf,
+    readEnd: findEnd,
   };
 }
 
