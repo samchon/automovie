@@ -4,6 +4,7 @@ import type { AutoMovieKinematicsMotionWriting } from "@automovie/kinematics";
 import type { ILooseRun } from "./ILooseRun";
 import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";
+import { impactsOfRuns } from "./impactsOfRuns";
 import { locateFindings } from "./locateFindings";
 import { stiffLoose } from "./stiffLoose";
 
@@ -20,7 +21,7 @@ import { stiffLoose } from "./stiffLoose";
 export function writeMovement(
   { passes, staging, schedule }: Pick<ITimed, "passes" | "staging" | "schedule">,
   { pieces, masses }: Pick<IMovement, "pieces" | "masses">,
-  props: { readonly part: string; readonly loose: readonly Pick<ILooseRun, "loose">[]; readonly end?: number },
+  props: { readonly part: string; readonly loose: readonly Pick<ILooseRun, "loose" | "events">[]; readonly end?: number },
 ): IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion | null> {
   const stored: Map<number, IAutoMovieStagedLoose[]> = new Map();
   for (const { body, parts } of props.loose.flatMap(({ loose }) => loose)) stored.set(body, [...(stored.get(body) ?? []), ...parts]);
@@ -40,8 +41,7 @@ export function writeMovement(
       pieces,
       masses,
       loose,
-      // @todo The impacts of the runs, once a run tells the normal and the closing speed of each.
-      events: [],
+      events: impactsOfRuns(staging, props.loose),
       ...(props.end === undefined ? {} : { end: props.end }),
     }),
   );
