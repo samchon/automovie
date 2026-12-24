@@ -2,12 +2,14 @@ import { AutoMovieExport } from "@automovie/exchange";
 import type {
   IAutoMovieMesh,
   IAutoMovieModel,
+  IAutoMovieSkinRig,
   IAutoMovieTransform,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
+import { boneRig } from "../../fixtures/e2e-template-sdk/internal/boneRig";
 import { deliverExport } from "../../fixtures/e2e-template-sdk/internal/deliverExport";
 
 /** One synthetic marker on the chest follows the recovered spine pivot. */
@@ -36,13 +38,8 @@ export async function checkEditedExport(
     asset: null,
     body: null,
     materials: [],
-    skeleton: {
-      id: "rig",
-      bones: [
-        { bone: "hips", parent: null, rest: rest(0), constraint: null },
-        { bone: "spine", parent: "hips", rest: rest(1), constraint: null },
-      ],
-    },
+    skeleton: null,
+    rig: spineRig(1),
     parts: [
       {
         id: "chest",
@@ -57,7 +54,7 @@ export async function checkEditedExport(
   // Supply native glTF precision so the only rounding is the initial conversion to metres.
   const positions: Float64Array = Float64Array.from(marker.positions);
   positions[3] = Math.fround(breadthMm / 2000);
-  const spine = rest(Math.fround(spineHeight));
+  const rig: IAutoMovieSkinRig = spineRig(Math.fround(spineHeight));
   const delta = {
     name: "expand",
     indices: Uint32Array.of(1),
@@ -74,7 +71,7 @@ export async function checkEditedExport(
     frame: {
       positions,
       normals: Float64Array.of(0, 0, 1, 0, 0, 1, 0, 0, 1),
-      restTransforms: { spine },
+      rig,
       morphDeltas: [delta],
     },
   });
@@ -93,7 +90,7 @@ export async function checkEditedExport(
   }));
   // The call has captured its source. These edits come too late for the files.
   positions[3] = 0.375;
-  spine.translation.y = 0.75;
+  rig.rig.joints![0]!.frame.position.y = 0.75;
   delta.positions[0] = 0.25;
   weights[0] = 1;
   const { files } = await pending;
@@ -139,6 +136,14 @@ export async function checkEditedExport(
       for (const material of [mesh.material].flat()) material.dispose();
     }
   }
+}
+
+/** The hips on the ground and the spine at a height. */
+function spineRig(y: number): IAutoMovieSkinRig {
+  return boneRig([
+    { bone: "hips", parent: null, rest: rest(0) },
+    { bone: "spine", parent: "hips", rest: rest(y) },
+  ]);
 }
 
 function rest(y: number): IAutoMovieTransform {

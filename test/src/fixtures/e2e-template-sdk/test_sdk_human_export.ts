@@ -25,6 +25,7 @@ import type {
 import assert from "node:assert/strict";
 
 import { exportSource } from "./internal/exportSource";
+import { boneRig } from "./internal/boneRig";
 import { sdkBody } from "./internal/sdkBody";
 import { sdkFrames } from "./internal/sdkFrames";
 import { sdkParameters } from "./internal/sdkParameters";
@@ -204,7 +205,7 @@ export async function test_sdk_human_export(): Promise<void> {
   );
   compiler.close();
   assert.ok(scene.success);
-  const model: IAutoMovieModel = scene.value;
+  const model: IAutoMovieModel = { ...scene.value, rig: boneRig(person.value.skeleton.bones) };
   // Each endpoint has one inward limit, and every interior knot has two.
   const calls: number = 3 * times.length - 2;
   assert.ok(calls <= 1024);

@@ -12,6 +12,7 @@ import { AutoMovieKinematicsTreeSweep } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 
+import { boneRig } from "../../fixtures/e2e-template-sdk/internal/boneRig";
 import { sdkBody } from "../../fixtures/e2e-template-sdk/internal/sdkBody";
 import { sdkFrames } from "../../fixtures/e2e-template-sdk/internal/sdkFrames";
 import { sdkPlay } from "../../fixtures/e2e-template-sdk/internal/sdkPlay";
@@ -64,7 +65,9 @@ export function createExportWalker(
     id: subject,
     name: null,
     origin: "generated",
+    // The page draws by the bones and the file by the links. Both state one tree.
     skeleton,
+    rig: boneRig(skeleton.bones),
     body: null,
     asset: null,
     materials: [],

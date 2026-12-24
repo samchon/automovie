@@ -1,13 +1,14 @@
 import { AutoMovieExport } from "@automovie/exchange";
 import type {
-  IAutoMovieBone,
   IAutoMovieExportSelection,
   IAutoMovieExportSource,
   IAutoMovieMesh,
   IAutoMovieModel,
+  IAutoMovieSkinRig,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import { boneRig } from "../../fixtures/e2e-template-sdk/internal/boneRig";
 import { exportSource } from "../../fixtures/e2e-template-sdk/internal/exportSource";
 
 /** Bind each synthetic rig to the same generation for browser, CLI and native delivery. */
@@ -77,16 +78,10 @@ export function createRigSubject(
       "rightEye",
       "jaw",
     ];
-    model.skeleton = {
-      id: "rig",
-      bones: joints.map((
-        bone: string,
-        index: number,
-      ): IAutoMovieBone => ({
-        bone, parent: index === 0 ? null : "hips", constraint: null,
-        rest: index === 0 ? rest : { ...rest, translation: { x: 0, y: index, z: 0 } },
-      })),
-    };
+    model.rig = boneRig(joints.map((bone: string, index: number) => ({
+      bone, parent: index === 0 ? null : "hips",
+      rest: index === 0 ? rest : { ...rest, translation: { x: 0, y: index, z: 0 } },
+    })));
     mesh.skin = {
       joints, influences: 8,
       boneIndices: [0, 1, 2].flatMap((): number[] => [0, 1, 2, 3, 4, 5, 6, 7]),
@@ -96,10 +91,7 @@ export function createRigSubject(
     };
   } else {
     mesh.skin = { joints: ["hips", "spine"], weights, boneIndices };
-    model.skeleton = { id: "rig", bones: [
-      { bone: "hips", parent: null, rest, constraint: null },
-      { bone: "spine", parent: "hips", rest: { ...rest, translation: { x: 0, y: kind === "expression" ? 0.75 : 1, z: 0 } }, constraint: null },
-    ] };
+    model.rig = spineRig(kind === "expression" ? 0.75 : 1);
   }
   const source: string[] = [
     "scene",
@@ -188,6 +180,14 @@ export function createRigSubject(
     }),
   };
 
+  /** The hips and a spine at a height over them. */
+  function spineRig(y: number): IAutoMovieSkinRig {
+    return boneRig([
+      { bone: "hips", parent: null, rest },
+      { bone: "spine", parent: "hips", rest: { ...rest, translation: { x: 0, y, z: 0 } } },
+    ]);
+  }
+
   /** Edit the shape with one control that lifts the outermost vertex, at three quarters. */
   function captureLift(
     model: IAutoMovieModel,
@@ -202,9 +202,7 @@ export function createRigSubject(
         frame: {
           positions: Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0),
           normals: Float64Array.of(0, 0, 1, 0, 0, 1, 0, 0, 1),
-          restTransforms: {
-            spine: { ...rest, translation: { x: 0, y: 1, z: 0 } },
-          },
+          rig: spineRig(1),
           morphDeltas: [
             {
               name: "lift",

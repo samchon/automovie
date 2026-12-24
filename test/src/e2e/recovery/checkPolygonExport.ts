@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
+import { boneRig } from "../../fixtures/e2e-template-sdk/internal/boneRig";
 import { deliverExport } from "../../fixtures/e2e-template-sdk/internal/deliverExport";
 import { exportPolygonMesh } from "../export/exportPolygonMesh";
 import { validateGltf } from "../export/validateGltf";
@@ -22,7 +23,8 @@ export async function checkPolygonExport(
     asset: null,
     body: null,
     materials: [],
-    skeleton: rig.skeleton,
+    skeleton: null,
+    rig: boneRig(rig.skeleton.bones),
     parts: [
       {
         id: "body",
