@@ -4,7 +4,6 @@ import type { IAutoMovieFontSource } from "../typography/IAutoMovieFontSource";
 import type { IAutoMovieCameraIntent } from "./IAutoMovieCameraIntent";
 import type { IAutoMovieFlameCue } from "./IAutoMovieFlameCue";
 import type { IAutoMovieFootfall } from "./IAutoMovieFootfall";
-import type { IAutoMoviePolygonBodyCue } from "./IAutoMoviePolygonBodyCue";
 import type { IAutoMoviePracticalSurfaceTrack } from "./IAutoMoviePracticalSurfaceTrack";
 import type { IAutoMovieShotPerformance } from "./IAutoMovieShotPerformance";
 import type { IAutoMovieSurfaceGraphicTrack } from "./IAutoMovieSurfaceGraphicTrack";
@@ -28,7 +27,6 @@ export interface IAutoMovieShotDisplay {
   performances: IAutoMovieShotPerformance[];
   footfalls?: IAutoMovieFootfall[];
   practicalSurfaces?: IAutoMoviePracticalSurfaceTrack[];
-  polygonBodyCues?: IAutoMoviePolygonBodyCue[];
   surfaceGraphics?: IAutoMovieSurfaceGraphicTrack[];
   fonts?: IAutoMovieFontSource[];
   flames?: IAutoMovieFlameCue[];

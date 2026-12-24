@@ -3,7 +3,6 @@ import type {
   IAutoMovieClip,
   IAutoMovieFlameCue,
   IAutoMovieFootfall,
-  IAutoMoviePolygonBodyCue,
   IAutoMoviePracticalSurfaceTrack,
   IAutoMovieShotPerformance,
   IAutoMovieSurfaceGraphicLayer,
@@ -88,14 +87,6 @@ export const SHOT_TRACKS: {
     return flames.map(({ id, on }: IAutoMovieFlameCue): IShotTrack => ({
       feature: "flames", path: ["flame", id],
       shown: on ? [[on.start, on.end]] : ALWAYS,
-    }));
-  },
-  polygonBodyCues({ polygonBodyCues = [] }: IOmitted): IShotTrack[] {
-    return polygonBodyCues.map((
-      { subject, bone, at }: IAutoMoviePolygonBodyCue
-    ): IShotTrack => ({
-      feature: "animation", path: ["placement", subject, "branch", bone],
-      shown: [[at, Infinity]],
     }));
   },
   footfalls({ footfalls = [] }: IOmitted): IShotTrack[] {

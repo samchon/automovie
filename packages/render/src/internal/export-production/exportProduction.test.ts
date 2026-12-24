@@ -268,10 +268,6 @@ test("charges omitted tracks to displayed frames and keeps cue contents private"
                 { id: "now", node: "prop", emitter: "b", seed: 1, size: { radius: 1 },
                   on: { start: begin, end } },
               ],
-              polygonBodyCues: [{
-                kind: "detach", subject: "performer", bone: "leftHand", at: begin, duration: 1,
-                rotation: { x: 0, y: 0, z: 0, w: 1 }, translation: { x: 0, y: 1, z: 0 },
-              }],
               footfalls: [begin, end].map((time: number, index: number) => ({
                 id: "sound" + index, node: "performer", foot: "leftFoot" as const, time,
                 point: { x: 0, y: 0, z: 0 }, velocity: { x: 0, y: -1, z: 0 },
@@ -306,7 +302,6 @@ test("charges omitted tracks to displayed frames and keeps cue contents private"
     '["shot","1","flame","now"]',
     '["shot","1","footfall","sound0"]',
     '["shot","1","objectMotion","0"]',
-    '["shot","1","placement","performer","branch","leftHand"]',
     '["shot","1","placement","performer","performance"]',
     '["shot","1","placement","prop","part","solid","material"]',
     '["shot","1","placement","prop","surface","filled","graphics"]',
