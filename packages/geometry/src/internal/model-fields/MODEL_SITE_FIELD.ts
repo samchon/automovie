@@ -31,6 +31,7 @@ export const MODEL_SITE_FIELD: ModelField.IRecord<IAutoMovieModelSite> = {
           width: SIZE,
           depth: SIZE,
         },
+        facing: { type: MODEL_PLACE.fixed, direction: modelAxesField(null), within: MODEL_PLACE.degrees },
       },
     },
     at: MODEL_ANCHOR_FIELD,

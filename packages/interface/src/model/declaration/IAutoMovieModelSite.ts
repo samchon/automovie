@@ -23,7 +23,8 @@ export interface IAutoMovieModelSite<
   surface?:
     | IAutoMovieAffordanceSurface
     | IAutoMovieModelSite.ISpan
-    | IAutoMovieModelSite.IRectangle;
+    | IAutoMovieModelSite.IRectangle
+    | IAutoMovieModelSite.IFacing;
 
   /** The site's frame at rest, or its near end beside `to`. */
   at: IAutoMovieModelAnchor;
@@ -140,6 +141,28 @@ export namespace IAutoMovieModelSite {
 
     /** Size along `+Z`, metres. */
     depth: Size;
+  }
+
+  /**
+   * The faces of the anchor's part that look one way, such as the back of an animal or
+   * the crown of a helmet. They become one flat patch at their middle, outlined by the
+   * hull of their corners. A selection without a face is told, and so is one whose faces
+   * look away from each other, as those round a pipe do.
+   */
+  export interface IFacing {
+    /** The variant. */
+    type: "facing";
+
+    /** The way they look, in the frame of the site and of any length; `+Y` when absent. */
+    direction?: IAutoMovieVector3;
+
+    /**
+     * Greatest angle between that way and the outward side of a face, degrees.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 90
+     */
+    within: number;
   }
 
   /** The own size of a part. */

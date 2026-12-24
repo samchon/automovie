@@ -30,6 +30,7 @@ import { partSpan } from "./partSpan";
 import type { placeModel } from "./placeModel";
 import { siteCover } from "./siteCover";
 import { siteFace } from "./siteFace";
+import { siteFacing } from "./siteFacing";
 import { siteThickness } from "./siteThickness";
 
 export function modelSite(
@@ -162,6 +163,12 @@ export function modelSite(
   function surfaceOf(
     stated: NonNullable<IAutoMovieModelSite["surface"]>,
   ): IAutoMovieAffordanceSurface {
+    if (stated.type === "facing") {
+      const carrier = part === null ? undefined : layout.placed.get(part);
+      if (!carrier || !at.part)
+        throw new RangeError("Faces that look one way need the part that has them");
+      return siteFacing(stated, frame, carrier.frame, modelPartForms(carrier, at.part));
+    }
     const laid = stated.frame && { frame: stated.frame };
     const own: IAutoMovieTransform = stated.frame === undefined
       ? frame
