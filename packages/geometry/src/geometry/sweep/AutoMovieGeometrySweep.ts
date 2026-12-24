@@ -968,9 +968,9 @@ export namespace AutoMovieGeometrySweep {
   /**
    * Estimate the scale that brings a posed sweep to its rest volume.
    *
-   * Use the secant adjustment of Hyun et al. (2005), Section 4.4, with factors
-   * at least `0.1`. Return the last trial at the `1e-6` volume tolerance, a
-   * stalled result, or the iteration limit.
+   * Use the secant adjustment of Hyun et al. (2005), Section 4.4, to a volume
+   * tolerance of `1e-6`, and a bracketed search where the secant does not
+   * settle. Throws a `RangeError` when no factor reaches the volume.
    *
    * @param target The rest volume, cubic metres.
    * @param volume The posed volume at a joint factor.

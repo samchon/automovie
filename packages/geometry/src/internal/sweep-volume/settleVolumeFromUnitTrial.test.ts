@@ -19,16 +19,29 @@ describe("settleVolumeFromUnitTrial", () => {
     assert.ok(Math.abs(factor - 2) <= 1e-6, `${factor}`);
   });
 
-  test("never trials a secant factor below 0.1 and stops when the volume stalls", () => {
-    const trials: number[] = [];
+  test("reaches a factor however small", () => {
+    // The volume is the factor itself, so 1 / 1024 is kept by 1 / 1024.
     const target: number = 1 / 1024;
-    const factor: number = settleVolumeFromUnitTrial(target, 1, (f: number): number => {
+    const factor: number = settleVolumeFromUnitTrial(target, 1, (f: number): number => f);
+    assert.ok(Math.abs(factor - target) <= 1e-6 * target, `${factor}`);
+  });
+
+  test("searches the bracket where the secant does not settle, and trials the returned factor last", () => {
+    // Nearly flat up to 1.9 and steep past it: tanh passes 0 at 1.9, where the volume is 2.
+    const volume = (f: number): number => 2 + Math.tanh(40 * (f - 1.9)) + f / 1000 - 0.0019;
+    const trials: number[] = [];
+    const factor: number = settleVolumeFromUnitTrial(2, volume(1), (f: number): number => {
       trials.push(f);
-      return f;
+      return volume(f);
     });
-    // The first guess is sqrt(1 / 1024); each secant toward 1 / 1024 clamps
-    // to 0.1, and two equal volumes stop the search.
-    assert.deepEqual(trials, [1 / 32, 0.1, 0.1]);
-    assert.equal(factor, 0.1);
+    assert.ok(Math.abs(volume(factor) - 2) <= 2e-6, `${factor}`);
+    assert.equal(trials.at(-1), factor);
+  });
+
+  test("refuses a volume that no factor reaches", () => {
+    // 1 + f^2 stays above 1.
+    assert.throws(() => settleVolumeFromUnitTrial(0.5, 2, (f: number): number => 1 + f * f), RangeError);
+    // A volume that does not depend on the factor.
+    assert.throws(() => settleVolumeFromUnitTrial(3, 2, (): number => 2), RangeError);
   });
 });
