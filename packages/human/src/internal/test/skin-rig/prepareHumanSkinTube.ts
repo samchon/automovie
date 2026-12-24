@@ -1,14 +1,12 @@
-import { prepareHumanSkin } from "../../skin-rig/prepareHumanSkin";
+import { bindRegisteredHumanSkin } from "../../skin-rig/bindRegisteredHumanSkin";
 import type { IHumanSkinTube } from "./IHumanSkinTube";
-import { createHumanSkinTubeFace } from "./createHumanSkinTubeFace";
-import { createHumanSkinTubeFrames } from "./createHumanSkinTubeFrames";
-import { createHumanSkinTubeMesh } from "./createHumanSkinTubeMesh";
+import { createHumanTubeConstruction } from "./createHumanTubeConstruction";
 
 const tubes: Map<string, IHumanSkinTube> = new Map();
 
 /**
- * Prepare the dense tube on the default face, with or without the contact
- * bake, once per suite.
+ * Bind the small registered body of {@link createHumanTubeConstruction} as the
+ * program binds a person, with or without the contact bake, once per suite.
  *
  * The preparation is deterministic and its readers only instantiate and read
  * it, so the suites that prepare these same inputs share one result.
@@ -22,29 +20,14 @@ export function prepareHumanSkinTube(contact: boolean, scale: number = 1): IHuma
   if (cached !== undefined) return cached;
   const progress: string[] = [];
   const tube: IHumanSkinTube = {
-    skin: prepareHumanSkin(
-      scaled(createHumanSkinTubeMesh(), scale),
-      createHumanSkinTubeFrames(scale),
-      contact
-        ? {
-            ...createHumanSkinTubeFace(scale),
-            onContactProgress: (part: string): void => {
-              progress.push(part);
-            },
-          }
-        : { ...createHumanSkinTubeFace(scale), contact: false },
-    ),
+    skin: bindRegisteredHumanSkin(createHumanTubeConstruction(scale, {
+      contact,
+      onContactProgress: (part: string): void => {
+        progress.push(part);
+      },
+    }), "tube").prepared,
     progress,
   };
   tubes.set(key, tube);
   return tube;
-}
-
-/** The same rings on a person of another size. The stations of the chart are lengths too. */
-function scaled(mesh: ReturnType<typeof createHumanSkinTubeMesh>, scale: number): typeof mesh {
-  return scale === 1 ? mesh : {
-    ...mesh,
-    positions: Array.from(mesh.positions, (value) => scale * value),
-    coordinates: Array.from(mesh.coordinates, (value, i) => i % 3 === 1 ? scale * value : value),
-  };
 }
