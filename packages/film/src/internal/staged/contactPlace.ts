@@ -1,33 +1,29 @@
-import {
-  AutoMovieGeometryRigidTransform,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieStagedEvent,
   IAutoMovieStagedMotion,
   IAutoMovieStagedSample,
-  IAutoMovieStagedSampleBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { linkFrame } from "./linkFrame";
+import { sidePlace } from "./sidePlace";
 import { sideVelocity } from "./sideVelocity";
 
 /**
  * Where a contact happens and how fast its two sides close there.
  *
  * An impact states its speed. For any other touch it is the difference of the
- * velocities that what carries each side has at the point, so what is set down gently has a
- * speed of zero and what lands has more.
+ * velocities that the matter of each side has at the point, whether a link or a loose
+ * part, so what is set down gently has a speed of zero and what lands has more.
  *
  * @param sample The bodies at the second of the event, read from the left with
  *   their rates, because the speed before the touch is asked.
- * @returns Null when the event has no place, or a side that no link carries and
- *   that states no speed.
+ * @returns Null when the event has no place, or a side that is no matter and that states
+ *   no speed.
  */
 export function contactPlace(
-  motion: Pick<IAutoMovieStagedMotion, "relations">,
+  motion: Pick<IAutoMovieStagedMotion, "bodies" | "relations">,
   sample: Pick<IAutoMovieStagedSample, "bodies">,
   event: IAutoMovieStagedEvent,
 ): { readonly point: IAutoMovieVector3; readonly speed: number } | null {
@@ -38,22 +34,14 @@ export function contactPlace(
           motion.relations[event.relation]!.a,
           motion.relations[event.relation]!.b,
         ];
-  function locate(
-    side: IAutoMovieResolvedFrame | undefined,
-  ): IAutoMovieVector3 | null {
-    if (side?.type !== "fixed") return null;
-    if (side.body === -1) return side.transform.position;
-    const body: IAutoMovieStagedSampleBody = sample.bodies[side.body]!;
-    return body.type === "present" ? AutoMovieGeometryRigidTransform.prepareCompose(
-      linkFrame(body, side.link),
-    )(side.transform).position : null;
-  }
-  const point: IAutoMovieVector3 | null = event.point ?? locate(sides[0]);
+  let point: IAutoMovieVector3 | null = event.point;
+  for (const side of sides) point ??= sidePlace(motion, sample, side);
   if (!point) return null;
   if (event.speed !== null) return { point, speed: event.speed };
   const velocities: IAutoMovieVector3[] = [];
   for (const side of sides) {
     const velocity: IAutoMovieVector3 | null = sideVelocity(
+      motion,
       sample,
       side,
       point,

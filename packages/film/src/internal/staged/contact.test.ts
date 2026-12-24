@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieResolvedFrame, IAutoMovieResolvedFrameFixed, IAutoMovieRig, IAutoMovieRigidTransform, IAutoMovieStagedEvent, IAutoMovieStagedMotion,
-  IAutoMovieStagedSampleBody, IAutoMovieVector3,
+  IAutoMovieResolvedFrame, IAutoMovieResolvedFrameFixed, IAutoMovieResolvedRig, IAutoMovieRig, IAutoMovieRigidTransform, IAutoMovieStagedEvent,
+  IAutoMovieStagedMotion, IAutoMovieStagedSampleBody, IAutoMovieStagedSamplePresent, IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
 import assert from "node:assert/strict";
@@ -8,6 +8,7 @@ import { test } from "vitest";
 
 import { contactPlace } from "./contactPlace";
 import { declaredContact } from "./declaredContact";
+import { matterAt } from "./matterAt";
 import { nearestSolid } from "./nearestSolid";
 
 function frame(x: number, y: number, z: number): IAutoMovieRigidTransform {
@@ -70,15 +71,15 @@ test("a touch closes with the difference of both velocities at its point, and an
   // A wheel of radius 0.5 m that rolls with 1 m/s has a still lowest point.
   const wheel: IAutoMovieStagedSampleBody = present({ x: 0, y: 0.5, z: 0 }, [1, 0, 0, 0, 0, -360 / Math.PI]);
   const rolled: ReturnType<typeof contactPlace> =
-    contactPlace({ relations }, { bodies: [wheel] }, touch(1, [0], 0, { point: { x: 0, y: 0, z: 0 } }));
+    contactPlace({ bodies: [], relations }, { bodies: [wheel] }, touch(1, [0], 0, { point: { x: 0, y: 0, z: 0 } }));
   assert.ok(rolled && Math.abs(rolled.speed) < 1e-12);
-  const clap: ReturnType<typeof contactPlace> = contactPlace({ relations },
+  const clap: ReturnType<typeof contactPlace> = contactPlace({ bodies: [], relations },
     { bodies: [present({ x: 1, y: 2, z: 3 }, [2, 0, 0, 0, 0, 0]), present({ x: 1, y: 2, z: 3 }, [-1, 0, 0, 0, 0, 0])] }, touch(1, [0, 1], 1));
   assert.deepEqual(clap, { point: { x: 1, y: 2, z: 3 }, speed: 3 });
   const landing: ReturnType<typeof contactPlace> =
-    contactPlace({ relations }, { bodies: [wheel] }, touch(1, [0], 0, { kind: "impact", point: { x: 0, y: 0, z: 0 }, speed: 4.95 }));
+    contactPlace({ bodies: [], relations }, { bodies: [wheel] }, touch(1, [0], 0, { kind: "impact", point: { x: 0, y: 0, z: 0 }, speed: 4.95 }));
   assert.equal(landing!.speed, 4.95);
-  assert.equal(contactPlace({ relations }, { bodies: [{ type: "absent" }] }, touch(1, [0], 0)), null);
+  assert.equal(contactPlace({ bodies: [], relations }, { bodies: [{ type: "absent" }] }, touch(1, [0], 0)), null);
 });
 
 test("a side that a rule makes moves as the links that carry it", (): void => {
@@ -93,7 +94,7 @@ test("a side that a rule makes moves as the links that carry it", (): void => {
   const thumb: IAutoMovieResolvedFrame = side(1, frame(0, 0, 0));
   const bodies: readonly IAutoMovieStagedSampleBody[] = [present([2, 0, 0, 0, 0, 0]), present([-1, 0, 0, 0, 0, 0])];
   function speed(b: IAutoMovieResolvedFrame): number | undefined {
-    return contactPlace({ relations: [{ ...relation("grip", -1, 0), b }] }, { bodies },
+    return contactPlace({ bodies: [], relations: [{ ...relation("grip", -1, 0), b }] }, { bodies },
       touch(1, [0, 1], 0, { point: { x: 0, y: 0, z: 0 } }))?.speed;
   }
   // Two sites that face each other name one of them through an offset with half a turn.
@@ -103,6 +104,22 @@ test("a side that a rule makes moves as the links that carry it", (): void => {
   // Three parts of the hand at 2 m/s and one of the thumb at -1 m/s.
   assert.equal(speed(made({ type: "between", members: [{ weight: 3 }, { weight: 1 }] }, [hand, thumb])), 1.25);
   assert.equal(speed(made({ type: "mass" }, [])), undefined);
+});
+
+test("a cloth that meets the world closes with the speed of its nearest point and is made of its own matter", (): void => {
+  const flag = {
+    rig: { sites: [{ id: "hem", on: { type: "loose", id: "cloth", points: [{ index: 1, weight: 0.5 }, { index: 2, weight: 0.5 }] } }],
+      loose: [{ type: "sheet", id: "cloth", material: "linen" }], materials: [{ id: "steel" }, { id: "linen", acoustic: "soft" }], links: [] },
+    sites: [{ id: "hem", link: -1, loose: 0 }], links: [],
+  } as unknown as IAutoMovieResolvedRig;
+  const state: IAutoMovieStagedSamplePresent = { type: "present", frames: new Float64Array(), velocities: null, values: new Float64Array(), rates: null,
+    loose: [Float32Array.of(0, 2, 0, 1, 0, 0, 3, 0, 0)], looseSpeeds: [Float32Array.of(9, 0, 0, 0, -4, 0, 0, -1, 0)], cells: [null] };
+  const hem: IAutoMovieResolvedFrame = { type: "loose", body: 0, site: 0, transform: frame(0, 0, 0) };
+  const motion = { bodies: [{ rig: flag }], relations: [{ ...relation("lash", -1, -1), a: hem }] } as unknown as Parameters<typeof contactPlace>[0];
+  assert.deepEqual(contactPlace(motion, { bodies: [state] }, touch(1, [0], 0)), { point: { x: 2, y: 0, z: 0 }, speed: 4 });
+  assert.equal(contactPlace(motion, { bodies: [state] }, touch(1, [0], 0, { point: { x: 2.9, y: 0, z: 0 } }))?.speed, 1);
+  assert.equal(matterAt(flag, state, 0, { x: 0, y: 0, z: 0 })?.acoustic, "soft");
+  assert.equal(matterAt(flag, state, -1, { x: 0, y: 0, z: 0 })?.id, "linen");
 });
 
 test("the solid nearest to a touch is found wherever its link stands", (): void => {
@@ -119,9 +136,9 @@ test("the solid nearest to a touch is found wherever its link stands", (): void 
   assert.ok(rig.success);
   const find: ReturnType<typeof nearestSolid> = nearestSolid(rig.value);
   const upright: { readonly frames: Float64Array } = { frames: Float64Array.of(0, 1, 0, 0, 0, 0, 1, 0, 0.6, 0, 0, 0, 0, 1) };
-  assert.equal(find(upright, { x: 0, y: 0.5, z: 0.2 })?.material, "rubber");
-  assert.equal(find(upright, { x: 0, y: 1.2, z: 0 })?.material, "leather");
+  assert.equal(find(upright, { x: 0, y: 0.5, z: 0.2 })?.solid.material, "rubber");
+  assert.equal(find(upright, { x: 0, y: 1.2, z: 0 })?.solid.material, "leather");
   // Turned by half a turn about x, the lower solid stands behind the axis.
   const turned: { readonly frames: Float64Array } = { frames: Float64Array.of(0, 5, 0, 0, 0, 0, 1, 0, 0.6, 0, 1, 0, 0, 0) };
-  assert.equal(find(turned, { x: 0, y: 0.6, z: -0.2 })?.id, "bottom");
+  assert.equal(find(turned, { x: 0, y: 0.6, z: -0.2 })?.solid.id, "bottom");
 });

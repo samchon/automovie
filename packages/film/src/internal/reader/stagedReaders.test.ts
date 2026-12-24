@@ -207,9 +207,9 @@ test("a touch sounds although no shot declares it, once for its bodies and never
   assert.equal(fallen.value?.contact?.impactSpeed, 3);
   assert.deepEqual(sound({ kind: "impact", relation: -1, point: ORIGIN, speed: 0 }), { success: true, value: null });
   const [relation] = motion.relations as readonly [IAutoMovieStagedMotion["relations"][number]];
-  // The speed of a side that is a loose point is unknown, so the touch is silent and says so.
-  const loose: ReturnType<typeof stagedOccurrence> = sound({ point: ORIGIN }, [{ ...relation,
-    a: { type: "loose", body: 0, site: 0, transform: { position: ORIGIN, rotation: { ...ORIGIN, w: 1 } } } }]);
-  assert.ok(loose.success && loose.value === null);
-  assert.deepEqual(loose.warnings?.map(({ severity, value }) => [severity, value]), [["warning", "knock"]]);
+  // A centre of mass is no matter that can be struck, so the touch is silent and says so.
+  const mass: ReturnType<typeof stagedOccurrence> = sound({ point: ORIGIN }, [{ ...relation, a: { type: "derived",
+    rule: { type: "mass", bodies: ["post"] }, of: [], bodies: Int32Array.of(0), statements: new Int32Array(), moment: -1 } }]);
+  assert.ok(mass.success && mass.value === null);
+  assert.deepEqual(mass.warnings?.map(({ severity, value }) => [severity, value]), [["warning", "knock"]]);
 });

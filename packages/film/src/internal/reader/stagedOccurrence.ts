@@ -4,6 +4,7 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieFilmView,
   IAutoMovieProductionSoundEvent,
+  IAutoMovieResolvedFrame,
   IAutoMovieResult,
   IAutoMovieShotEventContract,
   IAutoMovieStagedEvent,
@@ -25,8 +26,8 @@ import { sampleSoundOccurrence } from "../sound-planning/sampleSoundOccurrence";
 import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
 import { addressText } from "../staged/addressText";
 import { contactPlace } from "../staged/contactPlace";
+import { matterAt } from "../staged/matterAt";
 import { stagedBody } from "../staged/stagedBody";
-import { touchedMaterial } from "../staged/touchedMaterial";
 import type { IShotReader } from "./IShotReader";
 import { claimedTouch } from "./claimedTouch";
 import { stagedFacts } from "./stagedFacts";
@@ -37,8 +38,9 @@ import { stagedFacts } from "./stagedFacts";
  *
  * A declared contact is a claim about the motion. It sounds where and when the
  * bodies of the staging meet, as fast as they meet there, and is refused when
- * they do not. Each body sounds as the solid that is touched, and as its model where
- * that solid does not say. Any other declared event sounds from the places of its subjects.
+ * they do not. Each body sounds as the solid or the loose part that is touched, and as its
+ * model where that matter does not say. Any other declared event sounds from the places of
+ * its subjects.
  *
  * An undeclared touch takes the same way with the bodies that it joins.
  *
@@ -47,7 +49,7 @@ import { stagedFacts } from "./stagedFacts";
  *
  * @returns The sample with the film second at which it sounds. Null for an
  *   undeclared touch that is silent: one without a speed, one of a body that comes
- *   into being with it, and one whose speed is unknown, which a warning names.
+ *   into being with it, and one at a place without matter, which a warning names.
  */
 export function stagedOccurrence(
   { binding, stage, staged, contacts, camera }: IShotReader,
@@ -113,18 +115,23 @@ export function stagedOccurrence(
     if (!place) return { success: true, value: null, ...(own!.bodies.some((
       body,
     ): boolean => sample.bodies[body]!.type === "absent") ? {} : {
-      warnings: [{ ...productionSoundFinding("coverage", path, addressText(own!.statement), "A touch whose two sides are carried by links or by the world",
-        "The speed at which the bodies meet is unknown, because a side of the touch is a loose point, a centre of mass, a projection or a base. It is silent.",
-        "Relate a site or a link of each body at this touch."), severity: "warning" }],
+      warnings: [{ ...productionSoundFinding("coverage", path, addressText(own!.statement), "A touch whose two sides are matter: a link, a loose part or the world",
+        "A side of the relation is a place that is only reckoned, such as a centre of mass, where a body was some seconds ago or where its base alone would have it. Nothing is struck there, so it is silent.",
+        "Relate a site of each body if they touch."), severity: "warning" }],
     }) };
     if (own && place.speed === 0) return { success: true, value: null };
+    const sides: readonly IAutoMovieResolvedFrame[] = touch.relation === -1
+      ? []
+      : [motion.relations[touch.relation]!.a, motion.relations[touch.relation]!.b];
     for (const id of subjects) {
       const body: number = stagedBody(staged, id)!;
       const state: IAutoMovieStagedSampleBody = sample.bodies[body]!;
-      const material: AutoMovieAcousticMaterial | null =
+      const site: number = sides.flatMap((side): readonly number[] =>
+        side.type !== "derived" && side.body === body ? [side.site] : [])[0] ?? -1;
+      const material: AutoMovieAcousticMaterial | undefined =
         state.type === "present"
-          ? touchedMaterial(motion.bodies[body]!.rig, state, place.point)
-          : null;
+          ? matterAt(motion.bodies[body]!.rig, state, site, place.point)?.acoustic
+          : undefined;
       if (material) touched.set(id, material);
     }
     sources.push({ centroid: place.point, count: 1, variance: 0 });
