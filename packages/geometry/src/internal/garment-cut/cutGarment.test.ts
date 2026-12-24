@@ -632,6 +632,20 @@ test("a size outside its range is cut as it is stated, and what follows from it 
   assert.ok(result.value!.topology);
 });
 
+test("a range that asks for a warning strains nothing that comes after it", (): void => {
+  const result = cutGarment({ sections: {}, garment: { ...base,
+    limits: [{ path: "width", value: 2, maximum: 1.5, severity: "warning", reason: "The cloth is 1.5 m wide." }],
+  } });
+  assert.ok(result.success, JSON.stringify(result));
+  assert.deepEqual(result.warnings!.map(({ segments, value, severity }) => [segments, value, severity]), [[["width"], 2, "warning"]]);
+  const fault = cutGarment({ sections: {}, garment: { ...base,
+    limits: [{ path: "width", value: 2, maximum: 1.5, severity: "warning", reason: "The cloth is 1.5 m wide." }],
+    sites: [{ type: "socket", id: "s", depth: 0.2, at: { type: "opening", opening: "none" } }],
+  } });
+  assert.ok(!fault.success);
+  assert.deepEqual(fault.errors.map(({ segments }) => segments), [["sites", 0]]);
+});
+
 test("a hold without a rim, a mouth in separate parts and a seam that does not fit are left out alone", (): void => {
   const front = rectangle("front");
   const split: IAutoMovieGarmentDeclaration.IPiece = { ...front, runs: front.runs.map((run) =>

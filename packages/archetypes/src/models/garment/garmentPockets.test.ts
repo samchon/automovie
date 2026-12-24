@@ -99,7 +99,7 @@ describe("the pockets of a coat, a skirt and trousers", (): void => {
     assert.ok(Math.abs(Math.min(...ends.map((point) => far(point, seat))) - 0.01) < 1e-9);
   });
 
-  it("refuses a skirt's bag that hangs out of the hem", (): void => {
+  it("sews up a skirt's bag that would hang out of the hem, with a warning", (): void => {
     const declaration = (pockets: AutoMovieArchetypeSkirt.IPockets) => {
       const quarter = { waist: 0.19, hip: 0.24, centre: 0.07, depth: 0.09 };
       return AutoMovieArchetypeSkirt.draft(undefined, {
@@ -110,8 +110,17 @@ describe("the pockets of a coat, a skirt and trousers", (): void => {
     };
     for (const face of ["front", "back"] as const) {
       const result = cutGarment(declaration({ [face]: 0.25 }));
-      assert.ok(!result.success);
-      assert.ok(result.errors.every(({ path }) => path === `$.pockets.${face}`), JSON.stringify(result.errors));
+      assert.ok(result.success, JSON.stringify(result));
+      assert.ok(result.warnings?.length);
+      assert.ok(result.warnings.every(({ path }) => path === `$.pockets.${face}`), JSON.stringify(result.warnings));
+      const { overlays, sites, pattern: { panels } } = result.value;
+      assert.equal(overlays.length, 2);
+      for (const { id, points } of overlays) {
+        // The bag keeps its length and is sewn one allowance above the hem.
+        assert.ok(Math.abs(Math.min(...points.map(({ y }) => y)) - (0.01 - 0.3)) < 1e-9, id);
+        assert.ok(Math.min(...panels.find((one) => one.id === id)!.edges.flatMap((edge) => edge.points.map(({ y }) => y))) < -0.3, id);
+        assert.equal(sites.find((site) => `${site.id}.bag` === id)!.depth, 0.25);
+      }
     }
   });
 });

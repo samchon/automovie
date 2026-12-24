@@ -17,10 +17,12 @@ export function skirtPocket(
   // A mouth keeps its bag to the left, so it runs the other way on the half of the
   // chart with negative `X`.
   const plus: boolean = (face === "front") === (side === "left");
+  const around: readonly string[] = plus ? corners : [...corners].reverse();
   return {
     id: `pocket${face === "front" ? "Front" : "Back"}${side === "left" ? "Left" : "Right"}`,
     mouth: plus ? [outer!, inner!] : [inner!, outer!],
-    corners: plus ? corners : [...corners].reverse(),
+    corners: around,
+    sewn: around.map((corner) => corner.replace(/Low$/, "Sewn")),
     depth,
     allowance,
     stand: GARMENT_STAND.bag.bottoms[face],

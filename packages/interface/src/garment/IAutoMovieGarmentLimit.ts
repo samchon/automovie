@@ -31,6 +31,12 @@ export interface IAutoMovieGarmentLimit {
   /** The figure must not be greater than this. */
   readonly maximum?: IAutoMovieGarmentDeclaration.Amount;
 
+  /**
+   * How a figure outside the range is told. `warning` suits one that the garment can still be
+   * sewn and worn with. Absent: as an error.
+   */
+  readonly severity?: "warning";
+
   /** Why the garment needs the range. */
   readonly reason: string;
 }

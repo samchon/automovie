@@ -40,7 +40,7 @@ import { sewPanels } from "./sewPanels";
  *
  * A size outside its declared range is drawn as stated, and a statement that this cloth
  * cannot have, such as a fold off its piece, is left out by itself. Both are told as errors
- * beside the cut. What follows from a size or a figure that is told already is told as a
+ * beside the cut, or as a warning where the range asks for one. What follows from a size or a figure that is told already is told as a
  * warning. There is no cut only where a piece cannot be drawn.
  */
 export function cutGarment(input: ICutInput): IAutoMovieResult<
@@ -77,6 +77,7 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
         );
       } else if (
         !limit.when &&
+        limit.severity !== "warning" &&
         typeof value === "number" &&
         outside(limit, value)
       ) {
@@ -388,7 +389,7 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
         if (outside(limit, amount, values))
           // Computed figure or span expression can overflow to Infinity.
           tell("range", at, Math.abs(amount) === Infinity ? null : amount,
-            limit.reason, `Adjust ${limit.path} to the specified range.`);
+            limit.reason, `Adjust ${limit.path} to the specified range.`, limit.severity === "warning" || undefined);
       });
     }
   } catch (error) {

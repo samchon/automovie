@@ -85,7 +85,10 @@ export namespace AutoMovieArchetypeSkirt {
     readonly waist: number;
   }
 
-  /** Length of the bags of each pair of pockets. A pair without it is absent. */
+  /**
+   * Length of the bags of each pair of pockets. A pair without it is absent. A bag that would
+   * hang below the hem is sewn up one seam allowance above it, and a warning tells it.
+   */
   export interface IPockets {
     /**
      * Slanted mouths from the waist to the side of the hip, which end one seam allowance

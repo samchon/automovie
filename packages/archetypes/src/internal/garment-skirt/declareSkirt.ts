@@ -383,7 +383,8 @@ export function declareSkirt(
                 ...(when && { when }),
                 value: { at: pocket, ...below },
                 below: length,
-                reason: "a pocket ends above the hem",
+                severity: "warning",
+                reason: "a bag that would hang below the hem is sewn up above it",
               })),
             ];
       }),

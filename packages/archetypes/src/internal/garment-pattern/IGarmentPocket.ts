@@ -14,6 +14,12 @@ export interface IGarmentPocket {
   /** The other corners of the bag in the chart of the piece, from the second end back to the first. */
   readonly corners: readonly IAutoMovieGarmentDeclaration.Point[];
 
+  /**
+   * Where `corners` are sewn to the piece, one for each. A bag that is longer than the cloth
+   * it hangs beside is sewn up there and stands off. Absent: where they are drawn.
+   */
+  readonly sewn?: readonly IAutoMovieGarmentDeclaration.Point[];
+
   /** How far a hand goes in. */
   readonly depth: IAutoMovieGarmentDeclaration.Coordinate;
 

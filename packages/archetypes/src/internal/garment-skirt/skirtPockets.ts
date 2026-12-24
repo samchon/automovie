@@ -16,6 +16,10 @@ import type { ISkirtDraft } from "./ISkirtDraft";
  *
  * A back's level mouth lies between `<side>.pocketOuter` and `<side>.pocketInner`, at least one
  * allowance below the tip of the dart.
+ *
+ * Both lower corners `<side>.pocketInnerLow` and `<side>.pocketOuterLow` of a bag are sewn at
+ * `<side>.pocketInnerSewn` and `<side>.pocketOuterSewn`, right there or one allowance above the
+ * hem where the bag would reach farther down.
  */
 export function skirtPockets(
   { allowances: { seam, waist } }: Pick<ISkirtDraft, "allowances">,
@@ -36,6 +40,24 @@ export function skirtPockets(
   const darted = (positive: boolean): IAutoMovieGarmentDeclaration.IPresence => ({
     figure: `${face}.${side}.intake`,
     positive,
+  });
+  const sewn: readonly Construction[] = ["pocketInner", "pocketOuter"].flatMap((id): Construction[] => {
+    const corner: string = `${side}.${id}Low`;
+    return [
+      {
+        type: "meet",
+        id: `${side}.${id}Hem`,
+        a: ["left.hem", "right.hem"],
+        b: [corner, { x: read("x", `${id}Low`, 0), y: read("y", `${id}Low`, -1) }],
+      },
+      {
+        type: "clamp",
+        id: `${side}.${id}Sewn`,
+        point: corner,
+        axis: "y",
+        minimum: read("y", `${id}Hem`, seam),
+      },
+    ];
   });
   if (face === "front") {
     const { side: from, bag } = mouths.front;
@@ -66,6 +88,7 @@ export function skirtPockets(
       },
       ...beside("pocketBag", across((1 - from) * (1 - bag)), 1),
       ...slantedBag(`${side}.`, depth),
+      ...sewn,
     ];
   }
   const { centre, below, width } = mouths.back;
@@ -81,12 +104,11 @@ export function skirtPockets(
       },
     ],
   };
-  return (
-    [
-      ["pocketOuter", centre + width / 2],
-      ["pocketInner", centre - width / 2],
-    ] as const
-  ).flatMap(([id, share]): Construction[] => {
+  const corners: readonly (readonly [string, number])[] = [
+    ["pocketOuter", centre + width / 2],
+    ["pocketInner", centre - width / 2],
+  ];
+  return [...corners.flatMap(([id, share]): Construction[] => {
     const place = { x: across(share), y: level };
     return [
       { type: "point", id: `${side}.${id}`, when: darted(false), ...place },
@@ -106,7 +128,7 @@ export function skirtPockets(
         length: depth,
       },
     ];
-  });
+  }), ...sewn];
 }
 type Construction = IAutoMovieGarmentDeclaration.Construction;
 
