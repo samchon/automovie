@@ -29,7 +29,9 @@ import { easeHumanHair } from "./easeHumanHair";
  *   the end of the face and pushes it out to the breadth of the style just
  *   behind, which stands as a step down the side of the head. Here the breadth
  *   grows smoothly round the head and with the fall over the skull, and hair
- *   that is not yet free of it lies on the skin. The
+ *   that is not yet free of it lies on the skin. All hair rooted over the
+ *   temples falls as far out and as thick, or the few hairs of the crown would hang
+ *   clear of the rest. The
  *   source's shell of a photographed style is the bob's own breadth here, and
  *   its nearest skin vertex is the shell of the head. The photographed style
  *   also held the hair down over the crown. Without one, its weight does.
@@ -85,6 +87,7 @@ export function prepareHumanHairComb(
       const bearing: number = bearings[root]!;
       const polar: number = DEGREE * Math.acos((y0 - cy) / sizes[root]!);
       const loft: number = clip(1 - (polar - 12) / 96);
+      const over: number = clip((108 - polar) / OUTER);
       // Hair of the front turns to the temple, and hair of the side falls almost where it grows. A
       // root before the crown counts as one at the side of the head that is as far forward.
       const ahead: number = 2 * (x0 - cx) / (high[0]! - low[0]!);
@@ -97,11 +100,11 @@ export function prepareHumanHairComb(
         const flat: number = Math.hypot(x0 - cx, z0 - cz);
         const sweep: number = Math.abs(way) / DEGREE * (Math.max(flat, 0.55 * skull) + loft * crown) *
           (0.72 + 0.28 * Math.sin(Math.min(95, Math.max(15, polar)) / DEGREE));
-        const over: number = Math.max(0, reach - flat) *
+        const beyond: number = Math.max(0, reach - flat) *
           (0.75 + 0.45 * Math.cos(Math.min(90, polar) / DEGREE));
         const drop: number = Math.max(0.055, y0 - end);
         // A hair that is too short would miss the level of the cut, and one too long is cut there.
-        span = 1.15 * (sweep + over + drop);
+        span = 1.15 * (sweep + beyond + drop);
       } else span = length;
       const step: number = span / (points - 1);
 
@@ -148,8 +151,8 @@ export function prepareHumanHairComb(
             (0.60 + 1.15 * AutoMovieGeometryMath.pow(t, 0.75)) * cleared;
         const free: number = easeHumanHair(FREE[0], FREE[1], away) * easeHumanHair(0, 0.7, (high[1]! - y) / (high[1]! - cy));
         const far: number = Math.hypot(x, y, z);
-        const lies: number = (shell.radius(x, y, z) + 0.0035 + loft * crown * 0.55) * r / far;
-        const breadth: number = lies + free * (Math.max(lies, reach * (INNER + (0.98 - INNER) * loft)) - lies);
+        const lies: number = (shell.radius(x, y, z) + 0.0035 + over * crown * 0.55) * r / far;
+        const breadth: number = lies + free * (Math.max(lies, reach * (INNER + (0.98 - INNER) * over)) - lies);
         const swell: number = Math.sin(Math.PI * Math.min(0.92, Math.max(0.05, t)));
         const out: number =
           Math.min(0.55, Math.max(-0.75 - 0.7 * (1 - free), (breadth - r) / 0.040)) * (1 - free * (1 - swell)) -
@@ -180,7 +183,7 @@ export function prepareHumanHairComb(
           path[at + 2]! += 0.45 * side * step;
           measure(path, at, step);
         }
-        const layer: number = Math.min(0.0035 + loft * (crown - 0.0035) * (1 - 0.55 * t), RISE * k * step);
+        const layer: number = Math.min(0.0035 + over * (crown - 0.0035) * (1 - 0.55 * t), RISE * k * step);
         shell.clear(path, at, layer);
         rest(path, at, shell, layer);
         measure(path, at, step);
@@ -293,7 +296,10 @@ const STEEP: number = 0.9;
  * ESTIMATE: share of the breadth at which the lowest hair falls. The source's 0.76 leaves
  * the few hairs of the crown two centimetres clear of all others.
  */
-const INNER: number = 0.88;
+const INNER: number = 0.92;
+
+/** ESTIMATE: angle over the head within which hair of the hairline rises to the outer layer, degrees. */
+const OUTER: number = 50;
 
 /** ESTIMATE: bearings between which hair comes free of the skull, degrees, from beside the part to behind the ear. */
 const FREE: readonly [number, number] = [30, 120];

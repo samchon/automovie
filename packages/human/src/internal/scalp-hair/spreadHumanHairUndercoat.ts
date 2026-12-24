@@ -17,7 +17,8 @@ import { easeHumanHair as ease } from "./easeHumanHair";
  * two locks. `spreadUndercoat` of Humanoit's src/hair-studio/curves.js at ab8ca9cf
  * (MIT) moves about half of them aside, up to 34 mm in the plane that touches
  * the head, and a little nearer to it. The move grows from the root over 45 mm
- * and is gone at the tip. `balance` of the same file then moves them from the
+ * and is gone at the tip. It starts 12 mm behind the root here, since a fanned hair
+ * lies bare beside a part and crosses the others. `balance` of the same file then moves them from the
  * denser of their two sides to the thinner by at most 20 mm. A plane leaves a
  * round head, by 5.6 mm at 34 mm, which would bring a hair through the sheet
  * over it. So each point keeps its distance from the middle of the head, and
@@ -63,7 +64,7 @@ export function spreadHumanHairUndercoat(
     if (locks?.singles[hair] === 1 || share > HALF) continue;
     inner.push(hair);
     move(hair, (_: number, t: number, way: number, ratio: number): readonly [number, number] => {
-      const weight: number = ease(0, 0.045, way) * (1 - ease(0.7, 1, t)) *
+      const weight: number = ease(0.012, 0.057, way) * (1 - ease(0.7, 1, t)) *
         (0.16 + 0.84 * (1 - ease(1.22, 1.95, ratio)));
       return [aside * weight, 0.36 * weight * Math.min(0.15, Math.max(0, 1 - 1.025 / ratio))];
     });
