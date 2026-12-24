@@ -42,11 +42,16 @@ export function declareStartingBlock(
   const behind = sum(setback, spacing);
   // Half of the free rail between the clamps belongs to each.
   const between = scaled(0.5, difference(spacing, clamp));
+  // The runner faces `+Z`, so the right foot is the one toward `-X`.
+  const [front, rear] =
+    params.frontFoot === "left"
+      ? (["max", "min"] as const)
+      : (["min", "max"] as const);
   const plates = [
     {
       name: "front",
-      side: "min",
-      inner: "max",
+      side: front,
+      inner: rear,
       z: scaled(-1, setback),
       // The plates lean back, against the sense of a turn about +X.
       lean: scaled(-1, quantity<Dimension>("angle")),
@@ -55,8 +60,8 @@ export function declareStartingBlock(
     },
     {
       name: "rear",
-      side: "max",
-      inner: "min",
+      side: rear,
+      inner: front,
       z: scaled(-1, behind),
       lean: scaled(-1, quantity<Dimension>("rearAngle")),
       forward: between,

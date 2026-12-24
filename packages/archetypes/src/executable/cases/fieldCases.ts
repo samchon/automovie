@@ -408,7 +408,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the front plate stands against the rail's left side",
+        name: "the front plate stands against the rail on the runner's right",
         read: {
           type: "distance",
           from: { parts: ["rail"], align: { x: "min" } },
@@ -419,7 +419,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-6,
       },
       {
-        name: "the rear plate stands against the rail's right side",
+        name: "the rear plate stands against the rail on the runner's left",
         read: {
           type: "distance",
           from: { parts: ["rail"], align: { x: "max" } },
@@ -501,6 +501,15 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("rearClamp", "z", "max", -0.45),
       partReaches("rearPlate", "y", "min", 0.045, 1e-6),
       partReaches("rearPlate", "x", "min", 0.03, 1e-6),
+    ],
+  },
+  "field-starting-block-left-foot-in-front": {
+    create: () => ownBlock({ frontFoot: "left" }),
+    promises: [
+      partReaches("frontPlate", "x", "min", 0.03, 1e-6),
+      partReaches("rearPlate", "x", "max", -0.03, 1e-6),
+      partReaches("frontClamp", "z", "max", -0.15),
+      facingPromise("front", "z", 30),
     ],
   },
   "field-starting-block-plates-apart": {

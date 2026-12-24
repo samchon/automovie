@@ -18,10 +18,11 @@ export namespace AutoMovieArchetypeStartingBlock {
    * The rail runs back along `-Z` from its front end at the origin, the runner
    * facing `+Z`. The front plate stands `setback` behind the front end and the
    * rear plate `spacing` behind that, each tilted back by `angle` from upright
-   * and set to its own side of the rail. `front` and `rear` are the
+   * and set to its own side of the rail. The front plate stands on the side of
+   * `frontFoot`, `+X` being the runner's left. `front` and `rear` are the
    * plates the soles press, each `+Y` out of its plate toward the sole and `+X`
-   * across the foot; which foot goes forward is the runner's. Each plate slides
-   * along the rail with its clamp, and pins under the rail go into the track.
+   * across the foot. Each plate slides along the rail with its clamp, and pins
+   * under the rail go into the track.
    *
    * @param params The block's model and any setting the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.
@@ -133,6 +134,8 @@ export namespace AutoMovieArchetypeStartingBlock {
     plateThickness: number;
     /** The block; one of Polanik's drawn from the seed when absent. */
     model?: Model;
+    /** The foot that the front plate is set for; the right one when absent. */
+    frontFoot?: "left" | "right";
     /**
      * How many pins the rail stands on; 5 when absent, an authored count.
      *
