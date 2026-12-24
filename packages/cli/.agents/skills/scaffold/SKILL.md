@@ -15,8 +15,7 @@ Ship no machinery, tests of AutoMovie's own code or unused fixtures. Nothing in 
 
 ## Assemble
 
-- Give the same bytes for one version and target on every machine. List files in UTF-16 code-unit order.
-- Refuse two sources that claim one path, and fail the build on a placeholder that names no skill.
+- Give the same bytes for one version and target on every machine.
 - Ship exactly the files Git tracks, so add a new file to Git before preparing the package.
 - Name a shipped root ignore file `_gitignore`. The installer writes it as `.gitignore`.
 - Ship no instructions or catalogs in a workspace member, which reads them from the workspace root.
@@ -24,7 +23,7 @@ Ship no machinery, tests of AutoMovie's own code or unused fixtures. Nothing in 
 ## Choose dependencies
 
 - Give every published SDK package, also a missing entry in an existing catalog, the range `^` followed by the installing CLI's version. A production must not mix SDK releases whose contracts differ.
-- Take the range of a third-party package from the single repository catalog entry that names it, and fail the build when none or several distinct ranges do.
+- Take the range of a third-party package from the single repository catalog entry that names it.
 - Declare in the production starter everything its files and commands use, so that one install suffices.
 - When a workspace takes SDK packages from local folders, fill a missing SDK entry with the sibling folder whose manifest carries that exact name, unless an override owns it. Decide which names are the SDK's by the published list, never by their spelling.
 
@@ -36,11 +35,11 @@ Record the digest of every instruction an installation writes. On the next one, 
 
 - Ignore line endings when comparing, because Git can change them on checkout.
 - Remove before writing. A page renamed only in letter case would otherwise be deleted under its old name on a case-insensitive file system.
-- Refuse a nonempty target without the force flag before writing anything. After a write failure, stop with the written files in place.
+- Refuse a nonempty target without the force flag before writing anything.
 
 ## Join a workspace
 
-- Take a member's folder from the user, and list it in the workspace file only when no pattern there covers it. When a folder name yields no free package name, ask for one.
+- Take a member's folder from the user, and list it in the workspace file only when no pattern there covers it.
 - Add only missing catalog entries and keep every other setting, also where an anchor shares a mapping. Complete the default catalog where the file keeps it, because pnpm refuses a file with both a top-level `catalog` and `catalogs.default`.
 - Replace the file at the target of its links, and only while it still holds the text that was read.
 
