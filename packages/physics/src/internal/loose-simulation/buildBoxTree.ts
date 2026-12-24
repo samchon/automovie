@@ -1,0 +1,56 @@
+import { AutoMovieGeometrySpatialSearchOperations } from "@automovie/geometry";
+
+import type { IBoxTree } from "./IBoxTree";
+import { refitBoxTree } from "./refitBoxTree";
+
+/** Boxes that one leaf holds at most. */
+const LEAF: number = 4;
+
+/**
+ * Build a tree over boxes, each half with as many of them as the other along the side on which their
+ * middles spread most.
+ *
+ * It depends on the boxes alone, so the same ones give the same tree. A box without an end, such as
+ * that of a ground, counts there as if its middle were 0.
+ *
+ * @param boxes Least and greatest corner of each, six numbers.
+ */
+export function buildBoxTree(boxes: Float64Array): IBoxTree {
+  const count: number = boxes.length / 6;
+  const order: Int32Array = Int32Array.from({ length: count }, (_, box) => box);
+  const [nexts, firsts, counts]: [number[], number[], number[]] = [[], [], []];
+  function middleOf(box: number, axis: number): number {
+    const middle: number = (boxes[6 * box + axis] + boxes[6 * box + 3 + axis]) / 2;
+    return Number.isFinite(middle) ? middle : 0;
+  }
+  function split(from: number, to: number): void {
+    const node: number = nexts.length;
+    const leaf: boolean = to - from <= LEAF;
+    nexts.push(node + 1);
+    firsts.push(leaf ? from : -1);
+    counts.push(leaf ? to - from : 0);
+    if (leaf) return;
+    let [longest, widest]: [number, number] = [0, -1];
+    for (let axis: number = 0; axis < 3; ++axis) {
+      let [least, most]: [number, number] = [Infinity, -Infinity];
+      for (let place: number = from; place < to; ++place) {
+        const middle: number = middleOf(order[place], axis);
+        least = Math.min(least, middle);
+        most = Math.max(most, middle);
+      }
+      if (most - least > widest) [longest, widest] = [axis, most - least];
+    }
+    const half: number = (from + to) >> 1;
+    AutoMovieGeometrySpatialSearchOperations.partitionMeshOrdinals(order, half, from, to - 1, (a, b) =>
+      middleOf(a, longest) - middleOf(b, longest) || a - b);
+    split(from, half);
+    split(half, to);
+    nexts[node] = nexts.length;
+  }
+  if (count > 0) split(0, count);
+  const tree: IBoxTree = {
+    order, nodes: new Float64Array(6 * nexts.length), nexts: Int32Array.from(nexts), firsts: Int32Array.from(firsts), counts: Int32Array.from(counts),
+  };
+  refitBoxTree(tree, boxes);
+  return tree;
+}
