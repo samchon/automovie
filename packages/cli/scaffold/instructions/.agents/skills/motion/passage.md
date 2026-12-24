@@ -8,24 +8,24 @@ Name the change the audience must see and the cue that makes it happen. In the r
 
 ## Choose an action
 
-<!-- @reference Installed action, event and attachment declarations. AutoMovieMotionHumanHandling.pickUp, putDown and AutoMovieMotionHumanExchange.handOver and receive. -->
+<!-- @reference Installed act declarations. AutoMovieMotionHandling.pickUp and putDown, AutoMovieMotionContact.handOver. -->
 
-Search the [installed declarations](../development/sdk.md) of `@automovie/motions` by activity, then by verb. Compare the required starting grip, support and exit with the adjacent beats. Choose a handle by its position on the prop, independently of what grips it.
+Search the [installed declarations](../development/sdk.md) of `@automovie/motions` by activity, then by verb. Compare the grip and support the act starts and ends with against the adjacent beats. Choose a handle by its position on the prop, independently of what grips it.
 
-Keep an object carried through every handover. Begin the new holder's grip before the previous one ends, or let a support carry the object between them. Give two holders at once separate handles, and read both holds from the events their actions publish. Between two people, use one of these.
+Keep an object carried through every handover. Begin the new holder's grip before the previous one ends, or let a support carry the object between them. Give two holders at once separate places on it. Between two people, use one of these.
 
-- Across a counter, sequence the giver's `AutoMovieMotionHumanHandling.putDown` and the receiver's `pickUp`. Check that the prop rests unheld from `placed` to `gripClosed`. The giver's fingers finish opening at `release`.
-- For a direct pass, put `AutoMovieMotionHumanExchange.receive` first and `handOver` second in `AutoMovieMotionHumanChain.together`. Give both parts the receiver's free handle on the same prop. The giver already holds a distinct grip. Check that both hands hold it between `gripClosed` and `release`.
+- Across a counter, begin the receiver's `AutoMovieMotionHandling.pickUp` at or after `leaves` of the giver's `putDown`. Its `support` is the place where the giver put the prop, and `stays` of the `putDown` ends at `lifts` of the `pickUp`.
+- For a direct pass, use one `AutoMovieMotionContact.handOver` with both grips. Both hold the prop from `contact` to `parts`.
 
 If no installed action fits, [write an action](custom-actions.md).
 
 ## Compose the passage
 
-<!-- @reference Installed motion composition and performance declarations. -->
+<!-- @reference Installed staging and act declarations. -->
 
-Start from the nearest [worked beat](examples.md). Declare each performer's chain in play order. Supply the composition, film seed and every performer and prop to the installed [compiler](../development/sdk.md#compiler).
+Start from the nearest [worked beat](examples.md). Put every performer and prop among the bodies of one staging, and begin each act at a moment of the one it follows. Give the staging and the declarations of its bodies to the installed [compiler](../development/sdk.md#compiler).
 
-Use `over` for a gesture the underlying action leaves free. Sync a reaction to the event that opens the change its performer perceives, such as an object leaving its support.
+Put a gesture beside the act it accompanies, on joints and ends that act leaves free. Begin a reaction at the moment that opens the change its performer perceives, such as an object leaving its support.
 
 [Play and check](playback.md) the passage in the [delivery view](shot.md) before extending it.
 
