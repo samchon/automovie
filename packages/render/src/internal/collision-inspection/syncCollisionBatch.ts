@@ -107,6 +107,7 @@ export function syncCollisionBatch(
     readCollisionInstances(
       instanced!, batch.path, UNBOUNDED_BUDGET, add, readings,
       whole ? undefined : (index: number): boolean => moved!.has(index),
+      batch.placements,
     );
   if (whole && instanced !== undefined)
     for (let i: number = 0; i < instanced.count; ++i)

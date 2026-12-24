@@ -522,7 +522,8 @@ describe("inspectFilmProduction collision reuse", (): void => {
           found.push(warm.findings.length);
         }
         // Film frames 0 and 1 begin the checks of the draws 1 to 5 and 6 to 10.
-        if (speed === 0.5) assert.deepEqual(starts, [1, 6]);
+        // Draw 5 shows film frame 1, so frame 0 alone is placed for a check.
+        if (speed === 0.5) assert.deepEqual(starts, [1]);
       }
       assert.ok(found.slice(0, 10).every((count) => count === 0) && found.slice(10).some((count) => count > 0));
 
