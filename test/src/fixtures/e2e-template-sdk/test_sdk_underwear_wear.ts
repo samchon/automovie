@@ -7,8 +7,6 @@ import type {
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import { F_AVERAGE_PARAMETERS } from "./internal/F_AVERAGE_PARAMETERS";
-
 /** Cut both garments to the same wearer's measured neutral surface. */
 export function test_sdk_underwear_wear(): void {
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
@@ -17,14 +15,12 @@ export function test_sdk_underwear_wear(): void {
       type: "dressing",
       id: "underwear",
       location: { file: "test_sdk_underwear_wear.ts", line: 16, column: 5 },
-      // On M_AVERAGE the default underarm drop puts the armhole below the
+      // On an average man the default underarm drop puts the armhole below the
       // fullest chest. The Human suite checks that cut's range refusal.
       wearer: {
         type: "human",
         id: "wearer",
-        location: { file: "internal/F_AVERAGE_PARAMETERS.ts", line: 8, column: 1 },
-        parameters: F_AVERAGE_PARAMETERS,
-        massKg: 61.95270373127933,
+        parameters: { body: { anatomy: { sex: "female" } } },
       },
       layers: [],
     };

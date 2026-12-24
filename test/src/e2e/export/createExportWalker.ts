@@ -19,50 +19,37 @@ import { sdkPlay } from "../../fixtures/e2e-template-sdk/internal/sdkPlay";
 import { sdkStage } from "../../fixtures/e2e-template-sdk/internal/sdkStage";
 import { sdkWalk } from "../../fixtures/e2e-template-sdk/internal/sdkWalk";
 import { playStaged } from "../../internal/export/playStaged";
-import { M_AVERAGE } from "../../internal/people/M_AVERAGE";
 import type { IExportPlay } from "./IExportPlay";
 import { exportPolygonMesh } from "./exportPolygonMesh";
 import { prepareExportPlay } from "./prepareExportPlay";
+import { readPolygonFigure } from "./readPolygonFigure";
 
-/** Walk an edited person with every rigid polygon module attached. */
+/** Walk a person of one stated measure with every rigid part attached. */
 export function createExportWalker(
   compiler: AutoMovieCompiler,
   recipient: string,
 ): IExportPlay {
-  const { params } = M_AVERAGE;
-  const { head } = params;
+  const subject: string = "walker";
   const human: IAutoMovieHumanInput = {
-    ...sdkBody("walker"),
+    ...sdkBody(subject),
     parameters: {
-      ...params,
-      head: {
-        ...head,
-        face: {
-          ...head.face,
-          intercanthalWidth: head.face.intercanthalWidth + 4,
-        },
-      },
+      body: { anatomy: { sex: "male" } },
+      head: { face: { intercanthalWidth: 36.7 } },
     },
   };
-  const { id: subject, location } = human;
-  const body = compiler.model.product(human, { type: "humanoid" });
-  if (!body.success) assert.fail(JSON.stringify(body.errors));
-  const { skeleton } = body.value;
-  const modules = compiler.model.product(human, { type: "polygonModules" });
-  if (!modules.success) assert.fail(JSON.stringify(modules.errors));
+  const { body, parts } = readPolygonFigure(compiler, human);
+  const { skeleton } = body;
   const take: sdkPlay.IPlayed = sdkPlay(
     "an edited person crosses",
     compiler,
     sdkStage(compiler, {
       id: "export-walker",
-      location,
       end: sdkFrames.moment("crosses/end"),
       people: [{ human, at: { x: 0, z: 0 } }],
       statements: [
         sdkWalk({
           id: "crosses",
           person: subject,
-          location,
           from: sdkFrames.moment("start"),
           at: { x: 0, z: 0 },
           metres: 2,
@@ -73,7 +60,7 @@ export function createExportWalker(
       ],
     }),
   );
-  const mesh: IAutoMovieMesh = exportPolygonMesh(skeleton, modules.value);
+  const mesh: IAutoMovieMesh = exportPolygonMesh(skeleton, parts);
   const model: IAutoMovieModel = {
     id: subject,
     name: null,

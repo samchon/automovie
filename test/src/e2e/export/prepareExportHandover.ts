@@ -56,7 +56,6 @@ export function prepareExportHandover(
     compiler,
     sdkStage(compiler, {
       id: "export-handover",
-      location,
       end: moment("hands/end", 0.3),
       people: [
         { id: "a", human, at: { x: 0, z: 0 } },
@@ -71,11 +70,10 @@ export function prepareExportHandover(
       ],
       things: [{ model: bottle, at: SPOT }],
       statements: [
-        sdkStand("a", location, null),
-        sdkStand("b", location, null),
+        sdkStand("a", null),
+        sdkStand("b", null),
         AutoMovieMotionHandling.pickUp({
           id: "picks",
-          location,
           from: moment("start", 0.3),
           support: {
             a: on("table", "top"),
@@ -97,7 +95,6 @@ export function prepareExportHandover(
         }),
         AutoMovieMotionExchange.handOver({
           id: "hands",
-          location,
           from: moment("picks/lifts"),
           grip: null,
           receives: UNSTATED,

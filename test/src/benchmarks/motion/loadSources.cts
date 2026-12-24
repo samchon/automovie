@@ -34,7 +34,6 @@ interface ISources {
 const SHARED: readonly string[] = [
   "test/src/benchmarks/motion",
   "test/src/fixtures/e2e-template-sdk/internal",
-  "test/src/internal/people",
 ];
 
 /**

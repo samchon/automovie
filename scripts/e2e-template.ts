@@ -107,25 +107,14 @@ function checkStandaloneLauncher(
 }
 
 /*
- * Copy the SDK cases and their shared person fixture into the production test
- * tree with their relative paths intact.
+ * Copy the SDK cases into the production test tree.
  */
 function copySdkCases(workspace: string, production: string): void {
-  const source: string = path.join(workspace, "test", "src");
-  const target: string = path.join(production, "test");
-  const sdk: string = path.join("features", "sdk");
   fs.cpSync(
-    path.join(source, "fixtures", "e2e-template-sdk"),
-    path.join(target, sdk),
+    path.join(workspace, "test", "src", "fixtures", "e2e-template-sdk"),
+    path.join(production, "test", "features", "sdk"),
     { recursive: true },
   );
-  const people: string = path.join("internal", "people");
-  fs.mkdirSync(path.join(target, people), { recursive: true });
-  for (const file of ["M_AVERAGE.ts", "IMotionHumanPerson.ts"])
-    fs.copyFileSync(
-      path.join(source, people, file),
-      path.join(target, people, file),
-    );
 }
 
 /* Use each public package's normal publish configuration. */

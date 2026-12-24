@@ -2,7 +2,6 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieCompilerLocation,
   IAutoMovieInstantReference,
   IAutoMovieRigidTransform,
   IAutoMovieStaging,
@@ -42,11 +41,6 @@ import { sdkWalk } from "./internal/sdkWalk";
  */
 export function test_sdk_motion_compose(): void {
   const { moment, near, on, stood, UNSTATED } = sdkFrames;
-  const location: IAutoMovieCompilerLocation = {
-    file: "test_sdk_motion_compose.ts",
-    line: 43,
-    column: 1,
-  };
   const within: number = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
   const beat: number = (2 * 60) / 90;
   // A vertical palm halfway between both, whose fingers point at the partner.
@@ -73,7 +67,6 @@ export function test_sdk_motion_compose(): void {
       ({ when: index === 0 ? 0 : 0.3, values: [{ of: "head", axis, value }] }));
     return AutoMovieMotionPosture.play({
       id,
-      location,
       from,
       body: "b",
       pace: { type: "keyed" },
@@ -84,27 +77,27 @@ export function test_sdk_motion_compose(): void {
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
     const staging: IAutoMovieStaging = sdkStage(compiler, {
-      id: "sdk-compose", location, end: moment("offers/end", 0.3),
+      id: "sdk-compose", end: moment("offers/end", 0.3),
       people: [
         { human: sdkBody("a"), at: { x: 0, z: 0 } },
         { human: sdkBody("b"), at: { x: 0, z: 1.3, facing: 180 } },
       ],
       statements: [
-        { type: "instant", id: "beat", location, at: { type: "second", second: beat } },
+        { type: "instant", id: "beat", at: { type: "second", second: beat } },
         AutoMovieMotionPosture.layOver({
-          id: "breathes", location, from: moment("start"), lasts: null, ramp: 1,
+          id: "breathes", from: moment("start"), lasts: null, ramp: 1,
           on: [{ type: "coordinate", coordinate: { body: "a", of: "chest", axis: "flexion" }, factor: -1 }],
           law: { type: "wave", period: 4, sines: [{ amplitude: 1, phase: 0 }] },
         }),
-        sdkStand("a", location, moment("closes/begin")),
-        sdkStand("b", location, null),
+        sdkStand("a", moment("closes/begin")),
+        sdkStand("b", null),
         sdkWalk({
-          id: "closes", person: "a", location, from: moment("start", 0.5),
+          id: "closes", person: "a", from: moment("start", 0.5),
           at: { x: 0, z: 0 }, metres: 0.5, steps: 2, seconds: 0.55, within,
         }),
         turnsHead("listens", moment("beat"), "abduction", [8, 8]),
         AutoMovieMotionContact.rest({
-          id: "palms", location, from: moment("closes/end"), arrives: 0.5, lasts: 0.3,
+          id: "palms", from: moment("closes/end"), arrives: 0.5, lasts: 0.3,
           a: on("a", "leftPalm"),
           // The fingers of both hands point the same way.
           b: on("a", "rightPalm"),
@@ -112,14 +105,14 @@ export function test_sdk_motion_compose(): void {
         }),
         // The left palm looks to the right with its fingers up, a hand's length before the chest.
         AutoMovieMotionReach.bring({
-          id: "raises", location, from: moment("palms/begin"), arrives: moment("palms/contact"), stays: moment("palms/end"),
+          id: "raises", from: moment("palms/begin"), arrives: moment("palms/contact"), stays: moment("palms/end"),
           end: on("a", "leftPalm"),
           target: { type: "offset", from: on("a", "chest"), by: { position: { x: 0, y: 0, z: 0.25 }, rotation: { x: -0.5, y: 0.5, z: 0.5, w: 0.5 } } },
           hold: near(20), stance: UNSTATED,
         }),
-        AutoMovieMotionReach.bring({ ...hangs("left"), id: "lowers", location, from: moment("palms/end") }),
+        AutoMovieMotionReach.bring({ ...hangs("left"), id: "lowers", from: moment("palms/end") }),
         AutoMovieMotionExchange.handshake({
-          id: "offers", location, from: moment("palms/end"), arrives: 0.5,
+          id: "offers", from: moment("palms/end"), arrives: 0.5,
           answer: { type: "refuses", dwell: 1 },
           offers: {
             end: on("a", "rightPalm"), target: { type: "offset", from: { type: "world" }, by: offered },

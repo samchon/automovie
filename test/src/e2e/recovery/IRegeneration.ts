@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieHumanParameters,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
@@ -21,11 +20,9 @@ export interface IRegeneration {
   /** World XYZ triples in metres in each polygon part's vertex order. */
   parts: Record<string, number[]>;
 
-  /** Rest rig and triangle order for exporting the regenerated modules. */
-  rig?: {
+  /** Rest rig, and the triangles and the carrier of each part. */
+  rig: {
     skeleton: IAutoMovieSkeleton;
-    modules: Record<string, { carrier: AutoMovieHumanoidBone; indices: number[] }>;
-    /** Registered coordinates with 90 degrees of left elbow flexion. */
-    bent: Record<string, number[]>;
+    parts: Record<string, { carrier: string; indices: number[] }>;
   };
 }

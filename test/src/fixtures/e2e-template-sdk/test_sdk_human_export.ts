@@ -8,7 +8,6 @@ import { AutoMovieHumanParameters } from "@automovie/human";
 import type {
   IAutoMovieClip,
   IAutoMovieCompilerFinding,
-  IAutoMovieCompilerLocation,
   IAutoMovieExportAdmission,
   IAutoMovieExportModel,
   IAutoMovieExportPrepared,
@@ -28,10 +27,10 @@ import type {
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import { M_AVERAGE } from "../../internal/people/M_AVERAGE";
 import { exportSource } from "./internal/exportSource";
 import { sdkBody } from "./internal/sdkBody";
 import { sdkFrames } from "./internal/sdkFrames";
+import { sdkParameters } from "./internal/sdkParameters";
 import { sdkPlay } from "./internal/sdkPlay";
 import { sdkStage } from "./internal/sdkStage";
 import { sdkWalk } from "./internal/sdkWalk";
@@ -43,7 +42,8 @@ import { sdkWalk } from "./internal/sdkWalk";
  * A missing clip must release its generation without authorizing delivery.
  */
 export async function test_sdk_human_export(): Promise<void> {
-  const input: IAutoMovieHumanParameters = structuredClone(M_AVERAGE.params);
+  const plain: IAutoMovieHumanParameters = sdkParameters("male");
+  const input: IAutoMovieHumanParameters = structuredClone(plain);
   input.head.face.intercanthalWidth += 4;
   const admitted: ReturnType<typeof AutoMovieHumanParameters.admit> =
     AutoMovieHumanParameters.admit(input);
@@ -93,19 +93,13 @@ export async function test_sdk_human_export(): Promise<void> {
   input.head.face.intercanthalWidth -= 4;
   assert.equal(
     admitted.value.parameters.head.face.intercanthalWidth,
-    M_AVERAGE.params.head.face.intercanthalWidth + 4,
+    plain.head.face.intercanthalWidth + 4,
   );
 
   const subject: string = "walker";
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-  const location: IAutoMovieCompilerLocation = {
-    file: "test_sdk_human_export.ts",
-    line: 101,
-    column: 3,
-  };
   const edited: IAutoMovieHumanInput = {
     ...sdkBody(subject),
-    location,
     parameters: restored.value.parameters,
   };
   const eyes = ["leftEye", "rightEye"] as const;
@@ -122,7 +116,7 @@ export async function test_sdk_human_export(): Promise<void> {
     return result.value;
   };
   const original: IAutoMovieHumanPoseProjection = projection(
-    sdkBody("original"),
+    { ...sdkBody("original"), parameters: plain },
   );
   const rig: IAutoMovieHumanPoseProjection = projection(edited);
   // The registered anatomical frame has +Z toward the person's left.
@@ -150,14 +144,12 @@ export async function test_sdk_human_export(): Promise<void> {
     compiler,
     sdkStage(compiler, {
       id: "sdk-human-export",
-      location,
       end: sdkFrames.moment("crosses/end"),
       people: [{ human: edited, at: { x: 0, z: 0 } }],
       statements: [
         sdkWalk({
           id: "crosses",
           person: subject,
-          location,
           from: sdkFrames.moment("start"),
           at: { x: 0, z: 0 },
           metres: 2,
@@ -215,7 +207,6 @@ export async function test_sdk_human_export(): Promise<void> {
     {
       type: "supplied-model",
       id: subject,
-      location: { file: "test_sdk_human_export.ts", line: 198, column: 3 },
       source: { type: "asset", model: asset },
     },
     { type: "scene" },

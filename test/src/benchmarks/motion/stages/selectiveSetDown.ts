@@ -56,7 +56,6 @@ export function selectiveSetDown(compiler: AutoMovieCompiler): IMotionStage {
     declarations: [human, bench, cube],
     staging: sdkStage(compiler, {
       id: "two-dice",
-      location: LOCATION,
       end: moment("places keeper/end", 0.3),
       people: [{ human, at: { x: 0, z: 0 } }],
       things: [
@@ -66,19 +65,17 @@ export function selectiveSetDown(compiler: AutoMovieCompiler): IMotionStage {
         lies("other", OTHER),
       ],
       statements: [
-        sdkStand(human.id, LOCATION, null),
+        sdkStand(human.id, null),
 
         AutoMovieMotionHandling.pickUp({
           ...takes("left", "other", OTHER, 0.06),
           id: "takes other",
-          location: LOCATION,
           from: moment("start", 0.3),
           holds: null,
           stays: null,
         }),
         AutoMovieMotionSelectiveSetDown.stage({
           id: "sorts",
-          location: LOCATION,
           from: moment("takes other/end"),
           stowed: 0.5,
           takes: takes("right", "keeper", KEEPER, 0.06),
@@ -117,7 +114,6 @@ export function selectiveSetDown(compiler: AutoMovieCompiler): IMotionStage {
         }),
         AutoMovieMotionHandling.putDown({
           id: "places keeper",
-          location: LOCATION,
           from: moment("sorts/end", 0.2),
           grip: null,
           place: {
@@ -254,7 +250,6 @@ function demands(
   return {
     type: "condition",
     id,
-    location: LOCATION,
     when: { type: "moment", at },
     that: { type: "within", measure, within },
     required: true,

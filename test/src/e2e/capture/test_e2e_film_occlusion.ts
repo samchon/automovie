@@ -73,12 +73,11 @@ export async function test_e2e_film_occlusion(): Promise<void> {
     }
 
     // The film's own steps are few, so they answer for the mean of the crease
-    // and of the open floor.
+    // and of the open floor, beside a wire as beside a wheel.
     const film: IFilmOcclusionReport.IContact[] = report.contact.filter((
       row,
-    ): boolean =>
-      row.film && row.radius >= FINGERTIP);
-    assert.ok(film.length > 0);
+    ): boolean => row.film);
+    assert.equal(film.length, sizes.size);
     for (const { radius, crease, open } of film) {
       assert.ok(
         Math.abs(crease) <= 0.05,
@@ -96,13 +95,3 @@ export async function test_e2e_film_occlusion(): Promise<void> {
 
 /** Two of the 255 levels of a picture, which is no visible difference. */
 const INVISIBLE: number = 2 / 255;
-
-/**
- * The smallest cylinder whose crease the film's own steps resolve, metres.
- *
- * @todo Ask each pixel of every size to stay within `INVISIBLE` at the film's
- *   steps, and drop this bound, when `render` spaces the steps by equal
- *   factors of the distance. Today they grow with its square, and too few of
- *   them meet something as small as a wire.
- */
-const FINGERTIP: number = 0.008;

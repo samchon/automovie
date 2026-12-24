@@ -58,7 +58,7 @@ export declare namespace sdkCruise {
 }
 
 function straight(
-  { location, bodies }: IAutoMovieStaging,
+  { bodies }: IAutoMovieStaging,
   { body, speed, seconds }: sdkCruise.IGoes,
 ): IAutoMovieStagingStatement {
   const place = bodies.find(({ id }) => id === body)?.start?.place;
@@ -72,7 +72,6 @@ function straight(
   return {
     type: "path",
     id: `${body} goes`,
-    location,
     during: { type: "interval", from: start, to: end },
     pace: { type: "keyed" },
     course: {

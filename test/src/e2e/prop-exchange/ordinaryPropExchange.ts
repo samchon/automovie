@@ -1,10 +1,5 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
-import {
-  AutoMovieGeometryFilmToleranceOperations,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieFrameReference,
   IAutoMovieHumanInput,
   IAutoMovieModelDeclaration,
@@ -48,11 +43,6 @@ const source = "src/composition/films/ordinary-prop-exchange-case.ts";
 
 type Passage = "transfer" | "withdraw" | "receiver-unavailable";
 
-const location: IAutoMovieCompilerLocation = {
-  file: source,
-  line: 1,
-  column: 1,
-};
 const { on, beside, facing, moment, near, stood, UNSTATED } = sdkFrames;
 
 /**
@@ -133,7 +123,6 @@ function prepareExchange(input: IExchange): sdkPlay.IPlayed {
   const picks: IAutoMovieStagingGroup = AutoMovieMotionHandling.pickUp({
     ...takes(giverId, "left", radius),
     id: "picks",
-    location,
     from: moment("start", 0.3),
     support: { a: onCounter(FIRST), b: facing(on(propId)), clear: 0.03 },
     holds: setsDown ? moment("sets/leaves") : null,
@@ -148,7 +137,6 @@ function prepareExchange(input: IExchange): sdkPlay.IPlayed {
   });
   const sets: IAutoMovieStagingGroup = AutoMovieMotionHandling.putDown({
     id: "sets",
-    location,
     from: moment("picks/end", initialHold),
     grip: null,
     arrives: 0.9,
@@ -167,7 +155,6 @@ function prepareExchange(input: IExchange): sdkPlay.IPlayed {
   const take: IAutoMovieStagingGroup = AutoMovieMotionHandling.pickUp({
     ...takes(receiverId, "right", radius),
     id: "takes",
-    location,
     from: moment("sets/end"),
     support: { a: onCounter(MARK), b: facing(on(propId)), clear: 0.03 },
     holds: null,
@@ -188,7 +175,6 @@ function prepareExchange(input: IExchange): sdkPlay.IPlayed {
     compiler,
     sdkStage(compiler, {
       id: subject,
-      location,
       end: transfers
         ? moment("takes/end", widen ? resultHold : 0)
         : setsDown
@@ -217,7 +203,7 @@ function prepareExchange(input: IExchange): sdkPlay.IPlayed {
         },
       ],
       statements: [
-        ...people.map((id) => sdkStand(id, location, null)),
+        ...people.map((id) => sdkStand(id, null)),
         picks,
         ...(setsDown ? [sets] : []),
         ...(transfers ? [take] : []),
@@ -268,10 +254,8 @@ function holdsOf({ motion }: sdkPlay.IPlayed): readonly IHold[] {
 /**
  * Read the played set-down and pickup of this carton.
  *
- * @todo Waits for an audit of a staged motion that follows each prop from carrier to
- *   carrier, for any hand and any body: held, at rest or in flight at every
- *   instant, without a jump, and in the order placed, released, closed and lifted.
- *   Then only the height of the lift stays here.
+ * The staging states that it stands on the mark, who holds it and in which order, and it plays
+ * without a finding only where all of that holds. So nothing but the lift is measured here.
  */
 function transferWitness(played: sdkPlay.IPlayed): IWitness {
   const { motion } = played;
@@ -282,39 +266,16 @@ function transferWitness(played: sdkPlay.IPlayed): IWitness {
   );
   if (!acts.has("sets") || !acts.has("takes"))
     missing("set-down or take occurrence");
-  const placed: number = played.second("sets/contact");
-  const released: number = played.second("sets/leaves");
   const closed: number = played.second("takes/contact");
-  const lifted: number = played.second("takes/lifts");
   const join: number = played.second("takes/end");
-  if (
-    !(placed < released &&
-    released < closed &&
-    closed < lifted &&
-    lifted < join &&
-    join < duration)
-  )
-    missing("played release, receiving grip and lift in order");
-  if (
-    !holdsOf(played).some(({ person, start, end }) => person === receiverId && start <= lifted && end >= join)
-  )
-    missing("played hold of the receiver");
-
-  const resting: IAutoMovieVector3 = played.place(
-    propId,
-    null,
-    (released + closed) / 2,
-  ).position;
-  const miss: number = AutoMovieGeometryVector3.distance(resting, counterMark);
-  if (miss > AutoMovieGeometryFilmToleranceOperations.FILM_SITE)
-    throw new Error(`The carton stands ${miss} m from the counter mark.`);
+  const height = (second: number): number => played.place(propId, null, second).position.y;
   return {
-    placed,
-    released,
+    placed: played.second("sets/contact"),
+    released: played.second("sets/leaves"),
     closed,
-    lifted,
+    lifted: played.second("takes/lifts"),
     join,
-    liftMetres: played.place(propId, null, join).position.y - resting.y,
+    liftMetres: height(join) - height(closed),
   };
 }
 

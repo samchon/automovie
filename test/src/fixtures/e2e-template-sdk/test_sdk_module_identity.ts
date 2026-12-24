@@ -45,7 +45,6 @@ export function test_sdk_module_identity(): void {
       {
         type: "supplied-model",
         id: "triangle",
-        location: { file: "test_sdk_module_identity.ts", line: 34, column: 5 },
         source: {
           type: "asset",
           model: {

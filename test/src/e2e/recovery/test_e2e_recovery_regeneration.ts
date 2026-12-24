@@ -7,8 +7,7 @@ import {
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 
-import { F_AVERAGE_PARAMETERS } from "../../fixtures/e2e-template-sdk/internal/F_AVERAGE_PARAMETERS";
-import { M_AVERAGE } from "../../internal/people/M_AVERAGE";
+import { sdkParameters } from "../../fixtures/e2e-template-sdk/internal/sdkParameters";
 import type { IRegeneration } from "./IRegeneration";
 import { checkAssembledWaist } from "./checkAssembledWaist";
 import { checkEditedExport } from "./checkEditedExport";
@@ -94,15 +93,16 @@ export async function test_e2e_recovery_regeneration(): Promise<void> {
 /** Keep only the public proposals for the child. The original mesh stays in the parent. */
 function fitSubjects() {
   const face: Photo.IPhotoFace = createRecoveryPortrait();
+  const { extremities, ...person } = sdkParameters("female");
   const head = {
-    ...M_AVERAGE.params.head,
+    ...person.head,
     faceWidth: 140,
     mandibularWidth: 104,
   };
   const baseline: HumanPhoto.IBaseline = {
     head,
     sex: "female",
-    extremities: F_AVERAGE_PARAMETERS.extremities,
+    extremities,
   };
   const request: Photo.IPhotoFitRequest = {
     baseline,

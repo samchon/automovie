@@ -36,20 +36,21 @@ export async function checkPropDeliveries(
     await page.addScriptTag({ content: script.outputFiles[0]!.text });
     for (const prop of props) {
       for (const format of ["glb", "gltf"] as const) {
-        const directory = origin + prop.model.id + "/" + format + "/";
+        const directory = origin + prop.played.model.id + "/" + format + "/";
         await checkPropPlayback(prop, format, `Three r${REVISION}`, async (
           delivery,
           keys,
           probes,
           pointers,
+          tracks,
         ) => {
           files.clear();
           for (const file of delivery)
             files.set(directory + file.name, file.bytes);
-          const args = JSON.stringify([directory + "scene." + format, keys, probes, pointers]);
+          const args = JSON.stringify([directory + "scene." + format, keys, probes, pointers, tracks]);
           const readers = [await page.evaluate<number[][]>(`Reader.readExportProp(...${args})`)];
           if (format === "glb") {
-            const node = await readExportProp(Uint8Array.from(delivery[0]!.bytes).buffer, keys, probes, pointers);
+            const node = await readExportProp(Uint8Array.from(delivery[0]!.bytes).buffer, keys, probes, pointers, tracks);
             readers.push(node);
           }
           return readers;

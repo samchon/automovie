@@ -1,12 +1,18 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
-/** Seek a relocated prop and measure the imported handle centres in world coordinates. */
+/**
+ * Seek a moving prop and measure its handles in world coordinates.
+ *
+ * @param tracks Channels that the clip was written with.
+ * @returns At each probe four numbers of the turn and three of the middle of each handle.
+ */
 export async function readExportProp(
   source: string | ArrayBuffer,
   keys: number[],
   probes: number[],
   pointers: readonly (readonly string[])[],
+  tracks: number,
 ): Promise<number[][]> {
   const loader = new GLTFLoader();
   const { parser, scene, animations } = await (typeof source === "string"
@@ -18,17 +24,14 @@ export async function readExportProp(
     if (
       scene.children.length !== 1 ||
       animations.length !== 1 ||
-      animations[0]!.tracks.length !== 2
+      animations[0]!.tracks.length !== tracks
     )
-      throw new Error("Expected one prop with translation and rotation.");
+      throw new Error("Expected one prop with every channel of its clip.");
     for (const track of animations[0]!.tracks)
       for (const t of keys)
         if (!track.times.includes(Math.fround(t)))
           throw new Error("Missing event at " + t);
-    const root = scene.children[0]!;
     scene.updateMatrixWorld(true);
-    const rootInverse = root.matrixWorld.clone().invert();
-    const localMatrix = new THREE.Matrix4();
     const vertex = new THREE.Vector3();
     const action = mixer.clipAction(animations[0]!).setLoop(THREE.LoopOnce, 1);
     action.clampWhenFinished = true;
@@ -41,36 +44,28 @@ export async function readExportProp(
         if (!mesh) throw new Error("Missing handle " + pointer);
         return mesh;
       });
-      if (parts.length === 1) {
-        const mesh = parts[0]!;
-        mesh.geometry.computeBoundingBox();
-        return {
-          anchor: mesh as THREE.Object3D,
-          center: mesh.geometry.boundingBox!.getCenter(new THREE.Vector3()),
-        };
-      }
+      // At rest the parts of a handle are where the model has them, so its middle moves with each of them.
       const box = new THREE.Box3();
       for (const mesh of parts) {
-        localMatrix.multiplyMatrices(rootInverse, mesh.matrixWorld);
         const positions = mesh.geometry.getAttribute("position");
         if (!positions) throw new Error("Missing handle positions");
-        for (let i = 0; i < positions.count; ++i) {
-          vertex.fromBufferAttribute(positions, i).applyMatrix4(localMatrix);
-          box.expandByPoint(vertex);
-        }
+        for (let i = 0; i < positions.count; ++i)
+          box.expandByPoint(vertex.fromBufferAttribute(positions, i).applyMatrix4(mesh.matrixWorld));
       }
+      const anchor: THREE.Object3D = parts[0]!;
       return {
-        anchor: root,
-        center: box.getCenter(new THREE.Vector3()),
+        anchor,
+        center: box.getCenter(new THREE.Vector3()).applyMatrix4(anchor.matrixWorld.clone().invert()),
       };
     });
     return probes.map((t) => {
       action.reset().play();
       mixer.setTime(t);
       scene.updateMatrixWorld(true);
-      const turn = root.getWorldQuaternion(new THREE.Quaternion());
-      return [...turn.toArray(), ...handles.flatMap(({ anchor, center }) =>
-        center.clone().applyMatrix4(anchor.matrixWorld).toArray())];
+      return handles.flatMap(({ anchor, center }) => [
+        ...anchor.getWorldQuaternion(new THREE.Quaternion()).toArray(),
+        ...center.clone().applyMatrix4(anchor.matrixWorld).toArray(),
+      ]);
     });
   } finally {
     mixer.stopAllAction();

@@ -1,7 +1,6 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieCompilerLocation,
   IAutoMovieDirections,
   IAutoMovieFrameReference,
   IAutoMovieHumanInput,
@@ -35,7 +34,6 @@ export function ropeTraverse(compiler: AutoMovieCompiler): IMotionStage {
     type: "model",
     id: "rope",
     name: "Level rope",
-    location: LOCATION,
     draw: { family: "rope", units: {} },
     parts: [
       {
@@ -123,10 +121,10 @@ export function ropeTraverse(compiler: AutoMovieCompiler): IMotionStage {
   return {
     declarations: [human, rope],
     staging: sdkStage(compiler, {
-      id: "rope-traverse", location: LOCATION, end: moment("crosses/holds"),
+      id: "rope-traverse", end: moment("crosses/holds"),
       people: [{ human, at: { x: 0, z: 0 } }], things: [{ model: rope, at: line, fixed: true }],
       statements: [AutoMovieMotionPassage.course({
-        id: "crosses", location: LOCATION, from: moment("start"),
+        id: "crosses", from: moment("start"),
         balanced: [{ bodies: [human.id], from: "begin", to: "grips" }],
         contacts: [
           sole("left"), sole("right"),
@@ -172,11 +170,6 @@ interface IMove {
 }
 
 const { on, beside, kept, moment } = sdkFrames;
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "test/src/benchmarks/motion/stages/ropeTraverse.ts",
-  line: 1,
-  column: 1,
-};
 const RADIUS: number = 0.015;
 
 /** Metres of each stride. The leading hand comes from 0.24 m to 0.75 m and then on to 1.19 m. */

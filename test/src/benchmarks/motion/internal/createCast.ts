@@ -58,7 +58,7 @@ const KINDS = {
   person: {
     spacing: { x: 1.5, z: 4 },
     acts: ({ modules: { sdkWalk, sdkFrames }, id, at }: IActs) => [sdkWalk({
-      id: `${id}Walks`, person: id, location: LOCATION, from: sdkFrames.moment("start"), at, metres: 1.25, steps: 4, seconds: 0.55, within: 0.02,
+      id: `${id}Walks`, person: id, from: sdkFrames.moment("start"), at, metres: 1.25, steps: 4, seconds: 0.55, within: 0.02,
     })],
   },
   /** A dog that trots through its place at one speed. */
@@ -66,13 +66,13 @@ const KINDS = {
     spacing: { x: 1.5, z: 9 }, speed: ({ sdkTrot }: createCast.IModules) => sdkTrot.SPEED,
     model: ({ archetypes }: createCast.IModules) =>
       archetypes.AutoMovieArchetypeDog.create({ id: "dog", location: LOCATION, mass: 22 }, 1),
-    acts: ({ modules: { sdkTrot }, id }: IActs) => [sdkTrot.steps({ id: `${id}Trots`, dog: id, location: LOCATION, strides: STRIDES })],
+    acts: ({ modules: { sdkTrot }, id }: IActs) => [sdkTrot.steps({ id: `${id}Trots`, dog: id, strides: STRIDES })],
   },
   /** A car that rolls straight on at walking pace. */
   car: {
     spacing: { x: 4, z: 12 }, speed: () => 3,
     model: ({ car }: createCast.IModules) => car("car"),
-    acts: ({ compiler, modules: { sdkDrive }, id, model }: IActs) => sdkDrive(compiler, model!, id, LOCATION).rolls,
+    acts: ({ compiler, modules: { sdkDrive }, id, model }: IActs) => sdkDrive(compiler, model!, id).rolls,
   },
 } as const satisfies Readonly<Record<string, IKind>>;
 
@@ -118,7 +118,6 @@ export function createCast(
   const seconds: number = STRIDES * sdkTrot.STRIDE;
   const staging = sdkStage(compiler, {
     id: "cast",
-    location: LOCATION,
     end: sdkFrames.moment("start", seconds),
     floor: 10 + Math.max(...subjects.flatMap(({ at }: ISubject): number[] => [at.x, at.z])) + spacing.z,
     people: subjects.flatMap(({ id, model, at }: ISubject) =>

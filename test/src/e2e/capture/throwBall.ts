@@ -2,13 +2,10 @@ import type { IAutoMovieStaging } from "@automovie/interface";
 
 import { THROWN } from "./THROWN";
 
-const LOCATION = { file: "throwBall.ts", line: 1, column: 1 } as const;
-
 /** A ball that is thrown up and flies freely until the end. */
 export const throwBall: IAutoMovieStaging = {
   type: "staging",
   id: "flight",
-  location: LOCATION,
   tolerance: { distance: THROWN.distance, angle: 0.1, time: 0.001 },
   gravity: THROWN.gravity,
   clearance: null,
@@ -16,11 +13,9 @@ export const throwBall: IAutoMovieStaging = {
   bodies: [
     {
       id: "ball",
-      location: LOCATION,
       rig: {
         type: "rig",
         id: "ball",
-        location: LOCATION,
         links: [
           {
             id: "ball",
@@ -45,7 +40,6 @@ export const throwBall: IAutoMovieStaging = {
     {
       type: "instant",
       id: "end",
-      location: LOCATION,
       at: { type: "second", second: THROWN.end },
     },
   ],

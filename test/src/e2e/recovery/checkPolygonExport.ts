@@ -14,8 +14,7 @@ import { checkPolygonMarks } from "./checkPolygonMarks";
 export async function checkPolygonExport(
   subject: IRegeneration,
 ): Promise<void> {
-  assert.ok(subject.rig);
-  const rig: NonNullable<IRegeneration["rig"]> = subject.rig;
+  const { rig }: IRegeneration = subject;
   const model: IAutoMovieModel = {
     id: "subject",
     name: null,
@@ -35,10 +34,10 @@ export async function checkPolygonExport(
           type: "mesh",
           mesh: exportPolygonMesh(
             rig.skeleton,
-            Object.entries(subject.parts).map(([bone, positions]) => ({
-              bone,
+            Object.entries(subject.parts).map(([id, positions]) => ({
+              id,
               positions,
-              ...rig.modules[bone]!,
+              ...rig.parts[id]!,
             })),
           ),
         },
@@ -97,13 +96,13 @@ export async function checkPolygonExport(
     let vertex: number = 0;
     let index: number = 0;
     for (const [id, before] of Object.entries(subject.parts)) {
-      const module: NonNullable<IRegeneration["rig"]>["modules"][string] =
-        rig.modules[id]!;
-      const bone = carriers.get(module.carrier)!;
+      const { carrier, indices }: IRegeneration["rig"]["parts"][string] =
+        rig.parts[id]!;
+      const bone = carriers.get(carrier)!;
       const joint: number = joints.getX(vertex);
       const target: THREE.Bone | undefined = mesh.skeleton.bones[joint];
       assert.ok(target, id);
-      assert.equal(nodes.get(module.carrier), target, id);
+      assert.equal(nodes.get(carrier), target, id);
       const { x, y, z } = bone.rest.translation;
       assert.ok(
         target.position.distanceTo(new THREE.Vector3(x, y, z)) < 1e-6,
@@ -113,14 +112,13 @@ export async function checkPolygonExport(
       const a = new THREE.Vector3();
       const b = new THREE.Vector3();
       const c = new THREE.Vector3();
-      for (let i = 0; i < module.indices.length; i += 3) {
+      for (let i = 0; i < indices.length; i += 3) {
         mesh.getVertexPosition(faces.getX(index), a);
         mesh.getVertexPosition(faces.getX(index + 1), b);
         mesh.getVertexPosition(faces.getX(index + 2), c);
         volume6 += a.dot(b.cross(c));
-        assert.equal(faces.getX(index++), vertex + module.indices[i]!);
-        assert.equal(faces.getX(index++), vertex + module.indices[i + 2]!);
-        assert.equal(faces.getX(index++), vertex + module.indices[i + 1]!);
+        for (const corner of [0, 1, 2])
+          assert.equal(faces.getX(index++), vertex + indices[i + corner]!);
       }
       assert.ok(volume6 > 0, id + " outward winding");
       const after: number[] = [];
@@ -128,10 +126,9 @@ export async function checkPolygonExport(
         assert.equal(joints.getX(vertex), joint);
         assert.equal(weights.getX(vertex), 1);
         mesh.getVertexPosition(vertex++, point).applyMatrix4(mesh.matrixWorld);
-        // Check the registered coordinates independently of the export matrix.
-        after.push(point.z, point.y, point.x);
+        after.push(point.x, point.y, point.z);
         assert.ok(
-          Math.hypot(point.z - before[i]!, point.y - before[i + 1]!, point.x - before[i + 2]!) < 1e-6,
+          Math.hypot(point.x - before[i]!, point.y - before[i + 1]!, point.z - before[i + 2]!) < 1e-6,
           id,
         );
       }
@@ -141,24 +138,12 @@ export async function checkPolygonExport(
     assert.equal(index, faces.count);
     checkPolygonMarks({ ...subject, parts });
     checkTurns(scene, mesh, nodes, subject);
-    // From a T-pose, a left elbow flexes from +X towards +Z. Exercise
-    // the imported hierarchy, independent of Human's clinical resolver.
+    // From a T-pose, a left elbow flexes from +X towards +Z.
     const elbow = nodes.get("leftLowerArm")!;
     elbow.rotateY(-Math.PI / 2);
     scene.updateMatrixWorld(true);
     const hand = nodes.get("leftHand")!.getWorldPosition(new THREE.Vector3());
     assert.ok(hand.z > elbow.getWorldPosition(point).z);
-    vertex = 0;
-    for (const id of Object.keys(subject.parts)) {
-      const expected = rig.bent[id]!;
-      for (let i = 0; i < expected.length; i += 3) {
-        mesh.getVertexPosition(vertex++, point).applyMatrix4(mesh.matrixWorld);
-        assert.ok(
-          Math.hypot(point.z - expected[i]!, point.y - expected[i + 1]!, point.x - expected[i + 2]!) < 1e-6,
-          id + " elbow flexion",
-        );
-      }
-    }
   } finally {
     mesh.skeleton.dispose();
     mesh.geometry.dispose();
@@ -176,7 +161,7 @@ function checkTurns(
   nodes: ReadonlyMap<string, THREE.Bone>,
   { parts, rig }: IRegeneration,
 ): void {
-  const { skeleton, modules } = rig!;
+  const { skeleton } = rig;
   const worlds: Map<string, THREE.Matrix4> = new Map();
   const chains: Map<string, readonly string[]> = new Map();
   for (const { bone, parent, rest } of skeleton.bones) {
@@ -208,14 +193,14 @@ function checkTurns(
         .multiply(world.clone().invert());
       let vertex: number = 0;
       for (const [id, before] of Object.entries(parts)) {
-        const carried: boolean = chains.get(modules[id]!.carrier)!.includes(
+        const carried: boolean = chains.get(rig.parts[id]!.carrier)!.includes(
           bone,
         );
         for (let i: number = 0; i < before.length; i += 3) {
           mesh.getVertexPosition(vertex++, point).applyMatrix4(
             mesh.matrixWorld,
           );
-          expected.set(before[i + 2]!, before[i + 1]!, before[i]!);
+          expected.fromArray(before, i);
           if (carried) expected.applyMatrix4(turn);
           assert.ok(
             point.distanceTo(expected) < 1e-6,

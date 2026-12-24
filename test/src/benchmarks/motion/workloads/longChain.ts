@@ -1,18 +1,9 @@
-import type {
-  IAutoMovieCompilerLocation,
-  IAutoMovieInstantReference,
-} from "@automovie/interface";
+import type { IAutoMovieInstantReference } from "@automovie/interface";
 
 import type { IMotionWorkload } from "../IMotionWorkload.ts";
 import { PERFORMANCE_FIELDS } from "../internal/PERFORMANCE_FIELDS.ts";
 import { loadCast } from "../internal/loadCast.ts";
 import { measureStaging } from "../internal/measureStaging.ts";
-
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "test/src/benchmarks/motion/workloads/longChain.ts",
-  line: 1,
-  column: 1,
-};
 
 /** One person whose acts of a second each follow each other, which costs what the chain costs and nothing else. */
 export const longChain: IMotionWorkload<loadCast.ISource> = {
@@ -41,7 +32,6 @@ export const longChain: IMotionWorkload<loadCast.ISource> = {
             declarations: [person],
             staging: sdkStage(compiler, {
               id: "long-chain",
-              location: LOCATION,
               people: [{ human: person, at: { x: 0, z: 0 } }],
               end: moment(`stands${count - 1}/end`),
               statements: Array.from(
@@ -49,7 +39,6 @@ export const longChain: IMotionWorkload<loadCast.ISource> = {
                 (_: unknown, index: number) =>
                   motions.AutoMovieMotionContact.bear({
                     id: `stands${index}`,
-                    location: LOCATION,
                     from: index === 0 ? start : moment(`stands${index - 1}/end`),
                     lasts: 1,
                     ends: [bears("leftSole"), bears("rightSole")],

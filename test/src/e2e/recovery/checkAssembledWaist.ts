@@ -27,14 +27,12 @@ export function checkAssembledWaist(
   parameters: IAutoMovieHumanParameters,
   views: readonly AutoMovieRecoveryPhoto.IPhotoMarks[],
 ): void {
-  const location = { file: "checkAssembledWaist.ts", line: 24, column: 3 };
   const input: IAutoMovieHumanConstructionInput = {
     type: "skin",
     id: "skin",
-    human: { type: "human", id: "subject", parameters, location },
+    human: { type: "human", id: "subject", parameters },
     detail: "coordinates",
     piecesChord: 0.001,
-    location,
   };
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {

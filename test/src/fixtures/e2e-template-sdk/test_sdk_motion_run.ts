@@ -28,15 +28,13 @@ export function test_sdk_motion_run(): void {
   try {
     const staging: IAutoMovieStaging = sdkStage(compiler, {
       id: "sdk-run",
-      location,
       end: moment("crosses/end", 0.5),
       people: [{ human: sdkBody("a"), at: { x: 0, z: 0 } }],
       statements: [
-        sdkStand("a", location, moment("crosses/begin")),
+        sdkStand("a", moment("crosses/begin")),
         sdkWalk({
           id: "crosses",
           person: "a",
-          location,
           from: moment("start", 0.5),
           at: { x: 0, z: 0 },
           metres: goal.z,

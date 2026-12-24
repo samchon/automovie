@@ -48,11 +48,10 @@ export function createExportCoat(
   const staging: IAutoMovieStaging = sdkCruise(
     sdkStage(compiler, {
       id: "export-coat",
-      location,
       end: sdkFrames.moment("start", STRIDES * stride),
       things: [{ model: dog, at: { x: 0, y: 0, z: 0 } }],
       statements: [
-        sdkTrot.steps({ id: "trots", dog: dog.id, location, strides: STRIDES }),
+        sdkTrot.steps({ id: "trots", dog: dog.id, strides: STRIDES }),
       ],
     }),
     [{ body: dog.id, speed, seconds: STRIDES * stride }],

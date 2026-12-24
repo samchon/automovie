@@ -92,7 +92,7 @@ export function test_sdk_motion_author(): void {
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
     const staging: IAutoMovieStaging = sdkStage(compiler, {
-      id: "sdk-author", location, end: moment("returns/end", 0.4),
+      id: "sdk-author", end: moment("returns/end", 0.4),
       people: [{ human: sdkBody("a"), at: { x: 0.4, z: 0.2, facing: 30 } }],
       // The button looks at the person, against the heading.
       blocks: [{
@@ -102,7 +102,7 @@ export function test_sdk_motion_author(): void {
           rotation: { x: -0.6830127018922193, y: 0.18301270189221933, z: 0.18301270189221933, w: 0.6830127018922193 },
         },
       }],
-      statements: [sdkStand("a", location, null), ...presses(0.01)],
+      statements: [sdkStand("a", null, location), ...presses(0.01)],
     });
     const played: sdkPlay.IPlayed = sdkPlay(
       "a pressed bell",
@@ -145,7 +145,7 @@ export function test_sdk_motion_author(): void {
       assert.ok(finding.fix.length > 0);
     };
     diagnose(
-      [...staging.statements, sdkStand("a", location, null)],
+      [...staging.statements, sdkStand("a", null, location)],
       "duplicate",
       "aStands",
     );

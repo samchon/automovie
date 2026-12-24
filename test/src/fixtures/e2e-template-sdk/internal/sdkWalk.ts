@@ -1,6 +1,5 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieCompilerLocation,
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
   IAutoMovieStagingGroup,
@@ -19,7 +18,7 @@ import type { sdkStage } from "./sdkStage";
  * ends.
  */
 export function sdkWalk(props: sdkWalk.IProps): IAutoMovieStagingGroup {
-  const { id, person, location, from, at: spot, metres, steps, seconds, within } = props;
+  const { id, person, from, at: spot, metres, steps, seconds, within } = props;
   const { on, beside, facing, kept, moment, near, stood } = sdkFrames;
   const { facing: heading = 0 } = spot;
   const floor: IAutoMovieFrameReference = on("floor", "top");
@@ -72,7 +71,7 @@ export function sdkWalk(props: sdkWalk.IProps): IAutoMovieStagingGroup {
   const swing: number = ((1 - SHARED) * seconds) / 2;
 
   return AutoMovieMotionPassage.course({
-    id, location, from,
+    id, from,
     contacts: [-1, 0, ...each].flatMap((
       step,
     ): readonly AutoMovieMotionPassage.ICourse.IContact[] => {
@@ -120,7 +119,6 @@ export declare namespace sdkWalk {
   export interface IProps {
     readonly id: string;
     readonly person: string;
-    readonly location: IAutoMovieCompilerLocation;
 
     /** When the weight begins to leave the first foot. The person has stood still until then. */
     readonly from: IAutoMovieInstantReference;

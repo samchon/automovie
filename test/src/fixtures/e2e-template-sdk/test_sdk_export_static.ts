@@ -48,7 +48,6 @@ export async function test_sdk_export_static(): Promise<void> {
     {
       type: "supplied-model",
       id: "box",
-      location: { file: "test_sdk_export_static.ts", line: 26, column: 3 },
       source: { type: "asset", model: asset },
     },
     { type: "scene" },

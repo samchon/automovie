@@ -11,11 +11,12 @@ import { sdkFrames } from "./sdkFrames";
  * A person stands in balance where the staging puts both feet, as the act `<person>Stands`.
  *
  * @param until When a further act takes over the feet. `null`, none does.
+ * @param location Where a finding shall say that the act is declared.
  */
 export function sdkStand(
   person: string,
-  location: IAutoMovieCompilerLocation,
   until: IAutoMovieInstantReference | null,
+  location?: IAutoMovieCompilerLocation,
 ): IAutoMovieStagingGroup {
   const start = sdkFrames.moment("start");
   const bears = (sole: string) => ({

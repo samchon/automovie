@@ -1,6 +1,5 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelProducts,
   IAutoMovieStagingGroup,
@@ -22,7 +21,6 @@ export function sdkDrive(
   compiler: AutoMovieCompiler,
   model: IAutoMovieModelDeclaration,
   body: string,
-  location: IAutoMovieCompilerLocation,
 ): sdkDrive.IDrive {
   const gear = compiler.model.product(model, { type: "runningGear" });
   if (!gear.success) throw new Error(JSON.stringify(gear.errors));
@@ -35,7 +33,6 @@ export function sdkDrive(
     rolls: wheels.map(({ spin }) =>
       AutoMovieMotionContact.roll({
         id: `${body} ${spin} rolls`,
-        location,
         from: sdkFrames.moment("start"),
         a: sdkFrames.on("floor", "top"),
         b: sdkFrames.on(body, `${spin}#tread`),

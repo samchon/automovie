@@ -37,13 +37,8 @@ export function createExportVehicle(
   declaration: IAutoMovieModelDeclaration,
   recipient: string,
 ): IExportVehicle {
-  const { id, location } = declaration;
-  const { wheels, rolls }: sdkDrive.IDrive = sdkDrive(
-    compiler,
-    declaration,
-    id,
-    location,
-  );
+  const { id } = declaration;
+  const { wheels, rolls }: sdkDrive.IDrive = sdkDrive(compiler, declaration, id);
   const driven = compiler.model.product(declaration, { type: "drivenParts" });
   if (!driven.success) assert.fail(JSON.stringify(driven.errors));
   const seconds: number = SECONDS.at(-1)!;
@@ -53,7 +48,7 @@ export function createExportVehicle(
     ...drawnModel(compiler, declaration), body: id, times: SECONDS,
     played: sdkPlay(`${id} drives`, compiler, sdkCruise({
       ...sdkStage(compiler, {
-        id: "export-vehicle", location, end: sdkFrames.moment("start", seconds),
+        id: "export-vehicle", end: sdkFrames.moment("start", seconds),
         things: [{ model: declaration, at: { x: 0, y: 0, z: 0 } }], statements: rolls,
       }),
       tolerance: TOLERANCE,
