@@ -39,11 +39,5 @@ export function createPlyoBoxArchetype(
       { terms: { board: 2, depth: -1 }, maximum: 0, reason: "The boards leave the box hollow." },
       { terms: { board: 2, height: -1 }, maximum: 0, reason: "The boards leave the box hollow." },
     ],
-    choices: {
-      kind: {
-        value: params.kind,
-        options: { wood: {} },
-      },
-    },
   }, params);
 }

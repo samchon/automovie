@@ -10,6 +10,7 @@ import type { AutoMovieArchetypeBarbell } from "../../models/gym/AutoMovieArchet
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { BARBELL_NAMES } from "./BARBELL_NAMES";
 
 /**
  * A steel bar with a sleeve at each end and the discs loaded on them.
@@ -92,7 +93,7 @@ export function declareBarbell(
   const seat = params.load === 0 ? face : sum(face, stack);
   return {
     type: "model", location: params.location, id: params.id ?? "barbell",
-    name: params.kind === "mens" ? "men's barbell" : "women's barbell",
+    name: BARBELL_NAMES[params.kind],
     draw,
     parts: [
       ...pieces,

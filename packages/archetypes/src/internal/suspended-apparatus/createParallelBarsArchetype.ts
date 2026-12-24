@@ -6,6 +6,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { PARALLEL_BARS_BANDS } from "./PARALLEL_BARS_BANDS";
+import { PARALLEL_BARS_FORMS } from "./PARALLEL_BARS_FORMS";
 import { PARALLEL_BARS_UNITS } from "./PARALLEL_BARS_UNITS";
 import { declareParallelBars } from "./declareParallelBars";
 
@@ -22,7 +23,11 @@ export function createParallelBarsArchetype(
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeParallelBars.Affordance, Dimension> {
   const { id, location, kind, ...fixed } = params;
   const stated: Readonly<Partial<Record<Dimension, number>>> = fixed;
-  const dips = kind === "dipStation";
+  const form = PARALLEL_BARS_FORMS[kind];
+  const bands = PARALLEL_BARS_BANDS[kind];
+  const published = statedOrPublished<Dimension>(bands, PARALLEL_BARS_UNITS, stated);
+  /** A norm measures the rail's upper edge; without one the author measures its axis. */
+  const edged = bands.top !== undefined;
   const measured = "Measured assembly dimension.";
   const upright = quantity<Dimension>("upright");
   return declareParallelBars({
@@ -30,25 +35,21 @@ export function createParallelBarsArchetype(
     units: PARALLEL_BARS_UNITS,
     seed,
     fixed: stated,
-    limits: authoredLimits<Dimension>(PARALLEL_BARS_UNITS, {
-      upright: measured, spacing: measured, mass: "Weighed apparatus.",
-      ...(stated.girder === undefined ? {} : { girder: measured }),
-      ...(dips
-        ? {
-            length: measured, diameter: measured, height: measured, posts: measured,
-            ...(stated.foot === undefined ? {} : { foot: measured }),
-          }
-        : {}),
-    }),
+    bands: published.bands,
+    limits: {
+      ...authoredLimits<Dimension>(PARALLEL_BARS_UNITS, {
+        upright: measured, spacing: measured, mass: "Weighed apparatus.",
+        ...(stated.girder === undefined ? {} : { girder: measured }),
+        ...(form.feet && stated.foot !== undefined ? { foot: measured } : {}),
+        ...(edged ? {} : { length: measured, diameter: measured, height: measured, posts: measured }),
+      }),
+      ...published.limits,
+    },
     laws: {
       ...(stated.girder === undefined ? { girder: scaled(GIRDER_RADII, upright) } : {}),
-      ...(dips
-        ? {
-            rise: scaled(1, quantity<Dimension>("diameter")),
-            ...(stated.foot === undefined ? { foot: scaled(FOOT_RADII, upright) } : {}),
-          }
-        // The norm measures the rail's upper edge.
-        : { height: difference(quantity<Dimension>("top"), scaled(0.5, quantity<Dimension>("rise"))) }),
+      ...(form.oval ? {} : { rise: scaled(1, quantity<Dimension>("diameter")) }),
+      ...(form.feet && stated.foot === undefined ? { foot: scaled(FOOT_RADII, upright) } : {}),
+      ...(edged ? { height: difference(quantity<Dimension>("top"), scaled(0.5, quantity<Dimension>("rise"))) } : {}),
     },
     // @todo A post's flat head must meet its round rail from below. It waits for geometry
     // to rest an end on a round part: its relation reads flat faces only.
@@ -58,11 +59,8 @@ export function createParallelBarsArchetype(
     choices: {
       kind: {
         value: kind,
-        options: {
-          dipStation: { bands: PARALLEL_BARS_BANDS.dipStation },
-          parallelBars: statedOrPublished<Dimension>(PARALLEL_BARS_BANDS.parallelBars, PARALLEL_BARS_UNITS, stated),
-        },
+        options: { dipStation: {}, parallelBars: {} },
       },
     },
-  }, params);
+  }, params, form);
 }

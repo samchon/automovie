@@ -26,11 +26,5 @@ export function createDumbbellArchetype(
       mass: { ...length, unit: "kg", source: "Complete dumbbell mass." },
       squat: { ...length, unit: "", source: "Measured head thickness per radius." },
     },
-    choices: {
-      kind: {
-        value: params.kind,
-        options: { fixed: {} },
-      },
-    },
   }, params);
 }

@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import { RACK_BANDS } from "../../internal/load-models/RACK_BANDS";
-import { RACK_KINDS } from "../../internal/load-models/RACK_KINDS";
 import { RACK_UNITS } from "../../internal/load-models/RACK_UNITS";
 import { createRack } from "../../internal/load-models/createRack";
 
@@ -40,8 +39,7 @@ export namespace AutoMovieArchetypeRack {
   export type Kind = "squat";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = RACK_KINDS;
-
+  export const KINDS: readonly Kind[] = ["squat"];
 
   /**
    * The affordance ids: `rest`, where a bar laid on both hooks has its middle,
@@ -113,8 +111,8 @@ export namespace AutoMovieArchetypeRack {
     rear?: number;
     /** An arm under each hook that catches the bar; none when absent. */
     safety?: ISafety;
-    /** Which rack. */
-    kind: Kind;
+    /** Which rack. There is one kind, so nothing depends on it. */
+    kind?: Kind;
 
     /** The model's id, unique in a scene; `rack` when absent. */
     id?: string;

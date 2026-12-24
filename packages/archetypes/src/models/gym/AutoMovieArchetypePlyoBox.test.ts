@@ -10,7 +10,7 @@ import { AutoMovieArchetypePlyoBox } from "./AutoMovieArchetypePlyoBox";
 
 const location = { file: "src/models/gym/AutoMovieArchetypePlyoBox.test.ts", line: 12, column: 18 };
 /** An author's own low, wide step of thick boards. */
-const step = { kind: "wood", height: 0.22, width: 1.1, depth: 0.4, mass: 14, board: 0.03 } as const;
+const step = { height: 0.22, width: 1.1, depth: 0.4, mass: 14, board: 0.03 } as const;
 
 describe("AutoMovieArchetypePlyoBox", (): void => {
   test("stands a box of any size on the floor with its whole top to jump to", (): void => {

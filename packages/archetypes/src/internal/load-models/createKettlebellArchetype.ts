@@ -13,6 +13,9 @@ export function createKettlebellArchetype(
   AutoMovieArchetypeKettlebell.Affordance,
   AutoMovieArchetypeKettlebell.Dimension
 > {
+  const published = statedOrPublished<AutoMovieArchetypeKettlebell.Dimension>(
+    KETTLEBELL_BANDS.competition, KETTLEBELL_UNITS, params,
+  );
   return declareKettlebell({
     family: "kettlebell",
     units: KETTLEBELL_UNITS,
@@ -21,7 +24,9 @@ export function createKettlebellArchetype(
       height: params.height, diameter: params.diameter, mass: params.mass,
       window: params.window, handleDiameter: params.handleDiameter, base: params.base,
     },
+    bands: published.bands,
     limits: {
+      ...published.limits,
       diameter: { minimum: 0, maximum: null, open: "minimum", required: true, unit: "m", source: "Measured bell diameter." },
       window: { minimum: 0, maximum: null, open: "minimum", required: true, unit: "m", source: "Clear handle span." },
       ...(params.base === undefined ? {} : {
@@ -30,21 +35,6 @@ export function createKettlebellArchetype(
           source: "A flat foot narrower than the bell.",
         } as const,
       }),
-    },
-    // @todo A horn's lower end must lie in the body. It waits for geometry's relation of
-    // one end of a part to another part.
-    constraints: [
-      { terms: { window: 1, handleDiameter: 2, diameter: -1 }, maximum: 0, reason: "Both horns must meet the body." },
-    ],
-    choices: {
-      kind: {
-        value: params.kind,
-        options: {
-          competition: statedOrPublished<AutoMovieArchetypeKettlebell.Dimension>(
-            KETTLEBELL_BANDS.competition, KETTLEBELL_UNITS, params,
-          ),
-        },
-      },
     },
   }, params);
 }

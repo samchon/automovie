@@ -24,7 +24,7 @@ function prepare(seed: number) {
 const location = { file: "src/models/gym/AutoMovieArchetypeKettlebell.test.ts", line: 30, column: 18 };
 /** An author's own cast bell: small, thick in the handle and light. */
 const cast = {
-  kind: "competition", diameter: 0.17, window: 0.09, height: 0.22, handleDiameter: 0.036, mass: 8, base: 0.09,
+  diameter: 0.17, window: 0.09, height: 0.22, handleDiameter: 0.036, mass: 8, base: 0.09,
 } as const;
 
 describe("AutoMovieArchetypeKettlebell", (): void => {
@@ -51,7 +51,7 @@ describe("AutoMovieArchetypeKettlebell", (): void => {
   test("refuses horns beside the bell, a handle in it and a foot wider than it", (): void => {
     const create = (params: Partial<AutoMovieArchetypeKettlebell.IParams>) =>
       AutoMovieArchetypeKettlebell.create({ location, ...cast, ...params });
-    assertArchetypeRefused(create({ window: 0.1 }), /Both horns must meet the body/);
+    assertArchetypeRefused(create({ window: 0.1 }), /the y-max end of horn-\w+ reaches .* out of body/);
     assertArchetypeRefused(create({ height: 0.2 }), /handle enters .* into body/);
     assertArchetypeRefused(create({ base: 0.17 }), /foot narrower than the bell/);
   });

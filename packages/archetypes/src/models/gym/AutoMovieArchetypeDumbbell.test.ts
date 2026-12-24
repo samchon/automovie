@@ -21,7 +21,7 @@ describe("AutoMovieArchetypeDumbbell", (): void => {
     const radii: number[] = [];
     for (const params of SETS) {
       const { model, reader, affordance } = prepareArchetype(
-        AutoMovieArchetypeDumbbell.create({ location, kind: "fixed", ...params }),
+        AutoMovieArchetypeDumbbell.create({ location, ...params }),
       );
       const left = archetypeExtent(reader, "x", ["head-left"]);
       const right = archetypeExtent(reader, "x", ["head-right"]);

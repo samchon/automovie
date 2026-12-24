@@ -8,9 +8,9 @@ A steel ball has two straight horns with a round handle across them, and a flat 
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The horns stand one handle radius outside the hand's window, and the handle's axis one radius under the height. The two half grips are a quarter of the window from the middle. The product sheet of one 16 kg competition bell gives the height, handle and mass that the author leaves out. The model states that the handle clears the body. A row in `src/internal/load-models/createKettlebellArchetype.ts` still asks that both horns meet the body; geometry's relation of one end of a part to another part replaces it.
+The horns stand one handle radius outside the hand's window, and the handle's axis one radius under the height. The two half grips are a quarter of the window from the middle. The product sheet of one 16 kg competition bell gives the height, handle and mass that the author leaves out. The model states that the handle clears the body and that the lower end of each horn lies wholly in it. The compiler reads both from the built parts.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

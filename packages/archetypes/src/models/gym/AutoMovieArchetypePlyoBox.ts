@@ -61,8 +61,8 @@ export namespace AutoMovieArchetypePlyoBox {
     /** Thickness of the boards, metres; 3/4 inch when absent. */
     board?: number;
 
-    /** Which box. */
-    kind: Kind;
+    /** Which box. There is one kind, so nothing depends on it. */
+    kind?: Kind;
 
     /** The model's id, unique in a scene; `plyoBox` when absent. */
     id?: string;

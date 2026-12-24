@@ -10,6 +10,7 @@ import type { AutoMovieArchetypePullUpBar } from "../../models/gym/AutoMovieArch
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { PULL_UP_BAR_NAMES } from "./PULL_UP_BAR_NAMES";
 
 type Dimension = AutoMovieArchetypePullUpBar.Dimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
@@ -48,7 +49,7 @@ export function declarePullUpBar(
   });
   return {
     type: "model", location: params.location, id: params.id ?? "pullUpBar",
-    name: params.kind === "gym" ? "pull-up bar" : "horizontal bar",
+    name: PULL_UP_BAR_NAMES[params.kind],
     draw,
     parts: [
       {

@@ -83,6 +83,9 @@ export namespace AutoMovieArchetypeExerciseMat {
      */
     size?: IKindSizes[K];
 
+    /** Flat sRGB swatch of the mat; violet for yoga and dark grey for a gym when absent. */
+    color?: string;
+
     /** The model's id, unique in a scene; `exerciseMat` when absent. */
     id?: string;
   }

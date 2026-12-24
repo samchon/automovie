@@ -14,6 +14,6 @@ A named size brings the maker's own pair of length and width, never one from eac
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The unit tests lay out a mat of an author's own sizes, keep a catalogue mat's other measures when one is stated, rest two rolls on the floor, and refuse a hole wider than its roll. The mechanism tests read both gym sizes as pairs and weigh both yoga sizes. A gym case lays the yoga mat on the floor with its surface one thickness up. Until continuous integration runs them on this source, the section stays open.
+The unit tests lay out a mat of an author's own sizes, keep a catalogue mat's other measures when one is stated, take the author's colour, rest two rolls on the floor, and refuse a hole wider than its roll. The mechanism tests read both gym sizes as pairs and weigh both yoga sizes. A gym case lays the yoga mat on the floor with its surface one thickness up. Until continuous integration runs them on this source, the section stays open.
 
 - satisfied: false

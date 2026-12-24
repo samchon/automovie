@@ -162,7 +162,10 @@ export function declareKettlebell(
         ];
       }),
     ],
-    relations: [{ type: "apart", things: ["handle"], from: ["body"] }],
+    relations: [
+      { type: "apart", things: ["handle"], from: ["body"] },
+      { type: "inside", things: hands.map(({ name }) => ({ part: `horn-${name}`, end: "y-max" } as const)), of: "body" },
+    ],
     physics: { mass, material: "steel" },
   };
 }

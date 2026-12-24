@@ -10,6 +10,10 @@ import { AutoMovieArchetypePullUpBar } from "./AutoMovieArchetypePullUpBar";
 
 const location = { file: "src/models/gym/AutoMovieArchetypePullUpBar.test.ts", line: 12, column: 18 };
 const { gym, horizontalBar } = GYM_INPUTS.pullUpBar;
+/** The gymnastics norm's measures with the tolerance of each, metres. */
+const NORM = {
+  top: [2.79, 2.81], length: [2.39, 2.41], diameter: [0.0279, 0.0281], guySpan: [5.45, 5.55], guyDepth: [3.95, 4.05],
+} as const;
 /** An author's own low, thick bar for children, on small plates. */
 const low = {
   kind: "gym", height: 1.4, length: 0.9, diameter: 0.04, upright: 0.045, mass: 22, plate: 0.3, plateThickness: 0.006,
@@ -38,11 +42,10 @@ describe("AutoMovieArchetypePullUpBar", (): void => {
   });
 
   test("keeps the horizontal bar within the norm's tolerances and moves with each", (): void => {
-    const bands = AutoMovieArchetypePullUpBar.BANDS.horizontalBar;
-    for (const end of ["minimum", "maximum"] as const) {
-      const top = bands.top![end];
-      const diameter = bands.diameter![end];
-      const length = bands.length![end];
+    for (const end of [0, 1] as const) {
+      const top = NORM.top[end];
+      const diameter = NORM.diameter[end];
+      const length = NORM.length[end];
       const { reader, site } = prepareArchetype(AutoMovieArchetypePullUpBar.create({
         location, ...horizontalBar, top, diameter, length,
       }, 1));
@@ -54,7 +57,7 @@ describe("AutoMovieArchetypePullUpBar", (): void => {
     }
     const drawn = prepareArchetype(AutoMovieArchetypePullUpBar.create({ location, ...horizontalBar }, 4)).model.dimensions;
     for (const key of ["top", "length", "diameter", "guySpan", "guyDepth"] as const)
-      assert.ok(drawn[key]! >= bands[key]!.minimum && drawn[key]! <= bands[key]!.maximum, key);
+      assert.ok(drawn[key]! >= NORM[key][0] && drawn[key]! <= NORM[key][1], key);
   });
 
   test("holds each post of the horizontal bar by two cables to the floor", (): void => {

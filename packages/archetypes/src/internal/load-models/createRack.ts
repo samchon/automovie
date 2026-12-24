@@ -37,18 +37,9 @@ export function createRack(
       height, width, mass, post, hook, lip, barDiameter, pin, pitch, lowest, front, rear, hole,
       safetyHeight: safety?.height, safetyReach: safety?.reach, safetyThickness: safety?.thickness,
     },
-    choices: {
-      kind: {
-        value: params.kind,
-        options: {
-          squat: {
-            bands: { ...published.bands, pin: { ...band, maximum: pins - 1 } },
-            limits: published.limits,
-          },
-        },
-      },
-    },
+    bands: { ...published.bands, pin: { ...band, maximum: pins - 1 } },
     limits: {
+      ...published.limits,
       ...authoredLimits<Dimension>(RACK_UNITS, {
         post: "Measured rack and bar dimensions.",
         lip: "Measured rack and bar dimensions.",
