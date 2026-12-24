@@ -17,7 +17,7 @@ import { placeHumanRig } from "./placeHumanRig";
  * Hydrate a calibrated Human parameter rig from durable compiler storage or
  * build, encode and store it on cache miss.
  *
- * Uses a provenance-only trust model: version, SDK identity, the digest of the
+ * Uses a provenance-only trust model: the SDK identity, the digest of the
  * placed joints and structural validation admit stored bytes without re-running
  * `humanParameterRig`.
  */
