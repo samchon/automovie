@@ -94,7 +94,8 @@ export interface IAutoMovieCompilerEnvironment {
   /**
    * The ground under one point. O3DE TerrainSystemTest.cpp:362–414.
    *
-   * A valid uncovered point returns null. Where several surfaces at one height
+   * A valid uncovered point returns null, also one with every surface above its
+   * `below`. Where several surfaces at one height
    * differ in material or sound, the first declared one answers beside a finding.
    */
   ground(

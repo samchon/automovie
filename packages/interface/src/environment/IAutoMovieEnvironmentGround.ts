@@ -51,6 +51,15 @@ export namespace IAutoMovieEnvironmentGround {
 
     /** Finite world Z in metres. */
     readonly z: number;
+
+    /**
+     * World Y in metres from which the ground is sought downward: the topmost
+     * support at or below it answers. A thing under a deck, or a car on the lower
+     * of two roads, states its own height, raised by the step that it can take.
+     *
+     * Absent, the topmost support of the layer answers.
+     */
+    readonly below?: number;
   }
 
   export interface IFacet {

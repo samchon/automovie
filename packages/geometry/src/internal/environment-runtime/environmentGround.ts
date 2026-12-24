@@ -15,6 +15,9 @@ import type { IEnvironmentState } from "./IEnvironmentState";
 /**
  * Prepare the ground under a point of the given layers.
  *
+ * A point that states its height is answered by the topmost patch at or below it, so what
+ * stands under a deck is not lifted onto it.
+ *
  * Select the supporting patch before reporting its finish. A lattice seam has a
  * derivative on each side. Where several patches at one height state different
  * finishes, the first declared one is answered and `tell` hears of it, or it throws
@@ -36,7 +39,7 @@ export function environmentGround(
     };
   });
   return (point, tell = (fault) => { throw fault; }): IAutoMovieEnvironmentGround | null => {
-    const { spaceId, surfaceId, x, z } = point;
+    const { spaceId, surfaceId, x, z, below } = point;
     if (!spaces.has(spaceId))
       throw new RangeError("Select a prepared space and a finite world point");
     let known: boolean = surfaceId === undefined;
@@ -59,6 +62,8 @@ export function environmentGround(
       } else height = row.ground!.height(x, z);
       // Ground height rule evaluation can overflow to Infinity.
       if (Math.abs(height) === Infinity) throw new RangeError("Ground height is not representable");
+      // What stands on a patch may state its height with another rounding.
+      if (below !== undefined && height > below + placeWeldDistance([{ x, y: height, z }])) continue;
       highest = Math.max(highest, height);
       under.push({ row, height });
     }

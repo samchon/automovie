@@ -426,6 +426,23 @@ test("surface finishes override material classes and disagreeing equal owners ar
   assert.match(told.join(), /house\/wood, house\/rug/);
 });
 
+test("a point that states its height finds the ground under it, not the deck above", (): void => {
+  const polygon = [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }];
+  const lay = (id: string, value: number) => environmentPatch("house", "floor", { id, kind: "floor", polygon,
+    height: { kind: "constant", value } }, environmentFrame(), true);
+  const sample = environmentGround([lay("road", 0.3), lay("deck", 5)], new Set(["floor"]));
+  const at = (below?: number): number | undefined =>
+    sample({ spaceId: "floor", x: 0.1, z: 0.1, ...(below === undefined ? {} : { below }) })?.height;
+  assert.equal(at(), 5);
+  assert.equal(at(1.7), 0.3);
+  assert.equal(at(5.2), 5);
+  // It stands on the road by another rounding of the same height.
+  assert.ok(0.1 * 3 !== 0.3);
+  assert.equal(at(0.1 + 0.2), 0.3);
+  assert.equal(at(0.3 - 1e-16), 0.3);
+  assert.equal(at(0.2), undefined);
+});
+
 test("a finish laid at the height of its floor covers it, whatever frame placed either", (): void => {
   const polygon = [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }];
   const lay = (id: string, base: number, value: number, slopeX: number, material: "wood" | "stone", finish: boolean) =>
