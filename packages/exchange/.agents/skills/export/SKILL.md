@@ -26,6 +26,7 @@ Take segments, keys, evaluation times and rebasing from the compiler, and never 
 - Move the delivery out of the directory it was written to, so that a reference to the original location fails.
 - Require an untruncated Khronos validator report with zero errors and warnings. Then decode with an independent library and reimport with the reader each consumer uses, playing animation through its mixer.
 - Sample keys and interior instants. A recipient's nonlinear conversion, such as focal length from a field of view, can agree at the keys and drift between them.
+- Give each tolerance a positive absolute floor in units of the encoded type, or a value near zero fails.
 - Model a recipient's defect from its source and require the reading to match the model, so that an upstream repair fails the check until the disclosure changes.
 - Damage a delivery so that it stays valid for the validator, and require the check to fail on that property.
 - Record reader versions, supported features and unverified paths in the [recipient comparison](../../../docs/export.md#compare-recipient-formats).
