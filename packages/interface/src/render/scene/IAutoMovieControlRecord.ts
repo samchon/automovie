@@ -10,10 +10,8 @@ import type { IAutoMovieControlRecordFlow } from "./IAutoMovieControlRecordFlow"
 import type { IAutoMovieControlRecordGraphicsPlate } from "./IAutoMovieControlRecordGraphicsPlate";
 import type { IAutoMovieControlRecordMaskPositional } from "./IAutoMovieControlRecordMaskPositional";
 import type { IAutoMovieControlRecordMaskSemantic } from "./IAutoMovieControlRecordMaskSemantic";
-import type { IAutoMovieControlRecordPoseCoco18 } from "./IAutoMovieControlRecordPoseCoco18";
 import type { IAutoMovieControlRecordPoseLandmarks } from "./IAutoMovieControlRecordPoseLandmarks";
 import type { IAutoMovieControlRecordPoseSegments } from "./IAutoMovieControlRecordPoseSegments";
-import type { IAutoMovieControlRecordPoseWholeBody } from "./IAutoMovieControlRecordPoseWholeBody";
 import type { IAutoMovieControlRecordTrack } from "./IAutoMovieControlRecordTrack";
 
 /**
@@ -161,10 +159,8 @@ export namespace IAutoMovieControlRecord {
     | IAutoMovieControlRecordMaskSemantic
     | IAutoMovieControlRecordMaskPositional
     | IAutoMovieControlRecordNormalCamera
-    | IAutoMovieControlRecordPoseCoco18
     | IAutoMovieControlRecordPoseLandmarks
     | IAutoMovieControlRecordPoseSegments
-    | IAutoMovieControlRecordPoseWholeBody
     | IAutoMovieControlRecordAlbedoBaseColour
     | IAutoMovieControlRecordGraphicsPlate
     | IAutoMovieControlRecordDeclared;
