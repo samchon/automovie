@@ -3,10 +3,12 @@ import type {
   IAutoMovieCompilerReader,
   IAutoMovieStagedMotion,
   IAutoMovieStagedSample,
+  IAutoMovieStagedState,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
 import { prepareMotionReader } from "../internal/staged-motion/prepareMotionReader";
+import { readMotionState } from "../internal/staged-motion/readMotionState";
 
 /** Read a written motion at any second. */
 export namespace AutoMovieKinematicsMotionPlaying {
@@ -56,5 +58,33 @@ export namespace AutoMovieKinematicsMotionPlaying {
     props: IProps,
   ): IAutoMovieStagingResult<IAutoMovieCompilerReader<IRead, IAutoMovieStagedSample>> {
     return prepareMotionReader(props);
+  }
+
+  /** The moment at which a motion hands on its state. */
+  export interface IMoment {
+    /** The motion. */
+    readonly motion: IAutoMovieStagedMotion;
+
+    /** The second. */
+    readonly second: number;
+
+    /** The side from which it is read: the left one gives the state just before an event. */
+    readonly side: AutoMovieCompilerSide;
+  }
+
+  /**
+   * Give everything that another motion needs to go on from one second: places, values
+   * and their rates of every body, loose points with their speeds, what carries each
+   * root, and what each relation bears.
+   *
+   * The bodies are those that a reader gives there with rates. The place of a root in
+   * its holder and the numbers of a relation are those of their curves, to the last bit.
+   * The state names neither the motion nor the second.
+   *
+   * A second outside the motion gives the state of the nearest end with an error of the
+   * kind `range`. A damaged motion has no state.
+   */
+  export function state(props: IMoment): IAutoMovieStagingResult<IAutoMovieStagedState, IAutoMovieStagedState | null> {
+    return readMotionState(props);
   }
 }

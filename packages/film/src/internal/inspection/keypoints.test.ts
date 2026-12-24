@@ -37,7 +37,7 @@ test("projects every link of a staged body under its own id, and refuses one tha
   const motion: IAutoMovieStagedMotion = postMotion({ x: 0, y: 0, z: -2 }, { x: 0, y: 0, z: 0 });
   const frames: Float64Array = Float64Array.of(-1, 0, -2, 0, 0, 0, 1, 0, 1, -2, 0, 0, 0, 1);
   const sample: Pick<IAutoMovieStagedSample, "bodies" | "second"> = { second: 1, bodies: [
-    { type: "present", frames, velocities: null, rates: null, values: Float64Array.of(0), loose: [], cells: [] }] };
+    { type: "present", frames, velocities: null, rates: null, values: Float64Array.of(0), loose: [], looseSpeeds: null, cells: [] }] };
   const result: ReturnType<typeof stagedKeypoints> = stagedKeypoints(view([]), motion, sample, "post");
   assert.ok(result.success);
   assert.deepEqual(result.value, [

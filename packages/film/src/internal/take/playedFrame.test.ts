@@ -6,7 +6,7 @@ import { playedFrame } from "./playedFrame";
 
 function present(x: number): IAutoMovieStagedSampleBody {
   return { type: "present", frames: Float64Array.of(x, 0, 0, 0, 0, 0, 1), velocities: null, rates: null,
-    values: new Float64Array(0), loose: [], cells: [] };
+    values: new Float64Array(0), loose: [], looseSpeeds: null, cells: [] };
 }
 
 /** A layer whose motion has these bodies and relations, of which the numbered ones hold. */

@@ -9,6 +9,7 @@ import type {
   IAutoMovieStagedMotion,
   IAutoMovieStagedSample,
   IAutoMovieStagedSamplePresent,
+  IAutoMovieStagedState,
   IAutoMovieStaging,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -171,17 +172,26 @@ describe("Playing a motion", (): void => {
       const player = play(drapeBody(carryMotion(7, [EXCAVATOR_RIG, rig, WHEEL_RIG, WHEEL_RIG]), 1, move, link));
       for (const second of [0, 0.1, 0.5, 1.37, 2.25, 2.99, 3])
         for (const side of ["left", "right"] as const) {
-          const { frames, loose, cells } = present(player.read({ second, side }), 1);
-          assert.deepEqual([loose.map((one) => one.length), cells], [[0, 15, 12], [null, null, null]]);
+          const { frames, velocities, loose, looseSpeeds, cells } = present(player.read({ second, side, rates: true }), 1);
+          assert.deepEqual([loose.map((one) => one.length), looseSpeeds!.map((one) => one.length), cells], [[0, 15, 12], [0, 15, 12], [null, null, null]]);
+          assert.equal(present(player.read({ second, side }), 1).looseSpeeds, null);
           const [px, py, pz, a, b, c, w] = link < 0 ? [0, 0, 0, 0, 0, 0, 1] : frames.subarray(7 * link, 7 * link + 7);
           const [turn, origin] = [{ x: a!, y: b!, z: c!, w: w! }, { x: px!, y: py!, z: pz! }];
+          const [vx, vy, vz, wx, wy, wz] = link < 0 ? [0, 0, 0, 0, 0, 0] : velocities!.subarray(6 * link, 6 * link + 6);
+          const spin: IAutoMovieVector3 = AutoMovieGeometryVector3.scale({ x: wx!, y: wy!, z: wz! }, Math.PI / 180);
           for (const part of [1, 2]) {
             const matter = rig.loose![part]!;
             assert.ok(matter.type !== "joints");
             for (let first: number = 0; first < matter.rest.length; first += 3) {
-              const { place } = move({ x: matter.rest[first]!, y: matter.rest[first + 1]!, z: matter.rest[first + 2]! }, second);
-              const wanted: IAutoMovieVector3 = AutoMovieGeometryVector3.add(origin, AutoMovieGeometryQuaternion.rotateVector(turn, place));
+              const { place, speed } = move({ x: matter.rest[first]!, y: matter.rest[first + 1]!, z: matter.rest[first + 2]! }, second);
+              const arm: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(turn, place);
+              const wanted: IAutoMovieVector3 = AutoMovieGeometryVector3.add(origin, arm);
               [wanted.x, wanted.y, wanted.z].forEach((one, axis) => assert.ok(Math.abs(loose[part]![first + axis]! - one) < 2e-6));
+              const moves: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
+                AutoMovieGeometryVector3.add({ x: vx!, y: vy!, z: vz! }, AutoMovieGeometryVector3.cross(spin, arm)), AutoMovieGeometryQuaternion.rotateVector(turn, speed),
+              );
+              // A stored place of up to 4 m is rounded by 1.2e-7 m, and the slope of a cubic over 0.25 s has 12 times that.
+              [moves.x, moves.y, moves.z].forEach((one, axis) => assert.ok(Math.abs(looseSpeeds![part]![first + axis]! - one) < 1e-5));
             }
           }
         }
@@ -387,6 +397,74 @@ describe("Playing a motion", (): void => {
     };
     assert.deepEqual(frames(-1), frames(0));
     assert.deepEqual(frames(9), frames(4, "left"));
+  });
+
+  test("a state hands on what the player gives, with the stored place in each holder and the numbers of each relation", (): void => {
+    const drawn: IAutoMovieStagedMotion = drapeBody(
+      carryMotion(11, [EXCAVATOR_RIG, CLOTHED_RIG, TWO_LEGGED_RIG, WHEEL_RIG]), 1, (place) => ({ place, speed: { x: 1, y: 0, z: 0 } }), 0,
+    );
+    const { a, b, ...rest } = drawn.relations[0]!;
+    const numbers = (values: readonly number[], end: number): IAutoMovieStagedCurve => curve("place", [0, end], values.map((value) => [value, 1, -2, 0.5]));
+    const [lead, point, force, moment] = [0, 1, 2, 3].map((one) => drawn.curves.length + one) as [number, number, number, number];
+    const hold = (id: string, start: number, end: number) => ({ ...rest, a, b, statement: { path: [id], passes: [] }, interval: { start, end } });
+    const motion: IAutoMovieStagedMotion = {
+      ...drawn,
+      curves: [...drawn.curves, curve("scalar", [0, 3], [[0.2, 0.1, 0, 0]]), numbers([1, 2, 3], 3), numbers([40, 50, 60], 3), numbers([-1, 0, 7], 3)],
+      relations: [hold("early", 0, 0.5), hold("on-0", 0, 3), { ...hold("on-1", 1, 2), lead, point, force, moment }, hold("on-2", 0, 3)],
+      bodies: drawn.bodies.map((body, number) => ({
+        ...body, placements: body.placements.map((one) => (one.type === "held" ? { ...one, relation: number } : one)),
+      })),
+    };
+    const player = play(motion);
+    const state = (second: number, side: AutoMovieCompilerSide, from: IAutoMovieStagedMotion = motion): IAutoMovieStagedState =>
+      acceptStaged(AutoMovieKinematicsMotionPlaying.state({ motion: from, second, side }));
+    for (const [second, side, holders] of [
+      [0.3, "right", [null, 1, null, 2]], [1, "left", [null, 0, null, 1]], [1, "right", [null, 0, 1, 2]], [1.7, "right", [null, 0, 1, 2]], [2, "left", [null, 0, 1, 2]], [3, "left", [null, 0, null, 1]],
+    ] as const) {
+      const { bodies, relations } = state(second, side);
+      assert.deepEqual(bodies.map(({ sample }) => sample), player.read({ second, side, rates: true }).bodies);
+      assert.deepEqual(bodies.map(({ held }) => held && held.relation), holders);
+      bodies.forEach(({ held, sample }, number) => {
+        if (!held) return;
+        assert.deepEqual([held.body, held.link], [number - 1, motion.bodies[number - 1]!.rig.links.length - 1]);
+        const placement = motion.bodies[number]!.placements.find((one) => one.interval.start <= second && one.interval.end >= second && one.type === "held")!;
+        assert.deepEqual([...held.place], [...evaluateStagedCurve(motion.curves[placement.place], second)]);
+        const holder = bodies[held.body]!.sample;
+        assert.ok(sample.type === "present" && holder.type === "present");
+        const [x, y, z, p, q, r, w] = Array.from(holder.frames.subarray(7 * held.link, 7 * held.link + 7)) as [number, number, number, number, number, number, number];
+        const turn = { x: p, y: q, z: r, w };
+        const [px, py, pz] = Array.from(held.place) as [number, number, number];
+        const root: IAutoMovieVector3 = AutoMovieGeometryVector3.add({ x, y, z }, AutoMovieGeometryQuaternion.rotateVector(turn, { x: px, y: py, z: pz }));
+        [root.x, root.y, root.z].forEach((one, axis) => assert.ok(Math.abs(one - sample.frames[axis]!) < 1e-11));
+        const [ax, ay, az, aw] = Array.from(held.attitude) as [number, number, number, number];
+        const attitude = AutoMovieGeometryQuaternion.multiply(turn, { x: ax, y: ay, z: az, w: aw });
+        [attitude.x, attitude.y, attitude.z, attitude.w].forEach((one, axis) => assert.ok(Math.abs(one - sample.frames[3 + axis]!) < 1e-12));
+      });
+      for (const [index, relation] of relations.entries()) {
+        const bears: boolean = index === holders[2];
+        assert.ok(Math.abs(relation.lead - (bears ? 0.2 + 0.1 * second : 1)) < 1e-15);
+        const more: number = second - 2 * second ** 2 + 0.5 * second ** 3;
+        for (const [name, start] of [["point", [1, 2, 3]], ["force", [40, 50, 60]], ["moment", [-1, 0, 7]]] as const) {
+          assert.equal(relation[name] === null, !bears);
+          start.forEach((one, axis) => assert.ok(!bears || Math.abs(relation[name]![axis]! - one - more) < 1e-12));
+        }
+      }
+    }
+    // What happens later and how the motion is called is no part of the state.
+    const other: IAutoMovieStagedMotion = {
+      ...motion, staging: "other", events: [],
+      curves: motion.curves.map((one) => (one.times.length > 2 ? { ...one, coefficients: one.coefficients.map((number, index) => (index >= one.coefficients.length - 4 * one.width && index % 4 === 3 ? number + 0.01 : number)) } : one)),
+    };
+    assert.deepEqual(state(0.3, "right", other), state(0.3, "right"));
+    assert.notDeepEqual(state(2.9, "right", other), state(2.9, "right"));
+    for (const [second, side, near] of [[9, "right", 3], [-1, "left", 0]] as const) {
+      const outside = AutoMovieKinematicsMotionPlaying.state({ motion, second, side });
+      assert.deepEqual(refuseStaged(outside).map(({ kind }) => kind), ["range"]);
+      assert.deepEqual(outside.value, state(near, side));
+    }
+    const loosed = AutoMovieKinematicsMotionPlaying.state({ motion: { ...motion, relations: motion.relations.map((one, index) => (index === 3 ? { ...one, interval: { start: 0, end: 1 } } : one)) }, second: 2.5, side: "right" });
+    assert.deepEqual(refuseStaged(loosed).map(({ kind, segments }) => [kind, segments[2]]), [["damaged", 3]]);
+    assert.deepEqual([loosed.value?.bodies[3]?.held, loosed.value?.bodies[3]?.sample.type], [null, "present"]);
   });
 
   test("a motion whose numbers point nowhere is refused", (): void => {

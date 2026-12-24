@@ -26,6 +26,12 @@ export interface IAutoMovieStagedSamplePresent {
   readonly loose: readonly Float32Array[];
 
   /**
+   * The velocity of each of these points in world axes, metres per second, or `null`
+   * when rates were not asked for. At a cut or a hit it is that of the asked side.
+   */
+  readonly looseSpeeds: readonly Float32Array[] | null;
+
+  /**
    * The point numbers of the triangles, tetrahedra or pieces of each loose part, or
    * `null` where those of the rig still hold because nothing cut or tore it before.
    */

@@ -65,7 +65,7 @@ test("a site with an offset stands on the circle of its distance", (): void => {
   for (const degrees of [0, 30, 90, 200]) {
     const half: number = degrees * Math.PI / 360;
     const place = stagedFeature({ bodies: [{
-      type: "present", velocities: null, values: Float64Array.of(degrees), rates: null, loose: [], cells: [],
+      type: "present", velocities: null, values: Float64Array.of(degrees), rates: null, loose: [], looseSpeeds: null, cells: [],
       frames: Float64Array.of(1, 2, 0, 0, 0, 0, 1, 1, 2, 0, 0, Math.sin(half), 0, Math.cos(half)),
     }] }, hook.value);
     assert.ok(place);

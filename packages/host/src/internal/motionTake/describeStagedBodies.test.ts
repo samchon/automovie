@@ -43,7 +43,7 @@ test("names every link, coordinate and loose part of a body, and keeps an absent
       bodies: [
         { type: "absent" },
         {
-          type: "present", velocities: null, rates: null, cells: [null, null],
+          type: "present", velocities: null, rates: null, looseSpeeds: null, cells: [null, null],
           frames: Float64Array.of(1, 2, 3, 0, 0, 0, 1, 4, 5, 6, 0.6, 0, 0, 0.8),
           values: Float64Array.of(30, 0.25),
           loose: [new Float32Array(), Float32Array.of(1, 0, -2, 3, -0.5, -1, 2, 0.5, -4)],

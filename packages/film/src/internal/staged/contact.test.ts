@@ -64,7 +64,7 @@ test("a contact that never came says what its relation missed, and a subject wit
 test("a touch closes with the difference of both velocities at its point, and an impact with its own speed", (): void => {
   function present(at: IAutoMovieVector3, velocity: readonly number[]): IAutoMovieStagedSampleBody {
     return { type: "present", frames: Float64Array.of(at.x, at.y, at.z, 0, 0, 0, 1), velocities: Float64Array.from(velocity),
-      values: new Float64Array(), rates: null, loose: [], cells: [] };
+      values: new Float64Array(), rates: null, loose: [], looseSpeeds: null, cells: [] };
   }
   const relations: IAutoMovieStagedMotion["relations"] = [relation("wheel", 0, -1), relation("clap", 0, 1)];
   // A wheel of radius 0.5 m that rolls with 1 m/s has a still lowest point.
@@ -84,7 +84,7 @@ test("a touch closes with the difference of both velocities at its point, and an
 test("a side that a rule makes moves as the links that carry it", (): void => {
   function present(velocity: readonly number[]): IAutoMovieStagedSampleBody {
     return { type: "present", frames: Float64Array.of(0, 0, 0, 0, 0, 0, 1), velocities: Float64Array.from(velocity),
-      values: new Float64Array(), rates: null, loose: [], cells: [] };
+      values: new Float64Array(), rates: null, loose: [], looseSpeeds: null, cells: [] };
   }
   function made(rule: object, of: readonly IAutoMovieResolvedFrame[]): IAutoMovieResolvedFrame {
     return { type: "derived", rule, of, bodies: new Int32Array(), statements: new Int32Array(), moment: -1 } as unknown as IAutoMovieResolvedFrame;

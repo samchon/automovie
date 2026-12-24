@@ -29,7 +29,7 @@ function at(x: number, y: number): IAutoMovieVector3 {
 }
 
 function standing(x: number): IAutoMovieStagedSampleBody {
-  return { type: "present", velocities: null, rates: null, values: Float64Array.of(0), loose: [], cells: [],
+  return { type: "present", velocities: null, rates: null, values: Float64Array.of(0), loose: [], looseSpeeds: null, cells: [],
     frames: Float64Array.of(x, 0, 0, 0, 0, 0, 1, x, 0, 0, 0, 0, 0, 1) };
 }
 

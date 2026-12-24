@@ -24,3 +24,25 @@ The service has no constant, no tolerance and no limit that could end its work. 
 Unproven: the tests of curves that repeat and of loose parts were never run, and those that play written stagings were not run since the reading and the cut of phases have bodies. Repair: run the file.
 
 - satisfied: false
+
+# src/services/AutoMovieKinematicsMotionPlaying.ts#AutoMovieKinematicsMotionPlaying.state
+
+## @evidence .agents/skills/engine-contracts/clauses.md#no-subject-knowledge
+
+The written motion, the second and the side decide the state. `readMotionState.ts` takes every body from the player, the place of a held root and the numbers of a relation from their curves, and what holds from the placements and relations of the motion. It reads an id only to hand it on, and knows neither what a body is nor why another motion goes on from there.
+
+- satisfied: true
+
+## @evidence .agents/skills/engine-contracts/clauses.md#named-method
+
+It is the reading of `prepare` at one second, with the methods that are named there, and a copy of the values of single curves. The speed of a loose point in a link is that of a point on a moving body, `v + w x r + u`, stated at `placeLoose`. No number is chosen here. Its one division is by the length of a quaternion, which the check of the form keeps at 0.5 or more.
+
+- satisfied: true
+
+## @evidence .agents/skills/engine-contracts/clauses.md#promise-on-unrelated-rigs
+
+`AutoMovieKinematicsMotionPlaying.test.ts` takes the state of an excavator, a dressed rig, a person and a wheel that hold each other, at an event from both sides, between events and at both ends. The bodies are compared with a reading, the place in a holder with its curve and, laid in the holder's frame, with the root in the world, and share, point, force and moment with their polynomials. Two motions that part later give equal states. A second outside gives that of the nearest end and is told, and so is a holder whose relation does not hold.
+
+Unproven: the test was never run. Repair: run the file.
+
+- satisfied: false

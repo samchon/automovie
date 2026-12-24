@@ -25,7 +25,7 @@ export function mendLoose(
     const stay = (until: number): void => {
       const before: IAutoMovieStagedLoose | undefined = mended.at(-1);
       // In the axes of its own link a block needs the frame of none.
-      const places: Float32Array = before ? placeLoose({ ...before, link: -1 }, reached, "left", new Float64Array(0)) : Float32Array.from(rest);
+      const places: Float32Array = before ? placeLoose({ ...before, link: -1 }, reached, "left", new Float64Array(0), null).places : Float32Array.from(rest);
       mended.push({
         part, interval: { start: reached, end: until }, points: places.length / 3, link: before?.link ?? 0, places,
         // One stored state has no next one, so any length serves.

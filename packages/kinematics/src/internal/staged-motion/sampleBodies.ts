@@ -1,0 +1,29 @@
+import type { IAutoMovieStagedSampleBody } from "@automovie/interface";
+
+import type { ILooseSpan } from "./ILooseSpan";
+import type { IPlacedBody } from "./IPlacedBody";
+import type { IPlayback } from "./IPlayback";
+import type { IPlayedMoment } from "./IPlayedMoment";
+import { holdsAt } from "./holdsAt";
+import { placeLoose } from "./placeLoose";
+
+/** Give every body of the motion as it is played at one second, its loose parts with it. */
+export function sampleBodies(playback: IPlayback, played: IPlayedMoment): readonly IAutoMovieStagedSampleBody[] {
+  return playback.motion.bodies.map((_, number): IAutoMovieStagedSampleBody => {
+    const body: IPlacedBody | undefined = playback.asked[number] ? played.bodies.get(number) : undefined;
+    if (!body) return { type: "absent" };
+    const { links: { frames, velocities }, values, rates } = body;
+    const spans: readonly (ILooseSpan | null)[] = playback.loose[number]!.map(
+      (blocks) => blocks.find(({ block }) => holdsAt(block.interval, played.second, played.side)) ?? null,
+    );
+    const loose = spans.map((span) => (span
+      ? placeLoose(span.block, played.second, played.side, frames, velocities)
+      : { places: new Float32Array(0), speeds: velocities && new Float32Array(0) }));
+    return {
+      type: "present", frames, velocities, values, rates,
+      loose: loose.map(({ places }) => places),
+      looseSpeeds: velocities && loose.flatMap(({ speeds }) => (speeds ? [speeds] : [])),
+      cells: spans.map((span) => span && span.cells),
+    };
+  });
+}

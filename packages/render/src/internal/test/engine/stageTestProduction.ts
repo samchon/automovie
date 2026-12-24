@@ -25,7 +25,7 @@ export function stageTestProduction(
     const bodies: readonly IAutoMovieStagedSampleBody[] = play.bodies.map((id): IAutoMovieStagedSampleBody =>
       play.gone?.includes(id) ? { type: "absent" } : {
         type: "present", frames: Float64Array.of(view.shotSecond, 0, 0, 0, 0, 0, 1), values: new Float64Array(0),
-        velocities: null, rates: null, loose: [], cells: [],
+        velocities: null, rates: null, loose: [], looseSpeeds: null, cells: [],
       });
     return {
       ...view, performance: { ...view.performance, performers: [] },
