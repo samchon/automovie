@@ -152,6 +152,11 @@ export const plantCases: Readonly<Record<string, IArchetypeCase>> = {
         read: { type: "size", site: "culm2", of: "travel" },
         equals: 90,
       },
+      {
+        name: "the last blade turns too",
+        read: { type: "size", site: "blade19", of: "travel" },
+        equals: 90,
+      },
     ],
   },
   "grass-raceme-longer-than-culm": {

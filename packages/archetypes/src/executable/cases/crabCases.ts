@@ -204,6 +204,32 @@ export const crabCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "crab-claw-open": {
+    create: () => crab(),
+    state: { leftClawJoint3: 40, rightClawJoint3: 40 },
+    promises: [
+      {
+        name: "the left claw's outer finger swings toward +X",
+        read: {
+          type: "distance",
+          from: { parts: ["leftClawFinger"], align: { x: "max" } },
+          to: { parts: ["leftClawThumb"], align: { x: "max" } },
+          along: "x",
+        },
+        least: { read: { type: "dimension", id: "width" }, times: 0.1 },
+      },
+      {
+        name: "the right one mirrors it",
+        read: {
+          type: "distance",
+          from: { parts: ["rightClawThumb"], align: { x: "min" } },
+          to: { parts: ["rightClawFinger"], align: { x: "min" } },
+          along: "x",
+        },
+        least: { read: { type: "dimension", id: "width" }, times: 0.1 },
+      },
+    ],
+  },
   "crab-hip-at-its-end": {
     create: () => crab(),
     state: { leftLeg2Joint1: [69, 0, 0] },

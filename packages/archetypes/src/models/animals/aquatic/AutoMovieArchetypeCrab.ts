@@ -20,7 +20,7 @@ export namespace AutoMovieArchetypeCrab {
    * The origin lies on the floor under the shell and the eyes look toward
    * `+Z`. The crab walks sideways along `X`. Every other size is a share of the
    * shell's width that `build` may change, down to the number of legs: a
-   * lobster is a crab with other bodies and limbs. The claws do not close.
+   * lobster is a crab with other bodies and limbs. The claws rest shut.
    *
    * @param params Source location, optional scene ID, the measurements and what
    *   the crab is made of.
@@ -45,6 +45,7 @@ export namespace AutoMovieArchetypeCrab {
    * - `<side>Leg<n>Joint2`: the same leg's knee.
    * - `<side>ClawJoint1` and `<side>ClawJoint2`: the root of a claw's arm and
    *   its elbow, which carries the claw.
+   * - `<side>ClawJoint3`: the hinge that opens the claw's outer finger.
    * - Another `build` names its joints itself.
    * - The feet are the sites and the ends `leftLeg1` to `rightLeg4`.
    */

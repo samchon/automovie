@@ -67,8 +67,42 @@ export const CRAB_BUILD: AutoMovieArchetypeCrab.IBuild = {
       color: "claws",
       shape: {
         type: "ellipsoid",
-        radii: [0.08, 0.06, 0.17],
-        at: [0.26, 0.28, 0.7],
+        radii: [0.08, 0.06, 0.11],
+        at: [0.26, 0.28, 0.655],
+      },
+    },
+    {
+      id: "ClawFinger",
+      paired: true,
+      rides: "ClawJoint2",
+      color: "claws",
+      shape: {
+        type: "rod",
+        radius: 0.018,
+        from: [0.238, 0.28, 0.72],
+        to: [0.238, 0.28, 0.85],
+      },
+    },
+    {
+      // Shut at rest along the fixed finger. How far it opens was not measured.
+      id: "ClawThumb",
+      paired: true,
+      rides: "ClawJoint2",
+      color: "claws",
+      shape: {
+        type: "rod",
+        radius: 0.018,
+        from: [0.276, 0.28, 0.72],
+        to: [0.276, 0.28, 0.85],
+      },
+      joint: {
+        type: "hinge",
+        id: "ClawJoint3",
+        at: [0.276, 0.28, 0.72],
+        axis: [0, 1, 0],
+        along: [0, 0, 1],
+        travel: 45,
+        reverse: 0,
       },
     },
     {

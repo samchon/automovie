@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
+  IAutoMovieModelJoint,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGrass } from "../../models/nature/AutoMovieArchetypeGrass";
@@ -75,28 +76,14 @@ export function declareGrass(
         at: { part: null, turn: { y: 180 / form.blades } },
         course: { type: "circle" },
         count: form.blades,
+        joints: [leaning("blade", ["blade"])],
       },
       {
         parts: ["culm", "raceme"],
         at: { part: null, turn: { y: form.culmBearing } },
         course: { type: "circle" },
         count: form.culms,
-        joints: [
-          {
-            id: "culm",
-            kind: "hinge",
-            at: {
-              part: "culm",
-              align: { y: "min" },
-              axes: "model",
-              facing: { out: { x: 1, y: 0, z: 0 }, along: "y" },
-            },
-            carries: ["culm", "raceme"],
-            rides: null,
-            travel: 90,
-            reverse: 90,
-          },
-        ],
+        joints: [leaning("culm", ["culm", "raceme"])],
       },
     ],
     connections: [
@@ -112,6 +99,25 @@ export function declareGrass(
     },
   };
 }
+
+/** The hinge at the foot of a blade or a culm, by which the wind leans it. */
+function leaning(id: "blade" | "culm", carries: readonly string[]): IAutoMovieModelJoint {
+  return {
+    id,
+    kind: "hinge",
+    at: {
+      part: id,
+      align: { y: "min" },
+      axes: "model",
+      facing: { out: { x: 1, y: 0, z: 0 }, along: "y" },
+    },
+    carries,
+    rides: null,
+    travel: 90,
+    reverse: 90,
+  };
+}
+
 type Dimension = AutoMovieArchetypeGrass.Dimension;
 
 type Expr =

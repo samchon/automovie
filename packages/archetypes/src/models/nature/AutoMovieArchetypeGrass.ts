@@ -11,7 +11,7 @@ import { GRASS_PROPORTIONS } from "../../internal/plant-geometry/GRASS_PROPORTIO
 import { GRASS_UNITS } from "../../internal/plant-geometry/GRASS_UNITS";
 import { createGrass } from "../../internal/plant-geometry/createGrass";
 
-/** Constructs a bunchgrass clump whose culms bend in the wind. */
+/** Constructs a bunchgrass clump whose blades and culms lean in the wind. */
 export namespace AutoMovieArchetypeGrass {
   /**
    * A little bluestem (Schizachyrium scoparium) clump on the ground at the
@@ -20,12 +20,12 @@ export namespace AutoMovieArchetypeGrass {
    * width, each with its raceme round its upper end. Another bunchgrass takes
    * its author's sizes and form.
    *
-   * Each culm leans in the wind on its own hinge at the ground, `culm0` to
-   * `culm4`, siblings on the root: the hinge's `+X` runs up the culm and its
-   * `+Y`, about which it turns, lies level across it, square to `Z`, so
-   * positive travel leans the culm toward `+Z`, up to 90 degrees either way.
-   * Yaw the clump so that the shot's mean wind runs along its `Z`. A culm
-   * leans as one stiff rod, and the blades, most of the clump, do not move.
+   * Each blade and each culm leans in the wind on its own hinge at the ground,
+   * `blade0` and `culm0` on, siblings on the root: the hinge's `+X` runs up the
+   * blade or culm and its `+Y`, about which it turns, lies level across it,
+   * square to `Z`, so positive travel leans it toward `+Z`, up to 90 degrees
+   * either way. Yaw the clump so that the shot's mean wind runs along its `Z`.
+   * Each leans as one stiff piece.
    *
    * @param params Source location, model id and any fixed dimensions.
    * @param seed A number that draws the unfixed dimensions inside their bands.
@@ -41,8 +41,8 @@ export namespace AutoMovieArchetypeGrass {
     return createGrass(params, seed);
   }
 
-  /** Each flowering culm's hinge at the ground, carrying the culm and raceme. */
-  export type Affordance = `culm${number}`;
+  /** The hinge at the foot of each leaf blade, and of each culm with its raceme. */
+  export type Affordance = `blade${number}` | `culm${number}`;
 
   /**
    * Metres: the ground to the culms' tips, the clump's width across them, a

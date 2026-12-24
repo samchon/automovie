@@ -89,7 +89,10 @@ describe("a plant drawn within its species' bands", (): void => {
           bladeWidth: 0.00525,
           mass: 0.2445,
         },
-        ["culm0", "culm1", "culm2", "culm3", "culm4"],
+        [
+          ...Array.from({ length: AutoMovieArchetypeGrass.FORM.blades }, (_, index) => `blade${index}`),
+          "culm0", "culm1", "culm2", "culm3", "culm4",
+        ],
       ],
       [
         AutoMovieArchetypeShrub.create({
