@@ -163,22 +163,6 @@ test("a flat path keeps its width across every bar and shares the corners of its
   ]) assert.ok(!modelForms({ physical: true, shape: { type: "path", points: square, ...refused } }).success);
 });
 
-test("masonry admits centres on the cut boundary and rejects empty or clipped selections", (): void => {
-  const wall = { type: "masonry", width: 2, height: 2, depth: 1, block: { width: 1, height: 1 } } as const;
-  const valid = build({ ...wall, loose: { width: 1, height: 0.5, bottom: 0, x: 0 } });
-  assert.equal(valid.filter((form) => form.loose).length, 2);
-  assert.equal(valid.reduce((sum, form) => sum + form.volume, 0), 4);
-  for (const loose of [
-    { width: 0.5, height: 1, bottom: 0, x: 0 },
-    { width: 1, height: 1, bottom: 1.1, x: 0 },
-    { width: 1, height: 1, bottom: 0, x: 0.6 },
-  ]) {
-    const result = modelForms({ physical: true, shape: { ...wall, loose } });
-    assert.ok(!result.success);
-    assert.deepEqual(result.errors[0]!.segments, ["loose"]);
-  }
-});
-
 test("primitive mass integrals follow the declared Y axis and positive cone base", (): void => {
   const cone: IModelForm = build({ type: "cone", height: 4, radius: 1 })[0]!;
   assert.equal(cone.centroid.y, 1);

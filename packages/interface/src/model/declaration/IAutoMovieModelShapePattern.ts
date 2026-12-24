@@ -21,7 +21,8 @@ import type { IAutoMovieModelShape } from "./IAutoMovieModelShape";
  *           { x: 1, y: 0.5 }, { x: -1, y: 0.5 }] } } }
  *
  * and tiles or scales that lap over the row below are the same rule with a
- * tilted, rounded element whose rows are closer than it is long.
+ * tilted, rounded element whose rows are closer than it is long. A bond of
+ * several kinds of brick, such as a herringbone, is one part for each kind.
  */
 export interface IAutoMovieModelShapePattern {
   /** Discriminator. */
@@ -80,10 +81,12 @@ export namespace IAutoMovieModelShapePattern {
 
     /**
      * Copies that can break off one by one, as a fragment of `each: "loose"` takes
-     * them: those whose place lies in this outline of X and Y, each one convex solid.
-     * None can when absent, and a drawn pattern takes none.
+     * them: those whose middle, as they are cut, lies in one of these outlines of X
+     * and Y, each one convex solid. The other copies hold together, and those that
+     * share a whole side are joined into as few convex solids as they fill. None
+     * breaks off when absent, and a drawn pattern takes none.
      */
-    loose?: readonly IAutoMovieModelOutlinePoint[];
+    loose?: readonly (readonly IAutoMovieModelOutlinePoint[])[];
   }
 
   /** A stated number of rows and columns. */

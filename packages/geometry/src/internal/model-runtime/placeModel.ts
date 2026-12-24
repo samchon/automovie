@@ -613,7 +613,7 @@ export function placeModel(
                   ...(fill.holes && { holes: fill.holes.map(ring) }),
                 }
               : fill,
-            ...(loose && { loose: ring(loose) }),
+            ...(loose && { loose: loose.map(ring) }),
           },
         };
       }
@@ -686,7 +686,6 @@ export function placeModel(
       case "ellipsoid":
       case "foliage":
       case "growth":
-      case "masonry":
       case "mesh":
       case "revolution":
       case "ring":

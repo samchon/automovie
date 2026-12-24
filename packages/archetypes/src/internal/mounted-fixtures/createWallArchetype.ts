@@ -24,6 +24,12 @@ export function createWallArchetype(
   const low = params.kind === "low";
   const size = { width: length, height, depth: thickness };
   const front = thickness / 2;
+  const rectangle = (left: number, low: number, right: number, high: number) => [
+    { x: left, y: low },
+    { x: right, y: low },
+    { x: right, y: high },
+    { x: left, y: high },
+  ];
   const measure = {
     required: true,
     minimum: 0,
@@ -56,16 +62,34 @@ export function createWallArchetype(
           breach === undefined
             ? { type: "box", ...size }
             : {
-                type: "masonry",
-                ...size,
-                block: { width: block.length, height: block.height },
-                // The wall is one part that states where it may break and into
-                // which blocks. `breach` and `fractureEnergy` decide when.
-                loose: {
-                  x: breach.centre,
-                  bottom: breach.bottom,
-                  width: breach.width,
-                  height: breach.height,
+                type: "pattern",
+                // The first block stands in the lower left corner of the face.
+                element: {
+                  type: "extrusion",
+                  depth: thickness,
+                  outer: rectangle(
+                    -length / 2,
+                    -height / 2,
+                    block.length - length / 2,
+                    block.height - height / 2,
+                  ),
+                },
+                rule: {
+                  type: "lattice",
+                  step: { x: block.length, y: 0, z: 0 },
+                  row: { x: 0, y: block.height, z: 0 },
+                  shifts: [0, -0.5],
+                  fill: { outline: rectangle(-length / 2, -height / 2, length / 2, height / 2) },
+                  // The wall is one part that states where it may break and into
+                  // which blocks. `breach` and `fractureEnergy` decide when.
+                  loose: [
+                    rectangle(
+                      breach.centre - breach.width / 2,
+                      breach.bottom - height / 2,
+                      breach.centre + breach.width / 2,
+                      breach.bottom + breach.height - height / 2,
+                    ),
+                  ],
                 },
               },
       },

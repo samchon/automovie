@@ -6,6 +6,7 @@ import { test } from "vitest";
 
 import type { IModelForm } from "../model-form/IModelForm";
 import { modelForms } from "../model-form/modelForms";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
@@ -67,21 +68,39 @@ test("a brick bond is a lattice moved by half a brick and cut at the wall", (): 
   assert.ok(Math.abs(volume(forms) - 2 * 1.125 * 0.0625) < 1e-15);
 });
 
-test("a wall of the masonry shape and the lattice it states fill the same blocks", (): void => {
-  const wall = build({ type: "masonry", width: 2, height: 1, depth: 0.0625, block: { width: 0.25, height: 0.125 },
-    loose: { x: 0, bottom: 0, width: 2, height: 1 } });
-  // The first block of the masonry stands with its lower left corner on the wall's.
-  const lattice = build({ type: "pattern", element: { type: "extrusion", depth: 0.0625,
+test("the copies beside a breach hold together as the fewest solids that fill their place", (): void => {
+  // The first block stands with its lower left corner on the wall's.
+  const wall = build({ type: "pattern", element: { type: "extrusion", depth: 0.0625,
     outer: [{ x: -1, y: -0.5 }, { x: -0.75, y: -0.5 }, { x: -0.75, y: -0.375 }, { x: -1, y: -0.375 }] },
-    rule: { ...bond, shifts: [0, -0.5], fill: { outline: rectangle(2, 1) } } });
-  const places = (forms: readonly IModelForm[]): string[] => forms.map((form) => {
+    rule: { ...bond, shifts: [0, -0.5], fill: { outline: rectangle(2, 1) }, loose: [rectangle(0.3, 0.2)] } });
+  const places = (loose: boolean): string[] => wall.filter((form) => (form.loose ?? false) === loose).map((form) => {
     const all = corners(form);
     return JSON.stringify((["x", "y"] as const).flatMap((axis) =>
       [Math.min(...all.map((p) => p[axis])), Math.max(...all.map((p) => p[axis]))]));
   }).sort(compareCodeUnits);
-  // Every block of the wall is loose, so none is joined to its neighbours.
-  assert.ok(wall.every((form) => form.loose));
-  assert.deepEqual(places(lattice), places(wall));
+  const listed = (boxes: readonly (readonly number[])[]): string[] =>
+    boxes.map((box) => JSON.stringify(box)).sort(compareCodeUnits);
+  // The two middle courses have one block and two blocks about the wall's middle.
+  assert.deepEqual(places(true), listed([[-0.125, 0.125, -0.125, 0], [-0.25, 0, 0, 0.125], [0, 0.25, 0, 0.125]]));
+  // What is left of them stands between the three courses below and the three above, each one slab.
+  assert.deepEqual(places(false), listed([
+    [-1, 1, -0.5, -0.125], [-1, -0.125, -0.125, 0], [0.125, 1, -0.125, 0],
+    [-1, -0.25, 0, 0.125], [0.25, 1, 0, 0.125], [-1, 1, 0.125, 0.5],
+  ]));
+});
+
+test("a herringbone floor in an L breaks off in two places", (): void => {
+  const outline = [{ x: -2, y: -2 }, { x: 4, y: -2 }, { x: 4, y: 0 }, { x: 2, y: 0 }, { x: 2, y: 3 }, { x: -2, y: 3 }];
+  const spot = (x: number, y: number) => rectangle(0.25, 0.25).map((p) => ({ x: p.x + x, y: p.y + y }));
+  const lattice = { type: "lattice", step: { x: 4, y: 0, z: 0 }, row: { x: 1, y: 1, z: 0 }, fill: { outline } } as const;
+  // Bricks of one by two lie across and upright by turns, so each kind is a lattice of its own.
+  const across = build({ type: "pattern", element: { type: "box", width: 2, height: 1, depth: 0.5 },
+    rule: { ...lattice, loose: [spot(0, 0), spot(1, 1)] } });
+  const upright = build({ type: "pattern", element: { type: "extrusion", depth: 0.5,
+    outer: [{ x: 2, y: -0.5 }, { x: 3, y: -0.5 }, { x: 3, y: 1.5 }, { x: 2, y: 1.5 }] }, rule: lattice });
+  assert.equal(across.filter((form) => form.loose).length, 2);
+  // The L has an area of 6 by 2 and 4 by 3, which the two kinds fill without a gap.
+  assert.ok(Math.abs(volume([...across, ...upright]) - 24 * 0.5) <= weldDistance(24));
 });
 
 test("scales and roof tiles lap by the same rule with other values", (): void => {
@@ -133,11 +152,12 @@ test("an opening is left free, and whole copies are kept or left out by their pl
 });
 
 test("copies in the loose outline break off one by one", (): void => {
-  const rule: IAutoMovieModelShapePattern.ILattice = { ...bond, loose: rectangle(0.6, 0.2) };
+  const rule: IAutoMovieModelShapePattern.ILattice = { ...bond, loose: [rectangle(0.6, 0.2)] };
   const forms = build({ type: "pattern", element: brick, rule });
   // The middle row has places at -0.25, 0 and 0.25 in it, and the rows beside it stand outside.
   assert.equal(forms.filter((form) => form.loose).length, 3);
-  refuse({ type: "pattern", element: brick, rule: { ...rule, loose: rectangle(0.01, 0.01).map((p) => ({ ...p, x: p.x + 5 })) } }, /break off/);
+  refuse({ type: "pattern", element: brick, rule: { ...rule, loose: [rectangle(0.01, 0.01).map((p) => ({ ...p, x: p.x + 5 }))] } }, /break off/);
+  refuse({ type: "pattern", element: brick, rule: { ...rule, loose: [rectangle(0, 0.2)] } }, /Loose outline 0/);
   refuse({ type: "pattern", element: brick, rule }, /solid/, false);
 });
 

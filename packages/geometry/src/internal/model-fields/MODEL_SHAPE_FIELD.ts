@@ -251,24 +251,6 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
       holes: { list: { list: LOFT_SECTION } },
       closed: MODEL_PLACE.fixed,
     },
-    masonry: {
-      type: MODEL_PLACE.fixed,
-      width: MODEL_PLACE.metres,
-      height: MODEL_PLACE.metres,
-      depth: MODEL_PLACE.metres,
-      block: {
-        fields: { width: MODEL_PLACE.metres, height: MODEL_PLACE.metres },
-      },
-      loose: {
-        fields: {
-          x: MODEL_PLACE.metres,
-          bottom: MODEL_PLACE.metres,
-          width: MODEL_PLACE.metres,
-          height: MODEL_PLACE.metres,
-        },
-        together: true,
-      },
-    },
     ring: {
       type: MODEL_PLACE.fixed,
       profile: { list: modelPlaneField() },

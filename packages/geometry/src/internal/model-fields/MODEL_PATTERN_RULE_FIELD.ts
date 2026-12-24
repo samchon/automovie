@@ -26,7 +26,7 @@ export const MODEL_PATTERN_RULE_FIELD: ModelField.IUnion<IAutoMovieModelShapePat
           edge: MODEL_PLACE.fixed,
         },
       },
-      loose: { list: MODEL_OUTLINE_POINT_FIELD },
+      loose: { list: { list: MODEL_OUTLINE_POINT_FIELD } },
     },
     scatter: {
       type: MODEL_PLACE.fixed,

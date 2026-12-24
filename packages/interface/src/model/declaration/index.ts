@@ -70,7 +70,6 @@ export type * from "./IAutoMovieModelShapeExtrusion";
 export type * from "./IAutoMovieModelShapeFoliage";
 export type * from "./IAutoMovieModelShapeGrowth";
 export type * from "./IAutoMovieModelShapeLoft";
-export type * from "./IAutoMovieModelShapeMasonry";
 export type * from "./IAutoMovieModelShapeNet";
 export type * from "./IAutoMovieModelShapeOval";
 export type * from "./IAutoMovieModelShapePath";

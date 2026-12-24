@@ -17,7 +17,6 @@ import { coursedForms } from "./coursedForms";
 import { extrudedForms } from "./extrudedForms";
 import { linearForms } from "./linearForms";
 import { loftForms } from "./loftForms";
-import { masonryForms } from "./masonryForms";
 import { meshForm } from "./meshForm";
 import { netForm } from "./netForm";
 import { ovalForm } from "./ovalForm";
@@ -112,8 +111,6 @@ export function modelForms({ shape, physical }: {
           : { success: true, value: extrudedForms(shape) };
       case "loft":
         return drawn(loftForms(shape, tell));
-      case "masonry":
-        return { success: true, value: masonryForms(shape) };
       case "pattern": {
         const element: ReturnType<typeof modelForms> = modelForms({
           shape: shape.element,

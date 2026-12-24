@@ -105,7 +105,7 @@ export namespace AutoMovieArchetypeWall {
   /**
    * The breach: a rectangle on the wall's face, metres. Every masonry block
    * whose centre lies inside it breaks off, so the hole's edges follow the
-   * courses' joints.
+   * courses' joints. It may reach past the wall's edges.
    */
   export interface IBreach {
     /** Its centre along `+X` from the wall's centre. */
