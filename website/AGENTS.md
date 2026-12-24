@@ -23,7 +23,7 @@ Lead with the screenplay, its staged performance and deterministic frame generat
 
 The root `pnpm test:unit` and the test ttsc watch exclude `website/`. Check types with `pnpm --filter @automovie/website typecheck`, and verify the change in the pull request's [website workflow](../.github/workflows/website.yml).
 
-To inspect a changed page locally, serve the export and capture it with `pnpm run shots` at widths of 1440 and 390 px, in both themes and with reduced motion. Inspect the baked stills with `pnpm run posters`. Judge them under [visual debugging](../.agents/skills/visual-debugging/SKILL.md) and [DESIGN.md](DESIGN.md).
+To inspect a changed page locally, build and serve the export and capture it with `pnpm run shots` at widths of 1440 and 390 px, in both themes and with reduced motion. Inspect the baked stills with `pnpm run posters`. Judge them under [visual debugging](../.agents/skills/visual-debugging/SKILL.md) and [DESIGN.md](DESIGN.md).
 
 Measure browser work in the exported site with its real worker and backend, not a development server.
 
