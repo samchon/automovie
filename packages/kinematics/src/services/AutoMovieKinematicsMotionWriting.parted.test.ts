@@ -188,10 +188,10 @@ describe("A link that came off its body", (): void => {
       times: Float64Array.of(1.5, 4),
       coefficients: Float64Array.from(rows.flat()),
     });
-    const flown: IAutoMovieResolvedPartedPieces = {
+    const fly = (aside: number): IAutoMovieResolvedPartedPieces => ({
       link,
       place: curve("place", [
-        [position.x, 2, 0, 0],
+        [position.x + aside, 2, 0, 0],
         [position.y, 1, -0.5, 0],
         [position.z, 0, 0, 0],
       ]),
@@ -201,10 +201,10 @@ describe("A link that came off its body", (): void => {
         [rotation.z, 0, 0, 0],
         [rotation.w, 0, 0, 0],
       ]),
-    };
-    const write = (told: (piece: IAutoMovieResolvedPieces) => boolean) => {
+    });
+    const write = (told: (piece: IAutoMovieResolvedPieces) => boolean, aside: number = 0) => {
       const given = pieces.map((one) =>
-        one.body === 0 && told(one) ? { ...one, parted: [flown] } : one,
+        one.body === 0 && told(one) ? { ...one, parted: [fly(aside)] } : one,
       );
       return {
         pieces: given,
@@ -259,6 +259,18 @@ describe("A link that came off its body", (): void => {
         );
       }
       assert.ok(Math.abs(rest[7 * link]! - position.x) < 1e-9);
+    }
+  });
+
+  test("is told where its curves do not begin where the body left it", (): void => {
+    for (const declared of RIGS) {
+      const { rig, link, write } = stage(declared);
+      const jumps = refuseStaged(write(() => true, 0.1).answer).filter(
+        ({ kind }) => kind === "conflict",
+      );
+      assert.equal(jumps.length, 1);
+      assert.ok(jumps[0]!.reason.includes(rig.links[link]!.id));
+      assert.equal((jumps[0]!.value as readonly number[])[0], 1.5);
     }
   });
 

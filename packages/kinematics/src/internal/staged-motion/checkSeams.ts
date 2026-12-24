@@ -8,6 +8,7 @@ import type {
   IAutoMovieStagedCurve,
   IAutoMovieStagedEvent,
   IAutoMovieStagedMotion,
+  IAutoMovieStagedParted,
   IAutoMovieStagedSampleBody,
 } from "@automovie/interface";
 
@@ -27,7 +28,8 @@ const ROUNDING: number = 1 / 1073741824;
  *
  * A value may jump at a change of its body alone, and a rate at each event that names
  * the body. A body that passes from one holder to another is compared in the world, so
- * its new holder may change its rate and never its place. A rate that differs by less than
+ * its new holder may change its rate and never its place. The same holds for a link where it
+ * comes off, whose curves are a root of their own from then on. A rate that differs by less than
  * the tolerance of its value for each second does not jump, as in the check of a movement.
  * An impact is a knot of everything that moves in its bodies, because a contact in the
  * middle of a smooth piece would have no effect.
@@ -40,7 +42,7 @@ export function checkSeams(
   report: ReportFinding,
 ): void {
   for (
-    const [number, { id, rig, exists, coordinates, placements }] of
+    const [number, { id, rig, exists, coordinates, placements, parted = [] }] of
     motion.bodies.entries()
   ) {
     const own: readonly IAutoMovieStagedEvent[] = events.filter((event) =>
@@ -106,15 +108,35 @@ export function checkSeams(
         for (const span of exists)
         walk(motion.curves[curve]!, `the coordinate ${axis === null ? of : `${of}.${axis}`}`, span, near);
     });
-    placements.forEach(({ interval, place, attitude }, index) => {
-      walk(motion.curves[place]!, "the place of the root", interval, tolerance.distance);
-      walk(motion.curves[attitude]!, "the attitude of the root", interval, AutoMovieGeometryMath.radians(tolerance.angle));
+    const walkFrame = (
+      { interval, place, attitude }: Pick<IAutoMovieStagedParted, "interval" | "place" | "attitude">,
+      of: string,
+    ): void => {
+      walk(motion.curves[place]!, `the place of ${of}`, interval, tolerance.distance);
+      walk(motion.curves[attitude]!, `the attitude of ${of}`, interval, AutoMovieGeometryMath.radians(tolerance.angle));
+    };
+    const readSides = (second: number): readonly IAutoMovieStagedSampleBody[] =>
+      (["left", "right"] as const).map((side) => read({ second, side, rates: true }).bodies[number]!);
+    placements.forEach((placement, index) => {
+      walkFrame(placement, "the root");
       if (index === 0) return;
-      const [left, right] = (["left", "right"] as const).map((side) => read({ second: interval.start, side, rates: true }).bodies[number]!);
+      const { start } = placement.interval;
+      const [left, right] = readSides(start);
+      for (const seam of comparePlaces(start, left!, right!, 0, "the root"))
+        judge(seam, 0);
       // The player tells turning speeds in degrees.
-      for (const seam of compareRoots(interval.start, left!, right!))
-        judge(seam, seam.what === "the place of the root" ? tolerance.distance : tolerance.angle);
+      const [moves, turns] = compareRates(start, left!, right!, "the root");
+      if (moves) judge(moves, tolerance.distance);
+      if (turns) judge(turns, tolerance.angle);
     });
+    for (const part of parted) {
+      const { link, interval: { start } } = part;
+      const of: string = `the link ${rig.links[link]!.id}`;
+      walkFrame(part, of);
+      const [left, right] = readSides(start);
+      for (const seam of comparePlaces(start, left!, right!, link, of))
+        judge(seam, 0);
+    }
   }
 }
 
@@ -167,51 +189,21 @@ function listSeams(
   return seams;
 }
 
-/** Compare where a body stands and how it moves on both sides of a change of its holder. */
-function compareRoots(
+/** Compare where a link stands on both sides of a second at which something else begins to place it. */
+function comparePlaces(
   second: number,
   left: IAutoMovieStagedSampleBody,
   right: IAutoMovieStagedSampleBody,
+  link: number,
+  of: string,
 ): readonly ISeam[] {
   if (left.type === "absent" || right.type === "absent") return [];
-  const compare = (
-    what: string,
-    a: Float64Array,
-    b: Float64Array,
-    first: number,
-    value: boolean,
-  ): ISeam => {
-    const [one, other] = [
-      a.subarray(first, first + 3),
-      b.subarray(first, first + 3),
-    ];
-    const apart: number = lengthOf(
-      Array.from(one, (number, index) => other[index]! - number),
-    );
-    const span: number = ROUNDING * Math.max(1, lengthOf(other));
-    return value
-      ? {
-          second,
-          what,
-          sides: [...one, ...other],
-          value: apart,
-          valueSpan: span,
-          rate: 0,
-          rateSpan: 0,
-        }
-      : {
-          second,
-          what,
-          sides: [...one, ...other],
-          value: 0,
-          valueSpan: 0,
-          rate: apart,
-          rateSpan: span,
-        };
-  };
+  const [from, to] = [left, right].map(({ frames }) =>
+    frames.subarray(7 * link, 7 * link + 3),
+  );
   const [one, other] = [
-    left.frames.subarray(3, 7),
-    right.frames.subarray(3, 7),
+    left.frames.subarray(7 * link + 3, 7 * link + 7),
+    right.frames.subarray(7 * link + 3, 7 * link + 7),
   ];
   const along: number = one.reduce((sum, number, index) => sum + number * other[index]!, 0) < 0
     ? -1
@@ -219,31 +211,53 @@ function compareRoots(
   const turned: number = 2 *
     lengthOf(Array.from(one, (number, index) => along * other[index]! - number));
   return [
-    compare("the place of the root", left.frames, right.frames, 0, true),
     {
       second,
-      what: "the attitude of the root",
+      what: `the place of ${of}`,
+      sides: [...from!, ...to!],
+      value: apartOf(from!, to!),
+      valueSpan: ROUNDING * Math.max(1, lengthOf(to!)),
+      rate: 0,
+      rateSpan: 0,
+    },
+    {
+      second,
+      what: `the attitude of ${of}`,
       sides: [...one, ...other],
       value: turned,
       valueSpan: ROUNDING,
       rate: 0,
       rateSpan: 0,
     },
-    compare(
-      "the place of the root",
-      left.velocities!,
-      right.velocities!,
-      0,
-      false,
-    ),
-    compare(
-      "the attitude of the root",
-      left.velocities!,
-      right.velocities!,
-      3,
-      false,
-    ),
   ];
+}
+
+/** Compare how a root moves and how it turns on both sides of a change of its holder. */
+function compareRates(
+  second: number,
+  left: IAutoMovieStagedSampleBody,
+  right: IAutoMovieStagedSampleBody,
+  of: string,
+): readonly ISeam[] {
+  if (left.type === "absent" || right.type === "absent") return [];
+  return ["place", "attitude"].map((what, index): ISeam => {
+    const [one, other] = [left, right].map(({ velocities }) =>
+      velocities!.subarray(3 * index, 3 * index + 3),
+    );
+    return {
+      second,
+      what: `the ${what} of ${of}`,
+      sides: [...one!, ...other!],
+      value: 0,
+      valueSpan: 0,
+      rate: apartOf(one!, other!),
+      rateSpan: ROUNDING * Math.max(1, lengthOf(other!)),
+    };
+  });
+}
+
+function apartOf(one: Float64Array, other: Float64Array): number {
+  return lengthOf(Array.from(one, (number, index) => other[index]! - number));
 }
 
 function lengthOf(numbers: readonly number[] | Float64Array): number {
