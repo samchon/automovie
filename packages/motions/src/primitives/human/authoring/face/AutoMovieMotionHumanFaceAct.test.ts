@@ -195,6 +195,37 @@ describe.each(unlikeHumans.BODIES)("AutoMovieMotionHumanFaceAct on %s", (_name, 
     assert.ok(Math.abs(weight(read(2.5), "jawOpen")! - 0.05) < 1e-9);
   });
 
+  test("pass takes any number of faces, at their shares, on the sides and regions it is given", () => {
+    const whistle = (mouthPucker: number, cheekPuff: number): IAutoMovieExpressionRecipe =>
+      ({ name: "whistle", bases: [], channels: { mouthPucker, cheekPuff, browOuterUpLeft: 0.4, browOuterUpRight: 0.4 } });
+    const rows = [
+      [0, whistle(0.8, 0.1)], [1, whistle(0.8, 0.1)], [0.5, whistle(0.6, 0.3)], [1, whistle(0.9, 0.2)],
+      [1, whistle(0.7, 0.4)], [0.5, whistle(0.8, 0.1)], [1, whistle(0.6, 0.1)], [0, whistle(0.6, 0.1)],
+    ] as const;
+    for (const count of [3, 8]) {
+      const taken: readonly (readonly [number, IAutoMovieExpressionRecipe])[] = count === 8 ? rows : [rows[0], rows[3], rows[7]];
+      const read = prepare(humanPerformer(location, "a", [visit([AutoMovieMotionHumanFaceAct.pass({
+        keys: taken.map(([share, recipe], i) => ({ time: `k${i}`, recipe, weight: share })), intensity: 0.5,
+      })], [...taken.map((_, i) => `k${i}`), "tail"])]));
+      for (const [i, [share, recipe]] of taken.entries())
+        for (const channel of ["mouthPucker", "cheekPuff"] as const)
+          assert.ok(Math.abs((weight(read(i), channel) ?? 0) - 0.5 * share * recipe.channels[channel]!) < 1e-6, `key ${i} ${channel}`);
+    }
+    const part = prepare(humanPerformer(location, "a", [visit([AutoMovieMotionHumanFaceAct.pass({
+      keys: [0, 1, 0].map((share, i) => ({ time: `k${i}`, recipe: rows[1][1], weight: share })), intensity: 1,
+      mask: ["upperFace"], asymmetry: { left: 0, right: -1 },
+    })], ["k0", "k1", "k2", "tail"])]));
+    assert.ok(Math.abs(weight(part(1), "browOuterUpLeft")! - 0.4) < 1e-6, "the leading brow");
+    assert.equal(weight(part(1), "browOuterUpRight") ?? 0, 0, "the other brow");
+    assert.equal(weight(part(1), "mouthPucker") ?? 0, 0, "the masked mouth");
+    const backwards = motionSession().motion.author.prepare(performance(humanPerformer(location, "a", [visit([
+      AutoMovieMotionHumanFaceAct.pass({
+        keys: ["k1", "k0"].map((time) => ({ time, recipe: rows[1][1], weight: 0 })), intensity: 1,
+      }),
+    ], ["k0", "k1", "tail"])])));
+    assert.ok(!backwards.success, "keys that run backwards are refused");
+  });
+
   describe("oralHabit", () => {
     const five = ["k0", "k1", "k2", "k3", "k4"] as const;
     const six = [...five, "k5"] as const;

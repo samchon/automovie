@@ -68,7 +68,7 @@ It hands out one affect's recipe for the side that leads. When and how strongly 
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-It writes the leading side's weights on the named side and the others on the opposite. The weights are the author's; without them those of the public table `MICRO_AFFECTS` hold, whose strongest leading weight lies above the other side's for every affect.
+It writes the leading side's weights on the named side and the others on the opposite. The weights are the author's; without them those of the public table `MICRO_AFFECTS` hold. Where an affect has a whole face in `EMOTION_FACES`, its row is a share of that face's own muscles.
 
 - satisfied: true
 
@@ -82,7 +82,7 @@ Every preset affect is played on both sides and each named channel has to move. 
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Each habit is a row of face keys at the author's instants, and a gulp adds a dip of the head. The blend between keys is the compiler's. `side` names where the lips press in a bite. The bite itself tucks the whole lower lip, because the face has no channel for one side: the `@todo` at `IOralHabitLipBite.side` waits for it, and then the side tucks the lip there.
+Each habit is a named row for `pass` at the author's instants, and a gulp adds a dip of the head. The blend between keys is the compiler's. `side` names where the lips press in a bite. The bite itself tucks the whole lower lip, because the face has no channel for one side: the `@todo` at `IOralHabitLipBite.side` waits for it, and then the side tucks the lip there.
 
 - satisfied: false
 
@@ -95,6 +95,26 @@ Stages, dip and share are the author's. Without them the public tables `ORAL_HAB
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
 A test reads every channel of every stage of all six kinds at its own second, at half share. Further ones read authored stages, both sides of a bite, both directions of a lick, and the nod of a gulp at two dips and two shares with its return. Two bodies of unlike proportions play it.
+
+- satisfied: true
+
+# src/primitives/human/authoring/face/AutoMovieMotionHumanFaceAct.ts#AutoMovieMotionHumanFaceAct.pass
+
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
+
+Faces and instants stand in a row of any length. What the face shows between two of them is blended by the compiler.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+No face, count or second is filled in. The common share is written as the weight of each recipe.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+A row of three and one of eight faces are read key by key at half share on two bodies. A mask and a silent side have to keep the mouth and one brow at rest, and keys that run backwards are refused.
 
 - satisfied: true
 

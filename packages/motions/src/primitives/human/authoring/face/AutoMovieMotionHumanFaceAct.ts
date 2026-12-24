@@ -318,6 +318,61 @@ export namespace AutoMovieMotionHumanFaceAct {
     ];
   }
 
+  /** The face of one key: its instant, its shape and how much of it shows there. */
+  export interface IPassKey<Instant extends string> extends IOralHabitStage {
+    /** The instant of the key. */
+    readonly time: Instant;
+  }
+
+  /** Any number of faces in a row, their share and what of the face they take. */
+  export interface IPass<Instant extends string> {
+    /** The faces in the order of their instants. */
+    readonly keys: readonly IPassKey<Instant>[];
+
+    /**
+     * The share of every face that shows, from 0 to 1. An authored choice.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    readonly intensity: number;
+
+    /** How the two sides depart from the faces' own asymmetry. Absent: they do not. */
+    readonly asymmetry?: IAutoMovieFacialAsymmetry;
+
+    /** The tier of the face it belongs to; `beat` when absent. */
+    readonly priority?: "base" | "beat" | "micro" | "override";
+
+    /** The regions it may write; the whole face when absent. */
+    readonly mask?: readonly AutoMovieFacialRegion[];
+  }
+
+  /**
+   * Pass the face through any row of shapes, one at each instant.
+   *
+   * Use it for what the mouth or the brows do in several steps, such as whistling,
+   * chewing or blowing out a candle. {@link oralHabit} plays the named rows of
+   * {@link ORAL_HABITS} through it.
+   *
+   * @param props The faces with their instants, their share and what of the face
+   *   they take.
+   * @returns The expression part.
+   */
+  export function pass<Instant extends string>(
+    props: IPass<Instant>,
+  ): IAutoMovieMotionHumanPartExpression<Instant> {
+    const { keys, intensity, asymmetry, priority, mask } = props;
+    return AutoMovieMotionHumanFaceExpression.expression({
+      face: {
+        type: "keys",
+        keys: keys.map(({ time, recipe, weight }) => ({ time, target: scaled(recipe, intensity), weight })),
+      },
+      ...(asymmetry === undefined ? {} : { asymmetry }),
+      ...(priority === undefined ? {} : { priority }),
+      ...(mask === undefined ? {} : { mask }),
+    });
+  }
+
   /** A named oral or throat micro-habit. */
   export type OralHabitKind =
     | "lipBite"
@@ -483,8 +538,9 @@ export namespace AutoMovieMotionHumanFaceAct {
   /**
    * Show an oral or throat micro-habit over its authored instants.
    *
-   * The habit is a `keys` expression passing through its recipe sequence, where
-   * a key states the whole face of its moment. A gulp also adds its head dip as
+   * The habit is a {@link pass} through its recipe sequence, where a key states
+   * the whole face of its moment. A habit without a name here, or with another
+   * number of keys, is given to {@link pass} itself. A gulp also adds its head dip as
    * a posture part, scaled by the same share as the face. No facial channel
    * shows the bulge of the jaw muscle or the back of the tongue, so those parts
    * of a clench and a gulp are left out.
@@ -505,20 +561,13 @@ export namespace AutoMovieMotionHumanFaceAct {
       props.kind === "lipBite" && props.side !== undefined
         ? props.side === "left" ? { left: 0, right: -1 } : { left: -1, right: 0 }
         : undefined;
-    const face: IAutoMovieMotionHumanPartExpression<Instant> =
-      AutoMovieMotionHumanFaceExpression.expression({
-        face: {
-          type: "keys",
-          keys: stages.map((stage, index) => ({
-            time: props.times[index],
-            target: scaled(stage.recipe, props.intensity),
-            weight: stage.weight,
-          })),
-        },
-        ...(asymmetry === undefined ? {} : { asymmetry }),
-        ...(props.priority === undefined ? {} : { priority: props.priority }),
-        ...(props.mask === undefined ? {} : { mask: props.mask }),
-      });
+    const face: IAutoMovieMotionHumanPartExpression<Instant> = pass({
+      keys: stages.map((stage, index) => ({ ...stage, time: props.times[index] })),
+      intensity: props.intensity,
+      ...(asymmetry === undefined ? {} : { asymmetry }),
+      ...(props.priority === undefined ? {} : { priority: props.priority }),
+      ...(props.mask === undefined ? {} : { mask: props.mask }),
+    });
     const parts: IAutoMovieMotionHumanOperand<Instant>[] = [face];
     if (props.kind === "gulp") {
       const [first, second, peak, beforeLast, last] = props.times;
