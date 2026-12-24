@@ -11,6 +11,9 @@ import {
 } from "@automovie/interface";
 
 import { prepareHelperLocals as prepareHelperLocalsOwner } from "../internal/helper-joints/prepareHelperLocals";
+import type { IBoneHeat as internalIBoneHeat } from "../internal/model-skin/IBoneHeat";
+import type { IBoneHeatInput as internalIBoneHeatInput } from "../internal/model-skin/IBoneHeatInput";
+import { meshBoneHeat as meshBoneHeatOwner } from "../internal/model-skin/meshBoneHeat";
 import type { ISkinContactBinding as internalISkinContactBinding } from "../internal/skinning/ISkinContactBinding";
 import type { ISkinContactRequest as internalISkinContactRequest } from "../internal/skinning/ISkinContactRequest";
 import type { ISkinEnvelopeInput as internalISkinEnvelopeInput } from "../internal/skinning/ISkinEnvelopeInput";
@@ -94,16 +97,16 @@ export namespace AutoMovieGeometrySkinning {
   }
 
   /**
-   * Prepare what one pose adds to each rest vertex of a corrected skin,
-   * `[x, y, z, ...]` in metres: the network's displacements and the fairing of
-   * the skin's folds. `prepareSkinMesh` and `prepareSkinMeshInto` already add
-   * it, so only a draw that blends the joints itself reads it here.
+   * Prepare what one pose adds to each rest vertex of a skin with folds,
+   * `[x, y, z, ...]` in metres: their fairing. `prepareSkinMesh` and
+   * `prepareSkinMeshInto` already add it, so only a draw that blends the joints
+   * itself reads it here.
    *
    * @param mesh A mesh whose skin has correctives.
    * @param rest The skeleton's rest bones, where every displacement is zero.
    * @param helpers The skeleton's helpers.
-   * @returns The evaluator. Its buffer is zero away from the vertices the
-   *   network moves and valid until the next pose.
+   * @returns The evaluator. Its buffer is zero away from the folds and valid
+   *   until the next pose.
    */
   export function prepareSkinOffsets(
     mesh: IAutoMovieMesh,
@@ -259,6 +262,23 @@ export namespace AutoMovieGeometrySkinning {
     workspace: ISkinEnvelopeWorkspace,
   ): ISkinEnvelopeResult | null {
     return computePoseEnvelopeOwner(input, workspace);
+  }
+
+  /**
+   * Weigh how far each vertex of a mesh follows each bone, by the heat that a bone
+   * gives to the surface that sees it (Baran and Popović 2007). Any body and any
+   * bones serve, and the weights are smooth over the surface.
+   *
+   * @param mesh A surface that faces outward, in one or more pieces.
+   * @param bones The straight pieces of each bone, by their two ends, in the axes of the mesh.
+   * @param held Shares of the bones at the vertices where they are known already.
+   */
+  export function weighBones(
+    mesh: Parameters<typeof meshBoneHeatOwner>[0],
+    bones: internalIBoneHeatInput["bones"],
+    held?: internalIBoneHeatInput["held"],
+  ): internalIBoneHeat {
+    return meshBoneHeatOwner(mesh, bones, held);
   }
 
   /**
