@@ -1,8 +1,8 @@
 import type { IAutoMovieModelProducts } from "@automovie/interface";
 
 /**
- * What decides which polygon parts can collide. A complete physical profile
- * and the neutral `humanSegments` product both carry it.
+ * What decides which polygon parts can collide, as the `humanSegments` product
+ * carries it.
  */
 export type IHumanPolygonContactProfile = Pick<
   IAutoMovieModelProducts.IHumanSegments,

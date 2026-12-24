@@ -14,16 +14,12 @@ import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransf
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type {
   AutoMovieHumanJointName,
-  AutoMovieHumanPoseChannel,
   IAutoMovieGarmentWearer,
   IAutoMovieHumanBindBone,
   IAutoMovieHumanBodyMeasures,
-  IAutoMovieHumanCanonicalBody,
   IAutoMovieHumanConstructionInput,
   IAutoMovieHumanInput,
   IAutoMovieHumanParameters,
-  IAutoMovieHumanJointTable,
-  IAutoMovieHumanPoseProjection,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSharedSkeleton,
 } from "../human";
@@ -38,6 +34,7 @@ import type { IAutoMovieJointPose } from "../pose/IAutoMovieJointPose";
 import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
 import type { IAutoMovieRig } from "../rig/IAutoMovieRig";
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieBodyMeasure,
   IAutoMovieHelperBone,
   IAutoMovieSkeleton,
@@ -164,17 +161,8 @@ export interface IAutoMovieModelProducts {
   readonly humanoid: IAutoMovieModelProducts.IHumanoid;
   /** Resolve one measured material frame without a drive profile. */
   readonly humanoidSite: IAutoMovieModelProducts.IHumanoidSite;
-  readonly jointTable: IAutoMovieHumanJointTable;
-  /** Evaluate the selected control against this pose, including related axes. */
-  readonly control: IAutoMovieModelProducts.IControl;
-  readonly kinematics: IAutoMovieHumanPoseProjection;
-  /** Complete neutral mass and collision geometry for motion audits without joint efforts. */
+  /** Complete neutral mass and collision geometry for motion audits. */
   readonly humanSegments: IAutoMovieModelProducts.IHumanSegments;
-  /**
-   * What was not measured, such as a turn, a drive or an effort, stays absent and is named
-   * in a warning. A missing reverse effort is never inferred.
-   */
-  readonly profile: IAutoMoviePhysicalProfile;
   readonly polygon: IAutoMovieModel;
   /** Measured bind geometry in Human coordinates, independent of clinical ranges. */
   readonly polygonBind: readonly IAutoMovieHumanBindBone[];
@@ -299,7 +287,6 @@ export namespace IAutoMovieModelProducts {
    * the product has no value, and the finding names the missing weight.
    * Record measurement sources and the uniform density assumption
    * used for each carrier's local centre and inertia in provenance.
-   * Simulation requires the full profile.
    */
   export interface IHumanSegments extends Pick<
     IAutoMoviePhysicalProfile,
@@ -330,10 +317,19 @@ export namespace IAutoMovieModelProducts {
     /** The motion and exchange skeleton in model metres. */
     readonly skeleton: IAutoMovieSkeleton;
     /** Parent-first joints including those without their own canonical bone. */
-    readonly joints: readonly Pick<
-      IAutoMovieHumanCanonicalBody.IJoint,
-      "bone" | "parent" | "carrier" | "position" | "tip"
-    >[];
+    readonly joints: readonly IAutoMovieModelProducts.IAnatomicalJoint[];
+  }
+
+  /** One anatomical joint at rest on the bone that carries it. */
+  export interface IAnatomicalJoint {
+    readonly bone: AutoMovieHumanJointName;
+    readonly parent: AutoMovieHumanJointName | null;
+    /** The bone that carries this joint rigidly. */
+    readonly carrier: AutoMovieHumanoidBone;
+    /** Joint centre in model metres. */
+    readonly position: readonly [number, number, number];
+    /** Tip of a bone without children in model metres, otherwise `null`. */
+    readonly tip: readonly [number, number, number] | null;
   }
 
   /** Detached neutral inputs for constructing one skin in another process. */
@@ -345,7 +341,7 @@ export namespace IAutoMovieModelProducts {
      */
     readonly identity: string;
     /** Observed and resolved measurements only. Leave unmeasured channels absent. */
-    readonly parameters: Omit<IAutoMovieHumanParameters, "pose">;
+    readonly parameters: IAutoMovieHumanParameters;
     /** Shared T-pose used by both drawings. */
     readonly skeleton: IAutoMovieHumanSharedSkeleton;
     /**
@@ -514,15 +510,6 @@ export namespace IAutoMovieModelProducts {
   export interface IExtent {
     readonly min: IAutoMovieVector3;
     readonly max: IAutoMovieVector3;
-  }
-
-  export interface IControl {
-    readonly path: AutoMovieHumanPoseChannel;
-    readonly unit: "deg" | "mm";
-    readonly neutral: number;
-    readonly minimum: number;
-    readonly maximum: number;
-    readonly source: string;
   }
 
   export interface ICoverage {

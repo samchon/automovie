@@ -4,7 +4,6 @@ import { test } from "vitest";
 
 import { humanBindFindings } from "./humanBindFindings";
 import { humanHumanoid } from "./humanHumanoid";
-import { humanJointTable } from "./humanJointTable";
 import { humanPolygonBind } from "./humanPolygonBind";
 import { humanSegmentLayout } from "./humanSegmentLayout";
 import { registeredPaths } from "./registeredPaths";
@@ -13,7 +12,6 @@ test("arm edits move the shared bind, polygon and rigid pivots before any surfac
   const baseline = arm(0.25, 0.25);
   for (const [upper, lower] of [[0.375, 0.25], [0.25, 0.375]] as const) {
     const edited = arm(upper, lower);
-    assert.deepEqual(edited.controls, baseline.controls);
     assert.deepEqual(edited.layout.map(({ bone, parent }) => [bone, parent]),
       baseline.layout.map(({ bone, parent }) => [bone, parent]));
     assert.deepEqual(edited.layout.slice(0, 4), baseline.layout.slice(0, 4));
@@ -61,5 +59,5 @@ function arm(upper: number, lower: number) {
   assert.equal(body.skeleton.bones.find(({ bone }) => bone === "leftUpperArm")!.rest.translation.x, 0.125);
   assert.equal(body.skeleton.bones.find(({ bone }) => bone === "leftLowerArm")!.rest.translation.x, upper);
   assert.equal(body.skeleton.bones.find(({ bone }) => bone === "leftHand")!.rest.translation.x, lower);
-  return { controls: humanJointTable(rig.value), layout };
+  return { layout };
 }

@@ -138,7 +138,7 @@ export function installHumanParameters(
     },
   };
 }
-type IParameters = Omit<IAutoMovieHumanParameters, "pose">;
+type IParameters = IAutoMovieHumanParameters;
 
 type IResult<T> = IAutoMovieResult<T, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null>;
 

@@ -25,7 +25,7 @@ test("an inline Human supplies one neutral surface without rigging for measureme
     if (!taken.success) assert.fail(JSON.stringify(taken.errors));
     const neutral = compiler.model.product(dressing, { type: "wearer" });
     if (!neutral.success) assert.fail(JSON.stringify(neutral.errors));
-    const result = compiler.model.product(dressing, { type: "dressed", pose: {} });
+    const result = compiler.model.product(dressing, { type: "dressed" });
     if (!result.success) assert.fail(JSON.stringify(result.errors));
     assert.ok(neutral.value.indices.length > 0);
     assert.ok(neutral.value.joints.leftUpperLeg && neutral.value.joints.rightUpperLeg);

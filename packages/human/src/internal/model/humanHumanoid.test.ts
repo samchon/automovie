@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 
-import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import type {
-  IAutoMovieResolvedBone,
   AutoMovieHumanJointName,
   IAutoMovieHumanSharedSkeleton,
   IAutoMovieModel,
@@ -10,7 +8,6 @@ import type {
 } from "@automovie/interface";
 import { test } from "vitest";
 
-import { AutoMovieHumanModel } from "../../model/AutoMovieHumanModel";
 import { humanHumanoid } from "./humanHumanoid";
 import { humanPolygonBind } from "./humanPolygonBind";
 import { humanPolygonModules } from "./humanPolygonModules";
@@ -101,28 +98,4 @@ test("a bind reads observed radii in the joint frame without building a mesh", (
   assert.deepEqual(bind.value[1], {
     bone: "leftLowerArm", parent: "leftUpperArm", radius: 0.03, position: [0, 0, 2], tip: [0, 0, 3],
   });
-});
-
-test("polygon display follows the resolved slots in bind order without a second pose solve", () => {
-  const neck = humanHumanoid(path(["neck", "atlas", "head"]), "neck");
-  const display = AutoMovieHumanModel.prepareDisplay(neck, [
-    { bone: "atlas", parent: "neck", position: [0, 0, 2], radius: 0.1, tip: null },
-    { bone: "neck", parent: null, position: [0, 0, 1], radius: 0.1, tip: null },
-  ]);
-  const slots: IAutoMovieResolvedBone[] = [];
-  assert.throws(() => display.posed(slots), /Missing resolved carrier/);
-  slots[AutoMovieGeometryBoneIndex.neck] = {
-    bone: "neck",
-    worldPosition: { x: 4, y: 5, z: 6 },
-    localRotation: { x: 0, y: 0, z: 1, w: 0 },
-    worldRotation: { x: 0, y: 0, z: 1, w: 0 },
-  };
-  const swapped = slots.slice();
-  swapped[AutoMovieGeometryBoneIndex.neck] = { ...slots[AutoMovieGeometryBoneIndex.neck]!, bone: "head" };
-  assert.throws(() => display.posed(swapped), /Missing resolved carrier/);
-  const shown = display.posed(slots);
-  assert.deepEqual(shown.map(({ bone, position }) => [bone, position]), [
-    ["atlas", { x: 6, y: 5, z: 3 }], ["neck", { x: 6, y: 5, z: 4 }],
-  ]);
-  assert.equal(shown[0]!.rotation.x, -1);
 });

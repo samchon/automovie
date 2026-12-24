@@ -2,11 +2,6 @@
  * The measures a Human's generator resolved that its rig cannot give, metres:
  * read from the person's identity (its given measures, or what its body
  * predicts), never from the joint centres, which sit inside the skin.
- *
- * `AutoMovieHumanCanonicalBody.prepare` fills it, and
- * `AutoMovieMotionHumanBody.create` copies it into the body's measure
- * (`IAutoMovieBodyMeasure`). It grows additively with each skin-surface measure
- * an owner needs.
  */
 export interface IAutoMovieHumanBodyAnthropometry {
   /**

@@ -14,10 +14,8 @@ import type {
   IAutoMovieExportSource,
   IAutoMovieExternalModelInspection,
   IAutoMovieExternalMotionNodeInspection,
-  IAutoMovieHumanBonePlacement,
   IAutoMovieHumanInput,
   IAutoMovieHumanParameters,
-  IAutoMovieHumanPoseProjection,
   IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMovieModelProducts,
@@ -103,33 +101,24 @@ export async function test_sdk_human_export(): Promise<void> {
     parameters: restored.value.parameters,
   };
   const eyes = ["leftEye", "rightEye"] as const;
-  const projection = (
+  const jointsOf = (
     human: IAutoMovieHumanInput,
-  ): IAutoMovieHumanPoseProjection => {
-    const result: IAutoMovieResult<IAutoMovieHumanPoseProjection, IAutoMovieCompilerFinding, IAutoMovieHumanPoseProjection | null> =
-      compiler.model.product(human, {
-        type: "kinematics",
-        pose: {},
-        joints: eyes,
-      });
+  ): IAutoMovieModelProducts.IHumanoid["joints"] => {
+    const result = compiler.model.product(human, { type: "humanoid" });
     if (!result.success) assert.fail(JSON.stringify(result.errors));
-    return result.value;
+    return result.value.joints;
   };
-  const original: IAutoMovieHumanPoseProjection = projection(
+  const original: IAutoMovieModelProducts.IHumanoid["joints"] = jointsOf(
     { ...sdkBody("original"), parameters: plain },
   );
-  const rig: IAutoMovieHumanPoseProjection = projection(edited);
-  // The registered anatomical frame has +Z toward the person's left.
+  const moved: IAutoMovieModelProducts.IHumanoid["joints"] = jointsOf(edited);
+  // The rest frame has +X toward the person's left.
   for (const bone of eyes) {
-    const before: IAutoMovieHumanBonePlacement | undefined = original.posed.find(
-      (joint) => joint.bone === bone,
-    );
-    const after: IAutoMovieHumanBonePlacement | undefined = rig.posed.find(
-      (joint) => joint.bone === bone,
-    );
+    const before = original.find((joint) => joint.bone === bone);
+    const after = moved.find((joint) => joint.bone === bone);
     assert.ok(before && after);
     const shift: number = bone === "leftEye" ? 0.002 : -0.002;
-    assert.ok(Math.abs(after.position.z - before.position.z - shift) < 1e-12);
+    assert.ok(Math.abs(after.position[0] - before.position[0] - shift) < 1e-12);
   }
   const person: IAutoMovieResult<
     IAutoMovieModelProducts.IHumanoid,

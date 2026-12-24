@@ -28,7 +28,7 @@ function chain(): IAutoMovieHumanInput.IBone[] {
   return rows;
 }
 
-test("a bare skeleton serves clinical and anatomical requests without surface work", () => {
+test("a bare skeleton serves anatomical requests without surface work", () => {
   const executed: string[] = [];
   const compiler = new AutoMovieCompiler({
     observe: (event) => { if (event.type === "execute") executed.push(event.name); },
@@ -50,7 +50,6 @@ test("a bare skeleton serves clinical and anatomical requests without surface wo
     assert.equal(first.get("leftHand")!.y, 0.625);
     assert.deepEqual(first.get("leftUpperArm"), first.get("leftScapula"));
     assert.deepEqual(first.get("rightFoot"), first.get("rightSubtalar"));
-    assert.ok(compiler.model.product(subject, { type: "jointTable" }).success);
     const length = compiler.model.product(subject, { type: "bodyMeasure", name: "upperArm" });
     if (!length.success) assert.fail(JSON.stringify(length.errors));
     assert.equal(length.value, 0.125);

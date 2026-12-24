@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { nclose, vclose } from "@automovie/config";
 import { AutoMovieGeometryHumanoidRings, AutoMovieGeometryPhysics } from "@automovie/geometry";
 import type {
+  AutoMovieHumanJointName,
   AutoMovieHumanoidBone,
   IAutoMovieHumanBindBone,
   IAutoMovieHumanInput,
@@ -105,7 +106,7 @@ test("finger joints share cap centres and the distal cap reaches the measured fi
     ];
     const joints: IAutoMovieModelProducts.IHumanoid["joints"] = layout.map(
       ({ bone, parent, origin }): IAutoMovieModelProducts.IHumanoid["joints"][number] => ({
-        bone, parent, carrier: bone, position: [origin.x, origin.y, origin.z],
+        bone: bone as AutoMovieHumanJointName, parent: parent as AutoMovieHumanJointName | null, carrier: bone, position: [origin.x, origin.y, origin.z],
         tip: bone === last ? [1.02, 1.98, 3.015] : null,
       }),
     );

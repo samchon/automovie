@@ -6,7 +6,6 @@ import type { IAutoMovieHumanHeadAnatomy } from "./head/IAutoMovieHumanHeadAnato
 import type { IAutoMovieHumanExtremityDimensions } from "./limb/IAutoMovieHumanExtremityDimensions";
 import type { IAutoMovieHumanParameters } from "./parameters/IAutoMovieHumanParameters";
 import type { IAutoMovieHumanSurveyPrior } from "./parameters/IAutoMovieHumanSurveyPrior";
-import type { IAutoMovieHumanPose } from "./rig/IAutoMovieHumanPose";
 import type { IAutoMovieHumanPreparedSkinJaw } from "./skin/IAutoMovieHumanPreparedSkinJaw";
 
 /** Shared identity for the polygon figure, fitted garments and detailed skin. */
@@ -115,24 +114,11 @@ export namespace IAutoMovieHumanInput {
    * at any depth. The body is drawn with the likeliest value of every absent
    * measure, given all the stated ones.
    */
-  export interface IParameters extends Omit<IAutoMovieHumanParameters, "pose" | "head" | "extremities"> {
+  export interface IParameters extends Omit<IAutoMovieHumanParameters, "head" | "extremities"> {
     /** Cranial and facial dimensions. An absent size of the skull is estimated from all stated measures, an absent feature of the face from the sex. */
     readonly head?: IAutoMovieHumanHeadAnatomy.IInput;
     /** Dimensions of each hand and foot. An absent one is estimated from all stated measures, an absent thumb from the length of its hand. */
     readonly extremities?: IAutoMovieHumanHeadAnatomy.Partially<IAutoMovieHumanExtremityDimensions>;
-    readonly pose?: IAutoMovieHumanInput.IPose;
-  }
-
-  /**
-   * Sparse clinical pose.
-   *
-   * An omitted side selects clinical zero, exactly as
-   * an empty side does. A rig coordinate left at bind rest is a separate
-   * request expressed by a null axis of a joint pose.
-   */
-  export interface IPose extends Omit<IAutoMovieHumanPose, "arms" | "legs"> {
-    readonly arms?: Partial<NonNullable<IAutoMovieHumanPose["arms"]>>;
-    readonly legs?: Partial<NonNullable<IAutoMovieHumanPose["legs"]>>;
   }
 
   /** One measured datum. Do not mirror the other side or derive pivots from skin. */

@@ -122,13 +122,7 @@ function readGroup(
       )
         delete mended[last];
   }
-  humanParameterExtraFields(
-    source,
-    fields,
-    path,
-    errors,
-    path === "$" || path === "$.parameters",
-  );
+  humanParameterExtraFields(source, fields, path, errors);
   return {
     stated: Object.freeze(stated),
     mended: complete ? Object.freeze(mended) : undefined,

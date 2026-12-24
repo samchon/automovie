@@ -8,21 +8,22 @@ A production made by `npx automovie create` already depends on this package. Ins
 
 ## Example
 
-Build a body from a person's measurements.
+Estimate the measures of a person that nobody took.
 
 ```ts
-import { AutoMovieHumanCanonicalBody } from "@automovie/human";
+import { AutoMovieHumanParameters } from "@automovie/human";
 import type { IAutoMovieHumanParameters } from "@automovie/interface";
 
 declare const params: IAutoMovieHumanParameters; // measurements in millimetres
 
-const body = AutoMovieHumanCanonicalBody.prepare(params, {
-  id: "a",
-  mass: 78, // kilograms
+const person = AutoMovieHumanParameters.resolve(params, {
+  type: "mass",
+  ageYears: 32,
+  massKg: 78, // kilograms
 });
 ```
 
-`@automovie/motions` performs actions on this body, and `@automovie/render` draws it.
+A session of `@automovie/compiler` builds the body from the same parameters. `@automovie/motions` performs actions on this body, and `@automovie/render` draws it.
 
 ## Upgrading an older production
 

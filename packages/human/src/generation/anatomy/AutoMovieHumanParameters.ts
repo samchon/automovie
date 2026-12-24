@@ -3,7 +3,6 @@ import type {
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanError,
   IAutoMovieHumanParameters,
-  IAutoMovieHumanPose,
   IAutoMovieHumanSurveyPrior,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -130,16 +129,14 @@ export namespace AutoMovieHumanParameters {
 
   /** Author observations and their interpretation under one survey policy. */
   export interface IResolution {
-    /** Save author.identity and estimate.identity to replay without pose. */
+    /** Save author.identity and estimate.identity to replay. */
     readonly author: IAdmission;
     /** Observed body sites, prediction errors and unresolved sites. */
     readonly estimate: IBodyEstimate;
     /** Neutral input with accepted predictions added at missing body sites. */
-    readonly parameters: Readonly<Omit<IAutoMovieHumanParameters, "pose">>;
+    readonly parameters: Readonly<IAutoMovieHumanParameters>;
     /** Body resolver defaults fill remaining gaps only in this projection. */
     readonly measures: Readonly<IAutoMovieHumanBodyMeasures>;
-    /** Detached clinical channels, absent when no pose was requested. */
-    readonly pose?: Readonly<IAutoMovieHumanPose>;
   }
 
   /**
@@ -147,13 +144,11 @@ export namespace AutoMovieHumanParameters {
    *
    * Supplied body observations override the estimates of {@link estimateBody}.
    * Head, extremities, appearance and pigmentation retain their own fields.
-   * Pose uses nominal joint ranges and the jaw and tongue input domains.
-   * Person-specific jaw trajectories require a registered rig.
    *
-   * Findings follow body, prior, remaining neutral groups and pose, then
-   * undeclared top-level fields. A failure still has its resolution, mended as
+   * Findings follow body, prior and the remaining groups, then undeclared
+   * top-level fields. A failure still has its resolution, mended as
    * {@link admit} and {@link estimateBody} describe.
-   * To repeat neutral resolution, pass both identities to {@link replay}.
+   * To repeat a resolution, pass both identities to {@link replay}.
    */
   export function resolve(
     parameters: IAutoMovieHumanParameters,
@@ -168,7 +163,7 @@ export namespace AutoMovieHumanParameters {
    * The caller supplies a well-typed record. Use {@link decode} for
    * external documents whose field types and categories are unknown.
    *
-   * Reports pose, measurements outside their domains and contradictory
+   * Reports measurements outside their domains and contradictory
    * observations at shared sites. Findings follow field declaration order and
    * then undeclared keys in UTF-16 order within each group. Construction may
    * impose further constraints. No priors or meshes are evaluated.

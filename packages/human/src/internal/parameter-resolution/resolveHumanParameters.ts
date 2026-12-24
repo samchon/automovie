@@ -7,7 +7,6 @@ import type {
 
 import type { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
 import { HUMAN_PARAMETER_FIELDS } from "./HUMAN_PARAMETER_FIELDS";
-import { HUMAN_PARAMETER_POSE } from "./HUMAN_PARAMETER_POSE";
 import { applyHumanEstimate } from "./applyHumanEstimate";
 import { averageHumanOf } from "./averageHumanOf";
 import { describeHumanAuthor } from "./describeHumanAuthor";
@@ -24,7 +23,7 @@ export function resolveHumanParameters(
   const errors: IAutoMovieHumanError[] = [];
   const record: unknown = readHumanParameterGroup(
     input,
-    { ...HUMAN_PARAMETER_FIELDS, pose: HUMAN_PARAMETER_POSE },
+    HUMAN_PARAMETER_FIELDS,
     "$",
     false,
     errors,
@@ -48,11 +47,10 @@ export function resolveHumanParameters(
   if (record === undefined) return { success: false, value: null, errors };
 
   // The typed caller supplies the shape. The reader checked every field domain.
-  const { pose, ...neutral } = record as IAutoMovieHumanParameters;
+  const neutral = record as unknown as IAutoMovieHumanParameters;
   const value: AutoMovieHumanParameters.IResolution = applyHumanEstimate(
-    describeHumanAuthor(Object.freeze(neutral)),
+    describeHumanAuthor(neutral),
     inferHumanBody(neutral.body.anatomy, covariates, "$.body.anatomy"),
-    pose,
   );
   if (errors.length !== 0) return { success: false, value, errors };
   const warnings: IAutoMovieHumanError[] = noteUnusualHumanMeasures(neutral.body.anatomy, covariates);

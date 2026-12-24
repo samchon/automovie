@@ -15,7 +15,6 @@ import {
 } from "../../index";
 import { humanBodyLawPrepareSources } from "../body-anatomy/body-law/humanBodyLawPrepareSources";
 import { HUMAN_MEASURE_TABLE } from "../measure-estimate/HUMAN_MEASURE_TABLE";
-import { HUMAN_RIG_CONTROLS_ANGLES } from "../kinematics/rig-controls/HUMAN_RIG_CONTROLS_ANGLES";
 import { createHumanParameterExample } from "../test/people/createHumanParameterExample";
 
 const PRIOR: IAutoMovieHumanSurveyPrior = {
@@ -134,7 +133,7 @@ test("full observations outrank inference and remain separate from defaults", ()
   assert.ok(absent.measures.stature > 0);
 });
 
-test("a neutral record and survey replay independently of bilateral pose", (): void => {
+test("a record and its survey replay detached from the input", (): void => {
   const input: IAutoMovieHumanParameters = createHumanParameterExample();
   input.extremities = {
     feet: {
@@ -150,56 +149,41 @@ test("a neutral record and survey replay independently of bilateral pose", (): v
     underwear: { bottom: "briefs", top: "none", color: "#AAAAAA" },
   };
   input.pigmentation = { iris: "green", melanin: 0, eumelaninShare: 0, haemoglobin: 0.01 };
-  const neutral: AutoMovieHumanParameters.IResolution = resolve(input);
-  assert.equal(neutral.pose, undefined);
-  input.pose = {
-    head: { jaw: { opening: 54 }, tongue: { curl: -1, press: 0 } },
-    legs: { left: { knee: { flexion: 30 } }, right: { knee: { flexion: -0 } } },
-  };
-  const posed: AutoMovieHumanParameters.IResolution = resolve(input);
-  assert.equal(posed.author.identity, neutral.author.identity);
-  assert.equal(posed.estimate.identity, neutral.estimate.identity);
-  assert.equal(posed.pose?.head?.jaw?.opening, 54);
-  assert.equal(posed.pose?.head?.tongue?.curl, -1);
-  assert.equal(posed.pose?.legs?.left.knee?.flexion, 30);
-  assert.equal(posed.pose?.legs?.right.knee?.flexion, 0);
-  assert.ok(Object.isFrozen(posed.pose?.legs?.left.knee));
-  assert.ok(Object.isFrozen(posed.parameters.extremities?.feet?.left));
-  assert.notEqual(posed.parameters.appearance?.skin, neutral.parameters.appearance?.skin);
+  const first: AutoMovieHumanParameters.IResolution = resolve(input);
+  const again: AutoMovieHumanParameters.IResolution = resolve(input);
+  assert.equal(again.author.identity, first.author.identity);
+  assert.equal(again.estimate.identity, first.estimate.identity);
+  assert.ok(Object.isFrozen(again.parameters.extremities?.feet?.left));
+  assert.notEqual(again.parameters.appearance?.skin, first.parameters.appearance?.skin);
   input.extremities.feet!.left.footLength = 270;
   input.appearance.skin.wrinkles = 1;
   input.pigmentation.melanin = 0.4;
-  assert.equal(posed.parameters.extremities?.feet?.left.footLength, 240);
-  assert.equal(posed.parameters.extremities?.feet?.right.footLength, 250);
-  assert.equal(posed.parameters.appearance?.skin.wrinkles, 0);
-  assert.equal(posed.parameters.pigmentation?.melanin, 0);
+  assert.equal(again.parameters.extremities?.feet?.left.footLength, 240);
+  assert.equal(again.parameters.extremities?.feet?.right.footLength, 250);
+  assert.equal(again.parameters.appearance?.skin.wrinkles, 0);
+  assert.equal(again.parameters.pigmentation?.melanin, 0);
   const author: ReturnType<typeof AutoMovieHumanParameters.restore> =
-    AutoMovieHumanParameters.restore(posed.author.identity);
+    AutoMovieHumanParameters.restore(again.author.identity);
   const estimate: ReturnType<typeof AutoMovieHumanParameters.restoreBodyEstimate> =
-    AutoMovieHumanParameters.restoreBodyEstimate(posed.estimate.identity);
+    AutoMovieHumanParameters.restoreBodyEstimate(again.estimate.identity);
   assert.ok(author.success && estimate.success && estimate.value.prior);
   const replay: ReturnType<typeof AutoMovieHumanParameters.resolve> =
     AutoMovieHumanParameters.resolve(author.value.parameters, estimate.value.prior);
   assert.ok(replay.success);
-  assert.equal(replay.value.author.identity, posed.author.identity);
-  assert.equal(replay.value.estimate.identity, posed.estimate.identity);
-  assert.equal(replay.value.pose, undefined);
+  assert.equal(replay.value.author.identity, again.author.identity);
+  assert.equal(replay.value.estimate.identity, again.estimate.identity);
   const pair: ReturnType<typeof AutoMovieHumanParameters.replay> =
-    AutoMovieHumanParameters.replay(posed.author.identity, posed.estimate.identity);
+    AutoMovieHumanParameters.replay(again.author.identity, again.estimate.identity);
   assert.ok(pair.success);
-  assert.deepEqual(pair.value, neutral);
-  const tampered: string = JSON.stringify({ ...JSON.parse(posed.estimate.identity), policy: -1 });
-  assert.equal(AutoMovieHumanParameters.replay(posed.author.identity, tampered).success, false);
+  assert.deepEqual(pair.value, first);
+  const tampered: string = JSON.stringify({ ...JSON.parse(again.estimate.identity), policy: -1 });
+  assert.equal(AutoMovieHumanParameters.replay(again.author.identity, tampered).success, false);
 });
 
-test("independent invalid sites and pose controls are reported together in order and leave a person", (): void => {
+test("independent invalid sites are reported together in order and leave a person", (): void => {
   const input: IAutoMovieHumanParameters = createHumanParameterExample();
   input.body.anatomy = { stature: NaN, waistBreadth: 300, waistDepth: 200, waistCircumference: 700 };
   input.head.nasalBridgeLength = 29;
-  input.pose = {
-    head: { jaw: { opening: Infinity, lateralExcursion: 26 }, tongue: { press: -1 } },
-    legs: { left: {}, right: { knee: { flexion: 145 } } },
-  };
   const result: ReturnType<typeof AutoMovieHumanParameters.resolve> =
     AutoMovieHumanParameters.resolve(input, { type: "bmi", bmi: 0, ageYears: 30 });
   assert.equal(result.success, false);
@@ -208,13 +192,8 @@ test("independent invalid sites and pose controls are reported together in order
   assert.deepEqual(result.value.estimate.inferred, []);
   // The tape stays with the breadth, which the order names before the depth.
   assert.deepEqual(result.value.author.parameters.body.anatomy, { waistCircumference: 700, waistBreadth: 300 });
-  assert.deepEqual(result.value.pose, {
-    head: { jaw: { lateralExcursion: 25 }, tongue: { press: 0 } },
-    legs: { left: {}, right: { knee: { flexion: HUMAN_RIG_CONTROLS_ANGLES.get("legs.right.knee.flexion")!.maximum } } },
-  });
   assert.deepEqual(result.errors.map((error: IAutoMovieHumanError): string => error.path), [
     "$.body.anatomy.stature", "$.body.anatomy.waistCircumference", "$.prior.bmi",
-    "$.head.nasalBridgeLength", "$.pose.head.jaw.opening", "$.pose.head.jaw.lateralExcursion",
-    "$.pose.head.tongue.press", "$.pose.legs.right.knee.flexion",
+    "$.head.nasalBridgeLength",
   ]);
 });

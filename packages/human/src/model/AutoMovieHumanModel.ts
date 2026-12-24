@@ -1,17 +1,14 @@
-import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerModel,
   IAutoMovieCompilerModelProvider,
   IAutoMovieCompilerRegistry,
   IAutoMovieGarmentSolver,
-  IAutoMovieHumanBindBone,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareHumanDisplay } from "../internal/canonical-body/canonical-body/prepareHumanDisplay";
 import { HUMAN_PRODUCTS } from "../internal/model/HUMAN_PRODUCTS";
 import type { IHumanParameterRig } from "../internal/model/IHumanParameterRig";
 import type { IHumanPlacedSite } from "../internal/model/IHumanPlacedSite";
@@ -171,18 +168,6 @@ export namespace AutoMovieHumanModel {
     archive: Uint8Array,
   ): boolean {
     return verifyHumanArchive(preparation, archive);
-  }
-
-  /** Project canonical motion slots into the measured polygon bind order. */
-  export function prepareDisplay(
-    humanoid: IAutoMovieModelProducts.IHumanoid,
-    bind: readonly IAutoMovieHumanBindBone[],
-  ): ReturnType<typeof prepareHumanDisplay> {
-    return prepareHumanDisplay(
-      humanoid,
-      bind,
-      (bone) => AutoMovieGeometryBoneIndex[bone],
-    );
   }
 
   /**

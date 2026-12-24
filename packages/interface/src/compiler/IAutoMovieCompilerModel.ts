@@ -1,6 +1,4 @@
 import type {
-  AutoMovieHumanJointName,
-  AutoMovieHumanPoseChannel,
   AutoMovieModelMaterial,
   IAutoMovieBodyMeasure,
   IAutoMovieCompilerFinding,
@@ -8,7 +6,6 @@ import type {
   IAutoMovieDeclaration,
   IAutoMovieFormCheck,
   IAutoMovieFormExpectation,
-  IAutoMovieHumanInput,
   IAutoMovieModelArchives,
   IAutoMovieModelProducts,
   IAutoMovieModelPublication,
@@ -112,12 +109,9 @@ export declare namespace IAutoMovieCompilerModel {
   /** Additional inputs required by the state or material being measured. */
   export interface IArguments {
     readonly bodyMeasure: IAutoMovieCompilerModel.IBodyMeasure;
-    readonly control: IAutoMovieCompilerModel.IControl;
-    readonly kinematics: IAutoMovieCompilerModel.IKinematics;
     readonly humanoidSite: IAutoMovieCompilerModel.IHumanoidSite;
     readonly polygonModules: IAutoMovieCompilerModel.IPolygonModules;
     readonly appearance: IAutoMovieCompilerModel.IAppearance;
-    readonly dressed: IAutoMovieCompilerModel.IDressed;
     readonly section: IAutoMovieCompilerModel.ISection;
     readonly cut: IAutoMovieCompilerModel.ICut;
     readonly surface: IAutoMovieCompilerModel.ISurface;
@@ -131,11 +125,6 @@ export declare namespace IAutoMovieCompilerModel {
   /** Resolve only the observations required for the named measurement. */
   export interface IBodyMeasure {
     readonly name: keyof IAutoMovieBodyMeasure;
-  }
-
-  export interface IControl {
-    readonly path: AutoMovieHumanPoseChannel;
-    readonly pose: IAutoMovieHumanInput.IPose;
   }
 
   /** Select one material frame from the measured side of the body. */
@@ -168,22 +157,6 @@ export declare namespace IAutoMovieCompilerModel {
      * @default 4096
      */
     readonly size?: number;
-  }
-
-  export interface IKinematics {
-    readonly pose: IAutoMovieHumanInput.IPose;
-    /**
-     * Request these joint frames or omit for the full skeleton.
-     *
-     * Require observed pivots, parents and frame references for the requested
-     * chains and validate all supplied pose channels. An unrelated branch,
-     * bind registration and skin measurements are not prerequisites.
-     */
-    readonly joints?: readonly AutoMovieHumanJointName[];
-  }
-
-  export interface IDressed {
-    readonly pose: IAutoMovieHumanInput.IPose;
   }
 
   export interface ISection {
@@ -234,7 +207,7 @@ export declare namespace IAutoMovieCompilerModel {
 
   /** Only products with distinct source requirements narrow the common input. */
   export type ISubject<Name extends keyof IAutoMovieModelProducts> =
-    Name extends "tailorMeasurements" | "bodySections" | "anthropometry" | "measure" | "bodyMeasure" | "skeleton" | "humanoid" | "humanoidSite" | "humanSegments" | "jointTable" | "polygon" | "polygonBind" | "polygonModules" | "kinematics" | "control"
+    Name extends "tailorMeasurements" | "bodySections" | "anthropometry" | "measure" | "bodyMeasure" | "skeleton" | "humanoid" | "humanoidSite" | "humanSegments" | "polygon" | "polygonBind" | "polygonModules"
       ? IAutoMovieCompilerModel.IInput<"human">
       : Name extends "skin" | "skinPreparation" | "appearance"
         ? IAutoMovieCompilerModel.IInput<"skin">

@@ -70,9 +70,9 @@ const STAMPS: Readonly<Record<string, (source: ISource) => Stamp>> = {
     ) => {
       const polygon = compiler.model.product(person, { type: "polygon" });
       if (!polygon.success) throw new Error(JSON.stringify(polygon.errors));
-      const profile = compiler.model.product(person, { type: "profile" });
-      if (!profile.success) throw new Error(JSON.stringify(profile.errors));
-      const pairs = human.AutoMovieHumanModel.polygonContacts(profile.value, polygon.value.parts.map((
+      const segments = compiler.model.product(person, { type: "humanSegments" });
+      if (!segments.success) throw new Error(JSON.stringify(segments.errors));
+      const pairs = human.AutoMovieHumanModel.polygonContacts(segments.value, polygon.value.parts.map((
         { id },
       ) => id));
       if (!pairs.success) throw new Error(JSON.stringify(pairs.errors));

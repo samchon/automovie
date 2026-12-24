@@ -24,7 +24,7 @@ import { humanParameterPair } from "./humanParameterPair";
  * particular set of measurements can be constructed together.
  */
 export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
-  Omit<IAutoMovieHumanParameters, "pose">
+  IAutoMovieHumanParameters
 > = {
   body: {
     type: "group", fields: {

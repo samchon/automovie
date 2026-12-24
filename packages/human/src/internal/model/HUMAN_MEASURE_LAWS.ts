@@ -17,7 +17,7 @@ import { humanHeadParameterConstraints } from "../parameter-resolution/humanHead
 import { HUMAN_TAPE_LAW } from "./HUMAN_TAPE_LAW";
 import type { IHumanMeasureLaw } from "./IHumanMeasureLaw";
 
-type IParameters = Omit<IAutoMovieHumanParameters, "pose">;
+type IParameters = IAutoMovieHumanParameters;
 
 /**
  * The relations among a person's measures that the figure and the skin are built

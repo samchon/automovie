@@ -11,9 +11,7 @@ import { humanBranches } from "./humanBranches";
 import { humanCenterline } from "./humanCenterline";
 import { humanMotionMeasure } from "./humanMotionMeasure";
 import { humanBindPaths } from "./humanBindPaths";
-import { humanObservedPaths } from "./humanObservedPaths";
 import { humanObservedSkeleton } from "./humanObservedSkeleton";
-import { humanPosePaths } from "./humanPosePaths";
 import { humanRigObservations } from "./humanRigObservations";
 
 test("a bend bisects unit directions and transports the initial transverse", (): void => {
@@ -57,23 +55,6 @@ test("T landmarks preserve units, parent order and coincident control identities
       [{ ...item, radius: 20 }, { ...item, posture: "bind" }],
   );
   assert.deepEqual(humanRigObservations(mixed, "T"), observations);
-  const eyes = humanPosePaths(mixed, { pose: {}, joints: ["leftEye"] });
-  assert.deepEqual(eyes.joints, ["hips", "spine", "chest", "neck", "atlas", "head", "leftEye"]);
-  const eye = humanObservedPaths(eyes.observations, eyes.joints);
-  assert.ok(eye.success);
-  assert.deepEqual(eye.value.bones, result.value.bones.filter((bone) => eyes.joints.includes(bone.bone)));
-  assert.equal(humanObservedSkeleton(eyes.observations).success, false);
-  const knee = humanPosePaths(mixed, {
-    joints: ["hips"], pose: { legs: { left: { knee: { flexion: 30 } } } },
-  });
-  assert.deepEqual(knee.joints, ["hips", "leftUpperLeg", "leftLowerLeg"]);
-  assert.deepEqual(knee.observations.map((item) => item.joint), [
-    "hips", "spine", "leftUpperLeg", "leftLowerLeg", "leftFoot",
-  ]);
-  assert.ok(humanObservedPaths(knee.observations, knee.joints).success);
-  const incomplete = humanObservedPaths(knee.observations.slice(0, -1), knee.joints);
-  assert.ok(!incomplete.success);
-  assert.ok(incomplete.errors.some((finding) => finding.reason.includes("leftFoot")));
   const bind: ReturnType<typeof humanBindPaths> = humanBindPaths(humanRigObservations(mixed, "bind"));
   assert.ok(bind.success);
   assert.deepEqual(bind.value, result.value.centerlines);

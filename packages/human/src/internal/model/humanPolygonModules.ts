@@ -30,7 +30,7 @@ export function humanPolygonModules(
   pose?: IAutoMoviePose,
 ): IAutoMovieResult<IAutoMovieModelProducts["polygonModules"], IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
   const origins = new Map<AutoMovieHumanoidBone, IAutoMovieVector3>();
-  const carriers = new Map(
+  const carriers = new Map<string, AutoMovieHumanoidBone>(
     body.joints.map((joint) => [joint.bone, joint.carrier]),
   );
   const frames = new Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>();

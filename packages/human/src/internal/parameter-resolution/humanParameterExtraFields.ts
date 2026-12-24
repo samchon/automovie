@@ -8,7 +8,6 @@ export function humanParameterExtraFields(
   fields: object,
   path: string,
   errors: IAutoMovieHumanError[],
-  neutral: boolean = false,
 ): void {
   let extra: string[] | undefined;
   for (const name in source)
@@ -16,16 +15,13 @@ export function humanParameterExtraFields(
       (extra ??= []).push(name);
   if (extra === undefined) return;
   extra.sort((a: string, b: string): number => a < b ? -1 : a > b ? 1 : 0);
-  for (const key of extra) {
-    const pose: boolean = neutral && key === "pose";
-    if (pose && source[key] === undefined) continue;
+  for (const key of extra)
     errors.push(
       humanParameterError(
         "syntax",
         `${path}.${key}`,
         "only declared fields",
-        pose ? "Pose belongs to the observation." : "Undeclared field.",
+        "Undeclared field.",
       ),
     );
-  }
 }
