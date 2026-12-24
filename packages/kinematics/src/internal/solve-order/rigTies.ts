@@ -25,7 +25,7 @@ export function rigTies(
   const { rig }: { readonly rig: IAutoMovieResolvedRig } = staging.bodies[body]!;
   const ties: IRigTie[] = [];
   for (const coupling of rig.couplings) {
-    if (coupling.type === "sum") add(coupling.coordinates, true);
+    if (coupling.type === "sum") add(Room.coordinatesOf(coupling), true);
     // The one that frees may stay where it is, so nothing has to move with the locked one.
     else if (coupling.type === "latch")
       add([coupling.locked, coupling.by], false);
