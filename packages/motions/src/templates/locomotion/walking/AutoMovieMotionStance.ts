@@ -4,6 +4,7 @@ import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { bodyOf } from "../../../internal/statement/bodyOf";
 import { held } from "../../../internal/statement/held";
 import { onPart } from "../../../internal/statement/onPart";
+import { FEET } from "../../../internal/whole-body/FEET";
 import { beat } from "../../../internal/whole-body/beat";
 import { beatsOf } from "../../../internal/whole-body/beatsOf";
 import { foothold } from "../../../internal/whole-body/foothold";
@@ -46,8 +47,9 @@ export namespace AutoMovieMotionStance {
       const { a, b, hold } = foothold({ body, stood: stood ?? start.from, part, span: { from: "begin", to: null, sets: null } });
       return { a, b, hold };
     };
+    const [first, ...others] = FEET.map(bears);
     return AutoMovieMotionContact.bear({
-      ...start, lasts, balanced: balanced ? [bodyOf.id(body)] : [], pose: UNSTATED, ends: [bears("leftHeel"), bears("leftToePads"), bears("rightHeel"), bears("rightToePads")],
+      ...start, lasts, balanced: balanced ? [bodyOf.id(body)] : [], pose: UNSTATED, ends: [first!, ...others],
     });
   }
 

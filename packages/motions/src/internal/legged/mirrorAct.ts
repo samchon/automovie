@@ -1,0 +1,40 @@
+import type { IAnimalAct } from "./IAnimalAct";
+
+/**
+ * The same act to the other side.
+ *
+ * A name that begins with `left` or `right` becomes that of the other side, and a place, a turn
+ * and a lean go the other way. A joint without a side bends the other way about every axis but
+ * the level one across the body, `x`, in which both sides are alike. A joint of a side has its
+ * axes mirrored already.
+ */
+export function mirrorAct({ beats, stands, rests, ...act }: IAnimalAct): IAnimalAct {
+  return {
+    ...act,
+    beats: beats.map(({ trunk, raised, bends, ...beat }) => ({
+      ...beat,
+      ...(trunk === undefined ? {} : { trunk: { ...trunk, ...negated(trunk, "x"), ...negated(trunk, "yaw"), ...negated(trunk, "roll") } }),
+      ...(raised === undefined ? {} : { raised: renamed(raised, (place) => ({ ...place, ...negated(place, "x") })) }),
+      ...(bends === undefined ? {} : { bends: renamed(bends, (degrees, joint) => (SIDE.test(joint) || joint.endsWith(".x") ? degrees : -degrees)) }),
+    })),
+    ...(stands === undefined ? {} : {
+      stands: renamed(stands, (list) => list.map((stand) => ({ ...stand, ...(stand.at === undefined ? {} : { at: { ...stand.at, ...negated(stand.at, "x") } }) }))),
+    }),
+    ...(rests === undefined ? {} : { rests: rests.map((rest) => ({ ...rest, site: otherSide(rest.site) })) }),
+  };
+}
+
+const SIDE: RegExp = /^(left|right)/;
+
+function otherSide(name: string): string {
+  return name.replace(SIDE, (side) => (side === "left" ? "right" : "left"));
+}
+
+function renamed<T>(rows: Readonly<Record<string, T>>, change: (row: T, name: string) => T): Readonly<Record<string, T>> {
+  return Object.fromEntries(Object.entries(rows).map(([name, row]) => [otherSide(name), change(row, name)]));
+}
+
+function negated<K extends string>(row: { readonly [P in K]?: number }, key: K): { readonly [P in K]?: number } {
+  const value: number | undefined = row[key];
+  return value === undefined ? {} : { [key]: -value } as { readonly [P in K]?: number };
+}

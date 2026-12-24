@@ -4,6 +4,7 @@ import { ANIMAL_ACTS } from "../../../internal/legged/ANIMAL_ACTS";
 import { ANIMAL_GAITS } from "../../../internal/legged/ANIMAL_GAITS";
 import type { IAnimalAct } from "../../../internal/legged/IAnimalAct";
 import type { IAnimalGait } from "../../../internal/legged/IAnimalGait";
+import { mirrorAct } from "../../../internal/legged/mirrorAct";
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { OPEN } from "../../../internal/statement/OPEN";
 import { act } from "../../../internal/statement/act";
@@ -59,6 +60,9 @@ export namespace AutoMovieMotionAnimal {
 
     /** The act, by its name or as a row. */
     readonly what: IActName | IRow;
+
+    /** Whether it goes to the other side, such as a kick with the other foot. It does not when absent. */
+    readonly mirrored?: boolean;
   }
 
   /**
@@ -72,8 +76,8 @@ export namespace AutoMovieMotionAnimal {
    */
   export function does(props: IAct): IAutoMovieStagingGroup {
     const { location, body, size } = props;
-    return act(props, ({ trunk: rides, ground, feet = FEET, what }) => {
-      const { over = 0, beats, stands, rests = [] } = rowOf(what);
+    return act(props, ({ trunk: rides, ground, feet = FEET, what, mirrored = false }) => {
+      const { over = 0, beats, stands, rests = [] } = mirrored ? mirrorAct(rowOf(what)) : rowOf(what);
       const trunk: IAutoMovieFrameReference = over === 0 ? rides : shifted(rides, { z: over * size });
       const near = { distance: 0.02 * size, angle: 4 } as const;
       const foothold = (foot: string, goes?: IAnimalAct.IPlace): IAutoMovieFrameReference => AutoMovieMotionLegs.foothold({ body, foot, stood: at("begin"), ...(goes === undefined ? {} : { goes: scaled(goes, size) }) });

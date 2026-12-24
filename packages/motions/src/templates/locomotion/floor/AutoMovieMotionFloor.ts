@@ -1,5 +1,6 @@
 import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
+import { FEET } from "../../../internal/whole-body/FEET";
 import { beat } from "../../../internal/whole-body/beat";
 import { beatsOf } from "../../../internal/whole-body/beatsOf";
 import { floorWays } from "../../../internal/whole-body/floorWays";
@@ -86,7 +87,6 @@ export namespace AutoMovieMotionFloor {
 
 const WAYS = { seat: "seated", back: "supine", front: "prone", hands: "plank", fours: "fours" } as const;
 const TOES = ["leftToePads", "rightToePads"] as const;
-const FEET = ["leftHeel", "rightHeel", ...TOES] as const;
 const ENDS = {
   seat: ["seat", ...FEET], back: ["seat", "lowerBack", "upperBack", "headBack", ...FEET], front: ["abdomen", "sternum", ...TOES],
   hands: ["leftPalm", "rightPalm", ...TOES], fours: ["leftPalm", "rightPalm", "leftKnee", "rightKnee", ...TOES],

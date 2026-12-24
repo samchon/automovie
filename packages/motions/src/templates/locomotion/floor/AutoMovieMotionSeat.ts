@@ -6,6 +6,7 @@ import { bounded } from "../../../internal/statement/bounded";
 import { held } from "../../../internal/statement/held";
 import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
+import { FEET } from "../../../internal/whole-body/FEET";
 import { SPREADS } from "../../../internal/whole-body/SPREADS";
 import { beat } from "../../../internal/whole-body/beat";
 import { limbsOf } from "../../../internal/whole-body/limbsOf";
@@ -97,7 +98,7 @@ function halfWay(body: IAutoMovieMotionBody, on: IAutoMovieFrameReference, stood
 /** Both feet stay where they are to the end. */
 function feet(body: IAutoMovieMotionBody, stood: IAutoMovieInstantReference): readonly AutoMovieMotionPassage.ICourse.IContact[] {
   const { footing } = standsOn({ body, stood });
-  return ["leftHeel", "leftToePads", "rightHeel", "rightToePads"].map((part) => footing(part, {}, { from: "begin", to: null, sets: null }));
+  return FEET.map((part) => footing(part, {}, { from: "begin", to: null, sets: null }));
 }
 
 /** The pelvis tips over the seat bones as the trunk leans. */
