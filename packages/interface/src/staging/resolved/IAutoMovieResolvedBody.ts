@@ -1,5 +1,6 @@
 import type { IAutoMovieRigidTransform } from "../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieStagingVelocity } from "../IAutoMovieStagingVelocity";
+import type { IAutoMovieStagedSamplePresent } from "../compiled/IAutoMovieStagedSamplePresent";
 import type { IAutoMovieResolvedFrame } from "./IAutoMovieResolvedFrame";
 import type { IAutoMovieResolvedRig } from "./IAutoMovieResolvedRig";
 
@@ -50,5 +51,11 @@ export namespace IAutoMovieResolvedBody {
      * absent, and `null` for both, is that of the frame `in`.
      */
     readonly velocity: IAutoMovieStagingVelocity | null;
+
+    /**
+     * Its loose parts as an earlier motion leaves them, in the world. Absent, they begin at
+     * the rest shape of the rig on their body.
+     */
+    readonly loose?: Pick<IAutoMovieStagedSamplePresent, "loose" | "looseSpeeds" | "cells" | "memory">;
   }
 }

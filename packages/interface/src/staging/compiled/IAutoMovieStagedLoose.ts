@@ -42,6 +42,12 @@ export interface IAutoMovieStagedLoose {
   /** x, y, z of the speed of each point of each step, metres per second. */
   readonly speeds: Float32Array;
 
+  /**
+   * What the simulation keeps beside places and speeds at the end of the interval, for whoever
+   * goes on from there. Only the simulation knows what the numbers mean. Absent, it keeps nothing.
+   */
+  readonly memory?: Float64Array;
+
   /** Greatest measured error of the cubic between two steps, metres. */
   readonly error: number;
 
