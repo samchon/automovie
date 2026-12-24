@@ -303,12 +303,11 @@ export function createRangeArchetype(
     sites: touching([
       {
         id: "top",
-        kind: "stack-top",
+        outline: "face",
         at: { part: "hob", align: { y: "max" } },
       },
       {
         id: "oven",
-        kind: "cavity",
         at: {
           part: "base",
           align: { y: "max", z: "max" },
@@ -320,12 +319,11 @@ export function createRangeArchetype(
       },
       {
         id: "rack",
-        kind: "stack-top",
+        outline: "face",
         at: { part: "rack", align: { y: "max" } },
       },
       {
         id: "ovenHandle",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "oven-handle",
@@ -344,7 +342,6 @@ export function createRangeArchetype(
           diameter,
         }): Node<IAutoMovieModelSite<AutoMovieArchetypeRange.Affordance>> => ({
           id: `zone${k}`,
-          kind: "stack-top",
           at: {
             part: "hob",
             align: { y: "max" },

@@ -168,7 +168,6 @@ export function declareCarCabin(
     sites: [
       {
         id: "gearKnob",
-        kind: "handle",
         symmetry: "round",
         at: { part: "gear-knob" },
         grip: "power",
@@ -178,7 +177,6 @@ export function declareCarCabin(
         ? [
             {
               id: "parkingBrakeGrip" as const,
-              kind: "handle" as const,
               symmetry: "round" as const,
               at: {
                 part: "parking-grip",
@@ -193,7 +191,6 @@ export function declareCarCabin(
         : []),
       {
         id: "rearviewMirror",
-        kind: "surface",
         at: {
           part: "mirror-rear",
           align: { z: "min" },

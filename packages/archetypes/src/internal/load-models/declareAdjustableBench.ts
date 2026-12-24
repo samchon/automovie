@@ -10,6 +10,7 @@ import type {
 
 import type { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
 import { touching } from "../contact-surfaces/touching";
+import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * A back pad and a seat pad, each turning on an axle of its own, over a base of
@@ -302,15 +303,14 @@ export function declareAdjustableBench(
       },
     ] satisfies Line[],
     sites: touching([
-      { id: "top", kind: "surface", at: { part: "back-pad", align: { y: "max" } }, width, depth: back },
-      { id: "seat", kind: "seat", at: { part: "seat-pad", align: { y: "max", z: "max" } }, width, depth: seat },
-      { id: "edge", kind: "surface", at: { part: "back-pad", align: { x: "max", y: "max" } }, depth: back },
+      { id: "top", at: { part: "back-pad", align: { y: "max" } }, width, depth: back },
+      sitting({ id: "seat", at: { part: "seat-pad", align: { y: "max", z: "max" } }, width, depth: seat }),
+      { id: "edge", at: { part: "back-pad", align: { x: "max", y: "max" } }, depth: back },
       ...([
         { id: "headLeft", side: 1 },
         { id: "headRight", side: -1 },
       ] as const).map(({ id, side }): Site => ({
         id,
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "back-pad",
@@ -326,7 +326,6 @@ export function declareAdjustableBench(
         ? [
             {
               id: "legHold",
-              kind: "bar",
               symmetry: "round",
               materialPart: "roller",
               at: {

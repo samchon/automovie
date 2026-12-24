@@ -177,14 +177,12 @@ export function declareWeaponRack(
         return [
           {
             id: `slot${index + 1}`,
-            kind: "surface",
             at: { part: "base", align: { y: "max" }, spread },
             width: seat.width,
             depth: seat.depth,
           },
           {
             id: `rail${index + 1}`,
-            kind: "surface",
             at: {
               part: "rail",
               align: { z: "max" },

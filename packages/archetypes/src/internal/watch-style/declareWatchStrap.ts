@@ -36,7 +36,6 @@ export function declareWatchStrap(
   const strapWidth = quantity("strapWidth");
   const handle = {
     id: "clasp",
-    kind: "handle",
     symmetry: "none",
     grip: "precision",
   } as const;

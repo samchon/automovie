@@ -86,7 +86,6 @@ export function declareHatch(
     sites: touching([
       {
         id: "push",
-        kind: "surface",
         at: {
           part: "cover",
           align: { y: "min" },
@@ -97,7 +96,6 @@ export function declareHatch(
       },
       {
         id: "mouth",
-        kind: "aperture",
         at: {
           part: "curb-ladder",
           align: { y: "max", z: "min" },

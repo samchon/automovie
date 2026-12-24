@@ -177,7 +177,6 @@ export function createCocktailShaker(
     sites: touching([
       {
         id: "tinGrip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: null,
@@ -190,19 +189,16 @@ export function createCocktailShaker(
       },
       {
         id: "capSeat",
-        kind: "socket",
         at: { part: null, offset: { y: top } },
       },
       {
         id: "strainerTop",
-        kind: "surface",
         at: { part: null, offset: { y: sum(top, wall) } },
         width: scaled(2, mouth),
         depth: scaled(2, mouth),
       },
       {
         id: "mouth",
-        kind: "socket",
         direction: "along",
         at: { part: "neck", align: { y: "max" } },
       },

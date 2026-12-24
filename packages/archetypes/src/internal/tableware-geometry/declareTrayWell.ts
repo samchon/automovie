@@ -80,7 +80,6 @@ export function declareTrayWell<
     ],
     inside: {
       id: "inside",
-      kind: "surface",
       at: { part: "floor", align: { y: "max" } },
       width: span,
       depth: inner,

@@ -90,7 +90,6 @@ export function createShakerCap(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: null,
@@ -101,7 +100,7 @@ export function createShakerCap(
         aperture: scaled(2, radius),
         length: scaled(made.straight, height),
       },
-      { id: "seat", kind: "socket", at: { part: null } },
+      { id: "seat", at: { part: null } },
     ]),
     physics: {
       mass: quantity<Dimension>("mass"),

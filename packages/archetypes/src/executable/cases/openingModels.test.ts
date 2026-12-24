@@ -116,7 +116,6 @@ describe("a door", (): void => {
       assert.ok(aperture);
       near(aperture.height!, 80 * IN, `${hinge} height`);
       near(aperture.frame.translation.x, (sign * 1.75 * IN) / 2, hinge);
-      assert.equal(aperture.kind, "aperture");
       exact(aperture.width!, (36 - 1.75) * IN, `${hinge} width`);
       exact(aperture.frame.translation.y, 0, `${hinge} on the floor`);
       exact(aperture.frame.translation.z, 0, `${hinge} in the wall`);

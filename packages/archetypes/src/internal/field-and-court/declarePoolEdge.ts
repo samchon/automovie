@@ -74,10 +74,9 @@ export function declarePoolEdge(
       },
     ],
     sites: touching([
-      { id: "top", kind: "surface", at: { part: null }, width },
+      { id: "top", at: { part: null }, width },
       {
         id: "deckFace",
-        kind: "surface",
         materialPart: "wall",
         at: { part: "wall", align: { y: "max" } },
         width,
@@ -85,7 +84,6 @@ export function declarePoolEdge(
       },
       {
         id: "wall",
-        kind: "surface",
         materialPart: "wall",
         at: {
           part: "wall",
@@ -95,10 +93,9 @@ export function declarePoolEdge(
         width,
         depth: wall,
       },
-      { id: "edge", kind: "ledge", at: { part: null }, length: width },
+      { id: "edge", at: { part: null }, length: width },
       {
         id: "water",
-        kind: "surface",
         at: {
           part: null,
           offset: { y: ({ operator: "*", left: { dimension: "freeboard" }, right: -1 } as const) },
@@ -107,7 +104,6 @@ export function declarePoolEdge(
       },
       {
         id: "restLedge",
-        kind: "ledge",
         at: { part: "rest-ledge", align: { y: "max", z: "max" } },
         length: width,
       },
@@ -216,14 +212,12 @@ export function declarePoolEdge(
       ...(edge.sites ?? []),
       {
         id: "platform",
-        kind: "surface",
         at: { part: "top", align: { y: "max" } },
         width: platformSize,
         depth: platformSize,
       },
       {
         id: "backstrokeGrip",
-        kind: "bar",
         symmetry: "round",
         at: {
           part: "backstroke-grip",
@@ -236,7 +230,6 @@ export function declarePoolEdge(
       },
       {
         id: "face",
-        kind: "ledge",
         at: { part: "top", align: { y: "max", z: "max" } },
         length: platformSize,
       },

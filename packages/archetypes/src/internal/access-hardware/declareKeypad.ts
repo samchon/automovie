@@ -117,7 +117,6 @@ export function declareKeypad(
     sites: touching([
       {
         id: "cardZone",
-        kind: "surface",
         direction: "normal",
         at: { part: "cardReader", align: { z: "max" }, facing: front },
         width: readerWidth,
@@ -125,7 +124,6 @@ export function declareKeypad(
       },
       {
         id: "mountPlane",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "plate",

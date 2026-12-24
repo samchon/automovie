@@ -112,7 +112,6 @@ export function createWornScarf(
     sites: [
       {
         id: `${side}Tail`,
-        kind: "handle",
         symmetry: "half",
         at: {
           part: `${side}-tail`,
@@ -125,7 +124,6 @@ export function createWornScarf(
       },
       {
         id: `${side}Root`,
-        kind: "socket",
         at: {
           part: `${side}-tail`,
           align: { y: "max" },
@@ -142,7 +140,6 @@ export function createWornScarf(
     ? [
         {
           id: "knot",
-          kind: "handle",
           symmetry: "half",
           at: {
             part: "knot",
@@ -160,7 +157,6 @@ export function createWornScarf(
       : [
           {
             id: "neckFront",
-            kind: "handle",
             symmetry: "half",
             at: {
               part: "roll",
@@ -294,7 +290,6 @@ export function createWornScarf(
     sites: touching([
       {
         id: "wear",
-        kind: "socket",
         at: {
           part: "roll",
           axes: "model",

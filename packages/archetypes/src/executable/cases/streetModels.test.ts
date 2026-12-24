@@ -118,7 +118,6 @@ describe("a crowd barrier", (): void => {
 
   test("grips its top rail along the length between the posts", (): void => {
     const rail = barrier.model.affordances.find((site) => site.id === "rail")!;
-    assert.equal(rail.kind, "bar");
     near(rail.aperture!, tube!, "diameter", 1e-12);
     near(rail.length!, inner, "length", 1e-9);
   });

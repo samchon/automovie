@@ -64,7 +64,6 @@ export function createCardDeck(
     rides: "cut" | null,
   ): Node<IAutoMovieModelSite<Affordance>> => ({
     id: name,
-    kind: "handle",
     symmetry: "half",
     at: {
       part: `card${from}`,
@@ -132,7 +131,6 @@ export function createCardDeck(
       packet("rightHalf", lower, cards - lower, "cut"),
       {
         id: "topCard",
-        kind: "surface",
         direction: "normal",
         symmetry: "none",
         at: {

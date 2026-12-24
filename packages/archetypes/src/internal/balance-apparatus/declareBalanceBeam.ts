@@ -165,7 +165,6 @@ export function declareBalanceBeam(
     sites: touching([
       {
         id: "top",
-        kind: "surface",
         at: { part: "beam", align: { y: "max" } },
         width,
         depth: length,

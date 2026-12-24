@@ -123,7 +123,6 @@ function declareFrontOpening(
     sites: [
       {
         id: "lidEdge",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "lid-panel",
@@ -137,7 +136,6 @@ function declareFrontOpening(
       },
       {
         id: "inside",
-        kind: "cavity",
         at: {
           part: "back",
           align: { y: "min", z: "min" },
@@ -225,7 +223,6 @@ function declareTopOpening(
     sites: [
       {
         id: "inside",
-        kind: "cavity",
         at: { part: "bottom", align: { y: "max" } },
         width,
         depth,

@@ -170,7 +170,6 @@ export function declareRopeStanchions(
           Dimension
         > => ({
           id: side,
-          kind: "bar",
           symmetry: "round",
           grip: "power",
           at: {
@@ -196,7 +195,6 @@ export function declareRopeStanchions(
           Dimension
         > => ({
           id: end,
-          kind: "hook",
           at: {
             part: `${side}-post`,
             align: { x: inner, y: "max" },
@@ -206,7 +204,6 @@ export function declareRopeStanchions(
       ),
       {
         id: "rope",
-        kind: "bar",
         symmetry: "round",
         grip: "power",
         at: {

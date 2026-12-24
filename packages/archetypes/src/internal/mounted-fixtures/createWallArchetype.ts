@@ -6,6 +6,7 @@ import type { AutoMovieArchetypeWall } from "../../models/architecture/building/
 import { touching } from "../contact-surfaces/touching";
 import { WALL_MASONRY_MODULE } from "./WALL_MASONRY_MODULE";
 import { WALL_UNITS } from "./WALL_UNITS";
+import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * A slab of wall on the floor. One with a breach is laid in half-bond masonry,
@@ -75,7 +76,6 @@ export function createWallArchetype(
     sites: touching([
       {
         id: "face",
-        kind: "surface",
         at: {
           part: null,
           offset: { y: height / 2, z: front },
@@ -86,19 +86,17 @@ export function createWallArchetype(
       },
       {
         id: "top",
-        kind: "ledge",
         at: { part: null, offset: { y: height, z: front } },
         length,
       },
       ...(low
         ? [
-            {
+            sitting({
               id: "seat" as const,
-              kind: "seat" as const,
               at: { part: null, offset: { y: height, z: front } },
               width: length,
               depth: thickness,
-            },
+            }),
           ]
         : []),
     ]),

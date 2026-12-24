@@ -287,7 +287,6 @@ export function createBeverageCan(
     sites: touching([
       {
         id: "body",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: null,
@@ -301,7 +300,6 @@ export function createBeverageCan(
       },
       {
         id: "tabEdge",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: null,
@@ -318,7 +316,6 @@ export function createBeverageCan(
       },
       {
         id: "lip",
-        kind: "surface",
         direction: "normal",
         at: {
           part: null,
@@ -333,7 +330,6 @@ export function createBeverageCan(
       },
       {
         id: "lidRim",
-        kind: "surface",
         direction: "normal",
         at: { part: null, offset: { y: height } },
         width: scaled(2, neckRadius),

@@ -22,7 +22,6 @@ export function declareDeviceGrips(
   return [
     {
       id: "grip",
-      kind: "handle",
       symmetry: "none",
       at: {
         part: null,
@@ -35,7 +34,6 @@ export function declareDeviceGrips(
     },
     {
       id: "pinch",
-      kind: "handle",
       symmetry: "none",
       at: {
         part: null,

@@ -47,7 +47,6 @@ export function createNurseryPot(
       pot.grip,
       {
         id: "potInside",
-        kind: "cavity",
         at: { part: "floor", align: { y: "max" } },
         width: clear,
         depth: clear,

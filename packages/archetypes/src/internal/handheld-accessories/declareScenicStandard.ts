@@ -103,7 +103,6 @@ export function declareScenicStandard(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "shaft",
@@ -119,7 +118,6 @@ export function declareScenicStandard(
         ? ([
             {
               id: "seam",
-              kind: "surface",
               at: {
                 part: "panel",
                 align: { y: "max", z: "min" },
@@ -132,7 +130,6 @@ export function declareScenicStandard(
         : []),
       {
         id: "face",
-        kind: "surface",
         at: {
           part: "panel",
           align: banner ? { z: "max" } : { y: "max" },

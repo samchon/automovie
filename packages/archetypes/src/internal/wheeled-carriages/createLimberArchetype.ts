@@ -18,6 +18,7 @@ import { declareCart } from "./declareCart";
 import { declareCartWheels } from "./declareCartWheels";
 import { drawCart } from "./drawCart";
 import { placeCart } from "./placeCart";
+import { sitting } from "../contact-surfaces/sitting";
 
 type Dimension = AutoMovieArchetypeCart.Dimension;
 type Bind<T> = IAutoMovieModelDeclaration.IBind<T, Dimension>;
@@ -147,29 +148,25 @@ function declareLimber(spokes: number): ICartForm[] {
         },
       ],
       sites: [
-        {
+        sitting({
           id: "seat",
-          kind: "seat",
           at: { part: "chest-lid", align: { y: "max", z: "max" }, axes: "model" },
           depth,
           width,
-        },
+        }),
         {
           // The chest's floor inside, where ammunition is packed.
           id: "load",
-          kind: "surface",
           at: { part: "chest", align: { y: "max" } },
           width: quantity("chestLength"),
           depth: inside,
         },
         {
           id: "coupling",
-          kind: "hook",
           at: { part: "pole", align: { y: "max" }, axes: "model" },
         },
         {
           id: "pintle",
-          kind: "hook",
           at: placeCart(0, pintle, difference(scaled(-1, rear), PINTLE.hook)),
         },
       ],

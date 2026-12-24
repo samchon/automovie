@@ -52,7 +52,6 @@ export function declareStageWeaponProp(
       ...(head.sites ?? []),
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "shaft",

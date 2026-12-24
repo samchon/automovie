@@ -8,7 +8,6 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { difference } from "../authored-measures/difference";
 import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
@@ -121,7 +120,6 @@ export function declareBandageRoll(
     sites: touching([
       {
         id: "rollCore",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "roll",
@@ -135,7 +133,6 @@ export function declareBandageRoll(
       },
       {
         id: "tailEnd",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "tail",

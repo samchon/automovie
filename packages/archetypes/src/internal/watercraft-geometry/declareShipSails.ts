@@ -177,7 +177,6 @@ export function declareShipSails({
         wide: Expr,
       ) => ({
         id: name,
-        kind: "surface" as const,
         at: {
           part: null,
           offset: {

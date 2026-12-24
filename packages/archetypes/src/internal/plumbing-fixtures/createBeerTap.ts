@@ -234,7 +234,6 @@ export function createBeerTap(
       >[] => [
         {
           id: spout,
-          kind: "socket",
           at: {
             ...shank(share, scaled(-1, drop), out),
             facing: { out: { x: 0, y: -1, z: 0 } },
@@ -242,7 +241,6 @@ export function createBeerTap(
         },
         {
           id: tap,
-          kind: "handle",
           symmetry: "round",
           at: {
             ...shank(share, top, out),

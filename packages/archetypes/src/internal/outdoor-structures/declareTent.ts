@@ -228,7 +228,6 @@ export function declareTent(
       ] as const
     ).map(([id, z, width, height]) => ({
       id,
-      kind: "aperture",
       at: { part: null, offset: { z } },
       width,
       height,

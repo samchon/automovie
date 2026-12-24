@@ -151,7 +151,6 @@ export function declareTurnstileCabinets(
     sites: [
       {
         id: "cardReader",
-        kind: "surface",
         at: { part: "reader", align: { y: "max" } },
         width: readerWidth,
         depth: readerLength,

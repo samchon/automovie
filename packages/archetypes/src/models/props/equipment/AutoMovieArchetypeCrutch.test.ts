@@ -25,7 +25,6 @@ describe("AutoMovieArchetypeCrutch", (): void => {
       const middle: number = (cuff.low + cuff.high) / 2;
       assert.ok(Math.abs(middle - (height + 9 * INCH)) <= 1e-12, `${height} the cuff 9 in above`);
       const opening = stationerySite(crutch.model, "cuff");
-      assert.equal(opening.kind, "circular-aperture");
       assert.ok(Math.abs(opening.frame.translation.y - middle) <= 1e-12, `${height} the opening's centre in the cuff`);
       assert.ok(opening.radius !== undefined && opening.radius > 0, `${height} a clear radius`);
       assert.ok(Math.abs(archetypeExtent(crutch.reader, "y").low) <= 1e-12, `${height} on the floor`);

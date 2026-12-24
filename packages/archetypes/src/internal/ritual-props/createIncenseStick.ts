@@ -88,7 +88,6 @@ export function createIncenseStick(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "core",
@@ -103,7 +102,7 @@ export function createIncenseStick(
       },
       {
         id: "tip",
-        kind: "surface",
+        holds: { turnY: { type: "open" } },
         direction: "along",
         symmetry: "round",
         at: { part: "ember", align: { y: "max" } },

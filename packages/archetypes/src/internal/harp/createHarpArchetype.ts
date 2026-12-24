@@ -280,7 +280,6 @@ export function createHarpArchetype(
         (string) =>
           ({
             id: string.id,
-            kind: "bar",
             symmetry: "none",
             at: {
               part: string.id,
@@ -294,7 +293,6 @@ export function createHarpArchetype(
       ),
       {
         id: "shoulder",
-        kind: "surface",
         direction: "normal",
         materialPart: "boxTop",
         at: {

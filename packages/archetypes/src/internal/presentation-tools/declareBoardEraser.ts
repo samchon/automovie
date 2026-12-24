@@ -63,7 +63,6 @@ export function declareBoardEraser(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "ridge",
@@ -75,7 +74,6 @@ export function declareBoardEraser(
       },
       {
         id: "feltFace",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "felt",

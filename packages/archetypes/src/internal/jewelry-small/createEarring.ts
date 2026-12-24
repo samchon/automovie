@@ -107,7 +107,6 @@ export function createEarring(
     sites: touching([
       {
         id: params.side === "left" ? "wearLobeLeft" : "wearLobeRight",
-        kind: "socket",
         at: {
           part: null,
           offset: { y: sum(centre, difference(radius, tube)) },
@@ -116,7 +115,6 @@ export function createEarring(
       },
       {
         id: "pinchGrip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "stone",

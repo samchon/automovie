@@ -101,7 +101,6 @@ export function createFoodBagArchetype(
     sites: touching([
       {
         id: "bagGrip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "leftWall",
@@ -114,12 +113,10 @@ export function createFoodBagArchetype(
       },
       {
         id: "mouth",
-        kind: "socket",
         at: { part: "frontWall", align: { y: "max" } },
       },
       {
         id: "foodTop",
-        kind: "surface",
         direction: "normal",
         at: { part: "food", align: { y: "max" } },
         width: within(width),

@@ -177,7 +177,6 @@ export function declareStandingRail(rail: {
           {
             // The fingers go through the loop and close over its bar.
             id: "strapHandle",
-            kind: "handle",
             symmetry: "round",
             at: {
               part: "strap-loop",
@@ -197,7 +196,6 @@ export function declareStandingRail(rail: {
       {
         // The hand closes on the rail from below.
         id: "overheadRail",
-        kind: "bar",
         symmetry: "round",
         at: {
           part: "overhead-rail",

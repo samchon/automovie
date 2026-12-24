@@ -186,7 +186,6 @@ export function declareStartingBlock(
     sites: touching(plates.map(
       ({ name }): Node<IAutoMovieModelSite<Affordance>> => ({
         id: name,
-        kind: "surface",
         at: {
           part: `${name}Cover`,
           align: { z: "max" },

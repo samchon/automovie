@@ -91,7 +91,6 @@ export function declareProjectileBall(
     sites: touching([
       {
         id: "body",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: kind,

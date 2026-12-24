@@ -110,12 +110,10 @@ export function declareClipboardClip(): Required<
     sites: [
       {
         id: "clipLever",
-        kind: "surface",
         at: { part: "clip", offset: { x: tail, y: sum<Dimension>(kick, sheet) } },
       },
       {
         id: "clipJaw",
-        kind: "socket",
         at: { part: "clip", offset: { x: jaw } },
       },
     ],

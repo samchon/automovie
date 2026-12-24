@@ -15,6 +15,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { declareOfficeBase } from "./declareOfficeBase";
+import { sitting } from "../contact-surfaces/sitting";
 
 type Kind = AutoMovieArchetypeSeat.Kind;
 type Dimension = AutoMovieArchetypeSeat.Dimension;
@@ -317,9 +318,8 @@ export function declareSeat(
       ),
     ],
     sites: touching([
-      {
+      sitting({
         id: "seat",
-        kind: "seat",
         at: { part: "seat", align: { y: "max", z: "max" } },
         depth,
         width,
@@ -328,13 +328,12 @@ export function declareSeat(
         ...(kind === "barStool"
           ? { footrests: { left: "leftFootrest", right: "rightFootrest" } }
           : {}),
-      },
+      }),
       ...(kind === "barStool" ? FOOTRESTS : []),
       ...(backed ? declareBack(width) : []),
       ...arms.map(
         ([side]): Site => ({
           id: `${side}Arm`,
-          kind: "surface",
           at: { part: `arm-${side}`, align: { y: "max" } },
           width: quantity<Dimension>("arm"),
           depth: quantity<Dimension>("armLength"),
@@ -344,7 +343,6 @@ export function declareSeat(
         ? [
             {
               id: "lie",
-              kind: "surface",
               at: { part: "seat", align: { y: "max" } },
               width,
               depth,
@@ -401,7 +399,6 @@ const FOOTRESTS = (
 ).map(
   ([id, from, to]): Site => ({
     id,
-    kind: "bar",
     symmetry: "round",
     at: {
       part: "footrest",
@@ -421,7 +418,6 @@ function declareBack(width: Value): readonly Site[] {
   return [
     {
       id: "back",
-      kind: "surface",
       at: {
         part: "back",
         align: { y: "max", z: "max" },
@@ -434,7 +430,6 @@ function declareBack(width: Value): readonly Site[] {
     },
     {
       id: "grip",
-      kind: "handle",
       symmetry: "none",
       at: {
         part: "back",

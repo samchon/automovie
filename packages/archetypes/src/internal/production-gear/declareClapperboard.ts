@@ -117,7 +117,6 @@ export function declareClapperboard(
     sites: touching([
       {
         id: "slateGrip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "slate",
@@ -130,7 +129,6 @@ export function declareClapperboard(
       },
       {
         id: "stickGrip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "clapStick",

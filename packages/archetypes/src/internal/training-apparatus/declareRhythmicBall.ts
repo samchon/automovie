@@ -36,14 +36,12 @@ export function declareRhythmicBall(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: { part: "ball" },
         aperture: diameter,
       },
       {
         id: "push",
-        kind: "surface",
         at: {
           part: "ball",
           align: { y: "min" },

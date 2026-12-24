@@ -191,7 +191,6 @@ function boot(l: ICarLayout): ICarGroup {
       {
         // The lid's free edge, open toward the rear.
         id: "bootGrip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "boot-lid",
@@ -205,7 +204,6 @@ function boot(l: ICarLayout): ICarGroup {
       {
         // Between the wheelhouses, from the rear panel to the cabin.
         id: "load",
-        kind: "surface",
         materialPart: "boot",
         at: {
           part: null,
@@ -356,7 +354,6 @@ function van(l: ICarLayout): ICarGroup {
         ({ side: name }, index) =>
           ({
             id: `cargo${name}DoorHandle`,
-            kind: "handle",
             symmetry: "none",
             at: {
               part: grips[index]!.id,
@@ -371,7 +368,6 @@ function van(l: ICarLayout): ICarGroup {
       {
         // Between the wheelhouses, from the rear doors to the bulkhead.
         id: "cargo",
-        kind: "surface",
         materialPart: "cargo-floor",
         at: shiftCarAnchor(at.back, { y: cargo, z: scaled(0.5, loadLength) }),
         width: scaled(2, l.arch.inside.rear),
@@ -470,7 +466,6 @@ function bed(l: ICarLayout): ICarGroup {
       {
         // The tailgate's top edge, open toward the rear.
         id: "tailgateGrip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "tailgate",
@@ -484,7 +479,6 @@ function bed(l: ICarLayout): ICarGroup {
       {
         // Between the wheelhouses, from the tailgate to the cab.
         id: "bed",
-        kind: "surface",
         materialPart: "bed-floor",
         at: {
           part: null,

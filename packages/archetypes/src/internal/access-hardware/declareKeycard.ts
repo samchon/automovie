@@ -38,7 +38,6 @@ export function declareKeycard(
     sites: touching([
       {
         id: "pinch",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "card",
@@ -52,7 +51,6 @@ export function declareKeycard(
       },
       {
         id: "tapFace",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "card",

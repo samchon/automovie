@@ -34,7 +34,6 @@ export function declareIcePatch(
     sites: touching([
       {
         id: "top",
-        kind: "surface",
         materialPart: "ice",
         at: { part: "ice", align: { y: "max" } },
         width,

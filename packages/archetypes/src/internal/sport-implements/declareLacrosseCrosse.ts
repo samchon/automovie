@@ -146,7 +146,6 @@ export function declareLacrosseCrosse(
       {
         // Where the lowest point of a ball lies whose surface meets the strings.
         id: "pocket",
-        kind: "surface",
         at: {
           part: null,
           offset: {
@@ -160,7 +159,6 @@ export function declareLacrosseCrosse(
       },
       {
         id: "scoop",
-        kind: "surface",
         direction: "normal",
         // On the face of the rim's lowest bar, which rests on the floor.
         at: {
@@ -175,7 +173,6 @@ export function declareLacrosseCrosse(
       },
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "shaft",
@@ -191,7 +188,6 @@ export function declareLacrosseCrosse(
       },
       {
         id: "blade",
-        kind: "surface",
         direction: "normal",
         at: {
           part: null,
@@ -206,7 +202,6 @@ export function declareLacrosseCrosse(
         : CORNERS.map(
             (angle, index): Node<IAutoMovieModelSite<Affordance>> => ({
               id: `lace${index}` as const,
-              kind: "socket",
               at: { part: "rim", station: { arc: 0, angle } },
             }),
           )),

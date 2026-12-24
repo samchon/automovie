@@ -182,7 +182,6 @@ export function createKeyRingArchetype(
     sites: touching([
       {
         id: "ringLoop",
-        kind: "circular-aperture",
         at: {
           part: "ring",
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
@@ -193,7 +192,6 @@ export function createKeyRingArchetype(
       {
         // The solid of the bow between its hole and its shoulder.
         id: "keyBow",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "key0Bow",
@@ -207,7 +205,6 @@ export function createKeyRingArchetype(
       },
       {
         id: "keyBlade",
-        kind: "socket",
         direction: "along",
         at: {
           part: "key0Blade",

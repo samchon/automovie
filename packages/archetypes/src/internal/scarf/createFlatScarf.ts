@@ -79,7 +79,6 @@ export function createFlatScarf(
     sites: touching([
       {
         id: "wear",
-        kind: "socket",
         at: {
           part: "panel",
           align: { x: "center", y: "min", z: "center" },
@@ -90,7 +89,6 @@ export function createFlatScarf(
       ...PINCHES.map(
         ({ id, x, z, out }): Node<IAutoMovieModelSite<Affordance>> => ({
           id,
-          kind: "handle",
           symmetry: "none",
           at: {
             part: "panel",

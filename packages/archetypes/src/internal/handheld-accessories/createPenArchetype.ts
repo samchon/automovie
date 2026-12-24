@@ -132,7 +132,6 @@ export function createPenArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           ...tip,
@@ -146,7 +145,6 @@ export function createPenArchetype(
       },
       {
         id: "face",
-        kind: "surface",
         direction: "along",
         at: { ...tip, facing: { out: { x: 0, y: 0, z: 1 } } },
       },
@@ -154,7 +152,6 @@ export function createPenArchetype(
         ? [
             {
               id: "clickButtonPad",
-              kind: "surface",
               at: {
                 part: "clickButton",
                 align: { y: "max" },

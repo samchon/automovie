@@ -157,12 +157,10 @@ export function declareMicrophoneStand(
     sites: touching([
       {
         id: "mount",
-        kind: "socket",
         at: { part: "clip", align: { y: "min" } },
       },
       {
         id: "shaftGrip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "lower-tube",

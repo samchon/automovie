@@ -435,7 +435,6 @@ export function createDjDeckArchetype(
     sites: touching([
       {
         id: "eqKnobs",
-        kind: "surface",
         direction: "normal",
         at: {
           part: null,
@@ -447,7 +446,6 @@ export function createDjDeckArchetype(
       },
       {
         id: "cueButtons",
-        kind: "surface",
         direction: "normal",
         at: { part: null, offset: { y: cueTop, z: cueZ }, facing: UP },
         width: sum(scaled(2 * layout.platter.x, width), buttonSize),

@@ -9,6 +9,7 @@ import { BEAN_BAG_SLUMP } from "./BEAN_BAG_SLUMP";
 import { FLOOR_CUSHION_COLORS } from "./FLOOR_CUSHION_COLORS";
 import { carryHandle } from "./carryHandle";
 import { drawFloorCushion } from "./drawFloorCushion";
+import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * A bean bag: a slumped round bag with a raised back bolster.
@@ -71,9 +72,8 @@ export function createBeanBagArchetype(
     ],
     stands: true,
     sites: touching([
-      {
+      sitting({
         id: "seat",
-        kind: "seat",
         at: {
           part: "body",
           axes: "model",
@@ -82,10 +82,9 @@ export function createBeanBagArchetype(
         },
         width: mul(2, top),
         depth: sub(add(top, radius), bolsterDepth),
-      },
+      }),
       {
         id: "backBolster",
-        kind: "surface",
         // The compiler finds the sloping face; its frame looks up along +X.
         at: {
           part: "bolster",

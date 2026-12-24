@@ -25,7 +25,6 @@ describe("AutoMovieArchetypePoolWater", (): void => {
     const built = compiler.model.compile(AutoMovieArchetypePoolWater.create({ location: { file: "src/models/sport/field/AutoMovieArchetypePoolWater.test.ts", line: 24, column: 79 },  width: 10, length: 25 }, 1));
     assert.ok(built.success, JSON.stringify(built));
     const water = built.value.model.affordances.find((site) => site.id === "water")!;
-    assert.equal(water.kind, "surface");
     assert.equal(water.frame.translation.y, 0);
     assert.equal(water.width, 10);
     assert.equal(water.depth, 25);

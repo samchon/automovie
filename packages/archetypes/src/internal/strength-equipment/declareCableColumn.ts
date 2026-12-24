@@ -273,7 +273,7 @@ export function declareCableColumn(
     sites: grips.map((
       grip,
     ): ICableMachineForm.Node<IAutoMovieModelSite<Affordance>> => ({
-      id: grip.id, kind: "handle", symmetry: "round",
+      id: grip.id, symmetry: "round",
       at: { part: id("handle"), axes: "model", offset: { x: grip.at }, facing },
       grip: "power", aperture: handleDiameter, length: grip.length,
     })),

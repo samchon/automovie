@@ -16,7 +16,6 @@ export function declareStorageFaces(
   return [
     {
       id: "push",
-      kind: "surface",
       at: {
         part: null,
         offset: { x: side, y: middle },
@@ -27,7 +26,6 @@ export function declareStorageFaces(
     },
     {
       id: "top",
-      kind: "surface",
       at: { part: null, offset: { y: height } },
       width,
       depth,

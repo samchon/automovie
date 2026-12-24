@@ -61,7 +61,6 @@ export function declareRoundabout(
     sites: touching([
       {
         id: "bearing",
-        kind: "socket",
         at: { part: "spindle", align: { y: "max" } },
       },
     ]),

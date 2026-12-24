@@ -249,12 +249,10 @@ export function createNecklaceArchetype(
     sites: touching([
       {
         id: "wear",
-        kind: "socket",
         at: { part: null, facing: { out: { x: 0, y: 0, z: 1 } } },
       },
       {
         id: "face",
-        kind: "socket",
         at: {
           part: "pendant",
           axes: "model",
@@ -263,7 +261,6 @@ export function createNecklaceArchetype(
       },
       {
         id: "mouth",
-        kind: "aperture",
         at: {
           part: null,
           offset: { z: thread },
@@ -274,7 +271,6 @@ export function createNecklaceArchetype(
       },
       {
         id: "holdLeft",
-        kind: "handle",
         symmetry: "round",
         at: round(difference<NecklaceDimension>(hold, 90)),
         grip: "lateral",
@@ -282,7 +278,6 @@ export function createNecklaceArchetype(
       },
       {
         id: "holdRight",
-        kind: "handle",
         symmetry: "round",
         at: round(difference<NecklaceDimension>(scaled(-1, hold), 90)),
         grip: "lateral",

@@ -182,20 +182,17 @@ export function declareTableTennisTable(
     sites: touching([
       {
         id: "top",
-        kind: "surface",
         at: { part: "top", align: { y: "max" } },
         width,
         depth: length,
       },
-      { id: "net", kind: "socket", at: { part: "netBand", align: { y: "max" } } },
+      { id: "net", at: { part: "netBand", align: { y: "max" } } },
       {
         id: "end",
-        kind: "socket",
         at: { part: "top", align: { y: "max", z: "min" } },
       },
       {
         id: "far",
-        kind: "socket",
         at: { part: "top", align: { y: "max", z: "max" } },
       },
     ]),

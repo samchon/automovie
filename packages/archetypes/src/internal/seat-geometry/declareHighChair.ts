@@ -11,6 +11,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { sitting } from "../contact-surfaces/sitting";
 
 type Dimension = AutoMovieArchetypeHighChair.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
@@ -148,19 +149,17 @@ export function declareHighChair(
         : []),
     ],
     sites: touching([
-      {
+      sitting({
         id: "seat",
-        kind: "seat",
         at: { part: "seat", align: { y: "max", z: "max" } },
         width: seatWidth,
         depth: seatDepth,
         back: difference(quantity<Dimension>("height"), seatHeight),
-      },
+      }),
       ...(tray
         ? [
             {
               id: "top",
-              kind: "surface",
               at: { part: "tray", align: { y: "max" } },
               width: quantity<Dimension>("trayWidth"),
               depth: quantity<Dimension>("trayDepth"),

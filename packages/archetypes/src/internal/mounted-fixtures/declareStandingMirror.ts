@@ -168,7 +168,6 @@ export function declareStandingMirror(
     sites: touching([
       {
         id: "face",
-        kind: "surface",
         at: {
           part: "glass",
           align: { z: "max" },

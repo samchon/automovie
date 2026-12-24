@@ -2,6 +2,7 @@ import type { IEquineTackForm } from "./IEquineTackForm";
 import type { IEquineTackProps } from "./IEquineTackProps";
 import { declareEquineReins } from "./declareEquineReins";
 import { placeEquineBack } from "./placeEquineBack";
+import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * A bareback bridle: the two reins and a seat on the equid's own back where a
@@ -13,9 +14,8 @@ export function declareEquineBareback(
   return [
     {
       sites: [
-        {
+        sitting({
           id: "seat",
-          kind: "seat",
           at: placeEquineBack(d.saddleBehind, {
             z: d.seatSize / 2,
           }),
@@ -23,7 +23,7 @@ export function declareEquineBareback(
           width: d.seatWidth,
           astride: true,
           mount: "left",
-        },
+        }),
       ],
     },
     declareEquineReins(d),

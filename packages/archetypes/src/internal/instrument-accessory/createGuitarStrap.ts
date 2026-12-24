@@ -28,7 +28,6 @@ export function createGuitarStrap(
   const end = (name: "tailEnd" | "heelEnd", side: "min" | "max") =>
     ({
       id: name,
-      kind: "hook",
       at: {
         part: "band",
         align: { x: side, y: "min" },
@@ -83,7 +82,6 @@ export function createGuitarStrap(
     sites: touching([
       {
         id: "shoulder",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "band",

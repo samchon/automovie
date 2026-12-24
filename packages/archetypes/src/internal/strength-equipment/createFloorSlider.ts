@@ -60,7 +60,7 @@ export function createFloorSlider(
       },
     ],
     sites: touching([
-      { id: "tread", kind: "surface", at: { part: null, offset: { y: thickness } }, width: diameter, depth: diameter },
+      { id: "tread", at: { part: null, offset: { y: thickness } }, width: diameter, depth: diameter },
     ]),
     physics: { mass: quantity<Dimension>("mass"), material: params.underside },
   };

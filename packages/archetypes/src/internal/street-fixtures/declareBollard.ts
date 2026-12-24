@@ -46,7 +46,6 @@ export function declareBollard(
     sites: touching([
       {
         id: "post",
-        kind: "bar",
         symmetry: "round",
         at: {
           part: "shaft",
@@ -58,7 +57,6 @@ export function declareBollard(
       },
       {
         id: "top",
-        kind: "surface",
         at: { part: "shaft", align: { y: "max" } },
         width: diameter,
         depth: diameter,

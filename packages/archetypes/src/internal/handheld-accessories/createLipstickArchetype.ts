@@ -147,7 +147,6 @@ export function createLipstickArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "case",
@@ -161,7 +160,6 @@ export function createLipstickArchetype(
       },
       {
         id: "face",
-        kind: "surface",
         direction: "along",
         at: {
           part: "bullet",
@@ -174,7 +172,6 @@ export function createLipstickArchetype(
         ? ([
             {
               id: "capGrip",
-              kind: "handle",
               symmetry: "round",
               at: {
                 part: "cap",

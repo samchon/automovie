@@ -124,7 +124,6 @@ export function declareHalter(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "crown-dorsal",
@@ -134,7 +133,7 @@ export function declareHalter(
         grip: "power",
         aperture: thickness,
       },
-      { id: "seat", kind: "socket", at: { part: null } },
+      { id: "seat", at: { part: null } },
     ]),
     physics: { mass, material: "leather" },
   };

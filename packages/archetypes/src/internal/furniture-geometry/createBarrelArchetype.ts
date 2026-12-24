@@ -149,7 +149,6 @@ export function createBarrelArchetype(
           out,
         ]): IAutoMovieModelSite<AutoMovieArchetypeBarrel.Affordance> => ({
           id: side,
-          kind: "handle",
           symmetry: "none",
           at: {
             part: kind,
@@ -161,7 +160,7 @@ export function createBarrelArchetype(
       ),
       {
         id: "top",
-        kind: "stack-top",
+        outline: "face",
         at: { part: kind, align: { y: "max" } },
       },
     ]),

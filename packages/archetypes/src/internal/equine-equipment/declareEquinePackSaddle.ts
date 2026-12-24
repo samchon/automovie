@@ -156,7 +156,6 @@ export function declareEquinePackSaddle(
         ([side, sign]) =>
           ({
             id: `${side}Load`,
-            kind: "surface",
             // The middle of the pad's outer face, `+X` forward along the back.
             at: {
               // An even count has an edge in the middle, an odd one a facet.
@@ -173,7 +172,6 @@ export function declareEquinePackSaddle(
       ),
       {
         id: "tie",
-        kind: "rein",
         symmetry: "round",
         at: placeEquineBack(d.saddleBehind, {
           y: radius,

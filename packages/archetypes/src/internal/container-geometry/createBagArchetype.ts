@@ -552,7 +552,6 @@ function declareBagHoist(webbing: string): IBagFittings {
     sites: [
       {
         id: "sideHandle",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "side-handle",
@@ -594,7 +593,6 @@ function declareBagWear(): IBagFittings {
     sites: [
       {
         id: "wear",
-        kind: "surface",
         at: {
           part: "back",
           align: { z: "min" },
@@ -615,7 +613,6 @@ function declareBagWear(): IBagFittings {
           Dimension
         > => ({
           id: loop.id,
-          kind: "hook",
           symmetry: "none",
           at: {
             part: loop.strap,
@@ -637,7 +634,6 @@ function declareBagWear(): IBagFittings {
           Dimension
         > => ({
           id: opening.id,
-          kind: "aperture",
           at: {
             // Midway between the strap and the panel.
             part: opening.strap,
@@ -725,7 +721,6 @@ function declareCarry(
     sites: [
       {
         id,
-        kind: "handle",
         symmetry: "round",
         at: {
           part: id,
@@ -793,7 +788,6 @@ function declareToteWalls(
     sites: [
       {
         id: "mouth",
-        kind: "aperture",
         at: {
           part: null,
           offset: { y: dim("height") },
@@ -804,7 +798,6 @@ function declareToteWalls(
       },
       {
         id: "inside",
-        kind: "surface",
         at: { part: "body", align: { y: "max" } },
         width: span,
         depth: reach,
@@ -896,7 +889,6 @@ function declareShoulderStraps(
         Dimension
       > => ({
         id: strap.site,
-        kind: "handle",
         symmetry: "none",
         at: {
           part: strap.id,
@@ -981,7 +973,6 @@ function declarePull(
     sites: [
       {
         id: "pull",
-        kind: "bar",
         symmetry: "none",
         at: {
           part: "pull",

@@ -132,7 +132,6 @@ export function declareSurfboard(
     size: { readonly width: Measure; readonly depth: Measure },
   ): Node<IAutoMovieModelSite<Affordance>> => ({
     id,
-    kind: "surface",
     at: { part: "board", align: { y: "max" }, offset },
     ...size,
   });
@@ -249,7 +248,6 @@ export function declareSurfboard(
       ...patches,
       {
         id: "rail",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "board",
@@ -264,7 +262,6 @@ export function declareSurfboard(
       // line is the edge where its round begins.
       {
         id: "leftRail",
-        kind: "ledge",
         at: {
           part: "board",
           align: { x: "min" },
@@ -275,7 +272,6 @@ export function declareSurfboard(
       },
       {
         id: "rightRail",
-        kind: "ledge",
         at: {
           part: "board",
           align: { x: "max" },

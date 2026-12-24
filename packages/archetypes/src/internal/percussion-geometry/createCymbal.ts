@@ -110,12 +110,10 @@ export function createCymbal(
     sites: touching([
       {
         id: "edge",
-        kind: "surface",
         at: { part: "plate", align: { y: "max", z: "min" } },
       },
       {
         id: "bell",
-        kind: "surface",
         at: { part: "bell", align: { y: "max" } },
       },
     ]),

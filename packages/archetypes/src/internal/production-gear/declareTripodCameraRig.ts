@@ -337,7 +337,6 @@ export function declareTripodCameraRig(
     sites: touching([
       {
         id: "panHandle",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "handleSleeve",
@@ -352,7 +351,6 @@ export function declareTripodCameraRig(
       },
       {
         id: "focusGrip",
-        kind: "handle",
         // The tab on the ring's top leaves the hand one turn: from below.
         symmetry: "none",
         at: {
@@ -368,7 +366,6 @@ export function declareTripodCameraRig(
       },
       {
         id: "viewfinder",
-        kind: "surface",
         direction: "normal",
         at: { part: "viewfinder", align: { z: "min" }, facing: back },
         rides: "tilt",

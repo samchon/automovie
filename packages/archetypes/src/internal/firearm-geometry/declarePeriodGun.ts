@@ -173,7 +173,6 @@ export function declarePeriodGun<Id extends string>(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "wrist",
@@ -187,7 +186,6 @@ export function declarePeriodGun<Id extends string>(
       },
       {
         id: "foreEnd",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "fore-stock",
@@ -201,7 +199,6 @@ export function declarePeriodGun<Id extends string>(
       },
       {
         id: "butt",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "stock",
@@ -210,7 +207,6 @@ export function declarePeriodGun<Id extends string>(
       },
       {
         id: "muzzle",
-        kind: "socket",
         at: {
           part: "barrel",
           align: { y: "max" },
@@ -222,7 +218,6 @@ export function declarePeriodGun<Id extends string>(
       {
         // The swivels hang under the fore-stock's front and the butt's toe line.
         id: "slingFront",
-        kind: "socket",
         at: {
           part: "fore-stock",
           align: { y: "min", z: "max" },
@@ -232,7 +227,6 @@ export function declarePeriodGun<Id extends string>(
       },
       {
         id: "slingRear",
-        kind: "socket",
         at: {
           part: "stock",
           align: { y: "min" },

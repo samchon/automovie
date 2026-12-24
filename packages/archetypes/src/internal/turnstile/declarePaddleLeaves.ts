@@ -103,7 +103,6 @@ export function declarePaddleLeaves(): ITurnstileAssembly {
     sites: [
       {
         id: "passageCorridor",
-        kind: "aperture",
         at: { part: null },
         width: difference(passageWidth, scaled(2, postDiameter)),
         height: cabinetHeight,

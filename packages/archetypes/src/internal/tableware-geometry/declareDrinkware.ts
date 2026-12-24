@@ -202,7 +202,6 @@ export function declareDrinkware(
     sites: touching([
       {
         id: "body",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "body",
@@ -218,7 +217,6 @@ export function declareDrinkware(
       ...fittings.sites,
       {
         id: "lip",
-        kind: "ledge",
         direction: "along",
         at: {
           part: bottle ? "neck" : "body",
@@ -305,7 +303,6 @@ function declareHandle(coat: ICoat, radius: Length, wall: Length): IFittings {
     sites: [
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "handle",
@@ -355,7 +352,6 @@ function declareStem(coat: ICoat, wall: Length): IFittings {
     sites: [
       {
         id: "stem",
-        kind: "handle",
         symmetry: "round",
         at: { part: "stem", facing: ROUND },
         grip: "precision",
@@ -394,7 +390,6 @@ function declareNeck(coat: ICoat, outer: Length, wall: Length): IFittings {
     sites: [
       {
         id: "neck",
-        kind: "handle",
         symmetry: "round",
         at: { part: "neck", align: { y: "center" }, facing: ROUND },
         grip: "power",
@@ -403,7 +398,6 @@ function declareNeck(coat: ICoat, outer: Length, wall: Length): IFittings {
       },
       {
         id: "mouth",
-        kind: "socket",
         direction: "along",
         at: { part: "neck", align: { y: "max" } },
       },

@@ -114,7 +114,6 @@ export function declareRoundaboutDisc(
         sites: touching([
           {
             id: "bar",
-            kind: "handle",
             symmetry: "round",
             grip: "power",
             // In the copy's own frame, so that the contact faces out along its
@@ -142,7 +141,6 @@ export function declareRoundaboutDisc(
     sites: touching([
       {
         id: "platform",
-        kind: "surface",
         at: { part: "platform", align: { y: "max" } },
         width: across,
         depth: across,

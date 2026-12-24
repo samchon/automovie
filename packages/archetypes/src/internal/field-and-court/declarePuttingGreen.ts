@@ -81,12 +81,11 @@ export function declarePuttingGreen(
     sites: touching([
       {
         id: "green",
-        kind: "surface",
         at: { part: null },
         width: side,
         depth: side,
       },
-      { id: "cup", kind: "socket", at: { part: null } },
+      { id: "cup", at: { part: null } },
     ]),
     physics: { mass: params.mass, material: "fabric" },
   };

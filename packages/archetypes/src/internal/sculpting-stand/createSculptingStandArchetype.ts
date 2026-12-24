@@ -135,12 +135,11 @@ export function createSculptingStandArchetype(
     sites: touching([
       {
         id: "top",
-        kind: "stack-top",
+        outline: "face",
         at: { part: "disc", align: { y: "max" } },
       },
       {
         id: "edge",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "disc",

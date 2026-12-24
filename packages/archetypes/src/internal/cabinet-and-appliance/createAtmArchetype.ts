@@ -216,7 +216,6 @@ export function createAtmArchetype(
       ...slots.map(
         ({ id }): Node<IAutoMovieModelSite<AutoMovieArchetypeAtm.Affordance>> => ({
           id,
-          kind: "socket",
           at: {
             part: `${id}-bezel`,
             align: { z: "max" },
@@ -226,7 +225,6 @@ export function createAtmArchetype(
       ),
       {
         id: "face",
-        kind: "surface",
         at: {
           part: "screen",
           align: { z: "max" },

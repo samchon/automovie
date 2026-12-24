@@ -56,7 +56,7 @@ export function prepareEquinePackLoadArchetype(
     connections: [
       { parent: { part: null }, child: { part: "load", align: { y: "min" } } },
     ],
-    sites: touching([{ id: "rest", kind: "surface", at: { part: null } }]),
+    sites: touching([{ id: "rest", at: { part: null } }]),
     physics: { mass: { dimension: "mass" }, material: "wood" },
   };
   return { models: { leftLoad: box, rightLoad: box } };

@@ -146,7 +146,6 @@ export function createTubeBand(
     sites: touching([
       {
         id: "tread",
-        kind: "surface",
         at: { part: null, offset: { y: sum(level, radius) } },
         width: scaled(0.5, length),
         depth: diameter,
@@ -155,7 +154,6 @@ export function createTubeBand(
         { name, side, grip },
       ): Node<IAutoMovieModelSite<Affordance>> => ({
         id: grip,
-        kind: "handle",
         symmetry: "round",
         at: {
           part: `handle-${name}`, axes: "model",

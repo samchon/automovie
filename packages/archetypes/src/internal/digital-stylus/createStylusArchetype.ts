@@ -184,14 +184,12 @@ export function createStylusArchetype(
     sites: touching([
       {
         id: "sideButtonPad",
-        kind: "surface",
         at: { part: "button", align: { y: "max" } },
         width: { dimension: "buttonWidth" },
         depth: { dimension: "buttonLength" },
       },
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: { part: "button", align: { y: "min", z: "max" } },
         to: { part: "nose", align: { y: "max" } },
@@ -201,7 +199,6 @@ export function createStylusArchetype(
       },
       {
         id: "tip",
-        kind: "surface",
         direction: "along",
         at: {
           part: "nose",
@@ -212,7 +209,6 @@ export function createStylusArchetype(
       },
       {
         id: "eraserEnd",
-        kind: "surface",
         direction: "along",
         at: {
           part: "eraser",

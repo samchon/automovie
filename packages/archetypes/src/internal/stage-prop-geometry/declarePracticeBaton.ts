@@ -41,7 +41,6 @@ export function declarePracticeBaton(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "shaft",
@@ -58,7 +57,6 @@ export function declarePracticeBaton(
       },
       {
         id: "face",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "shaft",

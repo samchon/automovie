@@ -12,6 +12,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { HelicopterLength } from "./HelicopterLength";
 import type { IHelicopterPieces } from "./IHelicopterPieces";
+import { sitting } from "../contact-surfaces/sitting";
 
 type Dimension = AutoMovieArchetypeHelicopter.Dimension;
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
@@ -295,7 +296,6 @@ export function declareHelicopterCabin(props: {
       ] as const)
         sites.push({
           id: site,
-          kind: "handle",
           symmetry: "none",
           at: {
             part,
@@ -308,7 +308,6 @@ export function declareHelicopterCabin(props: {
         });
       sites.push({
         id: `${side}${row}Sill`,
-        kind: "ledge",
         at: {
           part: null,
           offset: { x, y: low, z: scaled(0.5, sum<Dimension>(end, hinge)) },
@@ -354,14 +353,13 @@ export function declareHelicopterCabin(props: {
         { y: "min", z: "max" },
         { color: seatColor, surface: "fabric" },
       );
-      sites.push({
+      sites.push(sitting({
         id: `${side}${row}Seat`,
-        kind: "seat",
         at: { part: chair, align: { y: "max", z: "max" } },
         width: seat.width,
         depth: seat.depth,
         back: seat.back,
-      });
+      }));
     }
 
     // ---- the front seat's collective lever, on its left
@@ -399,7 +397,6 @@ export function declareHelicopterCabin(props: {
     });
     sites.push({
       id: `${side}CollectiveGrip`,
-      kind: "handle",
       symmetry: "round",
       at: {
         part: `${lever}-grip`,
@@ -430,7 +427,6 @@ export function declareHelicopterCabin(props: {
       );
       sites.push({
         id: `${side}Seat${foot === "left" ? "Left" : "Right"}Pedal`,
-        kind: "surface",
         at: {
           part: id,
           align: { z: "min" },
@@ -453,7 +449,6 @@ export function declareHelicopterCabin(props: {
     );
     sites.push({
       id: `${side}CyclicGrip`,
-      kind: "handle",
       symmetry: "round",
       at: {
         part: `${side}-cyclic-grip`,

@@ -306,7 +306,6 @@ export function createEscalatorArchetype(
         (id) =>
           ({
             id,
-            kind: "surface",
             at: { part: id, align: { y: "max" } },
             width,
             depth: landing,
@@ -316,7 +315,6 @@ export function createEscalatorArchetype(
         ([side]) =>
           ({
             id: `${side}Handrail`,
-            kind: "handle",
             symmetry: "round",
             grip: "power",
             at: {

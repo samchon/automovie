@@ -74,7 +74,6 @@ export function createCoinArchetype(
     sites: touching([
       {
         id: "edge",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "rim",
@@ -87,7 +86,6 @@ export function createCoinArchetype(
       },
       {
         id: "faceObverse",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "face",
@@ -99,7 +97,6 @@ export function createCoinArchetype(
       },
       {
         id: "faceReverse",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "face",

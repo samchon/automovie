@@ -16,6 +16,7 @@ import { SPACECRAFT_BUILD } from "./SPACECRAFT_BUILD";
 import { SPACECRAFT_UNITS } from "./SPACECRAFT_UNITS";
 import { declareBars } from "./declareBars";
 import { declareBoxes } from "./declareBoxes";
+import { sitting } from "../contact-surfaces/sitting";
 
 type Dimension = AutoMovieArchetypeSpacecraft.Dimension;
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
@@ -486,7 +487,6 @@ export function createSpacecraftArchetype(
         ] as const
       ).map(([control, part]) => ({
         id: control,
-        kind: "handle" as const,
         symmetry: "round" as const,
         at: {
           part,
@@ -499,7 +499,6 @@ export function createSpacecraftArchetype(
       })),
       ...handrails.map(({ rail }) => ({
         id: rail,
-        kind: "bar" as const,
         symmetry: "round" as const,
         at: {
           part: rail,
@@ -515,7 +514,6 @@ export function createSpacecraftArchetype(
         : [
             {
               id: "boardingWalkway" as const,
-              kind: "surface" as const,
               at: { part: "walkway", align: { y: "max" as const } },
               width: hatchWidth,
               depth: walkwayLength,
@@ -523,14 +521,12 @@ export function createSpacecraftArchetype(
           ]),
       {
         id: "boardingOpening",
-        kind: "aperture",
         at: { part: null, offset: { z: stern } },
         width: hatchWidth,
         height: hatchHeight,
       },
       {
         id: "boardingHandle",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "hatch-grip",
@@ -543,22 +539,19 @@ export function createSpacecraftArchetype(
       },
       {
         id: "cabinFloor",
-        kind: "surface",
         at: { part: "cabin-deck", align: { y: "max" } },
         width: hatchWidth,
         depth: cabin,
       },
-      {
+      sitting({
         id: "crewSeat",
-        kind: "seat",
         at: { part: "seat-pan", align: { y: "max", z: "max" } },
         width: seat.width,
         depth: seat.depth,
         back: seat.back,
-      },
+      }),
       {
         id: "controlConsole",
-        kind: "surface",
         at: { part: "console-top", align: { y: "max" } },
         width: desk.width,
         depth: desk.depth,

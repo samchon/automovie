@@ -95,7 +95,6 @@ export function declareHandgunHold(
     sites: [
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "grip",

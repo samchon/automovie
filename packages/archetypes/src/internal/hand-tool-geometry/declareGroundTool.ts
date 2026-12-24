@@ -44,7 +44,6 @@ export function declareGroundTool(
     sites: [
       {
         id: "face",
-        kind: "surface",
         direction: "normal",
         at: {
           ...face,
@@ -55,7 +54,6 @@ export function declareGroundTool(
       },
       {
         id: "shaft",
-        kind: "bar",
         symmetry: "round",
         at: {
           part: "shaft",

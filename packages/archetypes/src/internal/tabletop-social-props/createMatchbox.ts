@@ -229,7 +229,6 @@ export function createMatchbox(
     sites: touching([
       {
         id: "sleeve",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: "sleeve",
@@ -243,7 +242,6 @@ export function createMatchbox(
       },
       {
         id: "trayPush",
-        kind: "surface",
         direction: "normal",
         symmetry: "none",
         at: {
@@ -257,7 +255,6 @@ export function createMatchbox(
       },
       {
         id: "trayInside",
-        kind: "cavity",
         at: { part: "trayBody", offset: { y: layerTop } },
         width: scaled(2, trayInner),
         depth: innerLength,
@@ -267,7 +264,6 @@ export function createMatchbox(
       },
       {
         id: "strikeStrip",
-        kind: "surface",
         direction: "normal",
         symmetry: "none",
         at: {

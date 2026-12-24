@@ -5,6 +5,7 @@ import type { IEquineTackForm } from "./IEquineTackForm";
 import type { IEquineTackProps } from "./IEquineTackProps";
 import { placeEquineBack } from "./placeEquineBack";
 import { placeEquineFlank } from "./placeEquineFlank";
+import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * The vaulting surcingle with a strap down each flank and two handles on top,
@@ -117,7 +118,6 @@ export function declareEquineSurcingle(
         ([side]) =>
           ({
             id: `${side}Handle`,
-            kind: "handle",
             symmetry: "none",
             at: {
               part: `handle-${side}`,
@@ -131,14 +131,12 @@ export function declareEquineSurcingle(
       ),
       {
         id: "pad",
-        kind: "surface",
         at: { part: "pad", align: { y: "max" } },
         width,
         depth: length,
       },
-      {
+      sitting({
         id: "seat",
-        kind: "seat",
         at: {
           part: "pad",
           align: { y: "max", z: "max" },
@@ -148,7 +146,7 @@ export function declareEquineSurcingle(
         width,
         astride: true,
         mount: "left",
-      },
+      }),
     ],
   };
 }

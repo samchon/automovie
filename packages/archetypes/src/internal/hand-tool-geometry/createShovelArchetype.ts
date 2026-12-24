@@ -137,7 +137,6 @@ export function createShovelArchetype(
       ...tool.sites,
       {
         id: "step",
-        kind: "surface",
         direction: "normal",
         at: { part: "tread", align: { y: "max" } },
         width,
@@ -145,7 +144,6 @@ export function createShovelArchetype(
       },
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "grip",

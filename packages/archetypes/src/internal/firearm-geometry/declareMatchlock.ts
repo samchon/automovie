@@ -92,10 +92,9 @@ export function declareMatchlock(
       },
     ],
     sites: [
-      { id: "pan", kind: "socket", at: { part: "pan", align: { y: "max" } } },
+      { id: "pan", at: { part: "pan", align: { y: "max" } } },
       {
         id: "serpentine",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "serpentine",
@@ -106,7 +105,6 @@ export function declareMatchlock(
       },
       {
         id: "match",
-        kind: "surface",
         direction: "along",
         at: {
           part: "match",

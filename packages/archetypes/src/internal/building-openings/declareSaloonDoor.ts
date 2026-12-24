@@ -93,7 +93,6 @@ export function declareSaloonDoor(
     sites: touching([
       ...leaves.map(({ part, push }) => ({
         id: push,
-        kind: "surface" as const,
         at: {
           part,
           align: { z: "max" as const },
@@ -104,7 +103,6 @@ export function declareSaloonDoor(
       })),
       {
         id: "passage",
-        kind: "aperture",
         at: { part: null },
         width: opening,
         height: { operator: "+", left: gap, right: height },

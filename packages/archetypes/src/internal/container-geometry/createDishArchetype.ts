@@ -55,7 +55,6 @@ export function createDishArchetype(
       ...well.rests,
       {
         id: "body",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "floor",

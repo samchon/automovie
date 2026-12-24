@@ -186,7 +186,6 @@ export function createChisel(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "handle",
@@ -200,7 +199,6 @@ export function createChisel(
       },
       {
         id: "strikeButt",
-        kind: "surface",
         direction: "normal",
         symmetry: "round",
         at: {
@@ -213,7 +211,6 @@ export function createChisel(
       },
       {
         id: "bladeEdge",
-        kind: "surface",
         direction: "along",
         symmetry: "none",
         at: {

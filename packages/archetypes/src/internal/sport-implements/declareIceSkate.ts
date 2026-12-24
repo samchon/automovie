@@ -216,7 +216,6 @@ export function declareIceSkate(
     sites: touching([
       {
         id: "boot",
-        kind: "socket",
         at: {
           part: "boot",
           align: { y: { share: 1 / 4 }, z: "min" },
@@ -224,10 +223,9 @@ export function declareIceSkate(
           turn: {},
         },
       },
-      { id: "blade", kind: "socket", at: { part: "runner" } },
+      { id: "blade", at: { part: "runner" } },
       ...edges.map(({ name, side }) => ({
         id: `${name}Edge` as const,
-        kind: "socket" as const,
         at: { part: "runner", offset: { x: half(side) } },
       })),
     ]),

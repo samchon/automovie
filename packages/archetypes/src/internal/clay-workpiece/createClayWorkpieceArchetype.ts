@@ -60,7 +60,6 @@ export function createClayWorkpieceArchetype(
     Dimension
   > => ({
     id: name,
-    kind: "surface",
     direction: "normal",
     symmetry: "none",
     at: {
@@ -159,7 +158,6 @@ export function createClayWorkpieceArchetype(
     sites: touching([
       {
         id: "baseMount",
-        kind: "surface",
         direction: "normal",
         symmetry: "round",
         at: {
@@ -175,7 +173,6 @@ export function createClayWorkpieceArchetype(
       side("outerWallRight", -1),
       {
         id: "innerFloor",
-        kind: "surface",
         direction: "normal",
         symmetry: "round",
         at: { part: "floor", align: { y: "max" } },
@@ -184,7 +181,6 @@ export function createClayWorkpieceArchetype(
       },
       {
         id: "innerRim",
-        kind: "surface",
         direction: "normal",
         symmetry: "none",
         at: {
@@ -195,7 +191,6 @@ export function createClayWorkpieceArchetype(
       },
       {
         id: "rimTop",
-        kind: "surface",
         direction: "normal",
         symmetry: "none",
         at: {

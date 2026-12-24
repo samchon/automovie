@@ -234,7 +234,6 @@ export function createWalletArchetype(
     sites: touching([
       {
         id: "spine",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "spineHide",
@@ -252,7 +251,6 @@ export function createWalletArchetype(
         ] as const
       ).map(([site, part, down]) => ({
         id: site,
-        kind: "handle" as const,
         symmetry: "none" as const,
         at: {
           part,
@@ -273,7 +271,6 @@ export function createWalletArchetype(
         ] as const
       ).map(([site, part]) => ({
         id: site,
-        kind: "socket" as const,
         at: { part, align: { y: "max" as const }, facing: MOUTH },
       })),
     ]),

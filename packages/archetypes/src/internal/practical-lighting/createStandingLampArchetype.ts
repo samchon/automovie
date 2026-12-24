@@ -95,7 +95,6 @@ export function createStandingLampArchetype(
       {
         // The free stem between the base plate and the shade.
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "base",
@@ -120,7 +119,6 @@ export function createStandingLampArchetype(
       },
       {
         id: "light",
-        kind: "socket",
         direction: "along",
         at: { part: "stem", align: { y: "max" } },
       },

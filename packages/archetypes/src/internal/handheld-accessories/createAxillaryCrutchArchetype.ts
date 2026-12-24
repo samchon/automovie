@@ -135,7 +135,6 @@ export function createAxillaryCrutchArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "handgrip",
@@ -148,12 +147,10 @@ export function createAxillaryCrutchArchetype(
       },
       {
         id: "tip",
-        kind: "surface",
         at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
       },
       {
         id: "pad",
-        kind: "surface",
         at: { part: "pad", align: { y: "max" } },
         width: padDepth,
         depth: padWidth,

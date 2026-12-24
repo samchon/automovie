@@ -108,7 +108,6 @@ export function createRubberStamp(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: null,
@@ -121,7 +120,6 @@ export function createRubberStamp(
       },
       {
         id: "stampFace",
-        kind: "surface",
         at: {
           part: null,
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },

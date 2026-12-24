@@ -66,7 +66,7 @@ export function declareRaceRail(
       },
     ],
     sites: touching([
-      { id: "start", kind: "surface", at: { part: "post-0", align: { y: "min" } } },
+      { id: "start", at: { part: "post-0", align: { y: "min" } } },
     ]),
     physics: { material: "aluminium" },
   };

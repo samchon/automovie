@@ -99,7 +99,6 @@ export function declareScenicParadeBanner(
           ({
             id: grip,
             ...(rides === null ? {} : { rides }),
-            kind: "handle",
             symmetry: "round",
             at: {
               part: pole,
@@ -120,7 +119,6 @@ export function declareScenicParadeBanner(
           ({
             id: seam,
             ...(rides === null ? {} : { rides }),
-            kind: "surface",
             at: {
               part: "panel",
               align: { x: side, z: "min" },
@@ -135,7 +133,6 @@ export function declareScenicParadeBanner(
       ),
       {
         id: "face",
-        kind: "surface",
         at: {
           part: "panel",
           align: { z: "max" },

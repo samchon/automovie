@@ -242,7 +242,6 @@ export function declareNavalGun(
     sites: touching([
       {
         id: "muzzle",
-        kind: "socket",
         direction: "along",
         at: {
           part: "tube",
@@ -254,7 +253,6 @@ export function declareNavalGun(
       },
       {
         id: "vent",
-        kind: "socket",
         direction: "along",
         at: {
           part: "tube",

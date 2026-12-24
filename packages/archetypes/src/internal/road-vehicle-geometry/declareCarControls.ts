@@ -222,7 +222,6 @@ export function declareCarControls(
       ...(fittings?.sites ?? []),
       {
         id: "rightSteeringGrip",
-        kind: "handle",
         symmetry: "round",
         at: {
           ...rim,
@@ -234,7 +233,6 @@ export function declareCarControls(
       },
       {
         id: "topSteeringGrip",
-        kind: "handle",
         symmetry: "round",
         at: {
           ...rim,
@@ -246,7 +244,6 @@ export function declareCarControls(
       },
       {
         id: "leftSteeringGrip",
-        kind: "handle",
         symmetry: "round",
         at: {
           ...rim,
@@ -275,7 +272,6 @@ export function declareCarControls(
         ([id, x]) =>
           ({
             id,
-            kind: "surface",
             at: sole(x),
           }) as const,
       ),

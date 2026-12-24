@@ -150,14 +150,12 @@ export function createSideDrumArchetype(
     sites: touching([
       {
         id: "head",
-        kind: "surface",
         at: { part: "shellHead", align: { y: "max" } },
         width: diameter,
         depth: diameter,
       },
       {
         id: "sling",
-        kind: "hook",
         at: {
           part: null,
           offset: {

@@ -312,7 +312,6 @@ export function createOverheadBinArchetype(
     sites: touching([
       {
         id: "mouth",
-        kind: "aperture",
         at: {
           ...model,
           part: "shell",
@@ -324,7 +323,6 @@ export function createOverheadBinArchetype(
       },
       {
         id: "shelfSurface",
-        kind: "surface",
         // The level floor in front of the rounded rear corner.
         at: {
           ...model,

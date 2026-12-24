@@ -361,7 +361,6 @@ export function createRollatorArchetype(
     sites: touching([
       ...SIDES.map(({ grip }) => ({
         id: grip,
-        kind: "handle" as const,
         symmetry: "round" as const,
         at: {
           part: grip,
@@ -375,7 +374,6 @@ export function createRollatorArchetype(
       })),
       {
         id: "seat",
-        kind: "surface",
         at: {
           part: "seat",
           align: { y: "max" },
@@ -386,7 +384,6 @@ export function createRollatorArchetype(
       },
       {
         id: "tip",
-        kind: "surface",
         at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
       },
     ]),

@@ -182,7 +182,6 @@ export function createBoxArchetype(
           return bars
             ? {
                 id: side.id,
-                kind: "handle",
                 symmetry: "round",
                 at: { part: `${side.id}-handle`, axes: "model", facing },
                 grip: "power",
@@ -191,7 +190,6 @@ export function createBoxArchetype(
               }
             : {
                 id: side.id,
-                kind: "handle",
                 symmetry: "none",
                 at: {
                   part: "box",
@@ -206,7 +204,6 @@ export function createBoxArchetype(
       ),
       {
         id: "top",
-        kind: "stack-top",
         at:
           flapped === undefined
             ? { part: "boxTop", align: { y: "max" } }
@@ -220,7 +217,6 @@ export function createBoxArchetype(
       },
       {
         id: "face",
-        kind: "surface",
         at: {
           part: "box",
           align: { y: "min", z: "max" },

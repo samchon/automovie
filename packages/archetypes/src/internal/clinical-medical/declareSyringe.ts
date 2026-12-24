@@ -143,7 +143,6 @@ export function declareSyringe(
     sites: touching([
       {
         id: "plungerPad",
-        kind: "surface",
         at: {
           part: "thumbRest",
           align: { y: "min" },
@@ -155,7 +154,6 @@ export function declareSyringe(
       },
       {
         id: "barrelGrip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "barrel",
@@ -169,7 +167,6 @@ export function declareSyringe(
       },
       {
         id: "flange",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "flange",
@@ -183,7 +180,6 @@ export function declareSyringe(
       },
       {
         id: "needleTip",
-        kind: "socket",
         direction: "along",
         at: {
           part: "needle",
@@ -194,7 +190,6 @@ export function declareSyringe(
       },
       {
         id: "capSeat",
-        kind: "socket",
         at: {
           part: null,
           offset: { x: ahead(0.4), y: axisY },

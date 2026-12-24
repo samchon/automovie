@@ -82,7 +82,6 @@ export function createBunkBedArchetype(
     sites: touching([
       {
         id: "rung",
-        kind: "bar",
         symmetry: "round",
         at: {
           part: "rung",
@@ -199,7 +198,6 @@ export function createBunkBedArchetype(
     sites: touching([
       {
         id: "guard",
-        kind: "bar",
         symmetry: "round",
         at: {
           part: "guard-left",
@@ -212,7 +210,6 @@ export function createBunkBedArchetype(
       },
       {
         id: "ladder",
-        kind: "bar",
         symmetry: "round",
         at: {
           ...stile(scaled(0.5, guard)),
@@ -224,7 +221,6 @@ export function createBunkBedArchetype(
       },
       {
         id: "upper",
-        kind: "surface",
         at: { part: "mattress-upper", align: { y: "max" } },
         width,
         depth: length,

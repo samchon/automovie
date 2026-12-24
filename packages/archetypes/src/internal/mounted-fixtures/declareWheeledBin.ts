@@ -231,7 +231,6 @@ export function declareWheeledBin(
     sites: touching([
       {
         id: "face",
-        kind: "surface",
         at: {
           part: null,
           offset: { y: scaled(0.5, height), z: front },
@@ -242,7 +241,6 @@ export function declareWheeledBin(
       },
       {
         id: "mouth",
-        kind: "aperture",
         at: {
           part: null,
           offset: { y: height },
@@ -253,7 +251,6 @@ export function declareWheeledBin(
       },
       {
         id: "grip",
-        kind: "bar",
         symmetry: "round",
         grip: "power",
         at: {

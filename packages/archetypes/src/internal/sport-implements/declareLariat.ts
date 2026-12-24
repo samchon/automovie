@@ -140,7 +140,6 @@ export function declareLariat(
     sites: touching([
       {
         id: "spoke",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "spoke",
@@ -155,7 +154,6 @@ export function declareLariat(
       },
       {
         id: "coils",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "coil",
@@ -167,7 +165,6 @@ export function declareLariat(
       },
       {
         id: "hondo",
-        kind: "surface",
         direction: "along",
         at: {
           part: "hondo",
@@ -181,7 +178,6 @@ export function declareLariat(
       },
       {
         id: "loop",
-        kind: "surface",
         direction: "normal",
         at: { part: "loop" },
         width: loop,

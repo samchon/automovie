@@ -86,10 +86,9 @@ export function createFoamRoller(
       ? [{ parent: { part: null, offset: { y: radius }, turn: { z: -90 } }, child: { part: "roller" } }]
       : [],
     sites: touching([
-      { id: "top", kind: "surface", at: { part: null, offset: { y: diameter } }, width: length, depth: radius },
+      { id: "top", at: { part: null, offset: { y: diameter } }, width: length, depth: radius },
       ...hands.map(({ id, side }): Node<IAutoMovieModelSite<Affordance>> => ({
         id,
-        kind: "handle",
         symmetry: "round",
         at: {
           part: null,

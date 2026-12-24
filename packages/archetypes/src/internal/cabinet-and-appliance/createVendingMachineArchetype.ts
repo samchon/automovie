@@ -404,7 +404,6 @@ export function createVendingMachineArchetype(
       ...declareServiceSides(),
       {
         id: "face",
-        kind: "surface",
         at: { part: "display", align: { z: "max" }, facing: { out } },
         width: display.width,
         depth: display.height,
@@ -417,7 +416,6 @@ export function createVendingMachineArchetype(
           IAutoMovieModelSite<AutoMovieArchetypeVendingMachine.Affordance>
         > => ({
           id,
-          kind: "socket",
           at: { part: null, offset: { x: column, y, z: front }, facing: { out } },
         }),
       ),
@@ -428,13 +426,12 @@ export function createVendingMachineArchetype(
           IAutoMovieModelSite<AutoMovieArchetypeVendingMachine.Affordance>
         > => ({
           id: `tray${of}`,
-          kind: "stack-top",
+          outline: "face",
           at: { part: `tray-${of}`, align: { y: "max" } },
         }),
       ),
       {
         id: "bin",
-        kind: "cavity",
         at: { part: "bin-floor", align: { y: "max" } },
         width: bay,
         depth: bin.depth,
@@ -442,7 +439,6 @@ export function createVendingMachineArchetype(
       },
       {
         id: "flapFace",
-        kind: "surface",
         at: { part: "flap", align: { z: "max" }, facing: { out } },
         width: leaf,
         depth: bin.height - flap.gap,

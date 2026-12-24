@@ -100,7 +100,6 @@ export function createLighterArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "body",
@@ -110,10 +109,9 @@ export function createLighterArchetype(
         aperture: depth,
         length: body,
       },
-      { id: "valvePad", kind: "surface", at: pressed },
+      { id: "valvePad", at: pressed },
       {
         id: "flame",
-        kind: "socket",
         direction: "along",
         at: { ...top, offset: flame },
       },

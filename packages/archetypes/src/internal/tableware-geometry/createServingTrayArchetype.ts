@@ -39,7 +39,6 @@ export function createServingTrayArchetype(
       well.inside,
       ...ENDS.map((end) => ({
         id: end.id,
-        kind: "handle" as const,
         symmetry: "none" as const,
         at: {
           part: end.wall,
@@ -54,7 +53,6 @@ export function createServingTrayArchetype(
       })),
       {
         id: "push",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "floor",
@@ -67,7 +65,6 @@ export function createServingTrayArchetype(
       },
       {
         id: "rest",
-        kind: "socket",
         at: { part: "floor", align: { y: "max" } },
       },
     ]),

@@ -159,7 +159,6 @@ export function declareOar<Id extends string, D extends string>({
     sites: [
       {
         id: ids.handle,
-        kind: "handle",
         symmetry: "round",
         at: {
           part: `grip-${name}`,
@@ -172,7 +171,6 @@ export function declareOar<Id extends string, D extends string>({
       },
       {
         id: ids.tip,
-        kind: "surface",
         at: {
           part: `blade-${name}`,
           align: { x: outer },

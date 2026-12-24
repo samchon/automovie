@@ -217,7 +217,6 @@ export function createFaceMaskArchetype(
     out: -1 | 1,
   ): Node<IAutoMovieModelSite<Affordance>> => ({
     id,
-    kind: "handle",
     symmetry: "none",
     at: {
       part: null,
@@ -231,7 +230,6 @@ export function createFaceMaskArchetype(
   const sites: Node<IAutoMovieModelSite<Affordance>>[] = [
     {
       id: "wear",
-      kind: "socket",
       at: {
         part: null,
         offset: { y: halfHeight },
@@ -240,7 +238,6 @@ export function createFaceMaskArchetype(
     },
     {
       id: "topEdge",
-      kind: "socket",
       at: {
         part: null,
         offset: { y: height },
@@ -251,7 +248,6 @@ export function createFaceMaskArchetype(
     handle("earLoopRight", west, -1),
     {
       id: "noseBridge",
-      kind: "handle",
       symmetry: "half",
       at: {
         // The wire's middle, where the bars of its two halves meet.
@@ -267,7 +263,6 @@ export function createFaceMaskArchetype(
     },
     {
       id: "chinEdge",
-      kind: "handle",
       symmetry: "half",
       at: {
         part: null,

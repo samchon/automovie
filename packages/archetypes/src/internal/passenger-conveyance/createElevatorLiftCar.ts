@@ -47,7 +47,6 @@ export function createElevatorLiftCar(
       ...cab.sites,
       {
         id: "sill",
-        kind: "surface",
         at: { part: "floor", align: { y: "max" } },
         width: { dimension: "door" },
         depth: { dimension: "depth" },

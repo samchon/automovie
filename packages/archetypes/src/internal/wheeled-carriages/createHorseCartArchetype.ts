@@ -17,6 +17,7 @@ import { declareCart } from "./declareCart";
 import { declareCartWheels } from "./declareCartWheels";
 import { drawCart } from "./drawCart";
 import { placeCart } from "./placeCart";
+import { sitting } from "../contact-surfaces/sitting";
 
 /** Horse-drawn two-wheeled cart. */
 export function createHorseCartArchetype(
@@ -184,16 +185,14 @@ function declareHorseCart(spokes: number): ICartForm[] {
       ],
       connections,
       sites: [
-        {
+        sitting({
           id: "seat",
-          kind: "seat",
           at: placeCart(0, seat, edge),
           depth: 0.4,
           width: inner,
-        },
+        }),
         {
           id: "footboard",
-          kind: "surface",
           at: placeCart(
             0,
             { operator: "+", left: radius, right: 0.04 },
@@ -202,22 +201,19 @@ function declareHorseCart(spokes: number): ICartForm[] {
           width: floorWidth,
           depth: { operator: "-", left: tree, right: edge },
         },
-        { id: "coupling", kind: "hook", at: placeCart(0, tug, coupling) },
+        { id: "coupling", at: placeCart(0, tug, coupling) },
         {
           id: "leftTrace",
-          kind: "hook",
           at: { part: "single-tree", align: { y: "max" }, ...UPRIGHT },
         },
         {
           id: "rightTrace",
-          kind: "hook",
           at: { part: "single-tree", align: { y: "min" }, ...UPRIGHT },
         },
         ...CART_SIDES.map(
           ({ side: name, sign }) =>
             ({
               id: `${name}LineGrip`,
-              kind: "rein",
               symmetry: "round",
               at: {
                 ...placeCart(

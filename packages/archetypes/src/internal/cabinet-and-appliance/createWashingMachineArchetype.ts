@@ -337,7 +337,6 @@ export function createWashingMachineArchetype(
     sites: touching([
       {
         id: "doorHandle",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "door-handle",
@@ -350,31 +349,26 @@ export function createWashingMachineArchetype(
       },
       {
         id: "drumAperture",
-        kind: "aperture",
         at: { ...mouth, facing: { out: { x: 0, y: 0, z: 1 } } },
         width: clear,
         height: clear,
       },
       {
         id: "loadOpening",
-        kind: "socket",
         at: mouth,
       },
       {
         id: "drumEntry",
-        kind: "socket",
         at: entry,
       },
       {
         id: "drumSeat",
-        kind: "socket",
         // On the drum's floor, below the opening's centre. It stays there while
         // the drum turns.
         at: { ...entry, offset: { y: seat, z: -gap } },
       },
       {
         id: "top",
-        kind: "stack-top",
         at: { part: null, offset: { y: height, z: forward } },
         extent: [
           { x: left, y: 0, z: rear },

@@ -123,7 +123,6 @@ export function createPotteryWheelArchetype(
     sites: touching([
       {
         id: "outside",
-        kind: "socket",
         at: {
           ...rim,
           offset: { z: clay },
@@ -132,7 +131,6 @@ export function createPotteryWheelArchetype(
       },
       {
         id: "inside",
-        kind: "socket",
         at: {
           ...rim,
           offset: { z: bore },
@@ -141,7 +139,6 @@ export function createPotteryWheelArchetype(
       },
       {
         id: "mark",
-        kind: "socket",
         at: {
           part: "head",
           align: { y: "max" },

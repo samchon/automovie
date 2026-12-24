@@ -104,12 +104,10 @@ export function declareBladeCarrier(
     sites: touching([
       {
         id: "mouth",
-        kind: "socket",
         at: { part: "throat", align: { z: "max" }, turn: UPRIGHT },
       },
       {
         id: "belt",
-        kind: "hook",
         at: {
           part: "throat",
           align: { x: "min" },

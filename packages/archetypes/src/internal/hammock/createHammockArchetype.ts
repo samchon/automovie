@@ -190,7 +190,6 @@ export function createHammockArchetype(
     sites: touching([
       {
         id: "bed",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "cloth",

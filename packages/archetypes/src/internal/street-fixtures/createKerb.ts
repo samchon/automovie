@@ -118,14 +118,12 @@ export function createKerb(
     sites: touching([
       {
         id: "top",
-        kind: "surface",
         at: { ...front, offset: { z: scaled(0.5, tread) } },
         width: length,
         depth: tread,
       },
       {
         id: "edge",
-        kind: "ledge",
         at: { ...front, offset: { z: tread } },
         length,
       },

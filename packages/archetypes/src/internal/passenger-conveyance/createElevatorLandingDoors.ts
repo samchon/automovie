@@ -70,7 +70,6 @@ export function createElevatorLandingDoors(
     sites: touching([
       {
         id: "entrance",
-        kind: "aperture",
         at: { part: null },
         width: { dimension: "door" },
         height: { dimension: "doorHeight" },

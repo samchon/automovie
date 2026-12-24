@@ -56,13 +56,12 @@ export function createFoodPortionArchetype(
       },
     ],
     sites: touching([
-      { id: "top", kind: "surface", at: top, width, depth },
+      { id: "top", at: top, width, depth },
       {
         id: "rest",
-        kind: "socket",
         at: { part: "portion", align: { y: "min" } },
       },
-      { id: "pick", kind: "socket", at: top },
+      { id: "pick", at: top },
     ]),
     physics: { mass: quantity("mass"), material: "food" },
   };

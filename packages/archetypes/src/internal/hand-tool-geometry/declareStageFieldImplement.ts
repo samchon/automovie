@@ -59,7 +59,6 @@ export function declareStageFieldImplement(props: {
     sites: touching([
       {
         id: "face",
-        kind: "surface",
         direction: props.face,
         at: {
           ...(props.foot === undefined
@@ -70,7 +69,6 @@ export function declareStageFieldImplement(props: {
       },
       {
         id: "shaft",
-        kind: "bar",
         symmetry: "round",
         at: {
           part: held.id,

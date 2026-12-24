@@ -28,7 +28,6 @@ export function hatPinch(
 > {
   return {
     id,
-    kind: "handle",
     symmetry: "none",
     at,
     grip: "precision",

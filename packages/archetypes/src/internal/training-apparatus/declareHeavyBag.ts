@@ -102,7 +102,6 @@ export function declareHeavyBag(
     sites: touching([
       {
         id: "target",
-        kind: "surface",
         at: {
           part: "bag",
           align: { z: "max" },
@@ -111,7 +110,7 @@ export function declareHeavyBag(
         width: diameter,
         depth: height,
       },
-      { id: "hook", kind: "hook", at: { part: null }, rides: null },
+      { id: "hook", at: { part: null }, rides: null },
     ]),
     physics: {
       mass: quantity<Dimension>("mass"),

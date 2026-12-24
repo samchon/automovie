@@ -31,7 +31,6 @@ export function declareStageHammerHead(): IStageWeaponHead {
     sites: [
       {
         id: "face",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "ornament",

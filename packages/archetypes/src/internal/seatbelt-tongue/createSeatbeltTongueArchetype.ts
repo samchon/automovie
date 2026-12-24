@@ -142,7 +142,6 @@ export function createSeatbeltTongueArchetype(
     sites: touching([
       {
         id: "tip",
-        kind: "socket",
         at: {
           part: null,
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
@@ -150,7 +149,6 @@ export function createSeatbeltTongueArchetype(
       },
       {
         id: "slot",
-        kind: "hook",
         at: {
           part: null,
           offset: {
@@ -161,7 +159,6 @@ export function createSeatbeltTongueArchetype(
       },
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "grip",

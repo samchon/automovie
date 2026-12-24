@@ -38,7 +38,7 @@ export function createViolinBow(
     x: "min" | "max",
   ): IAutoMovieModelSite<Affordance> => ({
     id,
-    kind: "surface",
+    holds: { turnY: { type: "open" } },
     symmetry: "round",
     at: {
       part: "ribbon",
@@ -105,7 +105,6 @@ export function createViolinBow(
     sites: touching([
       {
         id: "grip",
-        kind: "bar",
         symmetry: "half",
         at: {
           part: "stick",

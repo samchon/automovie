@@ -267,7 +267,7 @@ export function createRefrigeratorArchetype(
         sites: touching([
           {
             id: "shelf",
-            kind: "stack-top",
+            outline: "face",
             at: { part: "shelf", align: { y: "max" } },
           },
         ]),
@@ -279,7 +279,6 @@ export function createRefrigeratorArchetype(
           leaf,
         ): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeRefrigerator.Affordance>, AutoMovieArchetypeAppliance.Dimension> => ({
           id: leaf.handle,
-          kind: "handle",
           symmetry: "round",
           at: {
             part: `${leaf.handle}-bar`,

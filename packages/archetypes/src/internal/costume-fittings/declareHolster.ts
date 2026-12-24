@@ -177,12 +177,10 @@ export function declareHolster(
     sites: touching([
       {
         id: "mount",
-        kind: "socket",
         at: { part: "pouch", align: { z: "max" }, turn: UPRIGHT },
       },
       {
         id: "belt",
-        kind: "hook",
         at: { part: "loop", facing: FACING_WEARER },
       },
     ]),

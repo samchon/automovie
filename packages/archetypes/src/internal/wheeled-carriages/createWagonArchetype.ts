@@ -145,7 +145,6 @@ function declareWagon(spokes: number | undefined): ICartForm[] {
       sites: [
         {
           id: "bed",
-          kind: "surface",
           at: { part: "bed-floor", align: { y: "max" } },
           width,
           depth: length,

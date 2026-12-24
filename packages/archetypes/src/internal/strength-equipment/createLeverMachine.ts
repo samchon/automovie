@@ -335,20 +335,20 @@ export function createLeverMachine(
       ...form.sites,
       ...(end.type === "roller"
         ? [{
-            id: "roller", kind: "bar", symmetry: "round", materialPart: "roller", at: pushed(0),
+            id: "roller", symmetry: "round", materialPart: "roller", at: pushed(0),
             radius: scaled(0.5, q("roller")), length: difference(q("armSpacing"), tube), rides: "lever",
           } satisfies Node<IAutoMovieModelSite<Affordance>>]
         : sides.map((
           { name, side, grip },
         ): Node<IAutoMovieModelSite<Affordance>> => ({
-            id: grip, kind: "handle", symmetry: "round", materialPart: `handle-${name}`, at: pushed(scaled(side, held)),
+            id: grip, symmetry: "round", materialPart: `handle-${name}`, at: pushed(scaled(side, held)),
             grip: "power", aperture: q("handleDiameter"), length: q("handleLength"), rides: "lever",
           }))),
       ...(lap === undefined
         ? []
         : [{
             // The thighs press up against the roller's underside.
-            id: "lapHold", kind: "bar", symmetry: "round", materialPart: "lap-roller",
+            id: "lapHold", symmetry: "round", materialPart: "lap-roller",
             at: {
               part: null, offset: { y: lapY, z: lapZ },
               facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },

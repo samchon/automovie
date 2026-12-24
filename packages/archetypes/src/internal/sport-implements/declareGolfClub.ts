@@ -124,7 +124,6 @@ export function declareGolfClub(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: { part: "grip", axes: "model", facing },
         grip: "two-hand",
@@ -137,7 +136,6 @@ export function declareGolfClub(
           share,
         }): Node<IAutoMovieModelSite<AutoMovieArchetypeGolfClub.Affordance>> => ({
           id: name,
-          kind: "handle",
           symmetry: "round",
           at: {
             part: "grip",
@@ -152,7 +150,6 @@ export function declareGolfClub(
       ),
       {
         id: "face",
-        kind: "surface",
         direction: "normal",
         // The edge's own +X runs up the face; the quarter turn takes it to the heel.
         at: {
@@ -164,7 +161,6 @@ export function declareGolfClub(
       },
       {
         id: "head",
-        kind: "surface",
         direction: "along",
         at: {
           part: "head",

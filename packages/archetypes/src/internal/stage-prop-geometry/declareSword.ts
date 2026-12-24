@@ -208,7 +208,6 @@ export function declareSword(
       .map(
         (hold): Node<IAutoMovieModelSite<Affordance>> => ({
           id: hold.id,
-          kind: "handle",
           symmetry: "none",
           at: {
             part: "grip",
@@ -230,7 +229,6 @@ export function declareSword(
       .map(
         (edge): Node<IAutoMovieModelSite<Affordance>> => ({
           id: edge.id,
-          kind: "ledge",
           direction: "normal",
           at: met(
             { x: 0, z: sum(middle, scaled(edge.side, bladeWidth)) },
@@ -242,7 +240,6 @@ export function declareSword(
       ),
     {
       id: "flat",
-      kind: "surface",
       direction: "normal",
       at: met({ x: shape.thickness, z: middle }, "x", 1),
       width: bladeLength,
@@ -250,7 +247,6 @@ export function declareSword(
     },
     {
       id: "tip",
-      kind: "surface",
       direction: "along",
       at: { part: "blade", offset: { y: bladeLength } },
     },

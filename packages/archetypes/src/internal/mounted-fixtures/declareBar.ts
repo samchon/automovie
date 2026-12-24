@@ -89,7 +89,6 @@ export function declareBar(
     sites: touching([
       {
         id: "bar",
-        kind: "bar",
         symmetry: "round",
         grip: "power",
         at: {

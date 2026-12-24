@@ -77,7 +77,6 @@ export function declarePaymentCard(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "card",
@@ -91,7 +90,6 @@ export function declarePaymentCard(
       },
       {
         id: "chipEnd",
-        kind: "socket",
         direction: "along",
         at: {
           part: "card",
@@ -102,7 +100,6 @@ export function declarePaymentCard(
       },
       {
         id: "magstripe",
-        kind: "surface",
         direction: "normal",
         at: {
           part: null,
@@ -117,7 +114,6 @@ export function declarePaymentCard(
       },
       {
         id: "tapFace",
-        kind: "surface",
         direction: "normal",
         at: {
           part: null,

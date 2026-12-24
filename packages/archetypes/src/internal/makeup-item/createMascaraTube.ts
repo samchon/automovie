@@ -165,7 +165,6 @@ export function createMascaraTube(
     sites: touching([
       {
         id: "tubeBody",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: null,
@@ -178,7 +177,6 @@ export function createMascaraTube(
       },
       {
         id: "wandSeat",
-        kind: "socket",
         at: { part: "shoulder", align: { y: "max" } },
       },
     ]),

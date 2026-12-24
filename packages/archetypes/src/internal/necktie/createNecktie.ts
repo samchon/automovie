@@ -173,7 +173,6 @@ export function createNecktie(
     sites: touching([
       {
         id: "wear",
-        kind: "socket",
         at: {
           part: null,
           offset: { y: loopY, z: scaled(-1, collarRadius) },
@@ -182,7 +181,6 @@ export function createNecktie(
       },
       {
         id: "knot",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: "knot",
@@ -197,7 +195,6 @@ export function createNecktie(
       },
       {
         id: "wideBlade",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: "wideBlade",
@@ -211,7 +208,6 @@ export function createNecktie(
       },
       {
         id: "narrowBlade",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: "tail",

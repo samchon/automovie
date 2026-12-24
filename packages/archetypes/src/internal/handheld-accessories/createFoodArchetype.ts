@@ -225,7 +225,6 @@ function declareBread(): Form {
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "half",
         at: { part: "half", align: { x: "max" }, facing: from },
         grip: "power",
@@ -233,7 +232,6 @@ function declareBread(): Form {
       },
       {
         id: "hold",
-        kind: "handle",
         symmetry: "half",
         at: { part: "half", facing: from },
         grip: "power",
@@ -292,7 +290,6 @@ function declareDrumstick(): Form {
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "knuckle",
@@ -345,7 +342,6 @@ function declareApple(): Form {
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "flesh",
@@ -356,7 +352,6 @@ function declareApple(): Form {
       },
       {
         id: "bite",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "flesh",
@@ -375,7 +370,6 @@ function declareBite(
 ): Site {
   return {
     id: "bite",
-    kind: "surface",
     direction: "along",
     at: {
       part,

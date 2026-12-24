@@ -147,7 +147,6 @@ export function declareLadder(
         sites: touching([
           {
             id: "rung",
-            kind: "bar",
             materialPart: "rung",
             symmetry: "round",
             at: { part: null, turn: { x: 180 } },
@@ -164,7 +163,6 @@ export function declareLadder(
           name,
         }): Node<IAutoMovieModelSite<AutoMovieArchetypeLadder.Affordance>> => ({
           id: `${name}Rail`,
-          kind: "bar",
           symmetry: "round",
           at: {
             part: `rail-${name}`,

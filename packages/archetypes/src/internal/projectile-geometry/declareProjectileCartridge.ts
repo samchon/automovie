@@ -42,7 +42,6 @@ export function declareProjectileCartridge(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "paper",
@@ -56,7 +55,6 @@ export function declareProjectileCartridge(
       },
       {
         id: "end",
-        kind: "surface",
         direction: "along",
         at: { part: "paper", align: { y: "max" } },
       },

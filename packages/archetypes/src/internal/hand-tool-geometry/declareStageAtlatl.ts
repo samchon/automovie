@@ -72,7 +72,6 @@ export function declareStageAtlatl(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "shaft",
@@ -86,7 +85,6 @@ export function declareStageAtlatl(
       },
       {
         id: "spur",
-        kind: "socket",
         direction: "along",
         at: {
           part: "shaft",

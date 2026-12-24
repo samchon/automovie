@@ -26,7 +26,6 @@ export function hatSeat(
   return [
     {
       id: "wear",
-      kind: "socket",
       at: {
         part: null,
         offset: { y: difference(height, quantity("thickness")) },
@@ -35,7 +34,6 @@ export function hatSeat(
     },
     {
       id: "crownTop",
-      kind: "surface",
       direction: "normal",
       at: {
         part: null,
@@ -47,7 +45,6 @@ export function hatSeat(
     },
     {
       id: "band",
-      kind: "circular-aperture",
       at: {
         part: null,
         facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },

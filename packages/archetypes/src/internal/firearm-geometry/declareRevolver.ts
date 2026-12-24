@@ -283,7 +283,6 @@ export function declareRevolver(
           Dimension
         > => ({
           id: chamber,
-          kind: "socket",
           at: {
             part: "cylinder",
             align: { z: "min" },

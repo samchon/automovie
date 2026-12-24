@@ -174,7 +174,7 @@ export function declareSafe(
               sites: [
                 {
                   id: "shelf",
-                  kind: "stack-top",
+                  outline: "face",
                   at: { part: "shelf", align: { y: "max" } },
                 },
               ],
@@ -238,14 +238,12 @@ export function declareSafe(
     sites: touching([
       {
         id: "floor",
-        kind: "surface",
         at: { part: "bottom", align: { y: "max" } },
         width: inner,
         depth: hollow,
       },
       {
         id: "top",
-        kind: "surface",
         at: { part: "roof", align: { y: "max" } },
         width: inner,
         depth: hollow,

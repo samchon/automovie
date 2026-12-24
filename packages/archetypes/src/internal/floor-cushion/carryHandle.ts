@@ -55,7 +55,6 @@ export function carryHandle(color: string): {
     },
     site: {
       id: "edgeGrip",
-      kind: "handle",
       symmetry: "round",
       at: {
         part: "handle",

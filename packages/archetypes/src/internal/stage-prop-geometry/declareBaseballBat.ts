@@ -60,7 +60,6 @@ export function declareBaseballBat(
     length: Measure,
   ): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeBaseballBat.Affordance>, Dimension> => ({
     id,
-    kind: "handle",
     symmetry: "round",
     at: {
       part: "handle",
@@ -115,7 +114,6 @@ export function declareBaseballBat(
       held("grip", "two-hand", half, span),
       {
         id: "face",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "barrel",

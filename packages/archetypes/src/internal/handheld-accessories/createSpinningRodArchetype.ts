@@ -336,7 +336,6 @@ export function createSpinningRodArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "butt-grip",
@@ -350,13 +349,11 @@ export function createSpinningRodArchetype(
       },
       {
         id: "tip",
-        kind: "surface",
         direction: "along",
         at: { part: "rod", align: { y: "max" } },
       },
       {
         id: "handle",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "knob",

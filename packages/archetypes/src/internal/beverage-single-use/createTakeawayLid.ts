@@ -65,7 +65,6 @@ export function createTakeawayLid(
     sites: touching([
       {
         id: "body",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "lidSkirt",

@@ -60,7 +60,6 @@ function createSheet(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "sheet",
@@ -73,7 +72,6 @@ function createSheet(
       },
       {
         id: "face",
-        kind: "surface",
         direction: "normal",
         at: { part: "sheet", align: { y: "max" } },
         width,
@@ -151,7 +149,6 @@ function createMap(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: null,
@@ -164,7 +161,6 @@ function createMap(
       {
         // On the map's uppermost panel, which its folds turn.
         id: "face",
-        kind: "surface",
         direction: "normal",
         at: { part: last.part, align: { y: "max" } },
         width,
@@ -172,7 +168,6 @@ function createMap(
       },
       {
         id: "support-grip",
-        kind: "handle",
         symmetry: "none",
         at: { part: "map", align: { z: "max" } },
         grip: "precision",
@@ -182,7 +177,6 @@ function createMap(
       {
         // The uppermost panel's free edge, across from its crease.
         id: "fold-edge",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: last.part,

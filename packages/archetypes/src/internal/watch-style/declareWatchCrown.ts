@@ -56,7 +56,6 @@ export function declareWatchCrown(left: boolean): {
     },
     site: {
       id: "crownPinch",
-      kind: "handle",
       symmetry: "round",
       at: {
         part: "crown",

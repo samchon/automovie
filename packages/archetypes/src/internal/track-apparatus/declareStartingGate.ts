@@ -267,7 +267,6 @@ export function declareStartingGate(
         sites: touching([
           {
             id: "stall",
-            kind: "surface",
             at: { part: null, offset: { z: middle } },
             width: clear,
             depth,

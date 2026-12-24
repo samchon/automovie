@@ -128,7 +128,6 @@ export function createWheelServiceWheel(
     sites: touching([
       {
         id: "mount",
-        kind: "socket",
         at: { part: null, offset: { y: radius }, ...AXLE },
         radius: boreRadius,
       },
@@ -143,7 +142,6 @@ export function createWheelServiceWheel(
           Dimension
         > => ({
           id: grip,
-          kind: "handle",
           at: {
             part: "tyre",
             axes: "model",

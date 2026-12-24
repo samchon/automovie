@@ -72,7 +72,6 @@ export function createCombArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: "spine",
@@ -84,7 +83,6 @@ export function createCombArchetype(
       },
       {
         id: "face",
-        kind: "ledge",
         direction: "normal",
         at: {
           part: null,

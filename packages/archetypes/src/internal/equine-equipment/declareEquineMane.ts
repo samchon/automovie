@@ -33,7 +33,6 @@ export function declareEquineMane(
     sites: [
       {
         id: "mane",
-        kind: "bar",
         symmetry: "round",
         at: {
           ...crest,

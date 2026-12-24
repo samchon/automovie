@@ -71,7 +71,6 @@ export function createFishingRodArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "handle",
@@ -83,7 +82,6 @@ export function createFishingRodArchetype(
       },
       {
         id: "tip",
-        kind: "surface",
         direction: "along",
         materialPart: "rod",
         at: {

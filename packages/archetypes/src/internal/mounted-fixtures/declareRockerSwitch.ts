@@ -78,7 +78,6 @@ export function declareRockerSwitch(
     sites: touching(
       HALVES.map(({ id, up }) => ({
         id,
-        kind: "surface" as const,
         direction: "normal" as const,
         at: {
           part: "face",

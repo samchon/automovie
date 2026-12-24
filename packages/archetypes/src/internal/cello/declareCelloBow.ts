@@ -123,7 +123,6 @@ export function declareCelloBow(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "frog",
@@ -135,7 +134,6 @@ export function declareCelloBow(
       },
       {
         id: "hair",
-        kind: "bar",
         symmetry: "none",
         at: {
           part: "hair",
@@ -155,7 +153,7 @@ export function declareCelloBow(
         ([id, x]) =>
           ({
             id,
-            kind: "surface",
+            holds: { turnY: { type: "open" } },
             symmetry: "round",
             at: {
               part: "hair",
@@ -166,7 +164,6 @@ export function declareCelloBow(
       ),
       {
         id: "tip",
-        kind: "socket",
         direction: "along",
         at: {
           part: "tipHead",

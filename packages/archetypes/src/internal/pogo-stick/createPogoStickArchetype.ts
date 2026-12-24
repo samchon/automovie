@@ -187,7 +187,6 @@ export function createPogoStickArchetype(
         ([site, side]) =>
           ({
             id: site,
-            kind: "handle",
             symmetry: "round",
             at: {
               part: "handle",
@@ -207,7 +206,6 @@ export function createPogoStickArchetype(
         (side) =>
           ({
             id: `${side}Pedal`,
-            kind: "surface",
             direction: "normal",
             at: { part: `${side}Pedal`, align: { y: "max" } },
             width: pedalLength,

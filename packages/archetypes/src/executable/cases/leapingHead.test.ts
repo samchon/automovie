@@ -15,7 +15,6 @@ test("the leaping head turns down toward the rider's near leg", () => {
   ));
   const head = horse.model.affordances.find(({ id }) => id === "leapingHead");
   assert.ok(head);
-  assert.equal(head.kind, "bar");
   assert.ok(Math.abs(head.aperture! - 0.04) <= 1e-9);
   assert.ok(head.length! > 0.1 && head.length! < 0.15);
   assert.ok(head.frame.translation.x > 0);

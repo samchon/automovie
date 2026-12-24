@@ -79,14 +79,12 @@ export function declareSandbag(
     sites: touching([
       {
         id: "top",
-        kind: "surface",
         at: { part: "sandbag", align: { y: "max" } },
         width: length,
         depth: difference(width, scaled(2, edge)),
       },
       {
         id: "edge",
-        kind: "ledge",
         at: {
           part: "sandbag",
           align: { y: "max", z: "max" },
@@ -96,7 +94,6 @@ export function declareSandbag(
       },
       {
         id: "leftEnd",
-        kind: "handle",
         symmetry: "none",
         grip: "power",
         at: {
@@ -108,7 +105,6 @@ export function declareSandbag(
       },
       {
         id: "rightEnd",
-        kind: "handle",
         symmetry: "none",
         grip: "power",
         at: {

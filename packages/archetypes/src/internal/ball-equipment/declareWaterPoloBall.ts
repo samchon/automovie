@@ -34,13 +34,12 @@ export function declareWaterPoloBall(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: { part: "ball" },
         grip: "power",
         aperture: diameter,
       },
-      { id: "top", kind: "surface", at: { part: "ball", align: { y: "max" } } },
+      { id: "top", at: { part: "ball", align: { y: "max" } } },
     ]),
     physics: { mass, material: "rubber" },
   };

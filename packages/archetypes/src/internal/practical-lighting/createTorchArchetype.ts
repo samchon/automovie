@@ -183,7 +183,6 @@ export function createTorchArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "barrel",
@@ -195,7 +194,6 @@ export function createTorchArchetype(
       },
       {
         id: "lens",
-        kind: "surface",
         direction: "along",
         at: { part: "head", align: { y: "max" } },
       },

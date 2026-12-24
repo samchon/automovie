@@ -142,12 +142,11 @@ export function createSawhorse(
     sites: touching([
       {
         id: "top",
-        kind: "stack-top",
+        outline: "face",
         at: { part: "beam", align: { y: "max" } },
       },
       {
         id: "beamGrip",
-        kind: "handle",
         symmetry: "none",
         at: { part: "beam", align: { y: "max" } },
         grip: "power",

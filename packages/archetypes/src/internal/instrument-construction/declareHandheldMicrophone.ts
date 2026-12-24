@@ -59,7 +59,6 @@ export function declareHandheldMicrophone(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "handle",
@@ -72,7 +71,6 @@ export function declareHandheldMicrophone(
       },
       {
         id: "head",
-        kind: "socket",
         direction: "along",
         at: {
           part: "grille",

@@ -29,7 +29,6 @@ export function createBoard(
     Dimension
   > => ({
     id: name,
-    kind: "surface",
     direction: "normal",
     at: {
       part: "board",
@@ -48,7 +47,6 @@ export function createBoard(
   const inward = ({ name, from }: (typeof places)[number]) =>
     ({
       id: name,
-      kind: "surface",
       direction: "normal",
       at: {
         part: "board",
@@ -96,7 +94,7 @@ export function createBoard(
     sites: touching([
       {
         id: "top",
-        kind: "stack-top",
+        outline: "face",
         at: { part: "board", align: { y: "max" } },
       },
       end("measureEnd", 1),
@@ -104,7 +102,6 @@ export function createBoard(
       ...places.map(inward),
       {
         id: "edge",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "board",

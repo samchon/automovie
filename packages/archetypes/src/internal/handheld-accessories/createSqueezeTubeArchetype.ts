@@ -72,7 +72,6 @@ export function createSqueezeTubeArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "body",
@@ -85,7 +84,6 @@ export function createSqueezeTubeArchetype(
       },
       {
         id: "face",
-        kind: "socket",
         direction: "along",
         at: {
           part: "body",

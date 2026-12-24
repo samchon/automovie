@@ -90,7 +90,6 @@ export function createLongCaneArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "handle",
@@ -102,7 +101,6 @@ export function createLongCaneArchetype(
       },
       {
         id: "tip",
-        kind: "surface",
         at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
       },
     ]),

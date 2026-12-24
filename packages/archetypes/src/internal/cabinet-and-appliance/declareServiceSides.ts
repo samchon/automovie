@@ -21,7 +21,6 @@ export function declareServiceSides(): readonly IAutoMovieModelDeclaration.INode
   return [
     {
       id: "front",
-      kind: "surface",
       at: {
         part: null,
         offset: { y: scaled(0.5, height), z: scaled(0.5, depth) },
@@ -32,7 +31,6 @@ export function declareServiceSides(): readonly IAutoMovieModelDeclaration.INode
     },
     {
       id: "side",
-      kind: "surface",
       at: {
         part: null,
         offset: { x: scaled(0.5, width), y: scaled(0.5, height) },

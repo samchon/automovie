@@ -1,6 +1,7 @@
 import type { IEquineTackForm } from "./IEquineTackForm";
 import type { IEquineTackProps } from "./IEquineTackProps";
 import { placeEquineBack } from "./placeEquineBack";
+import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * A pillion pad on the loins behind the riding saddle's cantle, with the
@@ -33,15 +34,14 @@ export function declareEquinePillion(
       },
     ],
     sites: [
-      {
+      sitting({
         id: "pillion",
-        kind: "seat",
         at: { part: "pillionPad", align: { y: "max", z: "max" } },
         depth,
         width: d.seatWidth,
         astride: true,
         mount: "left",
-      },
+      }),
     ],
   };
 }

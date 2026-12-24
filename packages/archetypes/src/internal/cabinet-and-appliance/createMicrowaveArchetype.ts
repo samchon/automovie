@@ -135,7 +135,6 @@ export function createMicrowaveArchetype(
     sites: touching([
       {
         id: "floor",
-        kind: "stack-top",
         at: {
           part: "bottom",
           align: { x: "max", y: "max", z: "max" },
@@ -150,7 +149,6 @@ export function createMicrowaveArchetype(
       },
       {
         id: "top",
-        kind: "stack-top",
         at: { part: null, offset: { y: height, z: front } },
         extent: [
           { x: left, y: 0, z: back },

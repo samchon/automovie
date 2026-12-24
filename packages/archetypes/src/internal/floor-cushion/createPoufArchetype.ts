@@ -7,6 +7,7 @@ import { touching } from "../contact-surfaces/touching";
 import { FLOOR_CUSHION_COLORS } from "./FLOOR_CUSHION_COLORS";
 import { carryHandle } from "./carryHandle";
 import { drawFloorCushion } from "./drawFloorCushion";
+import { sitting } from "../contact-surfaces/sitting";
 
 /** A round stuffed pouf with rounded rims and a carry handle. */
 export function createPoufArchetype(
@@ -46,9 +47,8 @@ export function createPoufArchetype(
     ],
     stands: true,
     sites: touching([
-      {
+      sitting({
         id: "seat",
-        kind: "seat",
         at: {
           part: "body",
           axes: "model",
@@ -57,7 +57,7 @@ export function createPoufArchetype(
         },
         width: mul(2, flat),
         depth: mul(2, flat),
-      },
+      }),
       handle.site,
     ]),
     physics: { mass: { dimension: "mass" }, material: "fabric" },

@@ -104,7 +104,7 @@ export function declarePoleVaultBox(): Required<
         ]);
       }),
     ],
-    sites: [{ id: "box", kind: "socket", at: { part: null, cast } }],
+    sites: [{ id: "box", at: { part: null, cast } }],
   };
 }
 type Dimension = AutoMovieArchetypeHighJump.Dimension;

@@ -301,7 +301,6 @@ export function createDeskMonitorArchetype(
     sites: touching([
       {
         id: "baseSupport",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "base",
@@ -314,7 +313,6 @@ export function createDeskMonitorArchetype(
       ...screens.flatMap(({ ids }) => [
         {
           id: ids.screen,
-          kind: "surface" as const,
           direction: "normal" as const,
           at: {
             part: ids.glass,
@@ -327,7 +325,6 @@ export function createDeskMonitorArchetype(
         },
         {
           id: ids.bezelGrip,
-          kind: "handle" as const,
           symmetry: "none" as const,
           at: {
             part: ids.panel,
@@ -342,7 +339,6 @@ export function createDeskMonitorArchetype(
         },
         {
           id: ids.inlet,
-          kind: "socket" as const,
           at: {
             part: ids.panel,
             align: { z: "min" as const },

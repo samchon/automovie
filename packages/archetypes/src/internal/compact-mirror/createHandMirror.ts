@@ -151,7 +151,6 @@ export function createHandMirror(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: null,
@@ -167,7 +166,6 @@ export function createHandMirror(
       },
       {
         id: "face",
-        kind: "surface",
         direction: "normal",
         at: { part: "glass", align: { y: "max" } },
         width: glass,

@@ -105,7 +105,6 @@ export function createInfantArchetype(
     sites: touching([
       {
         id: "seat",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "bundle",
@@ -118,7 +117,6 @@ export function createInfantArchetype(
       },
       {
         id: "nape",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "bundle",
@@ -129,7 +127,6 @@ export function createInfantArchetype(
       },
       {
         id: "back",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "bundle",
@@ -141,14 +138,13 @@ export function createInfantArchetype(
       },
       {
         id: "mouth",
-        kind: "socket",
         at: {
           part: "head",
           align: { z: "max" },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
       },
-      { id: "head", kind: "socket", at: { part: "head" } },
+      { id: "head", at: { part: "head" } },
     ]),
     physics: { mass, material: "fabric" },
   };

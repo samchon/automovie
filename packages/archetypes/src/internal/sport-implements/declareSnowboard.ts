@@ -169,26 +169,22 @@ export function declareSnowboard(
     sites: touching([
       {
         id: "top",
-        kind: "surface",
         at: { part: "deck", offset: { y: thickness } },
         width: waist,
         depth: scaled(2, run),
       },
       ...bindings.map(({ name }) => ({
         id: name,
-        kind: "surface" as const,
         at: { part: name, align: { y: "max" as const } },
         width: waist,
         depth: padDepth,
       })),
       {
         id: "leftEdge",
-        kind: "socket",
         at: { part: "deck", offset: { x: scaled(-0.5, waist) } },
       },
       {
         id: "rightEdge",
-        kind: "socket",
         at: { part: "deck", offset: { x: scaled(0.5, waist) } },
       },
     ]),

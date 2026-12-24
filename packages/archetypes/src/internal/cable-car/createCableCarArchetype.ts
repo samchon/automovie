@@ -11,6 +11,7 @@ import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { CABLE_CAR_BUILD } from "./CABLE_CAR_BUILD";
 import { CABLE_CAR_UNITS } from "./CABLE_CAR_UNITS";
+import { sitting } from "../contact-surfaces/sitting";
 
 type Dimension = AutoMovieArchetypeCableCar.Dimension;
 
@@ -290,7 +291,6 @@ export function createCableCarArchetype(
     sites: touching([
       {
         id: "floor",
-        kind: "surface",
         direction: "normal",
         at: { part: "deck", align: { y: "max" } },
         width: across,
@@ -298,9 +298,8 @@ export function createCableCarArchetype(
       },
       ...ENDS.map(
         ([end, sign]) =>
-          ({
+          sitting({
             id: `${end}Seat`,
-            kind: "seat",
             at: {
               part: `${end}Bench`,
               align: { y: "max", z: inward(sign) },
@@ -312,7 +311,7 @@ export function createCableCarArchetype(
             },
             width: across,
             depth: seatDepth,
-          }) as const,
+          }),
       ),
     ]),
     physics: {

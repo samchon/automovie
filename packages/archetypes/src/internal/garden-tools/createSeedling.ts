@@ -53,7 +53,6 @@ export function createSeedling(
       shoot.stem,
       {
         id: "rootball",
-        kind: "surface",
         direction: "normal",
         symmetry: "round",
         at: { part: "rootball", align: { y: "max" } },

@@ -122,7 +122,6 @@ export function declareStairs(
       sites: touching([
         {
           id: "step",
-          kind: "ledge",
           at: { part: "step", align: { y: "max", z: "min" }, facing: nosing },
           length: width,
         },
@@ -132,13 +131,11 @@ export function declareStairs(
   const sites: Node<IAutoMovieModelSite<AutoMovieArchetypeStairs.Affordance>>[] = [
     {
       id: `step${stepCount}`,
-      kind: "ledge",
       at: { part: "landing", align: { y: "max", z: "min" }, facing: nosing },
       length: width,
     },
     {
       id: "landing",
-      kind: "surface",
       at: { part: "landing", align: { y: "max" } },
       width,
       depth: landing,
@@ -212,7 +209,6 @@ export function declareStairs(
       });
     sites.push({
       id: `${side}Rail`,
-      kind: "bar",
       symmetry: "round",
       at: {
         part: `rail-${side}`,
@@ -226,7 +222,6 @@ export function declareStairs(
     // The glide line of a hand along the sloped bar, foot to head.
     sites.push({
       id: `${side}Handrail`,
-      kind: "bar",
       symmetry: "round",
       at: { ...low, facing },
       to: high,

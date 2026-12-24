@@ -139,7 +139,6 @@ export function declareRamp(
     sites.push(
       {
         id: `${side}Rail`,
-        kind: "bar",
         symmetry: "round",
         at: { part: `rail-${side}`, axes: "model", facing },
         grip: "power",
@@ -149,7 +148,6 @@ export function declareRamp(
       // The glide line of a hand along the sloped bar, foot to head.
       {
         id: `${side}Handrail`,
-        kind: "bar",
         symmetry: "round",
         at: { ...low, facing },
         to: high,
@@ -187,7 +185,6 @@ export function declareRamp(
     sites: touching([
       {
         id: "slope",
-        kind: "surface",
         at: {
           part: "incline",
           offset: { y: scaled(0.5, rise), z: scaled(0.5, run) },
@@ -198,7 +195,6 @@ export function declareRamp(
       },
       {
         id: "top",
-        kind: "ledge",
         at: {
           part: "landing",
           align: { y: "max", z: "min" },
@@ -208,7 +204,6 @@ export function declareRamp(
       },
       {
         id: "landing",
-        kind: "surface",
         at: { part: "landing", align: { y: "max" } },
         width,
         depth: build.landing,

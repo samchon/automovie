@@ -197,7 +197,6 @@ export function declareWetFloorSign(
     sites: touching([
       {
         id: "signGrip",
-        kind: "handle",
         symmetry: "round",
         materialPart: "handle",
         at: {

@@ -134,7 +134,6 @@ export function createTapArchetype(
     sites: touching([
       {
         id: "mouth",
-        kind: "socket",
         // Under the spout's end, one radius back from its tip.
         at: {
           part: "spout",

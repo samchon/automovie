@@ -299,7 +299,6 @@ export function createFireExtinguisherArchetype(
       {
         // The lever's free end, pressed with it.
         id: "leverTip",
-        kind: "surface",
         at: {
           part: "lever",
           align: { y: "max", z: "min" },
@@ -312,7 +311,6 @@ export function createFireExtinguisherArchetype(
         // One hand squeezes the lever to the carrying handle, the palm on the
         // lever and the fingers under the handle behind the valve.
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         rides: null,
         at: {
@@ -340,7 +338,6 @@ export function createFireExtinguisherArchetype(
       },
       {
         id: "ring",
-        kind: "handle",
         symmetry: "round",
         at: { part: "pinRing", axes: "model", facing: { out: { x: 0, y: 1, z: 0 } } },
         rides: "pin",
@@ -350,7 +347,6 @@ export function createFireExtinguisherArchetype(
       },
       {
         id: "nozzle",
-        kind: "socket",
         at: {
           part: "horn",
           align: { y: "max" },

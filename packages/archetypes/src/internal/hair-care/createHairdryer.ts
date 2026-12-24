@@ -275,7 +275,6 @@ export function createHairdryer(
     sites: touching([
       {
         id: "powerSwitchPad",
-        kind: "surface",
         at: {
           part: "powerSwitch",
           align: { z: "max" },
@@ -287,7 +286,6 @@ export function createHairdryer(
       },
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: null,
@@ -300,7 +298,6 @@ export function createHairdryer(
       },
       {
         id: "nozzle",
-        kind: "surface",
         direction: "along",
         at: { part: "nozzle", align: { y: "max" } },
         width: scaled(2 * form.tipBore, nozzleRadius),
@@ -308,7 +305,6 @@ export function createHairdryer(
       },
       {
         id: "cordTail",
-        kind: "socket",
         direction: "along",
         at: {
           part: null,

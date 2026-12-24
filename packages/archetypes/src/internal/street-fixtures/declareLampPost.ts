@@ -78,7 +78,6 @@ export function declareLampPost(
     sites: touching([
       {
         id: "post",
-        kind: "bar",
         symmetry: "round",
         at: {
           part: "shaft",

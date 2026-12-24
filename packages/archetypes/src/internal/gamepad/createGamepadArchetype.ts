@@ -365,7 +365,6 @@ export function createGamepadArchetype(
       ...SIDES.flatMap(({ side, sign }) => [
         {
           id: `${side}Grip` as const,
-          kind: "handle" as const,
           symmetry: "round" as const,
           at: {
             part: `${side}Handle`,
@@ -379,7 +378,6 @@ export function createGamepadArchetype(
         },
         {
           id: `${side}Stick` as const,
-          kind: "surface" as const,
           direction: "normal" as const,
           at: {
             part: `${side}Cap`,
@@ -392,7 +390,6 @@ export function createGamepadArchetype(
         },
         {
           id: `${side}TriggerFace` as const,
-          kind: "surface" as const,
           direction: "normal" as const,
           at: {
             part: `${side}TriggerLever`,
@@ -413,7 +410,6 @@ export function createGamepadArchetype(
       ]),
       {
         id: "dPad",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "body",
@@ -425,7 +421,6 @@ export function createGamepadArchetype(
       },
       {
         id: "faceButtons",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "body",

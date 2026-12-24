@@ -124,7 +124,6 @@ export function declareProjectileShaft(
     sites: touching([
       {
         id: "shaft",
-        kind: "handle",
         symmetry: "round",
         at: { part: "shaft", facing: pinched },
         grip: "precision",
@@ -133,7 +132,6 @@ export function declareProjectileShaft(
       },
       {
         id: "nockGrip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "shaft",
@@ -147,7 +145,6 @@ export function declareProjectileShaft(
       },
       {
         id: "nock",
-        kind: "socket",
         at: {
           part: "shaft",
           align: { y: "min" },
@@ -156,7 +153,6 @@ export function declareProjectileShaft(
       },
       {
         id: "tip",
-        kind: "surface",
         direction: "along",
         at: { part: headed ? "head" : "shaft", align: { y: "max" } },
       },

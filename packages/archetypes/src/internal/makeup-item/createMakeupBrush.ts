@@ -188,7 +188,6 @@ export function createMakeupBrush(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "handle",
@@ -201,7 +200,6 @@ export function createMakeupBrush(
       },
       {
         id: "tip",
-        kind: "surface",
         direction: "along",
         at: { part: "bristles", align: { y: "max" } },
       },

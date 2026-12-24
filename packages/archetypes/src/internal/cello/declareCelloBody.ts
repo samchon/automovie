@@ -154,7 +154,6 @@ export function declareCelloBody(
     sites: touching([
       {
         id: "endpin",
-        kind: "socket",
         direction: "along",
         at: {
           part: "endpin",
@@ -170,7 +169,6 @@ export function declareCelloBody(
         ] as const
       ).map(({ id, side }) => ({
         id,
-        kind: "surface" as const,
         direction: "normal" as const,
         at: {
           part: "body",
@@ -182,7 +180,6 @@ export function declareCelloBody(
       })),
       {
         id: "chestContact",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "back",
@@ -195,7 +192,6 @@ export function declareCelloBody(
       },
       {
         id: "neck",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "neck",
@@ -208,7 +204,6 @@ export function declareCelloBody(
       },
       {
         id: "fingerboard",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "fingerboard",
@@ -223,7 +218,6 @@ export function declareCelloBody(
       },
       {
         id: "bridge",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "bridge",
@@ -235,7 +229,6 @@ export function declareCelloBody(
       },
       ...STRINGS.map((id) => ({
         id,
-        kind: "bar" as const,
         symmetry: "none" as const,
         at: {
           part: id,

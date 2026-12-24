@@ -119,7 +119,6 @@ export function declarePullUpBar(
     sites: touching([
       {
         id: "bar",
-        kind: "bar",
         symmetry: "round",
         at: {
           part: "bar",

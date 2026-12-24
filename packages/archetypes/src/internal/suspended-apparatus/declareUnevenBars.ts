@@ -190,7 +190,6 @@ export function declareUnevenBars(
       }))),
     sites: touching(bars.map((bar) => ({
       id: bar.id,
-      kind: "bar",
       symmetry: "round",
       at: {
         part: bar.id,

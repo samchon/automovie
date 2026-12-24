@@ -159,7 +159,6 @@ export function createRakeArchetype(
     sites: touching([
       {
         id: "face",
-        kind: "surface",
         direction: "normal",
         at: {
           part: null,
@@ -170,7 +169,6 @@ export function createRakeArchetype(
       },
       {
         id: "shaft",
-        kind: "bar",
         symmetry: "round",
         at: {
           part: "handle",

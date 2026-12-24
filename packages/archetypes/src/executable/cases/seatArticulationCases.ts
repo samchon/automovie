@@ -26,10 +26,10 @@ const CLEARS_BASE: IArchetypePromise = {
 
 /** The corners of a seat site, as shares of its width and depth. */
 const SITE_CORNERS = [
-  { name: "front right", u: 0, v: 0 },
-  { name: "front left", u: 1, v: 0 },
-  { name: "rear right", u: 0, v: 1 },
-  { name: "rear left", u: 1, v: 1 },
+  { name: "rear right", u: 0, v: 0 },
+  { name: "rear left", u: 1, v: 0 },
+  { name: "front right", u: 0, v: 1 },
+  { name: "front left", u: 1, v: 1 },
 ] as const;
 
 /**

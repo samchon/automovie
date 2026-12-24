@@ -131,7 +131,6 @@ export function declareCartGear(gear: ICartGear): ICartForm[] {
       sites: [
         {
           id: "coupling",
-          kind: "hook",
           at: { part: "pole", align: { y: "max" }, ...UPRIGHT },
         },
       ],

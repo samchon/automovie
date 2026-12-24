@@ -50,7 +50,6 @@ export function createCigaretteArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "paper",
@@ -63,7 +62,6 @@ export function createCigaretteArchetype(
       },
       {
         id: "mouth",
-        kind: "socket",
         direction: "along",
         at: {
           part: "filter",
@@ -74,7 +72,6 @@ export function createCigaretteArchetype(
       },
       {
         id: "flame",
-        kind: "socket",
         direction: "along",
         at: {
           part: "paper",

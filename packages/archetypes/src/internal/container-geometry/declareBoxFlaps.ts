@@ -84,7 +84,6 @@ export function declareBoxFlaps(color: string): IBoxFlaps {
     along: { x: number; z: number },
   ): Node<IAutoMovieModelSite<Affordance>> => ({
     id,
-    kind: "handle",
     symmetry: "none",
     at: {
       part,
@@ -157,7 +156,6 @@ export function declareBoxFlaps(color: string): IBoxFlaps {
       ),
       {
         id: "seamLine",
-        kind: "bar",
         symmetry: "none",
         at: { part: null, offset: { x: scaled(-1, halfWidth), y: height } },
         to: { part: null, offset: { x: halfWidth, y: height } },

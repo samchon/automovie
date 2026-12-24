@@ -146,7 +146,6 @@ export function declareSwivelGun(
     sites: touching([
       {
         id: "muzzle",
-        kind: "socket",
         direction: "along",
         at: {
           part: "tube",
@@ -158,7 +157,6 @@ export function declareSwivelGun(
       },
       {
         id: "vent",
-        kind: "socket",
         direction: "along",
         at: {
           part: "tube",
@@ -170,7 +168,6 @@ export function declareSwivelGun(
       },
       {
         id: "tiller",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "tiller",

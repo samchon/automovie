@@ -173,7 +173,6 @@ export function createEaselArchetype(
     sites: touching([
       {
         id: "canvas",
-        kind: "surface",
         at: {
           part: "canvas",
           align: { z: "min" },

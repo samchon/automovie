@@ -152,7 +152,6 @@ export function declareCarBelts(l: ICarLayout): ICarGroup {
       }): Bind<IAutoMovieModelSite<CarAffordance>>[] => [
         {
           id: `${id}SeatbeltAnchor`,
-          kind: "hook",
           at: {
             part: `belt-guide-${name}`,
             align: { x: sign > 0 ? "min" : "max" },
@@ -161,7 +160,6 @@ export function declareCarBelts(l: ICarLayout): ICarGroup {
         },
         {
           id: `${id}SeatbeltTongue`,
-          kind: "socket",
           at: {
             part: `belt-guide-${name}`,
             axes: "model",
@@ -171,7 +169,6 @@ export function declareCarBelts(l: ICarLayout): ICarGroup {
         },
         {
           id: `${id}SeatbeltLowerAnchor`,
-          kind: "hook",
           at: {
             part: `belt-anchor-${name}`,
             align: { y: "max" },
@@ -180,7 +177,6 @@ export function declareCarBelts(l: ICarLayout): ICarGroup {
         },
         {
           id: `${id}SeatbeltBuckle`,
-          kind: "socket",
           at: {
             part: `belt-buckle-${name}`,
             align: { z: "max" },

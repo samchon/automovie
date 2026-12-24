@@ -67,13 +67,11 @@ export function declareFloorWater(
     sites: touching([
       {
         id: "perimeter",
-        kind: "surface",
         at: { part: null, offset: { y: thickness } },
         outline: footprint.map(({ x, z }) => ({ x, y: 0, z })),
       },
       {
         id: "center",
-        kind: "surface",
         at: {
           part: "water",
           align: { x: "centroid", y: "centroid", z: "max" },

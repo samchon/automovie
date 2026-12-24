@@ -70,7 +70,6 @@ export function declareBoard(
     sites: touching([
       {
         id: "face",
-        kind: "surface",
         at: {
           part: "board",
           align: { z: "max" },
@@ -83,7 +82,6 @@ export function declareBoard(
         ? [
             {
               id: "top" as const,
-              kind: "ledge" as const,
               at: {
                 part: "tray",
                 align: { y: "max" as const, z: "max" as const },

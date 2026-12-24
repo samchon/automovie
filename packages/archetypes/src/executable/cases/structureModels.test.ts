@@ -180,7 +180,6 @@ describe("a spacecraft", (): void => {
     const wall: number = archetypeExtent(reader, "x", ["cabin-starboard"]).high;
     for (const id of ["aftHandrail", "forwardHandrail"] as const) {
       const rail = site(id);
-      assert.equal(rail.kind, "bar", id);
       assert.equal(rail.rides, undefined, id);
       assert.deepEqual(openSite(id).frame, rail.frame, id);
       near(rail.length!, archetypeExtent(reader, "z", [id]).size, `${id} length`, 0.001);

@@ -60,7 +60,6 @@ export function declareQuiver(
         sites: touching([
           {
             id: "slot",
-            kind: "socket",
             at: {
               part: "bottom",
               align: { y: "max" },
@@ -80,12 +79,10 @@ export function declareQuiver(
     sites: touching([
       {
         id: "mount",
-        kind: "socket",
         at: { part: "tube", align: { y: "max" } },
       },
       {
         id: "belt",
-        kind: "hook",
         at: {
           part: "tube",
           align: { x: "min", y: "max" },
@@ -94,7 +91,6 @@ export function declareQuiver(
       },
       {
         id: "strap",
-        kind: "hook",
         at: {
           part: "tube",
           align: { x: "min", y: "center" },

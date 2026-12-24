@@ -278,7 +278,6 @@ export function createVenetianBlindsArchetype(
     sites: touching([
       {
         id: "tiltWand",
-        kind: "handle",
         symmetry: "round",
         at: { part: "wand", axes: "model", facing: upright },
         grip: "precision",
@@ -287,7 +286,6 @@ export function createVenetianBlindsArchetype(
       },
       {
         id: "liftCord",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "tassel",
@@ -301,7 +299,6 @@ export function createVenetianBlindsArchetype(
       },
       {
         id: "bottomBar",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "bottom-bar",

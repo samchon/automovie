@@ -110,10 +110,9 @@ export function createWheelServiceFastener(
       },
     ],
     sites: touching([
-      { id: "mount", kind: "socket", at: { part: null, ...AXLE } },
+      { id: "mount", at: { part: null, ...AXLE } },
       {
         id: "drive",
-        kind: "socket",
         at: { part: "head", align: { y: "max" }, ...AXLE },
         radius: fastenerRadius,
       },

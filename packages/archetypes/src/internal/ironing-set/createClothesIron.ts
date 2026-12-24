@@ -331,14 +331,12 @@ export function createClothesIron(
     sites: touching([
       {
         id: "steamButtonPad",
-        kind: "surface",
         at: { part: "button", align: { y: "max" } },
         width: quantity<Dimension>("buttonDiameter"),
         depth: quantity<Dimension>("buttonDiameter"),
       },
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: null,
@@ -351,7 +349,6 @@ export function createClothesIron(
       },
       {
         id: "soleplate",
-        kind: "surface",
         at: {
           part: "soleplate",
           align: { x: "center", y: "center", z: "min" },
@@ -362,7 +359,6 @@ export function createClothesIron(
       },
       {
         id: "heelRest",
-        kind: "surface",
         at: {
           part: null,
           offset: { y: scaled(0.5, bar), z: heel },

@@ -79,14 +79,12 @@ export function createScenicShipArchetype(
     sites: touching([
       {
         id: "top",
-        kind: "surface",
         at: { part: null, offset: { x: kind === "oared" ? 0 : beside, y: deck } },
         width: own("walkway"),
         depth: own("straight"),
       },
       {
         id: "boarding",
-        kind: "surface",
         at: {
           part: null,
           offset: { x: beside, y: deck },
@@ -97,7 +95,6 @@ export function createScenicShipArchetype(
       },
       {
         id: "aftDeck",
-        kind: "surface",
         at: { part: null, offset: { y: deck, z: scaled<Dimension>(-0.24, own("length")) } },
         width: scaled<Dimension>(0.38, own("beam")),
         depth: scaled<Dimension>(0.07, own("length")),

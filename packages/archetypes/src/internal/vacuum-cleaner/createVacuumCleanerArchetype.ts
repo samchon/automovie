@@ -487,7 +487,6 @@ export function createVacuumCleanerArchetype(
     sites: touching([
       {
         id: "powerTriggerPad",
-        kind: "surface",
         at: {
           part: "trigger",
           align: { y: "min" },
@@ -498,7 +497,6 @@ export function createVacuumCleanerArchetype(
       },
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: null,
@@ -515,7 +513,6 @@ export function createVacuumCleanerArchetype(
       },
       {
         id: "floorHead",
-        kind: "surface",
         at: {
           part: null,
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },

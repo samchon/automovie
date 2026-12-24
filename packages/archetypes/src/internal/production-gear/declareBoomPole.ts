@@ -112,7 +112,6 @@ export function declareBoomPole(
     sites: touching([
       ...(["lower", "upper"] as const).map((place) => ({
         id: `${place}Grip` as const,
-        kind: "handle" as const,
         symmetry: "round" as const,
         at: {
           part: `${place}Sleeve`,
@@ -126,7 +125,6 @@ export function declareBoomPole(
       })),
       {
         id: "micCapsule",
-        kind: "socket",
         direction: "along",
         at: {
           part: "capsule",

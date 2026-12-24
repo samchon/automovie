@@ -364,7 +364,6 @@ export function createCameraStandArchetype(
     sites: touching([
       {
         id: "mountSocket",
-        kind: "socket",
         at: {
           part: "lowerJaw",
           align: { y: "max" },
@@ -374,7 +373,6 @@ export function createCameraStandArchetype(
       },
       {
         id: "lensTarget",
-        kind: "socket",
         at: {
           part: "lowerJaw",
           align: { y: "max" },
@@ -385,7 +383,6 @@ export function createCameraStandArchetype(
       },
       {
         id: "heightCollar",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "sleeve",

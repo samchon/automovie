@@ -176,7 +176,6 @@ export function createChessPieceArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "body",
@@ -187,7 +186,7 @@ export function createChessPieceArchetype(
         aperture: stem,
         length: scaled<Dimension>(0.38, body),
       },
-      { id: "rest", kind: "socket", at: { part: null } },
+      { id: "rest", at: { part: null } },
     ]),
     physics: { mass: quantity("mass"), material: "wood" },
   };

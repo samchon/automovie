@@ -11,6 +11,7 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { SWING_SEAT_UNITS } from "./SWING_SEAT_UNITS";
+import { sitting } from "../contact-surfaces/sitting";
 
 type Dimension = AutoMovieArchetypeSwing.SeatDimension;
 
@@ -140,7 +141,6 @@ export function declareSwingSeat(
           Dimension
         > => ({
           id,
-          kind: "handle",
           symmetry: "round",
           grip: "power",
           at: {
@@ -156,13 +156,12 @@ export function declareSwingSeat(
           aperture: chain,
         }),
       ),
-      {
+      sitting({
         id: "seat",
-        kind: "seat",
         at: { part: "seat", align: { y: "max", z: "max" } },
         width: across,
         depth: deep,
-      },
+      }),
     ]),
     physics: { mass: quantity<Dimension>("mass"), material: "rubber" },
   };

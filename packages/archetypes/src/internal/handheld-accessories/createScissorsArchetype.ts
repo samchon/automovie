@@ -135,7 +135,6 @@ export function createScissorsArchetype(
     sites: touching([
       {
         id: "fingerRing",
-        kind: "handle",
         symmetry: "round",
         at: { part: "ring-finger", axes: "model", facing },
         grip: "precision",
@@ -144,7 +143,6 @@ export function createScissorsArchetype(
       },
       {
         id: "thumbRing",
-        kind: "handle",
         symmetry: "round",
         at: { part: "ring-thumb", axes: "model", facing },
         grip: "precision",
@@ -154,10 +152,9 @@ export function createScissorsArchetype(
       {
         // On the fixed half's edge, which the other edge passes from `+X`.
         id: "cut",
-        kind: "socket",
         at: { part: null, offset: { x: lap, z: scaled(0.5, blade) } },
       },
-      { id: "tip", kind: "socket", at: { part: null, offset: { z: blade } } },
+      { id: "tip", at: { part: null, offset: { z: blade } } },
     ]),
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };

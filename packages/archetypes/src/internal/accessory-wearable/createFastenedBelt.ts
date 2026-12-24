@@ -161,7 +161,6 @@ export function createFastenedBelt(
     sites: touching([
       {
         id: "buckle",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "buckle",
@@ -172,7 +171,6 @@ export function createFastenedBelt(
       },
       {
         id: "pin",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "pin",
@@ -185,7 +183,6 @@ export function createFastenedBelt(
       },
       {
         id: "tongueTip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "tongue",
@@ -202,7 +199,6 @@ export function createFastenedBelt(
       },
       {
         id: "strapLoops",
-        kind: "socket",
         at: {
           part: "keeper",
           axes: "model",
@@ -211,7 +207,6 @@ export function createFastenedBelt(
       },
       {
         id: "wear",
-        kind: "socket",
         at: {
           part: null,
           offset: { y: middle },

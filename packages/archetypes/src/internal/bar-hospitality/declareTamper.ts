@@ -59,7 +59,6 @@ export function declareTamper(props: {
     ],
     grip: {
       id: "tamper",
-      kind: "handle",
       symmetry: "round",
       at: {
         part: "tamperKnob",

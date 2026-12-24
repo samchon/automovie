@@ -139,7 +139,6 @@ export function declareArrow(
     sites: touching([
       {
         id: "nock",
-        kind: "socket",
         at: {
           part: "shaft",
           align: { y: "min" },
@@ -148,7 +147,6 @@ export function declareArrow(
       },
       {
         id: "nockGrip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "shaft",
@@ -162,15 +160,14 @@ export function declareArrow(
       },
       {
         id: "shaft",
-        kind: "handle",
         symmetry: "round",
         at: { part: "shaft", facing: pinched },
         grip: "precision",
         aperture: diameter,
         length: wood,
       },
-      { id: "point", kind: "surface", direction: "along", at: head },
-      { id: "tip", kind: "surface", direction: "along", at: head },
+      { id: "point", direction: "along", at: head },
+      { id: "tip", direction: "along", at: head },
     ]),
     physics: {
       mass,

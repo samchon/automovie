@@ -95,7 +95,6 @@ describe("AutoMovieArchetypeWeaponRack", (): void => {
         const slot = built.model.affordances.find(
           ({ id }) => id === `slot${k}`,
         )!;
-        assert.equal(slot.kind, "surface");
         near(slot.frame.translation.x, x, `${model} slot${k} x`);
         near(
           slot.frame.translation.y,

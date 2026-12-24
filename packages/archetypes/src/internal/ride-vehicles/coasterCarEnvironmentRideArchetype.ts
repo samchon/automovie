@@ -20,6 +20,7 @@ import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { COASTER_CAR_BUILD } from "./COASTER_CAR_BUILD";
 import { COASTER_CAR_REFERENCE } from "./COASTER_CAR_REFERENCE";
 import { COASTER_CAR_UNITS } from "./COASTER_CAR_UNITS";
+import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * A single-seat amusement ride car: a chassis on four wheels under a floor, a seat
@@ -150,18 +151,16 @@ export function coasterCarEnvironmentRideArchetype(
     relations: restraint?.relations,
     rig: restraint?.rig,
     sites: touching([
-      {
+      sitting({
         id: "seat",
-        kind: "seat",
         at: { part: "seat", align: { y: "max", z: "max" } },
         width: seatWidth,
         depth: seatDepth,
         back: quantity("backHeight"),
-      },
+      }),
       {
         // The threshold's outer edge is the floor's own.
         id: "boarding",
-        kind: "surface",
         at: {
           part: "floor",
           align: { x: "max", y: "max" },
@@ -335,7 +334,6 @@ function declareLapBar(
     sites: [
       {
         id: "restraintBar",
-        kind: "bar",
         symmetry: "round",
         at: { part: "restraint-bar", axes: "model" },
         grip: "power",

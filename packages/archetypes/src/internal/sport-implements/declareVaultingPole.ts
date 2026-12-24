@@ -95,7 +95,6 @@ export function declareVaultingPole(
     sites: touching([
       {
         id: "tip",
-        kind: "surface",
         direction: "along",
         materialPart: "link",
         at: {
@@ -114,7 +113,6 @@ export function declareVaultingPole(
           y,
         }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeVaultingPole.Affordance>, AutoMovieArchetypeVaultingPole.Dimension> => ({
           id: name,
-          kind: "handle",
           symmetry: "round",
           materialPart: "link",
           at: {
@@ -131,7 +129,6 @@ export function declareVaultingPole(
       ),
       {
         id: "shaft",
-        kind: "bar",
         symmetry: "round",
         at: { part: "link", facing: taken, axes: "model" },
         grip: "two-hand",

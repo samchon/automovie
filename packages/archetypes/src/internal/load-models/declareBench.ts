@@ -7,6 +7,7 @@ import type {
 
 import type { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
 import { touching } from "../contact-surfaces/touching";
+import { sitting } from "../contact-surfaces/sitting";
 
 /** A padded top on four legs. */
 export function declareBench(
@@ -89,14 +90,12 @@ export function declareBench(
     sites: touching([
       {
         id: "top",
-        kind: "surface",
         at: { part: "pad", align: { y: "max" } },
         width,
         depth: length,
       },
-      {
+      sitting({
         id: "seat",
-        kind: "seat",
         at: {
           part: "pad",
           align: { y: "max", z: "max" },
@@ -104,10 +103,9 @@ export function declareBench(
         },
         depth: seat,
         width,
-      },
+      }),
       {
         id: "edge",
-        kind: "surface",
         at: { part: "pad", align: { x: "max", y: "max" } },
         depth: length,
       },

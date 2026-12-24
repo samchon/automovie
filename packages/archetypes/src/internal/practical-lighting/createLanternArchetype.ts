@@ -277,17 +277,15 @@ export function createLanternArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: hold,
         grip: "hook",
         aperture: wire,
         length: quantity("base"),
       },
-      { id: "hook", kind: "hook", at: hold },
+      { id: "hook", at: hold },
       {
         id: "light",
-        kind: "socket",
         direction: "along",
         at: lid,
       },

@@ -148,7 +148,6 @@ export function createRadioArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: null,
@@ -161,7 +160,6 @@ export function createRadioArchetype(
       },
       {
         id: "speaker",
-        kind: "surface",
         direction: "normal",
         at: {
           part: null,
@@ -173,7 +171,6 @@ export function createRadioArchetype(
       },
       {
         id: "talkPad",
-        kind: "surface",
         at: pressed,
         rides: "talk",
         width: scaled(talk.length, height),

@@ -94,7 +94,7 @@ export function createBookcaseArchetype(
         sites: touching([
           {
             id: "shelf",
-            kind: "stack-top",
+            outline: "face",
             at: { part: "shelf", align: { y: "max" } },
           },
         ]),

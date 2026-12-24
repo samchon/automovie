@@ -94,7 +94,6 @@ export function declareOxHead(
     sites: [
       {
         id: "poll",
-        kind: "surface",
         direction: "normal",
         at: poll,
         width: scaled(2, headRadius),
@@ -104,7 +103,6 @@ export function declareOxHead(
         : [
             {
               id: "horns",
-              kind: "surface",
               direction: "normal",
               at: { ...poll, offset: { y: scaled(horns.rise, headRadius) } },
               width: scaled(2 * horns.apart, headRadius),
@@ -112,7 +110,6 @@ export function declareOxHead(
           ]),
       {
         id: "hind",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "leftHindTibia",

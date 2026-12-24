@@ -149,7 +149,6 @@ export function declareCamera(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "grip",
@@ -167,7 +166,6 @@ export function declareCamera(
       // of the photographer's face.
       {
         id: "support",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "body",
@@ -181,7 +179,6 @@ export function declareCamera(
       },
       {
         id: "lens",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "lens",
@@ -192,7 +189,6 @@ export function declareCamera(
       },
       {
         id: "face",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "body",
@@ -207,7 +203,6 @@ export function declareCamera(
         : [
             {
               id: "viewfinder" as const,
-              kind: "surface" as const,
               direction: "normal" as const,
               at: {
                 part: "body",

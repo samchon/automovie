@@ -210,7 +210,6 @@ export function declareKendoKote(
       // The hand's back rests a padding's thickness inside the mitten's.
       {
         id: "wear",
-        kind: "socket",
         at: {
           part: "palm",
           axes: "model",
@@ -226,7 +225,6 @@ export function declareKendoKote(
       },
       {
         id: "kote",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "cuff",

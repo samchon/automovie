@@ -608,14 +608,12 @@ export function createDrumKitArchetype(
     sites: touching([
       {
         id: "seat",
-        kind: "surface",
         at: { part: "throneSeat", align: { y: "max" }, facing: UP },
         width: throneDiameter,
         depth: throneDiameter,
       },
       {
         id: "bassDrum",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "bassDrumHead",
@@ -634,7 +632,6 @@ export function createDrumKitArchetype(
         ] as const
       ).map(({ id, diameter }) => ({
         id,
-        kind: "surface" as const,
         direction: "normal" as const,
         at: { part: `${id}Head`, align: { y: "max" as const }, facing: UP },
         width: diameter,
@@ -642,7 +639,6 @@ export function createDrumKitArchetype(
       })),
       {
         id: "hiHat",
-        kind: "surface",
         direction: "normal",
         at: bow("hiHat", hiHatDiameter),
         rides: "hiHatRod",
@@ -651,14 +647,12 @@ export function createDrumKitArchetype(
       },
       ...(["kick", "hiHat"] as const).map((of) => ({
         id: `${of}Plate` as const,
-        kind: "surface" as const,
         at: { part: `${of}PedalPlate`, align: { y: "max" as const }, facing: UP },
         width: scaled(pedal.plate, pedalLength),
         depth: pedalLength,
       })),
       ...hung.map(({ id, tilt }) => ({
         id,
-        kind: "surface" as const,
         direction: "normal" as const,
         at: bow(id, cymbalDiameter),
         rides: tilt,

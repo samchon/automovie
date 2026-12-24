@@ -36,7 +36,6 @@ export function declareStrings<D extends string>(
   });
   return Array.from({ length: count }, (_, k) => ({
     id: `string${k + 1}` as const,
-    kind: "bar",
     symmetry: "round",
     at: place(bridge, handed === "right" ? count - 1 - k : k),
     to: place(nut, handed === "right" ? count - 1 - k : k),

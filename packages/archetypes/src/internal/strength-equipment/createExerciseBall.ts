@@ -9,6 +9,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { EXERCISE_BALL_UNITS } from "./EXERCISE_BALL_UNITS";
+import { sitting } from "../contact-surfaces/sitting";
 
 /** A ball resting on the floor, filled with air or solid through. */
 export function createExerciseBall(
@@ -49,13 +50,12 @@ export function createExerciseBall(
       { parent: { part: null }, child: { part: "ball", align: { y: "min" } } },
     ],
     sites: touching([
-      { id: "grip", kind: "handle", symmetry: "round", at: { part: "ball" }, aperture: diameter },
+      { id: "grip", symmetry: "round", at: { part: "ball" }, aperture: diameter },
       // Both hands close on the whole ball, each from its own side.
       ...hands.map((
         { id, side },
       ): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<Affordance>, Dimension> => ({
         id,
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "ball",
@@ -65,14 +65,13 @@ export function createExerciseBall(
         aperture: diameter,
         length: patch,
       })),
-      { id: "top", kind: "surface", at: { part: "ball", align: { y: "max" } }, width: patch, depth: patch },
-      {
+      { id: "top", at: { part: "ball", align: { y: "max" } }, width: patch, depth: patch },
+      sitting({
         id: "seat",
-        kind: "seat",
         at: { part: "ball", align: { y: "max" }, offset: { z: scaled(0.5, patch) } },
         width: patch,
         depth: patch,
-      },
+      }),
     ]),
     physics: {
       mass: quantity<Dimension>("mass"),

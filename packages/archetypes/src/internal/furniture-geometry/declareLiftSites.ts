@@ -36,7 +36,6 @@ export function declareLiftSites<Dimension extends string>(props: {
     ] as const
   ).map(([id, side, end]) => ({
     id,
-    kind: "handle",
     symmetry: "none",
     at: {
       part: props.parts[id],

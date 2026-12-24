@@ -105,7 +105,6 @@ export function declareControl(
     sites: touching([
       {
         id: "knob",
-        kind: "handle",
         symmetry: "round",
         grip: "power",
         at: {

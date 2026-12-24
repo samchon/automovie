@@ -144,7 +144,6 @@ export function declareCrowdBarrier(
     sites: touching([
       {
         id: "rail",
-        kind: "bar",
         symmetry: "round",
         at: {
           part: "rail-top",

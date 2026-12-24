@@ -179,7 +179,6 @@ export function createBarcodeScannerArchetype(
       // The finger rests in the lever's hollow front, between its two horns.
       {
         id: "triggerPad",
-        kind: "surface",
         at: {
           part: "trigger",
           align: { x: "center", y: "center", z: "center" },
@@ -191,7 +190,6 @@ export function createBarcodeScannerArchetype(
       },
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "handle",
@@ -205,7 +203,6 @@ export function createBarcodeScannerArchetype(
       },
       {
         id: "scanWindow",
-        kind: "surface",
         at: {
           part: "window",
           align: { x: "center", y: "center", z: "max" },
@@ -217,7 +214,6 @@ export function createBarcodeScannerArchetype(
       },
       {
         id: "mount",
-        kind: "surface",
         at: {
           part: "foot",
           align: { x: "center", y: "min", z: "center" },

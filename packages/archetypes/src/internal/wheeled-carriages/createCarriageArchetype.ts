@@ -19,6 +19,7 @@ import { declareCart } from "./declareCart";
 import { declareCartGear } from "./declareCartGear";
 import { drawCart } from "./drawCart";
 import { placeCart } from "./placeCart";
+import { sitting } from "../contact-surfaces/sitting";
 
 type Dimension = AutoMovieArchetypeCart.Dimension;
 type Bind<T> = IAutoMovieModelDeclaration.IBind<T, Dimension>;
@@ -209,14 +210,13 @@ function declareCarriage(spokes: number): ICartForm[] {
       ],
       connections,
       sites: [
-        {
+        sitting({
           id: "seat",
-          kind: "seat",
           at: { part: "seat", align: { y: "max", z: "max" } },
           depth: benchDepth,
           width: bench,
           back: quantity<Dimension>("backHeight"),
-        },
+        }),
       ],
     };
   }
@@ -290,7 +290,6 @@ function declareCarriage(spokes: number): ICartForm[] {
       })),
       sites: CART_SIDES.map(({ side, sign }) => ({
         id: `${side}Aperture` as const,
-        kind: "aperture" as const,
         at: {
           part: "body-floor",
           align: { x: sign > 0 ? "max" : "min", y: "max", z: "max" } as const,
@@ -359,17 +358,15 @@ function declareCarriage(spokes: number): ICartForm[] {
       ],
       connections,
       sites: [
-        {
+        sitting({
           id: "box",
-          kind: "seat",
           at: { part: "box", align: { y: "max", z: "max" } },
           depth: boxDepth,
           width: bench,
-        },
+        }),
         // A team's reins run from the bits to these grips.
         ...CART_SIDES.map(({ side, sign }) => ({
           id: `${side}LineGrip` as const,
-          kind: "rein" as const,
           symmetry: "round" as const,
           at: {
             ...placeCart(

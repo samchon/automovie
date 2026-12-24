@@ -149,14 +149,12 @@ export function createSwimFinArchetype(
     sites: touching([
       {
         id: "blade",
-        kind: "surface",
         at: { part: "blade", align: { y: "max" } },
         width,
         depth: length,
       },
       {
         id: "root",
-        kind: "surface",
         at: {
           part: "blade",
           align: { z: "min" },
@@ -167,7 +165,6 @@ export function createSwimFinArchetype(
       },
       {
         id: "wear",
-        kind: "socket",
         at: {
           part: "sole",
           align: { y: "max", z: "min" },
@@ -180,7 +177,6 @@ export function createSwimFinArchetype(
       },
       {
         id: "mouth",
-        kind: "aperture",
         at: {
           part: "toe",
           align: { y: "center", z: "min" },

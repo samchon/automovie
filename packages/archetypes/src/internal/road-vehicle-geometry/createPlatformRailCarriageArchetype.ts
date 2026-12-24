@@ -42,7 +42,6 @@ export function createPlatformRailCarriageArchetype(
     sites: touching([
       {
         id: "platform",
-        kind: "surface",
         at: {
           part: "platform-edge-strip",
           align: { x: "min", y: "max" },
@@ -53,7 +52,6 @@ export function createPlatformRailCarriageArchetype(
       },
       {
         id: "platformEdge",
-        kind: "ledge",
         at: {
           part: "platform-edge-strip",
           align: { x: "min", y: "max" },

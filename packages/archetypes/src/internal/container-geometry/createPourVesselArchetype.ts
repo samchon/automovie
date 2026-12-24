@@ -197,7 +197,6 @@ export function createPourVesselArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "handle",
@@ -210,13 +209,11 @@ export function createPourVesselArchetype(
       },
       {
         id: "mouth",
-        kind: "socket",
         direction: "along",
         at: { part: null, offset: { y: height } },
       },
       {
         id: "lip",
-        kind: "ledge",
         direction: "along",
         at: {
           part: null,

@@ -147,7 +147,6 @@ export function createRollingPin(
     sites: touching([
       {
         id: "leftHandle",
-        kind: "handle",
         symmetry: "round",
         rides: null,
         at: {
@@ -161,7 +160,6 @@ export function createRollingPin(
       },
       {
         id: "rightHandle",
-        kind: "handle",
         symmetry: "round",
         rides: null,
         at: {
@@ -175,7 +173,6 @@ export function createRollingPin(
       },
       {
         id: "barrel",
-        kind: "bar",
         symmetry: "round",
         rides: null,
         at: {

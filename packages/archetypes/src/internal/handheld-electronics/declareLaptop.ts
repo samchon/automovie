@@ -158,7 +158,6 @@ export function declareLaptop(
       ...deck.sites!,
       {
         id: "face",
-        kind: "surface",
         at: {
           part: "lid",
           align: { z: "max" },
@@ -169,7 +168,6 @@ export function declareLaptop(
       },
       {
         id: "lid",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "lid",
@@ -182,7 +180,6 @@ export function declareLaptop(
       },
       {
         id: "lidGrip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "lid",
@@ -232,7 +229,6 @@ function declarePalmRest(
     sites: [
       {
         id: "palmRestSteady",
-        kind: "surface",
         at: {
           part: null,
           offset: {
@@ -246,7 +242,6 @@ function declarePalmRest(
       },
       {
         id: "trackpad",
-        kind: "surface",
         at: { part: null, offset: { y: height, z } },
         width: trackpadWidth,
         depth: trackpadDepth,

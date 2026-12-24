@@ -158,7 +158,6 @@ export function createFileFolder(
     sites: touching([
       {
         id: "spine",
-        kind: "bar",
         symmetry: "none",
         at: {
           part: null,
@@ -172,7 +171,6 @@ export function createFileFolder(
       },
       {
         id: "coverEdge",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "frontCover",
@@ -185,7 +183,6 @@ export function createFileFolder(
       },
       {
         id: "tabGrip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: null,

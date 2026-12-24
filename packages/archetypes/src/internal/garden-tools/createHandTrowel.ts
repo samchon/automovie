@@ -131,7 +131,6 @@ export function createHandTrowel(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: "handle",
@@ -145,7 +144,6 @@ export function createHandTrowel(
       },
       {
         id: "scoopBlade",
-        kind: "surface",
         direction: "normal",
         symmetry: "none",
         at: {

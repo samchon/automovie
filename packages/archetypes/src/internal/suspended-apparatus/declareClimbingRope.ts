@@ -75,7 +75,6 @@ export function declareClimbingRope(
     sites: touching([
       {
         id: "line",
-        kind: "bar",
         symmetry: "round",
         at: {
           part: "rope",

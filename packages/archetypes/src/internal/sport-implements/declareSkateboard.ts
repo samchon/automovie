@@ -195,7 +195,6 @@ export function declareSkateboard(
     sites: touching([
       ...wheels.map(({ end, side }) => ({
         id: `wheel-${end}-${side}` as const,
-        kind: "ledge" as const,
         at: {
           part: `truck-${end}`,
           align: {
@@ -211,21 +210,18 @@ export function declareSkateboard(
       })),
       ...trucks.map(({ stance, z }) => ({
         id: stance,
-        kind: "surface" as const,
         at: { part: "deck", align: { y: "max" as const }, offset: { z } },
         width,
         depth: baseplate,
       })),
       {
         id: "top",
-        kind: "surface",
         at: { part: "deck", align: { y: "max" } },
         width,
         depth: flat,
       },
       {
         id: "nose",
-        kind: "ledge",
         at: {
           part: "nose-kick",
           align: { y: "max", z: "max" },
@@ -235,7 +231,6 @@ export function declareSkateboard(
       },
       {
         id: "tail",
-        kind: "ledge",
         at: {
           part: "tail-kick",
           align: { y: "max", z: "min" },
@@ -245,7 +240,6 @@ export function declareSkateboard(
       },
       {
         id: "tailStrike",
-        kind: "ledge",
         at: {
           part: "tail-kick",
           align: { y: "max", z: "max" },
@@ -255,7 +249,6 @@ export function declareSkateboard(
       },
       {
         id: "tailStance",
-        kind: "surface",
         at: {
           part: "tail-kick",
           align: { y: "max", z: "min" },

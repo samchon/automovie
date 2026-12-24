@@ -124,7 +124,6 @@ export function createHairbrush(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "half",
         // The bar's own axes: +Y runs along it and -Z is its upper side.
         at: {

@@ -182,7 +182,6 @@ export function declareKendoTare(
     sites: touching([
       {
         id: "wear",
-        kind: "socket",
         at: { part: null, facing: { out: { x: 0, y: 0, z: -1 } } },
       },
     ]),

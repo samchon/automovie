@@ -9,6 +9,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { ICableMachineForm } from "./ICableMachineForm";
+import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * The seat before a cable column, with the roller that holds the knees down or
@@ -110,17 +111,17 @@ export function declareCableSeat(
     joints: [],
     lines: [],
     sites: [
-      {
-        id: "seat", kind: "seat",
+      sitting({
+        id: "seat", 
         at: { part: "seat", align: { y: "max", z: "max" } },
         width, depth, workingSeat: true,
         ...(plates === undefined ? {} : { footrests: { left: "leftFoot", right: "rightFoot" } }),
-      },
+      }),
       ...(knees === undefined
         ? []
         : [{
             // The thighs press up against the roller's underside.
-            id: "kneeHold", kind: "bar", symmetry: "round", materialPart: "knee-roller",
+            id: "kneeHold", symmetry: "round", materialPart: "knee-roller",
             at: {
               part: null, offset: { y: padY, z: padZ },
               facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
@@ -133,7 +134,7 @@ export function declareCableSeat(
         : feet.map((
           { id, part },
         ): ICableMachineForm.Node<IAutoMovieModelSite<Affordance>> => ({
-            id, kind: "surface",
+            id, 
             at: {
               part, align: { z: "min" },
               facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },

@@ -388,7 +388,6 @@ export function createPackingTapeDispenser(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "handle",
@@ -401,7 +400,6 @@ export function createPackingTapeDispenser(
       },
       {
         id: "cutterEdge",
-        kind: "surface",
         direction: "along",
         symmetry: "none",
         at: {
@@ -414,7 +412,6 @@ export function createPackingTapeDispenser(
       },
       {
         id: "tapeLead",
-        kind: "surface",
         direction: "normal",
         symmetry: "none",
         at: {

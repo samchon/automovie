@@ -11,6 +11,7 @@ import { BED_BUILD } from "./BED_BUILD";
 import { declareCareRails } from "./declareCareRails";
 import { declareCareUndercarriage } from "./declareCareUndercarriage";
 import { drawBed } from "./drawBed";
+import { sitting } from "../contact-surfaces/sitting";
 
 /** A hospital bed whose litter lifts, whose backrest turns and whose rails drop. */
 export function createHospitalBedArchetype(
@@ -135,7 +136,6 @@ export function createHospitalBedArchetype(
     sites: touching([
       {
         id: "top",
-        kind: "surface",
         at: { part: null, offset: { y: top } },
         width,
         depth: length,
@@ -146,9 +146,8 @@ export function createHospitalBedArchetype(
           ["leftSide", 1],
           ["rightSide", -1],
         ] as const
-      ).map(([id, sign]) => ({
+      ).map(([id, sign]) => (sitting({
         id,
-        kind: "seat" as const,
         at: {
           part: null,
           offset: { x: scaled(0.5 * sign, width), y: top },
@@ -160,7 +159,7 @@ export function createHospitalBedArchetype(
         width: length,
         depth: scaled(0.5, width),
         rides: "lift" as const,
-      })),
+      }))),
       ...rails.sites,
     ]),
     rig: {

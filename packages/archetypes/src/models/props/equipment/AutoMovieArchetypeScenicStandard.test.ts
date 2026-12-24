@@ -49,7 +49,6 @@ test("grounds the shaft, mounts a square or round head on its front and grips it
     close(shaftX.size, 0.036, `${kind} shaft`);
     const grip = publication.model.affordances.find(({ id }) => id === "grip");
     assert.ok(grip);
-    assert.equal(grip.kind, "handle");
     close(grip.aperture!, shaftX.size, `${kind} grip aperture`);
     close(grip.frame.translation.y - grip.length! / 2, shaft.low, `${kind} grip low end`);
     close(grip.frame.translation.y + grip.length! / 2, panel.low, `${kind} grip high end`);

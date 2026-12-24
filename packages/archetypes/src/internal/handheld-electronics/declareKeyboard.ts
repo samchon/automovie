@@ -144,21 +144,18 @@ export function declareKeyboard(
     sites: touching([
       {
         id: "keys",
-        kind: "surface",
         at: { part: null, offset: { y: height, z: middle } },
         width: difference(width, scaled(2, margin)),
         depth: BLOCK.depth * pitch,
       },
       {
         id: "homeRow",
-        kind: "surface",
         at: { part: null, offset: { x: HOME * pitch, y: height, z: middle } },
         width: HOME_KEYS * pitch,
         depth: pitch,
       },
       ...keys.map((key) => ({
         id: key.site,
-        kind: "surface" as const,
         at: { part: null, offset: key.place },
         rides: `${key.name}Press` as const,
         // A finger aims at one pitch of a character's key and at the whole of

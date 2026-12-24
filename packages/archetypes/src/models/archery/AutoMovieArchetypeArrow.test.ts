@@ -56,11 +56,6 @@ test("seats the nock socket at the origin, centres the shaft grip and puts point
       const height = (id: AutoMovieArchetypeArrow.Affordance): number =>
         site(id).frame.translation.y;
       const label: string = `${params.model}@${seed}`;
-      assert.equal(site("nock").kind, "socket", label);
-      assert.equal(site("nockGrip").kind, "handle", label);
-      assert.equal(site("shaft").kind, "handle", label);
-      assert.equal(site("point").kind, "surface", label);
-      assert.equal(site("tip").kind, "surface", label);
       assert.ok(Math.abs(height("nock")) <= 1e-9, label);
       assert.ok(Math.abs(height("shaft") - length / 2) <= 1e-9, label);
       assert.ok(Math.abs(height("point") - length) <= 1e-9, label);

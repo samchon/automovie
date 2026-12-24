@@ -52,7 +52,6 @@ export function declareWhiteboardMarkerCap(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "wall",
@@ -66,7 +65,6 @@ export function declareWhiteboardMarkerCap(
       },
       {
         id: "seat",
-        kind: "socket",
         at: {
           part: "wall",
           axes: "model",

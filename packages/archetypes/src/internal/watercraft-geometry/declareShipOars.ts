@@ -8,6 +8,7 @@ import { sum } from "../authored-measures/sum";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import type { ShipFittings } from "./ShipFittings";
 import { declareOar } from "./declareOar";
+import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * An oared ship's benches along both sides of the passage, and before each an
@@ -114,9 +115,8 @@ export function declareShipOars(benches: number): ShipFittings & {
     connections: [...seats.connections, ...rows.flatMap(({ oar }) => oar.connections)],
     joints: rows.flatMap(({ oar }) => oar.joints),
     sites: rows.flatMap(({ name, oar }) => [
-      {
+      sitting({
         id: `rower-${name}` as const,
-        kind: "seat" as const,
         at: {
           part: `bench-${name}`,
           align: { y: "max" as const, z: "min" as const },
@@ -124,7 +124,7 @@ export function declareShipOars(benches: number): ShipFittings & {
         },
         width: own("benchWidth"),
         depth: own("benchDepth"),
-      },
+      }),
       ...oar.sites,
     ]),
     rowers: rows.map(({ oar }) => ({ oars: [oar.pulled] })),

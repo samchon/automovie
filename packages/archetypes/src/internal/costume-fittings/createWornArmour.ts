@@ -122,7 +122,7 @@ export function createWornArmour(
       },
     }),
     ...shell(kind, fitted, build, side === "right"),
-    sites: touching([{ id: "wear", kind: "socket", at: { part: null } }]),
+    sites: touching([{ id: "wear", at: { part: null } }]),
     physics: {
       mass: { dimension: "mass" }, material: "steel", rests: "steel",
       ...(glance === undefined ? {} : { outcome: { glance } }),

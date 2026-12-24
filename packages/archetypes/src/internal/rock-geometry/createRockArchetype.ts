@@ -85,7 +85,6 @@ export function createRockArchetype(
         ? [
             {
               id: "grip",
-              kind: "handle",
               symmetry: "round",
               at: {
                 part: "stone",
@@ -104,7 +103,6 @@ export function createRockArchetype(
         : [
             {
               id: "top",
-              kind: "surface",
               at: {
                 part: "stone",
                 farthest: { x: 0, y: 1, z: 0 },
@@ -112,7 +110,6 @@ export function createRockArchetype(
             },
             {
               id: "side",
-              kind: "surface",
               at: {
                 part: "stone",
                 cast: {

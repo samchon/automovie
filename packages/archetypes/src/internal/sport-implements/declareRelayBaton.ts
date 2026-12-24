@@ -43,7 +43,6 @@ export function declareRelayBaton(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "tube",
@@ -56,13 +55,11 @@ export function declareRelayBaton(
       },
       {
         id: "front",
-        kind: "surface",
         direction: "along",
         at: { part: "tube", align: { y: "max" } },
       },
       {
         id: "back",
-        kind: "surface",
         direction: "along",
         at: {
           part: "tube",

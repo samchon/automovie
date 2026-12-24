@@ -93,7 +93,6 @@ export function createCarryBasketArchetype(
       well.inside,
       {
         id: "grip",
-        kind: "bar",
         symmetry: "round",
         at: {
           part: "handle",

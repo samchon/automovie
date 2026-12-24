@@ -278,7 +278,6 @@ export function createHoseLineArchetype(
     sites: touching([
       {
         id: "nozzle",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: null,
@@ -291,7 +290,6 @@ export function createHoseLineArchetype(
       },
       {
         id: "bailTip",
-        kind: "handle",
         symmetry: "none",
         at: { part: "bailBar" },
         grip: "hook",
@@ -300,7 +298,6 @@ export function createHoseLineArchetype(
       },
       {
         id: "run",
-        kind: "handle",
         symmetry: "round",
         at: { part: "hose", align: { y: "center" }, axes: "model", facing: level },
         grip: "power",
@@ -309,7 +306,6 @@ export function createHoseLineArchetype(
       },
       {
         id: "backup",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "hose",
@@ -324,7 +320,6 @@ export function createHoseLineArchetype(
       },
       {
         id: "coupling",
-        kind: "socket",
         at: {
           part: "lead",
           align: { y: "min" },
@@ -334,7 +329,6 @@ export function createHoseLineArchetype(
       },
       {
         id: "tip",
-        kind: "socket",
         at: {
           part: null,
           offset: { z: length },

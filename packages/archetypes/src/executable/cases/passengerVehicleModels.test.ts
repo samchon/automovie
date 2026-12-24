@@ -142,7 +142,6 @@ describe("a transit bus", (): void => {
       ["rear", -1.35 + 0.63],
     ] as const) {
       const rail = bus.affordance(`${door}GrabRail`);
-      assert.equal(rail.kind, "bar");
       near(rail.aperture!, 1.375 * INCH, `${door} diameter`);
       near(rail.length!, 95 * INCH, `${door} length`);
       near(rail.frame.translation.x, -0.63, `${door} x`);

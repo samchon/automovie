@@ -11,6 +11,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { AircraftLength } from "./AircraftLength";
 import type { IAircraftPieces } from "./IAircraftPieces";
+import { sitting } from "../contact-surfaces/sitting";
 
 type Dimension = AutoMovieArchetypeAircraft.Dimension;
 type Outline = IAutoMovieModelDeclaration.IBind<
@@ -242,7 +243,6 @@ export function declareAircraftCabin(props: {
     ] as const)
       sites.push({
         id,
-        kind: "handle",
         symmetry: "none",
         at: {
           part,
@@ -255,7 +255,6 @@ export function declareAircraftCabin(props: {
       });
     sites.push({
       id: `${side}Sill`,
-      kind: "ledge",
       at: {
         part: null,
         offset: { x, y: low, z: scaled(0.5, sum<Dimension>(rear, front)) },
@@ -298,14 +297,13 @@ export function declareAircraftCabin(props: {
       { y: "min", z: "max" },
       cloth,
     );
-    sites.push({
+    sites.push(sitting({
       id: `${side}Seat`,
-      kind: "seat",
       at: { part: `${side}-seat`, align: { y: "max", z: "max" } },
       width: seat.width,
       depth: seat.depth,
       back: seat.back,
-    });
+    }));
 
     // ---- the yoke
     const face = sum<Dimension>(front, panel.ahead);
@@ -344,7 +342,6 @@ export function declareAircraftCabin(props: {
       );
       sites.push({
         id: `${side}Yoke${horn === "left" ? "Left" : "Right"}Grip`,
-        kind: "bar",
         symmetry: "round",
         at: {
           part: `${side}-yoke-${horn}-grip`,
@@ -414,7 +411,6 @@ export function declareAircraftCabin(props: {
       );
       sites.push({
         id: `${side}Seat${foot === "left" ? "Left" : "Right"}Pedal`,
-        kind: "surface",
         at: {
           part: id,
           align: { z: "min" },
@@ -485,7 +481,6 @@ export function declareAircraftCabin(props: {
     });
     sites.push({
       id: id === "throttle" ? "throttleKnob" : "flapKnob",
-      kind: "handle",
       symmetry: "round",
       at: {
         part: `${id}-knob`,

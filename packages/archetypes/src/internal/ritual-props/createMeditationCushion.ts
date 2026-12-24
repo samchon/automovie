@@ -8,6 +8,7 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { RITUAL_PROPS_OPTIONS } from "./RITUAL_PROPS_OPTIONS";
 import { RITUAL_PROPS_UNITS } from "./RITUAL_PROPS_UNITS";
+import { sitting } from "../contact-surfaces/sitting";
 
 type Affordance = AutoMovieArchetypeRitualProps.Affordance;
 type Dimension = AutoMovieArchetypeRitualProps.Dimension;
@@ -96,9 +97,8 @@ export function createMeditationCushion(
       band("upperPanel", mirrored(PANEL), CLOTH),
     ],
     sites: touching([
-      {
+      sitting({
         id: "seatSurface",
-        kind: "seat",
         at: {
           part: "upperPanel",
           align: { y: "max" },
@@ -106,7 +106,7 @@ export function createMeditationCushion(
         },
         width: seat,
         depth: seat,
-      },
+      }),
     ]),
     stands: true,
     physics: { mass, material: "fabric" },

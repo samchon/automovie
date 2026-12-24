@@ -64,7 +64,6 @@ export function createSeedlingPlug(
       shoot.stem,
       {
         id: "rootGrip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "rootball",
@@ -78,7 +77,6 @@ export function createSeedlingPlug(
       },
       {
         id: "rootball",
-        kind: "surface",
         direction: "normal",
         symmetry: "round",
         at: { part: "rootball", align: { y: "max" } },

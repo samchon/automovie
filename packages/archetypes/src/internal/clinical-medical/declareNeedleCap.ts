@@ -55,7 +55,6 @@ export function declareNeedleCap(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "wall",
@@ -69,7 +68,6 @@ export function declareNeedleCap(
       },
       {
         id: "seat",
-        kind: "socket",
         at: {
           part: "wall",
           axes: "model",

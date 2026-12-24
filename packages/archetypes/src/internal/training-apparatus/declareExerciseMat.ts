@@ -72,7 +72,6 @@ export function declareExerciseMat(
         ? [
             {
               id: "roll",
-              kind: "handle",
               symmetry: "round",
               at: { part: null, offset: { y: scaled(0.5, roll) } },
               grip: "power",
@@ -83,7 +82,6 @@ export function declareExerciseMat(
         : [
             {
               id: "top",
-              kind: "surface",
               at: { part: "mat", align: { y: "max" } },
               width,
               depth: length,

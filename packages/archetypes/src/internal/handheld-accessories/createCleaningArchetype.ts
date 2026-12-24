@@ -82,7 +82,6 @@ export function createCleaningArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: { part: kind },
         grip: folded ? "precision" : "power",
@@ -90,7 +89,6 @@ export function createCleaningArchetype(
       },
       {
         id: "face",
-        kind: "surface",
         direction: "normal",
         at: {
           part: kind,

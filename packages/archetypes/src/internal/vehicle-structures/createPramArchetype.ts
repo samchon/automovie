@@ -413,7 +413,6 @@ export function createPramArchetype(
         : [
             {
               id: "brakePedal",
-              kind: "surface",
               at: {
                 part: "brakeLever",
                 align: { y: "max" },
@@ -425,7 +424,6 @@ export function createPramArchetype(
       {
         // Beside the middle, where a brake's pedal stands.
         id: "axleStep",
-        kind: "surface",
         at: {
           part: "backAxle",
           ...UPRIGHT,
@@ -434,7 +432,6 @@ export function createPramArchetype(
       },
       {
         id: "grip",
-        kind: "bar",
         symmetry: "round",
         at: { part: "bar", ...UPRIGHT },
         grip: "power",
@@ -443,7 +440,6 @@ export function createPramArchetype(
       },
       {
         id: "bassinet",
-        kind: "surface",
         at: { part: "bassinet", align: { y: "max" } },
         width: difference(across, scaled(2, wall)),
         depth: difference(bed, scaled(2, wall)),

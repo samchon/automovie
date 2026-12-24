@@ -297,7 +297,6 @@ export function declareSaxophone(
     sites: touching([
       {
         id: "mouthpiece",
-        kind: "socket",
         direction: "along",
         at: {
           part: "mouthpiece",
@@ -308,7 +307,6 @@ export function declareSaxophone(
       },
       {
         id: "neckStrapRing",
-        kind: "hook",
         at: { part: "strapRing", axes: "model", facing: back },
       },
       ...(
@@ -318,7 +316,6 @@ export function declareSaxophone(
         ] as const
       ).map(({ id, middle, ends: [first, last] }) => ({
         id,
-        kind: "surface" as const,
         direction: "normal" as const,
         at: {
           part: middle,
@@ -336,7 +333,6 @@ export function declareSaxophone(
       ...keys.map(({ site }) => site),
       {
         id: "bell",
-        kind: "socket",
         direction: "along",
         at: {
           part: "bell",

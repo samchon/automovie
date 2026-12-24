@@ -121,7 +121,6 @@ export function declareFlintlock<Dimension extends string = string>(
     sites: [
       {
         id: "pan",
-        kind: "socket",
         at: {
           part: "pan",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
@@ -130,7 +129,6 @@ export function declareFlintlock<Dimension extends string = string>(
       {
         // The thumb lies over the spur's end.
         id: "spur",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "spur",

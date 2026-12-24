@@ -6,6 +6,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
+import { sitting } from "../contact-surfaces/sitting";
 
 type Dimension = AutoMovieArchetypeTable.Dimension;
 
@@ -42,13 +43,12 @@ export function addTableContacts(
     ...declaration,
     sites: touching([
       ...(declaration.sites ?? []),
-      {
+      sitting({
         id: "perchEdge",
-        kind: "seat",
         at: { part: "top", align: { y: "max", z: "max" } },
         width: quantity<Dimension>("length"),
         depth: quantity<Dimension>("perchDepth"),
-      },
+      }),
       ...(legged
         ? declareLiftSites<Dimension>({
             parts: TOPS,

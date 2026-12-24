@@ -18,6 +18,7 @@ import { declareBars } from "./declareBars";
 import { declareBicycleChain } from "./declareBicycleChain";
 import { declareSpokedWheel } from "./declareSpokedWheel";
 import { drawBicycle } from "./drawBicycle";
+import { sitting } from "../contact-surfaces/sitting";
 
 type Dimension = AutoMovieArchetypeBicycle.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
@@ -376,16 +377,15 @@ export function createBicycleArchetype(
       })),
     ]),
     sites: touching([
-      {
+      sitting({
         id: "saddle",
-        kind: "seat",
         at: { part: "saddle", align: { y: "max", z: "max" } },
         depth: saddleLength,
         width: saddleWidth,
         astride: true,
         // The rider's feet rest on the two pedals the crank carries.
         footrests: { left: "leftPedal", right: "rightPedal" },
-      },
+      }),
       ...(
         [
           ["leftGrip", 1, "max"],
@@ -393,7 +393,6 @@ export function createBicycleArchetype(
         ] as const
       ).map(([grip, sign, end]) => ({
         id: grip,
-        kind: "handle" as const,
         symmetry: "round" as const,
         at: {
           part: "handlebar",

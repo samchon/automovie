@@ -32,7 +32,6 @@ describe("AutoMovieArchetypeWaterPoloGoal", (): void => {
       near(archetypeExtent(reader, "z", [side]).size, BAR, `${side} depth`);
     }
     const mouth = goal.model.affordances.find((site) => site.id === "mouth")!;
-    assert.equal(mouth.kind, "aperture");
     near(mouth.width!, WIDTH, "aperture width");
     near(mouth.height!, HEIGHT, "aperture height");
   });

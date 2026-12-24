@@ -81,7 +81,6 @@ export function declareCareRails(props: {
         IAutoMovieModelSite<AutoMovieArchetypeBed.CareRail>
       > => ({
         id: `${side}Rail`,
-        kind: "bar",
         symmetry: "half",
         at: {
           part: `rail-${side}`,

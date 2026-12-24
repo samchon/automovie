@@ -57,7 +57,6 @@ export function declareQuadrupedHook(
     sites: [
       {
         id,
-        kind: "hook",
         at: { part: base, ...UPRIGHT, reach: { y: radius } },
       },
     ],

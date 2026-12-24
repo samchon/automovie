@@ -29,7 +29,6 @@ export function createPillowArchetype(
     const z = mul<Dimension>(build.corner, length);
     return {
       id,
-      kind: "handle",
       symmetry: "none",
       at: {
         part: "cushion",
@@ -50,7 +49,6 @@ export function createPillowArchetype(
     side: 1 | -1,
   ): Node<IAutoMovieModelSite<Affordance>> => ({
     id,
-    kind: "surface",
     at: {
       part: "cushion",
       align: { x: "center", y: side === 1 ? "max" : "min", z: "center" },

@@ -100,7 +100,6 @@ export function declareStageCasing(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: null,
@@ -116,7 +115,6 @@ export function declareStageCasing(
       },
       {
         id: "mouth",
-        kind: "socket",
         at: { part: null, offset: { y: length } },
       },
     ]),

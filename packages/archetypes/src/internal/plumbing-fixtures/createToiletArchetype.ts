@@ -9,6 +9,7 @@ import { touching } from "../contact-surfaces/touching";
 import { SANITARY_CONSTRUCTION_CHINA as CHINA } from "./SANITARY_CONSTRUCTION_CHINA";
 import { SANITARY_CONSTRUCTION_LIFT as LIFT } from "./SANITARY_CONSTRUCTION_LIFT";
 import { drawSanitary } from "./drawSanitary";
+import { sitting } from "../contact-surfaces/sitting";
 
 /** A wall-backed toilet with a hollow bowl, a seat ring and a lowering lid. */
 export function createToiletArchetype(
@@ -161,13 +162,12 @@ export function createToiletArchetype(
       },
     ],
     sites: touching([
-      {
+      sitting({
         id: "seat",
-        kind: "seat",
         at: { part: "ring", align: { y: "max", z: "max" } },
         width,
         depth: seatDepth,
-      },
+      }),
     ]),
     physics: {
       mass: quantity<Dimension>("mass"),

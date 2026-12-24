@@ -42,7 +42,6 @@ const own = (dimension: Dimension): Expr => quantity<Dimension>(dimension);
 function stand(x: Expr): NonNullable<ShipFittings["sites"]>[number] {
   return {
     id: "helm",
-    kind: "surface",
     at: { part: null, offset: { x, y: own("freeboard"), z: own("helmAt") } },
     width: 0.85,
     depth: 0.75,
@@ -262,7 +261,6 @@ function steeringOar(): ShipFittings {
       stand(difference<Dimension>(end, scaled<Dimension>(0.5, own("gripLength")))),
       {
         id: "tiller",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "tiller-grip",

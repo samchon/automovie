@@ -137,7 +137,6 @@ export function declareTakeawayLid(props: {
     sites: [
       {
         id: "lip",
-        kind: "surface",
         direction: "normal",
         at: { part: "spout", align: { y: "max" } },
         width: scaled(1.6, sip),
@@ -145,7 +144,6 @@ export function declareTakeawayLid(props: {
       },
       {
         id: "lidRim",
-        kind: "surface",
         direction: "normal",
         at: { part: null, offset: { y: top } },
         width: scaled(2, lidRadius),

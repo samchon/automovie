@@ -71,7 +71,6 @@ export function createDrumstick(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "shaft",
@@ -84,7 +83,6 @@ export function createDrumstick(
       },
       {
         id: "face",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "bead",

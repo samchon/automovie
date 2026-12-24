@@ -108,7 +108,6 @@ export function createToothbrushArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "handle",
@@ -121,7 +120,6 @@ export function createToothbrushArchetype(
       },
       {
         id: "face",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "head",

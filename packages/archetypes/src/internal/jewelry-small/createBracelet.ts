@@ -55,7 +55,6 @@ export function createBracelet(
     sites: touching([
       {
         id: "wearWrist",
-        kind: "circular-aperture",
         at: {
           part: null,
           offset: { y: tube },
@@ -65,7 +64,6 @@ export function createBracelet(
       },
       {
         id: "pinchGrip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: null,

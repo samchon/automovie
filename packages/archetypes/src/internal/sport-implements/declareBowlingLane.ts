@@ -158,7 +158,6 @@ export function declareBowlingLane(
           name,
         }): Node<IAutoMovieModelSite<AutoMovieArchetypeBowlingLane.Affordance>> => ({
           id: name,
-          kind: "surface",
           at: { part: name, align: { y: "max" } },
           width: gutter,
           depth: length,
@@ -166,7 +165,6 @@ export function declareBowlingLane(
       ),
       {
         id: "approach",
-        kind: "surface",
         // Midway over the approach and the foul line together.
         at: {
           part: "approach",
@@ -183,14 +181,12 @@ export function declareBowlingLane(
       },
       {
         id: "lane",
-        kind: "surface",
         at: { part: "lane", align: { y: "max" } },
         width,
         depth: length,
       },
       {
         id: "foulLine",
-        kind: "socket",
         at: { part: null, facing: { out: { x: 0, y: 0, z: 1 } } },
       },
       ...pins.map(
@@ -198,7 +194,6 @@ export function declareBowlingLane(
           name,
         }): Node<IAutoMovieModelSite<AutoMovieArchetypeBowlingLane.Affordance>> => ({
           id: name,
-          kind: "socket",
           at: { part: name, align: { y: "max" } },
         }),
       ),

@@ -68,7 +68,6 @@ export function declareDiscus(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: { part: null, offset: { y: middle } },
         grip: "hook",
@@ -76,7 +75,6 @@ export function declareDiscus(
       },
       {
         id: "edge",
-        kind: "ledge",
         at: { part: null, offset: { y: sum(middle, bar), z: seat } },
         length: quantity<Dimension>("hook"),
       },

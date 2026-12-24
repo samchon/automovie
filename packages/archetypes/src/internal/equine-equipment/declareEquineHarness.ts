@@ -243,7 +243,6 @@ export function declareEquineHarness(
         ([name, end]) =>
           ({
             id: `${side}${name}`,
-            kind: "hook",
             at: { part: EQUINE_HARNESS_ENDS[end][side], ...UPRIGHT },
           }) as const,
       ),
@@ -358,7 +357,6 @@ export function declareEquineHarness(
     sites: [
       {
         id: "hitch",
-        kind: "hook",
         at: placeEquineAxis(d.saddleBehind),
       },
       ...sides.flatMap(({ sites }) => sites),

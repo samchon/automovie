@@ -154,7 +154,6 @@ export function declareRunnerSled(
     sites: touching([
       {
         id: "top",
-        kind: "surface",
         at: { part: "deck", align: { y: "max" } },
         width,
         depth: run,
@@ -162,7 +161,6 @@ export function declareRunnerSled(
       ...sides.flatMap(({ name, end, in: inward }) => [
         {
           id: `${name}Rail` as const,
-          kind: "socket" as const,
           at: {
             part: "deck",
             align: { x: end, y: "max" as const, z: "min" as const },
@@ -172,7 +170,6 @@ export function declareRunnerSled(
         {
           // A foot's ball pushes the bar forward from behind.
           id: `${name}Foot` as const,
-          kind: "ledge" as const,
           at: {
             part: "steeringBar",
             align: { x: end, z: "min" as const },

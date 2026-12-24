@@ -10,10 +10,10 @@ import { roundFace } from "./roundFace";
  * The surface at which a site touches, from the sizes its author states, in the
  * site's own frame with `+Y` outward.
  *
- * A size means what `IAutoMovieModelSite` says of it: what is held or stood on
- * along `+X` is a span with its thickness, what has a width and a depth is a
- * rectangle, and what has a radius is a round face. An opening lies square to its
- * way through, on the middle of its lower edge. No prop is named here.
+ * A size means what `IAutoMovieModelSite` says of it: a width and a depth are a
+ * rectangle, a length is a span along `+X` with its thickness, and a radius alone
+ * is a round face. A width and a height are an opening, which lies square to its
+ * way through, on the middle of its lower edge. What the place is for is not asked.
  *
  * @param site The site as its author declares it.
  * @returns The fields that state its surface, or none where it touches at a point,
@@ -24,80 +24,35 @@ export function contactSurface(
   site: Site,
 ): Readonly<Pick<Site, "surface" | "surfaceFrame">> {
   const { width, depth, height, radius, outline } = site;
-  switch (site.kind) {
-    case "handle":
-    case "bar":
-    case "rein":
-    case "ledge": {
-      const length: Size | undefined =
-        site.length ??
-          (site.to === undefined ? undefined : { between: [site.at, site.to] });
-      if (length === undefined) return {};
-      if (site.kind === "bar" && radius !== undefined)
-        return { surface: { type: "span", length, radius } };
-      if (site.aperture === undefined)
-        return "limb" in site.at ? {} : { surface: { type: "span", length } };
-      const thick: Size | undefined = halved(site.aperture);
-      return thick === undefined
-        ? {}
-        : { surface: { type: "span", length, radius: thick } };
-    }
-    case "surface":
-    case "stirrup":
-    case "cavity":
-      if (outline === "face") return {};
-      if (outline !== undefined)
-        return { surface: { type: "patch", outline: outline.map(({ x, z }) => ({ x, z })) } };
-      return width === undefined || depth === undefined
-        ? {}
-        : { surface: { type: "rectangle", width, depth } };
-    case "seat": {
-      if (width === undefined || depth === undefined || !stated(depth))
-        return {};
-      // A measured width has no halves to state corners by.
-      if (!stated(width))
-        return {
-          surface: { type: "rectangle", width, depth },
+  if (outline === "face" || site.passes !== undefined) return {};
+  if (outline !== undefined)
+    return { surface: { type: "patch", outline: outline.map(({ x, z }) => ({ x, z })) } };
+  if (width !== undefined) {
+    if (depth !== undefined) return { surface: { type: "rectangle", width, depth } };
+    return height === undefined || !stated(height)
+      ? {}
+      : {
+          surface: { type: "rectangle", width, depth: height },
           surfaceFrame: {
-            position: { x: 0, y: 0, z: share(-0.5, depth) },
-            rotation: { x: 0, y: 0, z: 0, w: 1 },
+            position: { x: 0, y: share(0.5, height), z: 0 },
+            rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
           },
         };
-      const left: Bind = share(-0.5, width);
-      const right: Bind = share(0.5, width);
-      const back: Bind = share(-1, depth);
-      return {
-        surface: {
-          type: "patch",
-          outline: [
-            { x: left, z: back },
-            { x: right, z: back },
-            { x: right, z: 0 },
-            { x: left, z: 0 },
-          ],
-        },
-      };
-    }
-    case "aperture":
-      return width === undefined || height === undefined || !stated(height)
-        ? {}
-        : {
-            surface: { type: "rectangle", width, depth: height },
-            surfaceFrame: {
-              position: { x: 0, y: share(0.5, height), z: 0 },
-              rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
-            },
-          };
-    case "socket":
-    case "circular-aperture":
-    case "hook":
-      return radius === undefined || !stated(radius)
-        ? {}
-        : { surface: roundFace(radius) };
-    case "stack-top":
-    case undefined:
-      return {};
   }
+  const length: Size | undefined =
+    site.length ??
+      (site.to === undefined ? undefined : { between: [site.at, site.to] });
+  if (length === undefined)
+    return radius === undefined || !stated(radius)
+      ? {}
+      : { surface: roundFace(radius) };
+  if (radius !== undefined) return { surface: { type: "span", length, radius } };
+  if (site.aperture === undefined)
+    return "limb" in site.at ? {} : { surface: { type: "span", length } };
+  const thick: Size | undefined = halved(site.aperture);
+  return thick === undefined
+    ? {}
+    : { surface: { type: "span", length, radius: thick } };
 }
 type Site = IAutoMovieModelDeclaration.INode<IAutoMovieModelSite, string>;
 type Bind = IAutoMovieModelDeclaration.IBind<number, string>;

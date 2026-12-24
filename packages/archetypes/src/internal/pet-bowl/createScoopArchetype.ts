@@ -147,7 +147,6 @@ export function createScoopArchetype(
   const sites: Node<IAutoMovieModelSite<Affordance>>[] = [
     {
       id: "grip",
-      kind: "handle",
       symmetry: "half",
       at: {
         part: "handle",
@@ -164,7 +163,6 @@ export function createScoopArchetype(
     },
     {
       id: "cup",
-      kind: "surface",
       direction: "normal",
       at: { part: "floor", align: { y: "max" } },
       width: cupBaseDiameter,

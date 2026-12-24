@@ -38,7 +38,6 @@ export function declarePuck(
       ...declareBallSites("power", length),
       {
         id: "edge",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "ball",

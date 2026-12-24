@@ -42,7 +42,6 @@ export function declareJumpRopeHandle(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "barrel",
@@ -55,7 +54,6 @@ export function declareJumpRopeHandle(
       },
       {
         id: "cordSocket",
-        kind: "socket",
         at: {
           part: "barrel",
           axes: "model",

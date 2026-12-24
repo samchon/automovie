@@ -154,7 +154,6 @@ export function createBowlArchetype(
   const sites: Node<IAutoMovieModelSite<Affordance>>[] = [
     {
       id: "rimGrip",
-      kind: "handle",
       symmetry: "none",
       at: {
         part: "rim",
@@ -182,7 +181,6 @@ export function createBowlArchetype(
     },
     {
       id: "inside",
-      kind: "surface",
       direction: "normal",
       at: { part: "floor", align: { y: "max" } },
       width: floorDiameter,
@@ -190,7 +188,6 @@ export function createBowlArchetype(
     },
     {
       id: "rest",
-      kind: "surface",
       direction: "normal",
       at: {
         part: "foot",

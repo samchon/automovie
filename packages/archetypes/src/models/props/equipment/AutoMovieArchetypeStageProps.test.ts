@@ -57,8 +57,6 @@ describe("stage prop blades", (): void => {
       const extent = archetypeExtent(model.reader, "y");
       near(extent.low, 0, `${kind} starts at the handle`);
       near(extent.high, length, `${kind} ends at its length`);
-      assert.equal(model.model.affordances.find(({ id }) => id === "grip")!.kind, "handle");
-      assert.equal(model.model.affordances.find(({ id }) => id === "tip")!.kind, "surface");
       const hasEdge = model.model.affordances.some(({ id }) => id === "edge");
       assert.equal(hasEdge, kind !== "foil" && kind !== "epee", kind);
       assert.deepEqual(inspectArchetypeModel(compiler, model.publication), []);
@@ -74,7 +72,6 @@ describe("stage prop blades", (): void => {
         ),
       );
       near(archetypeExtent(model.reader, "y").high, 1.1, kind);
-      assert.equal(model.model.affordances.find(({ id }) => id === "tip")!.kind, "surface");
       assert.equal(
         model.model.affordances.some(({ id }) => id === "edge"),
         kind === "sabre",
@@ -112,7 +109,6 @@ describe("stage prop shafts and ornaments", (): void => {
       near(vertical.high, 1.5, kind);
       const shaft = archetypeExtent(model.reader, "y", ["shaft"]);
       const grip = model.model.affordances.find(({ id }) => id === "grip")!;
-      assert.equal(grip.kind, "handle");
       assert.ok(
         grip.length != null &&
           grip.frame.translation.y - grip.length / 2 > shaft.low &&
@@ -138,7 +134,6 @@ describe("stage prop shafts and ornaments", (): void => {
     const grip = model.model.affordances.find(({ id }) => id === "grip")!;
     const point = model.model.affordances.find(({ id }) => id === "tip")!;
     const strike = model.model.affordances.find(({ id }) => id === "face")!;
-    assert.equal(grip.kind, "handle");
     assert.ok(Math.abs(point.frame.translation.y - height) <= 1e-12);
     assert.ok(
       Math.abs(
@@ -186,7 +181,6 @@ describe("stage prop shafts and ornaments", (): void => {
       const vertical = archetypeExtent(model.reader, "y");
       near(vertical.low, 0, `${kind} foot`);
       near(vertical.high, height, kind);
-      assert.equal(model.model.affordances.find(({ id }) => id === "grip")!.kind, "handle");
       assert.deepEqual(inspectArchetypeModel(compiler, model.publication), []);
     }
     for (const kind of ["mace", "pike", "shuo", "halberd"] as const) {

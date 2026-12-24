@@ -80,7 +80,6 @@ export function declareBalancePole(
     sites: touching(
       hands.map((hold) => ({
         id: hold.id,
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "pole",

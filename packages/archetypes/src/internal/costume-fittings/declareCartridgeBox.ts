@@ -210,12 +210,12 @@ export function declareCartridgeBox(
         },
         count: { dimension: "slots" },
         first: 1,
-        sites: touching([{ id: "slot", kind: "socket", at: { part: null } }]),
+        sites: touching([{ id: "slot", at: { part: null } }]),
       },
     ],
     sites: touching([
-      { id: "strap", kind: "hook", at: hook(strap) },
-      { id: "belt", kind: "hook", at: hook(belt) },
+      { id: "strap", at: hook(strap) },
+      { id: "belt", at: hook(belt) },
     ]),
     relations: [
       { type: "apart", things: ["tins", "tinWalls"], from: ["box", "bottom"] },

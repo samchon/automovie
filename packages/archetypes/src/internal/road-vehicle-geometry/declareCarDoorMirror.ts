@@ -87,7 +87,6 @@ export function declareCarDoorMirror(door: {
     sites: [
       {
         id: `${role}SideMirror`,
-        kind: "surface",
         at: {
           part: glass,
           align: { z: "min" },

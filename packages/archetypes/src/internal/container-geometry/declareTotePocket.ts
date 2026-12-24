@@ -87,7 +87,6 @@ export function declareTotePocket(
     sites: [
       {
         id: "zipTrack",
-        kind: "bar",
         symmetry: "none",
         at: {
           part: null,
@@ -99,7 +98,6 @@ export function declareTotePocket(
       },
       {
         id: "zipPull",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "zip-pull",

@@ -180,13 +180,11 @@ export function createWheelServiceWrench(
     sites: touching([
       {
         id: "drive",
-        kind: "socket",
         at: { part: "socket-back", ...AXLE },
         radius: bore,
       },
       {
         id: "grip",
-        kind: "handle",
         materialPart: "bar",
         at: {
           part: "extension",

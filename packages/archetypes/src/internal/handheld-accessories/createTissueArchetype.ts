@@ -40,7 +40,6 @@ export function createTissueArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: { part: "sheet" },
         grip: "precision",
@@ -48,7 +47,6 @@ export function createTissueArchetype(
       },
       {
         id: "face",
-        kind: "surface",
         direction: "normal",
         at: { part: "sheet", align: { y: "max" } },
         width,

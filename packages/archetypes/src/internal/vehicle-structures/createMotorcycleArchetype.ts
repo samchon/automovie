@@ -24,6 +24,7 @@ import { UPRIGHT } from "./UPRIGHT";
 import { declareBars } from "./declareBars";
 import { declareBoxes } from "./declareBoxes";
 import { declareSpokedWheel } from "./declareSpokedWheel";
+import { sitting } from "../contact-surfaces/sitting";
 
 type Dimension = AutoMovieArchetypeMotorcycle.Dimension;
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
@@ -655,9 +656,8 @@ export function createMotorcycleArchetype(
           }))),
     ]),
     sites: touching([
-      {
+      sitting({
         id: "seat",
-        kind: "seat",
         at: { part: "seat", align: { y: "max", z: "max" } },
         depth: seatDepth,
         width: seatWidth,
@@ -666,10 +666,9 @@ export function createMotorcycleArchetype(
         footrests: scooter
           ? { left: "leftFloorboard", right: "rightFloorboard" }
           : { left: "leftFootrest", right: "rightFootrest" },
-      },
+      }),
       ...(scooter ? [] : sides.map(({ side, sign, end }) => ({
         id: `${side}Flank` as const,
-        kind: "surface" as const,
         at: {
           part: "seat",
           align: { x: end },
@@ -681,7 +680,6 @@ export function createMotorcycleArchetype(
       }))),
       ...sides.map(({ side, sign, end }) => ({
         id: `${side}Grip` as const,
-        kind: "handle" as const,
         symmetry: "round" as const,
         at: {
           part: "handlebar",
@@ -696,7 +694,6 @@ export function createMotorcycleArchetype(
       ...(scooter
         ? sides.map(({ side, sign }) => ({
             id: `${side}Floorboard` as const,
-            kind: "surface" as const,
             at: {
               part: "floorboard",
               align: { y: "max" as const },

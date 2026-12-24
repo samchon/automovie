@@ -31,12 +31,10 @@ export function declareHandgunSights(
   return [
     {
       id: "sight",
-      kind: "surface",
       at: { ...breech, offset: { y: height, z: -behind } },
     },
     {
       id: "frontSight",
-      kind: "surface",
       at: {
         ...breech,
         offset: {
@@ -49,7 +47,6 @@ export function declareHandgunSights(
     },
     {
       id: "muzzle",
-      kind: bore === undefined ? "surface" : "socket",
       depth: bore,
       direction: "along",
       at: {

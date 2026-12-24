@@ -97,7 +97,6 @@ export function declareHammerThrow(
     sites: touching([
       {
         id: "grip",
-        kind: "bar",
         symmetry: "round",
         at: {
           part: "handle",
@@ -110,7 +109,6 @@ export function declareHammerThrow(
       },
       {
         id: "head",
-        kind: "surface",
         direction: "along",
         at: { part: "head", facing: { out: { x: 0, y: -1, z: 0 } } },
       },

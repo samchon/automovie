@@ -136,7 +136,6 @@ export function declarePhone(
       ...declareDeviceGrips(build.hold),
       {
         id: "face",
-        kind: "surface",
         direction: "normal",
         at: {
           part: null,
@@ -148,7 +147,6 @@ export function declarePhone(
       },
       {
         id: "lens",
-        kind: "surface",
         direction: "normal",
         at: {
           part: null,
@@ -158,7 +156,6 @@ export function declarePhone(
       },
       {
         id: "sideButtonPad",
-        kind: "surface",
         at: pressed,
         rides: "sideButton",
         width: scaled(sideButton.length, height),
@@ -166,7 +163,6 @@ export function declarePhone(
       },
       {
         id: "earpiece",
-        kind: "surface",
         direction: "normal",
         at: {
           part: null,
@@ -178,7 +174,6 @@ export function declarePhone(
       },
       {
         id: "microphone",
-        kind: "surface",
         direction: "normal",
         at: {
           part: null,
@@ -190,7 +185,6 @@ export function declarePhone(
       },
       {
         id: "topEdge",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: null,
@@ -203,7 +197,6 @@ export function declarePhone(
       },
       {
         id: "selfiePinch",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: null,

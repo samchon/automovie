@@ -174,12 +174,10 @@ export function declareMagazine(
     sites: touching([
       {
         id: "feed",
-        kind: "socket",
         at: { part: null, offset: { y: length, z: top } },
       },
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: null,
@@ -195,7 +193,6 @@ export function declareMagazine(
       },
       {
         id: "rest",
-        kind: "surface",
         at: {
           part: "basePlate",
           align: { y: "min" },

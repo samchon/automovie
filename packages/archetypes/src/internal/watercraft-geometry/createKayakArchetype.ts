@@ -17,6 +17,7 @@ import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { KAYAK_BUILD } from "./KAYAK_BUILD";
 import { declareHullWall } from "./declareHullWall";
 import { drawKayak } from "./drawKayak";
+import { sitting } from "../contact-surfaces/sitting";
 
 /** A sit-inside kayak with an open cockpit and footbraces that slide on rails. */
 export function createKayakArchetype(
@@ -229,21 +230,19 @@ export function createKayakArchetype(
       },
     ],
     sites: touching([
-      {
+      sitting({
         id: "seat",
-        kind: "seat",
         at: { part: "seat-pan", align: { y: "max", z: "max" } },
         width: own("seatWidth"),
         depth: own("seatDepth"),
         footrests: { left: "leftFoot", right: "rightFoot" },
-      },
+      }),
       ...sides.map(
         ([side]): IAutoMovieModelDeclaration.INode<
           IAutoMovieModelSite<Affordance>,
           Dimension
         > => ({
           id: `${side}Foot`,
-          kind: "surface",
           at: {
             part: `${side}Foot-plate`,
             align: { y: "max" },

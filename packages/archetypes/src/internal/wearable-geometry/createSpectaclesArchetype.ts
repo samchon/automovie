@@ -252,7 +252,6 @@ export function createSpectaclesArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: null,
@@ -264,7 +263,6 @@ export function createSpectaclesArchetype(
       },
       {
         id: "wear",
-        kind: "socket",
         at: {
           part: null,
           offset: { y: quantity("noseHeight") },
@@ -273,7 +271,6 @@ export function createSpectaclesArchetype(
       },
       {
         id: "bridge",
-        kind: "surface",
         direction: "normal",
         at: {
           part: null,
@@ -299,7 +296,6 @@ export function createSpectaclesArchetype(
             z: Amount,
           ): Node<IAutoMovieModelSite<Affordance>> => ({
             id,
-            kind: "handle",
             symmetry: "none",
             at: {
               part: temple,
@@ -316,7 +312,6 @@ export function createSpectaclesArchetype(
           return [
             {
               id: rimSite,
-              kind: "handle",
               symmetry: "none",
               at: {
                 part: rim,

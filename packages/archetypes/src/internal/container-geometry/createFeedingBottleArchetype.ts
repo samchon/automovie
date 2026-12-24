@@ -167,7 +167,6 @@ export function createFeedingBottleArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "barrel",
@@ -180,7 +179,6 @@ export function createFeedingBottleArchetype(
       },
       {
         id: "teat",
-        kind: "socket",
         at: { part: "teat", align: { y: "max" } },
       },
     ]),

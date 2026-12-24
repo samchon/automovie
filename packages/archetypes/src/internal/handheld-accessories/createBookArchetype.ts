@@ -96,7 +96,6 @@ export function createBookArchetype(
     sites: touching([
       {
         id: "page-edge",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "leaf",
@@ -109,7 +108,6 @@ export function createBookArchetype(
       {
         // The spine edge stays where it is when the book opens.
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           ...spine,
@@ -121,7 +119,6 @@ export function createBookArchetype(
       },
       {
         id: "face",
-        kind: "surface",
         direction: "normal",
         at: { part: "frontCover", align: { y: "max" } },
         width,
@@ -129,7 +126,6 @@ export function createBookArchetype(
       },
       {
         id: "edge",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "front",
@@ -141,7 +137,6 @@ export function createBookArchetype(
       },
       {
         id: "cover-edge",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "frontCover",

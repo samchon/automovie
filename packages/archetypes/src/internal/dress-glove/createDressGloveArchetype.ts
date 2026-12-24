@@ -267,7 +267,6 @@ export function createDressGloveArchetype(
     rides: "digit2End" | "digit3End",
   ): Node<IAutoMovieModelSite<Affordance>> => ({
     id,
-    kind: "handle",
     symmetry: "half",
     at: {
       part,
@@ -283,7 +282,6 @@ export function createDressGloveArchetype(
   const sites: Node<IAutoMovieModelSite<Affordance>>[] = [
     {
       id: "wear",
-      kind: "socket",
       at: {
         part: null,
         offset: { y: cuffLength },
@@ -292,7 +290,6 @@ export function createDressGloveArchetype(
     },
     {
       id: "cuffOpening",
-      kind: "circular-aperture",
       at: {
         part: null,
         facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
@@ -301,7 +298,6 @@ export function createDressGloveArchetype(
     },
     {
       id: "cuffPull",
-      kind: "handle",
       symmetry: "half",
       at: {
         part: null,

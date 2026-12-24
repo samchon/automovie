@@ -80,7 +80,6 @@ export function createPlectrum(
     sites: touching([
       {
         id: "pick",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: null,
@@ -93,7 +92,6 @@ export function createPlectrum(
       },
       {
         id: "pickTip",
-        kind: "socket",
         at: {
           part: null,
           offset: { y: middle, z: scaled<Dimension>(0.5, length) },

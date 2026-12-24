@@ -61,17 +61,15 @@ export function createSingleCard(
     },
     ...declareStackedCards(1),
     sites: touching([
-      { id: "rest", kind: "socket", at: { part: null } },
-      { id: "top", kind: "socket", at: { part: null, offset: { y: card } } },
-      { id: "pivot", kind: "socket", at: { part: null, offset: pivot } },
+      { id: "rest", at: { part: null } },
+      { id: "top", at: { part: null, offset: { y: card } } },
+      { id: "pivot", at: { part: null, offset: pivot } },
       {
         id: "pivotTop",
-        kind: "socket",
         at: { part: null, offset: { ...pivot, y: card } },
       },
       {
         id: "sides",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: "card0",
@@ -84,7 +82,6 @@ export function createSingleCard(
       },
       {
         id: "ends",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: "card0",
@@ -97,7 +94,6 @@ export function createSingleCard(
       },
       {
         id: "slot",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: "card0",

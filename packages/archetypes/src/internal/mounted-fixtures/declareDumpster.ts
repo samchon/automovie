@@ -128,7 +128,6 @@ export function declareDumpster(
     sites: touching([
       {
         id: "face",
-        kind: "surface",
         at: {
           part: null,
           offset: { y: scaled(0.75, frontTop), z: front },
@@ -139,7 +138,6 @@ export function declareDumpster(
       },
       {
         id: "mouth",
-        kind: "aperture",
         at: {
           part: null,
           offset: { y: frontTop },
@@ -150,7 +148,6 @@ export function declareDumpster(
       },
       ...POCKETS.map(({ id: pocket }) => ({
         id: pocket,
-        kind: "aperture" as const,
         at: {
           part: pocket,
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },

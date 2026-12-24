@@ -83,7 +83,6 @@ export function declareQuadrupedLead(
     sites: [
       {
         id: "lead",
-        kind: "rein",
         materialPart: "lead",
         symmetry: "round",
         grip: "power",

@@ -20,14 +20,13 @@ export function declareTabletopSites<Dimension extends string = never>(
   return [
     {
       id: "grip",
-      kind: "handle",
       symmetry: "round",
       at: { part, align: { y: "max" } },
       grip: "precision",
       aperture,
       length: aperture,
     },
-    { id: "rest", kind: "socket", at: { part, align: { y: "min" } } },
-    { id: "top", kind: "socket", at: { part, align: { y: "max" } } },
+    { id: "rest", at: { part, align: { y: "min" } } },
+    { id: "top", at: { part, align: { y: "max" } } },
   ];
 }

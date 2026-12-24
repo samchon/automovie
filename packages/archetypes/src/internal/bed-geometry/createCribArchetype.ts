@@ -190,7 +190,6 @@ export function createCribArchetype(
           sign,
         ]): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeCrib.Affordance>, AutoMovieArchetypeBed.Dimension> => ({
           id: `${side}Rail`,
-          kind: "bar",
           symmetry: "round",
           at: {
             part: `rail-${side}`,
@@ -207,7 +206,6 @@ export function createCribArchetype(
       ),
       {
         id: "top",
-        kind: "surface",
         at: { part: "mattress", align: { y: "max" } },
         width,
         depth: length,

@@ -107,7 +107,6 @@ export function declarePaddleHead(
     ],
     face: {
       id: "bristleFace",
-      kind: "surface",
       direction: "normal",
       at: {
         part: "cushion",

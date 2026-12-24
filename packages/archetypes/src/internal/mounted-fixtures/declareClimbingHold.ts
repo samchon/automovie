@@ -42,7 +42,6 @@ export function declareClimbingHold(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         grip: "hook",
         at: {
@@ -54,7 +53,6 @@ export function declareClimbingHold(
       },
       {
         id: "toe",
-        kind: "surface",
         at: { part: "ledge", align: { y: "max" } },
         width,
         depth,

@@ -185,7 +185,6 @@ export function createScubaSetArchetype(
     sites: touching([
       {
         id: "wear",
-        kind: "socket",
         at: {
           part: "jacket",
           align: { z: "min" },
@@ -194,12 +193,10 @@ export function createScubaSetArchetype(
       },
       {
         id: "regulator",
-        kind: "socket",
         at: { part: "second-stage", align: { y: "max" }, axes: "model", facing: UP },
       },
       {
         id: "hosePort",
-        kind: "socket",
         at: {
           part: "first-stage",
           axes: "model",

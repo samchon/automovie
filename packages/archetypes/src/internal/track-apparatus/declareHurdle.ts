@@ -166,7 +166,6 @@ export function declareHurdle(
     sites: touching([
       {
         id: "top",
-        kind: "ledge",
         at: {
           part: "bar",
           align: { x: "min", y: "max" },
@@ -178,7 +177,6 @@ export function declareHurdle(
       },
       {
         id: "bar",
-        kind: "bar",
         symmetry: "half",
         at: {
           part: "bar",

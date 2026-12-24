@@ -131,12 +131,10 @@ export function declareWeaponLoop(
     sites: touching([
       {
         id: "mount",
-        kind: "socket",
         at: { part: null, offset: { y: length } },
       },
       {
         id: "belt",
-        kind: "hook",
         at: {
           part: "strap",
           align: { x: "min", y: belt ? "max" : "center" },

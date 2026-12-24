@@ -184,7 +184,6 @@ export function declareStageBladeProp(
   const sites: Node<IAutoMovieModelSite<Affordance>>[] = [
     {
       id: "grip",
-      kind: "handle",
       symmetry: "round",
       at: {
         part: "grip",
@@ -196,7 +195,6 @@ export function declareStageBladeProp(
     },
     {
       id: "tip",
-      kind: "surface",
       direction: "along",
       at: { part: "endCap", align: { y: "max" } },
     },
@@ -204,7 +202,6 @@ export function declareStageBladeProp(
   if (cuts)
     sites.push({
       id: "edge",
-      kind: "ledge",
       direction: "normal",
       at: {
         part: "shaft",

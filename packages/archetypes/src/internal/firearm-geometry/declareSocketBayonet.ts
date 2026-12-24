@@ -114,12 +114,10 @@ export function declareSocketBayonet(
     sites: touching([
       {
         id: "mount",
-        kind: "socket",
         at: mouth,
       },
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           ...mouth,
@@ -132,7 +130,6 @@ export function declareSocketBayonet(
       },
       {
         id: "tip",
-        kind: "surface",
         direction: "along",
         at: { part: "blade", align: { y: "max" } },
       },

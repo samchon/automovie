@@ -147,7 +147,6 @@ export function declareTrampoline(
     sites: touching([
       {
         id: "bed",
-        kind: "surface",
         at: { part: "bed", align: { y: "max" } },
         width,
         depth: length,

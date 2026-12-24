@@ -139,7 +139,6 @@ export function createFoldingFan(
       {
         // The free side of the first guard, which the others open away from.
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "rib0",
@@ -157,7 +156,6 @@ export function createFoldingFan(
       },
       {
         id: "tip",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: `rib${last}`,
@@ -171,7 +169,6 @@ export function createFoldingFan(
       },
       {
         id: "face",
-        kind: "surface",
         direction: "normal",
         at: {
           part: `rib${middle}`,

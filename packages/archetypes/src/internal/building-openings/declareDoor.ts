@@ -185,7 +185,6 @@ export function declareDoor(
   const sites: Node<IAutoMovieModelSite<AutoMovieArchetypeDoor.Affordance>>[] = [
     {
       id: "aperture",
-      kind: "aperture",
       at: { part: null, offset: { x: middle } },
       width: opening,
       height,
@@ -241,7 +240,6 @@ export function declareDoor(
       }
       sites.push({
         id: face,
-        kind: "handle",
         symmetry: "none",
         grip: "power",
         at: {
@@ -277,7 +275,6 @@ export function declareDoor(
       });
       sites.push({
         id: face,
-        kind: "surface",
         at: {
           part: "push-plate",
           facing: { out: outward, along: { x: 1, y: 0, z: 0 } },
@@ -306,7 +303,6 @@ export function declareDoor(
       });
       sites.push({
         id: face,
-        kind: "handle",
         symmetry: "none",
         grip: "power",
         at: {
@@ -434,7 +430,6 @@ export function declareDoor(
     });
     sites.push({
       id: "keyhole",
-      kind: "socket",
       at: {
         ...at("max", {
           y: above,
@@ -470,7 +465,6 @@ export function declareDoor(
   };
   sites.push({
     id: "knockPanel",
-    kind: "surface",
     at: {
       ...hingeEdge,
       // Midway between the two edges.

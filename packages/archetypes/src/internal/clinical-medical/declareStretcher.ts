@@ -8,7 +8,6 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { difference } from "../authored-measures/difference";
 import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
@@ -211,7 +210,6 @@ export function declareStretcher(
     sites: touching([
       ...corners.map(({ id }) => ({
         id,
-        kind: "handle" as const,
         symmetry: "round" as const,
         at: {
           part: `${id}Grip`,
@@ -225,7 +223,6 @@ export function declareStretcher(
       })),
       {
         id: "bedSurface",
-        kind: "surface",
         at: {
           part: "canvas",
           align: { y: "max" },

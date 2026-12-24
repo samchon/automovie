@@ -14,6 +14,7 @@ import { sum } from "../authored-measures/sum";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { declareOarlock } from "./declareOarlock";
+import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * One sculler's place: a seat sliding on two rails over a board across the hull,
@@ -298,9 +299,8 @@ export function declareSculler(
       },
     ],
     sites: [
-      {
+      sitting({
         id: `${station}Seat`,
-        kind: "seat",
         at: {
           part: `${station}-seat`,
           align: { y: "max", z: "min" },
@@ -310,7 +310,7 @@ export function declareSculler(
         width: own("seatWidth"),
         workingSeat: true,
         footrests: { left: `${station}LeftFoot`, right: `${station}RightFoot` },
-      },
+      }),
       ...sculls.flatMap(
         ({ name, sign }): IAutoMovieModelDeclaration.INode<
           IAutoMovieModelSite<Affordance>,
@@ -318,7 +318,6 @@ export function declareSculler(
         >[] => [
           {
             id: `${name}Foot`,
-            kind: "surface",
             at: {
               part: `${name}-footplate`,
               align: { y: "max" },
@@ -329,7 +328,6 @@ export function declareSculler(
           },
           {
             id: `${name}Handle`,
-            kind: "handle",
             symmetry: "round",
             at: {
               part: `${name}-grip`,
@@ -342,7 +340,6 @@ export function declareSculler(
           },
           {
             id: `${name}BladeTip`,
-            kind: "surface",
             at: {
               part: `${name}-blade`,
               align: { x: sign > 0 ? "max" : "min" },

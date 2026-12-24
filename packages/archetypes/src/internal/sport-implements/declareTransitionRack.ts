@@ -84,7 +84,6 @@ export function declareTransitionRack(
     sites: touching([
       {
         id: "bar",
-        kind: "surface",
         at: {
           part: "bar",
           axes: "model",

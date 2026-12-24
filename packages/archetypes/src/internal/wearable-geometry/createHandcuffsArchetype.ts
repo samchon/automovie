@@ -320,7 +320,6 @@ export function createHandcuffsArchetype(
         ): Node<IAutoMovieModelSite<Affordance>>[] => [
           {
             id: wear,
-            kind: "socket",
             at: {
               part: box,
               align: { x: far },
@@ -333,7 +332,6 @@ export function createHandcuffsArchetype(
           },
           {
             id: keyhole,
-            kind: "socket",
             at: {
               part: box,
               align: { y: "max" },
@@ -347,7 +345,6 @@ export function createHandcuffsArchetype(
       ),
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: { part: null, offset: { y: high } },
         grip: "power",

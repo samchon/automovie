@@ -228,7 +228,6 @@ export function declareShield(
   const sites: Node<IAutoMovieModelSite<Affordance>>[] = [
     {
       id: "grip",
-      kind: "handle",
       symmetry: "none",
       at: {
         part: "grip",
@@ -242,7 +241,6 @@ export function declareShield(
     },
     {
       id: "face",
-      kind: "surface",
       direction: "normal",
       at: { ...front, axes: "model", facing },
       width: diameter,
@@ -250,13 +248,11 @@ export function declareShield(
     },
     {
       id: "boss",
-      kind: "surface",
       direction: "normal",
       at: { part: "boss", align: { y: "max" }, axes: "model", facing },
     },
     {
       id: "edge",
-      kind: "ledge",
       direction: "normal",
       at: {
         part: rim,
@@ -268,7 +264,6 @@ export function declareShield(
     {
       // Behind its rearmost part, where it clears the wearer's back.
       id: "slung",
-      kind: "socket",
       at: { part: null, align: { z: "min" }, facing: { out: behind } },
     },
   ];
@@ -276,7 +271,6 @@ export function declareShield(
     sites.push(
       {
         id: "forearm",
-        kind: "socket",
         at: {
           part: "forearm-strap",
           align: { z: "max" },
@@ -292,7 +286,6 @@ export function declareShield(
       ).map(
         ({ id, across }): Node<IAutoMovieModelSite<Affordance>> => ({
           id,
-          kind: "ledge",
           at: {
             part: rim,
             axes: "model",

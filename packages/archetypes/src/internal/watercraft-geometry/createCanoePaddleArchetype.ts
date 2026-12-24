@@ -108,7 +108,6 @@ export function createCanoePaddleArchetype(
     sites: touching([
       {
         id: "shaft",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "shaft",
@@ -122,7 +121,6 @@ export function createCanoePaddleArchetype(
       },
       {
         id: "shaftGrip",
-        kind: "handle",
         symmetry: "round",
         at: {
           ...throat,
@@ -135,7 +133,6 @@ export function createCanoePaddleArchetype(
       },
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           ...crown,
@@ -147,7 +144,6 @@ export function createCanoePaddleArchetype(
       },
       {
         id: "tip",
-        kind: "surface",
         at: {
           part: null,
           offset: { x: tip },

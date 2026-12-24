@@ -157,7 +157,6 @@ export function declareCaseFittings(
     })),
     sites: LATCHES.map(({ id, tab }) => ({
       id: tab,
-      kind: "handle",
       symmetry: "none",
       at: {
         part: id,

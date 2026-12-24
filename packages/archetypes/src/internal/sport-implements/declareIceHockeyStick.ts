@@ -122,7 +122,6 @@ export function declareIceHockeyStick(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: "shaft",
@@ -137,7 +136,6 @@ export function declareIceHockeyStick(
       },
       {
         id: "blade",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "blade",

@@ -97,7 +97,6 @@ export function createTissueBoxArchetype(
     Dimension
   > => ({
     id,
-    kind: "handle",
     symmetry: "none",
     at: {
       part: null,
@@ -338,7 +337,6 @@ export function createTissueBoxArchetype(
     sites: touching([
       {
         id: "rest",
-        kind: "surface",
         direction: "normal",
         at: {
           part: null,
@@ -351,7 +349,6 @@ export function createTissueBoxArchetype(
       side("gripRight", -1),
       {
         id: "slot",
-        kind: "aperture",
         at: {
           part: null,
           offset: { y: height, z: scaled(0.5, slotWidth) },
@@ -362,7 +359,6 @@ export function createTissueBoxArchetype(
       },
       {
         id: "pullTip",
-        kind: "handle",
         symmetry: "half",
         at: {
           ...(cloth === undefined
@@ -379,7 +375,6 @@ export function createTissueBoxArchetype(
         : [
             {
               id: "tissueRoot" as const,
-              kind: "surface" as const,
               at: {
                 part: "tissueFan",
                 align: { y: "min" as const },

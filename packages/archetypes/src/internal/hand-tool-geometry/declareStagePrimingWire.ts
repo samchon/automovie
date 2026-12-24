@@ -79,7 +79,6 @@ export function declareStagePrimingWire(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: "ring",
@@ -92,7 +91,6 @@ export function declareStagePrimingWire(
       },
       {
         id: "face",
-        kind: "surface",
         direction: "along",
         at: { part: "stem", align: { y: "max" } },
       },

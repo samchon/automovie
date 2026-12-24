@@ -118,18 +118,15 @@ export function createWheelServiceHub(
     sites: touching([
       {
         id: "mount",
-        kind: "socket",
         at: { part: "flange", align: { y: "max" }, ...AXLE },
         radius: pilotRadius,
       },
       {
         id: "fastenerMount",
-        kind: "socket",
         at: { part: "pilot", align: { y: "max" }, ...AXLE },
       },
       {
         id: "liftPoint",
-        kind: "socket",
         at: {
           part: "carrier",
           align: { y: "min" },

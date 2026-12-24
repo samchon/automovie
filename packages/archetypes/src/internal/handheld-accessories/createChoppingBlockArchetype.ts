@@ -71,7 +71,6 @@ export function createChoppingBlockArchetype(
     sites: touching([
       {
         id: "top",
-        kind: "surface",
         at: { part: "round", align: { y: "max" } },
         width: across,
         depth: across,

@@ -116,7 +116,6 @@ export function declareCarSteeringFittings(
     sites: [
       {
         id: "turnSignalGrip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "turn-stalk",

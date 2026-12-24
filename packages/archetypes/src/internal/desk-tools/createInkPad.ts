@@ -177,7 +177,6 @@ export function createInkPad(
     sites: touching([
       {
         id: "padFace",
-        kind: "surface",
         at: { part: null, offset: { y: face } },
         width: inner,
         depth: reach,
@@ -185,7 +184,6 @@ export function createInkPad(
       },
       {
         id: "lidEdge",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: null,

@@ -84,7 +84,6 @@ export function declareBarPull<D extends string>(
       ),
     ],
     handle: {
-      kind: "handle",
       symmetry: "none",
       at: {
         ...point(0, stand),

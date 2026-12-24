@@ -20,6 +20,7 @@ import { RAIL_CARRIAGE_BUILD } from "./RAIL_CARRIAGE_BUILD";
 import { RAIL_CARRIAGE_DOORS } from "./RAIL_CARRIAGE_DOORS";
 import { RAIL_CARRIAGE_UNITS } from "./RAIL_CARRIAGE_UNITS";
 import type { RailCarriageDoorPair } from "./RailCarriageDoorPair";
+import { sitting } from "../contact-surfaces/sitting";
 
 type Affordance = AutoMovieArchetypeRailCarriage.Affordance;
 type Build = AutoMovieArchetypeRailCarriage.IBuild;
@@ -175,10 +176,9 @@ export function createRailCarriageArchetype(
     ],
     sites: touching([
       ...(standing?.sites ?? []),
-      {
+      sitting({
         // The aisle seat of the far side's first row behind the middle doors.
         id: "seat",
-        kind: "seat",
         at: {
           part: "seat-pad-front-0--1",
           align: { x: "max", y: "max", z: "max" },
@@ -187,10 +187,9 @@ export function createRailCarriageArchetype(
         width: seat.width,
         depth: seat.depth,
         back: seat.back,
-      },
+      }),
       {
         id: "grabRail",
-        kind: "bar",
         symmetry: "round",
         at: {
           part: "grab-rail-1-1",
@@ -203,14 +202,12 @@ export function createRailCarriageArchetype(
       },
       {
         id: "threshold",
-        kind: "surface",
         at: { part: "floor-edge-platform", align: { y: "max" } },
         width: plan.threshold,
         depth: 2 * door.leaf,
       },
       {
         id: "doorway",
-        kind: "aperture",
         at: {
           part: "floor-edge-platform",
           align: { x: "max", y: "max" },
@@ -221,7 +218,6 @@ export function createRailCarriageArchetype(
       },
       {
         id: "aisle",
-        kind: "surface",
         at: { part: "cabin-floor", align: { y: "max" } },
         width: 2 * aisle,
         depth: 2 * (plan.end - plan.endWall),

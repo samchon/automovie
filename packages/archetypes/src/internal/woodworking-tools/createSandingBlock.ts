@@ -123,7 +123,6 @@ export function createSandingBlock(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: "block",
@@ -136,7 +135,6 @@ export function createSandingBlock(
       },
       {
         id: "gritFace",
-        kind: "surface",
         direction: "normal",
         symmetry: "none",
         at: {

@@ -237,7 +237,6 @@ export function declareDeskStandMicrophone(
     sites: touching([
       {
         id: "rest",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "rubber",
@@ -249,7 +248,6 @@ export function declareDeskStandMicrophone(
       },
       {
         id: "head",
-        kind: "socket",
         direction: "along",
         at: {
           part: "grille",

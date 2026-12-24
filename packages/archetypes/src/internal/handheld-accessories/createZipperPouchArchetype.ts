@@ -304,14 +304,12 @@ export function createZipperPouchArchetype(
         ({ sign }): Node<IAutoMovieModelSite<string>>[] => [
           {
             id: `mouth-${sign}`,
-            kind: "surface",
             at: { part: `wall-${sign}`, align: { y: "max" } },
             width: WIDTH,
             depth: SKIN,
           },
           {
             id: `mouth-end-${sign}`,
-            kind: "surface",
             at: { part: `end-${sign}`, align: { y: "max" } },
             width: SKIN,
             depth: DEPTH,
@@ -320,19 +318,16 @@ export function createZipperPouchArchetype(
       ),
       {
         id: "rest",
-        kind: "surface",
         at: { part: "bottom", align: { y: "max" } },
         width: WIDTH,
         depth: DEPTH,
       },
       {
         id: "thumb",
-        kind: "surface",
         at: { part: "tab", align: { y: "max" }, offset: { z: -0.006 } },
       },
       {
         id: "index",
-        kind: "surface",
         at: {
           part: "tab",
           align: { y: "min" },
@@ -342,7 +337,6 @@ export function createZipperPouchArchetype(
       },
       {
         id: "brace",
-        kind: "surface",
         at: {
           part: null,
           offset: {

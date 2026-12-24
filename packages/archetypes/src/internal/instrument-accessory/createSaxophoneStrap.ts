@@ -128,7 +128,6 @@ export function createSaxophoneStrap(
     sites: touching([
       {
         id: "neck",
-        kind: "hook",
         at: {
           part: "loop",
           align: { y: "max" },
@@ -138,13 +137,11 @@ export function createSaxophoneStrap(
       },
       {
         id: "hook",
-        kind: "hook",
         at: { part: "hook", axes: "model", facing: { out: { x: 0, y: 1, z: 0 } } },
         radius: hook,
       },
       {
         id: "adjuster",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: "adjuster",

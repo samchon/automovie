@@ -344,7 +344,6 @@ export function declareFieldGun(
     sites: touching([
       {
         id: "muzzle",
-        kind: "socket",
         direction: "along",
         at: {
           part: "tube",
@@ -356,7 +355,6 @@ export function declareFieldGun(
       {
         // It enters the bore a quarter of its diameter ahead of the bore's bottom and leans to the rear.
         id: "vent",
-        kind: "socket",
         direction: "along",
         // The orifice: where the vent's line leaves the breech.
         at: orifice,
@@ -365,14 +363,12 @@ export function declareFieldGun(
       },
       {
         id: "primer",
-        kind: "socket",
         direction: "along",
         at: { ...bored, turn: lean, reach: { y: FIELD_GUN_SERVICE.tube } },
       },
-      { id: "trail", kind: "surface", at: trail, width },
+      { id: "trail", at: trail, width },
       {
         id: "handspike",
-        kind: "handle",
         symmetry: "none",
         at: {
           ...trail,
@@ -385,7 +381,6 @@ export function declareFieldGun(
       },
       {
         id: "limber",
-        kind: "socket",
         at: {
           part: "trail",
           align: { y: "min", z: "min" },
@@ -394,7 +389,6 @@ export function declareFieldGun(
       },
       {
         id: "axle",
-        kind: "socket",
         at: {
           part: "axle",
           axes: "model",
@@ -409,7 +403,6 @@ export function declareFieldGun(
           Dimension
         > => ({
           id: side.rim,
-          kind: "handle",
           symmetry: "none",
           at: {
             part: side.wheel,

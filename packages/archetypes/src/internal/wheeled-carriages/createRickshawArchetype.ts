@@ -18,6 +18,7 @@ import { declareCart } from "./declareCart";
 import { declareCartWheels } from "./declareCartWheels";
 import { drawCart } from "./drawCart";
 import { placeCart } from "./placeCart";
+import { sitting } from "../contact-surfaces/sitting";
 
 /** Pedestrian-drawn rickshaw. */
 export function createRickshawArchetype(
@@ -159,24 +160,21 @@ function declareRickshaw(
       connections: [...connections, ...cover.connections],
       joints: cover.joints,
       sites: [
-        {
+        sitting({
           id: "seat",
-          kind: "seat",
           at: placeCart(0, seat, front),
           depth: 0.45,
           width: 2 * half,
           back: 0.45,
-        },
+        }),
         {
           id: "footboard",
-          kind: "surface",
           at: placeCart(0, footing, (front + board) / 2),
           width: 2 * half,
           depth: board - front,
         },
         ...CART_SIDES.map(({ side, sign }) => ({
           id: `${side}Shaft` as const,
-          kind: "handle" as const,
           symmetry: "round" as const,
           at: {
             ...placeCart(shaftAt(sign), d.gripHeight, hold),
@@ -186,7 +184,7 @@ function declareRickshaw(
           aperture: 2 * CART_SHAFT_RADIUS,
           length: d.gripLength,
         })),
-        { id: "coupling", kind: "hook", at: placeCart(0, d.gripHeight, hold) },
+        { id: "coupling", at: placeCart(0, d.gripHeight, hold) },
       ],
     },
     declareCartWheels({

@@ -12,6 +12,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * A rail on two feet with a sliding seat, a flywheel housing at the front, two
@@ -303,22 +304,20 @@ export function declareRowingMachine(
       ),
     ]),
     sites: touching([
-      {
+      sitting({
         id: "seat",
-        kind: "seat",
         at: { part: "seat", align: { y: "max", z: "max" } },
         depth: seatDepth,
         width: seatWidth,
         workingSeat: true,
         // The rower's feet rest on the two stretcher plates.
         footrests: { left: "leftFoot", right: "rightFoot" },
-      },
+      }),
       ...grips.map(
         (
           held,
         ): Site => ({
           id: held.name,
-          kind: "bar",
           symmetry: "round",
           at: {
             part: "handle",

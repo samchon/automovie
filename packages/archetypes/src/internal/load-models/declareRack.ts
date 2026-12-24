@@ -148,7 +148,6 @@ export function declareRack(
     sites: touching([
       {
         id: "rest",
-        kind: "ledge",
         at: {
           part: null,
           offset: { y: rest, z: scaled(-0.5, post) },
@@ -161,7 +160,6 @@ export function declareRack(
         ? []
         : [{
             id: "safety",
-            kind: "ledge",
             at: {
               part: null,
               offset: { y: safetyHeight, z: scaled(-0.5, post) },

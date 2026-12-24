@@ -157,20 +157,17 @@ export function createWashbasinArchetype(
     sites: touching([
       {
         id: "edge",
-        kind: "ledge",
         at: { part: "basin", align: { y: "max", z: "max" } },
         length: width,
       },
       {
         id: "bowl",
-        kind: "surface",
         at: { part: "basin", align: { y: "max" } },
         width: bowlWidth,
         depth: bowlDepth,
       },
       {
         id: "mouth",
-        kind: "socket",
         at: {
           ...mixer(tapOutlet, mouth),
           facing: { out: { x: 0, y: -1, z: 0 } },

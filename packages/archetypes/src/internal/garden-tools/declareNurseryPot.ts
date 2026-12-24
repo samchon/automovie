@@ -81,7 +81,6 @@ export function declareNurseryPot(
     ],
     grip: {
       id: "pot",
-      kind: "handle",
       symmetry: "round",
       at: {
         part: "pot",

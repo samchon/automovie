@@ -145,7 +145,6 @@ export function declareJumpRope(
     sites: touching([
       ...sides.map(({ grip, part }) => ({
         id: grip,
-        kind: "handle" as const,
         symmetry: "round" as const,
         at: {
           part,
@@ -161,7 +160,6 @@ export function declareJumpRope(
         : [
             {
               id: "cordTop" as const,
-              kind: "surface" as const,
               at: {
                 part: null,
                 offset: {

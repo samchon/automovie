@@ -232,7 +232,6 @@ export function createGrater(
     sites: touching([
       {
         id: "topHandle",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: null,
@@ -245,7 +244,6 @@ export function createGrater(
       },
       {
         id: "grateFace",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "grateFace",
@@ -258,7 +256,6 @@ export function createGrater(
       },
       {
         id: "rest",
-        kind: "surface",
         direction: "normal",
         at: {
           part: null,

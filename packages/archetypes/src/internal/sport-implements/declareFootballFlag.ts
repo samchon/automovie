@@ -71,10 +71,9 @@ export function declareFootballFlag(
       }),
     ),
     sites: touching([
-      { id: "mount", kind: "socket", at: { part: null } },
+      { id: "mount", at: { part: null } },
       {
         id: "grip",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: middle,
@@ -86,7 +85,6 @@ export function declareFootballFlag(
       },
       {
         id: "tip",
-        kind: "socket",
         at: { part: strips[lengths - 1]!, align: { y: "min" } },
       },
     ]),

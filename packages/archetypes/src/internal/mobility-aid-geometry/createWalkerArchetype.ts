@@ -166,7 +166,6 @@ export function createWalkerArchetype(
     sites: touching([
       ...SIDES.map(({ side, grip }) => ({
         id: grip,
-        kind: "handle" as const,
         symmetry: "round" as const,
         at: {
           part: grip,
@@ -180,7 +179,6 @@ export function createWalkerArchetype(
       })),
       {
         id: "tip",
-        kind: "surface",
         at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
       },
     ]),

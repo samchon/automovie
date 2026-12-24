@@ -94,7 +94,6 @@ export function createClothesHangerArchetype(
     part: string,
   ): Node<IAutoMovieModelSite<Affordance>> => ({
     id,
-    kind: "surface",
     at: {
       part,
       station: {
@@ -164,7 +163,6 @@ export function createClothesHangerArchetype(
     sites: [
       {
         id: "hook",
-        kind: "hook",
         at: {
           part: "hook",
           station: { arc: 2, angle: 90 },
@@ -177,7 +175,6 @@ export function createClothesHangerArchetype(
       shoulder("shoulderRight", "shoulder-right"),
       {
         id: "trouserBar",
-        kind: "bar",
         symmetry: "round",
         at: {
           part: "trouser-bar",

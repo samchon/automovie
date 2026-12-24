@@ -71,7 +71,6 @@ export function declareSled(
           { name },
         ): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeSled.Affordance>, AutoMovieArchetypeSled.Dimension> => ({
           id: name,
-          kind: "handle",
           symmetry: "round",
           at: {
             part: `${name}Pole`,
@@ -90,7 +89,6 @@ export function declareSled(
       ),
       {
         id: "top",
-        kind: "surface",
         at: { part: "base", align: { y: "max" } },
         width,
         depth: length,

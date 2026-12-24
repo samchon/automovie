@@ -102,7 +102,6 @@ export function createWeightPlate(
     // a sleeve or on another plate leaves `next` for the one after it.
     ...seats.map(({ id, side }): Node<IAutoMovieModelSite<Affordance>> => ({
       id,
-      kind: "socket",
       at: {
         part: null,
         offset: { y: radius, z: scaled(0.5 * side, thickness) },
@@ -112,7 +111,6 @@ export function createWeightPlate(
     })),
     ...faces.map(({ id, side }): Node<IAutoMovieModelSite<Affordance>> => ({
       id,
-      kind: "surface",
       at: {
         part: null,
         offset: { y: radius, z: scaled(0.5 * side, thickness) },
@@ -123,7 +121,6 @@ export function createWeightPlate(
     })),
     {
       id: "rimTop",
-      kind: "handle",
       symmetry: "half",
       at: spoke(1, 90, radius),
       grip: "precision",
@@ -132,7 +129,6 @@ export function createWeightPlate(
     },
     ...sides.map(({ side, rim }): Node<IAutoMovieModelSite<Affordance>> => ({
       id: rim,
-      kind: "handle",
       symmetry: "half",
       at: spoke(side, 0, radius),
       grip: "power",
@@ -143,7 +139,6 @@ export function createWeightPlate(
       ? []
       : sides.map(({ side, opening }): Node<IAutoMovieModelSite<Affordance>> => ({
           id: opening,
-          kind: "handle",
           symmetry: "half",
           at: spoke(side, rise, middle),
           grip: "hook",

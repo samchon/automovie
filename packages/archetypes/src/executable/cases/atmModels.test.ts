@@ -38,7 +38,6 @@ describe("an ATM", (): void => {
     for (const seed of [1, 2, 3]) {
       const { model: atm, reader } = build(seed);
       const screen = atm.affordances.find(({ id }) => id === "face")!;
-      assert.equal(screen.kind, "surface");
       assert.ok(
         Math.abs(AutoMovieGeometryTransform.axis(screen.frame, "y").z - 1) <=
           1e-9,

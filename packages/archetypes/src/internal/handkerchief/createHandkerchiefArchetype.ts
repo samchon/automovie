@@ -63,7 +63,6 @@ export function createHandkerchiefArchetype(
   const sites: Node<IAutoMovieModelSite<Affordance>>[] = [
     {
       id: "centerDab",
-      kind: "surface",
       direction: "normal",
       at: { part: null, offset: { y: stack } },
       width: scaled(0.5, across),
@@ -72,7 +71,6 @@ export function createHandkerchiefArchetype(
     folded
       ? {
           id: "grip",
-          kind: "handle",
           symmetry: "half",
           at: {
             part: null,
@@ -85,7 +83,6 @@ export function createHandkerchiefArchetype(
         }
       : {
           id: "grip",
-          kind: "handle",
           symmetry: "half",
           at: {
             part: null,
@@ -98,7 +95,6 @@ export function createHandkerchiefArchetype(
         },
     {
       id: "cornerPinch",
-      kind: "handle",
       symmetry: "none",
       at: {
         part: null,
@@ -112,7 +108,6 @@ export function createHandkerchiefArchetype(
   if (folded)
     sites.push({
       id: "pocketFold",
-      kind: "surface",
       direction: "normal",
       at: {
         part: null,

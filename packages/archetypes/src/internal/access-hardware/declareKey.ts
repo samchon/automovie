@@ -67,7 +67,6 @@ export function declareKey(
     sites: touching([
       {
         id: "bowGrip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "bow",
@@ -81,7 +80,6 @@ export function declareKey(
       },
       {
         id: "tip",
-        kind: "socket",
         direction: "along",
         at: {
           part: "blade",
@@ -92,7 +90,6 @@ export function declareKey(
       },
       {
         id: "bladeAxis",
-        kind: "bar",
         symmetry: "none",
         at: {
           part: "blade",

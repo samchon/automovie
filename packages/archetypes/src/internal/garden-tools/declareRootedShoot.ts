@@ -117,7 +117,6 @@ export function declareRootedShoot(
     ),
     stem: {
       id: "stem",
-      kind: "handle",
       symmetry: "round",
       at: {
         part: "stem",

@@ -129,7 +129,6 @@ export function createPruningShears(
     side: 1 | -1,
   ): Node<IAutoMovieModelSite<Affordance>> => ({
     id: name,
-    kind: "handle",
     symmetry: "none",
     at: {
       part: name,
@@ -227,7 +226,6 @@ export function createPruningShears(
       hold("upperHandle", -1),
       {
         id: "blade",
-        kind: "socket",
         at: {
           part: "upperBlade",
           offset: { x: scaled(form.tip, bladeWidth), z: bladeLength },
@@ -237,7 +235,6 @@ export function createPruningShears(
       },
       {
         id: "cut",
-        kind: "socket",
         at: {
           part: null,
           offset: { y: middle, z: scaled(form.throat, bladeLength) },

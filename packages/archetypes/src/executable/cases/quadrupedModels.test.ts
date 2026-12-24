@@ -159,7 +159,6 @@ describe("a fitted lead", () => {
     };
     const short = grip(1.2);
     const long = grip(1.8);
-    assert.equal(short.kind, "rein");
     assert.ok(Math.abs(short.aperture! - 2 * COLLAR.leadRadius) < 1e-12);
     for (const grasp of [short, long])
       assert.ok(Math.abs(grasp.frame.translation.y - 0.95) < 1e-6);

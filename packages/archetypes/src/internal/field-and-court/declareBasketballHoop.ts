@@ -230,7 +230,6 @@ export function declareBasketballHoop(
           turn,
         }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeBasketballHoop.Affordance>, AutoMovieArchetypeGoal.Dimension> => ({
           id: name,
-          kind: "bar",
           symmetry: "round",
           // On its rod's middle, +Y out from the ring's centre. The rod's
           // straight run gives the bar's length.
@@ -245,7 +244,6 @@ export function declareBasketballHoop(
       ),
       {
         id: "board",
-        kind: "surface",
         at: {
           part: "backboard",
           align: { z: "max" },
@@ -256,7 +254,6 @@ export function declareBasketballHoop(
       },
       {
         id: "rimOpening",
-        kind: "circular-aperture",
         at: { part: "ring" },
         radius: opening,
       },

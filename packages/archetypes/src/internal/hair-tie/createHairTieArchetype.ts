@@ -69,7 +69,6 @@ export function createHairTieArchetype(
     out: 1 | -1,
   ): Node<IAutoMovieModelSite<Affordance>> => ({
     id,
-    kind: "socket",
     at: {
       part: null,
       offset: { y: tube },
@@ -167,7 +166,6 @@ export function createHairTieArchetype(
       ...BENDS.map(
         ({ grip, joint, sign }): Node<IAutoMovieModelSite<Affordance>> => ({
           id: grip,
-          kind: "handle",
           symmetry: "round",
           at: {
             part: null,
@@ -184,7 +182,6 @@ export function createHairTieArchetype(
       ),
       {
         id: "mouthHold",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: null,

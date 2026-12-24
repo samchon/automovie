@@ -291,7 +291,6 @@ export function createSelfieStickArchetype(
     sites: touching([
       {
         id: "shutterButtonPad",
-        kind: "surface",
         at: {
           part: "shutterCap",
           align: { y: "max" },
@@ -303,7 +302,6 @@ export function createSelfieStickArchetype(
       },
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: { part: "gripBody", align: { y: "center" }, facing: UPRIGHT },
         grip: "power",
@@ -312,7 +310,6 @@ export function createSelfieStickArchetype(
       },
       {
         id: "phoneMount",
-        kind: "socket",
         at: {
           part: "lowerJaw",
           align: { y: "max" },
@@ -323,7 +320,6 @@ export function createSelfieStickArchetype(
       {
         // The hanging stick bears on the wrist at the far end of its loop.
         id: "wristStrap",
-        kind: "hook",
         at: {
           part: null,
           offset: { y: scaled<Dimension>(-1, sum<Dimension>(strapRadius, inner)) },
@@ -332,7 +328,6 @@ export function createSelfieStickArchetype(
       },
       {
         id: "strapSeam",
-        kind: "socket",
         at: {
           part: null,
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },

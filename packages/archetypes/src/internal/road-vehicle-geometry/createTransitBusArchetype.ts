@@ -23,6 +23,7 @@ import { TRANSIT_BUS_CAB } from "./TRANSIT_BUS_CAB";
 import { declareTransitBusCab } from "./declareTransitBusCab";
 import { declareTransitBusWheels } from "./declareTransitBusWheels";
 import { planTransitBus } from "./planTransitBus";
+import { sitting } from "../contact-surfaces/sitting";
 
 type BusDimension = AutoMovieArchetypeTransitBus.Dimension;
 type BusBoxRow = IAutoMovieModelDeclaration.IBind<IBoxRow, BusDimension>;
@@ -211,7 +212,6 @@ export function createTransitBusArchetype(
         : [
             {
               id: "fareReader" as const,
-              kind: "surface" as const,
               at: { part: "fare-reader", align: { y: "max" as const } },
               width: taps.head.width,
               depth: taps.head.depth,
@@ -227,7 +227,6 @@ export function createTransitBusArchetype(
         >[] => [
           {
             id: `${door}Doorway`,
-            kind: "aperture",
             at: {
               part: "deck",
               align: { y: "max" },
@@ -239,7 +238,6 @@ export function createTransitBusArchetype(
           },
           {
             id: `${door}Threshold`,
-            kind: "surface",
             at: {
               part: "deck",
               align: { y: "max" },
@@ -250,7 +248,6 @@ export function createTransitBusArchetype(
           },
           {
             id: `${door}GrabRail`,
-            kind: "bar",
             symmetry: "round",
             at: {
               part: `${door}GrabRail-pole`,
@@ -266,9 +263,8 @@ export function createTransitBusArchetype(
       ...(rows.street[rows.seat] === undefined
         ? []
         : [
-            {
+            sitting({
               id: "seat" as const,
-              kind: "seat" as const,
               at: {
                 part: `street-${rows.seat}-cushion--1`,
                 align: { y: "max" as const, z: "max" as const },
@@ -276,11 +272,10 @@ export function createTransitBusArchetype(
               width: seat.width,
               depth: seat.depth,
               back: seat.back,
-            },
+            }),
           ]),
       {
         id: "aisle",
-        kind: "surface",
         at: { part: "deck", align: { y: "max" } },
         width: { dimension: "aisleWidth" },
         depth: 2 * (bus.end - bus.endWall),

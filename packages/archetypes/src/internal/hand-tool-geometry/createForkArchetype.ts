@@ -57,7 +57,6 @@ export function createForkArchetype(
       handle.site,
       {
         id: "face",
-        kind: "surface",
         direction: "along",
         at: { part: "tines", align: { y: "max" } },
       },

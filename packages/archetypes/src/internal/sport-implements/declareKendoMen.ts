@@ -218,7 +218,6 @@ export function declareKendoMen(
     sites: touching([
       {
         id: "wear",
-        kind: "socket",
         at: {
           part: "shell",
           align: { y: "max" },
@@ -228,13 +227,11 @@ export function declareKendoMen(
       },
       {
         id: "men",
-        kind: "surface",
         direction: "normal",
         at: { part: "shell", align: { y: "max" } },
       },
       {
         id: "tsuki",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "throatFlap",

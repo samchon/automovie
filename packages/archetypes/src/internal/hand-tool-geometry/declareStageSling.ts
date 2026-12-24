@@ -141,7 +141,6 @@ export function declareStageSling(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: { part: "loop", facing: { out: { x: 0, y: 0, z: -1 } } },
         grip: "hook",
@@ -150,7 +149,6 @@ export function declareStageSling(
       },
       {
         id: "release",
-        kind: "handle",
         symmetry: "round",
         at: { part: "knot", facing: { out: { x: 0, y: 0, z: 1 } } },
         grip: "lateral",
@@ -159,7 +157,6 @@ export function declareStageSling(
       },
       {
         id: "pouch",
-        kind: "socket",
         at: { part: "pouch", align: { y: "max" } },
       },
     ]),

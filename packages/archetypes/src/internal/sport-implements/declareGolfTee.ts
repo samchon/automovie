@@ -102,7 +102,6 @@ export function declareGolfTee(
     sites: touching([
       {
         id: "seat",
-        kind: "surface",
         at: { part: null, offset: { y: height } },
         width: scaled(2, seat),
         depth: scaled(2, seat),

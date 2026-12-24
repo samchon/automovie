@@ -109,7 +109,6 @@ export function hangKey(key: IKey): IHungKey {
     },
     site: {
       id,
-      kind: "surface",
       direction: "normal",
       at: {
         part: id,

@@ -73,7 +73,6 @@ export function declareWhiteboardMarker(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "barrel",
@@ -87,7 +86,6 @@ export function declareWhiteboardMarker(
       },
       {
         id: "tip",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "tip",
@@ -100,7 +98,6 @@ export function declareWhiteboardMarker(
       },
       {
         id: "frontSeat",
-        kind: "socket",
         at: {
           part: "barrel",
           axes: "model",
@@ -110,7 +107,6 @@ export function declareWhiteboardMarker(
       },
       {
         id: "rearSeat",
-        kind: "socket",
         at: {
           part: "barrel",
           axes: "model",

@@ -147,7 +147,6 @@ export function createLoopBand(
     ): Node<IAutoMovieModelSite<Affordance>>[] => [
       {
         id: grip,
-        kind: "handle",
         symmetry: "half",
         at: {
           part, axes: "model",
@@ -162,7 +161,6 @@ export function createLoopBand(
         : [
             {
               id: hole,
-              kind: "circular-aperture",
               at: {
                 part, axes: "model",
                 facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: side } },
@@ -174,7 +172,6 @@ export function createLoopBand(
         ? [
             {
               id: "tread",
-              kind: "surface",
               at: {
                 part, axes: "model", offset: { y: outside },
                 facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },

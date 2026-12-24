@@ -217,14 +217,12 @@ export function declareGate(
     sites: touching([
       {
         id: "passage",
-        kind: "aperture",
         at: { part: null },
         width: passage,
         height,
       },
       {
         id: "top",
-        kind: "surface",
         at: { part: "cabinet-right", align: { y: "max" } },
         width,
         depth: length,
@@ -233,7 +231,6 @@ export function declareGate(
         ? [
             {
               id: "armBar" as const,
-              kind: "bar" as const,
               symmetry: "round" as const,
               // The outer half, clear of the hub.
               at: {

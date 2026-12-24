@@ -96,7 +96,6 @@ export function declareKendoDo(
     sites: touching([
       {
         id: "wear",
-        kind: "socket",
         at: { part: null, facing: { out: { x: 0, y: 0, z: -1 } } },
       },
       // The struck side is where the plate turns from the front to the flank:
@@ -108,7 +107,6 @@ export function declareKendoDo(
         ] as const
       ).map(([id, side]) => ({
         id,
-        kind: "surface" as const,
         direction: "normal" as const,
         at: {
           part: "plate",

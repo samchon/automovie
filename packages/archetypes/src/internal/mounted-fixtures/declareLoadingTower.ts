@@ -297,7 +297,6 @@ export function declareLoadingTower(
           Dimension
         > => ({
           id: slab.id,
-          kind: "surface",
           at: { part: slab.id, align: { y: "max" } },
           width: slab.width,
           depth: slab.depth,
@@ -305,7 +304,6 @@ export function declareLoadingTower(
       ),
       {
         id: "door",
-        kind: "aperture",
         at: { part: null, offset: { y: platformHeight, z: front } },
         ...opening,
       },

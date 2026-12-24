@@ -109,7 +109,6 @@ export function createCraftTool(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: null,
@@ -122,7 +121,6 @@ export function createCraftTool(
       },
       {
         id: "tip",
-        kind: "socket",
         at: { part: null, offset: { z: length } },
         radius: quantity(kind === "loopTool" ? "wire" : "tipRadius"),
       },
@@ -130,7 +128,6 @@ export function createCraftTool(
         ? [
             {
               id: "stitch",
-              kind: "surface",
               at: {
                 part: null,
                 offset: {
@@ -151,7 +148,6 @@ export function createCraftTool(
         ? [
             {
               id: "eye",
-              kind: "socket",
               at: { part: "eye", align: { y: "center" }, axes: "model", facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } } },
               radius: scaled<Dimension>(0.5, radius),
             } as const,

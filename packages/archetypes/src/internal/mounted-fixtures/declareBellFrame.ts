@@ -381,7 +381,6 @@ export function declareBellFrame(
     sites: touching([
       {
         id: "step",
-        kind: "surface",
         at: {
           part: "plinth",
           align: { y: "max", z: "max" },
@@ -392,7 +391,6 @@ export function declareBellFrame(
       },
       {
         id: "lip",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "bell-lip",

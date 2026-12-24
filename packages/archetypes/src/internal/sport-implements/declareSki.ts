@@ -139,21 +139,18 @@ export function declareSki(
     sites: touching([
       {
         id: "stance",
-        kind: "surface",
         at: { part: "ski", offset: { y: sum(camber, thickness), z: stance } },
         width: waist,
         depth: quantity<Dimension>("soleLength"),
       },
       {
         id: "rest",
-        kind: "surface",
         at: { part: "ski", offset: { y: camber, z: stance } },
         width: waist,
         depth: contact,
       },
       {
         id: "leftEdge",
-        kind: "ledge",
         at: {
           part: "ski",
           offset: { x: scaled(-0.5, waist), y: camber, z: stance },
@@ -163,7 +160,6 @@ export function declareSki(
       },
       {
         id: "rightEdge",
-        kind: "ledge",
         at: {
           part: "ski",
           offset: { x: scaled(0.5, waist), y: camber, z: stance },

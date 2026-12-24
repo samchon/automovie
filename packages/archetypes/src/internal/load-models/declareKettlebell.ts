@@ -123,7 +123,6 @@ export function declareKettlebell(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: { part: null, offset: { y: height }, reach: { y: under } },
         grip: "power",
@@ -139,7 +138,6 @@ export function declareKettlebell(
         return [
           {
             id: grip,
-            kind: "handle",
             symmetry: "round",
             at: {
               part: null,
@@ -152,7 +150,6 @@ export function declareKettlebell(
           },
           {
             id: horn,
-            kind: "handle",
             symmetry: "round",
             materialPart: `horn-${name}`,
             // From under the handle down to where the horn enters the body.

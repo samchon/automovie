@@ -198,7 +198,6 @@ export function createCheckoutCounterArchetype(
     sites: touching([
       {
         id: "belt",
-        kind: "surface",
         at: {
           part: "belt",
           align: { x: "center", y: "max", z: "center" },
@@ -210,7 +209,6 @@ export function createCheckoutCounterArchetype(
       },
       {
         id: "scannerBed",
-        kind: "surface",
         at: {
           part: "scanner-bed",
           align: { x: "center", y: "max", z: "center" },
@@ -222,7 +220,6 @@ export function createCheckoutCounterArchetype(
       },
       {
         id: "baggingHook",
-        kind: "hook",
         at: {
           part: "bagging-hook",
           axes: "model",
@@ -232,7 +229,6 @@ export function createCheckoutCounterArchetype(
       },
       {
         id: "customerLedge",
-        kind: "surface",
         at: {
           part: "ledge",
           align: { x: "center", y: "max", z: "center" },

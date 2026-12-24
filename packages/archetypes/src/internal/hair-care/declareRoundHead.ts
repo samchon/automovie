@@ -91,7 +91,6 @@ export function declareRoundHead(
     connections: [],
     face: {
       id: "bristleFace",
-      kind: "surface",
       direction: "normal",
       // The bar's own axes: +Y runs along it and -Z is its upper side.
       at: {

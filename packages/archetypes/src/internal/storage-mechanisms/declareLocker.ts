@@ -131,7 +131,7 @@ export function declareLocker(
     sites: touching([
       {
         id: "shelf1",
-        kind: "stack-top",
+        outline: "face",
         at: { part: "shelf", align: { y: "max" } },
       },
       ...declareStorageFaces(

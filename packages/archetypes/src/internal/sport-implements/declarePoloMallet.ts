@@ -145,7 +145,6 @@ export function declarePoloMallet(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: { part: "grip", axes: "model", facing: held },
         grip: "power",
@@ -154,7 +153,6 @@ export function declarePoloMallet(
       },
       {
         id: "sling",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "sling",
@@ -167,7 +165,6 @@ export function declarePoloMallet(
       },
       {
         id: "head",
-        kind: "surface",
         direction: "along",
         at: {
           part: "head",
@@ -177,7 +174,6 @@ export function declarePoloMallet(
       },
       {
         id: "face",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "head",

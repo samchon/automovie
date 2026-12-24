@@ -150,7 +150,6 @@ export function createDiveMaskArchetype(
     sites: touching([
       {
         id: "wear",
-        kind: "socket",
         at: {
           part: "lens",
           align: { z: "min" },
@@ -160,7 +159,6 @@ export function createDiveMaskArchetype(
       },
       {
         id: "nose",
-        kind: "socket",
         at: {
           part: "lens",
           align: { y: "min" },

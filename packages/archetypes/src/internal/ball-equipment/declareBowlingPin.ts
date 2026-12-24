@@ -134,10 +134,9 @@ export function declareBowlingPin(
       },
     ],
     sites: touching([
-      { id: "rest", kind: "socket", at: { part: null } },
+      { id: "rest", at: { part: null } },
       {
         id: "belly",
-        kind: "socket",
         at: { part: null, offset: { y: quantity<Dimension>("bellyHeight") } },
       },
     ]),

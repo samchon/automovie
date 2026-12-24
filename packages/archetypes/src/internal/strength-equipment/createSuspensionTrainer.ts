@@ -186,12 +186,12 @@ export function createSuspensionTrainer(
       ];
     }),
     sites: touching([
-      { id: "hang", kind: "hook", at: { part: null, offset: { y: height } } },
+      { id: "hang", at: { part: null, offset: { y: height } } },
       ...sides.flatMap((
         { name, grip, foot },
       ): Node<IAutoMovieModelSite<Affordance>>[] => [
         {
-          id: grip, kind: "handle", symmetry: "round",
+          id: grip, symmetry: "round",
           at: {
             part: `handle-${name}`, axes: "model",
             facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
@@ -199,7 +199,7 @@ export function createSuspensionTrainer(
           grip: "power", aperture: handleDiameter, length: handleLength,
         },
         {
-          id: foot, kind: "stirrup",
+          id: foot, 
           at: {
             part: `cradle-${name}`, axes: "model", offset: { y: thin },
             facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },

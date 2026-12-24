@@ -121,7 +121,6 @@ export function declareFireHydrant(
     sites: touching([
       {
         id: "pumper",
-        kind: "socket",
         at: {
           part: "pumper",
           align: { y: "max" },
@@ -131,7 +130,6 @@ export function declareFireHydrant(
       },
       {
         id: "hoseLeft",
-        kind: "socket",
         at: {
           part: "hose-left",
           align: { y: "max" },
@@ -141,7 +139,6 @@ export function declareFireHydrant(
       },
       {
         id: "hoseRight",
-        kind: "socket",
         at: {
           part: "hose-right",
           align: { y: "max" },

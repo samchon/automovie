@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeSanitary } from "../../models/architecture/inter
 import { touching } from "../contact-surfaces/touching";
 import { SANITARY_CONSTRUCTION_CHINA as CHINA } from "./SANITARY_CONSTRUCTION_CHINA";
 import { drawSanitary } from "./drawSanitary";
+import { sitting } from "../contact-surfaces/sitting";
 
 /** A wall-backed bathtub with a front rim and a well floor. */
 export function createBathtubArchetype(
@@ -34,7 +35,7 @@ export function createBathtubArchetype(
     right: { operator: "-", left: width, right: wellWidth },
   } as const;
   const floor = { operator: "-", left: rim, right: wellDepth } as const;
-  const sitting = { operator: "*", left: 0.5, right: wellLength } as const;
+  const halfWell = { operator: "*", left: 0.5, right: wellLength } as const;
   return {
     type: "model",
     id: params.id ?? "bathtub",
@@ -108,40 +109,35 @@ export function createBathtubArchetype(
     sites: touching([
       {
         id: "edge",
-        kind: "ledge",
         at: { part: "apron", align: { y: "max", z: "max" } },
         length,
       },
 
       {
         id: "top",
-        kind: "surface",
         at: { part: "apron", align: { y: "max" } },
         width: length,
         depth: side,
       },
       {
         id: "bottom",
-        kind: "surface",
         at: { part: "floor", align: { y: "max" } },
         width: wellLength,
         depth: wellWidth,
       },
-      {
+      sitting({
         id: "seat",
-        kind: "seat",
         at: {
           part: "floor",
           align: { y: "max" },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        depth: sitting,
+        depth: halfWell,
         width: wellWidth,
         back: wellDepth,
-      },
+      }),
       {
         id: "backrest",
-        kind: "surface",
         at: {
           part: "end-right",
           align: { x: "max" },

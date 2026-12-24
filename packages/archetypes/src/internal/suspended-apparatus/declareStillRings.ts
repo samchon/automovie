@@ -248,7 +248,6 @@ export function declareStillRings(
         name,
       }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeStillRings.Affordance>, AutoMovieArchetypeStillRings.Dimension> => ({
         id: `${name}Grip`,
-        kind: "handle",
         symmetry: "round",
         // On the bottom section, whose straight run gives the grip's length.
         at: { part: `${name}-ring`, offset: { z: hung }, turn: { x: 90 } },

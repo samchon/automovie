@@ -44,7 +44,6 @@ describe("an ox's yoke and pack", (): void => {
       assert.ok(model.affordances.some((each) => each.id === id), id);
       assert.ok(!bare.affordances.some((each) => each.id === id), id);
     }
-    assert.equal(model.affordances.find(({ id }) => id === "hitch")?.kind, "hook");
     const at = (id: string) => {
       const part = model.parts.find((each) => each.id === id);
       assert.ok(part?.transform, id);

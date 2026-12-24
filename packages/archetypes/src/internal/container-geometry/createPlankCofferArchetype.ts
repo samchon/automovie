@@ -206,7 +206,6 @@ export function createPlankCofferArchetype(
       ),
       {
         id: "lid",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "lid",

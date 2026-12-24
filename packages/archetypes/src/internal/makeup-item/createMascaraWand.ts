@@ -205,7 +205,6 @@ export function createMascaraWand(
     sites: touching([
       {
         id: "capGrip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "cap",
@@ -218,7 +217,6 @@ export function createMascaraWand(
       },
       {
         id: "seat",
-        kind: "socket",
         at: {
           part: "capSkirt",
           align: { y: "max" },
@@ -227,7 +225,6 @@ export function createMascaraWand(
       },
       {
         id: "wandTip",
-        kind: "surface",
         direction: "along",
         at: { part: "brush", align: { y: "max" } },
       },

@@ -17,6 +17,7 @@ import { declareCarDeck } from "./declareCarDeck";
 import { declareCarPanel } from "./declareCarPanel";
 import { outlineCarArch } from "./outlineCarArch";
 import { shiftCarAnchor } from "./shiftCarAnchor";
+import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * The floor, open at each wheel, the bumper with the panel over it, the front
@@ -226,19 +227,17 @@ export function declareCarShell(l: ICarLayout, engine: boolean): ICarGroup {
       },
     ],
     sites: [
-      {
+      sitting({
         // The lid's leading edge, open ahead.
         id: "perchEdge",
-        kind: "seat",
         at: nose(sum(lead, bonnet.lid)),
         rides: "bonnet",
         width: difference(l.d.width, 2 * bonnet.inset),
         depth: bonnet.perch,
-      },
+      }),
       {
         // The same edge from below, where the lid is lifted.
         id: "bonnetGrip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "bonnet-lid",

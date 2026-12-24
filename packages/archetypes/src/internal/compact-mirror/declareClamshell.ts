@@ -261,7 +261,6 @@ export function declareClamshell<Id extends string>(
     {
       // Held from below across the base, clear of the pan and the lid.
       id: names.grip,
-      kind: "handle",
       symmetry: "half",
       at: {
         part: "baseFloor",
@@ -274,7 +273,6 @@ export function declareClamshell<Id extends string>(
     },
     {
       id: names.face,
-      kind: "surface",
       direction: "normal",
       at: {
         part: "mirror",
@@ -287,7 +285,6 @@ export function declareClamshell<Id extends string>(
     },
     {
       id: names.tab,
-      kind: "handle",
       symmetry: "none",
       at: {
         part: "tab",
@@ -302,7 +299,6 @@ export function declareClamshell<Id extends string>(
       ? [
           {
             id: names.pan,
-            kind: "surface",
             direction: "normal",
             at: { part: "pan", align: { y: "max" } },
             width: insideWidth,

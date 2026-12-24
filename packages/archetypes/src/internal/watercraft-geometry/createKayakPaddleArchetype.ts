@@ -132,7 +132,6 @@ export function createKayakPaddleArchetype(
         {
           // From the ferrule's end out to the blade.
           id: `${side}Shaft`,
-          kind: "handle",
           symmetry: "round",
           at: {
             part: `${side}-shaft`,
@@ -150,7 +149,6 @@ export function createKayakPaddleArchetype(
         },
         {
           id: `${side}Grip`,
-          kind: "handle",
           symmetry: "round",
           at: {
             part: `${side}-shaft`,
@@ -168,7 +166,6 @@ export function createKayakPaddleArchetype(
         },
         {
           id: `${side}Tip`,
-          kind: "surface",
           at: {
             part: `${side}-shaft`,
             align: { y: "min" },

@@ -111,7 +111,6 @@ export function declareJavelin(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "cord",
@@ -124,7 +123,6 @@ export function declareJavelin(
       },
       {
         id: "tip",
-        kind: "surface",
         direction: "along",
         at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
       },

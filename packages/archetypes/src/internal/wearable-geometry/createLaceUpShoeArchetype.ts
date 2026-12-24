@@ -365,14 +365,12 @@ export function createLaceUpShoeArchetype(
       ...SIDES.map(
         ({ side, lace }): Node<IAutoMovieModelSite<Affordance>> => ({
           id: lace,
-          kind: "circular-aperture",
           at: { part: `${side}-eyelet-1`, offset: { y: wire } },
           radius: bore,
         }),
       ),
       {
         id: "wear",
-        kind: "socket",
         at: {
           part: null,
           offset: {
@@ -383,7 +381,6 @@ export function createLaceUpShoeArchetype(
       },
       {
         id: "mouth",
-        kind: "aperture",
         at: {
           part: null,
           offset: { y: collar, z: scaled<Dimension>(0.5, sum<Dimension>(heelInside, throat)) },

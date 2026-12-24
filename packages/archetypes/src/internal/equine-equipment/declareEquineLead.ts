@@ -20,7 +20,6 @@ export function declareEquineLead(
     sites: [
       {
         id: "lead",
-        kind: "rein",
         symmetry: "round",
         at: {
           ...nose,

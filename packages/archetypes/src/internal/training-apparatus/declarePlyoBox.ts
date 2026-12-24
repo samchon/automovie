@@ -66,7 +66,6 @@ export function declarePlyoBox(
     sites: touching([
       {
         id: "top",
-        kind: "surface",
         at: { part: "lid", align: { y: "max" } },
         width,
         depth,

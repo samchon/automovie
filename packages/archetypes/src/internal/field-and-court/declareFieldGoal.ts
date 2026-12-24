@@ -153,7 +153,6 @@ export function declareFieldGoal(
     sites: touching([
       {
         id: "crossbar",
-        kind: "bar",
         symmetry: round ? "round" : "half",
         at: {
           part: "crossbar",
@@ -169,7 +168,6 @@ export function declareFieldGoal(
           post,
         ): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeFieldGoal.Affordance>, AutoMovieArchetypeGoal.Dimension> => ({
           id: post.site,
-          kind: "bar",
           symmetry: "half",
           at: {
             part: post.name,
@@ -183,7 +181,7 @@ export function declareFieldGoal(
           length: height,
         }),
       ),
-      { id: "mouth", kind: "aperture", at: { part: null }, width, height },
+      { id: "mouth", at: { part: null }, width, height },
     ]),
     physics: { mass, material: "composite", acoustic: "metal" },
   };

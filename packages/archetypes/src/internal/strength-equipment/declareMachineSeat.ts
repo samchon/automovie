@@ -12,6 +12,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { MachineSeatAffordance } from "./MachineSeatAffordance";
 import type { MachineSeatDimension } from "./MachineSeatDimension";
+import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * The seat of a machine whose user faces `+Z`, its front edge over the origin
@@ -122,16 +123,16 @@ export function declareMachineSeat(form: {
           } satisfies Node<IAutoMovieModelConnection>]
         : []),
     ],
-    seat: {
-      id: "seat", kind: "seat", at: { part: "seat", align: { y: "max", z: "max" } },
+    seat: sitting({
+      id: "seat", at: { part: "seat", align: { y: "max", z: "max" } },
       width: q("seatWidth"), depth: q("seatDepth"), workingSeat: true,
       ...(form.back ? { back: q("backRise") } : {}),
       ...(form.holds ? { handholds: { left: "leftHold", right: "rightHold" } } : {}),
-    },
+    }),
     sites: [
       ...(form.back
         ? [{
-            id: "backRest", kind: "surface",
+            id: "backRest", 
             at: {
               part: "back-pad", align: { z: "max" },
               facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
@@ -140,7 +141,7 @@ export function declareMachineSeat(form: {
           } satisfies Node<IAutoMovieModelSite<Affordance>>]
         : []),
       ...sides.map(({ name, hold }): Node<IAutoMovieModelSite<Affordance>> => ({
-        id: hold, kind: "handle", symmetry: "round",
+        id: hold, symmetry: "round",
         at: {
           part: `hold-${name}`, axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },

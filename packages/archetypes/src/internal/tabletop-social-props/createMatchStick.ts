@@ -54,7 +54,6 @@ export function createMatchStick(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "stick",
@@ -68,7 +67,7 @@ export function createMatchStick(
       },
       {
         id: "head",
-        kind: "surface",
+        holds: { turnY: { type: "open" } },
         direction: "along",
         symmetry: "round",
         at: { part: "head", align: { y: "max" } },

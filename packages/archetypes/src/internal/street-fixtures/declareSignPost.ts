@@ -70,7 +70,6 @@ export function declareSignPost(
     sites: touching([
       {
         id: "face",
-        kind: "surface",
         at: {
           part: "sign",
           align: { z: "max" },
@@ -80,7 +79,6 @@ export function declareSignPost(
       },
       {
         id: "post",
-        kind: "bar",
         symmetry: "half",
         at: {
           part: "post",

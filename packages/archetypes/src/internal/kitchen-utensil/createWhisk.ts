@@ -124,7 +124,6 @@ export function createWhisk(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "handle",
@@ -138,7 +137,6 @@ export function createWhisk(
       },
       {
         id: "workingFace",
-        kind: "surface",
         direction: "along",
         at: {
           part: "handle",

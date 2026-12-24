@@ -47,7 +47,6 @@ test("grounds a pole on each panel edge, topping the panel, and grips each pole'
     const poleY = archetypeExtent(reader, "y", [pole]);
     const grip = publication.model.affordances.find(({ id }) => id === site);
     assert.ok(grip);
-    assert.equal(grip.kind, "handle");
     close(poleX.size, 0.034, `${pole} diameter`);
     close((poleX.low + poleX.high) / 2, edge, `${pole} on its panel edge`);
     close(archetypeExtent(reader, "z", [pole]).high, archetypeExtent(reader, "z", ["panel"]).low, "front tangent");

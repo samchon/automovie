@@ -68,7 +68,6 @@ export function createPaletteArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "board",
@@ -82,7 +81,6 @@ export function createPaletteArchetype(
       },
       {
         id: "face",
-        kind: "surface",
         at: {
           part: "board",
           axes: "model",

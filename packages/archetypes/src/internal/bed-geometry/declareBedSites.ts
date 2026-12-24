@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
+import { sitting } from "../contact-surfaces/sitting";
 
 /** One sleeping surface and the two outward facing seats on its long edges. */
 export function declareBedSites(
@@ -15,14 +16,12 @@ export function declareBedSites(
   return [
     {
       id: "top",
-      kind: "surface",
       at: { part: mattress, align: { y: "max" } },
       width,
       depth: length,
     },
-    {
+    sitting({
       id: "leftSide",
-      kind: "seat",
       at: {
         part: mattress,
         align: { x: "max", y: "max" },
@@ -30,10 +29,9 @@ export function declareBedSites(
       },
       width: length,
       depth: half,
-    },
-    {
+    }),
+    sitting({
       id: "rightSide",
-      kind: "seat",
       at: {
         part: mattress,
         align: { x: "min", y: "max" },
@@ -41,6 +39,6 @@ export function declareBedSites(
       },
       width: length,
       depth: half,
-    },
+    }),
   ];
 }

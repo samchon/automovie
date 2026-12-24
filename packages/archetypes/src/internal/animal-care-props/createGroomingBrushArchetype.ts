@@ -123,7 +123,6 @@ export function createGroomingBrushArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: { part: "back", align: { y: "max" } },
         grip: "power",
@@ -131,7 +130,6 @@ export function createGroomingBrushArchetype(
       },
       {
         id: "face",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "bristles",

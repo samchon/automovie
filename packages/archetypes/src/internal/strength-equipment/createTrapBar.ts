@@ -89,7 +89,6 @@ export function createTrapBar(
     side: 1 | -1,
   ): Node<IAutoMovieModelSite<Affordance>> => ({
     id,
-    kind: "handle",
     symmetry: "round",
     at: {
       part,

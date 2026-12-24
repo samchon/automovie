@@ -56,7 +56,6 @@ export function declareHandhold(
       sites: touching([
         {
           id: "pole",
-          kind: "bar",
           symmetry: "round",
           at: {
             part: "pole",
@@ -181,7 +180,6 @@ export function declareHandhold(
     sites: touching([
       {
         id: "rail",
-        kind: "bar",
         symmetry: "round",
         at: {
           part: "rail",
@@ -194,7 +192,6 @@ export function declareHandhold(
       },
       {
         id: "strap",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "grip",

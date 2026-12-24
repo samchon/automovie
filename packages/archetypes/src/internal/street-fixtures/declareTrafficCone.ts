@@ -116,7 +116,6 @@ export function declareTrafficCone(
     sites: touching([
       {
         id: "top",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: `cone-${bands.length}`,

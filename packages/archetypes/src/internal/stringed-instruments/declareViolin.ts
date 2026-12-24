@@ -109,7 +109,6 @@ export function declareViolin(
       ),
       {
         id: "neck",
-        kind: "bar",
         symmetry: "half",
         at: {
           part: "neck",

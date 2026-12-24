@@ -91,14 +91,12 @@ export function declareVesselWell(
     sites: [
       {
         id: "edge",
-        kind: "surface",
         at: { part: null, offset: { y: height } },
         width: quantity("diameter"),
         depth: quantity("diameter"),
       },
       {
         id: "inside",
-        kind: "surface",
         at: { part: "floor", align: { y: "max" } },
         materialPart: "floor",
         // The rim's arcs stand on the wall, not on the floor.
@@ -117,7 +115,6 @@ export function declareVesselWell(
         Dimension
       > => ({
         id: `rest-${index}`,
-        kind: "surface",
         at: {
           part: null,
           offset: { y: sum<Dimension>(floor, scaled(1 - cut, tall)) },

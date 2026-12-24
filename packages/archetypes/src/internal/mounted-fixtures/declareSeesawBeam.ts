@@ -11,6 +11,7 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { SEESAW_BEAM_UNITS } from "./SEESAW_BEAM_UNITS";
+import { sitting } from "../contact-surfaces/sitting";
 
 type Dimension = AutoMovieArchetypeSeesaw.BeamDimension;
 type Element = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
@@ -165,9 +166,8 @@ export function declareSeesawBeam(
     ],
     sites: touching(ENDS.flatMap(
       ({ seat, bar, left, right, end, tip }): Site[] => [
-        {
+        sitting({
           id: seat,
-          kind: "seat",
           // At the seat's inboard edge, where the rider's legs come over it.
           at: {
             part: "beam",
@@ -180,7 +180,7 @@ export function declareSeesawBeam(
           },
           width: dim("seatWidth"),
           depth: dim("seatDepth"),
-        },
+        }),
         ...(
           [
             { id: left, side: -end },
@@ -189,7 +189,6 @@ export function declareSeesawBeam(
         ).map(
           ({ id, side }): Site => ({
             id,
-            kind: "handle",
             symmetry: "round",
             grip: "power",
             at: {

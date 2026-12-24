@@ -496,7 +496,6 @@ export function createEspressoMachine(
     sites: touching([
       {
         id: "groupHead",
-        kind: "surface",
         at: {
           part: null,
           offset: { y: groupBottom, z: spout },
@@ -508,7 +507,6 @@ export function createEspressoMachine(
       },
       {
         id: "portafilterGrip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: null,
@@ -525,7 +523,6 @@ export function createEspressoMachine(
       },
       {
         id: "cupTray",
-        kind: "surface",
         at: {
           part: null,
           offset: { y: trayTop, z: difference(halfDepth, halfTray) },

@@ -188,10 +188,9 @@ export function declarePercussionLock(
       },
     ],
     sites: [
-      { id: "nipple", kind: "socket", at: top },
+      { id: "nipple", at: top },
       {
         id: "hammer",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "hammer-spur",

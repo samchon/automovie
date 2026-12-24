@@ -84,7 +84,6 @@ export function declareStageShaftHead(
     sites: [
       {
         id: "tip",
-        kind: "surface",
         direction: "along",
         at: { part: null, offset: { y: height } },
       },
@@ -92,13 +91,11 @@ export function declareStageShaftHead(
         ? ([
             {
               id: "edge",
-              kind: "surface",
               direction: "normal",
               at: { part: "sideOrnament", station: { edge: 2, at: 0.5 } },
             },
             {
               id: "rear",
-              kind: "surface",
               direction: "normal",
               at: {
                 part: "hook",

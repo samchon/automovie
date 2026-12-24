@@ -146,7 +146,6 @@ export function createPayStationArchetype(
       ...declareServiceSides(),
       {
         id: "face",
-        kind: "surface",
         at: { part: "display", align: { z: "max" }, facing: { out } },
         width: display.width,
         depth: display.height,
@@ -160,7 +159,6 @@ export function createPayStationArchetype(
           IAutoMovieModelSite<AutoMovieArchetypePayStation.Affordance>
         > => ({
           id,
-          kind: "socket",
           at: {
             part: null,
             offset: { x, y: middle(y), z: face },

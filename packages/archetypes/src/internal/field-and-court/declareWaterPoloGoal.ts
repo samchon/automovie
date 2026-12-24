@@ -255,7 +255,7 @@ export function declareWaterPoloGoal(
       },
     ],
     sites: touching([
-      { id: "mouth", kind: "aperture", at: { part: null }, width, height },
+      { id: "mouth", at: { part: null }, width, height },
     ]),
     physics: { mass, material: "composite", acoustic: "metal" },
   };

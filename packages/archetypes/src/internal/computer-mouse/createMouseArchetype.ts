@@ -106,7 +106,6 @@ export function createMouseArchetype(
       sites: touching([
         {
           id: "padSurface",
-          kind: "surface",
           direction: "normal",
           at: {
             part: "pad",
@@ -251,7 +250,6 @@ export function createMouseArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           ...onTop("body", 0, -0.1),
@@ -263,7 +261,6 @@ export function createMouseArchetype(
       },
       {
         id: "palmRest",
-        kind: "surface",
         direction: "normal",
         at: {
           ...onTop("body", 0, -0.15),
@@ -274,7 +271,6 @@ export function createMouseArchetype(
       },
       {
         id: "baseSlide",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "body",

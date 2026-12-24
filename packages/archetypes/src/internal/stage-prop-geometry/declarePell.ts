@@ -121,7 +121,6 @@ export function declarePell(
     sites: touching([
       {
         id: "target",
-        kind: "surface",
         at: {
           part: null,
           offset: { y: scaled(0.5, height), z: radius },
@@ -130,7 +129,7 @@ export function declarePell(
         width: diameter,
         depth: height,
       },
-      { id: "top", kind: "surface", at: { part: "post", align: { y: "max" } } },
+      { id: "top", at: { part: "post", align: { y: "max" } } },
     ]),
     physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };

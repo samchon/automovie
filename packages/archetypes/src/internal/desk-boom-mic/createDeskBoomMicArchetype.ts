@@ -289,7 +289,6 @@ export function createDeskBoomMicArchetype(
     sites: touching([
       {
         id: "deskClamp",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "topJaw",
@@ -301,7 +300,6 @@ export function createDeskBoomMicArchetype(
       },
       {
         id: "armGrip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "lowerArm",
@@ -315,13 +313,11 @@ export function createDeskBoomMicArchetype(
       },
       {
         id: "micClip",
-        kind: "socket",
         at: { part: "shockRing", axes: "model", facing: forward },
         rides: "headTilt",
       },
       {
         id: "popFilterFace",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "popFilter",

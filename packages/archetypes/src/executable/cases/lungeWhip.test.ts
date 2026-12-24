@@ -45,7 +45,6 @@ describe("a lunge whip", (): void => {
     const grip = whip.model.affordances.find(({ id }) => id === "grip")!;
     const [low, high] = span("handle", "y");
     const front: number = span("handle", "z")[1];
-    assert.equal(grip.kind, "handle");
     assert.ok(Math.abs(low) <= 1e-12, `butt at ${low}`);
     assert.ok(Math.abs(grip.frame.translation.x) <= 1e-12);
     assert.ok(Math.abs(grip.frame.translation.y - high / 2) <= 1e-12);

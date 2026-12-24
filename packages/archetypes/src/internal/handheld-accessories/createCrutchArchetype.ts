@@ -150,7 +150,6 @@ export function createCrutchArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "handle",
@@ -163,13 +162,12 @@ export function createCrutchArchetype(
       },
       {
         id: "tip",
-        kind: "surface",
         at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
       },
       {
         // Its radius is what the cuff and the leaning post leave clear.
         id: "cuff",
-        kind: "circular-aperture",
+        passes: "circle",
         at: {
           part: "cuff",
           axes: "model",

@@ -104,14 +104,12 @@ describe("AutoMovieArchetypeStageBladeCarrier", (): void => {
         );
 
         const mouth = built.model.affordances.find(({ id }) => id === "mouth")!;
-        assert.equal(mouth.kind, "socket");
         near(mouth.frame.translation.x, (throat.x.low + throat.x.high) / 2, `${label} mouth x`);
         near(mouth.frame.translation.y, throat.y.high, `${label} mouth on the throat's top`);
         near(mouth.frame.translation.z, (throat.z.low + throat.z.high) / 2, `${label} mouth z`);
         near(out(built, "mouth").y, 1, `${label} mouth faces up`);
 
         const belt = built.model.affordances.find(({ id }) => id === "belt")!;
-        assert.equal(belt.kind, "hook");
         near(belt.frame.translation.x, throat.x.low, `${label} hook on the throat's wearer face`);
         near(belt.frame.translation.y, (throat.y.low + throat.y.high) / 2, `${label} hook at the throat's middle`);
         near(belt.frame.translation.z, (throat.z.low + throat.z.high) / 2, `${label} hook z`);

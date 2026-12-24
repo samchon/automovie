@@ -315,7 +315,6 @@ export function createUmbrellaArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "handle",
@@ -329,7 +328,6 @@ export function createUmbrellaArchetype(
         ? [
             {
               id: "canopy" as const,
-              kind: "surface" as const,
               at: NOTCH,
               width: canopy,
               depth: canopy,

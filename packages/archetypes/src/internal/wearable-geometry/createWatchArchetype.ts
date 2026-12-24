@@ -58,7 +58,6 @@ export function createWatchArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "case",
@@ -69,7 +68,6 @@ export function createWatchArchetype(
       },
       {
         id: "face",
-        kind: "surface",
         direction: "normal",
         at: { part: "case", align: { y: "max" } },
         width,
@@ -77,7 +75,6 @@ export function createWatchArchetype(
       },
       {
         id: "bezel",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "case",
@@ -89,7 +86,6 @@ export function createWatchArchetype(
       },
       {
         id: "wear",
-        kind: "socket",
         at: {
           ...strap.wear,
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },

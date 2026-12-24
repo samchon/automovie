@@ -20,6 +20,7 @@ import { BOAT_VEHICLE } from "./BOAT_VEHICLE";
 import type { BoatOars } from "./BoatOars";
 import type { IBoatOarStation } from "./IBoatOarStation";
 import { declareBoatOars } from "./declareBoatOars";
+import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * The hull's upright sides over a flat bottom of the same outline, its boards
@@ -249,14 +250,12 @@ export function declareBoat({
     sites: touching([
       {
         id: "floor",
-        kind: "surface",
         at: { part: "floor", align: { y: "max" } },
         width: floorWidth,
         depth: floorLength,
       },
       {
         id: "gunwale",
-        kind: "bar",
         symmetry: "round",
         at: {
           part: "gunwale",
@@ -269,13 +268,11 @@ export function declareBoat({
       },
       {
         id: "bow",
-        kind: "ledge",
         at: { part: "stem", align: { y: "max" }, offset: { z: scaled(-0.5, ledge) } },
         length: ledge,
       },
       {
         id: "stern",
-        kind: "ledge",
         at: { part: aft, align: { y: "max" }, offset: { z: scaled(0.5, ledge) } },
         length: kind === "canoe" ? ledge : breadth,
       },
@@ -289,9 +286,8 @@ export function declareBoat({
         }): IAutoMovieModelDeclaration.INode<
           IAutoMovieModelSite<Affordance>,
           Dimension
-        > => ({
+        > => (sitting({
           id: seatId,
-          kind: "seat",
           at: {
             part: `seat-${seatId}`,
             align: { y: "max", z: faces === "bow" ? "max" : "min" },
@@ -314,7 +310,7 @@ export function declareBoat({
             ) as [BoatAnchor, BoatAnchor],
           },
           ...(oared && works !== undefined ? { workingSeat: true } : {}),
-        }),
+        })),
       ),
       ...(oars.sites ?? []),
     ]),

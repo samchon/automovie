@@ -63,14 +63,12 @@ export function declareJumpPit(
     sites: touching([
       {
         id: "board",
-        kind: "surface",
         at: { part: "board", align: { y: "max" } },
         width: boardLength,
         depth: boardWidth,
       },
       {
         id: "sand",
-        kind: "surface",
         at: { part: "sand", align: { y: "max" } },
         width,
         depth: length,

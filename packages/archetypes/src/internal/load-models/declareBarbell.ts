@@ -158,7 +158,7 @@ export function declareBarbell(
     })),
     sites: touching(sides.flatMap(({ site, sleeve, spin, end, side }): Site[] => [
       {
-        id: site, kind: "handle", symmetry: "round",
+        id: site, symmetry: "round",
         at: {
           ...along(scaled(0.5 * side, grip)),
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
@@ -166,7 +166,7 @@ export function declareBarbell(
         grip: "power", aperture: diameter, length: hand,
       },
       {
-        id: sleeve, kind: "socket",
+        id: sleeve, 
         at: {
           part: null,
           offset: { x: { operator: "*", left: side, right: seat } },
@@ -176,7 +176,7 @@ export function declareBarbell(
         rides: spin,
       },
       {
-        id: end, kind: "socket",
+        id: end, 
         at: {
           part: null,
           offset: { x: { operator: "*", left: side * 0.5, right: length } },

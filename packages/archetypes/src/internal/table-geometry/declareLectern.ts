@@ -74,14 +74,12 @@ export function declareLectern(
     sites: touching([
       {
         id: "top",
-        kind: "surface",
         at: { part: "surface", align: { y: "max" } },
         width,
         depth,
       },
       {
         id: "face",
-        kind: "ledge",
         at: { part: "surface", align: { y: "max", z: "max" } },
         length: width,
       },

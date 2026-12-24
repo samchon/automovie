@@ -163,7 +163,6 @@ export function createBelt(
     sites: touching([
       {
         id: "buckle",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "buckle",
@@ -175,7 +174,6 @@ export function createBelt(
       },
       {
         id: "pin",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "pin",
@@ -188,7 +186,6 @@ export function createBelt(
       },
       {
         id: "tongueTip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: null,
@@ -200,7 +197,6 @@ export function createBelt(
       },
       {
         id: "strapLoops",
-        kind: "socket",
         at: {
           part: null,
           offset: { x: keeper, y: scaled(1.5, thickness) },
@@ -209,7 +205,6 @@ export function createBelt(
       },
       {
         id: "wear",
-        kind: "socket",
         at: {
           part: null,
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },

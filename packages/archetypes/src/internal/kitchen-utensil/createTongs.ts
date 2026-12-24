@@ -58,7 +58,6 @@ export function createTongs(
   });
   const tipFace = (side: 1 | -1): Node<IAutoMovieModelSite<Affordance>> => ({
     id: side > 0 ? "leftTip" : "rightTip",
-    kind: "surface",
     direction: "normal",
     at: {
       part: side > 0 ? "tipLeft" : "tipRight",
@@ -187,7 +186,6 @@ export function createTongs(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: null,
@@ -202,7 +200,6 @@ export function createTongs(
       },
       {
         id: "tips",
-        kind: "bar",
         symmetry: "half",
         at: { part: null, offset: { x: scaled(-1, half), y, z: length } },
         to: { part: null, offset: { x: half, y, z: length } },

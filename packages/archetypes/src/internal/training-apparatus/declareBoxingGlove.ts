@@ -116,12 +116,10 @@ export function declareBoxingGlove(
     sites: touching([
       {
         id: "wear",
-        kind: "socket",
         at: { part: "fist", facing: { out: { x: 0, y: 0, z: -1 }, along } },
       },
       {
         id: "face",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "fist",

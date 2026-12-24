@@ -103,7 +103,6 @@ export function createCyclingHelmetArchetype(
         ({ id, sign }) =>
           ({
             id,
-            kind: "handle",
             symmetry: "none",
             at: {
               part: "shell-wall",
@@ -146,7 +145,6 @@ export function createCyclingHelmetArchetype(
       ),
       {
         id: "wear",
-        kind: "socket",
         at: {
           part: null,
           offset: { y: dome },

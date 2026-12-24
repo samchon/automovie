@@ -54,7 +54,6 @@ export function declarePoolWater(
     sites: touching([
       {
         id: "water",
-        kind: "surface",
         at: { part: null },
         width,
         depth: length,

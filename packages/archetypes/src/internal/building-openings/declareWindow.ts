@@ -239,7 +239,6 @@ export function declareWindow(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "handle",
@@ -252,13 +251,11 @@ export function declareWindow(
       },
       {
         id: "sill",
-        kind: "ledge",
         at: { part: "wall", align: { y: "max", z: "max" } },
         length: width,
       },
       {
         id: "aperture",
-        kind: "aperture",
         at: {
           part: "wall",
           align: { y: "max" },

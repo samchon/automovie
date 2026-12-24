@@ -434,7 +434,6 @@ export function createStageJacketArchetype(
         }): Node<IAutoMovieModelSite<AutoMovieArchetypeStageJacket.Affordance>>[] => [
           {
             id: `${side}SleeveOpening`,
-            kind: "aperture",
             at: {
               part: `${side}-sleeve-front`,
               align: { y: "max", z: "min" },
@@ -445,7 +444,6 @@ export function createStageJacketArchetype(
           },
           {
             id: `${side}SleeveExit`,
-            kind: "socket",
             at: {
               part: null,
               offset: { x: center, y: shoulder },
@@ -460,7 +458,6 @@ export function createStageJacketArchetype(
           sign,
         }): Node<IAutoMovieModelSite<AutoMovieArchetypeStageJacket.Affordance>> => ({
           id,
-          kind: "handle",
           symmetry: "round",
           at: {
             part: stripe,
@@ -484,7 +481,6 @@ export function createStageJacketArchetype(
           return [
             {
               id: `lapel${suffix}`,
-              kind: "handle",
               symmetry: "none",
               at: {
                 part: `${side}-front`,
@@ -497,7 +493,6 @@ export function createStageJacketArchetype(
             },
             {
               id: `frontEdge${suffix}`,
-              kind: "handle",
               symmetry: "none",
               at: {
                 part: `${side}-front`,
@@ -510,7 +505,6 @@ export function createStageJacketArchetype(
             },
             {
               id: `pocket${suffix}`,
-              kind: "aperture",
               at: {
                 part: `${side}-front`,
                 align: { z: "max" },
@@ -525,7 +519,6 @@ export function createStageJacketArchetype(
             },
             {
               id: `shoulderSeam${suffix}`,
-              kind: "handle",
               symmetry: "none",
               at: {
                 part: "back",
@@ -539,7 +532,7 @@ export function createStageJacketArchetype(
           ];
         },
       ),
-      { id: "wear", kind: "socket", at: { part: null } },
+      { id: "wear", at: { part: null } },
     ]),
     physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "soft" },
   };

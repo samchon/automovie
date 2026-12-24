@@ -90,7 +90,6 @@ export function declareLongGun(
           {
             // A spent case leaves here once the breech block is back.
             id: "ejection",
-            kind: "socket",
             at: {
               part: null,
               offset: {
@@ -223,7 +222,6 @@ export function declareLongGun(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "grip",
@@ -236,7 +234,6 @@ export function declareLongGun(
       },
       {
         id: "foreEnd",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "fore-end",
@@ -250,7 +247,6 @@ export function declareLongGun(
       },
       {
         id: "butt",
-        kind: "surface",
         at: {
           part: "stock",
           facing: { out: { x: 0, y: 0, z: -1 } },
@@ -260,19 +256,16 @@ export function declareLongGun(
       },
       {
         id: "muzzle",
-        kind: kind === "musket" ? "socket" : "surface",
         direction: "along",
         at: { ...muzzle, facing: { out: { x: 0, y: 0, z: 1 } } },
         depth: kind === "musket" ? difference(barrel, build.plug) : undefined,
       },
       {
         id: "sight",
-        kind: "surface",
         at: { ...rear, offset: { y: sightHeight }, facing: up },
       },
       {
         id: "frontSight",
-        kind: "surface",
         at: { ...muzzle, offset: { y: sightHeight }, facing: up },
       },
       ...port,

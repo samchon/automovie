@@ -136,7 +136,6 @@ export function declareCue(
       ? ([
           {
             id: "butt",
-            kind: "handle",
             symmetry: "round",
             at: {
               part: "butt",
@@ -155,7 +154,6 @@ export function declareCue(
       ? ([
           {
             id: "shaft",
-            kind: "bar",
             symmetry: "round",
             at: {
               part: "shaft",
@@ -177,7 +175,6 @@ export function declareCue(
           },
           {
             id: "tip",
-            kind: "socket",
             direction: "along",
             at: {
               part: "tip",

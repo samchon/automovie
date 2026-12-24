@@ -152,23 +152,20 @@ export function createLiddedCaseArchetype(
     sites: touching([
       {
         id: "inside",
-        kind: "cavity",
         at: { part: "floor", align: { y: "max" } },
         ...inner,
         gate: "hinge",
         retention: "lid-closed",
       },
-      { id: "top", kind: "stack-top", at: { part: "lid", align: { y: "max" } } },
+      { id: "top", outline: "face", at: { part: "lid", align: { y: "max" } } },
       {
         id: "label",
-        kind: "surface",
         at: { part: "lid", align: { y: "max" } },
         width,
         depth,
       },
       {
         id: "lid",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "lid",
@@ -185,7 +182,6 @@ export function createLiddedCaseArchetype(
           side,
         ): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeLiddedCase.Affordance>, Dimension> => ({
           id: side.id,
-          kind: "handle",
           symmetry: "none",
           at: {
             part: side.id,

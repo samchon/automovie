@@ -213,7 +213,6 @@ describe("a horse's tack", (): void => {
     assert.equal(seat.astride, undefined);
     assert.ok(!ids(model).includes("rightStirrup"));
     assert.ok(at(model, "leftStirrup").x > 0);
-    assert.equal(model.affordance("fixedHead").kind, "bar");
     assert.ok(at(model, "fixedHead").x > 0);
     const leaping = model.affordance("leapingHead");
     assert.ok(leaping.length! > 0);
@@ -224,7 +223,6 @@ describe("a horse's tack", (): void => {
   test("gives a surcingle two handles over a pad with the seat at its front", (): void => {
     const model = horse("surcingle", 93);
     mirrored(at(model, "leftHandle"), at(model, "rightHandle"), "handles");
-    assert.equal(model.affordance("leftHandle").kind, "handle");
     const pad = model.affordance("pad");
     near(pad.frame.translation.x, 0, "pad");
     const seat = at(model, "seat");
@@ -274,7 +272,6 @@ describe("a horse's tack", (): void => {
   test("lays a harness level and mirrored with its hitch at the pad's station", (): void => {
     const model = horse("harness", 101);
     const hitch = model.affordance("hitch");
-    assert.equal(hitch.kind, "hook");
     near(placed(model, "pad").z, hitch.frame.translation.z, "pad station");
     mirrored(placed(model, "tug-left"), placed(model, "tug-right"), "tugs");
     mirrored(

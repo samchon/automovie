@@ -22,6 +22,7 @@ import { declareWheelchairFrame } from "./declareWheelchairFrame";
 import { declareWheelchairWheels } from "./declareWheelchairWheels";
 import { drawWheelchair } from "./drawWheelchair";
 import { measureWheelchair } from "./measureWheelchair";
+import { sitting } from "../contact-surfaces/sitting";
 
 type Dimension = AutoMovieArchetypeWheelchair.Dimension;
 type Affordance = AutoMovieArchetypeWheelchair.Affordance;
@@ -195,20 +196,18 @@ export function createWheelchairArchetype(
       ),
     ]),
     sites: touching([
-      {
+      sitting({
         id: "seat",
-        kind: "seat",
         at: { part: null, offset: { y: seatHeight, z: seatDepth } },
         materialPart: "seat",
         depth: seatDepth,
         width: seatWidth,
         back: backHeight,
         footrests: { left: "leftFootplate", right: "rightFootplate" },
-      },
+      }),
       ...WHEELCHAIR_SIDES.map(({ side }) => ({
         // Along the grip, which runs fore and aft.
         id: `${side}Handle` as const,
-        kind: "handle" as const,
         symmetry: "round" as const,
         at: {
           part: `handle-${side}`,
@@ -222,7 +221,6 @@ export function createWheelchairArchetype(
       })),
       ...WHEELCHAIR_SIDES.map(({ side }) => ({
         id: `${side}Arm` as const,
-        kind: "bar" as const,
         symmetry: "round" as const,
         at: {
           part: `arm-${side}`,

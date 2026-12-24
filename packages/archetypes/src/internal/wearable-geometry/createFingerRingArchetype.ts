@@ -100,7 +100,6 @@ export function createFingerRingArchetype(
           Dimension
         > => ({
           id,
-          kind: "handle",
           symmetry: "none",
           at: {
             part: null,
@@ -113,7 +112,6 @@ export function createFingerRingArchetype(
       ),
       {
         id: "wear",
-        kind: "socket",
         at: { part: null, facing: { out: FINGER } },
         depth: wire,
       },

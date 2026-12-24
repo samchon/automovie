@@ -155,7 +155,6 @@ export function createTakeawayCup(
   const sites: Node<IAutoMovieModelSite<Affordance>>[] = [
     {
       id: "body",
-      kind: "handle",
       symmetry: "round",
       at: {
         part: null,
@@ -174,7 +173,6 @@ export function createTakeawayCup(
       : [
           {
             id: "lip",
-            kind: "surface",
             direction: "normal",
             at: {
               part: null,
@@ -185,7 +183,6 @@ export function createTakeawayCup(
           } satisfies Node<IAutoMovieModelSite<Affordance>>,
           {
             id: "mouth",
-            kind: "aperture",
             at: { part: null, offset: { y: height } },
             width: scaled(2, difference<Dimension>(rimRadius, wall)),
             height: scaled(2, difference<Dimension>(rimRadius, wall)),
@@ -195,7 +192,6 @@ export function createTakeawayCup(
       ? [
           {
             id: "strawTip",
-            kind: "surface",
             direction: "along",
             at: { part: "straw", align: { y: "max" } },
           } satisfies Node<IAutoMovieModelSite<Affordance>>,

@@ -102,7 +102,6 @@ export function createShavingRazorArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "handle",
@@ -115,7 +114,6 @@ export function createShavingRazorArchetype(
       },
       {
         id: "face",
-        kind: "surface",
         direction: "normal",
         // At the blades' edges, which stand out of the cartridge.
         at: { part: "head", align: { y: "max" }, offset: { y: bladeRise } },

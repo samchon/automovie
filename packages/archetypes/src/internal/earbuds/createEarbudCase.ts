@@ -171,7 +171,6 @@ export function createEarbudCase(
       {
         // Held across its depth below the lid, which stays free.
         id: "caseGrip",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: null,
@@ -185,7 +184,6 @@ export function createEarbudCase(
       {
         // The flat front of the lid, between its bevelled corners.
         id: "lidPad",
-        kind: "surface",
         at: {
           part: null,
           offset: { y: scaled(0.5, sum(seam, roof)), z: halfDepth },
@@ -198,7 +196,6 @@ export function createEarbudCase(
       ...POCKETS.map(
         ({ id, x }): Node<IAutoMovieModelSite<Affordance>> => ({
           id,
-          kind: "socket",
           at: {
             part: null,
             offset: { x: scaled(0.25 * x, caseWidth), y: seam },

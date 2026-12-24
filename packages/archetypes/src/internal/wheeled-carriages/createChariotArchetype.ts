@@ -111,14 +111,12 @@ function declareChariot(spokes: number): ICartForm[] {
       sites: [
         {
           id: "floor",
-          kind: "surface",
           at: { part: "floor", align: { y: "max" } },
           width: d.floorWidth,
           depth: d.floorDepth,
         },
         {
           id: "edge",
-          kind: "bar",
           symmetry: "round",
           at: { part: "rim", ...UPRIGHT },
           grip: "power",
@@ -127,7 +125,6 @@ function declareChariot(spokes: number): ICartForm[] {
         },
         {
           id: "coupling",
-          kind: "hook",
           at: { part: "pole", align: { y: "max" }, ...UPRIGHT },
         },
       ],

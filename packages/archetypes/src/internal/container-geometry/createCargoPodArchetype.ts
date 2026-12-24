@@ -173,7 +173,6 @@ export function createCargoPodArchetype(
       declareScenicSupport("inside", "base", ["base-wall"]),
       {
         id: "hatch",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "hatch-grip",
@@ -187,7 +186,6 @@ export function createCargoPodArchetype(
         : ([
             {
               id: "mount",
-              kind: "socket",
               direction: "along",
               at: { part: null },
             },

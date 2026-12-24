@@ -66,7 +66,6 @@ export function createBowtie(
   const wingGrip = (id: "wingLeft" | "wingRight", sign: 1 | -1) =>
     ({
       id,
-      kind: "handle",
       symmetry: "half",
       at: {
         part: null,
@@ -168,7 +167,6 @@ export function createBowtie(
     sites: touching([
       {
         id: "wear",
-        kind: "socket",
         at: {
           part: null,
           offset: collar,
@@ -177,7 +175,6 @@ export function createBowtie(
       },
       {
         id: "knot",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: null,

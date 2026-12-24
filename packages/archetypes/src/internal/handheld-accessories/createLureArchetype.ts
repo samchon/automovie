@@ -96,7 +96,6 @@ export function createLureArchetype(
     sites: touching([
       {
         id: "eye",
-        kind: "socket",
         at: {
           part: "body",
           align: { y: "max" },

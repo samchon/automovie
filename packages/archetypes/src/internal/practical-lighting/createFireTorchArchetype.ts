@@ -54,7 +54,6 @@ export function createFireTorchArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "shaft",
@@ -66,7 +65,6 @@ export function createFireTorchArchetype(
       },
       {
         id: "light",
-        kind: "socket",
         direction: "along",
         at: { part: "head", align: { y: "max" } },
       },

@@ -122,14 +122,14 @@ export function createWristRoller(
     ],
     sites: touching([
       ...hands.map(({ id, side }): Node<IAutoMovieModelSite<Affordance>> => ({
-        id, kind: "handle", symmetry: "round", rides: "turn",
+        id, symmetry: "round", rides: "turn",
         at: {
           part: null, offset: { x: scaled(side, sum(middle, scaled(0.5, hand))) },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
         grip: "power", aperture: diameter, length: hand,
       })),
-      { id: "load", kind: "hook", rides: "raise", at: { part: null, offset: { y: hook, z: wound } } },
+      { id: "load", rides: "raise", at: { part: null, offset: { y: hook, z: wound } } },
     ]),
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };

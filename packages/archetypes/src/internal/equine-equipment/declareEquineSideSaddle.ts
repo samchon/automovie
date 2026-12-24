@@ -4,6 +4,7 @@ import type { IEquineTackProps } from "./IEquineTackProps";
 import { declareEquineReins } from "./declareEquineReins";
 import { declareEquineStirrup } from "./declareEquineStirrup";
 import { placeEquineBack } from "./placeEquineBack";
+import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * The side saddle: a flat seat, its two heads, one stirrup on the near side and
@@ -62,9 +63,8 @@ export function declareEquineSideSaddle(
         },
       ],
       sites: [
-        {
+        sitting({
           id: "seat",
-          kind: "seat",
           at: {
             part: "saddle",
             align: { x: "max", y: "max" },
@@ -74,10 +74,9 @@ export function declareEquineSideSaddle(
           depth: half + spine,
           width: d.seatSize / 2,
           footrests: { left: "leftStirrup" },
-        },
+        }),
         {
           id: "fixedHead",
-          kind: "bar",
           symmetry: "round",
           at: {
             part: "fixed-head",
@@ -90,7 +89,6 @@ export function declareEquineSideSaddle(
         },
         {
           id: "leapingHead",
-          kind: "bar",
           symmetry: "round",
           // Along the bar from its start to its end, the palm under it.
           at: {

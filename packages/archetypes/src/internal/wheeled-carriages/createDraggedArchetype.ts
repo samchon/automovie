@@ -130,7 +130,6 @@ export function createDraggedArchetype(
       ...(form.sites ?? []),
       {
         id: "coupling",
-        kind: "hook",
         at: { part: null, offset: { y: form.hitch, z: scaled(0.5, LENGTH) } },
       },
     ]),
@@ -225,7 +224,6 @@ function declarePlough(): IForm {
       ...SIDES.map(
         ({ side, sign }): Site => ({
           id: `${side}Handle`,
-          kind: "bar",
           symmetry: "round",
           at: { part: null, offset: grip(sign) },
           grip: "power",
@@ -235,7 +233,6 @@ function declarePlough(): IForm {
       ),
       {
         id: "share",
-        kind: "surface",
         at: { part: "share", align: { y: "min" } },
         width: WIDTH,
         depth: shareLength,
@@ -365,7 +362,6 @@ function declareSledge(): IForm {
     sites: [
       {
         id: "bed",
-        kind: "surface",
         at: { part: "bed", align: { y: "max" } },
         width: WIDTH,
         depth: BED_LENGTH,

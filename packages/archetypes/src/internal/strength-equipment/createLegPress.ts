@@ -251,7 +251,7 @@ export function createLegPress(
         { side, foot, peg },
       ): Node<IAutoMovieModelSite<Affordance>>[] => [
         {
-          id: foot, kind: "surface",
+          id: foot, 
           at: {
             part: "foot-plate", align: { z: "min" }, offset: { x: scaled(side * 0.25, q("plateWidth")) },
             facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
@@ -259,7 +259,7 @@ export function createLegPress(
           width: halfPlate, depth: q("plateHeight"), rides: "press",
         },
         {
-          id: peg, kind: "socket", rides: "press",
+          id: peg, rides: "press",
           at: {
             part: "pegs", offset: { y: scaled(side, seated) },
             facing: { out: { x: 0, y: side, z: 0 }, along: { x: 1, y: 0, z: 0 } },

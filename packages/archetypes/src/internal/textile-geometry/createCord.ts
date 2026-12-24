@@ -93,7 +93,6 @@ export function createCord(
     sites: touching([
       {
         id: "firstEnd",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "line",
@@ -106,7 +105,6 @@ export function createCord(
       },
       {
         id: "secondEnd",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "line",

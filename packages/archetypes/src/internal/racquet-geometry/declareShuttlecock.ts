@@ -153,7 +153,6 @@ export function declareShuttlecock(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "cork",
@@ -166,7 +165,6 @@ export function declareShuttlecock(
       },
       {
         id: "face",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "cork",

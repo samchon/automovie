@@ -30,7 +30,6 @@ export function createVaseArchetype(
       ...well.sites,
       {
         id: "body",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: null,

@@ -10,6 +10,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * Adds the office chair's swivel and recline joints and the sofa's and
@@ -96,9 +97,8 @@ function declareSoftSites(): readonly Site[] {
         ["rightCornerSeat", "min", 45],
       ] as const
     ).map(
-      ([id, x, turn]): Site => ({
+      ([id, x, turn]): Site => (sitting({
         id,
-        kind: "seat",
         at: {
           part: "seat",
           align: { x, y: "max", z: "min" },
@@ -109,11 +109,10 @@ function declareSoftSites(): readonly Site[] {
         width: size,
         depth: size,
         back: { dimension: "backHeight" },
-      }),
+      })),
     ),
     {
       id: "backTopDrape",
-      kind: "surface",
       at: {
         part: "back",
         align: { x: "center", y: "max", z: "center" },

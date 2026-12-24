@@ -9,6 +9,7 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { TREE_BREAST_HEIGHT } from "./TREE_BREAST_HEIGHT";
 import { TREE_FORMS } from "./TREE_FORMS";
+import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * A round trunk to the crown base, drawn limbs and leaves above it with an unseen
@@ -178,7 +179,6 @@ export function declareTree(
               sites: [
                 {
                   id: "branch",
-                  kind: "bar",
                   symmetry: "round",
                   materialPart: "branch",
                   at: {
@@ -192,9 +192,8 @@ export function declareTree(
                   radius: branchRadius,
                   bears: { rupture: limb.rupture, root: { part: null, reach: { z: radius } } },
                 },
-                {
+                sitting({
                   id: "seat",
-                  kind: "seat",
                   materialPart: "branch",
                   at: {
                     part: null,
@@ -207,7 +206,7 @@ export function declareTree(
                   width: branchDiameter,
                   depth: limb.seatOut,
                   bears: { rupture: limb.rupture, root: { part: null, reach: { z: radius } } },
-                },
+                }),
               ],
             },
           ],
@@ -228,7 +227,6 @@ export function declareTree(
         : [
             {
               id: "bole" as const,
-              kind: "bar" as const,
               symmetry: "round" as const,
               at: {
                 part: "trunk",
@@ -243,7 +241,6 @@ export function declareTree(
           ]),
       {
         id: "trunk",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "trunk",

@@ -172,7 +172,6 @@ export function declareStethoscope(
     sites: touching([
       {
         id: "chestpiece",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "diaphragm",
@@ -185,7 +184,6 @@ export function declareStethoscope(
       {
         // Fingers close round the neck between the bell and the diaphragm.
         id: "chestGrip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "chest",
@@ -197,7 +195,6 @@ export function declareStethoscope(
       },
       ...EARS.map(({ id }) => ({
         id,
-        kind: "socket" as const,
         direction: "along" as const,
         at: {
           part: id,
@@ -207,7 +204,6 @@ export function declareStethoscope(
       })),
       {
         id: "tubeRoot",
-        kind: "socket",
         at: {
           part: "yoke",
           axes: "model",
@@ -217,7 +213,6 @@ export function declareStethoscope(
       {
         // The middle of the tube, which goes across the nape.
         id: "neckDrape",
-        kind: "bar",
         symmetry: "round",
         at: {
           part: "stem",

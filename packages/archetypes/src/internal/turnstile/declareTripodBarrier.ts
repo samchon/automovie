@@ -94,7 +94,6 @@ export function declareTripodBarrier(): ITurnstileAssembly {
       {
         // A hand has room from where the arm leaves the hub's round head.
         id: "armBar",
-        kind: "bar",
         symmetry: "round",
         at: {
           part: "arm-0",
@@ -109,7 +108,6 @@ export function declareTripodBarrier(): ITurnstileAssembly {
       },
       {
         id: "passageCorridor",
-        kind: "aperture",
         at: { part: null },
         width: quantity<Dimension>("passageWidth"),
         height: quantity<Dimension>("cabinetHeight"),

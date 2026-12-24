@@ -94,7 +94,6 @@ export function createCardHand(
     sites: touching([
       {
         id: "pinch",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: null,
@@ -107,7 +106,6 @@ export function createCardHand(
       },
       {
         id: "slot",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: `card${last}`,

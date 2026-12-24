@@ -419,13 +419,12 @@ export function declarePadelCourt(
       },
     ],
     sites: touching([
-      { id: "net", kind: "socket", at: { part: null, offset: { y: net } } },
+      { id: "net", at: { part: null, offset: { y: net } } },
       {
         id: "end",
-        kind: "socket",
         at: { part: null, offset: { z: scaled(-1, end) } },
       },
-      { id: "far", kind: "socket", at: { part: null, offset: { z: end } } },
+      { id: "far", at: { part: null, offset: { z: end } } },
     ]),
     physics: { mass: quantity<Dimension>("mass"), material: "glass" },
   };

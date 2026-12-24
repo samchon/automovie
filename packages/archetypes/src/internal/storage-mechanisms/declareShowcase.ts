@@ -170,7 +170,7 @@ export function declareShowcase(
         sites: touching([
           {
             id: "shelf",
-            kind: "stack-top",
+            outline: "face",
             at: { part: "shelf", align: { y: "max" } },
           },
         ]),
@@ -242,20 +242,17 @@ export function declareShowcase(
     sites: touching([
       {
         id: "top",
-        kind: "surface",
         at: { part: "top", align: { y: "max" } },
         width: length,
         depth,
       },
       {
         id: "edge",
-        kind: "ledge",
         at: { part: "top", align: { y: "max", z: "max" } },
         length,
       },
       {
         id: "deck",
-        kind: "surface",
         at: { part: "base", align: { y: "max" } },
         width: clear,
         depth: difference(depth, scaled(2, post)),
@@ -263,7 +260,6 @@ export function declareShowcase(
       ...PANES.map(
         ({ part, grasp, sign }): Node<IAutoMovieModelSite<Id>> => ({
           id: grasp,
-          kind: "handle",
           symmetry: "none",
           at: {
             part,

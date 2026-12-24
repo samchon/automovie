@@ -291,7 +291,6 @@ export function createWheelServiceJack(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         at: {
           part: "crank-grip",
           axes: "model",
@@ -304,7 +303,6 @@ export function createWheelServiceJack(
       },
       {
         id: "saddle",
-        kind: "surface",
         at: { part: "saddle", align: { y: "max" } },
         width: saddleWidth,
         depth: saddleWidth,

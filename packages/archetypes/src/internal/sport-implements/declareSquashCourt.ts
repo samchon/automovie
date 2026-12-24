@@ -108,23 +108,19 @@ export function declareSquashCourt(
     sites: touching([
       {
         id: "face",
-        kind: "socket",
         at: { part: "frontWall", align: { z: "min" } },
       },
       {
         id: "back",
-        kind: "socket",
         at: { part: "backWall", align: { z: "max" } },
       },
       {
         // The top's edge toward the players.
         id: "tin",
-        kind: "socket",
         at: { part: "tin", align: { y: "max", z: "min" } },
       },
       {
         id: "t",
-        kind: "socket",
         at: {
           part: null,
           offset: { z: difference(front, quantity<Dimension>("short")) },

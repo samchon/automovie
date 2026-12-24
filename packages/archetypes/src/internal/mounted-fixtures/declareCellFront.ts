@@ -93,7 +93,6 @@ export function declareCellFront(
         sites: touching([
           {
             id: "bar",
-            kind: "bar",
             symmetry: "round",
             grip: "power",
             at: {

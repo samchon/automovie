@@ -53,7 +53,6 @@ export function createClipboardArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: { part: "board", align: { z: "max" } },
         grip: "precision",
@@ -62,7 +61,6 @@ export function createClipboardArchetype(
       },
       {
         id: "face",
-        kind: "surface",
         direction: "normal",
         at: { part: "board", align: { y: "max" } },
         width,

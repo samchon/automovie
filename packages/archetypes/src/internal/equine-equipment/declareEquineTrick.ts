@@ -65,7 +65,6 @@ export function declareEquineTrick(
     sites: [
       {
         id: "horn",
-        kind: "handle",
         symmetry: "round",
         at: { part: "horn", align: { y: "max" } },
         grip: "power",
@@ -77,7 +76,6 @@ export function declareEquineTrick(
           [
             {
               id: `${side}Handhold`,
-              kind: "handle",
               symmetry: "none",
               at: place(
                 sign * half,
@@ -90,7 +88,6 @@ export function declareEquineTrick(
             },
             {
               id: `${side}Strap`,
-              kind: "stirrup",
               at: { part: `strap-${side}`, align: { y: "max" }, ...UPRIGHT },
               width: own.loop,
               length: strap,
@@ -99,7 +96,6 @@ export function declareEquineTrick(
       ),
       {
         id: "hippodrome",
-        kind: "stirrup",
         at: place(0, top, 0),
         width: d.seatWidth,
         length: hippodrome,

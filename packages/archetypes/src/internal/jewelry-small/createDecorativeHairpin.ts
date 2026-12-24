@@ -122,7 +122,6 @@ export function createDecorativeHairpin(
     sites: touching([
       {
         id: "wearHair",
-        kind: "socket",
         at: {
           part: null,
           offset: { y: tube, z: length },
@@ -131,7 +130,6 @@ export function createDecorativeHairpin(
       },
       {
         id: "pinchGrip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "ornament",

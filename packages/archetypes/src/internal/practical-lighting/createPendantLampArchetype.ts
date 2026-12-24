@@ -102,7 +102,6 @@ export function createPendantLampArchetype(
       {
         // The shade's rim between finger and thumb, to still or turn it.
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "shade",
@@ -114,7 +113,6 @@ export function createPendantLampArchetype(
       },
       {
         id: "light",
-        kind: "socket",
         direction: "along",
         at: {
           part: "lid",
@@ -122,7 +120,7 @@ export function createPendantLampArchetype(
           facing: { out: { x: 0, y: -1, z: 0 } },
         },
       },
-      { id: "hook", kind: "hook", at: { part: null } },
+      { id: "hook", at: { part: null } },
     ]),
     ...(params.sway === undefined
       ? {}

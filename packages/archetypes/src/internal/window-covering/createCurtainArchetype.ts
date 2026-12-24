@@ -190,7 +190,6 @@ export function createCurtainArchetype(
     ({ name, way }): readonly Node<IAutoMovieModelSite<Affordance>>[] => [
       {
         id: `${name}DrawEdge`,
-        kind: "handle",
         symmetry: "none",
         at: {
           part: `${name}-hem`,
@@ -204,7 +203,6 @@ export function createCurtainArchetype(
       },
       {
         id: `${name}HemFoot`,
-        kind: "socket",
         at: {
           part: `${name}-hem`,
           align: { x: way === 1 ? "max" : "min", y: "min", z: "center" },
@@ -215,7 +213,6 @@ export function createCurtainArchetype(
       ...rings.map(
         (index): Node<IAutoMovieModelSite<Affordance>> => ({
           id: `${name}Hook${index}`,
-          kind: "socket",
           at: {
             part: `${name}-ring-${index}`,
             axes: "model",
@@ -276,7 +273,6 @@ export function createCurtainArchetype(
       ...sites,
       {
         id: "wand",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "wand",

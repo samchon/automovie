@@ -155,7 +155,6 @@ export function declareRing(
     sites: touching([
       ...corners.map((corner) => ({
         id: corner.id,
-        kind: "surface" as const,
         at: {
           part: `${corner.id}Post`,
           align: { y: "max" as const },
@@ -165,7 +164,6 @@ export function declareRing(
       })),
       ...sides.map((side) => ({
         id: `${side.name}Rope` as const,
-        kind: "bar" as const,
         symmetry: "round" as const,
         at: {
           part: `${side.name}Rope${levels.indexOf(highest) + 1}`,
@@ -178,7 +176,6 @@ export function declareRing(
       })),
       {
         id: "canvas",
-        kind: "surface",
         at: { part: "platform", align: { y: "max" } },
         width: size,
         depth: size,

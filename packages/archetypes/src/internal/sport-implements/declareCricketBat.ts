@@ -76,7 +76,6 @@ export function declareCricketBat(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "handle",
@@ -92,7 +91,6 @@ export function declareCricketBat(
       },
       {
         id: "blade",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "blade",

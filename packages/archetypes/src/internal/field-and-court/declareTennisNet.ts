@@ -200,7 +200,6 @@ export function declareTennisNet(
     sites: touching([
       {
         id: "top",
-        kind: "ledge",
         at: { part: null, offset: { y: height } },
         length: strap,
       },
@@ -210,7 +209,6 @@ export function declareTennisNet(
           site,
         }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeTennisNet.Affordance>, AutoMovieArchetypeGoal.Dimension> => ({
           id: site,
-          kind: "bar",
           symmetry: "half",
           at: {
             part: `post-${name}`,

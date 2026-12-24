@@ -50,7 +50,6 @@ export function createBlanketArchetype(
     z: 1 | -1,
   ): Node<IAutoMovieModelSite<Affordance>> => ({
     id,
-    kind: "handle",
     symmetry: "none",
     at: {
       part: "panel",
@@ -115,7 +114,6 @@ export function createBlanketArchetype(
       pinch("bottomRightCorner", -1, 1),
       {
         id: "centerDrape",
-        kind: "surface",
         at: {
           part: "panel",
           align: { x: "center", y: "max", z: "center" },
@@ -131,7 +129,6 @@ export function createBlanketArchetype(
         : [
             {
               id: "foldCenter",
-              kind: "surface",
               at: {
                 part: "panel",
                 align: { x: "center", y: "max", z: "center" },

@@ -113,7 +113,6 @@ export function createTabletArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: null,
@@ -126,7 +125,6 @@ export function createTabletArchetype(
       },
       {
         id: "face",
-        kind: "surface",
         direction: "normal",
         at: {
           part: null,
@@ -138,7 +136,6 @@ export function createTabletArchetype(
       },
       {
         id: "lens",
-        kind: "surface",
         direction: "normal",
         at: {
           part: null,
@@ -152,7 +149,6 @@ export function createTabletArchetype(
       },
       {
         id: "topButtonPad",
-        kind: "surface",
         at: pressed,
         rides: "topButton",
         width: scaled(topButton.length, width),

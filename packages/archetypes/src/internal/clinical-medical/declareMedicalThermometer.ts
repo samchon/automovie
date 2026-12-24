@@ -142,14 +142,12 @@ export function declareMedicalThermometer(
     sites: touching([
       {
         id: "buttonPad",
-        kind: "surface",
         at: { part: "key", align: { y: "max" }, facing: UP },
         width: buttonSize,
         depth: buttonSize,
       },
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "body",
@@ -162,7 +160,6 @@ export function declareMedicalThermometer(
       },
       {
         id: "probeTip",
-        kind: "socket",
         direction: "along",
         at: {
           part: "probe",
@@ -173,7 +170,6 @@ export function declareMedicalThermometer(
       },
       {
         id: "face",
-        kind: "surface",
         direction: "normal",
         at: { part: "screen", align: { y: "max" }, facing: UP },
         width: screenLength,

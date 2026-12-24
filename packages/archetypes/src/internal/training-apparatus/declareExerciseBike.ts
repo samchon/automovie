@@ -12,6 +12,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * A frame on a floor base with a saddle, a handlebar and a crank that carries
@@ -349,16 +350,15 @@ export function declareExerciseBike(
       ),
     ]),
     sites: touching([
-      {
+      sitting({
         id: "saddle",
-        kind: "seat",
         at: { part: "saddle", align: { y: "max", z: "max" } },
         depth: saddleDepth,
         width: saddleWidth,
         astride: true,
         // The rider's feet rest on the two pedals the crank carries.
         footrests: { left: "leftPedal", right: "rightPedal" },
-      },
+      }),
       ...sides.map(
         ({
           grip: site,
@@ -366,7 +366,6 @@ export function declareExerciseBike(
           end,
         }): Site => ({
           id: site,
-          kind: "handle",
           symmetry: "round",
           at: {
             part: "handlebar",

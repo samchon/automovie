@@ -81,7 +81,6 @@ export function createCloth(
     ],
     sites: touching(CORNERS.map(({ id: corner, x, z, out }) => ({
       id: corner,
-      kind: "handle" as const,
       symmetry: "none" as const,
       at: {
         part: "panel",
@@ -140,7 +139,6 @@ export function createCloth(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: null,
@@ -153,7 +151,6 @@ export function createCloth(
       },
       {
         id: "hoist",
-        kind: "surface",
         at: {
           part: "panel",
           align: { y: "min", z: "min" },

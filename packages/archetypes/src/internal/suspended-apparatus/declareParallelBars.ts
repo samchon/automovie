@@ -141,7 +141,6 @@ export function declareParallelBars(
     ],
     sites: touching(sides.map(({ name, bar }) => ({
       id: bar,
-      kind: "bar",
       symmetry: form.oval ? "half" : "round",
       at: {
         part: `bar-${name}`,

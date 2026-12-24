@@ -234,7 +234,6 @@ export function createStapler(
     sites: touching([
       {
         id: "pressPad",
-        kind: "surface",
         at: {
           part: null,
           offset: { y: sum(open, arm), z: scaled(0.25, length) },
@@ -245,7 +244,6 @@ export function createStapler(
       },
       {
         id: "magazine",
-        kind: "cavity",
         at: { part: null, offset: { y: sum(open, wall) } },
         width: scaled(2, inner),
         depth: scaled(0.98, length),
@@ -254,7 +252,6 @@ export function createStapler(
       },
       {
         id: "mouth",
-        kind: "aperture",
         at: {
           part: null,
           offset: { y: base, z: halfLength },
@@ -266,7 +263,6 @@ export function createStapler(
       },
       {
         id: "rest",
-        kind: "surface",
         at: {
           part: null,
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },

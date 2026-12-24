@@ -339,14 +339,12 @@ export function createMeasuringTape(
     sites: touching([
       {
         id: "bladeLockPad",
-        kind: "surface",
         at: { part: "lockButton", align: { y: "max" } },
         width: scaled(1.6, buttonHalf),
         depth: scaled(0.84, lockLength),
       },
       {
         id: "caseGrip",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: "caseLeft",
@@ -360,7 +358,6 @@ export function createMeasuringTape(
       },
       {
         id: "hookTip",
-        kind: "hook",
         at: {
           part: "hook",
           align: { y: "min", z: "min" },

@@ -262,7 +262,6 @@ export function declareTrumpet(
     sites: touching([
       {
         id: "mouthpiece",
-        kind: "socket",
         direction: "along",
         at: {
           part: "mouthpiece",
@@ -273,7 +272,6 @@ export function declareTrumpet(
       },
       {
         id: "leftGrip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "valve2Casing",
@@ -286,7 +284,6 @@ export function declareTrumpet(
       },
       {
         id: "rightGrip",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "valve2Button",

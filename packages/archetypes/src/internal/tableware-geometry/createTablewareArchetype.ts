@@ -120,12 +120,11 @@ export function createTablewareArchetype(
     sites: touching([
       {
         id: "top",
-        kind: "stack-top",
+        outline: "face",
         at: { part: "well", align: { y: "max" } },
       },
       ...RIMS.map((end) => ({
         id: end.id,
-        kind: "handle" as const,
         symmetry: "half" as const,
         at: {
           part: "plate",
@@ -141,7 +140,6 @@ export function createTablewareArchetype(
       })),
       {
         id: "underside",
-        kind: "surface",
         at: {
           part: "well",
           align: { y: "min" },

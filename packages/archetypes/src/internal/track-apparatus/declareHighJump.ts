@@ -259,7 +259,6 @@ export function declareHighJump(
     sites: touching([
       {
         id: "bar",
-        kind: "bar",
         symmetry: "round",
         at: {
           part: "crossbar",

@@ -7,6 +7,7 @@ import type { CarDimension } from "./CarDimension";
 import type { ICarGroup } from "./ICarGroup";
 import type { ICarLayout } from "./ICarLayout";
 import { shiftCarAnchor } from "./shiftCarAnchor";
+import { sitting } from "../contact-surfaces/sitting";
 
 type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
 
@@ -103,9 +104,8 @@ export function declareCarSeats(
           }))
         : [],
     sites: [
-      ...rows.map(({ id, name, width, holds }) => ({
+      ...rows.map(({ id, name, width, holds }) => (sitting({
         id,
-        kind: "seat" as const,
         at: {
           part: `cushion-${name}`,
           align: { y: "max" as const, z: "max" as const },
@@ -114,11 +114,10 @@ export function declareCarSeats(
         width,
         back: l.build.seat.backHeight,
         ...holds,
-      })),
+      }))),
       {
         // The top of the front passenger's backrest.
         id: "passengerSeatBackTop",
-        kind: "surface",
         at: { part: "backrest-passenger", align: { y: "max" } },
         width: seats[1].width,
         depth: l.build.seat.backDepth,

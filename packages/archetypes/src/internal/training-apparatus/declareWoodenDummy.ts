@@ -202,7 +202,6 @@ export function declareWoodenDummy(
     sites: touching([
       {
         id: "trunk",
-        kind: "surface",
         at: {
           part: null,
           offset: {
@@ -221,7 +220,6 @@ export function declareWoodenDummy(
 
         }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeWoodenDummy.Affordance>, AutoMovieArchetypeWoodenDummy.Dimension> => ({
           id: name,
-          kind: "surface",
           at: {
             part: name,
             axes: "model",
@@ -234,7 +232,6 @@ export function declareWoodenDummy(
       ),
       {
         id: "leg",
-        kind: "surface",
         // The front of the lower leg under the knee, square to the way it runs down.
         at: {
           part: null,

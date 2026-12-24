@@ -134,18 +134,16 @@ export function declarePolearm(
   const sites: Node<IAutoMovieModelSite<Affordance>>[] = [
     {
       id: "shaft",
-      kind: "bar",
       symmetry: "round",
       at: { part: "shaft", facing: behind },
       grip: "two-hand",
       aperture: diameter,
       length,
     },
-    { id: "tip", kind: "surface", direction: "along", at: top },
-    { id: "point", kind: "surface", direction: "along", at: top },
+    { id: "tip", direction: "along", at: top },
+    { id: "point", direction: "along", at: top },
     {
       id: "butt",
-      kind: "surface",
       direction: "along",
       at: {
         part: "shaft",
@@ -157,7 +155,6 @@ export function declarePolearm(
   if (kind === "lance")
     sites.push({
       id: "grip",
-      kind: "handle",
       symmetry: "round",
       at: {
         part: "shaft",

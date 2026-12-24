@@ -255,7 +255,6 @@ export function createDeckArchetype(
     sites: touching([
       ...sides.map(({ side }) => ({
         id: `${side}Rail` as const,
-        kind: "bar" as const,
         symmetry: "round" as const,
         at: {
           part: `toprail-${side}`,
@@ -272,7 +271,6 @@ export function createDeckArchetype(
       })),
       {
         id: "top",
-        kind: "surface",
         at: { part: "plate", align: { y: "max" } },
         width: clear,
         depth: length,

@@ -120,7 +120,6 @@ export function declareMusketAction(
       ...lock.sites,
       {
         id: "pipe",
-        kind: "socket",
         at: {
           part: "pipe-1",
           align: { y: "max" },
@@ -128,11 +127,10 @@ export function declareMusketAction(
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
       },
-      { id: "bayonet", kind: "socket", at: muzzle },
+      { id: "bayonet", at: muzzle },
       {
         // A socket bayonet starts here and slides straight back over the muzzle.
         id: "bayonetEntry",
-        kind: "socket",
         at: { ...muzzle, offset: { z: LONG_GUN_LOCK_BAYONET_APPROACH } },
       },
     ],

@@ -288,7 +288,6 @@ export function createWateringCanArchetype(
   const sites: Node<IAutoMovieModelSite<Affordance>>[] = [
     {
       id: "rearHandle",
-      kind: "handle",
       symmetry: "none",
       at: {
         part: null,
@@ -304,7 +303,6 @@ export function createWateringCanArchetype(
     },
     {
       id: "topHandle",
-      kind: "handle",
       symmetry: "half",
       at: {
         part: null,
@@ -317,13 +315,11 @@ export function createWateringCanArchetype(
     },
     {
       id: "mouth",
-      kind: "socket",
       direction: "along",
       at: mouth,
     },
     {
       id: "roseHead",
-      kind: "surface",
       direction: "along",
       at: { part: "rose", align: { y: "max" } },
       width: scaled(2, roseRadius),
@@ -331,7 +327,6 @@ export function createWateringCanArchetype(
     },
     {
       id: "fillOpening",
-      kind: "circular-aperture",
       at: {
         part: "cover",
         align: { y: "max" },

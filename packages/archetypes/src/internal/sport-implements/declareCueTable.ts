@@ -294,20 +294,17 @@ export function declareCueTable(
           z,
         ]): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeCueTable.Affordance>, AutoMovieArchetypeCueTable.Dimension> => ({
           id: name,
-          kind: "socket",
           at: { part: "bed-center", align: { y: "max" }, offset: { x, z } },
         }),
       ),
       {
         id: "bed",
-        kind: "surface",
         at: { part: "bed-center", align: { y: "max" } },
         width,
         depth: length,
       },
       {
         id: "leftRail",
-        kind: "ledge",
         at: {
           part: "rail-left",
           align: { x: "min", y: "max" },
@@ -317,7 +314,6 @@ export function declareCueTable(
       },
       {
         id: "rightRail",
-        kind: "ledge",
         at: {
           part: "rail-right",
           align: { x: "max", y: "max" },
@@ -327,7 +323,6 @@ export function declareCueTable(
       },
       {
         id: "headRail",
-        kind: "ledge",
         at: {
           part: "rail-head",
           align: { y: "max", z: "max" },
@@ -337,7 +332,6 @@ export function declareCueTable(
       },
       {
         id: "footRail",
-        kind: "ledge",
         at: {
           part: "rail-foot",
           align: { y: "max", z: "min" },

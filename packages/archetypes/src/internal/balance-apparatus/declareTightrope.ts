@@ -75,7 +75,6 @@ export function declareTightrope(
     sites: touching([
       {
         id: "bar",
-        kind: "bar",
         symmetry: "round",
         at: {
           part: "wire",

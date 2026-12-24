@@ -257,7 +257,6 @@ export function declareEquineStirrup({
     sites: [
       {
         id: `${side}Stirrup`,
-        kind: "stirrup",
         materialPart: prefix,
         at: iron(0, 0),
         width,

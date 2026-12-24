@@ -62,7 +62,6 @@ export function declareLoad(
         { id, out },
       ): Node<IAutoMovieModelSite<AutoMovieArchetypeLoad.Affordance>> => ({
         id,
-        kind: "handle",
         symmetry: "none",
         at: {
           ...form.holds[id],
@@ -73,7 +72,6 @@ export function declareLoad(
       })),
       {
         id: "top",
-        kind: "stack-top",
         // A crate stands on the lip of the one below.
         at: { part: null, offset: { y: quantity<Dimension>("height") } },
         extent: corners.map(([x, z]) => ({

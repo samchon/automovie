@@ -86,14 +86,12 @@ export function declareLaserPointer(
     sites: touching([
       {
         id: "thumbButtonPad",
-        kind: "surface",
         at: { part: "thumbKey", align: { y: "max" } },
         width: quantity<Dimension>("buttonDiameter"),
         depth: quantity<Dimension>("buttonDiameter"),
       },
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "body",
@@ -107,7 +105,6 @@ export function declareLaserPointer(
       },
       {
         id: "emitterAxis",
-        kind: "socket",
         direction: "along",
         at: {
           part: "lens",

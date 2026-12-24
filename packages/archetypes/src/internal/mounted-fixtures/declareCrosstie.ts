@@ -41,14 +41,12 @@ export function declareCrosstie(
     sites: touching([
       {
         id: "top",
-        kind: "surface",
         at: { part: "crosstie", align: { y: "max" } },
         width: length,
         depth: width,
       },
       {
         id: "edge",
-        kind: "ledge",
         at: { part: "crosstie", align: { y: "max", z: "max" } },
         length,
       },

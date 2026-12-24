@@ -154,11 +154,11 @@ export function createBattleRope(
     })),
     sites: touching([
       {
-        id: "anchor", kind: "hook",
+        id: "anchor", 
         at: { part: "bight", axes: "model", facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } } },
       },
       ...sides.map(({ name, grip }): Node<IAutoMovieModelSite<Affordance>> => ({
-        id: grip, kind: "handle", symmetry: "round",
+        id: grip, symmetry: "round",
         at: {
           part: `handle-${name}`, axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },

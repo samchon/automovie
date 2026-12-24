@@ -143,7 +143,7 @@ export function createLandmine(
     sites: touching([
       {
         // The tube's closed end, met by the end of a bar that runs out of it.
-        id: "sleeve", kind: "socket", rides: "spin",
+        id: "sleeve", rides: "spin",
         at: {
           part: null, offset: { y: pivot, z: back },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },

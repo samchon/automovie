@@ -21,7 +21,6 @@ export function declareEquineSites(d: IEquineTackProps): IEquineTackForm {
   ) =>
     ({
       id,
-      kind: "surface",
       at: { part, station: { at } },
     }) as const;
   return {
@@ -30,7 +29,6 @@ export function declareEquineSites(d: IEquineTackProps): IEquineTackForm {
         ([side, sign]) =>
           ({
             id: side === "left" ? "groomLeft" : "groomRight",
-            kind: "surface",
             at: {
               // The barrel's widest point on this side, midway along the trunk.
               part: "trunk",
@@ -46,7 +44,6 @@ export function declareEquineSites(d: IEquineTackProps): IEquineTackForm {
       ),
       {
         id: "poll",
-        kind: "surface",
         at: {
           ...poll,
           align: { y: "min", z: "min" },
@@ -54,14 +51,13 @@ export function declareEquineSites(d: IEquineTackProps): IEquineTackForm {
         },
       },
       // A fitted halter's seat is laid on it, `+Y` along the head.
-      { id: "headgear", kind: "socket", at: poll },
+      { id: "headgear", at: poll },
       // The top of the back where a saddle's middle lies, `+Y` out of the back.
-      { id: "saddle", kind: "socket", at: placeEquineBack(d.saddleBehind) },
+      { id: "saddle", at: placeEquineBack(d.saddleBehind) },
       ...AutoMovieArchetypeQuadrupedBody.LIMBS.map(
         (limb) =>
           ({
             id: `${limb}Hoof`,
-            kind: "handle",
             symmetry: "round",
             at: {
               part: AutoMovieArchetypeQuadrupedBody.BONES[limb][3],
@@ -77,7 +73,6 @@ export function declareEquineSites(d: IEquineTackProps): IEquineTackForm {
       ),
       ...(d.udder ? [{
         id: "udder",
-        kind: "surface",
         at: {
           part: "trunk",
           cast: {

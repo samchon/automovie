@@ -135,14 +135,12 @@ export function declareJerseyBarrier(
     sites: touching([
       {
         id: "top",
-        kind: "surface",
         at: { part: "upper", align: { y: "max", z: "center" } },
         width: length,
         depth: top,
       },
       {
         id: "edge",
-        kind: "ledge",
         at: { part: "upper", align: { y: "max", z: "center" }, offset: { z: edge(1) } },
         length,
       },

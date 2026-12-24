@@ -11,7 +11,6 @@ export function sweptGrips(): readonly Site[] {
   return (["upperGrip", "lowerGrip"] as const).map(
     (id): Site => ({
       id,
-      kind: "handle",
       symmetry: "round",
       at: {
         part: null,

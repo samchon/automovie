@@ -118,12 +118,10 @@ export function createSnorkelArchetype(
     sites: touching([
       {
         id: "wear",
-        kind: "socket",
         at: { part: null, facing: { out: { x: 0, y: 0, z: 1 } } },
       },
       {
         id: "top",
-        kind: "socket",
         at: { part: "barrel", align: { y: "max" } },
       },
     ]),

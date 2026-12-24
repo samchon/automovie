@@ -150,7 +150,6 @@ export function createPeeler(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "handle",
@@ -164,7 +163,6 @@ export function createPeeler(
       },
       {
         id: "bladeEdge",
-        kind: "bar",
         symmetry: "none",
         at: {
           part: "blade",

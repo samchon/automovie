@@ -87,7 +87,6 @@ export function createChessBoardArchetype(
     sites: touching([
       {
         id: "top",
-        kind: "surface",
         direction: "normal",
         at: { part: "board", align: { y: "max" } },
         materialPart: "board",
@@ -101,7 +100,6 @@ export function createChessBoardArchetype(
             j,
           ): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeChessBoard.Affordance>, AutoMovieArchetypeChessBoard.Dimension> => ({
             id: `${file}${rank}`,
-            kind: "socket",
             at: {
               part: "board",
               align: { x: "max", y: "max", z: "min" },

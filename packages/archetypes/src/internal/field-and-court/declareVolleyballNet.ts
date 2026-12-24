@@ -149,7 +149,6 @@ export function declareVolleyballNet(
     sites: touching([
       {
         id: "top",
-        kind: "ledge",
         at: { part: null, offset: { y: height } },
         length: width,
       },
@@ -159,7 +158,6 @@ export function declareVolleyballNet(
           site,
         }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeVolleyballNet.Affordance>, AutoMovieArchetypeGoal.Dimension> => ({
           id: site,
-          kind: "bar",
           symmetry: "round",
           at: {
             part: `post-${name}`,

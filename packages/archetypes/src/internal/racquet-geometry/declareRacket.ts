@@ -253,7 +253,6 @@ export function declareRacket(
       ? [
           {
             id: "throat",
-            kind: "handle",
             symmetry: "none",
             at: {
               part: "head",
@@ -305,7 +304,6 @@ export function declareRacket(
       ...arm,
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "handle",
@@ -319,7 +317,6 @@ export function declareRacket(
       },
       {
         id: "face",
-        kind: "surface",
         direction: "normal",
         // The cross strings stand before the mains, a gauge ahead of the middle.
         at: {
@@ -334,7 +331,6 @@ export function declareRacket(
       },
       {
         id: "sweetSpot",
-        kind: "surface",
         direction: "along",
         at: { part: "head" },
       },

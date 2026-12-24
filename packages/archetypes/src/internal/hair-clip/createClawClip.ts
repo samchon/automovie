@@ -223,7 +223,6 @@ export function createClawClip(
           IAutoMovieModelSite<Affordance>
         > => ({
           id: pinch,
-          kind: "surface",
           direction: "normal",
           at: {
             part: `wing${side}`,
@@ -239,7 +238,6 @@ export function createClawClip(
       ),
       {
         id: "wear",
-        kind: "socket",
         at: {
           part: null,
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },

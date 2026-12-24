@@ -186,7 +186,6 @@ describe("AutoMovieArchetypeTableKnife", (): void => {
         { x: 0, y: 1, z: 0 },
         `${model} along the blade`,
       );
-      assert.equal(face.kind, "ledge");
       assert.ok(
         face.length !== undefined && Math.abs(face.length - blade) <= 1e-12,
         `${model} the blade's length`,

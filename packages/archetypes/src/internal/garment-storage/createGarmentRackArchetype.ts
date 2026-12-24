@@ -72,7 +72,6 @@ export function createGarmentRackArchetype(
     part: string,
   ): Node<IAutoMovieModelSite<Affordance>> => ({
     id,
-    kind: "bar",
     symmetry: "round",
     at: {
       part,
@@ -105,7 +104,6 @@ export function createGarmentRackArchetype(
     sites: [
       {
         id: "rail",
-        kind: "bar",
         symmetry: "round",
         at: {
           part: "rail",

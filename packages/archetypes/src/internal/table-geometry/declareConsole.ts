@@ -96,14 +96,12 @@ export function declareConsole(
     sites: touching([
       {
         id: "top",
-        kind: "surface",
         at: { part: "surface", align: { y: "max" } },
         width,
         depth: reach,
       },
       {
         id: "edge",
-        kind: "ledge",
         at: { part: "surface", align: { y: "max", z: "max" } },
         length: width,
       },

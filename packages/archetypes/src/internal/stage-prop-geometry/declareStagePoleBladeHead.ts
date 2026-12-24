@@ -74,7 +74,6 @@ export function declareStagePoleBladeHead(
     sites: [
       {
         id: "tip",
-        kind: "surface",
         direction: "along",
         at: {
           part: "blade",
@@ -85,13 +84,11 @@ export function declareStagePoleBladeHead(
       },
       {
         id: "edge",
-        kind: "surface",
         direction: "normal",
         at: { part: "blade", station: { edge, at: 0.5 } },
       },
       {
         id: "rear",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "blade",
@@ -102,7 +99,6 @@ export function declareStagePoleBladeHead(
         ? ([
             {
               id: "side-edge",
-              kind: "surface",
               direction: "normal",
               at: { part: "sideBlade", station: { edge: 0, at: 0.5 } },
             },
@@ -110,7 +106,6 @@ export function declareStagePoleBladeHead(
         : []),
       {
         id: "shaft",
-        kind: "bar",
         symmetry: "round",
         at: { part: "shaft", facing: behind },
         grip: "two-hand",
@@ -126,7 +121,6 @@ export function declareStagePoleBladeHead(
         ([id, at]) =>
           ({
             id,
-            kind: "handle",
             symmetry: "round",
             at: {
               part: "shaft",

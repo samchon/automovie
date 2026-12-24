@@ -75,7 +75,6 @@ export function declareBagZip(
     sites: [
       {
         id: "zipTrack",
-        kind: "bar",
         symmetry: "none",
         at: { part: null, offset: { x: start, y, z } },
         to: { part: null, offset: { x: end, y, z } },
@@ -83,7 +82,6 @@ export function declareBagZip(
       },
       {
         id: "zipPull",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "zip-pull",

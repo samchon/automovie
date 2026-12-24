@@ -58,7 +58,6 @@ export function declareSeesaw(
     sites: touching([
       {
         id: "bearing",
-        kind: "socket",
         at: { part: "post", align: { y: "max" } },
       },
     ]),

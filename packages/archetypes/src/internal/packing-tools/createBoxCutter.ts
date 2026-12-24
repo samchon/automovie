@@ -259,14 +259,12 @@ export function createBoxCutter(
       // The thumb lies in the hollow between the slider's two ridges.
       {
         id: "bladeSliderPad",
-        kind: "surface",
         at: { part: "slider", offset: { y: scaled(hollow.up, sliderRise) } },
         width: scaled(hollow.long, sliderLength),
         depth: sliderWidth,
       },
       {
         id: "grip",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: "body",
@@ -280,7 +278,6 @@ export function createBoxCutter(
       },
       {
         id: "tip",
-        kind: "surface",
         direction: "along",
         symmetry: "none",
         at: {

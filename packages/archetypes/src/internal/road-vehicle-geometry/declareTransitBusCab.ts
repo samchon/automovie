@@ -11,6 +11,7 @@ import { declareBars } from "../vehicle-structures/declareBars";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import type { ITransitBusPlan } from "./ITransitBusPlan";
+import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * The driver's raised floor behind the street side's front corner, the seat on
@@ -98,7 +99,6 @@ export function declareTransitBusCab(
     side: -1 | 1,
   ): IAutoMovieModelSite<Affordance> => ({
     id,
-    kind: "handle",
     symmetry: "round",
     at: {
       ...rim,
@@ -188,20 +188,18 @@ export function declareTransitBusCab(
       ...touching(
         treadles.map(({ id, part }): IAutoMovieModelSite<Affordance> => ({
           id: `${id}Pad`,
-          kind: "surface",
           at: { part, align: { y: "max" } },
           width: pedals.width,
           depth: pedals.length,
         })),
       ),
-      {
+      sitting({
         id: "driverSeat",
-        kind: "seat",
         at: { part: "driver-cushion", align: { y: "max", z: "max" } },
         width: seat.width,
         depth: seat.depth,
         back: seat.back,
-      },
+      }),
     ],
   };
 }

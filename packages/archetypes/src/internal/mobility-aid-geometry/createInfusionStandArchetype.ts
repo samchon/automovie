@@ -201,7 +201,6 @@ export function createInfusionStandArchetype(
         sites: touching([
           {
             id: "bagHook",
-            kind: "hook",
             // In the corner of the bent wire, on top of its arm.
             at: {
               part: null,
@@ -242,7 +241,6 @@ export function createInfusionStandArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "outerTube",
@@ -255,7 +253,6 @@ export function createInfusionStandArchetype(
       },
       {
         id: "tubeGrip",
-        kind: "handle",
         symmetry: "round",
         // What stands out of the outer tube under the hooks at the lowest height.
         at: {
@@ -273,13 +270,11 @@ export function createInfusionStandArchetype(
       },
       {
         id: "hook",
-        kind: "hook",
         at: { part: "innerTube", align: { y: "max" } },
         rides: "extension",
       },
       {
         id: "tip",
-        kind: "surface",
         at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
       },
     ]),

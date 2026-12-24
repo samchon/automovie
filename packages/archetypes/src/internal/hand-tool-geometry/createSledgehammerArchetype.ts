@@ -151,7 +151,6 @@ export function createSledgehammerArchetype(
     sites: touching([
       {
         id: "face",
-        kind: "surface",
         direction: "normal",
         at: {
           part: null,
@@ -167,7 +166,6 @@ export function createSledgehammerArchetype(
       },
       {
         id: "shaft",
-        kind: "bar",
         symmetry: "round",
         at: {
           part: "handle",

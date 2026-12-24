@@ -10,6 +10,7 @@ import { touching } from "../contact-surfaces/touching";
 import { SANITARY_CONSTRUCTION_CHINA as CHINA } from "./SANITARY_CONSTRUCTION_CHINA";
 import { SANITARY_CONSTRUCTION_CHROME as CHROME } from "./SANITARY_CONSTRUCTION_CHROME";
 import { drawSanitary } from "./drawSanitary";
+import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * A front-entry transfer shower with a threshold, a drained floor, a wall seat,
@@ -188,7 +189,6 @@ export function createShowerArchetype(
     sites: touching([
       {
         id: "top",
-        kind: "surface",
         at: {
           part: "tray",
           align: { y: "max", z: "max" },
@@ -199,13 +199,11 @@ export function createShowerArchetype(
       },
       {
         id: "threshold",
-        kind: "ledge",
         at: { part: "tray", align: { y: "max", z: "max" } },
         length: interior,
       },
       {
         id: "entry",
-        kind: "aperture",
         at: {
           part: "tray",
           align: { y: "max", z: "max" },
@@ -214,9 +212,8 @@ export function createShowerArchetype(
         width: interior,
         height: rise,
       },
-      {
+      sitting({
         id: "seat",
-        kind: "seat",
         at: {
           part: "seat",
           align: { x: "min", y: "max" },
@@ -224,10 +221,9 @@ export function createShowerArchetype(
         },
         width: run,
         depth: seatDepth,
-      },
+      }),
       {
         id: "spray",
-        kind: "socket",
         at: {
           part: "head",
           align: { y: "min" },

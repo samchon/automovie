@@ -59,7 +59,6 @@ export function declareToolHandle(
     },
     site: {
       id: "grip",
-      kind: "handle",
       symmetry: options.round === true ? "round" : "half",
       at: {
         part: "handle",

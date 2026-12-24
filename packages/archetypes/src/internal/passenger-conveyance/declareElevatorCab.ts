@@ -99,14 +99,12 @@ export function declareElevatorCab(wall: number): {
     sites: [
       {
         id: "entrance",
-        kind: "aperture",
         at: { part: null },
         width: door,
         height: doorHeight,
       },
       {
         id: "floor",
-        kind: "surface",
         at: { part: "floor", align: { y: "max" } },
         width: width,
         depth: depth,

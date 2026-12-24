@@ -19,7 +19,6 @@ export function declareEquineReins(
   return {
     sites: EQUINE_HARNESS_SIDES.map(([side, sign]) => ({
       id: `${side}Rein`,
-      kind: "rein",
       symmetry: "round",
       at: {
         // Short of the plane of the shoulder joints.

@@ -147,7 +147,6 @@ export function createChopsticksArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: null,
@@ -165,7 +164,6 @@ export function createChopsticksArchetype(
               // the front of the grip span, on its side away from the lower stick, so
               // rotating the pinch hinge moves it along a non-zero lever arc.
               id: "index",
-              kind: "surface",
               at: {
                 part: "upper",
                 align: { x: "max" },
@@ -177,7 +175,6 @@ export function createChopsticksArchetype(
         : []),
       {
         id: "tips",
-        kind: "socket",
         at: {
           part: null,
           offset: { x: pair ? radius : 0, y: axis, z: tip },

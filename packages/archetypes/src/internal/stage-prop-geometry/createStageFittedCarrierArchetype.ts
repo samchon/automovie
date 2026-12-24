@@ -138,7 +138,6 @@ export function createStageFittedCarrierArchetype(
     sites: touching([
       {
         id: "mouth",
-        kind: "socket",
         at: { part: "base", align: { y: "max" }, offset: { y: channel } },
       },
       ...(
@@ -150,7 +149,6 @@ export function createStageFittedCarrierArchetype(
         ([id, above]) =>
           ({
             id,
-            kind: "socket",
             at: {
               part: "base",
               align: { y: "max" },
@@ -161,7 +159,6 @@ export function createStageFittedCarrierArchetype(
       ),
       {
         id: "belt",
-        kind: "hook",
         at: {
           part: "right-wall",
           align: { x: "min", y: "max" },

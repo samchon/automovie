@@ -313,7 +313,6 @@ export function declareGlove(
     sites: touching([
       {
         id: "hand",
-        kind: "socket",
         at: {
           part: "glove",
           align: { x: "center", y: "max", z: "min" },
@@ -323,7 +322,6 @@ export function declareGlove(
       },
       {
         id: "pocket",
-        kind: "surface",
         direction: "normal",
         // In the corner between the web and the fingers.
         at: {

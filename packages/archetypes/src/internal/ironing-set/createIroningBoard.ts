@@ -280,7 +280,6 @@ export function createIroningBoard(
     sites: touching([
       {
         id: "boardTop",
-        kind: "surface",
         at: {
           part: null,
           offset: { y: height, z: scaled(-0.5, nose) },
@@ -291,7 +290,6 @@ export function createIroningBoard(
       },
       {
         id: "taperedNose",
-        kind: "surface",
         at: {
           part: null,
           offset: {
@@ -305,7 +303,6 @@ export function createIroningBoard(
       },
       {
         id: "ironRest",
-        kind: "surface",
         at: { part: "restPlate", align: { y: "max" } },
         width: restWidth,
         depth: rest,

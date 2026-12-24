@@ -152,7 +152,6 @@ describe("checkArchetypeCase", (): void => {
     const table = create();
     const [lost, sound] = ["lost-site", "sound-site"].map((id, index) => ({
       id,
-      kind: "surface" as const,
       at: { part: index === 0 ? "nobody" : table.parts[0]!.id },
       width: 0.1,
       depth: 0.1,

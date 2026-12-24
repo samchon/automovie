@@ -97,7 +97,6 @@ export function createEarbud(
     sites: touching([
       {
         id: "stemGrip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "stem",
@@ -110,7 +109,6 @@ export function createEarbud(
       },
       {
         id: "wear",
-        kind: "socket",
         at: {
           part: null,
           offset: {
@@ -128,7 +126,6 @@ export function createEarbud(
       },
       {
         id: "touchTap",
-        kind: "surface",
         direction: "normal",
         at: {
           part: null,

@@ -123,7 +123,6 @@ export function declareFieldHockeyStick(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: null,
@@ -142,7 +141,6 @@ export function declareFieldHockeyStick(
       },
       {
         id: "blade",
-        kind: "surface",
         direction: "normal",
         at: {
           part: null,

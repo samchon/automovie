@@ -104,7 +104,6 @@ export function createSwingArchetype(
     ],
     sites: touching(SIDES.map(({ hanger, side }) => ({
       id: hanger,
-      kind: "socket" as const,
       at: { part: null, offset: { x: scaled(side, half), y: pivot } },
     }))),
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },

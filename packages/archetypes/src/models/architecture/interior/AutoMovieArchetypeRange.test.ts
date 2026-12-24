@@ -32,7 +32,6 @@ describe("AutoMovieArchetypeRange", (): void => {
           );
           assert.ok(zone !== undefined, id);
           // A pan lands on each zone.
-          assert.equal(zone.kind, "stack-top", id);
           assert.ok(
             Math.abs(zone.frame.translation.y - top) < 1e-9,
             `${id} at height ${height}`,

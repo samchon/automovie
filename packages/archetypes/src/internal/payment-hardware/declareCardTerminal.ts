@@ -214,7 +214,6 @@ export function declareCardTerminal(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "base",
@@ -227,7 +226,6 @@ export function declareCardTerminal(
       },
       {
         id: "tapZone",
-        kind: "surface",
         direction: "normal",
         at: { part: "screen", align: { y: "max" }, facing: up },
         width: screenWidth,
@@ -235,7 +233,6 @@ export function declareCardTerminal(
       },
       {
         id: "pinKeys",
-        kind: "surface",
         direction: "normal",
         at: {
           part: null,
@@ -251,7 +248,6 @@ export function declareCardTerminal(
       },
       {
         id: "chipSlot",
-        kind: "socket",
         at: {
           part: null,
           offset: { y: scaled(base + chipGap / 2, height), z: front },
@@ -260,7 +256,6 @@ export function declareCardTerminal(
       },
       {
         id: "swipeSlot",
-        kind: "socket",
         at: {
           part: null,
           offset: {
@@ -274,7 +269,6 @@ export function declareCardTerminal(
         // The receipt is a sheet of its own, which a staging slides up out of the
         // slot.
         id: "receiptSlot",
-        kind: "socket",
         direction: "along",
         at: {
           part: null,
@@ -288,7 +282,6 @@ export function declareCardTerminal(
       },
       {
         id: "tearBar",
-        kind: "bar",
         symmetry: "none",
         at: { part: "tearBar", align: { y: "max" }, facing: up },
         grip: "precision",

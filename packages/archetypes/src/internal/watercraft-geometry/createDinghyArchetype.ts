@@ -411,7 +411,6 @@ export function createDinghyArchetype(
           Dimension
         > => ({
           id: stand,
-          kind: "surface",
           at: { part: null, offset: { y: floor, z } },
           width: {
             operator: "*",
@@ -423,13 +422,11 @@ export function createDinghyArchetype(
       ),
       {
         id: "clew",
-        kind: "socket",
         at: { part: "boom-beam", align: { y: "max" }, ...UPRIGHT },
       },
-      { id: "sheetBlock", kind: "socket", at: { part: "sheet-block" } },
+      { id: "sheetBlock", at: { part: "sheet-block" } },
       {
         id: "mainSheet",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: null,
@@ -456,12 +453,10 @@ export function createDinghyArchetype(
       },
       {
         id: "tillerEnd",
-        kind: "socket",
         at: { part: "tiller", align: { y: "max" }, ...UPRIGHT },
       },
       {
         id: "tiller",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "tiller-extension",

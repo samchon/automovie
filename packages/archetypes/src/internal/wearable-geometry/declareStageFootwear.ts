@@ -193,7 +193,6 @@ export function declareStageFootwear(
     sites: touching([
       {
         id: "hold",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "pull",
@@ -209,7 +208,6 @@ export function declareStageFootwear(
         ({ id: upper, grip, out }) =>
           ({
             id: grip,
-            kind: "handle",
             symmetry: "none",
             at: {
               part: upper,
@@ -226,7 +224,6 @@ export function declareStageFootwear(
       ),
       {
         id: "mouth",
-        kind: "aperture",
         at: {
           part: null,
           offset: { y: rim, z: half.z },
@@ -237,7 +234,6 @@ export function declareStageFootwear(
       },
       {
         id: "wear",
-        kind: "socket",
         at: {
           part: null,
           offset: { y: sole, z: difference(seat, half.z) },

@@ -127,7 +127,6 @@ export function declareWheelLocks(
     sites: WHEELCHAIR_SIDES.map(({ side }) => ({
       // The palm pushes the lever from behind, so the grip looks rearward.
       id: `${side}WheelLockGrip` as const,
-      kind: "handle" as const,
       symmetry: "round" as const,
       at: {
         part: `lock-grip-${side}`,

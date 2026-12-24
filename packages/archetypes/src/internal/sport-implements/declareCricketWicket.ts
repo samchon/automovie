@@ -176,7 +176,6 @@ export function declareCricketWicket(
           { name },
         ): Node<IAutoMovieModelSite<AutoMovieArchetypeCricketWicket.Affordance>> => ({
           id: name,
-          kind: "socket",
           at: { part: name },
         }),
       ),
@@ -185,7 +184,6 @@ export function declareCricketWicket(
           { name },
         ): Node<IAutoMovieModelSite<AutoMovieArchetypeCricketWicket.Affordance>> => ({
           id: name,
-          kind: "socket",
           at: { part: name },
         }),
       ),

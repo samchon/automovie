@@ -135,7 +135,6 @@ export function createHandSawArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "handle",
@@ -147,7 +146,6 @@ export function createHandSawArchetype(
       },
       {
         id: "face",
-        kind: "ledge",
         direction: "normal",
         at: {
           part: "blade",

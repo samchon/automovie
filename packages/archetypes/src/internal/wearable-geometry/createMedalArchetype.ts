@@ -103,7 +103,6 @@ export function createMedalArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: null,
@@ -115,7 +114,6 @@ export function createMedalArchetype(
       },
       {
         id: "wear",
-        kind: "socket",
         at: {
           part: "disc",
           align: { y: "min" },
@@ -125,7 +123,6 @@ export function createMedalArchetype(
       },
       {
         id: "nape",
-        kind: "socket",
         at: {
           part: null,
           offset: { y: scaled<Dimension>(-1, ribbonThickness) },
@@ -134,7 +131,6 @@ export function createMedalArchetype(
       },
       {
         id: "seam",
-        kind: "socket",
         at: {
           part: null,
           offset: { y: foot },

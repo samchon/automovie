@@ -234,7 +234,6 @@ export function createFoldingKnifeArchetype(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: null,
@@ -247,7 +246,6 @@ export function createFoldingKnifeArchetype(
       },
       {
         id: "tip",
-        kind: "socket",
         at: { part: "blade", align: { y: "max" }, ...upright },
       },
     ]),

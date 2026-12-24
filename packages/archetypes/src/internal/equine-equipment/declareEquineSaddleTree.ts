@@ -9,6 +9,7 @@ import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
 import type { IEquineTackForm } from "./IEquineTackForm";
 import type { IEquineTackProps } from "./IEquineTackProps";
 import { placeEquineBack } from "./placeEquineBack";
+import { sitting } from "../contact-surfaces/sitting";
 
 /**
  * One coarse connected riding saddle.
@@ -149,21 +150,19 @@ export function declareEquineSaddleTree(
       },
     ],
     sites: [
-      {
+      sitting({
         id: "seat",
-        kind: "seat",
         at: { part: "saddle", align: { y: "max", z: "max" } },
         depth: pan,
         width,
         astride: true,
         mount: "left",
         footrests: { left: "leftStirrup", right: "rightStirrup" },
-      },
+      }),
       ...grips.map(
         ([id, z]) =>
           ({
             id,
-            kind: "handle",
             symmetry: "none",
             at: placeEquineBack(d.saddleBehind, { y: crest, z }),
             grip: "power",

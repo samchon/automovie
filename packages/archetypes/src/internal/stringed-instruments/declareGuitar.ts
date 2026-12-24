@@ -368,7 +368,6 @@ export function declareGuitar(
     sites: touching([
       {
         id: "lap",
-        kind: "surface",
         materialPart: "body",
         at: {
           part: null,
@@ -382,8 +381,8 @@ export function declareGuitar(
         width: scaled(build.lapContact, bodyLength),
         depth: bodyDepth,
       },
-      { id: "strapTail", kind: "hook", materialPart: "tailButton", at: tail },
-      { id: "strapHeel", kind: "hook", materialPart: "heelButton", at: heelSide },
+      { id: "strapTail", materialPart: "tailButton", at: tail },
+      { id: "strapHeel", materialPart: "heelButton", at: heelSide },
       ...declareStrings<Dimension>(
         6,
         { at: { part: null, offset: { x: reach, y: sum(face, low) } }, span },
@@ -392,7 +391,6 @@ export function declareGuitar(
       ),
       {
         id: "neck",
-        kind: "bar",
         symmetry: "half",
         at: {
           part: "neck",
@@ -405,7 +403,6 @@ export function declareGuitar(
       },
       {
         id: "body",
-        kind: "surface",
         materialPart: "belly",
         at: {
           part: null,
@@ -441,7 +438,6 @@ export function declareGuitar(
         sites: touching([
           {
             id: "fret",
-            kind: "bar",
             symmetry: "half",
             at: {
               part: null,

@@ -239,7 +239,6 @@ function declareRing(
     sites: touching([
       {
         id: "circle",
-        kind: "surface",
         at: { part: "circle", align: { y: "max" } },
         width: diameter,
         depth: diameter,
@@ -345,7 +344,6 @@ function declareRunway(): Pick<Declaration, "parts" | "connections" | "sites"> {
     sites: touching([
       {
         id: "arc",
-        kind: "surface",
         at: { part: null, offset: { y: lineHeight } },
         width,
         depth: radius,

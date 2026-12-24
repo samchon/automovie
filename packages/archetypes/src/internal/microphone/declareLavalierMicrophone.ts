@@ -242,7 +242,6 @@ export function declareLavalierMicrophone(
     sites: touching([
       {
         id: "mount",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: null,
@@ -260,7 +259,6 @@ export function declareLavalierMicrophone(
       },
       {
         id: "wear",
-        kind: "socket",
         at: {
           part: null,
           offset: {

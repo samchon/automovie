@@ -67,7 +67,6 @@ export function createCandleArchetype(
       {
         // Halfway up the candle, over all the wax that lies evenly round it.
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: null,
@@ -80,7 +79,6 @@ export function createCandleArchetype(
       },
       {
         id: "light",
-        kind: "socket",
         direction: "along",
         at: { part: "wick", align: { y: "max" } },
       },

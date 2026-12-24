@@ -77,7 +77,6 @@ export function createPaddleFan(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "round",
         at: {
           part: "handle",
@@ -90,7 +89,6 @@ export function createPaddleFan(
       },
       {
         id: "tip",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: null,
@@ -103,7 +101,6 @@ export function createPaddleFan(
       },
       {
         id: "face",
-        kind: "surface",
         direction: "normal",
         at: {
           part: null,

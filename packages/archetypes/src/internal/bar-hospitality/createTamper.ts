@@ -56,7 +56,6 @@ export function createTamper(
       grip,
       {
         id: "seat",
-        kind: "surface",
         at: {
           part: "tamperFace",
           align: { y: "min" },

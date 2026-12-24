@@ -113,21 +113,18 @@ export function declareStilt(
     sites: touching([
       {
         id: "foot",
-        kind: "surface",
         at: { part: "platform", align: { y: "max" } },
         width,
         depth: length,
       },
       {
         id: "tip",
-        kind: "surface",
         at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
         width: poleDiameter,
         depth: poleDiameter,
       },
       ...(brace === undefined ? [] : [{
         id: "calf" as const,
-        kind: "circular-aperture" as const,
         at: { part: "cuff" },
         radius: cuff,
       }]),

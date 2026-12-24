@@ -86,25 +86,22 @@ export function declareTable(
     sites: touching([
       {
         id: "top",
-        kind: "surface",
         at: { part: "top", align: { y: "max" } },
         width: length,
         depth,
       },
       {
         id: "stack",
-        kind: "stack-top",
+        outline: "face",
         at: { part: "top", align: { y: "max" } },
       },
       {
         id: "face",
-        kind: "ledge",
         at: { part: "top", align: { y: "max", z: "max" } },
         length,
       },
       {
         id: "back",
-        kind: "ledge",
         at: {
           part: "top",
           align: { y: "max", z: "min" },
@@ -114,7 +111,6 @@ export function declareTable(
       },
       {
         id: "left",
-        kind: "ledge",
         at: {
           part: "top",
           align: { x: "max", y: "max" },
@@ -124,7 +120,6 @@ export function declareTable(
       },
       {
         id: "right",
-        kind: "ledge",
         at: {
           part: "top",
           align: { x: "min", y: "max" },

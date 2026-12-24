@@ -357,7 +357,6 @@ export function declareUprightPiano(
     sites: touching([
       {
         id: "keybed",
-        kind: "surface",
         at: {
           part: "key-bed",
           align: { y: "max" },

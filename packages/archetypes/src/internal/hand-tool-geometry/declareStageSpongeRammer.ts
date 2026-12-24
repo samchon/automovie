@@ -95,10 +95,9 @@ export function declareStageSpongeRammer(
     ],
     sites: [
       ...(implement.sites ?? []),
-      { id: "tip", kind: "surface", direction: "along", at: end },
+      { id: "tip", direction: "along", at: end },
       {
         id: "rammer",
-        kind: "surface",
         direction: "normal",
         at: {
           part: "rammer",
@@ -106,7 +105,7 @@ export function declareStageSpongeRammer(
           facing: { out: { x: 0, y: -1, z: 0 } },
         },
       },
-      { id: "sponge", kind: "surface", direction: "normal", at: end },
+      { id: "sponge", direction: "normal", at: end },
     ],
   };
 }

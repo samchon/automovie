@@ -88,7 +88,6 @@ export function createTableKnifeArchetype(
       handle.site,
       {
         id: "face",
-        kind: "ledge",
         direction: "normal",
         at: {
           part: "blade",
@@ -99,7 +98,6 @@ export function createTableKnifeArchetype(
       },
       {
         id: "tip",
-        kind: "ledge",
         direction: "normal",
         at: {
           part: "blade",

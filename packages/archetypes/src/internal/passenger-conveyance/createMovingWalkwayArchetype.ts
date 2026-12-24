@@ -120,7 +120,6 @@ export function createMovingWalkwayArchetype(
         sites: touching([
           {
             id: "pallet",
-            kind: "surface",
             at: {
               part: null,
               facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
@@ -139,7 +138,6 @@ export function createMovingWalkwayArchetype(
             ([id, y]) =>
               ({
                 id,
-                kind: "handle",
                 symmetry: "round",
                 grip: "power",
                 at: {
@@ -159,7 +157,6 @@ export function createMovingWalkwayArchetype(
         (id) =>
           ({
             id,
-            kind: "surface",
             at: { part: id, align: { y: "max" } },
             width,
             depth: landing,
@@ -167,7 +164,6 @@ export function createMovingWalkwayArchetype(
       ),
       {
         id: "band",
-        kind: "surface",
         at: { part: null, offset: { z: scaled(0.5, length) } },
         width,
         depth: length,
@@ -176,7 +172,6 @@ export function createMovingWalkwayArchetype(
         ([side]) =>
           ({
             id: `${side}Handrail`,
-            kind: "handle",
             symmetry: "round",
             grip: "power",
             at: {

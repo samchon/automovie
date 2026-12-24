@@ -12,7 +12,6 @@ export function declareBallSites<Dimension extends "diameter" | "length">(
   return [
     {
       id: "grip",
-      kind: "handle",
       symmetry: "round",
       at: { part: "ball", axes: "model", facing },
       grip,
@@ -22,7 +21,6 @@ export function declareBallSites<Dimension extends "diameter" | "length">(
       // The ball's highest point over its middle; on a long ball's own axes
       // `y` would run along the ball to its end.
       id: "top",
-      kind: "surface",
       at: {
         part: null,
         align: { x: "center", y: "max", z: "center" },

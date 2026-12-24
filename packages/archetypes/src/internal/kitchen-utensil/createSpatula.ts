@@ -145,7 +145,6 @@ export function createSpatula(
     sites: touching([
       {
         id: "grip",
-        kind: "handle",
         symmetry: "half",
         at: {
           part: "handle",
@@ -159,7 +158,6 @@ export function createSpatula(
       },
       {
         id: "workingFace",
-        kind: "surface",
         direction: "normal",
         at: {
           part: null,
