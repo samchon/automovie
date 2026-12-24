@@ -100,28 +100,16 @@ export function poseSurfaceNetwork(
                 bindings.curves?.[name];
               if (bone === undefined) return [name, c];
               const m = motion(bone);
+              const through: IAutoMovieVector3[] = c.through.map(
+                (p: IAutoMovieVector3): IAutoMovieVector3 => m.apply(p),
+              );
               return [
                 name,
-                {
-                  ...c,
-                  ...(c.through === undefined
-                    ? {}
-                    : {
-                        through: c.through.map((p: IAutoMovieVector3) =>
-                          m.apply(p),
-                        ),
-                      }),
-                  ...(c.direction === undefined
-                    ? {}
-                    : {
-                        direction: rotateVector(m.rotation, c.direction),
-                      }),
-                  ...(c.normal === undefined
-                    ? {}
-                    : {
-                        normal: rotateVector(m.rotation, c.normal),
-                      }),
-                },
+                c.type === "across"
+                  ? { ...c, through, normal: rotateVector(m.rotation, c.normal) }
+                  : c.type === "along"
+                    ? { ...c, through, direction: rotateVector(m.rotation, c.direction) }
+                    : { ...c, through },
               ];
             },
           ),

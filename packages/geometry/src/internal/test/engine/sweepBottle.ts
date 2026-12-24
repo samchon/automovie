@@ -170,6 +170,7 @@ export function sweepBottle(
     nodes[`rim.${k}`] = { type: "sweep", sweep: "bottle", u: 0, v };
     nodes[`inner.${k}`] = { type: "point", position: end };
     curves[`spoke.${k}`] = {
+      type: "free",
       from: `rim.${k}`,
       to: `inner.${k}`,
       through: [
@@ -185,6 +186,7 @@ export function sweepBottle(
   // inner edges run with v decreasing, counterclockwise seen from below like the rim
   for (let k: number = 0; k < 4; ++k)
     curves[`inner.${k}`] = {
+      type: "free",
       from: `inner.${(k + 1) % 4}`,
       to: `inner.${k}`,
       through: [inner((k + 0.5) / 4)],

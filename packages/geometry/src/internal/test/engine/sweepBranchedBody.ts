@@ -438,6 +438,7 @@ export function sweepBranchedBody(
     },
     curves: {
       fork: {
+        type: "across",
         from: "forkFront",
         to: "forkBack",
         through: [point(0, -0.07, 0.02), point(0, -0.075, -0.03)],
