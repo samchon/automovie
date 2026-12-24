@@ -6,6 +6,7 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieDrawCall,
   IAutoMovieFilmColorLayer,
+  IAutoMovieFilmStack,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionPass,
   IAutoMovieInspectionRequest,
@@ -123,17 +124,23 @@ export namespace AutoMovieRenderDraw {
     name: string,
     scene: Pick<IAutoMovieRenderDrawScene, "production" | "cut" | "seekShot"> & Partial<Pick<IAutoMovieRenderDrawScene, "scene">>,
     seconds: number,
-  ): IAutoMoviePlaybackLayer[] | null {
+  ): ILayer[] | null {
     return planDrawLayers(name, scene, seconds);
+  }
+
+  /** A planned playback layer with the window it may be limited to. */
+  export interface ILayer extends IAutoMoviePlaybackLayer {
+    /** The part of the film to which the layer is limited. Absent, all of it. */
+    window?: IAutoMovieFilmStack.IWindow;
   }
 
   /** The transition layers and placement selected for a picture. */
   export interface IPlanPicture {
     readonly filler?: IPlanDrawPictureResult["filler"];
     /** Transition layers, or null outside a transition. */
-    layers: IAutoMoviePlaybackLayer[] | null;
+    layers: ILayer[] | null;
     /** The layer shown most, or null outside a transition. */
-    shown: IAutoMoviePlaybackLayer | null;
+    shown: ILayer | null;
     /** The entry and shot placed, or null without a cut. */
     placed: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null;
   }
@@ -170,6 +177,11 @@ export namespace AutoMovieRenderDraw {
      * @maximum 1
      */
     weight: number;
+    /**
+     * The part of the film to which the picture is limited, over the layers
+     * before it. Absent, all of the film.
+     */
+    window?: IAutoMovieFilmStack.IWindow;
   }
 
   /** The layers a transition picture draws, in plan order. */
@@ -206,8 +218,8 @@ export namespace AutoMovieRenderDraw {
    * Return null outside a transition.
    */
   export function composeLayers(
-    layers: readonly IAutoMoviePlaybackLayer[] | null,
-    shown: IAutoMoviePlaybackLayer | null,
+    layers: readonly ILayer[] | null,
+    shown: ILayer | null,
     backdrop?: IAutoMovieFilmColorLayer,
   ): AutoMovieRenderDraw.ILayerComposition | null {
     return composeDrawLayers(layers, shown, backdrop);

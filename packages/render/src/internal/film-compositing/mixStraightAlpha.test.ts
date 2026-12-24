@@ -11,10 +11,11 @@ describe("mixStraightAlpha", (): void => {
     );
   });
 
-  test("weights two opaque sources linearly", (): void => {
+  test("mixes the light of two opaque sources", (): void => {
+    // Half the light of white is 1.055 * 0.5 ^ (1 / 2.4) - 0.055 = 0.7354.
     assert.deepEqual(
-      mixStraightAlpha([200, 100, 0, 255], [0, 100, 200, 255], 0.25),
-      [150, 100, 50, 255],
+      mixStraightAlpha([255, 100, 0, 255], [0, 100, 255, 255], 0.5),
+      [188, 100, 188, 255],
     );
   });
 

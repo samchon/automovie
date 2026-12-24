@@ -11,8 +11,9 @@ import { replayTransitionDisplay } from "./replayTransitionDisplay";
  * the slot its picture was held in and carries its weight.
  *
  * Each layer's slot is replayed onto the canvas with a raw copy as that
- * layer's source and mixed in `renderDisplayComposite` at its weight. What the
- * weights leave is opaque black, or with `transparent` a pixel of alpha 0.
+ * layer's source and mixed in `renderDisplayComposite` at its weight, inside its
+ * window if it has one. What the weights leave is opaque black, or with
+ * `transparent` a pixel of alpha 0.
  */
 export function compositeTransitionDisplays(
   displays: ITransitionDisplays,
@@ -24,7 +25,8 @@ export function compositeTransitionDisplays(
   transparent: boolean,
 ): void {
   const rest: number = 1 - layers.reduce(
-    (sum: number, { weight }: { weight: number }): number => sum + weight, 0);
+    (sum: number, layer): number =>
+      "slot" in layer && layer.window ? sum : sum + layer.weight, 0);
   renderFilmFrame<AutoMovieRenderTransitionDisplays.IHeldLayer>(
     renderer,
     { fade: displays.fade, dissolve: displays.dissolve },

@@ -8,6 +8,7 @@ import type { IDisplayCompositor } from "./IDisplayCompositor";
 import type { IDisplayFlat } from "./IDisplayFlat";
 import type { IDisplayFrame } from "./IDisplayFrame";
 import type { IFilmFrameCompositors } from "./IFilmFrameCompositors";
+import type { IMixedLayer } from "./IMixedLayer";
 import { renderDisplayComposite } from "./renderDisplayComposite";
 import { resizeDisplayCompositor } from "./resizeDisplayCompositor";
 import { resolveFilmBeautyCompositionImplementation } from "./resolveFilmBeautyCompositionImplementation";
@@ -18,7 +19,8 @@ import { resolveFilmBeautyCompositionImplementation } from "./resolveFilmBeautyC
  * Layer sample fields are opaque to this owner. An optional preparation
  * callback samples the selected source before its draw, including each source
  * of a mix. The render callback owns its reversible pass configuration.
- * Any number of pictures and plain colours mix at their own weights. Input
+ * Any number of pictures and plain colours mix at their own weights. A picture
+ * with a window lies over those before it, and the colours lie under it. Input
  * admission happens before either callback can alter the display. With
  * `transparent`, a lone fractional layer falls toward a fully transparent
  * pixel instead of opaque black, so its straight colour stays its own and only
@@ -31,7 +33,7 @@ import { resolveFilmBeautyCompositionImplementation } from "./resolveFilmBeautyC
  * The caller owns the compositors a beauty frame mixes in; they are resized to
  * the drawing buffer here.
  */
-export function renderFilmFrame<Layer extends { weight: number }>(
+export function renderFilmFrame<Layer extends IMixedLayer>(
   renderer: THREE.WebGLRenderer,
   compositors: IFilmFrameCompositors,
   layers: readonly (Layer | IAutoMovieFilmColorLayer)[],
@@ -42,39 +44,50 @@ export function renderFilmFrame<Layer extends { weight: number }>(
   const { sources }: IAutoMovieFilmBeautyComposition<Layer> =
     resolveFilmBeautyCompositionImplementation<Layer>(layers, transparent);
   const frames: IDisplayFrame[] = [];
-  const flats: IDisplayFlat[] = [];
+  const colors: IAutoMovieFilmColorLayer[] = [];
   for (const source of sources)
     if (source.type === "picture")
       frames.push({
         weight: source.weight,
+        window: source.layer.window,
         draw: (): void => {
           prepareLayer?.(source.layer);
           renderLayer(source.layer);
         },
       });
-    else if (frames.length === 0 && sources.every(isColor))
-      frames.push({
-        weight: source.weight,
-        draw: (): void => fill(source),
-      });
-    else flats.push({ weight: source.weight, bytes: displayBytes(source) });
-  if (frames.length + flats.length === 1) {
-    frames[0]!.draw();
+    else colors.push(source);
+  const above: number = frames.findIndex(
+    ({ window }: IDisplayFrame): boolean => window !== undefined,
+  );
+  const under: IDisplayFrame[] = above < 0 ? frames : frames.slice(0, above);
+  // The lowest source is drawn, so a colour is where no picture fills the film.
+  const lowest: IAutoMovieFilmColorLayer | undefined =
+    under.length === 0 ? colors.shift() : undefined;
+  const [first, ...rest]: IDisplayFrame[] = lowest
+    ? [{ weight: lowest.weight, draw: (): void => fill(lowest) }]
+    : under;
+  const over: (IDisplayFrame | IDisplayFlat)[] = [
+    ...rest,
+    ...colors.map(
+      (color): IDisplayFlat => ({
+        weight: color.weight,
+        bytes: displayBytes(color),
+      }),
+    ),
+    ...(above < 0 ? [] : frames.slice(above)),
+  ];
+  if (over.length === 0) {
+    first!.draw();
     return;
   }
   const compositor: IDisplayCompositor =
-    frames.length === 1 ? compositors.fade : compositors.dissolve;
+    frames.length <= 1 ? compositors.fade : compositors.dissolve;
   const size: THREE.Vector2 = renderer.getDrawingBufferSize(
     new THREE.Vector2(),
   );
   resizeDisplayCompositor(compositor, size.x, size.y);
-  renderDisplayComposite(compositor, renderer, frames, flats);
+  renderDisplayComposite(compositor, renderer, [first!, ...over], transparent);
 
-  function isColor(
-    source: IAutoMovieFilmBeautyComposition.ISource<Layer>,
-  ): boolean {
-    return source.type === "color";
-  }
   function fill({ color }: IAutoMovieFilmColorLayer): void {
     const prior: THREE.Color = renderer.getClearColor(new THREE.Color());
     const alpha: number = renderer.getClearAlpha();

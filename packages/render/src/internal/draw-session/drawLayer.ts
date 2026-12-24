@@ -1,8 +1,10 @@
 import type {
   IAutoMovieFilmLayer,
-  IAutoMoviePlaybackLayer,
+  IAutoMovieFilmStack,
   IAutoMovieProductionReader,
 } from "@automovie/interface";
+
+import type { AutoMovieRenderDraw } from "../../draw/AutoMovieRenderDraw";
 
 /** Match the retained occurrence, including repeated shots and intervening gaps. */
 export function drawLayer(
@@ -10,7 +12,8 @@ export function drawLayer(
   layer: IAutoMovieFilmLayer<IAutoMovieProductionReader.IClock>,
   live: string | null,
   weight: number,
-): IAutoMoviePlaybackLayer {
+  window?: IAutoMovieFilmStack.IWindow,
+): AutoMovieRenderDraw.ILayer {
   const entry = production.entryIndex(layer.entryId);
   if (entry === undefined)
     throw new Error("Unknown production entry " + layer.entryId);
@@ -20,5 +23,6 @@ export function drawLayer(
     time: layer.view.shotSecond,
     weight,
     live: layer.entryId === live,
+    ...(window && { window }),
   };
 }

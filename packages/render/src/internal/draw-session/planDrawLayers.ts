@@ -1,4 +1,4 @@
-import type { IAutoMoviePlaybackLayer } from "@automovie/interface";
+import type { AutoMovieRenderDraw } from "../../draw/AutoMovieRenderDraw";
 
 import { planDrawPicture } from "./planDrawPicture";
 
@@ -12,6 +12,6 @@ export function planDrawLayers(
   name: string,
   scene: Parameters<typeof planDrawPicture>[1],
   seconds: number,
-): IAutoMoviePlaybackLayer[] | null {
+): AutoMovieRenderDraw.ILayer[] | null {
   return planDrawPicture(name, scene, seconds).layers;
 }

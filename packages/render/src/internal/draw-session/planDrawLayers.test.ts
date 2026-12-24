@@ -115,9 +115,13 @@ test("gives the colour of a gap under a clip the weight that the clip leaves", (
   const frame = reader.plan(0.5);
   assert.ok(frame.success && frame.value.picture.type === "play");
   const layer = frame.value.picture;
-  function planned(r: number, weight: number): IPlanDrawPictureResult {
+  function planned(
+    r: number,
+    weight: number,
+    window?: IAutoMovieFilmStack.IWindow,
+  ): IPlanDrawPictureResult {
     const picture: IAutoMovieFilmStack<IAutoMovieProductionReader.IClock> = {
-      type: "stack", layers: [{ layer, weight: 1 - weight }],
+      type: "stack", layers: [{ layer, weight: window?.cover ?? 1 - weight, ...(window && { window }) }],
       filler: { entryId: "gap", weight, filler: { r, g: 0, b: 0, a: 1, hex: null } },
     };
     const production = { entryIndex: () => 0, plan: () => ({ success: true, value: { ...frame.value, picture } }) };
@@ -125,6 +129,11 @@ test("gives the colour of a gap under a clip the weight that the clip leaves", (
   }
   assert.deepEqual(planned(0.5, 0.25).backdrop, { type: "color", color: { r: 0.5, g: 0, b: 0, a: 1, hex: null }, weight: 0.25 });
   assert.equal(planned(0.5, 0.25).layers?.[0]?.weight, 0.75);
+  // A clip in a window lies over the gap.
+  const all = { left: 0, top: 0, right: 1, bottom: 1 };
+  const inset = planned(0.5, 1, { cover: 0.5, crop: all, place: { ...all, right: 0.5 }, matte: null });
+  assert.equal(inset.backdrop?.weight, 1);
+  assert.equal(inset.layers?.[0]?.window?.place.right, 0.5);
   // Black is what a fade shows, and an opaque clip hides the gap.
   assert.equal(planned(0, 0.25).backdrop, undefined);
   assert.equal(planned(0.5, 0).backdrop, undefined);

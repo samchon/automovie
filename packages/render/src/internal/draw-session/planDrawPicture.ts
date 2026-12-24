@@ -3,6 +3,7 @@ import type {
   IAutoMoviePlaybackLayer,
 } from "@automovie/interface";
 
+import type { AutoMovieRenderDraw } from "../../draw/AutoMovieRenderDraw";
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IPlanDrawPictureResult } from "./IPlanDrawPictureResult";
 import { drawLayer } from "./drawLayer";
@@ -38,15 +39,15 @@ export function planDrawPicture(
   const filler: IAutoMovieFilmStack["filler"] = picture.type === "stack"
     ? picture.filler
     : undefined;
-  const layers: IAutoMoviePlaybackLayer[] = picture.type === "blend"
+  const layers: AutoMovieRenderDraw.ILayer[] = picture.type === "blend"
     ? [
         drawLayer(production, picture.outgoing, live, picture.weights[0]),
         drawLayer(production, picture.incoming, live, picture.weights[1]),
       ]
-    : picture.layers.map(({ layer, weight }): IAutoMoviePlaybackLayer =>
-        drawLayer(production, layer, live, weight),
+    : picture.layers.map(({ layer, weight, window }): AutoMovieRenderDraw.ILayer =>
+        drawLayer(production, layer, live, weight, window),
       );
-  const placed: IAutoMoviePlaybackLayer =
+  const placed: AutoMovieRenderDraw.ILayer =
     layers[pictureLayers(picture).findIndex(
       ({ entryId }): boolean => entryId === shown,
     )]!;
@@ -70,7 +71,8 @@ export function planDrawPicture(
     };
   }
   // What the clips leave of a black gap is the black of a fade. Any other colour
-  // is a source of its own, with exactly the rest of the weight.
+  // is a source of its own, with exactly the rest of the weight. A clip in a
+  // window lies over the gap and takes no weight from it.
   const coloured: boolean = !!filler &&
     filler.weight > 0 &&
     (filler.filler.r > 0 ||
@@ -79,7 +81,8 @@ export function planDrawPicture(
   return {
     ...(coloured && { backdrop: {
       type: "color" as const, color: { ...filler!.filler },
-      weight: Math.max(0, 1 - layers.reduce((sum, { weight }): number => sum + weight, 0)),
+      weight: Math.max(0, 1 - layers.reduce(
+        (sum, { weight, window }): number => window ? sum : sum + weight, 0)),
     } }),
     layers, shown: placed, placed,
   };

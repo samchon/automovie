@@ -2,6 +2,7 @@ import type {
   IAutoMovieFilmBeautyLayer,
   IAutoMovieFilmColorLayer,
   IAutoMovieFilmDisplayTextureResidency,
+  IAutoMovieFilmStack,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -56,14 +57,13 @@ export class AutoMovieRenderTransitionDisplays {
    * straight-alpha result in bytes.
    *
    * Each pixel's colour is first associated with its alpha (colour times alpha
-   * over 255), the associated colours and the alphas are mixed with the same
+   * over 255) in linear light, the associated colours and the alphas are mixed with the same
    * weight, `(1 - weight) * outgoing + weight * incoming`, and the colour is
    * divided by the mixed alpha back into straight colour, 0 where the mixed
    * alpha is 0, each rounded to the nearest byte. Mixing straight colour
    * instead lets a transparent pixel's black pull down every half-covered edge,
    * a dark fringe when the layer is composited (Porter and Duff, "Compositing
-   * Digital Images", 1984). Two opaque pixels mix exactly as straight colour
-   * does.
+   * Digital Images", 1984). Half of white over black gives half the light.
    *
    * With `incoming` null the mix is a fade toward a fully transparent pixel:
    * associated colour and alpha fall together, so the straight colour stays the
@@ -132,5 +132,11 @@ export namespace AutoMovieRenderTransitionDisplays {
   export interface IHeldLayer extends IAutoMovieFilmBeautyLayer {
     /** The copy slot the layer's picture was held in. */
     slot: number;
+
+    /**
+     * The part of the film to which the picture is limited, over the layers
+     * before it. Absent, all of the film.
+     */
+    window?: IAutoMovieFilmStack.IWindow;
   }
 }
