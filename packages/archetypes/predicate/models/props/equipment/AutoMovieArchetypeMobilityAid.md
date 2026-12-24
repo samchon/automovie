@@ -2,15 +2,15 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The parameter `kind` picks the cane's, the standard walker's or the infusion stand's producer, and that producer declares the aid. A rollator is not reachable from here.
+The parameter `kind` picks the cane's, the walking frame's or the infusion stand's producer, and that producer's declaration is returned to the compiler unchanged. A rollator is reached through the walker's own family or the producer table.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 Parameters and seed pass through unread apart from the kind.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -24,7 +24,7 @@ Each kind equals its own family's model for the same seed, and a banded dimensio
 
 The walking cane's function is what a caller gets from this key, and it declares a stick of one rigid body.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -34,7 +34,7 @@ Reading the key evaluates no height; the cane's band or the author supplies it l
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The mobility test compares the cane's family with the selector and closes a hand round the handle's stated diameter.
+The mobility test calls this key and compares the cane with its own family's, and closes the grip round the stated handle for several shafts. The call through the key is written and not run.
 
 - satisfied: false
 
@@ -42,7 +42,7 @@ The mobility test compares the cane's family with the selector and closes a hand
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Unlike the selector, the function here is the walker family's whole entry, which can declare the rollator as well as the standard frame.
+Unlike the selector, the function here is the walker family's whole entry, which declares the rollator as well as the standard frame. The rollator's squeezed levers do not yet hold its wheels, for want of an engine friction that a joint's travel lays on a wheel.
 
 - satisfied: false
 
@@ -54,7 +54,7 @@ The choice of frame stays a parameter of that function. The table does not decid
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The mobility test equates the standard frame with the selector's and stands its wheels and feet on the floor. The rollator is not part of that comparison.
+The mobility test finds the walker family's own entry under this key, equates the standard frame built through it and stands the frame's wheels and feet on the floor; the rollator's cases read the same entry. The reading of the key is written and not run.
 
 - satisfied: false
 
@@ -62,18 +62,18 @@ The mobility test equates the standard frame with the selector's and stands its 
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The infusion stand on its weighted base is declared by the function kept under this key.
+The infusion stand on its weighted, rolling base is declared by the function kept under this key.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Base and stand are assembled behind that function by the compiler. The entry joins no weights.
+The base's share of the weight is declared behind that function and divided by the compiler. The entry joins no weights.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The unit test weighs the stand once at twelve kilograms and compares the family's stand with the selected one.
+The unit test weighs the stand once at twelve kilograms and compares the stand built through this key with its own family's. The call through the key is written and not run.
 
 - satisfied: false

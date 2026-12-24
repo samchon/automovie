@@ -3,7 +3,10 @@ import type { AutoMovieArchetypeCane } from "../../models/props/equipment/AutoMo
 import { drawMobilityAid } from "./drawMobilityAid";
 import { mobilityAidConstructionMetal } from "./mobilityAidConstructionMetal";
 
-/** An offset walking cane with a handle over its shaft and a downward floor tip. */
+/**
+ * An offset walking cane with a handle over its shaft and a downward floor tip,
+ * of its maker's shaft or of the author's.
+ */
 export function createCaneArchetype(
   params: AutoMovieArchetypeCane.IParams,
   seed?: number,

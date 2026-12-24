@@ -11,6 +11,7 @@ import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
 import { mobilityAidConstructionMetal } from "./mobilityAidConstructionMetal";
+import { ROLLATOR_BUILD } from "./ROLLATOR_BUILD";
 import { ROLLATOR_UNITS } from "./ROLLATOR_UNITS";
 
 type Dimension = AutoMovieArchetypeWalker.RollatorDimension;
@@ -31,7 +32,12 @@ const SIDES = [
  * A four-wheeled rollator with the user behind it at `-Z`: two side frames held
  * apart by a bar behind the seat and one under its front edge, a handle running
  * back from each rear post with a squeeze brake lever hung under its grip, and
- * a seat that lies on the side rails and folds up about its rear edge.
+ * a seat that lies on the side rails and folds up about its rear edge. The front
+ * wheels trail in forks that swivel under the front legs.
+ *
+ * @todo The engine has no friction that a joint's travel lays on a wheel. A
+ *   squeezed lever then holds the rear wheels; until then the motion that
+ *   squeezes it stops them.
  */
 export function createRollatorArchetype(
   params: AutoMovieArchetypeWalker.IRollatorParams,
@@ -40,6 +46,11 @@ export function createRollatorArchetype(
   AutoMovieArchetypeWalker.RollatorAffordance,
   Dimension
 > {
+  const { grip: gripWidth, rod, lever, rim, trail } = {
+    ...ROLLATOR_BUILD,
+    ...params.build,
+  };
+  const { build: _build, ...sizes } = params;
   const width = quantity<Dimension>("width");
   const depth = quantity<Dimension>("depth");
   const diameter = quantity<Dimension>("diameter");
@@ -49,16 +60,23 @@ export function createRollatorArchetype(
   const seatDepth = quantity<Dimension>("seatDepth");
   const gripLength = quantity<Dimension>("gripLength");
   const radius = scaled(0.5, diameter);
-  const thin = scaled(0.3, diameter);
+  const thin = scaled(rod / 2, diameter);
   const wheelRadius = scaled(0.5, wheelDiameter);
   // The wheels' inner faces, and the frame tubes a little inside them.
   const wheelX = difference(scaled(0.5, width), wheelWidth);
   const x = difference(wheelX, scaled(0.6, diameter));
   const frontZ = difference(scaled(0.5, depth), wheelRadius);
   const backZ = scaled(-1, frontZ);
+  // A front fork's pin, upright over the middle of its wheel's width.
+  const pinX = sum(wheelX, scaled(0.5, wheelWidth));
+  const pinZ = sum(frontZ, scaled(trail, wheelDiameter));
+  const crownY = sum(wheelDiameter, thin);
+  const crownTop = sum(crownY, diameter);
+  const yokeY = sum(crownY, radius);
   // A grip's top stands at the handle height.
-  const gripY = difference(quantity<Dimension>("height"), scaled(0.65, diameter));
-  const leverY = difference(gripY, scaled(2, diameter));
+  const gripRadius = scaled(gripWidth / 2, diameter);
+  const gripY = difference(quantity<Dimension>("height"), gripRadius);
+  const leverY = difference(gripY, scaled(lever.drop, diameter));
   const leverZ = difference(backZ, diameter);
   const gripEndZ = difference(difference(backZ, scaled(2, diameter)), gripLength);
   const seatZ = sum(backZ, diameter);
@@ -70,6 +88,7 @@ export function createRollatorArchetype(
       sign,
       outward,
       z: end === "front" ? frontZ : backZ,
+      swivel: end === "front" ? (`front${side}Swivel` as const) : null,
     })),
   );
   return {
@@ -77,14 +96,20 @@ export function createRollatorArchetype(
     location: params.location,
     id: params.id ?? "rollator",
     name: "rollator",
-    draw: authoredDraw<Dimension>("rollator", ROLLATOR_UNITS, params, seed, [
+    draw: authoredDraw<Dimension>("rollator", ROLLATOR_UNITS, sizes, seed, [
       {
-        terms: { height: 1, seatHeight: -1, diameter: -4 },
+        // A whole tube of air is left between the levers and the seat's rails.
+        terms: {
+          height: 1,
+          seatHeight: -1,
+          diameter: -(gripWidth / 2 + lever.drop + rod / 2 + 1),
+        },
         minimum: 0,
         reason: "The grips stand above the seat and the brake levers.",
       },
       {
-        terms: { seatHeight: 1, wheelDiameter: -1 },
+        // The front leg stands on its fork's crown.
+        terms: { seatHeight: 1, wheelDiameter: -1, diameter: -(rod / 2 + 1) },
         minimum: 0,
         reason: "The wheels turn under the seat.",
       },
@@ -116,10 +141,27 @@ export function createRollatorArchetype(
           rodPart<Dimension>(
             `fork${side}`,
             radius,
-            { x: at, y: wheelRadius, z: frontZ },
+            { x: scaled(sign, pinX), y: crownTop, z: pinZ },
             { x: at, y: seatHeight, z: railZ },
             metal,
             false,
+          ),
+          roundPart<Dimension>(`crown${side}`, scaled(0.6, diameter), diameter, "#8a8f96"),
+          rodPart<Dimension>(
+            `yoke${side}`,
+            thin,
+            { x: scaled(sign, pinX), y: yokeY, z: pinZ },
+            { x: at, y: yokeY, z: pinZ },
+            metal,
+            true,
+          ),
+          rodPart<Dimension>(
+            `arm${side}`,
+            thin,
+            { x: at, y: yokeY, z: pinZ },
+            { x: at, y: wheelRadius, z: frontZ },
+            metal,
+            true,
           ),
           rodPart<Dimension>(
             `rail${side}`,
@@ -137,7 +179,7 @@ export function createRollatorArchetype(
             metal,
             false,
           ),
-          roundPart<Dimension>(grip, scaled(0.65, diameter), gripLength, GRIP, radius),
+          roundPart<Dimension>(grip, gripRadius, gripLength, GRIP, radius),
           rodPart<Dimension>(
             `bracket${side}`,
             thin,
@@ -153,7 +195,10 @@ export function createRollatorArchetype(
             {
               x: at,
               y: leverY,
-              z: difference(difference(leverZ, diameter), scaled(0.8, gripLength)),
+              z: difference(
+                difference(leverZ, diameter),
+                scaled(lever.reach, gripLength),
+              ),
             },
             "#c4432f",
             false,
@@ -182,10 +227,10 @@ export function createRollatorArchetype(
         "#26282c",
       ),
       ...wheels.flatMap(({ id, sign, z }) => [
-        roundPart<Dimension>(id, wheelRadius, wheelWidth, RUBBER, scaled(0.8, wheelRadius)),
+        roundPart<Dimension>(id, wheelRadius, wheelWidth, RUBBER, scaled(rim, wheelRadius)),
         roundPart<Dimension>(
           `${id}Rim`,
-          scaled(0.8, wheelRadius),
+          scaled(rim, wheelRadius),
           scaled(0.5, wheelWidth),
           "#b9bcc2",
           thin,
@@ -208,6 +253,13 @@ export function createRollatorArchetype(
           undefined,
           FORWARD,
         ),
+      ),
+      ...SIDES.map(({ side, sign }) =>
+        placeAt<Dimension>(`crown${side}`, {
+          x: scaled(sign, pinX),
+          y: crownY,
+          z: pinZ,
+        }),
       ),
       placeAt<Dimension>(
         "seat",
@@ -260,7 +312,26 @@ export function createRollatorArchetype(
         carries: ["seat"],
         rides: null,
       },
-      ...wheels.map(({ id }) => ({
+      // Half a turn each way: the two ends meet.
+      ...SIDES.map(({ side, sign }) => ({
+        id: `front${side}Swivel` as const,
+        kind: "hinge" as const,
+        at: {
+          part: null,
+          offset: { x: scaled<Dimension>(sign, pinX), y: crownTop, z: pinZ },
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        travel: 180,
+        reverse: 180,
+        carries: [
+          `crown${side}`,
+          `yoke${side}`,
+          `arm${side}`,
+          `front${side}WheelAxle`,
+        ],
+        rides: null,
+      })),
+      ...wheels.map(({ id, swivel }) => ({
         id: `${id}Spin` as const,
         kind: "crank" as const,
         at: {
@@ -270,7 +341,7 @@ export function createRollatorArchetype(
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         carries: [id, `${id}Rim`],
-        rides: null,
+        rides: swivel,
       })),
     ],
     sites: [
@@ -285,7 +356,7 @@ export function createRollatorArchetype(
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "power" as const,
-        aperture: scaled<Dimension>(1.3, diameter),
+        aperture: scaled<Dimension>(gripWidth, diameter),
         length: gripLength,
       })),
       {

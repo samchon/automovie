@@ -8,7 +8,10 @@ import { AutoMovieArchetypeMobilityAid } from "../../models/props/equipment/Auto
 import { AutoMovieArchetypeWalker } from "../../models/props/equipment/AutoMovieArchetypeWalker";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { MASS_PROMISE } from "./internal/MASS_PROMISE";
+import { partReaches } from "./internal/partReaches";
 import { refusalCases } from "./internal/refusalCases";
+import { travelEndState } from "./internal/travelEndState";
 
 /** The model's lowest point is on the floor it stands on. */
 const STANDING: IArchetypePromise = {
@@ -92,6 +95,111 @@ function childCrutch(change: Partial<AutoMovieArchetypeAxillaryCrutch.IParams>) 
     ...change,
   });
 }
+
+/** A cane for a short walker, of an author's own shaft. */
+function ownCane(change: Partial<AutoMovieArchetypeCane.ISpecimenParams>) {
+  return AutoMovieArchetypeCane.create({
+    location: { file: "src/executable/cases/mobilityCases.ts", line: 98, column: 10 },
+    sizes: "specimen",
+    height: 0.7,
+    diameter: 0.025,
+    handleLength: 0.11,
+    handleDiameter: 0.028,
+    mass: 0.5,
+    ...change,
+  });
+}
+
+/** A narrow frame of an author's own sizes, its right side turned in less. */
+function ownWalker(change: Partial<AutoMovieArchetypeWalker.ISpecimenParams>) {
+  return AutoMovieArchetypeWalker.create({
+    location: { file: "src/executable/cases/mobilityCases.ts", line: 112, column: 10 },
+    variant: "standard",
+    sizes: "specimen",
+    height: 0.7,
+    width: 0.5,
+    depth: 0.4,
+    diameter: 0.022,
+    wheelWidth: 0.02,
+    wheelDiameter: 0.1,
+    mass: 2.4,
+    build: { fold: { left: 85, right: 60 } },
+    ...change,
+  });
+}
+
+/** A low stand on four legs with two hooks, an author's own. */
+function ownStand(
+  change: Partial<AutoMovieArchetypeInfusionStand.ISpecimenParams>,
+) {
+  return AutoMovieArchetypeInfusionStand.create({
+    location: { file: "src/executable/cases/mobilityCases.ts", line: 133, column: 10 },
+    sizes: "specimen",
+    height: 1.2,
+    diameter: 0.03,
+    width: 0.5,
+    mass: 6,
+    build: OWN_STAND,
+    ...change,
+  });
+}
+
+const OWN_STAND: Partial<AutoMovieArchetypeMobilityAid.IStand> = {
+  legs: 4,
+  castor: 0.05,
+  leg: 0.025,
+  outer: 0.7,
+  inner: 0.02,
+  lowest: 0.9,
+  highest: 1.5,
+  base: 4,
+  hooks: 2,
+};
+
+/** The published stand, set to 1.8 m. */
+const stand = () =>
+  AutoMovieArchetypeInfusionStand.create({
+    location: { file: "src/executable/cases/mobilityCases.ts", line: 160, column: 3 },
+    height: 1.8,
+  });
+
+/** The folded sides lie one behind the other. */
+const FOLDED: readonly IArchetypePromise[] = [
+  {
+    name: "one folded side lies clear behind the other",
+    read: {
+      type: "gap",
+      from: ["leftGrip", "legBackLeft"],
+      to: ["rightGrip", "legBackRight"],
+    },
+    least: 0.005,
+  },
+  {
+    name: "the folded frame is half as deep or less",
+    read: {
+      type: "extent",
+      along: "z",
+      parts: ["leftGrip", "rightGrip", "legBackLeft", "legBackRight"],
+    },
+    most: { read: { type: "dimension", id: "depth" }, times: 0.55 },
+  },
+];
+
+const BOTH_FOLDED = travelEndState({ leftFold: "travel", rightFold: "travel" });
+
+/** Every castor of a stand stays on the floor. */
+const castorsDown = (legs: number): readonly IArchetypePromise[] =>
+  Array.from({ length: legs }, (_, index) =>
+    partReaches(`castor-${index}`, "y", "min", 0, 1e-6),
+  );
+
+/** A hand on the top of the stand's inner tube. */
+const topAt = (height: number): IArchetypePromise => ({
+  name: `the hooks stand at ${height} m`,
+  read: { type: "distance", from: { at: {} }, to: { site: "hook" }, along: "y" },
+  equals: height,
+  within: 1e-9,
+});
 
 /** The facts that make each walking support right. */
 export const mobilityCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -242,6 +350,151 @@ export const mobilityCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "mobility-infusion-stand": {
     create: () => AutoMovieArchetypeInfusionStand.create({ location: { file: "src/executable/cases/mobilityCases.ts", line: 123, column: 19 }, ...MOBILITY_INPUTS.infusionStand }, 1),
-    promises: [STANDING, measures("y", "height"), stands("hook", "height")],
+    promises: [
+      STANDING,
+      MASS_PROMISE,
+      measures("y", "height"),
+      stands("hook", "height"),
+      stands("bagHook0", "height", 1, -0.027),
+      ...castorsDown(5),
+    ],
   },
+  "mobility-infusion-stand-raised": {
+    create: stand,
+    state: travelEndState("extension"),
+    promises: [topAt(2.26), STANDING],
+  },
+  "mobility-infusion-stand-lowered": {
+    create: stand,
+    state: travelEndState("extension", "reverse"),
+    promises: [
+      topAt(1.43),
+      {
+        name: "the lowered hooks still stand over the outer tube",
+        read: { type: "gap", from: ["hookArm-0"], to: ["outerTube"] },
+        least: 0.05,
+      },
+    ],
+  },
+  "mobility-infusion-stand-rolling-aside": {
+    create: stand,
+    state: Object.fromEntries(
+      [0, 1, 2, 3, 4].flatMap((leg) => [
+        [`castorSwivel${leg}`, 90],
+        [`castorRoll${leg}`, 40],
+      ]),
+    ),
+    // A tyre of 24 sides rolls up to a third of a millimetre off its corner.
+    promises: [
+      {
+        name: "the rolling castors stay on the floor",
+        read: { type: "extent", along: "y", end: "min" },
+        least: -1e-6,
+        most: 0.0004,
+      },
+      {
+        name: "a turned castor clears the leg over it",
+        read: { type: "gap", from: ["castor-0"], to: ["leg-0"] },
+        least: 0.005,
+      },
+    ],
+  },
+  "mobility-infusion-stand-of-an-own-size": {
+    create: () => ownStand({}),
+    promises: [
+      STANDING,
+      MASS_PROMISE,
+      measures("y", "height"),
+      stands("bagHook1", "height", 1, -0.027),
+      ...castorsDown(4),
+    ],
+  },
+  "mobility-infusion-stand-of-an-own-size-raised": {
+    create: () => ownStand({}),
+    state: travelEndState("extension"),
+    promises: [topAt(1.5)],
+  },
+  "mobility-infusion-stand-with-sunk-hooks-refused": {
+    create: () => ownStand({ build: { ...OWN_STAND, lowest: 0.78 } }),
+    refused: true,
+  },
+  ...refusalCases(ownStand, {
+    "mobility-infusion-stand-drawn-out-of-its-tube-refused": [
+      { height: 1.6 },
+      "The inner tube slides between its lowest and highest height.",
+    ],
+    "mobility-infusion-stand-with-a-thick-inner-tube-refused": [
+      { diameter: 0.015 },
+      "The inner tube runs in the outer one.",
+    ],
+    "mobility-infusion-stand-lighter-than-its-base-refused": [
+      { mass: 3 },
+      "The stand weighs more than its base alone.",
+    ],
+  }),
+  "mobility-cane-of-an-own-size": {
+    create: () => ownCane({}),
+    promises: [
+      STANDING,
+      MASS_PROMISE,
+      measures("y", "height"),
+      {
+        name: "the shaft is as thick as stated",
+        read: { type: "extent", along: "x", parts: ["shaft"] },
+        equals: { read: { type: "dimension", id: "diameter" } },
+        within: 1e-9,
+      },
+      {
+        name: "the hand closes round the stated handle",
+        read: { type: "size", site: "grip", of: "aperture" },
+        equals: { read: { type: "dimension", id: "handleDiameter" } },
+        within: 1e-9,
+      },
+    ],
+  },
+  "mobility-walker-folded": {
+    create: () => AutoMovieArchetypeWalker.create({ location: { file: "src/executable/cases/mobilityCases.ts", line: 420, column: 19 }, ...MOBILITY_INPUTS.walker }, 1),
+    state: BOTH_FOLDED,
+    promises: FOLDED,
+  },
+  "mobility-walker-of-an-own-size": {
+    create: () => ownWalker({}),
+    promises: [
+      STANDING,
+      MASS_PROMISE,
+      measures("x", "width"),
+      measures("y", "height"),
+      measures("z", "depth"),
+      {
+        name: "a front wheel is as large as stated",
+        read: { type: "extent", along: "y", parts: ["legFrontLeftWheel"] },
+        equals: { read: { type: "dimension", id: "wheelDiameter" } },
+        within: 1e-9,
+      },
+    ],
+  },
+  "mobility-walker-of-an-own-size-folded": {
+    create: () => ownWalker({}),
+    state: BOTH_FOLDED,
+    promises: FOLDED,
+  },
+  "mobility-walker-wheels-turned": {
+    create: () => ownWalker({}),
+    state: { leftWheelSpin: 90, rightWheelSpin: 90 },
+    promises: [STANDING, measures("z", "depth")],
+  },
+  ...refusalCases(ownWalker, {
+    "mobility-walker-with-meeting-wheels-refused": [
+      { width: 0.08 },
+      "The wheels fit inside the front legs.",
+    ],
+    "mobility-walker-with-its-feet-on-its-wheels-refused": [
+      { depth: 0.115 },
+      "The rear feet stand clear of the front wheels.",
+    ],
+    "mobility-walker-folded-through-its-front-refused": [
+      { build: { fold: { left: 90, right: 60 } } },
+      "legBackLeft enters",
+    ],
+  }),
 };

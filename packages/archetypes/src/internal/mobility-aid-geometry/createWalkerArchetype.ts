@@ -1,63 +1,107 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeWalker } from "../../models/props/equipment/AutoMovieArchetypeWalker";
-import { WALKER_WHEEL } from "./WALKER_WHEEL";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { rodPart } from "../device-parts/rodPart";
+import { WALKER_FRAME_BUILD } from "./WALKER_FRAME_BUILD";
 import { drawMobilityAid } from "./drawMobilityAid";
 import { mobilityAidConstructionMetal } from "./mobilityAidConstructionMetal";
 
+type Dimension = AutoMovieArchetypeWalker.Dimension;
+
+/** Each side of the frame, `sign` toward its `X`. */
+const SIDES = [
+  { side: "left", grip: "leftGrip", back: "legBackLeft", front: "legFrontLeft", sign: 1 },
+  { side: "right", grip: "rightGrip", back: "legBackRight", front: "legFrontRight", sign: -1 },
+] as const;
+
 /**
  * A four-legged walking frame with a hand grip along each side and a bar across
- * its front, open toward the user at `-Z`.
+ * its front, open toward the user at `-Z`. It rolls on two front wheels, and
+ * each side folds in about its front leg.
  */
 export function createWalkerArchetype(
   params: AutoMovieArchetypeWalker.IParams,
   seed?: number,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeWalker.Affordance,
-  AutoMovieArchetypeWalker.Dimension
-> {
-  const height = { dimension: "height" } as const;
-  const diameter = { dimension: "diameter" } as const;
-  const mass = { dimension: "mass" } as const;
-  const width = { dimension: "width" } as const;
-  const depth = { dimension: "depth" } as const;
-  const wheelWidth = { dimension: "wheelWidth" } as const;
-  const wheel: number = WALKER_WHEEL / 2;
-  const radius = { operator: "*", left: 0.5, right: diameter } as const;
-  const x = { operator: "*", left: 0.5, right: { operator: "-", left: width, right: diameter } } as const;
-  const z = { operator: "-", left: { operator: "*", left: 0.5, right: depth }, right: wheel } as const;
-  const right = { operator: "*", left: -1, right: x } as const;
-  const backZ = { operator: "*", left: -0.5, right: { operator: "-", left: depth, right: diameter } } as const;
-  const top = { operator: "-", left: height, right: radius } as const;
-  const run = { operator: "-", left: z, right: backZ } as const;
-  const grips = [
-    { id: "leftGrip", back: "legBackLeft", front: "legFrontLeft", inward: -1 },
-    { id: "rightGrip", back: "legBackRight", front: "legFrontRight", inward: 1 },
-  ] as const;
+): IAutoMovieModelDeclaration<AutoMovieArchetypeWalker.Affordance, Dimension> {
+  const { fold } = { ...WALKER_FRAME_BUILD, ...params.build };
+  const diameter = quantity<Dimension>("diameter");
+  const depth = quantity<Dimension>("depth");
+  const wheelWidth = quantity<Dimension>("wheelWidth");
+  const radius = scaled<Dimension>(0.5, diameter);
+  const wheel = scaled<Dimension>(0.5, quantity("wheelDiameter"));
+  const x = scaled<Dimension>(0.5, difference(quantity("width"), diameter));
+  const frontZ = difference<Dimension>(scaled(0.5, depth), wheel);
+  const backZ = scaled<Dimension>(-0.5, difference(depth, diameter));
+  const top = difference<Dimension>(quantity("height"), radius);
+  const upright = (id: string, sign: number, foot: typeof wheel | 0, z: typeof frontZ | typeof backZ) =>
+    rodPart<Dimension>(
+      id,
+      radius,
+      { x: scaled(sign, x), y: foot, z },
+      { x: scaled(sign, x), y: top, z },
+      mobilityAidConstructionMetal,
+      false,
+    );
   return {
-    type: "model", id: params.id ?? "mobilityAid", location: params.location,
+    type: "model",
+    id: params.id ?? "mobilityAid",
+    location: params.location,
     name: "walking frame",
-    draw: drawMobilityAid("walker", params, seed),
+    draw: drawMobilityAid("walker", params, seed, [
+      {
+        terms: { width: 1, diameter: -2, wheelWidth: -2 },
+        minimum: 0,
+        reason: "The wheels fit inside the front legs.",
+      },
+      {
+        terms: { depth: 1, diameter: -1, wheelDiameter: -1 },
+        minimum: 0,
+        reason: "The rear feet stand clear of the front wheels.",
+      },
+    ]),
+    // The rear legs fold in behind the front bar.
+    relations: [
+      { type: "apart", things: SIDES.map(({ back }) => back), from: ["front"] },
+    ],
     parts: [
-      ...(
-        [
-          { id: "legFrontLeft", foot: { x, z, y: wheel } },
-          { id: "legFrontRight", foot: { x: right, z, y: wheel } },
-          { id: "legBackLeft", foot: { x, z: backZ } },
-          { id: "legBackRight", foot: { x: right, z: backZ } },
-        ] as const
-      ).map(
-        ({ id, foot }) =>
-          ({
-            id,
-            shape: {
-              type: "strut",
-              radius,
-              from: { part: null, offset: foot },
-              to: { part: null, offset: { ...foot, y: top } },
+      ...SIDES.flatMap(({ grip, back, front, sign }) => [
+        upright(front, sign, wheel, frontZ),
+        upright(back, sign, 0, backZ),
+        {
+          id: grip,
+          shape: {
+            type: "strut" as const,
+            radius,
+            from: { part: back, align: { y: "max" as const } },
+            to: { part: front, align: { y: "max" as const } },
+          },
+          color: "#2c2f33",
+        },
+        {
+          id: `${front}Wheel`,
+          color: "#27272a",
+          shape: {
+            type: "strut" as const,
+            radius: wheel,
+            from: {
+              part: front,
+              align: { y: "min" as const },
+              axes: "model" as const,
+              offset: { x: scaled(-sign, radius) },
             },
-            color: mobilityAidConstructionMetal,
-          }) as const,
-      ),
+            to: {
+              part: front,
+              align: { y: "min" as const },
+              axes: "model" as const,
+              offset: { x: scaled(-sign, sum(radius, wheelWidth)) },
+            },
+          },
+        },
+      ]),
       {
         id: "front",
         shape: {
@@ -68,61 +112,58 @@ export function createWalkerArchetype(
         },
         color: mobilityAidConstructionMetal,
       },
-      ...grips.map(({ front, inward }) => ({
-        id: front + "Wheel",
-        color: "#27272a",
-        shape: {
-          type: "strut", radius: wheel,
-          from: {
-            part: front, align: { y: "min" }, axes: "model",
-            offset: { x: { operator: "*", left: inward, right: radius } },
-          },
-          to: {
-            part: front, align: { y: "min" }, axes: "model",
-            offset: { x: { operator: "*", left: inward, right: { operator: "+", left: radius, right: wheelWidth } } },
-          },
-        },
-      } as const)),
-      ...grips.map(
-        ({ id, back, front }) =>
-          ({
-            id,
-            shape: {
-              type: "strut",
-              radius,
-              from: { part: back, align: { y: "max" } },
-              to: { part: front, align: { y: "max" } },
-            },
-            color: "#2c2f33",
-          }) as const,
-      ),
     ],
+    joints: SIDES.flatMap(({ side, grip, back, front, sign }) => [
+      {
+        id: `${side}Fold` as const,
+        kind: "hinge" as const,
+        at: {
+          part: null,
+          offset: { x: scaled(sign, x), z: frontZ },
+          facing: { out: { x: 0, y: sign, z: 0 }, along: { x: 0, y: 0, z: -1 } },
+        },
+        travel: fold[side],
+        carries: [grip, back],
+        rides: null,
+      },
+      {
+        id: `${side}WheelSpin` as const,
+        kind: "crank" as const,
+        at: {
+          part: `${front}Wheel`,
+          align: { y: "center" as const },
+          axes: "model" as const,
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        carries: [`${front}Wheel`],
+        rides: null,
+      },
+    ]),
     sites: [
-      ...grips.map(
-        ({ id }) =>
-          ({
-            id,
-            kind: "handle",
-            symmetry: "round",
-            at: {
-              part: id,
-              axes: "model",
-              facing: {
-                out: { x: 0, y: 1, z: 0 },
-                along: { x: 0, y: 0, z: 1 },
-              },
-            },
-            grip: "power",
-            aperture: diameter,
-            length: run,
-          }) as const,
-      ),
+      ...SIDES.map(({ side, grip }) => ({
+        id: grip,
+        kind: "handle" as const,
+        symmetry: "round" as const,
+        at: {
+          part: grip,
+          axes: "model" as const,
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        rides: `${side}Fold` as const,
+        grip: "power" as const,
+        aperture: diameter,
+        length: difference<Dimension>(frontZ, backZ),
+      })),
       {
         id: "tip",
         kind: "surface",
         at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
       },
     ],
-    physics: { mass, material: "composite", acoustic: "metal" },
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: "composite",
+      acoustic: "metal",
+    },
   };
 }

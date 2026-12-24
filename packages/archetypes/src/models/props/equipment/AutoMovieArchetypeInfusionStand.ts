@@ -5,7 +5,8 @@ import { type AutoMovieArchetypeMobilityAid } from "./AutoMovieArchetypeMobility
 /** Public operations for Auto Movie Archetype Infusion Stand. */
 export namespace AutoMovieArchetypeInfusionStand {
   /**
-   * A mobile infusion stand with a tube grip and a top bag hook.
+   * A mobile infusion stand on castors with a tube grip, a sliding inner tube
+   * and bag hooks at its top.
    *
    * @param params Source, model selection and measurements in metres and kilograms.
    * @param seed Stream for open choices and adjustable heights.
@@ -28,24 +29,66 @@ export namespace AutoMovieArchetypeInfusionStand {
   export type Dimension = AutoMovieArchetypeMobilityAid.Dimension;
 
   /**
-   * The affordance ids. The stand rolls on five castors with its tube up `+Y`:
+   * The affordance ids. The stand rolls on castors with its tube up `+Y`:
    *
    * - `grip`: the outer tube above the leg hub, a handle one hand holds in a
    *   power grip round the tube's `diameter` to push the stand, the outer
    *   tube's length long. Its frame sits on the axis at the tube's middle, with
    *   `+X` up the tube and `+Y` toward `-Z`; any turn about it is the same
    *   grasp.
+   * - `tubeGrip`: the inner tube just under its hooks, taken to raise or lower
+   *   it.
+   * - `extension`: the inner tube's slide, from the stated `height` up to the
+   *   stand's highest and, in reverse, down to its lowest.
    * - `hook`: the top of the inner tube at the stand's `height`, an unrotated
-   *   frame with `+Y` up, where an infusion bag hangs.
+   *   frame with `+Y` up.
+   * - `bagHook0` and on: the bend of each wire hook round the top, where an
+   *   infusion bag hangs.
+   * - `castorSwivel0` and on: each castor's fork turning about its pin, half a
+   *   turn each way.
+   * - `castorRoll0` and on: each castor's wheel.
    * - `tip`: the floor reference at the model's origin under the hub, a surface
    *   whose `+Y` points down onto the floor.
    */
-  export type Affordance = "grip" | "hook" | "tip";
+  export type Affordance =
+    | "grip"
+    | "tubeGrip"
+    | "extension"
+    | "hook"
+    | `bagHook${number}`
+    | `castorSwivel${number}`
+    | `castorRoll${number}`
+    | "tip";
 
-  /** The admitted settings and optional model ID. */
-  export interface IParams {
+  /** One maker's stand, or an author's own by `sizes`. */
+  export type IParams = IPublishedParams | ISpecimenParams;
+
+  /** The published stand at one height. */
+  export interface IPublishedParams {
     location: IAutoMovieCompilerLocation;
     id?: string;
+    sizes?: "published";
     height?: number;
+    build?: never;
+  }
+
+  /** A stand of the author's sizes. */
+  export interface ISpecimenParams {
+    location: IAutoMovieCompilerLocation;
+    id?: string;
+    sizes: "specimen";
+    height: number;
+
+    /** The outer tube's diameter. */
+    diameter: number;
+
+    /** The base over its castors. */
+    width: number;
+
+    /** The stand with its base, kilograms. */
+    mass: number;
+
+    /** How it is made; what is absent is as in the published stand. */
+    build?: Partial<AutoMovieArchetypeMobilityAid.IStand>;
   }
 }

@@ -2,9 +2,9 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-An upright shaft, an offset handle and its grip form one rigid stick. The catalogue band or the author gives the height, and drawing it, weighing the stick and placing the grip are the compiler's.
+An upright shaft and an offset handle form one rigid stick. Its height and shaft come from the maker's bands or, under `sizes: "specimen"`, from the author; the compiler draws them, joins the handle to the shaft's top and resolves the grip and the floor tip.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -14,6 +14,6 @@ The handle is placed from the shaft's top by declared shares of the stick's own 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The cane stands on the floor and reaches its height, and a hand closes round the handle whatever the shaft measures.
+The cases stand a published and a shorter own cane on the floor at their heights, and the test closes the grip round the stated handle for three shafts. The own cane's case and two of those shafts are written and not run.
 
 - satisfied: false

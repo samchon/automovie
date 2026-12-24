@@ -41,13 +41,30 @@ export namespace AutoMovieArchetypeCane {
    */
   export type Affordance = "grip" | "tip";
 
-  /** The admitted settings and optional model ID. */
-  export interface IParams {
+  /** One maker's cane, or an author's own by `sizes`. */
+  export type IParams = IPublishedParams | ISpecimenParams;
+
+  /** What both canes take from the author. */
+  export interface IHandleParams {
     location: IAutoMovieCompilerLocation;
     id?: string;
-    height?: number;
     handleLength: number;
     handleDiameter: number;
     mass: number;
+  }
+
+  /** The published cane, of its maker's shaft, at one height. */
+  export interface IPublishedParams extends IHandleParams {
+    sizes?: "published";
+    height?: number;
+  }
+
+  /** A cane of the author's height and shaft. */
+  export interface ISpecimenParams extends IHandleParams {
+    sizes: "specimen";
+    height: number;
+
+    /** The shaft's diameter. */
+    diameter: number;
   }
 }

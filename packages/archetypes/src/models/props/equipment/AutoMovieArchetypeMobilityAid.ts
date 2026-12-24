@@ -93,12 +93,12 @@ export namespace AutoMovieArchetypeMobilityAid {
   /**
    * The infusion stand's read construction, metres and kilograms: its castors'
    * and base legs' diameters, its outer tube's length, its inner tube's
-   * diameter and its weighted base's mass, Provita's I-PRE003 / I-PRE013; its
-   * five legs are counted in the catalogue's photographs of the stand (pp. 13
-   * and 16), as its text states no count.
+   * diameter, its regulating range, its four hooks and its weighted base's mass,
+   * Provita's I-PRE003 / I-PRE013; its five legs are counted in the catalogue's
+   * photographs of the stand (pp. 13 and 16), as its text states no count. The
+   * shapes of a castor and a hook are authored.
    */
   export const STAND: Readonly<IStand> = INFUSION_STAND;
-
 
   /**
    * The affordance ids:
@@ -107,9 +107,16 @@ export namespace AutoMovieArchetypeMobilityAid {
    * - `leftGrip`, `rightGrip`: a walker's side rails at `+X` and `-X`, taken from
    *   above.
    * - `tip`: the foot on the floor, facing down.
-   * - `hook`: an infusion stand's hooks at its top, where the bags hang.
+   * - `hook`: an infusion stand's top, with its hooks round it.
+   *
+   * The joints and the other sites of a walker and an infusion stand are those
+   * of {@link AutoMovieArchetypeWalker} and
+   * {@link AutoMovieArchetypeInfusionStand}.
    */
-  export type Affordance = "grip" | "leftGrip" | "rightGrip" | "tip" | "hook";
+  export type Affordance =
+    | AutoMovieArchetypeCane.Affordance
+    | AutoMovieArchetypeWalker.Affordance
+    | AutoMovieArchetypeInfusionStand.Affordance;
 
   /**
    * The free dimensions, metres unless stated:
@@ -120,9 +127,20 @@ export namespace AutoMovieArchetypeMobilityAid {
    *   tube.
    * - `width`, `depth`: a walker's across `X` and along `Z`; `width` an infusion
    *   stand's base diameter.
+   * - `wheelWidth`, `wheelDiameter`: a walker's front wheels.
+   * - `handleLength`, `handleDiameter`: a cane's handle.
    * - `mass`: kilograms.
    */
-  export type Dimension = "height" | "diameter" | "width" | "depth" | "mass" | "wheelWidth" | "handleLength" | "handleDiameter";
+  export type Dimension =
+    | "height"
+    | "diameter"
+    | "width"
+    | "depth"
+    | "mass"
+    | "wheelWidth"
+    | "wheelDiameter"
+    | "handleLength"
+    | "handleDiameter";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -200,7 +218,46 @@ export namespace AutoMovieArchetypeMobilityAid {
     /** The inner tube's diameter, metres. */
     inner: number;
 
+    /** The stand's height with the inner tube pushed in, metres. */
+    lowest: number;
+
+    /** The stand's height with the inner tube drawn out, metres. */
+    highest: number;
+
     /** The weighted base's mass, kilograms. */
     base: number;
+
+    /** The number of wire hooks round the top. */
+    hooks: number;
+
+    /** The shape of each castor. */
+    wheel: ICastorShape;
+
+    /** The shape of each hook. */
+    hook: IHookShape;
+  }
+
+  /** A castor's wheel in its fork, metres. */
+  export interface ICastorShape {
+    /** The wheel's width. */
+    width: number;
+
+    /** Room between the wheel and the leg over it, where the fork passes. */
+    gap: number;
+
+    /** How far the axle trails behind the fork's pin. */
+    trail: number;
+  }
+
+  /** A wire hook bent up at its end, metres. */
+  export interface IHookShape {
+    /** How far out from the tube its end stands. */
+    reach: number;
+
+    /** How deep its bend lies under the stand's top. */
+    drop: number;
+
+    /** The wire's diameter. */
+    wire: number;
   }
 }

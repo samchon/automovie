@@ -16,8 +16,35 @@ import { travelPromise } from "./internal/travelPromise";
 
 const REFERENCE = AutoMovieArchetypeWalker.ROLLATOR_REFERENCE;
 
+const TRAIL = AutoMovieArchetypeWalker.ROLLATOR_BUILD.trail;
+
+/** A lower and narrower rollator with thicker grips, an author's own. */
+const OWN = {
+  height: 0.78,
+  width: 0.52,
+  depth: 0.6,
+  diameter: 0.022,
+  wheelDiameter: 0.15,
+  wheelWidth: 0.03,
+  seatHeight: 0.46,
+  seatDepth: 0.2,
+  gripLength: 0.12,
+  brakeTravel: 8,
+  seatFoldTravel: 70,
+  mass: 5.5,
+  build: {
+    grip: 1.5,
+    rod: 0.5,
+    lever: { drop: 2.2, reach: 0.7 },
+    rim: 0.7,
+    trail: 0.2,
+  },
+} as const;
+
 const rollator = (
-  change: Partial<Record<AutoMovieArchetypeWalker.RollatorDimension, number>> = {},
+  change: Partial<Record<AutoMovieArchetypeWalker.RollatorDimension, number>> & {
+    build?: Partial<AutoMovieArchetypeWalker.IRollatorBuild>;
+  } = {},
 ) =>
   AutoMovieArchetypeWalker.create({
     location: { file: "src/executable/cases/rollatorCases.ts", line: 22, column: 3 },
@@ -116,6 +143,48 @@ export const rollatorCases: Readonly<Record<string, IArchetypeCase>> = {
       ...TYRES_DOWN,
       spanPromise("x", "width"),
       spanPromise("z", "depth", WHEELS),
+    ],
+  },
+  "walker-rollator-steered-round": {
+    create: () => rollator(),
+    state: travelEndState({ frontLeftSwivel: "travel", frontRightSwivel: "travel" }),
+    promises: [
+      ...TYRES_DOWN,
+      // Half a turn about the pin brings the axle as far before it as it trailed.
+      ...["frontLeftWheel", "frontRightWheel"].map((wheel) =>
+        partReaches(
+          wheel,
+          "z",
+          "center",
+          (REFERENCE.depth - REFERENCE.wheelDiameter) / 2 +
+            2 * TRAIL * REFERENCE.wheelDiameter,
+          1e-6,
+        ),
+      ),
+      gap("the turned left wheel clears its front leg", "frontLeftWheel", "forkLeft", 0.002),
+      gap("the turned right wheel clears its front leg", "frontRightWheel", "forkRight", 0.002),
+    ],
+  },
+  "walker-rollator-of-other-sizes": {
+    create: () => rollator(OWN),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      ...TYRES_DOWN,
+      spanPromise("x", "width"),
+      spanPromise("z", "depth", WHEELS),
+      partReaches("leftGrip", "y", "max", OWN.height),
+      liesOn("seat", "railLeft"),
+      gap("the front wheel turns clear of its fork", "frontLeftWheel", "armLeft", 0.002),
+      gap("fingers fit between the left grip and its lever", "leftGrip", "leverLeft", 0.02),
+    ],
+  },
+  "walker-rollator-of-other-sizes-braked": {
+    create: () => rollator(OWN),
+    state: travelEndState({ leftBrakeLever: "travel", rightBrakeLever: "travel" }),
+    promises: [
+      gap("the squeezed left lever stops short of its grip", "leftGrip", "leverLeft", 0.001),
+      gap("the squeezed right lever stops short of its grip", "rightGrip", "leverRight", 0.001),
     ],
   },
   ...refusalCases(rollator, {
