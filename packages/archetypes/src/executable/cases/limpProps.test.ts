@@ -13,6 +13,7 @@ import { AutoMovieArchetypeNecktie } from "../../models/props/equipment/AutoMovi
 import { AutoMovieArchetypePalette } from "../../models/props/equipment/AutoMovieArchetypePalette";
 import { AutoMovieArchetypePaper } from "../../models/props/equipment/AutoMovieArchetypePaper";
 import { AutoMovieArchetypePlayingCard } from "../../models/props/equipment/AutoMovieArchetypePlayingCard";
+import { AutoMovieArchetypeScarf } from "../../models/props/equipment/AutoMovieArchetypeScarf";
 import { AutoMovieArchetypeScenicParadeBanner } from "../../models/props/equipment/AutoMovieArchetypeScenicParadeBanner";
 import { AutoMovieArchetypeScenicStandard } from "../../models/props/equipment/AutoMovieArchetypeScenicStandard";
 import { AutoMovieArchetypeSelfieStick } from "../../models/props/equipment/AutoMovieArchetypeSelfieStick";
@@ -41,6 +42,13 @@ const SHEET = {
 const WATCH = { depth: 0.22, thickness: 0.002, strapWidth: 0.018 } as const;
 
 type Sheet = typeof SHEET | undefined;
+
+const scarf = (sheet: Sheet): IAutoMovieModelDeclaration =>
+  AutoMovieArchetypeScarf.create({
+    location: { file: FILE, line: 48, column: 3 },
+    ...AutoMovieArchetypeScarf.REFERENCE.singleLoop,
+    sheet,
+  });
 
 interface ILimpProp {
   create: (sheet: Sheet) => IAutoMovieModelDeclaration;
@@ -225,6 +233,18 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
     parts: ["wristStrap"],
     along: "x",
     held: ["strapSeam"],
+  },
+  "scarf's left end": {
+    create: (sheet) => scarf(sheet),
+    parts: ["left-tail"],
+    along: "y",
+    held: ["leftRoot"],
+  },
+  "scarf's right end": {
+    create: (sheet) => scarf(sheet),
+    parts: ["right-tail"],
+    along: "y",
+    held: ["rightRoot"],
   },
   "swim fin": {
     create: (sheet) =>

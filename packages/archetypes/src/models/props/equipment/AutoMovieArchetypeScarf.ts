@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
 import { SCARF_REFERENCE } from "../../../internal/scarf/SCARF_REFERENCE";
@@ -20,8 +21,9 @@ export namespace AutoMovieArchetypeScarf {
    * and the performance states what holds the ends.
    *
    * The other drapes stand as they are worn, the wearer facing `+Z`: a gathered
-   * roll round the neck with both ends hanging straight down in front. They are
-   * stiff. Several wraps are drawn as the one roll they gather to.
+   * roll round the neck with both ends hanging straight down in front. Several
+   * wraps are drawn as the one stiff roll they gather to. The ends are limp once
+   * their cloth is measured.
    *
    * @param params Source location, optional scene ID, drape and its authored
    *   dimensions.
@@ -61,12 +63,15 @@ export namespace AutoMovieArchetypeScarf {
    * - `leftTail`, `rightTail`: the ends, toward `+Z` and `-Z` when flat and hanging
    *   on the wearer's left (`+X`) and right when worn. A `parisKnot` hangs the
    *   left end before the right one.
+   * - `leftRoot`, `rightRoot`: where a worn end leaves the roll or the knot.
    */
   export type Affordance =
     | "wear"
     | "neckFront"
     | "leftTail"
     | "rightTail"
+    | "leftRoot"
+    | "rightRoot"
     | "knot";
 
   /**
@@ -76,9 +81,13 @@ export namespace AutoMovieArchetypeScarf {
    * A worn scarf adds, in metres, the `neckRadius` its roll goes round, the
    * roll's own `gatherDiameter`, the `tailWidth` its ends are folded to and how
    * far the left end hangs below the roll, or below a `parisKnot`'s knot,
-   * `leftTailLength`. What the neck and that end leave of the length is
-   * `rightTailLength`. `knotSize` is the edge of the knot. Neither the roll nor
-   * the knot enters the neck.
+   * `leftTailLength`. `knotSize` is the edge of the knot and `knotCut` how much of
+   * its corners is cut, an authored eighth of it while not stated. Neither the
+   * roll nor the knot enters the neck.
+   *
+   * The compiler measures `wrapRadius`, which runs to the middle of the roll,
+   * `wound`, the cloth that goes round it, and `rightTailLength`, what the neck
+   * and the left end leave of the length.
    */
   export type Dimension =
     | "length"
@@ -90,7 +99,10 @@ export namespace AutoMovieArchetypeScarf {
     | "tailWidth"
     | "leftTailLength"
     | "rightTailLength"
-    | "knotSize";
+    | "knotSize"
+    | "knotCut"
+    | "wrapRadius"
+    | "wound";
 
   /** Source location, optional scene ID and the cloth itself. */
   export interface ICloth extends Record<
@@ -110,32 +122,43 @@ export namespace AutoMovieArchetypeScarf {
     drape: "flat";
   }
 
-  /** A scarf over the nape or wrapped round the neck. */
-  export interface ILooseParams
+  /** What every scarf round a neck states. */
+  export interface IRound
     extends
       ICloth,
       Record<
         "neckRadius" | "gatherDiameter" | "tailWidth" | "leftTailLength",
         number
       > {
+    /**
+     * Degrees the cloth goes round the neck, every wrap counted. Absent, `300` for
+     * `drapedOpen`, whose roll ends as far on either side of the front, `660` for
+     * `singleLoop` and `720` for `parisKnot`.
+     *
+     * @exclusiveMinimum 0
+     */
+    turn?: number;
+
+    /** The ends' measured cloth. Absent, they are stiff. */
+    sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+  }
+
+  /** A scarf over the nape or wrapped round the neck. */
+  export interface ILooseParams extends IRound {
     /** How the scarf lies. */
     drape: "drapedOpen" | "singleLoop";
   }
 
   /** A scarf folded in half and drawn through itself. */
-  export interface IKnottedParams
-    extends
-      ICloth,
-      Record<
-        | "neckRadius"
-        | "gatherDiameter"
-        | "tailWidth"
-        | "leftTailLength"
-        | "knotSize",
-        number
-      > {
+  export interface IKnottedParams extends IRound {
     /** How the scarf lies. */
     drape: "parisKnot";
+
+    /** Edge of the knot, metres. */
+    knotSize: number;
+
+    /** How much of the knot's corners is cut, metres. */
+    knotCut?: number;
   }
 
   /** A scarf as it is worn. */

@@ -3,14 +3,15 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
+import { placedAt } from "./internal/placedAt";
 import { refusalCases } from "./internal/refusalCases";
-import { spanPromise }from "./internal/spanPromise";
+import { spanPromise } from "./internal/spanPromise";
 
 const { flat: FLAT, drapedOpen, singleLoop, parisKnot } = AutoMovieArchetypeScarf.REFERENCE;
 const FILE = "src/executable/cases/scarfCases.ts";
 const WEIGHT = FLAT.length * FLAT.width * FLAT.arealMass;
 
-type Change = Partial<Record<AutoMovieArchetypeScarf.Dimension, number>>;
+type Change = Partial<Record<AutoMovieArchetypeScarf.Dimension | "turn", number>>;
 
 const worn = (drape: AutoMovieArchetypeScarf.IWornParams, change: Change = {}) =>
   AutoMovieArchetypeScarf.create({ ...drape, ...change });
@@ -21,10 +22,26 @@ const open = (change?: Change) => worn({ ...drapedOpen, ...place(26) }, change);
 const loop = (change?: Change) => worn({ ...singleLoop, ...place(27) }, change);
 const knot = (change?: Change) => worn({ ...parisKnot, ...place(28) }, change);
 
-/** What every worn drape promises: its weight, its ends and where they hang. */
-const WORN: readonly IArchetypePromise[] = [
+/** A child's short scarf that ends wide apart in front; not measured. */
+const OWN = {
+  length: 1.1,
+  width: 0.16,
+  thickness: 0.003,
+  arealMass: 0.3,
+  neckRadius: 0.05,
+  gatherDiameter: 0.035,
+  tailWidth: 0.06,
+  leftTailLength: 0.4,
+  turn: 280,
+} as const satisfies Change;
+
+/** Its middle radius, and how far each end stands from the front, radians. */
+const OWN_ROUND = OWN.neckRadius + OWN.gatherDiameter / 2;
+const OWN_SIDE = (40 * Math.PI) / 180;
+
+/** What the ends of every worn drape promise. */
+const WORN_ENDS: readonly IArchetypePromise[] = [
   RESTING_PROMISE,
-  { name: "the cloth weighs its area", read: { type: "mass" }, equals: WEIGHT },
   spanPromise("y", "leftTailLength", ["left-tail"]),
   spanPromise("y", "rightTailLength", ["right-tail"]),
   spanPromise("x", "tailWidth", ["left-tail"]),
@@ -37,6 +54,12 @@ const WORN: readonly IArchetypePromise[] = [
   facingPromise("wear", "y", 0),
   facingPromise("leftTail", "y", 180),
   facingPromise("rightTail", "y", 180),
+];
+
+/** The reference's drapes also weigh the same cloth. */
+const WORN: readonly IArchetypePromise[] = [
+  ...WORN_ENDS,
+  { name: "the cloth weighs its area", read: { type: "mass" }, equals: WEIGHT },
 ];
 
 /**
@@ -115,6 +138,25 @@ export const scarfCases: Readonly<Record<string, IArchetypeCase>> = {
       neckClear("the middle of a flat", 0.108867, -0.994056),
     ],
   },
+  "scarf-of-an-own-size-draped-open": {
+    create: () => open(OWN),
+    promises: [
+      ...WORN_ENDS,
+      ...hangsUnder("roll"),
+      {
+        name: "what goes round the neck and hangs on the left is missing on the right",
+        read: { type: "dimension", id: "rightTailLength" },
+        equals: OWN.length - OWN.leftTailLength - (OWN_ROUND * OWN.turn * Math.PI) / 180,
+        within: 1e-9,
+      },
+      ...placedAt("leftRoot", { x: OWN_ROUND * Math.sin(OWN_SIDE), z: OWN_ROUND * Math.cos(OWN_SIDE) }),
+      ...placedAt("rightRoot", { x: -OWN_ROUND * Math.sin(OWN_SIDE), z: OWN_ROUND * Math.cos(OWN_SIDE) }),
+    ],
+  },
+  "scarf-wrapped-once-more": {
+    create: () => loop({ length: 2.2, turn: 1020 }),
+    promises: [...WORN_ENDS, ...hangsUnder("roll"), endsApart("x"), FLAT_SIDE],
+  },
   "scarf-single-loop": {
     create: () => loop(),
     promises: [...WORN, facingPromise("neckFront", "z", 0), ...hangsUnder("roll"), endsApart("x"), FLAT_SIDE],
@@ -137,7 +179,8 @@ export const scarfCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   ...refusalCases(open, {
-    "scarf-open-tails-too-wide": [{ tailWidth: 0.12 }, "The open tails hang side by side."],
+    "scarf-open-tails-too-wide": [{ tailWidth: 0.12 }, "right-tail"],
+    "scarf-open-but-closed-in-front": [{ turn: 355 }, "right-tail"],
   }),
   ...refusalCases(loop, {
     "scarf-loop-too-short": [{ length: 1.2 }, "What the neck and the left end leave hangs below the roll."],
@@ -145,6 +188,7 @@ export const scarfCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   ...refusalCases(knot, {
     "scarf-knot-inside-its-roll": [{ knotSize: 0.05 }, "The knot closes round the roll."],
+    "scarf-knot-all-corner": [{ knotCut: 0.04 }, "The knot keeps a face between its corners."],
   }),
   ...refusalCases(scarf, {
     "scarf-wider-than-long": [{ width: 1.2 }, "A scarf is a long strip."],

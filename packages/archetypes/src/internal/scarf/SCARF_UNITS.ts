@@ -16,4 +16,7 @@ export const SCARF_UNITS: Readonly<
   leftTailLength: "m",
   rightTailLength: "m",
   knotSize: "m",
+  knotCut: "m",
+  wrapRadius: "m",
+  wound: "m",
 };
