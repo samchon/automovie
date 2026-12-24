@@ -9,6 +9,7 @@ import { measureApart } from "./measureApart";
 import { measurePieces } from "./measurePieces";
 import { namePart } from "./namePart";
 import { prepareSpan } from "./prepareSpan";
+import { readOpen } from "./readOpen";
 import { standStill } from "./standStill";
 import { stepLoose } from "./stepLoose";
 import { stopState } from "./stopState";
@@ -49,6 +50,10 @@ export function layLengths(
     ...still,
     report: report.open(),
     laws: [],
+    // What is only being drawn together is no fault of the begin.
+    holds: still.holds.map((hold) => (readOpen(hold, second) > 0
+      ? { ...hold, during: { start: Infinity, end: Infinity } }
+      : hold)),
     bends: [],
     curls: [],
     clamps: [],

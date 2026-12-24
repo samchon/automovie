@@ -14,6 +14,7 @@ import { prepareSystem } from "./prepareSystem";
 import { prepareWeave } from "./prepareWeave";
 import { readBase } from "./readBase";
 import { readLooseRule } from "./readLooseRule";
+import { spanEnd } from "./spanEnd";
 
 /**
  * Prepare what holds between two known seconds.
@@ -102,7 +103,19 @@ export function prepareSpan(
   const strung: readonly boolean[] = holds.map(
     (hold, number) => acts[number] && listHeld(hold).every((point) => point < one.strung),
   );
-  const system: ILooseSystem = prepareSystem(one, strung, []);
+  /** The request whose holds along a cord join only what they pass until the end. */
+  const joined: ILooseCase = {
+    ...one,
+    holds: holds.map((hold) => ({
+      ...hold,
+      a: spanEnd(hold.a, start, end),
+      b: spanEnd(hold.b, start, end),
+      ...(hold.over
+        ? { over: hold.over.map((own) => spanEnd(own, start, end)) }
+        : {}),
+    })),
+  };
+  const system: ILooseSystem = prepareSystem(joined, strung, []);
   let last: { readonly key: string; readonly system: ILooseSystem } = {
     key: "",
     system,
@@ -116,7 +129,7 @@ export function prepareSpan(
     );
     if (key === "") return system;
     if (key !== last.key)
-      last = { key, system: prepareSystem(one, strung, couplings) };
+      last = { key, system: prepareSystem(joined, strung, couplings) };
     return last.system;
   }
   const outside = rigids.map((rigid) =>

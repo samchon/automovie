@@ -7,6 +7,7 @@ import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseMeshSpan } from "./ILooseMeshSpan";
 import type { ILoosePair } from "./ILoosePair";
 import type { ILooseRule } from "./ILooseRule";
+import { liesOver } from "./liesOver";
 import { listHeld } from "./listHeld";
 import { orderMesh } from "./orderMesh";
 import { readLooseRule } from "./readLooseRule";
@@ -15,6 +16,10 @@ import { shapeMeshes } from "./shapeMeshes";
 /**
  * Prepare what sheets and volumes meet, what holds them and in which order they are solved between two known
  * seconds.
+ *
+ * Of two sheets of which one is stated to lie on the other the lower one goes on as if nothing met it, and the upper one
+ * answers alone. So layers follow each other from the inner one outwards, as each is moved for itself. Both push each
+ * other where a statement about them says so. A sheet or a volume meets itself only where a statement names it on both sides.
  *
  * @param middle Second between both, at which the statements are read.
  * @param acts Whether each hold acts.
@@ -32,7 +37,7 @@ export function prepareMeshSpan(
   const pins: ILooseMeshSpan.IPin[] = [];
   const others: number[] = [];
   const held: Set<number> = new Set(ties.map(({ point }) => point));
-  for (const [hold, { a, b, over, directions, turns, rows }] of holds.entries()) {
+  for (const [hold, { a, b, over, directions, turns, rows, closes }] of holds.entries()) {
     const points: readonly number[] = listHeld({ a, b, over });
     if (!acts[hold] || points.every((point) => point < strung)) continue;
     const [own, other]: readonly ILooseEnd[] = a.points.length > 0
@@ -44,6 +49,7 @@ export function prepareMeshSpan(
       directions.length === 9 &&
       !turns &&
       rows.length === 0 &&
+      !closes &&
       !own.site?.offset &&
       !held.has(own.points[0])
     )
@@ -91,6 +97,7 @@ export function prepareMeshSpan(
     new Map(),
     new Map(),
   ];
+  const layers: ReadonlySet<number> = liesOver(matters);
   for (const [first, a] of matters.entries())
     for (
       let second: number = Math.max(first, cords.length);
@@ -98,7 +105,7 @@ export function prepareMeshSpan(
       ++second
     ) {
       const b = matters[second];
-      const rule: ILooseRule = readLooseRule(
+      const read: ILooseRule = readLooseRule(
         contacts,
         a.part,
         b.part,
@@ -106,7 +113,18 @@ export function prepareMeshSpan(
         b.material,
         middle,
       );
-      if (rule.kind === "passes" && rule.resists === 0) continue;
+      if (
+        (read.kind === "passes" && read.resists === 0) ||
+        (first === second && read.statement < 0)
+      )
+        continue;
+      const rule: ILooseRule = read.statement >= 0
+        ? read
+        : layers.has(first * matters.length + second)
+          ? { ...read, still: 1 }
+          : layers.has(second * matters.length + first)
+            ? { ...read, still: 0 }
+            : read;
       (rule.kind === "passes" ? passes : crosses).set(
         first * matters.length + second,
         { first, second, rule, near: widest(first) + widest(second) },

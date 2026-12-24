@@ -34,7 +34,11 @@ export namespace AutoMoviePhysicsLooseSimulation {
     /** What keeps two places from going farther apart than a length allows. Absent, nothing. */
     readonly strands?: readonly IStrand[];
 
-    /** What pairs do. A pair in no entry follows its materials. */
+    /**
+     * What pairs do. A pair in no entry follows its materials, but for two: a loose part meets itself only
+     * where an entry names it on both sides, and of two sheets of which one is stated to lie on the other the upper one
+     * follows the lower one, which does not answer.
+     */
     readonly contacts: readonly IContact[];
 
     /** Cuts and new rest shapes. */
@@ -148,6 +152,14 @@ export namespace AutoMoviePhysicsLooseSimulation {
     /** What else is held at a value or stays between two, up to six numbers with those above. */
     readonly rows?: readonly IRow[];
 
+    /**
+     * Seconds from its begin in which two ends that stand apart are drawn together, such as those of a seam or a
+     * lace. Where everything settles first, they are shut when it has. Absent or 0, they have met.
+     *
+     * @minimum 0
+     */
+    readonly closes?: number;
+
     /** Pull at which it lets go, newtons, or `null`. */
     readonly breaks: number | null;
   }
@@ -194,7 +206,7 @@ export namespace AutoMoviePhysicsLooseSimulation {
   }
 
   /** An end of a hold. */
-  export type IEnd = IEndPoints | IEndMade | AutoMoviePhysicsInfluencePreparing.IFrameOnLink;
+  export type IEnd = IEndPoints | IEndAlong | IEndMade | AutoMoviePhysicsInfluencePreparing.IFrameOnLink;
 
   /**
    * An end that is the weighted mean of others. Its place is their mean and its attitude the one nearest to
@@ -236,6 +248,26 @@ export namespace AutoMoviePhysicsLooseSimulation {
      * about the line of the cord stays free, which is told.
      */
     readonly at?: IAutoMovieRigidTransform;
+  }
+
+  /**
+   * A place at a length along a cord, which runs through it as that length changes: a rope that a hand takes up, a cable
+   * that a drum lets out.
+   *
+   * It has no axes, so a hold on it keeps its place and no turn.
+   */
+  export interface IEndAlong {
+    /** The variant. */
+    readonly type: "along";
+
+    /** Number of the body. */
+    readonly body: number;
+
+    /** Number of the cord among its loose parts. */
+    readonly part: number;
+
+    /** Metres of the cord without a strain from its first point to the place, over time. */
+    readonly at: IAutoMovieStagedCurve;
   }
 
   /** What two groups do where they meet. */

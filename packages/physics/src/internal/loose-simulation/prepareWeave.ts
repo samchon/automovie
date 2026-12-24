@@ -5,7 +5,10 @@ import type { ILooseWeave } from "./ILooseWeave";
 import { prepareChains } from "./prepareChains";
 import { readLooseRule } from "./readLooseRule";
 
-/** Prepare how cords meet each other and themselves, by the same rules as a cord and a solid. */
+/**
+ * Prepare how cords meet each other, by the same rules as a cord and a solid. A cord meets itself only where a statement
+ * names it on both sides, because this costs the most and is seldom seen.
+ */
 export function prepareWeave(
   one: Pick<ILooseCase, "props" | "cords" | "masses" | "pieces" | "lengths">,
   second: number,
@@ -23,7 +26,11 @@ export function prepareWeave(
         b.material,
         second,
       );
-      if (rule.kind === "passes" && rule.resists === 0) continue;
+      if (
+        (rule.kind === "passes" && rule.resists === 0) ||
+        (first === other && rule.statement < 0)
+      )
+        continue;
       crosses.set(first * cords.length + other, {
         first,
         second: other,

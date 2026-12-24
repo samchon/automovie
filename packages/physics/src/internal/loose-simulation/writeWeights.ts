@@ -6,7 +6,7 @@ import type { ILooseWetting } from "./ILooseWetting";
 import { addBlock } from "./addBlock";
 import { addForce } from "./addForce";
 import { crossPart } from "./crossPart";
-import { readMover } from "./readMover";
+import { readLawFrame } from "./readLawFrame";
 
 /**
  * Write weight, fields, the lift and the drag of fluids, and what the speeds need.
@@ -14,26 +14,29 @@ import { readMover } from "./readMover";
  * A fluid pushes a piece across itself by the speed of its middle against the stream, and
  * bears it by the weight of the volume that it takes.
  *
+ * @param states Thirteen numbers for each rigid body.
  * @param old Places that a point would have at the end if it came to rest at once.
  * @param drive Speeds that nothing has changed.
  * @param length Seconds that turn a way from `old` into a speed.
  */
 export function writeWeights(
-  { props: { gravity }, cords, owners, masses, strung, pieces, lengths, laws, movers }: ILooseCase,
+  one: ILooseCase,
   system: ILooseSystem,
   places: Float64Array,
+  states: Float64Array,
   old: Float64Array,
   drive: Float64Array,
   length: number,
   second: number,
   wetted: readonly ILooseWetting[],
 ): void {
+  const { props: { gravity }, cords, owners, masses, strung, pieces, lengths, laws } = one;
   const { points, forces } = system;
   const pulls: readonly (readonly [frame: Float64Array, law: number])[] = laws.flatMap((
-    { law, mover, own },
+    pull,
     number,
   ) =>
-    (law.type === "field" && second > law.during.start && second <= law.during.end ? [[readMover(movers[mover], own, second, "left"), number] as const] : []));
+    (pull.law.type === "field" && second > pull.law.during.start && second <= pull.law.during.end ? [[readLawFrame(one, pull, states, second), number] as const] : []));
   const falls: Float64Array = new Float64Array(3 * masses.length);
   // The small steps drive sheets and volumes by themselves.
   for (const [point, mass] of masses.subarray(0, strung).entries()) {

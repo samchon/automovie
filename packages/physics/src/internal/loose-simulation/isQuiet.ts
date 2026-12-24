@@ -1,4 +1,6 @@
 import type { ILooseCase } from "./ILooseCase";
+import { leavesOf } from "./leavesOf";
+import { readOpen } from "./readOpen";
 import { standsWithin } from "./standsWithin";
 
 /** Whether nothing that leads or acts changes between two seconds. */
@@ -13,14 +15,22 @@ export function isQuiet(
     return false;
   // Of an outside force nobody tells whether it stays, nor of a body whether it goes on changing.
   if (
-    laws.some(({ vary }) => vary !== null) ||
+    laws.some(({ vary, wave }) => vary !== null || wave !== null) ||
     rigids.some((
     { outside, shape },
   ) => outside !== null || !shape.stands(start, end))
   )
     return false;
   if (
+    holds.some((hold) => hold.during.start < end && hold.during.end > start && readOpen(hold, start) > 0)
+  )
+    return false;
+  if (
     holds.some(({ rows }) => rows.some(({ least, most }) => !standsWithin(least, start, end) || !standsWithin(most, start, end)))
+  )
+    return false;
+  if (
+    holds.some(({ a, b, over }) => [a, ...(over ?? []), b].flatMap(leavesOf).some(({ along }) => along && !standsWithin(along.at, start, end)))
   )
     return false;
   if (drives.some(({ wanted }) => !standsWithin(wanted, start, end)))

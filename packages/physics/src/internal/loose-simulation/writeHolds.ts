@@ -12,6 +12,7 @@ import { loadEnd } from "./loadEnd";
 import { multiplyTurns } from "./multiplyTurns";
 import { readFrameTurn } from "./readFrameTurn";
 import { readHold } from "./readHold";
+import { readOpening } from "./readOpening";
 import { readRows } from "./readRows";
 import { readTurn } from "./readTurn";
 import { stiffenArm } from "./stiffenArm";
@@ -32,7 +33,8 @@ import { writeStrand } from "./writeStrand";
  *
  * @param states Thirteen numbers for each rigid body at the present places.
  * @param from The state at the begin of the step.
- * @param second Second at the end of the step. A led end is read there.
+ * @param begin Second at the begin of the step.
+ * @param second Second at its end. A led end is read there.
  * @param pulls The pulls of the pieces, then six numbers for each hold.
  * @returns What the ends receive that are no points, and the greatest way by which a rigid body gave.
  */
@@ -43,6 +45,7 @@ export function writeHolds(
   states: Float64Array,
   from: ILooseState,
   pulls: Float64Array,
+  begin: number,
   second: number,
 ): { readonly loads: readonly ILooseLoad[]; readonly depth: number } {
   const { holds, lengths } = one;
@@ -82,7 +85,14 @@ export function writeHolds(
       ...gripEnd(one, system, a, 1, near.place, places, states, second).grips,
       ...gripEnd(one, system, b, -1, near.place, places, states, second).grips,
     ];
-    const gap: readonly number[] = near.place.map(
+    const [ox, oy, oz] = readOpening(one, holds[hold], from, begin, second);
+    /** The first end without the way that is not closed yet. */
+    const met: readonly [number, number, number] = [
+      near.place[0] - ox,
+      near.place[1] - oy,
+      near.place[2] - oz,
+    ];
+    const gap: readonly number[] = met.map(
       (value, axis) => value - far.place[axis],
     );
     const give: number = bare ? 0 : from.give;
@@ -133,7 +143,7 @@ export function writeHolds(
     }
     for (
       const [k, { way, miss, state }] of
-      readRows(more, near, far, second).entries()
+      readRows(more, { ...near, place: met }, far, second).entries()
     ) {
       const row: number = rows + (turns ? 3 : 0) + k;
       const pull: number = pulls[lengths.length + HELD * hold + row];

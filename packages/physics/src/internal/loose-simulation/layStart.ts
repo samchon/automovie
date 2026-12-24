@@ -4,12 +4,16 @@ import { readPoint } from "../influence/readPoint";
 import { turnVector } from "../influence/turnVector";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseState } from "./ILooseState";
+import { blendPoints } from "./blendPoints";
 import { createUpright } from "./createUpright";
 import { layArc } from "./layArc";
 import { layJoints } from "./layJoints";
+import { layOver } from "./layOver";
 import { readEnd } from "./readEnd";
+import { readOpen } from "./readOpen";
 import { readRootFrame } from "./readRootFrame";
 import { readTies } from "./readTies";
+import { spotEnd } from "./spotEnd";
 
 /**
  * Lay everything where it begins before it comes to rest.
@@ -17,7 +21,10 @@ import { readTies } from "./readTies";
  * The links behind loose joints hang at the rest values of their coordinates. A free body has
  * no place that follows from anything, so it stands at the origin of the world, which is told.
  *
- * A cord lies as its rest shape is carried by the root of its body. If what holds it at that
+ * A part lies where its rig states that it begins, such as a coat around its wearer or the shape in which it once came
+ * to rest, and else in its rest shape. What still has to be drawn together lays nothing.
+ *
+ * A cord lies as that shape is carried by the root of its body. If what holds it at that
  * second is elsewhere, each part between two holds hangs in two straight halves that are as
  * long as it is, and what is behind the last hold keeps its shape. One that resists a bend hangs
  * in an arc of a circle, because two halves folded on each other have no side to which they could
@@ -25,7 +32,8 @@ import { readTies } from "./readTies";
  * A stiff one that is pressed has several, and gets that on the side of the weight, which is told.
  *
  * A sheet or a volume lies in the same way. If what holds some of its points is elsewhere, all of it goes along by
- * the mean of what they miss, and only these points go the rest of their way.
+ * the mean of what they miss, and only these points go the rest of their way. Last each sheet is laid outside of
+ * those over which it is stated to lie.
  */
 export function layStart(
   one: ILooseCase,
@@ -55,7 +63,7 @@ export function layStart(
   layJoints(one, turns, rigids, second);
 
   const places: Float64Array = new Float64Array(3 * masses.length);
-  for (const { index, declared, first, count } of matters) {
+  for (const { index, declared, first, count, mesh } of matters) {
     const { body } = bodies[index];
     const root: Float64Array | null = readRootFrame(
       one,
@@ -67,8 +75,11 @@ export function layStart(
     if (!root)
       report.tell("missing", body, "the movement of the root in the world", `Loose part "${declared.id}" begins as body ${body} carries it, and the root of that body is not given in the world. It is laid as if that root stood upright at the origin.`, "Give the root in the world, or the state at the begin.");
     const frame: Float64Array = root ?? createUpright();
+    const begin: Float64Array = declared.begin?.length === declared.rest.length
+      ? blendPoints(mesh, declared.begin)
+      : shape.subarray(3 * first, 3 * (first + count));
     for (let point: number = 0; point < count; ++point)
-      places.set(readPoint(frame, 0, { x: shape[3 * (first + point)], y: shape[3 * (first + point) + 1], z: shape[3 * (first + point) + 2] }), 3 * (first + point));
+      places.set(readPoint(frame, 0, { x: begin[3 * point], y: begin[3 * point + 1], z: begin[3 * point + 2] }), 3 * (first + point));
   }
   const laid: Float64Array = places.slice();
   readTies(one, second, "right", laid, null);
@@ -80,10 +91,26 @@ export function layStart(
   );
   /** What holds sheets and volumes. The points that a link carries come last, because nothing else moves them. */
   const seats: ISeat[] = [];
-  for (const { during, a, b, over } of holds) {
-    if (over || second < during.start || second >= during.end) continue;
-    const [loose, firm] = a.points.length > 0 ? [a, b] : [b, a];
-    if (firm.points.length > 0 || loose.points.length === 0) continue;
+  for (const hold of holds) {
+    const { during, a, b, over } = hold;
+    if (
+      over ||
+      second < during.start ||
+      second >= during.end ||
+      readOpen(hold, second) > 0
+    )
+      continue;
+    const [given, firm] = a.points.length > 0 ? [a, b] : [b, a];
+    if (firm.points.length > 0 || given.points.length === 0) continue;
+    const near = spotEnd(given, second);
+    // A place between two points of a cord lays the nearer one.
+    const loose = given.along
+      ? {
+          ...near,
+          points: [near.points[near.weights[1] > 1 / 2 ? 1 : 0]],
+          weights: [1],
+        }
+      : given;
     const wide: boolean = matters[owners[loose.points[0]]].declared.type !==
       "cord";
     if (!wide && (loose.points.length !== 1 ||
@@ -198,6 +225,7 @@ export function layStart(
     }
     for (const point of own) places.set(spots.get(point)!, 3 * point);
   }
+  layOver(one, places);
   return { places, speeds: new Float64Array(places.length), rigids, turns };
 }
 

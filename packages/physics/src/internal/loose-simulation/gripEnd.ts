@@ -5,6 +5,7 @@ import type { ILooseGrip } from "./ILooseGrip";
 import type { ILooseSwing } from "./ILooseSwing";
 import type { ILooseSystem } from "./ILooseSystem";
 import { readMade } from "./readMade";
+import { spotEnd } from "./spotEnd";
 import { turnEnd } from "./turnEnd";
 import { turnEndSite } from "./turnEndSite";
 
@@ -23,13 +24,14 @@ import { turnEndSite } from "./turnEndSite";
 export function gripEnd(
   one: Pick<ILooseCase, "movers" | "rigids" | "shifts" | "report" | "distance">,
   system: Pick<ILooseSystem, "points" | "rigids">,
-  { points, weights, rigid, own: at, site, made }: ILooseEnd,
+  end: ILooseEnd,
   sign: number,
   place: readonly number[],
   places: Float64Array,
   states: Float64Array,
   second: number,
 ): { readonly grips: readonly ILooseGrip[]; readonly root: ILooseSwing | null } {
+  const { points, weights, rigid, own: at, site, made } = spotEnd(end, second);
   function armFrom(
     centre: ArrayLike<number>,
   ): readonly [number, number, number] {

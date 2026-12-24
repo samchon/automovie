@@ -5,7 +5,8 @@ import type { ILooseMeshShape } from "./ILooseMeshShape";
 import type { ILooseSheet } from "./ILooseSheet";
 import type { ILooseState } from "./ILooseState";
 import { readFluid } from "./readFluid";
-import { readMover } from "./readMover";
+import { readLawFrame } from "./readLawFrame";
+import { readSurface } from "./readSurface";
 import { shareBelow } from "./shareBelow";
 
 /**
@@ -14,7 +15,8 @@ import { shareBelow } from "./shareBelow";
  * A fluid pushes a triangle along its normal and by its speed against the stream. That push counts by the speed at
  * the end of the step, so that a light sheet goes with the stream and never beyond it. It bears what it
  * takes the place of. Of a volume each side has a half of the push on a plate, because the other side of the plate
- * is that of the volume.
+ * is that of the volume. A sheet with open meshes, such as a net, lets the open share of its area pass. Waves are a plane
+ * near each cell.
  *
  * @param second Begin of the step, at which places, streams and speeds are read.
  * @param end Its end, at which fields are read.
@@ -22,24 +24,25 @@ import { shareBelow } from "./shareBelow";
 export function driveMeshes(
   one: ILooseCase,
   { sheets, volumes }: ILooseMeshShape,
-  { places, speeds }: Pick<ILooseState, "places" | "speeds">,
+  { places, speeds, rigids }: Pick<ILooseState, "places" | "speeds" | "rigids">,
   second: number,
   end: number,
 ): IDriven {
-  const { props: { gravity }, strung, masses, owners, matters, laws, movers, meshes, report } = one;
+  const { props: { gravity }, strung, masses, owners, matters, laws, meshes, report } = one;
   const pushes: Float64Array = new Float64Array(3 * masses.length);
   const drags: Float64Array = new Float64Array(9 * masses.length);
   const falls: Float64Array = new Float64Array(3 * masses.length);
   for (let point: number = strung; point < masses.length; ++point)
     falls.set([gravity.x, gravity.y, gravity.z], 3 * point);
-  for (const { law, mover, own, matters: reached } of laws) {
+  for (const pull of laws) {
+    const { law, matters: reached } = pull;
     if (
       law.type !== "field" ||
       !(end > law.during.start &&
       end <= law.during.end)
     )
       continue;
-    const frame: Float64Array = readMover(movers[mover], own, end, "left");
+    const frame: Float64Array = readLawFrame(one, pull, rigids, end);
     for (let point: number = strung; point < masses.length; ++point) {
       if (!reached.includes(owners[point])) continue;
       const more: readonly number[] = readAcceleration(
@@ -105,7 +108,7 @@ export function driveMeshes(
   );
   for (const bounded of [true, false])
     for (const law of laws) {
-      const { law: fluid, mover, own, matters: reached } = law;
+      const { law: fluid, wave, matters: reached } = law;
       if (
         fluid.type !== "fluid" ||
         fluid.bounded !== bounded ||
@@ -113,12 +116,7 @@ export function driveMeshes(
         second >= fluid.during.end
       )
         continue;
-      const frame: Float64Array = readMover(
-        movers[mover],
-        own,
-        second,
-        "right",
-      );
+      const frame: Float64Array = readLawFrame(one, law, rigids, second);
       /** Share of a cell that this fluid holds. */
       function hold(
         corners: ArrayLike<number>,
@@ -126,13 +124,22 @@ export function driveMeshes(
         cell: number,
       ): number {
       const left: number = 1 - before[cell];
+      const surface: Float64Array = readSurface(
+        bounded ? wave : null,
+        frame,
+        second,
+        [0, 1, 2].map((axis) => Array.from(corners).reduce((
+          sum,
+          point,
+        ) => sum + places[3 * point + axis] / corners.length, 0)),
+      );
       const share: number = bounded
         ? Math.min(
             left,
             shareBelow(
               Array.from(corners, (point) =>
                 [0, 1, 2].reduce(
-                  (sum, axis) => sum + frame[4 + 3 * axis] * (places[3 * point + axis] - frame[axis]),
+                  (sum, axis) => sum + surface[4 + 3 * axis] * (places[3 * point + axis] - surface[axis]),
                   0,
                 ),
               ),
@@ -201,6 +208,7 @@ export function driveMeshes(
         const { matter, fabrics } = meshes!.sheets[number];
         if (!reached.includes(matter)) continue;
         const { first, mesh: { cells }, areas }: ILooseSheet = sheet;
+        const closed: number = 1 - (sheet.sheet.open ?? 0);
         for (let cell: number = 0; cell < areas.length; ++cell) {
           if (areas[cell] === 0) continue;
           const corners: readonly number[] = [
@@ -208,7 +216,7 @@ export function driveMeshes(
             first + cells[3 * cell + 1],
             first + cells[3 * cell + 2],
           ];
-          const share: number = hold(corners, taken[matter], cell);
+          const share: number = closed * hold(corners, taken[matter], cell);
           if (share <= 0) continue;
           bear(corners, share * areas[cell] * fabrics[cell].thickness);
           resist(corners, share * faceOf(matter, sheet.sheet.face));

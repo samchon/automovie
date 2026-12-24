@@ -6,13 +6,21 @@ import type {
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import type { ILooseCase } from "./ILooseCase";
+import type { ILooseEnd } from "./ILooseEnd";
+import { readOpen } from "./readOpen";
 import { readPose } from "./readPose";
+
+/**
+ * Seconds in which a hold that is still open closes at most, while everything comes to rest. Nobody sees that time.
+ * It is a choice, short beside the time that everything gets to settle.
+ */
+const SHUTS: number = 1 / 2;
 
 /**
  * Let everything that leads stand as it does at one second, for ever.
  *
  * What acts at that second acts all the time, and what does not never does. The lists keep
- * their order, so a state means the same in both cases.
+ * their order, so a state means the same in both cases. A hold that is still open there begins to close at that second.
  */
 export function standStill(one: ILooseCase, second: number): ILooseCase {
   function stop(curve: IAutoMovieStagedCurve): IAutoMovieStagedCurve {
@@ -51,6 +59,24 @@ export function standStill(one: ILooseCase, second: number): ILooseCase {
       read: (_second, state, out): void => outside.read(second, state, out),
     };
   }
+  function stopEnd(end: ILooseEnd): ILooseEnd {
+    const { along, made } = end;
+    return {
+      ...end,
+      ...(along ? { along: { ...along, at: stop(along.at) } } : {}),
+      ...(made
+        ? {
+            made: {
+              ...made,
+              members: made.members.map((member) => ({
+                ...member,
+                end: stopEnd(member.end),
+              })),
+            },
+          }
+        : {}),
+    };
+  }
   function stopMove(
     { place, attitude }: AutoMoviePhysicsInfluencePreparing.IMove,
   ): AutoMoviePhysicsInfluencePreparing.IMove {
@@ -80,7 +106,14 @@ export function standStill(one: ILooseCase, second: number): ILooseCase {
       };
     }),
     holds: one.holds.map((hold) => ({
-      ...hold, during: keep(hold.during), rows: hold.rows.map((
+      ...hold,
+      ...(readOpen(hold, second) > 0 && second >= hold.during.start
+        ? { during: { ...keep(hold.during), start: second }, closes: Math.min(SHUTS, hold.closes!) }
+        : { during: keep(hold.during), closes: undefined }),
+      a: stopEnd(hold.a),
+      b: stopEnd(hold.b),
+      ...(hold.over ? { over: hold.over.map(stopEnd) } : {}),
+      rows: hold.rows.map((
         { axis, least, most },
       ) => ({ axis, least: least && stop(least), most: most && stop(most) })),
     })),
@@ -91,6 +124,7 @@ export function standStill(one: ILooseCase, second: number): ILooseCase {
       ...law,
       law: { ...law.law, during: keep(law.law.during), size: law.law.size && stop(law.law.size) },
       vary: law.vary && ((along, height): number => law.vary!(along, height, second)),
+      wave: law.wave && ((_second, place, frame): void => law.wave!(second, place, frame)),
     })),
   };
 }

@@ -12,6 +12,7 @@ import type { ILooseEndReading } from "./ILooseEndReading";
 import { placeEndSite } from "./placeEndSite";
 import { readMade } from "./readMade";
 import { readSeat } from "./readSeat";
+import { spotEnd } from "./spotEnd";
 
 /**
  * Read where one end of a hold is at a second, and its frame when it has one.
@@ -23,11 +24,12 @@ import { readSeat } from "./readSeat";
  */
 export function readEnd(
   one: Pick<ILooseCase, "movers" | "rigids" | "shifts" | "report" | "distance">,
-  end: ILooseEnd,
+  given: ILooseEnd,
   places: Float64Array,
   states: Float64Array,
   second: number,
 ): ILooseEndReading {
+  const end: ILooseEnd = spotEnd(given, second);
   const { points, weights, mover, rigid, own: at, site, made } = end;
   if (made)
     return readMade(one, { made, own: at }, places, states, second).reading;

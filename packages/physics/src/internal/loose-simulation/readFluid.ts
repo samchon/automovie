@@ -2,14 +2,18 @@ import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMovi
 import { readSize } from "../influence/readSize";
 import { turnVector } from "../influence/turnVector";
 import type { ILooseLaw } from "./ILooseLaw";
+import { readSpeed } from "./readSpeed";
+import { readSurface } from "./readSurface";
 
 /**
  * Read how fast a fluid goes at a place, in world axes.
  *
- * @param frame The frame of its surface at the second.
+ * Waves take what is near along with their own speed, and the stream runs over the frame that carries them.
+ *
+ * @param frame The frame that carries it at the second.
  */
 export function readFluid(
-  { vary }: ILooseLaw,
+  { vary, wave }: ILooseLaw,
   { flow, size }: AutoMoviePhysicsInfluencePreparing.ILaw.IFluid,
   frame: Float64Array,
   second: number,
@@ -28,9 +32,6 @@ export function readFluid(
       vary(a * x + b * y + c * z, frame[4] * x + frame[7] * y + frame[10] * z, second);
   }
   const [vx, vy, vz] = turnVector(frame, flow, share);
-  return [
-    vx + frame[12] + frame[16] * z - frame[17] * y,
-    vy + frame[13] + frame[17] * x - frame[15] * z,
-    vz + frame[14] + frame[15] * y - frame[16] * x,
-  ];
+  const [sx, sy, sz] = readSpeed(readSurface(wave, frame, second, place), place);
+  return [vx + sx, vy + sy, vz + sz];
 }

@@ -157,7 +157,7 @@ export function stepLoose(
   const laps = listNearLaps(one, span.weave, from, length);
   const system = span.arrange(listCouplings(one, pairs, listed.meets, laps));
   const { elimination, points } = system;
-  const wetted = readWetting(one, from.places, second);
+  const wetted = readWetting(one, from.places, from.rigids, second);
 
   const places: Float64Array = from.places.map(
     (value, k) => value + length * from.speeds[k],
@@ -240,7 +240,7 @@ export function stepLoose(
     system.values.fill(0);
     system.right.fill(0);
     system.forces.fill(0);
-    writeWeights(one, system, places, old, drive, reach, end, wetted);
+    writeWeights(one, system, places, states, old, drive, reach, end, wetted);
     writePulls(one, system, places, lengths, pulls, late);
     writeBends(one, system, places);
     const turned: readonly ILooseLoad[] = writeCurls(
@@ -262,7 +262,7 @@ export function stepLoose(
       kicks,
       stop,
     );
-    const kept = writeHolds(one, system, places, states, from, pulls, end);
+    const kept = writeHolds(one, system, places, states, from, pulls, second, end);
     const joined = writeJoints(
       one,
       system,

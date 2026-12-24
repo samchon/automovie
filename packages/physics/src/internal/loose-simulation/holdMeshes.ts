@@ -12,6 +12,7 @@ import { multiplyTurns } from "./multiplyTurns";
 import { readFrameTurn } from "./readFrameTurn";
 import { readGrips } from "./readGrips";
 import { readHold } from "./readHold";
+import { readOpening } from "./readOpening";
 import { readRows } from "./readRows";
 import { readStrand } from "./readStrand";
 import { readTurn } from "./readTurn";
@@ -26,15 +27,19 @@ import { readTurn } from "./readTurn";
  * shorter it does nothing.
  *
  * @param numbers The holds.
+ * @param before The state at the begin of the step.
+ * @param begin Its second.
  * @param second End of the step.
  */
 export function holdMeshes(
   one: ILooseCase,
   sweep: ILooseSweep,
   numbers: readonly number[],
-  { jumped, bonds, give }: ILooseState,
+  before: ILooseState,
+  begin: number,
   second: number,
 ): IHolding {
+  const { jumped, bonds, give } = before;
   const loads: ILooseLoad[] = [];
   const parted: number[] = [];
   if (numbers.length === 0) return { loads, parted };
@@ -81,6 +86,19 @@ export function holdMeshes(
       ...gripEnd(one, nodes, a, 1, near.place, places, states, second).grips,
       ...gripEnd(one, nodes, b, -1, near.place, places, states, second).grips,
     ];
+    const [ox, oy, oz] = readOpening(
+      one,
+      one.holds[hold],
+      before,
+      begin,
+      second,
+    );
+    /** The first end without the way that is not closed yet. */
+    const met: readonly [number, number, number] = [
+      near.place[0] - ox,
+      near.place[1] - oy,
+      near.place[2] - oz,
+    ];
     const soft: number = give / (lever * lever);
     const conditions: { readonly way: readonly number[]; readonly miss: number; readonly give: number }[] = [];
     for (let at: number = 0; at < directions.length; at += 3) {
@@ -95,7 +113,7 @@ export function holdMeshes(
       conditions.push({
         way: [...way, 0, 0, 0],
         miss: way.reduce(
-          (sum, value, axis) => sum + value * (near.place[axis] - far.place[axis]),
+          (sum, value, axis) => sum + value * (met[axis] - far.place[axis]),
           0,
         ),
         give: 0,
@@ -116,7 +134,7 @@ export function holdMeshes(
     }
     for (
       const [k, { way, miss, state }] of
-      readRows(rows, near, far, second).entries()
+      readRows(rows, { ...near, place: met }, far, second).entries()
     )
       if (state !== "free")
         conditions.push(rows[k].axis > 2 ? { way: [0, 0, 0, ...across(way.slice(3))], miss, give: soft } : { way, miss, give: 0 });

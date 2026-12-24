@@ -34,6 +34,9 @@ export interface ILooseHold {
   /** What else is held or bounded. Those of a place need axes at the second end, those of a turn at both. An end of points has them by its site. */
   readonly rows: readonly ILooseRow[];
 
+  /** Seconds from its begin in which its ends are drawn together. Absent, they have met. */
+  readonly closes?: number | undefined;
+
   /** What it bears before it lets go, or `null`. */
   readonly breaks: ILooseBreaks | null;
 

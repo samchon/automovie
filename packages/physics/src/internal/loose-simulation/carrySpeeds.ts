@@ -11,6 +11,7 @@ import { readMover } from "./readMover";
 import { readRigidFrame } from "./readRigidFrame";
 import { readSpeed } from "./readSpeed";
 import { readTies } from "./readTies";
+import { spotEnd } from "./spotEnd";
 
 /**
  * Give what has settled the speed of what holds it, as if both were rigid.
@@ -85,7 +86,7 @@ export function carrySpeeds(
     if (end.mover >= 0) return frameOfMover(end.mover);
     if (end.rigid >= 0)
       return readRigidFrame(moving, rigids, end.rigid, second, end.shift);
-    const point: number = pointOf(end);
+    const point: number = pointOf(spotEnd(end, second));
     if (!known.has(owners[point])) return null;
     const frame: Float64Array = new Float64Array(FRAME);
     frame.set(state.places.subarray(3 * point, 3 * point + 3), 0);
@@ -110,7 +111,8 @@ export function carrySpeeds(
           )
             return [];
           const frame: Float64Array | null = frameOf(other);
-          return frame ? [{ points: own.points, weights: own.weights, frame }] : [];
+          const { points, weights } = spotEnd(own, second);
+          return frame ? [{ points, weights, frame }] : [];
         }));
       }),
     ];

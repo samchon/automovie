@@ -3,11 +3,11 @@ import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import type { IFindingReport } from "../findings/IFindingReport";
-import { FRAME } from "../influence/FRAME";
 import { prepareStream } from "../influence/prepareStream";
-import { writeStillFrame } from "../influence/writeStillFrame";
+import { prepareWaveFrame } from "../influence/prepareWaveFrame";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseCord } from "./ILooseCord";
+import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseHold } from "./ILooseHold";
 import type { ILooseLaw } from "./ILooseLaw";
 import type { ILooseMatter } from "./ILooseMatter";
@@ -26,6 +26,7 @@ import { preparePoses } from "./preparePoses";
 import { prepareRigids } from "./prepareRigids";
 import { prepareSolids } from "./prepareSolids";
 import { readFabric } from "./readFabric";
+import { seatFrame } from "./seatFrame";
 import { tieMatters } from "./tieMatters";
 import { weighMatter } from "./weighMatter";
 
@@ -135,34 +136,35 @@ export function prepareLoose(
     const frame: AutoMoviePhysicsInfluencePreparing.IFrame = law.type === "field"
       ? law.in
       : law.surface;
-    const mover: number = frame.type === "told"
-      ? -1
-      : findLooseMover(props, movers, frame);
-    if (mover < 0) {
-      // @todo It waits for the present state of the rigid bodies in `readWetting.ts` and `writeWeights.ts`. Then
-      // a field or a fluid on a loose part whose frame lies on a link that is moved here is read by `readSeat`,
-      // as `prepareRigids.ts` does for a law on a rigid body, instead of being left out.
+    const seat: ILooseEnd | null = seatFrame(
+      law.statement,
+      props,
+      movers,
+      seatOf,
+      frame,
+    );
+    if (!seat) {
       report.tell(
         "reference",
         law.statement,
         "a frame whose movement is given",
         `Influence ${law.statement} is stated in a link whose movement is not given. It does not act on loose parts.`,
-        "Name the link among the led ones.",
+        "Name the link among the led ones, or its body among the loose ones.",
         [law.statement],
       );
       continue;
     }
-    let own: Float64Array | null = null;
-    if (frame.type === "link") {
-      own = new Float64Array(FRAME);
-      writeStillFrame(frame.at, own, 0);
-    }
+    const wave = law.type === "fluid" && law.waves
+      ? prepareWaveFrame(law.waves)
+      : null;
+    if (wave && typeof wave !== "function")
+      report.tell("range", [law.statement, wave.value], "waves that a surface can have", `The waves of statement ${law.statement} cannot be read: ${wave.axis} is ${wave.value}. Its surface stays plain.`, wave.fix, [law.statement]);
     laws.push({
       law,
-      mover,
-      own,
+      frame: seat,
       matters: reached,
       vary: law.type === "fluid" ? prepareStream(law) : null,
+      wave: typeof wave === "function" ? wave : null,
     });
   }
 

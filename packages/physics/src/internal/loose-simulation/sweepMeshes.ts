@@ -186,7 +186,7 @@ export function sweepMeshes(
       );
     },
   );
-  const holding = holdMeshes(one, sweep, own.holds, before, end);
+  const holding = holdMeshes(one, sweep, own.holds, before, begin, end);
   settle();
 
   const frames: readonly (readonly [Float64Array, Float64Array])[] = solids.map(

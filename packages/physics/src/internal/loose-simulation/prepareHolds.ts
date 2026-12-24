@@ -12,12 +12,14 @@ import { writeStillFrame } from "../influence/writeStillFrame";
 import { HELD } from "./HELD";
 import type { ILooseCarrier } from "./ILooseCarrier";
 import type { ILooseEnd } from "./ILooseEnd";
+import type { ILooseEndAlong } from "./ILooseEndAlong";
 import type { ILooseHold } from "./ILooseHold";
 import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseMover } from "./ILooseMover";
 import type { ILooseRow } from "./ILooseRow";
 import type { ILooseSeat } from "./ILooseSeat";
 import { findCarrier } from "./findCarrier";
+import { layAlong } from "./layAlong";
 import { leavesOf } from "./leavesOf";
 
 /** The place of the points itself, in the axes of the part. */
@@ -25,6 +27,9 @@ const HERE: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
   rotation: { x: 0, y: 0, z: 0, w: 1 },
 };
+
+/** All directions, for an end without axes. */
+const EVERY: Float64Array = Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1);
 
 /** An end of which nothing is known yet. */
 const NONE: ILooseEnd = {
@@ -82,6 +87,23 @@ export function prepareHolds(
       writeStillFrame(end.at, at, 0);
       const { end: own, known } = place(end.body, end.link, at);
       return known ? own : null;
+    }
+    if (end.type === "along") {
+      // A place that runs along a cord has no axes of its own.
+      const along: ILooseEndAlong | null = framed
+        ? null
+        : layAlong(report, statement, matters, end);
+      if (!along) return null;
+      const points: readonly number[] = [
+        ...new Set(along.reaches.flatMap(({ a, b }) => [a, b])),
+      ];
+      return {
+        ...NONE,
+        index: matters.find(({ part }) => part.body === end.body && part.loose === end.part)!.index,
+        points,
+        weights: points.map(() => 0),
+        along,
+      };
     }
     if (end.type === "made") {
       const counted = end.members.filter(({ weight }) => weight > 0);
@@ -205,7 +227,7 @@ export function prepareHolds(
 
   const holds: ILooseHold[] = [];
   for (
-    const { statement, during, a, b, directions, turns, rows = [], breaks } of
+    const { statement, during, a, b, directions: ways, turns: stated, rows: bounds = [], breaks, closes } of
     props.holds
   ) {
     // A hold between two led links, or inside of one body, is no matter of what is loose.
@@ -218,6 +240,19 @@ export function prepareHolds(
       seats[0]?.rigid === seats[1]?.rigid
     )
       continue;
+    // A place that runs along a cord tells neither a turn nor axes, so without these all of the place is held.
+    const free: boolean = b.type === "along" &&
+      (bounds.length > 0 || (ways.length > 0 && ways.length < 9));
+    const plain: boolean = free ||
+      ((a.type === "along" || b.type === "along") &&
+      (stated || bounds.some(({ axis }) => axis > 2)));
+    if (plain)
+      report.tell("uncalculated", statement, "an end whose axes something tells", `Relation ${statement} holds a place that runs along a cord, which has no axes. ${free ? "All of its place is held" : "Its turn stays free"}.`, "Hold the place alone, and state the axes at the other end.", [statement]);
+    const directions: Float64Array = free ? EVERY : ways;
+    const turns: boolean = stated && !plain;
+    const rows: typeof bounds = plain
+      ? bounds.filter(({ axis }) => axis < 3 && !free)
+      : bounds;
     // The axes of the directions are those of the second end, and a turn needs both.
     const asked: readonly ILooseRow[] = rows.filter(
       ({ least, most }) => least !== null || most !== null,
@@ -247,9 +282,9 @@ export function prepareHolds(
     )
       report.tell("missing", [statement, 3], "a cord whose points tell its twist", `Relation ${statement} holds the attitude of a place on a cord. The points of a cord tell its direction and not its twist, so it is taken as free to turn about its own line there.`, "Hold the place and the direction of the cord alone.", [statement]);
     // Two conditions on one number have no single answer, and three directions leave no fourth.
-    const ways: number = directions.length / 3;
+    const held: number = directions.length / 3;
     const kept: readonly ILooseRow[] = asked.filter(({ axis }, at) =>
-      (axis > 2 ? !turns : ways + asked.slice(0, at).filter((row) => row.axis < 3).length < HELD / 2) && asked.findIndex((
+      (axis > 2 ? !turns : held + asked.slice(0, at).filter((row) => row.axis < 3).length < HELD / 2) && asked.findIndex((
         row,
       ) => row.axis === axis) === at);
     if (kept.length < asked.length)
@@ -261,6 +296,7 @@ export function prepareHolds(
       directions,
       turns,
       rows: kept,
+      closes,
       breaks: breaks === null ? null : { force: breaks, moment: Infinity },
       during,
     };
