@@ -319,17 +319,19 @@ For a scene or shot, specify `crop` as normalized pixel edges `{ left, top, righ
 
 Declare `KHR_lights_punctual` on recipients that support it. Directional light intensity uses lux. Point and spot intensity uses candela. Set a positive range in metres or use zero for an unlimited source, which omits the glTF range. Point and spot lights are approximations because near-field and cutoff behavior varies between recipients. A spot's static `coneAngle` is its outer half-angle in degrees. Set `target.spotPenumbra` in (0, 1] to choose the transition fraction. The inner half-angle equals the outer half-angle times `1 - spotPenumbra`. A light whose cone edges collapse in float32 is left out with a finding.
 
-Address camera motion with `["scene", sceneId, "camera", cameraId]` and light motion with `["scene", sceneId, "light", lightId]`. Use ordinary node channels for translation and rotation. For the following properties, declare `KHR_animation_pointer` in `target.extensions` when exporting tracks. A snapshot instead bakes the selected values, which `{ feature: "animation", loss: "baked" }` permits. Punctual lights require their extension in either case.
+An area light becomes a flat mesh of its width and height that glows towards its local negative Z axis, with `approximated` loss for `area-light`. Declare `KHR_materials_emissive_strength` to give it the luminance of the source in nits. Without it the product of color and intensity is written up to one. Most recipients draw the panel but light nothing with it. Only one that traces emitters does.
+
+Address camera motion with `["scene", sceneId, "camera", cameraId]` and light motion with `["scene", sceneId, "light", lightId]`. Use ordinary node channels for translation and rotation. For the following properties, declare `KHR_animation_pointer` in `target.extensions` when exporting tracks. A snapshot instead bakes the selected values, which `{ feature: "animation", loss: "baked" }` permits. Punctual lights and the emission of a panel require their extension in either case.
 
 | Channel path | Values returned by the clip sampler | Animation error metric |
 | --- | --- | --- |
 | `yfov` | One vertical field of view in radians | `angle-rad` |
 | `color` | Three linear RGB components from zero to one | `linear-rgb` |
-| `intensity` | One nonnegative intensity in the source light's units | `illuminance-lux` for directional, `intensity-cd` for point and spot |
+| `intensity` | One nonnegative intensity in the source light's units | `illuminance-lux` for directional, `intensity-cd` for point and spot, `scale` for the panel of an area light |
 | `range` | One positive distance in metres for a point or spot with a finite range | `position-m` |
 | `coneAngle` | One outer spot half-angle in radians. Exchange derives the inner angle. | `angle-rad` |
 
-Use `STEP`, `LINEAR` or `sampled` for these properties. A nonlinear optical curve needs sampled evaluation. Compare projected landmarks at the centre and corners after import. Check cone edges and illumination separately. Preserving a field value cannot certify a pixel or illuminance budget. Report unsupported area emitters, environment lighting, shadows, exposure and tone mapping separately. Supply outcomes for other unrepresented effects such as focus changes and depth of field.
+Use `STEP`, `LINEAR` or `sampled` for these properties. A nonlinear optical curve needs sampled evaluation. Compare projected landmarks at the centre and corners after import. Check cone edges and illumination separately. Preserving a field value cannot certify a pixel or illuminance budget. Report environment lighting, shadows, exposure and tone mapping separately. Supply outcomes for other unrepresented effects such as focus changes and depth of field.
 
 Check each pointer channel in the recipient itself. The native qualification compares Blender 5.2.6 and Godot 4.8 with each importer's own static conversion at both keys and at interior instants. The channels below do not match it. The Render fixtures reimport the Three.js row with the stock loader and `AnimationMixer`.
 

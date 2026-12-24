@@ -455,13 +455,16 @@ describe("staged file set", (): void => {
 
   test("tells each unrepresented lighting and display effect without an omission grant", async (): Promise<void> => {
     const omitted: AutoMovieExportFeature[] = [
-      "environment", "exposure", "shadow", "tone-mapping", "light", "area-light",
+      "environment", "exposure", "shadow", "tone-mapping", "light",
     ];
+    const told: AutoMovieExportFeature[] = [...omitted, "area-light"];
     for (const allowed of [false, true]) {
       const input: IAutoMovieExportAdmission = capture("gltf", (): void => {}, { row: "first", premultiplied: false }, {
         request: {
           required: ["camera"], target: { ...request.target, extensions: [], spotPenumbra: undefined },
-          allow: allowed ? omitted.map((feature: AutoMovieExportFeature): IAutoMovieExportOptions.IGrant => ({ feature, source: null, loss: "unsupported" })) : [],
+          allow: allowed ? told.map((feature: AutoMovieExportFeature): IAutoMovieExportOptions.IGrant => ({
+            feature, source: null, loss: feature === "area-light" ? "approximated" : "unsupported",
+          })) : [],
         },
         stage(scene: IAutoMovieSceneDisplay): void {
           const key: IAutoMovieLight = scene.lights[0]!;
@@ -477,7 +480,7 @@ describe("staged file set", (): void => {
       });
       const result: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> = await input.prepare(async (): Promise<Uint8Array> => checker());
       assert.ok(result.success, JSON.stringify(result));
-      assert.deepEqual(findings(result).map(([, value]: [string, unknown]): unknown => value), allowed ? [] : omitted);
+      assert.deepEqual(findings(result).map(([, value]: [string, unknown]): unknown => value), allowed ? [] : told);
       const report: IAutoMovieExportReport = result.value.report;
       const skipped: IAutoMovieExportOutcome[] = report.outcomes.filter((entry: IAutoMovieExportOutcome): boolean => entry.status === "unsupported");
       assert.deepEqual(skipped.map((entry: IAutoMovieExportOutcome): AutoMovieExportFeature => entry.feature), omitted);

@@ -3,6 +3,7 @@ import type { IAutoMovieExportSource } from "@automovie/interface";
 import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfCamera } from "./IGltfCamera";
 import type { IGltfLight } from "./IGltfLight";
+import type { IGltfMaterial } from "./IGltfMaterial";
 import type { IGltfNode } from "./IGltfNode";
 import type { IGltfOptics } from "./IGltfOptics";
 
@@ -29,6 +30,43 @@ export function resolveGltfOptics(
       apply: (value: number[]): void => {
         const current: IGltfCamera = asset.cameras[camera]!;
         asset.cameras[camera] = { ...current, perspective: { ...current.perspective, yfov: value[0]! } };
+      },
+    };
+  }
+  const panel: number | undefined =
+    node.mesh === undefined
+      ? undefined
+      : asset.meshes[node.mesh]![0]!.material;
+  // Only the panel of an area light has a strength of its emission.
+  if (
+    panel !== undefined &&
+    asset.materials[panel]?.extensions?.KHR_materials_emissive_strength
+  ) {
+    const strength: string = "KHR_materials_emissive_strength";
+    if (path !== "color" && path !== "intensity") return undefined;
+    return {
+      outputs: [
+        path === "color"
+          ? { address: `/materials/${panel}/emissiveFactor`, type: "VEC3" }
+          : {
+              address: `/materials/${panel}/extensions/${strength}/emissiveStrength`,
+              type: "SCALAR",
+            },
+      ],
+      metric: path === "color" ? "linear-rgb" : "scale",
+      width: path === "color" ? 3 : 1,
+      apply: (value: number[]): void => {
+        const current: IGltfMaterial = asset.materials[panel]!;
+        asset.materials[panel] =
+          path === "color"
+            ? { ...current, emissiveFactor: value }
+            : {
+                ...current,
+                extensions: {
+                  ...current.extensions,
+                  [strength]: { emissiveStrength: value[0]! },
+                },
+              };
       },
     };
   }

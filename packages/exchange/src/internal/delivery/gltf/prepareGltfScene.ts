@@ -19,6 +19,7 @@ import type { IGltfLight } from "./IGltfLight";
 import { fitsGltfProjection } from "./fitsGltfProjection";
 import { fitsGltfSpot } from "./fitsGltfSpot";
 import { levelGltfTransform } from "./levelGltfTransform";
+import { writeGltfPanel } from "./writeGltfPanel";
 
 /**
  * Preserve the staged camera and punctual-light frames in source order.
@@ -27,7 +28,8 @@ import { levelGltfTransform } from "./levelGltfTransform";
  * intensity is in lux and point and spot intensity in candela on both sides.
  * Source incidence uses a squared range window and a minimum distance. The
  * extension permits different near and cutoff laws, so local-light radiance
- * is not guaranteed, even when every parameter transfers exactly.
+ * is not guaranteed, even when every parameter transfers exactly. An area light
+ * has no punctual form and becomes a glowing panel of its size.
  *
  * A camera or light that no recipient could place is left out and told. A number of a
  * light beyond the range of its field is written at the nearest limit and told.
@@ -137,15 +139,10 @@ export function prepareGltfScene(
     asset.activeCamera = asset.cameraNodes.keys().next().value;
   for (const light of scene.lights) {
     const source: string[] = ["scene", scene.id, "light", light.id];
-    if (light.type === "area") {
-      omit(
-        "area-light",
-        source,
-        "A finite emitting panel has no punctual equivalent.",
-      );
-      continue;
-    }
-    if (!request.target.extensions.includes("KHR_lights_punctual")) {
+    if (
+      light.type !== "area" &&
+      !request.target.extensions.includes("KHR_lights_punctual")
+    ) {
       omit(
         "light",
         source,
@@ -170,7 +167,11 @@ export function prepareGltfScene(
       errors.push(exportError("binding", "light.color", light.id, "Representable linear RGB",
         "The light color is outside the recipient domain. It is written at the nearest limit.", "Use linear components from zero to one."));
     let range: number | undefined;
-    if (light.type !== "directional" && light.range !== 0) {
+    if (
+      light.type !== "directional" &&
+      light.type !== "area" &&
+      light.range !== 0
+    ) {
       // The smallest normal binary32 number keeps a tiny cutoff from meaning none.
       if (light.range > 0 && light.range < Infinity)
         range = Math.min(largest, Math.max(smallest, light.range));
@@ -195,6 +196,58 @@ export function prepareGltfScene(
       continue;
     }
     if (!matrix) continue;
+    if (light.type === "area") {
+      if (!positive(light.width / 2) || !positive(light.height / 2)) {
+        errors.push(
+          exportError(
+            "binding",
+            "light.size",
+            light.id,
+            "A positive representable width and height",
+            "The panel has no area at recipient precision. The light is left out.",
+            "Supply both sizes in metres.",
+          ),
+        );
+        continue;
+      }
+      const strong: boolean = request.target.extensions.includes(
+        "KHR_materials_emissive_strength",
+      );
+      const mesh: number | null = writeGltfPanel(asset, light, color, strong);
+      if (mesh === null) {
+        errors.push(
+          exportError(
+            "capacity",
+            "limits.outputBytes",
+            request.limits.outputBytes,
+            "Room for the panel of an area light",
+            "The panel exceeds the output capacity. The light is left out.",
+            "Provide sufficient byte capacity.",
+          ),
+        );
+        continue;
+      }
+      const index: number = asset.nodes.length;
+      asset.roots.push(index);
+      asset.nodes.push({ name: asset.name("node", light.id), matrix, mesh });
+      outcomes.push({
+        source,
+        feature: "area-light",
+        status: "approximated",
+        destination: { file, pointer: `/nodes/${index}` },
+        evidence: [
+          {
+            type: "unknown",
+            metric: "illuminance-lux",
+            reason: strong
+              ? "The panel glows with its luminance. It lights other surfaces only where the recipient traces emitters."
+              : "The panel glows up to one nit without KHR_materials_emissive_strength. It lights other surfaces only where the recipient traces emitters.",
+          },
+          ...notes,
+        ],
+      });
+      continue;
+    }
     let spot: IGltfLight["spot"];
     if (light.type === "spot") {
       const fraction: number = request.target.spotPenumbra ??

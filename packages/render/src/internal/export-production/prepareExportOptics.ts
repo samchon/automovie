@@ -203,7 +203,6 @@ export function prepareExportOptics(
     const law: IAutoMovieLightChannelProperty = AutoMovieGeometryLightChannelProperties[target.property];
     if (
       !light ||
-      light.type === "area" ||
       target.property === "width" ||
       target.property === "height" ||
       !law.carries(light.type) ||

@@ -401,7 +401,7 @@ describe("staged camera and light delivery", (): void => {
     }
   });
 
-  test("delivers the stage and names an unapproved cone, a collapsed transition, an unknown aspect or an omitted panel", async (): Promise<void> => {
+  test("delivers the stage and names an unapproved cone, a collapsed transition, an unknown aspect or a panel", async (): Promise<void> => {
     async function told(scene: IAutoMovieSceneDisplay, options: IAutoMovieExportScene): Promise<readonly unknown[][]> {
       const plan: Awaited<ReturnType<typeof prepare>> = await prepare(scene, options);
       assert.ok(plan.success, JSON.stringify(plan));
@@ -433,7 +433,30 @@ describe("staged camera and light delivery", (): void => {
     area.lights.push({ ...area.lights[0]!, type: "area", id: "panel", width: 2, height: 3 });
     assert.deepEqual(await told(area, request), [["loss", light("panel"), "area-light"]]);
     assert.deepEqual(await told(area, {
-      ...request, allow: [...request.allow, { source: null, feature: "area-light", loss: "unsupported" }],
+      ...request, allow: [...request.allow, { source: null, feature: "area-light", loss: "approximated" }],
     }), []);
+    const panel: Awaited<ReturnType<typeof prepare>> = await prepare(area, {
+      ...request, target: { ...request.target, extensions: ["KHR_lights_punctual", "KHR_materials_emissive_strength"] },
+    });
+    assert.ok(panel.success);
+    const written: ReturnType<typeof panel.value.write> = panel.value.write();
+    assert.ok(written.success);
+    const lit: GLTF = await new GLTFLoader().parseAsync(written.value.files[0]!.bytes.buffer, "");
+    lit.scene.updateMatrixWorld(true);
+    const mesh: THREE.Object3D | undefined = lit.scene.getObjectByProperty("isMesh", true);
+    assert.ok(mesh instanceof THREE.Mesh && mesh.material instanceof THREE.MeshStandardMaterial);
+    assert.equal(mesh.material.emissiveIntensity, 30);
+    assert.deepEqual(mesh.material.emissive.toArray(), [1, 0.5, 0.25]);
+    // The light turns its panel of 2 by 3 m a quarter around the vertical, and it emits towards -X.
+    const position: THREE.BufferAttribute = mesh.geometry.getAttribute("position");
+    const corners: THREE.Vector3[] = [0, 1, 2].map((i: number): THREE.Vector3 =>
+      new THREE.Vector3().fromBufferAttribute(position, i));
+    assert.deepEqual(corners.map((corner: THREE.Vector3): number[] => corner.toArray()), [
+      [-1, -1.5, 0], [-1, 1.5, 0], [1, 1.5, 0],
+    ]);
+    const face: THREE.Vector3 = new THREE.Triangle(
+      ...corners.map((corner: THREE.Vector3): THREE.Vector3 => corner.applyMatrix4(mesh.matrixWorld)) as [THREE.Vector3, THREE.Vector3, THREE.Vector3],
+    ).getNormal(new THREE.Vector3());
+    assert.ok(face.distanceTo(new THREE.Vector3(-1, 0, 0)) < 1e-12);
   });
 });
