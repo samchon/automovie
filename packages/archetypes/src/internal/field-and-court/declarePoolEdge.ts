@@ -6,7 +6,6 @@ import type {
 
 import type { AutoMovieArchetypePoolEdge } from "../../models/sport/field/AutoMovieArchetypePoolEdge";
 import { touching } from "../contact-surfaces/touching";
-import { POOL_EDGE_SLAB } from "./POOL_EDGE_SLAB";
 
 /**
  * A length of end wall with its deck at Y = 0, a rest ledge under the water
@@ -46,10 +45,7 @@ export function declarePoolEdge(
     type: "model",
     location: params.location,
     id: params.id ?? "poolEdge",
-    name:
-      (params.kind) === "deckEdge"
-        ? "pool edge"
-        : "starting platform",
+    name: params.platform ? "starting platform" : "pool edge",
     draw,
     parts: [
       {
@@ -110,7 +106,7 @@ export function declarePoolEdge(
     ] satisfies IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypePoolEdge.Affordance>, AutoMovieArchetypePoolEdge.Dimension>[]),
     physics: { mass, material: "composite", acoustic: "stone" },
   };
-  if ((params.kind) === "deckEdge") return edge;
+  if (!params.platform) return edge;
   // The pedestal stands the hand's room behind the bar and reaches back to the
   // platform's own depth.
   const setback = {
@@ -173,7 +169,7 @@ export function declarePoolEdge(
         shape: {
           type: "box",
           width: platformSize,
-          height: params.slab ?? POOL_EDGE_SLAB,
+          height: { dimension: "slab" },
           depth: platformSize,
         },
       },

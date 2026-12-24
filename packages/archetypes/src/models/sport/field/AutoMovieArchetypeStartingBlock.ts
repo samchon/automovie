@@ -132,7 +132,10 @@ export namespace AutoMovieArchetypeStartingBlock {
     spacing: number;
     angle: number;
     plateThickness: number;
-    /** The block; one of Polanik's drawn from the seed when absent. */
+    /**
+     * The block. When absent, a seed draws one of Polanik's, or it is the author's own
+     * where they state every size that a `specimen` needs.
+     */
     model?: Model;
     /** The foot that the front plate is set for; the right one when absent. */
     frontFoot?: "left" | "right";

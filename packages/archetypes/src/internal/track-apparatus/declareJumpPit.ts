@@ -26,7 +26,7 @@ export function declareJumpPit(
     type: "model",
     location: params.location,
     id: params.id ?? "jumpPit",
-    name: `${params.kind === "tripleJump" ? "triple" : "long"} jump pit`,
+    name: params.kind === undefined ? "jump pit" : NAMES[params.kind],
     draw,
     parts: [
       {
@@ -79,3 +79,8 @@ export function declareJumpPit(
 }
 
 type Dimension = AutoMovieArchetypeJumpPit.Dimension;
+
+const NAMES: Readonly<Record<AutoMovieArchetypeJumpPit.Kind, string>> = {
+  longJump: "long jump pit",
+  tripleJump: "triple jump pit",
+};

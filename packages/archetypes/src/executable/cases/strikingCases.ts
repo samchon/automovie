@@ -741,6 +741,18 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "sport-golf-club-wood-of-its-author": {
+    create: () => leftIron({
+      kind: undefined, back: "upright", hand: "right", length: 1.08, loft: 15,
+      headWidth: 0.1, headDepth: 0.08, headHeight: 0.035, lie: 90,
+    }),
+    promises: [
+      RESTING_PROMISE,
+      partReaches("grip", "y", "max", 1.08),
+      // The upright back stands half the head behind its middle.
+      partReaches("head", "z", "min", -0.04),
+    ],
+  },
   "sport-golf-club-longer-than-the-rules": {
     create: () => leftIron({ length: 1.3 }),
     promises: [RESTING_PROMISE, partReaches("grip", "y", "max", 1.3)],
@@ -764,7 +776,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "sport-golf-driver-face-through-its-back": [
       { kind: "driver", length: 45.5 * INCH, loft: 60 },
-      "The driver's face leans back over its own head.",
+      "The face leans back over its own head.",
     ],
   }),
   "sport-golf-tee": {

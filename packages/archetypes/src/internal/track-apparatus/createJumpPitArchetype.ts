@@ -21,7 +21,7 @@ const BOARD_DEPTH: IAutoMovieModelLimit<Dimension> = {
   maximum: 0.1,
 };
 
-/** What each event's rule bounds, and an author's own pit does not. */
+/** What each event's rule bounds beside its bands. */
 const LIMITS: Readonly<
   Record<
     AutoMovieArchetypeJumpPit.Kind,
@@ -52,14 +52,6 @@ const LIMITS: Readonly<
       "World Athletics TR31.3, take-off line to far end of landing area",
     ),
   },
-  specimen: authoredLimits<Dimension>(JUMP_PIT_UNITS, {
-    boardLength: "The specimen's board has a length.",
-    boardWidth: "The specimen's board has a width.",
-    boardDepth: "The specimen's board has a depth.",
-    gap: "The specimen's sand begins beyond the take-off line.",
-    reach: "The specimen's sand has a far end.",
-    width: "The specimen's sand has a width.",
-  }),
 };
 
 /** Declare a horizontal jump's board and pit. */
@@ -67,7 +59,7 @@ export function createJumpPitArchetype(
   params: AutoMovieArchetypeJumpPit.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeJumpPit.Affordance, Dimension> {
-  const kind = params.kind ?? "longJump";
+  const { kind } = params;
   return declareJumpPit(
     withReference<Dimension>(
       {
@@ -75,12 +67,19 @@ export function createJumpPitArchetype(
         units: JUMP_PIT_UNITS,
         seed,
         fixed: params,
+        bands: kind === undefined ? {} : JUMP_PIT_BANDS[kind],
         limits: {
           ...authoredLimits<Dimension>(JUMP_PIT_UNITS, {
+            boardLength: "The board lies across the runway.",
+            boardWidth: "The board has a width along the runway.",
+            boardDepth: "The board is let into the runway.",
+            gap: "The sand begins beyond the take-off line.",
+            reach: "The sand has a far end.",
+            width: "The sand has a width.",
             sandDepth: "Sand fills the pit to a depth.",
             mass: "Weigh the complete assembly in kilograms.",
           }),
-          ...LIMITS[kind],
+          ...(kind === undefined ? {} : LIMITS[kind]),
         },
         constraints: [
           {
@@ -89,18 +88,8 @@ export function createJumpPitArchetype(
             reason: "The sand ends beyond the place where it begins.",
           },
         ],
-        choices: {
-          kind: {
-            value: kind,
-            options: {
-              longJump: { bands: JUMP_PIT_BANDS.longJump },
-              tripleJump: { bands: JUMP_PIT_BANDS.tripleJump },
-              specimen: {},
-            },
-          },
-        },
       },
-      JUMP_PIT_REFERENCE[kind],
+      kind === undefined ? {} : JUMP_PIT_REFERENCE[kind],
     ),
     params,
   );

@@ -25,8 +25,6 @@ const schoolJump = (
 ) =>
   AutoMovieArchetypeHighJump.create({
     location: { file: "src/executable/cases/highJumpCases.ts", line: 28, column: 3 },
-    kind: "highJump",
-    sizes: "specimen",
     height: 1.1,
     length: 3,
     diameter: 0.025,
@@ -43,7 +41,6 @@ const schoolJump = (
     baseLength: 0.6,
     baseWidth: 0.3,
     baseHeight: 0.01,
-    plateThickness: 0.02,
     mass: 14,
     dislodge: 0.5,
     ...changes,
@@ -142,9 +139,21 @@ export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
       ...held("support"),
     ],
   },
+  "high-jump-school-on-pegs": {
+    create: () => schoolJump({
+      holds: "pegs", supportLength: undefined, supportWidth: undefined, supportThickness: undefined,
+      span: 2.9, uprightSpan: 3.3, setback: 0.2,
+    }),
+    promises: [
+      MASS_PROMISE,
+      partReaches("crossbar", "z", "center", 0.2),
+      partReaches("upright-right", "x", "max", -1.65),
+      ...held("peg"),
+    ],
+  },
   ...faultyCases(schoolJump, {
     "high-jump-bar-between-the-uprights": [{ span: 2.95 }, "into upright-"],
-    "high-jump-specimen-without-a-bar": [{ length: undefined }, "The specimen has a length."],
+    "high-jump-of-its-author-without-a-bar": [{ length: undefined }, "The bar reaches from one upright to the other."],
     "high-jump-bar-in-the-feet": [{ height: 0.02 }, "into base-"],
     "high-jump-bar-in-the-ground": [{ height: 0.02 }, "below what carries the model"],
     "high-jump-bar-all-ends": [{ endLength: 1.6 }, "into barEnd-right"],

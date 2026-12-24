@@ -10,7 +10,7 @@ import { spanPromise } from "./internal/spanPromise";
 export const jumpPitCases: Readonly<Record<string, IArchetypeCase>> = {
   "jump-pit-10-m": {
     create: () =>
-      AutoMovieArchetypeJumpPit.create({ location: { file: "src/executable/cases/jumpPitCases.ts", line: 9, column: 7 },  ...SPORT_INPUTS.jumpPit, boardLength: 1.22,
+      AutoMovieArchetypeJumpPit.create({ location: { file: "src/executable/cases/jumpPitCases.ts", line: 9, column: 7 },  ...SPORT_INPUTS.jumpPit, kind: "longJump", boardLength: 1.22,
           boardWidth: 0.2,
           gap: 2,
           reach: 10,
@@ -138,7 +138,6 @@ export const jumpPitCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeJumpPit.create({
         location: { file: "src/executable/cases/jumpPitCases.ts", line: 149, column: 33 },
-        kind: "specimen",
         boardLength: 1,
         boardWidth: 0.3,
         boardDepth: 0.05,
@@ -165,6 +164,7 @@ export const jumpPitCases: Readonly<Record<string, IArchetypeCase>> = {
         {
           location: { file: "src/executable/cases/jumpPitCases.ts", line: 178, column: 33 },
           ...SPORT_INPUTS.jumpPit,
+          kind: "longJump",
           ...changes,
         },
         3,
@@ -173,7 +173,7 @@ export const jumpPitCases: Readonly<Record<string, IArchetypeCase>> = {
       "jump-pit-short": [{ reach: 9 }, "World Athletics TR30.4"],
       "jump-pit-triple-short": [{ kind: "tripleJump", reach: 20 }, "World Athletics TR31.3"],
       "jump-pit-deep-board": [{ boardDepth: 0.2 }, "board depth"],
-      "jump-pit-specimen-without-a-board": [{ kind: "specimen" }, "The specimen's board has a length."],
+      "jump-pit-of-its-author-without-a-board": [{ kind: undefined }, "The board lies across the runway."],
     },
   ),
 };

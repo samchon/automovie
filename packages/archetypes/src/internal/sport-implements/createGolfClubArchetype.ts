@@ -7,7 +7,9 @@ import { projected } from "../authored-measures/projected";
 import { quantity } from "../authored-measures/quantity";
 import { withReference } from "../authored-measures/withReference";
 import { GOLF_CLUB_BANDS } from "./GOLF_CLUB_BANDS";
+import { GOLF_CLUB_HEADS } from "./GOLF_CLUB_HEADS";
 import { GOLF_CLUB_REFERENCE } from "./GOLF_CLUB_REFERENCE";
+import { GOLF_CLUB_SHAFT } from "./GOLF_CLUB_SHAFT";
 import { GOLF_CLUB_UNITS } from "./GOLF_CLUB_UNITS";
 import { declareGolfClub } from "./declareGolfClub";
 
@@ -19,6 +21,9 @@ export function createGolfClubArchetype(
   AutoMovieArchetypeGolfClub.Affordance,
   Dimension
 > {
+  const { kind } = params;
+  const head = kind === undefined ? undefined : GOLF_CLUB_HEADS[kind];
+  const back = params.back ?? head?.back ?? "leaning";
   return declareGolfClub(
     withReference<Dimension>(
       {
@@ -26,8 +31,11 @@ export function createGolfClubArchetype(
         units: GOLF_CLUB_UNITS,
         seed,
         fixed: params,
+        bands: kind === undefined ? {} : GOLF_CLUB_BANDS[kind],
         limits: {
           ...authoredLimits<Dimension>(GOLF_CLUB_UNITS, {
+            length: "Measure the club from the heel's foot to the grip's end.",
+            hoselLength: "Measure the hosel over the head.",
             headWidth: "Measure the head from heel to toe.",
             headDepth: "Measure the head from its face to its back.",
             headHeight: "Measure the head from its sole to its top.",
@@ -70,29 +78,19 @@ export function createGolfClubArchetype(
           },
         },
         constraints:
-          params.kind === "driver"
+          back === "upright"
             ? [
                 {
                   terms: { headDepth: 1, setback: -1 },
                   minimum: 0,
-                  reason: "The driver's face leans back over its own head.",
+                  reason: "The face leans back over its own head.",
                 },
               ]
             : [],
-        choices: {
-          kind: {
-            value: params.kind,
-            options: {
-              driver: { bands: GOLF_CLUB_BANDS.driver },
-              iron: { bands: GOLF_CLUB_BANDS.iron },
-              putter: { bands: GOLF_CLUB_BANDS.putter },
-            },
-          },
-        },
       },
-      GOLF_CLUB_REFERENCE[params.kind],
+      kind === undefined ? GOLF_CLUB_SHAFT : GOLF_CLUB_REFERENCE[kind],
     ),
-    params,
+    { ...params, back, color: params.color ?? head?.color ?? "#b8bcc2" },
   );
 }
 

@@ -870,12 +870,8 @@ export function archetypeCaptureCatalog(): Readonly<
     "sport-venues": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject(compiler, {
         "pole-vault": AutoMovieArchetypeHighJump.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 510, column: 23 },  kind: "poleVault", ...SPORT_INPUTS.poleVault }, 17),
-        ...archetypeCaptureKinds(
-          "poolEdge",
-          AutoMovieArchetypePoolEdge.KINDS,
-          (kind: AutoMovieArchetypePoolEdge.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypePoolEdge.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 515, column: 13 },  kind, ...SPORT_INPUTS.poolEdge, ...(kind === "startingPlatform" ? { gripHeight: 0.35, grip: 0.03, handRoom: 0.07 } : {}) }, 17),
-        ),
+        "poolEdge-deckEdge": AutoMovieArchetypePoolEdge.create({ ...SPORT_INPUTS.poolEdge }, 17),
+        "poolEdge-startingPlatform": AutoMovieArchetypePoolEdge.create({ ...SPORT_INPUTS.poolEdge, platform: true, gripHeight: 0.35, grip: 0.03, handRoom: 0.07 }, 17),
         boxingGlove: AutoMovieArchetypeBoxingGlove.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 524, column: 22 },  ...GYM_INPUTS.boxing }, 1),
         heavyBag: AutoMovieArchetypeHeavyBag.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 525, column: 19 },  ...GYM_INPUTS.heavyBag }, 1),
         ...archetypeCaptureKinds(

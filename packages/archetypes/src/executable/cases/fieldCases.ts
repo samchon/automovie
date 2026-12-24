@@ -237,7 +237,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     faults: true,
   },
   "field-pool-edge-deck": {
-    create: () => AutoMovieArchetypePoolEdge.create({ ...SPORT_INPUTS.poolEdge, location: { file: "src/executable/cases/fieldCases.ts", line: 71, column: 81 }, kind: "deckEdge" }, 1),
+    create: () => AutoMovieArchetypePoolEdge.create({ ...SPORT_INPUTS.poolEdge, location: { file: "src/executable/cases/fieldCases.ts", line: 71, column: 81 } }, 1),
     promises: [
       {
         name: "the water line is 0.3 m below the deck",
@@ -529,7 +529,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   ...faultyCases(ownBlock, {
     "field-starting-block-overturned-plate": [{ angle: 95 }, "Footplate tilt from upright"],
-    "field-starting-block-without-a-rail": [{ rail: undefined }, "The specimen's rail has a width."],
+    "field-starting-block-without-a-rail": [{ rail: undefined }, "The rail has a width."],
     "field-starting-block-of-a-maker-resized": [
       { model: "PBS-01" },
       "Value differs from the one of PBS-01",

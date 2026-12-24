@@ -31,7 +31,7 @@ const paddedMat = (change: Partial<AutoMovieArchetypeLandingMat.IParams>) =>
       location,
       ...SPORT_INPUTS.landingMat,
       kind: "poleVault",
-      layout: "with front pads",
+      frontPads: true,
       ...change,
     },
     2,
@@ -75,12 +75,12 @@ export const vaultingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "vaulting-landing-mat-pole-vault": {
     create: () =>
-      AutoMovieArchetypeLandingMat.create({ location: { file: "src/executable/cases/vaultingCases.ts", line: 42, column: 7 },  ...SPORT_INPUTS.landingMat, kind: "poleVault", layout: "with front pads" },
+      AutoMovieArchetypeLandingMat.create({ location: { file: "src/executable/cases/vaultingCases.ts", line: 42, column: 7 },  ...SPORT_INPUTS.landingMat, kind: "poleVault", frontPads: true },
         2,
       ),
     promises: [
       {
-        name: "the layout with front pads is 8 m long",
+        name: "the mat with its front pads is 8 m long",
         read: { type: "extent", along: "z" },
         equals: 8,
         within: 1e-9,
@@ -117,7 +117,7 @@ export const vaultingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "vaulting-landing-mat-long-pads": {
     create: () =>
-      paddedMat({ length: 9.5, width: 7, height: 0.85, padLength: 2.5, boxGap: 1.2 }),
+      paddedMat({ length: 7, width: 7, height: 0.85, padLength: 2.5, boxGap: 1.2 }),
     promises: [
       RESTING_PROMISE,
       partReaches("bed", "z", "min", -2.25),
@@ -125,6 +125,14 @@ export const vaultingCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("rightPad", "x", "max", -0.6),
       partReaches("rightPad", "z", "min", -4.75),
       ...placedAt("top", { x: 0, y: 0.85, z: 1.25 }),
+    ],
+  },
+  "vaulting-landing-mat-of-its-author": {
+    create: () => highJumpMat({ kind: undefined, length: 2, width: 3, height: 0.4 }),
+    promises: [
+      RESTING_PROMISE,
+      partReaches("bed", "x", "max", 1.5),
+      ...placedAt("top", { x: 0, y: 0.4, z: 0 }),
     ],
   },
   "vaulting-landing-mat-smaller-than-the-rule": {
@@ -136,10 +144,6 @@ export const vaultingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   ...faultyCases(paddedMat, {
-    "vaulting-landing-mat-pads-eat-bed": [
-      { padLength: 8 },
-      "The bed lies behind its pads.",
-    ],
     "vaulting-landing-mat-gap-too-wide": [
       { boxGap: 6.5 },
       "The front pads stand on both sides of the box.",

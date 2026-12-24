@@ -20,6 +20,7 @@ describe("AutoMovieArchetypeJumpPit", (): void => {
           column: 51,
         },
         ...SPORT_INPUTS.jumpPit,
+        kind: "longJump",
         sand: given,
       });
       assert.deepEqual(

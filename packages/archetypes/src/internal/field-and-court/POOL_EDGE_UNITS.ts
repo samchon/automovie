@@ -14,6 +14,7 @@ export const POOL_EDGE_UNITS: Readonly<
   platformHeight: "m",
   platformSize: "m",
   gripHeight: "m",
+  slab: "m",
   slope: "degrees",
   steepness: "degrees",
   fall: "m",

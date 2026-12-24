@@ -84,7 +84,7 @@ function flops(name: string, { bar, rises, falls }: IFlop): IStagedCase {
     things: () => [
       placeModel({
         declaration: AutoMovieArchetypeHighJump.create({
-          location: here(), id: "bar", kind: "highJump", height: bar, uprightDensity: 2, barDensity: 0.3, mass: 20, uprightDiameter: 0.05, plateThickness: 0.02,
+          location: here(), id: "bar", kind: "highJump", height: bar, uprightDensity: 2, barDensity: 0.3, mass: 20, uprightDiameter: 0.05,
         }, 1),
         at: { x: over.x, y: 0, z: over.z }, fixed: true,
       }),

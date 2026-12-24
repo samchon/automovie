@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import { GOLF_CLUB_BANDS } from "../../../internal/sport-implements/GOLF_CLUB_BANDS";
-import { GOLF_CLUB_KINDS } from "../../../internal/sport-implements/GOLF_CLUB_KINDS";
 import { GOLF_CLUB_REFERENCE } from "../../../internal/sport-implements/GOLF_CLUB_REFERENCE";
 import { GOLF_CLUB_UNITS } from "../../../internal/sport-implements/GOLF_CLUB_UNITS";
 import { createGolfClubArchetype } from "../../../internal/sport-implements/createGolfClubArchetype";
@@ -57,7 +56,7 @@ export namespace AutoMovieArchetypeGolfClub {
     | "mass";
 
   /**
-   * The figures the author may leave out, metres unless stated:
+   * The figures the author may leave out of a club of a kind, metres unless stated:
    *
    * - `length`: from the heel's foot to the grip's end. A driver's and a putter's
    *   is drawn, and an iron's is the reference's.
@@ -90,7 +89,12 @@ export namespace AutoMovieArchetypeGolfClub {
     Record<Kind, Readonly<Partial<Record<Shape, number>>>>
   > = GOLF_CLUB_REFERENCE;
 
-  /** The parameters: the kind, its measured head, shaft and grip, and its angles. */
+  /**
+   * The parameters: the club's measured head, shaft and grip, and its angles.
+   *
+   * A club without a `kind` is its author's own, such as a wedge or a wood, and its
+   * `length`, `loft` and `hoselLength` are then required.
+   */
   export interface IParams
     extends Partial<Record<Exclude<Dimension, Derived>, number>> {
     location?: IAutoMovieCompilerLocation;
@@ -103,8 +107,17 @@ export namespace AutoMovieArchetypeGolfClub {
     mass: number;
     headWidth: number;
     headDepth: number;
-    /** Which club. */
-    kind: Kind;
+    /** Which club; its author's own when absent. */
+    kind?: Kind;
+
+    /**
+     * The head's back: `upright` behind a body such as a driver's, or `leaning` along
+     * the face as a blade's; the kind's when absent, and `leaning` without one.
+     */
+    back?: "upright" | "leaning";
+
+    /** The head's colour, `#rrggbb`; the kind's when absent, and steel without one. */
+    color?: string;
 
     /** Whose club, by the hand that is lower on the grip; `right` when absent. */
     hand?: "right" | "left";
@@ -138,9 +151,6 @@ export namespace AutoMovieArchetypeGolfClub {
   > {
     return createGolfClubArchetype(params, seed);
   }
-
-  /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = GOLF_CLUB_KINDS;
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<

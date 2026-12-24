@@ -15,15 +15,19 @@ import { touching } from "../contact-surfaces/touching";
  * A head whose face leans back by its loft, with a hosel at its heel and the
  * shaft and grip rising from it along +Y. The sole turns about the heel by what
  * the lie leaves of a right angle.
+ *
+ * @param draw The sizes.
+ * @param params The club, with the back and the colour that its name or its author
+ *   gives the head.
  */
 export function declareGolfClub(
   draw: IAutoMovieModelDraw<Dimension>,
-  params: AutoMovieArchetypeGolfClub.IParams,
+  params: AutoMovieArchetypeGolfClub.IParams &
+    Required<Pick<AutoMovieArchetypeGolfClub.IParams, "back" | "color">>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeGolfClub.Affordance,
   Dimension
 > {
-  const { kind } = params;
   const length = quantity<Dimension>("length");
   const height = quantity<Dimension>("headHeight");
   const width = quantity<Dimension>("headWidth");
@@ -35,8 +39,8 @@ export function declareGolfClub(
   const held = difference(length, gripLength);
   // A right-handed player's toe points to -X when the face looks along +Z.
   const right = params.hand !== "left";
-  // A driver's back stands upright, and a blade's lies along its face.
-  const back = kind === "driver" ? 0 : fall;
+  // An upright back stands still while the face leans away from it.
+  const back = params.back === "upright" ? 0 : fall;
   const hands = [
     { name: "primaryGrip", share: 1 / 4 },
     { name: "supportGrip", share: 3 / 4 },
@@ -49,7 +53,7 @@ export function declareGolfClub(
     type: "model",
     location: params.location,
     id: params.id ?? "golfClub",
-    name: kind,
+    name: params.kind ?? "golf club",
     draw,
     // A stated lie lets the toe down, and the club stands on it.
     stands: true,
@@ -57,7 +61,7 @@ export function declareGolfClub(
       {
         // Its side seen from the heel: the face's edge first, up from the sole.
         id: "head",
-        color: kind === "driver" ? "#2c2f33" : "#b8bcc2",
+        color: params.color,
         density: params.headDensity,
         shape: {
           type: "extrusion",

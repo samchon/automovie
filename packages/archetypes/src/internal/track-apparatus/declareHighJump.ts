@@ -17,7 +17,6 @@ import { declarePoleVaultBox } from "./declarePoleVaultBox";
 type Dimension = AutoMovieArchetypeHighJump.Dimension;
 type Affordance = AutoMovieArchetypeHighJump.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 /** Flat sides round an end piece's half circle. */
 const SIDES: number = 12;
@@ -30,9 +29,9 @@ const HANDS = [
 ] as const;
 
 /**
- * Two uprights on feet and a loose crossbar with flat end pieces. A high jump's
- * uprights hold a flat support under each end; a pole vault's stand clear of
- * them and reach in with arms to the pegs, over the box sunk in the runway.
+ * Two uprights on feet and a loose crossbar with flat end pieces. Either the
+ * uprights hold a flat support under each end, or they stand clear of them and
+ * reach in with arms to pegs. A box may be sunk in the runway before them.
  *
  * The bar is a piece of its own: it lies on its supports and leaves when it is
  * knocked off.
@@ -40,12 +39,23 @@ const HANDS = [
  * @reference World Athletics Competition and Technical Rules, 2020 edition,
  * https://athletics.lv/file/download/61151, Technical Rules 26.7, 27.6, 27.8 and
  * 28.10 with their figures.
+ *
+ * @param draw The sizes.
+ * @param params The materials and what knocks the bar off.
+ * @param apparatus What the bar lies on, whether there is a box, and the least gap
+ *   that the bar's ends keep from the uprights.
  */
 export function declareHighJump(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeHighJump.IParams,
+  apparatus: {
+    readonly name: string;
+    readonly holds: AutoMovieArchetypeHighJump.Holds;
+    readonly box: boolean;
+    readonly clear: number;
+  },
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const vault: boolean = params.kind === "poleVault";
+  const pegs: boolean = apparatus.holds === "pegs";
   const length = quantity<Dimension>("length");
   const diameter = quantity<Dimension>("diameter");
   const height = quantity<Dimension>("height");
@@ -54,38 +64,37 @@ export function declareHighJump(
   const endLength = quantity<Dimension>("endLength");
   const endHalf = scaled(0.5, quantity<Dimension>("endWidth"));
   const span = scaled(0.5, quantity<Dimension>("span"));
-  const z: Measure = vault ? quantity<Dimension>("setback") : 0;
+  const z = quantity<Dimension>("setback");
   // An end piece is flat at the middle of the bar, and lies on that face.
   const flat = difference(height, scaled(0.5, diameter));
-  // A high jump's span lies between its uprights, a pole vault's between its
-  // pegs, whose uprights stand further out.
+  // The span lies between the uprights, or between the pegs, whose uprights stand
+  // further out.
   const standing = sum(
-    vault ? scaled(0.5, quantity<Dimension>("uprightSpan")) : span,
+    pegs ? scaled(0.5, quantity<Dimension>("uprightSpan")) : span,
     scaled(0.5, upright),
   );
-  const peg = scaled(0.5, vault ? quantity<Dimension>("pegDiameter") : 0);
-  const arm = scaled(0.5, vault ? quantity<Dimension>("armDiameter") : 0);
+  const peg = scaled(0.5, pegs ? quantity<Dimension>("pegDiameter") : 0);
+  const arm = scaled(0.5, pegs ? quantity<Dimension>("armDiameter") : 0);
   // The peg's backing stands behind the bar, its face against the end piece.
   const behind = difference(difference(z, endHalf), peg);
-  const post = vault ? behind : z;
+  const post = pegs ? behind : z;
   const pegged = sum(span, peg);
-  const box = vault ? declarePoleVaultBox() : undefined;
+  const box = apparatus.box ? declarePoleVaultBox() : undefined;
   const bar = ["crossbar", "barEnd-left", "barEnd-right"] as const;
-  const held = vault
+  const held = pegs
     ? HANDS.flatMap(({ name }) => [`peg-${name}`, `backing-${name}`])
     : HANDS.map(({ name }) => `support-${name}`);
   const relations: Node<IAutoMovieModelRelation<Affordance>>[] = [
-    // The rule's figure keeps the bar's ends 10 mm from the uprights.
     {
       type: "apart",
       things: bar,
       from: HANDS.map(({ name }) => `upright-${name}`),
-      distance: vault || params.sizes === "specimen" ? 0 : 0.01,
+      distance: apparatus.clear,
     },
     { type: "apart", things: bar, from: held },
     {
       type: "apart",
-      things: [...bar, ...held, ...(vault ? HANDS.map(({ name }) => `arm-${name}`) : [])],
+      things: [...bar, ...held, ...(pegs ? HANDS.map(({ name }) => `arm-${name}`) : [])],
       from: HANDS.map(({ name }) => `base-${name}`),
     },
     { type: "above", things: bar },
@@ -96,7 +105,7 @@ export function declareHighJump(
     type: "model",
     location: params.location,
     id: params.id ?? "highJump",
-    name: vault ? "pole vault" : "high jump",
+    name: apparatus.name,
     draw,
     parts: [
       ...HANDS.flatMap(({ name, side }): Node<IAutoMovieModelElement>[] => [
@@ -129,7 +138,7 @@ export function declareHighJump(
             },
           },
         },
-        ...(vault
+        ...(pegs
           ? ([
               {
                 id: `arm-${name}`,
@@ -227,7 +236,7 @@ export function declareHighJump(
         parent: { part: null, offset: { x: scaled(side, standing), z: post } },
         child: { part: `base-${name}`, align: { y: "min" } },
       },
-      ...(vault
+      ...(pegs
         ? []
         : [
             {
@@ -236,6 +245,7 @@ export function declareHighJump(
                 offset: {
                   x: scaled(side, difference(span, scaled(0.5, quantity<Dimension>("supportLength")))),
                   y: flat,
+                  z,
                 },
               },
               child: { part: `support-${name}`, align: { y: "max" as const } },

@@ -11,7 +11,6 @@ import { travelPromise } from "./internal/travelPromise";
 /** A low hurdle for training, every size its author's. */
 const TRAINING: AutoMovieArchetypeHurdle.IParams = {
   location: { file: "src/executable/cases/hurdleCases.ts", line: 14, column: 7 },
-  kind: "specimen",
   height: 0.5,
   width: 0.8,
   mass: 3,
@@ -222,9 +221,9 @@ export const hurdleCases: Readonly<Record<string, IArchetypeCase>> = {
         "The cross bar lies lower than the top bar's top.",
       ],
       "hurdle-cross-bar-in-the-ground": [{ railHeight: 0.005 }, "crossRail reaches"],
-      "hurdle-specimen-without-a-height": [
-        { ...TRAINING, height: undefined },
-        "The specimen has a height.",
+      "hurdle-of-its-author-without-a-height": [
+        { ...TRAINING, kind: undefined, height: undefined },
+        "The top bar lies above the track.",
       ],
     },
   ),

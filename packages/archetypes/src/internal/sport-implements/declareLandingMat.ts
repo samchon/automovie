@@ -13,16 +13,11 @@ import { touching } from "../contact-surfaces/touching";
 
 /**
  * A foam bed on the floor, its length along the jump, with two pads before it
- * that leave the vaulting box free where the layout has them.
- *
- * @param draw The sizes.
- * @param params The kind and the foam.
- * @param padded Whether the front pads are there.
+ * that leave the vaulting box free where it has them.
  */
 export function declareLandingMat(
   draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeLandingMat.IParams,
-  padded: boolean,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeLandingMat.Affordance,
   Dimension
@@ -32,8 +27,7 @@ export function declareLandingMat(
   const height = quantity<Dimension>("height");
   const padLength = quantity<Dimension>("padLength");
   const boxGap = quantity<Dimension>("boxGap");
-  const depth: Measure = padded ? difference(length, padLength) : length;
-  const pads = padded
+  const pads = params.frontPads
     ? ([
         { id: "leftPad", side: 1 },
         { id: "rightPad", side: -1 },
@@ -55,20 +49,20 @@ export function declareLandingMat(
     type: "model",
     location: params.location,
     id: params.id ?? "landingMat",
-    name: params.kind === "highJump" ? "high jump mat" : "pole vault mat",
+    name: params.kind === undefined ? "landing mat" : NAMES[params.kind],
     draw,
     parts: [
-      foam("bed", width, depth),
+      foam("bed", width, length),
       ...pads.map(({ id }) =>
         foam(id, scaled(0.5, difference(width, boxGap)), padLength),
       ),
     ],
     connections: [
       {
-        // Its far end stays where the whole mat's is.
+        // The middle of the whole mat is the origin, and the pads lie before the bed.
         parent: {
           part: null,
-          offset: { z: padded ? scaled(0.5, padLength) : 0 },
+          offset: { z: params.frontPads ? scaled(0.5, padLength) : 0 },
         },
         child: { part: "bed", align: { y: "min" } },
       },
@@ -77,7 +71,7 @@ export function declareLandingMat(
           part: null,
           offset: {
             x: scaled(side * 0.25, sum(width, boxGap)),
-            z: scaled(-0.5, depth),
+            z: scaled(-0.5, length),
           },
         },
         child: { part: id, align: { y: "min" as const } },
@@ -88,7 +82,7 @@ export function declareLandingMat(
         id: "top",
         at: { part: "bed", align: { y: "max" } },
         width,
-        depth,
+        depth: length,
       },
     ]),
     physics: {
@@ -101,3 +95,8 @@ export function declareLandingMat(
 type Dimension = AutoMovieArchetypeLandingMat.Dimension;
 
 type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+const NAMES: Readonly<Record<AutoMovieArchetypeLandingMat.Kind, string>> = {
+  highJump: "high jump mat",
+  poleVault: "pole vault mat",
+};

@@ -17,7 +17,7 @@ import { requireDrawnFaults } from "../../../executable/cases/internal/requireDr
  * above the water, 0.5 m square and falling at most 10 degrees, backstroke
  * grips 0.3 to 0.6 m above the water.
  */
-const PLATFORM = { ...SPORT_INPUTS.poolEdge, location: { file: "src/models/sport/field/AutoMovieArchetypePoolEdge.test.ts", line: 19, column: 46 }, kind: "startingPlatform", ledgeWidth: 0.12, platformHeight: 0.6, slope: 10, gripHeight: 0.35, grip: 0.03, handRoom: 0.07 } as const;
+const PLATFORM = { ...SPORT_INPUTS.poolEdge, location: { file: "src/models/sport/field/AutoMovieArchetypePoolEdge.test.ts", line: 19, column: 46 }, platform: true, ledgeWidth: 0.12, platformHeight: 0.6, slope: 10, gripHeight: 0.35, grip: 0.03, handRoom: 0.07 } as const;
 const FREEBOARD: number = 0.3;
 const SIZE: number = 0.5;
 const SLOPE: number = (10 * Math.PI) / 180;
@@ -31,7 +31,7 @@ function near(got: number, wanted: number, label: string): void {
 
 describe("AutoMovieArchetypePoolEdge", (): void => {
   test("sets the rest ledge 1.2 m under the water, standing its width out from the wall", (): void => {
-    const edge = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypePoolEdge.create({ ...SPORT_INPUTS.poolEdge, location: { file: "src/models/sport/field/AutoMovieArchetypePoolEdge.test.ts", line: 33, column: 127 }, kind: "deckEdge", ledgeWidth: 0.12 }, 1)));
+    const edge = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypePoolEdge.create({ ...SPORT_INPUTS.poolEdge, location: { file: "src/models/sport/field/AutoMovieArchetypePoolEdge.test.ts", line: 33, column: 127 }, ledgeWidth: 0.12 }, 1)));
     const reader = requireArchetypeFixture(compiler.model.prepare(edge, { tables: ["extent"], sites: [] }));
     near(archetypeExtent(reader, "y", ["rest-ledge"]).high, -FREEBOARD - 1.2, "ledge top");
     near(archetypeExtent(reader, "z", ["wall"]).high, 0, "wall face on the edge line");
@@ -40,7 +40,7 @@ describe("AutoMovieArchetypePoolEdge", (): void => {
   });
 
   test("gives a deck edge no platform and a starting platform its top, front and grip", (): void => {
-    const deck = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypePoolEdge.create({ ...SPORT_INPUTS.poolEdge, location: { file: "src/models/sport/field/AutoMovieArchetypePoolEdge.test.ts", line: 42, column: 127 }, kind: "deckEdge" }, 1)));
+    const deck = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypePoolEdge.create({ ...SPORT_INPUTS.poolEdge, location: { file: "src/models/sport/field/AutoMovieArchetypePoolEdge.test.ts", line: 42, column: 127 } }, 1)));
     for (const id of ["platform", "face", "backstrokeGrip"])
       assert.ok(!deck.model.affordances.some((affordance) => affordance.id === id), `deck edge ${id}`);
     const block = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypePoolEdge.create(PLATFORM, 1)));

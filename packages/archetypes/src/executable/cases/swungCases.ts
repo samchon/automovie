@@ -311,6 +311,19 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
       MASS_PROMISE,
     ],
   },
+  "swung-racket-of-no-sport-with-a-core": {
+    create: () => racketOf({ kind: undefined, build: "core", throat: "split", stringGauge: undefined }),
+    promises: [
+      ...upright("length"),
+      {
+        name: "the head is as wide as its author measured it",
+        read: { type: "extent", along: "x", parts: ["head"] },
+        equals: CHILD_RACKET.headWidth,
+        within: 1e-3,
+      },
+      MASS_PROMISE,
+    ],
+  },
   "swung-table-tennis-bat": {
     create: () => AutoMovieArchetypeRacket.create({ location: { file: "src/executable/cases/swungCases.ts", line: 225, column: 19 }, kind: "tableTennis", ...SPORT_INPUTS.tableTennis }, 7),
     promises: [
@@ -366,7 +379,7 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
       { headWidth: 0.33 },
       "the hitting surface at most 29.2 cm wide",
     ],
-    "racket-without-room-between-head-and-handle": [{ length: 0.44, throat: "shaft" }, "enters"],
+    "racket-without-room-between-head-and-handle": [{ length: 0.44, throat: "shaft", shoulderAngle: undefined }, "enters"],
     "racket-neck-wider-than-its-grip": [
       { neckRadius: 0.02 },
       "The neck must fit within the grip.",
@@ -382,7 +395,7 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
     "racket-with-a-rubber": [{ rubberThickness: 0.004 }, OTHER_KIND_REASON],
     "racket-specimen-without-a-width": [
       { headWidth: undefined },
-      "The specimen has a headWidth.",
+      "The head has a width.",
     ],
   }),
   "swung-shuttlecock": {

@@ -1,7 +1,11 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelConstraint,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeCricketWicket } from "../../models/sport/field/AutoMovieArchetypeCricketWicket";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { modelChoice } from "../authored-measures/modelChoice";
 import { ruleLimit } from "../authored-measures/ruleLimit";
 import { withReference } from "../authored-measures/withReference";
 import { CRICKET_WICKET_REFERENCE } from "./CRICKET_WICKET_REFERENCE";
@@ -9,6 +13,25 @@ import { CRICKET_WICKET_SIZES } from "./CRICKET_WICKET_SIZES";
 import { CRICKET_WICKET_SOURCE } from "./CRICKET_WICKET_SOURCE";
 import { CRICKET_WICKET_UNITS } from "./CRICKET_WICKET_UNITS";
 import { declareCricketWicket } from "./declareCricketWicket";
+
+type Dimension = AutoMovieArchetypeCricketWicket.Dimension;
+
+/** How far a bail may stand over the stumps, by the wicket it lies on. */
+const BAILS: Readonly<
+  Record<
+    AutoMovieArchetypeCricketWicket.Kind,
+    readonly IAutoMovieModelConstraint<Dimension>[]
+  >
+> = {
+  senior: [
+    {
+      terms: { barrelDiameter: 0.5, spigotDiameter: 0.5, groove: -1 },
+      maximum: 0.0127,
+      reason: `${CRICKET_WICKET_SOURCE}, a bail at most 1.27 cm above the stumps`,
+    },
+  ],
+  specimen: [],
+};
 
 /** Declare a cricket wicket, the Law's own or its author's. */
 export function createCricketWicketArchetype(
@@ -30,12 +53,11 @@ export function createCricketWicketArchetype(
           ...authoredLimits<Dimension>(CRICKET_WICKET_UNITS, {
             mass: "Weigh the stumps and bails.",
           }),
-          ...authoredLimits<Dimension>(CRICKET_WICKET_UNITS, {
-            buried: "The stumps go into the ground.",
-          }),
-          ...(kind === "senior"
-            ? { diameter: ruleLimit<Dimension>("m", 0.035, 0.0381, CRICKET_WICKET_SOURCE) }
-            : {}),
+          ...(params.buried === undefined
+            ? {}
+            : authoredLimits<Dimension>(CRICKET_WICKET_UNITS, {
+                buried: "The stumps go into the ground.",
+              })),
         },
         constraints: [
           {
@@ -44,32 +66,28 @@ export function createCricketWicketArchetype(
             minimum: 0,
             reason: "Each spigot reaches its stump.",
           },
-          ...(kind === "senior"
-            ? [
-                {
-                  terms: { barrelDiameter: 0.5, spigotDiameter: 0.5, groove: -1 },
-                  maximum: 0.0127,
-                  reason: `${CRICKET_WICKET_SOURCE}, a bail at most 1.27 cm above the stumps`,
-                },
-              ]
-            : []),
+          ...BAILS[kind],
         ],
         choices: {
-          kind: {
-            value: kind,
-            options: {
-              senior: { figures: CRICKET_WICKET_SIZES },
-              specimen: {
-                limits: authoredLimits<Dimension>(CRICKET_WICKET_UNITS, {
-                  height: "The stumps stand above the ground.",
-                  width: "The stumps stand side by side.",
-                  barrelLength: "A bail has a barrel.",
-                  longSpigot: "A bail has two spigots.",
-                  shortSpigot: "A bail has two spigots.",
-                }),
+          kind: modelChoice<Dimension>(
+            kind,
+            { senior: CRICKET_WICKET_SIZES },
+            CRICKET_WICKET_UNITS,
+            {
+              height: "The stumps stand above the ground.",
+              width: "The stumps stand side by side.",
+              barrelLength: "A bail has a barrel.",
+              longSpigot: "A bail has two spigots.",
+              shortSpigot: "A bail has two spigots.",
+            },
+            {
+              senior: {
+                limits: {
+                  diameter: ruleLimit("m", 0.035, 0.0381, CRICKET_WICKET_SOURCE),
+                },
               },
             },
-          },
+          ),
         },
       },
       CRICKET_WICKET_REFERENCE,
@@ -77,5 +95,3 @@ export function createCricketWicketArchetype(
     params,
   );
 }
-
-type Dimension = AutoMovieArchetypeCricketWicket.Dimension;

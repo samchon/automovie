@@ -51,7 +51,7 @@ export const SPORT_INPUTS = {
   transitionRack: { mass: 15, length: 1.5, height: 0.8, barDiameter: 0.05 },
   vaultingPole: { hold: 0.1, spacing: 0.45, diameter: 0.03, mass: 1.5, handLength: 0.1 },
   vaultingTable: { frameDensity: 4, mass: 80, baseThickness: 0.05, columnDiameter: 0.12, topThickness: 0.25 },
-  highJump: { uprightDensity: 2, barDensity: 0.3, height: 1, mass: 20, uprightDiameter: 0.05, plateThickness: 0.02 },
+  highJump: { uprightDensity: 2, barDensity: 0.3, height: 1, mass: 20, uprightDiameter: 0.05 },
   poleVault: { uprightDensity: 2, barDensity: 0.3, height: 2, mass: 60, uprightDiameter: 0.05, plateThickness: 0.02 },
   hurdle: { barDensity: 0.3, mass: 10, footLength: 0.6, postThickness: 0.03, barDepth: 0.02 },
   jumpPit: { mass: 10, reach: 10, sandDepth: 0.3 },

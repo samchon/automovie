@@ -257,10 +257,6 @@ const VARIANTS: Readonly<
     hung: BUILDING_INPUTS.hung,
     sliding: { ...BUILDING_INPUTS.sliding, sillHeight: 0.3 },
   },
-  AutoMovieArchetypePoolEdge: {
-    deckEdge: { kind: "deckEdge" },
-    startingPlatform: { kind: "startingPlatform", gripHeight: 0.35, grip: 0.03, handRoom: 0.07 },
-  },
   AutoMovieArchetypeMirror: MIRROR_INPUTS,
   AutoMovieArchetypeSanitary: SANITARY_INPUTS,
   AutoMovieArchetypeStreetFixture: byKind(STREET_INPUTS),
@@ -361,7 +357,9 @@ const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
     mass: 15,
   },
   AutoMovieArchetypeLongCane: MOBILITY_INPUTS.LongCane,
-  AutoMovieArchetypePoolEdge: SPORT_INPUTS.poolEdge,
+  AutoMovieArchetypePoolEdge: {
+    ...SPORT_INPUTS.poolEdge, platform: true, gripHeight: 0.35, grip: 0.03, handRoom: 0.07,
+  },
   AutoMovieArchetypePram: PRAM_INPUTS,
   AutoMovieArchetypeShuttlecock: SPORT_INPUTS.shuttlecock,
   AutoMovieArchetypeSkateboard: SPORT_INPUTS.skateboard,

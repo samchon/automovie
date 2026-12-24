@@ -215,7 +215,6 @@ export function createPogoStickArchetype(
       effectors: [
         {
           id: "foot",
-          kind: "tool",
           at: {
             part: "foot",
             align: { y: "min" },
