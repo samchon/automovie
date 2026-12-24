@@ -36,7 +36,7 @@ import { tilted } from "../../../internal/whole-body/tilted";
  *
  * All metres, degrees and seconds are chosen.
  *
- * @todo The soil, the line, the bait and the fish wait for loose matter and cords, so tools go through the level of the ground freely.
+ * Tools go through the level of the ground freely. Line, bait and fish are not in the scene.
  */
 export function outdoorCases(): readonly IStagedCase[] {
   return [digs(), plants(), casts("overhead"), casts("sidearm"), reels(), fights()];

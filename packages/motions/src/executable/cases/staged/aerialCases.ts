@@ -19,7 +19,7 @@ import { limbs } from "./limbs";
  *
  * All heights, marks, degrees and seconds are chosen.
  *
- * @todo A fall under a canopy waits for cloth that fills with air and pulls at its lines.
+ * A fall under a canopy is not among them.
  */
 export function aerialCases(): readonly IStagedCase[] {
   return [

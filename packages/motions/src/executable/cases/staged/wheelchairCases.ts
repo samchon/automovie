@@ -42,9 +42,7 @@ type IContact = AutoMovieMotionPassage.ICourse.IContact;
  *
  * All places, degrees and seconds are chosen. The way of the chair is stated beside the hands.
  *
- * @todo The casters wait for contacts that roll. Their forks then turn behind their pins as the
- *   chair goes. The way of the chair waits for joints that answer to forces, and then follows from
- *   the push on the rims.
+ * No statement turns the forks of the casters. Their wheels roll, so each fork follows behind its pin.
  */
 export function wheelchairCases(): readonly IStagedCase[] {
   return [propelled(), turned(), locked(), transferred("out"), transferred("in")];

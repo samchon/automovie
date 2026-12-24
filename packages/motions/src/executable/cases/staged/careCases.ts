@@ -38,7 +38,7 @@ import { standsUntil } from "./standsUntil";
  *
  * All places and seconds are chosen, except the thirty compressions of 16.4 s and their depth of 55 mm.
  *
- * @todo The chest that gives way under the palm waits for soft matter. The findings say how far the palm meets it.
+ * The chest does not give way under the palm. The findings say how far the palm meets it.
  */
 export function careCases(): readonly IStagedCase[] {
   return [presses(), holdsInfant(), movesTable()];

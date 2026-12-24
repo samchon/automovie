@@ -37,7 +37,7 @@ import { workBench } from "./workBench";
  *
  * All metres, degrees and seconds are chosen.
  *
- * @todo The paper that parts, the coffee and the drinks wait for soft and loose matter.
+ * The receipt goes with the hand whole, and the vessels are led without what they hold.
  */
 export function serviceCases(): readonly IStagedCase[] {
   return [scansOnGlass(), scansWithGun(), taps(), insertsChip(), swipes(), enters(), tears(), serves("service-tray-high-right", "right", "high"), serves("service-tray-high", "left", "high"), serves("service-tray-low-clear", "left", "low"), shakes(), tamps(), steams()];

@@ -30,7 +30,7 @@ import { tumbleWay } from "./tumbleWay";
  * its own. The seconds in the air belong to the height of the bar. All places, degrees and
  * seconds are chosen.
  *
- * @todo The mat keeps its shape until somebody measures how deep its foam gives.
+ * The mat keeps its shape under the body.
  */
 export function highJumpCases(): readonly IStagedCase[] {
   return [flops("sport-high-jump", { bar: 1.4, rises: 0.3, falls: 0.37 }), flops("sport-high-jump-low", { bar: 1.15, rises: 0.22, falls: 0.28 })];

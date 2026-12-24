@@ -40,8 +40,7 @@ import { upright } from "./upright";
  *
  * All places, degrees and seconds are chosen.
  *
- * @todo The forks of the castors wait for contacts that roll. Each one then turns behind its pin as
- *   the trolley goes, which no statement here says.
+ * No statement turns the forks of the castors. Their wheels roll, so each fork follows behind its pin.
  */
 export function pushedCases(): readonly IStagedCase[] {
   return [bent(), shopped(), climbed(), parked()];

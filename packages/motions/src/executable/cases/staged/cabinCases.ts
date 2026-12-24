@@ -38,8 +38,7 @@ import { propAct } from "./propAct";
  *
  * All degrees, metres of travel and seconds are chosen.
  *
- * @todo The webbing of the belt waits for a cord whose length a spool gives out. It then runs from
- *   the guide through the slot of the tongue to the lower anchor, and draws the tongue back.
+ * The belt is its tongue alone, and no webbing runs through the slot.
  */
 export function cabinCases(): readonly IStagedCase[] {
   return [...belts(), ...starts(), honk(), signal(), ...parkingBrakes(), handOverHand(), reverse()];

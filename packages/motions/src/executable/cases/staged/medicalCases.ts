@@ -42,7 +42,7 @@ import { tilted } from "../../../internal/whole-body/tilted";
  *
  * The person `a` examines `b`, who stands before them. All sizes, degrees and seconds are chosen.
  *
- * @todo The tubes of the stethoscope wait for cords, and the skin that a needle enters for flesh that parts.
+ * The head of the stethoscope goes alone, without its tubes, and the needle stops at the skin.
  */
 export function medicalCases(): readonly IStagedCase[] {
   return [

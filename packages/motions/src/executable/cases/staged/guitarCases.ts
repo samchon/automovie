@@ -33,7 +33,7 @@ import { voiceOf } from "./voiceOf";
  *
  * All places and seconds are chosen.
  *
- * @todo The strings sound and give way under the fingers once the staging moves strings.
+ * The fingers go to the places of the strings, which neither sound nor give way.
  */
 export function guitarCases(): readonly IStagedCase[] {
   return [

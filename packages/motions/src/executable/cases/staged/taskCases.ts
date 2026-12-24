@@ -40,7 +40,7 @@ import { workBench } from "./workBench";
  *
  * All metres and seconds are chosen, except the size of the brick.
  *
- * @todo The cloth that a needle goes through, the yarn, the end of the bandage and the soil wait for soft and loose matter.
+ * Tools go the way that they have with cloth, yarn, a bandage and soil, which are not in the scene.
  */
 export function taskCases(): readonly IStagedCase[] {
   return [paints(), hoes(), vacuums(), bandages(), sews(), knits(), laysBrick(), carriesPlank(), worksBelow(), placesPalms()];

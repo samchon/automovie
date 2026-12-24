@@ -39,7 +39,7 @@ import { shoulders } from "../../../internal/expression/shoulders";
  *
  * All sizes, degrees and seconds are chosen. Of a cloth that is not there the hands show the way.
  *
- * @todo A lock of hair, a tail and an end of a scarf that the hand leads wait for soft strands that hang from a body.
+ * The hand goes the way along which it leads a lock of hair, a tail or the end of a scarf, which are not in the scene.
  */
 export function habitCases(): readonly IStagedCase[] {
   return [

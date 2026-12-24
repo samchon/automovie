@@ -29,7 +29,7 @@ import { upright } from "./upright";
  *
  * All metres, degrees and seconds are chosen.
  *
- * @todo The tape that parts, unrolls and sticks waits for matter that yields and parts.
+ * The blade and the dispenser go the way of the tape, which is not in the scene.
  */
 export function logisticsCases(): readonly IStagedCase[] {
   return [unpacks(), packs()];

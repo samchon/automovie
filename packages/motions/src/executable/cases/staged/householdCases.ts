@@ -32,7 +32,7 @@ import { workBench } from "./workBench";
  *
  * All metres, degrees and seconds are chosen.
  *
- * @todo The cloth that hangs, the water, the drink and the bite that comes off wait for soft and loose matter.
+ * Hands and things go the way that they have with cloth, water, a drink and a bite, which are not in the scene.
  */
 export function householdCases(): readonly IStagedCase[] {
   return [loadsLaundry(false), loadsLaundry(true), washesDish(), chops(), inhales(), takesMedicine(), sips(false), sips(true), eats()];

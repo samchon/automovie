@@ -23,7 +23,7 @@ import { propAct } from "./propAct";
  *
  * All metres, degrees and seconds are chosen.
  *
- * @todo The jacket is stiff until there is cloth, so its sleeves are openings that an arm goes through.
+ * The jacket is stiff, so its sleeves are openings that an arm goes through.
  */
 export function jacketCases(): readonly IStagedCase[] {
   return [

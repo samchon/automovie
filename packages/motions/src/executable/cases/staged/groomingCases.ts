@@ -39,7 +39,7 @@ import { workBench } from "./workBench";
  *
  * All metres, degrees and seconds are chosen.
  *
- * @todo Water, foam, hair and the towel wait for loose matter and cloth, so the hands and the tools go the way that they have there.
+ * Hands and tools go the way that they have with water, foam, hair and a towel, which are not in the scene.
  */
 export function groomingCases(): readonly IStagedCase[] {
   return [

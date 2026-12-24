@@ -31,8 +31,7 @@ type IContact = AutoMovieMotionPassage.ICourse.IContact;
  *
  * All places, degrees and seconds are chosen for the average man.
  *
- * @todo The start has no blocks yet. The front plate of the declared ones is on the right of the
- *   runner, and this one has the left foot in front.
+ * The start is one from the ground, without blocks.
  */
 export function sportCases(): readonly IStagedCase[] {
   return [...SIDES.map(dives), starts(), tackles(), crouches(), scoops(), vaults(), ...hammerCases()];

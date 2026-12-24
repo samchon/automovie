@@ -41,7 +41,7 @@ import { workBench } from "./workBench";
  *
  * All metres, degrees and seconds are chosen. Things lie toward the person.
  *
- * @todo The ink, the staple in the paper and the cloth of the bag wait for soft and loose matter.
+ * The pen, the stapler and the bag go their way without ink, staples and cloth.
  */
 export function officeCases(): readonly IStagedCase[] {
   return [...lids(), computer(), scrolls(), ...notebook(), ...board(), ...reading(), ...bag(), ...paperwork()];

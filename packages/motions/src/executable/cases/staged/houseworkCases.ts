@@ -39,8 +39,8 @@ import { workBench } from "./workBench";
  * All metres, degrees and seconds are chosen. What a hand holds free is before the chest of
  * whoever plays the case, and what stands in the room is where it is.
  *
- * @todo The cover, the garment, the towel and the sheet are stiff, a mattress does not yield to a
- *   hand, and no water runs. They wait for soft and loose matter.
+ * The cover, the garment, the towel and the sheet are stiff boards that the hands lead, the mattress does not yield, and no
+ * water runs.
  */
 export function houseworkCases(): readonly IStagedCase[] {
   return [

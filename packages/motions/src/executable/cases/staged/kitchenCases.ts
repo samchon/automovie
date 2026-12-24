@@ -30,7 +30,7 @@ import { workBench } from "./workBench";
  *
  * All metres, degrees and seconds are chosen.
  *
- * @todo The food that parts, the dough and what is in the pan wait for matter that yields, parts and flows.
+ * Tools go the way that they have through food, dough and what is in the pan, which do not part or flow.
  */
 export function kitchenCases(): readonly IStagedCase[] {
   return [

@@ -34,7 +34,7 @@ import { workBench } from "./workBench";
  *
  * All sizes, degrees and seconds are chosen.
  *
- * @todo The sock and the belt wait for cloth and cords, so the hands go the way that they lead them.
+ * For a sock and a belt the hands go the way along which they lead them. Both are not in the scene.
  */
 export function wardrobeCases(): readonly IStagedCase[] {
   return [

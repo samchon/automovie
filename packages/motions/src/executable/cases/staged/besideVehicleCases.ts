@@ -44,8 +44,7 @@ type IContact = AutoMovieMotionPassage.ICourse.IContact;
  *
  * All places, degrees and seconds are chosen.
  *
- * @todo Whoever is struck waits for joints that resist by themselves. Until then the body is let go
- *   at the touch, and nothing but its limits holds its joints.
+ * Whoever is struck is let go at the touch. The limits of the joints alone hold the body from then on.
  */
 export function besideVehicleCases(): readonly IStagedCase[] {
   return [wheeled(), glided(), struck(), dodged()];

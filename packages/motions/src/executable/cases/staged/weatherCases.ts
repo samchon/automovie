@@ -40,7 +40,7 @@ import { tilted } from "../../../internal/whole-body/tilted";
  *
  * All places, degrees and seconds are chosen.
  *
- * @todo The coat and the cloth of the collar wait for woven matter, so a hand takes the place of each on the skin.
+ * A hand takes the place of the coat or of its collar on the skin.
  */
 export function weatherCases(): readonly IStagedCase[] {
   return [opens(), closes(), carriedAlong(), carriedStanding(), shakes(), hugs(), warmsHands(), goesCold(), vents(), standsInWind(), goesInWind()];
