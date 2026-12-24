@@ -227,12 +227,13 @@ export const vaultingCases: Readonly<Record<string, IArchetypeCase>> = {
       "The nose curves down within the top.",
     ],
     "vaulting-table-all-nose": [
-      { noseLength: 0.8 },
-      "The hands come down on a level half at least.",
+      { noseLength: 1.3 },
+      "The top is level behind its nose.",
     ],
-    "vaulting-table-top-on-base": [
-      { topThickness: 1.32 },
-      "The column stands between the base and the top.",
+    "vaulting-table-top-in-its-base": [{ topThickness: 1.32 }, "into top"],
+    "vaulting-table-column-wider-than-its-base": [
+      { columnDiameter: 0.96 },
+      "over the edge of a face of base",
     ],
   }),
   "vaulting-table-women-at-men-height": {

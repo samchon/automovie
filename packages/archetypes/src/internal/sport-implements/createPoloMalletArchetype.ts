@@ -59,11 +59,6 @@ export function createPoloMalletArchetype(
             minimum: 0,
             reason: "The grip is wrapped round the cane.",
           },
-          {
-            terms: { length: 1, gripLength: -1, headDiameter: -1 },
-            minimum: 0,
-            reason: "The cane shows between the head and the grip.",
-          },
         ],
       },
       POLO_MALLET_REFERENCE,

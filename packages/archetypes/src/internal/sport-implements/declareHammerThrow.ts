@@ -93,6 +93,9 @@ export function declareHammerThrow(
     connections: [
       { parent: { part: null }, child: { part: "head", align: { y: "min" } } },
     ],
+    relations: [
+      { type: "apart", things: ["brace-left", "brace-right", "handle"], from: ["head"] },
+    ],
     sites: [
       {
         id: "handle",

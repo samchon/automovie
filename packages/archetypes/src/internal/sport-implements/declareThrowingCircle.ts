@@ -112,7 +112,7 @@ function sectorLines(
 /** The circle, with a stop board across the front of a shot putter's. */
 function declareRing(
   stop: boolean,
-): Pick<Declaration, "parts" | "connections" | "sites"> {
+): Pick<Declaration, "parts" | "connections" | "relations" | "sites"> {
   const diameter = quantity<Dimension>("diameter");
   const radius = scaled(0.5, diameter);
   const lineHeight = quantity<Dimension>("lineHeight");
@@ -226,6 +226,14 @@ function declareRing(
             },
           ] satisfies Node<IAutoMovieModelConnection>[])
         : []),
+    ],
+    // The sector opens beyond everything that stands round the circle.
+    relations: [
+      {
+        type: "apart",
+        things: SIDES.map(({ name }) => `${name}SectorLine`),
+        from: ["rim", ...(stop ? ["stopBoard", "stopFoot"] : [])],
+      },
     ],
     sites: [
       {

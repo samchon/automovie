@@ -216,7 +216,12 @@ export const hurdleCases: Readonly<Record<string, IArchetypeCase>> = {
     {
       "hurdle-base-beyond-the-rule": [{ footLength: 0.8 }, "a base 0.70 m long at most"],
       "hurdle-bar-beyond-the-rule": [{ barHeight: 0.09 }, "the top bar 70 mm high, within 5 mm"],
-      "hurdle-cross-bar-in-the-top-bar": [{ railHeight: 1 }, "The cross bar lies under the top bar."],
+      "hurdle-cross-bar-in-the-top-bar": [{ railHeight: 1 }, "crossRail enters"],
+      "hurdle-cross-bar-over-the-top-bar": [
+        { railHeight: 1.2 },
+        "The cross bar lies lower than the top bar's top.",
+      ],
+      "hurdle-cross-bar-in-the-ground": [{ railHeight: 0.005 }, "crossRail reaches"],
       "hurdle-specimen-without-a-height": [
         { ...TRAINING, height: undefined },
         "The specimen has a height.",

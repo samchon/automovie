@@ -254,6 +254,13 @@ export function declareCueTable(
         }),
       ),
     ],
+    relations: [
+      {
+        type: "inside",
+        things: pockets.flatMap(([name]) => [`${name}Bag`, `${name}BagFloor`]),
+        of: "cabinet",
+      },
+    ],
     sites: [
       ...pockets.map(
         ([

@@ -181,7 +181,7 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "throwing-hammer-handle-on-the-head": [
       { handleDepth: 1.1 },
-      "The wire runs from the head to the handle.",
+      "into head",
     ],
   }),
   "throwing-hammer-women": {

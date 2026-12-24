@@ -371,6 +371,8 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("grip", "y", "max", 1.366497, 1e-5),
       partReaches("grip", "y", "min", 1.116497, 1e-5),
       ...placedAt("head", { x: 0, y: 0.041497, z: 0 }, 1e-5),
+      // The 6 mm cord hangs behind the 30 mm grip.
+      ...placedAt("sling", { x: 0, z: -0.018 }),
     ],
   },
   "carried-polo-mallet-whippy": {
@@ -392,6 +394,10 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     "carried-polo-mallet-cane-through-grip": [
       { caneDiameter: 0.03 },
       "The grip is wrapped round the cane.",
+    ],
+    "carried-polo-mallet-grip-on-the-head": [
+      { length: 0.3, gripLength: 0.27 },
+      "grip enters",
     ],
     "carried-polo-mallet-head-along-cane": [
       { headLean: 60 },

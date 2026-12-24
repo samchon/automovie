@@ -479,12 +479,16 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       `${CRICKET_WICKET_SOURCE}, a bail at most 1.27 cm above the stumps`,
     ],
     "sport-cricket-wicket-spigot-too-thick": [
-      { spigotDiameter: 0.014 },
-      "The spigot lies in the stump's groove.",
+      { spigotDiameter: 0.016 },
+      "into leftStumpFront",
     ],
     "sport-cricket-wicket-barrel-too-long": [
       { kind: "specimen", height: 0.7, width: 0.2, barrelLength: 0.06, longSpigot: 0.03, shortSpigot: 0.015 },
-      "Each barrel hangs between two stumps.",
+      "into leftStump",
+    ],
+    "sport-cricket-wicket-bails-in-each-other": [
+      { kind: "specimen", height: 0.7, width: 0.2286, barrelLength: 0.054, longSpigot: 0.035, shortSpigot: 0.05 },
+      "into rightBailSpigot",
     ],
   }),
   "sport-cue": {
@@ -712,11 +716,11 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "sport-golf-club-hosel-in-the-shaft": [
       { hoselDiameter: 0.008 },
-      "The hosel takes the shaft.",
+      "over the edge of a face of hosel",
     ],
     "sport-golf-club-all-grip": [
       { gripLength: 0.9 },
-      "The shaft shows between the hosel and the grip.",
+      "into hosel",
     ],
     "sport-golf-driver-face-through-its-back": [
       { kind: "driver", length: 45.5 * INCH, loft: 60 },

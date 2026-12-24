@@ -33,11 +33,6 @@ export function createCueTableArchetype(
         laws: { cut: { type: "inscribed-side", diameter: "mouth", ratio: 1 } },
         constraints: [
           {
-            terms: { rail: 1, pocket: -1 },
-            minimum: 0,
-            reason: "The pockets lie inside the cabinet, under the rails.",
-          },
-          {
             terms: { pocket: 1, bagWall: -1, ballDiameter: -0.5 },
             minimum: 0,
             reason: "A ball falls into a pocket's bag.",
@@ -46,11 +41,6 @@ export function createCueTableArchetype(
             terms: { bagDepth: 1, bagWall: -1 },
             minimum: 0,
             reason: "A bag is deeper than its floor is thick.",
-          },
-          {
-            terms: { height: 1, bedDepth: -1, bagDepth: -1 },
-            minimum: 0,
-            reason: "The bags hang off the floor.",
           },
         ],
       },

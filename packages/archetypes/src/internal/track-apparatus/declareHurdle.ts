@@ -156,12 +156,16 @@ export function declareHurdle(
         rides: null,
       }),
     ),
-    relations: sides.flatMap(
-      ({ name }): Node<IAutoMovieModelRelation<Affordance>>[] => [
-        { type: "on", things: [`${name}Weight`], of: `${name}Foot` },
-        { type: "apart", things: [`${name}Weight`], from: [`${name}Upright`] },
-      ],
-    ),
+    relations: [
+      { type: "apart", things: ["crossRail"], from: ["bar"] },
+      { type: "above", things: ["crossRail"] },
+      ...sides.flatMap(
+        ({ name }): Node<IAutoMovieModelRelation<Affordance>>[] => [
+          { type: "on", things: [`${name}Weight`], of: `${name}Foot` },
+          { type: "apart", things: [`${name}Weight`], from: [`${name}Upright`] },
+        ],
+      ),
+    ],
     sites: [
       {
         id: "top",

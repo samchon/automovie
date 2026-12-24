@@ -86,23 +86,8 @@ export function createGolfClubArchetype(
             right: quantity<Dimension>("faceRun"),
           },
         },
-        constraints: [
-          {
-            terms: { hoselDiameter: 1, shaftDiameter: -1 },
-            minimum: 0,
-            reason: "The hosel takes the shaft.",
-          },
-          {
-            terms: {
-              length: 1,
-              headHeight: -1,
-              hoselLength: -1,
-              gripLength: -1,
-            },
-            minimum: 0,
-            reason: "The shaft shows between the hosel and the grip.",
-          },
-          ...(params.kind === "driver"
+        constraints:
+          params.kind === "driver"
             ? [
                 {
                   terms: { headDepth: 1, setback: -1 },
@@ -110,8 +95,7 @@ export function createGolfClubArchetype(
                   reason: "The driver's face leans back over its own head.",
                 },
               ]
-            : []),
-        ],
+            : [],
         choices: {
           kind: {
             value: params.kind,

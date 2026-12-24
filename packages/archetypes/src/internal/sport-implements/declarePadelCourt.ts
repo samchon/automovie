@@ -142,8 +142,9 @@ export function declarePadelCourt(
   ];
 
   // The frame's posts stand behind the walls and the fence, one at every joint.
+  const behind = { operator: "max", left: sheet, right: scaled(2, wire) } as const;
   const posts = sides.flatMap(({ name, across, toward }) => {
-    const x = scaled(across, sum(side, sheet));
+    const x = scaled(across, sum(side, behind));
     return [
       { name: `${name}CornerPost`, across, x, z: scaled(toward, end), tall: endFence },
       { name: `${name}HighPost`, across, x, z: scaled(toward, difference(end, panel)), tall: endFence },
@@ -365,6 +366,13 @@ export function declarePadelCourt(
           { parent, child: { part: `${name}Mesh` } },
         ];
       }),
+    ],
+    relations: [
+      {
+        type: "apart",
+        things: posts.map(({ name }) => name),
+        from: [...posts, ...fences].map(({ name }) => name),
+      },
     ],
     sites: [
       { id: "net", kind: "socket", at: { part: null, offset: { y: net } } },

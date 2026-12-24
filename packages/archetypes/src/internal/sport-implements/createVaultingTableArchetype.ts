@@ -33,24 +33,14 @@ export function createVaultingTableArchetype(
         }),
         constraints: [
           {
-            terms: { height: 1, baseThickness: -1, topThickness: -1 },
-            minimum: 0,
-            reason: "The column stands between the base and the top.",
-          },
-          {
-            terms: { width: 1, columnDiameter: -1 },
-            minimum: 0,
-            reason: "The base is wider than the column.",
-          },
-          {
             terms: { topThickness: 1, noseDrop: -1 },
             minimum: 0,
             reason: "The nose curves down within the top.",
           },
           {
-            terms: { length: 0.5, noseLength: -1 },
+            terms: { length: 1, noseLength: -1 },
             minimum: 0,
-            reason: "The hands come down on a level half at least.",
+            reason: "The top is level behind its nose.",
           },
         ],
         choices: {

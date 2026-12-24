@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
   IAutoMovieModelFragment,
+  IAutoMovieModelRelation,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -181,6 +182,22 @@ export function declareCricketWicket(
     ...(bails.length === 0
       ? {}
       : {
+          relations: [
+            {
+              // Each barrel hangs between two stumps.
+              type: "apart",
+              things: bails.map(({ name }) => name),
+              from: stumps.flatMap(({ name }) => [name, `${name}Front`, `${name}Back`]),
+            },
+            {
+              // Each spigot lies in the grooves.
+              type: "apart",
+              things: bails.map(({ name }) => `${name}Spigot`),
+              from: stumps.flatMap(({ name }) => [`${name}Front`, `${name}Back`]),
+            },
+            // The two bails share the middle stump.
+            { type: "apart", things: ["leftBailSpigot"], from: ["rightBailSpigot"] },
+          ] satisfies Node<IAutoMovieModelRelation>[],
           fragments: bails.map(
             ({ name }): Node<IAutoMovieModelFragment> => ({
               id: `${name}Off`,

@@ -150,6 +150,10 @@ export function declareBowlingLane(
         }),
       ),
     ],
+    relations: [
+      { type: "on", things: BOWLING_LANE_PINS, of: "lane" },
+      { type: "apart", things: BOWLING_LANE_PINS, from: BOWLING_LANE_PINS },
+    ],
     sites: [
       ...gutters.map(
         ({

@@ -11,16 +11,8 @@ import { sum } from "../authored-measures/sum";
 
 type Dimension = AutoMovieArchetypeVaultingTable.Dimension;
 
-/**
- * The nose's side from its level edge to its lowest, as shares of its length and
- * drop: a quarter of an ellipse in three straight runs.
- */
-const NOSE: readonly (readonly [along: number, down: number])[] = [
-  [0, 0],
-  [0.5, 0.134],
-  [0.866, 0.5],
-  [1, 1],
-];
+/** Straight runs along the quarter ellipse of the nose. */
+const NOSE_SIDES: number = 3;
 
 /**
  * A padded top on one column over a heavy base plate. The top is level where the
@@ -37,6 +29,7 @@ export function declareVaultingTable(
   const width = quantity<Dimension>("width");
   const top = quantity<Dimension>("topThickness");
   const nose = quantity<Dimension>("noseLength");
+  const drop = quantity<Dimension>("noseDrop");
   const steel: string = "#55595f";
   return {
     type: "model",
@@ -78,10 +71,13 @@ export function declareVaultingTable(
             { x: scaled(-0.5, length), y: 0 },
             { x: scaled(0.5, length), y: 0 },
             { x: scaled(0.5, length), y: top },
-            ...NOSE.map(([along, down]) => ({
-              x: sum(scaled(-0.5, length), scaled(1 - along, nose)),
-              y: difference(top, scaled(down, quantity<Dimension>("noseDrop"))),
-            })),
+            {
+              center: { x: sum(scaled(-0.5, length), nose), y: difference(top, drop) },
+              radii: { x: nose, y: drop },
+              from: 90,
+              to: 180,
+              segments: NOSE_SIDES,
+            },
           ],
         },
       },
@@ -96,6 +92,11 @@ export function declareVaultingTable(
         },
         child: { part: "top", align: { y: "max" } },
       },
+    ],
+    relations: [
+      { type: "apart", things: ["base"], from: ["top"] },
+      { type: "on", things: ["column"], of: "base" },
+      { type: "on", things: ["column"], of: "top" },
     ],
     sites: [
       {

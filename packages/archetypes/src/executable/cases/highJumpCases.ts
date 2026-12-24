@@ -145,7 +145,9 @@ export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases(schoolJump, {
     "high-jump-bar-between-the-uprights": [{ span: 2.95 }, "into upright-"],
     "high-jump-specimen-without-a-bar": [{ length: undefined }, "The specimen has a length."],
-    "high-jump-bar-in-the-feet": [{ height: 0.02 }, "The bar lies above the standards' feet."],
+    "high-jump-bar-in-the-feet": [{ height: 0.02 }, "into base-"],
+    "high-jump-bar-in-the-ground": [{ height: 0.02 }, "below what carries the model"],
+    "high-jump-bar-all-ends": [{ endLength: 1.6 }, "into barEnd-right"],
   }),
   "pole-vault-4-m": {
     create: () =>

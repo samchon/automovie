@@ -61,13 +61,6 @@ export function createHammerThrowArchetype(
             `${HAMMER_THROW_RULE_SOURCE}: the wire not less than 3 mm across`,
           ),
         },
-        constraints: [
-          {
-            terms: { length: 1, handleDepth: -1, diameter: -1 },
-            minimum: 0,
-            reason: "The wire runs from the head to the handle.",
-          },
-        ],
         choices: {
           kind: {
             value: params.kind,

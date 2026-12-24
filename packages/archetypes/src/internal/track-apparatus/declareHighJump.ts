@@ -82,6 +82,14 @@ export function declareHighJump(
       distance: vault || params.sizes === "specimen" ? 0 : 0.01,
     },
     { type: "apart", things: bar, from: held },
+    {
+      type: "apart",
+      things: [...bar, ...held, ...(vault ? HANDS.map(({ name }) => `arm-${name}`) : [])],
+      from: HANDS.map(({ name }) => `base-${name}`),
+    },
+    { type: "above", things: bar },
+    // The round part lies between the end pieces.
+    { type: "apart", things: ["barEnd-left"], from: ["barEnd-right"] },
   ];
   return {
     type: "model",

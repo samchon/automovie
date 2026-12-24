@@ -636,7 +636,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "field-throwing-circle-sector-through-the-board": [
       { sectorNear: 1.3 },
-      "The sector's lines begin beyond the stop board.",
+      "into stopFoot",
     ],
   }),
   "field-throwing-runway-narrow": {

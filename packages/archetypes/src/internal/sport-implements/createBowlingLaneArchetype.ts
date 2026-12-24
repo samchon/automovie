@@ -38,16 +38,6 @@ export function createBowlingLaneArchetype(
         }),
         constraints: [
           {
-            terms: { width: 1, spacing: -3, spot: -2 },
-            minimum: 0,
-            reason: "The last row of pins stands on the lane.",
-          },
-          {
-            terms: { spacing: 1, spot: -2 },
-            minimum: 0,
-            reason: "The pin spots stand beside each other.",
-          },
-          {
             terms: { slab: 1, gutterDrop: -1 },
             minimum: 0,
             reason: "The lane's side closes a gutter down to its floor.",
