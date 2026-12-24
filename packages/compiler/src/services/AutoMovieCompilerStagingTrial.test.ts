@@ -11,6 +11,7 @@ import { AutoMovieKinematicsRigAdmission, AutoMovieKinematicsStagingReading } fr
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { answersOf } from "../internal/test/trial/answersOf";
 import { createExcavatorGrade } from "../internal/test/trial/createExcavatorGrade";
 import { createExcavatorHold } from "../internal/test/trial/createExcavatorHold";
 import { createExcavatorPipe } from "../internal/test/trial/createExcavatorPipe";
@@ -22,13 +23,17 @@ import { createPersonHold } from "../internal/test/trial/createPersonHold";
 import { createPersonStrike } from "../internal/test/trial/createPersonStrike";
 import { createPersonWalk } from "../internal/test/trial/createPersonWalk";
 import { createTrialReader } from "../internal/test/trial/createTrialReader";
+import { distance } from "../internal/test/trial/distance";
 import type { ITrialReader } from "../internal/test/trial/ITrialReader";
 import { measureOverhang } from "../internal/test/trial/measureOverhang";
+import { near } from "../internal/test/trial/near";
 import { readExcavatorAngles } from "../internal/test/trial/readExcavatorAngles";
 import { readRig } from "../internal/test/trial/readRig";
+import { restsOnGround } from "../internal/test/trial/restsOnGround";
 import { TRIAL_SIDES } from "../internal/test/trial/TRIAL_SIDES";
 import type { TrialSide } from "../internal/test/trial/TrialSide";
 import type { TrialVariant } from "../internal/test/trial/TrialVariant";
+import { within } from "../internal/test/trial/within";
 
 /*
  * Three bodies with three tasks each: something is held, contacts begin and end,
@@ -85,19 +90,6 @@ function open(staging: IAutoMovieStaging): ITrialReader {
   return reader;
 }
 
-/** Some seconds of an interval, evenly apart, without its ends. */
-function within(start: number, end: number, count: number): readonly number[] {
-  return Array.from({ length: count }, (_, index) => start + ((index + 1) * (end - start)) / (count + 1));
-}
-
-function near(actual: number, expected: number, tolerance: number, label: string): void {
-  assert.ok(Math.abs(actual - expected) <= tolerance, `${label}: ${actual} instead of ${expected} within ${tolerance}`);
-}
-
-function distance(one: IAutoMovieVector3, other: IAutoMovieVector3): number {
-  return Math.hypot(one.x - other.x, one.y - other.y, one.z - other.z);
-}
-
 /** Degrees of an axis of a frame from the vertical. */
 function tilt(frame: IAutoMovieRigidTransform, axis: IAutoMovieVector3): number {
   return (Math.acos(Math.min(1, Math.max(-1, AutoMovieGeometryQuaternion.rotateVector(frame.rotation, axis).y))) * 180) / Math.PI;
@@ -113,19 +105,6 @@ function onlySpan(reader: ITrialReader, relation: string): IAutoMovieMotionInter
   const [span, ...others] = reader.spans(relation);
   assert.ok(span !== undefined && others.length === 0, `${relation} holds once`);
   return span;
-}
-
-/** A part stays at one place on the ground for as long as each hold of its relation lasts. Its places are returned. */
-function restsOnGround(reader: ITrialReader, relation: string, body: string, site: string): readonly IAutoMovieVector3[] {
-  const spans = reader.spans(relation);
-  assert.ok(spans.length > 0, `${relation} never holds`);
-  return spans.map(({ start, end }) => {
-    const middle: IAutoMovieVector3 = reader.frame(body, site, (start + end) / 2).position;
-    near(middle.y, 0, NEAR, `${relation} lies on the ground`);
-    for (const second of [start, ...within(start, end, 40)])
-      assert.ok(distance(reader.frame(body, site, second).position, middle) <= NEAR, `${relation} slips at ${second}`);
-    return middle;
-  });
 }
 
 /** A body is at the same place on both sides of every begin and end of the relations that hold it. */
@@ -159,14 +138,6 @@ function mirrors(one: ITrialReader, other: ITrialReader, body: string, count: nu
       near(one.value(body, `${of}.${axis}`, second), factor * other.value(body, `${partner}.${axis}`, second), TURN, `mirrored ${of}.${axis} at ${second}`);
     }
   }
-}
-
-function answersOf(reader: ITrialReader, statement: string): readonly string[] {
-  const answers = reader.compiled.report.statements
-    .filter(({ statement: address }) => address.path.at(-1) === statement)
-    .flatMap((row) => row.answers.map(({ outcome }) => outcome.type));
-  assert.ok(answers.length > 0, `${statement} has an answer`);
-  return answers;
 }
 
 function hoovesStand(reader: ITrialReader, withers: number): void {

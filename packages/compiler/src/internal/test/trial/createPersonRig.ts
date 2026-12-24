@@ -164,6 +164,10 @@ export function createPersonRig(stature: number, mass: number): IAutoMovieRig {
         },
       ]),
       sole("seat", "pelvis", upward(-0.05), patch(0.1 * h, -0.1 * h, 0.1 * h)),
+      {
+        id: "chin", surface: { type: "point" }, material: "skin",
+        on: { type: "link", id: "head", frame: { position: { x: 0, y: 0.03 * h, z: 0.0458 * h }, rotation: turnBy("x", 90) } },
+      },
     ],
     ends: TRIAL_SIDES.flatMap(({ side, sign }): readonly IAutoMovieRigEnd[] => [
       {
