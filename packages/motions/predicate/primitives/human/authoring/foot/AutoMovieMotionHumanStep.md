@@ -2,9 +2,9 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Target, gap and pace are declared on a clock that lasts as long as the walk. Path, footfalls and the way around people are planned by the compiler.
+Target, gap and pace are declared on a clock that lasts as long as the walk. Path and footfalls are planned by the compiler. It refuses people to walk round, a manner and a tracked target that moves; the function's `@todo` waits for them.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
@@ -14,7 +14,7 @@ The duration is the travel's own, not a distance divided by a pace.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-On two bodies and with two gaps the walker ends standing as far short of the point as told. A person or a prop that moves, a side to come from and people to walk round are not played here.
+On two bodies and with two gaps the walker ends standing as far short of the point as told. Two bodies have to stop on each of the four sides of a person and face them, to follow one who walks away and stop after them, and to go round one who stands in the way. A negative gap is refused. The last cases fail until the compiler walks round bodies and follows them.
 
 - satisfied: false
 
@@ -22,7 +22,7 @@ On two bodies and with two gaps the walker ends standing as far short of the poi
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Landings on a moving support, the first foot and the instants are named. Where the support is at each instant is looked up by the compiler. The compiler has a kind of its own for this one act, while the outcome is contacts with goals under balance; it waits for contacts that are planned from such goals.
+Landings on a moving support, the first foot and the instants are named. Where the support is at each instant is to be looked up by the compiler, which plays no boarding yet; the function's `@todo` waits for contacts that are planned from goals under balance.
 
 - satisfied: false
 
@@ -34,7 +34,7 @@ No motion of the vehicle is anticipated.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It is admitted among the other steps. The moving-support template is where people get on and off. Nobody boards in this suite.
+Two bodies have to step onto a deck that goes away at two speeds, with either foot first: each sole stays on its place of the deck from its landing on, and they stand there. The case fails until the compiler plays a boarding. Grips held meanwhile are not played.
 
 - satisfied: false
 
@@ -54,15 +54,15 @@ The name says `step`, yet no step is promised by the declaration.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A push is admitted in the shared test. The reaction template declares the pushes that are filmed. Neither a step nor a stance that absorbs the push is read.
+On two bodies, ahead and to the side, a small push is taken with both soles on their places and the mass giving way, a larger one is caught by a step that carries the mass along, and a blow of 2000 newton-seconds is refused.
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/human/authoring/foot/AutoMovieMotionHumanStep.ts#AutoMovieMotionHumanStep.climb
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-A flight, a pattern and a lead foot are stated. Treads, footfalls, hips and rail hand are planned from the stairs' own measures. The compiler has a kind of its own for this one act, while the outcome is contacts with goals under balance; it waits for contacts that are planned from such goals.
+A flight, a pattern and a lead foot are stated. Treads, footfalls, hips and rail hand are planned from the stairs' own measures. The compiler has a kind of its own for this one act and refuses a flight that is a prop, while the outcome is contacts with goals under balance; it waits for contacts that are planned from such goals.
 
 - satisfied: false
 
@@ -74,7 +74,7 @@ The number of steps is not counted at this place.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Two bodies have to go up four steps with either foot first: both soles rise by the flight's height, the last landing comes after five of the author's step periods, and they stand. The case fails while the compiler's own law turns the free foot and the shins too fast. The way down, a rail and one step at a time are not played.
+Two bodies have to go up and down flights of several counts, one foot or both on each tread, with either foot first: both soles end higher or lower by the flight's height, the last landing comes after the author's step periods, and they stand. A flight without treads is refused. On stairs with rails either hand has to bear on its rail in between. The cases fail while the compiler's own law turns the free foot and the shins too fast, and refuses the rail.
 
 - satisfied: false
 
@@ -94,9 +94,9 @@ It ties the operation to the names of its events.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The declared lengths are compared, and the climb of two bodies runs on them and lands when five step periods are over. A climb of another count is not timed.
+The climbs of two bodies run on it in both patterns with two to four treads: the last landing comes after as many step periods as there are steps, and the settling after it lasts as authored.
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/human/authoring/foot/AutoMovieMotionHumanStep.ts#AutoMovieMotionHumanStep.cross
 
@@ -114,17 +114,17 @@ The sign follows the side. The foot's length is the performer's own, read when t
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-With either foot, on two bodies and with two distances behind, the foot lands as far across and behind as told while the other stays. A crossing in front and one past the leg's reach are not played.
+With either foot, on two bodies and with two distances behind and one in front, the foot lands as far across and along as told while the other stays. A step farther aside than a leg reaches is refused.
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/human/authoring/foot/AutoMovieMotionHumanStep.ts#AutoMovieMotionHumanStep.follow
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-The partner's steps are to be shared and the entered offset kept. The compiler reads the partner's footfalls and lays its own to them.
+The partner's steps are to be shared and the entered offset kept. The compiler refuses the partner of a locomotion; the function's `@todo` waits for footfalls timed by those of another body.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
@@ -134,7 +134,7 @@ The offset is not measured here, since it is the one at the entry.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It passes admission in the common test. Two people walking in step are not played in it. So the shared footfalls are not read.
+Two bodies have to walk beside a partner at the entered offset, to land every step within one frame of theirs, and to stand when they stand. The case fails until the compiler shares the steps.
 
 - satisfied: false
 
@@ -142,9 +142,9 @@ It passes admission in the common test. Two people walking in step are not playe
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Mode, path, pace, terrain and medium describe a travel. Gait, footfalls and speed are the compiler's.
+Mode, path, pace, terrain and medium describe a travel. Gait, footfalls and speed are the compiler's. It takes a walk, a run and a backpedal on level ground, in water or in sand, and refuses every other mode and option; the function's `@todo` waits for them.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
@@ -154,7 +154,7 @@ It is the plain form of the operation, and it leaves gaps as gaps.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A straight walk ahead and backward is played through the form that brings its own clock. Other modes, a path of points, a medium and a terrain are not played here.
+Two bodies have to go as each mode says: a walk always has a foot on the ground, a run leaves it, a backpedal looks the other way, a shuffle never crosses the feet, a crouch keeps the knees bent, a hop lands on one foot, a gallop keeps one foot ahead and a skip lands twice on each. A path is followed round its corner. The modes that the compiler refuses fail, and `prone`, a terrain, a load and a profile are not played.
 
 - satisfied: false
 
@@ -174,9 +174,9 @@ The travel is taken as stated.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-With either foot and on two bodies the foot lands the stated travel ahead, the hips go with it, the other sole stays, and a return brings the foot back. A later departure of the return is not played.
+With either foot and on two bodies the foot lands the stated travel ahead, the hips go with it, the other sole stays, and a return brings the foot back at once or after the lunge was held. A lunge without a travel is refused.
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/human/authoring/foot/AutoMovieMotionHumanStep.ts#AutoMovieMotionHumanStep.measureLocomote
 
@@ -194,9 +194,9 @@ It carries no distance and no pace of its own.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The whole locomotion as a length is compared, and two walks run on it. A part between two events is not tried.
+On two bodies and two distances a phase that lasts until the last footfall ends as that foot lands, and the rest of the walk fills the next one.
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/human/authoring/foot/AutoMovieMotionHumanStep.ts#AutoMovieMotionHumanStep.measureOver
 
@@ -214,17 +214,17 @@ The stride itself is referred to, so a change of the obstacle changes the phase.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The kerb test builds its clock from it and prepares the film on that clock. One body and one kerb are what it has.
+All five phases of the kerb take their seconds from it, up to an event, between two and after the last. On two bodies the swing lasts as long as each of two authored timings says.
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/human/authoring/foot/AutoMovieMotionHumanStep.ts#AutoMovieMotionHumanStep.over
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-The obstacle, the lead foot and the four instants of the swings are stated. How high each foot must rise is taken from the obstacle by the compiler.
+The obstacle, the lead foot and the four instants of the swings are stated. How high each foot must rise is taken from the obstacle by the compiler. It refuses a landing `onto` another surface; the function's `@todo` waits for it.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
@@ -234,7 +234,7 @@ The obstacle's size is not read here.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Both feet have to land beyond a kerb in the prepared film, and the body has to end standing. One body, one height and the left foot first are what it has.
+Two bodies stride over kerbs of two heights, with either foot first and swings of two lengths: each foot stands until its swing, lands the stated advance ahead, clears the top by a tenth of a metre at the middle of the swing, and the body ends standing. An advance that sets a foot on the kerb is refused. A landing on another surface is not played.
 
 - satisfied: false
 
@@ -254,7 +254,7 @@ The start and end of the act stand in for the window that the author leaves out.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Two bodies have to walk the stated distance ahead and backward on this clock and end standing. The case fails until the compiler takes such a route. Cycles in place and other modes are not played.
+Two bodies have to walk the stated distance ahead and backward on this clock and end standing, and to step three times with each foot in place. The walk through deeper water has to last longer. The first two fail until the compiler takes such routes.
 
 - satisfied: false
 
@@ -262,7 +262,7 @@ Two bodies have to walk the stated distance ahead and backward on this clock and
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-The place, those on the way and the manner are declared, each as world metres or as a frame of the scene, which the compiler looks up. Everything between the first and the last footfall is the travel planner's. Where the walk ends turned across the way, the planner lets one foot graze the other; the function's `@todo` waits for turning steps that keep clear.
+The place, those on the way and the manner are declared, each as world metres or as a frame of the scene, which the compiler looks up. Everything between the first and the last footfall is the travel planner's. Where the walk ends turned across the way, the planner lets one foot graze the other, and it refuses a limp, a width, an unevenness, people to go round, a manner and a moving floor. The function's `@todo` waits for both.
 
 - satisfied: false
 
@@ -274,7 +274,7 @@ A bare point becomes an unturned world frame, and the options of the gait are ga
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Two bodies have to go by a place at the side, end within five centimetres of the goal and face as told, and a frame of the scene is passed on as itself. The walk fails until the turning steps keep clear. A limp, a width and an unevenness are not read.
+Two bodies have to go by a place at the side, end within five centimetres of the goal and face as told, and a frame of the scene is passed on as itself. The feet have to stand as wide as told, the step on a spared leg has to be shorter by the stated share, and the steps have to differ more the more uneven the walk is. These cases fail until the compiler reads them.
 
 - satisfied: false
 
@@ -294,7 +294,7 @@ The body returns the props with their kind.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Two bodies take a step to either side: both feet go the stated way and the left one stays to the left of the right one throughout. A turn, a pivot, a change of lead and repetitions are not played.
+Two bodies take a step to either side: both feet go the stated way and the left one stays to the left of the right one throughout. Three steps in a row land three times as far, and a slid step measured by the stature keeps both soles on the floor. A step without a travel is refused. A turn, a pivot about either foot and a change of lead have to be played too, and fail until the compiler turns the stance.
 
 - satisfied: false
 
@@ -314,7 +314,7 @@ It fixes the bearing part to the soles.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-From rest both soles of two bodies have to go down the incline by half of g times the slope less the friction, within two centimetres. The case fails until the compiler slides them. A friction that holds the body is not tried.
+From rest both soles of two bodies have to go down the incline by half of g times the slope less the friction, within two centimetres, and a friction that holds the body has to be refused by name. The cases fail until the compiler slides them.
 
 - satisfied: false
 
@@ -334,6 +334,6 @@ It is the travel of the base under another name.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The prepared film must end standing within five centimetres of the frame, with footfalls on the way. One body and one frame straight ahead are what it has.
+On two bodies and at three frames, one straight ahead and two beside the way, the root arrives within five centimetres at the stated instant, the feet point as the frame does and the body stands there. A tilted frame is refused.
 
-- satisfied: false
+- satisfied: true

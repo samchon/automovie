@@ -42,6 +42,8 @@ export namespace AutoMovieMotionHumanStep {
    * @param props The obstacle, the four instants of the swings, the lead foot and
    *   any surface landed on.
    * @returns The stride, which ends standing beyond the obstacle.
+   * @todo Waits, for `onto`, for a footfall on any placed surface. Then this
+   *   declaration plays as it stands; today the compiler refuses such a landing.
    */
   export function over<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanStep.IOver<Instant>, "phases">,
@@ -123,6 +125,8 @@ export namespace AutoMovieMotionHumanStep {
    *
    * @param props The partner and the window.
    * @returns The walk, which stands while the partner stands.
+   * @todo Waits for footfalls that are timed by those of another body. Then this
+   *   declaration plays as it stands; today the compiler refuses it.
    */
   export function follow<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanStep.IFollowPartner<Instant>, "phases">,
@@ -169,7 +173,9 @@ export namespace AutoMovieMotionHumanStep {
    * @returns The travel on a clock as long as it takes.
    * @todo Waits, for a `face` across the way, for turning steps whose feet keep
    *   clear of each other. Then this declaration plays as it stands; today one
-   *   foot grazes the other as the body turns.
+   *   foot grazes the other as the body turns. It waits as well for a route that
+   *   reads `limp`, `width`, `unevenness`, `avoid`, `manner` and `on`, which the
+   *   compiler refuses.
    */
   export function prepareWalk(props: IWalk): IAutoMovieMotionHumanTimedOperation<
     "travel",
@@ -201,6 +207,10 @@ export namespace AutoMovieMotionHumanStep {
    * @param props The target, the gap, the side, the pace, the manner, the people
    *   to walk round and whether a moving target is followed.
    * @returns The travel on a clock as long as it takes.
+   * @todo Waits for a route that goes round bodies, that ends beside one which moves
+   *   and that reads a manner. Then this declaration plays as it stands; today the
+   *   compiler refuses `avoid`, `manner`, `effort` and a tracked target that moves,
+   *   and goes straight through a person whose far side it is sent to.
    */
   export function approach(
     props: IAutoMovieMotionHumanApproach.IParams,
@@ -269,7 +279,7 @@ export namespace AutoMovieMotionHumanStep {
    * @returns The footwork, which publishes `step1`, `step2` and on.
    * @todo Waits for contacts that the compiler plans from goals under balance.
    *   Then this builder states the footfalls of both feet; today the compiler has
-   *   a law for this act alone.
+   *   a law for this act alone, which refuses a turn, a pivot and a change of lead.
    */
   export function shuffle<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanStep.IShuffle<Instant>, "phases">,
@@ -285,8 +295,8 @@ export namespace AutoMovieMotionHumanStep {
    * @returns The climb, which ends with both feet on the last tread.
    * @todo Waits for contacts that the compiler plans from goals under balance.
    *   Then this builder states one footfall on each tread; today the compiler has
-   *   a law for this act alone, which turns an unloaded foot too far down and
-   *   lets the shins jump.
+   *   a law for this act alone, which turns an unloaded foot too far down, lets the
+   *   shins jump and refuses a flight that is a prop, with its rail.
    */
   export function climb<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanStep.IClimb<Instant>, "phases">,
@@ -315,6 +325,10 @@ export namespace AutoMovieMotionHumanStep {
    * @param props The mode, the path, the pace, the facing, the terrain, the medium
    *   and the window.
    * @returns The locomotion.
+   * @todo Waits for gaits that are stated by their contacts, and for a route in
+   *   place, at a speed, on a terrain or beside a partner. Then this declaration
+   *   plays as it stands; today the compiler takes `walk`, `run` and `backpedal` on
+   *   level ground, in water or in sand and refuses the rest.
    */
   export function locomote<Instant extends string>(
     props: IAutoMovieMotionHumanPartStepLocomote.IProps<Instant>,
@@ -391,7 +405,7 @@ export namespace AutoMovieMotionHumanStep {
    * @returns The step, which publishes `lead` and `boarded`.
    * @todo Waits for contacts that the compiler plans from goals under balance.
    *   Then this builder states one footfall in the frame of each support; today
-   *   the compiler has a law for this act alone.
+   *   the compiler plays no boarding.
    */
   export function board<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanStep.IBoard<Instant>, "phases">,
