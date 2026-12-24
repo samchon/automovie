@@ -10,12 +10,9 @@ import type { ILooseRun } from "./ILooseRun";
 import type { IPassState } from "./IPassState";
 import type { IPasses } from "./IPasses";
 import type { IRetimed } from "./IRetimed";
-import type { IStepsBegin } from "./IStepsBegin";
 import type { ITimed } from "./ITimed";
 import type { IWay } from "./IWay";
-import type { IWorlds } from "./IWorlds";
 import { TOUCHES_OF_BODY } from "./TOUCHES_OF_BODY";
-import { beginLeg } from "./beginLeg";
 import { findTouches } from "./findTouches";
 import { finishedSeconds } from "./finishedSeconds";
 import { keepTouches } from "./keepTouches";
@@ -108,17 +105,14 @@ export function playLeg(asked: ILegAsked): IAutoMovieStagingResult<ILegPlayed> {
   const first: IAutoMovieStagingResult<ITimed> = solve(state);
   if (!first.success) return first;
   let timed: ITimed = first.value;
-  const begin: IStepsBegin = beginLeg(asked);
   for (;;) {
     told = [];
-    // Other seconds need other movements beside this one.
-    const worlds: IWorlds["played"] = new Map();
-    const one: ReturnType<typeof playSteps> = playSteps(timed, state, solve, {
-      passes: timed.passes,
-      silent: new Set(),
-      played: worlds,
-      begin,
-    });
+    const one: ReturnType<typeof playSteps> = playSteps(
+      timed,
+      state,
+      solve,
+      asked,
+    );
     if (!one.success) return one;
     if (one.value.type !== "played") {
       const next: IPassState = one.value.state;
@@ -184,11 +178,6 @@ export function playLeg(asked: ILegAsked): IAutoMovieStagingResult<ILegPlayed> {
           : { ...played, rounds: [...played.rounds, ...open] },
         loose: played.loose,
         done: played.done,
-        worlds: new Map(
-          [...worlds].flatMap(([name, world]) => (world.success
-            ? [[name, world.value]]
-            : [])),
-        ),
         told: [
           ...laid,
           ...told,

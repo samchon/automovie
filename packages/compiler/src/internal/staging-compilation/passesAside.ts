@@ -6,8 +6,7 @@ import type { IPasses } from "./IPasses";
  * Its answers are kept under names of their own, so none takes the place of an answer about the
  * movement that is played. What it finds is told to nobody.
  *
- * @param part What the name of each of its answers ends with. Empty for work whose answers are
- *   those of the played movement too.
+ * @param part What the name of each of its answers ends with.
  */
 export function passesAside(passes: IPasses, part: string): IPasses {
   const under = <Props, Answer>(

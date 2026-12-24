@@ -132,7 +132,27 @@ describe("Frames that are read from what is stated by itself", (): void => {
     assert.deepEqual(track.interval, { start: 0, end: 2 });
   });
 
+  test("one that leaves out statements is where the bases and the ways of the others bring its body", (): void => {
+    for (const [silent, z] of [[["evades"], 2], [["drives"], 0], [["drives", "evades"], 0]] as const) {
+      const [track, ...others] = tracksOf(createDrive([EVADES, reach(cartWithout(silent))]));
+      assert.ok(track !== undefined && others.length === 0);
+      nearPlace(placeAt(track, 2), [0, 0, z], distance / 8, `the cart without ${silent.join(" and ")}`);
+    }
+  });
+
+  test("a way in such a movement that lies in one without more statements goes beside that one", (): void => {
+    const goal = goalOnPlace("follows", atMoment("half"), onBody("crate"), { x: 0, y: 0, z: 0 });
+    assert.ok(goal.aim.type === "frame");
+    const within: IAutoMovieFrameReference = { type: "base", frame: onBody("box"), without: ["evades"] };
+    const tracks = tracksOf(createDrive([EVADES, besides(cartWithout(["drives"])), { ...goal, aim: { ...goal.aim, in: within } }]));
+    assert.equal(tracks.length, 2);
+    const box = tracks.find(({ interval }) => interval.start === interval.end);
+    assert.ok(box !== undefined);
+    // The box is 2 m beside a cart that nobody drives, and not beside the one that is on its way.
+    nearPlace(placeAt(box, 2), [2, 0, 0], distance, "the box");
+  });
+
   test("no other frame has one", (): void => {
-    assert.deepEqual(tracksOf(createDrive([EVADES, reach(onBody("cart")), reach(cartWithout(["evades"]), "leaves"), reach(TRIAL_WORLD, "stays")])), []);
+    assert.deepEqual(tracksOf(createDrive([EVADES, reach(onBody("cart")), reach(TRIAL_WORLD, "stays")])), []);
   });
 });

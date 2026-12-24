@@ -27,8 +27,6 @@ import { carryTouches } from "./carryTouches";
 import { coursesOfLegs } from "./coursesOfLegs";
 import { decideAt } from "./decideAt";
 import { distinctFindings } from "./distinctFindings";
-import { earlierWorld } from "./earlierWorld";
-import { endWorld } from "./endWorld";
 import { findingsOf } from "./findingsOf";
 import { finishedSeconds } from "./finishedSeconds";
 import { joinBehind } from "./joinBehind";
@@ -76,7 +74,6 @@ export function playLegs(props: {
   const { passes, write } = props;
   // What a decision tells is never decided again, so no later leg takes it back.
   const settled: IPasses.IFinding[] = [];
-  const earlier: ILegAsked.IEarlier[] = [];
   let next: ILeg = {
     second: -Infinity,
     by: null,
@@ -118,40 +115,16 @@ export function playLegs(props: {
             touches: carryTouches({ touches: last.state.touches ?? [], from: last.staging, to: staging, second: leg.second }),
           };
 
-    const opened: Map<string | null, IBegunLeg> = new Map();
-    const open: ILegAsked["open"] = (
-      { world, timed, requests, before: played },
-    ) => {
-      const ended: IEndedLeg | null | undefined = last === null
-        ? null
-        : played !== undefined
-          ? endWorld(
-              played,
-              null,
-              leg.second,
-              -Infinity,
-              earlier.at(-1)!.leg.by,
-              write,
-            )
-          : endedOf(world, last);
-      const one: IBegunLeg | null = ended === undefined
-        ? null
-        : openLeg({ before: ended, timed, requests, leg });
-      if (one === null) opened.delete(world);
-      else opened.set(world, one);
-      return one?.opened ?? null;
-    };
-    const touched: ILegAsked["touched"] = (world) => {
-      const ended: IEndedLeg | undefined = last === null
-        ? undefined
-        : endedOf(world, last);
-      if (ended === undefined) return last === null ? [] : null;
-      return carryTouches({
-        touches: ended.touches,
-        from: ended.timed.staging,
-        to: staging,
-        second: leg.second,
+    // The leg is opened anew each time that its seconds were set, and the last one counts.
+    let opened: IBegunLeg | null = null;
+    const open: ILegAsked["open"] = (timed) => {
+      opened = openLeg({
+        before: last?.declared ?? null,
+        timed,
+        requests: timed.requests,
+        leg,
       });
+      return opened.opened;
     };
     const decide = (
       timed: ITimed,
@@ -173,21 +146,19 @@ export function playLegs(props: {
       passes,
       leg,
       state,
-      earlier,
       open,
-      touched,
       ends: ({ timed, movement, loose, done }) => {
-        const runs: readonly ILooseRun[] = [...(opened.get(null)?.opened.loose ?? []), ...loose].flatMap(
+        const runs: readonly ILooseRun[] = [...(opened?.opened.loose ?? []), ...loose].flatMap(
           (one) => one.runs,
         );
         return decide(timed, loose, done, () => write(timed, movement, runs).value).value?.second ?? Infinity;
       },
     });
     if (!answer.success) return { ...answer, value: reading };
-    const { played, loose, done, worlds, told } = answer.value;
+    const { played, loose, done, told } = answer.value;
     const timed: ITimed = { ...answer.value.timed, tracks: played.tracks };
     const whole: IFinished = joinBehind(
-      opened.get(null) ?? null,
+      opened,
       timed,
       leg.second,
       {
@@ -296,7 +267,6 @@ export function playLegs(props: {
         { finding },
       ) => finding),
     );
-    earlier.push({ leg, timed });
     const left: ReadonlySet<string> = new Set(
       [...timed.steps.entries()].flatMap(([step, { stretches, runs }]) =>
         done.has(step)
@@ -326,44 +296,11 @@ export function playLegs(props: {
           finished,
           open: left,
           touches: answer.value.state.touches ?? [],
-          state: () => there.value,
+          state: there.value,
         },
-        worlds: new Map(
-          [...worlds].map(([name, world]) => [
-            name,
-            endWorld(
-              world,
-              opened.get(name) ?? null,
-              second,
-              leg.second,
-              leg.by,
-              write,
-            ),
-          ]),
-        ),
       },
     };
-
-    /** The movement from which a world goes on, or `undefined` when nobody has played it. */
-    function endedOf(
-      world: string | null,
-      { staging: from, declared, worlds: known }: IBefore,
-    ): IEndedLeg | undefined {
-      if (world === null) return declared;
-      const name: string | null | undefined = earlierWorld({
-        world,
-        worlds: [...known.keys()],
-        before: from,
-        after: staging,
-      });
-      return name === undefined
-        ? undefined
-        : name === null
-          ? declared
-          : known.get(name);
-    }
   }
-
 }
 
 /** What one leg leaves to the next one. */
@@ -374,11 +311,8 @@ interface IBefore {
   /** What its rounds have found. */
   readonly state: IPassState;
 
-  /** The declared movement at its end. */
+  /** The movement at its end. */
   readonly declared: IEndedLeg;
-
-  /** The movements that lack some statements, by their names. */
-  readonly worlds: ReadonlyMap<string, IEndedLeg>;
 }
 
 type Written = IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion | null>;

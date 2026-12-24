@@ -1,5 +1,3 @@
-import type { IAutoMovieStagedState } from "@automovie/interface";
-
 import type { IBegunLeg } from "./IBegunLeg";
 import type { IEndedLeg } from "./IEndedLeg";
 import type { IFinished } from "./IFinished";
@@ -26,22 +24,18 @@ import { renumberFinished } from "./renumberFinished";
  *
  * @param props.before The same movement at the end of the leg before, or `null` at the begin of the staging.
  * @param props.requests Loose things that are run together in the new plan.
- * @returns `null` when the movement so far could not be written, so that nobody knows its state.
  */
 export function openLeg(props: {
   readonly before: IEndedLeg | null;
   readonly timed: ITimed;
   readonly requests: readonly ILooseRequest[];
   readonly leg: ILeg;
-}): IBegunLeg | null {
+}): IBegunLeg {
   const { before, timed, requests, leg } = props;
   const { staging, schedule, reads } = timed;
   const { second } = leg;
   if (before === null)
     return { opened: { moment: 0, bodies: new Set(staging.bodies.keys()), state: null, finished: null, loose: [] }, front: null };
-  const state: IAutoMovieStagedState | null = before.state();
-  if (state === null) return null;
-
   const finished: IFinished = renumberFinished(
     before.finished,
     numbersBetween(before.timed.staging, staging),
@@ -89,7 +83,7 @@ export function openLeg(props: {
     opened: {
       moment: leg.by === null ? 0 : momentKeys(staging).indexOf(leg.by),
       bodies,
-      state,
+      state: before.state,
       finished: front.movement,
       loose: front.loose,
     },

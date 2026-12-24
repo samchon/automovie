@@ -21,6 +21,6 @@ export interface IEndedLeg {
   /** Touches that no statement foresaw, in the numbers of its times. Some may lie behind the end of the leg. */
   readonly touches: readonly IFoundTouch[];
 
-  /** Gives the state at the end, read from the left, or `null` where the movement cannot be written. */
-  readonly state: () => IAutoMovieStagedState | null;
+  /** The state at the end, read from the left. */
+  readonly state: IAutoMovieStagedState;
 }

@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 
 import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
 import { createDatabase } from "../records/createDatabase";
+import type { ILeg } from "../staging-compilation/ILeg";
 import type { ITimed } from "../staging-compilation/ITimed";
+import { openLeg } from "../staging-compilation/openLeg";
 import { playLeg } from "../staging-compilation/playLeg";
 import { readDeclaration } from "../staging-compilation/readDeclaration";
 import { registerPasses } from "../staging-compilation/registerPasses";
@@ -29,15 +31,14 @@ export function playFirstLeg(staging: IAutoMovieStaging): IFirstLeg {
   const first: IFirstLeg = read(db, (context) => {
     const passes = register(context);
     const declared = valueOf(readDeclaration({ passes, staging, rig: () => { throw new Error("Every body states its rig in place."); } }));
+    const leg: ILeg = { second: -Infinity, by: null, decided: [], passed: new Map(), curved: new Map(), locks: [] };
     const { timed, played } = valueOf(playLeg({
       passes,
       staging: declared.staging,
       reads: declared.reads,
-      leg: { second: -Infinity, by: null, decided: [], passed: new Map(), curved: new Map(), locks: [] },
+      leg,
       state: { durations: [], limits: new Map(), wanted: [], counts: new Map() },
-      earlier: [],
-      open: () => null,
-      touched: () => [],
+      open: (times) => openLeg({ before: null, timed: times, requests: times.requests, leg }).opened,
       ends: () => Infinity,
     }));
     return { staging: declared.staging, timed, motion: valueOf(writeMovement(timed, played.movement, { part: "", loose: [] })) };

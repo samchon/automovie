@@ -41,9 +41,9 @@ export function playInLegs(staging: IAutoMovieStaging): IInLegs {
       read: readLeg,
       play: (asked) => {
         let bodies: readonly string[] = [];
-        const open: ILegAsked["open"] = (plan) => {
-          const opened: IOpenedLeg | null = asked.open(plan);
-          if (plan.world === null && opened !== null) bodies = [...opened.bodies].map((body) => plan.timed.staging.bodies[body]!.id);
+        const open: ILegAsked["open"] = (timed) => {
+          const opened: IOpenedLeg = asked.open(timed);
+          bodies = [...opened.bodies].map((body) => timed.staging.bodies[body]!.id);
           return opened;
         };
         const played = playLeg({ ...asked, open });

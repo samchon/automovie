@@ -3,7 +3,6 @@ import type { IPassState } from "./IPassState";
 import type { IPasses } from "./IPasses";
 import type { IPlayed } from "./IPlayed";
 import type { ITimed } from "./ITimed";
-import type { IWorld } from "./IWorld";
 
 /** The movement of one leg, played as if nothing undecided came. */
 export interface ILegPlayed {
@@ -28,12 +27,6 @@ export interface ILegPlayed {
    * one of them.
    */
   readonly done: ReadonlySet<number>;
-
-  /**
-   * Movements that lack some statements and that frames of the staging read, by the names of
-   * `worldName`.
-   */
-  readonly worlds: ReadonlyMap<string, IWorld>;
 
   /**
    * Everything that was told for the movement that is played, also what the plan of its times

@@ -24,7 +24,6 @@ import { locateFindings } from "./locateFindings";
 import { muteStatement } from "./muteStatement";
 import { playStaging } from "./playStaging";
 import { readDeclaration } from "./readDeclaration";
-import { silenceStatements } from "./silenceStatements";
 import { standStaging } from "./standStaging";
 
 /**
@@ -127,15 +126,10 @@ export function compileStaging(props: {
   function playable(
     staging: IAutoMovieResolvedStaging,
   ): IAutoMovieResolvedStaging {
-    // A frame that leaves out no statement is one of the movement that is played.
-    const plain: IAutoMovieResolvedStaging = silenceStatements(
-      staging,
-      new Set(),
-    );
-    if (failed.size === 0) return plain;
+    if (failed.size === 0) return staging;
     return {
-      ...plain,
-      statements: plain.statements.map(
+      ...staging,
+      statements: staging.statements.map(
         (one) => (failed.has(addressKey(one.address)) ? muteStatement(one) : one),
       ),
     };

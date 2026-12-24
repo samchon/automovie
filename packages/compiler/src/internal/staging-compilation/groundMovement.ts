@@ -12,6 +12,7 @@ import { placeRests } from "./placeRests";
 import { plainStaging } from "./plainStaging";
 import { playMovement } from "./playMovement";
 import { restageTimed } from "./restageTimed";
+import { silenceStatements } from "./silenceStatements";
 
 /**
  * Lay the movement that the bases, the ways and the additions give by themselves.
@@ -23,31 +24,35 @@ import { restageTimed } from "./restageTimed";
  * on, also when a later leg asks for it, so every contact finds the place that it had before.
  *
  * @param declared The staging at its seconds, before any contact has got its place.
+ * @param silent Numbers of the statements that are left out beside the wishes.
+ * @param track Writes the frames that this movement reads itself from others. Absent, it has none.
  */
 export function groundMovement(
   declared: ITimed,
+  silent: ReadonlySet<number> = new Set(),
+  track: (timed: ITimed) => ITimed["tracks"] = () => [],
 ): IAutoMovieStagingResult<IWorld> {
+  const { statements } = declared.staging;
+  const wishes: readonly number[] = [...statements.keys()].filter(
+    (number) => WISHES.has(statements[number]!.statement.type),
+  );
   // A frame that asks for this very movement is an ordinary one in it.
   const plain: IAutoMovieResolvedStaging = plainStaging(
-    declared.staging,
-    ({ rule }) => rule.without === undefined,
+    silenceStatements(declared.staging, new Set([...silent, ...wishes])),
+    (frame) => frame.statements.every((number) => silent.has(number)),
   );
   // The steps of a later leg do not reach the contacts before it, so they are ordered for this movement.
   const staging: IAutoMovieResolvedStaging = declared.begin === 0
     ? plain
     : { ...plain };
+  const part: string = `/ground${[...silent].map((number) => `/${number}`).join("")}`;
   const restaged: IAutoMovieStagingResult<ITimed> = restageTimed(
-    { ...declared, begin: 0, passes: passesAside(declared.passes, PART) },
+    { ...declared, begin: 0, passes: passesAside(declared.passes, part) },
     staging,
   );
   if (!restaged.success) return restaged;
-  let timed: ITimed = restaged.value;
-  // Without such a frame the played movement begins with the same bases, and they are laid once.
-  const base: ReturnType<typeof layBase> = layBase(
-    plain === declared.staging
-      ? { ...timed, passes: passesAside(declared.passes, "") }
-      : timed,
-  );
+  let timed: ITimed = { ...restaged.value, tracks: track(restaged.value) };
+  const base: ReturnType<typeof layBase> = layBase(timed);
   if (!base.success) return base;
   let played: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
     ...base.value,
@@ -69,19 +74,13 @@ export function groundMovement(
     played = playMovement(timed, played.value);
   }
   return played.success
-    ? {
-        success: true,
-        value: {
-          timed,
-          movement: played.value,
-          loose: [],
-          requests: [],
-          touches: [],
-          isOpen: false,
-        },
-      }
+    ? { success: true, value: { timed, movement: played.value } }
     : played;
 }
 
-/** What the names of its own answers end with. */
-const PART: string = "/ground";
+/** Kinds of statements that lay nothing by themselves. Only a solve answers them. */
+const WISHES: ReadonlySet<string> = new Set([
+  "goal",
+  "influence",
+  "condition",
+]);

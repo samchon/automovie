@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieKinematicsStagingReporting } from "@automovie/kinematics";
 
 import type { IAskedDuration } from "./IAskedDuration";
+import type { ILegAsked } from "./ILegAsked";
 import type { ILook } from "./ILook";
 import type { ILooseLeg } from "./ILooseLeg";
 import type { IMovement } from "./IMovement";
@@ -17,7 +18,6 @@ import type { IRetimed } from "./IRetimed";
 import type { IRetiming } from "./IRetiming";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ITimed } from "./ITimed";
-import type { IWorlds } from "./IWorlds";
 import { beginChanged } from "./beginChanged";
 import { bodiesOfRequest } from "./bodiesOfRequest";
 import { boundApproaches } from "./boundApproaches";
@@ -27,6 +27,7 @@ import { compareScores } from "./compareScores";
 import { findLoaded } from "./findLoaded";
 import { findingsOf } from "./findingsOf";
 import { firstWay } from "./firstWay";
+import { groundTracks } from "./groundTracks";
 import { holdFindings } from "./holdFindings";
 import { keepRests } from "./keepRests";
 import { keepWork } from "./keepWork";
@@ -51,12 +52,10 @@ import { scoreMovement } from "./scoreMovement";
 import { settleKept } from "./settleKept";
 import { settleSeconds } from "./settleSeconds";
 import { settleStep } from "./settleStep";
-import { stagingFinding } from "./stagingFinding";
 import { startBodies } from "./startBodies";
 import { stretchTimes } from "./stretchTimes";
 import { tellUnplaced } from "./tellUnplaced";
 import { timeFlights } from "./timeFlights";
-import { trackWorlds } from "./trackWorlds";
 
 /**
  * Work out the movement of all bodies at the seconds that are known.
@@ -87,22 +86,16 @@ import { trackWorlds } from "./trackWorlds";
  *
  * @param solve Sets the times for a state, or `null` when the seconds stay as they are, whatever a
  *   movement asks for.
- * @param inside The movements without some statements that this one belongs to, with where it begins.
- *   `null` for a whole staging, which asks for its own.
+ * @param asked Where a leg goes on and how far it is needed, or `null` for a whole staging.
  */
 export function playSteps(
   declared: ITimed,
   state: IPassState,
   solve: ((state: IPassState) => IAutoMovieStagingResult<ITimed>) | null,
-  inside: Omit<IWorlds, "play"> | null = null,
+  asked: Pick<ILegAsked, "open" | "ends"> | null = null,
 ): IAutoMovieStagingResult<IPlayedSteps | IRetimed> {
-  const tracked: IAutoMovieStagingResult<ITimed> = trackWorlds(declared, {
-    ...(inside ?? { passes: declared.passes, silent: new Set(), played: new Map() }),
-    play: playInside,
-  });
-  if (!tracked.success) return tracked;
-  let timed: ITimed = tracked.value;
-  let begun: ITimed = tracked.value;
+  let timed: ITimed = { ...declared, tracks: groundTracks(declared) };
+  let begun: ITimed = timed;
   const base: ReturnType<typeof layBase> = layBase(timed);
   if (!base.success) return base;
   let movement: IMovement = {
@@ -120,18 +113,15 @@ export function playSteps(
   timed = grouped.value;
   begun =
     { ...begun, steps: timed.steps, requests: timed.requests, rolling: timed.rolling };
-  const begin: IWorlds["begin"] = inside?.begin;
   // It compares the statements with those before the leg, so it is asked before any of them gets a number.
-  const leg: IAutoMovieStagingResult<IOpenedLeg | null> = begin?.open(timed) ??
-    { success: true, value: null };
-  if (!leg.success) return leg;
-  const isResumed: boolean = leg.value !== null && leg.value.finished !== null;
-  if (isResumed) {
-    timed = keepRests(timed, leg.value!);
+  const leg: IOpenedLeg | null = asked?.open(timed) ?? null;
+  const isResumed: boolean = leg !== null && leg.finished !== null;
+  if (leg !== null && isResumed) {
+    timed = keepRests(timed, leg);
     const resumed: IAutoMovieStagingResult<IMovement> = resumeMovement(
       timed,
       base.value,
-      leg.value!,
+      leg,
     );
     if (!resumed.success) return resumed;
     movement = resumed.value;
@@ -162,17 +152,17 @@ export function playSteps(
   const assumed: AutoMovieKinematicsStagingReporting.IAssumed[] = [];
   const done: Set<number> = new Set(
     timed.steps.flatMap(({ stretches, runs }, step) =>
-      leg.value !== null && ![...stretches.map(({ body }) => body), ...runs.flatMap((
+      leg !== null && ![...stretches.map(({ body }) => body), ...runs.flatMap((
         { request },
       ) => Array.from(bodiesOfRequest(timed.requests[request]!)))].some((
         body,
-      ) => leg.value!.bodies.has(body))
+      ) => leg.bodies.has(body))
         ? [step]
         : [],
     ),
   );
   /** The second from which on no work is needed. */
-  const endOf = (): number => begin?.ends({ timed: { ...begun, tracks: timed.tracks }, movement, loose: legsOfRuns(timed, movement.runs, leg.value), done }) ??
+  const endOf = (): number => asked?.ends({ timed: { ...begun, tracks: timed.tracks }, movement, loose: legsOfRuns(timed, movement.runs, leg), done }) ??
     Infinity;
   let end: number = endOf();
   /** What pushed the bodies when each step settled them. */
@@ -199,7 +189,7 @@ export function playSteps(
       timed,
       movement,
       step,
-      leg.value,
+      leg,
     );
     if (!ran.success) return ran;
     movement = ran.value;
@@ -272,7 +262,7 @@ export function playSteps(
       timed,
       movement,
       step,
-      leg.value,
+      leg,
     );
     if (!changed.success) return changed;
     ({ timed, movement } = changed.value);
@@ -437,7 +427,7 @@ export function playSteps(
       rounds,
       assumed,
       done,
-      loose: legsOfRuns(timed, movement.runs, leg.value),
+      loose: legsOfRuns(timed, movement.runs, leg),
       distances: look.distances,
     },
   };
@@ -447,8 +437,7 @@ export function playSteps(
 interface IPlayedSteps extends IPlayed {
   /**
    * The staging at its seconds, before any contact has got its place. It is another one than was
-   * handed over only where a frame is read from the played movement, because the one that it asks for
-   * cannot be played, and where a change has begun a body, which starts in the world then.
+   * handed over only where a change has begun a body, which starts in the world then.
    */
   readonly timed: ITimed;
 
@@ -463,36 +452,4 @@ interface IPlayedSteps extends IPlayed {
 
   /** The distances that the last look has heard. */
   readonly distances: ILook["distances"];
-}
-
-/** Play a movement that only frames are read from, at the seconds that it has. */
-function playInside(
-  own: ITimed,
-  worlds: IWorlds,
-): IAutoMovieStagingResult<IPlayedSteps> {
-  const { begin, ...rest } = worlds;
-  const played: ReturnType<typeof playSteps> = playSteps(
-    own,
-    { durations: [], limits: new Map(), wanted: [], counts: new Map() },
-    null,
-    {
-      ...rest,
-      ...(begin === undefined ? {} : { begin: begin.beside(worlds.silent) }),
-    },
-  );
-  if (!played.success) return played;
-  const { value } = played;
-  if (value.type === "played") return { success: true, value };
-  return {
-    success: false,
-    value: null,
-    errors: [stagingFinding({
-      kind: "missed",
-      segments: [],
-      value: null,
-      expected: "A movement at the seconds that stand",
-      reason: "It asked for other seconds although they stand.",
-      fix: "Report this staging. The engine is at fault and not the statement.",
-    })],
-  };
 }

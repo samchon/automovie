@@ -43,32 +43,28 @@ const courseOf = (end: number, ...bodies: readonly number[]): ILooseCourse => ({
 /** Nobody looks into the state here. It is only handed on. */
 const STATE = {} as IAutoMovieStagedState;
 const endedOf = (loose: readonly ILooseCourse[], rest: Partial<IEndedLeg> = {}): IEndedLeg => ({
-  timed: TIMED, open: new Set(), touches: [], state: () => STATE,
+  timed: TIMED, open: new Set(), touches: [], state: STATE,
   finished: {
     movement: { stated: [], led: [], taken: [], added: EMPTY_LAYER, corrections: [], raised: [], moved: [], masses: [], pieces: [], slips: [], runs: [], outside: EMPTY_OUTSIDE },
     loose, held: [], rounds: [], assumed: [], untested: [], told: [],
   },
   ...rest,
 });
-const open = (before: IEndedLeg | null, ...requests: readonly ILooseRequest[]): IBegunLeg | null =>
+const open = (before: IEndedLeg | null, ...requests: readonly ILooseRequest[]): IBegunLeg =>
   openLeg({ before, timed: TIMED, requests, leg: LEG });
 const begun = (before: IEndedLeg, ...requests: readonly ILooseRequest[]): readonly number[] =>
-  [...open(before, ...requests)!.opened.bodies].sort((a, b) => a - b);
+  [...open(before, ...requests).opened.bodies].sort((a, b) => a - b);
 
 describe("Who begins anew when a leg begins", (): void => {
   test("everybody does at the begin of the staging, from no state", (): void => {
-    const { opened, front } = open(null)!;
+    const { opened, front } = open(null);
     assert.deepEqual([[...opened.bodies], opened.state, opened.moment, front], [[CART, CRATE, BOX], null, 0, null]);
   });
 
   test("nobody does while nothing differs, and the leg has its state and its moment", (): void => {
-    const { opened } = open(endedOf([]))!;
+    const { opened } = open(endedOf([]));
     assert.deepEqual([opened.bodies.size, opened.moment], [0, HALF]);
     assert.equal(opened.state, STATE);
-  });
-
-  test("a movement that could not be written opens nothing", (): void => {
-    assert.equal(open(endedOf([], { state: () => null })), null);
   });
 
   test("a body with work that was left out does", (): void => {
@@ -78,13 +74,13 @@ describe("Who begins anew when a leg begins", (): void => {
   test("things that go on together keep their run", (): void => {
     const course: ILooseCourse = courseOf(4, CRATE, BOX);
     assert.deepEqual(begun(endedOf([course]), requestOf(BOX, CRATE)), []);
-    assert.deepEqual(open(endedOf([course]), requestOf(CRATE, BOX))!.opened.loose[0]!.runs, course.runs);
+    assert.deepEqual(open(endedOf([course]), requestOf(CRATE, BOX)).opened.loose[0]!.runs, course.runs);
   });
 
   test("when another one joins them all of them begin anew, from the run that ends there", (): void => {
     const before: IEndedLeg = endedOf([courseOf(4, CRATE)]);
     assert.deepEqual(begun(before, requestOf(CRATE, BOX)), [CRATE, BOX]);
-    assert.deepEqual(open(before, requestOf(CRATE, BOX))!.opened.loose[0]!.runs.map(({ interval }) => interval.end), [2]);
+    assert.deepEqual(open(before, requestOf(CRATE, BOX)).opened.loose[0]!.runs.map(({ interval }) => interval.end), [2]);
   });
 
   test("one that comes to rest begins anew, and a run that was over by then concerns nobody", (): void => {
@@ -97,7 +93,7 @@ describe("Who begins anew when a leg begins", (): void => {
     const lock: string = addressKey(TIMED.staging.statements[DRIVES]!.address);
     const at = (second: number): readonly number[] => {
       const leg: ILeg = { ...LEG, locks: [{ lock, second, holds: true, stays: false }] };
-      return [...openLeg({ before: endedOf([]), timed: TIMED, requests: [], leg })!.opened.bodies];
+      return [...openLeg({ before: endedOf([]), timed: TIMED, requests: [], leg }).opened.bodies];
     };
     assert.deepEqual([at(2), at(1)], [[CART], []]);
   });
