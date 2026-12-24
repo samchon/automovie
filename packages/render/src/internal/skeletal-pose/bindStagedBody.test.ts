@@ -1,0 +1,146 @@
+import assert from "node:assert/strict";
+import type { AutoMovieHumanoidBone, IAutoMovieResolvedRig, IAutoMovieRig, IAutoMovieRigidTransform, IAutoMovieStagedSamplePresent } from "@automovie/interface";
+import { AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
+import * as THREE from "three";
+import { describe, test } from "vitest";
+
+import { bindStagedBody } from "./bindStagedBody";
+
+/** Half of the square root of 2: both numbers of a quarter turn. */
+const Q: number = Math.SQRT1_2;
+
+function admit(rig: Pick<IAutoMovieRig, "joints" | "channels"> & { readonly links: readonly string[] }): IAutoMovieResolvedRig {
+  const admitted: ReturnType<typeof AutoMovieKinematicsRigAdmission.admit> = AutoMovieKinematicsRigAdmission.admit({ rig: {
+    type: "rig", id: "crane", location: { file: "rigs.ts", line: 1, column: 1 }, ...rig,
+    links: rig.links.map((id) => ({ id, mass: null, solids: [] })),
+  } });
+  assert.ok(admitted.success);
+  return admitted.value;
+}
+
+function at(x: number, y: number, z: number): IAutoMovieRigidTransform {
+  return { position: { x, y, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+}
+
+function sample(frames: readonly number[], values: readonly number[] = []): IAutoMovieStagedSamplePresent {
+  return { type: "present", frames: Float64Array.from(frames), values: Float64Array.from(values), velocities: null, rates: null, loose: [], cells: [] };
+}
+
+function near(node: THREE.Object3D, position: readonly number[], rotation: readonly number[], tolerance: number): void {
+  node.updateWorldMatrix(true, false);
+  const place: readonly number[] = node.getWorldPosition(new THREE.Vector3()).toArray();
+  for (const [i, value] of position.entries()) assert.ok(Math.abs(place[i]! - value) <= tolerance, `${node.name}: ${place} against ${position}`);
+  // A quaternion and its opposite are one attitude.
+  const same: number = Math.abs(node.getWorldQuaternion(new THREE.Quaternion()).dot(new THREE.Quaternion().fromArray(rotation)));
+  assert.ok(1 - same <= 1e-12, `${node.name} is turned`);
+}
+
+/** A mast, a jib that turns on it and a trolley that slides along the jib. */
+function crane(size: number): IAutoMovieResolvedRig {
+  return admit({ links: ["mast", "jib", "trolley"], joints: [
+    { id: "jib", parent: "mast", child: "jib", frame: at(0, 2 * size, 0),
+      motion: { type: "axes", axes: [{ id: "travel", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: null, rest: 0 }] } },
+    { id: "trolley", parent: "jib", child: "trolley", frame: at(size, 0, 0),
+      motion: { type: "axes", axes: [{ id: "travel", motion: "slide", direction: { x: 1, y: 0, z: 0 }, range: null, rest: 0 }] } },
+  ] });
+}
+
+describe("bindStagedBody", (): void => {
+  test("puts every node where its link carries it, through fixed nodes, offsets and an even scale", (): void => {
+    for (const size of [1, 10]) {
+      const object: THREE.Group = new THREE.Group();
+      const tower: THREE.Group = new THREE.Group();
+      const jib: THREE.Group = new THREE.Group();
+      const rail: THREE.Group = new THREE.Group();
+      const trolley: THREE.Group = new THREE.Group();
+      object.add(tower.add(jib.add(rail.add(trolley))));
+      tower.position.set(0, size, 0);
+      tower.scale.setScalar(2);
+      jib.position.set(0, 0.5 * size, 0);
+      // The rail stands at (0.5, 2, 0) and is turned by a quarter about z. The trolley is drawn a tenth above its link.
+      rail.position.set(0.25 * size, 0, 0);
+      rail.quaternion.set(0, 0, Q, Q);
+      trolley.position.set(0.05 * size, -0.25 * size, 0);
+      trolley.quaternion.set(0, 0, -Q, Q);
+      near(trolley, [size, 2.1 * size, 0], [0, 0, 0, 1], 1e-12);
+
+      const binding: ReturnType<typeof bindStagedBody> = bindStagedBody(
+        { object, bones: new Map(), parts: new Map([["arm", jib], ["cart", trolley]]) }, crane(size),
+        [{ id: "jib", parts: ["arm"], axes: [] }, { id: "trolley", parts: ["cart"], axes: [] }]);
+      assert.deepEqual(binding.bare, []);
+      // The mast stands at x = 3 and is turned by a quarter about y, the jib by a quarter more, and the trolley slid 0.4 along it.
+      binding.write(sample([3 * size, 0, 0, 0, Q, 0, Q, 3 * size, 2 * size, 0, 0, 1, 0, 0, 1.6 * size, 2 * size, 0, 0, 1, 0, 0], [90, 0.4 * size]));
+      near(tower, [3 * size, size, 0], [0, Q, 0, Q], 1e-6);
+      near(jib, [3 * size, 2 * size, 0], [0, 1, 0, 0], 1e-6);
+      near(trolley, [1.6 * size, 2.1 * size, 0], [0, 1, 0, 0], 1e-6);
+      assert.deepEqual(tower.scale.toArray(), [2, 2, 2]);
+    }
+  });
+
+  test("moves the object of a skeleton by its root bone, and hides a body that does not exist", (): void => {
+    const object: THREE.Group = new THREE.Group();
+    const hips: THREE.Bone = new THREE.Bone();
+    const spine: THREE.Bone = new THREE.Bone();
+    object.add(hips.add(spine));
+    hips.position.set(0, 1, 0);
+    spine.position.set(0, 0.2, 0);
+    spine.matrixAutoUpdate = false;
+    const rig: IAutoMovieResolvedRig = admit({ links: ["hips", "spine", "tail"], joints: [
+      { id: "spine", parent: "hips", child: "spine", frame: at(0, 0.2, 0),
+        motion: { type: "axes", axes: [{ id: "flexion", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: null, rest: 0 }] } },
+      { id: "tail", parent: "hips", child: "tail", frame: at(0, 0, -0.1), motion: { type: "axes", axes: [] } },
+    ] });
+    const binding: ReturnType<typeof bindStagedBody> = bindStagedBody(
+      { object, bones: new Map<AutoMovieHumanoidBone, THREE.Object3D>([["hips", hips], ["spine", spine]]), parts: new Map() }, rig);
+    assert.deepEqual(binding.bare, ["tail"]);
+    binding.write(sample([5, 1, 0, 0, 0, 0, 1, 5, 1.2, 0, Q, 0, 0, Q, 5, 1, -0.1, 0, 0, 0, 1], [90]));
+    assert.equal(object.visible, true);
+    near(object, [5, 0, 0], [0, 0, 0, 1], 1e-9);
+    near(hips, [5, 1, 0], [0, 0, 0, 1], 1e-9);
+    near(spine, [5, 1.2, 0], [Q, 0, 0, Q], 1e-9);
+
+    binding.write({ type: "absent" });
+    assert.equal(object.visible, false);
+    near(object, [5, 0, 0], [0, 0, 0, 1], 1e-9);
+  });
+
+  test("refuses a node that turns below an uneven scale", (): void => {
+    const object: THREE.Group = new THREE.Group();
+    const stretched: THREE.Group = new THREE.Group();
+    const jib: THREE.Group = new THREE.Group();
+    stretched.name = "stretched";
+    stretched.scale.set(1, 2, 1);
+    object.add(stretched.add(jib));
+    assert.throws((): unknown => bindStagedBody({ object, bones: new Map(), parts: new Map([["arm", jib]]) }, crane(1),
+      [{ id: "jib", parts: ["arm"], axes: [] }]), /The node "stretched" is scaled by 1, 2 and 1/);
+  });
+
+  test("gives each target the sum of its channels, a sink every one and a target without any 0", (): void => {
+    const rig: IAutoMovieResolvedRig = admit({ links: ["face"], channels: ["Jaw", "jaw", "gauge", "7"].map((id) =>
+      ({ id, unit: "share", range: null, rest: 0 })) });
+    const object: THREE.Group = new THREE.Group();
+    const mesh: THREE.Mesh = new THREE.Mesh();
+    // "Jaw" and "jaw" both differ from "JAW" in case alone.
+    mesh.morphTargetDictionary = { JAW: 0, gauge: 1, Gauge: 2, still: 3, mixed: 4 };
+    mesh.morphTargetInfluences = [9, 9, 9, 9, 9];
+    mesh.userData.automovieMorphTargetDrivers = [{ name: "mixed", driver: { factors: [
+      { type: "expression", target: "gauge", curve: { points: [{ source: 0, output: 0 }, { source: 1, output: 2 }] } },
+      { type: "expression", target: "JAW", curve: { points: [{ source: 0, output: 0 }, { source: 1, output: 1 }] } },
+    ] } }];
+    object.add(mesh);
+    const bones: ReadonlyMap<AutoMovieHumanoidBone, THREE.Object3D> = new Map();
+    const plain: ReturnType<typeof bindStagedBody> = bindStagedBody({ object, bones, parts: new Map() }, rig);
+    assert.deepEqual(plain.silent, ["7"]);
+    plain.write(sample([0, 0, 0, 0, 0, 0, 1], [0.3, 0.4, 0.5, 1]));
+    // 2 x 0.5 x 0.7 = 0.7 for the mixture. The channel "gauge" has a target of its exact name, so "Gauge" gets nothing.
+    for (const [i, value] of [0.7, 0.5, 0, 0, 0.7].entries())
+      assert.ok(Math.abs(mesh.morphTargetInfluences[i]! - value) <= 1e-12, `target ${i} has ${mesh.morphTargetInfluences[i]}`);
+
+    const heard: [string, number][] = [];
+    const sunk: ReturnType<typeof bindStagedBody> = bindStagedBody({ object, bones, parts: new Map(),
+      expressionTargets: [{ setExpressionValue: (id, value): void => { heard.push([id, value]); } }] }, rig);
+    assert.deepEqual(sunk.silent, []);
+    sunk.write(sample([0, 0, 0, 0, 0, 0, 1], [0.3, 0.4, 0.5, 1]));
+    assert.deepEqual(heard, [["Jaw", 0.3], ["jaw", 0.4], ["gauge", 0.5], ["7", 1]]);
+  });
+});
