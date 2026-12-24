@@ -18,13 +18,11 @@ import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isMesh } from "../three-kinds/isMesh";
 import type { IRedrawnShape } from "../vessel-drawing/IRedrawnShape";
 import { prepareRedrawnShape } from "../vessel-drawing/prepareRedrawnShape";
+import { leastHalfOf } from "./leastHalfOf";
 import { markShape } from "./markShape";
 
 /** Seconds between two readings of what presses. */
 const STEP: number = 1 / 30;
-
-/** Metres that a link moves at most between two readings, so that a track has no gaps. */
-const MOVE: number = 0.05;
 
 /** Most readings in one step, for a link that moves faster than its marks are seen. */
 const MOST: number = 8;
@@ -64,12 +62,6 @@ export function prepareStagedMarks(
     AutoMovieKinematicsMotionPlaying.prepare({ motion });
   if (!reader) return null;
 
-  const samples: readonly IAutoMovieStagedSample[] = readingsOf(
-    (second): IAutoMovieStagedSample => reader.read({ second }),
-    interval.start,
-    interval.end,
-  );
-  const seconds: readonly number[] = samples.map(({ second }): number => second);
   const others: readonly IOther[] = motion.bodies.flatMap(
     ({ rig: other }, number): readonly IOther[] => number === body
       ? []
@@ -78,6 +70,13 @@ export function prepareStagedMarks(
           (solid): IOther => ({ body: number, link, solid }),
         )),
   );
+  const samples: readonly IAutoMovieStagedSample[] = readingsOf(
+    (second): IAutoMovieStagedSample => reader.read({ second }),
+    interval.start,
+    interval.end,
+    others.reduce((least, { solid }): number => Math.min(least, leastHalfOf(solid)), Infinity),
+  );
+  const seconds: readonly number[] = samples.map(({ second }): number => second);
   const writes: readonly ((second: number) => void)[] = soft.map(
     ({ link, solid, pressed, mesh }): (second: number) => void => {
       const shape: IRedrawnShape = prepareRedrawnShape(mesh, own);
@@ -127,11 +126,15 @@ interface IOther {
   readonly solid: IAutoMovieRigSolid;
 }
 
-/** Read a motion so often that no link goes far between two readings. */
+/**
+ * Read a motion so often that no link goes farther than `move` between two readings. That
+ * is half the least side of what presses, so the marks of two readings overlap in a track.
+ */
 function readingsOf(
   read: (second: number) => IAutoMovieStagedSample,
   start: number,
   end: number,
+  move: number,
 ): readonly IAutoMovieStagedSample[] {
   const count: number = Math.max(1, Math.ceil((end - start) / STEP));
   const out: IAutoMovieStagedSample[] = [read(start)];
@@ -140,7 +143,7 @@ function readingsOf(
       (one): number => start + ((end - start) * one) / count,
     ) as [number, number];
     const next: IAutoMovieStagedSample = read(to);
-    const parts: number = Math.min(MOST, Math.max(1, Math.ceil(wayOf(out.at(-1)!, next) / MOVE)));
+    const parts: number = Math.min(MOST, Math.ceil(wayOf(out.at(-1)!, next) / move) || 1);
     for (let part: number = 1; part < parts; ++part)
       out.push(read(from + ((to - from) * part) / parts));
     out.push(next);
