@@ -1,10 +1,10 @@
-import { DRAG } from "../influence/DRAG";
 import { readAcceleration } from "../influence/readAcceleration";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseMeshShape } from "./ILooseMeshShape";
 import type { ILooseSheet } from "./ILooseSheet";
 import type { ILooseState } from "./ILooseState";
 import { pushPoints } from "./pushPoints";
+import { readFace } from "./readFace";
 import { readFluid } from "./readFluid";
 import { readLawFrame } from "./readLawFrame";
 import { readSurface } from "./readSurface";
@@ -29,7 +29,7 @@ export function driveMeshes(
   second: number,
   end: number,
 ): IDriven {
-  const { props: { gravity }, strung, masses, owners, matters, laws, meshes, report } = one;
+  const { props: { gravity }, strung, masses, owners, matters, laws, meshes } = one;
   const pushes: Float64Array = new Float64Array(3 * masses.length);
   const drags: Float64Array = new Float64Array(9 * masses.length);
   const falls: Float64Array = new Float64Array(3 * masses.length);
@@ -204,12 +204,6 @@ export function driveMeshes(
               3) * normal[row] * normal[column];
           }
     }
-      function faceOf(matter: number, stated: number | undefined): number {
-      const { part, declared: { id, type } } = matters[matter];
-      if (stated === undefined && report.once(`face/${matter}`))
-          report.tell("missing", [part.body, part.loose!, DRAG], "the push of a stream that meets it squarely", `Nobody states how strongly a stream pushes ${type} "${id}" of body ${part.body}. ${DRAG} times half of the density times the squared speed and the area is taken.`, "State `face` of the sheet, where a trial tells another number.");
-      return stated ?? DRAG;
-    }
       for (const [number, sheet] of sheets.entries()) {
         const { matter, fabrics } = meshes!.sheets[number];
         if (!reached.includes(matter)) continue;
@@ -225,7 +219,7 @@ export function driveMeshes(
           const share: number = closed * hold(corners, taken[matter], cell);
           if (share <= 0) continue;
           bear(corners, share * areas[cell] * fabrics[cell].thickness);
-          resist(corners, share * faceOf(matter, sheet.sheet.face));
+          resist(corners, share * readFace(one, matter));
         }
       }
       for (
@@ -251,7 +245,7 @@ export function driveMeshes(
           if (owners[corners[0]] !== matter) continue;
           const share: number = hold(corners, outer[matter], facet);
           if (share > 0)
-            resist(corners, (share * faceOf(matter, undefined)) / 2);
+            resist(corners, (share * readFace(one, matter)) / 2);
         }
       }
     }

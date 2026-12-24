@@ -17,16 +17,15 @@ export function courseOfLag(
 ): ICourse {
   const middle: number = (start + end) / 2;
   const length: number = end - start;
-  const [from, half, to]: readonly Float64Array[] = [
-    hangPoints(one, lag, base(start), start, "right"),
-    hangPoints(one, lag, base(middle), middle, "left"),
-    hangPoints(one, lag, base(end), end, "left"),
-  ];
+  const { places: from } = hangPoints(one, lag, base(start), start, "right");
+  const { places: half, rates } = hangPoints(one, lag, base(middle), middle, "left");
+  const { places: to } = hangPoints(one, lag, base(end), end, "left");
   return {
     from,
     to,
     speeds: from.map((value, k) => (4 * half[k] - 3 * value - to[k]) / length),
     gains: from.map((value, k) => (4 * (value - 2 * half[k] + to[k])) / (length * length)),
+    rates,
   };
 }
 
@@ -43,4 +42,7 @@ interface ICourse {
 
   /** Metres per second squared. */
   readonly gains: Float64Array;
+
+  /** Radians per second at which each point that follows comes back to that way, as in the middle. One number each, in their order. */
+  readonly rates: Float64Array;
 }

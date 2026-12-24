@@ -4,6 +4,7 @@ import type { AutoMoviePhysicsLooseFollowing } from "../../services/AutoMoviePhy
 const SHOWN: ReadonlySet<AutoMoviePhysicsLooseFollowing.IStated> = new Set([
   "shaped",
   "met",
+  "immersed",
 ]);
 
 /** Tell what moves one loose part, and why it is simulated if it is. */

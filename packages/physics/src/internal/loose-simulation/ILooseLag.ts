@@ -27,11 +27,17 @@ export namespace ILooseLag {
     /** The links that carry it, by shares that add up to 1. */
     readonly carriers: readonly ICarrier[];
 
-    /** Radians per second at which it comes back to where it would hang. */
-    readonly rate: number;
+    /** Metres along the matter to the nearest held point. */
+    readonly way: number;
 
-    /** Share by which it hangs down, 0 where it keeps its shape and 1 where weight alone counts. */
-    readonly hang: number;
+    /** The square of the rate at which its stiffness alone brings it back into its shape, per second squared. */
+    readonly firm: number;
+
+    /** Cubic metres that a kilogram around it takes up. 0 where no fluid reaches it. */
+    readonly takes: number;
+
+    /** Newtons on that kilogram for a fluid of 1 kilogram per cubic metre that goes by at 1 metre per second. */
+    readonly faces: number;
   }
 
   /** A link with the held point of it that is nearest along the matter. */

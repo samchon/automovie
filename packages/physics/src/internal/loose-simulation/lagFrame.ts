@@ -37,7 +37,8 @@ export function lagFrame(
   const places: Float64Array = from.places.slice();
   const speeds: Float64Array = new Float64Array(places.length);
   readTies(one, end, "left", places, speeds);
-  for (const { point, rate } of lag.points) {
+  for (const [number, { point }] of lag.points.entries()) {
+    const rate: number = course.rates[number];
     const fades: number = Math.exp(-rate * length);
     /** Metres by which the point stays behind for each metre per second squared. */
     const behind: number = rate > 0

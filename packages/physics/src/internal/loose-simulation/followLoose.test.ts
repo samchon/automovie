@@ -26,7 +26,7 @@ describe("Loose parts that follow what holds them", (): void => {
     };
     return {
       bodies: [{ body: 0, rig, loose: [0], pieces: { body: 0, interval: { start: 0, end: 10 }, holder: -1, place: curve("place", place), attitude: curve("attitude", turn.map((value) => [value])), coordinates: [], still: new Float64Array(0) } }],
-      led: [], contacts: [], changes: [], gravity: { x: 0, y: -G, z: 0 }, tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, interval: { start: 0, end: 5 }, start: "settled",
+      led: [], contacts: [], laws: [], changes: [], gravity: { x: 0, y: -G, z: 0 }, tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, interval: { start: 0, end: 5 }, start: "settled",
     };
   }
   function tipOf(props: IProps): readonly number[] {
@@ -48,6 +48,21 @@ describe("Loose parts that follow what holds them", (): void => {
     assert.ok(Math.abs((x - (gain / 2) * 25) / y - gain / G) < 1e-3, `It leans by ${(x - (gain / 2) * 25) / y}`);
   });
 
+  test("in an even wind a cord leans by the ratio of the push to its weight, and in still air by its own way", (): void => {
+    const [density, speed]: readonly number[] = [1.2, 5];
+    const air = (flow: number): IProps["laws"][number] => ({
+      type: "fluid", statement: 1, during: { start: 0, end: 10 }, size: null, on: [0], bounded: false, density, viscosity: 0, flow: { ...zero, x: flow },
+      surface: { type: "moves", move: { place: curve("place", [[0], [0], [0]]), attitude: curve("attitude", [[0], [0], [0], [1]]) } },
+    });
+    // Per kilogram: half of the density times the width of 8 mm and the squared speed, and the weight less that of the air it displaces.
+    const push: number = ((density / 2) * 0.008 * speed * speed) / 0.1;
+    const lean: number = push / (G * (1 - (density * Math.PI * 0.004 * 0.004) / 0.1));
+    for (const [goes, flows] of [[0, speed], [-speed, 0]]) {
+      const [x, y] = tipOf({ ...hang([[0, goes], [0], [0]], [0, 0, 0, 1], {}), laws: [air(flows)] });
+      assert.ok(Math.abs((x - 5 * goes) / -y - lean) < 1e-3, `It leans by ${(x - 5 * goes) / -y} instead of ${lean}`);
+    }
+  });
+
   test("a cord on a root that goes evenly hangs still beside it", (): void => {
     const [x, y, z] = tipOf(hang([[1, 2], [0], [0, -1]], [0, 0, 0, 1], {}));
     for (const [found, wanted] of [[x, 11], [y, -1], [z, -5]]) assert.ok(Math.abs(found - wanted) < 1e-3, `${found} instead of ${wanted}`);
@@ -62,7 +77,7 @@ describe("Loose parts that follow what holds them", (): void => {
   test("a held part follows until something is stated that only forces show", (): void => {
     const held: AutoMoviePhysicsLooseFollowing.IChoice = { type: "cord", held: true, simulated: false, stated: [] };
     const choose = (more: Partial<AutoMoviePhysicsLooseFollowing.IChoice>): string | null => AutoMoviePhysicsLooseFollowing.choose({ ...held, ...more }).because;
-    assert.deepEqual([choose({}), choose({ type: "sheet", stated: ["met", "shaped"] })], [null, null]);
+    assert.deepEqual([choose({}), choose({ type: "sheet", stated: ["met", "shaped", "immersed"] })], [null, null]);
     assert.deepEqual([choose({ stated: ["met", "pushed"] }), choose({ stated: ["cut"] }), choose({ stated: ["held"] })], ["stated", "stated", "stated"]);
     assert.deepEqual([choose({ simulated: true }), choose({ type: "joints" }), choose({ held: false })], ["asked", "joints", "unheld"]);
   });

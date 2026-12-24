@@ -43,7 +43,7 @@ export function followLoose(
   );
   const one: ILooseCase = prepareLoose(
     report,
-    { ...given, bodies, holds: [], laws: [], most: Infinity },
+    { ...given, bodies, holds: [], most: Infinity },
     readMeshes(given.start),
   );
   const { interval } = one.props;
