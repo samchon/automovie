@@ -119,7 +119,7 @@ function scoopsAndServes(): IStagedCase {
   return serving("animal-care-scoop-and-serve", emptied, {
     things: () => [
       bowl(0.16),
-      placeModel({ declaration: create({ location: here(), id: "sack", kind: "foodBag", bagWidth: 0.26, bagDepth: 0.2, bagHeight: 0.38, wallThickness: 0.001, fill: 0.34, mass: 6 }), at: { x: -0.25, y: TOP, z: 0.62 }, fixed: true }),
+      placeModel({ declaration: create({ location: here(), id: "sack", kind: "foodBag", bagWidth: 0.26, bagDepth: 0.2, bagHeight: 0.38, wallThickness: 0.001, fill: 0.34, mass: 0.1 }), at: { x: -0.25, y: TOP, z: 0.62 }, fixed: true }),
       placeModel({ declaration: create({ location: here(), id: "scoop", kind: "foodScoop", ...REFERENCE.foodScoop }), at: lies, facing: 180 }),
     ],
     does: () => [

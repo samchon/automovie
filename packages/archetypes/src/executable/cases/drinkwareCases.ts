@@ -81,7 +81,7 @@ const stein = (
   });
 
 const weighs = (mass: number): IArchetypePromise => ({
-  name: `vessel and drink weigh ${mass} kg together`,
+  name: `the empty vessel weighs ${mass} kg`,
   read: { type: "mass" },
   equals: mass,
 });
@@ -149,10 +149,8 @@ export const drinkwareCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => mug({ fullContents: 0.35, fill: 0.6 }),
     promises: [
       RESTING_PROMISE,
-      weighs(0.4 + 0.35 * 0.6),
+      weighs(0.4),
       partReaches("body", "y", "max", 0.11),
-      // 0.6 of a full charge, which stands at 0.8 of the inside.
-      partReaches("drink", "y", "max", 0.005 + 0.6 * 0.8 * 0.105),
       ...placedAt("lip", { x: 0, y: 0.11, z: 0.04 }),
       ...placedAt("grip", { x: 0.04 + 0.035 + 0.007, y: 0.055, z: 0 }),
       measures("grip", "length", 0.06),
@@ -167,7 +165,7 @@ export const drinkwareCases: Readonly<Record<string, IArchetypeCase>> = {
         { x: 0, y: 0.13, z: 0 },
         { x: 0, y: 0.06, z: 0 },
         // The drawn room of the tea reaches up to the rim.
-        ["bottom", "body", "handle", "handle-low", "handle-high", "drink"],
+        ["bottom", "body", "handle", "handle-low", "handle-high"],
       ),
     ],
   },
@@ -219,13 +217,11 @@ export const drinkwareCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => wineGlass({ fullContents: 0.15, fill: 1 }),
     promises: [
       RESTING_PROMISE,
-      weighs(0.16 + 0.15),
+      weighs(0.16),
       ...placedAt("lip", { x: 0, y: 0.22, z: 0.0325 }),
       ...placedAt("stem", { x: 0, y: 0.0015 + 0.5 * 0.0885, z: 0 }),
       measures("stem", "length", 0.0885),
       measures("stem", "aperture", 0.008),
-      // Full, the wine stands at 0.45 of the bowl.
-      partReaches("drink", "y", "max", 0.09 + 0.0015 + 0.45 * 0.1285),
       partReaches("bottom", "y", "min", 0.09),
     ],
   },
@@ -262,8 +258,7 @@ export const drinkwareCases: Readonly<Record<string, IArchetypeCase>> = {
       }),
     promises: [
       RESTING_PROMISE,
-      weighs(0.53),
-      partReaches("drink", "y", "max", 0.0005 + 0.45 * 0.2645),
+      weighs(0.03),
       ...placedAt("mouth", { x: 0, y: 0.3, z: 0 }),
     ],
   },

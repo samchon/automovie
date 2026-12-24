@@ -28,12 +28,13 @@ export namespace AutoMovieArchetypeDrinkware {
    * aperture measures the bar or cylinder diameter. On a hook, length measures
    * the clear loop height.
    *
-   * A vessel without a fill is empty. A fill puts the drink into the body as a
-   * part of its own, `fill` times `fullContents` heavy, which stands at `level`.
+   * A vessel without a fill is empty. A fill puts a drink into the body, `fill`
+   * times `fullContents` heavy, which stands at `level`.
    * It is seen level however the vessel tilts, and the channel `filling` adds to it
    * or takes from it as a share of the whole inside, up to the mouth: 0 is the stated
-   * drink. Its weight stays that of rest. Mugs and cups are of ceramic, water bottles
-   * of plastic and the other vessels of glass.
+   * drink. Its weight goes with it, while the model's own `mass` stays that of the empty
+   * vessel. Mugs and cups are of ceramic, water bottles of plastic and the other vessels
+   * of glass.
    *
    * @example
    *   // A glass beer mug, by its parts: a clear tumbler with a loop.

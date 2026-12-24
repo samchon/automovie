@@ -37,7 +37,7 @@ const ROUND = {
  * the neck its form has and what stands in it.
  *
  * The drink is seen level however its vessel tilts, and the channel `filling` takes
- * from it or adds to it. Its weight stays where the author's level puts it at rest.
+ * from it or adds to it. Its weight goes with it.
  *
  * @param level Where the drink's surface stands as a share of the height inside
  *   the body, or `null` in an empty vessel.
@@ -96,12 +96,13 @@ export function declareDrinkware(
           color: form.drinkColor,
           on: { part: "bottom", align: { y: "max" } },
           share: { operator: "/", left: roundRoom(drink), right: roundRoom(room) },
+          // The stated mass over the volume that it takes up at its level.
+          density: {
+            operator: "/",
+            left: { operator: "*", left: dim("fullContents"), right: dim("fill") },
+            right: scaled(Math.PI / 3, roundRoom(drink)),
+          },
         });
-  const charge = {
-    operator: "*",
-    left: dim("fullContents"),
-    right: dim("fill"),
-  } as const;
   const fitted: readonly IFittings[] = [
     ...(necked ? [declareNeck(coat, end, wall)] : []),
     ...(stemmed ? [declareStem(coat, wall)] : []),
@@ -131,16 +132,6 @@ export function declareDrinkware(
           })),
         },
       },
-      ...(level === null
-        ? []
-        : [
-            {
-              id: "drink",
-              opacity: 0,
-              mass: charge,
-              shape: { type: "tube" as const, stations: drink },
-            },
-          ]),
       ...(contents?.parts ?? []),
       ...fitted.flatMap((each) => each.parts),
     ],
@@ -153,14 +144,6 @@ export function declareDrinkware(
         parent: { part: "bottom", align: { y: "max" } },
         child: { part: "body", align: { y: "min" } },
       },
-      ...(level === null
-        ? []
-        : [
-            {
-              parent: { part: "bottom", align: { y: "max" as const } },
-              child: { part: "drink", align: { y: "min" as const } },
-            },
-          ]),
       ...(contents?.connections ?? []),
       ...fitted.flatMap((each) => each.connections),
     ],
@@ -198,7 +181,7 @@ export function declareDrinkware(
           ],
         }),
     physics: {
-      mass: level === null ? dim("mass") : sum(dim("mass"), charge),
+      mass: dim("mass"),
       material: form.material,
       acoustic: form.acoustic,
       ...(fracture === undefined ? {} : { outcome: { fracture } }),

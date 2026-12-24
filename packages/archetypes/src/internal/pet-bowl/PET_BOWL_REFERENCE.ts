@@ -32,6 +32,6 @@ export const PET_BOWL_REFERENCE: AutoMovieArchetypePetBowl.IReference = {
     bagHeight: 0.28,
     wallThickness: 0.001,
     fill: 0.16,
-    mass: 0.9,
+    mass: 0.05,
   },
 };

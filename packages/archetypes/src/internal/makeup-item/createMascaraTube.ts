@@ -13,7 +13,8 @@ import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
  * An open mascara tube standing on its foot, its hollow neck without the wand.
  *
  * A stated `mascara` stands in the tube as a paste that keeps its form when the tube
- * tilts. The channel `filling` uses it up. The tube's `mass` includes it.
+ * tilts. The channel `filling` uses it up. The tube's `mass` includes it, unless its
+ * own density is stated.
  */
 export function createMascaraTube(
   params: AutoMovieArchetypeMakeupItem.IMascaraTubeParams,
@@ -43,6 +44,7 @@ export function createMascaraTube(
           on: { part: "tubeBottom", align: { y: "max" } },
           share: mascara.level,
           repose: 90,
+          density: mascara.density,
         });
   return {
     type: "model",

@@ -139,7 +139,7 @@ export namespace AutoMovieArchetypePetBowl {
    * - `bagHeight`: the open top above the floor.
    * - `wallThickness`: the film's thickness.
    * - `fill`: the food's depth above the bag's floor.
-   * - `mass`: the bag with its food.
+   * - `mass`: the empty bag. Its food weighs by `foodDensity`.
    */
   export type IParams = IBowlParams | IScoopParams | IFoodBagParams;
 
@@ -179,8 +179,8 @@ export namespace AutoMovieArchetypePetBowl {
     kind: "foodBag";
 
     /**
-     * The food's density over the bag film's, by which the two share the mass;
-     * 0.45, authored for dry food, when absent.
+     * Density of the food as it lies, kilograms per cubic metre; 400, authored for
+     * dry food, when absent.
      */
     foodDensity?: number;
 

@@ -268,7 +268,7 @@ export namespace AutoMovieArchetypeMakeupItem {
     /** Selects the mascara tube. */
     kind: "mascaraTube";
 
-    /** The mascara in it, which is part of the `mass`. It looks empty when absent. */
+    /** The mascara in it. The tube looks empty when absent. */
     mascara?: IMascara;
 
     /** Source position of the authored model declaration. */
@@ -288,6 +288,12 @@ export namespace AutoMovieArchetypeMakeupItem {
 
     /** Its color, as `#rrggbb`; near black when absent. */
     color?: string;
+
+    /**
+     * Its density, kilograms per cubic metre. The tube's `mass` is then that of the
+     * empty tube; when absent it includes the mascara.
+     */
+    density?: number;
   }
 
   /** The mascara wand's parameters. */

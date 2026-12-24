@@ -23,6 +23,13 @@ const full = (declaration: IAutoMovieModelDeclaration): number => {
   return one.to.share;
 };
 
+/** Density of what lies in the one room of a model. */
+const dense = (declaration: IAutoMovieModelDeclaration): number | undefined => {
+  const [one] = outputs(declaration);
+  assert.ok(one?.to.type === "fill");
+  return one.to.density;
+};
+
 const near = (value: number, expected: number): void =>
   assert.ok(Math.abs(value - expected) < 1e-9, `${value} is not ${expected}`);
 
@@ -34,6 +41,9 @@ describe("what vessels hold", () => {
         floorDiameter: 0.08, fullContents: 0.4, fill, level: 0.5,
       });
     near(full(glass(0.5)), 0.5);
+    // Half of the full 0.4 kg stands half as high as the inside.
+    const weight = dense(glass(0.5))! * Math.PI * 0.038 ** 2 * 0.5 * 0.148;
+    near(weight, 0.2);
     assert.equal(outputs(glass(0)).length, 0);
   });
 
@@ -61,6 +71,10 @@ describe("what vessels hold", () => {
     near(
       full(AutoMovieArchetypePetBowl.create({ kind: "foodBag", ...bag })),
       bag.fill / (bag.bagHeight - bag.wallThickness),
+    );
+    assert.equal(
+      dense(AutoMovieArchetypePetBowl.create({ kind: "foodBag", ...bag, foodDensity: 550 })),
+      550,
     );
     near(
       full(

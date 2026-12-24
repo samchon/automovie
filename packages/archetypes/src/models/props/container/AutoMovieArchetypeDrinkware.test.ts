@@ -64,7 +64,7 @@ test("a bottle edit preserves the carton grips and earlier mouth placement", ():
     const prepare = (id: string, sites: string[]) =>
       requireArchetypeFixture(compiler.model.prepare(id, { tables: ["site"], sites }));
     const water = requireArchetypeFixture(compiler.model.compile("water"));
-    near(water.model.properties!.mass, 0.2725);
+    near(water.model.properties!.mass, 0.0225);
     const original = prepare("water", ["body", "mouth"]);
     const grips = prepare("carton", ["left", "right"]);
     const prepared = performance.now();
@@ -162,7 +162,7 @@ test("declares stemmed wine glasses, stock and specimen beer bottles, and mug ha
     AutoMovieArchetypeDrinkware.create({ ...impactBottle(1) }),
   );
   close(archetypeExtent(specimen.reader, "y").size, 0.246, "specimen height");
-  close(specimen.model.properties!.mass, 0.785, "full specimen mass");
+  close(specimen.model.properties!.mass, 0.285, "specimen mass without its beer");
 
   const mug = prepareStationery(
     AutoMovieArchetypeDrinkware.create({ ...MUG_INPUTS }),

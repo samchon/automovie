@@ -9,10 +9,13 @@ import type {
  * which the lower share is drawn and stays level while the vessel tilts.
  *
  * The channel `filling` adds to the stated share, from -1 to 1: at minus that share the
- * vessel is empty. The room is only drawn. A body that weighs the contents is another part.
+ * vessel is empty. The room is only drawn and never touched. With a density stated, what
+ * lies in it is borne by whoever carries the vessel, and its weight follows the channel. The
+ * model's own mass stays that of the empty vessel.
  *
  * @param held The room's id, its shape and colour, where it stands, the share that is full
- *   at rest and the greatest slope its surface keeps, degrees, level when absent.
+ *   at rest, the greatest slope its surface keeps, degrees, level when absent, and the
+ *   density of what lies in it, kilograms per cubic metre.
  */
 export function contentsOf<D extends string>(held: {
   readonly id: string;
@@ -21,13 +24,14 @@ export function contentsOf<D extends string>(held: {
   readonly on: Node<IAutoMovieModelConnection, D>["parent"];
   readonly share: IAutoMovieModelDeclaration.IBind<number, D>;
   readonly repose?: number;
+  readonly density?: IAutoMovieModelDeclaration.IBind<number, D>;
 }): {
   readonly parts: readonly Node<IAutoMovieModelElement, D>[];
   readonly connections: readonly Node<IAutoMovieModelConnection, D>[];
   readonly outputs: NonNullable<IAutoMovieModelDeclaration<never, D>["outputs"]>;
   readonly rig: NonNullable<IAutoMovieModelDeclaration<never, D>["rig"]>;
 } {
-  const { id, shape, color, on, share, repose } = held;
+  const { id, shape, color, on, share, repose, density } = held;
   return {
     parts: [{ id, shape, color, drawn: true }],
     connections: [{ parent: on, child: { part: id, align: { y: "min" } } }],
@@ -40,6 +44,7 @@ export function contentsOf<D extends string>(held: {
           part: id,
           share,
           ...(repose === undefined ? {} : { repose }),
+          ...(density === undefined ? {} : { density }),
         },
       },
     ],
