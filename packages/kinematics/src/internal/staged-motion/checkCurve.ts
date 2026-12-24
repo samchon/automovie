@@ -2,6 +2,7 @@ import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import type { ReportDamage } from "./ReportDamage";
+import { leavesSphere } from "./leavesSphere";
 import { pointsAt } from "./pointsAt";
 
 /** Tolerance of the length of a quaternion, that of `IAutoMovieRigidTransform`. */
@@ -19,7 +20,11 @@ const WIDTHS: Readonly<Record<IAutoMovieStagedCurve["kind"], number>> = {
   attitude: 4,
 };
 
-/** Test the lengths and the times of one curve, its passes, and the lengths of its quaternions. */
+/**
+ * Test the lengths and the times of one curve, its passes, and the lengths of its quaternions.
+ *
+ * A knot inside a cubic between two knots of length 1 may lie off the unit sphere as far as `leavesSphere` tells.
+ */
 export function checkCurve(
   curve: IAutoMovieStagedCurve,
   segments: readonly (string | number)[],
@@ -52,9 +57,10 @@ export function checkCurve(
       return report([...segments, "repeats", "rise", turned], rise[turned]!, "0 for an attitude");
   }
   if (curve.kind !== "attitude") return;
+  const lengths: (readonly [number, number, number])[] = [];
   for (let i: number = 0; i < pieces; ++i) {
     const span: number = times[i + 1]! - times[i]!;
-    const [begin, middle, end] = [0, span / 2, span].map((u) => {
+    const lengthAt = (u: number): number => {
       let squared: number = 0;
       for (let first: number = 16 * i; first < 16 * (i + 1); first += 4) {
         const value: number = AutoMovieGeometryCubicPieceOperations.cubicValue(
@@ -65,22 +71,28 @@ export function checkCurve(
         squared += value * value;
       }
       return Math.sqrt(squared);
-    });
-    if (
-      Math.abs(begin! - 1) <= UNIT &&
-      Math.abs(end! - 1) <= UNIT &&
-      middle! >= MIDDLE
-    )
-      continue;
-    const found: number = Math.abs(begin! - 1) <= UNIT
-      ? Math.abs(end! - 1) <= UNIT
-        ? middle!
-        : end!
-      : begin!;
-    return report(
-      [...segments, "coefficients", 16 * i],
-      found,
-      `A quaternion of length 1 within ${UNIT} at both ends of the piece and of at least ${MIDDLE} in its middle`,
-    );
+    };
+    lengths.push([lengthAt(0), lengthAt(span / 2), lengthAt(span)]);
+  }
+  const isNear = (length: number, most: number): boolean => Math.abs(length - 1) <= most;
+  const isUnit = (knot: number): boolean =>
+    (knot === 0 || isNear(lengths[knot - 1]![2], UNIT)) &&
+    (knot === pieces || isNear(lengths[knot]![0], UNIT));
+  const isWhole = (length: number, knot: number): boolean =>
+    isNear(length, UNIT) || isNear(length, UNIT + leavesSphere(curve, knot, isUnit));
+  for (const [i, [begin, middle, end]] of lengths.entries()) {
+    const found: number | undefined = !isWhole(begin, i)
+      ? begin
+      : !isWhole(end, i + 1)
+        ? end
+        : middle >= MIDDLE
+          ? undefined
+          : middle;
+    if (found !== undefined)
+      return report(
+        [...segments, "coefficients", 16 * i],
+        found,
+        `A quaternion of length 1 within ${UNIT} at both ends of the piece, or as near to it as the chord between the next knots of that length, and of at least ${MIDDLE} in its middle`,
+      );
   }
 }
