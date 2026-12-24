@@ -14,7 +14,7 @@ Ends, phases, shares, places, step, period, number of passes, limb values and th
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Two, four and six ends stand at their places at the stated shares while the body goes evenly, and one end keeps a place from late in a pass into the next one. A limb with a base comes to its values over its ramp and has them in every pass. A free period and a passage that its mass alone carries are not tested. The test is written and was never run, because no staging of an act is played before the whole engine stands. Run it in CI, then judge this section again.
+Two, four and six ends stand at their places at the stated shares while the body goes evenly, and one end keeps a place from late in a pass into the next one. An end that hangs waits until the act begins, and in the second pass sets out where it let go. A limb with a base comes to its values over its ramp and has them in every pass. A free period and a passage that its mass alone carries are not tested. The test is written and was never run, because no staging of an act is played before the whole engine stands. Run it in CI, then judge this section again.
 
 - satisfied: false
 

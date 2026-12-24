@@ -94,6 +94,6 @@ Places, touches, shares, period and count are parameters. The half turn between 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-In three passes a tip touches a table for the stated share and stays at a place for another one. The test is written and was never run, because no staging of an act is played before the whole engine stands. Run it in CI, then judge this section again.
+In three passes a tip touches a table for the stated share and stays at a place for another one, and it waits until an act that begins later does so. The test is written and was never run, because no staging of an act is played before the whole engine stands. Run it in CI, then judge this section again.
 
 - satisfied: false

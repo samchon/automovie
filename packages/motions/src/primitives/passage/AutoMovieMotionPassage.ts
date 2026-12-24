@@ -103,6 +103,13 @@ export namespace AutoMovieMotionPassage {
        */
       readonly contacts: readonly [ISteps.IStand, ...ISteps.IStand[]];
 
+      /**
+       * Whether nothing holds the end when the act begins. Its first swing then sets out with
+       * the act and each later one where the end let go. Otherwise its first contact begins with
+       * the act, or `beside` or a statement of the author holds it until its first swing.
+       */
+      readonly hangs: boolean;
+
       /** How its limb moves, where that is more than the contacts ask for. `null`, they decide alone. */
       readonly limb: ISteps.ILimb | null;
     }
@@ -162,9 +169,6 @@ export namespace AutoMovieMotionPassage {
    * Order, times and places of the contacts make the gait. Any number of ends and any
    * phases do. In a contact both sites face each other.
    *
-   * What an end does before its first contact is stated in `beside` or before the act. Where
-   * nothing is, its first swing may set out before the act.
-   *
    * @returns The act with the moments `begin` and `end`. Its passes are the cycle `pass`.
    */
   export function steps(props: ISteps): IAutoMovieStagingGroup {
@@ -175,11 +179,13 @@ export namespace AutoMovieMotionPassage {
         stated({
           type: "cycle" as const, id: "pass", from: at("begin"), until: { type: "passes" as const, count }, period, shift: shift ?? undefined,
           // A pass is a scope of its own, so what the author named lies one further out.
-          members: outward(ends).map(({ id, phase, symmetries, contacts, limb }: ISteps.IEnd) => stated({
+          members: outward(ends).map(({ id, phase, symmetries, contacts, limb, hangs }: ISteps.IEnd) => stated({
             phase, symmetries,
             statements: located(location, [
               ...(contacts.every(({ from, to }: ISteps.IStand): boolean => from <= 1 && to <= 1) ? [] : [after(passedBy(id), edge("pass", "end"), 0)]),
-              ...contacts.map((stand: ISteps.IStand, index: number): StatementDraft => standing(id, index, stand)),
+              // The first pass has none before it, and then this edge is the begin of the act.
+              ...contacts.map((stand: ISteps.IStand, index: number): StatementDraft =>
+                standing(id, index, stand, hangs && index === 0 ? edge(`${id}${contacts.length - 1}`, "end", -1) : null)),
               ...(limb === null ? [] : [swung(id, limb)]),
             ]),
           })),
@@ -359,8 +365,9 @@ export namespace AutoMovieMotionPassage {
     });
   }
 
-  function standing(end: string, index: number, { from, to, a, b, ...join }: ISteps.IStand): StatementDraft {
-    return joined(`${end}${index}`, during(shareOf("pass", from, passedBy(end)), shareOf("pass", to, passedBy(end))), a, facing(b), join);
+  function standing(end: string, index: number, { from, to, a, b, ...join }: ISteps.IStand, leaves: IAutoMovieInstantReference | null): StatementDraft {
+    return joined(`${end}${index}`, during(shareOf("pass", from, passedBy(end)), shareOf("pass", to, passedBy(end))), a, facing(b),
+      leaves === null ? join : { ...join, begin: approached(join.begin, leaves) });
   }
 
   /** Id of the instant at which the present pass of an end is over. All ends share one scope. */

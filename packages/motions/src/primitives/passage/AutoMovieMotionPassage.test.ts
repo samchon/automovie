@@ -32,7 +32,7 @@ describe("A body that goes from place to place", (): void => {
   test.each([2, 4, 6])("%d ends take turns at their places while the body goes evenly", (legs): void => {
     const hips: readonly IAutoMovieVector3[] = walkerHips(legs);
     const ends = hips.map((hip, leg) => ({
-      id: `leg${leg}`, phase: leg / legs, limb: null,
+      id: `leg${leg}`, phase: leg / legs, limb: null, hangs: leg > 0 && leg / legs + STANCE <= 1,
       contacts: [{ a: spot(hip.x, footfall(hip, leg / legs, 0)), b: onPart("walker", `foot${leg}`), from: 0, to: STANCE, begin: { over: 0, clear: 0.03 }, end: { over: 0, clear: 0.03 } }] as const,
     }));
     const [first, ...others] = ends;
@@ -76,7 +76,7 @@ describe("A body that goes from place to place", (): void => {
       statements: [AutoMovieMotionPassage.steps({
         id: "taps", location, from: STAGE_START, period: { least: 1, most: 1 }, count: 3, balanced: [], shift: null, beside: [], carrier: null,
         ends: [{
-          id: "tip", phase: 0, limb: null,
+          id: "tip", phase: 0, limb: null, hangs: true,
           contacts: [{
             a: onPart("table", "top"), b: onPart("arm", "tip"), from: 0.8, to: 1.2, begin: { over: 0, clear: 0.03 }, end: { over: 0, clear: 0.03 },
             hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
@@ -89,6 +89,29 @@ describe("A body that goes from place to place", (): void => {
     for (const second of [1.5, 2.5]) assert.ok(played.frame("arm", "tip", second).position.y > place.y + 0.005, `the tip is lifted at ${second}`);
   });
 
+  test("an end that hangs sets out with the act, and later where it let go", (): void => {
+    const place: IAutoMovieVector3 = { x: 0, y: 0.6, z: 0.65 };
+    const table: IAutoMovieStagingBody = placeBox({ id: "table", half: { x: 0.4, y: 0.3, z: 0.2 }, mass: null, at: { ...place, y: 0.3 } });
+    const played = playActs({
+      seconds: 2.6, bodies: [table, placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0, z: 0 } })],
+      statements: [AutoMovieMotionPassage.steps({
+        id: "taps", location, from: { ...STAGE_START, offset: 0.6 }, period: { least: 1, most: 1 }, count: 2, balanced: [], shift: null, beside: [], carrier: null,
+        ends: [{
+          id: "tip", phase: 0, limb: null, hangs: true,
+          contacts: [{
+            a: onPart("table", "top"), b: onPart("arm", "tip"), from: 0.5, to: 0.7, begin: { over: 0, clear: 0.03 }, end: { over: 0, clear: 0.03 },
+            hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+          }],
+        }],
+      })],
+    });
+    const tip = (second: number): IAutoMovieVector3 => played.frame("arm", "tip", second).position;
+    for (const second of [0.2, 0.4, 0.6]) assertNear(distanceOf(tip(second), tip(0)), 0, `it waits at ${second}`, 1e-6);
+    assert.ok(distanceOf(tip(0.85), tip(0)) > 0.02, "it is on its way in the middle of the first swing");
+    for (const second of [1.1, 1.2, 1.29, 2.1, 2.2, 2.29]) assertNear(distanceOf(tip(second), place), 0, `tip at ${second}`);
+    assert.ok(tip(1.7).y > place.y + 0.005, "it is lifted in the middle of the second swing");
+  });
+
   test("a limb comes to its values over a ramp and has them in every pass", (): void => {
     // The tip meets the table in the pose that the arm has but for its turn, so the contact corrects nothing.
     const { y, z } = reacherTip(0.5, { turn: 20, lift: 40, bend: -80 });
@@ -99,7 +122,7 @@ describe("A body that goes from place to place", (): void => {
       statements: [AutoMovieMotionPassage.steps({
         id: "taps", location, from: STAGE_START, period: { least: 1, most: 1 }, count: 3, balanced: [], shift: null, beside: [], carrier: null,
         ends: [{
-          id: "tip", phase: 0, limb: { body: "arm", pace: { type: "keyed" }, ramp: 0.3, keys: [{ share: 0, values }, { share: 1, values }] },
+          id: "tip", phase: 0, hangs: true, limb: { body: "arm", pace: { type: "keyed" }, ramp: 0.3, keys: [{ share: 0, values }, { share: 1, values }] },
           contacts: [{
             a: onPart("table", "top"), b: onPart("arm", "tip"), from: 0.5, to: 0.7, begin: { over: 0, clear: 0.03 }, end: { over: 0, clear: 0.03 },
             // The place across is open, so nothing but the base says how far the arm is turned.

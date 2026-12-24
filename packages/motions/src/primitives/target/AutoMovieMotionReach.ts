@@ -18,6 +18,7 @@ import { OPEN_TURNS } from "../../internal/statement/OPEN_TURNS";
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
 import { act } from "../../internal/statement/act";
 import { after } from "../../internal/statement/after";
+import { approached } from "../../internal/statement/approached";
 import { at } from "../../internal/statement/at";
 import { based } from "../../internal/statement/based";
 import { borne } from "../../internal/statement/borne";
@@ -184,8 +185,22 @@ export namespace AutoMovieMotionReach {
     readonly count: number;
   }
   export namespace IRepeat {
+    /** When an end leaves for what it does in the pass. */
+    export interface ILeaves {
+      /**
+       * Share of the pass before at which the end sets out, not before what holds it there lets
+       * go. The first pass has none before it, so there the end sets out with the act. State it
+       * for the first thing that an end does in a pass. `null`, it sets out where a statement
+       * last decided it, and where none did before the act, it may set out before the act.
+       *
+       * @minimum 0
+       * @maximum 1
+       */
+      readonly sets: number | null;
+    }
+
     /** One place in the pass. */
-    export interface IPlace extends ITarget {
+    export interface IPlace extends ITarget, ILeaves {
       /**
        * Share of the pass at which the end is there.
        *
@@ -204,7 +219,7 @@ export namespace AutoMovieMotionReach {
     }
 
     /** One contact in the pass. Both sites face each other. */
-    export interface ITouch extends IAutoMovieMotionJoin {
+    export interface ITouch extends IAutoMovieMotionJoin, ILeaves {
       /**
        * Share of the pass at which it begins.
        *
@@ -227,9 +242,6 @@ export namespace AutoMovieMotionReach {
    * Lead ends through places in every pass of a rhythm: hammering, sawing, stirring,
    * wiping, pecking.
    *
-   * State before the act what leads the ends until then. Where nothing does, the way to the
-   * first place may set out before the act.
-   *
    * @returns The act with the moments `begin` and `end`. Its passes are the cycle `pass`.
    */
   export function repeat(props: IRepeat): IAutoMovieStagingGroup {
@@ -237,6 +249,9 @@ export namespace AutoMovieMotionReach {
     return act(props, ({ places, touches, period, count }) => {
       // Every share lies in the present pass, so no moment behind it is asked for.
       const share = (value: number): IAutoMovieInstantReference => shareOf("pass", value, "pass");
+      const sets = (id: string, value: number | null): readonly StatementDraft[] => (value === null ? [] : [after(id, share(value), 0)]);
+      // Where no pass was before, this moment is the begin of the act.
+      const before = (id: string): IAutoMovieInstantReference => ({ type: "instant", id, later: -1 });
       return {
         moments: [after("end", edge("way/pass", "end"), 0)],
         way: [{
@@ -245,10 +260,14 @@ export namespace AutoMovieMotionReach {
             phase: 0,
             // A pass is a scope of its own, so what the author named lies one further out.
             statements: located(location, [
-              ...outward(places).map(({ share: from, until, ...target }: IRepeat.IPlace, index: number): StatementDraft =>
-                wish(`place${index}`, until === undefined ? share(from) : during(share(from), share(until)), target)),
-              ...outward(touches).map(({ from, to, a, b, ...join }: IRepeat.ITouch, index: number): StatementDraft =>
-                joined(`touch${index}`, during(share(from), share(to)), a, facing(b), join)),
+              ...outward(places).flatMap(({ share: from, until, sets: leaves, ...target }: IRepeat.IPlace, index: number): readonly StatementDraft[] => [
+                ...sets(`placeSets${index}`, leaves),
+                wish(`place${index}`, until === undefined ? share(from) : during(share(from), share(until)), target, leaves === null ? undefined : before(`placeSets${index}`)),
+              ]),
+              ...outward(touches).flatMap(({ from, to, sets: leaves, a, b, ...join }: IRepeat.ITouch, index: number): readonly StatementDraft[] => [
+                ...sets(`touchSets${index}`, leaves),
+                joined(`touch${index}`, during(share(from), share(to)), a, facing(b), leaves === null ? join : { ...join, begin: approached(join.begin, before(`touchSets${index}`)) }),
+              ]),
             ]),
           }],
         }],

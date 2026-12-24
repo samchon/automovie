@@ -134,17 +134,20 @@ describe("An end that comes to targets", (): void => {
     assert.ok(step / 0.01 > 0.05, `it stands still at the middle target: ${step / 0.01} m/s`);
   });
 
-  test("every pass goes through the same places and touches for the same share", (): void => {
+  test.each([0, 0.6])("every pass goes through the same places and touches for the same share, and the first one sets out with the act, at %d s", (begin): void => {
     const [side, down]: readonly [IAutoMovieVector3, IAutoMovieVector3] = [{ x: 0.2, y: 0.85, z: 0.55 }, { x: 0, y: 0.6, z: 0.65 }];
     const played = playActs({
       seconds: 4, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), placeBox({ id: "table", half: { x: 0.4, y: 0.3, z: 0.2 }, mass: null, at: { ...down, y: 0.3 } })],
       statements: [AutoMovieMotionReach.repeat({
-        id: "taps", location, from: STAGE_START, period: { least: 1, most: 1 }, count: 3, places: [{ end: tip, target: worldAt(side), share: 0.9, until: 1 }],
-        touches: [{ a: onPart("table", "top"), b: tip, hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } }, from: 0.4, to: 0.6, begin: { over: 0, clear: 0.02 }, end: { over: 0, clear: 0.02 } }],
+        id: "taps", location, from: { ...STAGE_START, offset: begin }, period: { least: 1, most: 1 }, count: 3, places: [{ end: tip, target: worldAt(side), share: 0.9, until: 1, sets: null }],
+        touches: [{ a: onPart("table", "top"), b: tip, hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } }, from: 0.4, to: 0.6, sets: 1, begin: { over: 0, clear: 0.02 }, end: { over: 0, clear: 0.02 } }],
       })],
     });
-    assertNear(played.second("taps/end"), 3, "end");
-    for (const pass of [0, 1, 2]) {
+    assertNear(played.second("taps/end"), begin + 3, "end");
+    const first: IAutoMovieVector3 = played.frame("arm", "tip", 0).position;
+    for (const share of [0.3, 0.7, 1]) assertNear(distanceOf(played.frame("arm", "tip", share * begin).position, first), 0, `it waits at ${share * begin}`, 1e-6);
+    assert.ok(distanceOf(played.frame("arm", "tip", begin + 0.2).position, first) > 0.02, "it is on its way in the middle of the first one");
+    for (const pass of [begin, begin + 1, begin + 2]) {
       for (const share of [0.4, 0.5, 0.6]) assertNear(distanceOf(played.frame("arm", "tip", pass + share, "left").position, down), 0, `touch at ${pass + share}`);
       for (const share of [0.9, 0.95, 1]) assertNear(distanceOf(played.frame("arm", "tip", pass + share, "left").position, side), 0, `place at ${pass + share}`);
     }
