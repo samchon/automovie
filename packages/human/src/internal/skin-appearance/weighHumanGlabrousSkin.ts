@@ -1,3 +1,4 @@
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMeshSkin,
   IAutoMovieResolvedBone,
@@ -111,8 +112,9 @@ export function weighHumanGlabrousSkin(
       if (axis === null) continue;
       facing = (nx * axis[0] + ny * axis[1] + nz * axis[2]) / length;
     }
-    const weight: number = smoothstep(0, 1, bestSum) *
-      smoothstep(-0.35, 0.65, facing);
+    const weight: number =
+      AutoMovieGeometryUnitStepOperations.smoothstepBetween(0, 1, bestSum) *
+      AutoMovieGeometryUnitStepOperations.smoothstepBetween(-0.35, 0.65, facing);
     if (weight > 0) {
       vertices.push(v);
       weights.push(weight);
@@ -156,10 +158,4 @@ function palm(
   ];
   const length: number = Math.hypot(n[0], n[1], n[2]);
   return length > 0 ? [n[0] / length, n[1] / length, n[2] / length] : null;
-}
-
-/** Hermite smoothstep from `a` to `b`. */
-function smoothstep(a: number, b: number, x: number): number {
-  const t: number = Math.max(0, Math.min(1, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
 }

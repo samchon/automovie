@@ -1,5 +1,8 @@
 import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
   AutoMovieGeometrySkinning,
+  AutoMovieGeometryUnitStepOperations,
   AutoMovieGeometryRigOperations as Rig,
 } from "@automovie/geometry";
 import type {
@@ -16,11 +19,11 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
   IAutoMovieTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
-import { humanEyelidPrepareSmoothstep } from "../head/eyelid/humanEyelidPrepareSmoothstep";
 import { HUMAN_LEAST_SHIFT } from "../skin-rig/HUMAN_LEAST_SHIFT";
 import { HUMAN_EYE_TURN } from "./HUMAN_EYE_TURN";
 import { HUMAN_LID_KEYS } from "./HUMAN_LID_KEYS";
@@ -33,7 +36,6 @@ import type { IHumanLidSample } from "./IHumanLidSample";
 import type { IHumanLidShift } from "./IHumanLidShift";
 import type { IHumanLidSurface } from "./IHumanLidSurface";
 import type { IHumanLidTargetInput } from "./IHumanLidTargetInput";
-import { blendHumanSkinMotions } from "./blendHumanSkinMotions";
 import { listHumanLidKeyRows } from "./listHumanLidKeyRows";
 
 /**
@@ -112,8 +114,15 @@ export function prepareHumanLidTargets(
   const shareSlot: Int32Array = new Int32Array(vertexCount).fill(-1);
   const nearMask: Uint8Array = new Uint8Array(vertexCount);
   const faceWeight: Float64Array = new Float64Array(vertexCount).fill(1);
-  const still: ReturnType<typeof blendHumanSkinMotions> =
-    blendHumanSkinMotions([], []);
+  const still: ILidMotion = prepareMotion(STILL);
+  /** The rest place of a vertex. */
+  function restOf(v: number): IAutoMovieVector3 {
+    return {
+      x: positions[3 * v]!,
+      y: positions[3 * v + 1]!,
+      z: positions[3 * v + 2]!,
+    };
+  }
   const carriedByName: Map<string, IAutoMovieMeshMorphTarget> = new Map();
   for (const t of input.carried) carriedByName.set(t.name, t);
 
@@ -149,8 +158,8 @@ export function prepareHumanLidTargets(
     // Only a vertex in the deforming band needs its clearance at every key.
     // Store near vertices in flat typed arrays and deduplicate unique
     // (upper, lower) helper weight pairs once per eye to avoid per-key Sets/Maps.
-    const fade: (gap: number) => number =
-      humanEyelidPrepareSmoothstep(INNER, HUMAN_LID_OUTER);
+    const fade = (gap: number): number =>
+      AutoMovieGeometryUnitStepOperations.smoothstepBetween(INNER, HUMAN_LID_OUTER, gap);
     const nearVertsList: number[] = [];
     const nearGapList: number[] = [];
     const nearConformList: number[] = [];
@@ -206,10 +215,8 @@ export function prepareHumanLidTargets(
     const uniqueCount: number = uniqueUpperList.length;
     const uniqueUpper: Float64Array = Float64Array.from(uniqueUpperList);
     const uniqueLower: Float64Array = Float64Array.from(uniqueLowerList);
-    type Blends = ReturnType<typeof blendHumanSkinMotions>[];
-    const uniqueBlends: Blends = new Array<Blends[number]>(uniqueCount);
-    const wantedBlends: Blends = new Array<Blends[number]>(uniqueCount);
-    const pairScratch: [number, number] = [0, 0];
+    const uniqueBlends: ILidMotion[] = new Array<ILidMotion>(uniqueCount);
+    const wantedBlends: ILidMotion[] = new Array<ILidMotion>(uniqueCount);
     // Pre-allocate reusable per-eye sample objects and Map so `store()` avoids
     // reallocating thousands of `{ point, posed }` objects on every pose key.
     const samples: Map<number, IHumanLidSample> = new Map();
@@ -312,27 +319,19 @@ export function prepareHumanLidTargets(
       const eyePosed: IAutoMovieResolvedBone = input.resolve(placed).find(
         (b: IAutoMovieResolvedBone): boolean => b.bone === side.eye,
       )!;
-      const inverse: IAutoMovieQuaternion = multiply(
+      const inverse: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
         eyeRest.worldRotation,
-        conjugate(eyePosed.worldRotation),
+        AutoMovieGeometryQuaternion.inverse(eyePosed.worldRotation),
       );
-      const iqx: number = inverse.x;
-      const iqy: number = inverse.y;
-      const iqz: number = inverse.z;
-      const iqw: number = inverse.w;
+      const intoEye = (x: number, y: number, z: number): IAutoMovieVector3 =>
+        AutoMovieGeometryQuaternion.rotateVector(inverse, { x, y, z });
       let radius: IHumanGlobeRadius;
-      if (iqx === 0 && iqy === 0 && iqz === 0 && iqw === 1) {
+      if (inverse.x === 0 && inverse.y === 0 && inverse.z === 0 && inverse.w === 1) {
         radius = side.radius;
       } else {
         radius = (x: number, y: number, z: number): number => {
-          const tx: number = 2 * (iqy * z - iqz * y);
-          const ty: number = 2 * (iqz * x - iqx * z);
-          const tz: number = 2 * (iqx * y - iqy * x);
-          return side.radius(
-            x + iqw * tx + (iqy * tz - iqz * ty),
-            y + iqw * ty + (iqz * tx - iqx * tz),
-            z + iqw * tz + (iqx * ty - iqy * tx),
-          );
+          const p: IAutoMovieVector3 = intoEye(x, y, z);
+          return side.radius(p.x, p.y, p.z);
         };
         const baseBound: IHumanGlobeRadiusBound | undefined = side.radius.bound;
         if (baseBound !== undefined) {
@@ -346,46 +345,38 @@ export function prepareHumanLidTargets(
               qy: number,
               qz: number,
             ): number {
-              const tpx: number = 2 * (iqy * pz - iqz * py);
-              const tpy: number = 2 * (iqz * px - iqx * pz);
-              const tpz: number = 2 * (iqx * py - iqy * px);
-              const tqx: number = 2 * (iqy * qz - iqz * qy);
-              const tqy: number = 2 * (iqz * qx - iqx * qz);
-              const tqz: number = 2 * (iqx * qy - iqy * qx);
-              return baseBound.maxAlongSegment(
-                px + iqw * tpx + (iqy * tpz - iqz * tpy),
-                py + iqw * tpy + (iqz * tpx - iqx * tpz),
-                pz + iqw * tpz + (iqx * tpy - iqy * tpx),
-                qx + iqw * tqx + (iqy * tqz - iqz * tqy),
-                qy + iqw * tqy + (iqz * tqx - iqx * tqz),
-                qz + iqw * tqz + (iqx * tqy - iqy * tqx),
-              );
+              const p: IAutoMovieVector3 = intoEye(px, py, pz);
+              const q: IAutoMovieVector3 = intoEye(qx, qy, qz);
+              return baseBound.maxAlongSegment(p.x, p.y, p.z, q.x, q.y, q.z);
             },
           };
           Object.assign(radius, { bound });
         }
       }
-      const turn = (pose: IAutoMoviePose, blends: Blends): void => {
+      const turn = (pose: IAutoMoviePose, blends: ILidMotion[]): void => {
         const posedLocals: ReturnType<typeof locals> = locals(pose);
-        const motions: IHumanRigidMotion[] = [
+        const motions: IAutoMovieRigidTransform[] = [
+          STILL,
           motionOf(input.head, eyeRest, posedLocals[upperIndex]!),
           motionOf(input.head, eyeRest, posedLocals[lowerIndex]!),
         ];
         for (let u: number = 0; u < uniqueCount; ++u) {
-          pairScratch[0] = uniqueUpper[u]!;
-          pairScratch[1] = uniqueLower[u]!;
-          blends[u] = blendHumanSkinMotions(motions, pairScratch);
+          const upper: number = uniqueUpper[u]!;
+          const lower: number = uniqueLower[u]!;
+          blends[u] = prepareMotion(
+            AutoMovieGeometryRigidTransform.blend(motions, [1 - upper - lower, upper, lower]),
+          );
         }
       };
       turn(placed, uniqueBlends);
       // The lids take their shape where `wanted` turns them. The placed joints
       // carry the shift there.
-      const shaped: Blends = wanted === placed ? uniqueBlends : wantedBlends;
+      const shaped: ILidMotion[] = wanted === placed ? uniqueBlends : wantedBlends;
       if (shaped === wantedBlends) turn(wanted, wantedBlends);
       function blendAt(
         v: number,
-        blends: Blends = uniqueBlends,
-      ): Blends[number] {
+        blends: ILidMotion[] = uniqueBlends,
+      ): ILidMotion {
         const slot: number = shareSlot[v]!;
         return slot >= 0 ? blends[shareToUnique[slot]!]! : still;
       }
@@ -444,18 +435,13 @@ export function prepareHumanLidTargets(
       const closing: number = upperAngle - lowerAngle;
       // The joint stop's signed sum can differ by roundoff in degrees.
       const closed: boolean = closing >= side.contact - 1e-10;
-      const rest: number[] = [0, 0, 0];
-      const posed: number[] = [0, 0, 0];
       for (let ni: number = 0; ni < nearCount; ++ni) {
         const v: number = nearVerts[ni]!;
-        const vOff: number = 3 * v;
-        rest[0] = positions[vOff]!;
-        rest[1] = positions[vOff + 1]!;
-        rest[2] = positions[vOff + 2]!;
-        blendAt(v, shaped).apply(rest, posed);
-        let sx: number = posed[0]! - cx;
-        let sy: number = posed[1]! - cy;
-        let sz: number = posed[2]! - cz;
+        const rest: IAutoMovieVector3 = restOf(v);
+        const posed: IAutoMovieVector3 = blendAt(v, shaped).place(rest);
+        let sx: number = posed.x - cx;
+        let sy: number = posed.y - cy;
+        let sz: number = posed.z - cz;
         const gap: number = nearGap[ni]!;
         const c: number = nearConform[ni]!;
         if (nearRadial[ni] === 1) {
@@ -477,7 +463,10 @@ export function prepareHumanLidTargets(
         entry.point[0] = sx;
         entry.point[1] = sy;
         entry.point[2] = sz;
-        blendAt(v).apply(rest, entry.posed);
+        const placedAt: IAutoMovieVector3 = blendAt(v).place(rest);
+        entry.posed[0] = placedAt.x;
+        entry.posed[1] = placedAt.y;
+        entry.posed[2] = placedAt.z;
       }
       extraSampleVerts.length = 0;
       // Beyond the band the face follows its channel, and lids that take their
@@ -489,26 +478,22 @@ export function prepareHumanLidTargets(
         for (const v of beyond) {
           if (nearMask[v] === 1) continue;
           const delta: AutoMovieVector3Tuple = faceShift?.get(v) ?? [0, 0, 0];
-          const vOff: number = 3 * v;
-          rest[0] = positions[vOff]!;
-          rest[1] = positions[vOff + 1]!;
-          rest[2] = positions[vOff + 2]!;
-          blendAt(v, shaped).apply(rest, posed);
-          const origin: [number, number, number] = [0, 0, 0];
-          blendAt(v).apply(rest, origin);
+          const rest: IAutoMovieVector3 = restOf(v);
+          const posed: IAutoMovieVector3 = blendAt(v, shaped).place(rest);
+          const origin: IAutoMovieVector3 = blendAt(v).place(rest);
           const sSlot: number = shareSlot[v]!;
           extraSampleVerts.push(v);
           samples.set(v, {
             point: [
-              posed[0]! - cx + faceScale * delta[0],
-              posed[1]! - cy + faceScale * delta[1],
-              posed[2]! - cz + faceScale * delta[2],
+              posed.x - cx + faceScale * delta[0],
+              posed.y - cy + faceScale * delta[1],
+              posed.z - cz + faceScale * delta[2],
             ],
             upper: sSlot >= 0 ? shareUpper[sSlot]! : 0,
             lower: sSlot >= 0 ? shareLower[sSlot]! : 0,
             gap: Infinity,
             conform: 0,
-            posed: origin,
+            posed: [origin.x, origin.y, origin.z],
           });
         }
       }
@@ -524,21 +509,20 @@ export function prepareHumanLidTargets(
       }
 
       const moved: number[] = [];
-      const back: number[] = [0, 0, 0];
-      const deltaIn: [number, number, number] = [0, 0, 0];
       const hasDirect: boolean = direct.size > 0;
       for (const [v, sample] of samples) {
         const [x, y, z]: AutoMovieVector3Tuple = sample.point;
         const [px, py, pz]: AutoMovieVector3Tuple = sample.posed;
-        deltaIn[0] = cx + x - px;
-        deltaIn[1] = cy + y - py;
-        deltaIn[2] = cz + z - pz;
-        blendAt(v).solve(deltaIn, back);
+        const back: IAutoMovieVector3 = blendAt(v).back({
+          x: cx + x - px,
+          y: cy + y - py,
+          z: cz + z - pz,
+        });
         if (priorMark[v] === 1) {
           const vOff: number = 3 * v;
-          back[0] = back[0]! - priorPos[vOff]!;
-          back[1] = back[1]! - priorPos[vOff + 1]!;
-          back[2] = back[2]! - priorPos[vOff + 2]!;
+          back.x -= priorPos[vOff]!;
+          back.y -= priorPos[vOff + 1]!;
+          back.z -= priorPos[vOff + 2]!;
         }
         // Only vertices inside `surface.vertices` had `direct` incorporated by
         // `surface.project`. Vertices outside `surface` only carry `faceShift`
@@ -548,22 +532,22 @@ export function prepareHumanLidTargets(
           const directShift: AutoMovieVector3Tuple | undefined =
             direct.get(v)?.position;
           if (directShift !== undefined) {
-            back[0] = back[0]! - directShift[0];
-            back[1] = back[1]! - directShift[1];
-            back[2] = back[2]! - directShift[2];
+            back.x -= directShift[0];
+            back.y -= directShift[1];
+            back.z -= directShift[2];
           }
         }
         // Keep both sides of the projected margin to a nanometre. The
         // carried face outside the band uses MPFB2's sparse cutoff.
         if (
-          Math.hypot(back[0]!, back[1]!, back[2]!) <=
+          Math.hypot(back.x, back.y, back.z) <=
           (sample.conform === 1 || inSurfaceMask[v] === 1 ? 1e-9 : HUMAN_LEAST_SHIFT)
         )
           continue;
         const vOff: number = 3 * v;
-        shift[vOff] = back[0]!;
-        shift[vOff + 1] = back[1]!;
-        shift[vOff + 2] = back[2]!;
+        shift[vOff] = back.x;
+        shift[vOff + 1] = back.y;
+        shift[vOff + 2] = back.z;
         moved.push(v);
       }
       for (let ei: number = 0; ei < extraSampleVerts.length; ++ei)
@@ -589,25 +573,14 @@ export function prepareHumanLidTargets(
           const faceShiftPos: AutoMovieVector3Tuple | undefined = hasDirect
             ? direct.get(v)?.position
             : undefined;
-          rest[0] =
-            positions[vOff]! +
-            shift[vOff]! +
-            priorPos[vOff]! +
-            (faceShiftPos?.[0] ?? 0);
-          rest[1] =
-            positions[vOff + 1]! +
-            shift[vOff + 1]! +
-            priorPos[vOff + 1]! +
-            (faceShiftPos?.[1] ?? 0);
-          rest[2] =
-            positions[vOff + 2]! +
-            shift[vOff + 2]! +
-            priorPos[vOff + 2]! +
-            (faceShiftPos?.[2] ?? 0);
-          blendAt(v).apply(rest, out);
+          const rest: IAutoMovieVector3 = restOf(v);
+          rest.x += shift[vOff]! + priorPos[vOff]! + (faceShiftPos?.[0] ?? 0);
+          rest.y += shift[vOff + 1]! + priorPos[vOff + 1]! + (faceShiftPos?.[1] ?? 0);
+          rest.z += shift[vOff + 2]! + priorPos[vOff + 2]! + (faceShiftPos?.[2] ?? 0);
+          write(blendAt(v).place(rest), out);
         },
         back: (v: number, normal: readonly number[], out: number[]): void =>
-          blendAt(v).solve(normal, out),
+          write(blendAt(v).back({ x: normal[0]!, y: normal[1]!, z: normal[2]! }), out),
       });
       const storedIndices: readonly number[] = stored.indices;
       const storedNormals: number[] = stored.normals;
@@ -967,72 +940,45 @@ function hat(
   return { points };
 }
 
-/** A helper's world motion from its rest local frame to a posed one under a still head. */
+/** A helper's world motion from its rest frame to a posed local one under a still head. */
 function motionOf(
   head: IAutoMovieResolvedBone,
   rest: IAutoMovieResolvedBone,
-  posed: IAutoMovieTransform,
-): IHumanRigidMotion {
-  function place(local: IAutoMovieTransform): AutoMovieVector3Tuple {
-    const offset: AutoMovieVector3Tuple = [0, 0, 0];
-    rotate(
-      head.worldRotation,
-      [local.translation.x, local.translation.y, local.translation.z],
-      offset,
-    );
-    return [
-      head.worldPosition.x + offset[0],
-      head.worldPosition.y + offset[1],
-      head.worldPosition.z + offset[2],
-    ];
-  }
-  const from: AutoMovieVector3Tuple = [
-    rest.worldPosition.x,
-    rest.worldPosition.y,
-    rest.worldPosition.z,
-  ];
-  const to: AutoMovieVector3Tuple = place(posed);
-  const turn: IAutoMovieQuaternion = multiply(
-    multiply(head.worldRotation, posed.rotation),
-    conjugate(rest.worldRotation),
+  { translation: position, rotation }: IAutoMovieTransform,
+): IAutoMovieRigidTransform {
+  const frame: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform
+    .prepareCompose(AutoMovieGeometryRigidTransform.bone(head))({ position, rotation });
+  return AutoMovieGeometryRigidTransform.prepareCompose(frame)(
+    AutoMovieGeometryRigidTransform.inverse(AutoMovieGeometryRigidTransform.bone(rest)),
   );
-  const turned: number[] = [0, 0, 0];
-  rotate(turn, from, turned);
+}
+
+/** How the lids' joints carry one vertex. */
+interface ILidMotion {
+  /** The posed place of a rest point. */
+  place: (point: IAutoMovieVector3) => IAutoMovieVector3;
+
+  /** A posed direction as it is at rest, in a record of its own. */
+  back: (direction: IAutoMovieVector3) => IAutoMovieVector3;
+}
+
+function prepareMotion(frame: IAutoMovieRigidTransform): ILidMotion {
   return {
-    rotation: [turn.x, turn.y, turn.z, turn.w],
-    translation: [to[0] - turned[0]!, to[1] - turned[1]!, to[2] - turned[2]!],
+    place: AutoMovieGeometryRigidTransform.preparePoint(frame),
+    back: AutoMovieGeometryRigidTransform.prepareLocalDirection(frame),
   };
 }
 
-/** Turn a vector by a unit quaternion into `out`. */
-function rotate(
-  q: IAutoMovieQuaternion,
-  p: readonly number[],
-  out: number[],
-): void {
-  const tx: number = 2 * (q.y * p[2]! - q.z * p[1]!);
-  const ty: number = 2 * (q.z * p[0]! - q.x * p[2]!);
-  const tz: number = 2 * (q.x * p[1]! - q.y * p[0]!);
-  out[0] = p[0]! + q.w * tx + (q.y * tz - q.z * ty);
-  out[1] = p[1]! + q.w * ty + (q.z * tx - q.x * tz);
-  out[2] = p[2]! + q.w * tz + (q.x * ty - q.y * tx);
+function write({ x, y, z }: IAutoMovieVector3, out: number[]): void {
+  out[0] = x;
+  out[1] = y;
+  out[2] = z;
 }
 
-function multiply(
-  a: IAutoMovieQuaternion,
-  b: IAutoMovieQuaternion,
-): IAutoMovieQuaternion {
-  return {
-    x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
-    y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
-    z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
-    w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
-  };
-}
-
-function conjugate(q: IAutoMovieQuaternion): IAutoMovieQuaternion {
-  return { x: -q.x, y: -q.y, z: -q.z, w: q.w };
-}
+const STILL: IAutoMovieRigidTransform = {
+  position: { x: 0, y: 0, z: 0 },
+  rotation: { x: 0, y: 0, z: 0, w: 1 },
+};
 
 /**
  * ESTIMATE: the thickness of a lid over the globe, metres, within which a vertex

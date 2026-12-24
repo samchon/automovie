@@ -1,10 +1,10 @@
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 import type { AutoMovieSkinJoint } from "@automovie/interface";
 
 import type { IHumanTongueSection } from "../head/mouth-construction/IHumanTongueSection";
 import { readHumanTongueSection } from "../head/mouth-construction/readHumanTongueSection";
 import type { IHumanTongueLaw } from "./IHumanTongueLaw";
 import type { IHumanTongueRig } from "./IHumanTongueRig";
-import { smoothstep5 } from "./smoothstep5";
 import { swapSkinJointSide } from "./swapSkinJointSide";
 
 /**
@@ -53,7 +53,7 @@ export function prepareHumanTongueWeights(
       share,
     );
     const across: number = 1000 * point[2]!;
-    const edge: number = half === 0 ? 0 : smoothstep5(Math.abs(across) / half);
+    const edge: number = half === 0 ? 0 : AutoMovieGeometryUnitStepOperations.smootherstepClamped(Math.abs(across) / half);
     const weights: Map<AutoMovieSkinJoint, number> = new Map();
     const add = (joint: AutoMovieSkinJoint, weight: number): void => {
       if (weight > 0) weights.set(joint, weight);
@@ -73,7 +73,7 @@ export function prepareHumanTongueWeights(
       held = next;
     };
     for (const link of links) {
-      settle(smoothstep5((link.from - (1 - share)) / (link.from - link.to)));
+      settle(AutoMovieGeometryUnitStepOperations.smootherstepClamped((link.from - (1 - share)) / (link.from - link.to)));
       holder = link;
     }
     settle(0);

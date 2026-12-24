@@ -1,9 +1,11 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryUnitStepOperations,
+} from "@automovie/geometry";
 
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
 import type { IHumanOralTransfer } from "./IHumanOralTransfer";
 import type { IHumanOralTransferInput } from "./IHumanOralTransferInput";
-import { smoothstep5 } from "./smoothstep5";
 
 /**
  * Couple the skin and lining across the thickness of the lips and chin.
@@ -53,7 +55,7 @@ export function prepareHumanOralTransfer(
     if (outside >= reach) continue;
     row[v] = nodes.length;
     nodes.push(v);
-    blend.push(attached[v] ? 0 : smoothstep5(1 - outside / reach));
+    blend.push(attached[v] ? 0 : AutoMovieGeometryUnitStepOperations.smootherstepClamped(1 - outside / reach));
   }
   if (nodes.length === 0) return null;
   const area: Float64Array = new Float64Array(nodes.length);

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { HUMAN_SURFACE_PARTS } from "../skin-rig/HUMAN_SURFACE_PARTS";
@@ -86,12 +87,6 @@ export function prepareHumanLipWeight(
  */
 const EDGE: number = 0.00025;
 
-/** Hermite smoothstep from `a` to `b`. */
-function smoothstep(a: number, b: number, x: number): number {
-  const t: number = Math.max(0, Math.min(1, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-}
-
 /** Weigh by the signed frontal distance to the closed border, whose points are in millimetres. */
 function weighBorder(
   { upper, lower }: NonNullable<IHumanSkinAppearanceSkin["mouth"]["vermilion"]>,
@@ -124,7 +119,7 @@ function weighBorder(
       pz = qz;
     }
     const distance: number = Math.sqrt(square) / 1000;
-    return smoothstep(-EDGE, EDGE, inside ? distance : -distance);
+    return AutoMovieGeometryUnitStepOperations.smoothstepBetween(-EDGE, EDGE, inside ? distance : -distance);
   };
 }
 
@@ -250,7 +245,7 @@ function weighRim(
     const share: number = (place - centre) * invHalf;
     const height: number = (useTop ? heights0 : heights1) *
       Math.sqrt(Math.max(0, 1 - share * share));
-    return 1 - smoothstep(height - EDGE, height + EDGE, distance);
+    return 1 - AutoMovieGeometryUnitStepOperations.smoothstepBetween(height - EDGE, height + EDGE, distance);
   };
 }
 

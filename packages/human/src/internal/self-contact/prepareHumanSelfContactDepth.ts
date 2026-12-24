@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMeshQueryHierarchyOperations as Hierarchy } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMeshQueryHierarchyOperations as Hierarchy,
+  AutoMovieGeometryTriangleGeometryOperations as Triangle,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMeshQueryHierarchy,
   IAutoMovieVector3,
@@ -11,7 +14,6 @@ import type { IHumanSelfContactDepthQuery } from "./IHumanSelfContactDepthQuery"
 import type { IHumanSelfContactPocket } from "./IHumanSelfContactPocket";
 import type { IHumanSelfContactTopology } from "./IHumanSelfContactTopology";
 import { buildHumanContactBuckets } from "./buildHumanContactBuckets";
-import { closestHumanTrianglePoint } from "./closestHumanTrianglePoint";
 
 /**
  * Prepare the depth reading of self-contact: how deep the deepest vertex of
@@ -61,7 +63,38 @@ export function prepareHumanSelfContactDepth(
   const vertexCount: number = representatives.length;
   const seen: Int32Array = new Int32Array(vertexCount);
   let stamp: number = 0;
-  const closest: Float64Array = new Float64Array(6);
+  const share: Float64Array = new Float64Array(3);
+
+  /**
+   * Squared distance from a point to a triangle. `share` receives the
+   * barycentric weights of the triangle's nearest point.
+   */
+  function reachFace(
+    positions: ArrayLike<number>,
+    t: number,
+    px: number,
+    py: number,
+    pz: number,
+  ): number {
+    const a: number = 3 * indices[3 * t]!;
+    const b: number = 3 * indices[3 * t + 1]!;
+    const c: number = 3 * indices[3 * t + 2]!;
+    return Triangle.closestPointOnTriangle(
+      px,
+      py,
+      pz,
+      positions[a]!,
+      positions[a + 1]!,
+      positions[a + 2]!,
+      positions[b]!,
+      positions[b + 1]!,
+      positions[b + 2]!,
+      positions[c]!,
+      positions[c + 1]!,
+      positions[c + 2]!,
+      share,
+    );
+  }
 
   function adjacentVertex(corner: number, step: number): number {
     const slot: number = corner % 3;
@@ -227,15 +260,12 @@ export function prepareHumanSelfContactDepth(
       deepest = Math.max(
         deepest,
         Math.sqrt(
-          closestHumanTrianglePoint(
+          reachFace(
             positions,
-            indices[3 * o]!,
-            indices[3 * o + 1]!,
-            indices[3 * o + 2]!,
+            o,
             positions[3 * v]!,
             positions[3 * v + 1]!,
             positions[3 * v + 2]!,
-            closest,
           ),
         ),
       );
@@ -283,9 +313,6 @@ export function prepareHumanSelfContactDepth(
     let best2: number;
     let bestTriangle: number;
     let mask: number;
-    let bx: number;
-    let by: number;
-    let bz: number;
 
     // three-mesh-bvh closestPointToPoint visits the closer box first and
     // rechecks the other against the improved bound. Keep equal boxes
@@ -321,26 +348,20 @@ export function prepareHumanSelfContactDepth(
         )
           continue;
         for (const t of bucket.faces) {
-          const distance2: number = closestHumanTrianglePoint(
+          const distance2: number = reachFace(
             positions,
-            indices[3 * t]!,
-            indices[3 * t + 1]!,
-            indices[3 * t + 2]!,
+            t,
             point[0]!,
             point[1]!,
             point[2]!,
-            closest,
           );
           if (distance2 < best2 || (distance2 === best2 && t < bestTriangle)) {
             best2 = distance2;
             bestTriangle = t;
             mask =
-              (closest[3] === 0 ? 1 : 0) |
-              (closest[4] === 0 ? 2 : 0) |
-              (closest[5] === 0 ? 4 : 0);
-            bx = closest[0]!;
-            by = closest[1]!;
-            bz = closest[2]!;
+              (share[0] === 0 ? 1 : 0) |
+              (share[1] === 0 ? 2 : 0) |
+              (share[2] === 0 ? 4 : 0);
           }
         }
       }
@@ -360,8 +381,13 @@ export function prepareHumanSelfContactDepth(
       if (bestTriangle === -1) return Infinity;
       const normal: IAutoMovieVector3 | null = normalAt(bestTriangle, mask);
       if (!normal) return Infinity;
+      // The nearest point shares its feature with every corner that weighs in it,
+      // and the normal belongs to that feature.
+      const near: number = 3 * indices[3 * bestTriangle + (mask & 1 ? mask & 2 ? 2 : 1 : 0)]!;
       const side: number =
-        (px - bx) * normal.x + (py - by) * normal.y + (pz - bz) * normal.z;
+        (px - positions[near]!) * normal.x +
+        (py - positions[near + 1]!) * normal.y +
+        (pz - positions[near + 2]!) * normal.z;
       return side < 0 ? -Math.sqrt(best2) : Math.sqrt(best2);
     }
 

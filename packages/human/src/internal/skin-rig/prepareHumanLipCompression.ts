@@ -1,7 +1,7 @@
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 import type { IAutoMovieHumanOralAnatomy } from "@automovie/interface";
 
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
-import { smoothstep5 } from "./smoothstep5";
 
 /**
  * Limit the inner lip's retreat against the upper dental arch.
@@ -48,9 +48,9 @@ export function prepareHumanLipCompression(
     const retreat: number = gap - (x - envelope(z));
     if (retreat <= 0) return 0;
     const weight: number =
-      smoothstep5((y - start) / margin) *
-      smoothstep5((ceiling - y) / margin) *
-      smoothstep5((width - Math.abs(z)) / margin);
+      AutoMovieGeometryUnitStepOperations.smootherstepClamped((y - start) / margin) *
+      AutoMovieGeometryUnitStepOperations.smootherstepClamped((ceiling - y) / margin) *
+      AutoMovieGeometryUnitStepOperations.smootherstepClamped((width - Math.abs(z)) / margin);
     return weight * retreat * (1 - gap / Math.hypot(gap, retreat));
   };
 }

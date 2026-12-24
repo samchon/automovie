@@ -1,6 +1,5 @@
-import { AutoMovieGeometryEnvelope } from "@automovie/geometry";
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 
-import { humanEyelidPrepareSmoothstep } from "../head/eyelid/humanEyelidPrepareSmoothstep";
 import type { IHumanLidPoint } from "./IHumanLidPoint";
 
 /**
@@ -25,10 +24,8 @@ export function prepareHumanLidTurn(
   first: IHumanLidPoint,
   last: IHumanLidPoint,
 ): (z: number) => number {
-  const smooth: (ratio: number) => number = AutoMovieGeometryEnvelope.prepareSmooth();
-  const negative: (z: number) => number =
-    humanEyelidPrepareSmoothstep(Math.sin(first.latitude), 0, smooth);
-  const positive: (z: number) => number =
-    humanEyelidPrepareSmoothstep(Math.sin(last.latitude), 0, smooth);
-  return (z: number): number => z < 0 ? negative(z) : positive(z);
+  const negative: number = Math.sin(first.latitude);
+  const positive: number = Math.sin(last.latitude);
+  return (z: number): number =>
+    AutoMovieGeometryUnitStepOperations.smoothstepBetween(z < 0 ? negative : positive, 0, z);
 }

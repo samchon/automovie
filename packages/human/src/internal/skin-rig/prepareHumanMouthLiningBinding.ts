@@ -1,3 +1,4 @@
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 import type {
   IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanToothPlacement,
@@ -7,7 +8,6 @@ import { HUMAN_MOUTH_PRIOR_GINGIVA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
 import { HUMAN_MOUTH_FLOOR } from "./HUMAN_MOUTH_FLOOR";
 import { prepareHumanOcclusalHeight } from "./prepareHumanOcclusalHeight";
-import { smoothstep5 } from "./smoothstep5";
 
 /**
  * Prepare where a point of the mouth's lining is bound.
@@ -96,7 +96,7 @@ export function prepareHumanMouthLiningBinding(
     const bed: number =
       soft === 1
         ? 1
-        : 1 - smoothstep5(bedDistance(lowerTeeth, px, py, z) / fade);
+        : 1 - AutoMovieGeometryUnitStepOperations.smootherstepClamped(bedDistance(lowerTeeth, px, py, z) / fade);
     return {
       share: soft + bed * (1 - soft),
       bound:

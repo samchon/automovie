@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
 import type {
   AutoMovieBodyHelperBone,
   AutoMovieHumanoidBone,
@@ -10,7 +13,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { segmentFrameToQuaternion } from "../skin-rig/segmentFrameToQuaternion";
 import { HUMAN_TWIST_SEGMENTS } from "./HUMAN_TWIST_SEGMENTS";
 import type { IHumanTwistSegment } from "./IHumanTwistSegment";
 
@@ -120,7 +122,12 @@ function alignSpan(span: AutoMovieVector3Tuple): IAutoMovieQuaternion {
       : [-x[2] * x[0], -x[2] * x[1], 1 - x[2] * x[2]],
   );
   const z: AutoMovieVector3Tuple = unit(cross(x, y0));
-  return segmentFrameToQuaternion([x, unit(cross(z, x)), z]);
+  const y: AutoMovieVector3Tuple = unit(cross(z, x));
+  return AutoMovieGeometryMath.quaternionFromBasis(
+    { x: x[0], y: x[1], z: x[2] },
+    { x: y[0], y: y[1], z: y[2] },
+    { x: z[0], y: z[1], z: z[2] },
+  );
 }
 
 function cross(

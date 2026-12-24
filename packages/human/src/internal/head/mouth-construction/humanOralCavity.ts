@@ -1,3 +1,4 @@
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieHumanOralAnatomy,
@@ -6,7 +7,6 @@ import type {
   IAutoMovieHumanToothPlacement,
 } from "@automovie/interface";
 
-import { smoothstep5 } from "../../skin-rig/smoothstep5";
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
 
 /**
@@ -59,7 +59,7 @@ export function humanOralCavity(
     return section(
       neck[0],
       neck[2] + (out[2] * crown.depth) / 2 + mucosa,
-      ridge[1] + (palate[1] - ridge[1]) * smoothstep5(t),
+      ridge[1] + (palate[1] - ridge[1]) * AutoMovieGeometryUnitStepOperations.smootherstepClamped(t),
     );
   });
   cavity.push(

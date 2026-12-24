@@ -1,6 +1,6 @@
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 import type { IAutoMovieHumanTongueRest } from "@automovie/interface";
 
-import { smoothstep5 } from "../../skin-rig/smoothstep5";
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
 import { HUMAN_MOUTH_PRIOR_TONGUE } from "../mouth-prior/HUMAN_MOUTH_PRIOR_TONGUE";
 import type { IHumanMouthTongueLaw } from "../mouth-prior/IHumanMouthTongueLaw";
@@ -83,7 +83,7 @@ export function humanTongueSections(
     (share: number, i: number): IHumanTongueSection => {
       const level: number = law.centre[i]! * height;
       const bottom: number = law.bottom[i]! * height;
-      const adjusted: number = level + rise * smoothstep5((stations[i]! - tongue.molars) / blade);
+      const adjusted: number = level + rise * AutoMovieGeometryUnitStepOperations.smootherstepClamped((stations[i]! - tongue.molars) / blade);
       // A crown beside one section must not leave a later one wider in shares.
       scale = Math.min(scale, rooms[i]! / law.width[i]!);
       return {

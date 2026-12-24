@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
   AutoMovieGeometrySkinning,
   AutoMovieGeometryRigOperations as Rig,
   type AutoMovieGeometryImplicitSkinning,
@@ -144,7 +145,7 @@ export function createHumanSkinInstance(
       const rest: IAutoMovieResolvedBone = prepared.restBones.find(
         (bone: IAutoMovieResolvedBone): boolean => bone.bone === eye.bone,
       )!;
-      const inverse: IAutoMovieQuaternion = invQuat(rest.worldRotation);
+      const inverse: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse(rest.worldRotation);
       const local: ArrayLike<number> =
         eye.mesh.positions;
       return {
@@ -154,7 +155,8 @@ export function createHumanSkinInstance(
           // The globe rides its bone rigidly, carried from the bone's rest
           // frame to its posed frame about the rest origin.
           const posed: IAutoMovieResolvedBone = cachedBones[index]!;
-          const turn: IAutoMovieQuaternion = mulQuat(posed.worldRotation, inverse);
+          const turn: IAutoMovieQuaternion =
+            AutoMovieGeometryQuaternion.multiply(posed.worldRotation, inverse);
           const qx: number = turn.x;
           const qy: number = turn.y;
           const qz: number = turn.z;
@@ -594,20 +596,4 @@ function cloneHelperPose(pose: IAutoMovieHelperPose): IAutoMovieHelperPose {
             pose.translation === null ? null : { ...pose.translation },
         }),
   };
-}
-
-function mulQuat(
-  a: IAutoMovieQuaternion,
-  b: IAutoMovieQuaternion,
-): IAutoMovieQuaternion {
-  return {
-    x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
-    y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
-    z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
-    w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
-  };
-}
-
-function invQuat(q: IAutoMovieQuaternion): IAutoMovieQuaternion {
-  return { x: -q.x, y: -q.y, z: -q.z, w: q.w };
 }

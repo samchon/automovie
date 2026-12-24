@@ -1,8 +1,10 @@
-import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMeshInspectionOperations,
+  AutoMovieGeometryUnitStepOperations,
+} from "@automovie/geometry";
 import type { IAutoMovieHumanOralAnatomy } from "@automovie/interface";
 
 import { prepareHumanOcclusalHeight } from "./prepareHumanOcclusalHeight";
-import { smoothstep5 } from "./smoothstep5";
 
 /**
  * Bound soft motion relative to the rigid lower vestibule.
@@ -138,7 +140,7 @@ export function prepareHumanMandibularClearance(
       )
         return;
       gap = nearest([px, y, pz])!.distance;
-      support = smoothstep5((line - y) / height);
+      support = AutoMovieGeometryUnitStepOperations.smootherstepClamped((line - y) / height);
       gapCache[v] = gap;
       supportCache[v] = support;
       depthReady[v] = 1;
@@ -151,7 +153,7 @@ export function prepareHumanMandibularClearance(
     if (gap >= reach) return;
     const relief: number =
       support *
-      smoothstep5(2 - gap / travel) *
+      AutoMovieGeometryUnitStepOperations.smootherstepClamped(2 - gap / travel) *
       (1 - gap / Math.hypot(gap, travel));
     soft[i]! -= relief * dx;
     soft[i + 1]! -= relief * dy;

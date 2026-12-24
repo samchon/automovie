@@ -744,9 +744,11 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "smoothRamp",
     "smootherstep",
     "smootherstepAcceleration",
+    "smootherstepClamped",
     "smootherstepRate",
     "smoothstep",
     "smoothstepAcceleration",
+    "smoothstepBetween",
   ],
   AutoMovieGeometryValidationDiagnosticsOperations: [
     "UNIT_QUATERNION_EPSILON",

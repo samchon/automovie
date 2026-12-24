@@ -1,4 +1,8 @@
-import { AutoMovieGeometryPoseResolutionOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryPoseResolutionOperations,
+  AutoMovieGeometryRigidTransform,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieSkinJoint,
@@ -7,6 +11,7 @@ import type {
   IAutoMovieJointAxes,
   IAutoMovieJointConstraint,
   IAutoMovieRestFrame,
+  IAutoMovieRigidTransform,
   IAutoMovieSkeleton,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -20,7 +25,6 @@ import type { IHumanJawRig } from "./IHumanJawRig";
 import { humanJawConstraint } from "./humanJawConstraint";
 import { humanSkinFaceAxes } from "./humanSkinFaceAxes";
 import { placeHumanTemplateJoints } from "./placeHumanTemplateJoints";
-import { segmentFrameToQuaternion } from "./segmentFrameToQuaternion";
 import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
 import { stateHumanoid } from "../humanoid-rom/stateHumanoid";
 
@@ -572,42 +576,23 @@ function relativeTransform(
   parent: IAutoMovieHumanSegmentFrame | null,
   child: IAutoMovieHumanSegmentFrame,
 ): IAutoMovieTransform {
-  if (parent === null) {
-    return {
-      translation: {
-        x: child.origin[0],
-        y: child.origin[1],
-        z: child.origin[2],
-      },
-      rotation: segmentFrameToQuaternion(child.axes),
-      scale: UNIT_SCALE,
-    };
-  }
-  const d: AutoMovieVector3Tuple = [
-    child.origin[0] - parent.origin[0],
-    child.origin[1] - parent.origin[1],
-    child.origin[2] - parent.origin[2],
-  ];
-  const [px, py, pz] = parent.axes;
-  const [cx, cy, cz] = child.axes;
-  const translation: IAutoMovieVector3 = {
-    x: dot3(px, d),
-    y: dot3(py, d),
-    z: dot3(pz, d),
-  };
-  const relAxes: [
-    AutoMovieVector3Tuple,
-    AutoMovieVector3Tuple,
-    AutoMovieVector3Tuple,
-  ] = [
-    [dot3(px, cx), dot3(py, cx), dot3(pz, cx)],
-    [dot3(px, cy), dot3(py, cy), dot3(pz, cy)],
-    [dot3(px, cz), dot3(py, cz), dot3(pz, cz)],
-  ];
+  const own: IAutoMovieRigidTransform = readFrame(child);
+  const { position, rotation }: IAutoMovieRigidTransform = parent === null
+    ? own
+    : AutoMovieGeometryRigidTransform.prepareRelative(readFrame(parent))(own);
+  return { translation: position, rotation, scale: UNIT_SCALE };
+}
+
+function readFrame(
+  { origin, axes: [x, y, z] }: IAutoMovieHumanSegmentFrame,
+): IAutoMovieRigidTransform {
   return {
-    translation,
-    rotation: segmentFrameToQuaternion(relAxes),
-    scale: UNIT_SCALE,
+    position: { x: origin[0], y: origin[1], z: origin[2] },
+    rotation: AutoMovieGeometryMath.quaternionFromBasis(
+      { x: x[0], y: x[1], z: x[2] },
+      { x: y[0], y: y[1], z: y[2] },
+      { x: z[0], y: z[1], z: z[2] },
+    ),
   };
 }
 
