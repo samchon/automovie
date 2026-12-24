@@ -23,13 +23,9 @@ const compiles = (declaration: IAutoMovieModelDeclaration): boolean =>
   compiler.model.compile(declaration).success;
 
 describe("AutoMovieArchetypeWallet", (): void => {
-  test("builds closed, half open and fully open", (): void => {
-    for (const openAngle of [0, 90, 175])
-      assert.ok(compiles(wallet({ ...reference, openAngle })));
-  });
-
-  test("reports an opening past the fold's limit", (): void => {
-    assert.ok(!compiles(wallet({ ...reference, openAngle: 178 })));
+  test("builds with a fold that opens little, half or flat", (): void => {
+    for (const foldTravel of [30, 90, 180])
+      assert.ok(compiles(wallet({ ...reference, foldTravel })));
   });
 
   test("reports a pocket too narrow for a bank card", (): void => {

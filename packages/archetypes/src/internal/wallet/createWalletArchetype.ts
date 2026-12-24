@@ -43,7 +43,7 @@ const FOLD = {
 const MOUTH = { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } } as const;
 
 /**
- * A bi-fold wallet lying on its lower leaf, its spine on `-X`. Each leaf is an
+ * A bi-fold wallet lying shut on its lower leaf, its spine on `-X`. Each leaf is an
  * outer hide and a liner with a bill compartment between them, and a card pocket
  * on the liner. All open toward `+Z`.
  *
@@ -56,7 +56,7 @@ const MOUTH = { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } } as cons
  *   spine.
  */
 export function createWalletArchetype(
-  { location, id, openAngle, ...stated }: AutoMovieArchetypeWallet.IParams,
+  { location, id, ...stated }: AutoMovieArchetypeWallet.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const height = quantity<Dimension>("height");
@@ -99,7 +99,6 @@ export function createWalletArchetype(
       },
       child: { part: child, align: { z: inner === "min" ? "max" : "min" } },
     }));
-  const half = openAngle / 2;
   return {
     type: "model",
     location,
@@ -141,11 +140,7 @@ export function createWalletArchetype(
           minimum: 0,
           reason: "The leaf keeps a straight edge between its corners.",
         },
-        {
-          terms: { foldTravel: 1 },
-          minimum: openAngle,
-          reason: "The wallet lies open no wider than its fold allows.",
-        },
+
         {
           terms: { foldTravel: 1 },
           maximum: 180,
@@ -175,11 +170,11 @@ export function createWalletArchetype(
       ...stacked(LOWER, "min"),
       {
         // The leaf lies level by a turn about X, which this one takes back.
-        parent: { part: "lowerLeaf", align: { x: "min", z: "min" }, turn: { x: -90, z: half } },
+        parent: { part: "lowerLeaf", align: { x: "min", z: "min" }, turn: { x: -90 } },
         child: { part: "spineHide", align: { x: "max", y: "min" } },
       },
       {
-        parent: { part: "spineHide", align: { x: "max", y: "max" }, turn: { x: 90, y: half } },
+        parent: { part: "spineHide", align: { x: "max", y: "max" }, turn: { x: 90 } },
         child: { part: "upperLeaf", align: { x: "min", z: "max" } },
       },
       ...stacked(UPPER, "max"),
@@ -193,8 +188,7 @@ export function createWalletArchetype(
         id: "foldHinge",
         kind: "hinge",
         at: { part: "spineHide", align: { x: "max", y: "max" }, ...FOLD },
-        travel: scaled<Dimension>(0.5, difference<Dimension>(quantity("foldTravel"), openAngle)),
-        ...(half === 0 ? {} : { reverse: half }),
+        travel: scaled<Dimension>(0.5, quantity("foldTravel")),
         carries: UPPER,
         rides: "spineTurn",
       },
