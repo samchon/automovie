@@ -982,7 +982,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         1,
       ),
-    state: travelEndState("arm"),
+    state: travelEndState({ pin: "travel", arm: "travel" }),
     promises: [
       {
         name: "the counterweight turns back as far as the arm turned",
@@ -1010,7 +1010,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "implement-siege-engine-mangonel-thrown": {
     create: () => mangonel(),
-    state: travelEndState("arm"),
+    state: travelEndState({ pin: "travel", arm: "travel" }),
     promises: [travelPromise("arm")],
   },
   "implement-siege-engine-own-sling": {
