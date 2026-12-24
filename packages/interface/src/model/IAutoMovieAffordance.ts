@@ -43,7 +43,9 @@ export interface IAutoMovieAffordance<Id extends string = string> {
 
   /**
    * The surface at which it touches, in `surfaceFrame` with `+Y` outward. The rig
-   * takes it as it is. Absent, the rig derives one from the `kind` and its sizes.
+   * takes it as it is. Absent, it is a patch of `extent` or `outline`, else the
+   * face that the carrying part has in the plane of the contact, else a point; a
+   * warning names a contact that comes to the last two.
    */
   surface?: IAutoMovieRigSurfacePoint | IAutoMovieRigSurfaceLine | IAutoMovieRigSurfacePatch;
 
@@ -56,8 +58,7 @@ export interface IAutoMovieAffordance<Id extends string = string> {
 
   /**
    * What a relation with it holds when the relation does not state it, as
-   * `IAutoMovieRigSite.holds`. Beside a stated `surface`, absent holds all six
-   * directions.
+   * `IAutoMovieRigSite.holds`. Absent holds all six directions.
    */
   holds?: IAutoMovieDirections;
 
