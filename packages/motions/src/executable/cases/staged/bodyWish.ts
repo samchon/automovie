@@ -8,15 +8,24 @@ import { valued } from "../../../internal/statement/valued";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
+import { shifted } from "../../../internal/statement/shifted";
 import { turnedBy } from "../../../internal/statement/turnedBy";
+import { limbs } from "./limbs";
 
 /**
  * Wishes for single parts of any person at a moment of an act, beside what the act itself moves.
  *
  * Places and directions are those of the person at the begin of the staging: `x` to the left, `y`
- * up from the ground and `z` ahead.
+ * up from the ground and `z` ahead. A place is stated in metres of the figure of `limbs.metres`,
+ * and whoever acts gets it in legs of their own.
  */
 export namespace bodyWish {
+  /** A place before a person. */
+  export interface IPlace extends IAutoMovieVector3 {
+    /** `scene` where it is that of a thing, such as a ball on the ground, whose metres nobody's legs change. */
+    readonly by?: "scene";
+  }
+
   /** When a part is so, and the moment at which it sets out for it. */
   export interface IWhen {
     readonly at: IAutoMovieInstantReference;
@@ -24,12 +33,13 @@ export namespace bodyWish {
   }
 
   /** A place before a person who stands on the ground at the begin. */
-  export function spot(person: string, { x, y, z }: IAutoMovieVector3, rotation: IAutoMovieQuaternion = turnedBy("y", 0)): IAutoMovieFrameOffset {
-    return { type: "offset", from: held(onPart(person), STAGE_START), by: { position: { x, y: y - HIPS, z }, rotation } };
+  export function spot(person: string, { x, y, z, by }: IPlace, rotation: IAutoMovieQuaternion = turnedBy("y", 0)): IAutoMovieFrameOffset {
+    const hips = held(onPart(person), STAGE_START);
+    return by === "scene" ? shifted(shifted(hips, limbs.metres({ y: -limbs.HIPS }, person)), { x, y, z }, rotation) : shifted(hips, limbs.metres({ x, y: y - limbs.HIPS, z }, person), rotation);
   }
 
   /** A place whose `+Y` runs along a direction and whose `+Z` runs as near as it can along a second one. */
-  export function aimed(person: string, place: IAutoMovieVector3, normal: IAutoMovieVector3, along: IAutoMovieVector3 = across(normal)): IAutoMovieFrameOffset {
+  export function aimed(person: string, place: IPlace, normal: IAutoMovieVector3, along: IAutoMovieVector3 = across(normal)): IAutoMovieFrameOffset {
     return spot(person, place, turnTo(normal, along));
   }
 
@@ -50,7 +60,7 @@ export namespace bodyWish {
 
   /** A part is at a place. An axis that is not stated is open. */
   export function goes(id: string, person: string, part: string | undefined, when: IWhen, { x, y, z }: Partial<IAutoMovieVector3>): IAutoMovieStagingGoal {
-    return wish(id, onPart(person, part), spot(person, { x: x ?? 0, y: y ?? HIPS, z: z ?? 0 }), when, {
+    return wish(id, onPart(person, part), spot(person, { x: x ?? 0, y: y ?? limbs.HIPS, z: z ?? 0 }), when, {
       ...(x === undefined ? {} : { x: exact(0) }), ...(y === undefined ? {} : { y: exact(0) }), ...(z === undefined ? {} : { z: exact(0) }),
     });
   }
@@ -64,9 +74,6 @@ export namespace bodyWish {
   export function wish(id: string, frame: IAutoMovieFrameReference, target: IAutoMovieFrameReference, { at, from }: IWhen, hold: IAutoMovieDirections): IAutoMovieStagingGoal {
     return { type: "goal", id, location: here(), when: { type: "moment", at }, approach: { from }, aim: { type: "frame", in: target, frame, hold: { ...OPEN_PLACE, ...OPEN_TURNS, ...hold } } };
   }
-
-  /** Metres from the ground to the hips of the average man who stands. */
-  export const HIPS: number = 0.93;
 
   function across({ y }: IAutoMovieVector3): IAutoMovieVector3 {
     return Math.abs(y) < 0.9 ? Y : Z;

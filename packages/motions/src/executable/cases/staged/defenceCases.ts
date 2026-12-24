@@ -18,6 +18,7 @@ import { companyCase } from "./companyCase";
 import { fightAct } from "./fightAct";
 import { fightWay } from "./fightWay";
 import { tilted } from "../../../internal/whole-body/tilted";
+import { limbs } from "./limbs";
 
 type IAnswer = AutoMovieMotionStriking.IDefend.IAnswer;
 
@@ -138,16 +139,16 @@ function toCheek(side: AutoMovieHumanSide): IAnswer {
 
 /** A palm at a place of the chest, looking along a direction, both in the axes of its own person. */
 function before(end: string, position: IAutoMovieVector3, normal: IAutoMovieVector3): IAnswer {
-  return { end: own(end), target: { type: "offset", from: own("chest"), by: { position, rotation: bodyWish.turnTo(normal, { x: 0, y: 1, z: 0 }) } }, hold: tilted(35), stance: UNSTATED };
+  return { end: own(end), target: shifted(own("chest"), limbs.metres(position, "b"), bodyWish.turnTo(normal, { x: 0, y: 1, z: 0 })), hold: tilted(35), stance: UNSTATED };
 }
 
-/** The head goes some metres to the left, up and ahead of where it was. */
+/** The head goes to the left, up and ahead of where it was. */
 function headTo(shift: { readonly x?: number; readonly y?: number; readonly z?: number }): IAnswer {
-  return { end: own("head"), target: shifted(held(own("head"), STAGE_START), shift), stance: UNSTATED };
+  return { end: own("head"), target: shifted(held(own("head"), STAGE_START), limbs.metres(shift, "b")), stance: UNSTATED };
 }
 
 function headGoes(along: IAutoMovieVector3, least: number): IAutoMovieStagingStatement {
-  return seen.moved(own("head"), "defend/read", "defend/arrival", { least }, along);
+  return seen.moved(own("head"), "defend/read", "defend/arrival", { least: limbs.metre(least, "b") }, along);
 }
 
 function own(part: string) {

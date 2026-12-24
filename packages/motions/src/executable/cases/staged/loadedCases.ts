@@ -14,6 +14,7 @@ import { floorWay } from "./floorWay";
 import { footing } from "./footing";
 import type { handAt } from "./handAt";
 import { limbs } from "./limbs";
+import type { sized } from "../../../internal/whole-body/sized";
 import { metBy } from "./metBy";
 import { onSides } from "./onSides";
 import { setCase } from "./setCase";
@@ -57,20 +58,21 @@ function farmersCarry(aside: number): IStagedCase {
 function slam(name: string, rises: 0 | 1): IStagedCase {
   const counts: readonly number[] = rises === 1 ? [1, 2] : [1];
   const way = stanceWay.into({ by: limbs.legOf("a"), left: { x: 0.108 }, right: { x: -0.108 }, pose: { hips: {}, arms: lift.LOOSE } });
-  const holding = (y: number, z: number, pose: Omit<IPose, "arms" | "hands">): IPose => ({ ...pose, arms: lift.LOOSE, hands: CUPPED, feet: [ballAt(y, z)] });
-  const low: IPose = holding(RADIUS, AWAY, { hips: limbs.legs({ y: -0.43, z: -0.355 }), chest: limbs.legs({ z: -0.054 }) });
+  const holding = (y: number, z: number, pose: Omit<IPose, "arms" | "hands">): IPose => ({ ...pose, arms: lift.LOOSE, hands: CUPPED, feet: [ballAt(limbs.metre(y), limbs.metre(z))] });
+  const onGround = (pose: Omit<IPose, "arms" | "hands">): IPose => ({ ...holding(RADIUS, AWAY, pose), feet: [ballAt(RADIUS, AWAY)] });
+  const low: IPose = onGround({ hips: limbs.legs({ y: -0.43, z: -0.355 }), chest: limbs.legs({ z: -0.054 }) });
   const free: Omit<IPose, "hips"> = { arms: [70, 25], hands: onSides({ fingers: FINGERS.cupped, at: { from: "world", out: 0.16, up: 0.62, ahead: AWAY, fingers: { x: 0, y: -0.7, z: 0.7 }, palm: { x: -0.5, y: -0.8, z: 0 } } }) };
   const moves: readonly IPosition[] = counts.flatMap((n): readonly IPosition[] => [
     ...(n === 1 ? [{ ...low, name: "rest1", arrives: 0.3 }] : []),
     { ...holding(2.02, -0.12, { hips: limbs.legs({ y: 0.065, z: 0.032 }), chest: limbs.legs({ z: -0.022 }) }), name: `overhead${n}`, arrives: 0.8 }, { ...holding(1.45, 0.42, { hips: limbs.legs({ y: -0.054, z: -0.086 }), chest: limbs.legs({ z: 0.065 }) }), name: `driven${n}`, arrives: 0.2 },
-    { ...holding(0.62, 0.38, { hips: limbs.legs({ y: -0.29, z: -0.301 }), chest: { z: 0 } }), name: `thrown${n}`, arrives: 0.2 }, { ...free, hips: limbs.legs({ y: -0.323, z: -0.323 }), chest: { z: 0 }, name: `follows${n}`, arrives: 0.12 },
+    { ...holding(0.62, 0.38, { hips: limbs.legs({ y: -0.29, z: -0.301 }), chest: limbs.metres({ z: 0 }) }), name: `thrown${n}`, arrives: 0.2 }, { ...free, hips: limbs.legs({ y: -0.323, z: -0.323 }), chest: limbs.metres({ z: 0 }), name: `follows${n}`, arrives: 0.12 },
     // Thrown at about 5 m/s, it is at the top of its way back at this time and height.
     ...(rises === 1 ? [{ ...holding(1.1, AWAY, { hips: limbs.legs({ y: -0.086, z: -0.097 }), chest: limbs.legs({ z: 0.022 }) }), name: `top${n}`, arrives: 0.42 }, { ...holding(1.02, 0.34, { hips: limbs.legs({ y: -0.086, z: -0.097 }), chest: limbs.legs({ z: 0.022 }) }), name: `held${n}`, arrives: 0.4 }]
       : [{ hips: {}, arms: lift.LOOSE, hands: onSides({ fingers: FINGERS.eased }), name: `top${n}`, arrives: 1 }]),
   ]);
   const holds = (from: string, to: string | null, sets: string) => SIDES.map((side) => ballGrip.touch(side, { on: onPart("ball", "grip"), radius: RADIUS }, { from, to, sets }));
   return setCase(name, {
-    positions: [...way.positions, { ...low, hands: onSides({ fingers: FINGERS.cupped }), feet: [], name: "bends", arrives: 1 }, { ...low, name: "grips", arrives: 0.4 }, ...moves, { hips: {}, arms: lift.LOOSE, ...(rises === 1 ? { hands: CUPPED, feet: [ballAt(1.1, 0.32)] } : {}), name: "relax", arrives: 0.9 }],
+    positions: [...way.positions, { ...low, hands: onSides({ fingers: FINGERS.cupped }), feet: [], name: "bends", arrives: 1 }, { ...low, name: "grips", arrives: 0.4 }, ...moves, { hips: {}, arms: lift.LOOSE, ...(rises === 1 ? { hands: CUPPED, feet: [ballAt(limbs.metre(1.1), limbs.metre(0.32))] } : {}), name: "relax", arrives: 0.9 }],
     contacts: [
       ...way.contacts,
       // The heels come up as the ball is over the head.
@@ -144,7 +146,7 @@ function turkishGetUp(side: AutoMovieHumanSide): IStagedCase {
   });
 }
 
-function ballAt(y: number, z: number): IAutoMovieMotionPlacing {
+function ballAt(y: sized.ILength, z: sized.ILength): IAutoMovieMotionPlacing {
   return { frame: onPart("ball", "grip"), in: { type: "world" }, place: { x: 0, y, z }, spread: { distance: 0.04, angle: 30 } };
 }
 

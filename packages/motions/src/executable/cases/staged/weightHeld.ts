@@ -13,6 +13,7 @@ import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import type { sized } from "../../../internal/whole-body/sized";
 import { barGrip } from "./barGrip";
 
 /** A loaded barbell `bar` for both hands, and dumbbells `left` and `right` for one hand each. */
@@ -41,8 +42,8 @@ export namespace weightHeld {
     return barGrip.touch(side, { on: onPart("bar", side === "left" ? "gripLeft" : "gripRight"), radius: SHAFT / 2, turn }, span);
   }
 
-  /** The middle of the bar at a height, some metres ahead. */
-  export function barAt(grip: number, y: number, z: number): IAutoMovieMotionPlacing {
+  /** The middle of the bar at a height and so far ahead, in metres of the scene or in lengths of a body. */
+  export function barAt(grip: number, y: sized.ILength, z: sized.ILength): IAutoMovieMotionPlacing {
     return { frame: shifted(onPart("bar", "gripLeft"), { x: -grip / 2 }), in: { type: "world" }, place: { x: 0, y, z }, spread: { distance: 0.03, angle: 10 } };
   }
 

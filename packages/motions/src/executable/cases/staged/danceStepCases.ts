@@ -113,7 +113,7 @@ function spin(name: string, arched: boolean): IStagedCase {
   const drawn: IAutoMovieMotionPlacing = { frame: onPart("a", "rightFoot"), in: onPart("a"), place: limbs.legs({ x: -0.065, y: -0.591, z: 0.215 }), spread: { distance: 0.04, angle: 20 } };
   /** The hips over the ball of the left foot, facing so many degrees to the left of where they faced. */
   const over = (degrees: number, y: number): IAutoMovieMotionPlacing => ({
-    frame: onPart("a"), in: { type: "world" }, place: { x: 0.09, y: 0.93 + y, z: 0.1 }, facing: degrees, spread: { distance: 0.05, angle: 10 },
+    frame: onPart("a"), in: { type: "world" }, place: limbs.metres({ x: 0.09, y: limbs.HIPS + y, z: 0.1 }), facing: degrees, spread: { distance: 0.05, angle: 10 },
   });
   const pads: IAutoMovieFrameReference = onPart("ground", "top");
   const up = { at: { ...limbs.reach(0.207, 1.172, 0.207), fingers: { x: -0.3, y: 1, z: 0 }, palm: { x: 0, y: 0, z: 1 } } } as const;
@@ -125,9 +125,9 @@ function spin(name: string, arched: boolean): IStagedCase {
     stands: () => [AutoMovieMotionPassage.course({
       id: "set", location: here(), from: STAGE_START, balanced: [{ bodies: ["a"], from: "begin", to: "loads" }, { bodies: ["a"], from: "beat4", to: null }],
       beats: [
-        beat("still", 0.3), beat("loads", 0.3, { root: { ...over(-10, -0.04), place: { x: 0.07, y: 0.89, z: 0.03 } }, sets: "still" }), beat("beat1", BEAT, { root: over(0, 0.05), named: [drawn] }),
+        beat("still", 0.3), beat("loads", 0.3, { root: { ...over(-10, -0.04), place: limbs.metres({ x: 0.07, y: limbs.HIPS - 0.04, z: 0.03 }) }, sets: "still" }), beat("beat1", BEAT, { root: over(0, 0.05), named: [drawn] }),
         beat("quarter1", BEAT / 2, { root: over(90, 0.05), named: [drawn] }), beat("beat2", BEAT / 2, { root: over(180, 0.05), named: [drawn] }), beat("quarter3", BEAT / 2, { root: over(-90, 0.05), named: [drawn] }),
-        beat("beat3", BEAT / 2, { root: over(0, 0.05), named: [drawn] }), beat("beat4", BEAT, { root: { ...over(0, -0.03), place: { x: 0, y: 0.9, z: 0 } } }), beat("stood", 0.4, { root: { ...over(0, 0), place: { x: 0, y: 0.93, z: 0 } } }),
+        beat("beat3", BEAT / 2, { root: over(0, 0.05), named: [drawn] }), beat("beat4", BEAT, { root: { ...over(0, -0.03), place: limbs.metres({ x: 0, y: limbs.HIPS - 0.03, z: 0 }) } }), beat("stood", 0.4, { root: { ...over(0, 0), place: limbs.metres({ x: 0, y: limbs.HIPS, z: 0 }) } }),
       ],
       contacts: [
         ...PARTS.flatMap((part) => [footing(`right${part}`, {}, { from: "begin", to: "loads", sets: null }), footing(`right${part}`, {}, { from: "beat4", to: null, sets: null })]),

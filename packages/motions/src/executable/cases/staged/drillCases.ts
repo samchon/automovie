@@ -40,7 +40,7 @@ export function drillCases(): readonly IStagedCase[] {
 function squat(): IStagedCase {
   const [reach, hold, back, lean] = [1, 0.3, 1, 50];
   const period: number = reach + hold + back;
-  const hips = (y: number, z: number) => ({ root: setCase.hipsAt({ y, z }), bends: [] });
+  const hips = (y: number, z: number) => ({ root: setCase.hipsAt(limbs.metres({ y, z })), bends: [] });
   const passes: readonly number[] = [0, 1];
   const [first, ...others] = passes.flatMap((): readonly handCase.IStroke[] => [
     { arrives: reach, lasts: hold, hands: onSides({ fingers: FINGERS.flat, at: armAt(90 + lean, 0) }) }, { arrives: back, hands: onSides({ at: armAt(0, 5) }) },
@@ -56,7 +56,7 @@ function squat(): IStagedCase {
           parts: [{
             id: "body", phase: 0, contacts: [], joints: [],
             positions: [
-              { ...hips(-0.37, -0.32), name: "low", share: reach / period, until: (reach + hold) / period, named: [setCase.chestAt({ z: -0.1 })] },
+              { ...hips(-0.37, -0.32), name: "low", share: reach / period, until: (reach + hold) / period, named: [setCase.chestAt(limbs.metres({ z: -0.1 }))] },
               { ...hips(0, 0), name: "high", share: 1, named: [setCase.chestAt({})] },
             ],
           }],

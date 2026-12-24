@@ -27,6 +27,7 @@ import { digitBends } from "./digitBends";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import { inHand } from "./inHand";
+import { limbs } from "./limbs";
 import { metBy } from "./metBy";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
@@ -113,7 +114,7 @@ function thrown(name: string, side: AutoMovieHumanSide, { declaration, held, gri
   const own = ({ x, ...place }: IAutoMovieVector3): IAutoMovieVector3 => ({ x: side === "left" ? -x : x, ...place });
   /** Shares of the stride over which the hips are, metres by which they sink, and degrees by which they turn to the throwing side. */
   const over = (share: number, sinks: number, turned: number) => ({
-    root: { ...setCase.hipsAt({ y: -sinks, z: share * stride }), facing: tumbleWay.out(side) * turned }, named: [setCase.chestAt({ z: share * stride + 0.12 * (share - 0.25) })],
+    root: { ...setCase.hipsAt(limbs.metres({ y: -sinks, z: share * stride })), facing: tumbleWay.out(side) * turned }, named: [setCase.chestAt(limbs.metres({ z: share * stride + 0.12 * (share - 0.25) }))],
   });
   const [winds, steps, leans, runsOut] = [0.7, 0.13, 0.12, 0.5] as const;
   const [first, ...others] = digitBends("a", side, "eased");
@@ -122,24 +123,24 @@ function thrown(name: string, side: AutoMovieHumanSide, { declaration, held, gri
     does: () => [
       propAct.shapes("fingers hold", STAGE_START, side, FINGERS[fingers], 0.2, at("throw/release")),
       AutoMovieMotionThrowing.throwObject({
-        id: "throw", location: here(), from: STAGE_START, thrown: held, grips: [grip], windup: { type: "place", release: bodyWish.spot("a", own(release)), turn: own(back) },
+        id: "throw", location: here(), from: STAGE_START, thrown: held, grips: [grip], windup: { type: "place", release: bodyWish.spot("a", own(release)), turn: limbs.metres(own(back)) },
         leaves, preparation: winds, delivery: 2 * steps + leans, finish: 0.3, bearings: [], balanced: [], root: null, named: [], free: [], guides: [],
         goes: {
           beats: [
-            beat("wound", winds, { ...over(-0.1, 0.05, 40), sets: "begin" }), beat("passes", steps, { ...over(0.25, 0.08, 30), named: [footRaised(front, { y: 0.07, z: stride / 2 })] }),
+            beat("wound", winds, { ...over(-0.1, 0.05, 40), sets: "begin" }), beat("passes", steps, { ...over(0.25, 0.08, 30), named: [footRaised(front, limbs.metres({ y: 0.07, z: stride / 2 }))] }),
             beat("plants", steps, over(0.5, 0.09, 10)), beat("gone", leans, over(0.75, 0.07, -5)), beat("runsOut", runsOut, over(0.85, 0.08, -15)),
           ],
           contacts: [
             footing(`${side}Heel`, {}, { from: "begin", to: "passes", sets: null }), footing(`${side}ToePads`, {}, { from: "begin", to: null, sets: null }),
             ...["Heel", "ToePads"].map((part) => footing(`${front}${part}`, {}, { from: "begin", to: "wound", sets: null })),
-            footing(`${front}Heel`, { z: stride }, { from: "plants", to: null, sets: null }), footing(`${front}ToePads`, { z: stride }, { from: "gone", to: null, sets: "plants" }),
+            footing(`${front}Heel`, limbs.metres({ z: stride }), { from: "plants", to: null, sets: null }), footing(`${front}ToePads`, limbs.metres({ z: stride }), { from: "gone", to: null, sets: "plants" }),
           ],
           balanced: [{ bodies: ["a"], from: "begin", to: "wound" }, { bodies: ["a"], from: "runsOut", to: null }],
         },
         opens: { bends: [first!, ...others], arrives: 0.08 }, returns: [ballAct.hangs("a", side, 0.85 * stride)],
       }),
       seen.moved(held, "throw/turn", "throw/release", { least: 0.5 }, seen.AHEAD), seen.apart(held, `${side}Palm`, "throw/turn", { most: 0.06 }), seen.apart(held, `${side}Palm`, "throw/finish", { least: 0.5 }),
-      seen.past(`${side}Palm`, "head", seen.AHEAD, "throw/turn", { most: 0 }), seen.moved(`${front}Heel`, STAGE_START.id, "throw/release", { least: stride - 0.03, most: stride + 0.03 }, seen.AHEAD), ...also,
+      seen.past(`${side}Palm`, "head", seen.AHEAD, "throw/turn", { most: 0 }), seen.moved(`${front}Heel`, STAGE_START.id, "throw/release", { least: limbs.metre(stride - 0.03), most: limbs.metre(stride + 0.03) }, seen.AHEAD), ...also,
     ],
   });
 }

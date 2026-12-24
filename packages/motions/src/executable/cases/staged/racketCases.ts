@@ -164,7 +164,7 @@ function stroke(name: string, stated: IStroke, side: AutoMovieHumanSide): IStage
   return companyCase(name, {
     seconds: 4.2, persons: [{ id: "a", moves: step !== null }], things: () => [racketOf(racket), kind === "shuttle" ? shuttle() : ballAct.ball(kind)],
     does: () => [
-      ...(step === null ? [] : [strideWay({ side: step.own ? side : other, to: { x: (step.x ?? 0) * (side === "left" ? -1 : 1), z: step.z }, sinks: step.sinks, loads: 0.45 })]),
+      ...(step === null ? [] : [strideWay({ side: step.own ? side : other, to: limbs.metres({ x: (step.x ?? 0) * (side === "left" ? -1 : 1), z: step.z }), sinks: step.sinks, loads: 0.45 })]),
       inHand.round(side, "racket", "grip", RACKETS[racket].radius, { turn: side === "left" ? 180 : 0 }),
       ...(serves ? [
         ...ballAct.throws({

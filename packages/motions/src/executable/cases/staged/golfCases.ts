@@ -56,7 +56,7 @@ function drive(): IStagedCase {
 
 /** The arms swing the putter like a pendulum, and the ball rolls away. */
 function putt(): IStagedCase {
-  const ball: IAutoMovieVector3 = v(0.16, ballAct.RADIUS.golf, 0.4);
+  const ball: bodyWish.IPlace = { ...v(0.16, ballAct.RADIUS.golf, 0.4), by: "scene" };
   return companyCase("sport-golf-putt", {
     seconds: 3.8, persons: [{ id: "a", moves: true }], things: () => [clubOf("putter"), ballAct.ball("golf")],
     does: () => [
@@ -73,8 +73,8 @@ function putt(): IStagedCase {
 
 /** He stands behind the ball, and the head of the club goes back from it twice and returns. */
 function address(): IStagedCase {
-  const behind: IAutoMovieVector3 = v(0.13, 0.05, 0.83);
-  const [back, there] = [[bodyWish.spot("a", v(-0.03, 0.14, 0.8)), 0.25], [bodyWish.spot("a", behind), 0.25]] as const;
+  const behind: bodyWish.IPlace = { ...v(0.13, 0.05, 0.83), by: "scene" };
+  const [back, there] = [[bodyWish.spot("a", { ...v(-0.03, 0.14, 0.8), by: "scene" }), 0.25], [bodyWish.spot("a", behind), 0.25]] as const;
   return companyCase("sport-racket-golfAddress", {
     seconds: 3.6, persons: [{ id: "a", moves: true }], things: () => [clubOf("driver")],
     does: () => [
@@ -88,12 +88,12 @@ function address(): IStagedCase {
 }
 
 /** The left foot steps aside, both hands close on the club, and its face comes behind the ball. */
-function stands(ball: IAutoMovieVector3, { butt = v(0, 0.8, -0.6), hips = -0.13, chest = 0.1 }: { readonly butt?: IAutoMovieVector3; readonly hips?: number; readonly chest?: number } = {}): readonly IAutoMovieStagingStatement[] {
+function stands(ball: bodyWish.IPlace, { butt = v(0, 0.8, -0.6), hips = -0.13, chest = 0.1 }: { readonly butt?: IAutoMovieVector3; readonly hips?: number; readonly chest?: number } = {}): readonly IAutoMovieStagingStatement[] {
   const [when, there]: readonly [IAutoMovieInstantReference, IAutoMovieInstantReference] = [at("goes/plants"), at("goes/over")];
   const span = { at: there, from: when };
-  const behind: IAutoMovieVector3 = { ...ball, x: ball.x - ballAct.RADIUS.golf - 0.02, y: ball.y + 0.02 };
+  const behind: bodyWish.IPlace = { ...ball, x: ball.x - ballAct.RADIUS.golf - 0.02, y: ball.y + 0.02 };
   return [
-    strideWay({ side: "left", to: { x: 0.26 }, loads: 0.35, swings: 0.35, bears: 0.6, sinks: 0.05, share: 0.5 }), inHand.round("right", "club", "primaryGrip", HANDLE, { turn: 180 }),
+    strideWay({ side: "left", to: limbs.metres({ x: 0.26 }), loads: 0.35, swings: 0.35, bears: 0.6, sinks: 0.05, share: 0.5 }), inHand.round("right", "club", "primaryGrip", HANDLE, { turn: 180 }),
     ...propAct.steadies("left hand closes", "left", STAGE_START, barGrip.join("left", { on: onPart("club", "supportGrip"), radius: HANDLE }), 0.4, null),
     bodyWish.wish("the club lies behind the ball", FACE, bodyWish.spot("a", behind), span, PLACE), bodyWish.wish("the shaft leans to the hands", GRIP, bodyWish.spot("a", behind, held(v(1, 0, 0), v(-butt.x, -butt.y, -butt.z))), span, NEARLY),
     bodyWish.goes("the hips go back", "a", undefined, span, { z: hips }), bodyWish.goes("the chest leans ahead", "a", "chest", span, { z: chest }),
@@ -132,7 +132,7 @@ const HANDLE: number = 0.012;
 const TEE: number = 0.0214;
 
 /** The middle of the ball on its tee. */
-const BALL: IAutoMovieVector3 = v(0.2, TEE + ballAct.RADIUS.golf, 0.82);
+const BALL: bodyWish.IPlace = { ...v(0.2, TEE + ballAct.RADIUS.golf, 0.82), by: "scene" };
 
 const SOME = bounded(12);
 const PLACE: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO };

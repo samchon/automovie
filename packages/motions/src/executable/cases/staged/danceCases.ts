@@ -280,7 +280,7 @@ function celebration(pivot: AutoMovieHumanSide): IStagedCase {
 /** The right foot kicks ahead and comes home, the left one kicks behind and comes home, and the foot that stands swivels on its ball. */
 function charleston(): IStagedCase {
   const [seconds, count] = [60 / 200, 8] as const;
-  const hips = (y: number, z: number = 0) => ({ root: setCase.hipsAt({ y, z }) });
+  const hips = (y: number, z: number = 0) => ({ root: setCase.hipsAt(limbs.metres({ y, z })) });
   /** The toes of a foot on the ground turn out, and in with a negative angle. */
   const swivels = (side: AutoMovieHumanSide, degrees: number): IAutoMovieMotionPlacing =>
     ({ frame: onPart("a", `${side}Foot`), in: held(onPart("a", `${side}Foot`), STAGE_START), facing: side === "left" ? degrees : -degrees, spread: { distance: 0.05, angle: 5 } });

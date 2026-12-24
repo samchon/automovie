@@ -21,6 +21,7 @@ import { foothold } from "../../../internal/whole-body/foothold";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import { inHand } from "./inHand";
+import { limbs } from "./limbs";
 import { setCase } from "./setCase";
 import { stanceWay } from "./stanceWay";
 import { tilted } from "../../../internal/whole-body/tilted";
@@ -41,17 +42,17 @@ export function sportCases(): readonly IStagedCase[] {
 /** Off both feet to one side, with both hands ahead, and down on that side of the body. */
 function dives(side: AutoMovieHumanSide): IStagedCase {
   const [o, other] = [side === "left" ? 1 : -1, side === "left" ? "right" as const : "left" as const];
-  const hands = (x: number, low: number, high: number) => ([[side, low], [other, high]] as const).map(([hand, y]) => ({ frame: onPart("a", `${hand}Palm`), in: { type: "world" }, place: { x: x * o, y, z: 0.18 }, spread: { distance: 0.08, angle: 60 } }) as const);
-  const lies = { root: tumbleWay.rootAt({ x: 1.42 * o, z: 0 }, 0.17), named: hands(2.4, 0.12, 0.28), turns: tumbleWay.tips("takeoff", "z", -85 * o) };
+  const hands = (x: number, low: number, high: number) => ([[side, low], [other, high]] as const).map(([hand, y]) => ({ frame: onPart("a", `${hand}Palm`), in: { type: "world" }, place: limbs.metres({ x: x * o, y, z: 0.18 }), spread: { distance: 0.08, angle: 60 } }) as const);
+  const lies = { root: tumbleWay.rootAt(limbs.metres({ x: 1.42 * o, z: 0 }), limbs.metre(0.17)), named: hands(2.4, 0.12, 0.28), turns: tumbleWay.tips("takeoff", "z", -85 * o) };
   return companyCase(`sport-keeper-dive-${side}`, {
     seconds: 3, persons: [{ id: "a", moves: true }],
     does: () => [
       AutoMovieMotionPassage.course({
         id: "set", location: here(), from: STAGE_START, balanced: [{ bodies: ["a"], from: "begin", to: "still" }],
         beats: [
-          beat("still", 0.3), beat("low", 0.4, { root: setCase.hipsAt({ x: 0.08 * o, y: -0.28, z: -0.08 }), sets: "still" }),
-          beat("takeoff", 0.3, { root: tumbleWay.rootAt({ x: 0.42 * o, z: 0 }, 0.72), turns: tumbleWay.tips("low", "z", -40 * o) }),
-          beat("touchdown", 0.5, lies), beat("slides", 0.5, { ...lies, root: tumbleWay.rootAt({ x: 1.6 * o, z: 0 }, 0.16) }), beat("rests", 0.7),
+          beat("still", 0.3), beat("low", 0.4, { root: setCase.hipsAt(limbs.metres({ x: 0.08 * o, y: -0.28, z: -0.08 })), sets: "still" }),
+          beat("takeoff", 0.3, { root: tumbleWay.rootAt(limbs.metres({ x: 0.42 * o, z: 0 }), limbs.metre(0.72)), turns: tumbleWay.tips("low", "z", -40 * o) }),
+          beat("touchdown", 0.5, lies), beat("slides", 0.5, { ...lies, root: tumbleWay.rootAt(limbs.metres({ x: 1.6 * o, z: 0 }), limbs.metre(0.16)) }), beat("rests", 0.7),
         ],
         contacts: [
           ...SIDES.map((foot) => footing(`${foot}Heel`, {}, { from: "begin", to: "low", sets: null })), footing(`${side}ToePads`, {}, { from: "begin", to: "takeoff", sets: null }), footing(`${other}ToePads`, {}, { from: "begin", to: "takeoff", sets: null }),
@@ -66,7 +67,7 @@ function dives(side: AutoMovieHumanSide): IStagedCase {
 
 /** Off both feet ahead, and down on the right hip with both feet first, which slides on. */
 function tackles(): IStagedCase {
-  const feet = (z: number) => ([["right", 0.1, -0.1], ["left", 0.22, 0]] as const).map(([side, y, x]) => tumbleWay.foot(side, { x, z }, y));
+  const feet = (z: number) => ([["right", 0.1, -0.1], ["left", 0.22, 0]] as const).map(([side, y, x]) => tumbleWay.foot(side, limbs.metres({ x, z }), limbs.metre(y)));
   const lies = { named: feet(2.25), turns: tumbleWay.tips("takeoff", "x", -62, -50) };
   return companyCase("sport-sliding-tackle", {
     seconds: 3, persons: [{ id: "a", moves: true }],
@@ -74,8 +75,8 @@ function tackles(): IStagedCase {
       AutoMovieMotionPassage.course({
         id: "set", location: here(), from: STAGE_START, balanced: [{ bodies: ["a"], from: "begin", to: "still" }],
         beats: [
-          beat("still", 0.3), beat("low", 0.4, { root: setCase.hipsAt({ y: -0.26, z: -0.1 }), sets: "still" }), beat("takeoff", 0.3, { root: tumbleWay.rootAt({ x: 0, z: 0.34 }, 0.74), turns: tumbleWay.tips("low", "x", -12, -10) }),
-          beat("touchdown", 0.45, { ...lies, root: tumbleWay.rootAt({ x: 0, z: 1.45 }, 0.17) }), beat("slides", 0.55, { root: tumbleWay.rootAt({ x: 0, z: 1.95 }, 0.17), named: feet(2.75), turns: tumbleWay.tips("touchdown", "x", -62, -50) }), beat("rests", 0.7),
+          beat("still", 0.3), beat("low", 0.4, { root: setCase.hipsAt(limbs.metres({ y: -0.26, z: -0.1 })), sets: "still" }), beat("takeoff", 0.3, { root: tumbleWay.rootAt(limbs.metres({ x: 0, z: 0.34 }), limbs.metre(0.74)), turns: tumbleWay.tips("low", "x", -12, -10) }),
+          beat("touchdown", 0.45, { ...lies, root: tumbleWay.rootAt(limbs.metres({ x: 0, z: 1.45 }), limbs.metre(0.17)) }), beat("slides", 0.55, { root: tumbleWay.rootAt(limbs.metres({ x: 0, z: 1.95 }), limbs.metre(0.17)), named: feet(2.75), turns: tumbleWay.tips("touchdown", "x", -62, -50) }), beat("rests", 0.7),
         ],
         contacts: [
           ...SIDES.flatMap((foot) => [footing(`${foot}Heel`, {}, { from: "begin", to: "low", sets: null }), footing(`${foot}ToePads`, {}, { from: "begin", to: "takeoff", sets: null })]),
@@ -136,8 +137,8 @@ function starts(): IStagedCase {
 /** Down onto the heels with the open left hand held out to the pitcher. */
 function crouches(): IStagedCase {
   const low = {
-    hips: { y: -0.57, z: -0.14 }, chest: { z: 0.06 }, arms: LOOSE,
-    hands: { left: { fingers: FINGERS.cupped, at: { out: 0, up: 0, ahead: 0.46, fingers: AXES.up, palm: AXES.ahead } }, right: { fingers: FINGERS.eased, at: { out: 0.24, up: -0.25, ahead: 0.05, fingers: AXES.down, palm: AXES.right } } },
+    hips: limbs.metres({ y: -0.57, z: -0.14 }), chest: limbs.metres({ z: 0.06 }), arms: LOOSE,
+    hands: { left: { fingers: FINGERS.cupped, at: { out: limbs.metre(0), up: limbs.metre(0), ahead: limbs.metre(0.46), fingers: AXES.up, palm: AXES.ahead } }, right: { fingers: FINGERS.eased, at: { out: limbs.metre(0.24), up: limbs.metre(-0.25), ahead: limbs.metre(0.05), fingers: AXES.down, palm: AXES.right } } },
   } as const;
   return setCase("sport-baseball-catcherCrouch", {
     positions: [{ ...low, name: "low", arrives: 0.8 }, { ...low, name: "ready", arrives: 0.2 }, { ...low, name: "relax", arrives: 0.5 }, { name: "stood", arrives: 0.9, hips: {}, arms: LOOSE }],
@@ -150,15 +151,15 @@ function crouches(): IStagedCase {
 /** Wide and low, the fingers of the left hand on the ground before a ball that comes, and the right hand over it. */
 function scoops(): IStagedCase {
   const low = {
-    hips: { y: -0.48, z: -0.3 }, chest: { z: -0.03 }, arms: LOOSE,
+    hips: limbs.metres({ y: -0.48, z: -0.3 }), chest: limbs.metres({ z: -0.03 }), arms: LOOSE,
     hands: {
-      left: { fingers: FINGERS.flat, at: { from: "world", surface: "MiddleTip", out: 0, up: 0.008, ahead: 0.42, fingers: { x: 0, y: -0.5, z: 0.87 }, palm: { x: 0, y: 0.87, z: 0.5 } } },
-      right: { fingers: FINGERS.cupped, at: { from: "world", out: 0.06, up: 0.32, ahead: 0.3, fingers: AXES.ahead, palm: AXES.down } },
+      left: { fingers: FINGERS.flat, at: { from: "world", surface: "MiddleTip", out: 0, up: 0.008, ahead: limbs.metre(0.42), fingers: { x: 0, y: -0.5, z: 0.87 }, palm: { x: 0, y: 0.87, z: 0.5 } } },
+      right: { fingers: FINGERS.cupped, at: { from: "world", out: limbs.metre(0.06), up: limbs.metre(0.32), ahead: limbs.metre(0.3), fingers: AXES.ahead, palm: AXES.down } },
     },
   } as const;
-  const { positions, contacts, on, balanced } = stanceWay.into({ left: { x: 0.14 }, right: { x: -0.14 }, pose: { hips: { y: -0.08, z: -0.05 }, arms: LOOSE } });
+  const { positions, contacts, on, balanced } = stanceWay.into({ by: limbs.legOf("a"), left: { x: limbs.inLegs(0.14) }, right: { x: limbs.inLegs(-0.14) }, pose: { hips: limbs.metres({ y: -0.08, z: -0.05 }), arms: LOOSE } });
   return setCase("sport-baseball-groundBall", {
-    positions: [...positions, { ...low, name: "low", arrives: 0.6 }, { ...low, name: "ready", arrives: 0.2 }, { ...low, name: "relax", arrives: 0.5 }, { name: "stood", arrives: 0.9, hips: { y: -0.02 }, arms: LOOSE }],
+    positions: [...positions, { ...low, name: "low", arrives: 0.6 }, { ...low, name: "ready", arrives: 0.2 }, { ...low, name: "relax", arrives: 0.5 }, { name: "stood", arrives: 0.9, hips: limbs.metres({ y: -0.02 }), arms: LOOSE }],
     contacts: [...contacts, ...on(null)], balanced,
     also: [
       seen.moved(onPart("a"), "set/still", "set/ready", { most: -0.17 }, seen.UP), seen.past("leftMiddleTip", onPart("ground", "top"), seen.UP, ["set/ready", "set/relax"], { least: -0.01, most: 0.02 }),

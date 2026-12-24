@@ -19,6 +19,7 @@ import { ballGrip } from "./ballGrip";
 import { bodySeen as seen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
 import { inHand } from "./inHand";
+import { limbs } from "./limbs";
 import { metBy } from "./metBy";
 import { propAct } from "./propAct";
 
@@ -36,7 +37,7 @@ export function dribbles(side: AutoMovieHumanSide, count: number): readonly IAut
     ({ end: palm, target: bodyWish.aimed("a", { x: 0.34 * out, y, z: 0.32 }, { x: 0, y: -1, z: 0 }, { x: 0, y: 0, z: 1 }), hold: LEVEL, share, sets: null });
   const { a, b, hold } = ballGrip.touch(side, on, { from: "begin", to: null, sets: null });
   const lies: IAutoMovieMotionJoin = { a, b, ...(hold === undefined ? {} : { hold }) };
-  const grounds: IAutoMovieMotionJoin = { a: shifted(onPart("ground", "top"), { x: 0.34 * out, z: 0.32 }), b: shifted(ball, { y: -ballAct.RADIUS.basketball }, turnedBy("z", 180)), hold: ANYWHERE };
+  const grounds: IAutoMovieMotionJoin = { a: shifted(onPart("ground", "top"), limbs.metres({ x: 0.34 * out, z: 0.32 })), b: shifted(ball, { y: -ballAct.RADIUS.basketball }, turnedBy("z", 180)), hold: ANYWHERE };
   return [
     inHand.holds("ball", ballGrip.join(side, on), at("dribble/thrown")), propAct.shapes("the hand opens", STAGE_START, side, FINGERS.cupped, 0.3, null),
     AutoMovieMotionJuggling.juggle({

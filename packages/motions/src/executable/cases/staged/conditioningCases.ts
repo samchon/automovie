@@ -46,12 +46,12 @@ function aSkip(lead: AutoMovieHumanSide): IStagedCase {
   return setCase(`conditioning-a-skip-${lead}`, {
     positions: turns.flatMap((side): readonly setCase.IPosition[] => {
       const [n, x]: readonly [string, number] = [named(side), 0.07 * outward(otherOf(side))];
-      const knee = (rise: number): IPose["feet"] => [floorWay.raised(`${side}LowerLeg`, { y: 0.865 + rise, z: 0.42 }), floorWay.raised(`${side}Foot`, { y: 0.44 + rise, z: 0.35 })];
+      const knee = (rise: number): IPose["feet"] => [floorWay.raised(`${side}LowerLeg`, limbs.metres({ y: 0.865 + rise, z: 0.42 })), floorWay.raised(`${side}Foot`, limbs.metres({ y: 0.44 + rise, z: 0.35 }))];
       const arms: Pick<IPose, "arms" | "hands"> = { arms: LOOSE, hands: { [side]: { fingers: FINGERS.eased, at: armAt(-20, 90) }, [otherOf(side)]: { fingers: FINGERS.eased, at: armAt(45, 90) } } };
       return [
-        { hips: { x, y: -0.06 }, ...arms, feet: knee(-0.06), name: `loaded${n}`, arrives: 0.25 }, { hips: { x, y: 0.04 }, ...arms, feet: knee(0.04), name: `takeoff${n}`, arrives: 0.13 },
+        { hips: limbs.metres({ x, y: -0.06 }), ...arms, feet: knee(-0.06), name: `loaded${n}`, arrives: 0.25 }, { hips: limbs.metres({ x, y: 0.04 }), ...arms, feet: knee(0.04), name: `takeoff${n}`, arrives: 0.13 },
         { hips: null, ...arms, feet: knee(0.04 + APEX), name: `apex${n}`, arrives: HOP / 2 }, { hips: null, ...arms, feet: knee(0.04), name: `landed${n}`, arrives: HOP / 2 },
-        { hips: { x, y: -0.05 }, ...arms, feet: knee(-0.05), sets: `landed${n}`, name: `absorbed${n}`, arrives: 0.13 }, { hips: {}, arms: LOOSE, hands: onSides({ fingers: FINGERS.eased, at: armAt(10, 60) }), name: `down${n}`, arrives: 0.2 },
+        { hips: limbs.metres({ x, y: -0.05 }), ...arms, feet: knee(-0.05), sets: `landed${n}`, name: `absorbed${n}`, arrives: 0.13 }, { hips: {}, arms: LOOSE, hands: onSides({ fingers: FINGERS.eased, at: armAt(10, 60) }), name: `down${n}`, arrives: 0.2 },
       ];
     }),
     contacts: turns.flatMap((side, index): readonly IContact[] => {
@@ -144,7 +144,7 @@ function rowing(): IStagedCase {
 /** Three jumps over a rope that goes round once for each, turned by hands that stay beside the hips. */
 function jumpRope(): IStagedCase {
   // A bar along the way of the hands, with both thumbs in.
-  const turns: handAt.IPlace = { from: "world", out: 0.386, up: 0.99, ahead: 0.05, fingers: { x: 0, y: 0, z: 1 }, palm: { x: 0, y: -1, z: 0 } };
+  const turns: handAt.IPlace = { from: "world", out: limbs.metre(0.386), up: limbs.metre(0.99), ahead: limbs.metre(0.05), fingers: { x: 0, y: 0, z: 1 }, palm: { x: 0, y: -1, z: 0 } };
   const pose: Pick<IPose, "arms" | "hands"> = { arms: LOOSE, hands: onSides({ fingers: FINGERS.gripped, at: turns }) };
   const flight: number = 0.25;
   const apex: number = (9.81 * flight ** 2) / 8;
@@ -153,10 +153,10 @@ function jumpRope(): IStagedCase {
     positions: [
       { hips: {}, ...pose, name: "takes", arrives: 0.8 }, { hips: {}, ...pose, name: "turn1", arrives: 0.2 },
       ...THRICE.flatMap((n): readonly setCase.IPosition[] => [
-        { hips: { y: -0.06, z: -0.04 }, ...pose, ...(n === 1 ? {} : { sets: `landed${n - 1}` }), name: `low${n}`, arrives: n === 1 ? 0.375 : 0.17 }, { hips: { y: 0.04 }, ...pose, name: `takeoff${n}`, arrives: n === 1 ? 0.2 : 0.18 },
-        { hips: null, ...pose, feet: SIDES.map((side) => floorWay.raised(`${side}Sole`, { y: apex + 0.03 })), name: `ropeUnder${n}`, arrives: flight / 2 }, { hips: null, ...pose, name: `landed${n}`, arrives: flight / 2 },
+        { hips: limbs.metres({ y: -0.06, z: -0.04 }), ...pose, ...(n === 1 ? {} : { sets: `landed${n - 1}` }), name: `low${n}`, arrives: n === 1 ? 0.375 : 0.17 }, { hips: limbs.metres({ y: 0.04 }), ...pose, name: `takeoff${n}`, arrives: n === 1 ? 0.2 : 0.18 },
+        { hips: null, ...pose, feet: SIDES.map((side) => floorWay.raised(`${side}Sole`, limbs.metres({ y: apex + 0.03 }))), name: `ropeUnder${n}`, arrives: flight / 2 }, { hips: null, ...pose, name: `landed${n}`, arrives: flight / 2 },
       ]),
-      { hips: { y: -0.06, z: -0.04 }, ...pose, sets: "landed3", name: "absorbed", arrives: 0.15 }, { hips: {}, ...pose, name: "stood", arrives: 0.4 },
+      { hips: limbs.metres({ y: -0.06, z: -0.04 }), ...pose, sets: "landed3", name: "absorbed", arrives: 0.15 }, { hips: {}, ...pose, name: "stood", arrives: 0.4 },
     ],
     contacts: [
       ...SIDES.flatMap((side) => PARTS.flatMap((part) => [...THRICE.map((n) => rest(`${side}${part}`, n)), footing(`${side}${part}`, {}, { from: "landed3", to: null, sets: null })])),

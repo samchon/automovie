@@ -40,10 +40,11 @@ function turns(name: string, pivot: AutoMovieHumanSide, count: number, throws: b
   const each: readonly number[] = Array.from({ length: count }, (_, index) => index + 1);
   /** Metres that the feet have gone after some turns: what the heel and then the ball leave behind. */
   const gone = (turned: number) => ({ x: 0.08 * way * turned, z: -0.38 * turned });
+  const feet = (turned: number) => ({ x: limbs.inLegs(gone(turned).x), z: limbs.inLegs(gone(turned).z) });
   const begins = (n: number): string => (n === 1 ? "heel1" : `turn${n - 1}`);
   const hips = (turned: number, degrees: number, over: number): IAutoMovieMotionPlacing => {
     const { x, z } = gone(turned);
-    return { frame: onPart("a"), in: held(onPart("a"), STAGE_START), place: { x: x + over * way, y: SINKS, z }, facing: halved(degrees * way), spread: { distance: 0.06, angle: 15 } };
+    return { frame: onPart("a"), in: held(onPart("a"), STAGE_START), place: limbs.metres({ x: x + over * way, y: SINKS, z }), facing: halved(degrees * way), spread: { distance: 0.06, angle: 15 } };
   };
   // Long arms before the breastbone, unless the hammer draws them.
   const arms: readonly IAutoMovieMotionPlacing[] = throws ? [] : SIDES.map((side) => ({
@@ -57,8 +58,8 @@ function turns(name: string, pivot: AutoMovieHumanSide, count: number, throws: b
     return [step("round", 0.2, 0.1, 95, true), step("ball", 0.18, 0.3, 190, true), step("passes", 0.19, 0.65, 275, true), step("plant", 0.19, 0.95, 340, false), step("turn", 0.16, 1, 360, false)];
   });
   const after3 = throws
-    ? [beat("release", 0.12, { root: hips(count, 430, 0) }), beat("followed", 0.4, { root: hips(count, 400, 0) }), beat("recovers", 0.7, { root: { ...hips(count, 360, 0), place: { ...gone(count), y: -0.03 } } })]
-    : [beat("recovers", 0.68, { root: { ...hips(count, 360, 0), place: { ...gone(count), y: -0.03 } } })];
+    ? [beat("release", 0.12, { root: hips(count, 430, 0) }), beat("followed", 0.4, { root: hips(count, 400, 0) }), beat("recovers", 0.7, { root: { ...hips(count, 360, 0), place: limbs.metres({ ...gone(count), y: -0.03 }) } })]
+    : [beat("recovers", 0.68, { root: { ...hips(count, 360, 0), place: limbs.metres({ ...gone(count), y: -0.03 }) } })];
   const finish: string = `set/turn${count}`;
   const seconds: number = 0.3 + 0.62 + each.reduce((sum, n) => sum + 0.92 * 0.88 ** (n - 1), 0) + (throws ? 1.22 : 0.68) + 0.3;
   return companyCase(name, {
@@ -73,7 +74,7 @@ function turns(name: string, pivot: AutoMovieHumanSide, count: number, throws: b
           ...SIDES.map((side) => stanceWay.placed(side, {}, { from: "begin", to: "heel1", sets: null })),
           ...each.flatMap((n) => [
             stanceWay.stays(`${pivot}Heel`, { from: begins(n), to: `ball${n}`, sets: null }, true), stanceWay.stays(`${pivot}ToePads`, { from: `ball${n}`, to: `plant${n}`, sets: null }, true),
-            ...SIDES.map((side) => stanceWay.placed(side, gone(n), { from: `plant${n}`, to: n === count ? null : `turn${n}`, sets: null })),
+            ...SIDES.map((side) => stanceWay.placed(side, feet(n), { from: `plant${n}`, to: n === count ? null : `turn${n}`, sets: null }, limbs.legOf("a"))),
           ]),
         ],
         balanced: [{ bodies: ["a"], from: "begin", to: "still" }, { bodies: ["a"], from: "recovers", to: null }],
@@ -84,7 +85,7 @@ function turns(name: string, pivot: AutoMovieHumanSide, count: number, throws: b
       seen.past("leftUpperArm", "rightUpperArm", seen.AHEAD, "set/round1", way === 1 ? { most: -0.25 } : { least: 0.25 }), seen.past(`${free}Sole`, onPart("ground", "top"), seen.UP, "set/round1", { least: limbs.leg(0.054) }),
       ...each.map((n) => seen.past("leftSole", "rightSole", seen.LEFT, `set/turn${n}`, { least: limbs.leg(0.13), most: limbs.leg(0.322) })),
       // The thrower crosses the circle backward.
-      seen.moved(`${pivot}Heel`, "set/heel1", finish, { least: -0.5 * count, most: -0.25 * count }, seen.AHEAD),
+      seen.moved(`${pivot}Heel`, "set/heel1", finish, { least: limbs.metre(-0.5 * count), most: limbs.metre(-0.25 * count) }, seen.AHEAD),
     ],
   });
 }

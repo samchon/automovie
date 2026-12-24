@@ -48,9 +48,9 @@ function going(name: string, { lead = "left", steps, along, metres, hands = true
   const placed = (side: AutoMovieHumanSide, times: number): stanceWay.IFoot => ({ x: way.x * metres * times, z: way.z * metres * times + (side === lead ? STANCE : 0) });
   const between = (side: AutoMovieHumanSide, times: number) => {
     const { x = 0, z = 0 } = placed(side, times - 0.5);
-    return footRaised(side, { x, y: 0.04, z });
+    return footRaised(side, limbs.metres({ x, y: 0.04, z }));
   };
-  const root = (times: number, y: number = -0.06) => setCase.hipsAt({ x: way.x * metres * times, y, z: way.z * metres * times + STANCE / 2 });
+  const root = (times: number, y: number = -0.06) => setCase.hipsAt(limbs.metres({ x: way.x * metres * times, y, z: way.z * metres * times + STANCE / 2 }));
   const each: readonly number[] = Array.from({ length: steps }, (_, index) => index + 1);
   const out: number = rear === "left" ? 1 : -1;
   const leaves = (side: AutoMovieHumanSide, after: number): string | null => (after >= steps ? null : `${side === first ? "leaves" : "follows"}${after + 1}`);
@@ -60,7 +60,7 @@ function going(name: string, { lead = "left", steps, along, metres, hands = true
       AutoMovieMotionPassage.course({
         id: "goes", location: here(), from: STAGE_START, balanced: [{ bodies: ["a"], from: "begin", to: "loads" }, { bodies: ["a"], from: steps === 0 ? "guard" : `lands${steps}`, to: null }],
         beats: [
-          beat("still", 0.3), beat("loads", 0.3, { root: setCase.hipsAt({ x: 0.06 * out, y: -0.02 }), sets: "still" }), beat("passes", 0.12, { named: [footRaised(lead, { y: 0.05, z: STANCE / 2 })] }), beat("guard", 0.18, { root: root(0) }),
+          beat("still", 0.3), beat("loads", 0.3, { root: setCase.hipsAt(limbs.metres({ x: 0.06 * out, y: -0.02 })), sets: "still" }), beat("passes", 0.12, { named: [footRaised(lead, limbs.metres({ y: 0.05, z: STANCE / 2 }))] }), beat("guard", 0.18, { root: root(0) }),
           ...each.flatMap((n) => [
             beat(`leaves${n}`, n === 1 ? 0.25 : 0.12, { root: root(n - 0.95) }), beat(`over${n}`, 0.12, { named: [between(first, n)] }), beat(`sets${n}`, 0.14, { root: root(n - 0.5) }),
             beat(`follows${n}`, 0.1, { root: root(n - 0.3) }), beat(`closes${n}`, 0.12, { named: [between(second, n)] }), beat(`lands${n}`, 0.14, { root: root(n) }),
@@ -68,15 +68,15 @@ function going(name: string, { lead = "left", steps, along, metres, hands = true
         ],
         contacts: [
           ...["Heel", "ToePads"].map((part) => footing(`${lead}${part}`, {}, { from: "begin", to: "loads", sets: null })),
-          stanceWay.placed(lead, placed(lead, 0), { from: "guard", to: leaves(lead, 0), sets: null }), stanceWay.placed(rear, {}, { from: "begin", to: leaves(rear, 0), sets: null }),
+          stanceWay.placed(lead, inLegs(placed(lead, 0)), { from: "guard", to: leaves(lead, 0), sets: null }, limbs.legOf("a")), stanceWay.placed(rear, {}, { from: "begin", to: leaves(rear, 0), sets: null }),
           ...each.flatMap((n) => [
             stanceWay.placed(first, placed(first, n), { from: `sets${n}`, to: leaves(first, n), sets: null }), stanceWay.placed(second, placed(second, n), { from: `lands${n}`, to: leaves(second, n), sets: null }),
           ]),
         ],
       }),
       ...(hands ? fightAct.guards({ arrives: at("goes/guard") }) : []),
-      seen.past(`${lead}Sole`, `${rear}Sole`, seen.AHEAD, "goes/guard", { least: STANCE - 0.04, most: STANCE + 0.04 }),
-      ...(steps === 0 ? [] : SIDES.map((side) => seen.moved(`${side}Sole`, "goes/guard", `goes/lands${steps}`, { least: steps * metres - 0.03, most: steps * metres + 0.03 }, { x: way.x, y: 0, z: way.z }))),
+      seen.past(`${lead}Sole`, `${rear}Sole`, seen.AHEAD, "goes/guard", { least: limbs.metre(STANCE - 0.04), most: limbs.metre(STANCE + 0.04) }),
+      ...(steps === 0 ? [] : SIDES.map((side) => seen.moved(`${side}Sole`, "goes/guard", `goes/lands${steps}`, { least: limbs.metre(steps * metres - 0.03), most: limbs.metre(steps * metres + 0.03) }, { x: way.x, y: 0, z: way.z }))),
       ...(hands ? SIDES.flatMap((side) => [
         seen.past(`${side}Palm`, `${side}Jaw`, seen.AHEAD, "goes/guard", { least: limbs.arm(0.035) }), seen.past(`${side}Palm`, `${side}UpperArm`, seen.UP, steps === 0 ? "goes/guard" : ["goes/guard", `goes/lands${steps}`], { least: limbs.arm(0.087) }),
       ]) : []),
@@ -89,3 +89,8 @@ const WAYS = ["forward", "back", "left", "right"] as const;
 
 /** Metres from one foot to the other one ahead. */
 const STANCE: number = 0.32;
+
+/** A place of a foot in legs of the figure. */
+function inLegs({ x = 0, z = 0 }: stanceWay.IFoot): stanceWay.IFoot {
+  return { x: limbs.inLegs(x), z: limbs.inLegs(z) };
+}

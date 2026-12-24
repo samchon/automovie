@@ -18,17 +18,18 @@ import type { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { bodySeen as seen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
 import { digitBends } from "./digitBends";
+import { limbs } from "./limbs";
 
 /** Blows and guards of persons. Directions are those of the world, in which the person `a` faces +Z and has the left at +X. */
 export namespace fightAct {
   /** The knuckles of a fist. Their `+Y` runs the way the fist goes. */
   export function knuckles(side: AutoMovieHumanSide, person: string = "a"): IAutoMovieFrameOffset {
-    return shifted(onPart(person, `${side}Palm`), { y: -0.01, z: 0.05 }, turnedBy("x", 90));
+    return shifted(onPart(person, `${side}Palm`), limbs.metres({ y: -0.01, z: 0.05 }, person), turnedBy("x", 90));
   }
 
   /** The little finger's side of a fist. */
   export function bottomOf(side: AutoMovieHumanSide, person: string = "a"): IAutoMovieFrameOffset {
-    return shifted(onPart(person, `${side}Palm`), { x: side === "left" ? -0.045 : 0.045, y: -0.01 });
+    return shifted(onPart(person, `${side}Palm`), limbs.metres({ x: side === "left" ? -0.045 : 0.045, y: -0.01 }, person));
   }
 
   /** The place of a part, with the axes of the world, whatever the attitude of the part is. */
@@ -53,7 +54,7 @@ export namespace fightAct {
     readonly striker?: IAutoMovieBodySet;
     readonly struck?: IAutoMovieBodySet;
 
-    /** Where the end turns, counted from where it meets. */
+    /** Where the end turns, counted from where it meets, in metres as `limbs.metres` counts them. */
     readonly back: IAutoMovieVector3;
 
     /** The direction in which it meets, and metres per second. `null`, nobody states the speed. */
@@ -89,7 +90,7 @@ export namespace fightAct {
     const way: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(along);
     return [
       AutoMovieMotionStriking.blow({
-        id, location: here(), from, end, target: placeOf(on), speed: speed === null ? null : { along: way, value: speed, tolerance: 0.1 * speed }, windup: { type: "place", turn: back }, between: { a: striker, b: struck }, law: { type: "solid" },
+        id, location: here(), from, end, target: placeOf(on), speed: speed === null ? null : { along: way, value: speed, tolerance: 0.1 * speed }, windup: { type: "place", turn: limbs.metres(back, person) }, between: { a: striker, b: struck }, law: { type: "solid" },
         preparation, delivery, finish, grips, holds: null, goes: null, raises: [], returns, bearings: [], balanced: [], root: null, named: [], free: bent === undefined ? [] : [bodyWish.bends(`${id} bends`, person, bent.link, { at: contact, from: turn }, bent.value)],
       }),
       ...(chest === undefined ? [] : [bodyWish.turns(`${id} chest winds`, person, "chest", { at: turn, from }, chest[0]), bodyWish.turns(`${id} chest comes`, person, "chest", { at: contact, from: turn }, chest[1])]),
@@ -104,13 +105,13 @@ export namespace fightAct {
     const sign: number = side === "left" ? 1 : -1;
     return {
       end: onPart(person, `${side}Palm`), arrives, stance: UNSTATED,
-      target: { type: "offset", from: onPart(person, "chest"), by: { position: { x: sign * out, y: up, z: ahead }, rotation: bodyWish.turnTo({ x: -sign, y: 0, z: -0.3 }, { x: 0, y: 1, z: 0.35 }) } },
+      target: shifted(onPart(person, "chest"), limbs.metres({ x: sign * out, y: up, z: ahead }, person), bodyWish.turnTo({ x: -sign, y: 0, z: -0.3 }, { x: 0, y: 1, z: 0.35 })),
     };
   }
   export interface IRaised {
     readonly person?: string;
 
-    /** Metres to the own side of the hand, up and ahead of the joint of the chest. */
+    /** To the own side of the hand, up and ahead of the joint of the chest, in metres as `limbs.metres` counts them. */
     readonly out?: number;
     readonly up?: number;
     readonly ahead?: number;

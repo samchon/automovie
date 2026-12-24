@@ -46,7 +46,7 @@ function pushPress(variant: string, dips: number, sinks: { readonly least: numbe
 
 /** A squat with the bar on the shoulders whose drive goes on into the press. */
 function thruster(): IStagedCase {
-  const low = { ...SQUAT, arms: LOOSE, hands: GRIPPED, feet: [weight.barAt(GRIP, 0.84, 0.14)] } as const;
+  const low = { ...SQUAT, arms: LOOSE, hands: GRIPPED, feet: [weight.barAt(GRIP, limbs.metre(0.84), limbs.metre(0.14))] } as const;
   return lift("barbell-thruster", "shoulders", TWICE.flatMap((n) => [
     { ...low, name: `bottom${n}`, arrives: 1.2 }, { ...low, name: `held${n}`, arrives: 0.3 }, { ...RACK, name: `driven${n}`, arrives: 0.7 }, { ...OVER, name: `top${n}`, arrives: 0.5 }, { ...OVER, name: `rest${n}`, arrives: 0.5 }, { ...RACK, name: `lowered${n}`, arrives: 0.6 },
   ]), {
@@ -79,8 +79,8 @@ function dumbbellThruster(): IStagedCase {
 /** The bar goes up close to the body, led by the elbows. */
 function uprightRow(to: string, { bar, elbow }: { readonly bar: number; readonly elbow: number }, [least, most]: readonly [number, number]): IStagedCase {
   const grip: number = 0.3;
-  const top = { hips: {}, arms: LOOSE, hands: GRIPPED, feet: [weight.barAt(grip, bar, 0.17), ...SIDES.map((side) => floorWay.raised(`${side}LowerArm`, { x: 0.43 * out(side), y: elbow }))] } as const;
-  const low = { ...HANG, feet: [weight.barAt(grip, 0.86, 0.14)] } as const;
+  const top = { hips: {}, arms: LOOSE, hands: GRIPPED, feet: [weight.barAt(grip, limbs.metre(bar), limbs.metre(0.17)), ...SIDES.map((side) => floorWay.raised(`${side}LowerArm`, limbs.metres({ x: 0.43 * out(side), y: elbow })))] } as const;
+  const low = { ...HANG, feet: [weight.barAt(grip, limbs.metre(0.86), limbs.metre(0.14))] } as const;
   return lift(`barbell-upright-row-${to}`, "thighs", TWICE.flatMap((n) => [
     { ...top, name: `top${n}`, arrives: 1.2 }, { ...top, name: `held${n}`, arrives: 0.5 }, { ...low, name: `bottom${n}`, arrives: 1.4 }, { ...low, name: `rest${n}`, arrives: 0.3 },
   ]), {
@@ -98,16 +98,16 @@ function uprightRow(to: string, { bar, elbow }: { readonly bar: number; readonly
 /** From a wide stance with the toes turned out the hands go down to the bar between the knees. */
 function sumoDeadlift(): IStagedCase {
   const [grip, wide, turn]: readonly [number, number, number] = [0.44, 0.36, 42];
-  const up = { hips: { y: -0.045 }, arms: LOOSE, hands: GRIPPED, feet: [weight.barAt(grip, 0.82, 0.13)] } as const;
+  const up = { hips: limbs.metres({ y: -0.045 }), arms: LOOSE, hands: GRIPPED, feet: [weight.barAt(grip, limbs.metre(0.82), limbs.metre(0.13))] } as const;
   const down = {
-    hips: { y: -0.46, z: -0.27 }, chest: { z: -0.03 }, arms: LOOSE, hands: GRIPPED, feet: [weight.barAt(grip, weight.DISC, AHEAD), ...SIDES.map((side) => floorWay.raised(`${side}LowerLeg`, { x: 0.33 * out(side), y: 0.47 }))],
+    hips: limbs.metres({ y: -0.46, z: -0.27 }), chest: limbs.metres({ z: -0.03 }), arms: LOOSE, hands: GRIPPED, feet: [weight.barAt(grip, weight.DISC, AHEAD), ...SIDES.map((side) => floorWay.raised(`${side}LowerLeg`, limbs.metres({ x: 0.33 * out(side), y: 0.47 })))],
   } as const;
   const wideFoot = (side: AutoMovieHumanSide, span: Pick<IContact, "from" | "to" | "sets">): IContact => stanceWay.placed(side, { x: (wide - 0.09) * out(side), turn: turn * out(side) }, span);
-  const stepping = (side: AutoMovieHumanSide) => ({ hips: { x: -0.06 * out(side), y: -0.02 }, arms: LOOSE, feet: [footRaised(side, { x: 0.12 * out(side), y: 0.05 })] }) as const;
+  const stepping = (side: AutoMovieHumanSide) => ({ hips: limbs.metres({ x: -0.06 * out(side), y: -0.02 }), arms: LOOSE, feet: [footRaised(side, limbs.metres({ x: 0.12 * out(side), y: 0.05 }))] }) as const;
   return setCase("barbell-sumo-deadlift", {
     positions: [
-      { name: "loads", arrives: 0.4, hips: { x: 0.07 }, arms: LOOSE }, { ...stepping("right"), name: "rightOut", arrives: 0.3 }, { name: "rightSet", arrives: 0.3, hips: { x: -0.2, y: -0.03 }, arms: LOOSE },
-      { ...stepping("left"), hips: { x: -0.2, y: -0.03 }, name: "leftOut", arrives: 0.4 }, { name: "wide", arrives: 0.3, hips: { y: -0.045 }, arms: LOOSE },
+      { name: "loads", arrives: 0.4, hips: limbs.metres({ x: 0.07 }), arms: LOOSE }, { ...stepping("right"), name: "rightOut", arrives: 0.3 }, { name: "rightSet", arrives: 0.3, hips: limbs.metres({ x: -0.2, y: -0.03 }), arms: LOOSE },
+      { ...stepping("left"), hips: limbs.metres({ x: -0.2, y: -0.03 }), name: "leftOut", arrives: 0.4 }, { name: "wide", arrives: 0.3, hips: limbs.metres({ y: -0.045 }), arms: LOOSE },
       { ...down, hands: onSides({ fingers: FINGERS.eased }), feet: down.feet.slice(1), name: "bends", arrives: 1.2 }, { ...down, name: "grips", arrives: 0.4 }, { ...up, name: "stands", arrives: 1.2 }, { ...up, name: "ready", arrives: 0.5 },
       ...TWICE.flatMap((n) => [{ ...down, name: `bottom${n}`, arrives: 1.4 }, { ...down, name: `held${n}`, arrives: 0.3 }, { ...up, name: `top${n}`, arrives: 1.2 }, { ...up, name: `rest${n}`, arrives: 0.5 }]),
     ],
@@ -143,11 +143,11 @@ function jerk(side: AutoMovieHumanSide): IStagedCase {
 /** The bar goes from the ground to the shoulders in one pull, over the head in a jerk, and back down to the ground. */
 function cleanAndJerk(): IStagedCase {
   const side: AutoMovieHumanSide = "right";
-  const caught = { ...SQUAT, hips: { y: -0.32, z: -0.22 }, chest: { z: -0.07 }, arms: LOOSE, hands: GRIPPED, feet: [weight.barAt(GRIP, 1.02, 0.17)] } as const;
+  const caught = { ...SQUAT, hips: limbs.metres({ y: -0.32, z: -0.22 }), chest: limbs.metres({ z: -0.07 }), arms: LOOSE, hands: GRIPPED, feet: [weight.barAt(GRIP, limbs.metre(1.02), limbs.metre(0.17))] } as const;
   return lift("barbell-clean-and-jerk", null, TWICE.flatMap((n) => [
-    { ...FLOOR, name: `pulls${n}`, arrives: 0.3 }, { hips: { y: -0.25, z: -0.27 }, chest: { z: 0.01 }, arms: LOOSE, hands: GRIPPED, feet: [weight.barAt(GRIP, 0.5, 0.11)], name: `knees${n}`, arrives: 0.5 },
-    { hips: { y: -0.08, z: -0.04 }, chest: { z: 0.02 }, arms: LOOSE, hands: GRIPPED, feet: [weight.barAt(GRIP, 0.84, 0.13)], name: `power${n}`, arrives: 0.25 },
-    { hips: { y: 0.05, z: 0.03 }, arms: LOOSE, hands: GRIPPED, feet: [weight.barAt(GRIP, 1.1, 0.16)], name: `extended${n}`, arrives: 0.15 }, { ...caught, name: `caught${n}`, arrives: 0.35 }, { ...RACK, name: `racked${n}`, arrives: 0.8 }, { ...RACK, name: `breathes${n}`, arrives: 1 },
+    { ...FLOOR, name: `pulls${n}`, arrives: 0.3 }, { hips: limbs.metres({ y: -0.25, z: -0.27 }), chest: limbs.metres({ z: 0.01 }), arms: LOOSE, hands: GRIPPED, feet: [weight.barAt(GRIP, limbs.metre(0.5), limbs.metre(0.11))], name: `knees${n}`, arrives: 0.5 },
+    { hips: limbs.metres({ y: -0.08, z: -0.04 }), chest: limbs.metres({ z: 0.02 }), arms: LOOSE, hands: GRIPPED, feet: [weight.barAt(GRIP, limbs.metre(0.84), limbs.metre(0.13))], name: `power${n}`, arrives: 0.25 },
+    { hips: limbs.metres({ y: 0.05, z: 0.03 }), arms: LOOSE, hands: GRIPPED, feet: [weight.barAt(GRIP, limbs.metre(1.1), limbs.metre(0.16))], name: `extended${n}`, arrives: 0.15 }, { ...caught, name: `caught${n}`, arrives: 0.35 }, { ...RACK, name: `racked${n}`, arrives: 0.8 }, { ...RACK, name: `breathes${n}`, arrives: 1 },
     ...jerked(n, side), { ...OVER, name: `held${n}`, arrives: 0.5 }, { ...RACK, name: `returned${n}`, arrives: 0.6 }, { ...HANG, name: `lowered${n}`, arrives: 0.6 }, { ...FLOOR, name: `bottom${n}`, arrives: 0.8 },
   ]), {
     // Both feet leave the ground for a moment as the body goes down under the bar.
@@ -162,7 +162,7 @@ function cleanAndJerk(): IStagedCase {
 /** Dip, drive and press. */
 function pressed(n: number, dips: number): readonly IPosition[] {
   return [
-    { ...RACK, hips: { y: -dips, z: -0.02 }, feet: [weight.barAt(GRIP, SHOULDERS - dips, 0.16)], name: `dip${n}`, arrives: 0.4 }, { ...RACK, hips: { y: 0.01 }, feet: [weight.barAt(GRIP, SHOULDERS + 0.03, 0.15)], name: `drive${n}`, arrives: 0.25 },
+    { ...RACK, hips: limbs.metres({ y: -dips, z: -0.02 }), feet: [weight.barAt(GRIP, limbs.metre(SHOULDERS - dips), limbs.metre(0.16))], name: `dip${n}`, arrives: 0.4 }, { ...RACK, hips: limbs.metres({ y: 0.01 }), feet: [weight.barAt(GRIP, limbs.metre(SHOULDERS + 0.03), limbs.metre(0.15))], name: `drive${n}`, arrives: 0.25 },
     { ...OVER, name: `top${n}`, arrives: 0.55 },
   ];
 }
@@ -170,8 +170,8 @@ function pressed(n: number, dips: number): readonly IPosition[] {
 /** Dip, drive, the landing with the feet apart, and both steps in, the front foot first. */
 function jerked(n: number, lead: AutoMovieHumanSide): readonly IPosition[] {
   const [dip, drive] = pressed(n, 0.17) as [IPosition, IPosition];
-  const under = (y: number, z: number) => ({ hips: { y, z }, arms: REACHED, hands: GRIPPED, feet: [weight.barAt(GRIP, OVERHEAD + y, z + 0.01)] });
-  const steps = ({ feet, ...pose }: ReturnType<typeof under>, side: AutoMovieHumanSide, z: number) => ({ ...pose, feet: [...feet, footRaised(side, { y: 0.06, z })] });
+  const under = (y: number, z: number) => ({ hips: limbs.metres({ y, z }), arms: REACHED, hands: GRIPPED, feet: [weight.barAt(GRIP, limbs.metre(OVERHEAD + y), limbs.metre(z + 0.01))] });
+  const steps = ({ feet, ...pose }: ReturnType<typeof under>, side: AutoMovieHumanSide, z: number) => ({ ...pose, feet: [...feet, footRaised(side, limbs.metres({ y: 0.06, z }))] });
   return [
     dip, drive, { ...under(-0.16, -0.02), name: `landed${n}`, arrives: 0.3, sets: `drive${n}` }, { ...under(-0.16, -0.02), name: `split${n}`, arrives: 0.4 },
     { ...steps(under(-0.13, -0.14), lead, FRONT / 2), name: `back${n}`, arrives: 0.3 }, { ...under(-0.1, -0.12), name: `backed${n}`, arrives: 0.3 }, { ...steps(under(-0.03, -0.02), lead === "left" ? "right" : "left", REAR / 2), name: `in${n}`, arrives: 0.3 },

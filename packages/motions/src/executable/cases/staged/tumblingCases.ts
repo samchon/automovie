@@ -97,7 +97,7 @@ function vaults(): IStagedCase {
     seconds, persons: MOVES,
     things: () => [
       placeModel({ declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: "box", kind: "wood", height: box, width: 0.7, depth: 0.5, mass: 19 }), at: { x: 0, y: 0, z: hands }, fixed: true }),
-      placeModel({ declaration: AutoMovieArchetypeExerciseMat.create({ location: here(), id: "mat", kind: "gym", length: 1.8, width: 1.2, thickness: high, mass: 6 }), at: { x: 0, y: 0, z: lands }, fixed: true }),
+      placeModel({ declaration: AutoMovieArchetypeExerciseMat.create({ location: here(), id: "mat", length: 1.8, width: 1.2, thickness: high, mass: 6 }), at: { x: 0, y: 0, z: lands }, fixed: true }),
     ],
     does: () => [
       AutoMovieMotionPassage.course({

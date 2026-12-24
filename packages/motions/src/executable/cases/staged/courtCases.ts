@@ -165,7 +165,7 @@ function guard(): IStagedCase {
       goesAlong({ person: "a", id: "slides", from: at(STAGE_START.id, 0.6), way: { x: 0.63, z: -0.78 }, step: 0.315, steps: 5, seconds, first: "left" }),
       AutoMovieMotionCourt.guard({
         // A metre of the 4.9 m to the basket.
-        id: "guards", location: here(), from: at(STAGE_START.id, 0.6), end: onPart("a"), between: [{ frame: onPart("b"), weight: 0.796 }, { frame: worldAt(v(0, bodyWish.HIPS, -3)), weight: 0.204 }], hold: ON_THE_WAY,
+        id: "guards", location: here(), from: at(STAGE_START.id, 0.6), end: onPart("a"), between: [{ frame: onPart("b"), weight: 0.796 }, { frame: worldAt(v(0, 0, -3)), weight: 0.204 }], hold: ON_THE_WAY,
         arrives: lasts, lasts: null, steps: null, looks: AutoMovieMotionAttention.parts("a", onPart("b", "sternum")), stance: UNSTATED,
         raises: [propAct.comes(onPart("a", "leftPalm"), bodyWish.spot("b", v(-0.45, 1.25, 0.6)), 0.5)],
       }),

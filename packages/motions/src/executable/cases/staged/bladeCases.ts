@@ -136,12 +136,12 @@ function enGarde(): IStagedCase {
       AutoMovieMotionPassage.course({
         id: "goes", location: here(), from: STAGE_START, balanced: [{ bodies: ["a", "sword"], from: "begin", to: "loads" }, { bodies: ["a", "sword"], from: "guard", to: null }],
         beats: [
-          beat("still", 0.3), beat("loads", 0.35, { root: setCase.hipsAt({ x: 0.06, y: -0.02 }), sets: "still" }), beat("passes", 0.18, { named: [footRaised("right", { y: 0.05, z: metres / 2 })] }), beat("guard", 0.22, { root: setCase.hipsAt({ y: -0.1, z: metres / 2 }) }),
+          beat("still", 0.3), beat("loads", 0.35, { root: setCase.hipsAt(limbs.metres({ x: 0.06, y: -0.02 })), sets: "still" }), beat("passes", 0.18, { named: [footRaised("right", limbs.metres({ y: 0.05, z: metres / 2 }))] }), beat("guard", 0.22, { root: setCase.hipsAt(limbs.metres({ y: -0.1, z: metres / 2 })) }),
         ],
-        contacts: [stanceWay.placed("right", {}, { from: "begin", to: "loads", sets: null }), stanceWay.placed("right", { z: metres }, { from: "guard", to: null, sets: null }), stanceWay.placed("left", {}, { from: "begin", to: null, sets: null })],
+        contacts: [stanceWay.placed("right", {}, { from: "begin", to: "loads", sets: null }), stanceWay.placed("right", { z: limbs.inLegs(metres) }, { from: "guard", to: null, sets: null }, limbs.legOf("a")), stanceWay.placed("left", {}, { from: "begin", to: null, sets: null })],
       }),
       ...bladeAct.held({ thing: "sword" }), ...bladeAct.guards({ grip: v(-0.18, 1.1, 0.68), blade: v(0, 0.35, 0.94), edge: v(0, -1, 0.35), arrives: at("goes/guard") }),
-      seen.past(POINT, GRIP, seen.AHEAD, "goes/guard", { least: 0.6 }), seen.past(POINT, GRIP, seen.UP, "goes/guard", { least: 0.17 }), seen.past("rightSole", "leftSole", seen.AHEAD, "goes/guard", { least: metres - 0.05, most: metres + 0.05 }),
+      seen.past(POINT, GRIP, seen.AHEAD, "goes/guard", { least: 0.6 }), seen.past(POINT, GRIP, seen.UP, "goes/guard", { least: 0.17 }), seen.past("rightSole", "leftSole", seen.AHEAD, "goes/guard", { least: limbs.metre(metres - 0.05), most: limbs.metre(metres + 0.05) }),
     ],
   });
 }
@@ -224,8 +224,8 @@ function thrust(name: string, { kind = "sword", side = "right", on, spares, step
       seen.past(point, onPart(kind, "grip"), seen.AHEAD, "blow/contact", { least: 0.9 * (bladeAct.REACH[kind].ends - 0.04) }),
       ...(spares === undefined ? [] : [seen.apart(point, worldAt({ ...FAR, x: side === "left" ? -FAR.x : FAR.x }), ["blow/begin", "blow/end"], { least: spares })]),
       ...(step === undefined ? [] : [
-        seen.moved("rightSole", "blow/begin", "goes/plants", { least: step.metres - 0.05 }, seen.AHEAD), seen.moved("leftToePads", "blow/begin", "goes/plants", { most: limbs.leg(0.021) }),
-        seen.moved("rightSole", "blow/begin", "goes/stands", step.returns ? { most: 0.03 } : { least: step.metres - 0.05 }), ...(step.returns ? [] : [seen.moved("leftSole", "goes/plants", "goes/stands", { least: limbs.leg(0.162) }, seen.AHEAD)]),
+        seen.moved("rightSole", "blow/begin", "goes/plants", { least: limbs.metre(step.metres - 0.05) }, seen.AHEAD), seen.moved("leftToePads", "blow/begin", "goes/plants", { most: limbs.leg(0.021) }),
+        seen.moved("rightSole", "blow/begin", "goes/stands", step.returns ? { most: 0.03 } : { least: limbs.metre(step.metres - 0.05) }), ...(step.returns ? [] : [seen.moved("leftSole", "goes/plants", "goes/stands", { least: limbs.leg(0.162) }, seen.AHEAD)]),
       ]),
     ],
   });

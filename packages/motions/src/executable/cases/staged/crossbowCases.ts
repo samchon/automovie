@@ -178,7 +178,7 @@ function trestle(): readonly IAutoMovieStagingBody[] {
   return [0.12, 0.72].map((z, index) => placeBox({ id: `rest${index}`, half: { x: 0.08, y: 0.44, z: 0.03 }, mass: null, at: { x: RESTS.x, y: 0.44, z: RESTS.z + z } }));
 }
 function liesReady(): IAutoMovieStagingStatement {
-  return inHand.holds("crossbow", { a: BUTT, b: bodyWish.aimed("a", RESTS, AXES.back, AXES.right) });
+  return inHand.holds("crossbow", { a: BUTT, b: bodyWish.aimed("a", { ...RESTS, by: "scene" }, AXES.back, AXES.right) });
 }
 
 function crossbow(spanning: "cranequin" | "stirrup", values: readonly IAutoMovieStagingValue[]): IPlacedModel {

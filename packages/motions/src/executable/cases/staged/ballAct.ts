@@ -26,6 +26,7 @@ import { digitBends } from "./digitBends";
 import { goesHome } from "./goesHome";
 import { graspOf } from "./graspOf";
 import { inHand } from "./inHand";
+import { limbs } from "./limbs";
 
 /**
  * Balls that a person throws and catches. All places are those of whoever acts, as `bodyWish`
@@ -126,7 +127,7 @@ export namespace ballAct {
     const [begin, turn, gone] = [from, at(`${id}/turn`), at(`${id}/release`)];
     return [
       AutoMovieMotionThrowing.throwObject({
-        id, location: here(), from, thrown: onPart(thing, "grip"), grips: held ? [] : hands.map((hand) => grip(hand, place)), windup: { type: "place", release: bodyWish.spot(person, release), turn: back },
+        id, location: here(), from, thrown: onPart(thing, "grip"), grips: held ? [] : hands.map((hand) => grip(hand, place)), windup: { type: "place", release: bodyWish.spot(person, release), turn: limbs.metres(back, person) },
         leaves: "speed" in leaves
           ? { type: "speed", in: bodyWish.spot(person, release), velocity: { linear: leaves.speed }, speedTolerance: 0.3 }
           : { type: "place", target: leaves.target, arrives: leaves.arrives },
