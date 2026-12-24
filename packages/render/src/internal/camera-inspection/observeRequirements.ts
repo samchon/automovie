@@ -128,21 +128,14 @@ export function observeRequirements(
       required: maxOcclusionRatio !== undefined,
     };
     if (grade === "unavailable") {
-      const reason: string =
-        "No certified placed subject bounds for the delivery projection.";
-      coverage.push({
-        ...framing,
+      const missing: IAutoMovieInspectionDiagnostics.IUnperformedCoverage = {
         success: false,
         type: "unsupported",
-        reason,
-      });
-      if (occlusion.required)
-        coverage.push({
-          ...occlusion,
-          success: false,
-          type: "unsupported",
-          reason,
-        });
+        code: "subject-bounds-unavailable",
+        reason: "No certified placed subject bounds for the delivery projection.",
+      };
+      coverage.push({ ...framing, ...missing });
+      if (occlusion.required) coverage.push({ ...occlusion, ...missing });
       continue;
     }
     coverage.push({ ...framing, success: true });
@@ -167,6 +160,7 @@ export function observeRequirements(
           ...occlusion,
           success: false,
           type: "excluded",
+          code: "subject-out-of-frame",
           reason: "Framing already excludes the required subject.",
         });
       continue;
@@ -214,6 +208,7 @@ export function observeRequirements(
           ...nearClip,
           success: false,
           type: clipError.cause === "over-budget" ? "deferred" : "unsupported",
+          code: clipError.cause,
           reason: clipError.reason,
         },
     );
@@ -286,14 +281,21 @@ export function observeRequirements(
         ...occlusion,
         success: false,
         type: "unsupported",
+        code: "limit-out-of-range",
         reason: "The authored maximum occlusion ratio must be in [0, 1].",
       });
       continue;
     }
 
     // An authored ratio needs exact pixels, which only a host renderer gives.
-    let audit: string =
-      "Matched pixel coverage needs the capture or delivery host's renderer audit.";
+    let audit: Pick<
+      IAutoMovieInspectionDiagnostics.IUnperformedCoverage,
+      "code" | "reason"
+    > = {
+      code: "needs-renderer-audit",
+      reason:
+        "Matched pixel coverage needs the capture or delivery host's renderer audit.",
+    };
     if (
       raster !== undefined &&
       target !== undefined &&
@@ -316,7 +318,10 @@ export function observeRequirements(
         reportPixels(findings, path, attempt.value, maxOcclusionRatio, grade);
         continue;
       }
-      if (!attempt.success) audit = attempt.errors[0]!.reason;
+      if (!attempt.success) {
+        const { cause, reason } = attempt.errors[0]!;
+        audit = { code: cause, reason };
+      }
     }
 
     const observation: IAutoMovieCameraInspection.IOcclusion =
@@ -366,7 +371,7 @@ export function observeRequirements(
             ...occlusion,
             success: false,
             type: raster === undefined ? "deferred" : "unsupported",
-            reason: audit,
+            ...audit,
           }
         : observation.status === "witnesses"
           ? { ...occlusion, success: true }
@@ -374,6 +379,7 @@ export function observeRequirements(
               ...occlusion,
               success: false,
               type: preview ? "deferred" : "unsupported",
+              code: "no-ray-reached-subject",
               reason: "No sparse delivery ray reached the subject's surface.",
             },
     );

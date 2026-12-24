@@ -105,6 +105,7 @@ function readPlacedScene(
         ...identity,
         success: false,
         type: observed.type,
+        code: observed.code,
         reason: observed.reason,
       });
       continue;
@@ -138,6 +139,7 @@ function readPlacedScene(
         required: false,
         success: false,
         type: "unsupported",
+        code: "no-authored-expectation",
         reason:
           "This placed occurrence supplies no authored observation or expectation for this check.",
       });

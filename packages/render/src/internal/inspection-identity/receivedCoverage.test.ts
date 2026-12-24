@@ -27,7 +27,7 @@ test("covers a contact observed at the inspected second as an optional received-
 test("reports a contact the host could not observe as unsupported", () => {
   assert.deepEqual(
     receivedCoverage(rule({ success: false, seconds: 2, reason: "no physics" }), "grip", { filmTime: 2 }),
-    { check: "received-contact", key: "grip:cup", required: false, paths: ["cup"], success: false, type: "unsupported", reason: "no physics" },
+    { check: "received-contact", key: "grip:cup", required: false, paths: ["cup"], success: false, type: "unsupported", code: "contact-unobservable", reason: "no physics" },
   );
 });
 

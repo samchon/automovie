@@ -35,6 +35,7 @@ export function measurePlacedObligation(
       ? {
           success: false,
           type: "unsupported",
+          code: "no-source-admission",
           reason: "No raw source clip admission was supplied.",
         }
       : checked(input.violations);

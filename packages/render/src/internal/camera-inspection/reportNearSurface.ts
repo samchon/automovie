@@ -43,6 +43,7 @@ export function reportNearSurface(
       ...row,
       success: false,
       type: "unsupported",
+      code: "limit-out-of-range",
       reason:
         "The authored near-surface distance must be positive and its maximum coverage in [0, 1].",
     };
@@ -57,6 +58,7 @@ export function reportNearSurface(
       ...row,
       success: false,
       type: "unsupported",
+      code: "subject-bounds-unavailable",
       reason:
         "The near-surface distance is a part of the subject's, and no required subject has measured bounds in front of the camera.",
     };
@@ -65,6 +67,7 @@ export function reportNearSurface(
       ...row,
       success: false,
       type: "unsupported",
+      code: "material-override",
       reason: "An override material hides which surfaces draw opaque.",
     };
   const measured: IAutoMovieResult<AutoMovieRenderInspectionCamera.INearSurface, IAutoMovieNearSurfaceError, null> =
@@ -80,6 +83,7 @@ export function reportNearSurface(
       ...row,
       success: false,
       type: "deferred",
+      code: measured.errors[0]!.cause,
       reason: measured.errors[0]!.reason,
     };
   const {
@@ -128,6 +132,7 @@ export function reportNearSurface(
         ...row,
         success: false,
         type: "unsupported",
+        code: "unreadable-geometry",
         reason: `Instanced, batched or GPU-displaced meshes inside ${metres} m cannot be read on the CPU: ${skipped.join(", ")}.`,
       };
 }

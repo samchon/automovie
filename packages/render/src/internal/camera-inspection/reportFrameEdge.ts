@@ -25,6 +25,7 @@ export function reportFrameEdge(
       ...row,
       success: false,
       type: "unsupported",
+      code: result.errors[0]!.cause,
       reason: result.errors[0]!.reason,
     };
   const measured = result.value!;
@@ -104,6 +105,7 @@ export function reportFrameEdge(
         type: surface.errors[0]!.cause === "over-budget"
           ? "deferred"
           : "unsupported",
+        code: surface.errors[0]!.cause,
         reason: surface.errors[0]!.reason,
       };
 }
