@@ -126,6 +126,21 @@ export namespace AutoMovieArchetypeAtm {
       width: number;
       height: number;
     };
+
+    /** Colour of the cabinet, as `#rrggbb`. */
+    cabinetColor: string;
+
+    /** Colour of the screen, as `#rrggbb`. */
+    screenColor: string;
+
+    /** Colour of the shelf and the keypad, as `#rrggbb`. */
+    fittingColor: string;
+
+    /** Colour of a key that has none of its own, as `#rrggbb`. */
+    keyColor: string;
+
+    /** Colour of the slots' bezels, as `#rrggbb`. */
+    bezelColor: string;
   }
 
   /** A keypad, whose keys stand round the No. 5 key on the centre line. */

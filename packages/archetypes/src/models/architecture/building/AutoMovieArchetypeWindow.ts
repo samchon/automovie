@@ -86,6 +86,15 @@ export namespace AutoMovieArchetypeWindow {
 
     /** The bar a hand opens the sash by. */
     handle: IHandle;
+
+    /** Colour of the frame and the sashes, as `#rrggbb`. */
+    frameColor: string;
+
+    /** Colour of the glass, as `#rrggbb`. */
+    glassColor: string;
+
+    /** Colour of the handle, as `#rrggbb`. */
+    handleColor: string;
   }
 
   /** A sash's bar, metres. */

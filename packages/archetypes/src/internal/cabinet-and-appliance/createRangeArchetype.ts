@@ -12,7 +12,6 @@ import type { AutoMovieArchetypeRange } from "../../models/architecture/interior
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { APPLIANCE_LOOK } from "./APPLIANCE_LOOK";
 import { RANGE_BUILD } from "./RANGE_BUILD";
 import { drawAppliance } from "./drawAppliance";
 
@@ -45,8 +44,11 @@ export function createRangeArchetype(
     knob,
     ring,
     zones,
+    bodyColor: white,
+    darkColor: dark,
+    metalColor: metal,
+    knobColor,
   } = { ...RANGE_BUILD, ...params.build };
-  const { white, dark, metal } = APPLIANCE_LOOK;
   const height = quantity<Dimension>("height");
   const width = quantity<Dimension>("width");
   const body = difference<Dimension>(quantity("depth"), door);
@@ -171,7 +173,7 @@ export function createRangeArchetype(
               offset: { x: across(place), z: knob.length },
             },
           },
-          color: "#55595f",
+          color: knobColor,
         },
         {
           // The pointer on a knob's face, up while its zone is off.

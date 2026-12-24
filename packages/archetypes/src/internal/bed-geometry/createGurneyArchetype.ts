@@ -34,7 +34,9 @@ export function createGurneyArchetype(
     carries: ["base", "mattress"],
   });
   const rails =
-    build.siderail === null ? undefined : declareCareRails(build.siderail);
+    build.siderail === null
+      ? undefined
+      : declareCareRails({ ...build.siderail, color: build.frameColor });
   return {
     type: "model",
     location: params.location,
@@ -51,7 +53,7 @@ export function createGurneyArchetype(
           height: build.deck,
           depth: quantity<Dimension>("overallLength"),
         },
-        color: "#c9cdd2",
+        color: build.frameColor,
       },
       {
         id: "mattress",
@@ -61,7 +63,7 @@ export function createGurneyArchetype(
           height: quantity<Dimension>("thickness"),
           depth: length,
         },
-        color: "#e7e3da",
+        color: build.mattressColor,
         density: build.mattressDensity,
       },
       ...(rails?.parts ?? []),

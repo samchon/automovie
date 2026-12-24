@@ -204,6 +204,9 @@ export namespace AutoMovieArchetypeBarHospitality {
 
     /** A hole's radius, a share of the plate's. */
     hole: number;
+
+    /** Colour of the shaker, as `#rrggbb`. */
+    color: string;
   }
 
   /** What a cap is made to, beside its measurements. */
@@ -213,6 +216,9 @@ export namespace AutoMovieArchetypeBarHospitality {
 
     /** The radius of its top, a share of the wall's. */
     crown: number;
+
+    /** Colour of the cap, as `#rrggbb`. */
+    color: string;
   }
 
   /** What a tamper is made to, beside its measurements. */
@@ -225,6 +231,12 @@ export namespace AutoMovieArchetypeBarHospitality {
      * shares of the face's.
      */
     tamperKnob: readonly (readonly [height: number, radius: number])[];
+
+    /** Colour of the tamper's face, as `#rrggbb`. */
+    tamperFaceColor: string;
+
+    /** Colour of its knob, as `#rrggbb`. */
+    tamperKnobColor: string;
   }
 
   /** What a machine is made to, beside its measurements. */
@@ -282,6 +294,21 @@ export namespace AutoMovieArchetypeBarHospitality {
 
     /** How far the wand's tip stands to the front, a share of its length. */
     wandBend: number;
+
+    /** Colour of the housing, as `#rrggbb`. */
+    bodyColor: string;
+
+    /** Colour of the tray and the handles, as `#rrggbb`. */
+    darkColor: string;
+
+    /** Colour of the bright metal, as `#rrggbb`. */
+    brightColor: string;
+
+    /** Colour of the portafilter and its spouts, as `#rrggbb`. */
+    filterColor: string;
+
+    /** Colour of the brew button, as `#rrggbb`. */
+    buttonColor: string;
   }
 
   /** The build of every kind. */

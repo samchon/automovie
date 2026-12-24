@@ -105,6 +105,15 @@ export namespace AutoMovieArchetypeHandhold {
 
     /** Degrees it swings either way. */
     swing: number;
+
+    /** Colour of a pole, as `#rrggbb`. */
+    poleColor: string;
+
+    /** Colour of the rail a strap hangs on, as `#rrggbb`. */
+    railColor: string;
+
+    /** Colour of a strap, its clamp and its grip, as `#rrggbb`. */
+    strapColor: string;
   }
 
   /** The build a strap takes where the author states none. */

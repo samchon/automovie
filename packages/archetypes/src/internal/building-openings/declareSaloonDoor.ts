@@ -46,7 +46,7 @@ export function declareSaloonDoor(
     draw,
     parts: leaves.map(({ part }) => ({
       id: part,
-      color: "#8a5a2b",
+      color: build.color,
       shape: { type: "box", width: half, height, depth: thickness },
     })),
     connections: leaves.map(({ part, sign, jamb }) => ({

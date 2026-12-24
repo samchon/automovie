@@ -18,7 +18,10 @@ export function createCoinArchetype(
   const diameter = quantity<Dimension>("diameter");
   const thickness = quantity<Dimension>("thickness");
   const radius = scaled(0.5, diameter);
-  const { face, relief, edge } = { ...COIN_BUILD, ...params.build };
+  const { face, relief, edge, rimColor, faceColor } = {
+    ...COIN_BUILD,
+    ...params.build,
+  };
   const faceRadius = scaled(face / 2, diameter);
   const lip = scaled((1 - edge.inset) / 2, diameter);
   return {
@@ -47,7 +50,7 @@ export function createCoinArchetype(
             { y: thickness, outer: lip, inner: faceRadius },
           ],
         },
-        color: "#b7b2a6",
+        color: rimColor,
       },
       {
         id: "face",
@@ -59,7 +62,7 @@ export function createCoinArchetype(
             { y: scaled(1 - 2 * relief, thickness), outer: faceRadius },
           ],
         },
-        color: "#c9c4b8",
+        color: faceColor,
       },
     ],
     connections: [placeAt("face", { y: scaled(relief, thickness) })],

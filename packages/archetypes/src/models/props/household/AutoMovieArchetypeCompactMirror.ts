@@ -124,6 +124,15 @@ export namespace AutoMovieArchetypeCompactMirror {
 
     /** The hinge's three knuckles. */
     knuckle: IKnuckle;
+
+    /** Colour of the case, as `#rrggbb`. */
+    caseColor: string;
+
+    /** Colour of the pan, as `#rrggbb`. */
+    panColor: string;
+
+    /** Colour of the mirror, as `#rrggbb`. */
+    glassColor: string;
   }
 
   /** One knuckle, in shares of the case's radius. */
@@ -141,6 +150,12 @@ export namespace AutoMovieArchetypeCompactMirror {
 
     /** Thickness of the back, on which the glass lies. */
     back: number;
+
+    /** Colour of the frame, the back and the handle, as `#rrggbb`. */
+    frameColor: string;
+
+    /** Colour of the mirror, as `#rrggbb`. */
+    glassColor: string;
   }
 
   /** The builds of mirrors whose author states none; all of it is authored. */

@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLadder } from "../../models/architecture/structure/AutoMovieArchetypeLadder";
+import { LADDER_COLOR } from "./LADDER_COLOR";
 
 /**
  * Two round rails with rungs between them, one spacing apart from one spacing
@@ -51,7 +52,7 @@ export function declareLadder(
   };
   const top: Length = { operator: "*", left: -1, right: length };
   const radius: Length = { operator: "*", left: 0.5, right: rungDiameter };
-  const color: string = "#b9bcc0";
+  const color: string = params.color ?? LADDER_COLOR;
 
   // 29 CFR 1926.1053(b)(5)(i): foot at one quarter of working length from the wall.
   const wallPlane: IAutoMovieModelAnchor = {

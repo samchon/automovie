@@ -98,6 +98,24 @@ export namespace AutoMovieArchetypeCameraStand {
 
     /** The three legs. */
     leg: ILeg;
+
+    /** Colour of the legs, the head and the clamp's post, as `#rrggbb`. */
+    legColor: string;
+
+    /** Colour of the column and the legs' lower rods, as `#rrggbb`. */
+    tubeColor: string;
+
+    /** Colour of the hub and the sleeve, as `#rrggbb`. */
+    hubColor: string;
+
+    /** Colour of the power switch, as `#rrggbb`. */
+    knobColor: string;
+
+    /** Colour of the phone clamp, as `#rrggbb`. */
+    clampColor: string;
+
+    /** Colour of the ring light, as `#rrggbb`. */
+    ringColor: string;
   }
 
   /** One leg of two sections. */

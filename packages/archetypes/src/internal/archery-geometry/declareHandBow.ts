@@ -71,7 +71,7 @@ export function declareHandBow(
         : ([
             {
               id: "riser",
-              color: "#8a5a2b",
+              color: build.riserColor,
               shape: {
                 type: "strut",
                 radius: riser,
@@ -83,7 +83,7 @@ export function declareHandBow(
       ...limbs.map(
         (limb): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBow.Dimension> => ({
           id: limb.id,
-          color: "#a8743f",
+          color: build.limbColor,
           ...wood,
           shape: {
             type: "strut",
@@ -100,13 +100,13 @@ export function declareHandBow(
       ),
       {
         id: "grip",
-        color: "#8a5a2b",
+        color: build.riserColor,
         ...wood,
         shape: { type: "sphere", radius },
       },
       {
         id: "nockingPoint",
-        color: "#c9a227",
+        color: build.nockColor,
         shape: { type: "sphere", radius: build.string },
       },
     ],
@@ -148,7 +148,7 @@ export function declareHandBow(
     lines: limbs.map(
       (limb): IAutoMovieModelDeclaration.INode<IAutoMovieModelLine, AutoMovieArchetypeBow.Dimension> => ({
         id: limb.line,
-        color: "#e8e1cf",
+        color: build.stringColor,
         radius: build.string,
         from: { part: limb.id, align: { y: "max" } },
         to: { part: "nockingPoint", contact: "nock" },

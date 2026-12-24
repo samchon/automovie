@@ -237,6 +237,21 @@ export namespace AutoMovieArchetypeDoor {
 
     /** The energy of a blow that breaks a hinged leaf out, joules. */
     breaking: number;
+
+    /** Colour of the leaf, as `#rrggbb`. */
+    leafColor: string;
+
+    /** Colour of the frame, as `#rrggbb`. */
+    frameColor: string;
+
+    /** Colour of the handles, hinges and plates, as `#rrggbb`. */
+    metalColor: string;
+
+    /** Colour of the deadbolt, as `#rrggbb`. */
+    boltColor: string;
+
+    /** Colour of its keyway, as `#rrggbb`. */
+    keywayColor: string;
   }
 
   /** The make of a deadbolt, metres unless stated. */

@@ -14,6 +14,11 @@ import type { AutoMovieArchetypeAtm } from "../../models/architecture/structure/
  *   roll with room.
  */
 export const ATM_BUILD: AutoMovieArchetypeAtm.IBuild = {
+  cabinetColor: "#b3202a",
+  screenColor: "#1d2a38",
+  fittingColor: "#55595f",
+  keyColor: "#c9ccd0",
+  bezelColor: "#2c2f33",
   density: 0.4,
   pocket: 0.1,
   bezel: 0.012,

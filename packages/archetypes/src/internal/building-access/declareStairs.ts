@@ -51,7 +51,7 @@ export function declareStairs(
   const fall: Length = { operator: "*", left: -1, right: riser };
   const back: Length = { operator: "*", left: -1, right: tread };
 
-  const color: string = "#b9b4a8";
+  const color: string = build.color;
   const nosing = {
     out: { x: 0, y: 1, z: 0 },
     along: { x: -1, y: 0, z: 0 },
@@ -206,7 +206,7 @@ export function declareStairs(
     ] as const)
       parts.push({
         id: `${name}-${side}`,
-        color: "#55595f",
+        color: build.railColor,
         shape: { type: "strut", radius, from, to },
       });
     sites.push({

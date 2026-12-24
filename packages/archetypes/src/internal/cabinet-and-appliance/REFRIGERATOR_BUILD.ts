@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeRefrigerator } from "../../models/architecture/interior/AutoMovieArchetypeRefrigerator";
+import { APPLIANCE_LOOK } from "./APPLIANCE_LOOK";
 
 /**
  * The build of a fridge-freezer. Walls, glass, doors and handles are authored.
@@ -14,6 +15,9 @@ import type { AutoMovieArchetypeRefrigerator } from "../../models/architecture/i
  *   90 degrees its door opens 55 mm from a wall.
  */
 export const REFRIGERATOR_BUILD: AutoMovieArchetypeRefrigerator.IBuild = {
+  bodyColor: APPLIANCE_LOOK.white,
+  metalColor: APPLIANCE_LOOK.metal,
+  shelfColor: "#cfe3e8",
   freezer: 87 / 302,
   shelves: 4,
   swing: 90,

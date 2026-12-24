@@ -13,14 +13,12 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { BEVERAGE_SINGLE_USE_BUILD } from "./BEVERAGE_SINGLE_USE_BUILD";
 import { BEVERAGE_SINGLE_USE_UNITS } from "./BEVERAGE_SINGLE_USE_UNITS";
+import { TAKEAWAY_CUP_COLORS } from "./TAKEAWAY_CUP_COLORS";
 import { declareTakeawayLid } from "./declareTakeawayLid";
 
 type Dimension = AutoMovieArchetypeBeverageSingleUse.Dimension;
 type Affordance = AutoMovieArchetypeBeverageSingleUse.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-const PAPER: string = "#e8e2d6";
-const SLEEVE: string = "#a9825a";
 
 /**
  * A hollow tapered paper cup in a heat sleeve, open or under its lid, with an
@@ -32,9 +30,10 @@ export function createTakeawayCup(
     | AutoMovieArchetypeBeverageSingleUse.IOpenCupParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, straw, lid: _lid, build, ...fixed } = params;
+  const { kind: _kind, location, id, straw, lid: _lid, build, colors, ...fixed } = params;
   const lidded: boolean = params.lid !== false;
   const made = { ...BEVERAGE_SINGLE_USE_BUILD.lid, ...build };
+  const painted = { ...TAKEAWAY_CUP_COLORS, ...colors };
   const rimRadius = scaled(0.5, quantity<Dimension>("rimDiameter"));
   const upperRadius = scaled(0.5, quantity<Dimension>("upperDiameter"));
   const lowerRadius = scaled(0.5, quantity<Dimension>("lowerDiameter"));
@@ -61,7 +60,7 @@ export function createTakeawayCup(
     {
       id: "bottom",
       shape: { type: "cylinder", radius: baseRadius, height: wall },
-      color: PAPER,
+      color: painted.paper,
       surface: "paper",
     },
     {
@@ -92,7 +91,7 @@ export function createTakeawayCup(
           },
         ],
       },
-      color: PAPER,
+      color: painted.paper,
       surface: "paper",
     },
     {
@@ -109,7 +108,7 @@ export function createTakeawayCup(
           },
         ],
       },
-      color: SLEEVE,
+      color: painted.sleeve,
       surface: "paper",
     },
     ...lid.parts,
@@ -133,7 +132,7 @@ export function createTakeawayCup(
                 },
               ],
             },
-            color: "#d8d4cf",
+            color: painted.straw,
             surface: "plastic",
           } satisfies Node<IAutoMovieModelElement>,
         ]

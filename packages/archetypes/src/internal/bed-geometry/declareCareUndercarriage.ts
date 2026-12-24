@@ -19,9 +19,6 @@ type Dimension = AutoMovieArchetypeBed.Dimension;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-const STEEL: string = "#c9cdd2";
-const TYRE: string = "#3a3d42";
-
 /** The two columns and the end each stands toward. */
 const COLUMNS = [
   ["head", -1],
@@ -94,7 +91,7 @@ export function declareCareUndercarriage(
                 },
               },
             },
-            color: TYRE,
+            color: build.tyreColor,
             surface: "rubber",
           },
           {
@@ -104,7 +101,7 @@ export function declareCareUndercarriage(
               radius: plate,
               height: build.casterRoom / 2,
             },
-            color: STEEL,
+            color: build.frameColor,
           },
           {
             id: `fork-${k}`,
@@ -120,7 +117,7 @@ export function declareCareUndercarriage(
                 offset: { x: side, y: radius, z: scaled(sz, axle) },
               },
             },
-            color: STEEL,
+            color: build.frameColor,
           },
         ];
       }),
@@ -134,7 +131,7 @@ export function declareCareUndercarriage(
           ),
           depth: build.chassis,
         },
-        color: STEEL,
+        color: build.frameColor,
       },
       ...COLUMNS.flatMap(([at]) =>
         stages.map(
@@ -145,7 +142,7 @@ export function declareCareUndercarriage(
               segments: 24,
               stations: [0, stage].map((y) => ({ y, outer, inner })),
             },
-            color: STEEL,
+            color: build.frameColor,
           }),
         ),
       ),

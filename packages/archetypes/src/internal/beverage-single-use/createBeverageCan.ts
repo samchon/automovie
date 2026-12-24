@@ -17,8 +17,6 @@ type Affordance = AutoMovieArchetypeBeverageSingleUse.Affordance;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
-const ALUMINIUM: string = "#b9bcc2";
-
 /**
  * A sealed, hollow drink can with a recessed lid. Its tab bends at the opening's
  * edge off a small plate that the rivet holds to the lid. Lifting the tab by its
@@ -30,7 +28,8 @@ export function createBeverageCan(
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { kind: _kind, location, id, build, ...fixed } = params;
-  const { mouth, lift, fold } = { ...BEVERAGE_SINGLE_USE_BUILD.can, ...build };
+  const made = { ...BEVERAGE_SINGLE_USE_BUILD.can, ...build };
+  const { mouth, lift, fold } = made;
   // The opening's edge nearest the rivet, a share of the lid's radius.
   const edge: number = mouth.centre - mouth.along;
   const radius = scaled(0.5, quantity<Dimension>("diameter"));
@@ -60,7 +59,7 @@ export function createBeverageCan(
     {
       id: "bottom",
       shape: { type: "cylinder", radius: lidRadius, height: wall },
-      color: ALUMINIUM,
+      color: made.bodyColor,
       surface: "aluminium",
     },
     {
@@ -80,7 +79,7 @@ export function createBeverageCan(
           { y: height, outer: neckRadius, inner: lidRadius },
         ],
       },
-      color: ALUMINIUM,
+      color: made.bodyColor,
       surface: "aluminium",
     },
     {
@@ -98,7 +97,7 @@ export function createBeverageCan(
         ],
         depth: wall,
       },
-      color: "#cfd2d6",
+      color: made.endColor,
       surface: "aluminium",
     },
     {
@@ -113,7 +112,7 @@ export function createBeverageCan(
         ),
         depth: scaled(0.5, wall),
       },
-      color: "#c3c6cb",
+      color: made.flapColor,
       surface: "aluminium",
     },
     {
@@ -123,7 +122,7 @@ export function createBeverageCan(
         radius: scaled(0.12, tabWidth),
         height: scaled(1.5, tabThickness),
       },
-      color: "#cfd2d6",
+      color: made.endColor,
       surface: "aluminium",
     },
     {
@@ -137,7 +136,7 @@ export function createBeverageCan(
           inner: scaled(0.12, tabWidth),
         })),
       },
-      color: "#d4d7db",
+      color: made.tabColor,
       surface: "aluminium",
     },
     {
@@ -166,7 +165,7 @@ export function createBeverageCan(
         ],
         depth: tabThickness,
       },
-      color: "#d4d7db",
+      color: made.tabColor,
       surface: "aluminium",
     },
   ];

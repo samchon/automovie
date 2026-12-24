@@ -21,8 +21,6 @@ import { drawMachine } from "./drawMachine";
 type Dimension = AutoMovieArchetypeMachine.Dimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
-const BLUE: string = "#2b5797";
-
 const BUTTONS = ["keyPlus", "keyMinus", "keyCancel", "keyOk"] as const;
 const SLOTS = ["coinSlot", "cardReader", "ticket"] as const;
 
@@ -41,7 +39,7 @@ export function createPayStationArchetype(
     ...PAY_STATION_BUILD,
     ...params.build,
   };
-  const cabinet = declareServiceCabinet(BLUE, density);
+  const cabinet = declareServiceCabinet(build.cabinetColor, density);
   const buttons = BUTTONS.map((id) => ({ id, ...build.buttons[id] }));
   const slots = SLOTS.map((id) => ({ id, ...build.slots[id] }));
   const face: number = head.depth / 2;
@@ -64,7 +62,7 @@ export function createPayStationArchetype(
           height: spacer,
           depth: quantity("depth"),
         },
-        color: BLUE,
+        color: build.cabinetColor,
       },
       {
         id: "head",
@@ -74,7 +72,7 @@ export function createPayStationArchetype(
           height: head.height,
           depth: head.depth - pocket,
         },
-        color: BLUE,
+        color: build.cabinetColor,
       },
       {
         id: "head-front",
@@ -86,7 +84,7 @@ export function createPayStationArchetype(
           ),
           depth: pocket,
         },
-        color: BLUE,
+        color: build.cabinetColor,
       },
       {
         id: "display",
@@ -96,7 +94,7 @@ export function createPayStationArchetype(
           height: display.height,
           depth: pocket - display.recess,
         },
-        color: "#26332c",
+        color: build.displayColor,
       },
       ...buttons.map(
         ({ id, x, y }): Node<IAutoMovieModelElement> => ({
@@ -110,7 +108,7 @@ export function createPayStationArchetype(
               offset: { x, y: middle(y), z: face + button.proud },
             },
           },
-          color: "#c9ccd0",
+          color: build.buttonColor,
         }),
       ),
     ],

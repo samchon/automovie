@@ -15,8 +15,6 @@ import { BED_CORNERS } from "./BED_CORNERS";
 import { declareBedSites } from "./declareBedSites";
 import { drawBed } from "./drawBed";
 
-const PINE: string = "#c8a77a";
-
 /**
  * A bunk bed with a guardrail along each long side of the upper bed. The `+X`
  * one ends at the stile of a ladder, whose rungs reach to the foot's post.
@@ -66,7 +64,7 @@ export function createBunkBedArchetype(
         offset: { y: guard, z: -short },
       },
     },
-    color: PINE,
+    color: build.frameColor,
     surface: "wood",
   });
 
@@ -116,7 +114,7 @@ export function createBunkBedArchetype(
         ([k]): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension> => ({
           id: `post-${k}`,
           shape: { type: "box", width: POST, height, depth: POST },
-          color: PINE,
+          color: build.frameColor,
           surface: "wood",
         }),
       ),
@@ -124,13 +122,13 @@ export function createBunkBedArchetype(
         {
           id: `base-${level}`,
           shape: { type: "box", width, height: BASE, depth: length },
-          color: PINE,
+          color: build.frameColor,
           surface: "wood",
         },
         {
           id: `mattress-${level}`,
           shape: { type: "box", width, height: thickness, depth: length },
-          color: "#e7e3da",
+          color: build.mattressColor,
           density: build.mattressDensity,
         },
       ]),
@@ -144,7 +142,7 @@ export function createBunkBedArchetype(
           from: stile(0),
           to: stile(guard),
         },
-        color: PINE,
+        color: build.frameColor,
         surface: "wood",
       },
       {
@@ -155,7 +153,7 @@ export function createBunkBedArchetype(
           from: { part: null },
           to: { part: null, offset: { z: build.guardGap - POST / 2 } },
         },
-        color: PINE,
+        color: build.frameColor,
         surface: "wood",
       },
     ],

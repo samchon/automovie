@@ -9,6 +9,9 @@ import type { AutoMovieArchetypePayStation } from "../../models/architecture/str
  *   the 90 mm spacer and the 475 x 226 x 379 mm top.
  */
 export const PAY_STATION_BUILD: AutoMovieArchetypePayStation.IBuild = {
+  cabinetColor: "#2b5797",
+  displayColor: "#26332c",
+  buttonColor: "#c9ccd0",
   density: 0.4,
   spacer: 0.09,
   head: { width: 0.475, height: 0.226, depth: 0.379 },

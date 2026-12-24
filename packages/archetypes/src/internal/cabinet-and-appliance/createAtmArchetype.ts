@@ -60,7 +60,7 @@ export function createAtmArchetype(
   const [left, right] = [Math.min(...columns), Math.max(...columns)];
   const [far, near] = [Math.min(...rows), Math.max(...rows)];
   const rim: number = keypad.cap + 2 * keypad.margin;
-  const cabinet = declareServiceCabinet("#b3202a", density, {
+  const cabinet = declareServiceCabinet(build.cabinetColor, density, {
     depth: pocket,
     holes: [
       rectangleOutline<Dimension>(screen.width, screen.height, {
@@ -95,7 +95,7 @@ export function createAtmArchetype(
           height: screen.height,
           depth: pocket + shelf.out - screen.depth,
         },
-        color: "#1d2a38",
+        color: build.screenColor,
       },
       {
         id: "shelf",
@@ -105,7 +105,7 @@ export function createAtmArchetype(
           height: shelf.thickness,
           depth: shelf.out,
         },
-        color: "#55595f",
+        color: build.fittingColor,
       },
       {
         id: "keypad",
@@ -115,7 +115,7 @@ export function createAtmArchetype(
           height: keypad.height - keypad.proud - shelf.top,
           depth: across(near - far) + rim,
         },
-        color: "#55595f",
+        color: build.fittingColor,
       },
       ...keys.map(
         ({ id, color }): Node<IAutoMovieModelElement> => ({
@@ -126,7 +126,7 @@ export function createAtmArchetype(
             height: keypad.proud,
             depth: keypad.cap,
           },
-          color: color ?? "#c9ccd0",
+          color: color ?? build.keyColor,
         }),
       ),
       // The real fascia steps out to its slots; here each has a bezel from the
@@ -143,7 +143,7 @@ export function createAtmArchetype(
             holes: [rectangleOutline<Dimension>(width, height)],
             depth: shelf.out - depth,
           },
-          color: "#2c2f33",
+          color: build.bezelColor,
         }),
       ),
     ],

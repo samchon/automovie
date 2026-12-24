@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeClayWorkpiece } from "../../models/props/househo
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { CLAY_COLOR } from "./CLAY_COLOR";
 import { CLAY_WORKPIECE_BANDS } from "./CLAY_WORKPIECE_BANDS";
 import { CLAY_WORKPIECE_OPTIONS } from "./CLAY_WORKPIECE_OPTIONS";
 import { CLAY_WORKPIECE_PROFILES } from "./CLAY_WORKPIECE_PROFILES";
@@ -15,8 +16,6 @@ import { CLAY_WORKPIECE_UNITS } from "./CLAY_WORKPIECE_UNITS";
 type Affordance = AutoMovieArchetypeClayWorkpiece.Affordance;
 type Dimension = AutoMovieArchetypeClayWorkpiece.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-const CLAY: string = "#9c6b4a";
 
 /**
  * One lump of clay at one stage of throwing.
@@ -29,7 +28,14 @@ export function createClayWorkpieceArchetype(
   params: AutoMovieArchetypeClayWorkpiece.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind, location, id, profile, ...fixed } = params;
+  const {
+    kind,
+    location,
+    id,
+    profile,
+    color = CLAY_COLOR,
+    ...fixed
+  } = params;
   const { belly, shoulder, foot, round } = {
     ...CLAY_WORKPIECE_PROFILES[kind],
     ...profile,
@@ -127,7 +133,7 @@ export function createClayWorkpieceArchetype(
             { y: floor, outer: scaled(0.5, base) },
           ],
         },
-        color: CLAY,
+        color,
       },
       {
         id: "wall",
@@ -154,7 +160,7 @@ export function createClayWorkpieceArchetype(
             },
           ],
         },
-        color: CLAY,
+        color,
       },
     ],
     sites: [

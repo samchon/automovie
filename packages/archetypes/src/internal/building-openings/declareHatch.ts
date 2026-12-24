@@ -30,7 +30,7 @@ export function declareHatch(
     z: number,
   ): IAutoMovieModelElement => ({
     id: name,
-    color: "#8c3b22",
+    color: build.color,
     shape: { type: "box", width: x, height: y, depth: z },
   });
   return {

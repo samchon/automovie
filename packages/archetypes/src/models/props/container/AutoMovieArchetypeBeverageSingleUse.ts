@@ -8,6 +8,7 @@ import type {
 import { BEVERAGE_SINGLE_USE_BUILD } from "../../../internal/beverage-single-use/BEVERAGE_SINGLE_USE_BUILD";
 import { BEVERAGE_SINGLE_USE_REFERENCE } from "../../../internal/beverage-single-use/BEVERAGE_SINGLE_USE_REFERENCE";
 import { BEVERAGE_SINGLE_USE_UNITS } from "../../../internal/beverage-single-use/BEVERAGE_SINGLE_USE_UNITS";
+import { TAKEAWAY_CUP_COLORS } from "../../../internal/beverage-single-use/TAKEAWAY_CUP_COLORS";
 import { createBeverageCan } from "../../../internal/beverage-single-use/createBeverageCan";
 import { createTakeawayCup } from "../../../internal/beverage-single-use/createTakeawayCup";
 import { createTakeawayLid } from "../../../internal/beverage-single-use/createTakeawayLid";
@@ -155,6 +156,9 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
 
     /** How far its spout stands up from its plate. */
     spout: number;
+
+    /** Colour of the lid, as `#rrggbb`. */
+    color: string;
   }
 
   /** What a can's end is made to. */
@@ -174,6 +178,18 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
 
     /** Degrees the flap has folded down when the tab is lifted whole. */
     fold: number;
+
+    /** Colour of the wall and the floor, as `#rrggbb`. */
+    bodyColor: string;
+
+    /** Colour of the end and the rivet, as `#rrggbb`. */
+    endColor: string;
+
+    /** Colour of the flap in its opening, as `#rrggbb`. */
+    flapColor: string;
+
+    /** Colour of the tab, as `#rrggbb`. */
+    tabColor: string;
   }
 
   /** What each is made to where the author states nothing. */
@@ -218,6 +234,12 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
   /** The cup's, its lid's or the can's parameters. */
   export type IParams = ICupParams | IOpenCupParams | ILidParams | ICanParams;
 
+  /** What of a cup has a colour of its own. */
+  export type Colored = keyof typeof TAKEAWAY_CUP_COLORS;
+
+  /** A cup's authored colours. */
+  export const COLORS: Readonly<Record<Colored, string>> = TAKEAWAY_CUP_COLORS;
+
   /** The parameters of a takeaway cup under its lid. */
   export interface ICupParams extends Record<CupDimension, number> {
     /** The cup wears its lid. */
@@ -225,6 +247,9 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
 
     /** What the lid is made to, over {@link BUILD}. */
     build?: Partial<ILidBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** Selects the takeaway cup. */
     kind: "takeawayCup";
@@ -249,6 +274,9 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
 
     /** An open cup has no lid to build. */
     build?: undefined;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** Selects the takeaway cup. */
     kind: "takeawayCup";

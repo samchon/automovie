@@ -64,6 +64,9 @@ export namespace AutoMovieArchetypeHatch {
 
     /** Degrees the cover opens. */
     swing: number;
+
+    /** Colour of the curb and the cover, as `#rrggbb`. */
+    color: string;
   }
 
   /** The maker's hatch, which is built where the author states no size. */

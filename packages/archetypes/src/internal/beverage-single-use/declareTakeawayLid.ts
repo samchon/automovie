@@ -17,8 +17,6 @@ type Affordance = AutoMovieArchetypeBeverageSingleUse.Affordance;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
-const LID: string = "#2d2a28";
-
 /**
  * The lid of a takeaway cup over a rim at height `rim`: a skirt that grips the
  * rim from outside, a plate with a sip hole through a raised spout toward `+Z`,
@@ -52,7 +50,7 @@ export function declareTakeawayLid(props: {
       segments,
     },
   ];
-  const skin = { color: LID, surface: "plastic" } as const;
+  const skin = { color: build.color, surface: "plastic" } as const;
   return {
     parts: [
       {

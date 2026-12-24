@@ -44,7 +44,7 @@ export function declareTamper(props: {
           radius,
           height: scaled(build.tamperFace, height),
         },
-        color: "#d8d8da",
+        color: build.tamperFaceColor,
         surface: "steel",
       },
       {
@@ -57,7 +57,7 @@ export function declareTamper(props: {
             outer: scaled(share, radius),
           })),
         },
-        color: "#24272c",
+        color: build.tamperKnobColor,
         surface: "wood",
       },
     ],

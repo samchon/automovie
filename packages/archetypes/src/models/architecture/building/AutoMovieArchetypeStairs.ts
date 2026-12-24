@@ -66,6 +66,12 @@ export namespace AutoMovieArchetypeStairs {
 
     /** The rail's level run past the last nosing. */
     extension: number;
+
+    /** Colour of the steps and landings, as `#rrggbb`. */
+    color: string;
+
+    /** Colour of their rails and posts, as `#rrggbb`. */
+    railColor: string;
   }
 
   /** The build a flight takes where the author states none. */

@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { BLANKET_BUILD } from "../../../internal/blanket/BLANKET_BUILD";
+import { BLANKET_COLORS } from "../../../internal/blanket/BLANKET_COLORS";
 import { BLANKET_REFERENCE } from "../../../internal/blanket/BLANKET_REFERENCE";
 import { BLANKET_UNITS } from "../../../internal/blanket/BLANKET_UNITS";
 import { createBlanketArchetype } from "../../../internal/blanket/createBlanketArchetype";
@@ -89,6 +90,9 @@ export namespace AutoMovieArchetypeBlanket {
 
     /** The roundness of its edges, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** Colour of the textile, as `#rrggbb`, instead of its kind's of {@link COLORS}. */
+    color?: string;
   }
 
   /** How a blanket's edges round off, all as shares of its thickness. */
@@ -108,6 +112,9 @@ export namespace AutoMovieArchetypeBlanket {
 
   /** The edges a blanket has where the author states none. */
   export const BUILD: Readonly<IBuild> = BLANKET_BUILD;
+
+  /** Each kind's colour, authored, where {@link IParams.color} is absent. */
+  export const COLORS: Readonly<Record<Kind, string>> = BLANKET_COLORS;
 
   /**
    * The blanket kinds:

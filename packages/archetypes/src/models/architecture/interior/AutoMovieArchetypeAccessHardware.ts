@@ -113,6 +113,36 @@ export namespace AutoMovieArchetypeAccessHardware {
 
     /** Height of the collar, a share of the button's. */
     collarHeight: number;
+
+    /** Colour of a key's bow, as `#rrggbb`. */
+    bowColor: string;
+
+    /** Colour of a key's blade, as `#rrggbb`. */
+    bladeColor: string;
+
+    /** Colour of a keycard, as `#rrggbb`. */
+    cardColor: string;
+
+    /** Colour of a keypad's housing, as `#rrggbb`. */
+    housingColor: string;
+
+    /** Colour of a keypad's card reader, as `#rrggbb`. */
+    readerColor: string;
+
+    /** Colour of a keypad's keys, as `#rrggbb`. */
+    keyColor: string;
+
+    /** Colour of its enter key, as `#rrggbb`. */
+    enterColor: string;
+
+    /** Colour of a doorbell's plate, as `#rrggbb`. */
+    plateColor: string;
+
+    /** Colour of the collar round its button, as `#rrggbb`. */
+    collarColor: string;
+
+    /** Colour of its button, as `#rrggbb`. */
+    buttonColor: string;
   }
 
   /** Units of every dimension. */

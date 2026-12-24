@@ -155,6 +155,18 @@ export namespace AutoMovieArchetypeRange {
 
     /** The cooking zones, the first of them `zone1` with `knob1`. */
     zones: readonly IZone[];
+
+    /** Colour of the cabinet, the hob and the knobs' marks, as `#rrggbb`. */
+    bodyColor: string;
+
+    /** Colour of the oven's back and door, the plinth and the zones' marks, as `#rrggbb`. */
+    darkColor: string;
+
+    /** Colour of the rack, the handle and its mounts, as `#rrggbb`. */
+    metalColor: string;
+
+    /** Colour of the knobs, as `#rrggbb`. */
+    knobColor: string;
   }
 
   /** The build a range takes where the author states none. */

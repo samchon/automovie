@@ -133,6 +133,15 @@ export namespace AutoMovieArchetypePayStation {
 
     /** The slots. */
     slots: Readonly<Record<SlotId, IOpening>>;
+
+    /** Colour of the cabinet and the head, as `#rrggbb`. */
+    cabinetColor: string;
+
+    /** Colour of the display, as `#rrggbb`. */
+    displayColor: string;
+
+    /** Colour of the buttons, as `#rrggbb`. */
+    buttonColor: string;
   }
 
   /** The build a pay station takes where the author states none. */

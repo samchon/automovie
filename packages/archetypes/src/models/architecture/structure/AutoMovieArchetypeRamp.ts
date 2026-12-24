@@ -51,6 +51,12 @@ export namespace AutoMovieArchetypeRamp {
 
     /** The farthest one post stands from the next, along the slope. */
     posts: number;
+
+    /** Colour of the ramp and its landings, as `#rrggbb`. */
+    color: string;
+
+    /** Colour of its rails and posts, as `#rrggbb`. */
+    railColor: string;
   }
 
   /** The build a ramp takes where the author states none. */

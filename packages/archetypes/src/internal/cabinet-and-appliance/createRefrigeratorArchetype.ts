@@ -8,7 +8,6 @@ import type {
 
 import type { AutoMovieArchetypeAppliance } from "../../models/architecture/interior/AutoMovieArchetypeAppliance";
 import type { AutoMovieArchetypeRefrigerator } from "../../models/architecture/interior/AutoMovieArchetypeRefrigerator";
-import { APPLIANCE_LOOK } from "./APPLIANCE_LOOK";
 import { REFRIGERATOR_BUILD } from "./REFRIGERATOR_BUILD";
 import { drawAppliance } from "./drawAppliance";
 
@@ -34,8 +33,19 @@ export function createRefrigeratorArchetype(
   const depth = { dimension: "depth" } as const;
   const pullHeight = { dimension: "pullHeight" } as const;
   const mass = { dimension: "mass" } as const;
-  const { white, metal } = APPLIANCE_LOOK;
-  const { freezer: share, shelves, swing, wall, door, glass, glassDensity, handle } = {
+  const {
+    freezer: share,
+    shelves,
+    swing,
+    wall,
+    door,
+    glass,
+    glassDensity,
+    handle,
+    bodyColor: white,
+    metalColor: metal,
+    shelfColor,
+  } = {
     ...REFRIGERATOR_BUILD,
     ...params.build,
   };
@@ -119,7 +129,7 @@ export function createRefrigeratorArchetype(
           height: glass,
           depth: shelf,
         },
-        color: "#cfe3e8",
+        color: shelfColor,
         density: glassDensity,
       },
       ...doors.map(

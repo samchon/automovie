@@ -26,13 +26,14 @@ const RAILS = [
  * is level with the mattress.
  *
  * @param props `rise` is the height over the mattress and `thickness` the panel's,
- *   metres.
+ *   metres, both in `color`.
  */
 export function declareCareRails(props: {
   rise: Value;
   thickness: Value;
+  color: string;
 }): ICareRails {
-  const { rise, thickness } = props;
+  const { rise, thickness, color } = props;
   const length = quantity<Dimension>("length");
   return {
     parts: RAILS.map(
@@ -44,7 +45,7 @@ export function declareCareRails(props: {
           height: sum(quantity<Dimension>("thickness"), rise),
           depth: length,
         },
-        color: "#c9cdd2",
+        color,
       }),
     ),
     connections: RAILS.map(

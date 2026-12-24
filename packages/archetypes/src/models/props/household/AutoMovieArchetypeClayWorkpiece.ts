@@ -105,6 +105,9 @@ export namespace AutoMovieArchetypeClayWorkpiece {
 
     /** What the wall is drawn to, over the stage's {@link PROFILES}. */
     profile?: Partial<IProfile>;
+
+    /** Colour of the clay, as `#rrggbb`. */
+    color?: string;
   }
 
   /**

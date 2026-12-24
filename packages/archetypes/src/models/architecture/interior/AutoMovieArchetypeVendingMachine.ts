@@ -214,6 +214,27 @@ export namespace AutoMovieArchetypeVendingMachine {
 
     /** The slots. */
     slots: Readonly<Record<SlotId, IOpening>>;
+
+    /** Colour of the cabinet and its front, as `#rrggbb`. */
+    cabinetColor: string;
+
+    /** Colour of the bin, its flap and the keypad's plate, as `#rrggbb`. */
+    trimColor: string;
+
+    /** Colour of the window, as `#rrggbb`. */
+    glassColor: string;
+
+    /** Colour of the display, as `#rrggbb`. */
+    displayColor: string;
+
+    /** Colour of the keys, as `#rrggbb`. */
+    keyColor: string;
+
+    /** Colour of the trays, as `#rrggbb`. */
+    trayColor: string;
+
+    /** Colours of the packets, each as `#rrggbb`, taken in turn. */
+    packetColors: readonly [string, ...string[]];
   }
 
   /** The build a vending machine takes where the author states none. */

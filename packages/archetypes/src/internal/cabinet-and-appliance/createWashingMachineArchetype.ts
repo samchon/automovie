@@ -5,7 +5,6 @@ import type {
 
 import type { AutoMovieArchetypeAppliance } from "../../models/architecture/interior/AutoMovieArchetypeAppliance";
 import type { AutoMovieArchetypeWashingMachine } from "../../models/architecture/interior/AutoMovieArchetypeWashingMachine";
-import { APPLIANCE_LOOK } from "./APPLIANCE_LOOK";
 import { WASHER_BUILD } from "./WASHER_BUILD";
 import { drawAppliance } from "./drawAppliance";
 
@@ -33,8 +32,21 @@ export function createWashingMachineArchetype(
   const width = { dimension: "width" } as const;
   const depth = { dimension: "depth" } as const;
   const mass = { dimension: "mass" } as const;
-  const { white, dark, metal } = APPLIANCE_LOOK;
-  const { panel, door, swing, lip, sheet, gap, shaft, handle, dial } = {
+  const {
+    panel,
+    door,
+    swing,
+    lip,
+    sheet,
+    gap,
+    shaft,
+    handle,
+    dial,
+    bodyColor: white,
+    darkColor: dark,
+    metalColor: metal,
+    ringColor,
+  } = {
     ...WASHER_BUILD,
     ...params.build,
   };
@@ -189,7 +201,7 @@ export function createWashingMachineArchetype(
           from: mouth,
           to: { ...mouth, offset: { y: hole, z: door } },
         },
-        color: "#c9ccd1",
+        color: ringColor,
       },
       {
         id: "door-handle",

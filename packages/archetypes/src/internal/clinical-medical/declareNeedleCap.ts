@@ -13,8 +13,6 @@ import { CLINICAL_BUILDS } from "./CLINICAL_BUILDS";
 
 type Dimension = AutoMovieArchetypeClinicalMedical.Dimension;
 
-const COLOR = "#e27a2c";
-
 /** Turns a round part's own `+Y` to the model's `+X`. */
 const ALONG = { z: -90 } as const;
 
@@ -44,10 +42,10 @@ export function declareNeedleCap(
         "wall",
         radius,
         difference(capLength, end),
-        COLOR,
+        build.color,
         scaled(build.bore, barrel),
       ),
-      roundPart("end", radius, end, COLOR),
+      roundPart("end", radius, end, build.color),
     ],
     connections: [
       placeAt("wall", { x: scaled(-1, half) }, undefined, ALONG),

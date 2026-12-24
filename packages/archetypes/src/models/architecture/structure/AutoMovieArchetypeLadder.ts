@@ -101,6 +101,9 @@ export namespace AutoMovieArchetypeLadder {
 
     /** Scene-unique model ID. Defaults to `ladder`. */
     id?: string;
+
+    /** Colour of the ladder, as `#rrggbb`. */
+    color?: string;
   }
 
   /**

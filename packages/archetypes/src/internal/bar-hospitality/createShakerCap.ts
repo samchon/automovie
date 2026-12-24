@@ -11,8 +11,6 @@ import { BAR_HOSPITALITY_UNITS } from "./BAR_HOSPITALITY_UNITS";
 type Dimension = AutoMovieArchetypeBarHospitality.Dimension;
 type Affordance = AutoMovieArchetypeBarHospitality.Affordance;
 
-const STEEL: string = "#c9ccd0";
-
 /** A shaker's hollow cap standing on its open rim. */
 export function createShakerCap(
   params: AutoMovieArchetypeBarHospitality.IShakerCapParams,
@@ -75,13 +73,13 @@ export function createShakerCap(
             { y: height, outer: crown, inner: scaled(made.crown, neck) },
           ],
         },
-        color: STEEL,
+        color: made.color,
         surface: "steel",
       },
       {
         id: "top",
         shape: { type: "cylinder", radius: crown, height: wall },
-        color: STEEL,
+        color: made.color,
         surface: "steel",
       },
     ],

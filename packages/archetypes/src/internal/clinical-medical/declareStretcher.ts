@@ -15,9 +15,6 @@ import { CLINICAL_BUILDS } from "./CLINICAL_BUILDS";
 
 type Dimension = AutoMovieArchetypeClinicalMedical.Dimension;
 
-const CANVAS = "#4a6a4a";
-const STEEL = "#8a8f96";
-
 /** Turns a round part's own `+Y` to the model's `+Z`. */
 const FORWARD = { x: 90 } as const;
 
@@ -76,7 +73,7 @@ export function declareStretcher(
       // @todo A sheet hangs from its sites and carries nothing. Once a cloth bears
       // a load and folds, one replaces this board, and hinges in the two bars let
       // the poles together.
-      boxPart("canvas", width, thickness, length, CANVAS),
+      boxPart("canvas", width, thickness, length, build.canvasColor),
       ...POLES.flatMap(({ side, sign }) => {
         const x = scaled(0.5 * sign, width);
         return [
@@ -85,14 +82,14 @@ export function declareStretcher(
             radius,
             { x, y: poleY, z: far(-1) },
             { x, y: poleY, z: far(1) },
-            STEEL,
+            build.poleColor,
             false,
           ),
           roundPart<Dimension>(
             `${side}Sleeve`,
             sum(radius, thickness),
             scaled(build.sleeve, length),
-            CANVAS,
+            build.canvasColor,
             radius,
           ),
         ];
@@ -104,7 +101,7 @@ export function declareStretcher(
           scaled(build.bar / 2, poleDiameter),
           { x: scaled(-0.5, width), ...at },
           { x: scaled(0.5, width), ...at },
-          "#55595f",
+          build.spreaderColor,
           false,
         );
       }),
@@ -113,7 +110,7 @@ export function declareStretcher(
           `${id}Grip`,
           scaled(build.grip / 2, poleDiameter),
           scaled(0.8, handleLength),
-          "#1c1c1f",
+          build.gripColor,
           radius,
         ),
         rodPart<Dimension>(
@@ -121,7 +118,7 @@ export function declareStretcher(
           scaled(build.foot / 2, poleDiameter),
           { x, y: 0, z: footZ },
           { x, y: poleY, z: footZ },
-          "#55595f",
+          build.spreaderColor,
           false,
         ),
       ]),

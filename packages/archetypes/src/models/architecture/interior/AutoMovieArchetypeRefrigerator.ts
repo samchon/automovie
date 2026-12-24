@@ -99,6 +99,15 @@ export namespace AutoMovieArchetypeRefrigerator {
 
     /** The bar on each door. */
     handle: IHandle;
+
+    /** Colour of the cabinet and its doors, as `#rrggbb`. */
+    bodyColor: string;
+
+    /** Colour of the handles and their mounts, as `#rrggbb`. */
+    metalColor: string;
+
+    /** Colour of the shelves, as `#rrggbb`. */
+    shelfColor: string;
   }
 
   /** A door's bar, metres. */

@@ -37,20 +37,20 @@ export function declareDoorbell(
         "plate",
         { x: plateWidth, y: plateHeight, z: plateDepth },
         scaled(0.2, plateDepth),
-        "#d8d5cc",
+        build.plateColor,
       ),
       roundPart(
         "collar",
         scaled(0.5 * build.collarOuter, buttonDiameter),
         scaled(build.collarHeight, buttonDepth),
-        "#5b5f66",
+        build.collarColor,
         scaled(0.5 * build.collarInner, buttonDiameter),
       ),
       roundPart(
         "buttonCap",
         scaled(0.5, buttonDiameter),
         buttonDepth,
-        "#8a8f96",
+        build.buttonColor,
       ),
     ],
     connections: [

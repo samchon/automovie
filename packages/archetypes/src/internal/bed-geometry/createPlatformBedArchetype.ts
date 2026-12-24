@@ -17,8 +17,6 @@ type Dimension = AutoMovieArchetypeBed.Dimension;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-const WOOD: string = "#8a6a4a";
-
 /** Each side board, its face of the base and the way inward. */
 const BOARDS = [
   { id: "side-board-left", edge: "max", inward: -1 },
@@ -64,19 +62,19 @@ export function createPlatformBedArchetype(
       {
         id: "mattress",
         shape: { type: "box", width, height: thickness, depth: length },
-        color: "#e7e3da",
+        color: build.mattressColor,
         density: build.mattressDensity,
       },
       {
         id: "base",
         shape: { type: "box", width, height: base, depth: length },
-        color: WOOD,
+        color: build.frameColor,
         density: build.baseDensity,
       },
       {
         id: "headboard",
         shape: { type: "box", width, height: headboard, depth: build.headboardThickness },
-        color: WOOD,
+        color: build.frameColor,
       },
       ...(raised ? declareUnderframe(build, length) : []),
     ],
@@ -140,7 +138,7 @@ function declareUnderframe(
           height: build.sideBoardDrop,
           depth: length,
         },
-        color: WOOD,
+        color: build.frameColor,
       }),
     ),
     ...BOARDS.flatMap(({ edge, inward }) =>
@@ -170,7 +168,7 @@ function declareUnderframe(
             },
             to: top,
           },
-          color: WOOD,
+          color: build.frameColor,
         };
       }),
     ),

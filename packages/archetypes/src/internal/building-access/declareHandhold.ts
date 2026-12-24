@@ -44,7 +44,7 @@ export function declareHandhold(
       parts: [
         {
           id: "pole",
-          color: "#d9c21a",
+          color: build.poleColor,
           surface: "steel",
           shape: {
             type: "strut",
@@ -95,7 +95,7 @@ export function declareHandhold(
     parts: [
       {
         id: "rail",
-        color: "#b9bec4",
+        color: build.railColor,
         surface: "steel",
         shape: {
           type: "strut",
@@ -107,7 +107,7 @@ export function declareHandhold(
       {
         // Half again as wide as the tape it holds.
         id: "clamp",
-        color: "#1d1d1d",
+        color: build.strapColor,
         shape: {
           type: "strut",
           radius: sum(radius, build.clamp),
@@ -117,7 +117,7 @@ export function declareHandhold(
       },
       {
         id: "strap",
-        color: "#1d1d1d",
+        color: build.strapColor,
         shape: {
           type: "box",
           width: tape,
@@ -127,7 +127,7 @@ export function declareHandhold(
       },
       ...sides.map(({ part, x }) => ({
         id: part,
-        color: "#1d1d1d",
+        color: build.strapColor,
         shape: {
           type: "strut" as const,
           section: { width: tape, depth: tape },
@@ -137,7 +137,7 @@ export function declareHandhold(
       })),
       {
         id: "grip",
-        color: "#1d1d1d",
+        color: build.strapColor,
         shape: {
           type: "strut",
           radius: scaled(0.5, tape),

@@ -14,8 +14,6 @@ import { CLINICAL_BUILDS } from "./CLINICAL_BUILDS";
 
 type Dimension = AutoMovieArchetypeClinicalMedical.Dimension;
 
-const CLOTH = "#efe9da";
-
 /**
  * A bandage roll with its open core along `X`, lying on its own tail, which
  * runs out from under it to `+Z`.
@@ -44,7 +42,7 @@ export function declareBandageRoll(
         "roll",
         radius,
         width,
-        CLOTH,
+        build.color,
         scaled(0.5, quantity<Dimension>("coreDiameter")),
       ),
       // @todo No cloth winds off a roll. Once one can, one strip of cloth replaces
@@ -54,7 +52,7 @@ export function declareBandageRoll(
         width,
         tailThickness,
         quantity<Dimension>("tailLength"),
-        CLOTH,
+        build.color,
       ),
     ],
     connections: [

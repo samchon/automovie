@@ -83,7 +83,7 @@ export function createAccessHardwareArchetype(
     ],
   );
   if (params.kind === "key") return declareKey(params, build, draw);
-  if (params.kind === "keycard") return declareKeycard(params, draw);
+  if (params.kind === "keycard") return declareKeycard(params, build, draw);
   if (params.kind === "accessKeypad") return declareKeypad(params, build, draw);
   return declareDoorbell(params, build, draw);
 }

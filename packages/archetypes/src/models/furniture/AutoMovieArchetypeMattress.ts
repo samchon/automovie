@@ -62,5 +62,6 @@ export namespace AutoMovieArchetypeMattress {
     | "thickness"
     | "mass"
     | "squeeze"
+    | "color"
   >;
 }

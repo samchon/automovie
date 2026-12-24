@@ -60,20 +60,20 @@ export function declareKeypad(
         "plate",
         { x: plateWidth, y: plateHeight, z: plateDepth },
         scaled(0.15, plateDepth),
-        "#3a3d42",
+        build.housingColor,
       ),
       bevelledBlock(
         "cardReader",
         { x: readerWidth, y: keySize, z: scaled(0.1, keySize) },
         scaled(0.02, keySize),
-        "#15171a",
+        build.readerColor,
       ),
       ...KEYS.map(({ id }) =>
         bevelledBlock<Dimension>(
           `${id}Cap`,
           { x: keySize, y: keySize, z: scaled(build.keyHeight, keySize) },
           scaled(0.04, keySize),
-          id === "enterKey" ? "#4f9a5b" : "#c9ccd0",
+          id === "enterKey" ? build.enterColor : build.keyColor,
         ),
       ),
     ],

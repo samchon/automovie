@@ -185,6 +185,18 @@ export namespace AutoMovieArchetypeClinicalMedical {
 
     /** Where the arms turn back to the ears. */
     bow: IBow;
+
+    /** Colour of the tubing, as `#rrggbb`. */
+    tubeColor: string;
+
+    /** Colour of the chestpiece and the arms, as `#rrggbb`. */
+    metalColor: string;
+
+    /** Colour of the diaphragm, as `#rrggbb`. */
+    diaphragmColor: string;
+
+    /** Colour of the ear tips, as `#rrggbb`. */
+    tipColor: string;
   }
 
   /** Widths of a chestpiece, of its diameter. */
@@ -230,6 +242,24 @@ export namespace AutoMovieArchetypeClinicalMedical {
 
     /** Graduations from the barrel's middle, of its length. */
     marks: readonly number[];
+
+    /** Colour of the barrel and its flange, as `#rrggbb`. */
+    barrelColor: string;
+
+    /** Colour of the plunger, as `#rrggbb`. */
+    plungerColor: string;
+
+    /** Colour of the graduations, as `#rrggbb`. */
+    markColor: string;
+
+    /** Colour of the needle's hub, as `#rrggbb`. */
+    hubColor: string;
+
+    /** Colour of the needle, as `#rrggbb`. */
+    needleColor: string;
+
+    /** Colour of the plunger's seal, as `#rrggbb`. */
+    sealColor: string;
   }
 
   /** The hub of a needle, in barrel diameters. */
@@ -248,6 +278,9 @@ export namespace AutoMovieArchetypeClinicalMedical {
 
     /** Thickness of its closed end. */
     end: number;
+
+    /** Colour of the cap, as `#rrggbb`. */
+    color: string;
   }
 
   /** How a thermometer is made. */
@@ -263,6 +296,21 @@ export namespace AutoMovieArchetypeClinicalMedical {
 
     /** Length of the tapered nose, of the case's. */
     nose: number;
+
+    /** Colour of the case and its nose, as `#rrggbb`. */
+    caseColor: string;
+
+    /** Colour of the cover, as `#rrggbb`. */
+    coverColor: string;
+
+    /** Colour of the probe, as `#rrggbb`. */
+    probeColor: string;
+
+    /** Colour of the screen, as `#rrggbb`. */
+    screenColor: string;
+
+    /** Colour of the key, as `#rrggbb`. */
+    keyColor: string;
   }
 
   /** The window of a thermometer. */
@@ -281,6 +329,9 @@ export namespace AutoMovieArchetypeClinicalMedical {
   export interface IBandageBuild {
     /** How far the tail starts behind the roll's middle, of its diameter. */
     under: number;
+
+    /** Colour of the cloth, as `#rrggbb`. */
+    color: string;
   }
 
   /** How a stretcher is made. */
@@ -299,6 +350,18 @@ export namespace AutoMovieArchetypeClinicalMedical {
 
     /** Diameter of a hand grip, of a pole's. */
     grip: number;
+
+    /** Colour of the canvas and its sleeves, as `#rrggbb`. */
+    canvasColor: string;
+
+    /** Colour of the poles, as `#rrggbb`. */
+    poleColor: string;
+
+    /** Colour of the spreaders and the feet, as `#rrggbb`. */
+    spreaderColor: string;
+
+    /** Colour of the hand grips, as `#rrggbb`. */
+    gripColor: string;
   }
 
   /** The build of each kind. */

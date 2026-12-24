@@ -116,6 +116,9 @@ export namespace AutoMovieArchetypeSaloonDoor {
 
     /** What stays free between the two leaves. */
     meeting: number;
+
+    /** Colour of the leaves, as `#rrggbb`. */
+    color: string;
   }
 
   /** The build the doors take where the author states none. */

@@ -44,6 +44,12 @@ export namespace AutoMovieArchetypeCoin {
 
     /** The bevel round both edges. */
     edge: IEdge;
+
+    /** Colour of the rim, as `#rrggbb`. */
+    rimColor: string;
+
+    /** Colour of the faces, as `#rrggbb`. */
+    faceColor: string;
   }
 
   /** The bevel of a rim. */

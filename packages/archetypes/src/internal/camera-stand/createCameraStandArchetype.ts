@@ -92,7 +92,7 @@ export function createCameraStandArchetype(
     ringed
       ? { part: "ring", offset: { z: scaled(0.5, clampHeight) }, turn: { x: -90 } }
       : headTop,
-    "#1c1c1f",
+    build.clampColor,
     ringed ? "max" : "min",
   );
   const upright = {
@@ -163,7 +163,7 @@ export function createCameraStandArchetype(
           to: down(leg.upper),
           round: true,
         },
-        color: "#2b2b2e",
+        color: build.legColor,
       },
       {
         id: "legRod",
@@ -174,19 +174,19 @@ export function createCameraStandArchetype(
           to: down(1),
           round: true,
         },
-        color: "#55595f",
+        color: build.tubeColor,
       },
       roundPart(
         "hub",
         sum(pivot, scaled(0.5, legDiameter)),
         legDiameter,
-        "#3a3d42",
+        build.hubColor,
       ),
       roundPart(
         "sleeve",
         sleeveRadius,
         difference(collarY, hubHeight),
-        "#3a3d42",
+        build.hubColor,
         bore,
       ),
       rodPart(
@@ -194,20 +194,20 @@ export function createCameraStandArchetype(
         scaled(0.5, columnDiameter),
         { y: difference(collarY, overlap) },
         { y: columnHeight },
-        "#55595f",
+        build.tubeColor,
         false,
       ),
       {
         id: "head",
         shape: { type: "sphere", radius: scaled(0.5, columnDiameter) },
-        color: "#2b2b2e",
+        color: build.legColor,
       },
       ...clamp.parts,
       roundPart(
         "powerKnob",
         scaled(0.5, switchDiameter),
         scaled(build.knob, switchDiameter),
-        "#8a8f96",
+        build.knobColor,
       ),
       ...(ringed
         ? [
@@ -219,7 +219,7 @@ export function createCameraStandArchetype(
                 tube: scaled(0.5, ringThickness),
                 segments: 40,
               },
-              color: "#f2efe4",
+              color: build.ringColor,
             },
             {
               id: "clampPost",
@@ -230,7 +230,7 @@ export function createCameraStandArchetype(
                 to: { part: "lowerJaw", align: { y: "min" as const } },
                 round: false,
               },
-              color: "#2b2b2e",
+              color: build.legColor,
             },
           ]
         : []),

@@ -430,6 +430,18 @@ export namespace AutoMovieArchetypeBow {
 
     /** Radius of that grip, metres. */
     crankGripRadius: number;
+
+    /** Colour of the stock, as `#rrggbb`. */
+    stockColor: string;
+
+    /** Colour of the bow and the ironwork, as `#rrggbb`. */
+    steelColor: string;
+
+    /** Colour of the string's serving, as `#rrggbb`. */
+    nockColor: string;
+
+    /** Colour of the string, as `#rrggbb`. */
+    stringColor: string;
   }
 
   /** A hand bow's measures beside its dimensions. */
@@ -445,5 +457,17 @@ export namespace AutoMovieArchetypeBow {
 
     /** The string's radius, metres. */
     string: number;
+
+    /** Colour of the riser and the grip, as `#rrggbb`. */
+    riserColor: string;
+
+    /** Colour of the limbs, as `#rrggbb`. */
+    limbColor: string;
+
+    /** Colour of the string's nocking point, as `#rrggbb`. */
+    nockColor: string;
+
+    /** Colour of the string, as `#rrggbb`. */
+    stringColor: string;
   }
 }

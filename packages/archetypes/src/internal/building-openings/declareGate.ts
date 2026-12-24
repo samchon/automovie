@@ -15,8 +15,6 @@ import { sum } from "../authored-measures/sum";
 type Dimension = AutoMovieArchetypeGate.Dimension;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
 
-const METAL: string = "#55595f";
-
 const LEFT = {
   name: "left",
   joint: "leftWing",
@@ -52,7 +50,7 @@ const ARMS = [
 export function declareGate(
   params: AutoMovieArchetypeGate.IParams,
   draw: IAutoMovieModelDraw<Dimension>,
-  { hub, wing }: AutoMovieArchetypeGate.IBuild,
+  { hub, wing, cabinetColor, metalColor, wingColor }: AutoMovieArchetypeGate.IBuild,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeGate.Affordance, Dimension> {
   const { kind, lane, id = "gate", location } = params;
   const passage = quantity<Dimension>("passage");
@@ -86,7 +84,7 @@ export function declareGate(
       ...sides.map(
         ({ name }): Node<IAutoMovieModelElement> => ({
           id: `cabinet-${name}`,
-          color: "#b9bec4",
+          color: cabinetColor,
           shape: { type: "box", width, height, depth: length },
         }),
       ),
@@ -94,7 +92,7 @@ export function declareGate(
         ? [
             {
               id: "hub",
-              color: METAL,
+              color: metalColor,
               shape: {
                 type: "strut" as const,
                 radius: hub.radius,
@@ -115,13 +113,13 @@ export function declareGate(
             },
             {
               id: "hub-head",
-              color: METAL,
+              color: metalColor,
               shape: { type: "sphere" as const, radius: hub.radius },
             },
             ...ARMS.map(
               ({ id: arm, turn }): Node<IAutoMovieModelElement> => ({
                 id: arm,
-                color: METAL,
+                color: metalColor,
                 shape: {
                   type: "strut",
                   radius: scaled(0.5, quantity("arm")),
@@ -138,12 +136,12 @@ export function declareGate(
         : sides.flatMap(({ name }): Node<IAutoMovieModelElement>[] => [
             {
               id: `post-${name}`,
-              color: METAL,
+              color: metalColor,
               shape: { type: "cylinder", radius: wing.post / 2, height: tall },
             },
             {
               id: `wing-${name}`,
-              color: "#d6e6ef",
+              color: wingColor,
               shape: {
                 type: "box",
                 width: leaf,

@@ -27,7 +27,17 @@ export function createMouseArchetype(
   AutoMovieArchetypeComputerMouse.Affordance,
   Dimension
 > {
-  const { heel, plates, nose, wheel, corner } = {
+  const {
+    heel,
+    plates,
+    nose,
+    wheel,
+    corner,
+    padColor,
+    bodyColor,
+    buttonColor,
+    wheelColor,
+  } = {
     ...MOUSE_BUILD,
     ...params.build,
   };
@@ -90,7 +100,7 @@ export function createMouseArchetype(
           "pad",
           roundedOutline(padWidth, padDepth, scaled(corner, padDepth)),
           padThickness,
-          "#25282d",
+          padColor,
         ),
       ],
       connections: [
@@ -184,7 +194,7 @@ export function createMouseArchetype(
             );
           }),
         },
-        color: "#2c2f33",
+        color: bodyColor,
       },
       ...(["left", "right"] as const).map((side) => ({
         id: `${side}ButtonPlate`,
@@ -194,9 +204,9 @@ export function createMouseArchetype(
             plateSection(side === "left" ? 1 : -1, end),
           ),
         },
-        color: "#44484f",
+        color: buttonColor,
       })),
-      roundPart("wheelRim", wheelRadius, wheelWidth, "#8a8f96"),
+      roundPart("wheelRim", wheelRadius, wheelWidth, wheelColor),
     ],
     connections: [
       {

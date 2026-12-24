@@ -13,8 +13,6 @@ type Dimension = AutoMovieArchetypeBarHospitality.Dimension;
 type Affordance = AutoMovieArchetypeBarHospitality.Affordance;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-const STEEL: string = "#c9ccd0";
-
 /**
  * An uncapped shaker standing on its tin: the tin, and a shoulder with a strainer
  * plate across the foot of its neck.
@@ -97,7 +95,7 @@ export function createCocktailShaker(
       {
         id: "floor",
         shape: { type: "cylinder", radius: base, height: wall },
-        color: STEEL,
+        color: made.color,
         surface: "steel",
       },
       {
@@ -110,7 +108,7 @@ export function createCocktailShaker(
             { y: height, outer: tin, inner: difference(tin, wall) },
           ],
         },
-        color: STEEL,
+        color: made.color,
         surface: "steel",
       },
       {
@@ -128,7 +126,7 @@ export function createCocktailShaker(
             { y: shoulder, outer: neck, inner: mouth },
           ],
         },
-        color: STEEL,
+        color: made.color,
         surface: "steel",
       },
       {
@@ -143,7 +141,7 @@ export function createCocktailShaker(
           ),
           depth: wall,
         },
-        color: STEEL,
+        color: made.color,
         surface: "steel",
       },
       {
@@ -156,7 +154,7 @@ export function createCocktailShaker(
             { y: neckHeight, outer: neck, inner: mouth },
           ],
         },
-        color: STEEL,
+        color: made.color,
         surface: "steel",
       },
     ],

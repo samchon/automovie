@@ -14,9 +14,6 @@ import { drawBed } from "./drawBed";
 type Dimension = AutoMovieArchetypeBed.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-const STEEL: string = "#c9cdd2";
-const TICKING: string = "#e7e3da";
-
 /** A hospital bed whose litter lifts, whose backrest turns and whose rails drop. */
 export function createHospitalBedArchetype(
   params: AutoMovieArchetypeHospitalBed.IParams,
@@ -43,6 +40,7 @@ export function createHospitalBedArchetype(
     carries: ["frame", "base", "mattress"],
   });
   const rails = declareCareRails({
+    color: build.frameColor,
     rise: quantity<Dimension>("rail"),
     thickness: scaled(
       0.5,
@@ -65,28 +63,28 @@ export function createHospitalBedArchetype(
           height: build.deck,
           depth: quantity<Dimension>("overallLength"),
         },
-        color: STEEL,
+        color: build.frameColor,
       },
       {
         id: "base",
         shape: { type: "box", width, height: build.panel, depth: seat },
-        color: STEEL,
+        color: build.frameColor,
       },
       {
         id: "backrest",
         shape: { type: "box", width, height: build.panel, depth: back },
-        color: STEEL,
+        color: build.frameColor,
       },
       {
         id: "mattress",
         shape: { type: "box", width, height: thickness, depth: seat },
-        color: TICKING,
+        color: build.mattressColor,
         density: build.mattressDensity,
       },
       {
         id: "mattressBack",
         shape: { type: "box", width, height: thickness, depth: back },
-        color: TICKING,
+        color: build.mattressColor,
         density: build.mattressDensity,
       },
       ...rails.parts,

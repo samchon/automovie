@@ -89,6 +89,12 @@ export namespace AutoMovieArchetypeMicrowave {
 
     /** Degrees the door opens. */
     swing: number;
+
+    /** Colour of the cabinet, as `#rrggbb`. */
+    bodyColor: string;
+
+    /** Colour of the door and the control panel, as `#rrggbb`. */
+    darkColor: string;
   }
 
   /** The build a microwave takes where the author states none. */

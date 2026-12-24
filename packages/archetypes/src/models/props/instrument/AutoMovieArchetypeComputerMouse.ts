@@ -86,6 +86,18 @@ export namespace AutoMovieArchetypeComputerMouse {
 
     /** Radius of a pad's corners, of its depth. */
     corner: number;
+
+    /** Colour of the pad, as `#rrggbb`. */
+    padColor: string;
+
+    /** Colour of the mouse's body, as `#rrggbb`. */
+    bodyColor: string;
+
+    /** Colour of its buttons, as `#rrggbb`. */
+    buttonColor: string;
+
+    /** Colour of its wheel, as `#rrggbb`. */
+    wheelColor: string;
   }
 
   /** One cross section of the shell. */

@@ -15,9 +15,6 @@ import { CLINICAL_BUILDS } from "./CLINICAL_BUILDS";
 
 type Dimension = AutoMovieArchetypeClinicalMedical.Dimension;
 
-const RUBBER = "#1c1c1f";
-const METAL = "#b9bcc2";
-
 const EARS = [
   { id: "leftEarpiece", arm: "leftArm", tube: "leftEarTube", side: 1 },
   { id: "rightEarpiece", arm: "rightArm", tube: "rightEarTube", side: -1 },
@@ -62,7 +59,7 @@ export function declareStethoscope(
         "diaphragm",
         scaled(0.47, chestDiameter),
         scaled(0.05, chestThickness),
-        "#e8e9ec",
+        build.diaphragmColor,
       ),
       {
         id: "chest",
@@ -81,7 +78,7 @@ export function declareStethoscope(
             },
           ],
         },
-        color: METAL,
+        color: build.metalColor,
       },
       rodPart(
         "chestStem",
@@ -91,13 +88,13 @@ export function declareStethoscope(
           y: scaled(0.6, chestThickness),
           z: difference(stemLength, scaled(0.25, chestDiameter)),
         },
-        METAL,
+        build.metalColor,
         false,
       ),
       // @todo A rubber tube bends round the nape and hangs. The compiler has no
       // rod that bends under its weight and its supports; one replaces this
       // straight, stiff rod.
-      rodPart("stem", radius, { y: radius }, stemEnd, RUBBER, true),
+      rodPart("stem", radius, { y: radius }, stemEnd, build.tubeColor, true),
       bevelledBlock(
         "yoke",
         {
@@ -106,7 +103,7 @@ export function declareStethoscope(
           z: scaled(build.yoke.length, tubeDiameter),
         },
         scaled(0.2, tubeDiameter),
-        RUBBER,
+        build.tubeColor,
       ),
       ...EARS.flatMap(({ id, arm, tube, side }) => {
         const elbow = {
@@ -120,7 +117,7 @@ export function declareStethoscope(
             radius,
             { x: scaled(0.6 * side, tubeDiameter), y: radius },
             elbow,
-            RUBBER,
+            build.tubeColor,
             true,
           ),
           rodPart<Dimension>(
@@ -132,7 +129,7 @@ export function declareStethoscope(
               y: scaled(0.5, earDiameter),
               z: scaled(-1, armLength),
             },
-            METAL,
+            build.metalColor,
             true,
           ),
           {
@@ -141,7 +138,7 @@ export function declareStethoscope(
               type: "sphere" as const,
               radius: scaled(0.5, earDiameter),
             },
-            color: "#33363b",
+            color: build.tipColor,
           },
         ];
       }),
@@ -153,7 +150,7 @@ export function declareStethoscope(
           from: { part: "rightArm", align: { y: "center" } },
           to: { part: "leftArm", align: { y: "center" } },
         },
-        color: METAL,
+        color: build.metalColor,
       },
     ],
     connections: [

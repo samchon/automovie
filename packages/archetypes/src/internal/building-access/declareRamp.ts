@@ -43,7 +43,7 @@ export function declareRamp(
   const length = quantity<Dimension>("length");
   const diameter = quantity<Dimension>("railDiameter");
   const radius = scaled<Dimension>(0.5, diameter);
-  const color: string = "#b9b4a8";
+  const color: string = build.color;
   /** The wedge cut along the run at one of its sides. */
   const section = (side: 1 | -1) => {
     const x = scaled(0.5 * side, width);
@@ -107,12 +107,12 @@ export function declareRamp(
     ] as const)
       parts.push({
         id: `${name}-${side}`,
-        color: "#55595f",
+        color: build.railColor,
         shape: { type: "strut", radius, from, to },
       });
     parts.push({
       id: `post-${side}`,
-      color: "#55595f",
+      color: build.railColor,
       shape: {
         type: "strut",
         radius,

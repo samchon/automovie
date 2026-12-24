@@ -12,6 +12,11 @@ import { DOOR_BAR } from "./DOOR_BAR";
  * sources in the constants they come from.
  */
 export const DOOR_BUILD: AutoMovieArchetypeDoor.IBuild = {
+  leafColor: "#b08a60",
+  frameColor: "#d8d2c4",
+  metalColor: "#8a8d91",
+  boltColor: "#b08d57",
+  keywayColor: "#1f1a12",
   jamb: 0.05,
   frame: 0.1,
   rest: 0.1,

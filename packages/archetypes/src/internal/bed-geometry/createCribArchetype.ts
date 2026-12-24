@@ -15,8 +15,6 @@ import { drawBed } from "./drawBed";
 
 type Value = IAutoMovieModelDeclaration.IBind<number, AutoMovieArchetypeBed.Dimension>;
 
-const FRAME: string = "#c9cdd2";
-
 /** Each side's tag, rail, sign and the edges of the support and frame that meet. */
 const SIDES = [
   ["a", "left", 1, "max", "min"],
@@ -65,24 +63,25 @@ export function createCribArchetype(
       {
         id: "support",
         shape: { type: "box", width, height: DECK, depth: length },
-        color: FRAME,
+        color: build.frameColor,
       },
       {
         id: "mattress",
         shape: { type: "box", width, height: thickness, depth: length },
-        color: "#e7e3da",
+        color: build.mattressColor,
         density: build.mattressDensity,
       },
       ...BED_CORNERS.map(
         ([k]): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension> => ({
           id: `post-${k}`,
           shape: { type: "box", width: POST, height, depth: POST },
-          color: FRAME,
+          color: build.frameColor,
         }),
       ),
       ...SIDES.flatMap(([tag, side, sign]): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension>[] => [
         declareBar(
           BAR,
+          build.frameColor,
           `rail-${side}`,
           {
             x: { operator: "*", left: sign, right: x },
@@ -98,15 +97,16 @@ export function createCribArchetype(
         {
           id: `base-side-${tag}`,
           shape: { type: "box", width: BAR, height: DECK, depth: length },
-          color: FRAME,
+          color: build.frameColor,
         },
         {
           id: `base-end-${tag}`,
           shape: { type: "box", width, height: DECK, depth: BAR },
-          color: FRAME,
+          color: build.frameColor,
         },
         declareBar(
           BAR,
+          build.frameColor,
           `rail-end-${tag}`,
           {
             x: west,
@@ -119,8 +119,8 @@ export function createCribArchetype(
             z: { operator: "*", left: sign, right: z },
           },
         ),
-        declareSlat(build.slat, `slat-side-${tag}`, slat),
-        declareSlat(build.slat, `slat-end-${tag}`, slat),
+        declareSlat(build.slat, build.frameColor, `slat-side-${tag}`, slat),
+        declareSlat(build.slat, build.frameColor, `slat-end-${tag}`, slat),
       ]),
     ],
     repeats: SIDES.flatMap(
@@ -220,6 +220,7 @@ export function createCribArchetype(
 /** A top rail between two points of the model's frame. */
 function declareBar(
   diameter: number,
+  color: string,
   id: string,
   from: { x: Value; y: Value; z: Value },
   to: { x: Value; y: Value; z: Value },
@@ -232,12 +233,17 @@ function declareBar(
       from: { part: null, offset: from },
       to: { part: null, offset: to },
     },
-    color: FRAME,
+    color,
   };
 }
 
 /** An upright slat on its copy's frame, as high as the top rail's underside. */
-function declareSlat(diameter: number, id: string, rise: Value): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension> {
+function declareSlat(
+  diameter: number,
+  color: string,
+  id: string,
+  rise: Value,
+): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension> {
   return {
     id,
     shape: {
@@ -246,7 +252,7 @@ function declareSlat(diameter: number, id: string, rise: Value): IAutoMovieModel
       from: { part: null },
       to: { part: null, offset: { y: rise } },
     },
-    color: FRAME,
+    color,
   };
 }
 

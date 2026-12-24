@@ -14,6 +14,7 @@ type Dimension = AutoMovieArchetypeAccessHardware.Dimension;
 /** A rigid card lying flat, its long side along `+X`. */
 export function declareKeycard(
   params: AutoMovieArchetypeAccessHardware.IParams,
+  build: AutoMovieArchetypeAccessHardware.IBuild,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeAccessHardware.Affordance,
@@ -29,7 +30,7 @@ export function declareKeycard(
     name: "keycard",
     draw,
     stands: true,
-    parts: [cardPart("card", cardWidth, cardHeight, cardThickness, "#e8e8e8")],
+    parts: [cardPart("card", cardWidth, cardHeight, cardThickness, build.cardColor)],
     connections: [
       placeAt("card", { y: scaled(0.5, cardThickness) }, undefined, { x: 90 }),
     ],

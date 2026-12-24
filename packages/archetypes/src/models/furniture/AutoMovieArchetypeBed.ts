@@ -264,6 +264,9 @@ export namespace AutoMovieArchetypeBed {
 
     /** How the mattress gives under a weight; rigid when absent. */
     squeeze?: IAutoMovieModelYieldSqueeze;
+
+    /** Colour of the ticking, as `#rrggbb`. */
+    color?: string;
   }
 
   /** Any other bed, which has no loose-mattress catalogue size. */
@@ -316,6 +319,12 @@ export namespace AutoMovieArchetypeBed {
 
     /** The mattress's density against the wood's. */
     mattressDensity: number;
+
+    /** Colour of the base and the headboard, as `#rrggbb`. */
+    frameColor: string;
+
+    /** Colour of the mattress, as `#rrggbb`. */
+    mattressColor: string;
   }
 
   /** What a bunk bed is made to, metres unless stated. */
@@ -352,6 +361,12 @@ export namespace AutoMovieArchetypeBed {
 
     /** A mattress's density against the wood's. */
     mattressDensity: number;
+
+    /** Colour of the frame, as `#rrggbb`. */
+    frameColor: string;
+
+    /** Colour of the mattress, as `#rrggbb`. */
+    mattressColor: string;
   }
 
   /** What a crib is made to, metres unless stated. */
@@ -376,6 +391,12 @@ export namespace AutoMovieArchetypeBed {
 
     /** The mattress's density against the frame's. */
     mattressDensity: number;
+
+    /** Colour of the frame, as `#rrggbb`. */
+    frameColor: string;
+
+    /** Colour of the mattress, as `#rrggbb`. */
+    mattressColor: string;
   }
 
   /** What stands under the litter of a care bed, metres unless stated. */
@@ -424,6 +445,15 @@ export namespace AutoMovieArchetypeBed {
 
     /** The mattress's density against the frame's. */
     mattressDensity: number;
+
+    /** Colour of the frame, the columns and the siderails, as `#rrggbb`. */
+    frameColor: string;
+
+    /** Colour of the mattress, as `#rrggbb`. */
+    mattressColor: string;
+
+    /** Colour of the casters' tyres, as `#rrggbb`. */
+    tyreColor: string;
   }
 
   /** What a hospital bed is made to, metres unless stated. */

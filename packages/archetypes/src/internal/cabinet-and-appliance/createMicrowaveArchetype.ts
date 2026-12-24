@@ -6,7 +6,6 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { APPLIANCE_LOOK } from "./APPLIANCE_LOOK";
 import { MICROWAVE_BUILD } from "./MICROWAVE_BUILD";
 import { drawAppliance } from "./drawAppliance";
 
@@ -23,8 +22,15 @@ export function createMicrowaveArchetype(
   AutoMovieArchetypeMicrowave.Affordance,
   Dimension
 > {
-  const { floor, side, door, gap, swing } = { ...MICROWAVE_BUILD, ...params.build };
-  const { white, dark } = APPLIANCE_LOOK;
+  const {
+    floor,
+    side,
+    door,
+    gap,
+    swing,
+    bodyColor: white,
+    darkColor: dark,
+  } = { ...MICROWAVE_BUILD, ...params.build };
   const height = quantity<Dimension>("height");
   const width = quantity<Dimension>("width");
   const depth = quantity<Dimension>("depth");

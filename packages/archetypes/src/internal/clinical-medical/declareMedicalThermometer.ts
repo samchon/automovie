@@ -18,8 +18,6 @@ import { CLINICAL_BUILDS } from "./CLINICAL_BUILDS";
 
 type Dimension = AutoMovieArchetypeClinicalMedical.Dimension;
 
-const CASE = "#e8e9ec";
-
 const UP = {
   out: { x: 0, y: 1, z: 0 },
   along: { x: 1, y: 0, z: 0 },
@@ -67,7 +65,7 @@ export function declareMedicalThermometer(
         "body",
         { x: length, y: floor, z: width },
         scaled(0.15, thickness),
-        CASE,
+        build.caseColor,
       ),
       extrudedPart(
         "cover",
@@ -77,7 +75,7 @@ export function declareMedicalThermometer(
           scaled(0.2, width),
         ),
         cover,
-        "#f4f4f2",
+        build.coverColor,
         [
           roundedOutline(
             scaled(window.length, length),
@@ -98,26 +96,26 @@ export function declareMedicalThermometer(
             { y: scaled(build.nose, length), outer: scaled(0.65, probeDiameter) },
           ],
         },
-        color: CASE,
+        color: build.caseColor,
       },
       roundPart(
         "probe",
         scaled(0.5, probeDiameter),
         quantity<Dimension>("probeLength"),
-        "#b9bcc2",
+        build.probeColor,
       ),
       boxPart(
         "screen",
         screenLength,
         scaled(0.05, thickness),
         screenWidth,
-        "#9fb8a8",
+        build.screenColor,
       ),
       roundPart(
         "key",
         scaled(0.5, buttonSize),
         sum(cover, scaled(0.5, travel)),
-        "#2f6fb0",
+        build.keyColor,
       ),
     ],
     connections: [

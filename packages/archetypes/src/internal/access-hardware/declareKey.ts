@@ -40,7 +40,7 @@ export function declareKey(
         "bow",
         roundedOutline(bowSize, bowSize, scaled(build.bowCorner, bowSize)),
         keyThickness,
-        "#c8a24a",
+        build.bowColor,
         [
           circleOutline(scaled(build.bowHole, bowSize), {
             x: scaled(-build.bowHolePlace, bowSize),
@@ -56,7 +56,7 @@ export function declareKey(
           build.blade,
         ),
         keyThickness,
-        "#b9bcc2",
+        build.bladeColor,
       ),
     ],
     connections: [

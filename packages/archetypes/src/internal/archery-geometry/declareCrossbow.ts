@@ -50,8 +50,8 @@ export function declareCrossbow(
   const iron = build.thickness;
   const foot = build.stirrupWidth / 2;
   const tip = { operator: "*", left: 0.5, right: length } as const;
-  const steel = { color: "#55595f", surface: "steel" } as const;
-  const stock = { color: "#7a5230", surface: "wood" } as const;
+  const steel = { color: build.steelColor, surface: "steel" } as const;
+  const stock = { color: build.stockColor, surface: "wood" } as const;
   // The nut stands where the butt-stock meets the fore-stock.
   const nut = { part: "stock", align: { y: "max", z: "max" } } as const;
   const cranked: boolean = spanning === "cranequin";
@@ -127,7 +127,7 @@ export function declareCrossbow(
       ),
       {
         id: "nockingPoint",
-        color: "#c9a227",
+        color: build.nockColor,
         shape: { type: "sphere", radius: BOW_STRING },
       },
       {
@@ -300,7 +300,7 @@ export function declareCrossbow(
     lines: limbs.map(
       (limb): IAutoMovieModelDeclaration.INode<IAutoMovieModelLine, AutoMovieArchetypeBow.Dimension> => ({
         id: limb.line,
-        color: "#e8e1cf",
+        color: build.stringColor,
         radius: BOW_STRING,
         from: { part: limb.id, align: { y: "max" } },
         to: { part: "nockingPoint", contact: "nock" },

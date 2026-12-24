@@ -18,7 +18,10 @@ export function createHandMirror(
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { kind: _kind, location, id, build, ...fixed } = params;
-  const { bevel: edge, back } = { ...HAND_MIRROR_BUILD, ...build };
+  const { bevel: edge, back, frameColor, glassColor } = {
+    ...HAND_MIRROR_BUILD,
+    ...build,
+  };
   const radius = scaled(0.5, quantity<Dimension>("diameter"));
   const thickness = quantity<Dimension>("thickness");
   const frameWidth = quantity<Dimension>("frameWidth");
@@ -89,7 +92,7 @@ export function createHandMirror(
             { y: thickness, outer: bevelled, inner },
           ],
         },
-        color: "#b58a62",
+        color: frameColor,
         surface: "wood",
       },
       {
@@ -99,7 +102,7 @@ export function createHandMirror(
           radius: inner,
           height: scaled(back, thickness),
         },
-        color: "#b58a62",
+        color: frameColor,
         surface: "wood",
       },
       {
@@ -109,7 +112,7 @@ export function createHandMirror(
           radius: inner,
           height: scaled(0.05, thickness),
         },
-        color: "#cfe4ee",
+        color: glassColor,
         roughness: 0,
         surface: "glass",
         drawn: true,
@@ -138,7 +141,7 @@ export function createHandMirror(
           },
           end: axis,
         },
-        color: "#b58a62",
+        color: frameColor,
         surface: "wood",
       },
     ],

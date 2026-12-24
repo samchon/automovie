@@ -118,7 +118,7 @@ export function declareDoor(
     ...jambs.map(
       (jamb): Node<IAutoMovieModelElement> => ({
         id: jamb.id,
-        color: FRAME,
+        color: build.frameColor,
         shape: isStruck(jamb.of)
           ? {
               type: "extrusion",
@@ -140,12 +140,12 @@ export function declareDoor(
     ),
     {
       id: "head",
-      color: FRAME,
+      color: build.frameColor,
       shape: { type: "box", width, height: JAMB, depth: build.frame },
     },
     {
       id: "leaf",
-      color: "#b08a60",
+      color: build.leafColor,
       shape: { type: "box", width, height, depth: thickness },
     },
   ];
@@ -192,7 +192,7 @@ export function declareDoor(
       latched.push(`${face}-stem`, `${face}-grip`);
       parts.push({
         id: `${face}-stem`,
-        color: METAL,
+        color: build.metalColor,
         shape: {
           type: "strut",
           radius: BAR,
@@ -203,7 +203,7 @@ export function declareDoor(
       if (hardware === "lever")
         parts.push({
           id: `${face}-grip`,
-          color: METAL,
+          color: build.metalColor,
           shape: {
             type: "strut",
             radius: BAR,
@@ -215,7 +215,7 @@ export function declareDoor(
       else {
         parts.push({
           id: `${face}-grip`,
-          color: METAL,
+          color: build.metalColor,
           shape: {
             type: "sphere",
             radius: { operator: "/", left: grip, right: 2 },
@@ -250,7 +250,7 @@ export function declareDoor(
       fixed.push("push-plate");
       parts.push({
         id: "push-plate",
-        color: METAL,
+        color: build.metalColor,
         shape: {
           type: "box",
           width: plate.width,
@@ -277,7 +277,7 @@ export function declareDoor(
       fixed.push(`${face}-bar`);
       parts.push({
         id: `${face}-bar`,
-        color: METAL,
+        color: build.metalColor,
         shape: {
           type: "strut",
           radius: BAR,
@@ -319,7 +319,7 @@ export function declareDoor(
   if (turns) {
     parts.push({
       id: "latch-bolt",
-      color: BRASS,
+      color: build.boltColor,
       shape: {
         type: "box",
         width: latchBolt.throw,
@@ -335,7 +335,7 @@ export function declareDoor(
   if (deadbolt !== undefined) {
     parts.push({
       id: "deadbolt-bolt",
-      color: BRASS,
+      color: build.boltColor,
       shape: {
         type: "strut",
         radius: bolt.diameter / 2,
@@ -347,7 +347,7 @@ export function declareDoor(
     deadbolted.push("deadbolt-thumbturn");
     parts.push({
       id: "deadbolt-cylinder",
-      color: BRASS,
+      color: build.boltColor,
       shape: {
         type: "strut",
         radius: {
@@ -364,7 +364,7 @@ export function declareDoor(
     });
     parts.push({
       id: "deadbolt-keyway",
-      color: KEYWAY,
+      color: build.keywayColor,
       shape: {
         type: "box",
         width: {
@@ -390,7 +390,7 @@ export function declareDoor(
     });
     parts.push({
       id: "deadbolt-rose",
-      color: BRASS,
+      color: build.boltColor,
       shape: {
         type: "strut",
         radius: {
@@ -404,7 +404,7 @@ export function declareDoor(
     });
     parts.push({
       id: "deadbolt-thumbturn",
-      color: BRASS,
+      color: build.boltColor,
       shape: {
         type: "box",
         width: { dimension: "deadboltThumbturnLength" },
@@ -612,13 +612,5 @@ export function declareDoor(
 
 /** How far a drawn deadbolt's end lies behind the leaf's edge, metres. */
 const SUNK: number = 0.0005;
-
-const KEYWAY: string = "#1f1a12";
-
-const FRAME: string = "#d8d2c4";
-
-const METAL: string = "#8a8d91";
-
-const BRASS: string = "#b08d57";
 
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };

@@ -20,8 +20,6 @@ type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 type Name<Id> = IAutoMovieModelDeclaration.IBind<Id, Dimension>;
 
-const CASE: string = "#2d2f36";
-
 /**
  * Declare a round clamshell standing on its base, its hinge behind its `-Z`
  * edge, its lid opening upward and back, its mirror facing down when shut.
@@ -108,7 +106,7 @@ export function declareClamshell<Id extends string>(
           { y: quarter, outer: radius },
         ],
       },
-      color: CASE,
+      color: build.caseColor,
       surface: "plastic",
     },
     {
@@ -121,7 +119,7 @@ export function declareClamshell<Id extends string>(
           { y: quarter, outer: radius, inner },
         ],
       },
-      color: CASE,
+      color: build.caseColor,
       surface: "plastic",
     },
     {
@@ -131,7 +129,7 @@ export function declareClamshell<Id extends string>(
         radius: insideRadius,
         height: scaled(0.2, thickness),
       },
-      color: "#d9a58c",
+      color: build.panColor,
       surface: "plastic",
     },
     ...knuckles.map<Node<IAutoMovieModelElement>>(({ id, from, to }) => ({
@@ -142,7 +140,7 @@ export function declareClamshell<Id extends string>(
         from: { part: null, offset: { x: from, y: half, z: axisZ } },
         to: { part: null, offset: { x: to, y: half, z: axisZ } },
       },
-      color: CASE,
+      color: build.caseColor,
       surface: "plastic",
     })),
     ...knuckles.map<Node<IAutoMovieModelElement>>(({ id, from, to }) => ({
@@ -153,7 +151,7 @@ export function declareClamshell<Id extends string>(
         height: chamfer,
         depth: difference(leafFront, axisZ),
       },
-      color: CASE,
+      color: build.caseColor,
       surface: "plastic",
     })),
     {
@@ -166,7 +164,7 @@ export function declareClamshell<Id extends string>(
           { y: quarter, outer: radius, inner },
         ],
       },
-      color: CASE,
+      color: build.caseColor,
       surface: "plastic",
     },
     {
@@ -180,7 +178,7 @@ export function declareClamshell<Id extends string>(
           { y: quarter, outer: difference(radius, chamfer) },
         ],
       },
-      color: CASE,
+      color: build.caseColor,
       surface: "plastic",
     },
     {
@@ -190,7 +188,7 @@ export function declareClamshell<Id extends string>(
         radius: insideRadius,
         height: scaled(0.05, thickness),
       },
-      color: "#cfe4ee",
+      color: build.glassColor,
       roughness: 0,
       surface: "glass",
       drawn: true,
@@ -203,7 +201,7 @@ export function declareClamshell<Id extends string>(
         height: quarter,
         depth: scaled(0.3, thickness),
       },
-      color: CASE,
+      color: build.caseColor,
       surface: "plastic",
     },
   ];

@@ -15,9 +15,6 @@ import { CLINICAL_BUILDS } from "./CLINICAL_BUILDS";
 
 type Dimension = AutoMovieArchetypeClinicalMedical.Dimension;
 
-const CLEAR = "#dfe8ee";
-const WHITE = "#c9ccd0";
-
 /** Turns a round part's own `+Y` to the model's `+X`. */
 const ALONG = { z: -90 } as const;
 
@@ -62,14 +59,14 @@ export function declareSyringe(
     // The drawn plunger stays in the barrel.
     relations: [{ type: "inside", things: ["seal"], of: "barrel" }],
     parts: [
-      roundPart("barrel", radius, barrelLength, CLEAR, bore),
-      roundPart("flange", axisY, plate, CLEAR, bore),
+      roundPart("barrel", radius, barrelLength, build.barrelColor, bore),
+      roundPart("flange", axisY, plate, build.barrelColor, bore),
       ...build.marks.map((_, index) =>
         roundPart<Dimension>(
           `mark${index}`,
           scaled(1.01, radius),
           scaled(0.008, barrelLength),
-          "#17171a",
+          build.markColor,
           radius,
         ),
       ),
@@ -84,35 +81,35 @@ export function declareSyringe(
             { y: scaled(0.3, radius), outer: scaled(0.25, radius) },
           ],
         },
-        color: CLEAR,
+        color: build.barrelColor,
       },
       roundPart(
         "hub",
         scaled(build.hub.width, radius),
         scaled(build.hub.length, barrelDiameter),
-        "#2f6fb0",
+        build.hubColor,
       ),
-      roundPart("needle", scaled(0.5, needleDiameter), needleLength, "#b9bcc2"),
+      roundPart("needle", scaled(0.5, needleDiameter), needleLength, build.needleColor),
       boxPart(
         "rod",
         rodLength,
         scaled(1.5, radius),
         scaled(0.18, radius),
-        WHITE,
+        build.plungerColor,
       ),
       boxPart(
         "rodRib",
         rodLength,
         scaled(0.18, radius),
         scaled(1.5, radius),
-        WHITE,
+        build.plungerColor,
       ),
-      roundPart("seal", scaled(0.99, bore), plate, "#2b2b2e"),
+      roundPart("seal", scaled(0.99, bore), plate, build.sealColor),
       roundPart(
         "thumbRest",
         scaled(build.rest / 2, flangeDiameter),
         plate,
-        WHITE,
+        build.plungerColor,
       ),
     ],
     connections: [

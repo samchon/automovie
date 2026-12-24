@@ -139,6 +139,18 @@ export namespace AutoMovieArchetypeWashingMachine {
       inset: number;
       turn: number;
     };
+
+    /** Colour of the cabinet, the tub and the lip, as `#rrggbb`. */
+    bodyColor: string;
+
+    /** Colour of the door's handle and the dial's mark, as `#rrggbb`. */
+    darkColor: string;
+
+    /** Colour of the drum and the dial, as `#rrggbb`. */
+    metalColor: string;
+
+    /** Colour of the door's ring, as `#rrggbb`. */
+    ringColor: string;
   }
 
   /** The build a washing machine takes where the author states none. */

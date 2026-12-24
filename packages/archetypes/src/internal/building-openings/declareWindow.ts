@@ -16,11 +16,6 @@ type Dimension = AutoMovieArchetypeWindow.Dimension;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
 type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-/** One paint covers the wall, the frame and both sashes. */
-const FRAME: string = "#d8d2c4";
-
-const GLASS: string = "#a9c8d8";
-
 /**
  * A piece of wall up to the sill, two jambs and a head round the opening, and
  * its sashes, each of four rails round one pane.
@@ -56,7 +51,7 @@ export function declareWindow(
     x: Length,
     y: Length,
     z: Length,
-    color: string = FRAME,
+    color: string = build.frameColor,
   ): Node<IAutoMovieModelElement> => ({
     id: name,
     color,
@@ -69,7 +64,7 @@ export function declareWindow(
       box(`${name}-bottom`, clear, rail, depth),
       box(`${name}-right`, rail, sashHeight, depth),
       box(`${name}-top`, clear, rail, depth),
-      box(glass, clear, difference(sashHeight, 2 * rail), pane, GLASS),
+      box(glass, clear, difference(sashHeight, 2 * rail), pane, build.glassColor),
     ];
   };
   const place = (
@@ -151,7 +146,7 @@ export function declareWindow(
       ...(paired ? sash("fixed-sash", "fixed-pane") : []),
       {
         id: "handle",
-        color: "#55595f",
+        color: build.handleColor,
         shape: {
           type: "strut",
           radius: handle.radius,
@@ -162,7 +157,7 @@ export function declareWindow(
       ...mounts.map(
         ({ id: mount, x }): Node<IAutoMovieModelElement> => ({
           id: mount,
-          color: "#55595f",
+          color: build.handleColor,
           shape: {
             type: "strut",
             radius: handle.mount,

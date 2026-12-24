@@ -143,6 +143,15 @@ export namespace AutoMovieArchetypeGate {
       gap: number;
       swing: number;
     };
+
+    /** Colour of the cabinets, as `#rrggbb`. */
+    cabinetColor: string;
+
+    /** Colour of the arms, the hub and the posts, as `#rrggbb`. */
+    metalColor: string;
+
+    /** Colour of a speed gate's wings, as `#rrggbb`. */
+    wingColor: string;
   }
 
   /** The build a gate takes where the author states none. */
