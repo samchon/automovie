@@ -17,6 +17,7 @@ import { chromium, type Browser, type Page, type Route } from "playwright";
 import { REVISION } from "three";
 
 import type { IExportPlay } from "./IExportPlay";
+import type { IReceivedPlay } from "./IReceivedPlay";
 import { checkExportPlay } from "./checkExportPlay";
 import { createExportCard } from "./createExportCard";
 import { createExportCoat } from "./createExportCoat";
@@ -24,7 +25,6 @@ import { createExportFollowedGarment } from "./createExportFollowedGarment";
 import { createExportTimeline } from "./createExportTimeline";
 import { createExportWalker } from "./createExportWalker";
 import { damageExportFiles } from "./damageExportFiles";
-import type { IReceivedPlay } from "./readExportPlay";
 import { writeExportSubject } from "./writeExportSubject";
 
 /** Import both relocated file sets in Chromium with the actual Three.js loader. */

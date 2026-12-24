@@ -30,7 +30,7 @@ export const settlingBoxes: IMotionWorkload<ISource> = {
     geometry: read<typeof Geometry>("@automovie/geometry"),
     prepareBoxes: read<typeof PhysicsBenchmark>("../../../../packages/physics/scripts/benchmark.ts").prepareBoxes,
   }),
-  run({ geometry, prepareBoxes }: ISource, { input, seed, report }: IMotionWorkload.ITrial): void {
+  async run({ geometry, prepareBoxes }: ISource, { input, seed, report }: IMotionWorkload.ITrial): Promise<void> {
     const count: number = Number(input.count);
     const columns: number = Math.max(1, Math.ceil(Math.sqrt(count / 3)));
     const contact = { orientation: { x: 0, y: 0, z: 0, w: 1 }, friction: 0.7, restitution: 0 };

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
+import type { IGodotScene } from "./IGodotScene";
 import type { INativeImport } from "./INativeImport";
-import type { IGodotScene } from "./openInGodot";
 import { readGltfJson } from "./readGltfJson";
 
 /** Seek both native importers using only the relocated manifest's cut and clock. */

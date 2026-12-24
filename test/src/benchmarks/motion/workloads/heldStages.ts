@@ -31,7 +31,7 @@ export const heldStages: IMotionWorkload<ISource> = {
     compiler: read<typeof Compiler>("@automovie/compiler"),
     read: (stage: string): IHeldStage => read<Readonly<Record<string, IHeldStage>>>(`./stages/${stage}.ts`)[stage]!,
   }),
-  run(source: ISource, { input, seed, report }: IMotionWorkload.ITrial): void {
+  async run(source: ISource, { input, seed, report }: IMotionWorkload.ITrial): Promise<void> {
     const held: IHeldStage = source.read(input.stage!);
     withCompiler(source.compiler, (compiler: AutoMovieCompiler): void => {
       const { declaration, request, props }: IMotionStage = held.stage(compiler);

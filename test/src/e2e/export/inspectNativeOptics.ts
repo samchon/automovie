@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 
 import type { IExportOptics } from "./IExportOptics";
+import type { IGodotScene } from "./IGodotScene";
 import type { INativeImport } from "./INativeImport";
 import { damageExportFiles } from "./damageExportFiles";
-import type { IGodotScene } from "./openInGodot";
 import { validateGltf } from "./validateGltf";
 import { verifyExportOptics } from "./verifyExportOptics";
 

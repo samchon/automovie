@@ -42,9 +42,18 @@ export function compareRows(
   };
 }
 
+/** The result of {@link compareRows}. */
 export declare namespace compareRows {
+  /** What the rows of one case say about the two versions. */
   export interface IVerdict {
+    /**
+     * - `equal`: both versions measured the case and nothing differs.
+     * - `gained`: only the newer version measured it.
+     * - `fault`: at least one of `faults` stands against it.
+     */
     readonly status: "equal" | "gained" | "fault";
+
+    /** Each fault once, in words. */
     readonly faults: readonly string[];
   }
 }

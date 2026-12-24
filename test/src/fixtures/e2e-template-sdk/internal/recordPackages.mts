@@ -18,5 +18,7 @@ registerHooks({
   },
 });
 process.on("exit", (): void => {
-  writeFileSync(process.env.RECORDED_PACKAGES!, JSON.stringify([...packages].sort()));
+  writeFileSync(process.env.RECORDED_PACKAGES!, JSON.stringify(
+    [...packages].sort((a: string, b: string): number => a < b ? -1 : a > b ? 1 : 0),
+  ));
 });

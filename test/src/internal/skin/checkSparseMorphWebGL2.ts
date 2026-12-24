@@ -22,7 +22,8 @@ import {
 import * as THREE from "three";
 
 import type { ISparseMorphWebGL2Report } from "./ISparseMorphWebGL2Report";
-import { countUploads, type IUploads } from "./countUploads";
+import type { IUploads } from "./IUploads";
+import { countUploads } from "./countUploads";
 
 /**
  * Exercise real WebGL2 rendering, shadow passes, multi-region CSR sparse morph

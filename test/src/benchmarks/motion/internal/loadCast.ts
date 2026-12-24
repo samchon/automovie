@@ -23,8 +23,11 @@ export function loadCast(read: IMotionWorkload.IRead): loadCast.ISource {
   };
 }
 
+/** The result of {@link loadCast}. */
 export declare namespace loadCast {
+  /** Everything a cast is declared and prepared with. */
   export interface ISource extends createCast.IModules {
+    /** The compiler of the version under test. */
     readonly compiler: typeof Compiler;
   }
 }

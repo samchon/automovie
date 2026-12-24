@@ -200,7 +200,9 @@ export async function qualifyPhysicalSupport(
   return failures;
 }
 
+/** The input of {@link qualifyPhysicalSupport}. */
 export namespace qualifyPhysicalSupport {
+  /** Which cases to run. */
   export type Selection = "quiet" | "onset" | "matrix";
 }
 

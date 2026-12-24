@@ -62,10 +62,14 @@ export function playEntity(
   };
 }
 
+/** The result of {@link playEntity}. */
 export declare namespace playEntity {
   /** The moving model with what its declaration and its movement publish. */
   export interface IPlayed extends IPlayedModel {
+    /** The compiled declaration at rest, with its parts and affordances. */
     readonly built: IAutoMovieModelPublication.IRest;
+
+    /** The body that moves, on the movement's own clock. */
     readonly body: IAutoMovieMotionMoved.IBody;
   }
 }

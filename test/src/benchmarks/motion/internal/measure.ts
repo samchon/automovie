@@ -10,9 +10,14 @@ export function measure<Value>(run: () => Value): measure.IMeasured<Value> {
   return { value, timing: { wallMs, cpuMs: (used.user + used.system) / 1000 } };
 }
 
+/** The result of {@link measure}. */
 export declare namespace measure {
+  /** What a stage returned and what it took. */
   export interface IMeasured<Value> {
+    /** The stage's own result. */
     readonly value: Value;
+
+    /** Its times. */
     readonly timing: ITiming;
   }
 }

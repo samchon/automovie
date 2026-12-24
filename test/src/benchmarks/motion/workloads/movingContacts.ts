@@ -57,7 +57,7 @@ export const movingContacts: IMotionWorkload<ISource> = {
       "../../../../packages/physics/src/internal/continuous-contact/CONTACT_IMPACT_SCAN_RESOLUTION.ts",
     ).CONTACT_IMPACT_SCAN_RESOLUTION,
   }),
-  run({ geometry, physics, tolerance }: ISource, { input, seed, report }: IMotionWorkload.ITrial): void {
+  async run({ geometry, physics, tolerance }: ISource, { input, seed, report }: IMotionWorkload.ITrial): Promise<void> {
     const count: number = Number(input.count);
     const layout: typeof LAYOUTS[keyof typeof LAYOUTS] = LAYOUTS[input.layout as keyof typeof LAYOUTS];
     const places: IAutoMovieVector3[] = place(layout, count, (index: number): number =>

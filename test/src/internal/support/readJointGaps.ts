@@ -16,9 +16,14 @@ export function readJointGaps(
   }));
 }
 
+/** The result of {@link readJointGaps}. */
 export namespace readJointGaps {
+  /** How far one joint is torn apart. */
   export interface IGap {
+    /** Id of the joint. */
     readonly joint: string;
+
+    /** Metres between its point on the parent and its point on the child. */
     readonly gap: number;
   }
 }

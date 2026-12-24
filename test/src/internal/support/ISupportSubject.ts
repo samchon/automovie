@@ -2,6 +2,7 @@ import type { IAutoMovieHumanInput, IAutoMoviePhysicalProfile } from "@automovie
 
 /** A body whose standing is checked, with the parts it stands on. */
 export interface ISupportSubject {
+  /** The masses, shapes and joints that stand for the body. */
   readonly profile: IAutoMoviePhysicalProfile;
 
   /**

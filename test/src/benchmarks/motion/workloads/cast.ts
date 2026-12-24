@@ -19,7 +19,7 @@ export const cast: IMotionWorkload<loadCast.ISource> = {
     { subjects: ["person+dog+car"], count: ["12"] },
   ],
   load: loadCast,
-  run(source: loadCast.ISource, { input, seed, report }: IMotionWorkload.ITrial): void {
+  async run(source: loadCast.ISource, { input, seed, report }: IMotionWorkload.ITrial): Promise<void> {
     const { declaration, models, people }: createCast.ICast =
       createCast(source, input.subjects!, Number(input.count), seed);
     withCompiler(source.compiler, (compiler: AutoMovieCompiler): void => report(measurePerformance({

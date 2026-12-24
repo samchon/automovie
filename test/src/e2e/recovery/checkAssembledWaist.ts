@@ -1,4 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import type {
   IAutoMovieHumanConstructionInput,
   IAutoMovieHumanParameters,
@@ -65,9 +66,9 @@ export function checkAssembledWaist(
       ({ field, observed, projected }) => ({ field, observed, projected }),
     ));
     assert.deepEqual(
-      compared.value.map(({ view, field }): string => `${view} ${field}`).sort(),
+      compared.value.map(({ view, field }): string => `${view} ${field}`).sort(AutoMovieGeometryText.compareCodeUnits),
       views.flatMap(({ marks }, view: number): string[] =>
-        Object.keys(marks.spans).map((field: string): string => `${view} ${field}`)).sort(),
+        Object.keys(marks.spans).map((field: string): string => `${view} ${field}`)).sort(AutoMovieGeometryText.compareCodeUnits),
       "Every marked width crosses the skin once",
     );
     for (const { field, residual } of compared.value)

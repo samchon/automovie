@@ -21,7 +21,7 @@ export const longChain: IMotionWorkload<loadCast.ISource> = {
   name: "long-chain",
   inputs: [{ actions: ["40"] }],
   load: loadCast,
-  run(source: loadCast.ISource, { input, seed, report }: IMotionWorkload.ITrial): void {
+  async run(source: loadCast.ISource, { input, seed, report }: IMotionWorkload.ITrial): Promise<void> {
     const { AutoMovieMotionHumanChain, AutoMovieMotionHumanEveryday } = source.motions;
     const subject: string = "performer";
     let chain: AutoMovieMotionHumanChainCore = AutoMovieMotionHumanChain.subject(subject);

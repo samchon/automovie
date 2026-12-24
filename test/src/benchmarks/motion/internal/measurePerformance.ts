@@ -80,13 +80,23 @@ type Prepared = IAutoMovieResult<
   IAutoMoviePerformanceReader, IAutoMovieError, IAutoMoviePerformanceReader | null
 >;
 
+/** The input of {@link measurePerformance}. */
 export declare namespace measurePerformance {
+  /** One performance to measure. */
   export interface IProps {
+    /** Which of the input's cases this is, when the input gives several. */
     readonly case?: string;
+
+    /** Identity of everything the performance is prepared from. */
     readonly inputHash: string;
+
+    /** Seed of the order in which the seconds are read again. */
     readonly seed: number;
+
     /** Every prop of the declaration, by id. */
     readonly props: readonly string[];
+
+    /** Prepare the performance. It runs twice, and the times of both runs are kept. */
     readonly prepare: () => Prepared;
   }
 }

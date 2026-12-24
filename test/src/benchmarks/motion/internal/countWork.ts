@@ -33,7 +33,9 @@ export function countWork(): countWork.ICounter {
   };
 }
 
+/** The result of {@link countWork}. */
 export declare namespace countWork {
+  /** A count that runs until it is read. */
   export interface ICounter {
     /** Stop counting and give the amounts by name. */
     read(): Readonly<Record<string, number>>;

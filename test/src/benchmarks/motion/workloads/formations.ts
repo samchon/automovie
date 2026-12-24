@@ -43,7 +43,7 @@ export const formations: IMotionWorkload<ISource> = {
     render: read<typeof Render>("@automovie/render"),
     three: read<typeof THREE>("three"),
   }),
-  run(source: ISource, { input, seed, report }: IMotionWorkload.ITrial): void {
+  async run(source: ISource, { input, seed, report }: IMotionWorkload.ITrial): Promise<void> {
     const count: number = Number(input.count);
     const model: IAutoMovieModel = createProxy(source, seed);
     const origin = { x: 0, y: 0, z: 0 };

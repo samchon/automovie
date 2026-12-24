@@ -10,6 +10,7 @@ import { playEntity } from "../../internal/export/playEntity";
 import { playedClip } from "../../internal/export/playedClip";
 import { playedFrames } from "../../internal/export/playedFrames";
 import { playedNodes } from "../../internal/export/playedNodes";
+import type { IExportVehicle } from "./IExportVehicle";
 
 /** Seconds at which the readers are asked. Each is a key, so no way of joining keys matters. */
 const SECONDS: readonly number[] = [0, 0.5, 1];
@@ -63,33 +64,4 @@ export function createExportVehicle(
     deliver: (format: "glb" | "gltf"): ReturnType<IExportVehicle["deliver"]> =>
       deliverPlayed(played, clip, format, recipient),
   };
-}
-
-/** A driven vehicle, where its parts are, and its files. */
-export interface IExportVehicle {
-  readonly name: string;
-
-  /** Seconds of `nodes`. */
-  readonly seconds: readonly number[];
-
-  /** Ids of the parts. */
-  readonly parts: readonly string[];
-
-  /** World matrix of each part at each second, column by column. */
-  readonly nodes: readonly (readonly number[])[][];
-
-  readonly wheels: readonly IExportVehicle.IWheel[];
-
-  /** Write the files, with the node of each part in the order of `parts`. */
-  deliver(format: "glb" | "gltf"): ReturnType<typeof deliverPlayed>;
-}
-
-export declare namespace IExportVehicle {
-  export interface IWheel {
-    /** Metres from its axle to the ground. */
-    readonly radius: number;
-
-    /** Ids of the parts that turn with it. */
-    readonly parts: readonly string[];
-  }
 }

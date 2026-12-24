@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 
 import type { IExportPlay } from "./IExportPlay";
-import type { IReceivedPlay } from "./readExportPlay";
+import type { IReceivedPlay } from "./IReceivedPlay";
 
 /**
  * Compare a moving model in the recipient with its source: every frame and every

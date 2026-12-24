@@ -65,7 +65,7 @@ export const instancedTracks: IMotionWorkload<ISource> = {
       ).crowdBodies(),
     };
   },
-  run(source: ISource, { input, seed, report }: IMotionWorkload.ITrial): void {
+  async run(source: ISource, { input, seed, report }: IMotionWorkload.ITrial): Promise<void> {
     const polygon: Partial<typeof Render.AutoMovieRenderHumanPolygon> = source.render.AutoMovieRenderHumanPolygon;
     const { build, buildInstancedTracks, evaluateTrackPose, filterTrackBones } = polygon;
     if (build === undefined || buildInstancedTracks === undefined || evaluateTrackPose === undefined ||

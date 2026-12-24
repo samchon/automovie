@@ -44,7 +44,7 @@ export const stagedCrowd: IMotionWorkload<ISource> = {
     scenario: read<{ StagedCrowdScenario: typeof StagedCrowdScenario }>("./StagedCrowdScenario.ts").StagedCrowdScenario,
     three: read<typeof THREE>("three"),
   }),
-  run(source: ISource, trial: IMotionWorkload.ITrial): void {
+  async run(source: ISource, trial: IMotionWorkload.ITrial): Promise<void> {
     const { input, seed } = trial;
     if (input.drawing === "instanced")
       throw new Error("The instanced crowd plays the individual crowd's performance, so only the screen can measure it.");

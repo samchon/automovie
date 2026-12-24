@@ -77,10 +77,13 @@ export function modelExport(props: modelExport.IProps): AutoMovieExport.IProps {
   };
 }
 
+/** What {@link modelExport} takes. */
 export declare namespace modelExport {
   /** One model and the program that will read it. */
   export interface IProps {
+    /** The model to write. */
     readonly model: IAutoMovieModel;
+    /** Whether to write one binary file or a document with its buffers. */
     readonly format: "glb" | "gltf";
     /** Name and version of the program that reads the file. */
     readonly recipient: string;
@@ -88,11 +91,13 @@ export declare namespace modelExport {
     readonly clip?: IMeasuredClip;
     /** Fields that the case itself is about. */
     readonly request?: Partial<Omit<IAutoMovieExportModel, "type" | "model">>;
+    /** Fields of the source's generation that the case itself is about. */
     readonly generation?: Partial<IAutoMovieExportSource.IGeneration>;
   }
 
   /** A clip and the largest error of each of its channels. */
   export interface IMeasuredClip extends IAutoMovieExportSource.IClip {
+    /** The largest error of a value read between two keys. */
     readonly accuracy: {
       /** Metres of one translation. */
       readonly position: number;

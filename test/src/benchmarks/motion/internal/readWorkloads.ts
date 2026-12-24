@@ -11,7 +11,10 @@ import type { IMotionWorkload } from "../IMotionWorkload.ts";
  */
 export async function readWorkloads(folder: string): Promise<ReadonlyMap<string, IMotionWorkload>> {
   const workloads: Map<string, IMotionWorkload> = new Map();
-  for (const file of fs.readdirSync(folder).filter((name: string): boolean => name.endsWith(".ts")).sort()) {
+  const files: string[] = fs.readdirSync(folder)
+    .filter((name: string): boolean => name.endsWith(".ts"))
+    .sort((a: string, b: string): number => a < b ? -1 : a > b ? 1 : 0);
+  for (const file of files) {
     const exported: unknown[] = Object.entries(await import(pathToFileURL(path.join(folder, file)).href))
       .filter(([name]: [string, unknown]): boolean => name === path.basename(file, ".ts"))
       .map(([, value]: [string, unknown]): unknown => value);

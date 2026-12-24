@@ -128,17 +128,28 @@ export function createCast(
   };
 }
 
+/** What {@link createCast} takes and gives. */
 export declare namespace createCast {
   /** The packages and bodies of the version under test. */
   export interface IModules {
+    /** The models of the cast's animals. */
     readonly archetypes: typeof Archetypes;
+
+    /** The movements the cast performs. */
     readonly motions: typeof Motions;
+
+    /** The body of every person. */
     readonly person: IAutoMovieHumanInput;
+
+    /** Declare the car under an id. */
     readonly car: (id: string) => IAutoMovieModelDeclaration;
   }
 
+  /** The declared performance with what a measurement needs to prepare and read it. */
   export interface ICast {
+    /** One performance of the whole cast. */
     readonly declaration: IAutoMovieMotionPerformance;
+
     /** The models that the performers refer to, to be submitted first. */
     readonly models: readonly IAutoMovieModelDeclaration[];
     /** The performers with a humanoid rig, whose bones are read on request. */
