@@ -165,6 +165,44 @@ describe("a tracked ride with the coaster car", (): void => {
     assert.ok(across(1.2) > 1.2, "each rail stands on its gauge line");
   });
 
+  test("keeps a train's cars at their distances and stops each at its own station", (): void => {
+    const model = input().car;
+    const place = compile(
+      declare({
+        id: "lead",
+        rest: 5,
+        stops: { front: 8 },
+        train: [
+          { id: "middle", model, boarding: "boarding", rest: 3 },
+          { id: "tail", model, boarding: "boarding", rest: 1, stops: { rear: 2 } },
+        ],
+      }),
+    );
+    const at = (id: string): number => environmentAnchor(place, "ride", id).position.z;
+    assert.ok(nclose(at("lead") - at("middle"), 2), `${at("lead") - at("middle")}`);
+    assert.ok(nclose(at("middle") - at("tail"), 2), `${at("middle") - at("tail")}`);
+    const station = (id: string): number =>
+      environmentAnchor(place, "ride", "stops", id).position.z;
+    assert.ok(nclose(station("front") - station("rear"), 6));
+  });
+
+  test("stands the platform off the threshold and gives it the stated size", (): void => {
+    const bounds = (platform: AutoMovieArchetypeEnvironmentRide.IPlatform) => {
+      const found = compile(declare({ platform })).placements.find(
+        ({ id }) => id === "park/ride/platform",
+      );
+      assert.ok(found?.bounds);
+      return found.bounds;
+    };
+    const size = { length: 3, width: 1.5, thickness: 0.18 };
+    const near = bounds(size);
+    const far = bounds({ ...size, gap: 0.05 });
+    assert.ok(nclose(far.min.x - near.min.x, 0.05, 1e-6), `${far.min.x - near.min.x}`);
+    assert.ok(nclose(far.max.z - far.min.z, size.length, 1e-6));
+    assert.ok(nclose(far.max.x - far.min.x, size.width, 1e-6));
+    assert.ok(nclose(far.max.y - far.min.y, size.thickness, 1e-6));
+  });
+
   test("reports a stop past the end of the path with the path's range", (): void => {
     const errors = faultsOf(declare({ stops: { platform: 5, beyond: 12 } }));
     assert.deepEqual(

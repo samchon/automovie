@@ -14,6 +14,7 @@ import { withReference } from "../authored-measures/withReference";
 import { AXLE } from "../vehicle-structures/AXLE";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import { COASTER_CAR_BUILD } from "./COASTER_CAR_BUILD";
 import { COASTER_CAR_REFERENCE } from "./COASTER_CAR_REFERENCE";
 import { COASTER_CAR_UNITS } from "./COASTER_CAR_UNITS";
 
@@ -23,66 +24,52 @@ type Form = Pick<
   "parts" | "joints" | "sites" | "relations"
 >;
 
-const SHELL = {
-  color: "#a52026",
-  roughness: 0.45,
-  density: MATERIAL_DENSITIES.epoxyGlassFibre,
-} as const;
-const UPHOLSTERY = {
-  color: "#393b43",
-  roughness: 0.87,
-  density: MATERIAL_DENSITIES.foamRubber,
-} as const;
-const STEEL = { color: "#8a8d91", density: MATERIAL_DENSITIES.steel } as const;
+/** What a car's shell, its upholstery and its steel look like and weigh. */
+const looksOf = (build: AutoMovieArchetypeEnvironmentRide.ICarBuild) =>
+  ({
+    shell: {
+      color: build.shellColor,
+      roughness: 0.45,
+      density: MATERIAL_DENSITIES.epoxyGlassFibre,
+    },
+    upholstery: {
+      color: build.upholsteryColor,
+      roughness: 0.87,
+      density: MATERIAL_DENSITIES.foamRubber,
+    },
+    steel: { color: build.steelColor, density: MATERIAL_DENSITIES.steel },
+  }) as const;
 
-/** Authored thicknesses of the floor, a panel and the seat's back, metres. */
-const SHEET = { floor: 0.11, panel: 0.05, back: 0.13, front: 0.2 } as const;
-
-/** How far behind the car's middle the seat's stands and ahead of it the way in's, authored, metres. */
-const PLACES = { seat: 0.2, boarding: 0.16 } as const;
-
-/** Authored clearances under the chassis and beside each wheel, metres. */
-const CLEAR = { ground: 0.03, wheel: 0.01 } as const;
-
-/** Authored width of the threshold a foot steps on, metres. */
-const STEP: number = 0.2;
-
-/** Authored radius of an axle and of a lap bar, metres. */
-const BAR: number = 0.02;
-
-/**
- * Where a lap bar's arms turn, authored: their distance beside the seat and ahead
- * of its front edge, and how far they lean back to the rider, metres.
- */
-const LAP = { beside: 0.03, ahead: 0.32, over: 0.05 } as const;
-
-const DRAW: Omit<IAutoMovieModelDraw<Dimension>, "fixed"> = {
+/** The room that a car's wheels, its seat and its way in leave one another. */
+const drawOf = (
+  build: AutoMovieArchetypeEnvironmentRide.ICarBuild,
+): Omit<IAutoMovieModelDraw<Dimension>, "fixed"> => ({
   family: "coaster-car",
   units: COASTER_CAR_UNITS,
   constraints: [
     {
       terms: { floorHeight: 1, wheelDiameter: -1 },
-      minimum: SHEET.floor + 0.005,
+      minimum: build.floor + build.wheelRoom.above,
       reason: "The wheels turn under the floor.",
     },
     {
       terms: { width: 0.5, seatWidth: -0.5, seatAside: -1 },
-      minimum: SHEET.panel,
+      minimum: build.panel,
       reason: "The seat stands inside the far side's panel.",
     },
     {
       terms: { width: 0.5, seatWidth: -0.5, seatAside: 1 },
-      minimum: STEP,
+      minimum: build.threshold,
       reason: "A foot steps in between the seat and the threshold's edge.",
     },
     {
       terms: { length: 0.5, boardingDepth: -0.5 },
-      minimum: SHEET.front + PLACES.boarding,
+      minimum: build.front + build.boardingAhead,
       reason: "The way in ends behind the car's front.",
     },
     {
       terms: { length: 0.5, seatDepth: -0.5 },
-      minimum: PLACES.seat + SHEET.back / 2,
+      minimum: build.seatBehind + build.back / 2,
       reason: "The seat's back stands on the floor's length.",
     },
   ],
@@ -95,7 +82,7 @@ const DRAW: Omit<IAutoMovieModelDraw<Dimension>, "fixed"> = {
       source: "The seat stands in the middle or away from the threshold.",
     },
   },
-};
+});
 
 /**
  * A single-seat amusement ride car: a chassis on four wheels under a floor, a seat
@@ -110,6 +97,9 @@ export function coasterCarEnvironmentRideArchetype(
   AutoMovieArchetypeEnvironmentRide.CarAffordance,
   Dimension
 > {
+  const { mass, restraint: held, build: made, ...fixed } = car;
+  const build = { ...COASTER_CAR_BUILD, ...made };
+  const { shell, upholstery, steel } = looksOf(build);
   const width = quantity<Dimension>("width");
   const length = quantity<Dimension>("length");
   const floorHeight = quantity<Dimension>("floorHeight");
@@ -123,20 +113,20 @@ export function coasterCarEnvironmentRideArchetype(
       // Between the wheels, up to the floor's underside.
       id: "base",
       size: [
-        difference(width, scaled(2, sum(wheelWidth, CLEAR.wheel))),
-        difference(floorHeight, SHEET.floor + CLEAR.ground),
+        difference(width, scaled(2, sum(wheelWidth, build.wheelRoom.beside))),
+        difference(floorHeight, build.floor + build.ground),
         length,
       ],
-      on: { part: null, offset: { y: CLEAR.ground } },
+      on: { part: null, offset: { y: build.ground } },
       by: { y: "min" },
-      ...SHELL,
+      ...shell,
     },
     {
       id: "floor",
-      size: [width, SHEET.floor, length],
+      size: [width, build.floor, length],
       on: { part: null, offset: { y: floorHeight } },
       by: { y: "max" },
-      ...SHELL,
+      ...shell,
     },
     {
       // A bench standing on the floor.
@@ -145,32 +135,32 @@ export function coasterCarEnvironmentRideArchetype(
       on: {
         part: "floor",
         align: { y: "max" },
-        offset: { x: scaled(-1, quantity<Dimension>("seatAside")), z: -PLACES.seat },
+        offset: { x: scaled(-1, quantity<Dimension>("seatAside")), z: -build.seatBehind },
       },
       by: { y: "min" },
-      ...UPHOLSTERY,
+      ...upholstery,
     },
     {
       id: "back",
-      size: [seatWidth, quantity("backHeight"), SHEET.back],
+      size: [seatWidth, quantity("backHeight"), build.back],
       on: { part: "seat", align: { y: "max", z: "min" } },
       by: { y: "min" },
-      ...UPHOLSTERY,
+      ...upholstery,
     },
     {
       id: "front",
-      size: [width, panel, SHEET.front],
+      size: [width, panel, build.front],
       on: { part: "floor", align: { y: "max", z: "max" } },
       by: { y: "min", z: "max" },
-      ...SHELL,
+      ...shell,
     },
     {
       // Along the side away from the threshold, back from the front.
       id: "side",
-      size: [SHEET.panel, panel, difference(length, SHEET.front)],
+      size: [build.panel, panel, difference(length, build.front)],
       on: { part: "floor", align: { x: "min", y: "max", z: "min" } },
       by: { x: "min", y: "min", z: "min" },
-      ...SHELL,
+      ...shell,
     },
   ]);
   const wheels = WHEELS.map(({ id: name, across, along }) => ({
@@ -180,33 +170,37 @@ export function coasterCarEnvironmentRideArchetype(
       offset: {
         x: scaled<Dimension>(across / 2, difference(width, wheelWidth)),
         y: radius,
-        z: scaled<Dimension>(along * 0.32, length),
+        z: scaled<Dimension>((along * build.wheelbase) / 2, length),
       },
       ...AXLE,
     },
   }));
-  const restraint: Form | undefined = car.restraint === true ? declareLapBar() : undefined;
+  const restraint: Form | undefined =
+    held === true ? declareLapBar(build) : undefined;
   return {
     type: "model",
     location,
     id: id ?? "coaster-car",
     name: "Scenic coaster car",
-    draw: withReference<Dimension>({ ...DRAW, fixed: car }, COASTER_CAR_REFERENCE),
+    draw: withReference<Dimension>(
+      { ...drawOf(build), fixed },
+      COASTER_CAR_REFERENCE,
+    ),
     parts: [
       ...parts,
       ...wheels.map(({ id: name }) => ({
         id: name,
-        color: "#24262a",
+        color: build.wheelColor,
         density: MATERIAL_DENSITIES.nylon,
         shape: { type: "cylinder" as const, radius, height: wheelWidth },
       })),
       ...declareBars<Dimension>(
         (["front", "rear"] as const).map((end) => ({
           id: `axle-${end}`,
-          radius: BAR,
+          radius: build.bar,
           from: { part: `wheel-${end}-right` },
           to: { part: `wheel-${end}-left` },
-          ...STEEL,
+          ...steel,
         })),
       ),
       ...(restraint?.parts ?? []),
@@ -233,15 +227,14 @@ export function coasterCarEnvironmentRideArchetype(
         at: {
           part: "floor",
           align: { x: "max", y: "max" },
-          offset: { x: -STEP / 2, z: PLACES.boarding },
+          offset: { x: -build.threshold / 2, z: build.boardingAhead },
         },
-        width: STEP,
+        width: build.threshold,
         depth: quantity("boardingDepth"),
       },
       ...(restraint?.sites ?? []),
     ],
-    physics:
-      car.mass === undefined ? null : { mass: car.mass, material: "composite" },
+    physics: mass === undefined ? null : { mass, material: "composite" },
   };
 }
 
@@ -257,12 +250,16 @@ const WHEELS = [
  * Two arms from the floor beside the seat to a bar across the rider's lap, which
  * turn forward about their feet until the bar stands over the car's front.
  */
-function declareLapBar(): Form {
+function declareLapBar(
+  build: AutoMovieArchetypeEnvironmentRide.ICarBuild,
+): Form {
+  const { bar, lap: arms } = build;
+  const { upholstery, steel } = looksOf(build);
   const floor = quantity<Dimension>("floorHeight");
   const aside = scaled(-1, quantity<Dimension>("seatAside"));
   const lap = sum(floor, sum(quantity<Dimension>("seatHeight"), quantity<Dimension>("lapHeight")));
-  const beside = sum(scaled(0.5, quantity<Dimension>("seatWidth")), LAP.beside);
-  const front = difference(scaled(0.5, quantity<Dimension>("seatDepth")), PLACES.seat);
+  const beside = sum(scaled(0.5, quantity<Dimension>("seatWidth")), arms.beside);
+  const front = difference(scaled(0.5, quantity<Dimension>("seatDepth")), build.seatBehind);
   const sides = [
     { side: "left", sign: 1 },
     { side: "right", sign: -1 },
@@ -271,13 +268,13 @@ function declareLapBar(): Form {
     parts: declareBars<Dimension>([
       ...sides.map(({ side, sign }) => ({
         id: `restraint-${side}`,
-        radius: BAR,
+        radius: bar,
         from: {
           part: null,
           offset: {
             x: sum<Dimension>(aside, scaled(sign, beside)),
-            y: sum<Dimension>(floor, BAR),
-            z: sum<Dimension>(front, LAP.ahead),
+            y: sum<Dimension>(floor, bar),
+            z: sum<Dimension>(front, arms.ahead),
           },
         },
         to: {
@@ -285,17 +282,17 @@ function declareLapBar(): Form {
           offset: {
             x: sum<Dimension>(aside, scaled(sign, beside)),
             y: lap,
-            z: difference<Dimension>(front, LAP.over),
+            z: difference<Dimension>(front, arms.over),
           },
         },
-        ...STEEL,
+        ...steel,
       })),
       {
         id: "restraint-bar",
-        radius: BAR,
+        radius: bar,
         from: { part: "restraint-right", align: { y: "max" } },
         to: { part: "restraint-left", align: { y: "max" } },
-        ...UPHOLSTERY,
+        ...upholstery,
       },
     ]),
     joints: [
@@ -304,7 +301,7 @@ function declareLapBar(): Form {
         kind: "hinge",
         at: { part: "restraint-left", align: { y: "min" }, ...AXLE },
         carries: ["restraint-left", "restraint-right", "restraint-bar"],
-        travel: 60,
+        travel: arms.turn,
         rides: null,
       },
     ],
@@ -322,7 +319,7 @@ function declareLapBar(): Form {
         symmetry: "round",
         at: { part: "restraint-bar", axes: "model" },
         grip: "power",
-        aperture: 2 * BAR,
+        aperture: 2 * bar,
         length: quantity("seatWidth"),
       },
     ],

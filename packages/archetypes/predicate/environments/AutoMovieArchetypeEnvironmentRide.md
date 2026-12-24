@@ -8,11 +8,9 @@ The car is a chassis on four wheels at track height under a floor with a bench, 
 
 ## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation
 
-Its sizes are dimensions with authored references, bound by the room its wheels, seat and way in need. Sheet thicknesses and the lap bar's place are named authored measures. Without a mass from its author no physics is claimed for it.
+Its sizes are dimensions with authored references, bound by the room its wheels, seat and way in need. Sheet thicknesses, the places of the seat and the way in, the wheelbase, the lap bar's place and travel and the colors are inputs of `build` over the public `CAR_BUILD`, which is authored. Without a mass from its author no physics is claimed for it.
 
-What is fixed: the sheet thicknesses, the places of the seat and the way in along the car, the wheels' share of the length, the lap bar's place and travel and the colours are constants in `src/internal/ride-vehicles/coasterCarEnvironmentRideArchetype.ts`, and no author can state another. The repair makes each a parameter with today's value as its default.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
@@ -24,22 +22,18 @@ The ride test asks for a box above the track-height origin, a level threshold on
 
 ## @evidence .agents/skills/contracts/environments.md#environment-compiler-boundary
 
-The path, the rail, the car with its boarding site, its rest distance and each named stop are handed on as one `ride`. A stop becomes a station bound to the single car `carrier`, so its threshold is a relation to the car and not a coordinate.
+The path, the rail, the first car with its boarding site, the cars of its train, the rest distance of each and each named stop are handed on as one `ride`. A stop becomes a station bound to its car, so its threshold is a relation to that car and not a coordinate.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation
 
-Poses along the path, the rail meshes and the check of the platforms against the whole return track are left to the environment compiler. What is chosen here is the finish of the rail and the platforms, 32 segments around the rail and no gap between car and platform.
+Poses along the path, the rail meshes and the check of the platforms against the whole return track are left to the environment compiler. The finish of the rails and the platforms, the lengths the rails are drawn in and the gap between car and platform are inputs over the public `RAIL` and `PLATFORM`, which are authored.
 
-What is fixed: `src/internal/environment-declaration/declareEnvironmentRide.ts` holds these as literals, and no author can state another. The repair makes each a parameter with today's value as its default.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The test `AutoMovieArchetypeEnvironmentRide.test.ts` asks for the car at its rest distance, a stop at the threshold of the car held there, one walkable platform per stop, two rails at the stated gauge and clearance of the platform all along the track. It also asks that a car without a boarding surface and a stop past the end of the path are reported.
-
-What is not tested: that the platform takes the length, width and thickness its author states.
+The test `AutoMovieArchetypeEnvironmentRide.test.ts` asks for the car at its rest distance, a stop at the threshold of the car held there, one walkable platform per stop, two rails at the stated gauge and clearance of the platform all along the track. It also asks that a car without a boarding surface and a stop past the end of the path are reported, that a train's cars keep their distances and stop each at its own station, and that a platform takes the size and the gap its author states. Repair: read the last two in the next CI run, for no run has shown them yet.
 
 - satisfied: false

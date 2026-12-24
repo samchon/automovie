@@ -1,19 +1,86 @@
 import type {
   IAutoMovieCompilerLocation,
+  IAutoMovieEnvironmentFinish,
   IAutoMovieEnvironmentModelSource,
+  IAutoMovieEnvironmentRideCar,
   IAutoMovieModelDeclaration,
   IAutoMovieTrackedRide,
 } from "@automovie/interface";
 
 import { declareEnvironmentRide } from "../internal/environment-declaration/declareEnvironmentRide";
+import { RIDE_PLATFORM } from "../internal/environment-declaration/RIDE_PLATFORM";
+import { RIDE_RAIL } from "../internal/environment-declaration/RIDE_RAIL";
+import { COASTER_CAR_BUILD } from "../internal/ride-vehicles/COASTER_CAR_BUILD";
 import { coasterCarEnvironmentRideArchetype } from "../internal/ride-vehicles/coasterCarEnvironmentRideArchetype";
 
-/** An amusement ride on a banked track: its car, rails and waiting platforms. */
+/** An amusement ride on a banked track: its cars, rails and waiting platforms. */
 export namespace AutoMovieArchetypeEnvironmentRide {
-  /** The car is a declaration or a shared reference in the same module. */
-  export interface ITrack extends Omit<IAutoMovieTrackedRide, "car"> {
+  /** A track with its first car, whose fields stand beside it, and its train. */
+  export interface ITrack
+    extends Omit<IAutoMovieTrackedRide, "car" | "rail" | "platform"> {
+    /**
+     * Id of the first car.
+     *
+     * @default "carrier"
+     */
+    readonly id?: string;
+
+    /** The first car, a declaration or a shared reference in the same module. */
     readonly car: IAutoMovieEnvironmentModelSource;
+
+    /** The cars beside the first, each resting at its own distance; none when absent. */
+    readonly train?: readonly ITrainCar[];
+
+    /** The two rails under the cars. */
+    readonly rail: IRail;
+
+    /** The platform at every station. */
+    readonly platform: IPlatform;
   }
+
+  /** One more car of a ride. */
+  export interface ITrainCar extends IAutoMovieEnvironmentRideCar {
+    /**
+     * Metres along the path at which this car stops, by station name, distinct
+     * from the other cars' names. A car that serves no station has none.
+     */
+    readonly stops?: Readonly<Record<string, number>>;
+  }
+
+  /** The rails; what is absent is {@link RAIL}'s. */
+  export interface IRail extends IAutoMovieTrackedRide.IRail {
+    /**
+     * Straight lengths drawn from each point of the path to the next.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    readonly segments?: number;
+
+    /** Its faces. */
+    readonly finish?: IAutoMovieEnvironmentFinish;
+  }
+
+  /** A platform; what is absent is {@link PLATFORM}'s. */
+  export interface IPlatform extends IAutoMovieTrackedRide.IPlatform {
+    /**
+     * Distance between a car's threshold and the platform, metres.
+     *
+     * @minimum 0
+     */
+    readonly gap?: number;
+
+    /** Its faces. */
+    readonly finish?: IAutoMovieEnvironmentFinish;
+  }
+
+  /** The rails' drawing and finish where the author states none, authored. */
+  export const RAIL: Readonly<Required<Pick<IRail, "segments" | "finish">>> =
+    RIDE_RAIL;
+
+  /** The platforms' gap and finish where the author states none, authored. */
+  export const PLATFORM: Readonly<Required<Pick<IPlatform, "gap" | "finish">>> =
+    RIDE_PLATFORM;
 
   /**
    * The car's contacts and joints: its seat, facing +Z, its level threshold on +X,
@@ -58,7 +125,59 @@ export namespace AutoMovieArchetypeEnvironmentRide {
 
     /** Gives the car a lap bar, which rests closed. */
     restraint?: boolean;
+
+    /** How the car is built, over {@link CAR_BUILD}. */
+    build?: Partial<ICarBuild>;
   }
+
+  /** How a coaster car is built, metres unless stated. */
+  export interface ICarBuild {
+    /** Thickness of the floor, of the far side's panel, of the seat's back and of the front. */
+    floor: number;
+    panel: number;
+    back: number;
+    front: number;
+
+    /** The seat's middle behind the car's, and the way in's ahead of it. */
+    seatBehind: number;
+    boardingAhead: number;
+
+    /** Width of the threshold that a foot steps on. */
+    threshold: number;
+
+    /** The chassis' height over the track. */
+    ground: number;
+
+    /** The room beside a wheel and between it and the floor. */
+    wheelRoom: { beside: number; above: number };
+
+    /** Between the axles, as a share of the length. */
+    wheelbase: number;
+
+    /** Radius of an axle and of a lap bar. */
+    bar: number;
+
+    /**
+     * Where a lap bar's arms turn: beside the seat and ahead of its front edge,
+     * how far they lean back over the rider, and how far they turn, degrees.
+     */
+    lap: { beside: number; ahead: number; over: number; turn: number };
+
+    /** Color of the chassis, the floor and the panels, as `#rrggbb`. */
+    shellColor: string;
+
+    /** Color of the seat, its back and the lap bar's grip. */
+    upholsteryColor: string;
+
+    /** Color of the axles and the lap bar's arms. */
+    steelColor: string;
+
+    /** Color of the wheels. */
+    wheelColor: string;
+  }
+
+  /** The build of a car whose author states none; all of it is authored. */
+  export const CAR_BUILD: Readonly<ICarBuild> = COASTER_CAR_BUILD;
 
   /**
    * Make a single-seat amusement ride car with a level side threshold.
@@ -80,14 +199,15 @@ export namespace AutoMovieArchetypeEnvironmentRide {
   }
 
   /**
-   * Declare a track, its car and its waiting platforms for the environment
+   * Declare a track, its cars and its waiting platforms for the environment
    * compiler.
    *
-   * The car stands at its rest distance as `carrier`, and its contacts are the
-   * anchors `carrier/<affordance id>`. Each stop's anchor, `stops/<stop>`, is the
-   * boarding threshold of a car held at the stop. The compiled environment's
+   * Each car stands at its rest distance under its id, the first as `carrier`
+   * unless `id` says otherwise, and its contacts are the anchors
+   * `<car>/<affordance id>`. Each stop's anchor, `stops/<stop>`, is the boarding
+   * threshold of its car held at the stop. The compiled environment's
    * `tracks` gives the path and the distances on it to the motion that carries
-   * the car.
+   * the cars; the differences of their rest distances keep a train together.
    *
    * @param input Path, rigid car with a named threshold and rider contact, rest
    *   distance and named stops.

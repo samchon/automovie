@@ -4,54 +4,42 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironmentRide } from "../../environments/AutoMovieArchetypeEnvironmentRide";
+import { RIDE_PLATFORM } from "./RIDE_PLATFORM";
+import { RIDE_RAIL } from "./RIDE_RAIL";
 
 /**
- * A tracked ride with one car, as a declaration for the environment compiler.
+ * A tracked ride of one car or a train of them, as a declaration for the
+ * environment compiler.
  *
- * @param input Path, car, rest distance, stops, rails and platforms.
+ * @param input Path, cars, rest distances, stops, rails and platforms.
  */
 export function declareEnvironmentRide({
   path,
+  id = "carrier",
   car,
   boarding,
   rest,
   stops,
+  train = [],
   rail,
   platform,
 }: AutoMovieArchetypeEnvironmentRide.ITrack): IAutoMovieEnvironmentRide {
+  const cars = [{ id, model: car, boarding, rest, stops }, ...train];
   return {
     type: "ride",
     path,
-    rail: {
-      ...rail,
-      segments: 32,
-      finish: {
-        color: "#696f7d",
-        metallic: 0.55,
-        roughness: 0.52,
-        material: "steel",
-      },
-    },
-    cars: [
-      {
-        id: CAR,
-        model: car,
-        boarding,
-        rest,
-      },
-    ],
-    stations: Object.entries(stops).map(
-      ([id, at]): IAutoMovieEnvironmentStation => ({
-        id,
-        car: CAR,
-        at,
-        ...platform,
-        gap: 0,
-        finish: { color: "#b9b4a9", metallic: 0, roughness: 0.8 },
-      }),
+    rail: { ...RIDE_RAIL, ...rail },
+    cars: cars.map(({ stops: _, ...carried }) => carried),
+    stations: cars.flatMap((carried) =>
+      Object.entries(carried.stops ?? {}).map(
+        ([station, at]): IAutoMovieEnvironmentStation => ({
+          id: station,
+          car: carried.id,
+          at,
+          ...RIDE_PLATFORM,
+          ...platform,
+        }),
+      ),
     ),
   };
 }
-
-/** The name of the ride's only car. */
-const CAR: string = "carrier";
