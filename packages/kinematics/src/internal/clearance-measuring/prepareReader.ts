@@ -1,4 +1,5 @@
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
+import { seenSeconds } from "../motion-measuring/seenSeconds";
 import type { IPairTable } from "./IPairTable";
 import { listStages } from "./listStages";
 import { openContext } from "./openContext";
@@ -17,5 +18,6 @@ export function prepareReader(
   return {
     at: (props) => pairsNear(movement, table, props),
     during: (interval) => listStages(table, prepared.first, interval),
+    seconds: (interval) => seenSeconds(interval, []),
   };
 }

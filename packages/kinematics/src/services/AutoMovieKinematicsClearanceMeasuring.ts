@@ -164,6 +164,9 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
 
     /** List the pairs of links with their gaps over a time, cut where these change. */
     readonly during: (interval: IAutoMovieMotionInterval) => readonly IStage[];
+
+    /** List the seconds at which a movement is read over a time: its ends and the frames between. */
+    readonly seconds: (interval: IAutoMovieMotionInterval) => readonly number[];
   }
 
   /** The pairs that count until a second. */

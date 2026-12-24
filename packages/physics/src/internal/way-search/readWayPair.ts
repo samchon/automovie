@@ -1,23 +1,23 @@
 import type { IClearanceEnd } from "../clearance/IClearanceEnd";
 import { readClearanceEnd } from "../clearance/readClearanceEnd";
-import type { IWayPair } from "./IWayPair";
 import type { IWaySearch } from "./IWaySearch";
 
 /**
- * Read a pair at the pose that was placed last, as metres beyond its gap.
+ * Read a pair at the pose that was placed last, as metres beyond its gap. Its points stand in
+ * `work.best` then.
  *
  * @param enough Beyond this a lower bound will do.
  */
 export function readWayPair(
-  { props, places, work }: IWaySearch,
-  { pair }: IWayPair,
+  { pairs, places, slack, work }: IWaySearch,
+  index: number,
   enough: number,
 ): IClearanceEnd {
   return readClearanceEnd(
-    pair,
+    pairs[index]!.pair,
     { at: places, places, counts: false },
     enough,
-    props.slack,
+    slack,
     work,
   );
 }
