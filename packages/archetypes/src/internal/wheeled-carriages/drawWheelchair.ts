@@ -6,11 +6,13 @@ import type {
 
 import type { AutoMovieArchetypeWheelchair } from "../../models/vehicles/land/AutoMovieArchetypeWheelchair";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { modelChoice } from "../authored-measures/modelChoice";
 import { withReference } from "../authored-measures/withReference";
 import { WHEELCHAIR_RECIPE_MODELS } from "./WHEELCHAIR_RECIPE_MODELS";
 import { WHEELCHAIR_RECIPE_RANGES } from "./WHEELCHAIR_RECIPE_RANGES";
 import { WHEELCHAIR_RECIPE_UNITS } from "./WHEELCHAIR_RECIPE_UNITS";
 import { WHEELCHAIR_REFERENCE } from "./WHEELCHAIR_REFERENCE";
+import { WHEELCHAIR_RIMS } from "./WHEELCHAIR_RIMS";
 
 type Dimension = AutoMovieArchetypeWheelchair.Dimension;
 type Row = IAutoMovieModelConstraint<Dimension>;
@@ -26,7 +28,7 @@ const LEAN = {
 } as const;
 
 /** What a chair of no read model states of itself. */
-const SPECIMEN: IAutoMovieModelOption<Dimension>["limits"] = {
+const SPECIMEN: NonNullable<IAutoMovieModelOption<Dimension>["limits"]> = {
   ...authoredLimits<Dimension>(WHEELCHAIR_RECIPE_UNITS, {
     seatWidth: "The seat has a width.",
     seatDepth: "The seat has a depth.",
@@ -121,7 +123,7 @@ export function drawWheelchair(
   params: AutoMovieArchetypeWheelchair.IParams,
   seed?: number,
 ): IAutoMovieModelDraw<Dimension> {
-  const rims: boolean = params.kind === "selfPropelled";
+  const rims: boolean = WHEELCHAIR_RIMS[params.kind];
   return withReference<Dimension>(
     {
       family: "wheelchair",
@@ -155,8 +157,8 @@ export function drawWheelchair(
 }
 
 /**
- * The sheet's rows of one kind, each with the ranges it states. The author's own
- * chair is one of them only when asked for, so that no seed draws it.
+ * The sheet's rows of one kind, each with the ranges it states, beside the author's own
+ * chair.
  */
 function modelsOf(
   kind: AutoMovieArchetypeWheelchair.Kind,
@@ -164,20 +166,15 @@ function modelsOf(
 ): IAutoMovieModelOption<Dimension> {
   return {
     choices: {
-      model: {
+      model: modelChoice<Dimension>(
         value,
-        options: {
-          ...Object.fromEntries(
-            Object.entries(WHEELCHAIR_RECIPE_MODELS[kind]).map((
-              [model, figures],
-            ) => [
-              model,
-              { figures, bands: WHEELCHAIR_RECIPE_RANGES[kind][model] },
-            ]),
-          ),
-          ...(value === "specimen" ? { specimen: { limits: SPECIMEN } } : {}),
-        },
-      },
+        WHEELCHAIR_RECIPE_MODELS[kind],
+        WHEELCHAIR_RECIPE_UNITS,
+        SPECIMEN,
+        Object.fromEntries(
+          Object.entries(WHEELCHAIR_RECIPE_RANGES[kind]).map(([model, bands]) => [model, { bands }]),
+        ),
+      ),
     },
   };
 }

@@ -8,6 +8,7 @@ import { touching } from "../contact-surfaces/touching";
 import { CART_TOWED } from "../towing-geometry/CART_TOWED";
 import { CART_NAMES } from "./CART_NAMES";
 import { CART_RESTS } from "./CART_RESTS";
+import { CART_WAYS } from "./CART_WAYS";
 import type { ICartForm } from "./ICartForm";
 
 /**
@@ -25,14 +26,14 @@ export function declareCart(
   AutoMovieArchetypeCart.Affordance,
   AutoMovieArchetypeCart.Dimension
 > {
-  const pushed = kind === "trolley" || kind === "wheelbarrow";
+  const { towed, acoustic } = CART_WAYS[kind];
   return {
     type: "model",
     id: params.id ?? "cart",
     location: params.location,
     name: CART_NAMES[kind],
     draw,
-    ...(pushed ? {} : { runningGear: CART_TOWED }),
+    ...(towed ? { runningGear: CART_TOWED } : {}),
     parts: forms.flatMap((form) => form.parts),
     connections: forms.flatMap((form) => form.connections ?? []),
     joints: forms.flatMap((form) => form.joints ?? []),
@@ -42,7 +43,7 @@ export function declareCart(
     physics: {
       mass: { dimension: "mass" },
       material: "composite",
-      acoustic: pushed ? "metal" : "wood",
+      acoustic,
       ...CART_RESTS[kind],
     },
   };

@@ -12,7 +12,6 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { specimenLimits } from "../authored-measures/specimenLimits";
 import { sum } from "../authored-measures/sum";
-import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { withReference } from "../authored-measures/withReference";
 import { CART_BANDS } from "./CART_BANDS";
 import { CART_CONSTRAINTS } from "./CART_CONSTRAINTS";
@@ -173,6 +172,11 @@ const LAWS: Readonly<Partial<Record<AutoMovieArchetypeCart.Kind, Laws>>> = {
   },
 };
 
+/** Whether a harness holds the carrier's shafts along a horse of stated measures. */
+function isHarnessed(kind: AutoMovieArchetypeCart.Kind): boolean {
+  return "buttockLength" in LIMITS[kind];
+}
+
 /** One kind's authored inputs and catalogue, including every candidate row. */
 export function drawCart(
   kind: AutoMovieArchetypeCart.Kind,
@@ -180,7 +184,7 @@ export function drawCart(
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
   return withReference<Dimension>(
-    takeStatedSizes<Dimension>({
+    {
       family: "cart",
       units: CART_UNITS,
       seed,
@@ -196,7 +200,7 @@ export function drawCart(
           ),
         },
       },
-    }),
+    },
     CART_REFERENCE[kind],
   );
 }
@@ -227,7 +231,7 @@ function kindOf(kind: AutoMovieArchetypeCart.Kind, params: Params): Option {
           },
         },
       }),
-      ...(kind !== "cart" && params.shaft !== undefined
+      ...(!isHarnessed(kind) && params.shaft !== undefined
         ? { shaft: { value: params.shaft, options: {} } }
         : {}),
       ...(wheels === undefined && params.castor === undefined ? {} : {
@@ -238,8 +242,9 @@ function kindOf(kind: AutoMovieArchetypeCart.Kind, params: Params): Option {
 }
 
 /**
- * A carrier of no read model. A cart's shafts are stated by their length or by
- * the room they leave behind the horse, and the other of the two follows.
+ * A carrier of no read model. Shafts that a harness holds are stated by their
+ * length or by the room they leave behind the horse, and the other of the two
+ * follows.
  */
 function specimenOf(
   kind: AutoMovieArchetypeCart.Kind,
@@ -251,7 +256,7 @@ function specimenOf(
     CART_UNITS,
     [...Object.keys(LIMITS[kind]), "clearance"],
   );
-  if (kind !== "cart") return { limits };
+  if (!isHarnessed(kind)) return { limits };
   const buttock = quantity<Dimension>("buttockLength");
   const byShafts: boolean = params.shaftLength !== undefined;
   return {

@@ -14,6 +14,7 @@ import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { declareCastors } from "../vehicle-structures/declareCastors";
 import type { IWheelchairFittings } from "./IWheelchairFittings";
+import { WHEELCHAIR_RIMS } from "./WHEELCHAIR_RIMS";
 import { WHEELCHAIR_SIDES } from "./WHEELCHAIR_SIDES";
 import { WHEELCHAIR_VEHICLE } from "./WHEELCHAIR_VEHICLE";
 import { declareArmMounts } from "./declareArmMounts";
@@ -45,7 +46,7 @@ export function createWheelchairArchetype(
   params: AutoMovieArchetypeWheelchair.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const rims: boolean = params.kind === "selfPropelled";
+  const rims: boolean = WHEELCHAIR_RIMS[params.kind];
   const mounted: boolean = params.removableArmrests === true;
   const at = measureWheelchair(rims);
   const seatWidth = quantity<Dimension>("seatWidth");
