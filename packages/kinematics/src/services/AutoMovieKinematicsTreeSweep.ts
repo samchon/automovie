@@ -1,10 +1,11 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPose,
   IAutoMovieResolvedRig,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { sweepTree } from "../internal/tree-sweep/sweepTree";
 
 /** Place every link of a body and tell how each coordinate moves it. */
 export namespace AutoMovieKinematicsTreeSweep {
@@ -99,9 +100,6 @@ export namespace AutoMovieKinematicsTreeSweep {
    * it.
    */
   export function sweep(props: IProps): IAutoMovieStagingResult<ISweep> {
-    // @todo Walk the links from the root outward for frames and speeds, and back
-    // for the masses that each joint carries. Every solve, every measure and the
-    // player's rates are read from this one pass.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsTreeSweep.sweep", props);
+    return sweepTree(props);
   }
 }
