@@ -89,8 +89,7 @@ export namespace AutoMovieCompilerStagingCompilation {
    * frame rate.
    */
   export function install(props: IProps): ICompile {
-    // @todo Loose parts, influences, changes of a body and ways around obstacles are left out and
-    // told until their parts are called. The loose parts of an earlier motion are not taken over yet.
+    // @todo The loose parts of an earlier motion are not taken over yet.
     const passes: ReturnType<typeof registerPasses> = registerPasses(props.records);
     return (context, { staging, continues }) =>
       compileStaging({

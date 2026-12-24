@@ -57,14 +57,13 @@ describe("A second that the movement of a target decides", (): void => {
       assert.ok(first.next !== null);
       const again = meet(first.next.timed, first.next.state);
       near(3 * again.second, Math.hypot(1, again.cart), 0.01, "the way of the box in its wanted time");
-      assert.deepEqual([again.next, again.rounds, again.met], [null, [], [timed.staging.statements.length - 1]]);
+      assert.deepEqual([again.next, again.rounds], [null, []]);
     });
   });
 
   test("a stated latest second that comes too early stands", (): void => {
     withTimed(createDrive(chases(0.1)), (timed) => {
-      const { next, met } = meet(timed, EMPTY);
-      assert.deepEqual([next, met.length], [null, 1]);
+      assert.equal(meet(timed, EMPTY).next, null);
     });
   });
 

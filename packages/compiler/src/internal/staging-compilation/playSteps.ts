@@ -50,7 +50,6 @@ import { settleStep } from "./settleStep";
 import { stagingFinding } from "./stagingFinding";
 import { startBodies } from "./startBodies";
 import { stretchTimes } from "./stretchTimes";
-import { tellFree } from "./tellFree";
 import { tellUnplaced } from "./tellUnplaced";
 import { timeFlights } from "./timeFlights";
 import { trackWorlds } from "./trackWorlds";
@@ -154,8 +153,6 @@ export function playSteps(
   const held: IAutoMovieStagingHeld[] = [];
   const rounds: IAutoMovieStagingReportRound[] = [];
   const assumed: AutoMovieKinematicsStagingReporting.IAssumed[] = [];
-  const met: Set<number> = new Set();
-  const worked: Set<number> = new Set();
   const done: Set<number> = new Set(
     timed.steps.flatMap(({ stretches, runs }, step) =>
       leg.value !== null && ![...stretches.map(({ body }) => body), ...runs.flatMap(({ request }) => Array.from(bodiesOfRequest(timed.requests[request]!)))].some((body) => leg.value!.bodies.has(body)) ? [step] : [],
@@ -172,7 +169,7 @@ export function playSteps(
   const earlier: Map<number, { readonly timed: ITimed; readonly movement: IMovement; readonly restore: () => void } | null> = new Map();
   const keep = (): (() => void) => {
     const before = { timed, begun, movement, look, end };
-    const restore: () => void = keepWork([knots, held, rounds, assumed, told, known], [met, worked, done]);
+    const restore: () => void = keepWork([knots, held, rounds, assumed, told, known], [done]);
     return () => {
       ({ timed, begun, movement, look, end } = before);
       restore();
@@ -232,7 +229,6 @@ export function playSteps(
     if (solve !== null) {
       const meeting: ReturnType<typeof meetContacts> = meetContacts(timed, state, step, movement, solve);
       if (meeting.next !== null) return { success: true, value: meeting.next };
-      meeting.met.forEach((statement) => met.add(statement));
       rounds.push(...meeting.rounds);
     }
     const opened: IAutoMovieStagingResult<IMovement> = firstWay(timed, movement, step);
@@ -290,7 +286,6 @@ export function playSteps(
         unsteady.map(({ statement, moved, firm }) => ({ statement, what: { type: "unsteady" as const, second, moved, firm } })),
       ),
     );
-    worked.add(step);
     const finished: IAutoMovieStagingResult<number> = finish(step);
     if (!finished.success) return finished;
     step = finished.value;
@@ -301,8 +296,6 @@ export function playSteps(
     if (!only.success) return only;
     look = only.value;
   }
-  // At seconds that stand nobody has looked for a contact.
-  if (solve !== null) tellFree(timed, met, worked).forEach((finding) => timed.passes.tell(finding));
   movement.added.findings.forEach((finding) => timed.passes.tell(finding));
   movement.slips.forEach((finding) => timed.passes.tell(finding));
   held.push(...collectHeld(knots));
@@ -330,7 +323,7 @@ function playInside(own: ITimed, worlds: IWorlds): IAutoMovieStagingResult<IPlay
     success: false,
     value: null,
     errors: [stagingFinding({
-      kind: "uncalculated",
+      kind: "missed",
       segments: [],
       value: null,
       expected: "A movement at the seconds that stand",

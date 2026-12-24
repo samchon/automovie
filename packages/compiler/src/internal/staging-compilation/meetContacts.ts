@@ -9,20 +9,15 @@ import { bodyOfBoth } from "./bodyOfBoth";
 import { isSameSeconds } from "./isSameSeconds";
 import { listFound } from "./listFound";
 import { markFound } from "./markFound";
+import { meetGap } from "./meetGap";
 import { meetTarget } from "./meetTarget";
 import { sidesOf } from "./sidesOf";
-
-/** What the contacts of one step ask for. */
-interface IMet extends IRetiming {
-  /** Numbers of the contacts whose second follows from the movement of their target. */
-  readonly met: readonly number[];
-}
 
 /**
  * Give the contacts to which a step goes the second at which their target can be met.
  *
- * It stands before the first pose of the step, when every target of it is finished. A contact
- * that one body has with a part of itself is no meeting of two movements, so it is left out.
+ * It stands before the first pose of the step, when every target of it is finished. Two frames of two
+ * bodies meet where the ways of both lead. Any other contact comes when its gap is covered.
  *
  * A target whose movement is finished does not change with the new second, so one round finds it.
  * Where both go there in one step each of them moves the other, and a second round follows.
@@ -36,25 +31,25 @@ export function meetContacts(
   step: number,
   movement: Pick<IMovement, "pieces">,
   solve: (state: IPassState) => IAutoMovieStagingResult<ITimed>,
-): IMet {
+): IRetiming {
   const { staging, reads, schedule, steps } = timed;
   const { seconds } = schedule;
   const { time: tolerance } = staging.staging.tolerance;
   const inStep: ReadonlySet<number> = new Set(steps[step]!.stretches.map(({ body }) => body));
   const found: readonly IAskedDuration[] = listFound(state);
   const counts: Map<string, number> = new Map(state.counts);
-  const met: number[] = [];
   const asked: IAskedDuration[] = [];
   const rounds: IAutoMovieStagingReportRound[] = [];
   for (const contact of timed.open) {
     const { statement } = contact;
     const resolved: IAutoMovieResolvedStatement = staging.statements[statement]!;
     const [a, b] = sidesOf(staging, resolved);
-    if (a === undefined || b === undefined || bodyOfBoth(a, b) !== null) continue;
-    const answer: ReturnType<typeof meetTarget> = meetTarget(timed, movement, step, contact, found);
+    if (a === undefined || b === undefined) continue;
+    const framed: ReturnType<typeof meetTarget> =
+      bodyOfBoth(a, b) === null ? meetTarget(timed, movement, step, contact, found) : { success: true, value: null };
+    const answer: typeof framed = framed.success && framed.value === null ? meetGap(timed, movement, step, contact, found) : framed;
     if (!answer.success) answer.errors.forEach((finding) => timed.passes.tell(finding));
     if (answer.value === null) continue;
-    met.push(statement);
     const { from, to, least } = answer.value.bound;
     const missing: number = least - (seconds[to]! - seconds[from]!);
     if (missing <= tolerance) continue;
@@ -74,11 +69,11 @@ export function meetContacts(
       remains: { value: missing, unit: "s" },
     });
   }
-  if (asked.length === 0) return { next: null, met, rounds };
+  if (asked.length === 0) return { next: null, rounds };
 
   const next: IPassState = { ...state, counts, durations: [...state.durations, ...markFound(state, asked)] };
   const times: IAutoMovieStagingResult<ITimed> = solve(next);
   // A stated second that forbids the meeting is kept, and the check tells by how much it is missed.
-  if (!times.success || isSameSeconds(seconds, times.value.schedule.seconds, tolerance)) return { next: null, met, rounds };
-  return { next: { type: "again", timed: times.value, state: next }, met, rounds: [] };
+  if (!times.success || isSameSeconds(seconds, times.value.schedule.seconds, tolerance)) return { next: null, rounds };
+  return { next: { type: "again", timed: times.value, state: next }, rounds: [] };
 }

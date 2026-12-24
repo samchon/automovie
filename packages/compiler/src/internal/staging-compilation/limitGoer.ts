@@ -1,5 +1,6 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
+  AutoMovieStagingUnit,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedPart,
   IAutoMovieResolvedRig,
@@ -11,7 +12,16 @@ import type { AutoMovieKinematicsReach } from "@automovie/kinematics";
 import type { ITimed } from "./ITimed";
 import { coordinateLimits } from "./coordinateLimits";
 
-/** How fast a frame can go at most, each `null` when nothing bounds it. */
+/** What of a frame is looked at. */
+interface ILook {
+  /** Whether its way or its turn counts. */
+  readonly unit: Extract<AutoMovieStagingUnit, "m" | "deg">;
+
+  /** Metres around its origin that belong to it. */
+  readonly around: number;
+}
+
+/** How fast a frame can go at most, each `null` when nothing bounds it. A turn counts in degrees for metres. */
 interface IGoerLimits {
   /** Metres per second. */
   readonly speed: number | null;
@@ -37,12 +47,14 @@ const UNBOUNDED: IGoerLimits = { speed: null, acceleration: null, limit: null };
  * accelerations bounds nothing. One joint alone has a bound.
  *
  * @param may What the statement lets move.
+ * @param look Absent, the way of the origin of the frame counts.
  */
 export function limitGoer(
   { passes, staging }: Pick<ITimed, "passes" | "staging">,
   body: number,
   frame: IAutoMovieResolvedFrame,
   may: readonly IAutoMovieResolvedPart.IUnknown[],
+  look: ILook = { unit: "m", around: 0 },
 ): IAutoMovieStagingResult<IGoerLimits> {
   const own: IAutoMovieResolvedPart.IUnknown | undefined = may.find((one) => one.body === body);
   if (own === undefined || own.root || frame.type !== "fixed" || frame.body !== body) return { success: true, value: UNBOUNDED };
@@ -57,9 +69,11 @@ export function limitGoer(
   let greatest: { readonly part: number; readonly limit: IAutoMovieStagingOpponentLimit } | null = null;
   for (const coordinate of joints) {
     const limits: ReturnType<typeof coordinateLimits> = coordinateLimits(id, rig, coordinate);
-    if (limits.speed === null) return { success: true, value: UNBOUNDED };
     const lever: IAutoMovieStagingResult<number> = leverOf(rig, coordinate, frame);
     if (!lever.success) return lever;
+    // A joint that cannot move the frame bounds nothing and needs no limit.
+    if (lever.value === 0) continue;
+    if (limits.speed === null) return { success: true, value: UNBOUNDED };
     const part: number = limits.speed.limit.value * lever.value;
     speed += part;
     if (greatest === null || part > greatest.part) greatest = { part, limit: limits.speed };
@@ -67,13 +81,14 @@ export function limitGoer(
   }
   return { success: true, value: { speed, acceleration, limit: greatest?.limit ?? null } };
 
-  /** Metres by which a coordinate moves the frame at most for each of its units. */
+  /** Metres or degrees by which a coordinate moves the frame at most for each of its units. */
   function leverOf(
     { coordinates }: IAutoMovieResolvedRig,
     coordinate: number,
     { link, transform }: Extract<IAutoMovieResolvedFrame, { readonly type: "fixed" }>,
   ): IAutoMovieStagingResult<number> {
     const { link: moved, unit } = coordinates[coordinate]!;
+    if (look.unit === "deg") return { success: true, value: unit === "deg" ? 1 : 0 };
     if (unit !== "deg") return { success: true, value: 1 };
     const reach: IAutoMovieStagingResult<AutoMovieKinematicsReach.IReach> = passes.boundReach({
       rig,
@@ -82,6 +97,6 @@ export function limitGoer(
       free: null,
       values: Float64Array.from(coordinates, ({ rest }) => rest),
     });
-    return reach.success ? { success: true, value: AutoMovieGeometryMath.radians(1) * reach.value.most } : reach;
+    return reach.success ? { success: true, value: AutoMovieGeometryMath.radians(1) * (reach.value.most + look.around) } : reach;
   }
 }

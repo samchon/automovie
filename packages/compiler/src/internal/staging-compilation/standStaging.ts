@@ -33,7 +33,7 @@ export function standStaging(passes: IPasses, staging: IAutoMovieResolvedStaging
   const { id, tolerance } = staging.staging;
   const findings: IPasses.IFinding[] = [
     stagingFinding({
-      kind: "uncalculated",
+      kind: "missed",
       segments: [],
       value: null,
       expected: "A movement of this staging",

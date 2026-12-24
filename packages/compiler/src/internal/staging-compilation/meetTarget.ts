@@ -23,6 +23,7 @@ import { DIRECTIONS } from "./DIRECTIONS";
 import { bendsOf } from "./bendsOf";
 import { bodiesOfFrame } from "./bodiesOfFrame";
 import { directionsBetween } from "./directionsBetween";
+import { earliestContact } from "./earliestContact";
 import { fineTolerance } from "./fineTolerance";
 import { fitCurve } from "./fitCurve";
 import { frameFromDirections } from "./frameFromDirections";
@@ -33,6 +34,7 @@ import { placeFinding } from "./placeFinding";
 import { relativeTo } from "./relativeTo";
 import { secondsWithin } from "./secondsWithin";
 import { standCurve } from "./standCurve";
+import { wantedReach } from "./wantedReach";
 
 /** How often the meeting is looked for again with the speed that its target has there. */
 const ROUNDS: number = 3;
@@ -88,7 +90,7 @@ export function meetTarget(
   if (hold === null || a === undefined || b === undefined) return { success: true, value: null };
 
   const leaves: number = seconds[open.from]!;
-  const interval: IAutoMovieMotionInterval = { start: Math.max(leaves, earliest()), end: Math.max(leaves, seconds[open.to]!) };
+  const interval: IAutoMovieMotionInterval = { start: Math.max(leaves, earliestContact(timed, { open }, asked)), end: Math.max(leaves, seconds[open.to]!) };
   const left: ReturnType<typeof frameMotion> = frameMotion(timed, pieces, [a, b], leaves, leaves === 0 ? "right" : "left");
   if (!left.success) return { ...left, value: null };
   const [first, second] = left.value as readonly [IMoving, IMoving];
@@ -123,7 +125,7 @@ export function meetTarget(
     : trackPoint(other);
   if (!target.success) return { ...target, value: null };
 
-  const wants: AutoMovieKinematicsMeetingTime.IWanted | null = wantedTime();
+  const wants: AutoMovieKinematicsMeetingTime.IWanted | null = wantedReach(timed, { open });
   const limits: ReturnType<typeof limitGoer>[] = [one, ...(isMutual ? [other] : [])].map(({ goer, frame }) => limitGoer(timed, goer, frame, may));
   const bounds: Extract<ReturnType<typeof limitGoer>, { readonly success: true }>["value"][] = [];
   for (const limit of limits) {
@@ -180,23 +182,6 @@ export function meetTarget(
   };
   const errors: readonly IPasses.IFinding[] = found.success ? [] : found.errors.map((error) => placeFinding(staging, statement, { ...error, segments: [] }));
   return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
-
-  /** The first second that the bounds allow. */
-  function earliest(): number {
-    return Math.max(
-      ...[...staging.durations, ...asked.map(({ bound }) => bound)]
-        .filter(({ to, least }) => to === open.moment && least !== -Infinity)
-        .map(({ from, least }) => seconds[from]! + least),
-    );
-  }
-
-  /** The time that the author wants for the distance, when one is stated. */
-  function wantedTime(): AutoMovieKinematicsMeetingTime.IWanted | null {
-    for (const { from, to, prefers } of staging.durations)
-      if (to === open.moment && seconds[from] === leaves && prefers !== null && typeof prefers !== "number" && prefers.type === "reach")
-        return { distance: prefers.distance, seconds: prefers.seconds, power: prefers.power };
-    return null;
-  }
 
   /** A point that the target carries, as a curve in the world. */
   function trackPoint({ frame, point }: ISide): IAutoMovieStagingResult<IAutoMovieStagedCurve> {

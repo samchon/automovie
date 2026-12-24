@@ -8,7 +8,7 @@ export function unopened(second: number): Extract<IAutoMovieStagingResult<never>
     success: false,
     value: null,
     errors: [stagingFinding({
-      kind: "uncalculated",
+      kind: "missed",
       segments: [],
       value: second,
       expected: "The state that the bodies have reached when something is decided",
