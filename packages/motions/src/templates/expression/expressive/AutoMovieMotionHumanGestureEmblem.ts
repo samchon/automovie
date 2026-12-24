@@ -16,6 +16,7 @@ import { gesturePlay } from "../../../internal/gesture/gesturePlay";
 import { handGesture } from "../../../internal/gesture/handGesture";
 import { handPhrase } from "../../../internal/gesture/handPhrase";
 import { pointedPlace } from "../../../internal/gesture/pointedPlace";
+import { FOLDED_FINGER } from "../../../internal/hand/FOLDED_FINGER";
 import type { handDigits } from "../../../internal/hand/handDigits";
 import { sided } from "../../../internal/social-act/sided";
 import { AutoMovieMotionHumanFaceAct } from "../../../primitives/human/authoring/face/AutoMovieMotionHumanFaceAct";
@@ -268,8 +269,8 @@ export namespace AutoMovieMotionHumanGestureEmblem {
     { type: "pose", digit: "thumb", flexion: [0, 0, 0] },
     { type: "pose", digit: "index", flexion: [0, 0, 0] },
     { type: "pose", digit: "middle", flexion: [0, 0, 0] },
-    { type: "pose", digit: "ring", flexion: [85, 95, 90] },
-    { type: "pose", digit: "little", flexion: [85, 95, 90] },
+    { type: "pose", digit: "ring", flexion: FOLDED_FINGER },
+    { type: "pose", digit: "little", flexion: FOLDED_FINGER },
   ];
 
   /**

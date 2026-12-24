@@ -170,7 +170,7 @@ export namespace AutoMovieMotionHumanGestureRestless {
    *   its place on the skin and its turn free. Then the middle finger strikes the ball of
    *   the thumb of every hand, and its three angles go.
    */
-  const STRUCK: handDigits.Fingers = [
+  export const STRUCK: handDigits.Fingers = [
     { type: "pose", digit: "thumb", flexion: [10, 10, 5] },
     { type: "pose", digit: "index", flexion: [20, 30, 15] },
     { type: "pose", digit: "middle", flexion: [85, 85, 50] },

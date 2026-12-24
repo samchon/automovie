@@ -24,6 +24,7 @@ import { besides } from "../../../internal/gesture/besides";
 import { GESTURE_FACES } from "../../../internal/gesture/GESTURE_FACES";
 import { handPhrase } from "../../../internal/gesture/handPhrase";
 import { emblemDigits } from "../../../internal/hand/emblemDigits";
+import { FOLDED_FINGER } from "../../../internal/hand/FOLDED_FINGER";
 import { signRound } from "../../../internal/play/signRound";
 import { contactPlay } from "../../../internal/play/contactPlay";
 import { jumpPlay } from "../../../internal/play/jumpPlay";
@@ -590,8 +591,8 @@ export namespace AutoMovieMotionHumanSocial {
    *   the little fingers in `handClose` then replaces all angles but the thumb's.
    */
   export const PINKY_HOOK = [
-    finger("thumb", 5, 5, 5), finger("index", 85, 95, 50), finger("middle", 85, 95, 50),
-    finger("ring", 85, 95, 50), finger("little", 35, 55, 45),
+    finger("thumb", 5, 5, 5), finger("index", ...FOLDED_FINGER), finger("middle", ...FOLDED_FINGER),
+    finger("ring", ...FOLDED_FINGER), finger("little", 35, 55, 45),
   ] as const satisfies Digits;
 
   /** Authored choice of the promise's hold and seal. */
@@ -1573,8 +1574,8 @@ export namespace AutoMovieMotionHumanSocial {
     explode: {
       type: "fingers", seconds: 0.2,
       from: [
-        finger("thumb", 40, 45, 40), finger("index", 85, 95, 50), finger("middle", 85, 95, 50),
-        finger("ring", 85, 95, 50), finger("little", 85, 95, 50),
+        finger("thumb", 40, 45, 40), finger("index", ...FOLDED_FINGER), finger("middle", ...FOLDED_FINGER),
+        finger("ring", ...FOLDED_FINGER), finger("little", ...FOLDED_FINGER),
       ],
       to: [
         finger("thumb", 0, 0, 0), finger("index", 0, 5, 0, 12), finger("middle", 0, 5, 0, 12),

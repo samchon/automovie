@@ -17,6 +17,7 @@ import { handGesture } from "../../../internal/gesture/handGesture";
 import { pointedPlace } from "../../../internal/gesture/pointedPlace";
 import type { speechBeats } from "../../../internal/gesture/speechBeats";
 import { twoStepGesture } from "../../../internal/gesture/twoStepGesture";
+import { FOLDED_FINGER } from "../../../internal/hand/FOLDED_FINGER";
 import type { handDigits } from "../../../internal/hand/handDigits";
 import { AutoMovieMotionHumanCoSpeech as CoSpeech } from "../../../primitives/human/authoring/gesture/AutoMovieMotionHumanCoSpeech";
 import { AutoMovieMotionHumanPose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
@@ -298,7 +299,7 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
    *   reaches it: a contact with the freedom `sphere` and its `round`, which the hand
    *   refuses. Then each fingertip meets the shown ball and these angles go.
    */
-  const CUPPED: handDigits.Fingers = [
+  export const CUPPED: handDigits.Fingers = [
     { type: "pose", digit: "thumb", flexion: [10, 15, 15] },
     { type: "pose", digit: "index", flexion: [20, 30, 20], spread: 8 },
     { type: "pose", digit: "middle", flexion: [22, 32, 20] },
@@ -594,8 +595,8 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
           { type: "pose", digit: "thumb", flexion: [0, 0, 0] },
           { type: "pose", digit: "index", flexion: [0, 0, 0], spread: 6 },
           { type: "pose", digit: "middle", flexion: [0, 0, 0], spread: -6 },
-          { type: "pose", digit: "ring", flexion: [85, 95, 90] },
-          { type: "pose", digit: "little", flexion: [85, 95, 90] },
+          { type: "pose", digit: "ring", flexion: FOLDED_FINGER },
+          { type: "pose", digit: "little", flexion: FOLDED_FINGER },
         ],
         digit: "middle",
       },
@@ -605,7 +606,7 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
           { type: "pose", digit: "index", flexion: [0, 0, 0], spread: 6 },
           { type: "pose", digit: "middle", flexion: [0, 0, 0] },
           { type: "pose", digit: "ring", flexion: [0, 0, 0], spread: -6 },
-          { type: "pose", digit: "little", flexion: [85, 95, 90] },
+          { type: "pose", digit: "little", flexion: FOLDED_FINGER },
         ],
         digit: "ring",
       },
