@@ -121,7 +121,7 @@ export namespace AutoMovieArchetypeShirt {
     /**
      * Sections between the chest and the hem in increasing drop, such as the
      * waist. The side seam curves in to the narrowest of them, and a shirt that is
-     * too narrow at another is refused.
+     * too narrow at another is reported.
      */
     readonly levels: readonly ILevel[];
     readonly allowance: IAllowance;

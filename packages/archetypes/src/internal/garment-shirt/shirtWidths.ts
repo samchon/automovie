@@ -16,7 +16,8 @@ const FACES = ["front", "back"] as const;
  * - `<side>.chest.<face>` and `<side>.hem.<face>`: the finished widths.
  * - With levels, `<side>.waist.<face>`, `<side>.waist.height` and
  *   `<side>.waist.out`: the narrowest level between the chest and the hem, its
- *   height and how far it runs out from the chest, refusing conflicting heights on a tie.
+ *   height and how far it runs out from the chest. Equally narrow levels at unlike
+ *   heights are reported.
  * - `<side>.level<i>.height`, `.apart` and `.width`: each level's height, how
  *   far that is from the narrowest one's, and its two eased arcs together with
  *   what the front laps past its centre.

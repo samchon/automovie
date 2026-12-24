@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentLimit } from "@automovie/interface";
 
-/** Refuse a zipper without teeth. */
+/** The limit that reports a zipper without teeth. */
 export function zipLimit(stations: readonly number[]): IAutoMovieGarmentLimit {
   return {
     path: "stations",

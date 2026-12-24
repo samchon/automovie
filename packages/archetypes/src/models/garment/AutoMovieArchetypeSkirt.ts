@@ -54,7 +54,7 @@ export namespace AutoMovieArchetypeSkirt {
     /**
      * Additional controlling sections between band and hem. The widest governs
      * each quarter's hip, and a skirt that is still too narrow at another is
-     * refused.
+     * reported.
      */
     readonly profile?: readonly IStation[];
     /** Teeth of a zip in the left side, as {@link IDraft.zip}. */

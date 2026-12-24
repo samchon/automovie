@@ -107,7 +107,7 @@ export namespace AutoMovieArchetypeTrousers {
     /**
      * Sections between the waist and the full seat in increasing drop, such
      * as the abdomen. The widest one governs the seat, and trousers that are
-     * still too narrow at another are refused.
+     * still too narrow at another are reported.
      */
     readonly levels: readonly ILevel[];
     /** At most one dart per quarter, typically one in each back quarter. */

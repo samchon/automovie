@@ -6,7 +6,7 @@ import type { IAutoMovieGarmentLimit } from "@automovie/interface";
  * Named sections use figures with the same ids as the public fields.
  *
  * @param path The record's own path, empty for the parameters themselves.
- * @param range The bound every figure keeps and the reason a refusal gives.
+ * @param range The bound every figure keeps and the reason a finding gives.
  */
 export function garmentLimits<Key extends string>(
   path: string,

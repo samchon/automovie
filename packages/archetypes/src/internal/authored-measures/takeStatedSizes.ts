@@ -18,7 +18,7 @@ import { authoredLimit } from "./authoredLimit";
  * may be zero, or fall below it. A count stays a whole number. What an option
  * itself fixes, such as its author's measure of one model, is stated there.
  *
- * @param draw The family's own draw, in which a published range refuses.
+ * @param draw The family's own draw, in which a published range reports a stated size outside it.
  * @returns The draw, in which a stated size has a limit in its range's place.
  */
 export function takeStatedSizes<D extends string>(
