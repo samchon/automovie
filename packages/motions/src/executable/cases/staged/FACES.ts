@@ -14,6 +14,11 @@ export const FACES = {
   defeated: { ...pair({ browInnerUp: 0.51, mouthFrown: 0.55, eyeDroop: 0.47 }), mouthShrugLower: 0.38 },
   determined: pair({ browDown: 0.35, mouthPress: 0.45, nostrilDilate: 0.3 }),
 
+  /** An idea. */
+  eureka: { ...pair({ browOuterUp: 0.7, eyeWide: 0.4, mouthSmile: 0.3 }), browInnerUp: 0.7, jawOpen: 0.15 },
+  impatient: { ...pair({ browOuterUp: 0.55, mouthPress: 0.3 }), browInnerUp: 0.3, mouthPucker: 0.3 },
+  yawn: { ...pair({ mouthStretch: 0.3, eyeBlink: 0.9, eyeSquint: 0.5 }), jawOpen: 0.85, browInnerUp: 0.3 },
+
   /** A breath blown on cold hands. */
   blowing: { mouthFunnel: 0.5, mouthPucker: 0.3, cheekPuff: 0.3 },
 } as const satisfies Record<string, playRows.IShown>;

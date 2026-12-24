@@ -2,6 +2,7 @@ import type { IStagedCase } from "./IStagedCase";
 import { applauseCases } from "./applauseCases";
 import { coSpeechCases } from "./coSpeechCases";
 import { emblemCases } from "./emblemCases";
+import { emoteCases } from "./emoteCases";
 import { facialCases } from "./facialCases";
 import { feelingCases } from "./feelingCases";
 import { gazeCases } from "./gazeCases";
@@ -12,6 +13,7 @@ import { lineWalkCases } from "./lineWalkCases";
 import { oculomotorCases } from "./oculomotorCases";
 import { oralHabitCases } from "./oralHabitCases";
 import { reachCases } from "./reachCases";
+import { restlessCases } from "./restlessCases";
 import { signalCases } from "./signalCases";
 import { voiceCases } from "./voiceCases";
 
@@ -20,5 +22,6 @@ export function listStagedCases(): readonly IStagedCase[] {
   return [
     ...reachCases(), ...lineWalkCases(), ...jumpCases(), ...gazeCases(), ...oculomotorCases(), ...headGestureCases(), ...facialCases(), ...oralHabitCases(),
     ...voiceCases(), ...coSpeechCases(), ...emblemCases(), ...greetingCases(), ...feelingCases(), ...applauseCases(), ...signalCases(),
+    ...restlessCases(), ...emoteCases(),
   ];
 }

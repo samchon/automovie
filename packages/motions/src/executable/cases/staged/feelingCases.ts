@@ -18,6 +18,7 @@ import { onSides } from "./onSides";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { standingCase } from "./standingCase";
+import { still } from "./still";
 import { swung } from "./swung";
 
 /**
@@ -109,10 +110,6 @@ function plea(): IStagedCase {
     wears: { "spine.flexion": 6, "head.flexion": -6, ...FACES.imploring },
     also: [playRows("sways", 0.7, [[0, { "chest.flexion": 0 }], ...Array.from({ length: 2 * count }, (_, index): playRows.IRow => [cycle / 2, { "chest.flexion": index % 2 === 0 ? 3 : 0 }])])],
   });
-}
-
-function still(shown: playRows.IShown): playRows.IShown {
-  return Object.fromEntries(Object.keys(shown).map((key) => [key, 0]));
 }
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];

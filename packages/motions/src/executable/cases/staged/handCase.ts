@@ -13,10 +13,11 @@ import { handAt } from "./handAt";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { standingCase } from "./standingCase";
+import { still } from "./still";
 
 /**
  * The person `a` stands, shows strokes of the hands one after another in the act `gesture`, and
- * lets the hands go back to where they hung.
+ * lets the hands go back to where they hung unless they are to stay.
  *
  * A hand that no stroke names is promised to stay where it hangs.
  */
@@ -40,12 +41,12 @@ export function handCase(name: string, { strokes, wears, aims = [], back = 0.5, 
     ],
     shape: used.flatMap((side) => fingerBends(side, fingers(side, index))),
   }));
-  return standingCase(name, BEGIN + shown + back + 0.3, () => [
+  return standingCase(name, BEGIN + shown + (back ?? 0) + 0.3, () => [
     AutoMovieMotionGesture.gesture({
       id: "gesture", location: here(), from: at(STAGE_START.id, BEGIN), strokes: [first!, ...others], aims, stance: UNSTATED,
-      returns: used.map((side) => ({ end: palmOf(side), target: held(palmOf(side), STAGE_START), arrives: back, stance: UNSTATED })),
+      returns: back === null ? [] : used.map((side) => ({ end: palmOf(side), target: held(palmOf(side), STAGE_START), arrives: back, stance: UNSTATED })),
     }),
-    ...(wears === undefined ? [] : [playRows("wears", BEGIN, [[0, none(wears)], [arrives, wears], [shown - arrives, wears], [back, none(wears)]])]),
+    ...(wears === undefined ? [] : [playRows("wears", BEGIN, [[0, still(wears)], [arrives, wears], [shown - arrives, wears], ...(back === null ? [] : [[back, still(wears)] as const])])]),
     ...SIDES.filter((side) => !used.includes(side)).map((side) =>
       promised(`the ${side} hand stays`, here(), at("gesture/stroke0"), { type: "distance", from: held(palmOf(side), STAGE_START), to: palmOf(side) }, { most: 0.05 })),
     ...also,
@@ -67,8 +68,8 @@ export namespace handCase {
     /** What points at something. */
     readonly aims?: AutoMovieMotionGesture.IGesture["aims"];
 
-    /** Seconds in which the hands go back. */
-    readonly back?: number;
+    /** Seconds in which the hands go back. `null`, they stay to the end. Half a second when absent. */
+    readonly back?: number | null;
 
     /** Further acts and promises. */
     readonly also?: readonly IAutoMovieStagingStatement[];
@@ -103,10 +104,6 @@ export namespace handCase {
 
 function palmOf(side: AutoMovieHumanSide): IAutoMovieFrameReference {
   return onPart("a", `${side}Palm`);
-}
-
-function none(shown: playRows.IShown): playRows.IShown {
-  return Object.fromEntries(Object.keys(shown).map((key) => [key, 0]));
 }
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];

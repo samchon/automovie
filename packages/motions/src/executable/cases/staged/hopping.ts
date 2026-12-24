@@ -9,6 +9,7 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/test/staging/onPart";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { beat } from "./beat";
 import { promised } from "./promised";
 
 /**
@@ -19,8 +20,6 @@ import { promised } from "./promised";
 export function hopping({ crouches, sinks, pushes, apex, settles }: hopping.IHop): readonly IAutoMovieStagingStatement[] {
   const root = held(onPart("a"), STAGE_START);
   const hips = (y: number): IAutoMovieMotionPlacing => ({ frame: onPart("a"), in: root, place: { x: 0, y, z: 0 }, facing: 0, spread: { distance: 0.03, angle: 5 } });
-  const beat = (name: string, arrives: number, more: Partial<Omit<AutoMovieMotionPassage.ICourse.IBeat, "name" | "arrives">> = {}): AutoMovieMotionPassage.ICourse.IBeat =>
-    ({ name, arrives, sets: null, turns: null, root: null, named: [], joints: [], free: [], ...more });
   const [still, sunk] = crouches;
   const half: number = hopping.airtime(apex) / 2;
   const mass: IAutoMovieFrameMass = { type: "mass", bodies: ["a"] };

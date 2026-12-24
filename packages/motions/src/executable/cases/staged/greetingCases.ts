@@ -13,6 +13,7 @@ import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMot
 import { FACES } from "./FACES";
 import { FINGERS } from "./FINGERS";
 import type { IStagedCase } from "./IStagedCase";
+import { beat } from "./beat";
 import type { fingerBends } from "./fingerBends";
 import type { handAt } from "./handAt";
 import { handCase } from "./handCase";
@@ -134,8 +135,6 @@ function curtsy(depth: "light" | "formal", back: AutoMovieHumanSide): IStagedCas
   const front: AutoMovieHumanSide = back === "left" ? "right" : "left";
   const root = held(onPart("a"), STAGE_START);
   const low = (y: number): IAutoMovieMotionPlacing => ({ frame: onPart("a"), in: root, place: { y }, spread: { distance: 0.02, angle: 5 } });
-  const beat = (name: string, arrives: number, more: Partial<Omit<AutoMovieMotionPassage.ICourse.IBeat, "name" | "arrives">> = {}): AutoMovieMotionPassage.ICourse.IBeat =>
-    ({ name, arrives, sets: null, turns: null, root: null, named: [], joints: [], free: [], ...more });
   const stands = (part: string, from: string, to: string | null) => ({ a: onPart("ground", "top"), b: onPart("a", part), hold: keptFrom(STAGE_START), from, to, sets: null });
   // The outward normal of a sole looks down, so its +X goes to the right of the person.
   const stood = (part: string) => held(onPart("a", part), STAGE_START);
