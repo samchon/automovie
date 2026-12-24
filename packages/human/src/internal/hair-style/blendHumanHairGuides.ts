@@ -15,8 +15,9 @@ import { opposeHumanHairWays } from "./opposeHumanHairWays";
  *
  * Locks that set off in opposite directions are not blended, because their mean
  * leads nowhere and would leave a bald line between them. Free hair there follows
- * one of them, by a chance that is its weight, so the hair of both sides crosses
- * over the line as it does at a whorl.
+ * one of them, by a chance that is the root of its weight, so the hair of both
+ * sides crosses over a wide band as it does at a whorl. The weight itself falls so
+ * fast that the hair would part along a line.
  *
  * @reference GroomLab engine/core/src/operators/interpolate.cpp at 2a830cf3
  *   (Apache-2.0): the weight `((R - d) / (R d)) ^ 2` and the reach at the next
@@ -52,9 +53,10 @@ export function blendHumanHairGuides(
     return Math.max(1e-9, (Math.max(reach, 1.001 * d) - d) / d) ** 2;
   });
   if (first.tie === -1 && used.some(({ guide }): boolean => opposeHumanHairWays(guide, first))) {
-    let left: number = chance * weights.reduce((sum: number, weight: number): number => sum + weight, 0);
+    const chances: number[] = weights.map((weight: number): number => Math.sqrt(weight));
+    let left: number = chance * chances.reduce((sum: number, share: number): number => sum + share, 0);
     let led: number = 0;
-    while (led < used.length - 1 && left >= weights[led]!) left -= weights[led++]!;
+    while (led < used.length - 1 && left >= chances[led]!) left -= chances[led++]!;
     used.forEach(({ guide }, i: number): void => {
       if (opposeHumanHairWays(guide, used[led]!.guide)) weights[i] = 0;
     });

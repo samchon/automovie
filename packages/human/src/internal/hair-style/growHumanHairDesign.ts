@@ -301,7 +301,7 @@ export function growHumanHairDesign(
 
     if (helix !== null && rope === null && (tie === null || tie.rope === null && tie.bun === null)) {
       const from: number = tail === null ? 0 : Math.min(points - 2, Math.ceil(lock.held / whole * (points - 1)));
-      curlHumanHair(path, from, helix, lock.phase + (tail !== null ? 3 : helix.pitch > WAVE ? 0.25 : 3 - 2.75 * Math.min(1, lead.gather / 0.85)) * drawHumanHairNormal(own), skin);
+      curlHumanHair(path, from, helix, lock.phase + (tail !== null ? 3 : helix.pitch > WAVE ? 0.25 : scatterOf(lead)) * drawHumanHairNormal(own), skin);
     }
     if (design.hem !== null && tail === null && !under)
       trimHumanHair(path, levelOf(design.hem, at) + 0.003 * Math.abs(drawHumanHairNormal(own)));
@@ -321,16 +321,26 @@ export function growHumanHairDesign(
       radii[points * i + k] = seen * (k === 0 ? 0.4 + 0.6 * inside : 1) * (1 - (rope === null ? 0.95 : 0.6) * ease(0.69, 1, t));
     }
     // The turn of a coil about the skin's normal would throw a long one off the head.
-    if (free && singles[i] === 1 && (whole < SINGLE || lead.hold >= STANDS)) split(i, whole, skin, own);
+    if (free && singles[i] === 1 && (whole < SINGLE || lead.hold >= STANDS)) split(i, whole, winds ? scatterOf(lead) : 0.1, skin, own);
     for (let at3: number = 0; at3 < path.length; ++at3) path[at3]! += centre[at3 % 3]!;
+  }
+
+  /**
+   * Spread of the turns of tight coils within a lock, radians. The coils of a
+   * gathered lock turn together and show as one curl, and those of open hair turn
+   * each by itself.
+   */
+  function scatterOf(lead: IHumanHairLead): number {
+    return 3 - 2.75 * Math.min(1, lead.gather / 0.85);
   }
 
   /**
    * Lay a short hair as several thin ones around its follicle, joined by links
    * without width. It has the points of the longest hair of the style, and one
-   * that stands for many would show as a thick stub on bare skin.
+   * that stands for many would show as a thick stub on bare skin. They turn away
+   * from it by `scatter`, radians.
    */
-  function split(i: number, whole: number, skin: IHumanHairShell, own: IHumanHairRandom): void {
+  function split(i: number, whole: number, scatter: number, skin: IHumanHairShell, own: IHumanHairRandom): void {
     const steps: number = 2 + Math.max(whole < 0.0085 ? 2 : whole < 0.018 ? 4 : 6, helix === null
       ? whole / 0.014
       : Math.ceil(7 * whole / Math.hypot(helix.pitch, 2 * Math.PI * helix.radius)));
@@ -344,8 +354,7 @@ export function growHumanHairDesign(
     const apart: number = Math.sqrt(roots.stands[i]! / DENSE);
     const point: Float64Array = new Float64Array(3);
     for (let hair: number = 0; hair < each; ++hair) {
-      // A coil starts at any side, and combed hair keeps its way.
-      const turn: number = hair === 0 ? 0 : winds ? 2 * Math.PI * own.next() : 0.2 * own.signed();
+      const turn: number = hair === 0 ? 0 : 2 * scatter * own.signed();
       const [c, s]: number[] = [Math.cos(turn), Math.sin(turn)];
       const step: number[] = [0, 1, 2].map((): number => hair === 0 ? 0 : apart * own.signed());
       const out: number = step[0]! * normal[0]! + step[1]! * normal[1]! + step[2]! * normal[2]!;

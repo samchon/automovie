@@ -85,12 +85,13 @@ export const HUMAN_HANGING_HAIR = {
     }),
   },
   lob: {
-    length: 270, curl: "II", hairline: "round",
+    length: 250, curl: "II", hairline: "round",
     style: designHumanHair({
       parts: {
         middle: [[0, 30], [0, 60], [180, 80]],
       },
-      common: { width: 18, gather: 0.4, stagger: 0.08 },
+      hem: { front: 1, back: 0.96 },
+      common: { length: 1.6, width: 18, gather: 0.4, stagger: 0 },
       locks: [
         ["front", [4, 38], [[48, 46, 12], [76, 16, 12], [82, -14, 12]], { rise: 50 }],
         ["hairline", [34, 37], [[62, 34, 12], [80, 8, 12], [84, -14, 12]], { rise: 40 }],
