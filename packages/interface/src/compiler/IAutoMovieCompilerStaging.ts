@@ -44,8 +44,9 @@ export interface IAutoMovieCompilerStaging {
    * one was gone. The places in the source are those of today. Damaged or missing
    * bytes cause a compile. A motion that is not all as declared is stored with its
    * findings and brings them again. When the storage fails, the answer still comes, with a
-   * warning. An edit during the work gives a `stale` finding. The session needs an
-   * identity. A staging that is used only here is compiled and stored too.
+   * warning. An edit during the work gives a `stale` finding. Without an identity
+   * of the session nothing is stored, and a `storage` warning says so. A staging
+   * that is used only here is compiled and stored too.
    */
   keep(
     request: IAutoMovieCompilerStaging.IRequest,
