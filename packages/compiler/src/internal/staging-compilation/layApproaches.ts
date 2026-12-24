@@ -75,11 +75,12 @@ export function layApproaches(
           from: { bodies: [now] },
           over: null,
           start: begin,
-          targets: meets.map(({ target, time }, k): AutoMovieKinematicsApproachLaying.ITarget => ({
+          // All lists of a group meet the same targets, and that of the root leads the rest.
+          targets: (root ?? group[0]!).meets.map(({ target, time }, k): AutoMovieKinematicsApproachLaying.ITarget => ({
             second: targets[target]!.second,
             pose: { bodies: targets[target]!.knot.pose.bodies.filter((one) => one.body === body) },
             half: null,
-            time: root?.meets[k]!.time ?? time,
+            time,
             own: group.flatMap(({ freedom, meets: own }) =>
               freedom === "root" ? [] : [{ body, coordinate: freedom, ...own[k]!.time }],
             ),

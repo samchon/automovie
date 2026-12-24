@@ -29,20 +29,16 @@ export function locateStatement(
 
 /** The lists that a statement holds. */
 function insideOf(statement: IAutoMovieStagingStatement, at: readonly (string | number)[]): readonly IList[] {
-  switch (statement.type) {
-    case "group":
-      return [{ at: [...at, "statements"], statements: statement.statements }];
-    case "cycle":
-      return statement.members.map((member, index) => ({
-        at: [...at, "members", index, "statements"],
-        statements: member.statements,
-      }));
-    case "choice":
-      return statement.groups.map((group, index) => ({
-        at: [...at, "groups", index, "statements"],
-        statements: group.statements,
-      }));
-    default:
-      return [];
-  }
+  if (statement.type === "group") return [{ at: [...at, "statements"], statements: statement.statements }];
+  if (statement.type === "cycle")
+    return statement.members.map((member, index) => ({
+      at: [...at, "members", index, "statements"],
+      statements: member.statements,
+    }));
+  if (statement.type === "choice")
+    return statement.groups.map((group, index) => ({
+      at: [...at, "groups", index, "statements"],
+      statements: group.statements,
+    }));
+  return [];
 }

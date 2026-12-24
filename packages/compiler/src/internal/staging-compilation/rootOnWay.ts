@@ -14,10 +14,12 @@ import type {
 import type { IMoving } from "./IMoving";
 import type { IPlayedWay } from "./IPlayedWay";
 import type { IRootCurves } from "./IRootCurves";
+import type { IRootSection } from "./IRootSection";
 import type { ITimed } from "./ITimed";
 import { carryMotion } from "./carryMotion";
 import { cutCurve } from "./cutCurve";
 import { fitRoot } from "./fitRoot";
+import { isStanding } from "./isStanding";
 import { moveCurve } from "./moveCurve";
 import { readFrameCurves } from "./readFrameCurves";
 import { standCurve } from "./standCurve";
@@ -35,10 +37,12 @@ const STILL: IMoving["velocity"] = { linear: { x: 0, y: 0, z: 0 }, angular: { x:
  * @param props.holder The link that bears the root, or a frame of the world.
  * @param props.bearer Where that link is at the begin.
  * @param props.turned How the root is turned in the axes of its bearer at the begin.
+ * @param props.sections What gives each root its place, with the bases.
  * @param props.done The finished movement of the bodies before this one.
  */
 export function rootOnWay(props: {
   readonly timed: ITimed;
+  readonly sections: readonly IRootSection[];
   readonly body: number;
   readonly interval: IAutoMovieMotionInterval;
   readonly way: IPlayedWay;
@@ -98,7 +102,9 @@ export function rootOnWay(props: {
 
 /** The frame of a way in the axes of the bearer, or `null` when one moves against the other. */
 function restIn({
-  timed: { passes, staging },
+  timed,
+  sections,
+  interval,
   way,
   holder,
   bearer,
@@ -106,9 +112,8 @@ function restIn({
   const within: IAutoMovieResolvedFrame = way.way.in;
   if (within.type === "fixed" && within.body === holder.body && within.link === holder.link)
     return { success: true, value: within.transform };
-  const isStill: boolean = holder.body === -1 || (staging.bodies[holder.body]!.fixed && holder.link === 0);
-  if (!isStill) return { success: true, value: null };
-  const standing: IAutoMovieStagingResult<IAutoMovieRigidTransform | null> = standingFrame({ passes, staging, frame: within });
+  if (holder.link > 0 || !isStanding(timed.staging, sections, holder.body, interval)) return { success: true, value: null };
+  const standing: IAutoMovieStagingResult<IAutoMovieRigidTransform | null> = standingFrame({ timed, sections, frame: within, interval });
   if (!standing.success || standing.value === null) return standing;
   return {
     success: true,

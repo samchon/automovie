@@ -91,7 +91,7 @@ function missingOf(resolved: IAutoMovieResolvedStatement): string | null {
       return (statement.approach?.straight ?? 0) === 0 ? null : "A way that is straight in space";
     case "relation":
       return (statement.begin?.approach?.straight ?? 0) === 0 ? null : "A way that is straight in space";
-    default:
+    case "base":
       return null;
   }
 }

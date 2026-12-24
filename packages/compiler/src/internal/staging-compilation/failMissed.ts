@@ -56,7 +56,8 @@ function reasonOf(outcome: IAutoMovieStagingOutcome): string {
       return "The allowed work did not decide it.";
     case "impossible":
       return `No motion meets it: ${outcome.reason} ${outcome.remains.value} ${outcome.remains.unit} are missing.`;
-    default:
+    case "met":
+    case "nearest":
       return `The motion misses it by ${outcome.remains.value} ${outcome.remains.unit}.`;
   }
 }

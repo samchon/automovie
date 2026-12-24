@@ -62,9 +62,10 @@ export function meetByRoot(
   DIRECTIONS.forEach((name, index): void => {
     if (isMass && index >= 3) return;
     const direction = hold[name];
+    const middle: number | null = direction?.type === "bounded" ? middleOf(direction) : null;
     if (direction === undefined) six[index] = 0;
     else if (direction.type === "held" && typeof direction.value === "number") six[index] = direction.value;
-    else if (direction.type === "bounded") six[index] = middleOf(direction) ?? six[index]!;
+    else if (middle !== null) six[index] = middle;
   });
   const { prepareCompose } = AutoMovieGeometryRigidTransform;
   const wanted: IAutoMovieRigidTransform = prepareCompose(target.at)(frameFromDirections(six));

@@ -21,6 +21,7 @@ import { cutPieces } from "./cutPieces";
 import { fitRoot } from "./fitRoot";
 import { holdTransform } from "./holdTransform";
 import { holderLink } from "./holderLink";
+import { isStanding } from "./isStanding";
 import { keptDirections } from "./keptDirections";
 import { moveCurve } from "./moveCurve";
 import { placeLink } from "./placeLink";
@@ -81,7 +82,9 @@ export function carryRoots(
     return { success: true, value: { bodies: [...read.value.bodies, ...missing] } };
   };
 
-  const sections: readonly IRootSection[] = rootSections(timed, below === null).map((found): IRootSection => {
+  // What stands still is asked with the bases also where the ways are asked without them.
+  const givers: readonly IRootSection[] = rootSections(timed, true);
+  const sections: readonly IRootSection[] = (below === null ? givers : rootSections(timed, false)).map((found): IRootSection => {
     const isLed: boolean = led.some(
       ({ body, interval: { start, end } }) =>
         body === found.body && start <= found.interval.start && found.interval.end <= end,
@@ -92,7 +95,7 @@ export function carryRoots(
     if (below !== null && !below.has(section.body)) continue;
     const entry: IAutoMovieResolvedPieces | undefined = laid.find((one) => one.body === section.body);
     if (entry === undefined) continue;
-    const root: IAutoMovieStagingResult<IRootCurves> = layRoot(timed, section, entry, done, before);
+    const root: IAutoMovieStagingResult<IRootCurves> = layRoot(timed, givers, section, entry, done, before);
     if (!root.success) return root;
     done.push({
       ...cutPieces(entry, section.interval),
@@ -106,6 +109,7 @@ export function carryRoots(
 
 function layRoot(
   timed: ITimed,
+  givers: readonly IRootSection[],
   { body, interval, holder, by }: IRootSection,
   entry: IAutoMovieResolvedPieces,
   done: readonly IAutoMovieResolvedPieces[],
@@ -197,7 +201,7 @@ function layRoot(
     const { place, attitude } = entry;
     if (place === null || attitude === null)
       return refuse("missing", `The base of ${id} gives no place of its root.`, "State the places of its root in the base.");
-    if (link.body !== -1 && !(staging.bodies[link.body]!.fixed && link.link === 0))
+    if (link.link > 0 || !isStanding(staging, givers, link.body, interval))
       return fitRoot({
         timed,
         body,
@@ -221,6 +225,7 @@ function layRoot(
     return refuse("missing", `Nothing says how ${id} is turned on its way.`, "Give it a start, or state the attitude of the way.");
   return rootOnWay({
     timed,
+    sections: givers,
     body,
     interval,
     way: by,
@@ -267,7 +272,7 @@ function joinEntries(
   const groups: IAutoMovieResolvedPieces[][] = [];
   for (const one of done.filter((entry) => entry.body === body)) {
     const last: IAutoMovieResolvedPieces[] | undefined = groups.at(-1);
-    if (last?.[0]!.holder === one.holder) last!.push(one);
+    if (last !== undefined && last[0]!.holder === one.holder) last.push(one);
     else groups.push([one]);
   }
   return groups.map((group): IAutoMovieResolvedPieces => {

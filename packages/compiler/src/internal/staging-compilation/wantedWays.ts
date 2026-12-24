@@ -8,6 +8,7 @@ import type { AutoMovieKinematicsBaseChecking } from "@automovie/kinematics";
 
 import type { IMoving } from "./IMoving";
 import type { IPlayedWay } from "./IPlayedWay";
+import type { IRootSection } from "./IRootSection";
 import type { ITimed } from "./ITimed";
 import { WORLD } from "./WORLD";
 import { bodiesOfFrame } from "./bodiesOfFrame";
@@ -17,6 +18,7 @@ import { frameMotion } from "./frameMotion";
 import { moveCurve } from "./moveCurve";
 import { readFrameCurves } from "./readFrameCurves";
 import { relativeMotion } from "./relativeMotion";
+import { rootSections } from "./rootSections";
 import { standingFrame } from "./standingFrame";
 import { statementInterval } from "./statementInterval";
 
@@ -32,12 +34,12 @@ export function wantedWays(
   timed: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsBaseChecking.IWanted[]> {
-  const { passes, staging } = timed;
+  const sections: readonly IRootSection[] = timed.ways.length === 0 ? [] : rootSections(timed, true);
   const wanted: AutoMovieKinematicsBaseChecking.IWanted[] = [];
   for (const played of timed.ways) {
-    const { way, place, attitude } = played;
+    const { way, interval, place, attitude } = played;
     const within: IAutoMovieStagingResult<IAutoMovieRigidTransform | null> = standingFrame({
-      passes, staging, frame: way.in,
+      timed, sections, frame: way.in, interval,
     });
     if (!within.success) return within;
     if (within.value === null) {

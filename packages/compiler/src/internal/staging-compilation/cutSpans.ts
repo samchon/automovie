@@ -3,6 +3,7 @@ import type { AutoMovieKinematicsBaseChecking } from "@automovie/kinematics";
 
 import type { ITimed } from "./ITimed";
 import { needsTime } from "./needsTime";
+import { overlapInTime } from "./overlapInTime";
 
 /** The time of one body in one step. */
 interface IOpen extends IAutoMovieMotionInterval {
@@ -35,7 +36,7 @@ export function cutSpans(
 
   return spans.flatMap((span): readonly IAutoMovieResolvedSpan[] => {
     const own: readonly IOpen[] = span.unknowns.flatMap(({ body }) => {
-      const parts: readonly IOpen[] = now.filter((one) => one.body === body && meet(one, span.interval));
+      const parts: readonly IOpen[] = now.filter((one) => one.body === body && overlapInTime(one, span.interval));
       return parts.length === 0
         ? []
         : [
@@ -51,7 +52,7 @@ export function cutSpans(
     const cut: number = Math.min(span.interval.end, ...own.map((one) => one.end));
     if (cut < start) return [];
     const moves = (body: number): boolean => own.some((one) => one.body === body);
-    if (span.unknowns.some(({ body }) => !moves(body) && later.some((one) => one.body === body && meet(one, { start, end: cut }))))
+    if (span.unknowns.some(({ body }) => !moves(body) && later.some((one) => one.body === body && overlapInTime(one, { start, end: cut }))))
       return [];
 
     const mended: Int32Array = span.violations.filter((number) => {
@@ -77,11 +78,4 @@ export function cutSpans(
       },
     ];
   });
-}
-
-/** Whether two times share more than a border. One without length shares its second. */
-function meet(a: IAutoMovieMotionInterval, b: IAutoMovieMotionInterval): boolean {
-  const start: number = Math.max(a.start, b.start);
-  const end: number = Math.min(a.end, b.end);
-  return start < end || (start === end && (a.start === a.end || b.start === b.end));
 }
