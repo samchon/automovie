@@ -225,7 +225,8 @@ export function prepareHumanMixTargets(input: IHumanMixTargetInput): IAutoMovieM
         }
       });
       added.push({
-        name: names.join("_"), indices, positions, normals,
+        // The lips' contact may already have a target of its own for the same pair.
+        name: `${names.join("_")}_opening`, indices, positions, normals,
         driver: { factors: names.map(weighHumanExpression) },
       });
     }

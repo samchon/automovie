@@ -88,12 +88,14 @@ describe("prepareHumanMixTargets", (): void => {
   test("opens a fold that only a combination shape of the two makes", (): void => {
     const presses: Parameters<typeof correct>[0] = { browDownLeft: [1, 0.2], noseSneerLeft: [-1, 0.2] };
     const combined: IAutoMovieMeshMorphTarget = {
-      name: "both", ...SHEET.press(1, 0.9),
+      name: "browDownLeft_noseSneerLeft", ...SHEET.press(1, 0.9),
       driver: { factors: ["browDownLeft", "noseSneerLeft"].map(weighHumanExpression) },
     };
     assert.deepEqual(correct(presses).correctives, []);
     const { targets, correctives } = correct(presses, [combined]);
     assert.deepEqual(correctives.map(drivers), [["browDownLeft", "noseSneerLeft"]]);
+    // The pair has a target of its own by now, and a name belongs to one target.
+    assert.ok(targets.every(({ name }): boolean => name !== correctives[0]!.name));
     assert.ok(Math.max(...gaps(...targets)) < -0.29);
     assert.ok(Math.min(...gaps(...targets, ...correctives)) > 0);
   });

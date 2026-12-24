@@ -300,6 +300,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     );
     // Each viseme keeps its own target on the face.
     const bodyTargets = new Set((prepared.bodyMesh.targets ?? []).map((t) => t.name));
+    assert.equal(bodyTargets.size, prepared.bodyMesh.targets?.length, "two targets share a name");
     for (const viseme of ["aa", "PP", "TH", "kk", "U"])
       assert.ok(bodyTargets.has(`viseme_${viseme}`), `viseme_${viseme}`);
 
