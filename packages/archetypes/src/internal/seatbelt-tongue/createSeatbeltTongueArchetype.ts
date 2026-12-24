@@ -1,17 +1,26 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelOutlinePoint,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeSeatbeltTongue } from "../../models/vehicles/land/AutoMovieArchetypeSeatbeltTongue";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { withReference } from "../authored-measures/withReference";
+import { SEATBELT_TONGUE_REFERENCE } from "./SEATBELT_TONGUE_REFERENCE";
 import { SEATBELT_TONGUE_UNITS } from "./SEATBELT_TONGUE_UNITS";
 
 type Dimension = AutoMovieArchetypeSeatbeltTongue.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-/** Authored steel left above and below the slot, metres. */
-const RIB: number = 0.004;
-
-/** A steel plate with a blade below and a slot above, held at a moulded grip. */
+/**
+ * A steel plate held at a moulded grip, with a slot for the webbing above and a
+ * blade below, whose window a buckle's catch enters.
+ */
 export function createSeatbeltTongueArchetype(
   params: AutoMovieArchetypeSeatbeltTongue.IParams,
   seed?: number,
@@ -20,98 +29,105 @@ export function createSeatbeltTongueArchetype(
   Dimension
 > {
   const { location, id, ...fixed } = params;
-  const gripHeight = { dimension: "gripHeight" } as const;
-  const gripThickness = { dimension: "gripThickness" } as const;
-  const slotHeight = { dimension: "slotHeight" } as const;
-  const slotFoot = sum<Dimension>(gripHeight, RIB);
-  const slotHead = sum<Dimension>(slotFoot, slotHeight);
-  const top = sum<Dimension>(slotHead, RIB);
-  const foot = scaled<Dimension>(-1, { dimension: "bladeLength" });
-  const [head, blade, slot] = (["width", "bladeWidth", "slotWidth"] as const).map(
-    (dimension) =>
-      ({
-        left: scaled<Dimension>(-0.5, { dimension }),
-        right: scaled<Dimension>(0.5, { dimension }),
-      }) as const,
-  );
+  const { slotRib, windowWidth, windowHeight, windowRib } = SEATBELT_TONGUE_REFERENCE;
+  const gripHeight = quantity<Dimension>("gripHeight");
+  const gripThickness = quantity<Dimension>("gripThickness");
+  const slotHeight = quantity<Dimension>("slotHeight");
+  const rib = quantity<Dimension>("slotRib");
+  const slotFoot: Value = sum(gripHeight, rib);
+  const slotHead: Value = sum(slotFoot, slotHeight);
+  const top: Value = sum(slotHead, rib);
+  const foot: Value = scaled(-1, quantity<Dimension>("bladeLength"));
+  const windowFoot: Value = difference(quantity<Dimension>("windowRib"), quantity<Dimension>("bladeLength"));
+  const head: Value = scaled(0.5, quantity<Dimension>("width"));
+  const blade: Value = scaled(0.5, quantity<Dimension>("bladeWidth"));
   return {
     type: "model",
     location,
     id: id ?? "seatbeltTongue",
     name: "seat belt tongue",
-    draw: {
-      family: "seatbeltTongue",
-      units: SEATBELT_TONGUE_UNITS,
-      seed,
-      fixed,
-      limits: authoredLimits(SEATBELT_TONGUE_UNITS, {
-        width: "The head carries the slot.",
-        thickness: "The plate enters the buckle.",
-        slotWidth: "The webbing runs through the slot.",
-        slotHeight: "The webbing runs through the slot.",
-        bladeWidth: "The blade enters the buckle.",
-        bladeLength: "The blade enters the buckle.",
-        gripHeight: "Two fingers hold the grip.",
-        gripThickness: "Two fingers hold the grip.",
-        mass: "The tongue weighs something.",
-      }),
-      constraints: [
-        {
-          terms: { width: 1, slotWidth: -1 },
-          minimum: 0,
-          reason: "The plate goes round the slot.",
-        },
-        {
-          terms: { width: 1, bladeWidth: -1 },
-          minimum: 0,
-          reason: "The head stops on the buckle's mouth.",
-        },
-        {
-          terms: { gripThickness: 1, thickness: -1 },
-          minimum: 0,
-          reason: "The grip is moulded round the plate.",
-        },
-      ],
-    },
+    draw: withReference<Dimension>(
+      {
+        family: "seatbeltTongue",
+        units: SEATBELT_TONGUE_UNITS,
+        seed,
+        fixed,
+        limits: authoredLimits(SEATBELT_TONGUE_UNITS, {
+          width: "The head carries the slot.",
+          thickness: "The plate enters the buckle.",
+          slotWidth: "The webbing runs through the slot.",
+          slotHeight: "The webbing runs through the slot.",
+          bladeWidth: "The blade enters the buckle.",
+          bladeLength: "The blade enters the buckle.",
+          gripHeight: "Two fingers hold the grip.",
+          gripThickness: "Two fingers hold the grip.",
+          mass: "The tongue weighs something.",
+        }),
+        constraints: [
+          {
+            terms: { width: 1, slotWidth: -1 },
+            minimum: 0,
+            reason: "The plate goes round the slot.",
+          },
+          {
+            terms: { width: 1, bladeWidth: -1 },
+            minimum: 0,
+            reason: "The head stops on the buckle's mouth.",
+          },
+          {
+            terms: { gripThickness: 1, thickness: -1 },
+            minimum: 0,
+            reason: "The grip is moulded round the plate.",
+          },
+          {
+            terms: { bladeWidth: 1, windowWidth: -1 },
+            minimum: 0,
+            reason: "The blade goes round its window.",
+          },
+          {
+            terms: { bladeLength: 1, windowRib: -1, windowHeight: -1 },
+            minimum: 0,
+            reason: "The blade's window lies below its shoulder.",
+          },
+        ],
+      },
+      { slotRib, windowWidth, windowHeight, windowRib },
+    ),
     parts: [
       {
         id: "plate",
         shape: {
           type: "extrusion",
           outer: [
-            { x: blade!.left, y: foot },
-            { x: blade!.right, y: foot },
-            { x: blade!.right, y: 0 },
-            { x: head!.right, y: 0 },
-            { x: head!.right, y: top },
-            { x: head!.left, y: top },
-            { x: head!.left, y: 0 },
-            { x: blade!.left, y: 0 },
+            { x: scaled(-1, blade), y: foot },
+            { x: blade, y: foot },
+            { x: blade, y: 0 },
+            { x: head, y: 0 },
+            { x: head, y: top },
+            { x: scaled(-1, head), y: top },
+            { x: scaled(-1, head), y: 0 },
+            { x: scaled(-1, blade), y: 0 },
           ],
           holes: [
-            [
-              { x: slot!.left, y: slotFoot },
-              { x: slot!.right, y: slotFoot },
-              { x: slot!.right, y: slotHead },
-              { x: slot!.left, y: slotHead },
-            ],
+            opening(quantity("slotWidth"), slotFoot, slotHead),
+            opening(quantity("windowWidth"), windowFoot, sum(windowFoot, quantity<Dimension>("windowHeight"))),
           ],
-          depth: { dimension: "thickness" },
+          depth: quantity<Dimension>("thickness"),
         },
         color: "#c9ccd1",
         surface: "steel",
+        density: MATERIAL_DENSITIES.steel,
       },
       {
         id: "grip",
         shape: {
           type: "box",
-          width: { dimension: "width" },
+          width: quantity<Dimension>("width"),
           height: gripHeight,
           depth: gripThickness,
         },
         color: "#22262b",
-        // Moulded plastic beside steel, authored.
-        density: 0.15,
+        density: MATERIAL_DENSITIES.abs,
       },
     ],
     connections: [
@@ -149,6 +165,22 @@ export function createSeatbeltTongueArchetype(
         length: gripHeight,
       },
     ],
-    physics: { mass: { dimension: "mass" }, material: "steel" },
+    physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
+}
+
+/** An opening through the plate's middle, `width` across between two heights. */
+function opening(
+  width: Value,
+  from: Value,
+  to: Value,
+): IAutoMovieModelDeclaration.IBind<IAutoMovieModelOutlinePoint, Dimension>[] {
+  const left: Value = scaled(-0.5, width);
+  const right: Value = scaled(0.5, width);
+  return [
+    { x: left, y: from },
+    { x: right, y: from },
+    { x: right, y: to },
+    { x: left, y: to },
+  ];
 }

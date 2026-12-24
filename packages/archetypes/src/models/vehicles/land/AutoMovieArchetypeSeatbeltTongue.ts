@@ -46,11 +46,31 @@ export namespace AutoMovieArchetypeSeatbeltTongue {
   export type Affordance = "grip" | "slot" | "tip";
 
   /**
+   * What the author states, and the plate's steel round its two openings, which
+   * has authored defaults.
+   */
+  export type Dimension = StatedDimension | PlateDimension;
+
+  /**
+   * The plate round its openings, metres; `REFERENCE` holds when absent:
+   *
+   * - `slotRib`: the steel above the slot, and between the slot and the grip.
+   * - `windowWidth`, `windowHeight`: the window in the blade that a buckle's catch
+   *   enters.
+   * - `windowRib`: the steel between that window and the blade's end.
+   */
+  export type PlateDimension =
+    | "slotRib"
+    | "windowWidth"
+    | "windowHeight"
+    | "windowRib";
+
+  /**
    * The measurements, metres except `mass` in kilograms: the head's `width`,
    * the plate's `thickness`, the slot's, the blade's and the grip's sizes, and
    * the `mass` of the whole tongue.
    */
-  export type Dimension =
+  export type StatedDimension =
     | "width"
     | "thickness"
     | "slotWidth"
@@ -62,7 +82,8 @@ export namespace AutoMovieArchetypeSeatbeltTongue {
     | "mass";
 
   /** Source location, optional scene ID and the measurements. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams
+    extends Record<StatedDimension, number>, Partial<Record<PlateDimension, number>> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 

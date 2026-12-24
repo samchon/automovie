@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-One steel plate in a moulded grip has a blade for the buckle and an open slot for the belt. The webbing is left to a movement line, and no latch notch is cut in the blade.
+One steel plate in a moulded grip has a blade for the buckle, a window in the blade for the buckle's catch and an open slot for the belt. Three sites give the shoulder, the slot and the grip. The webbing is another object, left to a movement line through the slot. Mass, colliders and the open slot and window are the compiler's to work out from the outline.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Each edge of the outline is a sum of stated sizes and a fixed 4 mm rib beside the slot. The reference sizes are authored rather than measured, and the grip's density beside steel is an authored 0.15.
+Each edge of the outline is a sum of named sizes. The author states nine of them. The steel round the slot and the window's three sizes are dimensions with authored defaults, and `REFERENCE` says that no tongue was measured. The weights of plate and grip are the tabled densities of steel and ABS under the stated mass of the whole. Five linear rows keep the slot in the plate, the window in the blade and the grip round the plate.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A case looks through the slot, puts the shoulder on the origin, weighs the whole and refuses a slot wider than the plate. Fitting it into a car's buckle has no case, because a case measures one model.
+A case looks through the slot and the blade's window, finds steel below that window, puts the shoulder on the origin and weighs the whole. Others are refused for a slot wider than the plate and for a window wider or longer than its blade. The cases of three cars pass the four edges of the reference blade into each buckle as deep as its shoulder.
 
-- satisfied: false
+- satisfied: true

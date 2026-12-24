@@ -1,4 +1,5 @@
 import { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
+import { AutoMovieArchetypeSeatbeltTongue } from "../../models/vehicles/land/AutoMovieArchetypeSeatbeltTongue";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { CAR_INPUTS } from "./internal/CAR_INPUTS";
@@ -108,6 +109,25 @@ const belts = (
       },
       equals: 0,
     },
+    ...[-0.5, 0.5].flatMap((across) =>
+      [-0.5, 0.5].map((along): IArchetypePromise => {
+        const x: number = across * AutoMovieArchetypeSeatbeltTongue.REFERENCE.thickness;
+        const z: number = along * AutoMovieArchetypeSeatbeltTongue.REFERENCE.bladeWidth;
+        return {
+          name: `the reference tongue's edge at ${x}, ${z} goes into the ${belt} buckle to its shoulder`,
+          read: {
+            type: "crossings",
+            from: { site: `${id}SeatbeltBuckle`, offset: { x, y: 0.02, z } },
+            to: {
+              site: `${id}SeatbeltBuckle`,
+              offset: { x, y: -AutoMovieArchetypeSeatbeltTongue.REFERENCE.bladeLength, z },
+            },
+            parts: [`belt-buckle-${belt}`, `belt-button-${belt}`],
+          },
+          equals: 0,
+        };
+      }),
+    ),
   ];
   });
 

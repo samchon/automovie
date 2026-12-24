@@ -45,7 +45,34 @@ export const seatbeltTongueCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         equals: { read: { type: "dimension", id: "bladeLength" } },
       },
+      {
+        // Halfway up the window, 5 mm of steel below it and 8 mm high.
+        name: "a buckle's catch goes through the blade's window",
+        read: {
+          type: "crossings",
+          from: { at: { y: -0.011, z: -0.02 } },
+          to: { at: { y: -0.011, z: 0.02 } },
+        },
+        equals: 0,
+      },
+      {
+        name: "steel closes the blade below its window",
+        read: {
+          type: "crossings",
+          from: { at: { y: -0.0175, z: -0.02 } },
+          to: { at: { y: -0.0175, z: 0.02 } },
+        },
+        least: 1,
+      },
     ],
+  },
+  "seatbelt-tongue-window-through-its-end": {
+    create: () => tongue({ windowHeight: 0.018 }),
+    refused: "The blade's window lies below its shoulder.",
+  },
+  "seatbelt-tongue-window-wider-than-its-blade": {
+    create: () => tongue({ windowWidth: 0.03 }),
+    refused: "The blade goes round its window.",
   },
   "seatbelt-tongue-wide-slot": {
     create: () => tongue({ slotWidth: 0.07 }),
