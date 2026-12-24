@@ -807,8 +807,8 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
         `table/${affordance.id} is an anchor`,
       );
     assert.deepEqual(
-      requireArchetypeFixture(environmentCompiler.environment.props(placed.value)).map(({ node, articulation }) => [node, articulation]),
-      [["dining/table", null]],
+      requireArchetypeFixture(environmentCompiler.environment.props(placed.value)).map(({ node }) => node),
+      ["dining/table"],
     );
     assert.ok(
       nclose(

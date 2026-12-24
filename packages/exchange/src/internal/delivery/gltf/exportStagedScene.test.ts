@@ -230,7 +230,7 @@ describe("staged file set", (): void => {
       source: { acquire: (): IAutoMovieExportSource.IGeneration => ({
         revision: "r1", basis: "right-handed-y-up", metersPerUnit: 1, captureBytes: 0,
         models: kind === "prop" ? [] : [model], clips: [], production: null, outcomes: [], scenes: [],
-        props: kind === "prop" ? [{ node: model.id, model, articulation: null, modelRef: id }] : [],
+        props: kind === "prop" ? [{ node: model.id, model, modelRef: id }] : [],
         resources: [{ id, digest, mimeType: "model/gltf-binary", bytes: 1024, distributable: true }],
         release(): void { calls.push("release"); },
       }) },

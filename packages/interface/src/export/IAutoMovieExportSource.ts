@@ -73,7 +73,7 @@ export namespace IAutoMovieExportSource {
       placement: string | null,
     ) => ArrayLike<number> | null;
 
-    /** Staged props with their own model and optional articulation. */
+    /** Staged props, each with its own model. */
     readonly props?: readonly IAutoMoviePropSpec[];
 
     /** Staged scenes in delivery order, empty for a standalone model. */

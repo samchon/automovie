@@ -61,7 +61,7 @@ describe("AutoMovieArchetypeEnvironment.model", (): void => {
             rotation: { x: 0, y: 0, z: 0, w: 1 },
           },
         },
-        prop: { articulation: null },
+        prop: {},
       });
     const place = requireArchetypeFixture(
       compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.model.test.ts", line: 66, column: 7 },

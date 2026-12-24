@@ -345,15 +345,13 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    * containment relation that needs validation. An imported appearance keeps the
    * model's own proxy geometry and contacts.
    *
-   * @param props The model and any existing prop claims, articulation or asset
-   *   reference.
+   * @param props The model and any claims about its place or asset reference.
    * @returns The object declaration that states the prop.
    */
   export function prop(
     props: Readonly<
       { model: IAutoMovieEnvironmentModelSource } &
-        Pick<IAutoMoviePropSpec, "placement" | "modelRef"> &
-        Partial<Pick<IAutoMoviePropSpec, "articulation">>
+        Pick<IAutoMoviePropSpec, "placement" | "modelRef">
     >,
   ): IAutoMovieEnvironmentObject {
     return createEnvironmentProp(props);

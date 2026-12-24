@@ -87,7 +87,6 @@ export function inspectExportSubjects(
         );
         for (const { name, kind } of listPlacementJoints(
           models.get(node.model),
-          props.get(node.model),
         ))
           claim(prefix + name, `${kind} of ${node.id}`);
       }

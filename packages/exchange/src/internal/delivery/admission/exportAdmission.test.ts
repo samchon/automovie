@@ -508,7 +508,7 @@ describe("capture portable delivery", (): void => {
 
   test("admits distinct spans of one prop binding and tells a frame that is not normalized", (): void => {
     const input: IGeneration = {
-      ...generation(), models: [], props: [{ node: "__proto__", model: model(), articulation: null }],
+      ...generation(), models: [], props: [{ node: "__proto__", model: model() }],
     };
     const request: IAutoMovieExportRequest = {
       ...sceneRequest, evaluation: { type: "clips", clips: [

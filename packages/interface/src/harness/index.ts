@@ -6,7 +6,6 @@ export type * from "./IAutoMovieClearanceBox";
 export type * from "./IAutoMovieDialogueLine";
 export type * from "./IAutoMovieGroupPayload";
 export type * from "./IAutoMovieIntentPayload";
-export type * from "./IAutoMoviePropArticulation";
 export type * from "./IAutoMoviePropBox";
 export type * from "./IAutoMoviePropPlacement";
 export type * from "./IAutoMoviePropRelation";
