@@ -1,0 +1,66 @@
+import type { IAutoMovieRigMaterial } from "@automovie/interface";
+
+import type { IReadingReport } from "./IReadingReport";
+import type { IRigLayout } from "./IRigLayout";
+import type { ReadingPath } from "./ReadingPath";
+import { addFinding } from "./addFinding";
+import { checkNumber } from "./checkNumber";
+
+/** Test the responses of all materials, and that two which name each other agree. */
+export function checkRigMaterials({ rig, names }: IRigLayout, report: IReadingReport): void {
+  rig.materials?.forEach((material, index: number): void => {
+    const segments: ReadingPath = ["materials", index];
+    const { compliance, maximumCompression } = material;
+    checkResponse(material, segments);
+    for (const field of ["compliance", "damping", "rolling"] as const) checkNumber(report, [...segments, field], material[field], { least: 0 });
+    checkNumber(report, [...segments, "maximumCompression"], maximumCompression, { above: 0, unit: "m" });
+    if (compliance !== undefined && compliance > 0 && maximumCompression === undefined)
+      addFinding(report, {
+        kind: "missing",
+        segments: [...segments, "maximumCompression"],
+        expected: "The greatest depth of a material that gives way",
+        reason: `"${material.id}" gives way by ${compliance} m for each newton without an end.`,
+        fix: "State maximumCompression, or a compliance of 0.",
+      });
+    const seen: Map<string, number> = new Map<string, number>();
+    material.pairs?.forEach((pair, number: number): void => {
+      const place: ReadingPath = [...segments, "pairs", number];
+      checkResponse(pair, place);
+      const first: number | undefined = seen.get(pair.with);
+      if (first !== undefined) {
+        addFinding(report, {
+          kind: "duplicate",
+          segments: [...place, "with"],
+          value: pair.with,
+          expected: "One row for each other material",
+          reason: `Row ${first} already states the answer against "${pair.with}".`,
+          fix: "Remove one of both rows.",
+        });
+        return;
+      }
+      seen.set(pair.with, number);
+      const other: number | undefined = names.materials.get(pair.with);
+      if (other === undefined || other >= index) return;
+      const back: number = rig.materials![other]!.pairs?.findIndex((one): boolean => one.with === material.id) ?? -1;
+      if (back < 0) return;
+      const theirs: IAutoMovieRigMaterial.IPair = rig.materials![other]!.pairs![back]!;
+      for (const field of ["friction", "restitution"] as const) {
+        const [own, their] = [pair[field], theirs[field]];
+        if (own === undefined || their === undefined || own === their) continue;
+        addFinding(report, {
+          kind: "conflict",
+          segments: [...place, field],
+          value: own,
+          expected: `${their}, as materials.${other}.pairs.${back}.${field} states`,
+          reason: `"${material.id}" and "${pair.with}" state different numbers for each other.`,
+          fix: "State the measured number on one side alone.",
+        });
+      }
+    });
+  });
+
+  function checkResponse({ friction, restitution }: Pick<IAutoMovieRigMaterial, "friction" | "restitution">, segments: ReadingPath): void {
+    checkNumber(report, [...segments, "friction"], friction, { least: 0 });
+    checkNumber(report, [...segments, "restitution"], restitution, { least: 0, most: 1 });
+  }
+}

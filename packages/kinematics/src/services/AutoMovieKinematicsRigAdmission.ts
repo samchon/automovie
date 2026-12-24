@@ -1,9 +1,10 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieRig,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+
+import { admitRig } from "../internal/staging-reading/admitRig";
 
 /** Admit a rig before anything reads it. */
 export namespace AutoMovieKinematicsRigAdmission {
@@ -34,9 +35,8 @@ export namespace AutoMovieKinematicsRigAdmission {
    * coordinates and the points of loose parts.
    */
   export function admit(props: IProps): IAutoMovieStagingResult<IAutoMovieResolvedRig> {
-    // @todo Order the links from the root outward, number coordinates, sites and
-    // loose parts, and check every rule named above. All later services need it,
-    // because they read numbers and never names.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsRigAdmission.admit", props);
+    // @todo Check the matter of loose parts. A rig with one is refused until then, and
+    // no service can read a cord, a sheet or a soft volume before.
+    return admitRig(props.rig);
   }
 }
