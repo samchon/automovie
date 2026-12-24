@@ -5,11 +5,7 @@
     "moduleResolution": "nodenext",
     "types": ["*"],
     "rootDir": "src",
-    "outDir": "lib",
-    "paths": {
-      "@automovie/geometry": ["../geometry/lib/index.d.ts"],
-      "@automovie/interface": ["../interface/lib/index.d.ts"]
-    }
+    "outDir": "lib"
   },
   "include": ["src"]
 }

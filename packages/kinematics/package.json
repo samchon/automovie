@@ -44,7 +44,6 @@
   },
   "dependencies": {
     "@automovie/geometry": "workspace:^",
-    "@automovie/human": "workspace:^",
     "@automovie/interface": "workspace:^",
     "@automovie/physics": "workspace:^"
   },
