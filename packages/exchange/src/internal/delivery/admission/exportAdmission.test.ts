@@ -257,7 +257,7 @@ describe("capture portable delivery", (): void => {
     const node: IAutoMovieSceneDisplay["nodes"][number] = stage.nodes[0]!;
     stage.cameras[0]!.id = node.id;
     stage.lights[0]!.id = "close";
-    node.pose = { skeleton: "rig", root: null, joints: [] };
+    node.pose = { root: null, values: [] };
     node.motion = "move";
     const errors: readonly IAutoMovieExportError[] = tell(sceneRequest, input, "identity [\"scene\",\"stage\"]", "identity [\"scene\",\"stage\"]", "binding [\"scene\",\"stage\"].nodes");
     assert.equal(errors.filter((error: IAutoMovieExportError): boolean => error.kind === "identity").length, 2);

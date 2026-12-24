@@ -1,5 +1,5 @@
 import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
-import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
+import type { IAutoMovieRigPose } from "../rig/IAutoMovieRigPose";
 
 /**
  * Placement of one model in a scene, plus what it is doing there.
@@ -24,14 +24,14 @@ export interface IAutoMovieSceneNode {
   /**
    * Id of the motion clip currently playing on this node, or `null` for a
    * static placement. Mutually exclusive with `pose`. Only meaningful for a
-   * model that has a skeleton.
+   * model that has a rig.
    */
   motion: string | null;
 
   /**
-   * A held static pose when motion is null, or null for model rest. Author it
-   * exclusively with motion; current subject readers prefer motion if both are
-   * present, and scene-artifact admission does not enforce that exclusivity.
+   * A pose of the model's rig that is held while `motion` is null, or null for
+   * the model at rest. A node states one of the two at most, and an export that
+   * finds both reports it.
    */
-  pose: IAutoMoviePose | null;
+  pose: IAutoMovieRigPose | null;
 }
