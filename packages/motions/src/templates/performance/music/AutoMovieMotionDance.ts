@@ -79,12 +79,33 @@ export namespace AutoMovieMotionDance {
     /** Legs by which a foot is lifted on its way. 0.03 when absent. */
     readonly lift?: number;
 
+    /**
+     * How long a foot is in the air before it comes down. A sharp dance leaves the floor late and
+     * comes down at once, and a smooth one takes the whole beat.
+     */
+    readonly air?: {
+      /**
+       * Share of the time since the footfall before. 0.85 when absent.
+       *
+       * @exclusiveMinimum 0
+       * @maximum 1
+       */
+      readonly share?: number;
+
+      /**
+       * The most seconds of it. 0.35 when absent.
+       *
+       * @exclusiveMinimum 0
+       */
+      readonly most?: number;
+    };
+
     /** Seconds from the last footfall to a quiet stand, the moment `stood`. `null`, the body stays as the last step leaves it. */
     readonly closes?: number | null;
   }
 
   /** Step by step. Each foot stays where it came down until its next step. */
-  export function steps({ body, by, stood: stoodAt, steps: falls, lift = 0.03, closes = 0.4, ...start }: ISteps): IAutoMovieStagingGroup {
+  export function steps({ body, by, stood: stoodAt, steps: falls, lift = 0.03, air: { share = SHARE, most = LONGEST } = {}, closes = 0.4, ...start }: ISteps): IAutoMovieStagingGroup {
     const { leg, over, touches, wayFrom } = floorOf(body, by, stoodAt ?? start.from);
     const hips = (count: number): IPlace & { readonly rises: number } => {
       const [left, right] = [footAfter(falls, "left", count), footAfter(falls, "right", count)];
@@ -92,7 +113,7 @@ export namespace AutoMovieMotionDance {
       return { ...(stated ?? { x: between(left.x, right.x), z: between(left.z, right.z), turn: between(left.turn, right.turn) }), rises };
     };
     /** Seconds in the air before a footfall. */
-    const airs = (index: number): number => Math.min(LONGEST, SHARE * (falls[index]!.at - (falls[index - 1]?.at ?? 0)));
+    const airs = (index: number): number => Math.min(most, share * (falls[index]!.at - (falls[index - 1]?.at ?? 0)));
     const [first, ...others] = falls.flatMap(({ name, at: comes, side, foot: to }, index) => {
       const [before, last]: readonly [IPlace, number] = [footAfter(falls, side, index), falls[index - 1]?.at ?? 0];
       const half: number = airs(index) / 2;
@@ -202,6 +223,6 @@ function between(a: number = 0, b: number = 0): number {
   return (a + b) / 2;
 }
 
-/** Share of the time between two footfalls for which the foot is in the air, and the most seconds of it. */
+/** Share of the time between two footfalls for which the foot is in the air, and the most seconds of it, where the author states none. */
 const SHARE: number = 0.85;
 const LONGEST: number = 0.35;

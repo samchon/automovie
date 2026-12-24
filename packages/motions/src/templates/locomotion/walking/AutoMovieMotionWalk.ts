@@ -77,6 +77,15 @@ export namespace AutoMovieMotionWalk {
     readonly still?: number;
     readonly loads?: number;
 
+    /**
+     * Share of a step for which both feet bear: more in a slow, old or careful walk, less in a
+     * brisk one. 0.22 when absent.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 1
+     */
+    readonly shared?: number;
+
     /** The part of the sole that bears. Heel and toes when absent. */
     readonly on?: "Sole" | "ToePads";
 
@@ -119,7 +128,7 @@ export namespace AutoMovieMotionWalk {
   }
 
   /** The beats and the contacts of a walk. */
-  export function parts({ body: person, stood: stoodAt, steps, by, seconds, still = 0.3, on = "Sole", lifts = 0.055, loads = LOAD, lowers, sinks = 0, leans = 0, arms = { swings: 0.28 }, carries = [] }: IWalk & IStood): IParts {
+  export function parts({ body: person, stood: stoodAt, steps, by, seconds, still = 0.3, on = "Sole", lifts = 0.055, loads = LOAD, shared = SHARED, lowers, sinks = 0, leans = 0, arms = { swings: 0.28 }, carries = [] }: IWalk & IStood): IParts {
     const limbs = limbsOf(person);
     const leg = limbs.leg;
     /** A place of the way from where a frame was at the begin. */
@@ -163,12 +172,12 @@ export namespace AutoMovieMotionWalk {
       const [index, last] = [before + 1, before + 1 === steps.length];
       const [leaves, to] = [stood(side, before)[0], stood(side, index)[0]];
       const [left, comes] = [middle(before), middle(index)];
-      const swings: number = ((1 - SHARED) * own) / 2;
+      const swings: number = ((1 - shared) * own) / 2;
       const [half, higher] = lowers === undefined ? [undefined, undefined] : [lowers / 2, lowers + 0.02];
       const bearing: Required<IPlace> = stood(otherOf(side), before)[0];
       return [
         // From standing the weight goes over the foot that stays before the other one leaves.
-        beat(`off${index}`, (index === 1 ? loads : SHARED * own) + waits, index === 1 ? { root: root(left, half, 0.5, side === "left" ? -0.04 : 0.04), sets: "still" } : waits > 0 ? { root: root(between(left, bearing, 0.4), lowers, 1), named: hands(side, true) } : {}),
+        beat(`off${index}`, (index === 1 ? loads : shared * own) + waits, index === 1 ? { root: root(left, half, 0.5, side === "left" ? -0.04 : 0.04), sets: "still" } : waits > 0 ? { root: root(between(left, bearing, 0.4), lowers, 1), named: hands(side, true) } : {}),
         beat(`mid${index}`, swings, { root: root(between(left, comes, 0.5), higher, 1), named: [raised(side, leaves, to, up), ...trunk(between(left, comes, 0.5))] }),
         beat(`land${index}`, swings, { root: last && on === "Sole" ? root(comes, 0, 0) : root(comes, lowers, 1), named: [...trunk(comes), ...hands(side, last)] }),
       ];
@@ -226,6 +235,14 @@ export namespace AutoMovieMotionWalk {
     /** Seconds from one landing to the next, where no step waits. */
     readonly seconds: number;
 
+    /**
+     * Share of such a step for which both feet bear. 0.22 when absent.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 1
+     */
+    readonly shared?: number;
+
     /** What bears both feet at the begin. The ground on which they stood when absent. */
     readonly ground?: IAutoMovieFrameReference;
 
@@ -255,7 +272,7 @@ export namespace AutoMovieMotionWalk {
    *
    * @returns The act with the moments `begin`, `off1`, `mid1` and `land1` and so on for each step, and `end`.
    */
-  export function onMarks({ id, location, from, until, body, stood = from, marks, seconds, ground, rests }: IMarks): IAutoMovieStagingGroup {
+  export function onMarks({ id, location, from, until, body, stood = from, marks, seconds, shared = SHARED, ground, rests }: IMarks): IAutoMovieStagingGroup {
     const soleOf = (side: AutoMovieBodySide): IAutoMovieFrameReference => onPart(body, `${side}Sole`);
     /** Where a foot stands before a step. */
     const before = (side: AutoMovieBodySide, index: number): IAutoMovieFrameReference => marks.slice(0, index).filter((step) => step.side === side).at(-1)?.to ?? rests?.(side) ?? facing(held(soleOf(side), stood));
@@ -264,13 +281,13 @@ export namespace AutoMovieMotionWalk {
       return later < 0 ? null : `off${later + 1}`;
     };
     const mixed = (a: IAutoMovieFrameReference, b: IAutoMovieFrameReference, share: number = 0.5): IAutoMovieFrameReference => ({ type: "between", members: [{ frame: a, weight: 1 - share }, { frame: b, weight: share }] });
-    const swing: number = ((1 - SHARED) * seconds) / 2;
+    const swing: number = ((1 - shared) * seconds) / 2;
     return AutoMovieMotionPassage.course({
       id, location, from, ...(until === undefined ? {} : { until }),
       balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: "off1" }, { bodies: [bodyOf.id(body)], from: `land${marks.length}`, to: null }],
       beats: [
         beat("off1", marks[0].waits ?? LOAD),
-        ...marks.flatMap(({ side, to, waits = SHARED * seconds, lift = limbsOf(body).leg(0.055), leans }, index) => [
+        ...marks.flatMap(({ side, to, waits = shared * seconds, lift = limbsOf(body).leg(0.055), leans }, index) => [
           ...(index === 0 ? [] : [beat(`off${index + 1}`, waits)]),
           beat(`mid${index + 1}`, swing, { sets: `off${index + 1}`, named: [{ frame: soleOf(side), in: mixed(before(side, index), to), place: { x: 0, y: lift, z: 0 }, spread: SPREADS.sole }] }),
           beat(`land${index + 1}`, swing, { root: { frame: onPart(body), in: mixed(before(otherOf(side), index), to, leans), place: { x: 0, z: 0 }, facing: 0, spread: SPREADS.over } }),
@@ -287,8 +304,8 @@ export namespace AutoMovieMotionWalk {
   }
 
   /** Seconds from the begin to a landing on a mark, the last one when no number is stated. */
-  export function marksLast({ marks, seconds }: { readonly marks: readonly Pick<IMark, "waits">[]; readonly seconds: number }, count: number = marks.length): number {
-    return marks.slice(0, count).reduce((sum, { waits }, index) => sum + (waits ?? (index === 0 ? LOAD : SHARED * seconds)) + (1 - SHARED) * seconds, 0);
+  export function marksLast({ marks, seconds, shared = SHARED }: Pick<IMarks, "seconds" | "shared"> & { readonly marks: readonly Pick<IMark, "waits">[] }, count: number = marks.length): number {
+    return marks.slice(0, count).reduce((sum, { waits }, index) => sum + (waits ?? (index === 0 ? LOAD : shared * seconds)) + (1 - shared) * seconds, 0);
   }
 
   /** A flight of stairs before somebody, metres of the scene. */
@@ -322,8 +339,8 @@ export namespace AutoMovieMotionWalk {
   }
 
   /** Seconds from the begin to the last landing. */
-  export function lasts({ steps, seconds, still = 0.3, loads = LOAD }: Pick<IWalk, "steps" | "seconds" | "still" | "loads">): number {
-    return steps.reduce((sum, { seconds: own = seconds, waits = 0 }, index) => sum + waits + (index === 0 ? loads + (1 - SHARED) * own : own), still);
+  export function lasts({ steps, seconds, still = 0.3, loads = LOAD, shared = SHARED }: Pick<IWalk, "steps" | "seconds" | "still" | "loads" | "shared">): number {
+    return steps.reduce((sum, { seconds: own = seconds, waits = 0 }, index) => sum + waits + (index === 0 ? loads + (1 - shared) * own : own), still);
   }
 
   /** Where the hips are at the end: over the middle of both feet. */
@@ -400,7 +417,7 @@ export namespace AutoMovieMotionWalk {
   }
 }
 
-/** Seconds in which the weight leaves the first foot, and the share of a step for which both feet bear. */
+/** Seconds in which the weight leaves the first foot, and the share of a step for which both feet bear, where the author states none. */
 const LOAD: number = 0.35;
 const SHARED: number = 0.22;
 
