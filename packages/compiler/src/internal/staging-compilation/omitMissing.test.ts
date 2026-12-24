@@ -1,4 +1,11 @@
-import type { IAutoMovieFrameReference, IAutoMovieRig, IAutoMovieStaging, IAutoMovieStagingRelationEdge, IAutoMovieStagingStatement } from "@automovie/interface";
+import type {
+  IAutoMovieFrameReference,
+  IAutoMovieRig,
+  IAutoMovieStaging,
+  IAutoMovieStagingManner,
+  IAutoMovieStagingRelationEdge,
+  IAutoMovieStagingStatement,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -86,6 +93,15 @@ describe("What no written part of the engine calculates", (): void => {
 
   test("a surface that rolls is told at its relation", (): void => {
     assert.deepEqual(uncalculated(stage({ rig: ROLLER })), [`statements.${NEXT - 1}`]);
+  });
+
+  test("of a manner only the draw of what nothing holds is told", (): void => {
+    const manner = (shift: IAutoMovieStagingManner["shift"]): IAutoMovieStagingStatement => ({
+      type: "manner", id: "tired", location: TRIAL_LOCATION, body: "block", during: whole, seed: 7, ...(shift === undefined ? {} : { shift }),
+    });
+    assert.deepEqual(uncalculated(stage({ more: [manner(undefined)] })), []);
+    assert.deepEqual(uncalculated(stage({ more: [manner({ free: 0 })] })), []);
+    assert.deepEqual(uncalculated(stage({ more: [manner({ free: 2 })] })), [`statements.${NEXT}`]);
   });
 
   test("a time that follows from a distance is computed and not told", (): void => {
