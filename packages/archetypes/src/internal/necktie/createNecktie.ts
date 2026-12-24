@@ -3,14 +3,22 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeNecktie } from "../../models/props/equipment/AutoMovieArchetypeNecktie";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
+import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { NECKTIE_LIMITS } from "./NECKTIE_LIMITS";
 import { NECKTIE_UNITS } from "./NECKTIE_UNITS";
 
-/** A four-in-hand hanging from its knot, its front toward `+Z`. */
+/**
+ * A four-in-hand hanging from its knot, its front toward `+Z`.
+ *
+ * @todo Waits for a cloth of the engine that runs in a closed loop and slides
+ *   through a knot. Then `loop` opens as the knot goes down and passes over a
+ *   head.
+ */
 export function createNecktie(
   params: AutoMovieArchetypeNecktie.INecktieParams,
   seed?: number,
@@ -28,7 +36,7 @@ export function createNecktie(
   const wide = scaled(0.5, quantity("bladeWidth"));
   const tail = scaled(0.5, quantity("tailWidth"));
   const knot = scaled(0.5, knotSize);
-  const neck = scaled(0.25, knotSize);
+  const neck = scaled(0.5, quantity("knotBase"));
   const knotBottom = difference(length, knotSize);
   const loopY = difference(length, knot);
   return {
@@ -41,8 +49,34 @@ export function createNecktie(
       units: NECKTIE_UNITS,
       seed,
       fixed,
-      choices: { kind: { value: "necktie", options: NECKTIE_LIMITS } },
+      choices: {
+        kind: {
+          value: "necktie",
+          options: {
+            ...NECKTIE_LIMITS,
+            necktie: {
+              limits: {
+                ...NECKTIE_LIMITS.necktie.limits,
+                ...statedLimits<AutoMovieArchetypeNecktie.Dimension>(
+                  fixed,
+                  NECKTIE_UNITS,
+                  { knotBase: "The blades leave the knot with a width." },
+                ),
+              },
+              laws: openLaws<AutoMovieArchetypeNecktie.Dimension>(fixed, {
+                knotBase: scaled(0.5, knotSize),
+              }),
+            },
+          },
+        },
+      },
+      // Every row orders the lengths and widths along the one tie.
       constraints: [
+        {
+          terms: { knotSize: 1, knotBase: -1 },
+          minimum: 0,
+          reason: "The knot narrows toward the blades.",
+        },
         {
           terms: { length: 1, knotSize: -1, bladeWidth: -0.5 },
           minimum: 0,
@@ -158,7 +192,8 @@ export function createNecktie(
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "precision",
-        aperture: scaled(1.5, knot),
+        // The knot's width at half its height.
+        aperture: sum(knot, neck),
         length: knotSize,
       },
       {

@@ -6,7 +6,9 @@ import type {
 
 import type { AutoMovieArchetypePackingTools } from "../../models/props/tool/AutoMovieArchetypePackingTools";
 import { difference } from "../authored-measures/difference";
+import { openLaws } from "../authored-measures/openLaws";
 import { scaled } from "../authored-measures/scaled";
+import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { PACKING_TOOLS_BANDS } from "./PACKING_TOOLS_BANDS";
 import { PACKING_TOOLS_OPTIONS } from "./PACKING_TOOLS_OPTIONS";
@@ -20,12 +22,6 @@ type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
 const FRAME: string = "#b3261e";
 const STEEL: string = "#aeb4bb";
 
-/** The hub axle's radius as a share of the tape core's. */
-const AXLE: number = 0.16;
-
-/** The roller pin's radius as a share of the roller's. */
-const PIN: number = 0.25;
-
 /** Straight edges of the tape's half turn round the roller. */
 const WRAP: number = 24;
 
@@ -33,8 +29,7 @@ const WRAP: number = 24;
 const STEEL_DENSITY: number = 7;
 const RUBBER_DENSITY: number = 1.2;
 
-/** The cutter's points across the tape. */
-const TEETH: number = 12;
+
 
 /**
  * A hand-held packing-tape gun standing on its pistol handle, front to `+Z`.
@@ -43,6 +38,10 @@ const TEETH: number = 12;
  * roller ahead of it and the toothed cutter above the roller. The tape runs down
  * from the front of its roll, under the roller and up to the teeth, where its
  * free end shows its adhesive to `+Z`.
+ *
+ * @todo Waits for a strip of the engine that lengthens off a roll and thins it.
+ *   Then `tape` runs out as the roller turns, `roll` grows thinner and the
+ *   cutter parts the strip.
  */
 export function createPackingTapeDispenser(
   params: AutoMovieArchetypePackingTools.IPackingTapeDispenserParams,
@@ -51,7 +50,7 @@ export function createPackingTapeDispenser(
   AutoMovieArchetypePackingTools.Affordance,
   Dimension
 > {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, teeth: points = 12, ...fixed } = params;
   const handleLength = { dimension: "handleLength" } as const;
   const handleWidth = { dimension: "handleWidth" } as const;
   const handleDepth = { dimension: "handleDepth" } as const;
@@ -71,9 +70,9 @@ export function createPackingTapeDispenser(
   const negative = (value: Value): Value => scaled(-1, value);
   const roll = half(rollDiameter);
   const core = half(coreDiameter);
-  const axle = scaled(AXLE, core);
+  const axle = half({ dimension: "axleDiameter" });
   const roller = half(rollerDiameter);
-  const pin = scaled(PIN, roller);
+  const pin = half({ dimension: "pinDiameter" });
   const halfRoll = half(rollWidth);
   const halfDepth = half(handleDepth);
 
@@ -129,9 +128,9 @@ export function createPackingTapeDispenser(
     ...more,
   });
   const teeth: readonly Corner[] = Array.from(
-    { length: 2 * TEETH + 1 },
+    { length: 2 * points + 1 },
     (_, i): Corner => ({
-      x: scaled(0.5 - i / (2 * TEETH), rollWidth),
+      x: scaled(0.5 - i / (2 * points), rollWidth),
       y: i % 2 === 1 ? cutterDepth : scaled(0.8, cutterDepth),
     }),
   );
@@ -155,32 +154,51 @@ export function createPackingTapeDispenser(
       fixed,
       bands: PACKING_TOOLS_BANDS.packingTapeDispenser,
       choices: {
-        kind: { value: "packingTapeDispenser", options: PACKING_TOOLS_OPTIONS },
+        kind: {
+          value: "packingTapeDispenser",
+          options: {
+            ...PACKING_TOOLS_OPTIONS,
+            packingTapeDispenser: {
+              limits: {
+                ...PACKING_TOOLS_OPTIONS.packingTapeDispenser.limits,
+                ...statedLimits<Dimension>(fixed, PACKING_TOOLS_UNITS, {
+                  axleDiameter: "The hub turns on an axle.",
+                  pinDiameter: "The roller turns on a pin.",
+                }),
+              },
+              laws: openLaws<Dimension>(fixed, {
+                axleDiameter: scaled(0.16, coreDiameter),
+                pinDiameter: scaled(0.25, rollerDiameter),
+              }),
+            },
+          },
+        },
       },
+      // Every row orders the diameters on one axis or the heights of the tape's
+      // own path. That the cutter clears roller and roll is a relation below.
       constraints: [
+        {
+          terms: { coreDiameter: 1, axleDiameter: -1 },
+          minimum: 0,
+          reason: "The hub is wound round its axle.",
+        },
+        {
+          terms: { rollerDiameter: 1, pinDiameter: -1 },
+          minimum: 0,
+          reason: "The rubber stands round its pin.",
+        },
         {
           terms: { rollDiameter: 1, coreDiameter: -1 },
           minimum: 0,
           reason: "Tape is wound round the core.",
         },
-        // @todo The rows below are clearances and fits of this one model. They go
-        // when the compiler can hold declared parts clear of one another and
-        // inside another part's outline; those relations then take their place.
-        {
-          terms: { leadLength: 1, rollerDiameter: -0.5 },
-          minimum: 0,
-          reason: "The cutter stands above the roller.",
-        },
+
         {
           terms: { rollerDrop: 1, leadLength: -1 },
           minimum: 0,
           reason: "The tape's free end stays below the hub's axis.",
         },
-        {
-          terms: { rollerDiameter: 1, cutterDepth: -1 },
-          minimum: 0,
-          reason: "The cutter reaches no farther back than the roller.",
-        },
+
         {
           terms: { rollDiameter: 0.5, rollerDrop: -1, rollerDiameter: 0.5 },
           minimum: 0,
@@ -193,6 +211,13 @@ export function createPackingTapeDispenser(
         },
       ],
     },
+    relations: [
+      {
+        type: "apart",
+        things: ["cutter", "cutterBar"],
+        from: ["roller", "roll"],
+      },
+    ],
     parts: [
       {
         id: "handle",

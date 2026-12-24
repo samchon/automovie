@@ -14,7 +14,8 @@ import { createNecktie } from "../../../internal/necktie/createNecktie";
 export namespace AutoMovieArchetypeNecktie {
   /**
    * Declare neckwear standing on its lowest point, front toward `+Z`, its
-   * collar loop behind toward `-Z`.
+   * collar loop behind toward `-Z`. The loop is a closed, rigid ring: it neither
+   * opens nor widens as the knot goes down.
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions.
@@ -65,6 +66,11 @@ export namespace AutoMovieArchetypeNecktie {
     | "thickness"
     | "mass";
 
+  /**
+   * What an author may state of a necktie, in metres: `knotBase`, the width of
+   * the knot where the blades leave it (half of `knotSize`).
+   */
+  export type NecktieOpenDimension = "knotBase";
   /** A bow tie's dimensions, metres except `mass` in kilograms. */
   export type BowtieDimension =
     | "wingSpan"
@@ -74,8 +80,18 @@ export namespace AutoMovieArchetypeNecktie {
     | "thickness"
     | "mass";
 
+  /**
+   * What an author may state of a bow tie, in metres: `knotHeight` (half of
+   * `wingHeight`) and `wingNeck`, the height of a wing where it leaves the knot (a
+   * quarter of it).
+   */
+  export type BowtieOpenDimension = "knotHeight" | "wingNeck";
   /** Every measurement of either kind. */
-  export type Dimension = NecktieDimension | BowtieDimension;
+  export type Dimension =
+    | NecktieDimension
+    | NecktieOpenDimension
+    | BowtieDimension
+    | BowtieOpenDimension;
 
   interface IBase {
     /** Source position of the authored model declaration. */
@@ -88,7 +104,8 @@ export namespace AutoMovieArchetypeNecktie {
   /** The necktie's parameters. */
   export interface INecktieParams
     extends IBase,
-      Record<NecktieDimension, number> {
+      Record<NecktieDimension, number>,
+      Partial<Record<NecktieOpenDimension, number>> {
     /** Selects the necktie. */
     kind: "necktie";
 
@@ -100,7 +117,10 @@ export namespace AutoMovieArchetypeNecktie {
   }
 
   /** The bow tie's parameters. */
-  export interface IBowtieParams extends IBase, Record<BowtieDimension, number> {
+  export interface IBowtieParams
+    extends IBase,
+      Record<BowtieDimension, number>,
+      Partial<Record<BowtieOpenDimension, number>> {
     /** Selects the bow tie. */
     kind: "bowtie";
 

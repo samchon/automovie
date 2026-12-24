@@ -11,7 +11,10 @@ type Affordance = AutoMovieArchetypeKitchenUtensil.Affordance;
 
 const WOOD: string = "#c79a63";
 
-/** A rolling pin lying along `X`, a turned handle at each end. */
+/**
+ * A rolling pin lying along `X`, a turned handle at each end of the rod its
+ * barrel rolls on.
+ */
 export function createRollingPin(
   params: AutoMovieArchetypeKitchenUtensil.IRollingPinParams,
   seed?: number,
@@ -24,6 +27,7 @@ export function createRollingPin(
   const handleLength = quantity<Dimension>("handleLength");
   const handleDiameter = quantity<Dimension>("handleDiameter");
   const grip = scaled(0.5, handleDiameter);
+  const rod = scaled(0.5, quantity<Dimension>("rodDiameter"));
   const middle = sum<Dimension>(half, scaled(0.5, handleLength));
   const handle = (name: string) => ({
     id: name,
@@ -56,7 +60,19 @@ export function createRollingPin(
         handleDiameter: "Each handle is a positive diameter.",
         mass: "The pin has a positive mass.",
       },
+      open: {
+        rodDiameter: [
+          scaled(0.35, handleDiameter),
+          "The rod is a positive diameter.",
+        ],
+      },
+      // Both rows order the diameters along one axis.
       constraints: [
+        {
+          terms: { handleDiameter: 0.6, rodDiameter: -1 },
+          minimum: 0,
+          reason: "The rod ends inside the handles.",
+        },
         {
           terms: { barrelDiameter: 1, handleDiameter: -1 },
           minimum: 0,
@@ -68,8 +84,21 @@ export function createRollingPin(
       {
         id: "barrel",
         shape: {
+          type: "tube",
+          segments: 32,
+          stations: [
+            { y: 0, outer: radius, inner: rod },
+            { y: barrelLength, outer: radius, inner: rod },
+          ],
+        },
+        color: WOOD,
+        surface: "wood",
+      },
+      {
+        id: "rod",
+        shape: {
           type: "strut",
-          radius,
+          radius: rod,
           from: { part: null, offset: { x: scaled(-1, half), y: radius } },
           to: { part: null, offset: { x: half, y: radius } },
         },
@@ -80,6 +109,14 @@ export function createRollingPin(
       handle("rightHandle"),
     ],
     connections: [
+      {
+        parent: {
+          part: null,
+          offset: { x: scaled(-1, half), y: radius },
+          turn: { z: -90 },
+        },
+        child: { part: "barrel", align: { y: "min" } },
+      },
       {
         parent: {
           part: null,
@@ -97,11 +134,26 @@ export function createRollingPin(
         child: { part: "rightHandle", align: { y: "min" } },
       },
     ],
+    joints: [
+      {
+        // A crank without a travel rolls on without an end.
+        id: "roll",
+        kind: "crank",
+        at: {
+          part: null,
+          offset: { y: radius },
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        carries: ["barrel"],
+        rides: null,
+      },
+    ],
     sites: [
       {
         id: "leftHandle",
         kind: "handle",
         symmetry: "round",
+        rides: null,
         at: {
           part: null,
           offset: { x: middle, y: radius },
@@ -115,6 +167,7 @@ export function createRollingPin(
         id: "rightHandle",
         kind: "handle",
         symmetry: "round",
+        rides: null,
         at: {
           part: null,
           offset: { x: scaled(-1, middle), y: radius },
@@ -128,6 +181,7 @@ export function createRollingPin(
         id: "barrel",
         kind: "bar",
         symmetry: "round",
+        rides: null,
         at: {
           part: null,
           offset: { y: radius },

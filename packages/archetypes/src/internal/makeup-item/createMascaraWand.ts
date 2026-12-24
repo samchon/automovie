@@ -3,8 +3,10 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
+import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
 
@@ -16,6 +18,10 @@ const COLOR: string = "#8a2f52";
 /**
  * A mascara wand out of its tube, lying toward `+Z` on the rim of its cap and on
  * its brush: a cap with a hollow skirt, a rod and a brush.
+ *
+ * @todo Waits for a brush of the engine whose bristles bend sideways under a
+ *   load, and for a stuff that passes from one thing to another. Then `brush`
+ *   gives way to the lashes and leaves the tube's mascara on them.
  */
 export function createMascaraWand(
   params: AutoMovieArchetypeMakeupItem.IMascaraWandParams,
@@ -32,6 +38,9 @@ export function createMascaraWand(
   const brushLength = quantity<Dimension>("brushLength");
   const brushRadius = scaled(0.5, quantity<Dimension>("brushDiameter"));
   const belly = scaled(0.5, brushLength);
+  const skirtDepth = quantity<Dimension>("skirtDepth");
+  /** The cap's length beyond its hollow skirt. */
+  const solid = difference<Dimension>(capLength, skirtDepth);
   return {
     type: "model",
     location,
@@ -50,22 +59,36 @@ export function createMascaraWand(
             makeupBrush: {},
             mascaraTube: {},
             mascaraWand: {
-              limits: authoredLimits(MAKEUP_ITEM_UNITS, {
-                tubeLength: "The wand fits a tube of positive length.",
-                wallThickness: "The tube and cap walls have a thickness.",
-                capLength: "The cap has a positive length.",
-                capDiameter: "The cap is a positive diameter.",
-                stemLength: "The rod has a positive length.",
-                stemDiameter: "The rod is a positive diameter.",
-                brushLength: "The brush has a positive length.",
-                brushDiameter: "The brush is a positive diameter.",
-                mass: "The wand has a positive mass.",
+              limits: {
+                ...authoredLimits(MAKEUP_ITEM_UNITS, {
+                  tubeLength: "The wand fits a tube of positive length.",
+                  wallThickness: "The tube and cap walls have a thickness.",
+                  capLength: "The cap has a positive length.",
+                  capDiameter: "The cap is a positive diameter.",
+                  stemLength: "The rod has a positive length.",
+                  stemDiameter: "The rod is a positive diameter.",
+                  brushLength: "The brush has a positive length.",
+                  brushDiameter: "The brush is a positive diameter.",
+                  mass: "The wand has a positive mass.",
+                }),
+                ...statedLimits<Dimension>(fixed, MAKEUP_ITEM_UNITS, {
+                  skirtDepth: "The skirt takes the tube's neck.",
+                }),
+              },
+              laws: openLaws<Dimension>(fixed, {
+                skirtDepth: scaled(0.45, capLength),
               }),
             },
           },
         },
       },
+      // Every row orders the lengths or widths of tube, cap, rod and brush.
       constraints: [
+        {
+          terms: { capLength: 0.85, skirtDepth: -1 },
+          minimum: 0,
+          reason: "The cap is closed beyond its skirt.",
+        },
         {
           terms: {
             tubeLength: 1,
@@ -97,7 +120,7 @@ export function createMascaraWand(
           segments: 32,
           stations: [
             { y: 0, outer: capRadius, inner: neckRadius },
-            { y: scaled(0.45, capLength), outer: capRadius, inner: neckRadius },
+            { y: skirtDepth, outer: capRadius, inner: neckRadius },
           ],
         },
         color: COLOR,
@@ -111,7 +134,7 @@ export function createMascaraWand(
           stations: [
             { y: 0, outer: scaled(0.8, capRadius) },
             { y: scaled(0.1, capLength), outer: capRadius },
-            { y: scaled(0.55, capLength), outer: capRadius },
+            { y: solid, outer: capRadius },
           ],
         },
         color: COLOR,
@@ -124,7 +147,10 @@ export function createMascaraWand(
           segments: 16,
           stations: [
             { y: 0, outer: stemRadius },
-            { y: sum(scaled(0.5, capLength), stemLength), outer: stemRadius },
+            {
+              y: sum(sum(skirtDepth, scaled(0.05, capLength)), stemLength),
+              outer: stemRadius,
+            },
           ],
         },
         color: "#c9c9cc",
@@ -198,7 +224,7 @@ export function createMascaraWand(
         },
         grip: "precision",
         aperture: capDiameter,
-        length: scaled(0.55, capLength),
+        length: solid,
       },
       {
         id: "seat",

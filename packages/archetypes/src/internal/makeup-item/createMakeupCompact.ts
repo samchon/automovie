@@ -9,7 +9,12 @@ import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
 type Dimension = AutoMovieArchetypeMakeupItem.Dimension;
 type Affordance = AutoMovieArchetypeMakeupItem.Affordance;
 
-/** A shut powder compact with a mirrored lid and a pan. */
+/**
+ * A shut powder compact with a mirrored lid and a pan.
+ *
+ * @todo Waits for a stuff of the engine that passes from one thing to another.
+ *   Then the pan holds powder that a brush takes up.
+ */
 export function createMakeupCompact(
   params: AutoMovieArchetypeMakeupItem.ICompactParams,
   seed?: number,

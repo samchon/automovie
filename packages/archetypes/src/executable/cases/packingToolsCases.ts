@@ -15,7 +15,47 @@ const FILE = "src/executable/cases/packingToolsCases.ts";
 
 type Changes = Partial<
   Record<AutoMovieArchetypePackingTools.Dimension, number>
->;
+> & { teeth?: number };
+
+/** A slim cutter with every size of its own. */
+const SLIM: Changes = {
+  bodyLength: 0.13,
+  bodyWidth: 0.022,
+  bodyThickness: 0.013,
+  bladeLength: 0.08,
+  bladeWidth: 0.009,
+  bladeThickness: 0.0004,
+  sliderTravel: 0.035,
+  sliderLength: 0.02,
+  sliderWidth: 0.01,
+  sliderRise: 0.004,
+  cornerCut: 0.002,
+  channelHeight: 0.0015,
+  slitWidth: 0.003,
+  mass: 0.03,
+};
+
+/** A small tape gun with every size of its own. */
+const SMALL: Changes = {
+  handleLength: 0.1,
+  handleWidth: 0.028,
+  handleDepth: 0.034,
+  frameThickness: 0.003,
+  rollDiameter: 0.09,
+  rollWidth: 0.036,
+  coreDiameter: 0.05,
+  rollerDiameter: 0.018,
+  rollerDrop: 0.03,
+  leadLength: 0.018,
+  tapeThickness: 0.0001,
+  cutterDepth: 0.01,
+  cutterThickness: 0.001,
+  axleDiameter: 0.01,
+  pinDiameter: 0.006,
+  teeth: 9,
+  mass: 0.4,
+};
+
 
 const cutter = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypePackingTools.create({
@@ -116,6 +156,70 @@ export const packingToolsCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "packing-tools-box-cutter-slim-extended": {
+    create: () => cutter(SLIM),
+    state: { bladeSlider: 0.035 },
+    promises: [
+      travelPromise("bladeSlider"),
+      spanPromise("z", "bodyLength", ["body"]),
+      spanPromise("x", "bladeWidth", ["blade"]),
+      liesOn("slider", "body"),
+      {
+        name: "the blade stands out of the nose by the slider's travel",
+        read: {
+          type: "distance",
+          from: { parts: ["body"], align: { z: "max" } },
+          to: { site: "bladeTip" },
+          along: "z",
+        },
+        equals: 0.035,
+      },
+      {
+        name: "the blade lies free in its channel",
+        read: { type: "gap", from: ["blade"], to: ["body"] },
+        least: 5e-4,
+      },
+      {
+        name: "the stem lies free in its slit",
+        read: { type: "gap", from: ["stem"], to: ["body"] },
+        least: 3e-4,
+      },
+    ],
+  },
+  "packing-tools-box-cutter-tight-channel": refuse(() =>
+    cutter({ channelHeight: 0.0004 }),
+  ),
+  "packing-tools-box-cutter-wide-slit": refuse(() =>
+    cutter({ slitWidth: 0.016 }),
+  ),
+  "packing-tools-box-cutter-deep-corners": refuse(() =>
+    cutter({ cornerCut: 0.012 }),
+  ),
+  "packing-tools-dispenser-small-taping": {
+    create: () => dispenser(SMALL),
+    state: { roller: -360 },
+    promises: [
+      spanPromise("x", "rollWidth", ["tape"]),
+      spanPromise("y", "rollDiameter", ["roll"]),
+      {
+        name: "one turn of the roller draws its own girth off the roll",
+        read: { type: "travel", joint: "tapeRoll" },
+        equals: 72,
+        within: 1e-9,
+      },
+      {
+        name: "the cutter clears the roller and the roll",
+        read: { type: "gap", from: ["cutter", "cutterBar"], to: ["roller", "roll"] },
+        least: 0.001,
+      },
+    ],
+  },
+  "packing-tools-dispenser-axle-fills-the-core": refuse(() =>
+    dispenser({ axleDiameter: 0.08 }),
+  ),
+  "packing-tools-dispenser-pin-fills-the-roller": refuse(() =>
+    dispenser({ pinDiameter: 0.022 }),
+  ),
   "packing-tools-box-cutter-foreign-dimension": refuse(() =>
     cutter({ rollDiameter: packingTapeDispenser.rollDiameter }),
   ),

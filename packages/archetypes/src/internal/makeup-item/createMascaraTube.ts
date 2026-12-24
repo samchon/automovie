@@ -3,8 +3,10 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
+import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { statedLimits } from "../authored-measures/statedLimits";
 import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
 
 type Dimension = AutoMovieArchetypeMakeupItem.Dimension;
@@ -12,7 +14,12 @@ type Affordance = AutoMovieArchetypeMakeupItem.Affordance;
 
 const COLOR: string = "#1d1b22";
 
-/** An open mascara tube standing on its foot, its hollow neck without the wand. */
+/**
+ * An open mascara tube standing on its foot, its hollow neck without the wand.
+ *
+ * @todo Waits for a stuff of the engine that passes from one thing to another.
+ *   Then the tube holds mascara that the wand's brush takes up.
+ */
 export function createMascaraTube(
   params: AutoMovieArchetypeMakeupItem.IMascaraTubeParams,
   seed?: number,
@@ -26,7 +33,7 @@ export function createMascaraTube(
   const capRadius = scaled(0.5, quantity<Dimension>("capDiameter"));
   const neckRadius = difference<Dimension>(capRadius, wall);
   const mouthRadius = difference<Dimension>(capRadius, scaled(2, wall));
-  const neckHeight = scaled(0.4, quantity<Dimension>("capLength"));
+  const neckHeight = quantity<Dimension>("neckLength");
   return {
     type: "model",
     location,
@@ -44,20 +51,39 @@ export function createMascaraTube(
             compactMirror: {},
             makeupBrush: {},
             mascaraTube: {
-              limits: authoredLimits(MAKEUP_ITEM_UNITS, {
-                tubeLength: "The tube has a positive length.",
-                tubeDiameter: "The tube is a positive diameter.",
-                wallThickness: "The tube and cap walls have a thickness.",
-                capLength: "The neck reaches into a cap of positive length.",
-                capDiameter: "The neck fits a cap of positive diameter.",
-                mass: "The tube has a positive mass.",
+              limits: {
+                ...authoredLimits(MAKEUP_ITEM_UNITS, {
+                  tubeLength: "The tube has a positive length.",
+                  tubeDiameter: "The tube is a positive diameter.",
+                  wallThickness: "The tube and cap walls have a thickness.",
+                  capLength: "The neck reaches into a cap of positive length.",
+                  capDiameter: "The neck fits a cap of positive diameter.",
+                  mass: "The tube has a positive mass.",
+                }),
+                ...statedLimits<Dimension>(fixed, MAKEUP_ITEM_UNITS, {
+                  neckLength: "The neck stands out of the shoulder.",
+                }),
+              },
+              laws: openLaws<Dimension>(fixed, {
+                neckLength: scaled(0.4, quantity<Dimension>("capLength")),
               }),
             },
             mascaraWand: {},
           },
         },
       },
+      // Every row orders the diameters or lengths of tube, cap and neck.
       constraints: [
+        {
+          terms: { capLength: 0.9, neckLength: -1 },
+          minimum: 0,
+          reason: "The neck ends inside the cap.",
+        },
+        {
+          terms: { tubeLength: 1, wallThickness: -3 },
+          minimum: 0,
+          reason: "The tube is hollow between its bottom and its shoulder.",
+        },
         {
           terms: { tubeDiameter: 1, capDiameter: -1 },
           minimum: 0,

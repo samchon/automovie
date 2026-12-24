@@ -4,7 +4,10 @@ import type { AutoMovieArchetypeNecktie } from "../../models/props/equipment/Aut
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { NECKTIE_UNITS } from "./NECKTIE_UNITS";
 
-/** The authored limits of each kind, which refuse the other's dimensions. */
+/**
+ * The authored limits of each kind, which refuse the other's dimensions. Each
+ * builder adds the laws of its own open sizes.
+ */
 export const NECKTIE_LIMITS: IAutoMovieModelChoice<
   AutoMovieArchetypeNecktie.Dimension,
   AutoMovieArchetypeNecktie.Kind

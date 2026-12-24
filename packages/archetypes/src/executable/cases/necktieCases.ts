@@ -74,11 +74,46 @@ export const necktieCases: Readonly<Record<string, IArchetypeCase>> = {
     state: { knotDrop: 0.1 },
     refused: "Coordinate outside travel on knotDrop",
   },
+  "necktie-wide-loosened": {
+    create: () => necktie({ length: 0.62, bladeWidth: 0.095, tailWidth: 0.04, knotDrop: 0.12, knotSize: 0.06, knotBase: 0.022, collarRadius: 0.07, thickness: 0.003, mass: 0.09 }),
+    state: travelEndState("knotDrop"),
+    promises: [
+      travelPromise("knotDrop"),
+      MASS_PROMISE,
+      spanPromise("x", "bladeWidth", ["wideBlade"]),
+      spanPromise("x", "tailWidth", ["tail"]),
+      spanPromise("x", "knotSize", ["knot"]),
+      {
+        name: "the blade comes down by the stated drop",
+        read: { type: "extent", along: "y", end: "min", parts: ["wideBlade"] },
+        equals: -0.12,
+      },
+      {
+        name: "the fingers pinch the knot at its mean width",
+        read: { type: "size", site: "knot", of: "aperture" },
+        equals: 0.041,
+        within: 1e-9,
+      },
+    ],
+  },
+  "necktie-small-bowtie": {
+    create: () => bowtie({ wingSpan: 0.1, wingHeight: 0.045, knotSize: 0.02, knotHeight: 0.03, wingNeck: 0.015, collarRadius: 0.06, thickness: 0.003, mass: 0.02 }),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      spanPromise("x", "wingSpan", ["leftWing", "rightWing"]),
+      spanPromise("y", "wingHeight", ["leftWing"]),
+      spanPromise("y", "knotHeight", ["knot"]),
+    ],
+  },
   ...refusalCases(necktie, {
+    "necktie-knot-wider-at-the-blades": [{ knotBase: 0.06 }, "The knot narrows toward the blades."],
     "necktie-shorter-than-its-point": [{ length: 0.08 }, "The pointed blade ends below the knot."],
     "necktie-tail-wider-than-its-blade": [{ bladeWidth: 0.04 }, "The front blade is the wide one."],
   }),
   ...refusalCases(bowtie, {
+    "necktie-bowtie-knot-lower-than-its-wings": [{ wingNeck: 0.04 }, "The knot gathers the wings."],
+    "necktie-bowtie-knot-taller-than-its-wings": [{ knotHeight: 0.07 }, "The bow lies on its wings and not on its knot."],
     "necktie-bowtie-inside-its-knot": [{ wingSpan: 0.04 }, "The wings reach past the knot."],
   }),
 };

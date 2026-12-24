@@ -29,10 +29,10 @@ export function createPeeler(
   const headLength = quantity<Dimension>("headLength");
   const end = sum<Dimension>(handleLength, headLength);
   const bend = sum<Dimension>(handleLength, scaled(0.55, headLength));
-  const armRadius = scaled(0.18, handleDiameter);
+  const armRadius = scaled(0.5, quantity<Dimension>("armDiameter"));
   const bladeDepth = quantity<Dimension>("bladeDepth");
   const slotHalf = scaled(0.4, headWidth);
-  const slotRise = scaled(0.15, bladeDepth);
+  const slotRise = scaled(0.5, quantity<Dimension>("slotWidth"));
   const arm = (
     side: 1 | -1,
   ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
@@ -67,7 +67,29 @@ export function createPeeler(
         bladeDepth: "The blade has a positive depth.",
         mass: "The peeler has a positive mass.",
       },
+      open: {
+        armDiameter: [
+          scaled(0.36, handleDiameter),
+          "The arms are a positive diameter.",
+        ],
+        bladeThickness: [
+          scaled(0.08, bladeDepth),
+          "The blade has a positive thickness.",
+        ],
+        slotWidth: [scaled(0.3, bladeDepth), "The peel passes the slot."],
+      },
+      // Every row orders the widths of one peeler along its length.
       constraints: [
+        {
+          terms: { handleDiameter: 1, armDiameter: -1 },
+          minimum: 0,
+          reason: "The arms are no thicker than the handle.",
+        },
+        {
+          terms: { bladeDepth: 0.8, slotWidth: -1 },
+          minimum: 0,
+          reason: "The slot leaves the blade its two edges.",
+        },
         {
           terms: { headWidth: 1, handleDiameter: -1 },
           minimum: 0,
@@ -117,7 +139,7 @@ export function createPeeler(
               { x: scaled(-1, slotHalf), y: slotRise },
             ],
           ],
-          depth: scaled(0.08, bladeDepth),
+          depth: quantity<Dimension>("bladeThickness"),
         },
         color: "#dfe2e6",
         surface: "steel",

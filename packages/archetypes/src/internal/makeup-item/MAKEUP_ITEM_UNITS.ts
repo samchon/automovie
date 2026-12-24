@@ -23,5 +23,10 @@ export const MAKEUP_ITEM_UNITS: Readonly<
   stemDiameter: "m",
   brushLength: "m",
   brushDiameter: "m",
+  buttDiameter: "m",
+  bristleBelly: "m",
+  bristleTip: "m",
+  neckLength: "m",
+  skirtDepth: "m",
   mass: "kg",
 };
