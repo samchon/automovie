@@ -13,5 +13,7 @@ export const JEWELRY_UNITS: Readonly<
   diameter: "m",
   length: "m",
   ornamentDiameter: "m",
+  prongSpacing: "m",
+  swing: "degrees",
   mass: "kg",
 };

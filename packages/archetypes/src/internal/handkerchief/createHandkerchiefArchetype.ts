@@ -37,7 +37,13 @@ const FOLDS = [
   { id: "foldG", edge: "right", radius: 4, height: 4 },
 ] as const;
 
-/** A square handkerchief, folded in eighths or opened flat. */
+/**
+ * A square handkerchief, folded in eighths or opened flat.
+ *
+ * @todo Waits for a cloth of the engine that keeps its folds and opens out of
+ *   them. Then both states are one cloth and `folded` states its creases in
+ *   place of eight stacked layers.
+ */
 export function createHandkerchiefArchetype(
   params: AutoMovieArchetypeHandkerchief.IParams,
   seed?: number,
@@ -134,6 +140,7 @@ export function createHandkerchiefArchetype(
         arealMass: "The cloth has a positive mass per area.",
       }),
       constraints: [
+        // The packet is a quarter of the side wide and no thicker than half that.
         {
           terms: { width: 1, thickness: -8 * LAYERS.length },
           minimum: 0,

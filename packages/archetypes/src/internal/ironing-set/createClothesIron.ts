@@ -6,8 +6,10 @@ import type {
 import type { AutoMovieArchetypeIroningSet } from "../../models/props/household/AutoMovieArchetypeIroningSet";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
+import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { IRONING_SET_UNITS } from "./IRONING_SET_UNITS";
 
@@ -18,6 +20,15 @@ type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 const SHELL: string = "#3b7ab8";
 const METAL: string = "#c3c7cc";
 const GRIP: string = "#24272c";
+
+/** Room under the bar where the author states none, metres. Authored. */
+const GRIP_ROOM: number = 0.035;
+/** Turn of the heat dial where the author states none, degrees. Authored. */
+const DIAL_TURN: number = 270;
+/** The front end of the bar's level part, ahead of the middle, in sole lengths. */
+const GRIP_FRONT: number = 0.08;
+/** How far the body reaches behind the middle, in sole lengths. */
+const BODY_BACK: number = 0.46;
 
 /**
  * The pointed plan of the sole from its square heel to its nose: shares of the
@@ -55,13 +66,14 @@ export function createClothesIron(
   const shoulder = sum<Dimension>(sole, body);
   const bar = sum<Dimension>(shoulder, rise);
   const heel = scaled(-1, halfLength);
-  const heelWidth = scaled(0.72, width);
+  const heelWidth = quantity<Dimension>("heelWidth");
+  const buttonPlace = quantity<Dimension>("buttonAhead");
   const heelHeight = sum<Dimension>(sum<Dimension>(body, rise), radius);
   const heelCrown = scaled(0.25, heelHeight);
   const heelDepth = scaled(0.05, length);
-  const gripFront = scaled(0.08, length);
+  const gripFront = scaled(GRIP_FRONT, length);
   const foot = scaled(0.17, length);
-  const dialPlace = scaled(-0.08, length);
+  const dialPlace = scaled(-1, quantity<Dimension>("dialBehind"));
   const buttonTop = sum<Dimension>(
     sum<Dimension>(bar, radius),
     scaled(2, travel),
@@ -85,7 +97,7 @@ export function createClothesIron(
     IAutoMovieVector3,
     Dimension
   >[] => {
-    const back = scaled(-0.46, length);
+    const back = scaled(-BODY_BACK, length);
     const place = (along: number) =>
       sum<Dimension>(back, scaled(along * long, length));
     return [
@@ -111,7 +123,21 @@ export function createClothesIron(
       family: "ironingSet",
       units: IRONING_SET_UNITS,
       seed,
-      fixed,
+      fixed: {
+        ...fixed,
+        gripRoom: fixed.gripRoom ?? GRIP_ROOM,
+        dialTurn: fixed.dialTurn ?? DIAL_TURN,
+      },
+      laws: openLaws<Dimension>(fixed, {
+        heelWidth: scaled(0.72, width),
+        buttonAhead: scaled(0.05, length),
+        dialBehind: scaled(0.08, length),
+      }),
+      limits: statedLimits<Dimension>(fixed, IRONING_SET_UNITS, {
+        heelWidth: "The heel plate has a positive width.",
+        buttonAhead: "The button stands ahead of the sole's middle.",
+        dialBehind: "The dial stands behind the sole's middle.",
+      }),
       choices: {
         kind: {
           value: "clothesIron",
@@ -127,6 +153,8 @@ export function createClothesIron(
                 dialDiameter: "The dial has a positive diameter.",
                 buttonDiameter: "The button has a positive diameter.",
                 buttonTravel: "The button is pressed a positive distance.",
+                gripRoom: "Fingers need room under the bar.",
+                dialTurn: "The dial turns.",
                 mass: "The iron has a positive mass.",
               }),
             },
@@ -134,10 +162,17 @@ export function createClothesIron(
           },
         },
       },
+      // Each row divides the height under the bar or places a control along the
+      // iron's length and width.
       constraints: [
         {
-          terms: { handleHeight: 1, handleDiameter: -0.5, dialDiameter: -0.25 },
-          minimum: 0.035,
+          terms: {
+            handleHeight: 1,
+            handleDiameter: -0.5,
+            dialDiameter: -0.25,
+            gripRoom: -1,
+          },
+          minimum: 0,
           reason: "Fingers need room between the handle and the dial.",
         },
         {
@@ -146,12 +181,30 @@ export function createClothesIron(
           reason: "The dial sits on the body.",
         },
         {
+          terms: { soleLength: BODY_BACK, dialBehind: -1, dialDiameter: -0.5 },
+          minimum: 0,
+          reason: "The dial sits on the body.",
+        },
+        {
+          terms: { soleLength: GRIP_FRONT, buttonAhead: -1, buttonDiameter: -0.5 },
+          minimum: 0,
+          reason: "The button stands on the level part of the bar.",
+        },
+        {
+          terms: { soleWidth: 1, heelWidth: -1 },
+          minimum: 0,
+          reason: "The heel plate is no wider than the sole it stands on.",
+        },
+        {
           terms: { handleDiameter: 1, buttonDiameter: -1 },
           minimum: 0,
           reason: "The button stands in the handle's bar.",
         },
       ],
     },
+    relations: [
+      { type: "apart", things: ["dialKnob"], from: ["handle", "heelPlate"] },
+    ],
     parts: [
       {
         id: "soleplate",
@@ -255,7 +308,7 @@ export function createClothesIron(
         child: { part: "heelPlate", align: { y: "min", z: "min" } },
       },
       {
-        parent: { part: null, offset: { y: bar, z: scaled(0.05, length) } },
+        parent: { part: null, offset: { y: bar, z: buttonPlace } },
         child: { part: "button", align: { y: "min" } },
       },
       {
@@ -273,7 +326,7 @@ export function createClothesIron(
         kind: "button",
         at: {
           part: null,
-          offset: { y: buttonTop, z: scaled(0.05, length) },
+          offset: { y: buttonTop, z: buttonPlace },
         },
         travel,
         carries: ["button"],
@@ -289,7 +342,7 @@ export function createClothesIron(
             z: dialPlace,
           },
         },
-        travel: 270,
+        travel: quantity<Dimension>("dialTurn"),
         grip: "precision",
         aperture: dialDiameter,
         carries: ["dialKnob", "dialMark"],

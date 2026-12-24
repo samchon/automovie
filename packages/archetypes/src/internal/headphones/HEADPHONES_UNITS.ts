@@ -12,6 +12,8 @@ export const HEADPHONES_UNITS: Readonly<
   bandHeight: "m",
   bandThickness: "m",
   stretch: "m",
+  padThickness: "m",
+  crownPad: "m",
   swivel: "degrees",
   mass: "kg",
 };

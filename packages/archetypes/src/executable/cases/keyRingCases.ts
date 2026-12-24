@@ -25,6 +25,22 @@ const refusal = (changes: Changes, reason: string): IArchetypeCase => ({
   refused: reason,
 });
 
+/** Two long keys of an author's own, short in the bow, each size stated. */
+const OWN = {
+  ringDiameter: 0.035,
+  wireDiameter: 0.0018,
+  keyLength: 0.07,
+  keyWidth: 0.026,
+  keyThickness: 0.0022,
+  bowLength: 0.02,
+  holeDiameter: 0.007,
+  holeSetback: 0.003,
+  bladeWidth: 0.008,
+  keyStep: 30,
+  swingTravel: 45,
+  keyCount: 2,
+  mass: 0.03,
+} as const;
 /** From the wire a key hangs on to the tip of its blade. */
 const LEVER = K.keyLength - 0.08 * K.keyWidth;
 const SWUNG = LEVER * Math.sin((K.swingTravel * Math.PI) / 180);
@@ -120,11 +136,44 @@ export const keyRingCases: Readonly<Record<string, IArchetypeCase>> = {
     "The wire passes the hole of each bow.",
   ),
   "keyRing-more-than-one-turn": refusal(
-    { keyCount: 31 },
+    { keyCount: 19 },
     "The keys share one turn of the ring.",
   ),
   "keyRing-keys-crowded": refusal(
     { keyThickness: 0.004 },
-    "The keys hang side by side on the wire.",
+    "key0Bow enters",
   ),
+  "keyRing-swing-too-wide-for-its-step": refusal(
+    { keyStep: 12 },
+    "key0Bow enters",
+  ),
+  "keyRing-hole-wider-than-bow": refusal(
+    { holeDiameter: 0.021 },
+    "The bow closes round its hole.",
+  ),
+  "keyRing-bow-too-short": refusal(
+    { bowLength: 0.012 },
+    "The bow is long enough for its round corners.",
+  ),
+  "keyRing-own-sizes": {
+    create: () =>
+      AutoMovieArchetypeKeyRing.create({
+        location: { file: "src/executable/cases/keyRingCases.ts", line: 16, column: 3 },
+        ...OWN,
+      }),
+    state: travelEndState({ key0: "travel", key1: "travel" }),
+    promises: [
+      {
+        name: "the blade's tip is the key's length less the metal behind its hole from the wire",
+        read: { type: "distance", from: { site: "key0" }, to: { site: "keyBlade" } },
+        equals: OWN.keyLength - OWN.holeSetback,
+      },
+      apart(0),
+      {
+        name: "the pinch is as long as the solid of the bow",
+        read: { type: "size", site: "keyBow", of: "length" },
+        equals: OWN.bowLength - OWN.holeSetback - OWN.holeDiameter,
+      },
+    ],
+  },
 };

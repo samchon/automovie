@@ -53,7 +53,8 @@ export namespace AutoMovieArchetypeIroningSet {
    * - `boardTop`, `taperedNose`: the board's ironing faces.
    * - `ironRest`: the plate the iron is set on.
    * - `boardHeight`: lowers the board from its stated height, in metres, until
-   *   the legs lie folded under it.
+   *   the legs lie folded under it. No catch holds it: it stands where a motion
+   *   puts it.
    * - `outerFrame`, `innerFrame`: the crossed legs, which follow the board.
    */
   export type Affordance =
@@ -95,7 +96,8 @@ export namespace AutoMovieArchetypeIroningSet {
     | "mass";
 
   /**
-   * Every measurement of either kind:
+   * Every measurement of either kind. Those after `mass` may be left out and
+   * then take an authored default or follow the others by authored shares:
    *
    * - `soleLength`, `soleWidth`, `soleThickness`, `bodyHeight`: the iron.
    * - `handleHeight`, `handleDiameter`: the bar above the body and its girth.
@@ -104,8 +106,33 @@ export namespace AutoMovieArchetypeIroningSet {
    * - `boardLength`, `boardWidth`, `boardThickness`, `noseLength`: the top.
    * - `legDiameter`, `restLength`: the leg tubes and the iron rest.
    * - `mass`: the whole object.
+   * - `heelWidth`: the iron's heel plate, metres.
+   * - `buttonAhead`, `dialBehind`: the button's place ahead of the sole's middle
+   *   and the dial's behind it, metres.
+   * - `gripRoom`: the room under the bar over the dial that fingers need, metres.
+   * - `dialTurn`: the heat dial's whole turn, degrees.
+   * - `noseWidth`, `restWidth`: the board's narrow end and the iron rest, metres.
+   * - `rearFoot`, `frontFoot`: the feet's distances behind and ahead of the
+   *   board's middle, metres.
+   * - `outerFrameWidth`, `innerFrameWidth`: between the middles of each frame's
+   *   two legs, metres.
+   *
+   * Neither heat nor steam is part of the model.
    */
-  export type Dimension = IronDimension | BoardDimension;
+  export type Dimension =
+    | IronDimension
+    | BoardDimension
+    | "heelWidth"
+    | "buttonAhead"
+    | "dialBehind"
+    | "gripRoom"
+    | "dialTurn"
+    | "noseWidth"
+    | "restWidth"
+    | "rearFoot"
+    | "frontFoot"
+    | "outerFrameWidth"
+    | "innerFrameWidth";
 
   /** Every measurement's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -144,12 +171,34 @@ export namespace AutoMovieArchetypeIroningSet {
   export interface IIronParams extends IShared, Record<IronDimension, number> {
     /** Selects the iron. */
     kind: "clothesIron";
+    /** The heel plate's width; 0.72 of `soleWidth` when left out. */
+    heelWidth?: number;
+    /** The button ahead of the middle; 0.05 of `soleLength` when left out. */
+    buttonAhead?: number;
+    /** The dial behind the middle; 0.08 of `soleLength` when left out. */
+    dialBehind?: number;
+    /** Finger room between the bar and the dial; 0.035 m when left out. */
+    gripRoom?: number;
+    /** The dial's turn; 270 degrees when left out. */
+    dialTurn?: number;
   }
 
   /** The board's parameters. */
   export interface IBoardParams extends IShared, Record<BoardDimension, number> {
     /** Selects the board. */
     kind: "ironingBoard";
+    /** The narrow end's width; 0.4 of `boardWidth` when left out. */
+    noseWidth?: number;
+    /** The iron rest's width; 0.6 of `boardWidth` when left out. */
+    restWidth?: number;
+    /** The rear feet behind the middle; 0.44 of `boardLength` when left out. */
+    rearFoot?: number;
+    /** The front feet ahead of the middle; 0.16 of `boardLength` when left out. */
+    frontFoot?: number;
+    /** Between the outer legs; 0.68 of `boardWidth` when left out. */
+    outerFrameWidth?: number;
+    /** Between the inner legs; 0.48 of `boardWidth` when left out. */
+    innerFrameWidth?: number;
   }
 
   /** Either kind's parameters. */

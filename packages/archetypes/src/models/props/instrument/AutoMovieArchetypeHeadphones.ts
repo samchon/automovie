@@ -61,10 +61,11 @@ export namespace AutoMovieArchetypeHeadphones {
    * In metres: `width` is the room between the two ear pads as worn, `bandHeight`
    * the rise from the top of the cups to the band's middle line, `bandThickness`
    * the band's radius and `stretch` how far the band slides up. `cupDepth` does
-   * not count the pad, which is a quarter of `cupDiameter` thick. `swivel` is in
-   * degrees and `mass` in kilograms.
+   * not count the pad. `swivel` is in degrees and `mass` in kilograms.
+   *
+   * The band keeps its shape: it neither widens over a head nor presses on it.
    */
-  export type Dimension =
+  export type AuthoredDimension =
     | "width"
     | "cupDiameter"
     | "cupDepth"
@@ -74,8 +75,15 @@ export namespace AutoMovieArchetypeHeadphones {
     | "swivel"
     | "mass";
 
+  /**
+   * What the author measures, and two sizes that follow by authored shares where
+   * they are left out, metres: an ear pad's thickness (`padThickness`) and the
+   * radius of the padding round the band's top (`crownPad`).
+   */
+  export type Dimension = AuthoredDimension | "padThickness" | "crownPad";
+
   /** Kind, source location, optional scene ID and the authored dimensions. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams extends Record<AuthoredDimension, number> {
     /** Selects the form of the pads. */
     kind: Kind;
 
@@ -84,6 +92,10 @@ export namespace AutoMovieArchetypeHeadphones {
 
     /** Scene object ID, defaulting to `headphones`. */
     id?: string;
+    /** An ear pad's thickness; a quarter of `cupDiameter` when left out. */
+    padThickness?: number;
+    /** Radius of the band's padding; 1.5 of `bandThickness` when left out. */
+    crownPad?: number;
   }
 
   /** Every measurement's unit. */
@@ -100,7 +112,7 @@ export namespace AutoMovieArchetypeHeadphones {
    * measured pair. No product was measured for it.
    */
   export const REFERENCE: Readonly<
-    Record<Kind, Readonly<Record<Dimension, number>>>
+    Record<Kind, Readonly<Record<AuthoredDimension, number>>>
   > = {
     overEar: {
       width: 0.15,

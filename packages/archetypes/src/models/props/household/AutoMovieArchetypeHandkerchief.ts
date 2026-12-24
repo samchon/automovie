@@ -15,7 +15,9 @@ export namespace AutoMovieArchetypeHandkerchief {
    *
    * A `folded` handkerchief is folded in half three times, so that eight layers
    * lie a quarter of the side wide along `X` and half the side deep along `Z`,
-   * the first fold toward `-Z` and the free edges toward `+Z`. A `draped` one
+   * the first fold toward `-Z` and the free edges toward `+Z`. It is a stiff
+   * packet that does not unfold: open it by changing to the other state while
+   * the hands hide it. A `draped` one
    * is opened flat at its full side as the one part `panel`; how it hangs from
    * what holds it is the engine's work, which reads that part and the
    * dimensions `width`, `length`, `thickness` and `arealMass`.

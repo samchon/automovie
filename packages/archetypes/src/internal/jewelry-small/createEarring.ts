@@ -11,7 +11,13 @@ import { JEWELRY_UNITS } from "./JEWELRY_UNITS";
 /** Colour and finish of the wire. */
 const GOLD = { color: "#d4af37", surface: "steel" } as const;
 
-/** A hoop with a stone on a drop, upright on the stone as it hangs in an ear. */
+/** Swing of the drop to either side where the author states none, degrees. */
+const SWING: number = 60;
+
+/**
+ * A hoop with a stone on a drop, upright on the stone as it hangs in an ear. The
+ * drop swings fore and aft about the hoop's wire at its lowest point.
+ */
 export function createEarring(
   params: AutoMovieArchetypeJewelrySmall.IEarringParams,
   seed?: number,
@@ -34,7 +40,7 @@ export function createEarring(
       family: "jewelrySmall",
       units: JEWELRY_UNITS,
       seed,
-      fixed: params,
+      fixed: { ...params, swing: params.swing ?? SWING },
       choices: { kind: { value: "earring", options: JEWELRY_LIMITS } },
       constraints: [
         {
@@ -85,6 +91,21 @@ export function createEarring(
       {
         parent: { part: null, offset: { y: centre }, turn: { x: 90 } },
         child: { part: "hoop" },
+      },
+    ],
+    joints: [
+      {
+        id: "dropSwing",
+        kind: "hinge",
+        at: {
+          part: null,
+          offset: { y: foot },
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        travel: quantity("swing"),
+        reverse: quantity("swing"),
+        carries: ["stone", "drop"],
+        rides: null,
       },
     ],
     sites: [
