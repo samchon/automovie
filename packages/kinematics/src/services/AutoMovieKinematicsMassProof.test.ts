@@ -14,6 +14,8 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { boundMassVariation } from "../internal/mass-movement/boundMassVariation";
+import { listMassParts } from "../internal/mass-movement/listMassParts";
 import { EXCAVATOR_DIGS_STAGING } from "../internal/test/EXCAVATOR_DIGS_STAGING";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { cutStaged } from "../internal/test/cutStaged";
@@ -21,6 +23,7 @@ import { readStaged } from "../internal/test/readStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { relateBodies } from "../internal/test/relateBodies";
 import { AutoMovieKinematicsContactReading } from "./AutoMovieKinematicsContactReading";
+import { AutoMovieKinematicsFrameVariation } from "./AutoMovieKinematicsFrameVariation";
 import { AutoMovieKinematicsMassProof } from "./AutoMovieKinematicsMassProof";
 import { AutoMovieKinematicsMassSupport } from "./AutoMovieKinematicsMassSupport";
 import { AutoMovieKinematicsTreeSweep } from "./AutoMovieKinematicsTreeSweep";
@@ -320,6 +323,37 @@ describe("Support over an interval", (): void => {
     const least = missed.reduce((a, b) => (b.reserve < a.reserve ? b : a));
     assert.ok(least.reserve <= -0.3 * size + 1e-9 * size && least.reserve >= -0.301 * size - 1e-9 * size);
     assert.ok(Math.abs(least.worst - end / 2) <= 0.1 * end);
+  });
+
+  test("a part that is asked alone is cut no finer than the whole phase", (): void => {
+    const end: number = 2;
+    const weight: number = 20 * 9.81;
+    const applied = [{
+      statement: 0, moment: null, at: curve("place", [[0], [1], [0]], end),
+      force: curve("place", [[0, (2.4 * weight) / end, (-2.4 * weight) / end ** 2], [0], [0]], end),
+    }];
+    const passes: number = (end / 2) * (1 - Math.SQRT1_2);
+    const within = { start: passes - 0.003, end: passes + 0.002 };
+    const reserves = acceptStaged(AutoMovieKinematicsMassProof.prove({
+      ...stand(chain([{ mass: point(20, { x: 0, y: 0.5, z: 0 }) }], 0.3, 0.8), [], end), applied, border: 0, within,
+    }));
+    assert.deepEqual([reserves[0]!.interval.start, reserves.at(-1)!.interval.end], [within.start, within.end]);
+    const missed = reserves.filter(({ reserve }) => reserve < 0);
+    assert.ok(missed[0]!.interval.start <= passes + 1e-9 && missed[0]!.interval.start >= passes - end / 4096);
+    for (const { interval } of reserves) assert.ok(interval.end - interval.start > end / 8192);
+  });
+
+  test("one walk along the links gives each part the bounds of its own frame", (): void => {
+    for (let seed: number = 1; seed <= 12; ++seed) {
+      const { staging, pieces, bodies, schedule } = draw(seed, 1);
+      const { end } = schedule.phases[0]!.interval;
+      const interval = { start: 0.25 * end, end: 0.5 * end };
+      const parts = acceptStaged(listMassParts(staging, bodies));
+      const alone = parts.map(({ body, link, at }) => acceptStaged(AutoMovieKinematicsFrameVariation.bound({
+        staging, pieces, interval, in: null, frame: { type: "fixed", body, link, site: -1, transform: at },
+      })));
+      assert.deepEqual(acceptStaged(boundMassVariation(staging, pieces, parts, interval)), alone);
+    }
   });
 
   test("a force from outside moves the place that is pressed by its moment over the weight", (): void => {

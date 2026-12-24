@@ -69,7 +69,7 @@ interface IStretch {
  * between the ends is not bounded.
  */
 export function proveMassSupport(
-  { staging, schedule, pieces, bodies, phase, applied, tolerance, enough = Infinity, border }: AutoMovieKinematicsMassProof.IProps,
+  { staging, schedule, pieces, bodies, phase, within, applied, tolerance, enough = Infinity, border }: AutoMovieKinematicsMassProof.IProps,
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsMassProof.IReserve[]> {
   const { interval } = schedule.phases[phase]!;
   const { gravity } = staging.staging;
@@ -105,7 +105,7 @@ export function proveMassSupport(
   const more: readonly (IAutoMovieStagedCurve | null | undefined)[] = [
     ...applied.flatMap(({ force, moment, at }) => [force, moment, at]), ...contacts.flatMap(({ moves }) => [moves?.place, moves?.attitude]),
   ];
-  const knots: readonly number[] = listMovementKnots(staging, pieces, bodies, more.filter((curve) => !!curve), interval);
+  const knots: readonly number[] = listMovementKnots(staging, pieces, bodies, more.filter((curve) => !!curve), within ?? interval);
   for (const [index, end] of knots.slice(1).entries()) {
     const whole: IAutoMovieMotionInterval = { start: knots[index]!, end };
     const opened: IAutoMovieStagingResult<IMassReading> = look(whole, whole.start);
@@ -153,16 +153,19 @@ export function proveMassSupport(
           answer(at, least + loss, ends, "proof");
           continue;
         }
-        if (loss < Infinity && divided(ends) === false) {
-          const proved: IAutoMovieStagingResult<number> = proveMassLoads(bearing, controls, about, force, moment);
+        // No second between the ends has more than an end and all that the load can change from there.
+        const below = (line: number): boolean => [first, last].some((load, order): boolean => {
+          const gain: number = loss + leave(() => load);
+          return ends[order] === -Infinity ? gain <= tolerance : ends[order]! + gain < line;
+        });
+        if (loss < Infinity && divided(ends) === false && (border === undefined || least >= border || below(border))) {
+          const near: boolean = loss + leave(() => first) <= tolerance;
+          // With less than this the stretch is halved, so the search ends at the first load that has less.
+          const needed: number = border !== undefined && least >= border ? border : near ? -Infinity : Math.min(border === undefined ? enough : Infinity, least - tolerance);
+          const proved: IAutoMovieStagingResult<number> = proveMassLoads(bearing, opens.value <= closes.value ? controls : controls.slice().reverse(), about, force, moment, needed);
           if (!proved.success) return proved;
-          const known: boolean = proved.value === least || least - proved.value <= tolerance || loss + leave(() => first) <= tolerance;
-          // No second between the ends has more than an end and all that the load can change from there.
-          const below = (line: number): boolean => [first, last].some((load, order): boolean => {
-            const gain: number = loss + leave(() => load);
-            return ends[order] === -Infinity ? gain <= tolerance : ends[order]! + gain < line;
-          });
-          if (border === undefined ? proved.value >= enough || known : least < border ? known && below(border) : proved.value >= border) {
+          const known: boolean = proved.value === least || least - proved.value <= tolerance || near;
+          if (border === undefined ? proved.value >= enough || known : least < border ? known : proved.value >= border) {
             answer(at, proved.value, ends, "proof");
             continue;
           }

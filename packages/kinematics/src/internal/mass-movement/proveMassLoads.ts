@@ -14,6 +14,8 @@ import type { IMassLoad } from "./IMassLoad";
  * holds for the hull of the loads when it holds at each of them. A ball lies in the hull
  * of the six points at `sqrt(3)` times its size on the axes, and a pair out of two balls
  * is the middle of twice each. So each load is asked at twelve places around it.
+ *
+ * @param needed Metres below which the exact reserve is of no use. The first one below it ends the search and is given.
  */
 export function proveMassLoads(
   { read }: IBearingReader,
@@ -21,6 +23,7 @@ export function proveMassLoads(
   about: Vector,
   force: number,
   moment: number,
+  needed: number = -Infinity,
 ): IAutoMovieStagingResult<number> {
   const push: number = 2 * Math.sqrt(3) * force;
   const turn: number = 2 * Math.sqrt(3) * moment;
@@ -30,6 +33,7 @@ export function proveMassLoads(
       const reserve: IAutoMovieStagingResult<number> = read(near, about);
       if (!reserve.success || reserve.value === -Infinity) return reserve;
       least = Math.min(least, reserve.value);
+      if (least < needed) return { success: true, value: least };
     }
   return { success: true, value: least };
 }

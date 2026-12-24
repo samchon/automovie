@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPart,
-  IAutoMovieResolvedPhase,
   IAutoMovieStagingOpponent,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
@@ -79,8 +78,7 @@ export function readSupports(props: AutoMovieKinematicsBaseChecking.IProps): IAu
       // A part is named as soon as one second of it fails, so where the fault begins and ends is found in a second look.
       const parts: readonly IReserve[] = reserves.value.flatMap((one: IReserve): readonly IReserve[] => {
         if (one.reserve >= -near) return [one];
-        const phases: readonly IAutoMovieResolvedPhase[] = schedule.phases.map((own, index: number): IAutoMovieResolvedPhase => (index === phase ? { ...own, interval: one.interval } : own));
-        const again = AutoMovieKinematicsMassProof.prove({ staging, schedule: { ...schedule, phases }, pieces, bodies, phase, applied: [], tolerance: near, border: -near });
+        const again = AutoMovieKinematicsMassProof.prove({ staging, schedule, pieces, bodies, phase, within: one.interval, applied: [], tolerance: near, border: -near });
         return again.success ? again.value : [one];
       });
       for (const window of windows)

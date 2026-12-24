@@ -10,10 +10,16 @@ const WAYS: readonly (readonly number[])[] = [[1], [1, 1], [1, 2, 1], [1, 3, 3, 
  * a bound.
  */
 export function multiplyVariation(first: Float64Array, second: Float64Array): Float64Array {
-  return Float64Array.from(WAYS, (ways: readonly number[], order: number): number =>
-    ways.reduce((sum: number, count: number, j: number): number => {
-      const [a, b]: readonly [number, number] = [first[j]!, second[order - j]!];
-      return a === 0 || b === 0 ? sum : sum + count * a * b;
-    }, 0),
-  );
+  const product: Float64Array = new Float64Array(WAYS.length);
+  for (let order: number = 0; order < WAYS.length; ++order) {
+    const ways: readonly number[] = WAYS[order]!;
+    let sum: number = 0;
+    for (let j: number = 0; j <= order; ++j) {
+      const a: number = first[j]!;
+      const b: number = second[order - j]!;
+      if (a !== 0 && b !== 0) sum += ways[j]! * a * b;
+    }
+    product[order] = sum;
+  }
+  return product;
 }

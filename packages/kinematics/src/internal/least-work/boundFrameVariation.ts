@@ -12,7 +12,7 @@ import type { IRateGround } from "./IRateGround";
 import { frameLeaves } from "./frameLeaves";
 import { frameRates } from "./frameRates";
 import { frameWay } from "./frameWay";
-import { refuseLeastWork } from "./refuseLeastWork";
+import { refuseFrameVariation } from "./refuseFrameVariation";
 import { sharedLinks } from "./sharedLinks";
 import { viewOrigin } from "./viewOrigin";
 import { viewRates } from "./viewRates";
@@ -24,13 +24,7 @@ import { viewRates } from "./viewRates";
 export function boundFrameVariation(props: AutoMovieKinematicsFrameVariation.IProps): IAutoMovieStagingResult<AutoMovieKinematicsFrameVariation.IVariation> {
   const found: AutoMovieKinematicsFrameVariation.IVariation | string = bothWays(props);
   if (typeof found !== "string") return { success: true, value: found };
-  return refuseLeastWork("AutoMovieKinematicsFrameVariation.bound", {
-    kind: "unsupported",
-    value: `${props.interval.start} to ${props.interval.end} s`,
-    expected: "Two frames that joints carry, and an interval inside one piece of every curve above them",
-    reason: found,
-    fix: "Give the curves of every body above both frames, and cut the interval at their knots.",
-  });
+  return refuseFrameVariation(props.interval, found);
 }
 
 function bothWays({

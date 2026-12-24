@@ -28,6 +28,12 @@ export namespace AutoMovieKinematicsMassProof {
     /** Number of the phase. */
     readonly phase: number;
 
+    /**
+     * Seconds of the phase that are asked. Absent, all of it. The shortest part that is
+     * still cut remains the same part of the whole phase.
+     */
+    readonly within?: IAutoMovieMotionInterval;
+
     /** Forces and moments on the bodies from outside other than weight. */
     readonly applied: readonly AutoMovieKinematicsMassMovement.IApplied[];
 
