@@ -60,6 +60,7 @@ import { habitCases } from "./habitCases";
 import { handlingCases } from "./handlingCases";
 import { headGestureCases } from "./headGestureCases";
 import { helpCases } from "./helpCases";
+import { highJumpCases } from "./highJumpCases";
 import { householdCases } from "./householdCases";
 import { houseworkCases } from "./houseworkCases";
 import { idleCases } from "./idleCases";
@@ -101,6 +102,7 @@ import { selfTouchCases } from "./selfTouchCases";
 import { serviceCases } from "./serviceCases";
 import { showcaseCases } from "./showcaseCases";
 import { signalCases } from "./signalCases";
+import { signCases } from "./signCases";
 import { signGameCases } from "./signGameCases";
 import { songCases } from "./songCases";
 import { swimCases } from "./swimCases";
@@ -127,11 +129,11 @@ import { wornCases } from "./wornCases";
 export function listStagedCases(): readonly IStagedCase[] {
   return [
     ...reachCases(), ...affordanceCases(), ...groupCases(), ...variationCases(), ...lineWalkCases(), ...jumpCases(), ...gazeCases(), ...oculomotorCases(), ...headGestureCases(), ...facialCases(), ...oralHabitCases(),
-    ...voiceCases(), ...coSpeechCases(), ...emblemCases(), ...greetingCases(), ...feelingCases(), ...applauseCases(), ...signalCases(),
+    ...voiceCases(), ...coSpeechCases(), ...emblemCases(), ...greetingCases(), ...feelingCases(), ...applauseCases(), ...signCases(), ...signalCases(),
     ...idleCases(), ...loungeCases(), ...restlessCases(), ...selfTouchCases(), ...emoteCases(), ...walkingStyleCases(),
     ...drillCases(), ...oneLegCases(), ...plyometricCases(), ...kneelCases(), ...reactionCases(),
     ...floorCases(), ...floorGaitCases(), ...floorRollCases(), ...climbCases(), ...ledgeCases(), ...bedRestCases(),
-    ...activityCases(), ...aerialCases(), ...archeryCases(), ...cannonCases(), ...crossbowCases(), ...firearmCases(), ...gymnasticsCases(), ...rifleCases(), ...swimCases(), ...tumblingCases(), ...weaponCases(),
+    ...activityCases(), ...aerialCases(), ...archeryCases(), ...cannonCases(), ...crossbowCases(), ...firearmCases(), ...gymnasticsCases(), ...highJumpCases(), ...rifleCases(), ...swimCases(), ...tumblingCases(), ...weaponCases(),
     ...cabinCases(), ...carCases(), ...luggageCases(), ...pushedCases(), ...transitCases(), ...wheelchairCases(),
     ...caneCases(), ...leadCases(), ...ridingCases(), ...besideVehicleCases(),
     ...bedCases(), ...craftCases(), ...householdCases(), ...houseworkCases(), ...utensilCases(), ...kitchenCases(), ...logisticsCases(), ...medicalCases(), ...officeCases(), ...outdoorCases(),
