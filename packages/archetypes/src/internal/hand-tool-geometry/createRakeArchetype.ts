@@ -3,7 +3,9 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeRake } from "../../models/props/tool/AutoMovieArchetypeRake";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { authoredLimit } from "../authored-measures/authoredLimit";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
+import { foreignSizes } from "../authored-measures/foreignSizes";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -12,6 +14,7 @@ import { touching } from "../contact-surfaces/touching";
 import { combOutline } from "../device-parts/combOutline";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { sectionBar } from "../device-parts/sectionBar";
+import { RAKE_FORMS } from "./RAKE_FORMS";
 import { RAKE_UNITS } from "./RAKE_UNITS";
 
 type Dimension = AutoMovieArchetypeRake.Dimension;
@@ -36,16 +39,26 @@ const REFERENCE: Readonly<
 };
 
 /**
- * A garden rake or a hoe: a crosswise head on a long handle, the tines or the
- * blade toward `+Z`. A rake lies level on its tines. A hoe's blade falls from
- * the head to its edge on the ground, so its head stands higher.
+ * A crosswise head on a long handle, its tines or its blade toward `+Z`. A head
+ * of tines lies level on them. A blade falls from the head to its edge on the
+ * ground, so its head stands higher.
  */
 export function createRakeArchetype(
   params: AutoMovieArchetypeRake.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeRake.Affordance, Dimension> {
-  const kind: AutoMovieArchetypeRake.Kind = params.kind;
-  const hoe: boolean = kind === "hoe";
+  const form = params.form ?? RAKE_FORMS[params.kind];
+  const bladed: boolean = form.head === "blade";
+  const own: readonly Dimension[] = [
+    "length",
+    "width",
+    "headSize",
+    "reach",
+    "thickness",
+    "handleDiameter",
+    "mass",
+    ...(bladed ? (["bladeHeight"] as const) : []),
+  ];
   const width = quantity<Dimension>("width");
   const headSize = quantity<Dimension>("headSize");
   const reach = quantity<Dimension>("reach");
@@ -58,8 +71,8 @@ export function createRakeArchetype(
   return {
     type: "model",
     location: params.location,
-    id: params.id ?? kind,
-    name: hoe ? "a hoe" : "a garden rake",
+    id: params.id ?? params.kind ?? "ground-tool",
+    name: form.name,
     draw: withReference<Dimension>(
       {
         family: "rake",
@@ -67,23 +80,31 @@ export function createRakeArchetype(
         seed,
         fixed: params,
         limits: {
+          ...(params.form === undefined
+            ? {}
+            : authoredLimits<Dimension>(
+                RAKE_UNITS,
+                Object.fromEntries(
+                  own.map((id) => [id, `${form.name} has a stated ${id}.`]),
+                ),
+              )),
           length: {
             ...authoredLimit<Dimension>(
               "m",
               "Supply overall tool length above the head in metres.",
             ),
-            minimum: hoe ? "bladeHeight" : "headSize",
+            minimum: bladed ? "bladeHeight" : "headSize",
           },
           width: authoredLimit("m", "Supply head width in metres."),
           mass: authoredLimit("kg", "Supply complete tool mass in kilograms."),
         },
         // Each row orders sizes of one profile.
-        constraints: hoe
+        constraints: bladed
           ? [
               {
                 terms: { bladeHeight: 1, headSize: -1 },
                 minimum: 0,
-                reason: "The hoe's blade reaches below its head.",
+                reason: "The blade reaches below its head.",
               },
             ]
           : [
@@ -93,11 +114,9 @@ export function createRakeArchetype(
                 reason: "The tines are set in the head bar.",
               },
             ],
-        choices: {
-          kind: { value: kind, options: { rake: {}, hoe: {} } },
-        },
+        choices: { parts: foreignSizes<Dimension>(RAKE_UNITS, own) },
       },
-      REFERENCE[kind],
+      params.form === undefined ? REFERENCE[params.kind] : {},
     ),
     parts: [
       {
@@ -107,7 +126,7 @@ export function createRakeArchetype(
         density: MATERIAL_DENSITIES.steel,
       },
       {
-        ...(hoe
+        ...(bladed
           ? sectionBar<Dimension>(
               "tines",
               [
@@ -140,12 +159,12 @@ export function createRakeArchetype(
       {
         parent: {
           part: null,
-          offset: { y: hoe ? difference(bladeHeight, headSize) : 0 },
+          offset: { y: bladed ? difference(bladeHeight, headSize) : 0 },
         },
         child: { part: "head", align: { y: "min" } },
       },
       {
-        parent: hoe
+        parent: bladed
           ? { part: null, offset: { z: front } }
           : {
               part: null,
@@ -162,7 +181,7 @@ export function createRakeArchetype(
         direction: "normal",
         at: {
           part: null,
-          offset: { y: hoe ? 0 : sheet, z: sum(front, reach) },
+          offset: { y: bladed ? 0 : sheet, z: sum(front, reach) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         width,
@@ -188,7 +207,7 @@ export function createRakeArchetype(
     physics: { mass: quantity("mass"), material: "steel" },
   };
 }
-/** A rake's tines when its author states none, and a gap as wide as this many of them. */
+/** A head's tines when its author states none, and a gap as wide as this many of them. */
 const TINES: number = 14;
 
 const GAP: number = 3;

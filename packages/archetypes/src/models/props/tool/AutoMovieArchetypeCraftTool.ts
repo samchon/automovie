@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { CRAFT_TOOL_FORMS } from "../../../internal/hand-tool-geometry/CRAFT_TOOL_FORMS";
 import { CRAFT_TOOL_KINDS } from "../../../internal/hand-tool-geometry/CRAFT_TOOL_KINDS";
 import { createCraftTool } from "../../../internal/hand-tool-geometry/createCraftTool";
 
@@ -10,8 +11,8 @@ import { createCraftTool } from "../../../internal/hand-tool-geometry/createCraf
 export namespace AutoMovieArchetypeCraftTool {
   /**
    * A slender hand tool worked by its tip: an artist's paintbrush, a
-   * conductor's baton, a sewing needle, a knitting needle or a sculptor's loop
-   * tool.
+   * conductor's baton, a sewing needle, a knitting needle, a sculptor's loop
+   * tool, or another one stated by its parts.
    *
    * The tool runs along `+Z` from its butt at the origin to its tip at its
    * length. `grip` is where the hand holds it, a power grip round a baton's butt
@@ -22,7 +23,8 @@ export namespace AutoMovieArchetypeCraftTool {
    * sits, the surface the other needle's tip enters, facing `+Y`; `eye` is where
    * a sewing needle's thread passes.
    *
-   * @param params The kind, the optional scene id and the author's own sizes.
+   * @param params The kind or the parts, the optional scene id and the author's own
+   *   sizes.
    * @returns The tool and its contacts in metres.
    */
   export function create(
@@ -53,23 +55,78 @@ export namespace AutoMovieArchetypeCraftTool {
   /** Every kind. */
   export const KINDS: readonly Kind[] = CRAFT_TOOL_KINDS;
 
+  /** The parts of each kind, for an author who changes one of them. */
+  export const FORMS: Readonly<Record<Kind, IForm>> = CRAFT_TOOL_FORMS;
+
+  /** The parts a craft tool has. */
+  export type IForm = IPointedForm | IHeadedForm;
+
+  /** A tool whose shaft narrows to a point, as long as `tipLength`. */
+  export interface IPointedForm extends IShaftForm {
+    end: "point";
+
+    /** Whether a stitch sits on the shaft just behind the point. */
+    stitch: boolean;
+  }
+
+  /**
+   * A tool with something else at its end:
+   *
+   * - `hairs`: a tuft in a metal sleeve, `tipLength` and `ferrule` long.
+   * - `loop`: a level loop of steel wire of the sizes `loop` and `wire`.
+   */
+  export interface IHeadedForm extends IShaftForm {
+    end: "hairs" | "loop";
+
+    /** Never present: a stitch sits behind a point. */
+    stitch?: never;
+  }
+
+  /** What every craft tool has. */
+  interface IShaftForm {
+    /** What the tool is called. */
+    name: string;
+
+    /** What the shaft and its point are made of. */
+    material: "steel" | "wood";
+
+    /**
+     * What is at the butt: nothing, a flattened `eye` that a thread passes, or a
+     * knob of the sizes `knob` and `knobLength`.
+     */
+    butt: "plain" | "eye" | IKnob;
+
+    /** How the hand holds it. */
+    grip: "power" | "precision";
+  }
+
+  /** A knob round the butt. */
+  export interface IKnob {
+    /** What it is made of. */
+    material: "wood" | "cork";
+
+    /** Whether the hand closes round it, as on a baton's bulb, or round the shaft. */
+    held: boolean;
+  }
+
   /**
    * The affordance ids. The tool runs along `+Z` from its butt at the origin to
    * its tip at its `length`:
    *
    * - `grip`: the held run from the butt, framed at its middle with `+Y` down and
-   *   `+X` along `+Z`: a power grip on a baton or a precision grip on the others,
-   *   `grip` long. The hand closes round the shaft's diameter, or a bulb's.
+   *   `+X` along `+Z`: a power grip on a baton or a precision grip on the other
+   *   kinds, `grip` long. The hand closes round the shaft's diameter, or a held
+   *   knob's.
    * - `tip`: the working point at the tool's end, an unrotated socket that
    *   touches over a disc of the `tipRadius`: a brush's hairs, a baton's point or
    *   a needle's point. On a loop tool it is the loop's far side, with the
    *   wire's radius.
    * - `stitch`: `stitch` behind a knitting needle's tip, on the shaft's `+Y`
    *   side, where a stitch sits and the other needle's tip enters, an unrotated
-   *   surface as wide as the needle that ends where its point begins. Only a
-   *   knitting needle has it.
+   *   surface as wide as the needle that ends where its point begins. Only a form
+   *   with a `stitch` has it.
    * - `eye`: the middle of a sewing needle's eye, an unrotated socket whose
-   *   thread passes along `Y`. Only a sewing needle has it.
+   *   thread passes along `Y`. Only a form with an eye has it.
    */
   export type Affordance = "grip" | "tip" | "stitch" | "eye";
 
@@ -103,24 +160,44 @@ export namespace AutoMovieArchetypeCraftTool {
     | "loop"
     | "wire";
 
-  /**
-   * Source location, kind, optional scene id and the author's own sizes. A size
-   * left out is the kind's authored one, and a size another kind has is reported.
-   * A baton is a plain stick unless `knob` gives it a bulb, as long as the grip
-   * where `knobLength` is absent.
-   */
-  export interface IParams extends ISize {
-    /** Where the production declares this model. */
-    readonly location?: IAutoMovieCompilerLocation;
+  /** A craft tool by its name or by its own parts. */
+  export type IParams = INamedParams | IFormedParams;
 
+  /**
+   * A tool that has a name. A size left out is the kind's authored one, and a size
+   * of a part the kind lacks is reported. A baton is a plain stick unless `knob`
+   * gives it a bulb, as long as the grip where `knobLength` is absent.
+   */
+  export interface INamedParams extends ISharedParams {
     /** Which tool. */
     kind: Kind;
+
+    /** Never present: the kind says which parts the tool has. */
+    form?: never;
+  }
+
+  /**
+   * A tool by its own parts. Its author states each size the parts need, and one
+   * left out is reported.
+   */
+  export interface IFormedParams extends ISharedParams {
+    /** Never present: the parts are stated instead. */
+    kind?: never;
+
+    /** The parts the tool has. One of {@link FORMS} may stand, with changes. */
+    form: IForm;
+  }
+
+  /** What every craft tool takes. */
+  interface ISharedParams extends ISize {
+    /** Where the production declares this model. */
+    readonly location?: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; the kind when absent. */
     id?: string;
 
     /**
-     * How far the end of a paintbrush's hairs goes aside at the most, metres. The channel
+     * How far the end of the hairs goes aside at the most, metres. The channel
      * `lean` then bends them from -1 to 1, down at 1. Stiff when absent.
      */
     give?: number;

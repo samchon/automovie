@@ -38,7 +38,11 @@ function near(
   );
 }
 
-function build(params: Omit<AutoMovieArchetypeRake.IParams, "location">) {
+function build(
+  params:
+    | Omit<AutoMovieArchetypeRake.INamedParams, "location">
+    | Omit<AutoMovieArchetypeRake.IFormedParams, "location">,
+) {
   const publication = requireArchetypeFixture(
     compiler.model.compile(
       AutoMovieArchetypeRake.create({ location, ...params }),
@@ -224,7 +228,31 @@ describe("AutoMovieArchetypeRake", (): void => {
     );
     assertArchetypeFault(
       AutoMovieArchetypeRake.create({ ...OWN_LONG_TOOL_INPUTS.hoe, bladeHeight: 0.015 }),
-      "The hoe's blade reaches below its head.",
+      "The blade reaches below its head.",
+    );
+  });
+
+  test("builds a tool with no name here from its head, and reports a size it leaves out or has no part for", (): void => {
+    // A wide pusher whose blade reaches the ground.
+    const sizes = {
+      length: 1.3, width: 0.7, headSize: 0.04, reach: 0.05, thickness: 0.004,
+      bladeHeight: 0.3, handleDiameter: 0.035, mass: 2.2,
+    } as const;
+    const form = { name: "a snow pusher", head: "blade" } as const;
+    const { model, reader } = build({ form, ...sizes });
+    assert.equal(model.id, "ground-tool");
+    assert.ok(Math.abs(archetypeExtent(reader, "x", ["tines"]).size - sizes.width) <= 1e-9);
+    assert.ok(Math.abs(archetypeExtent(reader, "y", ["head"]).high - sizes.bladeHeight) <= 1e-9);
+    const { reach: _reach, ...rest } = sizes;
+    assertArchetypeFault(
+      AutoMovieArchetypeRake.create({ location, form, ...rest }),
+      "a snow pusher has a stated reach.",
+    );
+    requireDrawnFaults(
+      compiler.model.compile(
+        AutoMovieArchetypeRake.create({ location, kind: "rake", ...SPEC, bladeHeight: 0.2 }),
+      ),
+      "tines have no blade",
     );
   });
 });

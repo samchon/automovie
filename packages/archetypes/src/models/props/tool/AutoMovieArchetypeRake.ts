@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { RAKE_FORMS } from "../../../internal/hand-tool-geometry/RAKE_FORMS";
 import { RAKE_UNITS } from "../../../internal/hand-tool-geometry/RAKE_UNITS";
 import { createRakeArchetype } from "../../../internal/hand-tool-geometry/createRakeArchetype";
 
@@ -17,7 +18,7 @@ export namespace AutoMovieArchetypeRake {
    * and the tines toward `+Z`; `face` is the line of the tine tips facing `+Z`,
    * and `shaft` the handle the two hands hold.
    *
-   * @param params Scene identity, the kind and dimensions within their bands.
+   * @param params Scene identity, the kind or the parts, and the sizes.
    * @param seed Draws free dimensions within their bands.
    * @returns The admitted model or independent authored input findings.
    */
@@ -45,6 +46,21 @@ export namespace AutoMovieArchetypeRake {
     rake: true,
     hoe: true,
   });
+
+  /** The parts of each kind. */
+  export const FORMS: Readonly<Record<Kind, IForm>> = RAKE_FORMS;
+
+  /** What makes such a tool what it is. */
+  export interface IForm {
+    /** What the tool is called. */
+    name: string;
+
+    /**
+     * What works the ground: level `tines` before the head bar, or a `blade`,
+     * `bladeHeight` high, that falls from the head to its edge.
+     */
+    head: "tines" | "blade";
+  }
 
   /**
    * The affordance ids. The tool stands on its tines or blade with the handle
@@ -75,19 +91,41 @@ export namespace AutoMovieArchetypeRake {
     | "handleDiameter"
     | "mass";
 
-  /** Source location, kind, optional scene id and required positive dimensions. */
-  export interface IParams extends Record<"length" | "width" | "mass", number> {
+  /** A crosswise tool by its name or by its own parts. */
+  export type IParams = INamedParams | IFormedParams;
+
+  /** A rake or a hoe. A size of a part it lacks is reported. */
+  export interface INamedParams extends ISharedParams {
+    /** A rake or a hoe. */
+    kind: Kind;
+
+    /** Never present: the kind says which parts the tool has. */
+    form?: never;
+  }
+
+  /**
+   * A tool by its own parts, such as a squeegee, a snow pusher or a croupier's
+   * rake. Its author states every size its parts need, and one left out is
+   * reported.
+   */
+  export interface IFormedParams extends ISharedParams {
+    /** Never present: the parts are stated instead. */
+    kind?: never;
+
+    /** The parts the tool has. */
+    form: IForm;
+  }
+
+  /** What both take. The defaults named below are those of a rake and a hoe. */
+  interface ISharedParams extends Record<"length" | "width" | "mass", number> {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 
     /** Scene subject id. */
     id?: string;
 
-    /** A rake or a hoe. */
-    kind: Kind;
-
     /**
-     * Tines of a rake, side by side; 14 when absent.
+     * Tines of a head that has them, side by side; 14 when absent.
      *
      * @type uint32
      * @minimum 2

@@ -88,10 +88,10 @@ function ownHammer(change: Partial<AutoMovieArchetypeHammer.IParams>) {
 function ownMop(change: Partial<AutoMovieArchetypeMop.IParams>) {
   return AutoMovieArchetypeMop.create({ ...OWN_LONG_TOOL_INPUTS.mop, ...change });
 }
-function ownRake(change: Partial<AutoMovieArchetypeRake.IParams>) {
+function ownRake(change: Partial<AutoMovieArchetypeRake.INamedParams>) {
   return AutoMovieArchetypeRake.create({ ...OWN_LONG_TOOL_INPUTS.rake, ...change });
 }
-function ownHoe(change: Partial<AutoMovieArchetypeRake.IParams>) {
+function ownHoe(change: Partial<AutoMovieArchetypeRake.INamedParams>) {
   return AutoMovieArchetypeRake.create({ ...OWN_LONG_TOOL_INPUTS.hoe, ...change });
 }
 function ownAxe(change: Partial<AutoMovieArchetypeForestAxe.IParams>) {
@@ -100,7 +100,7 @@ function ownAxe(change: Partial<AutoMovieArchetypeForestAxe.IParams>) {
 
 /** A craft tool of an author's own sizes throughout. */
 function ownCraftTool(
-  change: Pick<AutoMovieArchetypeCraftTool.IParams, "kind"> & AutoMovieArchetypeCraftTool.ISize,
+  change: Pick<AutoMovieArchetypeCraftTool.INamedParams, "kind"> & AutoMovieArchetypeCraftTool.ISize,
 ) {
   return AutoMovieArchetypeCraftTool.create({
     location: { file: "src/executable/cases/workshopCases.ts", line: 105, column: 10 },
@@ -359,7 +359,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases(ownHoe, {
     "workshop-hoe-with-its-blade-above-its-head-faulty": [
       { bladeHeight: 0.015 },
-      "The hoe's blade reaches below its head.",
+      "The blade reaches below its head.",
     ],
   }),
   ...faultyCases(ownMop, {
@@ -796,7 +796,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "workshop-craft-needle-of-eye-alone-faulty": [
       { kind: "needle", eye: 0.05 },
-      "The needle has a shaft between its eye and its point.",
+      "The shaft runs between the eye and the working end.",
     ],
     "workshop-craft-knitting-needle-with-its-stitch-on-the-point-faulty": [
       { kind: "knittingNeedle", stitch: 0.01 },
@@ -807,6 +807,40 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
       "The wire stands round an open loop.",
     ],
   }),
+  "workshop-craft-etching-needle-of-its-own-parts": {
+    // A steel point in no kind: a wooden stop at the butt and no stitch.
+    create: () =>
+      AutoMovieArchetypeCraftTool.create({
+        location: { file: "src/executable/cases/workshopCases.ts", line: 815, column: 7 },
+        id: "etching needle",
+        form: {
+          name: "etching needle",
+          material: "steel",
+          end: "point",
+          stitch: false,
+          butt: { material: "wood", held: true },
+          grip: "precision",
+        },
+        length: 0.15,
+        radius: 0.0015,
+        grip: 0.08,
+        mass: 0.02,
+        tipLength: 0.02,
+        tipRadius: 0.0001,
+        knob: 0.004,
+        knobLength: 0.08,
+      }),
+    promises: [
+      spans("z", "length"),
+      spans("z", "tipLength", ["point"]),
+      {
+        name: "the hand closes round the wooden handle",
+        read: { type: "size", site: "grip", of: "aperture" },
+        equals: { read: { type: "extent", along: "x", parts: ["knob"] } },
+        within: 1e-9,
+      },
+    ],
+  },
   "workshop-folding-knife-of-its-author-folded": clearBlade(0),
   "workshop-folding-knife-of-its-author-half-open": clearBlade(90),
   "workshop-folding-knife-of-its-author-open": clearBlade(180),

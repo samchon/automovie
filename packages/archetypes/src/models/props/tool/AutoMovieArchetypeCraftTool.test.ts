@@ -15,7 +15,11 @@ const location = {
   column: 18,
 } as const;
 
-function build(params: Omit<AutoMovieArchetypeCraftTool.IParams, "location">) {
+function build(
+  params:
+    | Omit<AutoMovieArchetypeCraftTool.INamedParams, "location">
+    | Omit<AutoMovieArchetypeCraftTool.IFormedParams, "location">,
+) {
   const publication = requireArchetypeFixture(
     compiler.model.compile(
       AutoMovieArchetypeCraftTool.create({ location, ...params }),
@@ -167,7 +171,7 @@ describe("AutoMovieArchetypeCraftTool", (): void => {
       ["paintbrush", { ferrule: 0.13 }, "The hand holds the shaft behind its ferrule."],
       ["baton", { tipRadius: 0.004 }, "The tip is no thicker than its shaft."],
       ["baton", { tipLength: 0.32 }, "The hand holds the shaft behind its tip."],
-      ["needle", { eye: 0.05 }, "The needle has a shaft between its eye and its point."],
+      ["needle", { eye: 0.05 }, "The shaft runs between the eye and the working end."],
       ["knittingNeedle", { stitch: 0.01 }, "A stitch sits behind the point."],
       ["loopTool", { loop: 0.04 }, "The hand holds the shaft behind the loop."],
       ["loopTool", { wire: 0.03 }, "The wire stands round an open loop."],
@@ -192,6 +196,30 @@ describe("AutoMovieArchetypeCraftTool", (): void => {
         ).success,
         label,
       );
+  });
+
+  test("builds a tool with no name here from its parts and reports a size it leaves out", (): void => {
+    // A steel bodkin: a needle's eye behind a blunt point, held like an awl.
+    const sizes = {
+      length: 0.08, radius: 0.0012, grip: 0.03, mass: 0.002, tipLength: 0.012,
+      tipRadius: 0.0006, eye: 0.006,
+    } as const;
+    const form = {
+      ...AutoMovieArchetypeCraftTool.FORMS.needle,
+      name: "bodkin",
+      grip: "power",
+    } as const;
+    const { model, reader } = build({ form, ...sizes });
+    assert.equal(model.id, "craft-tool");
+    assert.equal(model.material, "steel");
+    assert.ok(Math.abs(archetypeExtent(reader, "z").high - sizes.length) <= 1e-9);
+    assert.equal(model.affordances.find(({ id }) => id === "grip")!.grip, "power");
+    assert.ok(model.affordances.some(({ id }) => id === "eye"));
+    const { eye: _eye, ...rest } = sizes;
+    assertArchetypeFault(
+      AutoMovieArchetypeCraftTool.create({ location, form, ...rest }),
+      "The bodkin has a stated eye.",
+    );
   });
 
   test("takes the kind as its id unless a scene id is given", (): void => {

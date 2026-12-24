@@ -14,18 +14,15 @@ import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { roundPart } from "../device-parts/roundPart";
+import { CRAFT_TOOL_MATTER } from "./CRAFT_TOOL_MATTER";
 
 /**
- * What stands on a craft tool's shaft: a brush's ferrule and hairs, a point, a
- * sewing needle's eye, a knob at the butt or a loop of wire.
+ * What stands on a craft tool's shaft: a ferrule and hairs, a point or a loop of
+ * wire at its end, an eye or a knob at its butt.
  *
- * @param knob Whether the tool has a knob at its butt.
  * @returns The parts, and where the shaft starts and ends between them.
  */
-export function craftToolEnds(
-  kind: AutoMovieArchetypeCraftTool.Kind,
-  knob: boolean,
-): {
+export function craftToolEnds(form: AutoMovieArchetypeCraftTool.IForm): {
   parts: readonly Element[];
   connections: readonly Connection[];
   from: Bind;
@@ -34,65 +31,65 @@ export function craftToolEnds(
   const length = quantity<Dimension>("length");
   const radius = quantity<Dimension>("radius");
   const wide = scaled<Dimension>(BELLY, radius);
-  if (kind === "loopTool") {
+  const matter = CRAFT_TOOL_MATTER[form.material];
+  const parts: Element[] = [];
+  const connections: Connection[] = [];
+  let to: Bind;
+  if (form.end === "loop") {
     const wire = quantity<Dimension>("wire");
     const loop = quantity<Dimension>("loop");
-    return {
-      parts: [
-        {
-          id: "loop",
-          // A bar with sides fills the corners, so the loop is as wide as stated.
-          shape: { type: "torus", radius: loop, tube: wire, sides: WIRE_SIDES },
-          density: MATERIAL_DENSITIES.steel,
-          color: METAL,
-        },
-      ],
-      // The wire's far edge lies at the tool's length.
-      connections: [
-        {
-          parent: { part: null, offset: { z: length } },
-          child: { part: "loop", align: { z: "max" } },
-        },
-      ],
-      from: 0,
-      // The shaft ends on the centre line of the wire.
-      to: difference(length, sum(scaled(2, loop), wire)),
-    };
-  }
-  const brush: boolean = kind === "paintbrush";
-  const point = difference<Dimension>(length, quantity("tipLength"));
-  const to: Bind = brush ? difference(point, quantity("ferrule")) : point;
-  const tip: Element = {
-    id: brush ? "hairs" : "point",
-    shape: {
-      type: "loft",
-      outer: [
-        { y: 0, radius },
-        ...(brush
-          ? [{ y: scaled<Dimension>(0.35, quantity("tipLength")), radius: wide }]
-          : []),
-        { y: quantity("tipLength"), radius: quantity("tipRadius") },
-      ],
-    },
-    density: brush
-      ? HAIRS * MATERIAL_DENSITIES.nylon
-      : kind === "needle"
-        ? MATERIAL_DENSITIES.steel
-        : MATERIAL_DENSITIES.birch,
-    color: brush ? "#8a5a35" : kind === "needle" ? METAL : WOOD,
-  };
-  const parts: Element[] = [tip];
-  const connections: Connection[] = [along(tip.id as string, point)];
-  if (brush) {
     parts.push({
-      ...roundPart<Dimension>("ferrule", wide, quantity("ferrule"), METAL),
-      density: MATERIAL_DENSITIES.brass,
+      id: "loop",
+      // A bar with sides fills the corners, so the loop is as wide as stated.
+      shape: { type: "torus", radius: loop, tube: wire, sides: WIRE_SIDES },
+      ...CRAFT_TOOL_MATTER.steel,
     });
-    connections.push(along("ferrule", to));
+    // The wire's far edge lies at the tool's length.
+    connections.push({
+      parent: { part: null, offset: { z: length } },
+      child: { part: "loop", align: { z: "max" } },
+    });
+    // The shaft ends on the centre line of the wire.
+    to = difference(length, sum(scaled(2, loop), wire));
+  } else {
+    const hairs: boolean = form.end === "hairs";
+    const id: string = hairs ? "hairs" : "point";
+    const point = difference<Dimension>(length, quantity("tipLength"));
+    parts.push({
+      id,
+      shape: {
+        type: "loft",
+        outer: [
+          { y: 0, radius },
+          ...(hairs
+            ? [{ y: scaled<Dimension>(0.35, quantity("tipLength")), radius: wide }]
+            : []),
+          { y: quantity("tipLength"), radius: quantity("tipRadius") },
+        ],
+      },
+      ...(hairs
+        ? { density: HAIRS * MATERIAL_DENSITIES.nylon, color: "#8a5a35" }
+        : matter),
+    });
+    connections.push(along(id, point));
+    to = point;
+    if (hairs) {
+      to = difference(point, quantity("ferrule"));
+      parts.push({
+        ...roundPart<Dimension>(
+          "ferrule",
+          wide,
+          quantity("ferrule"),
+          CRAFT_TOOL_MATTER.steel.color,
+        ),
+        density: MATERIAL_DENSITIES.brass,
+      });
+      connections.push(along("ferrule", to));
+    }
   }
   let from: Bind = 0;
-  if (kind === "needle") {
-    // A web of the needle's radius closes the eye at either end.
+  if (form.butt === "eye") {
+    // A web of the shaft's radius closes the eye at either end.
     from = sum<Dimension>(quantity("eye"), scaled(2, radius));
     const middle = { x: 0, y: scaled<Dimension>(0.5, from) };
     parts.push({
@@ -100,14 +97,13 @@ export function craftToolEnds(
         "eye",
         rectangleOutline(scaled(2, radius), from, middle),
         scaled(2 * FLAT, radius),
-        METAL,
+        matter.color,
         [rectangleOutline(scaled(2 * EYE, radius), quantity("eye"), middle)],
       ),
-      density: MATERIAL_DENSITIES.steel,
+      density: matter.density,
     });
     connections.push(along("eye", 0));
-  }
-  if (knob) {
+  } else if (form.butt !== "plain") {
     const run = quantity<Dimension>("knobLength");
     const full = quantity<Dimension>("knob");
     const ends = scaled<Dimension>(0.5, sum(radius, full));
@@ -122,9 +118,7 @@ export function craftToolEnds(
           { y: run, outer: ends, inner: radius },
         ],
       },
-      density:
-        kind === "baton" ? MATERIAL_DENSITIES.cork : MATERIAL_DENSITIES.birch,
-      color: kind === "baton" ? "#b58a5a" : "#3b3430",
+      ...KNOBS[form.butt.material],
     });
     connections.push(along("knob", 0));
   }
@@ -135,9 +129,17 @@ type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Element = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
 
 type Connection = IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, Dimension>;
-const METAL: string = "#b9bec4";
 
-const WOOD: string = "#c8a874";
+/** What a knob is made of. A wooden one is painted dark. */
+const KNOBS: Readonly<
+  Record<
+    AutoMovieArchetypeCraftTool.IKnob["material"],
+    { density: number; color: string }
+  >
+> = {
+  cork: { density: MATERIAL_DENSITIES.cork, color: "#b58a5a" },
+  wood: { density: MATERIAL_DENSITIES.birch, color: "#3b3430" },
+};
 
 /** Lays a part built along its own `+Y` along the tool from a stated place. */
 const along = (id: string, z: Bind): Connection =>
@@ -151,7 +153,7 @@ const HAIRS: number = 0.5;
 
 /** How much wider a tuft's belly and a ferrule are than the shaft. */
 const BELLY: number = 1.15;
-/** A flattened needle's thickness and its eye's width, shares of its own width. */
+/** A flattened butt's thickness and its eye's width, shares of its own width. */
 const FLAT: number = 0.7;
 
 const EYE: number = 0.5;
