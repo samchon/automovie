@@ -4,7 +4,7 @@
 
 Each package with runtime code owns the tests for its guarantees, even when a test calls another package. Exercise each law and its failure boundaries directly. Keep a regression that a scene or a catalog entry revealed at the owner, reduced to the smallest input that reproduces it.
 
-Write no unit test for constants, lookup tables, presets, static switches, or trivial 1-to-15-line getters, field readers, copies, formatters, wrappers or delegators. Write no existence check, type check, or assertion that repeats the implementation formula or echoes a fixture shape. Test small private helpers through the behavioral owner that calls them.
+Write no unit test for constants, lookup tables, presets, static switches, or trivial 1-to-15-line getters, copies, formatters, wrappers or delegators. Write no existence check, type check, or assertion that repeats the implementation formula or echoes a fixture shape. Test small private helpers through the behavioral owner that calls them.
 
 Reserve host processes and GPU rendering for E2E tests, and full simulations for a separate in-package suite.
 
@@ -14,9 +14,9 @@ Derive each expectation independently of the code under test, by hand, from a cl
 
 Choose cases on both sides of each decision that can fail. Run code that reads a rig on rigs with contrasting proportions and joint hierarchies, such as a person, a horse and a machine. Keep the assertion that catches each defect when reducing cost.
 
-- For a [ported algorithm](../foreign-source.md#licenses), cover the cases in the upstream tests that its contract admits.
-- Check the [domain conditions](../implementation.md#inputs) at the operation that owns them, including refusals and the operation's own overflow.
-- For a [reused buffer](../implementation.md#design-and-implementation), repeat a call after a larger, a smaller and a refused one, and nest a call where a callback permits it. Require the results of calls run alone.
+- For a [ported algorithm](../foreign-source.md), cover the cases in the upstream tests that its contract admits.
+- Check the [domain conditions](../implementation.md#inputs) at the operation that owns them, including the operation's own overflow.
+- For a [reused buffer](../implementation.md#design-and-implementation), repeat a call after a larger, a smaller and a failed one, and nest a call where a callback permits it. Require the results of calls run alone.
 - For [static errors](../convention.md#static-errors), combine independent faults with a check blocked by one fault. Assert the full ordered findings and absence of live effects.
 
 ## Work-count guards
@@ -34,6 +34,6 @@ Put each suite beside its source as `<owner>.test.ts` or `<owner>.test.tsx`, wit
 
 Build inputs in memory from typed declarations. When a Node operation depends on filesystem semantics, use an isolated file tree outside the checkout and remove it in `finally`. Keep fixtures shared across a package's suites in that package's `src/internal/test/`, never in `test/`.
 
-Replace a module only at a process or external boundary. Call `vi.mock`, `vi.doMock`, `vi.importActual`, `vi.importMock` and `vi.resetModules` in the test file itself under the name `vi`, because the runner finds these calls in that file's text.
+Replace a module only at a process or external boundary. Call `vi.mock` and its kin in the test file itself under the name `vi`, because the runner finds these calls in that file's text.
 
 Put a heavy in-package suite in its own config and script, so `pnpm test:unit` leaves it to its CI job. Include unit suites and `src/internal/test/` in the no-emit test program, and exclude them from everything the package builds or publishes.
