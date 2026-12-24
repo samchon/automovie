@@ -22,7 +22,7 @@ When reducing the cost of a suite, keep the assertion that catches each defect.
 
 For each optimization, test the result together with a bound on the work. Include a change that must trigger the work, a case that must skip it and an output that nobody requests. Count through a counting getter or typed reader on an existing input, never by elapsed time.
 
-For sampling over time, require no preparation, no solving and the values of a fresh read. Sample in every order, such as a late instant first, shuffled and interleaved between readers, at several frame rates and on both sides of each seam.
+For sampling over time, require no preparation, no solving and the values of a fresh read. Sample in every order, such as a late instant first, shuffled and interleaved between readers, at several frame rates and at the nearest representable times on both sides of each seam.
 
 ## Suites
 
