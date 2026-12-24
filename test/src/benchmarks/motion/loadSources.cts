@@ -37,13 +37,6 @@ const SHARED: readonly string[] = [
   "test/src/internal/people",
 ];
 
-/** Entries of the gallery, which an older checkout may export elsewhere. */
-const GALLERY: ReadonlyMap<string, string> = new Map([
-  ["@automovie/gallery", "gallery/src/index.ts"],
-  ["@automovie/gallery/compute", "gallery/src/compute.ts"],
-  ["@automovie/gallery/checks", "gallery/src/checks.ts"],
-]);
-
 /**
  * Read the modules of a checkout from its sources, compiled in memory.
  *
@@ -99,8 +92,6 @@ function loadSources(
     };
     const resolve = internals._resolveFilename;
     internals._resolveFilename = (request, parent, isMain, options): string => {
-      const gallery: string | undefined = GALLERY.get(request);
-      if (gallery !== undefined) return path.join(root, gallery);
       try {
         return resolve.call(internals, request, parent, isMain, options);
       } catch (error: unknown) {
@@ -109,8 +100,6 @@ function loadSources(
         const own: string | undefined = packageEntry(root, request);
         if (own !== undefined) return own;
         if (request === "three") return fromRunner.resolve(request);
-        if (request === "lz-string")
-          return createRequire(path.join(benchmarkRoot, "gallery/package.json")).resolve(request);
         const file: string | undefined = request.startsWith(".") && parent?.filename
           ? sharedFile(path.resolve(path.dirname(parent.filename), request))
           : undefined;
@@ -156,8 +145,6 @@ function loadSources(
       module._compile(compile(fs.readFileSync(shown, "utf8"), file), file);
       return module.exports;
     }
-    if (GALLERY.has(specifier))
-      return root === benchmarkRoot ? fromRunner(specifier) : fromRoot(specifier);
     const entry: string | undefined = packageEntry(root, specifier);
     return entry === undefined ? fromRunner(specifier) : fromRoot(entry);
   };

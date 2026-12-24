@@ -20,7 +20,6 @@
     "@automovie/evidence": "workspace:^",
     "@automovie/exchange": "workspace:^",
     "@automovie/film": "workspace:^",
-    "@automovie/gallery": "workspace:^",
     "@automovie/geometry": "workspace:^",
     "@automovie/human": "workspace:^",
     "@automovie/interface": "workspace:^",
