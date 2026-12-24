@@ -51,9 +51,9 @@ export function movingFrame(
       ...pieces
         .filter(({ body }: IAutoMovieResolvedPieces): boolean => bodies.has(body))
         .flatMap((
-          { place, attitude, coordinates }: IAutoMovieResolvedPieces,
+          { place, attitude, coordinates, parted = [] }: IAutoMovieResolvedPieces,
         ): number[] =>
-          [place, attitude, ...coordinates].flatMap((curve): number[] => (curve === null ? [] : curveKnots(curve)))),
+          [place, attitude, ...coordinates, ...parted.flatMap((one) => [one.place, one.attitude])].flatMap((curve): number[] => (curve === null ? [] : curveKnots(curve)))),
       ...trackKnots(tracks, [frame]),
     ],
     read: (

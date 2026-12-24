@@ -110,12 +110,22 @@ export function prepareTravel(
           ? trackCurve(curve, interval)
           : null),
       ),
+      parted: new Map(
+        curves.parted?.map(({ link, place, attitude }) => [
+          link,
+          {
+            place: trackCurve(place, interval),
+            attitude: trackCurve(attitude, interval),
+          },
+        ]),
+      ),
     };
   });
   const tracks: readonly ICurveTrack[] = bodies.flatMap(
-    ({ place, attitude, coordinates }) => [
+    ({ place, attitude, coordinates, parted }) => [
       place,
       attitude,
+      ...Array.from(parted.values()).flatMap((one) => [one.place, one.attitude]),
       ...coordinates.filter((track) => track !== null),
     ],
   );

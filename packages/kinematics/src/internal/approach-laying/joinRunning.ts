@@ -61,6 +61,27 @@ export function joinRunning(
       parts[0]!.kind === "attitude" ? nearSigns(parts) : parts,
     );
   };
+  // A link that came off has curves from that second on alone.
+  const joinParted = (
+    link: number,
+    kind: "place" | "attitude",
+  ): IAutoMovieStagedCurve => {
+    const parts: readonly IAutoMovieStagedCurve[] = entries.flatMap(
+      ({ parted }, index) => {
+        const curve: IAutoMovieStagedCurve | undefined = parted?.find(
+          (one) => one.link === link,
+        )?.[kind];
+        const span: IAutoMovieMotionInterval = spans[index]!;
+        return curve
+          ? [cutCurve(curve, Math.max(span.start, curve.times[0]!), span.end)]
+          : [];
+      },
+    );
+    return chainCurves(kind === "attitude" ? nearSigns(parts) : parts);
+  };
+  const parted: readonly number[] = Array.from(
+    new Set(entries.flatMap((one) => one.parted?.map(({ link }) => link) ?? [])),
+  );
   const { still } = entries[0]!;
   return {
     body,
@@ -69,6 +90,13 @@ export function joinRunning(
     interval: { start: spans[0]!.start, end: spans.at(-1)!.end },
     place: join(entries.map(({ place }) => place)),
     attitude: join(entries.map(({ attitude }) => attitude)),
+    ...(parted.length > 0 && {
+      parted: parted.map((link) => ({
+        link,
+        place: joinParted(link, "place"),
+        attitude: joinParted(link, "attitude"),
+      })),
+    }),
     coordinates: Array.from(still, (value, coordinate) => {
       const stays: boolean = entries.every(
         (one) => !one.coordinates[coordinate] && one.still[coordinate] === value,

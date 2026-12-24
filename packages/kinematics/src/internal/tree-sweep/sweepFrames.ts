@@ -4,6 +4,7 @@ import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigJoint,
   IAutoMovieRigJointBall,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -24,6 +25,9 @@ const RADIAN: number = Math.PI / 180;
  * `t` about its axis `a`. The columns of the swing are those of the left Jacobian of
  * `s`, which holds at every swing. At half a turn the three columns lose one
  * direction, because the twist has no meaning there.
+ *
+ * A link that came off is placed as the root is, by its own frame. What hangs on it
+ * follows it by the same joints.
  *
  * @reference Pinocchio b4a22836a550cc3f76d9706bcc15d42ee7c9835e (BSD-2-Clause),
  * `include/pinocchio/src/algorithm/kinematics.hxx`, `ForwardKinematicFirstStep`, and
@@ -54,32 +58,34 @@ export function sweepFrames(
     velocities?.fill(Number.NaN, 6 * link, 6 * link + 6);
   });
 
-  const { position, rotation } = pose.root;
-  const origin: IAutoMovieVector3 = position;
-  frames.set([
-    position.x,
-    position.y,
-    position.z,
-    rotation.x,
-    rotation.y,
-    rotation.z,
-    rotation.w,
-  ]);
+  const origin: IAutoMovieVector3 = pose.root.position;
+  const lay = (
+    link: number,
+    { position, rotation }: IAutoMovieRigidTransform,
+    velocity: IAutoMovieResolvedPose.IBody["velocity"],
+  ): void => {
+    const { x, y, z, w } = rotation;
+    frames.set([position.x, position.y, position.z, x, y, z, w], 7 * link);
+    if (!velocities || !velocity) return;
+    const { linear, angular } = velocity;
+    velocities.set(
+      [
+        linear.x,
+        linear.y,
+        linear.z,
+        RADIAN * angular.x,
+        RADIAN * angular.y,
+        RADIAN * angular.z,
+      ],
+      6 * link,
+    );
+  };
+  lay(0, pose.root, pose.velocity);
   for (let axis: number = 0; axis < 3; ++axis) {
     shifts[4 * axis] = 1;
     turns[9 + 4 * axis] = 1;
   }
-  if (velocities && pose.velocity) {
-    const { linear, angular } = pose.velocity;
-    velocities.set([
-      linear.x,
-      linear.y,
-      linear.z,
-      RADIAN * angular.x,
-      RADIAN * angular.y,
-      RADIAN * angular.z,
-    ]);
-  }
+  const parted: Set<number> = new Set();
 
   const attitude: Float64Array = new Float64Array(4);
   const turn: Float64Array = new Float64Array(4);
@@ -105,6 +111,12 @@ export function sweepFrames(
 
   for (let link: number = 1; link < rig.links.length; ++link) {
     if (skip?.[link]) continue;
+    const off = pose.parted?.find((one) => one.link === link);
+    if (off) {
+      parted.add(link);
+      lay(link, off.frame, off.velocity);
+      continue;
+    }
     const { parent, joint, first, count: own } = rig.links[link]!;
     const { frame, motion }: IAutoMovieRigJoint = rig.rig.joints![joint]!;
     const from: number = 7 * parent;
@@ -239,5 +251,5 @@ export function sweepFrames(
       velocities[at + 5] = velocities[at + 5]! + rate * tz;
     }
   }
-  return { frames, turns, shifts, velocities };
+  return { frames, turns, shifts, velocities, parted };
 }

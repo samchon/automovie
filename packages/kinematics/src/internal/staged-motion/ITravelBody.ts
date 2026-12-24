@@ -22,4 +22,7 @@ export interface ITravelBody {
 
   /** The track of each coordinate, or `null` where it has no curve or moves no link. */
   readonly coordinates: readonly (ICurveTrack | null)[];
+
+  /** The tracks in the world of each link that came off, by its number. */
+  readonly parted: ReadonlyMap<number, Pick<ITravelBody, "place" | "attitude">>;
 }

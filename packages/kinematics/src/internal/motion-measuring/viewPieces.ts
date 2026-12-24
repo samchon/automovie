@@ -4,6 +4,7 @@ import type {
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
 
+import { partedDuring } from "../staged-motion/partedDuring";
 import { sameAddress } from "./sameAddress";
 
 /**
@@ -25,14 +26,24 @@ export function viewPieces(
     const coordinates = Array.from(body.coordinates, (curve) => (curve < 0
       ? null
       : motion.curves[curve]!));
-    return body.placements.map((placement) => ({
-      body: number,
-      interval: placement.interval,
-      holder: placement.type === "held" ? holders[placement.relation]! : -1,
-      place: motion.curves[placement.place]!,
-      attitude: motion.curves[placement.attitude]!,
-      coordinates,
-      still: body.still,
-    }));
+    return body.placements.map((placement) => {
+      const parted = partedDuring(body, placement);
+      return {
+        body: number,
+        interval: placement.interval,
+        holder: placement.type === "held" ? holders[placement.relation]! : -1,
+        place: motion.curves[placement.place]!,
+        attitude: motion.curves[placement.attitude]!,
+        coordinates,
+        still: body.still,
+        ...(parted.length > 0 && {
+          parted: parted.map(({ link, place, attitude }) => ({
+            link,
+            place: motion.curves[place]!,
+            attitude: motion.curves[attitude]!,
+          })),
+        }),
+      };
+    });
   });
 }

@@ -74,5 +74,19 @@ export function checkPlacements(
     if (!holder.exists.some(within))
       report([...path, ...at, "body"], placement.body, `A body that exists from ${placement.interval.start} to ${placement.interval.end} s`);
   });
+  const { length: links } = body.rig.links;
+  const off: Set<number> = new Set();
+  body.parted?.forEach(({ link, interval, place, attitude }, index) => {
+    const at: readonly (string | number)[] = ["parted", index];
+    curve([...at, "place"], place, "place", false);
+    curve([...at, "attitude"], attitude, "attitude", false);
+    if (!pointsAt(link - 1, links - 1) || off.has(link))
+      report([...path, ...at, "link"], link, `The number of one of ${links} links that is not the root and came off once`);
+    off.add(link);
+    if (!body.placements.some((one) => one.interval.start === interval.start))
+      report([...path, ...at, "interval", "start"], interval.start, "The second at which a placement begins");
+    if (broken < 0 && body.exists.at(-1)?.end !== interval.end)
+      report([...path, ...at, "interval", "end"], interval.end, "The second at which the body ceases to exist");
+  });
   checkLoose(motion, number, broken < 0, report);
 }

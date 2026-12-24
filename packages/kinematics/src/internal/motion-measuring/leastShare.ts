@@ -15,6 +15,7 @@ import type { IForceContact } from "./IForceContact";
 import type { IForceSystem } from "./IForceSystem";
 import type { IGearTie } from "./IGearTie";
 import type { IWeighedBody } from "./IWeighedBody";
+import { carriesLink } from "./carriesLink";
 import { loadCoordinates } from "./loadCoordinates";
 
 const WAYS: readonly IAutoMovieVector3[] = [
@@ -76,21 +77,20 @@ export function leastShare(
     { indices: [0], weights: [1], lower: 0, upper: null },
   ];
 
-  /** What the unknowns give to some links of a body along a way, or about it through a point. */
+  /** What the unknowns give to a link of a body and all that hangs on it along a way, or about it through a point. */
   const sum = (
     member: number,
-    first: number,
-    last: number,
+    carrier: number,
     way: IAutoMovieVector3,
     about: IAutoMovieVector3 | null,
   ): ITerms => {
     const terms: ITerms = { indices: [], weights: [] };
+    const { moved, rig } = members[member]!;
     for (const { at, point, turns, sides } of columns)
       for (const { member: owner, link, factor } of sides) {
         if (
           owner !== member ||
-          link < first ||
-          link > last ||
+          !carriesLink(rig, moved.parted, carrier, link) ||
           (turns &&
           !about)
         )
@@ -116,14 +116,14 @@ export function leastShare(
     });
   };
 
-  for (const [number, { centre, rig }] of members.entries()) {
+  for (const [number, { centre }] of members.entries()) {
     if (fixed[number]) continue;
     const { force, moment } = needs[number]!.root;
     for (const way of WAYS)
       for (const [need, about] of [[force, null], [moment, centre]] as const) {
         const value: number = dot(need, way) / size;
         rows.push({
-          ...sum(number, 0, rig.links.length - 1, way, about),
+          ...sum(number, 0, way, about),
           lower: value,
           upper: value,
         });
@@ -137,7 +137,6 @@ export function leastShare(
     const { indices, weights } = sum(
       0,
       link,
-      own!.rig.links[link]!.last,
       axis,
       slides ? null : point,
     );

@@ -15,11 +15,13 @@ import { admitWriting } from "./admitWriting";
 import { coverBody } from "./coverBody";
 import { endStagedMotion } from "./endStagedMotion";
 import { openRings } from "./openRings";
+import { partLinks } from "./partLinks";
 import { readHolders } from "./readHolders";
 import { spanOf } from "./spanOf";
 import { writeCoordinates } from "./writeCoordinates";
 import { writeLoose } from "./writeLoose";
 import { writeOrders } from "./writeOrders";
+import { writeParted } from "./writeParted";
 import { writePlacements } from "./writePlacements";
 import { writeRelations } from "./writeRelations";
 
@@ -53,16 +55,20 @@ export function writeCurves(
   );
   const entries: readonly (readonly IAutoMovieResolvedPieces[])[] = spans.map(
     ([span], body) =>
-      coverBody(
-        staging,
-        schedule,
-        end,
-        body,
-        span ?? null,
-        pieces.filter((one) => one.body === body).sort(
-          (a, b) => a.interval.start - b.interval.start,
+      partLinks(
+        staging.bodies[body]!.id,
+        coverBody(
+          staging,
+          schedule,
+          end,
+          body,
+          span ?? null,
+          pieces.filter((one) => one.body === body).sort(
+            (a, b) => a.interval.start - b.interval.start,
+          ),
+          held,
+          report,
         ),
-        held,
         report,
       ),
   );
@@ -96,6 +102,7 @@ export function writeCurves(
         list,
         report,
       ),
+      ...writeParted(body.id, entries[number]!, list, report),
     })),
     report,
   );

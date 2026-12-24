@@ -13,6 +13,7 @@ import type { IPoseHolder } from "./IPoseHolder";
 import type { IPoseState } from "./IPoseState";
 import { findPoseHolder } from "./findPoseHolder";
 import { hasAttitudeBelow } from "./hasAttitudeBelow";
+import { holdParted } from "./holdParted";
 import { orderKnots } from "./orderKnots";
 import { readPoseState } from "./readPoseState";
 import { settleEnd } from "./settleEnd";
@@ -175,6 +176,7 @@ export function joinPoses(
       attitude: unknown.root ? write("attitude", 4, 3) : null,
       coordinates,
       still: base ? new Float64Array(coordinates.length) : first!.values.slice(),
+      ...(!base && holdParted(first!, seconds[0]!)),
     });
   }
   return answerWith(joined, told);

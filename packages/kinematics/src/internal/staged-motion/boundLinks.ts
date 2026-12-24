@@ -20,6 +20,7 @@ import { carrySpin } from "./carrySpin";
  * a shorter interval may have.
  *
  * One pass goes from the root outward, and a held root goes on from the link that holds it.
+ * A link that came off begins in the world, as a free root does.
  * With unit numbers `q` of an attitude its turning velocity changes by twice the vector part
  * of `q'' q*`, and `turn` bounds twice the length of `q''` and of `q'` squared.
  *
@@ -36,21 +37,25 @@ export function boundLinks(
     curveStretch(curve, interval),
     interval,
   );
-  let holder: ILinkRates = {
+  const world: ILinkRates = {
     place: new Float64Array(5),
     turn: Float64Array.of(1, 0, 0, 0, 0),
     spin: 0,
   };
+  let holder: ILinkRates = world;
   let rows: ILinkRates[] = [];
   for (const [index, { rig, links, curves }] of chain.entries()) {
-    const turn: Float64Array = attitudeVariation(read(curves.attitude));
-    if (turn[1] === Infinity) return null;
     rows = [];
     for (const link of links) {
-      if (link === 0) {
+      const off = curves.parted?.find((one) => one.link === link);
+      if (link === 0 || off) {
+        const carrier: ILinkRates = off ? world : holder;
+        const { place, attitude } = off ?? curves;
+        const turn: Float64Array = attitudeVariation(read(attitude));
+        if (turn[1] === Infinity) return null;
         rows[link] = {
-          place: shiftRates(holder, curveVariation(read(curves.place))).place, turn: multiplyVariation(holder.turn, turn),
-          spin: holder.spin + holder.turn[1]! * turn[1]! + turn[2]! - (turn[1]! * turn[1]!) / 2,
+          place: shiftRates(carrier, curveVariation(read(place))).place, turn: multiplyVariation(carrier.turn, turn),
+          spin: carrier.spin + carrier.turn[1]! * turn[1]! + turn[2]! - (turn[1]! * turn[1]!) / 2,
         };
         continue;
       }

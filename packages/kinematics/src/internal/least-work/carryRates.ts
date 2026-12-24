@@ -11,11 +11,14 @@ import { attitudeVariation } from "./attitudeVariation";
 import { curveVariation } from "./curveVariation";
 import { linkRates } from "./linkRates";
 import { multiplyVariation } from "./multiplyVariation";
+import { partedOver } from "./partedOver";
 import { rootStretch } from "./rootStretch";
 import { shiftRates } from "./shiftRates";
 
 /**
  * Go on from what carries a link to the link itself, or say what is missing.
+ *
+ * A link that came off has a place of its own, as a root has.
  *
  * @param rates Those of the link before it.
  * @param own The curves of its body over the interval.
@@ -30,10 +33,16 @@ export function carryRates(
   { body, link }: IFrameWay.INode,
   from: IAutoMovieVector3 | null,
 ): IFrameRates | string {
-  if (link > 0)
+  const off = partedOver(own, interval).find((one) => one.link === link);
+  if (link > 0 && !off)
     return linkRates(rates, staging.bodies[body]!.rig, link, own, interval)
       ?? `A coordinate of ${staging.bodies[body]!.id} passes from one piece of its curve into the next one inside the interval.`;
-  const root = rootStretch(staging, own, body, interval);
+  const root = rootStretch(
+    staging,
+    own && off ? { ...own, place: off.place, attitude: off.attitude } : own,
+    body,
+    interval,
+  );
   if (typeof root === "string") return root;
   const place: Float64Array = root.place.coefficients.slice();
   if (from !== null) [from.x, from.y, from.z].forEach((

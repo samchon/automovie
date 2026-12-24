@@ -112,7 +112,9 @@ export function measureEffort(
   const borne: readonly (number | null)[] = resolved.rig.couplings.map(
     heldCoordinate,
   );
-  const bearing = (coordinate: number): boolean => !borne.includes(coordinate);
+  // A joint whose link came off bears nothing.
+  const bearing = (coordinate: number): boolean =>
+    !borne.includes(coordinate) && own.moved.freedoms[coordinate] !== null;
   // A locked coordinate is held by its bounds and needs no strength.
   const isHeld = (coordinate: number): boolean => {
     const { least, most } = resolved.rig.coordinates[coordinate]!;

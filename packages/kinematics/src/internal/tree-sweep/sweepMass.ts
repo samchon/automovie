@@ -32,17 +32,24 @@ const POINT: IAutoMovieRigMass = {
  * Where nothing weighs anything the links count alike, as points at their origins, so that the
  * centre has a place. The mass and the momentum are 0 then.
  *
+ * What came off is a body of its own and counts no more, neither does a freedom behind it.
+ *
  * @param masses The mass of each link, by its number.
  */
 export function sweepMass(
   rig: IAutoMovieResolvedRig,
-  { frames, turns, shifts }: ISweptLinks,
+  { frames, turns, shifts, parted }: ISweptLinks,
   masses: readonly IAutoMovieRigMass[],
 ): AutoMovieKinematicsTreeSweep.IMass {
-  if (masses.every(({ mass }) => mass === 0)) {
+  // Whether each link still hangs on the root. A parent stands before its children.
+  const hangs: boolean[] = [];
+  rig.links.forEach(({ parent }, link: number): void => {
+    hangs.push(!parted.has(link) && (link === 0 || hangs[parent]!));
+  });
+  if (masses.every(({ mass }, link: number) => mass === 0 || !hangs[link])) {
     const even: AutoMovieKinematicsTreeSweep.IMass = sweepMass(
       rig,
-      { frames, turns, shifts, velocities: null },
+      { frames, turns, shifts, velocities: null, parted },
       masses.map(() => POINT),
     );
     return { ...even, mass: 0, turning: new Float64Array(even.turning.length) };
@@ -118,7 +125,7 @@ export function sweepMass(
     const behind: number = 10 * rig.links[link]!.parent;
     own.forEach((value: number, index: number): void => {
       hung[at + index] = hung[at + index]! + value;
-      if (link > 0)
+      if (link > 0 && !parted.has(link))
         hung[behind + index] = hung[behind + index]! + hung[at + index]!;
     });
   }
@@ -175,6 +182,7 @@ export function sweepMass(
   for (let freedom: number = 0; freedom < 6; ++freedom)
     write(freedom, 0, freedom < 3);
   rig.links.forEach(({ first, count }, link: number): void => {
+    if (!hangs[link]) return;
     for (let index: number = first; index < first + count; ++index)
       write(6 + index, link, rig.coordinates[index]!.motion === "slide");
   });

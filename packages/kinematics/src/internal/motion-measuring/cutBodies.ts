@@ -8,6 +8,7 @@ import { coordinateKnots } from "./coordinateKnots";
 import { curveKnots } from "./curveKnots";
 import { existenceEdges } from "./existenceEdges";
 import { frameParts } from "./frameParts";
+import { partedKnots } from "./partedKnots";
 
 /**
  * The seconds inside an interval at which the forces on a body are not smooth.
@@ -36,6 +37,7 @@ export function cutBodies(
     cuts.push(
       ...coordinateKnots(motion, body, body.coordinates.keys(), interval),
       ...existenceEdges(body),
+      ...partedKnots(motion, body, interval),
     );
     for (const placement of body.placements) {
       cuts.push(placement.interval.start, placement.interval.end);

@@ -44,8 +44,9 @@ export function prepareGroupMember(
     const bone: Bone | undefined = shape.partId === null
       ? undefined
       : carriers.get(shape.partId);
-    const joint: IAutoMovieResolvedBone | undefined = bone &&
-      bones[Index[bone]];
+    const joint: IAutoMovieResolvedBone | undefined = bone === undefined
+      ? undefined
+      : bones[Index[bone]];
     const physical: IAutoMoviePhysicalShape | null = readPhysicalShape(shape);
     if (!bone || !joint || !physical || shape.entryId !== track.id) return null;
     const origin: Vector = world({

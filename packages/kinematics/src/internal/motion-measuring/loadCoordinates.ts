@@ -9,7 +9,7 @@ import { addWrench } from "./addWrench";
  *
  * A joint gives what all links behind it need together. The part of it along the direction
  * in which a coordinate moves is the load of this coordinate. This is the inward half of
- * the recursion of Newton and Euler.
+ * the recursion of Newton and Euler. A link that came off hands nothing on.
  *
  * @param wrenches What each link needs from its own body, about the centre of mass.
  */
@@ -20,6 +20,7 @@ export function loadCoordinates(
   const { cross, dot, subtract } = AutoMovieGeometryVector3;
   const sums: IWrench[] = [...wrenches];
   for (let link: number = sums.length - 1; link > 0; --link) {
+    if (moved.parted.has(link)) continue;
     const { parent } = rig.links[link]!;
     sums[parent] =
       addWrench(sums[parent]!, sums[link]!, 1, { x: 0, y: 0, z: 0 });

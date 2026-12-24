@@ -7,6 +7,7 @@ import type {
 
 import type { AutoMovieKinematicsApproachLaying } from "../../services/AutoMovieKinematicsApproachLaying";
 import { turnBetween } from "../path-laying/turnBetween";
+import { holdParted } from "../pose-joining/holdParted";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
 import type { IFurthest } from "./IFurthest";
@@ -126,6 +127,9 @@ export function layApproach(
       attitude,
       coordinates,
       still: from.values.slice(),
+      ...(under?.parted
+        ? { parted: under.parted }
+        : holdParted(from, start)),
     });
   }
   const rank = (

@@ -50,7 +50,7 @@ export function prepareGarmentDomain(
   if (stood && !stood.success) return stood;
   const [bone, frame] = [...stood?.value ?? []].find(([name]) => name === band.joint) ??
     [];
-  const joint: IAutoMovieVector3 | undefined = bone && joints[bone];
+  const joint: IAutoMovieVector3 | undefined = bone === undefined ? undefined : joints[bone];
   if (!actor || !bone || !frame || !joint) return motionFailure("motion.soft", "reference", band.joint,
     "a common joint on the neutral wearer and the posed performer",
     "The band has no registered attachment frame.", [...path, "band", "joint"]);

@@ -55,16 +55,19 @@ export function hangFrame(
     ): boolean => unknown >= 0);
   };
   // The way holds the links of both sides, and those above the frame are its own.
+  const { parted, values }: IAutoMovieResolvedPose.IBody =
+    scene.pose.bodies.find((one) => one.body === frame.body)!;
   let top: number = -1;
   for (
     let link: number = frame.link;
     way.includes(link);
     link = rig.links[link]!.parent
-  )
-    if (
-    moves(link)
-  )
-    top = link;
+  ) {
+    // No joint moves what came off.
+    if (parted?.some((one) => one.link === link))
+      return { success: true, value: still };
+    if (moves(link)) top = link;
+  }
   if (top < 0) return { success: true, value: still };
 
   const { parent, joint } = rig.links[top]!;
@@ -77,9 +80,6 @@ export function hangFrame(
     transform,
   });
   if (!hung.success) return hung;
-  const { values }: IAutoMovieResolvedPose.IBody = scene.pose.bodies.find(
-    (one) => one.body === frame.body,
-  )!;
   const bound = AutoMovieKinematicsReach.bound({
     rig,
     from: { link: parent, transform },

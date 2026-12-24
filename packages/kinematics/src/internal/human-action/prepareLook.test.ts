@@ -55,7 +55,7 @@ function gaze(degrees: number, limits: Turns, entered: Turns = {}, trunk?: numbe
   const look = prepareLook({ type: "lookAt", props: {
     start: "start", end: "end", target: { type: "world", transform: { position: place, rotation: Q.identity() } },
   } }, new Map([["start", 0], ["end", 4]]), "a", root,
-  Object.entries(entered).map(([bone, twist]) => ({ bone: bone as Bone, flexion: 0, abduction: 0, twist })), rig, []);
+  Object.entries(entered).map(([bone, twist]) => ({ bone: bone as Bone, flexion: 0, abduction: 0, twist: twist ?? 0 })), rig, []);
   assert.ok(look.success, look.success ? undefined : JSON.stringify(look.errors));
   const { joints } = look.value.read(2, false);
   const bones = rig.resolve!({ skeleton: skeleton.id, root: null, joints: [...joints] });
@@ -69,7 +69,7 @@ function gaze(degrees: number, limits: Turns, entered: Turns = {}, trunk?: numbe
 
 function same(actual: Turns, expected: Turns): void {
   for (const [bone, twist] of Object.entries(expected))
-    assert.ok(nclose(actual[bone as Bone] ?? 0, twist, 1e-9), `${bone} ${actual[bone as Bone]} instead of ${twist}`);
+    assert.ok(nclose(actual[bone as Bone] ?? 0, twist!, 1e-9), `${bone} ${actual[bone as Bone]} instead of ${twist}`);
 }
 
 test("a joint of the trunk at its limit hands the rest of the turn to the other and the eyes arrive", () => {

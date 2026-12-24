@@ -58,7 +58,9 @@ export function moveContactBearer(
   );
   if (!own?.place || !own.attitude) return { success: true, value: null };
   const { rig } = staging.bodies[body]!;
-  let turns: boolean = changesDuring(own.attitude, interval);
+  // A link that came off no longer goes with the root.
+  let turns: boolean =
+    changesDuring(own.attitude, interval) || Boolean(own.parted?.length);
   for (let above: number = link; above >= 0; above = rig.links[above]!.parent) {
     const { first, count } = rig.links[above]!;
     for (
@@ -144,6 +146,7 @@ function restsDuring(
   );
   if (!own) return { success: true, value: true };
   if (
+    own.parted?.length ||
     [own.place, own.attitude, ...own.coordinates].some((curve) => curve !== null && changesDuring(curve, interval))
   )
     return { success: true, value: false };

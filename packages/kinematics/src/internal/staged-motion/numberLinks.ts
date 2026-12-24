@@ -9,7 +9,7 @@ import type { ITravelBody } from "./ITravelBody";
 
 /**
  * Write the links of all bodies in one list. The root of a held body hangs on the link
- * that holds it.
+ * that holds it. A link that came off hangs on nothing.
  *
  * @param bodies The bodies, a holder before what it holds.
  * @param first Number of the first link of each body, by the body's number.
@@ -22,15 +22,20 @@ export function numberLinks(
     const declared: ReadonlyMap<string, IAutoMovieRigLink> = new Map(
       rig.rig.links.map((link) => [link.id, link]),
     );
-    return rig.links.map(({ id, parent, joint }) => ({
-      parent: parent >= 0
-        ? root + parent
-        : curves.carrier >= 0
-          ? first[curves.carrier]! + curves.link
-          : -1,
-      line: joint >= 0 ? lineOf(rig, joint) : null,
-      solids: declared.get(id)!.solids,
-    }));
+    return rig.links.map(({ id, parent, joint }, link) => {
+      const { solids } = declared.get(id)!;
+      if (curves.parted?.some((one) => one.link === link))
+        return { parent: -1, line: null, solids };
+      return {
+        parent: parent >= 0
+          ? root + parent
+          : curves.carrier >= 0
+            ? first[curves.carrier]! + curves.link
+            : -1,
+        line: joint >= 0 ? lineOf(rig, joint) : null,
+        solids,
+      };
+    });
   });
 }
 

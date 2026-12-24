@@ -16,9 +16,12 @@ export function chainBodies(
   return chain.map((written, index) => {
     const { rig } = motion.bodies[written.body]!;
     const next: IBodyCurves | undefined = chain[index + 1];
+    const { parted } = written;
     return {
       rig,
-      links: next ? wayTo(rig, next.link) : rig.links.map((_, link) => link),
+      links: next
+        ? wayTo(rig, next.link, written)
+        : rig.links.map((_, link) => link),
       curves: {
         ...written,
         place: unrollCurve(written.place, interval),
@@ -26,17 +29,28 @@ export function chainBodies(
         coordinates: written.coordinates.map(
           (curve) => curve && unrollCurve(curve, interval),
         ),
+        ...(parted && {
+          parted: parted.map(({ link, place, attitude }) => ({
+            link,
+            place: unrollCurve(place, interval),
+            attitude: unrollCurve(attitude, interval),
+          })),
+        }),
       },
     };
   });
 }
 
-/** The links from the root to a link, both with them. */
+/** The links to a link from the root, or from the one that came off, both with them. */
 function wayTo(
   { links }: IAutoMovieResolvedRig,
   link: number,
+  { parted }: IBodyCurves,
 ): readonly number[] {
   const way: number[] = [];
-  for (let at: number = link; at >= 0; at = links[at]!.parent) way.push(at);
+  for (let at: number = link; at >= 0; at = links[at]!.parent) {
+    way.push(at);
+    if (parted?.some((one) => one.link === at)) break;
+  }
   return way.reverse();
 }

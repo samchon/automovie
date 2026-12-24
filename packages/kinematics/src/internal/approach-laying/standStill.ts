@@ -4,12 +4,16 @@ import type {
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
+import { holdParted } from "../pose-joining/holdParted";
+
 /** Leave a body where it is, without a time of its own. Its root has curves only when it is asked. */
 export function standStill(
-  { body, root: { position, rotation }, values }: IAutoMovieResolvedPose.IBody,
+  pose: IAutoMovieResolvedPose.IBody,
   start: number,
   rooted: boolean,
 ): IAutoMovieResolvedPieces {
+  const { body, root, values }: IAutoMovieResolvedPose.IBody = pose;
+  const { position, rotation } = root;
   const hold = (
     kind: IAutoMovieStagedCurve["kind"],
     numbers: readonly number[],
@@ -29,5 +33,6 @@ export function standStill(
       : null,
     coordinates: Array.from(values, () => null),
     still: values.slice(),
+    ...holdParted(pose, start),
   };
 }

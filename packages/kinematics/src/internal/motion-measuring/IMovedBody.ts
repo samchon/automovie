@@ -8,4 +8,7 @@ export interface IMovedBody {
 
   /** Its coordinates by number, `null` for one that moves no link. */
   readonly freedoms: readonly (IMovedFreedom | null)[];
+
+  /** The links that came off. Their joints move nothing and bear nothing. */
+  readonly parted: ReadonlySet<number>;
 }

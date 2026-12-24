@@ -2,21 +2,17 @@ import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedStaging,
-  IAutoMovieStagedCurve,
   IAutoMovieStagedPlacement,
 } from "@automovie/interface";
 
 import type { CurveList } from "./CurveList";
 import type { ReportFinding } from "./ReportFinding";
-import { gatherParts } from "./gatherParts";
-import { holdValue } from "./holdValue";
-import { isStill } from "./isStill";
-import { joinCurves } from "./joinCurves";
 import { leadingLink } from "./leadingLink";
+import { writeRootCurve } from "./writeRootCurve";
 
 /**
  * Write what places the root of a body: one placement for each run of entries with one
- * holder.
+ * holder and the same links that came off.
  *
  * A held root follows the link of the frame that leads its relation, which is the one of
  * both frames that does not lie on the body itself. Where the named holder is no link of
@@ -38,7 +34,13 @@ export function writePlacements(
   const runs: IAutoMovieResolvedPieces[][] = [];
   for (const entry of entries) {
     const run: IAutoMovieResolvedPieces[] | undefined = runs[runs.length - 1];
-    if (run && run[0]!.holder === entry.holder) run.push(entry);
+    // A link is off for good, so the same number of them are the same ones.
+    if (
+      run &&
+      run[0]!.holder === entry.holder &&
+      run[0]!.parted?.length === entry.parted?.length
+    )
+      run.push(entry);
     else runs.push([entry]);
   }
   return runs.map((run): IAutoMovieStagedPlacement => {
@@ -47,28 +49,14 @@ export function writePlacements(
       start: run[0]!.interval.start,
       end: run[run.length - 1]!.interval.end,
     };
-    const write = (kind: "place" | "attitude"): number => {
-      const curve: IAutoMovieStagedCurve = joinCurves(
-        gatherParts(
-          run,
-          (entry) => entry[kind]!,
-          `the ${kind} of the root of ${staging.bodies[body]!.id}`,
-          report,
-        ),
+    const write = (kind: "place" | "attitude"): number =>
+      writeRootCurve(
+        run,
+        (entry) => entry[kind]!,
+        `the ${kind} of the root of ${staging.bodies[body]!.id}`,
+        list,
+        report,
       );
-      if (curve.times.length === 2 || !isStill(curve.coefficients, curve.width))
-        return list.add(curve);
-      return list.add(
-        holdValue(
-          kind,
-          Array.from(
-            { length: curve.width },
-            (_, component) => curve.coefficients[4 * component]!,
-          ),
-          interval,
-        ),
-      );
-    };
     const root = {
       interval,
       place: write("place"),

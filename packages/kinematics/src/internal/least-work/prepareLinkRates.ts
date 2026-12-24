@@ -8,6 +8,7 @@ import type { IFrameRates } from "./IFrameRates";
 import type { IFrameWay } from "./IFrameWay";
 import { carryRates } from "./carryRates";
 import { carryingFrame } from "./carryingFrame";
+import { partedOver } from "./partedOver";
 import { piecesDuring } from "./piecesDuring";
 
 /**
@@ -37,9 +38,12 @@ export function prepareLinkRates(
     own: IAutoMovieResolvedPieces | undefined,
   ): IFrameRates | string {
     let before: IFrameWay.INode | null = null;
-    if (link > 0)
+    const isOff: boolean = partedOver(own, interval).some(
+      (one) => one.link === link,
+    );
+    if (link > 0 && !isOff)
       before = { body, link: staging.bodies[body]!.rig.links[link]!.parent };
-    else if (own !== undefined && own.holder >= 0) {
+    else if (!isOff && own !== undefined && own.holder >= 0) {
       const held = carryingFrame(staging, own.holder, body);
       if (held === null)
         return `Relation ${own.holder} names no link that carries ${staging.bodies[body]!.id}.`;

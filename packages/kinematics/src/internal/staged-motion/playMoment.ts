@@ -11,6 +11,7 @@ import type { IPlayedMoment } from "./IPlayedMoment";
 import type { ISection } from "./ISection";
 import { evaluateGroups } from "./evaluateGroups";
 import { locatePiece } from "./locatePiece";
+import { partedDuring } from "./partedDuring";
 import { placeRoot } from "./placeRoot";
 
 /**
@@ -68,12 +69,30 @@ export function playMoment(
         ? { ...bodies.get(placement.body)!.links, link: placement.link }
         : null,
     );
+    const parted = partedDuring(body, placement).map(
+      ({ link, place, attitude }) => {
+        const { root: frame, velocity } = placeRoot(
+          values,
+          rates,
+          curves[place]!,
+          curves[attitude]!,
+          null,
+        );
+        return { link, frame, velocity };
+      },
+    );
     const masses: IPlayback["masses"][number] = playback.masses[number]!;
     const swept = AutoMovieKinematicsTreeSweep.sweep({
       ...(masses && { masses }),
       rig: body.rig,
       want: { ...playback.wants[number]!, velocities: rated },
-      pose: { body: number, ...root, values: own, rates: ownRates },
+      pose: {
+        body: number,
+        ...root,
+        values: own,
+        rates: ownRates,
+        ...(parted.length > 0 && { parted }),
+      },
     });
     if (!swept.success)
       throw new Error(swept.errors[0]?.reason ?? `The links of ${body.id} were not placed.`);

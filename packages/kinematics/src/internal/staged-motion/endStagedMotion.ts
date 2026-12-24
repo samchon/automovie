@@ -36,17 +36,26 @@ export function endStagedMotion(
     start,
     end: own < end ? own : end,
   });
-  const cut = (
-    curve: IAutoMovieStagedCurve | null,
-  ): IAutoMovieStagedCurve | null => curve &&
+  const cut = (curve: IAutoMovieStagedCurve): IAutoMovieStagedCurve =>
     endCurve(curve, end);
   return {
     pieces: props.pieces.filter(counts).map((one) => ({
       ...one,
       interval: until(one.interval),
-      place: cut(one.place),
-      attitude: cut(one.attitude),
-      coordinates: one.coordinates.map(cut),
+      place: one.place && cut(one.place),
+      attitude: one.attitude && cut(one.attitude),
+      coordinates: one.coordinates.map((curve) => curve && cut(curve)),
+      ...(one.parted && {
+        parted: one.parted
+          .filter(
+            ({ place: { times } }) => times[0]! < end || times[0] === first,
+          )
+          .map(({ link, place, attitude }) => ({
+            link,
+            place: cut(place),
+            attitude: cut(attitude),
+          })),
+      }),
     })),
     loose: props.loose.map(({ body, parts }) => ({
       body,

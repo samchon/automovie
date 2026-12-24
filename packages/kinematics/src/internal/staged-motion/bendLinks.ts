@@ -26,11 +26,16 @@ export function bendLinks(
     to) === false)
     throw new RangeError(`The speeds from ${from} to ${to} s were asked, whose end lies before its begin.`);
   out.fill(0);
-  for (const { rig, first, place, attitude, coordinates } of bodies) {
-    out.set(greatest(place, from, to, ratesOf), 4 * first);
-    out.set(greatest(attitude, from, to, turnOf), 4 * first + 2);
+  for (const body of bodies) {
+    const { rig, first, coordinates, parted } = body;
     for (const [number, link] of rig.links.entries()) {
       const at: number = 4 * (first + number);
+      const root = number === 0 ? body : parted.get(number);
+      if (root) {
+        out.set(greatest(root.place, from, to, ratesOf), at);
+        out.set(greatest(root.attitude, from, to, turnOf), at + 2);
+        continue;
+      }
       let swing: Pair = [0, 0];
       for (
         let coordinate: number = link.first;

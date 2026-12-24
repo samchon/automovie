@@ -2,6 +2,7 @@ import type {
   AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
   IAutoMovieResolvedBody,
+  IAutoMovieResolvedPartedPieces,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
@@ -98,21 +99,25 @@ export function coverBody(
   ): void => {
     const interval: IAutoMovieMotionInterval = { start: done, end: until };
     mended.add(done).add(until);
+    const hold = (curve: IAutoMovieStagedCurve): IAutoMovieStagedCurve =>
+      holdValue(curve.kind, curveValue(curve, second, side), interval);
+    const off: readonly IAutoMovieResolvedPartedPieces[] = (
+      entry.parted ?? []
+    ).filter(({ place }) => place.times[0]! <= second);
     covered.push({
       body: number,
       interval,
       holder: entry.holder,
       coordinates: entry.coordinates.map(() => null),
-      place: holdValue(
-        "place",
-        curveValue(entry.place!, second, side),
-        interval,
-      ),
-      attitude: holdValue(
-        "attitude",
-        curveValue(entry.attitude!, second, side),
-        interval,
-      ),
+      place: hold(entry.place!),
+      attitude: hold(entry.attitude!),
+      ...(off.length > 0 && {
+        parted: off.map(({ link, place, attitude }) => ({
+          link,
+          place: hold(place),
+          attitude: hold(attitude),
+        })),
+      }),
       still: entry.still.map((value, index) => (entry.coordinates[index]
         ? curveValue(entry.coordinates[index]!, second, side)[0]!
         : value)),
@@ -182,14 +187,22 @@ export function coverBody(
       mended.has(entry.interval.end) ? entry.interval.end : Infinity,
     ];
     if (start === -Infinity && end === Infinity) return entry;
-    const cut = (
-      curve: IAutoMovieStagedCurve | null,
-    ): IAutoMovieStagedCurve | null => curve && cutCurve(curve, { start, end });
+    const cut = (curve: IAutoMovieStagedCurve): IAutoMovieStagedCurve =>
+      cutCurve(curve, { start, end });
     return {
       ...entry,
-      place: cut(entry.place),
-      attitude: cut(entry.attitude),
-      coordinates: entry.coordinates.map(cut),
+      place: entry.place && cut(entry.place),
+      attitude: entry.attitude && cut(entry.attitude),
+      coordinates: entry.coordinates.map((curve) => curve && cut(curve)),
+      ...(entry.parted && {
+        parted: entry.parted
+          .filter(({ place }) => place.times[0]! < end)
+          .map(({ link, place, attitude }) => ({
+            link,
+            place: cut(place),
+            attitude: cut(attitude),
+          })),
+      }),
     };
   });
 }

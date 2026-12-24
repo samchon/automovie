@@ -19,6 +19,7 @@ import type {
 
 import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import { partedAt } from "../least-work/partedAt";
 import type { IBodyPlacing } from "./IBodyPlacing";
 import type { IRelationSide } from "./IRelationSide";
 import { findBodyPieces } from "./findBodyPieces";
@@ -57,16 +58,22 @@ export function prepareBodyPlacing(
     values: Float64Array,
     velocity: Speed,
     rates: Float64Array,
+    own?: IAutoMovieResolvedPieces,
   ): IAutoMovieStagingResult<Sweep> {
+    const { id, rig } = staging.bodies[body]!;
+    const parted = partedAt(own, second, side);
+    if (typeof parted === "string")
+      return refuseMass(producer, "missing", null, `A place of each link of ${id} that came off`, `${parted} It has no place at ${second} s.`, `Give the curves of each link of ${id} that came off.`);
     const pose: IAutoMovieResolvedPose.IBody = {
       body,
       root,
       values,
       velocity: speeds ? velocity : null,
       rates: speeds ? rates : null,
+      ...(parted.length > 0 && { parted }),
     };
     return AutoMovieKinematicsTreeSweep.sweep({
-      rig: staging.bodies[body]!.rig,
+      rig,
       pose,
       want: speeds ? { velocities: true } : {},
     });
@@ -155,7 +162,7 @@ export function prepareBodyPlacing(
       linear: { x: change[0]!, y: change[1]!, z: change[2]! },
       angular: V.scale(twice, (2 * Rotation.RAD2DEG) / (size * size)),
     };
-    if (own.holder < 0) return sweep(body, place, values, speed, rates);
+    if (own.holder < 0) return sweep(body, place, values, speed, rates, own);
 
     let ruled: boolean = false;
     for (const frame of staging.statements[own.holder]!.frames.slice(0, 2)) {
@@ -167,7 +174,8 @@ export function prepareBodyPlacing(
       ruled ||= held.value.slides;
       if (held.value.slides) continue;
       if (held.value.body === body) continue;
-      if (held.value.body < 0) return sweep(body, place, values, speed, rates);
+      if (held.value.body < 0)
+        return sweep(body, place, values, speed, rates, own);
       const holder: IAutoMovieStagingResult<Sweep> = now(held.value.body);
       if (!holder.success) return holder;
       const link: IAutoMovieRigidTransform = readLinkFrame(
@@ -196,9 +204,10 @@ export function prepareBodyPlacing(
           angular: V.add(lead.angular, direct(speed.angular)),
         },
         rates,
+        own,
       );
     }
-    if (ruled) return sweep(body, place, values, speed, rates);
+    if (ruled) return sweep(body, place, values, speed, rates, own);
     return refuseMass(
       producer,
       "conflict",

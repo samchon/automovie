@@ -12,6 +12,7 @@ import type { IMovedBody } from "./IMovedBody";
 import type { IMovingFrame } from "./IMovingFrame";
 import type { IWeighedBody } from "./IWeighedBody";
 import type { IWrench } from "./IWrench";
+import { carriesLink } from "./carriesLink";
 import { shiftMoving } from "./shiftMoving";
 
 const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -21,7 +22,8 @@ const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  *
  * A link of the mass `m` whose centre has the acceleration `a` needs the force `m (a - g)`
  * and about its centre the moment `I w' + w x I w`. This is the outward half of the
- * recursion of Newton and Euler, written in the axes of the world.
+ * recursion of Newton and Euler, written in the axes of the world. The mass and its centre
+ * are those of what still hangs on the root.
  *
  * @returns What is missing, where a link states no mass or a part moves by its own
  * mechanics.
@@ -45,11 +47,14 @@ export function weighBody(
   const centres: readonly IMovingFrame[] = masses.map(({ centre }, link) =>
     shiftMoving(moved.links[link]!, centre),
   );
-  const mass: number = masses.reduce((sum, one) => sum + one.mass, 0);
+  const borne: readonly number[] = masses.map((one, link) =>
+    carriesLink(rig, moved.parted, 0, link) ? one.mass : 0,
+  );
+  const mass: number = borne.reduce((sum, one) => sum + one, 0);
   if (!(mass > 0)) return `a mass above 0 of ${id}`;
   const centre: IAutoMovieVector3 = scale(
-    masses.reduce(
-      (sum, one, link) => addScaled(sum, centres[link]!.position, one.mass),
+    borne.reduce(
+      (sum, one, link) => addScaled(sum, centres[link]!.position, one),
       NONE,
     ),
     1 / mass,

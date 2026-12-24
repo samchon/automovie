@@ -10,6 +10,7 @@ import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKi
 import type { IFrameWay } from "./IFrameWay";
 import { frameLeaves } from "./frameLeaves";
 import { frameWay } from "./frameWay";
+import { partedOver } from "./partedOver";
 import { piecesDuring } from "./piecesDuring";
 
 /** List the curves that move some frames over an interval, each once, or say why they cannot be told. */
@@ -34,7 +35,12 @@ export function wayCurves(
         interval,
       );
       if (own === undefined) continue;
-      if (link === 0) curves.add(own.place).add(own.attitude);
+      const off = partedOver(own, interval).find((one) => one.link === link);
+      if (link === 0 || off) {
+        const { place, attitude } = off ?? own;
+        curves.add(place).add(attitude);
+        continue;
+      }
       const { first, count } = staging.bodies[body]!.rig.links[link]!;
       for (
         let coordinate: number = first;

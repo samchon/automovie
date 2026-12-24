@@ -11,6 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { partedDuring } from "../staged-motion/partedDuring";
 import type { IMovedBody } from "./IMovedBody";
 import type { IMovedFreedom } from "./IMovedFreedom";
 import type { IMovingFrame } from "./IMovingFrame";
@@ -35,7 +36,8 @@ const WORLD: IMovingFrame = {
  * Read a body with the velocities and accelerations of all its links from the curves alone.
  *
  * Every joint is one step from its parent, and so is the hold of a body by a link of
- * another one. A body whose holder is read too is read behind it.
+ * another one. A body whose holder is read too is read behind it. A link that came off is
+ * placed by its own curves in the world.
  *
  * @returns Reads a body that exists at that second and side. Each is read once.
  */
@@ -57,14 +59,25 @@ export function moveBodies(
     const holder: IMovingFrame = placement.type === "held"
       ? read(placement.body).links[placement.link]!
       : WORLD;
-    const [place, speed, acceleration] = curveState(motion.curves[placement.place]!, second, side).map(
-      vectorOf,
+    const laid = (
+      from: IMovingFrame,
+      { place: at, attitude }: { readonly place: number; readonly attitude: number },
+    ): IMovingFrame => {
+      const [place, speed, acceleration] = curveState(
+        motion.curves[at]!,
+        second,
+        side,
+      ).map(vectorOf);
+      return turnMoving(
+        shiftMoving(from, place!, speed!, acceleration!),
+        spinCurve(curveState(motion.curves[attitude]!, second, side)),
+      );
+    };
+    const parted: ReadonlyMap<number, IMovingFrame> = new Map(
+      partedDuring(body, placement).map((one) => [one.link, laid(WORLD, one)]),
     );
-    const root: IMovingFrame = turnMoving(
-      shiftMoving(holder, place!, speed!, acceleration!),
-      spinCurve(curveState(motion.curves[placement.attitude]!, second, side)),
-    );
-    const moved: IMovedBody = moveLinks(body.rig, root, (coordinate) => {
+    const root: IMovingFrame = laid(holder, placement);
+    const moved: IMovedBody = moveLinks(body.rig, root, parted, (coordinate) => {
       const curve: number = body.coordinates[coordinate]!;
       if (curve < 0) return [body.still[coordinate]!, 0, 0];
       const [value, rate, bend] = curveState(
@@ -87,6 +100,7 @@ function vectorOf(list: Float64Array): IAutoMovieVector3 {
 function moveLinks(
   rig: IAutoMovieResolvedRig,
   root: IMovingFrame,
+  parted: ReadonlyMap<number, IMovingFrame>,
   stateOf: (coordinate: number) => readonly [number, number, number],
 ): IMovedBody {
   const { addScaled, cross, scale } = AutoMovieGeometryVector3;
@@ -94,6 +108,11 @@ function moveLinks(
   const links: IMovingFrame[] = [root];
   const freedoms: (IMovedFreedom | null)[] = rig.coordinates.map(() => null);
   for (const { parent, joint, first } of rig.links.slice(1)) {
+    const off: IMovingFrame | undefined = parted.get(links.length);
+    if (off) {
+      links.push(off);
+      continue;
+    }
     const { frame, motion }: IAutoMovieRigJoint = rig.rig.joints![joint]!;
     let moving: IMovingFrame = shiftMoving(links[parent]!, frame.position);
     moving =
@@ -140,5 +159,5 @@ function moveLinks(
     }
     links.push(moving);
   }
-  return { links, freedoms };
+  return { links, freedoms, parted: new Set(parted.keys()) };
 }

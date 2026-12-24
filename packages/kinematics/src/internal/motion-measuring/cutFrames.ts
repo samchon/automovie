@@ -11,6 +11,7 @@ import { curveKnots } from "./curveKnots";
 import { existenceEdges } from "./existenceEdges";
 import { frameParts } from "./frameParts";
 import { linkChain } from "./linkChain";
+import { partedKnots } from "./partedKnots";
 
 /**
  * The seconds inside an interval at which one frame as seen from another is not smooth.
@@ -41,6 +42,7 @@ export function cutFrames(
     cuts.push(
       ...coordinateKnots(motion, body, coordinates, interval),
       ...existenceEdges(body),
+      ...partedKnots(motion, body, interval),
     );
   };
   const follow = (number: number, link: number): void => {

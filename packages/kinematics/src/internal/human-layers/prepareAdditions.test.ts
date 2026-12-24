@@ -36,7 +36,7 @@ for (const [bone, x, y, z] of [["leftFoot", 0.15, 0.08, 0.1], ["rightFoot", -0.1
 function subject({ joints, walked }: IActing, second: number): Reader.ISubject {
   const still = { x: 0, y: 0, z: 0 };
   const poses: IAutoMovieJointPose[] = Object.entries(joints?.(second) ?? {}).map(([bone, flexion]) =>
-    ({ bone: bone as Bone, flexion, abduction: null, twist: null }));
+    ({ bone: bone as Bone, flexion: flexion ?? null, abduction: null, twist: null }));
   return {
     id: "a", placement: null, frames: [], bones: placed, polygon: null,
     root: { position: { x: 0, y: 0, z: walked?.(second) ?? 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },

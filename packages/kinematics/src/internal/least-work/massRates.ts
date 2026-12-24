@@ -9,7 +9,7 @@ import { wayRates } from "./wayRates";
  * Bound the common mass of some bodies and of all that they carry, or say what is missing.
  *
  * It is the mean of the centres of all links by their masses, so the same mean of their
- * bounds bounds it. Its axes are those of the world.
+ * bounds bounds it. Its axes are those of the world. What came off counts no more.
  */
 export function massRates(
   { staging, pieces, interval, relations, common, from }: IRateGround,
@@ -26,6 +26,8 @@ export function massRates(
     for (const { mass, frame } of centres) {
       const way = frameWay(staging, pieces, frame, interval);
       if (typeof way === "string") return way;
+      if (!way.nodes.some((node) => node.body === body && node.link === 0))
+        continue;
       const rates: IFrameRates | string = wayRates(
         staging,
         pieces,

@@ -21,12 +21,14 @@ import { carryingFrame } from "./carryingFrame";
 import { cutCurve } from "./cutCurve";
 import { mapRootCurve } from "./mapRootCurve";
 import { numbersInOrder } from "./numbersInOrder";
+import { partedOver } from "./partedOver";
 import { standingFrame } from "./standingFrame";
 import { writeRootContent } from "./writeRootContent";
 
 /**
  * Write how a body moves in the time of the span: the curve of every coordinate and of the
- * root that is read, and the value of all that rests. `false` when its place is not known.
+ * root that is read, and the value of all that rests. `false` when its place is not known,
+ * or when a link of it is off, because no pass repeats that.
  *
  * Each power of a cubic is written times that power of the length of its piece, so the
  * numbers are lengths, angles and shares, and a slower pass of the same way has the same.
@@ -48,6 +50,7 @@ export function writeMotionContent(
     return (!root ||
     writeStanding()) &&
     writeValues(null, interval);
+  if (during.some((one) => partedOver(one, interval).length > 0)) return false;
   for (const one of during) {
     const time: IAutoMovieMotionInterval = {
       start: Math.max(one.interval.start, interval.start),

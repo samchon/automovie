@@ -8,13 +8,15 @@ const RADIAN: number = Math.PI / 180;
  * The change of one link with each freedom, by rows: its place in metres, then its turn
  * in degrees, for one metre of a slide or shift and one degree of a turn.
  *
+ * What carries a link that came off moves it no more, so its columns are 0.
+ *
  * @reference Pinocchio b4a22836a550cc3f76d9706bcc15d42ee7c9835e (BSD-2-Clause),
  * `include/pinocchio/src/algorithm/jacobian.hxx`, `translateJointJacobian`: the shared
  * columns are moved to the origin of the asked link.
  */
 export function writeDerivative(
   rig: IAutoMovieResolvedRig,
-  { frames, turns, shifts }: ISweptLinks,
+  { frames, turns, shifts, parted }: ISweptLinks,
   link: number,
 ): Float64Array {
   const width: number = 6 + rig.coordinates.length;
@@ -40,12 +42,13 @@ export function writeDerivative(
     out[4 * width + freedom] = b;
     out[5 * width + freedom] = c;
   };
-  for (let freedom: number = 0; freedom < 6; ++freedom)
-    write(freedom, freedom < 3);
   for (let above: number = link; above > 0; above = rig.links[above]!.parent) {
+    if (parted.has(above)) return out;
     const { first, count } = rig.links[above]!;
     for (let index: number = first; index < first + count; ++index)
       write(6 + index, rig.coordinates[index]!.motion === "slide");
   }
+  for (let freedom: number = 0; freedom < 6; ++freedom)
+    write(freedom, freedom < 3);
   return out;
 }

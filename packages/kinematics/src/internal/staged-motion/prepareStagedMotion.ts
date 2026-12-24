@@ -48,9 +48,9 @@ export function prepareStagedMotion(
   const coordinates: readonly (Int32Array | null)[] = motion.bodies.map(
     (body, number) => {
       if (!computed[number]) return null;
-      for (const placement of body.placements) {
-        lay(placement.place);
-        lay(placement.attitude);
+      for (const root of [...body.placements, ...(body.parted ?? [])]) {
+        lay(root.place);
+        lay(root.attitude);
       }
       const read: Uint8Array | null = readCoordinates(
         body.rig,

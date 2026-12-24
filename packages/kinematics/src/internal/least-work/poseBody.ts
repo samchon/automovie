@@ -19,6 +19,7 @@ import type {
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import type { IPlaceState } from "./IPlaceState";
 import { carryingFrame } from "./carryingFrame";
+import { partedAt } from "./partedAt";
 import { readPlace } from "./readPlace";
 import { standingFrame } from "./standingFrame";
 
@@ -76,7 +77,16 @@ export function poseBody(
   );
   if (typeof root === "string")
     return `${root} ${id} has no place at ${second} s.`;
-  const read: IBody = { body, values, rates, ...root };
+  const parted: IBody["parted"] | string = partedAt(own, second, side);
+  if (typeof parted === "string")
+    return `${parted} A link of ${id} that came off has no place at ${second} s.`;
+  const read: IBody = {
+    body,
+    values,
+    rates,
+    ...root,
+    ...(parted?.length && { parted }),
+  };
   seen.set(body, read);
   return read;
 }

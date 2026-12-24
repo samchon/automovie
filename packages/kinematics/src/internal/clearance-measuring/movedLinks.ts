@@ -1,5 +1,6 @@
 import type {
   IAutoMovieResolvedFrame,
+  IAutoMovieResolvedPartedPieces,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedStaging,
   IAutoMovieStagedCurve,
@@ -48,7 +49,29 @@ export function movedLinks(
     const [ones, others] = entries[body]!;
     if (ones.length !== others.length) return true;
     const { rig } = bodies[body]!;
-    const coordinates: readonly number[] = linkChain(rig, link).flatMap(
+    const chain: readonly number[] = linkChain(rig, link);
+    const partedOf = (
+      one: IAutoMovieResolvedPieces,
+    ): readonly IAutoMovieResolvedPartedPieces[] =>
+      one.parted?.filter((own) => chain.includes(own.link)) ?? [];
+    const isParted = (
+      one: IAutoMovieResolvedPieces,
+      other: IAutoMovieResolvedPieces,
+    ): boolean => {
+      const [own, before] = [partedOf(one), partedOf(other)];
+      return (
+        own.length !== before.length ||
+        own.some(({ link: number, place, attitude }) => {
+          const same = before.find((two) => two.link === number);
+          return (
+            !same ||
+            !equalCurves(place, same.place) ||
+            !equalCurves(attitude, same.attitude)
+          );
+        })
+      );
+    };
+    const coordinates: readonly number[] = chain.flatMap(
       (one) => {
         const { count, first } = rig.links[one]!;
         return Array.from({ length: count }, (_, index) => first + index);
@@ -59,7 +82,7 @@ export function movedLinks(
       if (one === other && one.holder < 0) return false;
       return (
         one.holder !== other.holder || one.interval.start !== other.interval.start || one.interval.end !== other.interval.end ||
-        !isEqual(one.place, other.place) || !isEqual(one.attitude, other.attitude) ||
+        !isEqual(one.place, other.place) || !isEqual(one.attitude, other.attitude) || isParted(one, other) ||
         coordinates.some((coordinate) =>
           !isEqual(one.coordinates[coordinate]!, other.coordinates[coordinate]!) ||
           (one.coordinates[coordinate] === null && !equalNumbers(one.still.subarray(coordinate, coordinate + 1), other.still.subarray(coordinate, coordinate + 1)))) ||
