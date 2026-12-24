@@ -45,7 +45,7 @@ function prepare(
 }
 
 /** The host may call the entry without inspecting its private properties. */
-export const prepareHumanSkinArchive: typeof prepare = new Proxy(prepare, {
+export const prepareArchive: typeof prepare = new Proxy(prepare, {
   get(): never {
     throw new Error("The host inspected the preparation entry.");
   },

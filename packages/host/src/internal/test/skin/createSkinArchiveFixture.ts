@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 /**
  * Minimal archive envelope with one distinguishable payload block.
  *
- * @param fields Metadata of the producer beside version and identity.
+ * @param fields Metadata beside version and identity.
  */
 export function createSkinArchiveFixture(
   identity: string,
@@ -11,7 +11,7 @@ export function createSkinArchiveFixture(
   version: string = "1",
   digest: (bytes: Uint8Array) => Uint8Array = (bytes: Uint8Array): Uint8Array =>
     createHash("sha256").update(bytes).digest(),
-  fields: Readonly<Record<string, string>> = { skin: "{}" },
+  fields: Readonly<Record<string, string>> = { producer: "skin" },
 ): Buffer {
   const header: string = JSON.stringify({
     __metadata__: { version, identity, ...fields },

@@ -3,7 +3,6 @@ import { Readable } from "node:stream";
 import { test } from "vitest";
 
 import { createSkinArchiveFixture } from "../test/skin/createSkinArchiveFixture";
-import { HUMAN_SKIN_PRODUCER } from "./HUMAN_SKIN_PRODUCER";
 import { commitPageArchive } from "./commitPageArchive";
 import { pageArchiveFailureStatus } from "./pageArchiveFailureStatus";
 
@@ -25,7 +24,7 @@ for (const [name, bytes, length] of [
     let accepted: Buffer = prior;
     await assert.rejects(
       commitPageArchive(
-  HUMAN_SKIN_PRODUCER,
+        "skin",
         () => Readable.from([bytes]),
         bytes.length,
         length ?? bytes.length,
@@ -49,7 +48,7 @@ test("I/O errors stay internal and leave the accepted archive intact", async () 
   const failure: Error = Object.assign(new Error("read failed"), { code: "EIO" });
   await assert.rejects(
     commitPageArchive(
-  HUMAN_SKIN_PRODUCER,
+      "skin",
       (): never => {
         throw failure;
       },
@@ -69,7 +68,7 @@ test("I/O errors stay internal and leave the accepted archive intact", async () 
 test("a verified replacement publishes exactly once", async () => {
   let writes: number = 0;
   await commitPageArchive(
-  HUMAN_SKIN_PRODUCER,
+    "skin",
     () => Readable.from([replacement]),
     replacement.length,
     replacement.length,

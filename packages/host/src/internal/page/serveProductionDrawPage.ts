@@ -75,7 +75,7 @@ export async function serveProductionDrawPage(
   // released by the returned handle's close or startup failure, never shared
   // beyond this invocation.
   const archives: IPageArchiveMemory | undefined =
-    props.reuseSkinArchives === true ? createPageArchiveMemory() : undefined;
+    props.reuseArchives === true ? createPageArchiveMemory() : undefined;
   const bundleCache: Map<string, string> = new Map();
   let skin: IPageArchivePlugin | undefined;
   let server: IViteDevServer | undefined;

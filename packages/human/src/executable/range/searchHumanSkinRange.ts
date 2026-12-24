@@ -25,7 +25,7 @@ import type { IHumanCapturePoseEntry } from "../capture/IHumanCapturePoseEntry";
 import { bareHumanParameters } from "../capture/bareHumanParameters";
 import { listHumanCaptureBodyCombinations } from "../capture/listHumanCaptureBodyCombinations";
 import { prepareHumanCapturePose } from "../capture/prepareHumanCapturePose";
-import { prepareHumanSkinArchive } from "../prepareHumanSkinArchive";
+import { prepareArchive } from "../prepareHumanSkinArchive";
 import type { IHumanJointSkinLoss } from "./IHumanJointSkinLoss";
 import { listHumanRangePoses } from "./listHumanRangePoses";
 import { prepareHumanJointSkinLoss } from "./prepareHumanJointSkinLoss";
@@ -102,7 +102,7 @@ function load(name: string, file?: string, identity?: string): IAutoMovieHumanPr
   if (!person) throw new Error(`Name a person: ${Object.keys(HUMAN_CAPTURE_PEOPLE).join(", ")}.`);
   const made: { identity: string; archive: Uint8Array } = file && identity
     ? { identity, archive: new Uint8Array(readFileSync(file)) }
-    : prepareHumanSkinArchive({
+    : prepareArchive({
         revision: person.shape,
         parameters: bareHumanParameters(person.parameters),
         ...HUMAN_REFERENCE_SAMPLING,

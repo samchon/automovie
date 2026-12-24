@@ -1,6 +1,5 @@
 import { createHash, type Hash } from "node:crypto";
 
-import type { IPageArchiveProducer } from "./IPageArchiveProducer";
 import { PAGE_ARCHIVE_BYTES } from "./PAGE_ARCHIVE_BYTES";
 import { acceptablePageArchiveSize } from "./acceptablePageArchiveSize";
 
@@ -9,12 +8,11 @@ import { acceptablePageArchiveSize } from "./acceptablePageArchiveSize";
  *
  * The envelope is one for every producer: the length of a JSON header as eight
  * little-endian bytes, the header padded to a multiple of eight, the data and
- * the SHA-256 of all that. The header's `__metadata__` holds the version and
- * the identity, the producer's name when its archives are signed, and the
- * fields its record requires. Whoever reads the data judges it.
+ * the SHA-256 of all that. The header's `__metadata__` holds the version, the
+ * identity and the producer's name. Whoever reads the data judges it.
  */
 export async function verifyPageArchive(
-  producer: IPageArchiveProducer,
+  producer: string,
   read: () => AsyncIterable<Buffer>,
   size: number,
   reported: number,
@@ -73,16 +71,6 @@ export async function verifyPageArchive(
     throw invalid("Incompatible archive version");
   if (metadata.identity !== `sha256:${digest}`)
     throw invalid("Incompatible archive identity");
-  if (producer.signed && metadata.producer !== producer.name)
-    throw invalid(`The archive does not name its producer, ${producer.name}`);
-  for (const field of producer.fields) {
-    const text: unknown = metadata[field];
-    if (typeof text !== "string" || !text.startsWith("{"))
-      throw invalid(`Missing archive metadata: ${field}`);
-    try {
-      JSON.parse(text);
-    } catch {
-      throw invalid(`Invalid archive metadata: ${field}`);
-    }
-  }
+  if (metadata.producer !== producer)
+    throw invalid(`The archive does not name its producer, ${producer}`);
 }

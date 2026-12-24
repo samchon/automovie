@@ -182,7 +182,7 @@ export async function captureProduction(
         ...(options.supersample === undefined
           ? {}
           : { supersample: options.supersample }),
-        reuseSkinArchives: true,
+        reuseArchives: true,
         sdkIdentity,
         env: props.env,
         ...(observe === undefined ? {} : { observe }),

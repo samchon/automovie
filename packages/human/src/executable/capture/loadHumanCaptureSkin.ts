@@ -2,6 +2,7 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieHumanPreparedSkin } from "@automovie/interface";
 
 import { AutoMovieHumanPreparedSkin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
+import { PREPARED_SKIN_PRODUCER } from "../../internal/skin-rig/archive/PREPARED_SKIN_PRODUCER";
 import type { IHumanCaptureSkinHost } from "./IHumanCaptureSkinHost";
 import { tellHumanSkinStage } from "./tellHumanSkinStage";
 
@@ -41,13 +42,14 @@ export async function loadHumanCaptureSkin(
   }
   phase("hash");
   const identity: string = AutoMovieHumanPreparedSkin.specIdentity(wire);
-  const url: string = `/__automovie/human-skin/v${AutoMovieHumanPreparedSkin.version}/${identity.slice(7)}`;
+  const store: string = `/__automovie/archive/${PREPARED_SKIN_PRODUCER}`;
+  const url: string = `${store}/v${AutoMovieHumanPreparedSkin.version}/${identity.slice(7)}`;
   let status: string = "unavailable";
   /** Read the archive when the store holds it; "absent" when it never can. */
   async function download(): Promise<Uint8Array | "absent" | null> {
     const response: Response = await host.fetch(url, { cache: "no-store" });
     if (response.status === 204) {
-      if (response.headers.get("X-AutoMovie-Skin-Refusal") === "size")
+      if (response.headers.get("X-AutoMovie-Archive-Refusal") === "size")
         status = "invalid stored size";
       return "absent";
     }
@@ -89,7 +91,7 @@ export async function loadHumanCaptureSkin(
   try {
     phase("prepare-host");
     const asked: Response = await host.fetch(
-      "/__automovie/human-skin/prepare",
+      `${store}/prepare`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },

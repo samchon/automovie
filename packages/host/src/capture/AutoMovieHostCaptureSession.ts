@@ -159,15 +159,15 @@ export namespace AutoMovieHostCaptureSession {
     timeout?: number;
 
     /**
-     * Reuse prepared-skin archives across this host's sessions.
+     * Reuse prepared archives across this host's sessions.
      *
      * The host keeps an explicit in-memory identity→archive-bytes handle,
-     * filled read-through from its page server's skin store and shared by
+     * filled read-through from its page server's archive store and shared by
      * every `session` and `capture` of this invocation. The handle is
      * byte-bounded and is released by `close`; nothing is retained beyond the
      * host's lifetime.
      */
-    reuseSkinArchives?: boolean;
+    reuseArchives?: boolean;
     /** Read the resolved SDK fingerprint for this capture. */
     sdkIdentity?: () => Promise<string>;
 

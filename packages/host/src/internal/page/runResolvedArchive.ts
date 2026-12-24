@@ -5,7 +5,6 @@ import * as path from "node:path";
 
 import { readProductionLayout } from "../production/layout/readProductionLayout";
 import type { IPageArchiveOutcome } from "./IPageArchiveOutcome";
-import type { IPageArchiveProducer } from "./IPageArchiveProducer";
 import { acceptablePageArchiveSize } from "./acceptablePageArchiveSize";
 import { loadProductionEsbuild } from "./loadProductionEsbuild";
 import { runPageArchivePreparation } from "./runPageArchivePreparation";
@@ -13,14 +12,12 @@ import { runPageArchivePreparation } from "./runPageArchivePreparation";
 /** Make the archive of a resolved input in a child, and read exactly what the child reports. */
 export async function runResolvedArchive(
   root: string,
-  producer: IPageArchiveProducer,
+  producer: string,
   preparation: unknown,
   signal: AbortSignal,
   timeoutMs: number,
   stderr?: (chunk: string) => void,
 ): ReturnType<IAutoMovieCompilerJobRequest["run"]> {
-  if (producer.entry === undefined)
-    return { stage: "build", message: `The producer ${producer.name} has no module for a resolved input.` };
   const output: string = readProductionLayout(root).cache(randomUUID());
   let esbuild: ReturnType<typeof loadProductionEsbuild>;
   try {
@@ -31,9 +28,8 @@ export async function runResolvedArchive(
   try {
     const report: IPageArchiveOutcome = await runPageArchivePreparation({
       root,
-      entry: path.join(__dirname, producer.entry),
-      prepares: producer.prepares,
-      spec: preparation,
+      entry: path.join(__dirname, "prepareArchive"),
+      spec: { producer, preparation },
       output,
       esbuild,
       timeoutMs,

@@ -30,7 +30,7 @@ import { takeHumanProduct } from "./takeHumanProduct";
  * @param host The threads of the cache host, for the work that `divided` lists,
  *   and its store of the stages in `prepareHumanSkinArchive.stages.ts`.
  */
-export function prepareHumanSkinArchive(
+export function prepareArchive(
   input: unknown,
   host?: { readonly divide?: IHumanWorkDivision; readonly keep?: IHumanStageKeeper },
 ): { identity: string; archive: Uint8Array } {

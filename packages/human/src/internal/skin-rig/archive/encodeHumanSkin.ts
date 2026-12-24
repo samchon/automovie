@@ -14,6 +14,7 @@ import type { IHumanSkinTensor } from "./IHumanSkinTensor";
 import type { IHumanSkinTensorEncoding } from "./IHumanSkinTensorEncoding";
 import type { IHumanStoredSkin } from "./IHumanStoredSkin";
 import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
+import { PREPARED_SKIN_PRODUCER } from "./PREPARED_SKIN_PRODUCER";
 import { PREPARED_SKIN_VERSION } from "./PREPARED_SKIN_VERSION";
 import { digestHumanSkinArchive } from "./digestHumanSkinArchive";
 import { encodeOctahedralNormalsInto } from "./encodeOctahedralNormalsInto";
@@ -166,7 +167,12 @@ export function encodeHumanSkin(
   });
   const header: Uint8Array = new TextEncoder().encode(
     JSON.stringify({
-      __metadata__: { version: String(PREPARED_SKIN_VERSION), identity, skin },
+      __metadata__: {
+        version: String(PREPARED_SKIN_VERSION),
+        identity,
+        producer: PREPARED_SKIN_PRODUCER,
+        skin,
+      },
       ...tensors,
     }),
   );

@@ -4,7 +4,8 @@ import { existsSync } from "node:fs";
 import * as path from "node:path";
 
 /**
- * Bundle a preparation entry into the script of its child process.
+ * Bundle a preparation entry, which exports `prepareArchive`, into the script of
+ * its child process.
  *
  * A module beside the entry, `<entry>.stages.ts`, may export stages of the
  * preparation. Each is bundled alone as well, and the script gets the digest of
@@ -12,14 +13,12 @@ import * as path from "node:path";
  * other code changes, as far as the packages declare that their modules have no
  * side effects.
  *
- * @param prepares The function that the entry exports.
  * @param sentinel The prefix of the line that reports the archive.
  */
 export async function bundlePageArchivePreparation(
   esbuild: typeof Esbuild,
   root: string,
   entry: string,
-  prepares: string,
   sentinel: string,
 ): Promise<string> {
   const listed: string = entry.replace(/(?=\.[cm]?[jt]sx?$)/u, ".stages");
@@ -29,7 +28,7 @@ export async function bundlePageArchivePreparation(
   const { outputFiles } = await esbuild.build({
     absWorkingDir: root,
     stdin: {
-      contents: harnessSource(entry, prepares, sentinel),
+      contents: harnessSource(entry, sentinel),
       resolveDir: root,
       loader: "ts",
       sourcefile: "prepare-archive.ts",
@@ -88,20 +87,16 @@ export async function bundlePageArchivePreparation(
 }
 
 /**
- * Import the named preparation entry so esbuild reports a missing export.
+ * Import the preparation by its name so esbuild reports a missing export.
  */
-function harnessSource(
-  entry: string,
-  prepares: string,
-  sentinel: string,
-): string {
+function harnessSource(entry: string, sentinel: string): string {
   return [
-    `import { ${prepares} as prepare } from ${specify(entry)};`,
+    `import { prepareArchive } from ${specify(entry)};`,
     `import * as entry from ${specify(entry)};`,
     `import { runPageArchiveChild } from ${specify(path.join(__dirname, "runPageArchiveChild"))};`,
     ``,
     `export function start(programs: Record<string, string>): void {`,
-    `  runPageArchiveChild(prepare, "${sentinel}", { divided: entry.divided, programs }).catch(`,
+    `  runPageArchiveChild(prepareArchive, "${sentinel}", { divided: entry.divided, programs }).catch(`,
     `    (error: unknown): void => {`,
     `      console.error(`,
     `        error instanceof Error ? error.stack ?? error.message : String(error),`,

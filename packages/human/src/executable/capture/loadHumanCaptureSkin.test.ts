@@ -67,7 +67,7 @@ describe("loadHumanCaptureSkin", (): void => {
       async (url: string): Promise<Response> => {
         assert.equal(
           url,
-          `/__automovie/human-skin/v${Skin.version}/${identity.slice(7)}`,
+          `/__automovie/archive/skin/v${Skin.version}/${identity.slice(7)}`,
         );
         return new Response(archive, {
           status: 200,
@@ -100,7 +100,7 @@ describe("loadHumanCaptureSkin", (): void => {
     let stored: Uint8Array<ArrayBuffer> | null = null;
     await withHost(
       async (url: string, init?: RequestInit): Promise<Response> => {
-        if (url === "/__automovie/human-skin/prepare" && init?.method === "POST") {
+        if (url === "/__automovie/archive/skin/prepare" && init?.method === "POST") {
           stored = archive;
           return new Response(
             JSON.stringify({
@@ -186,7 +186,7 @@ describe("loadHumanCaptureSkin", (): void => {
     let sawReplace: boolean = false;
     await withHost(
       async (url: string, init?: RequestInit): Promise<Response> => {
-        if (url === "/__automovie/human-skin/prepare" && init?.method === "POST") {
+        if (url === "/__automovie/archive/skin/prepare" && init?.method === "POST") {
           const parsed: Record<string, unknown> = JSON.parse(
             String(init.body),
           ) as Record<string, unknown>;

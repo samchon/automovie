@@ -14,7 +14,7 @@ import { createHumanSkinTubeMesh } from "./createHumanSkinTubeMesh";
  * specimen, so the spec keys the archive while this entry rebuilds the one
  * input the page's fallback would build: the same tube, frames and face.
  */
-export async function prepareHumanSkinArchive(
+export async function prepareArchive(
   input: unknown,
 ): Promise<{ identity: string; archive: Uint8Array }> {
   const spec: IHumanSkinPreparationSpec = input as IHumanSkinPreparationSpec;

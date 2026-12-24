@@ -1,6 +1,5 @@
 import { open, type FileHandle } from "node:fs/promises";
 
-import type { IPageArchiveProducer } from "./IPageArchiveProducer";
 
 /**
  * Whether a file is an archive of this producer and version, by the header that
@@ -12,7 +11,7 @@ import type { IPageArchiveProducer } from "./IPageArchiveProducer";
 export async function hasPageArchiveForm(
   file: string,
   size: number,
-  producer: IPageArchiveProducer,
+  producer: string,
   version: string,
 ): Promise<boolean> {
   const handle: FileHandle = await open(file, "r");
@@ -35,10 +34,7 @@ export async function hasPageArchiveForm(
       metadata?.version === version.slice(1) &&
       typeof metadata.identity === "string" &&
       /^sha256:[0-9a-f]{64}$/u.test(metadata.identity) &&
-      (!producer.signed || metadata.producer === producer.name) &&
-      producer.fields.every(
-        (field: string): boolean => typeof metadata[field] === "string",
-      )
+      metadata.producer === producer
     );
   } finally {
     await handle.close();

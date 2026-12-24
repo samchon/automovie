@@ -9,7 +9,6 @@ import esbuild from "esbuild";
 
 import { createSkinArchiveFixture } from "../test/skin/createSkinArchiveFixture";
 import type { IPageArchivePreparationProps } from "./IPageArchivePreparationProps";
-import { HUMAN_SKIN_PRODUCER } from "./HUMAN_SKIN_PRODUCER";
 import type { IPageArchiveOutcome } from "./IPageArchiveOutcome";
 import { runPageArchivePreparation } from "./runPageArchivePreparation";
 
@@ -57,7 +56,6 @@ describe("runPageArchivePreparation", () => {
       const spec = { subject: "hero", resolution: 2 };
       const forwarded: string[] = [];
       const outcome: IPageArchiveOutcome = await runPageArchivePreparation({
-        prepares: HUMAN_SKIN_PRODUCER.prepares,
         root,
         entry: fixture,
         spec,
@@ -90,7 +88,6 @@ describe("runPageArchivePreparation", () => {
       const second: string = path.join(root, "staging", "second-archive");
       const spec = { subject: "hero", resolution: 2 };
       const first: IPageArchiveOutcome = await runPageArchivePreparation({
-        prepares: HUMAN_SKIN_PRODUCER.prepares,
         root,
         entry: fixture,
         spec,
@@ -100,7 +97,6 @@ describe("runPageArchivePreparation", () => {
         stderr: (): void => undefined,
       });
       const again: IPageArchiveOutcome = await runPageArchivePreparation({
-        prepares: HUMAN_SKIN_PRODUCER.prepares,
         root,
         entry: fixture,
         spec,
@@ -118,7 +114,6 @@ describe("runPageArchivePreparation", () => {
   test("a failing preparation reports a run failure and writes nothing", async () => {
     await withRoot(async (root: string, output: string): Promise<void> => {
       const outcome: IPageArchiveOutcome = await runPageArchivePreparation({
-        prepares: HUMAN_SKIN_PRODUCER.prepares,
         root,
         entry: fixture,
         spec: { mode: "fail" },
@@ -139,10 +134,10 @@ describe("runPageArchivePreparation", () => {
     await withRoot(async (root: string, output: string): Promise<void> => {
       const controller: AbortController = new AbortController();
       const bundleCache: Map<string, string> = new Map([
-        [`${root}\0${HUMAN_SKIN_PRODUCER.prepares}\0${fixture}`, 'console.error("started"); setInterval(() => {}, 60000);'],
+        [`${root}\0${fixture}`, 'console.error("started"); setInterval(() => {}, 60000);'],
       ]);
       const input: IPageArchivePreparationProps = {
-        root, output, bundleCache, prepares: HUMAN_SKIN_PRODUCER.prepares, entry: fixture, spec: null, esbuild,
+        root, output, bundleCache, entry: fixture, spec: null, esbuild,
         signal: controller.signal,
         timeoutMs: 2_000,
         stderr: (message: string): void => {
@@ -160,7 +155,6 @@ describe("runPageArchivePreparation", () => {
   test("a stalled preparation is killed when its budget expires", async () => {
     await withRoot(async (root: string, output: string): Promise<void> => {
       const outcome: IPageArchiveOutcome = await runPageArchivePreparation({
-        prepares: HUMAN_SKIN_PRODUCER.prepares,
         root,
         entry: fixture,
         spec: { mode: "stall" },
@@ -180,7 +174,6 @@ describe("runPageArchivePreparation", () => {
   test("an entry without a prepare export is a build failure", async () => {
     await withRoot(async (root: string, output: string): Promise<void> => {
       const outcome: IPageArchiveOutcome = await runPageArchivePreparation({
-        prepares: HUMAN_SKIN_PRODUCER.prepares,
         root,
         entry: omit,
         spec: null,
@@ -207,7 +200,6 @@ describe("runPageArchivePreparation", () => {
       assert.equal(relativeEntry.startsWith("."), false);
       const spec = { subject: "relative-entry", resolution: 1 };
       const outcome: IPageArchiveOutcome = await runPageArchivePreparation({
-        prepares: HUMAN_SKIN_PRODUCER.prepares,
         root: packageRoot,
         entry: relativeEntry,
         spec,
@@ -240,7 +232,6 @@ describe("runPageArchivePreparation", () => {
       const specA = { subject: "cache-a", resolution: 1 };
       const specB = { subject: "cache-b", resolution: 2 };
       const first: IPageArchiveOutcome = await runPageArchivePreparation({
-        prepares: HUMAN_SKIN_PRODUCER.prepares,
         root,
         entry: fixture,
         spec: specA,
@@ -251,7 +242,6 @@ describe("runPageArchivePreparation", () => {
         stderr: (): void => undefined,
       });
       const again: IPageArchiveOutcome = await runPageArchivePreparation({
-        prepares: HUMAN_SKIN_PRODUCER.prepares,
         root,
         entry: fixture,
         spec: specB,
@@ -293,7 +283,6 @@ describe("runPageArchivePreparation", () => {
       const specA = { subject: "norm-a", resolution: 1 };
       const specB = { subject: "norm-b", resolution: 2 };
       const first: IPageArchiveOutcome = await runPageArchivePreparation({
-        prepares: HUMAN_SKIN_PRODUCER.prepares,
         root: relativePackageRoot,
         entry: relativeEntry,
         spec: specA,
@@ -304,7 +293,6 @@ describe("runPageArchivePreparation", () => {
         stderr: (): void => undefined,
       });
       const again: IPageArchiveOutcome = await runPageArchivePreparation({
-        prepares: HUMAN_SKIN_PRODUCER.prepares,
         root: packageRoot,
         entry: fixture,
         spec: specB,
@@ -335,7 +323,7 @@ describe("runPageArchivePreparation", () => {
           `    return [threadId, factor * item];`,
           `  },`,
           `};`,
-          `export function prepareHumanSkinArchive(spec: { items: number }, host: any): object {`,
+          `export function prepareArchive(spec: { items: number }, host: any): object {`,
           `  const run = host.divide("scale", 3);`,
           `  const items = Array.from({ length: spec.items }, (_: unknown, i: number): number => i);`,
           `  const by = new Set<number>();`,
@@ -349,7 +337,6 @@ describe("runPageArchivePreparation", () => {
         ].join("\n"),
       );
       const outcome: IPageArchiveOutcome = await runPageArchivePreparation({
-        prepares: HUMAN_SKIN_PRODUCER.prepares,
         root,
         entry,
         spec: { items: 12 },
@@ -378,7 +365,7 @@ describe("runPageArchivePreparation", () => {
       ]);
       put("prepare.ts", [
         'import { folded, measured } from "./prepare.stages";',
-        "export function prepareStages(spec: { size: number; bend: number }, host: any): object {",
+        "export function prepareArchive(spec: { size: number; bend: number }, host: any): object {",
         "  const ran: string[] = [];",
         "  const run = (name: string, stage: (input: any) => number, size: number): number =>",
         "    host.keep(name, (input: any): number => { ran.push(name); return stage(input); }, { size });",
@@ -389,7 +376,7 @@ describe("runPageArchivePreparation", () => {
       ]);
       const prepare = async (spec: { size: number; bend: number }): Promise<string> => {
         const outcome: IPageArchiveOutcome = await runPageArchivePreparation({
-          root, entry: path.join(root, "prepare.ts"), prepares: "prepareStages", spec, output, esbuild, timeoutMs: 60_000,
+          root, entry: path.join(root, "prepare.ts"), spec, output, esbuild, timeoutMs: 60_000,
           stages: path.join(root, "stages"),
           stderr: (): void => undefined,
         });
@@ -417,7 +404,7 @@ describe("runPageArchivePreparation", () => {
       fs.writeFileSync(
         telemetryEntry,
         [
-          `export function prepareHumanSkinArchive(spec: unknown): { identity: string; archive: Uint8Array } {`,
+          `export function prepareArchive(spec: unknown): { identity: string; archive: Uint8Array } {`,
           `  const mode: string = (spec as { mode?: string }).mode ?? "large";`,
           `  if (mode === "truncated") {`,
           `    process.stderr.write('human.skin.stage {"phase":"realization.profile","partial":true');`,
@@ -436,7 +423,6 @@ describe("runPageArchivePreparation", () => {
       const largeChunks: string[] = [];
       const largeOutcome: IPageArchiveOutcome =
         await runPageArchivePreparation({
-        prepares: HUMAN_SKIN_PRODUCER.prepares,
           root,
           entry: telemetryEntry,
           spec: { mode: "large" },
@@ -468,7 +454,6 @@ describe("runPageArchivePreparation", () => {
       );
       const truncatedOutcome: IPageArchiveOutcome =
         await runPageArchivePreparation({
-        prepares: HUMAN_SKIN_PRODUCER.prepares,
           root,
           entry: telemetryEntry,
           spec: { mode: "truncated" },

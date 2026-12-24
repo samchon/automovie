@@ -1,7 +1,6 @@
 import { createReadStream } from "node:fs";
 import { lstat, rename } from "node:fs/promises";
 
-import type { IPageArchiveProducer } from "./IPageArchiveProducer";
 import { commitPageArchive } from "./commitPageArchive";
 
 /**
@@ -11,7 +10,7 @@ import { commitPageArchive } from "./commitPageArchive";
  * leaves the previous complete archive available. The caller owns cleanup.
  */
 export async function publishPageArchive(
-  producer: IPageArchiveProducer,
+  producer: string,
   staged: string,
   file: string,
   key: string,

@@ -176,7 +176,7 @@ export async function renderProduction(
             env: props.env,
             // One host serves every session of the render; reuse its
             // prepared skins instead of re-reading them per session.
-            reuseSkinArchives: true,
+            reuseArchives: true,
             sdkIdentity,
           }, slot).then(
             (

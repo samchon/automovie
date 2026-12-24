@@ -3,9 +3,6 @@ import { Readable } from "node:stream";
 import { test } from "vitest";
 
 import { createSkinArchiveFixture } from "../test/skin/createSkinArchiveFixture";
-import { HUMAN_SKIN_PRODUCER } from "./HUMAN_SKIN_PRODUCER";
-import type { IPageArchiveProducer } from "./IPageArchiveProducer";
-import { resolvePageArchiveProducer } from "./resolvePageArchiveProducer";
 import { verifyPageArchive } from "./verifyPageArchive";
 
 const hash: string = "a".repeat(64);
@@ -14,7 +11,7 @@ const archive: Buffer = createSkinArchiveFixture(`sha256:${hash}`);
 function check(
   bytes: Buffer,
   reported: number = bytes.length,
-  producer: IPageArchiveProducer = HUMAN_SKIN_PRODUCER,
+  producer: string = "skin",
 ): Promise<void> {
   return verifyPageArchive(
     producer,
@@ -39,14 +36,13 @@ test("rejects a different skin despite a matching byte count", async () => {
   await assert.rejects(check(other), /identity/u);
 });
 
-test("holds a signed producer to its own name and asks it for no skin", async () => {
-  const cloth: IPageArchiveProducer = resolvePageArchiveProducer("cloth")!;
+test("holds an archive to the name of its producer", async () => {
   const signed = (producer: string): Buffer =>
     createSkinArchiveFixture(`sha256:${hash}`, 7, "1", undefined, { producer });
-  await check(signed("cloth"), undefined, cloth);
-  await assert.rejects(check(signed("rope"), undefined, cloth), /producer/u);
-  await assert.rejects(check(archive, undefined, cloth), /producer/u);
-  await assert.rejects(check(signed("cloth")), /metadata: skin/u);
+  await check(signed("cloth"), undefined, "cloth");
+  await assert.rejects(check(signed("rope"), undefined, "cloth"), /producer/u);
+  await assert.rejects(check(archive, undefined, "cloth"), /producer/u);
+  await assert.rejects(check(signed("cloth")), /producer/u);
 });
 
 test("rejects a different codec version", async () => {
@@ -70,7 +66,7 @@ test("reads a fragmented header and refuses a truncated stream", async () => {
   );
   function verify(): Promise<void> {
     return verifyPageArchive(
-      HUMAN_SKIN_PRODUCER,
+      "skin",
       () => Readable.from(parts),
       archive.length,
       archive.length,
