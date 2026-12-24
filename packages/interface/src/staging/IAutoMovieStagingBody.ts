@@ -43,10 +43,12 @@ export interface IAutoMovieStagingBody extends IAutoMovieCompilerNode {
   readonly fixed?: boolean;
 
   /**
-   * Ids of loose parts that shall be simulated. A part that is only carried follows with a
-   * lag. Absent, only those are simulated of which a statement asks something that a lag
-   * cannot tell: a frame on the part, a cut, a contact or an influence that reaches it,
-   * joints, and a part that nothing holds.
+   * Ids of loose parts that shall be simulated.
+   *
+   * A part that is only carried follows with a lag, also where something may touch it, a
+   * fluid or a field reaches it, or a statement gives it another shape. Absent, only those
+   * are simulated of which something is asked that a lag cannot tell: a part that a frame
+   * holds or a force pushes, one that is cut, joints, and a part that nothing holds.
    */
   readonly simulates?: readonly string[];
 }

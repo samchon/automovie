@@ -59,9 +59,15 @@ export namespace IAutoMovieResolvedBody {
     readonly velocity: IAutoMovieStagingVelocity | null;
 
     /**
-     * Its loose parts as an earlier motion leaves them, in the world. Absent, they begin at
-     * the rest shape of the rig on their body.
+     * Its loose parts, the links that came off and the loops of joints that let go, as an
+     * earlier motion leaves them, in the world. `frames` and `velocities` place the links
+     * that came off. Absent, the loose parts begin at the rest shape of the rig on their
+     * body, and every joint holds.
      */
-    readonly loose?: Pick<IAutoMovieStagedSamplePresent, "loose" | "looseSpeeds" | "cells" | "rest" | "memory">;
+    readonly loose?: Pick<
+      IAutoMovieStagedSamplePresent,
+      "loose" | "looseSpeeds" | "cells" | "rest" | "memory" | "parted" | "opened"
+    > &
+      Partial<Pick<IAutoMovieStagedSamplePresent, "frames" | "velocities">>;
   }
 }

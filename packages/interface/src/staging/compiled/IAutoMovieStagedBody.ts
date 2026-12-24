@@ -38,4 +38,20 @@ export interface IAutoMovieStagedBody {
    * does.
    */
   readonly parted?: readonly IAutoMovieStagedParted[];
+
+  /**
+   * Its couplings that close a loop of joints and let go for good, in the order of the
+   * seconds at which they do. Absent, none does.
+   */
+  readonly opened?: readonly IAutoMovieStagedBody.IOpened[];
+}
+export namespace IAutoMovieStagedBody {
+  /** A closed loop of joints that lets go. */
+  export interface IOpened {
+    /** Number of the coupling in the rig. */
+    readonly coupling: number;
+
+    /** Second from which on it holds nothing. */
+    readonly second: number;
+  }
 }

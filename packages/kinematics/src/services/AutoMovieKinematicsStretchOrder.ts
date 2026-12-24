@@ -38,7 +38,10 @@ export namespace AutoMovieKinematicsStretchOrder {
 
   /** Loose things that move by themselves and are run together. */
   export interface IRequest {
-    /** Numbers of the bodies that lead them. Their movement comes first. */
+    /**
+     * Numbers of the bodies that lead them. Their movement comes first. The number of
+     * bodies plus the number of another request names that request.
+     */
     readonly leaders: Int32Array;
 
     /** Numbers of the statements that read one of them. What moves for these comes later. */
