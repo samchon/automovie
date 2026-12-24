@@ -11,17 +11,21 @@ import type { IHumanFaceLandmarks } from "./IHumanFaceLandmarks";
 import { unwrapHumanFacePoint } from "./unwrapHumanFacePoint";
 
 /**
- * Register UMA's facial landmarks to one wearer and drop them on the face.
+ * Register the landmarks of a source head to one wearer and drop them on the face.
  *
- * UMA measures its landmarks on its own head. The wearer's eye and mouth
- * heights give the scale and height of that head here. The wearer's own eye
- * centres, outer eye corners, mouth corners, vermilion borders, subnasale and
- * menton then replace the registered ones. The brow, nose root, nostril wing, chin pad and forehead
- * top stay registered, so they are approximate on an unusual face.
+ * The wearer's eye and mouth heights give the scale and height of that head here.
+ * The wearer's own eye centres, outer eye corners, mouth corners, vermilion borders,
+ * subnasale and menton then replace the registered ones. The brow, nose root, nostril
+ * wing, chin pad and forehead top stay registered, so they are approximate on an
+ * unusual face.
  *
- * A front-view landmark takes the foremost surface point behind it, as UMA's
- * `Resolve` does. The unwrapping axis lies one wrap radius behind the nose
- * root, since UMA keeps distances across the face true at that radius.
+ * A front-view landmark takes the foremost surface point behind it. The unwrapping
+ * axis lies one wrap radius behind the nose root, because distances across the face are
+ * true at that radius.
+ *
+ * @reference UMA at ec4f46de402122ff0f99d7c590dcf7082ccda016 (MIT),
+ *   Core/Editor/Scripts/Wrinkles/UMAWrinkleProceduralGenerator.cs, `Resolve`
+ *   and `ResolveLandmarks`; https://github.com/umasteeringgroup/UMA
  *
  * @returns The landmarks, or null when the skin has no eyes or surface to
  *   register by.
@@ -55,11 +59,11 @@ export function locateHumanFaceLandmarks(
     (eyes[0]!.worldPosition.y +
     eyes[1]!.worldPosition.y);
   const { stomion, width, upper, lower, subnasale, menton }: typeof skin.mouth = skin.mouth;
-  const scale: number = (eyeY - stomion) / (UMA.eye[1] - UMA.mouthLine);
+  const scale: number = (eyeY - stomion) / (SOURCE.eye[1] - SOURCE.mouthLine);
   if (scale <= 0) return null;
 
   function height(value: number): number {
-    return stomion + scale * (value - UMA.mouthLine);
+    return stomion + scale * (value - SOURCE.mouthLine);
   }
 
   /** Forward place of the foremost surface point behind a front-view place. */
@@ -106,9 +110,9 @@ export function locateHumanFaceLandmarks(
     return best === -Infinity ? null : best;
   }
 
-  const root: number | null = front(0, height(UMA.noseRoot));
+  const root: number | null = front(0, height(SOURCE.noseRoot));
   if (root === null) return null;
-  const radius: number = UMA.radius * scale;
+  const radius: number = SOURCE.radius * scale;
   const axis: number = root - radius;
 
   function resolve(across: number, up: number): [number, number] {
@@ -142,17 +146,17 @@ export function locateHumanFaceLandmarks(
       : resolve(eyeX, eyeY),
     eyeOuter: open
       ? [(lateral[0] + lateral[1]) / 2, eyeY]
-      : resolve(eyeX + scale * (UMA.eyeOuter - UMA.eye[0]), eyeY),
-    eyeRadius: [scale * UMA.eyeRadius[0], scale * UMA.eyeRadius[1]],
+      : resolve(eyeX + scale * (SOURCE.eyeOuter - SOURCE.eye[0]), eyeY),
+    eyeRadius: [scale * SOURCE.eyeRadius[0], scale * SOURCE.eyeRadius[1]],
     browPeak: resolve(
-      eyeX + scale * (UMA.browPeak[0] - UMA.eye[0]),
-      height(UMA.browPeak[1]),
+      eyeX + scale * (SOURCE.browPeak[0] - SOURCE.eye[0]),
+      height(SOURCE.browPeak[1]),
     ),
-    noseRoot: [0, height(UMA.noseRoot)],
-    noseWing: resolve(scale * UMA.noseWing[0], height(UMA.noseWing[1])),
-    mouthCorner: resolve(width, height(UMA.mouthCorner)),
-    chin: [0, height(UMA.chin)],
-    foreheadTop: height(UMA.foreheadTop),
+    noseRoot: [0, height(SOURCE.noseRoot)],
+    noseWing: resolve(scale * SOURCE.noseWing[0], height(SOURCE.noseWing[1])),
+    mouthCorner: resolve(width, height(SOURCE.mouthCorner)),
+    chin: [0, height(SOURCE.chin)],
+    foreheadTop: height(SOURCE.foreheadTop),
     noseBase: subnasale,
     upperLipBorder: stomion + upper,
     lowerLipBorder: stomion - lower,
@@ -162,10 +166,14 @@ export function locateHumanFaceLandmarks(
 }
 
 /**
- * UMA 3's head landmarks from `UMAWrinkleFaceLandmarks`, front-view millimetres
- * with heights in its head frame. The radius is in metres.
+ * Landmarks of the source head, front-view millimetres with heights in its head frame.
+ * The radius is in metres.
+ *
+ * @reference UMA at ec4f46de402122ff0f99d7c590dcf7082ccda016 (MIT),
+ *   Core/Editor/Scripts/Wrinkles/UMAWrinkleProceduralGenerator.cs,
+ *   `UMAWrinkleFaceLandmarks`: the values; https://github.com/umasteeringgroup/UMA
  */
-const UMA = {
+const SOURCE = {
   radius: 0.09,
   eye: [35, 1857],
   eyeOuter: 50,

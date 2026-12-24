@@ -4,20 +4,19 @@ import { smoothHumanRelief } from "./smoothHumanRelief";
  * Height of the facial pores at one rest point, millimetres, zero between them
  * and negative inside one.
  *
- * Port of the pore term of `MicroDetail` with `Noise.Worley` and `Hash` from
- * UMA's `AAAOrganicGeneratorEngine`
- * (`OverlayPainter/Plugins/AAAOrganicGeneratorPlugins.cs`). See
- * `layHumanWrinkleCurves.ts` for the revision and licence text. The surface
- * cuts a lattice with one jittered sphere per cell, so the pattern has no seam
+ * The surface cuts a lattice with one jittered sphere per cell, so the pattern has no seam
  * and stays on the skin. Only the cells a pore sphere can reach are searched.
- * A farther point draws no pore upstream either, so no value changes.
  *
- * Size, spacing and depth are measured on facial skin (J Cosmet Dermatol,
- * doi:10.1111/jocd.16795, PMC11755000): 10.99 pores per square centimetre of
- * mean area 0.1186 mm2 and greatest depth 0.0249 mm. A plane cuts spheres of
+ * Size, spacing and depth are measured on facial skin. A plane cuts spheres of
  * radius `r` and number density `n` with area density `2 n r` and mean section
  * area `2 pi r^2 / 3`, which gives the two constants. Nothing measured was
  * found off the face, so callers draw pores on the face alone.
+ *
+ * @reference UMA at ec4f46de402122ff0f99d7c590dcf7082ccda016 (MIT),
+ *   OverlayPainter/Plugins/AAAOrganicGeneratorPlugins.cs, the pores of `MicroDetail` with
+ *   `Noise.Worley` and `Hash`, ported; https://github.com/umasteeringgroup/UMA
+ * @reference J Cosmet Dermatol, doi:10.1111/jocd.16795, PMC11755000: 10.99 pores on a
+ *   square centimetre of mean area 0.1186 mm2 and greatest depth 0.0249 mm.
  *
  * @param x Forward rest place, metres.
  * @param y Upward rest place, metres.
@@ -82,7 +81,7 @@ const RADIUS: number = (PORE_RADIUS * CELLS_PER_METRE) / 1000;
 /** Squared pore radius in lattice cells. */
 const RADIUS_SQ: number = RADIUS * RADIUS;
 
-/** UMA's radius of the flat pore floor, lattice cells. */
+/** Radius of the flat pore floor, lattice cells. */
 const FLOOR: number = 0.02;
 
 /** Greatest measured pore depth, millimetres. */

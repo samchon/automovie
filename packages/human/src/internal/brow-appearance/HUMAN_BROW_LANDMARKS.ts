@@ -1,10 +1,12 @@
 /**
- * Eye corners and brow of MediaPipe's average face, seen from the front.
+ * Eye corners and brow of an average face, seen from the front.
  *
- * Source: vertices of mediapipe/modules/face_geometry/data/canonical_face_model.obj
- * at c2dfc22b (Apache-2.0, Copyright The MediaPipe Authors), by the landmark
- * numbers given here. Each pair holds the distance from the midline and the
- * height, centimetres. The face is symmetric, so one side serves both.
+ * Each pair holds the distance from the midline and the height, centimetres. The
+ * face is symmetric, so one side serves both.
+ *
+ * @reference MediaPipe at c2dfc22b (Apache-2.0),
+ *   mediapipe/modules/face_geometry/data/canonical_face_model.obj: the vertices of the
+ *   landmark numbers given here; https://github.com/google-ai-edge/mediapipe
  */
 export const HUMAN_BROW_LANDMARKS: {
   /** Corners of the eye, the inner one first: 133 and 33. */

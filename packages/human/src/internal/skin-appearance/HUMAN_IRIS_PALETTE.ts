@@ -4,18 +4,19 @@ import type { AutoMovieHumanIrisColor } from "@automovie/interface";
 import type { IHumanIrisPalette } from "./IHumanIrisPalette";
 
 /**
- * Iris albedo by category, decoded from UMA's sRGB presets
- * (`umasteeringgroup/UMA` at `ec4f46de402122ff0f99d7c590dcf7082ccda016`, MIT
- * License, Copyright (c) 2013 Fernando Ribeiro).
+ * Iris albedo by category, decoded from the sRGB presets of an artist and not
+ * measured.
  *
- * `EyeIrisGeneratorPlugin.cs` names the Blue, Brown, Green, Hazel and Gray
- * looks and one inner ring colour they share. These are artist presets, not
- * measured reflectance.
+ * The source has no light or dark brown look, so those two mappings are unverified.
+ * Light brown takes the brown of the inner ring that all looks share. Dark brown,
+ * the category that reads nearly black, takes black for both parts, since a brown
+ * ring would lift it out of that category.
  *
- * UMA has no light or dark brown look, so those two mappings are unverified.
- * Light brown takes the inner ring's brown. Dark brown, the category that
- * reads nearly black, takes the Black entry of `SRP/Colors/EyesColors.asset`
- * for both parts, since a brown ring would lift it out of that category.
+ * @reference UMA at ec4f46de402122ff0f99d7c590dcf7082ccda016 (MIT),
+ *   OverlayPainter/Plugins/EyeIrisGeneratorPlugin.cs: the looks Blue, Brown, Green,
+ *   Hazel and Gray and the inner ring; https://github.com/umasteeringgroup/UMA
+ * @reference UMA at ec4f46de402122ff0f99d7c590dcf7082ccda016 (MIT), SRP/Colors/EyesColors.asset:
+ *   its entry Black; https://github.com/umasteeringgroup/UMA
  */
 export const HUMAN_IRIS_PALETTE: Readonly<Record<AutoMovieHumanIrisColor, IHumanIrisPalette>> = {
   blue: look(0.19, 0.39, 0.53),

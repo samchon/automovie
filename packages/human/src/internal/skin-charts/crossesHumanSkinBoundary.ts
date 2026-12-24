@@ -2,10 +2,11 @@
  * Whether a chart's boundary crosses itself once projected, so that two parts
  * of the chart would share texels.
  *
- * Performs the boundary test of xatlas's `isChartParameterizationValid` with
- * its `linesIntersect` (`xatlas.cpp`, MIT License, Copyright (c) 2018-2020
- * Jonathan Young). Edges sharing an end are skipped, as they can touch but not
- * cross. A sweep along the tangent replaces the original's uniform grid.
+ * Edges sharing an end are skipped, as they can touch but not cross.
+ *
+ * @reference xatlas at f700c7790aaa030e794b52ba7791a05c085faf0c (MIT), source/xatlas/xatlas.cpp:
+ *   the boundary test of `isChartParameterizationValid` with `linesIntersect`. A sweep
+ *   along the tangent replaces its uniform grid; https://github.com/jpcy/xatlas
  *
  * @param positions Flat rest positions, metres.
  * @param corners Triangle vertex indices, three per triangle.

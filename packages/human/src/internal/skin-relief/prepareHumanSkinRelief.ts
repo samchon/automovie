@@ -8,15 +8,16 @@ import { weighHumanFaceSkin } from "./weighHumanFaceSkin";
  * Compose one wearer's fine facial relief: pores and wrinkles as one height
  * over the rest surface, metres.
  *
- * Full `wrinkles` draws UMA's depths. Zero keeps the lines of young skin, whose
- * primary lines are 30 to 100 um deep (Skin Res Technol,
- * doi:10.1111/srt.13190, PMC9838641): the deepest line UMA draws, 1.7 mm,
- * scales to 0.1 mm. Depth is linear between the two. The ends are sourced, but
+ * Full `wrinkles` draws the depths of `layHumanWrinkleCurves`. Zero keeps the lines of
+ * young skin: the deepest line, 1.7 mm, scales to 0.1 mm. Depth is linear between the two. The ends are sourced, but
  * no study was found that relates the share between them to age or exposure.
  *
  * The returned height takes a rest point in metres, the forward component of
  * its unit normal and the vermilion's share there. The vermilion has no hair
  * follicles, so it has no pores.
+ *
+ * @reference Skin Res Technol, doi:10.1111/srt.13190, PMC9838641: the primary lines of
+ *   young skin, 30 to 100 um deep.
  *
  * @param face Wearer's landmarks.
  * @param wrinkles Authored depth, from zero to one.
@@ -59,5 +60,5 @@ export function prepareHumanSkinRelief(
   };
 }
 
-/** Deepest primary line over the deepest line UMA draws. */
+/** Deepest primary line of young skin over the deepest wrinkle. */
 const YOUNG: number = 0.1 / 1.7;

@@ -3,11 +3,13 @@ import type { IHumanSkinFacets } from "./IHumanSkinFacets";
 /**
  * Flood a rest surface into nearly flat facets and measure each one.
  *
- * Follows `PlanarCharts::compute` of xatlas (`xatlas.cpp`, MIT License,
- * Copyright (c) 2018-2020 Jonathan Young), whose planar regions chart growth
- * moves as units. The original joins neighbours with equal normals. A facet
- * instead admits a triangle while its normal stays within {@link DEVIATION} of
- * the facet's first triangle, which also bounds a long gentle bend.
+ * Chart growth moves a facet as a unit. A facet admits a triangle while its normal
+ * stays within {@link DEVIATION} of the facet's first triangle, which also bounds a
+ * long gentle bend.
+ *
+ * @reference xatlas at f700c7790aaa030e794b52ba7791a05c085faf0c (MIT), source/xatlas/xatlas.cpp,
+ *   `PlanarCharts::compute`: the regions. It joins neighbours with equal normals;
+ *   https://github.com/jpcy/xatlas
  *
  * @param positions Flat rest positions, metres.
  * @param corners Triangle vertex indices, three per triangle.

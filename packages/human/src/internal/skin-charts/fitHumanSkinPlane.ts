@@ -1,11 +1,12 @@
 /**
  * Fit a plane normal to a set of points from their moments.
  *
- * Port of `Fit::computeLeastSquaresNormal` from xatlas (`xatlas.cpp`, MIT
- * License, Copyright (c) 2018-2020 Jonathan Young), after Ernerfeldt (2015,
- * "Fitting a plane to many points in 3D", ilikebigbits.com). Moments replace
- * the original's pass over every point. Its absolute length tolerance becomes
- * relative, so the fit does not depend on the unit of length.
+ * @reference xatlas at f700c7790aaa030e794b52ba7791a05c085faf0c (MIT), source/xatlas/xatlas.cpp,
+ *   `computeLeastSquaresNormal`, ported. Moments replace its pass over every point, and
+ *   its tolerance of length is relative, so the fit does not depend on the unit;
+ *   https://github.com/jpcy/xatlas
+ * @reference Ernerfeldt 2015, "Fitting a plane to many points in 3D":
+ *   the method; https://www.ilikebigbits.com/2015_03_04_plane_from_points.html
  *
  * @param moments Count, x, y, z, xx, xy, xz, yy, yz and zz sums.
  * @param toward Direction the returned normal must not oppose.

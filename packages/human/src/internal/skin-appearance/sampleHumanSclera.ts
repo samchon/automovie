@@ -6,22 +6,21 @@ import { hashHumanIris } from "./hashHumanIris";
 /**
  * Evaluate the linear albedo of the white of an eye at one point.
  *
- * Port of the sclera and vein branch of UMA's `EyeIrisMaterial.Sample`, with its
- * default vein, its strength, width and count. See `sampleHumanIris.ts` for
- * the revision and licence text. The iris of UMA's own layout spans about 0.11
- * of the image, which turns its vein width into iris radii.
- *
- * Three laws are added.
- *
- * - Veins are fainter above and below the iris than beside it, by the mean
- *   bulbar redness grades of 1.65 and 2.2 (Eye, doi:10.1038/sj.eye.6702295).
- * - The conjunctiva reddens the white toward the corners of the eye, by the
- *   ratio of conjunctiva to sclera in HumanGenProc's `ocular.rs`
- *   (SamG-Coder/HumanGenProc@63a1591eea, MIT). ESTIMATE: where it starts.
+ * - Veins run toward the iris, fainter above and below it than beside it.
+ * - The conjunctiva reddens the white toward the corners of the eye by
+ *   `HUMAN_CONJUNCTIVA_RATIO`. ESTIMATE: where it starts.
  * - ESTIMATE: the white loses 22 percent at the limbus over 0.12 iris radii.
  *
  * Behind the globe's equator, which no opening of the lids shows, the white
  * returns to the prepared colour.
+ *
+ * @reference UMA at ec4f46de402122ff0f99d7c590dcf7082ccda016 (MIT),
+ *   OverlayPainter/Plugins/EyeIrisGeneratorPlugin.cs,
+ *   `EyeIrisMaterial.Sample`: the veins, ported with the default colour, strength, width
+ *   and count. Its iris spans about 0.11 of the image, which turns the width into iris
+ *   radii; https://github.com/umasteeringgroup/UMA
+ * @reference Eye, doi:10.1038/sj.eye.6702295: the mean grades of redness, 1.65 above and
+ *   below the iris and 2.2 beside it.
  *
  * @param x Lateral place, iris radii from the gaze axis.
  * @param y Upward place, iris radii.
@@ -72,17 +71,17 @@ export function sampleHumanSclera(
   }
 }
 
-/** UMA's default vein, sRGB 0.50, 0.08 and 0.065, linear. */
+/** Colour of a vein, sRGB 0.50, 0.08 and 0.065, linear. */
 const VEIN: readonly [number, number, number] = [0.2140, 0.0072, 0.0054];
 
-/** UMA's vein count around the iris. */
+/** Veins around the iris. */
 const VEINS: number = 17;
 
-/** UMA's default vein strength. */
+/** Strength of the veins. */
 const STRENGTH: number = 0.28;
 
-/** UMA's default vein width of 0.001 of the image, iris radii. */
+/** Width of a vein, 0.001 of the source's image, iris radii. */
 const WIDTH: number = 0.001 / 0.11;
 
-/** UMA's default seed. Both globes share one pattern, as UMA's eyes do. */
+/** Seed of the pattern, which both globes share. */
 const SEED: number = 1731;

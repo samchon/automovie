@@ -12,9 +12,11 @@ import { HUMAN_SKIN_HOLLOW_GLOSS } from "./HUMAN_SKIN_HOLLOW_GLOSS";
  * reflection in alpha, so that skin reflects by its oil and a nail in full. A
  * hollow of the skin holds less oil and is rougher. A
  * nail's share of a texel is read from `ends`, or interpolated over its triangle and turned into
- * cover by the smoothstep from 0.24 to 0.88 of HumanGenProc's `body.wgsl`
- * (SamG-Coder/HumanGenProc@63a1591eea, MIT). The other channels are one. Bytes
+ * cover by a smoothstep from 0.24 to 0.88. The other channels are one. Bytes
  * are linear.
+ *
+ * @reference HumanGenProc crates/body-render/src/body.wgsl at 63a1591e (MIT): that
+ *   smoothstep; https://github.com/SamG-Coder/HumanGenProc
  *
  * @param unwrap The image layout.
  * @param owners Triangle per texel.

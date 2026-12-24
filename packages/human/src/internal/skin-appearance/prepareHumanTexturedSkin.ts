@@ -286,9 +286,10 @@ const REFERENCE_TEXEL: number = 0.00016;
 const REFERENCE_SIZE: number = 4096;
 
 /**
- * Strength of the fine relief's slopes: `1.34 * 0.65`, the normals of a face at the
- * defaults of Humanoit's src/skin/material.js at ab8ca9cf (MIT), times the 0.79
- * its cheeks take.
+ * Strength of the fine relief's slopes: `1.34 * 0.65`, times the 0.79 of a cheek.
+ *
+ * @reference Humanoit src/skin/material.js at ab8ca9cf (MIT): the normals of a face at
+ *   its defaults; https://github.com/azakhary/humanoit
  */
 const MICRO_SCALE: number = 0.688;
 
@@ -302,11 +303,15 @@ const BODY_GRAIN: number = 2.2;
 /** ESTIMATE: height of the grain of the face over the source's, whose furrows are finer there. */
 const FACE_GRAIN: number = 1.8;
 
-/** Index of refraction of the tear film and the aqueous humour (Atchison and Smith 2000, "Optics of the Human Eye"). */
+/**
+ * Index of refraction of the tear film and the aqueous humour.
+ *
+ * @reference Atchison and Smith 2000, "Optics of the Human Eye".
+ */
 const AQUEOUS: number = 1.336;
 
 /**
- * Iris image edge, pixels. The iris spans about 225 of them, so each of UMA's
+ * Iris image edge, pixels. The iris spans about 225 of them, so each of the
  * 180 fibres keeps two pixels from half the iris radius outward.
  */
 const IRIS_SIZE: number = 512;

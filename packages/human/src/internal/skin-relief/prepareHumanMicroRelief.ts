@@ -4,18 +4,18 @@ import type { IHumanMicroRelief } from "./IHumanMicroRelief";
  * Lay the fine furrows and grain of skin over a rest surface as a height
  * and the depth of its hollows.
  *
- * Port of `scripts/skin/micro.mjs` and of `skinNormals` in src/skin/micro.js of
- * Humanoit at ab8ca9cf (MIT). The first draws a seamless tile without any scan or
- * photograph: two nets of broken furrows between irregular islands, four fields
- * of noise and pits with a raised lip, over a square of 51.2 mm at 0.05 mm a
- * pixel. The second projects it along the three axes and blends by the fourth
- * power of the normal, so no seam shows and the relief stays on the skin. Every
- * value and the order of the random draws are the source's.
- *
- * The source stores slopes, cavity and variance and filters them in the
- * renderer. Here the height is kept, since the skin bakes one normal image. Both
- * fields are averaged over `texel` so that a coarse image takes nothing it cannot
+ * A seamless tile is drawn without any scan or photograph: two nets of broken furrows
+ * between irregular islands, four fields of noise and pits with a raised lip, over a
+ * square of 51.2 mm at 0.05 mm a pixel. It is projected along the three axes and blended
+ * by the fourth power of the normal, so no seam shows and the relief stays on the skin.
+ * Both fields are averaged over `texel` so that a coarse image takes nothing it cannot
  * hold.
+ *
+ * @reference Humanoit scripts/skin/micro.mjs and src/skin/micro.js, `skinNormals`, at
+ *   ab8ca9cf (MIT), ported: the tile and its projection with every value and the order of
+ *   the random draws. It stores slopes, cavity and variance and filters them in the
+ *   renderer, and here the height is kept, since the skin bakes one normal image;
+ *   https://github.com/azakhary/humanoit
  *
  * @param texel Texel of the image it is baked into, metres.
  */
