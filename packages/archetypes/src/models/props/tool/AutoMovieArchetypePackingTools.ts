@@ -9,6 +9,7 @@ import { PACKING_TOOLS_BANDS } from "../../../internal/packing-tools/PACKING_TOO
 import { PACKING_TOOLS_REFERENCE } from "../../../internal/packing-tools/PACKING_TOOLS_REFERENCE";
 import { PACKING_TOOLS_UNITS } from "../../../internal/packing-tools/PACKING_TOOLS_UNITS";
 import { createPackingToolsArchetype } from "../../../internal/packing-tools/createPackingToolsArchetype";
+import { BOX_CUTTER_BUILD } from "../../../internal/packing-tools/BOX_CUTTER_BUILD";
 
 /**
  * Declares packing tools: a retractable box cutter and a hand-held packing-tape
@@ -137,6 +138,9 @@ export namespace AutoMovieArchetypePackingTools {
   export interface IBoxCutterParams
     extends Record<BoxCutterDimension, number>,
       Partial<Record<BoxCutterOpenDimension, number>> {
+    /** How it is made, over {@link CUTTER_BUILD}. */
+    build?: Partial<IBoxCutterBuild>;
+
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
@@ -189,4 +193,52 @@ export namespace AutoMovieArchetypePackingTools {
       Record<PackingTapeDispenserDimension, number>
     >;
   }> = PACKING_TOOLS_REFERENCE;
+
+  /** How a box cutter is made. A share is of the size that its text names. */
+  export interface IBoxCutterBuild {
+    /** How many times denser the steel blade is than the plastic body. */
+    density: number;
+
+    /** How far the blade's cutting edge leans over its width, of that width. */
+    slant: number;
+
+    /** Width of the stem, of the slit's. */
+    stemWide: number;
+
+    /** Length of the stem, of the slider's. */
+    stemLong: number;
+
+    /** Between the tops of the slider's two ridges, of its length. */
+    ridge: number;
+
+    /** The hollow between them, where the thumb lies. */
+    hollow: IBoxCutterHollow;
+
+    /** The colours. */
+    paint: IBoxCutterPaint;
+  }
+
+  /** The hollow between them, where the thumb lies. */
+  export interface IBoxCutterHollow {
+    /** Its length, of the slider's. */
+    long: number;
+
+    /** Its height, of the slider's. */
+    up: number;
+  }
+
+  /** The colours. */
+  export interface IBoxCutterPaint {
+    /** Of the body. */
+    body: string;
+
+    /** Of the blade. */
+    blade: string;
+
+    /** Of the slider and its stem. */
+    slider: string;
+  }
+
+  /** The making of a box cutter whose author states none. All of it is authored: none was measured. */
+  export const CUTTER_BUILD: Readonly<IBoxCutterBuild> = BOX_CUTTER_BUILD;
 }
