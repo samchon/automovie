@@ -285,28 +285,27 @@ describe("The rig of a person", (): void => {
 
   test("what it assumes and what it lacks is told beside it", (): void => {
     const { massKg: _weight, ...unweighed } = person;
-    const named = (input: IAutoMovieHumanInput): readonly unknown[] => {
+    // The compiler orders findings by place and text, so only their set counts here.
+    const named = (input: IAutoMovieHumanInput): readonly string[] => {
       const result = compiler.model.product(input, { type: "rig" });
       assert.ok(result.success);
-      return (result.warnings ?? []).map(({ severity, value }) => [severity, value]);
+      assert.ok((result.warnings ?? []).every(({ severity }) => severity === "warning"));
+      return (result.warnings ?? []).map(({ value }) => String(value)).sort();
     };
-    const [body, whole, skin, shoulder, girdle, elbow, hip, reach, shin, jaw, shares, legs, single] = named(person);
-    assert.deepEqual(body, ["warning", "coco18"]);
-    assert.deepEqual(whole, ["warning", "coco-wholebody"]);
-    assert.deepEqual(skin, ["warning", "skin"]);
-    assert.deepEqual(shoulder, ["warning", "leftUpperArm, rightUpperArm"]);
-    assert.deepEqual(girdle, ["warning", "leftShoulder, rightShoulder"]);
-    assert.deepEqual(elbow, ["warning", "leftLowerArm, rightLowerArm"]);
-    assert.deepEqual(hip, ["warning", "leftUpperLeg, rightUpperLeg"]);
-    assert.deepEqual(reach, ["warning", "leftUpperLeg.flexion, rightUpperLeg.flexion"]);
-    assert.deepEqual(shin, ["warning", "leftLowerLeg, rightLowerLeg"]);
-    assert.deepEqual(jaw, ["warning", "jawLeft, jawRight, jawForward"]);
-    assert.deepEqual(shares, ["warning", rig.shares!.map(({ id }) => id).join(", ")]);
-    assert.deepEqual(legs, ["warning", ["left", "right"].flatMap((side) =>
-      ["UpperLeg", "LowerLeg", "Foot"].map((bone) => `${side}${bone}.flexion`)).join(", ")]);
-    assert.match(JSON.stringify(single), /leftUpperArm\.y.*leftLowerArm\.flexion.*leftUpperLeg\.abduction/u);
+    const assumed: readonly string[] = [
+      "coco18", "coco-wholebody", "skin",
+      "leftUpperArm, rightUpperArm", "leftShoulder, rightShoulder", "leftLowerArm, rightLowerArm",
+      "leftUpperLeg, rightUpperLeg", "leftUpperLeg.flexion, rightUpperLeg.flexion", "leftLowerLeg, rightLowerLeg",
+      "jawLeft, jawRight, jawForward", rig.shares!.map(({ id }) => id).join(", "),
+    ];
+    const legs: string = ["left", "right"].flatMap((side) =>
+      ["UpperLeg", "LowerLeg", "Foot"].map((bone) => `${side}${bone}.flexion`)).join(", ");
+    const known: readonly string[] = named(person);
+    const single: string | undefined = known.find((value) => ![...assumed, legs].includes(value));
+    assert.match(single!, /leftUpperArm\.y.*leftLowerArm\.flexion.*leftUpperLeg\.abduction/u);
+    assert.deepEqual(known, [...assumed, legs, single!].sort());
     // Nobody measured a strength without a weight, so none is assumed either.
-    assert.deepEqual(named(unweighed), [body, whole, skin, shoulder, girdle, elbow, hip, reach, shin, jaw, shares]);
+    assert.deepEqual(named(unweighed), [...assumed].sort());
     const blind: Rig = { ...rig, sites: rig.sites!.filter(({ id }) => id !== "eyes") };
     assert.deepEqual(figureWarnings(blind).map(({ value }) => value).slice(0, 4), ["eyes", "coco18", "coco-wholebody", "skin"]);
     const stiff: Rig = { ...rig, joints: rig.joints!.filter(({ id }) => id !== "jaw") };

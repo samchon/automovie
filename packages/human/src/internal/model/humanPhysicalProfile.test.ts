@@ -15,8 +15,11 @@ function turn([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
   return [z, y, x];
 }
 
+// The stated weight, as the canonical body was built. The sum of its parts rounds differently.
+const weighed: humanPhysicalProfile.IInput["segments"] = { ...profile, mass: M_AVERAGE.mass };
+
 const input: humanPhysicalProfile.IInput = {
-  joints, segments: profile, sex: "male", stature: M_AVERAGE.params.body.anatomy.stature! / 1000,
+  joints, segments: weighed, sex: "male", stature: M_AVERAGE.params.body.anatomy.stature! / 1000,
   bones: joints.map(({ position, tip, heel, heelMiddle, ballMiddle, ...bone }) => ({
     ...bone, position: turn(position), tip: tip && turn(tip),
     ...(heel && { heel: turn(heel) }), ...(heelMiddle && { heelMiddle: turn(heelMiddle) }),
@@ -26,7 +29,7 @@ const input: humanPhysicalProfile.IInput = {
 
 test("a figure takes the drives of the canonical body and keeps its own masses", (): void => {
   const heavy: humanPhysicalProfile.IInput["segments"] = {
-    ...profile, segments: profile.segments.map((segment) =>
+    ...weighed, segments: profile.segments.map((segment) =>
       segment.bone === "head" ? { ...segment, mass: 2 * segment.mass } : segment),
   };
   const result: ReturnType<typeof humanPhysicalProfile> = humanPhysicalProfile({ ...input, segments: heavy });
