@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryHumanoidRomOperations as HumanoidRom,
   AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryKinematicsOperations as Kinematics,
   AutoMovieGeometryQuaternion,
@@ -506,10 +507,11 @@ describe("Rig.prepareResolveLookAt", (): void => {
     assert.deepEqual(gaze("lookLeft", 0).pose.joints, [], "a zero-weight gaze adds no eye joint");
 
     // 7. the default eye rows hold a horizontal gaze and refuse a roll
-    const admitted = Rig.validatePose(left.pose, RIG);
+    const person: IAutoMovieSkeleton = HumanoidRom.stateHumanoid(RIG);
+    const admitted = Rig.validatePose(left.pose, person);
     const rolled = Rig.validatePose(
       makePose([joint("leftEye", { abduction: 5 })]),
-      RIG,
+      person,
     );
     assert.deepEqual([
         admitted.success
@@ -673,9 +675,9 @@ describe("Rig.prepareClampPose", (): void => {
     return { bone: name, parent: null, rest: REST, constraint };
   }
 
-  // leftLowerArm carries an explicit override; leftHand falls back to the
-  // default table; hips has no constraint anywhere (pass-through).
-  const SKELETON: IAutoMovieSkeleton = {
+  // leftLowerArm states a range of its own, the hand and the upper arm those of
+  // a person; hips states none (pass-through).
+  const SKELETON: IAutoMovieSkeleton = HumanoidRom.stateHumanoid({
     id: "s",
     bones: [
       bone("leftLowerArm", {
@@ -687,7 +689,7 @@ describe("Rig.prepareClampPose", (): void => {
       bone("leftUpperArm", null),
       bone("hips", null),
     ],
-  };
+  });
 
   /** The angles of a joint, in the order flexion, abduction, twist. */
   function angles(joint: IAutoMovieJointPose): (number | null)[] {
@@ -868,20 +870,19 @@ describe("Rig.prepareClampPose", (): void => {
   /**
    * Clamp joint angles into intervals, force immobile axes to zero and preserve
    * unconstrained values. These engine interval examples do not prove skeleton
-   * membership, arbitrary cone projection or clinical suitability of the default
+   * membership, arbitrary cone projection or clinical suitability of a person's
    * table.
    *
    * Scenarios:
    *
    * 1. Per-bone override: leftLowerArm flexion 120 → 90 (above max), its `null`
    *    abduction 30 → 0 (immobile axis), its `null`-angle twist stays `null`.
-   * 2. Default-table fallback: leftHand flexion -200 goes to -80 (below min), and
-   *    its in-range abduction 10 is left untouched. (The shoulder's default is
+   * 2. The stated range of a person: leftHand flexion -200 goes to -80 (below min),
+   *    and its in-range abduction 10 is left untouched. (The shoulder's range is
    *    gated by swing and twist, where -200 of flexion is the in-range 160, so a
-   *    three-angle joint shows the fallback.)
-   * 3. Bone not in the skeleton resolves to the default table (rightLowerArm flexion
-   *    200 → 150).
-   * 4. A bone with no constraint anywhere (hips) passes through unchanged, and the
+   *    three-angle joint shows it.)
+   * 3. A bone not in the skeleton has no range (rightLowerArm flexion stays 200).
+   * 4. A bone that states no range (hips) passes through unchanged, and the
    *    root transform is preserved.
    * 5. Property: for 200 seeded poses of angles in [-200, 200) on the override,
    *    table and unconstrained bones, clamping twice equals clamping once, and
@@ -925,12 +926,12 @@ describe("Rig.prepareClampPose", (): void => {
     assert.ok(nclose(byBone("leftLowerArm").abduction!, 0, 0), "immobile abduction → 0");
     assert.deepEqual(byBone("leftLowerArm").twist, null, "null twist stays null");
 
-    // 2. default-table fallback
+    // 2. a person's range
     assert.ok(nclose(byBone("leftHand").flexion!, -80, 0), "flexion clamped to table min");
     assert.ok(nclose(byBone("leftHand").abduction!, 10, 0), "in-range abduction untouched");
 
-    // 3. bone absent from the skeleton → default table
-    assert.ok(nclose(byBone("rightLowerArm").flexion!, 150, 0), "absent bone uses table");
+    // 3. bone absent from the skeleton → free
+    assert.ok(nclose(byBone("rightLowerArm").flexion!, 200, 0), "absent bone is free");
 
     // 4. unconstrained bone passes through; root preserved
     assert.ok(nclose(byBone("hips").flexion!, 999, 0), "unconstrained passes through");

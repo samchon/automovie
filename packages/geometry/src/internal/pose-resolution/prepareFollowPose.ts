@@ -13,8 +13,6 @@ import type {
 } from "@automovie/interface";
 
 import { prepareClampJointToSkeleton } from "../joint-rom/prepareClampJointToSkeleton";
-import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
-import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
 import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
 import { jointFollowTurn } from "./jointFollowTurn";
 import { listJointFollows } from "./listJointFollows";
@@ -37,15 +35,18 @@ const LEAST: number = 1e-9;
  * then turns less about itself and keeps its direction. A pose is completed
  * before it is clamped, because its raise is that of both joints.
  *
- * @param skeleton Rig whose follows, or the humanoid defaults, are applied.
+ * @param skeleton Rig whose follows are applied.
  * @param jointAxes Clinical axes of the bones that declare none.
  * @param restFrames Clinical rest frames, where given.
+ * @param rangeAxes Axes by which the ranges were measured, where they are not
+ *   those that turn the bones.
  * @returns The completion. A pose in which nothing follows returns itself.
  */
 export function prepareFollowPose(
   skeleton: IAutoMovieSkeleton,
   jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
   restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
+  rangeAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
 ): (pose: IAutoMoviePose) => IAutoMoviePose {
   const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
     skeletonJointAxes(skeleton, jointAxes);
@@ -58,7 +59,7 @@ export function prepareFollowPose(
     restFrames,
   );
   const clamp: (joint: IAutoMovieJointPose) => IAutoMovieJointPose =
-    prepareClampJointToSkeleton(skeleton, HUMANOID_JOINT_AXES);
+    prepareClampJointToSkeleton(skeleton, rangeAxes ?? axes);
   const rest: IAutoMovieResolvedBone[] = resolve({
     skeleton: skeleton.id,
     root: null,
@@ -83,7 +84,7 @@ export function prepareFollowPose(
         restFrames?.[follow.of],
         {
           bone: follow.of,
-          constraint: readJointRomConstraint(follow.of, carried.constraint),
+          constraint: carried.constraint,
         },
       ),
     };

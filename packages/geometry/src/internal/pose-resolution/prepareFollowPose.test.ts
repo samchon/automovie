@@ -16,15 +16,24 @@ import { describe, test } from "vitest";
 import { AutoMovieGeometryQuaternion as Q } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
 import { DEFAULT_HUMANOID_FOLLOWS } from "../humanoid-rom/DEFAULT_HUMANOID_FOLLOWS";
+import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
 import { HUMANOID_REST_FRAMES } from "../humanoid-rom/HUMANOID_REST_FRAMES";
 import { prepareClampJointToSkeleton } from "../joint-rom/prepareClampJointToSkeleton";
 import { prepareScanJointRom } from "../joint-rom/prepareScanJointRom";
-import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
 import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
 import { jointFollowTurn } from "./jointFollowTurn";
-import { prepareFollowPose } from "./prepareFollowPose";
+import { prepareFollowPose as prepare } from "./prepareFollowPose";
 import { prepareResolvePose } from "./prepareResolvePose";
 import { settleJointFollows } from "./settleJointFollows";
+
+/** The completion on a rig whose ranges are those of a person, so read by a person's axes. */
+function prepareFollowPose(
+  skeleton: IAutoMovieSkeleton,
+  axes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
+  frames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
+): (pose: IAutoMoviePose) => IAutoMoviePose {
+  return prepare(skeleton, axes, frames, HUMANOID_JOINT_AXES);
+}
 
 /** Turn about the forward axis Z. */
 function roll(degrees: number): IAutoMovieQuaternion {
@@ -34,7 +43,8 @@ function roll(degrees: number): IAutoMovieQuaternion {
 
 /**
  * A left arm that hangs `raised` degrees from the plumb line at rest. Its joints
- * turn about Z to raise it, and `lean` tilts the shoulder's own frame.
+ * turn about Z to raise it, and `lean` tilts the shoulder's own frame. It states
+ * the ranges and follows of a person.
  */
 function rig(raised: number, lean: number = 0): IAutoMovieSkeleton {
   function bone(
@@ -47,11 +57,12 @@ function rig(raised: number, lean: number = 0): IAutoMovieSkeleton {
       bone: name,
       parent,
       rest: { translation, rotation, scale: { x: 1, y: 1, z: 1 } },
-      constraint: null,
+      constraint: DEFAULT_HUMANOID_ROM[name] ?? null,
     };
   }
   return {
     id: "rig",
+    follows: [...DEFAULT_HUMANOID_FOLLOWS],
     bones: [
       bone("upperChest", null, { x: 0, y: 1, z: 0 }),
       bone("leftShoulder", "upperChest", { x: 0, y: 0.1, z: 0 }, roll(lean)),
@@ -162,7 +173,7 @@ describe("prepareFollowPose", (): void => {
     };
     const frames = [HUMANOID_JOINT_AXES, HUMANOID_REST_FRAMES] as const;
     const resolve = prepareResolvePose(skeleton, ...frames);
-    const clamp = prepareClampJointToSkeleton(skeleton);
+    const clamp = prepareClampJointToSkeleton(skeleton, HUMANOID_JOINT_AXES);
     function read(input: IAutoMoviePose): {
       along: IAutoMovieVector3;
       turn: IAutoMovieQuaternion;
@@ -208,11 +219,11 @@ describe("prepareFollowPose", (): void => {
         entry.bone === "leftUpperArm" ? { ...entry, axes } : entry,
       ),
     };
-    const clamp = prepareClampJointToSkeleton(level);
+    const clamp = prepareClampJointToSkeleton(level, HUMANOID_JOINT_AXES);
     const follow = prepareFollowPose(skeleton, HUMANOID_JOINT_AXES, HUMANOID_REST_FRAMES);
     const scan = prepareScanJointRom(
       "leftUpperArm",
-      readJointRomConstraint("leftUpperArm", null)!,
+      DEFAULT_HUMANOID_ROM.leftUpperArm!,
     );
     let followed: number = 0;
     for (const f of [-60, 0, 60, 120, 180])
@@ -246,8 +257,9 @@ describe("prepareFollowPose", (): void => {
     assert.equal(prepareFollowPose(rig(0))(low), low);
     const high: IAutoMoviePose = pose(joint("leftUpperArm", 0, 120, 0));
     assert.equal(prepareFollowPose({ ...rig(0), follows: [] })(high), high);
-    const { bones }: IAutoMovieSkeleton = rig(0);
-    assert.equal(prepareFollowPose({ id: "rig", bones: bones.slice(0, 3) })(high), high);
+    const { bones, follows }: IAutoMovieSkeleton = rig(0);
+    assert.equal(prepareFollowPose({ id: "rig", bones })(high), high);
+    assert.equal(prepareFollowPose({ id: "rig", bones: bones.slice(0, 3), follows })(high), high);
   });
 });
 

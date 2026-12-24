@@ -2,9 +2,12 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieExpression } from "@automovie/interface";
 
-import { AutoMovieGeometryRigOperations as Rig } from "@automovie/geometry";
+import {
+  AutoMovieGeometryExpressionChannelsOperations as Channels,
+  AutoMovieGeometryRigOperations as Rig,
+} from "@automovie/geometry";
 
-const read = Rig.prepareExpression({});
+const read = Rig.prepareExpression({}, Channels.HUMAN_FACE_SHAPES);
 function expressionChannelWeights(expression: IAutoMovieExpression | null): Map<string, number> {
   return read(expression).weights;
 }

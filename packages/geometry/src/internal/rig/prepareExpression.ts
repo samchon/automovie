@@ -6,16 +6,21 @@ import type {
   IAutoMovieHumanVisemeWeights,
 } from "@automovie/interface";
 
-import { EXPRESSION_PRESET_CHANNELS as presets } from "../expression-channels/EXPRESSION_PRESET_CHANNELS";
 import { FACIAL_CHANNEL_PROJECTION } from "../expression-channels/FACIAL_CHANNEL_PROJECTION";
+import type { IFaceShapes } from "../expression-channels/IFaceShapes";
 import { projectFacialChannels } from "../expression-channels/projectFacialChannels";
 import { VISEMES } from "../dialogue-visemes/VISEMES";
 import type { IExpressionChannels } from "./IExpressionChannels";
 import { visemeChannels } from "./visemeChannels";
 
+/**
+ * Prepare the reading of an expression and of speech as weights and joint turns.
+ *
+ * @param shapes The shapes that the face makes for expressions and sounds.
+ */
 export function prepareExpression({
   expressionJoints = [], visemeJoints = [], visemeTargets, facialChannels = [],
-}: Pick<Motion.IRig, "expressionJoints" | "visemeJoints" | "visemeTargets" | "facialChannels">): (
+}: Pick<Motion.IRig, "expressionJoints" | "visemeJoints" | "visemeTargets" | "facialChannels">, shapes: IFaceShapes): (
   expression: IAutoMovieExpression | null,
   visemes?: IAutoMovieHumanVisemeWeights,
   effort?: number,
@@ -41,7 +46,7 @@ export function prepareExpression({
         if (!shown || shown.preset === "neutral") continue;
         const intensity = unit(shown.intensity);
         weights.set(shown.preset, intensity);
-        for (const [name, factor] of presets[shown.preset] ?? []) add(name, intensity * factor);
+        for (const [name, factor] of shapes.presets[shown.preset] ?? []) add(name, intensity * factor);
       }
       const lacking: IAutoMovieBlendshapeChannel[] = [];
       for (const row of expression.blendshapes ?? [])
@@ -73,7 +78,7 @@ export function prepareExpression({
         const own = weights.get(channel);
         if (own !== undefined) weights.set(channel, own * (1 - share));
       }
-      const spoken = visemeChannels(visemes);
+      const spoken = visemeChannels(visemes, shapes);
       const open = spoken.get("jawOpen");
       if (!visemeTargets) for (const [channel, total] of spoken)
         add(channel, channel === "jawOpen" ? total * effort : total);

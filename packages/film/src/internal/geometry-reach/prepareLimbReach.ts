@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryJointRomOperations,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRandom,
   AutoMovieGeometryRigOperations,
@@ -9,7 +8,6 @@ import { AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
   IAutoMovieAngleRange,
   IAutoMovieBone,
-  IAutoMovieJointConstraint,
   IAutoMovieJointPose,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
@@ -71,18 +69,13 @@ export function prepareLimbReach(
   const neutral: number[] = names.flatMap((name) =>
     FIELDS.map((field) => AutoMovieHumanoidRestFrame[name]?.[field]?.neutral ?? 0),
   );
-  const ranges: IAutoMovieAngleRange[] = limb.flatMap((item) => {
-    const constraint: IAutoMovieJointConstraint | null =
-      AutoMovieGeometryJointRomOperations.readJointRomConstraint(
-        item.bone,
-        item.constraint,
-      );
-    return FIELDS.map((field): IAutoMovieAngleRange =>
+  const ranges: IAutoMovieAngleRange[] = limb.flatMap(({ constraint }) =>
+    FIELDS.map((field): IAutoMovieAngleRange =>
       constraint === null
         ? { min: -180, max: 180 }
         : (constraint[field] ?? { min: 0, max: 0 }),
-    );
-  });
+    ),
+  );
   const random = AutoMovieGeometryRandom.createRandom("limb-reach");
   const starts: number[][] = Array.from({ length: RESTARTS }, (_, start) =>
     ranges.map(

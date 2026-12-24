@@ -11,6 +11,7 @@ import type {
   IAutoMovieJointAxes,
   IAutoMovieJointConstraint,
   IAutoMovieRestFrame,
+  IAutoMovieSkeleton,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -427,12 +428,13 @@ export function deriveHumanSkinSkeleton(
     new Map<AutoMovieSkinJoint, AutoMovieVector3Tuple>(retained.map((entry) =>
       [entry.bone, [...entry.frame.origin]]));
 
+  const stated: IAutoMovieSkeleton =
+    AutoMovieGeometryHumanoidRomOperations.stateHumanoid({ id: skeletonId, bones });
   return {
     skeleton: {
-      id: skeletonId,
-      bones,
+      ...stated,
       // The skin is bound with its arms a little raised, and rests as bound.
-      follows: AutoMovieGeometryPoseResolutionOperations.settleJointFollows({ id: skeletonId, bones }),
+      follows: AutoMovieGeometryPoseResolutionOperations.settleJointFollows(stated),
     },
     jointAxes,
     restFrames,

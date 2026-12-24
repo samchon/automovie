@@ -1,4 +1,8 @@
-import { AutoMovieGeometrySkinning, AutoMovieGeometryRigOperations as Rig } from "@automovie/geometry";
+import {
+  AutoMovieGeometryExpressionChannelsOperations as Channels,
+  AutoMovieGeometrySkinning,
+  AutoMovieGeometryRigOperations as Rig,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { nclose } from "@automovie/config";
 import { describe, test } from "vitest";
@@ -195,7 +199,7 @@ describe("bindExpressionPose with visemes", (): void => {
   });
 
   test("weighs each viseme's target by its weight and yields the owned channels' targets by the speaking share", (): void => {
-    const channels = Rig.prepareExpression({ expressionJoints: BINDINGS, visemeJoints: VISEMES, visemeTargets: true });
+    const channels = Rig.prepareExpression({ expressionJoints: BINDINGS, visemeJoints: VISEMES, visemeTargets: true }, Channels.HUMAN_FACE_SHAPES);
     const expression = sample({ jawOpen: 1, tongueOut: 0.5, eyeBlinkLeft: 1 }).expression;
     const speaking = channels(expression, { aa: 0.5, TH: 0.5 }).weights;
     assert.equal(speaking.get("viseme_aa"), 0.5);

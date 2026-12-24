@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieHumanoidBone, IAutoMovieBone, IAutoMovieJointConstraint, IAutoMovieSkeleton } from "@automovie/interface";
 
+import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
 import { borrowClampJoint } from "./borrowClampJoint";
 import { prepareClampJointToSkeleton } from "./prepareClampJointToSkeleton";
 
@@ -27,6 +28,27 @@ describe("prepareClampJointToSkeleton", () => {
       twist: null,
     });
     assert.deepEqual(clamp.values("leftLowerArm", -5, null, null), { bone: "leftLowerArm", flexion: 0, abduction: null, twist: null });
+  });
+
+  test("leaves a joint free whose bone states no range, whatever its name", () => {
+    const clamp = prepareClampJointToSkeleton({
+      id: "rig", bones: [bone("hips", null, null), bone("leftLowerLeg", "hips", null)],
+    });
+    const bent = { bone: "leftLowerLeg", flexion: 200, abduction: null, twist: null } as const;
+    assert.equal(clamp(bent), bent);
+    assert.equal(clamp.values("leftLowerLeg", 200, null, null).flexion, 200);
+  });
+
+  test("reads a range of swing and twist by the default basis where the bone states no axes", () => {
+    const range: IAutoMovieJointConstraint = {
+      flexion: { min: -30, max: 30 }, abduction: { min: -30, max: 30 }, twist: { min: -90, max: 90 },
+      swingTwist: { twist: { min: -15, max: 15 } },
+    };
+    const spine: IAutoMovieBone = bone("spine", null, range);
+    const turned = { bone: "spine", flexion: 20, abduction: 10, twist: 50 } as const;
+    const bare = prepareClampJointToSkeleton({ id: "rig", bones: [spine] })(turned);
+    assert.deepEqual(bare, prepareClampJointToSkeleton({ id: "rig", bones: [{ ...spine, axes: DEFAULT_JOINT_AXES }] })(turned));
+    assert.notDeepEqual(bare, turned);
   });
 
   test("declares itself as an owned clamp", () => {

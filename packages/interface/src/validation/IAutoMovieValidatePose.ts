@@ -7,7 +7,8 @@ import type { IAutoMovieViolationCollector } from "./IAutoMovieViolationCollecto
 export namespace IAutoMovieValidatePose {
   /**
    * Admit skeleton identity, optional root transform, duplicate/undeclared
-   * joint bones and effective rig/default ROM.
+   * joint bones and the ranges the rig states. A turned joint without one is
+   * free and named in a warning.
    *
    * A supplied sink is advanced and returned unchanged. Omission creates a full
    * collector; a narrower supplied sink is required because it is returned.
@@ -40,7 +41,7 @@ export namespace IAutoMovieValidatePose {
      */
     pose: IAutoMoviePose;
 
-    /** Current rig for bone identity and per-bone/default degree constraints. */
+    /** Current rig for bone identity and the ranges of its bones, degrees. */
     skeleton: IAutoMovieSkeleton;
 
     /** Base diagnostic address, defaulting to $input. */

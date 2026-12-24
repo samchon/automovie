@@ -6,8 +6,8 @@ import type { AutoMovieJointTwistPlacement } from "./AutoMovieJointTwistPlacemen
  * The bone-local axes the three clinical angles rotate about, so flexion stays
  * sagittal on a rig whose bone frames are not aligned to the default planes.
  *
- * A bone's own `axes` take precedence over the host's per-bone table, then
- * `AutoMovieGeometryDefaultJointAxes`. Each axis is normalized before use; they
+ * A bone's own `axes` take precedence over a table that the caller hands over,
+ * then `AutoMovieGeometryDefaultJointAxes`. Each axis is normalized before use; they
  * must be finite, longer than `1e-9`, and mutually orthogonal within `1e-6` of
  * dot product zero. Otherwise `normalizeJointAxes` throws,
  * `validateJointAxesBasis` reports an issue and `validateModel` refuses the

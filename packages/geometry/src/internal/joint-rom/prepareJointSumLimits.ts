@@ -2,24 +2,29 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
   IAutoMovieJointSumLimit,
+  IAutoMovieRestFrame,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import { DEFAULT_HUMANOID_SUM_LIMITS } from "../humanoid-rom/DEFAULT_HUMANOID_SUM_LIMITS";
-import { HUMANOID_REST_FRAMES } from "../humanoid-rom/HUMANOID_REST_FRAMES";
 import type { IJointSumFault } from "./IJointSumFault";
 
+type RestFrames = Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
+
 /**
- * Prepare the limits that joints of a skeleton share, its own or else the
- * humanoid defaults.
+ * Prepare the limits that joints of a skeleton share. One that states none has
+ * none.
  *
  * `scan` reports each limit a pose passes. `clamp` brings such a pose back: of
  * the terms that push the sum past its bound, each gives up the same share. A
  * term so moves toward zero, never past it, and stays in any range that holds
  * zero.
+ *
+ * @param restFrames Clinical angles at rest, which an unposed joint counts with.
+ *   A joint without one rests at zero.
  */
 export function prepareJointSumLimits(
   skeleton: Pick<IAutoMovieSkeleton, "bones" | "sumLimits">,
+  restFrames: RestFrames = {},
 ): {
   scan: (
     joints: readonly IAutoMovieJointPose[],
@@ -33,13 +38,36 @@ export function prepareJointSumLimits(
   );
   const own = (terms: readonly Term[]): Term[] =>
     terms.filter(({ bone }: Term): boolean => present.has(bone));
-  const limits = (skeleton.sumLimits ?? DEFAULT_HUMANOID_SUM_LIMITS).map(
+  const limits = (skeleton.sumLimits ?? []).map(
     ({ of, by, bounds }: IAutoMovieJointSumLimit) => ({
       of: own(of),
       by: own(by ?? []),
       bounds,
     }),
   );
+
+  /** Clinical angle of a term, its rest angle where the pose leaves it. */
+  function angleOf(
+    { bone, axis }: Term,
+    joints: readonly IAutoMovieJointPose[],
+  ): number {
+    return (
+      joints.find((joint: IAutoMovieJointPose): boolean => joint.bone === bone)?.[
+        axis
+      ] ??
+      restFrames[bone]?.[axis]?.neutral ??
+      0
+    );
+  }
+
+  function sum(
+    terms: readonly Term[],
+    joints: readonly IAutoMovieJointPose[],
+  ): number {
+    let total: number = 0;
+    for (const term of terms) total += term.weight * angleOf(term, joints);
+    return total;
+  }
 
   function scan(
     joints: readonly IAutoMovieJointPose[],
@@ -81,29 +109,6 @@ export function prepareJointSumLimits(
   }
 
   return { scan, clamp };
-}
-
-/** Clinical angle of a term, its rest angle where the pose leaves it. */
-function angleOf(
-  { bone, axis }: IAutoMovieJointSumLimit.ITerm,
-  joints: readonly IAutoMovieJointPose[],
-): number {
-  return (
-    joints.find((joint: IAutoMovieJointPose): boolean => joint.bone === bone)?.[
-      axis
-    ] ??
-    HUMANOID_REST_FRAMES[bone]?.[axis]?.neutral ??
-    0
-  );
-}
-
-function sum(
-  terms: readonly IAutoMovieJointSumLimit.ITerm[],
-  joints: readonly IAutoMovieJointPose[],
-): number {
-  let total: number = 0;
-  for (const term of terms) total += term.weight * angleOf(term, joints);
-  return total;
 }
 
 function boundsAt(

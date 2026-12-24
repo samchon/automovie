@@ -23,8 +23,8 @@ import { prepareClampJointToSkeleton } from "../joint-rom/prepareClampJointToSke
  * Motion `i` at weight `w[i]` adds `w[i]` times its angles to its joint's pose
  * angles, a null angle read as zero, and a helper's slide `w[i]` times its
  * translation. Each joint a nonzero weight moved is clamped to its
- * constraint, a humanoid bone's ROM or a helper's ranges, and a joint the pose
- * does not author joins it.
+ * constraint, the range its bone states or a helper's ranges, and a joint the
+ * pose does not author joins it.
  *
  * @param skeleton The skeleton, with the bones' ROM and the helpers.
  * @param motions Each motion at weight 1.

@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryArkitChannels,
+  AutoMovieGeometryExpressionChannelsOperations as Channels,
   AutoMovieGeometryRigOperations as Rig,
 } from "@automovie/geometry";
 import type {
@@ -73,7 +74,7 @@ export function listHumanCaptureExpressionActions(
     "relaxed",
     "surprised",
   ];
-  const expand: ReturnType<typeof Rig.prepareExpression> = Rig.prepareExpression({});
+  const expand: ReturnType<typeof Rig.prepareExpression> = Rig.prepareExpression({}, Channels.HUMAN_FACE_SHAPES);
   function channels(
     preset: AutoMovieExpressionPreset,
   ): IAutoMovieBlendshapeChannel[] {

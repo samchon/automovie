@@ -20,6 +20,7 @@ import { prepareToRigAngle as internalPrepareToRigAngle } from "../internal/join
 import { ROM_TOLERANCE as internalROM_TOLERANCE } from "../internal/joint-rom/ROM_TOLERANCE";
 import { SWING_TWIST_EDGE as internalSWING_TWIST_EDGE } from "../internal/joint-rom/SWING_TWIST_EDGE";
 import { swingConeAngle as internalSwingConeAngle } from "../internal/joint-rom/swingConeAngle";
+import { tellFreeJoints as internalTellFreeJoints } from "../internal/joint-rom/tellFreeJoints";
 
 /** Shared joint rom operations. */
 export namespace AutoMovieGeometryJointRomOperations {
@@ -44,5 +45,6 @@ export namespace AutoMovieGeometryJointRomOperations {
   export const ROM_TOLERANCE = internalROM_TOLERANCE;
   export const SWING_TWIST_EDGE = internalSWING_TWIST_EDGE;
   export const swingConeAngle = internalSwingConeAngle;
+  export const tellFreeJoints = internalTellFreeJoints;
   export const readJointRomConstraint = internalReadJointRomConstraint;
 }

@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieBone,
   IAutoMovieJointPose,
   IAutoMovieValidatePose,
   IAutoMovieViolationAppendRotationSink,
@@ -8,7 +9,9 @@ import type {
 import type { IJointSumFault } from "../joint-rom/IJointSumFault";
 import { prepareJointSumLimits } from "../joint-rom/prepareJointSumLimits";
 import { prepareValidateJointRom } from "../joint-rom/prepareValidateJointRom";
-import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
+import { tellFreeJoints } from "../joint-rom/tellFreeJoints";
+import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
+import { swingTwistRangeFromAxes } from "../kinematics/swing-twist/swingTwistRangeFromAxes";
 import { validateTransformScalars } from "../model-validation/validateTransformScalars";
 import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 import type { IPreparedPoseInput } from "./IPreparedPoseInput";
@@ -21,14 +24,20 @@ export function prepareValidatePose(
 ): IValidatePreparedPose {
   type Validate = ReturnType<typeof prepareValidateJointRom>;
   const byBone = new Map<AutoMovieHumanoidBone, Validate | null>();
+  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieBone> = new Map(
+    skeleton.bones.map((bone) => [bone.bone, bone]),
+  );
   for (const bone of skeleton.bones) {
     try {
-      const constraint = readJointRomConstraint(bone.bone, bone.constraint);
       byBone.set(
         bone.bone,
-        constraint === null
+        bone.constraint === null
           ? null
-          : prepareValidateJointRom(bone.bone, constraint),
+          : prepareValidateJointRom(
+              bone.bone,
+              bone.constraint,
+              swingTwistRangeFromAxes(bone.bone, bone.axes ?? DEFAULT_JOINT_AXES),
+            ),
       );
     } catch (error) {
       byBone.set(bone.bone, () => {
@@ -92,6 +101,11 @@ export function prepareValidatePose(
       seen.add(joint.bone);
       validate?.(joint, jointPath, collector);
     });
+    tellFreeJoints(
+      [...seen].map((name): IAutoMovieBone => bones.get(name)!),
+      `${path}.joints`,
+      collector,
+    );
     shared.scan(
       props.pose.joints,
       ({ limit, actual, bound, excess }: IJointSumFault): void =>

@@ -59,6 +59,14 @@ test("a measured wrist closes the palm and forearm at the same circumference", (
   }
 });
 
+test("every joint of a body states its range and axes, and the body its shared limits and follows", () => {
+  const { bones, sumLimits, follows } = humanCanonicalBodyPrepare(M_AVERAGE.params, { id: "stated", mass: M_AVERAGE.mass }).skeleton;
+  assert.deepEqual(bones.filter(({ constraint }) => constraint === null).map(({ bone }) => bone), ["hips"]);
+  assert.ok(bones.every(({ axes }) => axes !== undefined));
+  assert.equal(sumLimits?.length, 1);
+  assert.deepEqual(follows?.map(({ bone }) => bone), ["leftShoulder", "rightShoulder"]);
+});
+
 test("each hand's joint tapes scale its own digit contact radii", () => {
   const input = createHumanParameterExample();
   const left = { handBreadth: 90, handLength: 185, palmLength: 108, thumbLength: 65 };

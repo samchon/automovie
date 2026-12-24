@@ -33,6 +33,19 @@ test("sparse poses retain independent ROM, membership and scalar findings", () =
   assert.equal(result.errors[1]!.overshoot, 1);
 });
 
+test("a joint without a range holds any angle, and one warning names all such joints", () => {
+  const bone = (name: "hips" | "leftLowerLeg" | "leftFoot", parent: "hips" | "leftLowerLeg" | null) =>
+    ({ bone: name, parent, rest: Transform.identity(), constraint: null });
+  const skeleton: IAutoMovieSkeleton = { id: "actor", bones: [bone("hips", null), bone("leftLowerLeg", "hips"), bone("leftFoot", "leftLowerLeg")] };
+  const turn = (name: "hips" | "leftLowerLeg" | "leftFoot", flexion: number | null) => ({ bone: name, flexion, abduction: null, twist: null });
+  const both = validatePose({ skeleton: "actor", root: null, joints: [turn("hips", 200), turn("leftLowerLeg", 200), turn("leftFoot", 200)] }, skeleton);
+  assert.ok(both.success);
+  assert.deepEqual(both.warnings!.map(({ kind, path, value }) => [kind, path, value]), [["missing", "$input.joints", ["leftLowerLeg", "leftFoot"]]]);
+  // The root has no joint, and an unturned joint needs no range.
+  const still = validatePose({ skeleton: "actor", root: null, joints: [turn("hips", 200), turn("leftFoot", null)] }, skeleton);
+  assert.ok(still.success && still.warnings === undefined);
+});
+
 test("a shoulder that states its own axes is checked against the border it is clamped to", () => {
   const { flexion, abduction, twist, ...others } = HUMANOID_JOINT_AXES.leftUpperArm!;
   const quarter = prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMovieGeometryHumanoidRomOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieHumanJointName,
   AutoMovieHumanoidBone,
@@ -14,7 +14,7 @@ import { humanDigitAxes } from "./humanDigitAxes";
  * Project a registered T onto the VRM hierarchy. Extra centres retain their
  * anatomical parents and offsets even when they have no independent channel.
  * The hallux root defines the common toes pivot on each side. Fingers and thumbs
- * carry the axes of their own bones.
+ * carry the axes of their own bones. Every joint states its range and axes.
  */
 export function humanHumanoid(
   rig: IAutoMovieHumanSharedSkeleton,
@@ -59,7 +59,7 @@ export function humanHumanoid(
       tip: tip ? [tip.x, tip.y, tip.z] : null,
     });
   }
-  return { skeleton: { id, bones }, joints };
+  return { skeleton: AutoMovieGeometryHumanoidRomOperations.stateHumanoid({ id, bones }), joints };
 }
 
 function slot(bone: AutoMovieHumanJointName, ancestor: AutoMovieHumanoidBone | null): AutoMovieHumanoidBone {

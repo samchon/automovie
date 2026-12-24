@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryImplicitSkinning } from "../../skinning/AutoMovieGeometryImplicitSkinning";
-import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
 import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
 import type { ISkinContactBinding } from "./ISkinContactBinding";
 import type { ISkinContactRequest } from "./ISkinContactRequest";
@@ -21,7 +20,7 @@ export function prepareSkinContact(
   const { mesh, skeleton } = request;
   const resolveRest = prepareResolvePose(
     skeleton,
-    request.jointAxes ?? HUMANOID_JOINT_AXES,
+    request.jointAxes,
     request.restFrames,
   );
   const restBones: readonly IAutoMovieResolvedBone[] = resolveRest({

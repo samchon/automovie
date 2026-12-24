@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryHumanoidRomOperations,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -30,8 +31,8 @@ import { humanCanonicalBodyStations } from "./humanCanonicalBodyStations";
  * planes lie, moves to Y = 0 with the lower foot, and each heel plane follows
  * the final ankle translation. Each toe's joints take its pad's half depth.
  *
- * Each humanoid joint has identity rest rotation, and each finger and thumb the
- * axes of its own bones. Extra Human joints follow their rig carriers, and the
+ * Each humanoid joint has identity rest rotation and states its range and axes,
+ * each finger and thumb those of its own bones. Extra Human joints follow their rig carriers, and the
  * hallux root sets the toes pivot. The stock profile reads the same joint
  * centres, girth radii and heel planes as the drawing. The ear ray starts at the measured upper ear station relative to
  * the head. Girth radii use the resolved circumferences divided by 2π, with
@@ -173,13 +174,13 @@ function canonical(
   }
   const digits = humanDigitAxes(bones);
   return {
-    skeleton: {
+    skeleton: AutoMovieGeometryHumanoidRomOperations.stateHumanoid({
       id: options.id,
       bones: bones.map((bone: IAutoMovieBone): IAutoMovieBone => {
         const axes = digits.get(bone.bone);
         return axes ? { ...bone, axes } : bone;
       }),
-    },
+    }),
     profile: humanCanonicalProfileBuild(
       new Map(
         bind.map(

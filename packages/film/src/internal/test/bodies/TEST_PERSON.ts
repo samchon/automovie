@@ -1,16 +1,11 @@
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
+import { AutoMovieGeometryHumanoidRomOperations } from "@automovie/geometry";
+import type { AutoMovieHumanoidBone, IAutoMovieSkeleton } from "@automovie/interface";
 
 import { createTestBody } from "./createTestBody";
 import type { ITestBody } from "./ITestBody";
 import type { ITestJoint } from "./ITestJoint";
 
-/**
- * A person with straight arms held out to the sides, facing +Z, the left at +X.
- *
- * The joints have round lengths, not those of a measured person, so that a
- * place can be worked out by hand. They keep the ranges a human has by default.
- */
-export const TEST_PERSON: ITestBody = createTestBody("person", [
+const BARE: ITestBody = createTestBody("person", [
   joint("hips", null, 0, 1, 0),
   joint("spine", "hips", 0, 0.2, 0),
   joint("chest", "spine", 0, 0.2, 0),
@@ -37,6 +32,18 @@ export const TEST_PERSON: ITestBody = createTestBody("person", [
   ["leftUpperArm", "leftLowerArm", "leftHand"],
   ["rightUpperArm", "rightLowerArm", "rightHand"],
 ]);
+
+/**
+ * A person with straight arms held out to the sides, facing +Z, the left at +X.
+ *
+ * The joints have round lengths, not those of a measured person, so that a
+ * place can be worked out by hand. They state the ranges and axes of a person.
+ */
+export const TEST_PERSON: ITestBody = {
+  ...BARE,
+  skeleton: (): IAutoMovieSkeleton =>
+    AutoMovieGeometryHumanoidRomOperations.stateHumanoid(BARE.skeleton()),
+};
 
 function joint(
   name: AutoMovieHumanoidBone, parent: AutoMovieHumanoidBone | null, x: number, y: number, z: number,

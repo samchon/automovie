@@ -1,9 +1,11 @@
 import type {
+  AutoMovieHumanoidBone,
   AutoMovieSkinHelperBone,
   IAutoMovieClampPose,
   IAutoMovieHelperBone,
   IAutoMovieHelperPose,
   IAutoMoviePose,
+  IAutoMovieRestFrame,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
@@ -14,6 +16,7 @@ import { prepareJointSumLimits } from "./prepareJointSumLimits";
 export function prepareClampPose(
   skeleton: IAutoMovieSkeleton,
   clamp: IAutoMovieClampPose.IJoints = prepareClampJointToSkeleton(skeleton),
+  restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
 ): IAutoMovieClampPose.IPrepared {
   const helpers: Map<AutoMovieSkinHelperBone, IAutoMovieHelperBone> = new Map(
     (skeleton.helpers ?? []).map(
@@ -24,7 +27,7 @@ export function prepareClampPose(
     ),
   );
   const shared: ReturnType<typeof prepareJointSumLimits> =
-    prepareJointSumLimits(skeleton);
+    prepareJointSumLimits(skeleton, restFrames);
   function clampHelper(pose: IAutoMovieHelperPose): IAutoMovieHelperPose {
     const helper: IAutoMovieHelperBone | undefined = helpers.get(pose.bone);
     return helper === undefined ? pose : clampHelperPose(helper, pose);

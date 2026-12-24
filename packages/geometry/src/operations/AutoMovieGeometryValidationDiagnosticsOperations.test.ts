@@ -11,6 +11,7 @@ import { makePose } from "../internal/test/engine/makePose";
 
 import { validateDeclaredReferences } from "../internal/model-validation/validateDeclaredReferences";
 import { validateExpression } from "../internal/validation-shared/validateExpression";
+import { stateHumanoid } from "../internal/humanoid-rom/stateHumanoid";
 import { validatePose } from "../internal/rig/validatePose";
 import { validateRange } from "../internal/validation-diagnostics/validateRange";
 import { validateTransformScalars } from "../internal/model-validation/validateTransformScalars";
@@ -93,8 +94,8 @@ describe("validatePose", (): void => {
    * `validatePoseResult` admits a pose against its target rig: skeleton identity,
    * bone membership and uniqueness, range of motion and the root transform.
    *
-   * Rig: the conventional three-bone test rig with the default elbow interval
-   * ending at 150 degrees.
+   * Rig: the conventional test rig, stated as a person, whose elbow ends at 150
+   * degrees.
    *
    * Scenarios:
    *
@@ -104,7 +105,7 @@ describe("validatePose", (): void => {
    * 3. A joint on `jaw`, which the rig lacks, fails with a type finding on `.bone`;
    *    `leftLowerArm` listed twice (30 and 60 degrees) fails with a type finding
    *    on `.bone`.
-   * 4. Elbow flexion 175 exceeds the default 150 and fails with a rom finding on
+   * 4. Elbow flexion 175 exceeds the stated 150 and fails with a rom finding on
    *    `.flexion`; with the elbow constraint widened to [0, 200] it validates.
    * 5. A root transform of translation (0, 1, 2), identity rotation and unit scale
    *    succeeds; a rotation with w = 2 fails with a range finding at
@@ -112,7 +113,7 @@ describe("validatePose", (): void => {
    *    `$input.root.scale.y`.
    */
   test("validatePoseResult admits a pose against its target rig: skeleton identity, bone membership and uniqueness, range of motion and the root transform", (): void => {
-    const skeleton: IAutoMovieSkeleton = createSkeleton();
+    const skeleton: IAutoMovieSkeleton = stateHumanoid(createSkeleton());
     assert.deepEqual(validatePose(createValidPose(), skeleton)
         .success, true, "valid");
 

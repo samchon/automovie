@@ -10,15 +10,13 @@ import type {
 
 import { identity } from "../rigid-transforms/transform";
 
-import { humanoidLimit } from "./humanoidLimit";
+import { clinicalLimit } from "./clinicalLimit";
 import { lowerArticulations } from "./lowerArticulations";
 import { lowerContacts } from "./lowerContacts";
 import type { ILoweredContacts } from "./ILoweredContacts";
 import type { ILoweredJoint } from "./ILoweredJoint";
 
-import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
 import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
-import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
 
 export function entityFromModel(model: IAutoMovieModel): IAutoMovieEntity {
   if (model.entity !== undefined) return model.entity;
@@ -45,13 +43,8 @@ export function entityFromModel(model: IAutoMovieModel): IAutoMovieEntity {
         rest: bone.rest,
         joint: {
           type: "spherical",
-          axes:
-            bone.axes ??
-            HUMANOID_JOINT_AXES[bone.bone] ??
-            DEFAULT_JOINT_AXES,
-          limit: humanoidLimit(
-            bone.constraint ?? DEFAULT_HUMANOID_ROM[bone.bone],
-          ),
+          axes: bone.axes ?? DEFAULT_JOINT_AXES,
+          limit: clinicalLimit(bone.constraint),
         },
       });
   const affordances: readonly IAutoMovieAffordance[] = model.affordances ?? [];

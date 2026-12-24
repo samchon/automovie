@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryExpressionChannelsOperations as Channels,
   AutoMovieGeometryGazeAimOperations as Gaze,
   AutoMovieGeometryRigOperations as Rig,
 } from "@automovie/geometry";
@@ -24,7 +25,7 @@ export function prepareHumanExpression(
   const { expressionJoints = [], visemeJoints = [], lookAt } = model;
   const channels: ReturnType<typeof Rig.prepareExpression> = Rig.prepareExpression({
     expressionJoints, visemeJoints, visemeTargets: true,
-  });
+  }, Channels.HUMAN_FACE_SHAPES);
   const add: ReturnType<typeof Rig.prepareAddJointMotions> = Rig.prepareAddJointMotions(
     skeleton, [...expressionJoints, ...visemeJoints],
   );

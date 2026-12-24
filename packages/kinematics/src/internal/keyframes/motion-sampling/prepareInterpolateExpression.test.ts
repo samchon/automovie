@@ -1,12 +1,15 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryRigOperations as Rig } from "@automovie/geometry";
+import {
+  AutoMovieGeometryExpressionChannelsOperations as Channels,
+  AutoMovieGeometryRigOperations as Rig,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieExpression } from "@automovie/interface";
 
 import { prepareInterpolateExpression } from "./prepareInterpolateExpression";
 
-const expand: ReturnType<typeof Rig.prepareExpression> = Rig.prepareExpression({});
+const expand: ReturnType<typeof Rig.prepareExpression> = Rig.prepareExpression({}, Channels.HUMAN_FACE_SHAPES);
 
 /** The face's channel weights over the segment, both ends included. */
 function play(

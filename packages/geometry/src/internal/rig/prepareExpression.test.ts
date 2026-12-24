@@ -3,8 +3,21 @@ import type { IAutoMovieExpression, IAutoMovieHumanVisemeWeights } from "@automo
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { prepareExpression } from "./prepareExpression";
+import { HUMAN_FACE_SHAPES } from "../expression-channels/HUMAN_FACE_SHAPES";
+import type { IExpressionChannels } from "./IExpressionChannels";
+import { prepareExpression as prepare } from "./prepareExpression";
 import { visemeChannels } from "./visemeChannels";
+
+function prepareExpression(rig: Parameters<typeof prepare>[0]): ReturnType<typeof prepare> {
+  return prepare(rig, HUMAN_FACE_SHAPES);
+}
+
+test("a face shows the shapes handed over and no others", () => {
+  const read = prepare({}, { presets: { aa: [["jawOpen", 0.5]] }, mouths: [["aa", "aa"]] });
+  const spoken: IExpressionChannels = read(null, { aa: 1, O: 1 });
+  assert.deepEqual([...spoken.weights], [["aa", 1], ["jawOpen", 0.5]]);
+  assert.deepEqual([...read({ preset: "happy", intensity: 1, blendshapes: null }).weights], [["happy", 1]]);
+});
 
 test("speech attenuates only the joints it owns and silence restores the expression", () => {
   const read = prepareExpression({
@@ -34,7 +47,7 @@ test("speech attenuates only the joints it owns and silence restores the express
 
 test("audio reads the sum before the display clamp and dedicated targets reset after speech", () => {
   const voice = { aa: 1, O: 1 };
-  assert.ok(nclose(visemeChannels(voice).get("jawOpen")!, 1.6, Number.EPSILON));
+  assert.ok(nclose(visemeChannels(voice, HUMAN_FACE_SHAPES).get("jawOpen")!, 1.6, Number.EPSILON));
   assert.equal(prepareExpression({})(null, voice).weights.get("jawOpen"), 1);
   const direct = prepareExpression({ visemeTargets: true });
   assert.equal(direct(null, voice).weights.get("viseme_aa"), 1);

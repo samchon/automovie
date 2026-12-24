@@ -34,15 +34,15 @@ export interface IAutoMovieSkeleton {
   bones: IAutoMovieBone[];
 
   /**
-   * Limits that several joints share. Omitted, the humanoid defaults hold, as
-   * for a bone without a constraint of its own; an empty list sets none.
+   * Limits that several joints share. Omitted, none. The figures of a person
+   * state theirs.
    */
   sumLimits?: IAutoMovieJointSumLimit[];
 
   /**
-   * Joints that turn along when the segment they carry is raised. Omitted, the
-   * humanoid defaults hold; an empty list sets none. A pose is completed with
-   * them where a caller asks for it, before it is clamped or judged.
+   * Joints that turn along when the segment they carry is raised. Omitted, none.
+   * The figures of a person state theirs. A pose is completed with them where a
+   * caller asks for it, before it is clamped or judged.
    */
   follows?: IAutoMovieJointFollow[];
 

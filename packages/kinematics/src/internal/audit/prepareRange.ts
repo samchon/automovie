@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryHumanoidRomOperations as HumanoidRom,
   AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometrySwingTwistRange as SwingTwist,
 } from "@automovie/geometry";
@@ -11,7 +12,7 @@ import type {
 export function prepareRange(skeleton?: Skeleton) {
   const limits = new Map(skeleton?.bones.map((bone) => [bone.bone, bone.constraint]));
   const scans = new Map<Bone, ReturnType<typeof Rom.prepareScanJointRom> | null>();
-  const shared = skeleton && Rom.prepareJointSumLimits(skeleton);
+  const shared = skeleton && Rom.prepareJointSumLimits(HumanoidRom.stateHumanoid(skeleton), HumanoidRom.HUMANOID_REST_FRAMES);
   let worst = 0;
   let where = "";
   let currentBone: Bone = "hips";

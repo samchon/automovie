@@ -1,4 +1,7 @@
-import { AutoMovieGeometryRigOperations as Rig } from "@automovie/geometry";
+import {
+  AutoMovieGeometryExpressionChannelsOperations as Channels,
+  AutoMovieGeometryRigOperations as Rig,
+} from "@automovie/geometry";
 import type {
   IAutoMovieExpressionJoint,
   IAutoMovieHumanVisemeWeights,
@@ -13,7 +16,7 @@ export function bindExpressionPose(
   expressionJoints: readonly IAutoMovieExpressionJoint[],
   visemeJoints: readonly IAutoMovieVisemeJoint[] = [],
 ): (sample: IAutoMovieMotionSample, visemes?: IAutoMovieHumanVisemeWeights) => IAutoMovieMotionSample {
-  const channels = Rig.prepareExpression({ expressionJoints, visemeJoints });
+  const channels = Rig.prepareExpression({ expressionJoints, visemeJoints }, Channels.HUMAN_FACE_SHAPES);
   const add = Rig.prepareAddJointMotions(skeleton, [...expressionJoints, ...visemeJoints]);
   return ({ pose, expression }, visemes) => ({ pose: add(pose, channels(expression, visemes).joints), expression });
 }
