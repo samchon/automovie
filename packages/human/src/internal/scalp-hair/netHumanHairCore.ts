@@ -15,7 +15,7 @@ export function netHumanHairCore(
   /** Vertices in cells of the grid, three numbers each. */
   readonly points: Float64Array;
 
-  /** Index of the grid's value nearest to each vertex. */
+  /** Index of the greatest value beside each vertex. */
   readonly cells: readonly number[];
 
   /** Greatest value beside each vertex. */
@@ -46,19 +46,23 @@ export function netHumanHairCore(
         const sum: number[] = [0, 0, 0];
         let crossed: number = 0;
         let peak: number = 0;
+        let fullest: number = at;
         for (const [a, b, axis] of edges) {
           if ((((mask >> a) ^ (mask >> b)) & 1) === 0) continue;
           const low: number = field[at + corners[a]!]!;
           const high: number = field[at + corners[b]!]!;
           const t: number = Math.max(0.01, Math.min(0.99, (threshold - low) / (high - low)));
           for (let k: number = 0; k < 3; ++k) sum[k]! += ((a >> k) & 1) + (k === axis ? t : 0);
-          peak = Math.max(peak, low, high);
+          if (Math.max(low, high) > peak) {
+            peak = Math.max(low, high);
+            fullest = at + corners[high > low ? b : a]!;
+          }
           ++crossed;
         }
         const name: number = names[at] = cells.length;
         const place: number[] = sum.map((value: number): number => value / crossed);
         points.push(x + place[0]!, y + place[1]!, z + place[2]!);
-        cells.push(place.reduce((to: number, value: number, k: number): number => to + Math.round(value) * pitch[k]!, at));
+        cells.push(fullest);
         peaks.push(peak);
         for (let axis: number = 0; axis < 3; ++axis) {
           if (inside === field[at + pitch[axis]!]! >= threshold) continue;

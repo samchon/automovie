@@ -25,28 +25,38 @@ import { strokeHumanHair } from "./strokeHumanHair";
  * close and a hair that leaves the mass stay hair by hair too, for a strip would show them
  * as pale bands.
  *
+ * Every width and place of the source holds for the size of its head, so the cut is taken to
+ * that size once and what covers it is brought back.
+ *
  * @reference [Humanoit](https://github.com/azakhary/humanoit): the number of locks, the
  *   vertices of its portrait and the order in which it is made. Its portrait has no core,
  *   which its game mesh has
  *
- * @param strands Hair of the cut.
+ * @param cut Hair of the cut.
  * @param shade Light that reaches it.
  * @param head Middle of the head, figure metres, and the height of the vertex over it.
  * @param blend Colours of the hairs, null where they are all alike.
  */
 export function coverHumanHair(
-  strands: IHumanHairStrands,
+  cut: IHumanHairStrands,
   shade: Pick<IHumanHairShade, "open" | "sky" | "tilts">,
   { centre, height }: { readonly centre: AutoMovieVector3Tuple; readonly height: number },
   blend: IHumanHairBlend | null,
 ): IHumanHairCover {
   const { sky }: typeof shade = shade;
   const scale: number = height / HEIGHT;
+  const strands: IHumanHairStrands = {
+    ...cut, positions: cut.positions.map((value: number, i: number): number => centre[i % 3]! + (value - centre[i % 3]!) / scale),
+  };
+  const place = (value: number, axis: number): number => centre[axis]! + (value - centre[axis]!) * scale;
+  const back = (mesh: IAutoMovieMesh): IAutoMovieMesh =>
+    ({ ...mesh, positions: Array.from(mesh.positions, (value: number, i: number): number => place(value, i % 3)) });
   const colours: Float32Array = colourHumanHair(strands, sky, blend);
   const every: number[] = Array.from({ length: strands.count }, (_: unknown, i: number): number => i);
   const { locks }: IHumanHairStrands = strands;
   const mass: ReturnType<typeof coreHumanHair> = locks === undefined ? null : coreHumanHair(
-    strands, every.filter((hair: number): boolean => locks.massed[hair] === 1), shade.open, centre, scale, blend,
+    strands, every.filter((hair: number): boolean => locks.massed[hair] === 1),
+    (x: number, y: number, z: number): number => shade.open(place(x, 0), place(y, 1), place(z, 2)), centre, blend,
   );
   const strays: Set<number> = new Set(mass === null ? [] : every.filter((hair: number): boolean =>
     locks?.singles[hair] === 0 && mass.outside(hair) >= APART));
@@ -58,19 +68,19 @@ export function coverHumanHair(
   const carried: Uint8Array = new Uint8Array(strands.count);
   for (const { members } of wide) for (const hair of members) carried[hair] = 1;
   const ribbons: IAutoMovieMesh = emitHumanHairRibbons(
-    { ...strands, radii: strands.radii.map((radius: number, point: number): number =>
-      strays.has(Math.floor(point / strands.points)) ? Math.min(HUMAN_STRAY_HAIR, radius) : radius) },
+    { ...cut, radii: cut.radii.map((radius: number, point: number): number =>
+      strays.has(Math.floor(point / cut.points)) ? Math.min(HUMAN_STRAY_HAIR, radius) : radius) },
     shade, centre, colours, every.filter((hair: number): boolean => carried[hair] === 0),
   );
-  const core: IHumanHairCover["core"] = mass === null ? null : { mesh: mass.mesh, atlas: mass.atlas };
+  const core: IHumanHairCover["core"] = mass === null ? null : { mesh: back(mass.mesh), atlas: mass.atlas };
   if (wide.length === 0) return { core, cards: null, strokes: null, ribbons };
   const cards: readonly IHumanHairLockCard[] = layHumanHairCards(strands, wide, centre, CARDS);
-  const atlas: ReturnType<typeof bakeHumanHairLocks> = bakeHumanHairLocks(strands, sky, centre, scale, cards, blend);
+  const atlas: ReturnType<typeof bakeHumanHairLocks> = bakeHumanHairLocks(strands, sky, centre, cards, blend);
   const mesh: ReturnType<typeof emitHumanHairCards> = emitHumanHairCards(cards, atlas, centre);
   return {
     core,
-    cards: { mesh, atlas },
-    strokes: strokeHumanHair(strands, sky, colours, cards, centre, ALL - mesh.positions.length / 3),
+    cards: { mesh: back(mesh), atlas },
+    strokes: back(strokeHumanHair(strands, sky, colours, cards, centre, ALL - mesh.positions.length / 3)),
     ribbons,
   };
 }

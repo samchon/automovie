@@ -26,7 +26,6 @@ import { encodeHumanHairShade } from "./encodeHumanHairShade";
  * @param strands Hair of the cut.
  * @param sky Share of the sky's light at every point.
  * @param centre Middle of the head, figure metres.
- * @param scale Size of the head over the source's.
  * @param cards Strips that carry it.
  * @param blend Colours of the hairs, null where they are all alike.
  * @returns Pictures whose fourth channel of `flow` is the light that reaches the hair.
@@ -35,7 +34,6 @@ export function bakeHumanHairLocks(
   strands: IHumanHairStrands,
   sky: Float32Array,
   centre: AutoMovieVector3Tuple,
-  scale: number,
   cards: readonly IHumanHairLockCard[],
   blend: IHumanHairBlend | null,
 ): Omit<IHumanHairAtlas, "cutoff"> {
@@ -191,9 +189,9 @@ export function bakeHumanHairLocks(
    * Over the temple few layers lie, so it is denser.
    */
   function thin(point: number): number {
-    const ahead: number = (positions[3 * point]! - centre[0]) / scale + 0.01;
-    const up: number = (positions[3 * point + 1]! - centre[1]) / scale;
-    const aside: number = Math.abs(positions[3 * point + 2]! - centre[2]) / scale;
+    const ahead: number = positions[3 * point]! - centre[0] + 0.01;
+    const up: number = positions[3 * point + 1]! - centre[1];
+    const aside: number = Math.abs(positions[3 * point + 2]! - centre[2]);
     const fringe: number = part((0.079 - aside) / 0.035) * part((ahead - 0.056) / 0.03) * part((up + 0.15) / 0.08);
     const temple: number = part((aside - 0.07) / 0.018) * part((0.075 - Math.abs(ahead)) / 0.045) *
       part((0.086 - Math.abs(up + 0.022)) / 0.05);

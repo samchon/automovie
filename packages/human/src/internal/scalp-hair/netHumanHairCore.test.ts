@@ -20,7 +20,7 @@ test("the net of a ball is closed, lies on it and faces out", (): void => {
     const sag: number = 3 / (8 * radius);
     const away: number = Math.hypot(...far(i));
     assert.ok(away < radius + 1e-3 && away > radius - 2 * sag, `${away}`);
-    assert.ok(peaks[i]! >= 10 - radius && field[cell]! > 0);
+    assert.ok(peaks[i]! >= 10 - radius && field[cell]! === peaks[i]!);
   });
   const edges: Map<string, number> = new Map();
   for (let i: number = 0; i < indices.length; i += 3) {
