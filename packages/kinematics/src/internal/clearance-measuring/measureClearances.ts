@@ -60,7 +60,7 @@ export function measureClearances(
         const law: IPairLaw | string | null = lawOf(a, b);
         // Where nobody states a distance the report says so. There is nothing to keep here.
         if (law === null || typeof law === "string") continue;
-        if (!isMoved(a.body, a.link) && !isMoved(b.body, b.link)) {
+        if (wasAsked(a.body, b.body, interval) && !isMoved(a.body, a.link) && !isMoved(b.body, b.link)) {
           const key: string = nameOf(pairOf(a, b, law));
           const before: readonly IKnown[] = (known.get(key) ?? []).flatMap(({ clearance }) => clip(clearance, interval));
           if (before.length > 0) {
@@ -97,6 +97,16 @@ export function measureClearances(
     }
   }
   return { success: true, value: joinMeasured(measured) };
+
+  /** Whether the last look has seen two bodies over this whole time. */
+  function wasAsked(a: number, b: number, { start, end }: IAutoMovieMotionInterval): boolean {
+    if (last === null) return false;
+    const isOf = ({ body }: AutoMovieKinematicsClearanceMeasuring.ISpan): boolean => body === a || body === b;
+    return (
+      last.moving.some((one) => isOf(one) && one.interval.start <= start && end <= one.interval.end) &&
+      !last.later.some((one) => isOf(one) && one.interval.start < end && start < one.interval.end)
+    );
+  }
 }
 
 function pairOf(a: ISolidUnit, b: ISolidUnit, { gap, statement }: IPairLaw): Pick<IAutoMovieResolvedClearance, "a" | "b" | "gap" | "statement"> {

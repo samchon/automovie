@@ -26,7 +26,7 @@ import { provePairs } from "./provePairs";
 export function reportPairs(context: IMeasureContext): readonly IAutoMovieStagingReportPair[] {
   const { motion, staging } = context;
   const { time } = staging.staging.tolerance;
-  const { all, during, meetings, moves, times }: IPairTable = preparePairTable(context, readRules(staging));
+  const { all, during, meetings, moves, times }: IPairTable = preparePairTable(context, readRules(staging.bodies.map(({ rig }) => rig)));
 
   const findings: readonly IPairFinding[] = times.flatMap((interval) => {
     const { lawOf, present, units }: IPairTable.IDuring = during(interval);

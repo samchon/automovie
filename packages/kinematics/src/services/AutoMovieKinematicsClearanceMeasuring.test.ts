@@ -31,7 +31,7 @@ function run(aside: number, stated: Partial<playStated.IProps> = {}) {
   const { motion, schedule, staging } = played;
   return {
     ...played,
-    movement: { staging, schedule, pieces: viewPieces(staging, motion), prepared: acceptStaged(AutoMovieKinematicsClearanceMeasuring.prepare({ staging })) },
+    movement: { staging, schedule, pieces: viewPieces(staging, motion), prepared: acceptStaged(AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) })) },
   };
 }
 
@@ -100,16 +100,18 @@ describe("AutoMovieKinematicsClearanceMeasuring", (): void => {
     const before = measure(first.movement);
     // An answer that no measuring gives shows where it was taken from.
     const marked = before.map((one) => ({ ...one, clearance: { ...one.clearance, least: 0.0123 } }));
-    const last = { pieces: first.movement.pieces, measured: marked };
+    const last = { pieces: first.movement.pieces, moving: RUNS, later: [], measured: marked };
     // The same numbers in other arrays are the same movement.
     assert.equal(measure(run(0.25).movement, { last })[0]!.clearance.least, 0.0123);
     near(measure({ ...first.movement, pieces: run(0.26).movement.pieces }, { last })[0]!.clearance.least, 0.06, 0.001);
+    // What that look had left out is no answer now.
+    near(measure(first.movement, { last: { ...last, later: [{ body: 0, interval: whole }] } })[0]!.clearance.least, 0.05, 0.001);
   });
 
   test("a second hears the pairs that are near and those that are named, with the larger gap", (): void => {
     const { movement } = run(0.25);
     const at = (second: number, named: readonly AutoMovieKinematicsClearanceMeasuring.INamed[] = []) =>
-      AutoMovieKinematicsClearanceMeasuring.pairsAt({ ...movement, second, side: "right", named });
+      AutoMovieKinematicsClearanceMeasuring.read(movement).at({ second, side: "right", named });
     const { first, pairs } = at(0.5);
     assert.deepEqual(pairs, [{ pair: { type: "apart", a: 0, b: 1, gap: 0.1 }, statement: null, rank: 200 }]);
     assert.deepEqual([...first], [0, 1]);
@@ -126,7 +128,7 @@ describe("AutoMovieKinematicsClearanceMeasuring", (): void => {
       instants: { half: 0.5 },
       statements: [meets({ type: "clear", margin: 0.2 }, "wide", { type: "interval", from: { type: "instant", id: "half" }, to: null })],
     });
-    const stages = AutoMovieKinematicsClearanceMeasuring.pairsDuring({ ...movement, interval: { start: 0.25, end: 1 } });
+    const stages = AutoMovieKinematicsClearanceMeasuring.read(movement).during({ start: 0.25, end: 1 });
     assert.deepEqual(stages.map(({ pairs, until }) => [until, pairs[0]!.pair.gap, pairs[0]!.statement]), [[0.5, 0.1, -1], [1, 0.2, numberOf("wide")]]);
   });
 });

@@ -4,9 +4,7 @@ import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoM
 import { AutoMovieKinematicsLinkTravel } from "../../services/AutoMovieKinematicsLinkTravel";
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import type { IPairTable } from "./IPairTable";
-import { openContext } from "./openContext";
 import { pairLinks } from "./pairLinks";
-import { preparePairTable } from "./preparePairTable";
 
 /** Rank of a distance that no statement asks for. */
 const SHARED_RANK: number = 200;
@@ -18,12 +16,13 @@ const SHARED_RANK: number = 200;
  * no ball that ends, so it is near everything.
  */
 export function pairsNear(
-  { named, pieces, prepared, schedule, second, side, staging }: AutoMovieKinematicsClearanceMeasuring.IAt,
+  { pieces, prepared, staging }: AutoMovieKinematicsClearanceMeasuring.IMovement,
+  { during, moves, times }: IPairTable,
+  { named, second, side }: AutoMovieKinematicsClearanceMeasuring.IAt,
 ): AutoMovieKinematicsStatementMeasuring.ISolids {
-  const { bodies, first, rules } = prepared;
+  const { bodies, first } = prepared;
   const { clearance, tolerance } = staging.staging;
   const slack: number = (clearance?.tolerance ?? tolerance.distance) / 2;
-  const { during, moves, times }: IPairTable = preparePairTable(openContext({ staging, schedule, pieces }), rules);
   const around: readonly IAutoMovieMotionInterval[] = times.filter(({ start, end }) => start <= second && second <= end);
   const time: IAutoMovieMotionInterval | undefined = around.find(({ start, end }) => (side === "left" ? start < second : second < end)) ?? around[0];
   if (time === undefined) return { bodies, first: first.map(() => -1), pairs: [], slack };
