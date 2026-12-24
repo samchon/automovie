@@ -635,9 +635,6 @@ importers:
       '@automovie/geometry':
         specifier: workspace:^
         version: link:../geometry
-      '@automovie/human':
-        specifier: workspace:^
-        version: link:../human
       '@automovie/interface':
         specifier: workspace:^
         version: link:../interface
