@@ -270,13 +270,14 @@ describe("The rig of a person", (): void => {
     assert.deepEqual(light.sites, rig.sites);
   });
 
-  test("a weight that cannot be divided is told beside the rig of a person whom nobody weighed", (): void => {
-    const { massKg: _weight, ...unweighed } = person;
+  test("one weighed part keeps its mass, and the parts that nobody weighed are told beside the rig", (): void => {
     const result = compiler.model.product({
       ...person, segmentMasses: [{ bone: "hips", massKg: 10, source: "a scale" }],
     }, { type: "rig" });
     assert.ok(result.success);
-    assert.deepEqual(result.value, rigOf(unweighed));
+    const massOf = ({ links }: Rig): number => links.reduce((sum, { mass }) => sum + (mass?.mass ?? 0), 0);
+    assert.ok(Math.abs(result.value.links.find(({ id }) => id === "hips")!.mass!.mass - 10) < 1e-9);
+    assert.ok(Math.abs(massOf(result.value) - massOf(rig)) < 1e-9);
     const missing = (result.warnings ?? []).filter(({ path }) => path.includes("segmentMasses"));
     assert.ok(missing.length > 0);
     assert.ok(missing.every(({ severity }) => severity === "warning"));

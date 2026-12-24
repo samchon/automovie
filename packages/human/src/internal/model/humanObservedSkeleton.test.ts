@@ -119,12 +119,16 @@ test("T landmarks preserve units, parent order and coincident control identities
   assert.equal(direct.value.mass, 70);
   for (const mass of [0, -1, Number.NaN, Infinity])
     assert.equal(humanMotionMeasure(result.value, anatomy.value, undefined, dimensions, 550, mass).success, false);
-  assert.equal(humanMotionMeasure(
-    result.value, anatomy.value, { type: "mass", ageYears: 31, massKg: 72 }, dimensions, 550, 70,
-  ).success, false);
-  assert.equal(humanMotionMeasure(
-    result.value, anatomy.value, { type: "bmi", ageYears: 31, bmi: 20 }, dimensions, 550, 70,
-  ).success, false);
+  // A stated weight counts before a prior that differs, and the difference is named.
+  for (const [prior, told] of [
+    [{ type: "mass", ageYears: 31, massKg: 72 }, 1], [{ type: "bmi", ageYears: 31, bmi: 20 }, 1],
+    [{ type: "mass", ageYears: 31, massKg: 70 }, 0],
+  ] as const) {
+    const both = humanMotionMeasure(result.value, anatomy.value, prior, dimensions, 550, 70);
+    assert.ok(both.success);
+    assert.equal(both.value.mass, 70);
+    assert.deepEqual(both.warnings?.map(({ path, severity }) => [path, severity]), Array.from({ length: told }, () => ["$.massKg", "warning"]));
+  }
   assert.ok(measured.success);
   for (const name of Object.keys(STATIONS) as (keyof typeof STATIONS)[]) {
     const stations = STATIONS[name].map((joint) => {

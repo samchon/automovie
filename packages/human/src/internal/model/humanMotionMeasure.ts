@@ -26,10 +26,12 @@ export function humanMotionMeasure(
   generated?: IAutoMovieHumanBodyMeasures,
 ): IAutoMovieResult<IAutoMovieBodyMeasure, IAutoMovieHumanError, null> {
   const errors: IAutoMovieHumanError[] = [];
+  const warnings: IAutoMovieHumanError[] = [];
   const positions = humanStandingPositions(skeleton);
   const value = {} as IAutoMovieBodyMeasure;
   function collect(name: keyof IAutoMovieBodyMeasure, input: Parameters<typeof humanBodyMeasure>[0]): void {
     const result = humanBodyMeasure(input);
+    warnings.push(...result.warnings ?? []);
     if (result.success) value[name] = result.value;
     else errors.push(...result.errors);
   }
@@ -53,5 +55,5 @@ export function humanMotionMeasure(
     collect(name, { type: "pair", name, left: feet?.left[name], right: feet?.right[name] });
   if (errors.length) return { success: false, value: null, errors };
   value.heel = humanFootPlacesAnkle((feet!.left.footLength + feet!.right.footLength) / 2) / 1000;
-  return { success: true, value };
+  return { success: true, value, warnings };
 }

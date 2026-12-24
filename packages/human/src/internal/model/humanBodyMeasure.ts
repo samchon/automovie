@@ -15,6 +15,7 @@ import { STATIONS } from "./STATIONS";
 import { TAPES } from "./TAPES";
 import type { humanMeasureInput } from "./humanMeasureInput";
 import { humanObservationFrame } from "./humanObservationFrame";
+import { withHumanWarnings } from "./withHumanWarnings";
 
 type Joint = AutoMovieHumanJointName;
 type Point = IAutoMovieVector3;
@@ -59,11 +60,11 @@ export function humanBodyMeasure(input: ReturnType<typeof humanMeasureInput> | I
       let reason: string = "No survey prior.";
       if (key === "stature" || key === "forearmCircumference") reason = "No survey model.";
       else if (input.prior) {
-        agreement(input.massKg, input.prior, errors);
+        const warnings: Errors = disagreement(input.massKg, input.prior);
         const result = estimateHumanBody(input.anatomy, input.prior, undefined, key);
         if (!result.success) return { success: false, value: null, errors: [...errors, ...result.errors] };
         const prediction = result.value.inferred[0];
-        if (prediction) return checked(input.name, dimension(input.name, prediction.value), errors);
+        if (prediction) return withHumanWarnings(warnings, checked(input.name, dimension(input.name, prediction.value), errors));
         reason = result.value.missing[0]!.reason;
       }
       errors.push(humanParameterError("constraint", "$.body.anatomy." + key, key, reason));
@@ -77,7 +78,9 @@ export function humanBodyMeasure(input: ReturnType<typeof humanMeasureInput> | I
       if (input.stature !== undefined)
         admit(input.stature, HUMAN_PARAMETER_FIELDS.body.fields.anatomy.fields.stature, "$.body.anatomy.stature", errors);
       const mass = bodyMass(input.massKg, input.prior, input.stature, errors);
-      return errors.length ? { success: false, value: null, errors } : { success: true, value: mass! };
+      const result: Result<number> = errors.length
+        ? { success: false, value: null, errors } : { success: true, value: mass! };
+      return withHumanWarnings(disagreement(input.massKg, input.prior), result);
     }
     case "pair": {
       const mm = paired(input.name, input.left, input.right, errors);
@@ -110,16 +113,20 @@ function admit(value: number, rule: { min: number; max: number }, path: string, 
       "Observation outside its declared domain.", value));
 }
 
-function agreement(mass: number | undefined, prior: IAutoMovieHumanSurveyPrior | undefined, errors: Errors): void {
-  if (mass !== undefined && prior && (prior.type !== "mass" || prior.massKg !== mass))
-    errors.push(humanParameterError("constraint", "$.massKg", "agreement with a mass prior only", "Conflicting mass inputs."));
+/** What a prior says against a stated weight. The weight counts as the mass, and the prior still predicts the body. */
+function disagreement(mass: number | undefined, prior: IAutoMovieHumanSurveyPrior | undefined): Errors {
+  if (mass === undefined || !prior || prior.type === "mass" && prior.massKg === mass) return [];
+  return [{
+    ...humanParameterError("constraint", "$.massKg", "a prior of the same weight",
+      `The stated weight of ${mass} kg counts beside a prior of ${prior.type === "mass" ? `${prior.massKg} kg` : `a body mass index of ${prior.bmi}`}.`),
+    severity: "warning",
+  }];
 }
 
 function bodyMass(
   massKg: number | undefined, prior: IAutoMovieHumanSurveyPrior | undefined,
   statureMm: number | undefined, errors: Errors,
 ): number | undefined {
-  agreement(massKg, prior, errors);
   const height: number | undefined = statureMm === undefined ? undefined : statureMm / 1000;
   const mass: number | undefined = massKg ?? (prior?.type === "bmi"
     ? height === undefined ? undefined : prior.bmi * height * height : prior?.massKg);

@@ -292,9 +292,11 @@ export namespace IAutoMovieModelProducts {
   }
 
   /**
-   * Each physical carrier has measured geometry and an observed mass.
-   * Refuse incomplete coverage, duplicate or unknown carriers and conflicting
-   * totals. Record measurement sources and the uniform density assumption
+   * Each physical carrier has measured geometry and an observed mass, or the
+   * mass that a prior gives it. Warnings name parts that were not weighed,
+   * duplicate or unknown carriers and conflicting totals. Without any weight
+   * the product has no value, and the finding names the missing weight.
+   * Record measurement sources and the uniform density assumption
    * used for each carrier's local centre and inertia in provenance.
    * Simulation requires the full profile.
    */

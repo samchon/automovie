@@ -70,7 +70,6 @@ import { humanRings } from "./humanRings";
 import { humanRigObservations } from "./humanRigObservations";
 import { humanSegmentGeometry } from "./humanSegmentGeometry";
 import { humanSegmentLayout } from "./humanSegmentLayout";
-import { humanCarrierTotal } from "./humanCarrierTotal";
 import { humanSegmentMasses } from "./humanSegmentMasses";
 import { humanSegmentProperties } from "./humanSegmentProperties";
 import { humanSegments } from "./humanSegments";
@@ -190,17 +189,16 @@ export function installHumanModel(
   >({
     name: "human.humanSegments", keying: "content",
     execute: (context, key) => {
-      const { rig, bones, observations, massKg, prior } = key.input;
+      const { rig, bones, observations, massKg, prior, stature } = key.input;
       const person = humanoid(context, { type: "content", input: rig });
       if (!person.success) return person;
       const layout = humanSegmentLayout(person.value);
-      const measured = observations === undefined
-        ? humanCarrierTotal(massKg, prior)
-        : humanSegmentMasses(layout.map(({ bone }) => bone), observations, massKg, prior);
+      const measured = humanSegmentMasses(layout.map(({ bone }) => bone), observations ?? [], massKg, prior,
+        stature === undefined ? undefined : stature / 1000);
       if (!measured.success) return measured;
       const geometry = properties(context, { type: "content", input: { layout, joints: person.value.joints, bones } });
-      if (!geometry.success) return geometry;
-      return humanSegments(geometry.value, measured.value);
+      if (!geometry.success) return withHumanWarnings(measured.warnings, geometry);
+      return withHumanWarnings(measured.warnings, humanSegments(geometry.value, measured.value));
     },
   });
   const jaw = registry.register<
@@ -220,10 +218,12 @@ export function installHumanModel(
       const { joints } = person.value;
       const geometry = solids(context, { type: "content", input: { layout: humanSegmentLayout(person.value), joints, bones } });
       if (!geometry.success) return geometry;
-      const masses = weights && segments(context, { type: "content", input: { rig, bones, ...weights } });
+      const masses = weights && segments(context, { type: "content", input: { rig, bones, stature, ...weights } });
       // A weight that cannot be divided leaves the masses unknown, and the figure moves without them.
-      const unweighed = masses?.success === false
-        ? masses.errors.map((error) => ({ ...error, severity: "warning" as const })) : [];
+      const unweighed = [
+        ...(masses?.warnings ?? []),
+        ...(masses?.success === false ? masses.errors.map((error) => ({ ...error, severity: "warning" as const })) : []),
+      ];
       const palms = figurePalms(person.value.skeleton, geometry.value);
       try {
         const made = figureRig("human", {
@@ -247,15 +247,16 @@ export function installHumanModel(
   >({
     name: "human.profile", keying: "content",
     execute: (context, key) => {
-      const { rig, bones, observations, massKg, sex, stature } = key.input;
+      const { sex, ...weights } = key.input;
+      const { rig, bones, stature } = weights;
       const person = humanoid(context, { type: "content", input: rig });
       if (!person.success) return person;
-      const weighed = segments(context, { type: "content", input: { rig, bones, observations, massKg, prior: undefined } });
+      const weighed = segments(context, { type: "content", input: weights });
       if (!weighed.success) return weighed;
-      return humanPhysicalProfile({
+      return withHumanWarnings(weighed.warnings, humanPhysicalProfile({
         joints: person.value.joints, bones, segments: weighed.value, sex,
         stature: stature === undefined ? undefined : stature / 1000,
-      });
+      }));
     },
   });
   const modules: IQuery<IModules, "polygonModules"> = registry.register<
@@ -462,15 +463,14 @@ export function installHumanModel(
           let cached: ReturnType<typeof calibration.generate> | undefined;
           function generated(member: Member): ReturnType<typeof calibration.generate> {
             if (cached) return cached;
-            // A measured carrier identifies a registered subject. Never
-            // attach its mass to a generated replacement for missing joints.
+            // The parts were weighed on a subject whose joints nobody measured.
             if (member.child("segmentMasses")?.child(0))
-              return {
-                success: false, value: null,
-                errors: [humanFinding("human.skeleton", "unsupported", ["observations"],
+              told.push({
+                ...humanFinding("human.skeleton", "unsupported", ["observations"],
                   "T landmarks for the measured carriers",
-                  "Carrier mass observations require the same subject's joint landmarks.")],
-              };
+                  "The masses of the parts come without the joints of their subject. They are laid on the predicted body."),
+                severity: "warning",
+              });
             const admitted = hear(calibration.admit(context, member));
             if (!admitted.success) return admitted;
             cached = calibration.generate(context, admitted.value);
@@ -871,7 +871,12 @@ export function installHumanModel(
               if (!member) return unavailable("humanSegments", "a registered Human");
               const observations = member.field("segmentMasses")?.value;
               if (!observations?.length && (member.child("bones") || member.child("observations")?.child(0)))
-                return unavailable("humanSegments", "measured masses for every physical carrier, including the fingers");
+                told.push({
+                  ...humanFinding("human.humanSegments", "unsupported", ["segmentMasses"],
+                    "measured masses for every physical carrier, including the fingers",
+                    "The joints of this person were measured, but no part was weighed. A prior gives the masses."),
+                  severity: "warning",
+                });
               const rig = results.skeleton!();
               if (!rig.success) return rig;
               const bones = bind(context, { type: "content", input: drawing(member, rig.value) });
@@ -879,8 +884,9 @@ export function installHumanModel(
               const result = segments(context, { type: "content", input: {
                 rig: rig.value, bones: bones.value, observations,
                 massKg: member.field("massKg")?.value, prior: member.field("prior")?.value,
+                stature: member.child("parameters")?.child("body")?.child("anatomy")?.child("stature")?.value,
               } });
-              return result.success ? { success: true, value: { ...result.value, id: member.id } } : result;
+              return result.success ? { ...result, value: { ...result.value, id: member.id } } : result;
             },
             profile: (): IProjection<"profile"> => {
               const member = find(context, source);
@@ -891,13 +897,10 @@ export function installHumanModel(
               if (!bones.success) return bones;
               const observations = member.field("segmentMasses")?.value;
               const anatomy = member.child("parameters")?.child("body")?.child("anatomy");
-              const stature = anatomy?.child("stature")?.value;
-              const prior = member.field("prior")?.value;
               const made = profile(context, { type: "content", input: {
-                rig: rig.value, bones: bones.value, sex: anatomy?.child("sex")?.value, stature,
+                rig: rig.value, bones: bones.value, sex: anatomy?.child("sex")?.value, stature: anatomy?.child("stature")?.value,
                 observations: observations?.length ? observations : undefined,
-                massKg: member.field("massKg")?.value ?? (prior?.type !== "bmi" ? prior?.massKg
-                  : stature === undefined ? undefined : prior.bmi * (stature / 1000) ** 2),
+                massKg: member.field("massKg")?.value, prior: member.field("prior")?.value,
               } });
               return made.success ? { ...made, value: { ...made.value, id: member.id } } : made;
             },
@@ -998,6 +1001,8 @@ interface ISegments {
   readonly observations: readonly IAutoMovieHumanInput.ISegmentMass[] | undefined;
   readonly massKg: number | undefined;
   readonly prior: IAutoMovieHumanSurveyPrior | undefined;
+  /** Millimetres. */
+  readonly stature: number | undefined;
 }
 
 interface IFigure extends Pick<ISegments, "rig" | "bones"> {
@@ -1009,7 +1014,7 @@ interface IFigure extends Pick<ISegments, "rig" | "bones"> {
   readonly jaw: IHumanJawJoint | null;
 }
 
-interface IDriven extends Omit<ISegments, "prior">, Pick<IFigure, "sex" | "stature"> {}
+interface IDriven extends ISegments, Pick<IFigure, "sex"> {}
 
 interface IPose {
   readonly rig: IAutoMovieHumanSharedSkeleton;
