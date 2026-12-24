@@ -246,16 +246,16 @@ describe("Effect particle expansion", (): void => {
     const halfway: IAutoMovieEffectSample = prepareEffectSample(expanding)(1.5);
     assert.ok(older.particles.length === 2 &&
         halfway.particles.length === 2 &&
-        nclose(older.particles[0].size, 0.25) &&
-        nclose(older.particles[1].size, 0.15) &&
-        nclose(halfway.particles[0].size, 0.2) &&
-        nclose(halfway.particles[1].size, 0.1), "different birth times produce different extents at one seek");
+        nclose(older.particles[0].size, 0.25, 1e-6) &&
+        nclose(older.particles[1].size, 0.15, 1e-6) &&
+        nclose(halfway.particles[0].size, 0.2, 1e-6) &&
+        nclose(halfway.particles[1].size, 0.1, 1e-6), "different birth times produce different extents at one seek");
 
     const fixed: IAutoMovieCompiledEffect = compile();
     const stain: IAutoMovieCompiledEffect = compile(0.3, true);
-    assert.ok(nclose(prepareEffectSample(fixed)(1.75).particles[0].size, 0.1) &&
-        nclose(prepareEffectSample(stain)(1.5).particles[0].size, 0.4) &&
-        nclose(prepareEffectSample(stain)(2.25).particles[0].size, 0.4), "legacy extent stays fixed and the retained stain keeps its landing extent");
+    assert.ok(nclose(prepareEffectSample(fixed)(1.75).particles[0].size, 0.1, 1e-6) &&
+        nclose(prepareEffectSample(stain)(1.5).particles[0].size, 0.4, 1e-6) &&
+        nclose(prepareEffectSample(stain)(2.25).particles[0].size, 0.4, 1e-6), "legacy extent stays fixed and the retained stain keeps its landing extent");
 
     const endpoints: readonly [number, number][] = [
       [0.1, 0.1],
@@ -266,6 +266,7 @@ describe("Effect particle expansion", (): void => {
       assert.ok(nclose(
           prepareEffectSample(compile(end))(1.5).particles[0].size,
           halfwaySize,
+          1e-6,
         ), `endpoint ${end} m is accepted and used at half life`);
     for (const invalid of [0.09, Infinity])
       assert.ok(throwsError((): void => {
@@ -418,7 +419,7 @@ describe("Effect off-step cue bounds", (): void => {
         prepareEffectSample(flash)(source / 24),
     );
     assert.deepEqual(samples.map((sample: IAutoMovieEffectSample): boolean => sample.active), [false, true, true, false], "simulation rounding neither drops the first owned frame nor extends the cue");
-    assert.ok(nclose(samples[1]!.time, 0.04) && samples[1]!.particles.length === 2, "the first owned frame samples the opening burst at the authored start");
+    assert.ok(nclose(samples[1]!.time, 0.04, 1e-6) && samples[1]!.particles.length === 2, "the first owned frame samples the opening burst at the authored start");
   });
 });
 

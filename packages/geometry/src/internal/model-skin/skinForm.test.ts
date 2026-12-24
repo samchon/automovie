@@ -100,14 +100,14 @@ test("a reversed first bar retains its rest bind as the other half of the coat t
   assert.deepEqual(rest.partSkin.joints, ["rear", "front"]);
   assert.equal(weight(rest.partSkin, vertex(rest, 0, 0, -3), "rear"), 1);
   assert.equal(weight(rest.partSkin, vertex(rest, 0, 0, 2.5), "front"), 1);
-  assert.ok(nclose(weight(rest.partSkin, vertex(rest, 0.375, 0, -0.5), "rear"), 0.75));
+  assert.ok(nclose(weight(rest.partSkin, vertex(rest, 0.375, 0, -0.5), "rear"), 0.75, 1e-6));
   const reader = modelReader(record, { tables: ["entityPose"], sites: [] });
   const root = { position: { x: 7, y: 0, z: 1 }, rotation: identity().rotation };
   for (const angle of [90, 0, 90]) {
     const result = reader.read({ type: "entityPose", pose: { root, travels: { bend: angle }, links: {} } });
     if (!result.success) assert.fail(JSON.stringify(result.errors));
     const { parts, placement } = result.value;
-    assert.ok(vclose(placement.translation, root.position));
+    assert.ok(vclose(placement.translation, root.position, 1e-6));
     const mesh = drawing(parts);
     const skin = mesh.partSkin;
     assert.deepEqual(skin.joints, rest.partSkin.joints);
@@ -164,8 +164,8 @@ test("unequal spans bisect the turn and a second tube reuses the same rigid join
   assert.deepEqual(mesh.partSkin.joints, ["up", "out", "tip"]);
   const offset: number = 0.25 * Math.SQRT1_2;
   const elbow: number = vertex(mesh, 0, 2 + offset, -offset);
-  assert.ok(nclose(weight(mesh.partSkin, elbow, "out"), 0.5));
-  assert.ok(nclose(weight(mesh.partSkin, vertex(mesh, 0.5, 2, 4), "out"), 0.5));
+  assert.ok(nclose(weight(mesh.partSkin, elbow, "out"), 0.5, 1e-6));
+  assert.ok(nclose(weight(mesh.partSkin, vertex(mesh, 0.5, 2, 4), "out"), 0.5, 1e-6));
   assert.ok(inspectMeshTopology(mesh).watertight);
 });
 
@@ -184,7 +184,7 @@ test("a buried limb starts on the body axis and hands off to distinct carriers a
     [1, "body", 1], [0, "blade", 0.5], [-0.5, "blade", 0.25], [-1, "limb", 1],
     [-1.5, "foot", 0.25], [-2, "foot", 0.5],
   ] as const)
-    assert.ok(nclose(weight(mesh.partSkin, vertex(mesh, 0.25, y, 0), id), share));
+    assert.ok(nclose(weight(mesh.partSkin, vertex(mesh, 0.25, y, 0), id), share, 1e-6));
 });
 
 test("stated sections use model anchors, preserve all four influences and reject invalid sums", (): void => {
@@ -199,7 +199,7 @@ test("stated sections use model anchors, preserve all four influences and reject
   const mesh = drawing(build([tube], parts).model.parts);
   assert.equal(weight(mesh.partSkin, vertex(mesh, 0.5, 1, 0), "a"), 1);
   const at = vertex(mesh, 0.25, 2, 0);
-  for (const { id } of parts) assert.ok(nclose(weight(mesh.partSkin, at, id), 0.25));
+  for (const { id } of parts) assert.ok(nclose(weight(mesh.partSkin, at, id), 0.25, 1e-6));
   for (const invalid of [0.999998, 1.1, -0.1])
     assert.throws(() => build([{ ...tube, sections: [
       { ...tube.sections[0]!, influences: [{ part: "a", weight: invalid }] }, tube.sections[1]!,
@@ -213,7 +213,7 @@ test("a convex cover diffuses heat across faces and splits coincident sources ev
   for (const x of [0.5, 0]) {
     const mesh = drawing(build([tube], [box, stem("left", x), stem("right", -x)]).model.parts);
     const topology = inspectMeshTopology(mesh);
-    assert.ok(topology.watertight && nclose(topology.volume, 8));
+    assert.ok(topology.watertight && nclose(topology.volume, 8, 1e-6));
     for (let i: number = 0; i < mesh.positions.length / 3; ++i) {
       const w = weight(mesh.partSkin, i, "left");
       if (!x) assert.ok(nclose(w, 0.5, 1e-12));
@@ -236,7 +236,7 @@ test("a section and a cover follow any number of parts", (): void => {
   assert.equal(section.partSkin.influences, 6);
   assert.equal(weight(section.partSkin, vertex(section, 0.5, 1, 0), "a"), 1);
   for (const [i, { id }] of parts.entries())
-    assert.ok(nclose(weight(section.partSkin, vertex(section, 0.25, 2, 0), id), (i + 1) / 21));
+    assert.ok(nclose(weight(section.partSkin, vertex(section, 0.25, 2, 0), id), (i + 1) / 21, 1e-6));
 
   // Eight stems, one toward each corner of the box, which leads there.
   const corners = [-1, 1].flatMap((x) => [-1, 1].flatMap((y) => [-1, 1].map((z) => ({ x, y, z }))));
@@ -258,7 +258,7 @@ test("a corner of a cover that stands on a bone follows it alone", (): void => {
     { id: "box", shape: { type: "box", width: 2, height: 2, depth: 2 } },
     bar("left", { x: 0.5 }, { x: 1, y: 1, z: 1 }), bar("right", { x: -0.5, y: -0.5 }, { x: -0.5, y: 0.5 }),
   ]).model.parts);
-  assert.ok(nclose(weight(mesh.partSkin, vertex(mesh, 1, 1, 1), "left"), 1));
+  assert.ok(nclose(weight(mesh.partSkin, vertex(mesh, 1, 1, 1), "left"), 1, 1e-6));
 });
 
 test("three ellipsoid sectors contribute one cover vertex per ring station and pole", (): void => {

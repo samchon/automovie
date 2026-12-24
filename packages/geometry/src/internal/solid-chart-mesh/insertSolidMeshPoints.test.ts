@@ -162,6 +162,7 @@ describe("insertSolidMeshPoints", () => {
       nclose(
         inserted.value.reduce((sum: number, triangle: Triangle): number => sum + area(triangle), 0),
         triangles.reduce((sum: number, triangle: Triangle): number => sum + area(triangle), 0),
+        1e-6,
       ),
     );
     const line: Set<number> = new Set([0, 1, 4, 5, 6]);

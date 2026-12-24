@@ -145,6 +145,7 @@ describe("createMeshDeformer", () => {
         nclose(
           (p[3]! - p[0]!) * (p[7]! - p[1]!) - (p[4]! - p[1]!) * (p[6]! - p[0]!),
           0.6,
+          1e-6,
         ),
         `${label} area`,
       );
@@ -175,7 +176,7 @@ describe("createMeshDeformer", () => {
       },
     ])(mesh);
     assert(
-      nclose(turned.positions[7]!, 1 - 2 * (1 - 1 / 1000 ** 2) ** 3) &&
+      nclose(turned.positions[7]!, 1 - 2 * (1 - 1 / 1000 ** 2) ** 3, 1e-6) &&
         turned.positions[7]! < 0 &&
         turned.normals![2]! < 0,
       "half turn",
@@ -326,16 +327,16 @@ describe("createMeshDeformer", () => {
     const lifted: IAutoMovieMesh = apply(line);
     const length: number = Math.hypot(27 / 32, 1);
     assert(
-      nclose(lifted.positions[2]!, 1) &&
-        nclose(lifted.positions[5]!, 27 / 64) &&
+      nclose(lifted.positions[2]!, 1, 1e-6) &&
+        nclose(lifted.positions[5]!, 27 / 64, 1e-6) &&
         lifted.positions[8] === 0 &&
         lifted.positions[11] === 0,
       "heights",
     );
     assert(
-      nclose(lifted.normals![3]!, 27 / 32 / length) &&
-        nclose(lifted.normals![4]!, 0) &&
-        nclose(lifted.normals![5]!, 1 / length),
+      nclose(lifted.normals![3]!, 27 / 32 / length, 1e-6) &&
+        nclose(lifted.normals![4]!, 0, 1e-6) &&
+        nclose(lifted.normals![5]!, 1 / length, 1e-6),
       "inverse-transpose normal",
     );
     assert.deepStrictEqual(JSON.stringify(line), before, "input kept");
@@ -454,18 +455,18 @@ describe("createMeshDeformer", () => {
     const result: IAutoMovieMesh = apply(mesh, samples);
     const slope: number = (-0.75 * 27) / 32 + (0.5 * 27) / 64;
     assert(
-      nclose(result.positions[2]!, 0.25) &&
-        nclose(result.positions[5]!, (0.75 * 27) / 64),
+      nclose(result.positions[2]!, 0.25, 1e-6) &&
+        nclose(result.positions[5]!, (0.75 * 27) / 64, 1e-6),
       "heights",
     );
     assert(
-      nclose(result.normals![0]!, -0.5 / Math.hypot(0.5, 1)) &&
-        nclose(result.normals![2]!, 1 / Math.hypot(0.5, 1)),
+      nclose(result.normals![0]!, -0.5 / Math.hypot(0.5, 1), 1e-6) &&
+        nclose(result.normals![2]!, 1 / Math.hypot(0.5, 1), 1e-6),
       "centre normal",
     );
     assert(
-      nclose(result.normals![3]!, -slope / Math.hypot(slope, 1)) &&
-        nclose(result.normals![5]!, 1 / Math.hypot(slope, 1)),
+      nclose(result.normals![3]!, -slope / Math.hypot(slope, 1), 1e-6) &&
+        nclose(result.normals![5]!, 1 / Math.hypot(slope, 1), 1e-6),
       "product rule",
     );
     assert.deepStrictEqual(JSON.stringify(samples), before, "samples kept");
@@ -485,7 +486,7 @@ describe("createMeshDeformer", () => {
       "unmasked reflection",
     );
     assert(
-      nclose(reflect(mesh, constant(0.25)).positions[3]!, 1 - (0.5 * 27) / 64),
+      nclose(reflect(mesh, constant(0.25)).positions[3]!, 1 - (0.5 * 27) / 64, 1e-6),
       "moderated",
     );
 

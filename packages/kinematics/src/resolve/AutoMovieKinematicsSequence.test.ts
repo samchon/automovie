@@ -362,6 +362,7 @@ describe("AutoMovieKinematicsSequence.prepareSampleClip channels", (): void => {
     assert.ok(qclose(
         { x: half[0]!, y: half[1]!, z: half[2]!, w: half[3]! },
         { x: 0, y: s225, z: 0, w: c225 },
+        1e-6,
       ) && close(quarter, [0, Math.sin(Math.PI / 16), 0, Math.cos(Math.PI / 16)]), "linear rotation slerps at the midpoint and quarter point");
 
     // 4. cubicspline scalar, zero tangents → Hermite blend
@@ -414,7 +415,7 @@ describe("AutoMovieKinematicsSequence.prepareSampleClip channels", (): void => {
       ),
     );
     const cr: number[] = val(cubicRot, 0.5, "node:n:rotation");
-    assert.ok(nclose(Math.hypot(cr[0]!, cr[1]!, cr[2]!, cr[3]!), 1), "cubicspline rotation stays unit length");
+    assert.ok(nclose(Math.hypot(cr[0]!, cr[1]!, cr[2]!, cr[3]!), 1, 1e-6), "cubicspline rotation stays unit length");
 
     // 6. before first (first key time > 0) and at/after last
     const offset = AutoMovieKinematicsSequence.prepareSampleClip(

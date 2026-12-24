@@ -288,26 +288,26 @@ describe("AutoMovieGeometryPopulationFormation reform", (): void => {
         [
           "theTwoArrangementsPutItSomewhereElse",
           (): boolean =>
-            nclose(designed(SLOT).x, target(SLOT).x) === false &&
-            nclose(designed(SLOT).z, target(SLOT).z) === false,
+            nclose(designed(SLOT).x, target(SLOT).x, 1e-6) === false &&
+            nclose(designed(SLOT).z, target(SLOT).z, 1e-6) === false,
         ],
         [
           "beforeTheCueItStandsWhereItWasDesigned",
-          (): boolean => vclose(placed(straight, SLOT, 0.5), designed(SLOT)),
+          (): boolean => vclose(placed(straight, SLOT, 0.5), designed(SLOT), 1e-6),
         ],
         [
           "halfwayItStandsAtTheMidpointOfItsTwoPlaces",
-          (): boolean => vclose(placed(straight, SLOT, 2), midpoint),
+          (): boolean => vclose(placed(straight, SLOT, 2), midpoint, 1e-6),
         ],
         [
           "atTheEndItStandsWhereTheTargetPutsIt",
-          (): boolean => vclose(placed(straight, SLOT, 3), target(SLOT)),
+          (): boolean => vclose(placed(straight, SLOT, 3), target(SLOT), 1e-6),
         ],
         // Held rather than released: a unit that re-formed has re-formed, and a
         // cue closing is not the unit walking back to its design.
         [
           "afterTheCueItStaysThere",
-          (): boolean => vclose(placed(straight, SLOT, 9), target(SLOT)),
+          (): boolean => vclose(placed(straight, SLOT, 9), target(SLOT), 1e-6),
         ],
         // Every member, not the one read above: a blend that moved one member and
         // left the rest is not a re-form.
@@ -318,7 +318,7 @@ describe("AutoMovieGeometryPopulationFormation reform", (): void => {
               { length: COUNT },
               (_: unknown, slot: number): number => slot,
             ).every((slot: number): boolean =>
-              vclose(placed(straight, slot, 3), target(slot)),
+              vclose(placed(straight, slot, 3), target(slot), 1e-6),
             ),
         ],
       ]), {
@@ -345,7 +345,7 @@ describe("AutoMovieGeometryPopulationFormation reform", (): void => {
     assert.deepEqual(namedFacts([
         [
           "aTurnedUnitReFormsAboutItsOwnAxes",
-          (): boolean => vclose(placed(turned, SLOT, 2), turnedMidpoint),
+          (): boolean => vclose(placed(turned, SLOT, 2), turnedMidpoint, 1e-6),
         ],
         [
           "andItsEndsAreTheTurnedArrangement",
@@ -356,6 +356,7 @@ describe("AutoMovieGeometryPopulationFormation reform", (): void => {
                 { ...turned, layout: column },
                 SLOT,
               ),
+              1e-6,
             ),
         ],
       ]), {
@@ -395,6 +396,7 @@ describe("AutoMovieGeometryPopulationFormation reform", (): void => {
                   { ...straight, layout: dressedColumn },
                   slot,
                 ),
+                1e-6,
               ),
             ),
         ],
@@ -406,7 +408,7 @@ describe("AutoMovieGeometryPopulationFormation reform", (): void => {
               (_: unknown, slot: number): number => slot,
             ).some(
               (slot: number): boolean =>
-                vclose(dressedEnd(slot), target(slot)) === false,
+                vclose(dressedEnd(slot), target(slot), 1e-6) === false,
             ),
         ],
       ]), {

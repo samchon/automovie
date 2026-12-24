@@ -64,9 +64,9 @@ test("retains a feasible coupled iterate and reports the unresolved gradient at 
   const limitedBox = solve(coupled);
   assert.equal(
     limitedBox.iterations === 1 &&
-      nclose(limitedBox.values[0], 1 / 3) &&
-      nclose(limitedBox.projectedGradient, 1 / 3) &&
-      nclose(limitedBox.objective, -2 / 9),
+      nclose(limitedBox.values[0], 1 / 3, 1e-6) &&
+      nclose(limitedBox.projectedGradient, 1 / 3, 1e-6) &&
+      nclose(limitedBox.objective, -2 / 9, 1e-6),
     true,
     "one coupled proposal leaves a positive projected gradient",
   );

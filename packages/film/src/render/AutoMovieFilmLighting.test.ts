@@ -443,9 +443,9 @@ describe("resolveShotLighting", (): void => {
       seconds: 1,
     })[0]!;
     assert.deepEqual(namedFacts([
-        ["ncloseRampColor", (): boolean => nclose(ramp.color.r, 0.5)],
-        ["ncloseRampColor2", (): boolean => nclose(ramp.color.g, 0.4)],
-        ["ncloseRampColor3", (): boolean => nclose(ramp.color.b, 0.25)],
+        ["ncloseRampColor", (): boolean => nclose(ramp.color.r, 0.5, 1e-6)],
+        ["ncloseRampColor2", (): boolean => nclose(ramp.color.g, 0.4, 1e-6)],
+        ["ncloseRampColor3", (): boolean => nclose(ramp.color.b, 0.25, 1e-6)],
         ["rampColorHex", (): boolean => ramp.color.hex === null],
       ]), {
         ncloseRampColor: true,
@@ -750,7 +750,7 @@ describe("resolveShotLighting transform channels", (): void => {
     assert.deepEqual(namedFacts([
         [
           "startsFacingMinusZ",
-          (): boolean => vclose(start, { x: 0, y: 0, z: -1 }),
+          (): boolean => vclose(start, { x: 0, y: 0, z: -1 }, 1e-6),
         ],
         [
           "sweepsHalfwayAtTheMidpoint",
@@ -759,16 +759,16 @@ describe("resolveShotLighting transform channels", (): void => {
               x: -Math.SQRT1_2,
               y: 0,
               z: -Math.SQRT1_2,
-            }),
+            }, 1e-6),
         ],
-        ["endsFacingMinusX", (): boolean => vclose(end, { x: -1, y: 0, z: 0 })],
+        ["endsFacingMinusX", (): boolean => vclose(end, { x: -1, y: 0, z: 0 }, 1e-6)],
         [
           "turnsNinetyDegreesInAll",
-          (): boolean => nclose(angleBetween(start, end), 90),
+          (): boolean => nclose(angleBetween(start, end), 90, 1e-6),
         ],
         [
           "turnsFortyFiveByTheMidpoint",
-          (): boolean => nclose(angleBetween(start, middle), 45),
+          (): boolean => nclose(angleBetween(start, middle), 45, 1e-6),
         ],
       ]), {
         startsFacingMinusZ: true,
@@ -805,15 +805,15 @@ describe("resolveShotLighting transform channels", (): void => {
         [
           "travelsToTheMidpoint",
           (): boolean =>
-            vclose(walked.transform.translation, { x: 4, y: 4, z: -4 }),
+            vclose(walked.transform.translation, { x: 4, y: 4, z: -4 }, 1e-6),
         ],
         [
           "keepsStagedRotation",
-          (): boolean => vclose(directionOf(walked), { x: 0, y: 0, z: 1 }),
+          (): boolean => vclose(directionOf(walked), { x: 0, y: 0, z: 1 }, 1e-6),
         ],
         [
           "keepsStagedScale",
-          (): boolean => vclose(walked.transform.scale, { x: 1.5, y: 0.5, z: 2 }),
+          (): boolean => vclose(walked.transform.scale, { x: 1.5, y: 0.5, z: 2 }, 1e-6),
         ],
         ["dimmedIsANewLight", (): boolean => dimmed !== lamp],
         [
@@ -850,16 +850,16 @@ describe("resolveShotLighting transform channels", (): void => {
     assert.deepEqual(namedFacts([
         [
           "turned",
-          (): boolean => vclose(directionOf(both), { x: -1, y: 0, z: 0 }),
+          (): boolean => vclose(directionOf(both), { x: -1, y: 0, z: 0 }, 1e-6),
         ],
         [
           "travelled",
           (): boolean =>
-            vclose(both.transform.translation, { x: 6, y: 4, z: -8 }),
+            vclose(both.transform.translation, { x: 6, y: 4, z: -8 }, 1e-6),
         ],
         [
           "opened",
-          (): boolean => both.type === "spot" && nclose(both.coneAngle, 70),
+          (): boolean => both.type === "spot" && nclose(both.coneAngle, 70, 1e-6),
         ],
       ]), { turned: true, travelled: true, opened: true }, "rotation, position and cone all land on the same light");
 

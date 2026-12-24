@@ -30,7 +30,7 @@ describe("prepareRecoveryDiskChart", (): void => {
       [3, 2],
       [0, 3],
     ]);
-    assert.ok(nclose(valid.cornerRule.perimeterMm, 16), "sixteen-millimetre perimeter");
+    assert.ok(nclose(valid.cornerRule.perimeterMm, 16, 1e-6), "sixteen-millimetre perimeter");
   });
 
   test("refuses a degenerate private triangle and an invalid private address", (): void => {

@@ -39,8 +39,8 @@ test("fits fixed and independent controls and identifies one unobserved control"
   assert.equal(
     exact.qualified &&
       free.qualified &&
-      nclose(exact.rmsMm, 0) &&
-      nclose(free.rmsMm, 0),
+      nclose(exact.rmsMm, 0, 1e-6) &&
+      nclose(free.rmsMm, 0, 1e-6),
     true,
     "constant fixed and free charts both fit exactly",
   );
@@ -63,7 +63,7 @@ test("fits fixed and independent controls and identifies one unobserved control"
       unseenFit.unsupportedControls === 1 &&
       unseenFit.observationRank === 1 &&
       unseenFit.unresolvedControls.join() === "1" &&
-      nclose(unseenFit.rmsMm, 0),
+      nclose(unseenFit.rmsMm, 0, 1e-6),
     true,
     "insufficient observed rank remains an unqualified fit while fitting the observed control exactly",
   );
@@ -138,8 +138,8 @@ test("reports validation witnesses in global coordinates without adding their er
   });
   assert.equal(
     !checked.qualified &&
-      nclose(checked.maximumMm, 3) &&
-      nclose(checked.rmsMm, 0),
+      nclose(checked.maximumMm, 3, 1e-6) &&
+      nclose(checked.rmsMm, 0, 1e-6),
     true,
     "outside-enclosure check contributes to maximum but stays outside objective",
   );
@@ -150,8 +150,8 @@ test("reports validation witnesses in global coordinates without adding their er
   );
   assert.equal(
     !!checked.maximumWitness?.globalUV &&
-      nclose(checked.maximumWitness.globalUV[0], 0.3) &&
-      nclose(checked.maximumWitness.globalUV[1], 0.75),
+      nclose(checked.maximumWitness.globalUV[0], 0.3, 1e-6) &&
+      nclose(checked.maximumWitness.globalUV[1], 0.75, 1e-6),
     true,
     "witness converts each local axis against its corresponding bounds",
   );

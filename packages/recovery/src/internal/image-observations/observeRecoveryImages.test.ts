@@ -29,12 +29,12 @@ describe("observeRecoveryImages", (): void => {
     for (const view of result.value.views) {
       assert.equal(view.rows.length, 400, "every occupied row retained");
       assert.equal(
-        nclose(view.rows[0].yMm, 0.125) && nclose(view.rows[view.rows.length - 1].yMm, 99.875),
+        nclose(view.rows[0].yMm, 0.125, 1e-6) && nclose(view.rows[view.rows.length - 1].yMm, 99.875, 1e-6),
         true,
         "row chart preserves physical pixel centres",
       );
       assert.equal(
-        nclose(view.quantizationMm, 0.125),
+        nclose(view.quantizationMm, 0.125, 1e-6),
         true,
         "quantization remains conditional half pitch",
       );

@@ -68,7 +68,7 @@ describe("assembleRecoveryChartBatch", (): void => {
         valid.value.sharedBoundaryQualified &&
         valid.value.fit !== null &&
         valid.value.fit.patches.length > 0 &&
-        nclose(valid.value.fit.areaObservation.sourceAreaMm2 ?? NaN, 16),
+        nclose(valid.value.fit.areaObservation.sourceAreaMm2 ?? NaN, 16, 1e-6),
       true,
       "a fitted planar chart reports measured area and successful network work",
     );

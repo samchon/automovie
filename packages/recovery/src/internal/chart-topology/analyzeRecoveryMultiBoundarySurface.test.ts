@@ -19,7 +19,7 @@ describe("analyzeRecoveryMultiBoundarySurface", (): void => {
     const valid = analyzeRecoveryMultiBoundarySurface(inputs, [[0, 1, 2]], fail);
     assert.deepStrictEqual(valid.cycles, [[0, 1, 2]], "multi-boundary cycle");
     // Half of the 4 by 3 millimetre legs.
-    assert.ok(nclose(valid.areaMm2, 6), "six square millimetres");
+    assert.ok(nclose(valid.areaMm2, 6, 1e-6), "six square millimetres");
   });
 
   test("refuses an outside or repeated face address at admission", (): void => {

@@ -19,7 +19,7 @@ describe("flattenExpressionRecipe", () => {
     });
     assert.equal(smirk.cycle, null);
     // (0.5 * 1 + 0.5 * 0.2) * 1.5 on the left; the right is silenced but named.
-    assert.ok(nclose(smirk.weights.get("mouthSmileLeft")!, 0.9));
+    assert.ok(nclose(smirk.weights.get("mouthSmileLeft")!, 0.9, 1e-6));
     assert.equal(smirk.weights.get("mouthSmileRight"), 0);
     // The offset passes the base and stops at 0.
     assert.equal(smirk.weights.get("cheekSquintLeft"), 0);

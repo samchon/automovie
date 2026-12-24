@@ -345,11 +345,11 @@ describe("approximateRecoveryConicsAhn", (): void => {
     assert.ok(partial.success && partial.value.coverage === "partial", "partial halt");
     assert.equal(partial.value.maximumSampleErrorMm, partial.value.arcs[0]?.maximumSampleErrorMm);
     assert.ok(
-      complete.value.arcs.length === 1 && nclose(complete.value.arcs[0]!.domain[0], 0) && nclose(complete.value.arcs[0]!.domain[1], 2),
+      complete.value.arcs.length === 1 && nclose(complete.value.arcs[0]!.domain[0], 0, 1e-6) && nclose(complete.value.arcs[0]!.domain[1], 2, 1e-6),
       "complete line retains the full domain",
     );
     assert.ok(
-      partial.value.arcs.length === 1 && nclose(partial.value.arcs[0]!.domain[0], 0) && nclose(partial.value.arcs[0]!.domain[1], 1),
+      partial.value.arcs.length === 1 && nclose(partial.value.arcs[0]!.domain[0], 0, 1e-6) && nclose(partial.value.arcs[0]!.domain[1], 1, 1e-6),
       "partial fit retains only the moving interval",
     );
   });

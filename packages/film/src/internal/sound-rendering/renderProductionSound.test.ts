@@ -87,8 +87,8 @@ describe("renderProductionSound", (): void => {
     assert.deepEqual({
         arrival: carried.arrivalFrame,
         boundary: carried.boundary,
-        gain: nclose(carried.distanceGain, 0.2),
-        high: nclose(carried.highFrequencyGain!, 0.1),
+        gain: nclose(carried.distanceGain, 0.2, 1e-6),
+        high: nclose(carried.highFrequencyGain!, 0.1, 1e-6),
       }, { arrival: 4, boundary: "carried-across-cut", gain: true, high: true }, "declared propagation keeps emission separate from cross-cut arrival");
 
     const zero: ReturnType<typeof deriveSoundPropagation> =
@@ -613,8 +613,8 @@ describe("renderProductionSound", (): void => {
         plan: soundPlan(across),
       });
     assert.ok(dry.pcm[0]! > 0 && dry.pcm[1]! > 0 && dry.analysis.samplePeak < 0.95, "the arranged dry impulse is audible and below the master limiter");
-    assert.ok(nclose(wet.pcm[0]!, dry.pcm[0]! * 0.1) &&
-        nclose(wet.pcm[1]!, dry.pcm[1]! * 0.1), "the declared transmission gain reaches both native stereo samples");
+    assert.ok(nclose(wet.pcm[0]!, dry.pcm[0]! * 0.1, 1e-6) &&
+        nclose(wet.pcm[1]!, dry.pcm[1]! * 0.1, 1e-6), "the declared transmission gain reaches both native stereo samples");
     assert.deepEqual({ length: wet.pcm.length, sampleRate: wet.analysis.sampleRate }, { length: 2, sampleRate: 48_000 }, "one native sample frame carries the declared clock");
   });
 

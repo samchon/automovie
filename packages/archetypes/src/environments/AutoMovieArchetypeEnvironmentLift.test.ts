@@ -107,7 +107,7 @@ describe("a lift of the stock elevator", (): void => {
         part,
       );
     const deck = environmentAnchor(place, "lift", "stops", "deck");
-    assert.ok(nclose(deck.position.y, 4), `${deck.position.y}`);
+    assert.ok(nclose(deck.position.y, 4, 1e-6), `${deck.position.y}`);
   });
 
   test("travels the whole rise, each middle landing at its fraction", (): void => {
@@ -117,8 +117,8 @@ describe("a lift of the stock elevator", (): void => {
     const roof = fixture.stops.find(({ id }) => id === "roof")!;
     const deck = fixture.stops.find(({ id }) => id === "deck")!;
     const rise = roof.frame.position.y - lobby.frame.position.y;
-    assert.ok(nclose(rise, 8));
-    assert.ok(nclose((deck.frame.position.y - lobby.frame.position.y) / rise, 0.5));
+    assert.ok(nclose(rise, 8, 1e-6));
+    assert.ok(nclose((deck.frame.position.y - lobby.frame.position.y) / rise, 0.5, 1e-6));
     const graph = requireArchetypeFixture(environmentCompiler.environment.routeGraph(place));
     const travel = graph.links.filter(({ fixtureId }) => fixtureId === fixture.id);
     assert.ok(travel.some(({ from }) => from === lobby.portalId));
@@ -173,9 +173,9 @@ describe("a lift of the stock elevator", (): void => {
           ? environmentAnchor(environment, "lift", "stops", stop).position
           : environmentAnchor(environment, "lift", "stops", stop, "approach").position;
         assert.ok(
-          nclose(translation.x, 10 + out) &&
-            nclose(translation.y, 2 + height) &&
-            nclose(translation.z, 5),
+          nclose(translation.x, 10 + out, 1e-6) &&
+            nclose(translation.y, 2 + height, 1e-6) &&
+            nclose(translation.z, 5, 1e-6),
           `${name}: ${JSON.stringify(translation)}`,
         );
       }

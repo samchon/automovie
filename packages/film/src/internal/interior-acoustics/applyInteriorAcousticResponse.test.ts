@@ -327,7 +327,7 @@ describe("applyInteriorAcousticResponse", (): void => {
           wetHasTail:
             wet.length > dry.length &&
             wet.slice(1).some((x: number): boolean => x !== 0),
-          transmitted: nclose(transmitted[0]!, 0.1),
+          transmitted: nclose(transmitted[0]!, 0.1, 1e-6),
           outdoorBytes: Buffer.from(outdoors.buffer).equals(
             Buffer.from(dry.buffer),
           ),

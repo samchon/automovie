@@ -141,8 +141,8 @@ describe("AutoMovieArchetypeEnvironment room views", (): void => {
       for (const { id, pose } of stations) {
         const key: string = `station/${space}/${id}`;
         const camera: THREE.Camera = resolve(key, fixture.views);
-        assert.ok(vclose(camera.position, pose.position), `${key} position`);
-        assert.ok(vclose(camera.getWorldDirection(new THREE.Vector3()), pose.direction), `${key} direction`);
+        assert.ok(vclose(camera.position, pose.position, 1e-6), `${key} position`);
+        assert.ok(vclose(camera.getWorldDirection(new THREE.Vector3()), pose.direction, 1e-6), `${key} direction`);
       }
   });
 
@@ -160,7 +160,7 @@ describe("AutoMovieArchetypeEnvironment room views", (): void => {
   test("lets a production view of the same key win once merged over the station views", (): void => {
     const own: IAutoMovieRenderDrawView = { position: { x: 1, y: 2, z: 3 }, target: { x: 1, y: 2, z: 0 } };
     const key: string = "station/ground/living/0";
-    assert.ok(vclose(resolve(key, { ...fixture.views, [key]: (): IAutoMovieRenderDrawView => own }).position, own.position));
+    assert.ok(vclose(resolve(key, { ...fixture.views, [key]: (): IAutoMovieRenderDrawView => own }).position, own.position, 1e-6));
   });
 
   test("reports a space id holding a space, and one two buildings share, naming the space and station", (): void => {

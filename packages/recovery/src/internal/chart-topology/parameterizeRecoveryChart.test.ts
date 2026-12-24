@@ -32,8 +32,8 @@ test("solves a harmonic coordinate pair in original vertex order", (): void => {
   assert.equal(
     harmonic.qualified &&
       harmonic.residual <= square.tolerance &&
-      harmonic.parameters[4].every((value) => nclose(value, 2 / 5)) &&
-      harmonic.parameters[5].every((value) => nclose(value, 3 / 5)),
+      harmonic.parameters[4].every((value) => nclose(value, 2 / 5, 1e-6)) &&
+      harmonic.parameters[5].every((value) => nclose(value, 3 / 5, 1e-6)),
     true,
     "free UVs solve the coupled original Laplacian",
   );
@@ -60,7 +60,7 @@ test("records a truncated solve and original reversed-triangle addresses", (): v
   );
   assert.equal(
     !limitedMap.qualified &&
-      nclose(limitedMap.residual, 3 / 8) &&
+      nclose(limitedMap.residual, 3 / 8, 1e-6) &&
       limitedMap.failedTriangles.length === 0,
     true,
     "one map step retains valid coordinates with unresolved equations",

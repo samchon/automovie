@@ -88,8 +88,8 @@ describe("a tracked ride with the coaster car", (): void => {
   test("stands the car at its rest distance along the path", (): void => {
     const place = compile(declare());
     const car = environmentAnchor(place, "ride", "carrier").position;
-    assert.ok(nclose(car.z, 2), `${car.z}`);
-    assert.ok(nclose(car.x, 0));
+    assert.ok(nclose(car.z, 2, 1e-6), `${car.z}`);
+    assert.ok(nclose(car.x, 0, 1e-6));
   });
 
   test("anchors the coaster car and each stop, and lays rails that sound as metal", (): void => {
@@ -118,9 +118,9 @@ describe("a tracked ride with the coaster car", (): void => {
     const place = compile(declare());
     const wanted = threshold();
     const station = environmentAnchor(place, "ride", "stops", "platform").position;
-    assert.ok(nclose(station.x, wanted.x), `${station.x} is not ${wanted.x}`);
-    assert.ok(nclose(station.y, wanted.y), `${station.y} is not ${wanted.y}`);
-    assert.ok(nclose(station.z, 5 + wanted.z), `${station.z} is not ${5 + wanted.z}`);
+    assert.ok(nclose(station.x, wanted.x, 1e-6), `${station.x} is not ${wanted.x}`);
+    assert.ok(nclose(station.y, wanted.y, 1e-6), `${station.y} is not ${wanted.y}`);
+    assert.ok(nclose(station.z, 5 + wanted.z, 1e-6), `${station.z} is not ${5 + wanted.z}`);
   });
 
   test("walks one platform for the stop", (): void => {
@@ -179,11 +179,11 @@ describe("a tracked ride with the coaster car", (): void => {
       }),
     );
     const at = (id: string): number => environmentAnchor(place, "ride", id).position.z;
-    assert.ok(nclose(at("lead") - at("middle"), 2), `${at("lead") - at("middle")}`);
-    assert.ok(nclose(at("middle") - at("tail"), 2), `${at("middle") - at("tail")}`);
+    assert.ok(nclose(at("lead") - at("middle"), 2, 1e-6), `${at("lead") - at("middle")}`);
+    assert.ok(nclose(at("middle") - at("tail"), 2, 1e-6), `${at("middle") - at("tail")}`);
     const station = (id: string): number =>
       environmentAnchor(place, "ride", "stops", id).position.z;
-    assert.ok(nclose(station("front") - station("rear"), 6));
+    assert.ok(nclose(station("front") - station("rear"), 6, 1e-6));
   });
 
   test("stands the platform off the threshold and gives it the stated size", (): void => {
@@ -260,6 +260,7 @@ describe("AutoMovieArchetypeEnvironmentRide.coasterCar", (): void => {
       vclose(
         AutoMovieGeometryQuaternion.rotateVector(boarding.frame.rotation, { x: 0, y: 1, z: 0 }),
         { x: 0, y: 1, z: 0 },
+        1e-6,
       ),
       "the threshold is level",
     );
@@ -272,6 +273,7 @@ describe("AutoMovieArchetypeEnvironmentRide.coasterCar", (): void => {
       vclose(
         AutoMovieGeometryQuaternion.rotateVector(seat.frame.rotation, { x: 0, y: 0, z: 1 }),
         { x: 0, y: 0, z: 1 },
+        1e-6,
       ),
       "the seat faces +Z",
     );

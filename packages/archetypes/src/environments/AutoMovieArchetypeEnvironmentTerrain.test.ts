@@ -129,7 +129,7 @@ describe("a terrain parcel declared by the public call", (): void => {
     assert.ok(walkable.includes("yard/land/ground"));
     assert.ok(!walkable.includes("yard/land/water/pond"));
     const heightAt = terrainHeight(place);
-    assert.ok(nclose(heightAt(10, 10)!, 0), "level ground stands at the relief");
+    assert.ok(nclose(heightAt(10, 10)!, 0, 1e-6), "level ground stands at the relief");
   });
 
   test("gives a path one route of its width, both ends on the ground", (): void => {
@@ -146,9 +146,9 @@ describe("a terrain parcel declared by the public call", (): void => {
     const heightAt = terrainHeight(place);
     for (const [name, x] of [["start", 5], ["end", 35]] as const) {
       const anchor = environmentAnchor(place, "land", "paths", "lane", name).position;
-      assert.ok(nclose(anchor.x, x), name);
-      assert.ok(nclose(anchor.z, 15), name);
-      assert.ok(nclose(anchor.y, heightAt(anchor.x, anchor.z)!), name);
+      assert.ok(nclose(anchor.x, x, 1e-6), name);
+      assert.ok(nclose(anchor.z, 15, 1e-6), name);
+      assert.ok(nclose(anchor.y, heightAt(anchor.x, anchor.z)!, 1e-6), name);
     }
   });
 
@@ -156,9 +156,9 @@ describe("a terrain parcel declared by the public call", (): void => {
     const place = compile(parcel());
     const bench = environmentAnchor(place, "land", "amenities", "bench").position;
     const heightAt = terrainHeight(place);
-    assert.ok(nclose(bench.x, 20));
-    assert.ok(nclose(bench.z, 5));
-    assert.ok(nclose(bench.y, heightAt(20, 5)!));
+    assert.ok(nclose(bench.x, 20, 1e-6));
+    assert.ok(nclose(bench.z, 5, 1e-6));
+    assert.ok(nclose(bench.y, heightAt(20, 5)!, 1e-6));
   });
 
   test("reports a point on water by naming it", (): void => {
@@ -213,7 +213,7 @@ describe("the ground of a terrain parcel", (): void => {
       [15, 20],
       [35, 25],
     ] as const)
-      assert.ok(nclose(heightAt(x, z)!, 0), `${x}, ${z}`);
+      assert.ok(nclose(heightAt(x, z)!, 0, 1e-6), `${x}, ${z}`);
   });
 });
 
@@ -247,7 +247,7 @@ describe("a disk of trees on a terrain parcel", (): void => {
     const heightAt = terrainHeight(place);
     for (const { translation: { x, y, z }, rotation, scale } of grove) {
       assert.ok(Math.hypot(x - 20, z - 20) <= 8 + 1e-9, "inside the disk");
-      assert.ok(nclose(heightAt(x, z)!, y), "on the ground");
+      assert.ok(nclose(heightAt(x, z)!, y, 1e-6), "on the ground");
       assert.ok(qclose(rotation, { x: 0, y: 0, z: 0, w: 1 }, 1e-9), "unturned");
       assert.ok(vclose(scale, { x: 1, y: 1, z: 1 }, 1e-9), "unscaled");
     }
@@ -336,7 +336,7 @@ describe("a wood of real trees on a terrain parcel", (): void => {
     const heightAt = terrainHeight(place);
     wood.forEach(({ translation: { x, y, z } }, i): void => {
       assert.ok(x >= 8 && x <= 32 && z >= 3 && z <= 27, "inside the wood's outline");
-      assert.ok(nclose(heightAt(x, z)!, y), "on the ground");
+      assert.ok(nclose(heightAt(x, z)!, y, 1e-6), "on the ground");
       assert.ok(Math.abs(z - 15) > 1, "clear of half the lane");
       for (const { translation } of wood.slice(i + 1))
         assert.ok(
