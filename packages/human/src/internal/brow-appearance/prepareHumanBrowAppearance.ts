@@ -9,6 +9,7 @@ import { settleHumanFields } from "../appearance-model/settleHumanFields";
 import type { IHumanLidBoundaries } from "../eye-rig/IHumanLidBoundaries";
 import { deriveHumanLidMargins } from "../eye-rig/deriveHumanLidMargins";
 import { settleHumanHairColor } from "../hair-material/settleHumanHairColor";
+import { deriveHumanSeed } from "../skin-appearance/deriveHumanSeed";
 import type { IHumanBrowHairs } from "./IHumanBrowHairs";
 import type { IHumanBrowLine } from "./IHumanBrowLine";
 import type { IHumanBrowProfile } from "./IHumanBrowProfile";
@@ -31,7 +32,7 @@ import { prepareHumanBrowHairs } from "./prepareHumanBrowHairs";
  * @returns A reader of authored pairs, left first. Zero density leaves a side
  *   out, and so does a head without the corners of that eye or a forehead over
  *   it. The reader adds what it changed or could not draw to its second argument,
- *   and takes the person's seed as its third.
+ *   and takes the person's seed as its third, or the one of the skin.
  */
 export function prepareHumanBrowAppearance(
   skin: IHumanBrowSkin,
@@ -50,7 +51,7 @@ export function prepareHumanBrowAppearance(
   return (
     pair?: IAutoMovieHumanAppearance["browPair"],
     findings: IHumanAppearanceFinding[] = [],
-    seed: number = 0,
+    seed: number = deriveHumanSeed(revision),
   ): readonly IHumanBrowSet[] => {
     if (pair === undefined) return [];
     if (skin.revision !== revision || skin.bodyMesh !== bodyMesh)

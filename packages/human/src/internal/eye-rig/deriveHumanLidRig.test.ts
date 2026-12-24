@@ -63,8 +63,9 @@ interface IEye {
   lower: number;
 }
 
-/** The eyes on which a law of the lids is tested: of three sizes and openings. */
-const EYES: Readonly<Record<"small" | "middle" | "large", IEye>> = {
+/** The eyes on which a law of the lids is tested: the globe of a newborn of 17 mm, and three of adults. */
+const EYES: Readonly<Record<"newborn" | "small" | "middle" | "large", IEye>> = {
+  newborn: { radius: 0.0085, upper: 11, lower: -24 },
   small: { radius: 0.0115, upper: 10, lower: -24 },
   middle: { radius: RADIUS, upper: UPPER, lower: LOWER },
   large: { radius: 0.0125, upper: 14, lower: -27 },
@@ -1392,21 +1393,23 @@ describe("deriveHumanLidRig", (): void => {
           );
   });
 
-  // Openings of 29, 48 and 76 degrees over a globe of 12 mm.
-  test.each([[6, 10, -19], [10, 17, -31], [16, 27, -49]])("a blink shuts a fissure %s mm high over the globe", (_height, upper, lower): void => {
-    const fixture: ReturnType<typeof syntheticLids> = syntheticLids({ radius: RADIUS, upper, lower });
+  // Openings of 29, 48 and 76 degrees over a globe of 12 mm, and of 40 over one of 8.5 mm.
+  test.each([
+    [6, 10, -19, RADIUS], [10, 17, -31, RADIUS], [16, 27, -49, RADIUS], [6, 14, -26, 0.0085],
+  ])("a blink shuts a fissure %s mm high over the globe", (_height, upper, lower, radius): void => {
+    const fixture: ReturnType<typeof syntheticLids> = syntheticLids({ radius, upper, lower });
     const { skin } = bindLids(fixture, ["eyeBlink"])({}, ["eyeBlink"]);
     for (const { eye, centre: [x, y, z], vertices } of fixture.lids.sides) {
       const edges: [upper: number, lower: number] = [Infinity, -Infinity];
       for (const v of vertices) {
         const [ahead, up, aside] = [skin[3 * v]! - x, skin[3 * v + 1]! - y, skin[3 * v + 2]! - z];
-        assert.ok(Math.hypot(ahead, up, aside) >= RADIUS * Math.cos(Math.PI / 36) ** 2, `${eye} vertex ${v} lies in the globe`);
+        assert.ok(Math.hypot(ahead, up, aside) >= radius * Math.cos(Math.PI / 36) ** 2, `${eye} vertex ${v} lies in the globe`);
         if (fixture.positions[3 * v + 2] !== z) continue;
         const elevation: number = Math.atan2(up, ahead);
         if (fixture.positions[3 * v + 1]! > y) edges[0] = Math.min(edges[0], elevation);
         else edges[1] = Math.max(edges[1], elevation);
       }
-      const gap: number = 1000 * RADIUS * Math.abs(edges[0] - edges[1]);
+      const gap: number = 1000 * radius * Math.abs(edges[0] - edges[1]);
       assert.ok(gap < 0.1, `${eye} leaves ${gap} mm open`);
     }
   });

@@ -824,7 +824,7 @@ const STILL: IAutoMovieRigidTransform = {
 
 /**
  * ESTIMATE: the thickness of a lid over the globe, metres, within which a vertex
- * keeps its clearance off the globe fully. The brow and the cheek stand off
- * beyond `HUMAN_LID_OUTER`.
+ * keeps its clearance off the globe fully. It measures the lid, so it does not follow
+ * the size of the globe. The brow and the cheek stand off beyond `HUMAN_LID_OUTER`.
  */
 const INNER: number = 0.002;

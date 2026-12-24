@@ -259,6 +259,10 @@ test("another person's seed lays other lashes at the same density", (): void => 
   assert.equal(second!.count, first!.count);
   assert.notDeepEqual(roots(second!)[0]!.path, roots(first!)[0]!.path);
   assert.deepEqual(roots(read(pair(10, 0)).value[0]!)[0]!.path, roots(first!)[0]!.path);
+  // Another skin lays other lashes too, unless the seed is stated.
+  const other: ReturnType<typeof prepareHumanEyelashes> = prepareHumanEyelashes({ ...eyes().skin, revision: "another" });
+  assert.notDeepEqual(roots(other(pair(10, 0)).value[0]!)[0]!.path, roots(first!)[0]!.path);
+  assert.deepEqual(roots(other(pair(10, 0), 7).value[0]!)[0]!.path, roots(second!)[0]!.path);
 });
 
 test("a lid shorter than its lash-free ends is refused by row", (): void => {

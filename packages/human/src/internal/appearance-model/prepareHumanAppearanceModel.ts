@@ -113,7 +113,7 @@ export function prepareHumanAppearanceModel(
     let hair: IWornHair | null = null;
     if (appearance.hair !== undefined) {
       const settled: ReturnType<typeof settleHumanScalpHair> = settleHumanScalpHair(appearance.hair);
-      hair = cut(settled.hair);
+      hair = cut(settled.hair, appearance.skin?.seed);
       findings.push(...settled.findings, ...scalp!.findings);
     }
     const sets: readonly IHumanBrowSet[] = brows(appearance.browPair, findings, appearance.skin?.seed);
@@ -263,17 +263,17 @@ export function prepareHumanAppearanceModel(
     }
   };
 
-  function cut(hair: IAutoMovieHumanScalpHair): IWornHair | null {
+  function cut(hair: IAutoMovieHumanScalpHair, seed: number | undefined): IWornHair | null {
     // The strands carry the colours that differ among them, and the material the lightest.
     const blend: IHumanHairBlend | null = blendHumanHair(hair.color);
-    const key: string = AutoMovieGeometryCanonicalJson.canonicalize({ ...hair, color: blend });
+    const key: string = AutoMovieGeometryCanonicalJson.canonicalize({ ...hair, color: blend, seed: seed ?? null });
     if (scalp?.key === key) {
       // Another colour of the same strands changes only the skin between them.
       if (scalp.prepared !== null && scalp.body?.color !== hair.color)
         scalp = { ...scalp, body: { color: hair.color, part: shade(scalp.prepared, hair.color) } };
       return scalp.worn;
     }
-    const prepared: IHumanScalpHair | null = prepareHumanHeadHair(skin, hair);
+    const prepared: IHumanScalpHair | null = prepareHumanHeadHair(skin, hair, seed);
     let worn: IWornHair | null = null;
     if (prepared !== null) {
       const head: IAutoMovieResolvedBone | undefined =

@@ -13,6 +13,7 @@ import { dressHumanHair } from "../hair-style/dressHumanHair";
 import { levelHumanHairHem } from "../hair-style/levelHumanHairHem";
 import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
 import { prepareHumanHairCranium } from "../hair-surface/prepareHumanHairCranium";
+import { deriveHumanSeed } from "../skin-appearance/deriveHumanSeed";
 import { HUMAN_HAIR_RADIUS } from "./HUMAN_HAIR_RADIUS";
 import type { IHumanHairCover } from "./IHumanHairCover";
 import type { IHumanHairHelix } from "./IHumanHairHelix";
@@ -44,11 +45,13 @@ import { shadeHumanHair } from "./shadeHumanHair";
  * @param skin Immutable prepared rest body in figure metres.
  * @param authored Authored hair. What `settleHumanScalpHair` changes in it is
  *   grown, and its caller names that.
+ * @param seed The person's seed. Omitted, the one of the skin.
  * @returns The cut, or null for a shaved scalp.
  */
 export function prepareHumanHeadHair(
-  skin: IHumanHairlineSkin & Pick<IAutoMovieHumanPreparedSkin, "restBones">,
+  skin: IHumanHairlineSkin & Pick<IAutoMovieHumanPreparedSkin, "restBones" | "revision">,
   authored: IAutoMovieHumanScalpHair,
+  seed: number = deriveHumanSeed(skin.revision),
 ): IHumanScalpHair | null {
   const { hair }: ReturnType<typeof settleHumanScalpHair> = settleHumanScalpHair(authored);
   if (hair.length === 0) return null;
@@ -64,7 +67,7 @@ export function prepareHumanHeadHair(
     ? prepareHumanHairline(skin, hair.hairline, centre[1], raised)
     : followHumanHairline(hair.hairline, centre, raised);
   const roots: IHumanHairRoots = plantHumanHairRoots(
-    skin, (point: AutoMovieVector3Tuple): number => line(point) + waver(point, centre), share * DENSITY,
+    skin, (point: AutoMovieVector3Tuple): number => line(point) + waver(point, centre), share * DENSITY, seed,
   );
   const shell: IHumanHairShell = prepareHumanHairShell(cranium);
   const strands: IHumanHairStrands = dressHumanHair(

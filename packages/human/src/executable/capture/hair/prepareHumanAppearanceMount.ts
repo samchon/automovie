@@ -144,8 +144,8 @@ export function prepareHumanAppearanceMount(
       const seed: number | undefined = choice?.skin?.seed;
       // Stage everything that can fail before the first visible change.
       const changed: boolean = scalp === undefined ? shownHair !== undefined :
-        shownHair === undefined || JSON.stringify(scalp) !== JSON.stringify(shownHair);
-      const draw: IHumanHairDraw | null | undefined = changed ? hair.stage(settled?.hair) : undefined;
+        shownHair === undefined || seed !== shownSeed || JSON.stringify(scalp) !== JSON.stringify(shownHair);
+      const draw: IHumanHairDraw | null | undefined = changed ? hair.stage(settled?.hair, seed) : undefined;
       if (next?.left !== shownBrows?.left || next?.right !== shownBrows?.right || seed !== shownSeed) {
         const findings: IHumanAppearanceFinding[] = [];
         brows.apply(readBrows(next, findings, seed));

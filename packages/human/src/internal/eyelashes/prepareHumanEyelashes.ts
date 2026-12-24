@@ -10,6 +10,7 @@ import type { IHumanLidBoundaries } from "../eye-rig/IHumanLidBoundaries";
 import { deriveHumanLidMargins } from "../eye-rig/deriveHumanLidMargins";
 import { traceHumanLidRing } from "../eye-rig/traceHumanLidRing";
 import { settleHumanHairColor } from "../hair-material/settleHumanHairColor";
+import { deriveHumanSeed } from "../skin-appearance/deriveHumanSeed";
 import { HUMAN_LASH_LAW } from "./HUMAN_LASH_LAW";
 import type { IHumanLashDiagnostic } from "./IHumanLashDiagnostic";
 import type { IHumanLashLaw } from "./IHumanLashLaw";
@@ -40,7 +41,7 @@ import { sampleHumanLashShafts } from "./sampleHumanLashShafts";
  * @param skin The rest generation.
  * @param profile Counts preparations when supplied.
  * @param law The lash law.
- * @returns A reader of authored pairs, which takes the person's seed.
+ * @returns A reader of authored pairs, which takes the person's seed, or the one of the skin.
  */
 export function prepareHumanEyelashes(
   skin: IHumanLashSkin,
@@ -53,7 +54,7 @@ export function prepareHumanEyelashes(
   let margins: IHumanLidBoundaries["margins"] | undefined;
   const left: ReturnType<typeof prepare> = prepare("left");
   const right: ReturnType<typeof prepare> = prepare("right");
-  return (pair?: IAutoMovieHumanAppearance["lashPair"], seed: number = 0): IHumanLashOutcome => {
+  return (pair?: IAutoMovieHumanAppearance["lashPair"], seed: number = deriveHumanSeed(revision)): IHumanLashOutcome => {
     if (pair === undefined) return { success: true, value: [] };
     if (skin.revision !== revision || skin.bodyMesh !== bodyMesh)
       throw new Error("Stale lash skin generation");

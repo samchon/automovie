@@ -28,12 +28,14 @@ import { easeHumanHair } from "./easeHumanHair";
  * @param skin Rest body in figure metres.
  * @param hairline Distance inside the hairline at a point, metres.
  * @param density Follicles per square metre.
+ * @param seed The person's seed.
  * @throws {Error} When the head has no skin inside the hairline.
  */
 export function plantHumanHairRoots(
   skin: Pick<IAutoMovieHumanPreparedSkin, "bodyMesh" | "coordinates" | "owners">,
   hairline: (point: AutoMovieVector3Tuple) => number,
   density: number,
+  seed: number,
 ): IHumanHairRoots {
   const charts: ReadonlySet<number> = resolveHumanHeadCharts(skin.owners);
   const { positions, indices }: IAutoMovieMesh = skin.bodyMesh;
@@ -90,7 +92,7 @@ export function plantHumanHairRoots(
     const b: number = indices[i + 1]!;
     const c: number = indices[i + 2]!;
     const random: IHumanHairRandom = createHumanHairRandom(
-      Math.imul(i / 3 + 1, GOLDEN),
+      Math.imul(i / 3 + 1, GOLDEN) ^ Math.imul(seed, GOLDEN),
     );
     const count: number = Math.floor(
       0.5 * density * crosses[f]! + random.next(),

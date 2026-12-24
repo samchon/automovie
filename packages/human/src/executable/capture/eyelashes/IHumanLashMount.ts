@@ -20,7 +20,7 @@ export interface IHumanLashMount {
    * Show the authored pair in one representation. Geometry is rebuilt only
    * when a side's length or the representation changes.
    *
-   * @param seed The person's seed, zero by default.
+   * @param seed The person's seed. Omitted, the one of the skin.
    * @returns The reader's outcome; failed sides draw nothing.
    */
   apply(

@@ -275,7 +275,8 @@ test("one blue and one brown eye are data of two sides", (): void => {
 test("no two eyes share a pattern unless their seeds are stated alike", (): void => {
   const irises = (revision: string, eyes?: NonNullable<IAuthor["pigmentation"]>["eyes"]): string[] =>
     prepareHumanTexturedSkin({ ...fixture(false), revision }, { pigmentation: { ...PIGMENT, ...(eyes && { eyes }) } }, SIZE)
-      .model.images!.map(({ data }: IAutoMovieImage): string => data).slice(0, 2);
+      .model.images!.filter(({ id }: IAutoMovieImage): boolean => id.startsWith("human.iris."))
+      .map(({ data }: IAutoMovieImage): string => data);
   assert.equal(new Set([...irises("one"), ...irises("another")]).size, 4);
   const alike: IHumanTexturedSkin = prepareHumanTexturedSkin(
     fixture(false), { pigmentation: { ...PIGMENT, eyes: { left: { seed: 4 }, right: { seed: 4 } } } }, SIZE,

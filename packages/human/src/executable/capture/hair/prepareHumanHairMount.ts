@@ -44,7 +44,7 @@ import { detailHumanHair } from "./detailHumanHair";
  * @param registration Figure metres into the head joint's rest frame.
  */
 export function prepareHumanHairMount(
-  skin: IHumanHairlineSkin & Pick<IAutoMovieHumanPreparedSkin, "restBones">,
+  skin: IHumanHairlineSkin & Pick<IAutoMovieHumanPreparedSkin, "restBones" | "revision">,
   head: THREE.Object3D,
   registration: THREE.Matrix4,
 ): IHumanHairMount {
@@ -132,16 +132,17 @@ export function prepareHumanHairMount(
   return {
     stage(
       hair: IAutoMovieHumanScalpHair | undefined,
+      seed?: number,
     ): IHumanHairDraw | null {
       if (disposed) throw new Error("The scalp mount has been disposed.");
       if (hair === undefined || hair.length === 0) return null;
       const blend: IHumanHairBlend | null = blendHumanHair(hair.color);
       // The hairs carry the colours that differ among them, and the material the lightest.
-      const key: string = AutoMovieGeometryCanonicalJson.canonicalize({ ...hair, color: blend });
+      const key: string = AutoMovieGeometryCanonicalJson.canonicalize({ ...hair, color: blend, seed: seed ?? null });
       let cut: IHumanHairCut | undefined =
         shown?.key === key ? shown : staged?.key === key ? staged : undefined;
       if (cut === undefined) {
-        const crop: IHumanScalpHair = prepareHumanHeadHair(skin, hair)!;
+        const crop: IHumanScalpHair = prepareHumanHeadHair(skin, hair, seed)!;
         const cover: IHumanHairCover = crop.create(blend);
         const geometry: THREE.BufferGeometry = upload(cover.ribbons);
         geometry.setAttribute(

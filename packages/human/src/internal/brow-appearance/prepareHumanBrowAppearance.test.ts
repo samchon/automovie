@@ -377,6 +377,13 @@ test("a brow does not depend on the order of the skin's faces", (): void => {
   }
 });
 
+test("no two people share the hairs of a brow unless both state one seed", (): void => {
+  const shades = (revision: string, seed?: number): ArrayLike<number> =>
+    prepareHumanBrowAppearance({ ...fixture(), revision })(pair(), [], seed)[0]!.shades;
+  assert.notDeepEqual(shades("one"), shades("another"));
+  assert.deepEqual(shades("one", 5), shades("another", 5));
+});
+
 test("cards lie on the skin's own faces and hold as much hair as the ribbons", (): void => {
   const skin: IHumanBrowSkin = fixture();
   const rest: number[] = Array.from(skin.bodyMesh.positions);

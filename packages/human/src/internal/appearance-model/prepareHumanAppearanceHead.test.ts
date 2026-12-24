@@ -142,6 +142,17 @@ describe.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman], ["averageMan", 
     assert.ok(forehead - eyes > 0.035 && forehead - eyes < 0.09, `${name} ${hairline}: ${1000 * (forehead - eyes)} mm over the eyes`);
   }, 300_000);
 
+  test("shares no pattern of hair with another person unless both state one seed", (): void => {
+    const roots = (revision: string, seed?: number): Float64Array => {
+      const { points, positions, count }: IHumanScalpHair["strands"] =
+        prepareHumanHeadHair({ ...skin, revision }, CROP, seed)!.strands;
+      return Float64Array.from({ length: 3 * Math.min(count, 100) }, (_: unknown, i: number): number =>
+        positions[3 * points * Math.floor(i / 3) + i % 3]!);
+    };
+    assert.notDeepEqual(roots("one"), roots("another"));
+    assert.deepEqual(roots("one", 5), roots("another", 5));
+  }, 300_000);
+
   test("keeps its archived brows and lashes through blink, wide, squint and wink", (): void => {
     const brows: readonly IHumanBrowSet[] = prepareHumanBrowAppearance(skin)(BROWS);
     const copies: readonly IHumanBrowSet[] = prepareHumanBrowAppearance(decoded)(BROWS);
@@ -294,7 +305,8 @@ describe.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman], ["averageMan", 
     assert.deepEqual(dressed.losses, alone.losses);
     const ids: string[] = dressed.model.images!.map(({ id }) => id);
     assert.equal(new Set(ids).size, ids.length);
-    assert.equal(ids.filter((id) => /^human\.(relief|iris)\./.test(id)).length, 2);
+    // One relief, and an iris of its own for each eye.
+    assert.equal(ids.filter((id) => /^human\.(relief|iris)\./.test(id)).length, 3);
     const report: ReturnType<typeof Validation.validateModel> =
       Validation.validateModel({ model: dressed.model });
     assert.ok(report.success, report.success ? "" : JSON.stringify(report.errors.slice(0, 5)).slice(0, 2000));

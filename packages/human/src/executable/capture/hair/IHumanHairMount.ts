@@ -11,11 +11,12 @@ export interface IHumanHairMount {
    * A colour edit reuses the cut's cards. A new cut indexes the cranial wall
    * once and releases the previously staged cut if it was never shown.
    *
+   * @param seed The person's seed. Omitted, the one of the skin.
    * @returns Null for absent or shaved hair.
    * @throws {RangeError} For every unsupported field together, before any
    *   surface query.
    */
-  stage(hair: IAutoMovieHumanScalpHair | undefined): IHumanHairDraw | null;
+  stage(hair: IAutoMovieHumanScalpHair | undefined, seed?: number): IHumanHairDraw | null;
 
   /**
    * Show the latest staged draw, or remove the hair for null. Showing a new
