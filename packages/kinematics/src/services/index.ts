@@ -1,6 +1,7 @@
 export * from "./AutoMovieKinematicsApproachLaying";
 export * from "./AutoMovieKinematicsBaseChecking";
 export * from "./AutoMovieKinematicsBaseLaying";
+export * from "./AutoMovieKinematicsClearanceMeasuring";
 export * from "./AutoMovieKinematicsClipFitting";
 export * from "./AutoMovieKinematicsConditionJudging";
 export * from "./AutoMovieKinematicsContactPlacing";

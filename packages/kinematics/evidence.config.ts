@@ -11,6 +11,7 @@ const config = {
         "services/AutoMovieKinematicsBaseChecking.ts",
         "services/AutoMovieKinematicsBaseLaying.ts",
         "services/AutoMovieKinematicsClipFitting.ts",
+        "services/AutoMovieKinematicsClearanceMeasuring.ts",
         "services/AutoMovieKinematicsConditionJudging.ts",
         "services/AutoMovieKinematicsContactPlacing.ts",
         "services/AutoMovieKinematicsContactReading.ts",
