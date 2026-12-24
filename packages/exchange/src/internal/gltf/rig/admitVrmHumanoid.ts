@@ -1,7 +1,7 @@
-import { AutoMovieHumanoidBoneParents } from "@automovie/human";
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
 import type { IAutoMovieGltfInspection } from "../../../model/IAutoMovieGltfInspection";
+import { HUMANOID_BONES } from "./HUMANOID_BONES";
 import type { IHumanoidSlot } from "./IHumanoidSlot";
 import { REQUIRED_HUMANOID_BONES } from "./REQUIRED_HUMANOID_BONES";
 
@@ -52,10 +52,9 @@ export function admitVrmHumanoid(
       reason: `Bones that VRM requires are missing: ${missing.join(", ")}.`,
     });
   for (const { bone, node } of kept) {
-    let parent: AutoMovieHumanoidBone | null =
-      AutoMovieHumanoidBoneParents[bone];
+    let parent: AutoMovieHumanoidBone | null = HUMANOID_BONES[bone];
     while (parent !== null && !present.has(parent))
-      parent = AutoMovieHumanoidBoneParents[parent];
+      parent = HUMANOID_BONES[parent];
     let ancestor: number | undefined = parents[node];
     while (ancestor !== undefined && !boneOf.has(ancestor))
       ancestor = parents[ancestor];
