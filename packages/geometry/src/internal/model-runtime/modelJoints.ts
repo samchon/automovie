@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelJoint, IAutoMovieModelJointTravel, IAutoMovieModelProducts, IAutoMovieTransform, IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
 import { compose } from "../rigid-transforms/transform";
 import { inverse, rotateVector } from "../rotation/quaternion";
 import { cross, length, normalize, scale, subtract } from "../vectors/vector3";
@@ -200,10 +201,10 @@ export function modelJoints(
         : linear ? { x: 0, y: -1, z: 0 } : y;
       const travel: number | undefined = reach("travel", stop, 1);
       const declared: number | undefined = reach("reverse", back, -1);
-      const reverse: number = joint.kind === "wheel" ? travel ?? 0 : declared ?? 0;
+      const { minimum, maximum } = affordanceTravelRange({ kind: joint.kind, travel, reverse: declared });
       const rolling: boolean = spins.has(id) && !linear && travel === 360;
       const range: [number, number] | null = rolling || (travel === undefined && (joint.kind === "crank" || !!follows))
-        ? null : [reverse ? -reverse : 0, travel ?? 0];
+        ? null : [minimum ?? 0, maximum ?? 0];
       axes.push({ channel: "travel", direction, unit: linear ? "m" : "deg", range });
       const branch = beam && issues.attempt("model.assembly", [...path, "beam"], () => jointBeam(input, joint, beam));
       affordances.push({ ...spec, frame, extent: null, parts, ...(parent ? { rides: parent } : {}),

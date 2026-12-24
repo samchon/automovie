@@ -3,6 +3,7 @@ import type {
   IAutoMovieVehicle, IAutoMovieVehicleOar,
 } from "@automovie/interface";
 
+import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
 import { familyFinding } from "../family/familyFinding";
 import { modelLaw } from "../model-draw/modelLaw";
 import { add, scale } from "../vectors/vector3";
@@ -69,7 +70,10 @@ export function modelGear(record: IModelContents["runningGear"]): IAutoMovieMode
       if (front && turn) {
         const pivot: IAutoMovieVector3 = turn.frame.translation;
         if (pivot.z <= back.center.z || pivot.y <= 0) throw new RangeError("Invalid steering pivot");
-        base.front = { pivot, turn: steered.turn, lock: positive(turn.travel), wheels: front.wheels,
+        const { minimum } = affordanceTravelRange(turn);
+        const travel: number = positive(turn.travel);
+        // The lock holds to either side, so the shorter one states it.
+        base.front = { pivot, turn: steered.turn, lock: minimum ? Math.min(travel, -minimum) : travel, wheels: front.wheels,
           ...(sites.has(steered.pitch) ? { pitch: steered.pitch } : {}) };
       }
       return base;

@@ -26,7 +26,8 @@
  * the axle centre, `+Y` out along it, the arm `radius` metres along `+X` at
  * rest; turns about `+Y`, unlimited without `travel`. - `"wheel"`: a rim turned
  * about its centre; frame at the rim centre, `+Y` out toward the turner; rim
- * `radius` in the XZ plane; `travel` degrees to either side. - `"pedal"`: a
+ * `radius` in the XZ plane; `travel` degrees about `+Y` and `reverse` the other
+ * way, which is `travel` when absent. - `"pedal"`: a
  * plate a foot presses; frame at its centre, `+Y` toward the sole, `+X` across
  * the foot; `width` by `depth` plate; `travel` metres along `-Y`. -
  * `"stirrup"`: frame at the tread's middle, `+Y` up, `+X` across the foot;

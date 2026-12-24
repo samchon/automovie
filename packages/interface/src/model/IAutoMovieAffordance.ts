@@ -233,24 +233,26 @@ export interface IAutoMovieAffordance<Id extends string = string> {
 
   /**
    * Largest movement of an articulated part. Degrees for a `hinge` opening, a
-   * `knob` turn, a `wheel` turn to either side and a `crank` turn (unlimited
+   * `knob` turn, a `wheel` turn and a `crank` turn (unlimited
    * when absent). Metres for a `slider` travel along `+X` and a `button`,
    * `pedal` or `trigger` press or pull along `-Y`. Absent on any articulation
    * but a `crank`, the articulation does not move this way. Other kinds ignore
    * it.
    *
-   * Positive, except that a `hinge`, `knob` or `slider` at this end of its run
-   * states 0 with a positive `reverse`.
+   * Positive, except that a `hinge`, `knob`, `slider` or `wheel` at this end of
+   * its run states 0 with a positive `reverse`.
    *
    * @minimum 0
    */
   travel?: number;
 
   /**
-   * Largest movement of a `hinge`, `knob` or `slider` the other way from rest,
-   * reached by a negative travel: degrees for a turn, such as a double-acting
-   * door's swing, metres for a slider's run along `-X`. Absent or 0, travel
-   * runs from 0 to `travel`, which is then positive. Other kinds ignore it.
+   * Largest movement of a `hinge`, `knob`, `slider` or `wheel` the other way
+   * from rest, reached by a negative travel: degrees for a turn, such as a
+   * double-acting door's swing, metres for a slider's run along `-X`. At 0,
+   * travel runs from 0 to `travel`, which is then positive. Absent, a `wheel`
+   * turns `travel` to either side and the others run as at 0. Other kinds
+   * ignore it.
    *
    * @minimum 0
    */

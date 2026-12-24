@@ -7,4 +7,5 @@ export const REVERSIBLE: ReadonlySet<IAutoMovieAffordance["kind"]> = new Set([
   "hinge",
   "knob",
   "slider",
+  "wheel",
 ]);

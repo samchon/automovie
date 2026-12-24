@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelCouplingPickup, IAutoMovieModelCouplingStroke, IAutoMovieModelProducts,
 } from "@automovie/interface";
 
+import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
 import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
 import type { ILineDrive } from "./ILineDrive";
 import { LeftOut } from "./LeftOut";
@@ -199,7 +200,7 @@ export function modelCouplings(
   }
 
   function low(site: IAutoMovieAffordance): number {
-    return -(site.kind === "wheel" ? site.travel! : site.reverse ?? 0);
+    return affordanceTravelRange(site).minimum ?? 0;
   }
 
   /** Ask whether a joint can go this range. */
@@ -215,10 +216,8 @@ export function modelCouplings(
   function assign(site: IAutoMovieAffordance, min: number, max: number, entire: boolean): void {
     admit(site, min, max, entire);
     if (site.travel !== undefined) return;
-    if (site.kind === "wheel") {
-      max = Math.max(max, -min);
-      min = -max;
-    } else if (min < 0) site.reverse = -min;
+    // A wheel without a stated other way would turn as far there.
+    if (site.kind === "wheel" ? site.reverse !== undefined || min !== -max : min < 0) site.reverse = 0 - min;
     site.travel = max || 0;
     const index = slots.get(site.id)!;
     const joint = joints[index]!;
