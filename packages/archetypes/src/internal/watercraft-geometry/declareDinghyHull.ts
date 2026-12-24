@@ -11,17 +11,11 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
-import { DINGHY_DECK } from "./DINGHY_DECK";
-import { DINGHY_PAINT } from "./DINGHY_PAINT";
-import { DINGHY_SPARS } from "./DINGHY_SPARS";
 
 type Dimension = AutoMovieArchetypeDinghy.Dimension;
 type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Point = IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, Dimension>;
 type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
-
-/** Clear width between the daggerboard and its case on each side, metres. */
-const SLIDE: number = 0.004;
 
 /** One cross-section of the hull, stated for one side. */
 interface ISection {
@@ -42,7 +36,18 @@ interface ISection {
  * before and behind the daggerboard's slot, the slot's case, the board in it and
  * the cockpit floor.
  */
-export function declareDinghyHull(): {
+export function declareDinghyHull({
+  stern: hind,
+  flat,
+  entry: closes,
+  bow: front,
+  section: shape,
+  floor,
+  slide,
+  fit,
+  boardHead,
+  paint: colors,
+}: AutoMovieArchetypeDinghy.IBuild): {
   parts: Part[];
   connections: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, Dimension>[];
 } {
@@ -50,7 +55,9 @@ export function declareDinghyHull(): {
   const length: Expr = own("length");
   const beam: Expr = own("beam");
   const bottom: Expr = scaled(-1, own("draft"));
-  const case_: Expr = sum(scaled(0.5, own("boardThickness")), SLIDE);
+  // A height over the water, of the rim, or under it, of the draft.
+  const height = (share: number): Expr => scaled(share, own(share < 0 ? "draft" : "rim"));
+  const case_: Expr = sum(scaled(0.5, own("boardThickness")), slide);
   const slot: Expr = sum(case_, own("plank"));
   const middle = (z: Expr): ISection => ({
     z,
@@ -63,27 +70,27 @@ export function declareDinghyHull(): {
     z,
     half,
     keel,
-    strip: scaled(0.06, half),
+    strip: scaled(shape.strip, half),
   });
   const stern: ISection = closing(
     scaled(-0.5, length),
-    scaled(0.39, beam),
-    scaled(0.5, bottom),
+    scaled(hind.half, beam),
+    height(hind.keel),
   );
-  const quarter: ISection = middle(scaled(-0.3, length));
-  const shoulder: ISection = middle(scaled(0.17, length));
+  const quarter: ISection = middle(scaled(-flat.aft, length));
+  const shoulder: ISection = middle(scaled(flat.fore, length));
   const entry: ISection = closing(
-    scaled(0.38, length),
-    scaled(0.32, beam),
-    scaled(0.625, bottom),
+    scaled(closes.along, length),
+    scaled(closes.half, beam),
+    height(closes.keel),
   );
   const bow: ISection = closing(
     scaled(0.5, length),
-    scaled(0.014, beam),
-    scaled(0.39, own("rim")),
+    scaled(front.half, beam),
+    height(front.keel),
   );
-  const slotAft: Expr = difference(own("boardAhead"), sum(scaled(0.5, own("boardChord")), SLIDE));
-  const slotFore: Expr = sum(own("boardAhead"), sum(scaled(0.5, own("boardChord")), SLIDE));
+  const slotAft: Expr = difference(own("boardAhead"), sum(scaled(0.5, own("boardChord")), slide));
+  const slotFore: Expr = sum(own("boardAhead"), sum(scaled(0.5, own("boardChord")), slide));
   const place = (sign: 1 | -1, x: Expr, y: Expr, z: Expr): Point => ({
     x: scaled(sign, x),
     y,
@@ -96,16 +103,16 @@ export function declareDinghyHull(): {
   const outer = (sign: 1 | -1, { z, half, keel, strip }: ISection): Point[] =>
     ordered(sign, [
       place(sign, half, own("rim"), z),
-      place(sign, scaled(0.76, half), sum(keel, own("bilge")), z),
-      place(sign, scaled(0.44, half), keel, z),
+      place(sign, scaled(shape.chine, half), sum(keel, own("bilge")), z),
+      place(sign, scaled(shape.flat, half), keel, z),
       place(sign, strip, keel, z),
     ]);
   const inner = (sign: 1 | -1, { z, half, keel, strip }: ISection): Point[] => {
     const inside: Expr = sum(keel, own("plank"));
     return ordered(sign, [
-      place(sign, scaled(0.94, half), own("rim"), z),
-      place(sign, scaled(0.94 * 0.76, half), sum(inside, own("bilge")), z),
-      place(sign, scaled(0.94 * 0.44, half), inside, z),
+      place(sign, scaled(shape.inner, half), own("rim"), z),
+      place(sign, scaled(shape.inner * shape.chine, half), sum(inside, own("bilge")), z),
+      place(sign, scaled(shape.inner * shape.flat, half), inside, z),
       place(sign, strip, inside, z),
     ]);
   };
@@ -119,9 +126,9 @@ export function declareDinghyHull(): {
       place(1, half, inside, z),
     ];
   };
-  const paint = { color: DINGHY_PAINT };
+  const paint = { color: colors.hull };
   const caseHeight: Expr = sum(own("draft"), own("trunkTop"));
-  const caseLength: Expr = sum(own("boardChord"), 2 * SLIDE);
+  const caseLength: Expr = sum(own("boardChord"), 2 * slide);
   const boxes = declareBoxes<Dimension>([
     ...([1, -1] as const).map((sign) => ({
       id: sign > 0 ? "trunk-left" : "trunk-right",
@@ -150,7 +157,7 @@ export function declareDinghyHull(): {
       id: "daggerboard",
       size: [
         own("boardThickness"),
-        sum(sum(own("boardDepth"), caseHeight), 0.05),
+        sum(sum(own("boardDepth"), caseHeight), boardHead),
         own("boardChord"),
       ],
       on: {
@@ -158,19 +165,19 @@ export function declareDinghyHull(): {
         offset: { y: difference(bottom, own("boardDepth")), z: own("boardAhead") },
       },
       by: { y: "min" },
-      color: DINGHY_SPARS,
+      color: colors.spars,
     },
   ]);
   // The floor follows the sides, inside them, and lets the case through.
   const floorAt = (z: Expr, share: number) =>
     [z, scaled<Dimension>(share, product("floorWidth", beam))] as const;
   const edge = [
-    floorAt(scaled(-0.42, length), 0.42),
-    floorAt(scaled(-0.3, length), 0.5),
-    floorAt(scaled(0.17, length), 0.5),
-    floorAt(scaled(0.2, length), 0.47),
+    floorAt(scaled(-floor.aft.along, length), floor.aft.half),
+    floorAt(quarter.z, 0.5),
+    floorAt(shoulder.z, 0.5),
+    floorAt(scaled(floor.fore.along, length), floor.fore.half),
   ];
-  const hole: Expr = sum(slot, 0.001);
+  const hole: Expr = sum(slot, fit);
   return {
     parts: [
       ...([1, -1] as const).map((sign): Part => {
@@ -239,13 +246,13 @@ export function declareDinghyHull(): {
               x: scaled<Dimension>(side, hole),
               y: sum<Dimension>(
                 end > 0 ? slotFore : slotAft,
-                scaled<Dimension>(end, sum(own("plank"), 0.001)),
+                scaled<Dimension>(end, sum(own("plank"), fit)),
               ),
             })),
           ],
           depth: own("floorBoard"),
         },
-        color: DINGHY_DECK,
+        color: colors.deck,
       },
       ...boxes.parts,
     ],

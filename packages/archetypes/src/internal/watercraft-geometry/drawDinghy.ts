@@ -18,6 +18,7 @@ type Dimension = AutoMovieArchetypeDinghy.Dimension;
 /** The dinghy's sizes: the published boat's or its author's, and the authored rest. */
 export function drawDinghy(
   params: AutoMovieArchetypeDinghy.IParams,
+  { boardHead, flat, floor, slide }: AutoMovieArchetypeDinghy.IBuild,
   seed?: number,
 ): IAutoMovieModelDraw<Dimension> {
   const { bands, limits } = statedOrPublished<Dimension>(
@@ -65,32 +66,32 @@ export function drawDinghy(
         },
         {
           terms: { rim: 1, floorHeight: -1 },
-          minimum: 0.1,
+          minimum: 0,
           reason: "The hull's sides stand over the cockpit floor.",
         },
         {
-          terms: { length: 0.17, boardAhead: -1, boardChord: -0.5 },
-          minimum: 0.01,
+          terms: { length: flat.fore, boardAhead: -1, boardChord: -0.5 },
+          minimum: slide,
           reason: "The daggerboard's slot lies in the flat of the bottom.",
         },
         {
-          terms: { mastAhead: 1, length: -0.2, mastDiameter: -0.5 },
+          terms: { mastAhead: 1, length: -floor.fore.along, mastDiameter: -0.5 },
           minimum: 0,
           reason: "The mast stands ahead of the cockpit.",
         },
         {
           terms: { gooseneck: 1, trunkTop: -1, boardDepth: -1, boomDiameter: -0.5 },
-          minimum: 0.06,
+          minimum: boardHead,
           reason: "The boom swings over the raised daggerboard.",
         },
         {
           terms: { trunkTop: 1, floorHeight: -1 },
-          minimum: 0.05,
+          minimum: 0,
           reason: "The daggerboard's case stands over the cockpit floor.",
         },
         {
           terms: { length: 0.5, mastAhead: -1, jibClewAhead: -1 },
-          minimum: 0.1,
+          minimum: 0,
           reason: "The jib stands between the mast and the bow.",
         },
       ],

@@ -10,6 +10,7 @@ import { DINGHY_EXTENSION } from "../../../internal/watercraft-geometry/DINGHY_E
 import { DINGHY_REFERENCE } from "../../../internal/watercraft-geometry/DINGHY_REFERENCE";
 import { DINGHY_UNITS } from "../../../internal/watercraft-geometry/DINGHY_UNITS";
 import { createDinghyArchetype } from "../../../internal/watercraft-geometry/createDinghyArchetype";
+import { DINGHY_BUILD } from "../../../internal/watercraft-geometry/DINGHY_BUILD";
 
 /** The canonical producer and authoring contract for a sailing dinghy. */
 export namespace AutoMovieArchetypeDinghy {
@@ -172,6 +173,9 @@ export namespace AutoMovieArchetypeDinghy {
   /** Source location, required rigged mass, optional scene ID, sizes and jib. */
   export interface IParams
     extends Partial<Record<Exclude<Dimension, "luff" | "mass">, number>> {
+    /** How it is made, over {@link BUILD}. */
+    build?: Partial<IBuild>;
+
     /** Where the production declares this model. */
     readonly location: IAutoMovieCompilerLocation;
 
@@ -194,4 +198,256 @@ export namespace AutoMovieArchetypeDinghy {
   /** The hull envelope and mainsail area of the RS Feva Mk2 specifications, for a boat that states none. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
     DINGHY_BANDS;
+
+  /** How a dinghy is made. A share is of the size that its text names. */
+  export interface IBuild {
+    /** The hull's hind end. */
+    stern: IEnd;
+
+    /** Where the hull keeps its full section. */
+    flat: IFlat;
+
+    /** The section between the full one and the bow. */
+    entry: IEntry;
+
+    /** The hull's fore end. */
+    bow: IEnd;
+
+    /** The shape of every section. */
+    section: ISection;
+
+    /** The ends of the cockpit's floor. */
+    floor: IFloor;
+
+    /** Clear width between the daggerboard and its case on each side, metres. */
+    slide: number;
+
+    /** Clear width between the case and the floor round it, metres. */
+    fit: number;
+
+    /** How far the lowered daggerboard stands over its case, metres. */
+    boardHead: number;
+
+    /** The rudder over its blade. */
+    rudder: IRudder;
+
+    /** The tiller. */
+    tiller: ITiller;
+
+    /** The tiller's extension. */
+    extension: IExtension;
+
+    /** The mast, its stays and the sails. */
+    rig: IRig;
+
+    /** The mainsheet. */
+    sheet: ISheet;
+
+    /** The colours. */
+    paint: IPaint;
+  }
+
+  /** An end of the hull. */
+  export interface IEnd {
+    /** Half its width at the rim, of the beam. */
+    half: number;
+
+    /** Height of its bottom over the water, of the rim's, or below zero of the draft. */
+    keel: number;
+  }
+
+  /** Where the hull keeps its full section. */
+  export interface IFlat {
+    /** How far behind the middle it begins, of the length. */
+    aft: number;
+
+    /** How far ahead of the middle it ends, of the length. */
+    fore: number;
+  }
+
+  /** The section between the full one and the bow. */
+  export interface IEntry {
+    /** How far ahead of the middle it lies, of the length. */
+    along: number;
+
+    /** Half its width at the rim, of the beam. */
+    half: number;
+
+    /** Height of its bottom over the water, of the rim's, or below zero of the draft. */
+    keel: number;
+  }
+
+  /** The shape of every section. */
+  export interface ISection {
+    /** Half width at the chine, of that at the rim. */
+    chine: number;
+
+    /** Half width of the flat bottom, of that at the rim. */
+    flat: number;
+
+    /** Half width of the inner face, of the outer one. */
+    inner: number;
+
+    /** Half width at either end of the strip that joins both sides, of that at the rim. */
+    strip: number;
+  }
+
+  /** The ends of the cockpit's floor. */
+  export interface IFloor {
+    /** Its hind end. */
+    aft: IFloorEnd;
+
+    /** Its fore end. */
+    fore: IFloorEnd;
+  }
+
+  /** An end of the floor. */
+  export interface IFloorEnd {
+    /** How far it lies from the boat's middle, of the length. */
+    along: number;
+
+    /** Half its width, of the floor's. */
+    half: number;
+  }
+
+  /** The rudder over its blade. */
+  export interface IRudder {
+    /** How far the blade stands over the water, metres. */
+    over: number;
+
+    /** Height of the head's foot over the water, metres. */
+    low: number;
+
+    /** The head along the boat, metres. */
+    deep: number;
+
+    /** Heights of the two pins it turns about, metres. */
+    pins: readonly [number, number];
+
+    /** Diameter of a pin, metres. */
+    pin: number;
+
+    /** How far a pin reaches into the head, metres. */
+    lap: number;
+  }
+
+  /** The tiller. */
+  export interface ITiller {
+    /** Its diameter, metres. */
+    thick: number;
+
+    /** Its hind end over the rim, metres. */
+    root: number;
+
+    /** Its fore end over the rim, metres. */
+    tip: number;
+
+    /** How far it reaches into the rudder's head, metres. */
+    lap: number;
+  }
+
+  /** The tiller's extension. */
+  export interface IExtension {
+    /** Its turn to either side, degrees. */
+    swing: number;
+
+    /** How far it lifts from level, degrees. */
+    raise: number;
+
+    /** How far it sinks from level, degrees. */
+    lower: number;
+
+    /** Middle of the hand's place, of the way to its tip. */
+    grip: number;
+
+    /** Length over which a hand may take it, of its own. */
+    hold: number;
+  }
+
+  /** The mast, its stays and the sails. */
+  export interface IRig {
+    /** How far the mast stands over the sail, metres. */
+    over: number;
+
+    /** Where the stays meet the mast, of the sail's height. */
+    hounds: number;
+
+    /** Where the sail's coloured head begins, of its height. */
+    seam: number;
+
+    /** Thickness of a sail, metres. */
+    cloth: number;
+
+    /** Diameter of a stay, metres. */
+    stay: number;
+
+    /** Where a shroud meets the hull, under the rim, metres. */
+    under: number;
+
+    /** Where a shroud meets the hull, behind the mast, metres. */
+    abaft: number;
+
+    /** Foot and head of the jib along the forestay, of its length. */
+    jib: readonly [number, number];
+  }
+
+  /** The mainsheet. */
+  export interface ISheet {
+    /** Diameter of its block, metres. */
+    block: number;
+
+    /** Diameter of the post under the block, metres. */
+    post: number;
+
+    /** The block over the cockpit's floor, metres. */
+    up: number;
+
+    /** The block ahead of the boat's middle, metres. */
+    ahead: number;
+
+    /** The hand that holds its tail over the floor, metres. */
+    handUp: number;
+
+    /** That hand ahead of the boat's middle, metres. */
+    handAhead: number;
+
+    /** How far the tail runs beyond the hand, metres. */
+    spare: number;
+
+    /** The tail's turn about the block to either side, degrees. */
+    swing: number;
+
+    /** How far the tail lifts from there, degrees. */
+    raise: number;
+
+    /** How far it sinks from there, degrees. */
+    lower: number;
+  }
+
+  /** The colours. */
+  export interface IPaint {
+    /** Of the hull and the daggerboard's case. */
+    hull: string;
+
+    /** Of the cockpit's floor. */
+    deck: string;
+
+    /** Of the spars, the foils, the stays and the blocks. */
+    spars: string;
+
+    /** Of the sail under its seam and of the jib. */
+    sail: string;
+
+    /** Of the sail over its seam. */
+    head: string;
+
+    /** Of the tiller's extension. */
+    grip: string;
+
+    /** Of the mainsheet. */
+    rope: string;
+  }
+
+  /** The making of a dinghy whose author states none. All of it is authored: none was measured. */
+  export const BUILD: Readonly<IBuild> = DINGHY_BUILD;
 }
