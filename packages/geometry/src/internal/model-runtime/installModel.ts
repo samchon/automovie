@@ -56,6 +56,7 @@ import { modelReader } from "./modelReader";
 import { modelResult } from "./modelResult";
 import { modelState } from "./modelState";
 import { mountFrame } from "./mountFrame";
+import { mountModel } from "./mountModel";
 import { planMount } from "./planMount";
 import { suppliedModel } from "./suppliedModel";
 
@@ -285,6 +286,7 @@ export function installModel(
               segments[0] === field && (i === undefined || segments[1] === i));
             const { correction, ...rest } = bound;
             return { ...rest,
+              ...(mount?.clear && { clear: mount.clear }),
               ...(Object.keys(children).length ? { assemblies: children } : {}),
               ...(broken.length ? { materials: bound.materials.filter((_, i) => finite("materials", i)),
                 images: bound.images.filter((_, i) => finite("images", i)) } : {}),
@@ -552,28 +554,32 @@ export function installModel(
           request,
         ).carry;
         if (carry) {
-          const carried = carry(wearer, { names, site: asked });
-          const { measured, bones, site: surface, unknown }: IAutoMovieCompilerModelProvider.ICarrier = carried.value;
+          const carried = carry(wearer, { names, site: asked, solids: plan.clear !== undefined });
+          const { measured, bones, site: surface, solids, unknown }: IAutoMovieCompilerModelProvider.ICarrier = carried.value;
           return beside<IModelMount, Told>(carried, request.run<IModelMount, Finding, IModelMount>(site, () => {
             if (unknown) return { success: false, value: { measured }, errors: [familyFinding("model.attachment", "reference",
               ["attachment", "id"], plan.id, `The ${wearer.target} ${wearer.id} has no site of this name with a direction.`, "Select a site that it measures.")] };
             // What could not be read has been told, and the model stands in its own frame.
             if (bones === null || (asked !== null && surface === null))
               return { success: true, value: { measured } };
-            const placed = modelAttempt("model.attachment", () => mountFrame(plan, bones, [], surface ?? undefined));
-            return placed.success ? { ...placed, value: { measured, frame: placed.value } } : { ...placed, value: { measured } };
+            return stand(measured, (frame) => mountFrame({ ...plan, frame }, bones, [], surface ?? undefined),
+              // The solids of a joint are given in its own frame.
+              solids && ((id) => (solids[id] ?? []).map((shape) => {
+                const { translation: position, rotation } = mountFrame(
+                  { id, target: "joint", frame: of(shape.transform.position, shape.transform.rotation) }, bones, []);
+                return { ...shape, transform: { position, rotation } };
+              })));
           }));
         }
         const carrier = resolve(wearer, seed, [...mounts, own]);
         if (carrier.value === null) return unanswered(carrier);
-        const { joints, model } = carrier.value;
+        const { joints, model, features, solids } = carrier.value;
         const root = model.entity?.root;
         const bones = [
           ...(root ? [{ id: root.id, parent: null, rest: of(root.frame.position, root.frame.rotation) }] : []),
           ...joints,
         ];
         return beside<IModelMount, Told>(carrier, request.run<IModelMount, Finding, IModelMount>(site, () => {
-          const placed = modelAttempt("model.attachment", () => mountFrame(plan, bones, model.affordances));
           const { dimensions, provenance: { units } } = model;
           const measured: Record<string, IAutoMovieCompilerModelProvider.IMeasure> = {};
           for (const name of names) {
@@ -581,8 +587,20 @@ export function installModel(
             const [value, unit] = [dimensions[name], units[name]];
             if (value !== undefined && unit !== undefined) measured[name] = { value, unit };
           }
-          return placed.success ? { ...placed, value: { measured, frame: placed.value } } : { ...placed, value: { measured } };
+          return stand(measured, (frame) => mountFrame({ ...plan, frame }, bones, model.affordances), (part) => {
+            const ids: ReadonlySet<string> = new Set([part, ...features.flatMap(({ partId, source }) =>
+              source.path[0] === part ? [partId] : [])]);
+            return [...ids].flatMap((id) => Object.hasOwn(solids, id) ? solids[id]! : []);
+          });
         }));
+
+        function stand(
+          measured: IModelMount["measured"], place: Parameters<typeof mountModel>[1], solidsOf: Parameters<typeof mountModel>[2],
+        ): IAutoMovieResult<IModelMount, IAutoMovieCompilerRegistry.IRelative<Finding>, IModelMount> {
+          const placed = modelResult("model.attachment", (issues): IModelMount =>
+            ({ measured, ...mountModel(plan, place, solidsOf, issues) }));
+          return placed.success ? placed : { ...placed, value: placed.value ?? { measured } };
+        }
       }
     }
   };

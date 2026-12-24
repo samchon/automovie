@@ -25,6 +25,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IModelDraw } from "../model-draw/IModelDraw";
+import type { IModelMount } from "./IModelMount";
 import type { IModelRecord } from "./IModelRecord";
 
 export interface IModelInput extends IModelDraw {
@@ -72,6 +73,8 @@ export interface IModelInput extends IModelDraw {
   readonly physics: IAutoMovieModelPhysics | null;
   readonly stands: boolean;
   readonly mount?: IAutoMovieTransform;
+  /** What the mounted model moves away from until it keeps a gap. */
+  readonly clear?: IModelMount.IClear;
   readonly origin?: IAutoMovieModelAnchor;
   readonly rig?: IAutoMovieModelRig;
   readonly lights?: readonly IAutoMovieModelLight[];

@@ -10,7 +10,7 @@ import { compose } from "../rigid-transforms/transform";
 import type { IClearanceSolid } from "./IClearanceSolid";
 
 export function clearanceSolid(
-  name: string, placement: IAutoMovieTransform, form: IModelForm,
+  name: string, placement: IAutoMovieTransform, form: Pick<IModelForm, "solid" | "frame">,
 ): IClearanceSolid {
   const { solid } = form;
   if (!solid)

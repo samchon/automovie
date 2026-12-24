@@ -63,6 +63,9 @@ export namespace IAutoMovieCompilerModelProvider {
 
     /** The site on which it is mounted, or `null` for a joint. */
     readonly site: string | null;
+
+    /** Whether it comes to rest against the solids of the carrier. */
+    readonly solids: boolean;
   }
 
   /** What was read of a carrier. What is missing has its finding beside this value. */
@@ -78,6 +81,12 @@ export namespace IAutoMovieCompilerModelProvider {
 
     /** The asked site, or `null` where none was asked or it could not be read. */
     readonly site: IAutoMovieCompilerModelProvider.ISite | null;
+
+    /**
+     * Its solids by the joint in whose frame they are given, or `null` where none were
+     * asked or they could not be read.
+     */
+    readonly solids: IAutoMovieModelProducts["solids"] | null;
 
     /** Whether it has no site of the asked name. Then nothing else tells it. */
     readonly unknown: boolean;

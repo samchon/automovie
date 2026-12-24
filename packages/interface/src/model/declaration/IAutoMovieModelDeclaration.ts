@@ -6,6 +6,7 @@ import type {
   IAutoMovieDeclaration,
 } from "../../compiler";
 import type { IAutoMovieTransform } from "../../geometry/primitive/IAutoMovieTransform";
+import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieImage } from "../../material/IAutoMovieImage";
 import type { IAutoMovieMaterial } from "../../material/IAutoMovieMaterial";
 import type { IAutoMovieMeshGeometry } from "../IAutoMovieMeshGeometry";
@@ -168,6 +169,36 @@ export namespace IAutoMovieModelDeclaration {
      * for both the mounted parts and their sites.
      */
     readonly frame: IAutoMovieTransform;
+    /**
+     * Moves the mounted model along a direction until it keeps a gap from parts of the
+     * wearer at rest, as a saddle comes down on a back. Absent, it stands at `frame`,
+     * whatever lies there.
+     */
+    readonly clear?: IAutoMovieModelDeclaration.IAttachmentClear;
+  }
+
+  /**
+   * Where a mounted model comes to rest when it is brought back from far along
+   * `toward`: at the first place where it is `gap` from one of the named parts.
+   * `frame` still decides how it lies and where it is across that direction. A model
+   * that meets nothing on that way stands at `frame`, and a finding tells it.
+   */
+  export interface IAttachmentClear {
+    /**
+     * The solid parts of the wearer that it meets, all that is nested in them
+     * included. Those of a person are its joints, each with the flesh around it.
+     */
+    readonly parts: readonly string[];
+
+    /** The way out, in the axes of the target frame, of any nonzero length. */
+    readonly toward: IAutoMovieVector3;
+
+    /**
+     * Least distance between the solids, metres; 0 lets them touch.
+     *
+     * @minimum 0
+     */
+    readonly gap: number;
   }
 
   /** A declaration occurrence. The compiler expands only the selected option. */

@@ -19,6 +19,7 @@ import type {
 import { PLACEMENT_ACCURACY } from "../built-environment-limits/PLACEMENT_ACCURACY";
 import { familyFinding } from "../family/familyFinding";
 import { modelClearance } from "../model-clearance/modelClearance";
+import { mountClearance } from "../model-clearance/mountClearance";
 import type { IModelForm } from "../model-form/IModelForm";
 import { extrusionRings } from "../model-form/extrusionRings";
 import { sizingWeight } from "../model-form/sizingWeight";
@@ -220,7 +221,7 @@ export function placeModel(
       issues.tell("model.assembly", "unsupported", [...path(stated), "part"],
         "A part that lies over others or is scattered has no shape of its own to change.", part);
   }
-  const mount = input.mount;
+  const { mount, clear } = input;
   if (input.origin || input.stands || mount) {
     const origin: IAutoMovieVector3 = (input.origin &&
       issues.attempt("model.assembly", ["origin"], () => anchor(input.origin!).translation)) ?? { x: 0, y: 0, z: 0 };
@@ -232,7 +233,11 @@ export function placeModel(
       z: -origin.z,
     };
     const base: IAutoMovieTransform = { ...identity(), translation: shift };
-    const transform = mount ? compose(mount, base) : base;
+    const at: IAutoMovieTransform = mount ? compose(mount, base) : base;
+    // A model that meets nothing stands where it is mounted, and the finding says so.
+    const moved = clear && issues.attempt("model.attachment", ["attachment", "clear"], () =>
+      mountClearance(ordered.values(), at, clear));
+    const transform: IAutoMovieTransform = moved ? { ...at, translation: add(at.translation, moved) } : at;
     // Keep local frames available to dependent anchors. Move each final frame once.
     for (const [name, item] of ordered)
       ordered.set(name, item.element.shape.type === "skin"

@@ -16,7 +16,7 @@ import { readHumanScope } from "./readHumanScope";
 
 /**
  * Read what a model mounted on a person or a skin needs: the asked measures, the joints of
- * the T-pose and the asked site.
+ * the T-pose, the asked site and the solids that it comes to rest against.
  *
  * Each of them is read alone, so one that is missing leaves the others. What several of them
  * tell of the same person is told once.
@@ -25,7 +25,7 @@ export function carryHuman(
   request: IAutoMovieCompilerRequest,
   product: IAutoMovieCompilerModel["product"],
   carrier: Parameters<Carry>[0],
-  { names, site }: IAutoMovieCompilerModelProvider.ICarrying,
+  { names, site, solids }: IAutoMovieCompilerModelProvider.ICarrying,
 ): ReturnType<Carry> {
   const errors: Finding[] = [];
   const heard: Set<string> = new Set();
@@ -34,7 +34,7 @@ export function carryHuman(
     ? take(findPerson(request, { ...carrier, target: "skin" }))
     : { ...carrier, target: "human" };
   if (person === null)
-    return answer({ measured, bones: null, site: null, unknown: false });
+    return answer({ measured, bones: null, site: null, solids: null, unknown: false });
   for (const name of names) {
     if (!isMeasure(name)) continue;
     const value: number | null = take(
@@ -54,6 +54,7 @@ export function carryHuman(
     measured,
     bones: rig && rig.bones,
     site: frame,
+    solids: solids ? take(product(person, { type: "solids" })) : null,
     unknown,
   });
 
