@@ -38,7 +38,7 @@ import type { IHumanJointAxes } from "./IHumanJointAxes";
  *
  * The forearm's twist is pronation and supination, which happens beyond the
  * elbow's hinge, so the lower arms declare a distal twist
- * (`AutoMovieJointTwistPlacement`): twisting a bent forearm turns it about its
+ * (`IHumanJointAxes.twistPlacement`): twisting a bent forearm turns it about its
  * own length and leaves where it points unchanged.
  *
  * The upper arms declare a distal twist too. The humerus's internal and
