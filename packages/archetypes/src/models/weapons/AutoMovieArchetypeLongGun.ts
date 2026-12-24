@@ -8,6 +8,7 @@ import type {
 import { LONG_GUN_BANDS } from "../../internal/firearm-geometry/LONG_GUN_BANDS";
 import { LONG_GUN_BUILD } from "../../internal/firearm-geometry/LONG_GUN_BUILD";
 import { LONG_GUN_CALIBRES } from "../../internal/firearm-geometry/LONG_GUN_CALIBRES";
+import { LONG_GUN_FORMS } from "../../internal/firearm-geometry/LONG_GUN_FORMS";
 import { LONG_GUN_MODELS } from "../../internal/firearm-geometry/LONG_GUN_MODELS";
 import type { ILongGunLockSizes } from "../../internal/stage-mechanisms/ILongGunLockSizes";
 import { LONG_GUN_FORE_END } from "../../internal/stage-mechanisms/LONG_GUN_FORE_END";
@@ -21,9 +22,9 @@ import { createLongGunArchetype } from "../../internal/stage-mechanisms/createLo
 /** Carbines, pump shotguns, muskets, bolt-action rifles and lever actions. */
 export namespace AutoMovieArchetypeLongGun {
   /**
-   * A long gun as a film prop: a carbine with a sliding stock, a pump shotgun,
-   * a flintlock musket, a bolt-action rifle or a lever action. It models no
-   * effect, though the period and repeating kinds' mechanisms move.
+   * A long gun whose mechanism moves: a carbine with a sliding stock, a pump
+   * shotgun, a flintlock musket, a bolt-action rifle, a lever action, or a gun of
+   * another `form`. It models no effect.
    *
    * The gun lies along `+Z` from its butt plate at the origin to its muzzle,
    * the barrel's line at `y = 0`. The firing hand takes the `grip` behind the
@@ -66,6 +67,36 @@ export namespace AutoMovieArchetypeLongGun {
   /** Authored diameter of the fore-end where the hand holds it, metres. */
   export const FORE_END: number = LONG_GUN_FORE_END;
 
+  /** What each kind is built of where its author says nothing. */
+  export const FORMS: Readonly<Record<Kind, IForm>> = LONG_GUN_FORMS;
+
+  /** What a long gun is built of, from which its parts and its sizes follow. */
+  export interface IForm {
+    /** What the model is called. */
+    name: string;
+
+    /** What joins the stock to the receiver: a tube in it or its own wrist. */
+    bar: "buffer-tube" | "wrist";
+
+    /**
+     * How far that bar runs into the stock, metres; into a sliding stock, at the
+     * end of its travel.
+     */
+    lap: number;
+
+    /**
+     * How it is loaded and let off:
+     *
+     * - `flintlock`: at its muzzle, with a ramrod under the barrel, and by a lock.
+     * - `bolt`: by a bolt that lifts and draws back over a magazine.
+     * - `lever`: by a lever under the grip that draws a breech block.
+     * - `pump`: by its fore-end, which slides and draws a breech block.
+     * - `sliding-stock`: by a breech block that moves by itself; its stock slides
+     *   to lengthen the pull.
+     */
+    action: "flintlock" | "bolt" | "lever" | "pump" | "sliding-stock";
+  }
+
   /** The measures of a gun's build where its author gives none, authored, metres. */
   export const BUILD: Readonly<IBuild> = LONG_GUN_BUILD;
 
@@ -78,12 +109,12 @@ export namespace AutoMovieArchetypeLongGun {
     barrelRadius: number;
 
     /**
-     * The bore's diameter; the kind's in `CALIBRES` when absent, and a musket's
-     * ball with its windage.
+     * The bore's diameter; the kind's in `CALIBRES` when absent, and where that
+     * has none the width of its `ball` with the windage.
      */
     calibre?: number;
 
-    /** A musket's bore's width over its ball's, and its breech plug. */
+    /** The bore's width over its ball's, and the breech plug of a muzzle-loader. */
     windage: number;
     plug: number;
 
@@ -165,7 +196,7 @@ export namespace AutoMovieArchetypeLongGun {
     /** Color of the trigger and the breech block. */
     fittingColor: string;
 
-    /** Color of a musket's ramrod pipes. */
+    /** Color of the ramrod's pipes. */
     pipeColor: string;
   }
 
@@ -249,9 +280,9 @@ export namespace AutoMovieArchetypeLongGun {
    * - `barrel`: the barrel.
    * - `lengthOfPull`: from the butt plate to the trigger's face, a carbine's with
    *   its stock in.
-   * - `travel`: how far the carbine's stock or the shotgun's pump slides.
+   * - `travel`: how far a sliding stock or a pump slides.
    * - `sightHeight`: the sight line above the barrel's line.
-   * - `ball`: a musket's ball's diameter, the calibre of the projectile it fires.
+   * - `ball`: the ball's diameter, on a gun without a calibre of its own.
    * - `mass`: kilograms.
    */
   export type Dimension =
@@ -343,6 +374,9 @@ export namespace AutoMovieArchetypeLongGun {
      * every one of which it then requires and no model; `published` when absent.
      */
     sizes?: "published" | "specimen";
+
+    /** What the gun is built of that differs from its kind's in `FORMS`. */
+    form?: Readonly<Partial<IForm>>;
 
     /** Measures of the build that differ from `BUILD`. */
     build?: Readonly<Partial<IBuild>>;

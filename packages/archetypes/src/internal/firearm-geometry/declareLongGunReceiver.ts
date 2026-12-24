@@ -10,7 +10,6 @@ import { difference } from "../authored-measures/difference";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import type { ILongGunLockSizes } from "../stage-mechanisms/ILongGunLockSizes";
-import type { ILongGunJoinery } from "./ILongGunJoinery";
 
 /**
  * A long gun's receiver, its outline about the barrel's line.
@@ -24,7 +23,7 @@ import type { ILongGunJoinery } from "./ILongGunJoinery";
  * @param length Its length up to the barrel.
  */
 export function declareLongGunReceiver(
-  type: ILongGunJoinery["receiver"],
+  type: "bolt" | "block" | "solid",
   build: AutoMovieArchetypeLongGun.IBuild,
   lock: ILongGunLockSizes,
   rear: Bind,

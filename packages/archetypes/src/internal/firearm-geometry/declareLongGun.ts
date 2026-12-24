@@ -8,14 +8,12 @@ import type {
 import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import type { ILongGunLockSizes } from "../stage-mechanisms/ILongGunLockSizes";
-import { LONG_GUN_NAMES } from "../stage-mechanisms/LONG_GUN_NAMES";
 import { LONG_GUN_TRIGGER } from "../stage-mechanisms/LONG_GUN_TRIGGER";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
-import { LONG_GUN_CALIBRES } from "./LONG_GUN_CALIBRES";
-import { LONG_GUN_JOINERY } from "./LONG_GUN_JOINERY";
 import { declareBoredTube } from "./declareBoredTube";
 import { declareLongGunForeEnd } from "./declareLongGunForeEnd";
 import { declareLongGunReceiver } from "./declareLongGunReceiver";
@@ -28,20 +26,22 @@ import { placeAlongGun } from "./placeAlongGun";
  * the receiver, the receiver over the trigger, the bored barrel and the fore-end
  * round it. The trigger's face is the length of pull ahead of the butt.
  *
+ * @param form What it is built of. A gun loaded at its muzzle has a solid receiver,
+ *   a plugged bore and its ramrod in the fore-end.
  * @param build The measures of its build, authored and not read at a source.
  * @param lock The measures of its mechanisms, authored as well.
  * @param hold The fore-end's middle along the gun, where the supporting hand
  *   takes it.
- * @param action The kind's own mechanism.
+ * @param action Its mechanism.
  */
 export function declareLongGun(
-  kind: AutoMovieArchetypeLongGun.Kind,
+  form: AutoMovieArchetypeLongGun.IForm,
   build: AutoMovieArchetypeLongGun.IBuild,
   lock: ILongGunLockSizes,
   hold: Quantity,
   action: IFirearmMechanism<AutoMovieArchetypeLongGun.Affordance, Dimension>,
   location: IAutoMovieCompilerLocation | undefined,
-  id: string | undefined,
+  id: string,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeLongGun.Affordance, Dimension> {
   const length: Quantity = { dimension: "length" };
@@ -50,10 +50,18 @@ export function declareLongGun(
   const sightHeight: Quantity = { dimension: "sightHeight" };
   const steel: string = build.steelColor;
   const breech: Quantity = { operator: "-", left: length, right: barrel };
-  const joinery = LONG_GUN_JOINERY[kind];
+  const muzzleLoaded: boolean = form.action === "flintlock";
+  const type = muzzleLoaded ? "solid" : form.action === "bolt" ? "bolt" : "block";
+  // A tube that a stock slides on is still in it at the end of the travel.
+  const lap: Quantity =
+    form.action === "sliding-stock"
+      ? sum<Dimension>({ dimension: "travel" }, form.lap)
+      : form.lap;
+  const calibre: Quantity =
+    build.calibre ?? sum<Dimension>({ dimension: "ball" }, build.windage);
   // The stock ends behind the grip by the room a hand takes.
   const neck: Quantity = { operator: "-", left: pull, right: build.handRoom };
-  const root: Quantity = { operator: "-", left: neck, right: joinery.lap };
+  const root: Quantity = { operator: "-", left: neck, right: lap };
   const wristEnd: Quantity = {
     operator: "-",
     left: pull,
@@ -61,7 +69,7 @@ export function declareLongGun(
   };
   const back: Quantity = difference(pull, build.receiverBack);
   const receiver = declareLongGunReceiver(
-    joinery.receiver,
+    type,
     build,
     lock,
     back,
@@ -71,7 +79,7 @@ export function declareLongGun(
   const foreEnd = declareLongGunForeEnd(
     build,
     difference(hold, 0.5 * build.foreEndLength),
-    kind === "musket" ? lock.rod : undefined,
+    muzzleLoaded ? lock.rod : undefined,
   );
   const grip: Quantity = { operator: "-", left: pull, right: build.gripBack };
   const rear = { part: "barrel", align: { y: "min" }, axes: "model" } as const;
@@ -85,7 +93,7 @@ export function declareLongGun(
     IAutoMovieModelSite<AutoMovieArchetypeLongGun.Affordance>,
     Dimension
   >[] =
-    joinery.receiver === "block"
+    type === "block"
       ? [
           {
             // A spent case leaves here once the breech block is back.
@@ -107,8 +115,8 @@ export function declareLongGun(
   return {
     type: "model",
     location,
-    id: id ?? kind,
-    name: LONG_GUN_NAMES[kind],
+    id,
+    name: form.name,
     draw,
     parts: [
       {
@@ -138,7 +146,7 @@ export function declareLongGun(
         },
       },
       {
-        id: joinery.bar,
+        id: form.bar,
         color: build.stockColor,
         shape: {
           type: "strut",
@@ -148,12 +156,12 @@ export function declareLongGun(
         },
       },
       ...receiver.parts,
-      kind === "musket"
+      muzzleLoaded
         ? declareBoredTube<Dimension>(
             "barrel",
             steel,
             build.barrelRadius,
-            build.calibre ?? sum({ dimension: "ball" }, build.windage),
+            calibre,
             build.plug,
             barrel,
           )
@@ -161,7 +169,7 @@ export function declareLongGun(
             "barrel",
             steel,
             build.barrelRadius,
-            0.5 * (build.calibre ?? LONG_GUN_CALIBRES[kind]),
+            scaled(0.5, calibre),
             barrel,
           ),
       foreEnd.part,
@@ -258,7 +266,7 @@ export function declareLongGun(
         id: "muzzle",
         direction: "along",
         at: { ...muzzle, facing: { out: { x: 0, y: 0, z: 1 } } },
-        depth: kind === "musket" ? difference(barrel, build.plug) : undefined,
+        depth: muzzleLoaded ? difference(barrel, build.plug) : undefined,
       },
       {
         id: "sight",

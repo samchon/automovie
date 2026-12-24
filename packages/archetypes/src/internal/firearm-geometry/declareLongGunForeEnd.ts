@@ -12,11 +12,11 @@ import { declareOpenBarrel } from "./declareOpenBarrel";
 import { placeAlongGun } from "./placeAlongGun";
 
 /**
- * A long gun's fore-end round its barrel, on which a pump's slides. A musket's
- * hangs lower and has a second channel for the ramrod.
+ * A long gun's fore-end round its barrel, on which a pump's slides. One that holds
+ * a ramrod hangs lower and has a second channel for it.
  *
  * @param back Its rear end along the gun.
- * @param rod The musket's ramrod.
+ * @param rod The ramrod, on a gun that has one.
  */
 export function declareLongGunForeEnd(
   build: AutoMovieArchetypeLongGun.IBuild,
