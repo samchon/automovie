@@ -20,6 +20,7 @@ import type { IHumanTissue } from "./IHumanTissue";
  * Declared are the shares of `HUMAN_BONE_FORMS`. Calculated are, once for a region that is asked,
  * the middle and the mean radius of its skin, and for a place one nearest point on a line. All of
  * it is read at rest: the tissue is as thick as it is before anything presses it.
+ * A part of enamel has no soft tissue, by its material.
  *
  * @param prepared The skin whose bones and joints are read.
  * @param rest Rest places of the body skin and its parts, `[x, y, z, ...]`, metres.
@@ -28,13 +29,18 @@ import type { IHumanTissue } from "./IHumanTissue";
  * @returns The tissue of a region at one of its vertices, `null` for a region without a bone.
  */
 export function prepareHumanTissue(
-  prepared: Pick<IAutoMovieHumanPreparedSkin, "skeleton" | "restBones">,
+  prepared: Pick<IAutoMovieHumanPreparedSkin, "skeleton" | "restBones" | "mouthMeshes">,
   rest: ArrayLike<number>,
   regions: readonly string[],
   vertexRegions: ArrayLike<number>,
 ): (region: string, vertex: number) => IHumanTissue | null {
   const joints: ReadonlyMap<string, IAutoMovieVector3> = new Map(
     prepared.restBones.map(({ bone, worldPosition }) => [bone, worldPosition]),
+  );
+  const hard: ReadonlySet<string> = new Set(
+    prepared.mouthMeshes
+      .filter(({ material }): boolean => material === "human.enamel")
+      .map(({ name }): string => name),
   );
   const segments: Map<string, ISegment | null> = new Map();
   const place = (vertex: number): IAutoMovieVector3 => ({
@@ -44,7 +50,7 @@ export function prepareHumanTissue(
   });
 
   return (region: string, vertex: number): IHumanTissue | null => {
-    if (region.startsWith("mouth.teeth.")) return { thickness: 0, share: 0 };
+    if (hard.has(region)) return { thickness: 0, share: 0 };
     let segment: ISegment | null | undefined = segments.get(region);
     if (segment === undefined) {
       segment = segmentOf(region);

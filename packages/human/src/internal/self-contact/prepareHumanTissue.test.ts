@@ -22,6 +22,10 @@ function segment(bone: string, side: number): {
   const prepared = {
     restBones: [joint(bone, 0.4), joint("next", 0)],
     skeleton: { bones: [{ bone, parent: null }, { bone: "next", parent: bone }] },
+    mouthMeshes: [
+      { name: "arch", material: "human.enamel" },
+      { name: "mouth.teeth.soft", material: "human.gingiva" },
+    ],
   } as unknown as IAutoMovieHumanPreparedSkin;
   return { tissue: prepareHumanTissue(prepared, rest, [bone, "eye.globe"], [0, 0, 0, 0]), rest };
 }
@@ -44,9 +48,10 @@ test("a shin is bare in front and inside and carries its calf behind, alike on b
   assert.ok(front < inside && inside < outside && outside < behind);
 });
 
-test("teeth give nothing, and a part without a bone has no tissue of this rule", (): void => {
+test("a part of enamel gives nothing whatever its name, and a part without a bone has no tissue of this rule", (): void => {
   const { tissue } = segment("leftUpperArm", 1);
-  assert.deepEqual(tissue("mouth.teeth.upper", 0), { thickness: 0, share: 0 });
+  assert.deepEqual(tissue("arch", 0), { thickness: 0, share: 0 });
+  assert.equal(tissue("mouth.teeth.soft", 0), null);
   assert.equal(tissue("eye.globe", 0), null);
 });
 
