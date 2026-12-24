@@ -40,10 +40,15 @@ type IPlace = readonly [y: number, z: number];
  * `top<n>` is the effort of repetition `n`, counted from 1, and `bottom<n>` the end of the way back.
  *
  * All metres, degrees and seconds are chosen. A machine has its size and is set for the grown person of the cases. How far
- * hands and feet go from its seat or from the ground grows with whoever works on it, so its joints end elsewhere for somebody else. Who works on a seat sits on it at the begin.
+ * hands, feet, elbows and chest go from its seat or from the ground grows with whoever works on it, so its joints end
+ * elsewhere for somebody else: a small and a tall person work on three of them. Who works on a seat sits on it at the begin.
  */
 export function machineSetCases(): readonly IStagedCase[] {
-  return [pulldown(15, [1.58, -0.02], [1.1, 0.02]), pulldown(30, [1.5, -0.1], [1.06, -0.13]), seatedRow(), pushdown(), facePull(), legPress(), proneCurl(), seatedCurl()];
+  const fitting: readonly IStagedCase[] = [seatedRow(), facePull(), legPress()];
+  return [
+    pulldown(15, [1.58, -0.02], [1.1, 0.02]), pulldown(30, [1.5, -0.1], [1.06, -0.13]), pushdown(), proneCurl(), seatedCurl(), ...fitting,
+    ...(["f-small", "m-tall"] as const).flatMap((person) => fitting.map(({ name, stage }): IStagedCase => ({ name: `${name}-${person}`, stage: () => stage(person) }))),
+  ];
 }
 
 /** Under a high pulley the trunk leans back, and a wide bar comes down to the throat. */
@@ -71,7 +76,7 @@ function pulldown(lean: number, start: IPlace, effort: IPlace): IStagedCase {
 
 /** From long arms to the abdomen over a trunk that stays upright, with the elbows close to it. */
 function seatedRow(): IStagedCase {
-  const at = (place: IPlace, elbow?: IPlace): IPose => ({ hips: {}, arms: LOOSE, hands: GRIPPED, feet: [handleAt(HANDS, place, { y: 0.4 }), ...(elbow === undefined ? [] : both((side) => [floorWay.raised(`${side}LowerArm`, { y: elbow[0], z: elbow[1] })]))] });
+  const at = (place: IPlace, elbow?: IPlace): IPose => ({ hips: {}, arms: LOOSE, hands: GRIPPED, feet: [handleAt(HANDS, place, { y: 0.4 }), ...(elbow === undefined ? [] : both((side) => [overSeat(0.4, `${side}LowerArm`, { y: elbow[0] - 0.4, z: elbow[1] })]))] });
   return satCase("machine-set-seated-row", { on: { x: 0, y: 0.4, z: 0 } }, {
     // The handle hangs at the pulley beyond the knees, so the trunk goes to it first.
     positions: [{ hips: {}, chest: { z: 0.26 }, arms: LOOSE, hands: GRIPPED, name: "grips", arrives: 1.1 }, ...repeated(at([0.75, 0.48]), at([0.7, 0.17], [0.79, -0.13]))],
@@ -110,7 +115,7 @@ function pushdown(): IStagedCase {
 /** Two steps back from the column with the handle, and then from long arms to the face, with the elbows out and level. */
 function facePull(): IStagedCase {
   const [back, bent] = [-0.65, { y: -0.012, z: -0.65 }];
-  const at = ([y, z]: IPlace, wide: boolean): IPose => ({ hips: bent, arms: LOOSE, hands: GRIPPED, feet: [handleAt(HANDS, [y, z], { z: back }), ...(wide ? both((side) => [floorWay.raised(`${side}LowerArm`, { x: side === "left" ? 0.44 : -0.44, y: 1.46 })]) : [])] });
+  const at = ([y, z]: IPlace, wide: boolean): IPose => ({ hips: bent, arms: LOOSE, hands: GRIPPED, feet: [handleAt(HANDS, [y, z], { z: back }), ...(wide ? both((side) => [floorWay.raised(`${side}LowerArm`, limbs.metres({ x: side === "left" ? 0.44 : -0.44, y: 1.46 }))]) : [])] });
   const way = stanceWay.into({ left: { z: back }, right: { z: back }, pose: { hips: bent, arms: LOOSE, hands: GRIPPED } });
   const behind = ({ hips }: IPosition): number => (typeof hips?.z === "number" ? hips.z : 0);
   return setCase("machine-set-face-pull", {
@@ -133,15 +138,15 @@ function facePull(): IStagedCase {
 
 /** Back against the pad and hands on the holds, one foot after the other goes on the plate, and both press the sled up its rails. */
 function legPress(): IStagedCase {
-  const lain: IPose = { hips: {}, chest: leant(40), arms: LOOSE, hands: GRIPPED, feet: [floorWay.chestUp(0.7)] };
-  // The rails rise by 45 degrees.
-  const pressed = (metres: number): IPose => ({ ...lain, feet: [...lain.feet!, { frame: onPart("machine", "leftFoot"), in: shifted({ type: "world" }, { y: 0.837, z: 0.411 }), place: limbs.metres({ y: metres * Math.SQRT1_2, z: metres * Math.SQRT1_2 }), spread: { distance: 0.03, angle: 10 } }] });
-  const raised = (side: AutoMovieBodySide): IPose => ({ ...lain, feet: [...lain.feet!, floorWay.raised(`${side}Foot`, { y: 0.55, z: 0.33 })] });
+  const lain: IPose = { hips: {}, chest: leant(40), arms: LOOSE, hands: GRIPPED, feet: [overSeat(0.35, "chest", { y: 0.35 })] };
+  // The plate goes along rails that rise by 45 degrees, on a line through the joints of the hips. So its way is how far the legs reach.
+  const pressed = (metres: number): IPose => ({ ...lain, feet: [...lain.feet!, { frame: onPart("machine", "leftFoot"), in: shifted({ type: "world" }, { y: 0.426 }), place: limbs.metres({ y: metres * Math.SQRT1_2, z: metres * Math.SQRT1_2 }), spread: { distance: 0.03, angle: 10 } }] });
+  const raised = (side: AutoMovieBodySide): IPose => ({ ...lain, feet: [...lain.feet!, floorWay.raised(`${side}Foot`, { y: 0.493, z: 0.273 })] });
   const plated = (side: AutoMovieBodySide, from: string): IContact => ({ a: onPart("machine", `${side}Foot`), b: onPart("a", `${side}Sole`), from, to: null, sets: null });
   return satCase("machine-set-leg-press", { on: { x: 0, y: 0.35, z: 0 } }, {
     positions: [
       { ...lain, name: "leans", arrives: 1 }, { ...raised("right"), name: "rightUp", arrives: 0.5 }, { ...lain, name: "rightOn", arrives: 0.4 }, { ...raised("left"), name: "leftUp", arrives: 0.5 }, { ...lain, name: "leftOn", arrives: 0.4 },
-      ...repeated(pressed(0.05), pressed(0.34)),
+      ...repeated(pressed(0.63), pressed(0.92)),
     ],
     contacts: [
       seat(), back("leans"), plated("right", "rightOn"), plated("left", "leftOn"),
@@ -151,7 +156,7 @@ function legPress(): IStagedCase {
     ],
     balanced: [], fingers: FINGERS.eased,
     beside: () => [placed(AutoMovieArchetypeLegPress.create({
-      location: here(), id: "machine", incline: 45, rail: 1.35, gauge: 0.5, low: 0.25, ahead: 0.05, start: 0.5, travel: 0.5, tube: 0.06, mass: 150, sledMass: 45, carriage: 0.3,
+      location: here(), id: "machine", incline: 45, rail: 1.35, gauge: 0.5, low: 0.25, ahead: 0.05, start: 0.42, travel: 0.6, tube: 0.06, mass: 150, sledMass: 45, carriage: 0.3,
       seat: { height: 0.35, width: 0.45, depth: 0.35, thickness: 0.07 }, back: { length: 0.75, thickness: 0.07, lean: 40 },
       plate: { width: 0.75, height: 0.6, thickness: 0.005 }, pegs: { length: 0.3, diameter: 0.05, rise: 0.3 }, holds: { spacing: 0.56, height: 0.45, length: 0.12, diameter: HOLD },
     }), 0.24)],
@@ -288,6 +293,11 @@ function gripOf(side: AutoMovieBodySide): ReturnType<typeof onPart> {
  */
 function handleAt(hands: number, [y, z]: IPlace, { y: seat = 0, z: back = 0 }: { readonly y?: number; readonly z?: number } = {}): IAutoMovieMotionPlacing {
   return { frame: shifted(onPart("machine", "leftGrip"), { x: -hands / 2 }), in: shifted({ type: "world" }, { y: seat, z: back }), place: { x: 0, ...limbs.metres({ y: y - seat, z }) }, spread: { distance: 0.03, angle: 10 } };
+}
+
+/** A part of the body at a place over a seat that is some metres high. The place grows with the body. */
+function overSeat(seat: number, part: string, { y, z }: { readonly y: number; readonly z?: number }): IAutoMovieMotionPlacing {
+  return { ...floorWay.raised(part, limbs.metres({ y, ...(z === undefined ? {} : { z }) })), in: shifted(onPart("ground", "top"), { y: seat }) };
 }
 
 /** The chest behind the hips while the trunk leans back by so many degrees. */

@@ -46,7 +46,9 @@ export function benchSetCases(): readonly IStagedCase[] {
     barPress("bench-set-incline-press-45", 45, [1.34, -0.84], [0.82, -0.68]), barPress("bench-set-incline-press-30", 30, [1.25, -0.89], [0.78, -0.74]),
     // The author says how far it goes, and the exercise does not.
     barPress("bench-set-incline-press-half", 45, [1.34, -0.84], [1.14, -0.77], [0.08, 0.3]),
-    dumbbellPress(0), dumbbellPress(30), chestFly(), pullover(), tricepsExtension(), ...SIDES.map(supportedRow), benchPress(), hipThrust(),
+    dumbbellPress(0), dumbbellPress(30), chestFly(), pullover(), tricepsExtension(), ...SIDES.map(supportedRow), hipThrust(),
+    // A thinner and a thicker bar come down to the same chest.
+    benchPress("bench-press"), benchPress("bench-press-thin-bar", 0.025), benchPress("bench-press-thick-bar", 0.05),
   ];
 }
 
@@ -58,15 +60,15 @@ function barPress(name: string, incline: number, top: IPlace, low: IPlace, [leas
   ]));
 }
 
-/** One slow press on a flat bench, with a stop at the chest. */
-function benchPress(): IStagedCase {
-  const { positions, ...set } = lain({ incline: null, grip: 0.6 }, (y, z) => ({ feet: [weight.barAt(0.6, y, z)] }));
+/** One slow press on a flat bench, with a stop at the chest, where the bar lies on the skin. */
+function benchPress(name: string, shaft?: number): IStagedCase {
+  const { positions, ...set } = lain({ incline: null, grip: 0.6, shaft }, (y, z) => ({ feet: [weight.barAt(0.6, y, z)] }));
   const touches: IPose = { ...lying(0), arms: LOOSE, hands: GRIPPED, feet: [floorWay.chestUp(CHEST_LOW)] };
   const lies = (place: IPlace): IPose => ({ ...touches, feet: [floorWay.chestUp(CHEST_LOW), weight.barAt(0.6, ...place)] });
-  return setCase("bench-press", {
+  return setCase(name, {
     ...set,
     positions: [...positions, { ...lies([1.11, -0.9]), name: "ready", arrives: 0.8 }, { ...touches, name: "chest1", arrives: 0.75 }, { ...touches, name: "press1", arrives: 0.24 }, { ...lies([1.11, -0.9]), name: "locked", arrives: 0.65 }],
-    also: [weight.onSkin("sternum", 0.6, at("set/ready"), at("set/chest1"), at("set/press1")), ...SIDES.flatMap((side) => [
+    also: [weight.onSkin("sternum", 0.6, at("set/ready"), at("set/chest1"), at("set/press1"), shaft), ...SIDES.flatMap((side) => [
       seen.moved(gripOf(side), "set/press1", "set/locked", { least: limbs.metre(0.3) }, seen.UP), seen.past(gripOf(side), "sternum", seen.UP, "set/chest1", { least: 0, most: limbs.metre(0.12) }), seen.bent(`${side}LowerArm`, "set/locked", -2, 25),
     ])],
   });
@@ -193,10 +195,13 @@ interface ILain {
 
   /** Kilograms on each side of the bar. */
   readonly load?: number;
+
+  /** Metres across the bar. That of the men's bar when absent. */
+  readonly shaft?: number;
 }
 
 /** From standing over the weight to lying on the bench with it. */
-function lain({ incline, grip, load }: ILain, bar: (y: number, z: number) => Pick<IPosition, "feet">): Omit<setCase.ISet, "fingers"> {
+function lain({ incline, grip, load, shaft }: ILain, bar: (y: number, z: number) => Pick<IPosition, "feet">): Omit<setCase.ISet, "fingers"> {
   const lap: IPose = grip === undefined ? { hips: { y: SITS, z: SEAT }, arms: [60, 60], hands: GRIPPED } : { hips: { y: SITS, z: SEAT }, arms: LOOSE, hands: GRIPPED, ...bar(0.66, -0.2) };
   const onChest = grip === undefined ? {} : bar(chestOf(incline ?? 0) + 0.16, -0.72);
   const pad = (part: string, span: Pick<IContact, "from" | "to" | "sets">): IContact => ({
@@ -212,10 +217,10 @@ function lain({ incline, grip, load }: ILain, bar: (y: number, z: number) => Pic
     contacts: [
       ...SIDES.flatMap((side) => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null }))),
       pad("seat", { from: "sits", to: null, sets: grip === undefined ? "still" : "stands" }), pad("lowerBack", { from: "lies", to: null, sets: "sits" }), pad("upperBack", { from: "lies", to: null, sets: "sits" }),
-      ...(grip === undefined ? [] : SIDES.map((side) => weight.onBarbell(side, { from: "bends", to: null, sets: "still" }))),
+      ...(grip === undefined ? [] : SIDES.map((side) => weight.onBarbell(side, { from: "bends", to: null, sets: "still" }, undefined, shaft))),
     ],
     balanced: [{ bodies: ["a", ...(grip === undefined ? SIDES : [])], from: "begin", to: grip === undefined ? "still" : "grips" }],
-    beside: () => [incline === null ? flat() : adjustable(incline), ...(grip === undefined ? SIDES.map((side) => weight.dumbbell(side, 6)) : [weight.barbell(grip, AHEAD, weight.DISC, load)])],
+    beside: () => [incline === null ? flat() : adjustable(incline), ...(grip === undefined ? SIDES.map((side) => weight.dumbbell(side, 6)) : [weight.barbell(grip, AHEAD, weight.DISC, load, shaft)])],
     also: [
       ...(grip === undefined ? SIDES.map(weight.inHand) : []),
       ...(incline === null ? [] : [AutoMovieMotionPosture.show({ id: "bench stands", location: here(), from: STAGE_START, bends: [{ coordinate: { body: "bench", of: "backAngle" }, value: incline }], arrives: 0, lasts: null })]),
