@@ -1,7 +1,7 @@
 import { kindsOf } from "../authored-measures/kindsOf";
 import type { GroomingPropDrawKind } from "./GroomingPropDrawKind";
 
-/** Accepted selectors shared by replay, named producers and gallery order. */
+/** The kinds of things to care for a body with, in the order in which they are listed. */
 export const GROOMING_PROP_DRAW_KINDS: readonly GroomingPropDrawKind[] = kindsOf<GroomingPropDrawKind>(
   {
     tissue: true,

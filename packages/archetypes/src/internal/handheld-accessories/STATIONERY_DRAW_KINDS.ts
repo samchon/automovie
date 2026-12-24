@@ -1,7 +1,7 @@
 import { kindsOf } from "../authored-measures/kindsOf";
 import type { StationeryDrawKind } from "./StationeryDrawKind";
 
-/** Saved selectors used by the stationery gallery and replay entry. */
+/** The kinds of stationery, in the order in which they are listed. */
 export const STATIONERY_DRAW_KINDS: readonly StationeryDrawKind[] = kindsOf<StationeryDrawKind>(
   {
     book: true,
