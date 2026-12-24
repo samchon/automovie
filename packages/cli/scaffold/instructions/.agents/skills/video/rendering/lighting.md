@@ -6,7 +6,7 @@
 
 Set key light from a [motivated source](../../motion/shot.md#frame-the-action). Add motivated fill or edge light for figure separation.
 
-Stage a light if a [flame or screen](../../development/entities.md#flames-screens-and-lettering) must cast direct light. Source environment maps through [asset sources](../../3d-modeling/conditioning.md#sources).
+Stage a light if a [flame or screen](../../development/entities.md#flames-screens-and-lettering) must cast direct light. Source environment maps through [asset sources](../../3d-modeling/sources.md).
 
 Light a representative shot first. Match its neighbors in cut order, checking where the eye lands and how faces, materials and backgrounds read. Motivate changes through action or look.
 

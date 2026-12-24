@@ -2,8 +2,6 @@
 
 Declare every place a production stages through the environment SDK, with its dimensions, openings, contents and their relations. The compiler resolves seeds, placement, support and clearance.
 
-Commission a piece that its looks define, rather than its numbers or a rule, from [sources](conditioning.md#sources), [generation](diffusion/request.md) or [crafting](crafting/SKILL.md).
-
 Place each piece by the relation that states the intent, such as resting on another piece or standing against a wall. Type a coordinate only when no relation states it.
 
 Build one occurrence of a room, stand or group and settle its findings and its look before repeating it through an installed declaration.

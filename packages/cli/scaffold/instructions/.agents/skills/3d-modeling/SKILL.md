@@ -13,8 +13,9 @@ description: Selects, builds and verifies models for a production.
 | [Coarse forms](coarse-forms.md) | Choose the parts and sizes a simple form keeps |
 | [Environments](environments.md) | Build any place, indoors or outdoors |
 | [Crafting](crafting/SKILL.md) | Choose how a form is represented, divided into parts, lofted or recovered from a mesh |
-| [Diffusion](diffusion/SKILL.md) | Generate the form with a diffusion model |
-| [Conditioning](conditioning.md) | Find a mesh, material, environment map or motion clip, or use a found or generated one |
+| [Diffusion](diffusion/SKILL.md) | Generate the form with a diffusion model, or find a model that rigs a mesh |
+| [Sources](sources.md) | Find an existing mesh, material, environment map or motion clip |
+| [Conditioning](conditioning.md) | Use a found or generated mesh, or vary it by parameter |
 | [Rigging](rigging.md) | Add or change a skeleton, skin, attachment or deformation control |
 | [Materials](materials.md) | Author surfaces, generated finishes and wear |
 | [Inspecting a form](inspection.md) | Inspect a form's measures, coverage, construction or export |

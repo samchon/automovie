@@ -16,7 +16,7 @@ Use the dimensions in the subject's record and allow the travel the action requi
 
 ## Primitives
 
-Use primitives or straight extrusions. Set the [segment budget](crafting/construction.md#segment-budget) for the action and camera distance. A correctly sized [low-poly mesh](conditioning.md#sources) also works.
+Use primitives or straight extrusions. Set the [segment budget](crafting/construction.md#segment-budget) for the action and camera distance. A correctly sized [low-poly mesh](sources.md) also works.
 
 Omit surface detail and hidden interiors during motion work only if interaction, support, collision and travel still hold. Keep a hidden drawer runner that guides travel. Restore detail the finished look, silhouette or acting surface requires.
 

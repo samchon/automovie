@@ -31,7 +31,7 @@ Join loose deforming pieces or make them rigid attachments. Use the first source
 1. the source's own rig, when its joints map to the target;
 2. transfer from a rigged body of the same kind and pose, or [weight inpainting](https://github.com/rin-23/RobustSkinWeightsTransferCode) between different shapes;
 3. automatic weights from the skeleton, when the surface is one closed piece;
-4. a [learned rigging model](diffusion/request.md#models), with the licenses of its code, weights and data checked and its joints corrected before its skin is adopted.
+4. a learned rigging model that supports the anatomy, with the licenses of its code, weights and data checked and its joints corrected before its skin is adopted.
 
 ## Deformation proof
 
