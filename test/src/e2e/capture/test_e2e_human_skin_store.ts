@@ -76,8 +76,9 @@ export async function test_e2e_human_skin_store(): Promise<void> {
     const hit: Response = await fetch(url, { headers });
     assert.equal(hit.status, 200);
     assert.deepEqual(new Uint8Array(await hit.arrayBuffer()), bytes);
-    // Extend the file by its length alone, without sending a GiB over HTTP.
-    await truncate(file, 1024 * 1024 * 1024 + 1);
+    // One byte more than Node reads in one call, which the store refuses on every
+    // machine. Extend the file by its length alone, without sending it over HTTP.
+    await truncate(file, 2 ** 31);
     const invalid: Response = await fetch(url, { headers });
     assert.equal(invalid.status, 204);
     assert.equal(invalid.headers.get("X-AutoMovie-Skin-Refusal"), "size");

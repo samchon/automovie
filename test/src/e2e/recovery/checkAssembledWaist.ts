@@ -44,7 +44,7 @@ export function checkAssembledWaist(
       skin.value;
     assert.ok(coordinates);
     assert.deepEqual(constructionDiagnostics, []);
-    assert.deepEqual(pieceDiagnostics, []);
+    assert.deepEqual(pieceDiagnostics, {});
     checkRecoverySkin(bodyMesh, model);
 
     // The owners of the surface tell the trunk from an arm beside it.
