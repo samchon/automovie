@@ -97,6 +97,21 @@ export namespace actPromises {
     return { type: "past", point: point(place), of: point(of), along, during: span, minimum };
   }
 
+  /** A place has gone over the floor by exactly these shares of the first performer's lengths since an instant. */
+  export function goes(
+    place: Place, from: Instant, to: Instant, offset: NonNullable<IMotionFeaturePromise.ITurned["offset"]>,
+  ): IMotionFeaturePromise {
+    return { type: "turned", point: point(place), to, of: point(place), from, about: { point: point(place), at: from }, degrees: 0, offset };
+  }
+
+  /** The line from one place to another goes at least this many degrees toward a direction square to where it lay. */
+  export function slants(from: Place, to: Place, along: IAutoMovieVector3, degrees: number, span: Span): IMotionFeaturePromise {
+    return {
+      type: "past", point: point(to), of: point(from), along, as: "share", during: span,
+      minimum: Math.sin(((degrees - Tolerance.FILM_SITE_ATTITUDE) * Math.PI) / 180),
+    };
+  }
+
   /** A limb of one performer holds or bears on another performer. */
   export function holds(
     subject: string, part: IMotionFeaturePromise.IContact["part"], other: string, span: Span,

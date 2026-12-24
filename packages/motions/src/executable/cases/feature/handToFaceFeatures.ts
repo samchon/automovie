@@ -1,9 +1,10 @@
 import type { AutoMovieHumanoidRegion } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFace as Face } from "../../../templates/everyday/tasks/AutoMovieMotionHumanFace";
+import { actPromises as See } from "../internal/actPromises";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
-import { actingCase, actingDuring, actingMeets, actingOrder } from "./actingCase";
+import { actingCase, actingDuring, actingEvent, actingMeets, actingOrder } from "./actingCase";
 
 /** The empty hand goes to a place on the face: it points at it, covers it or is drawn over it. */
 export function handToFaceFeatures(): readonly IMotionFeatureCase[] {
@@ -26,13 +27,11 @@ export function handToFaceFeatures(): readonly IMotionFeatureCase[] {
     }), [
       actingOrder("atMouth", "relax"),
       {
-        type: "meet", a: spot("palmRight"), b: spot("mouth"), on: "surface", within: 0.01,
+        type: "meet", a: spot("palmRight"), b: spot("mouth"), on: "surface",
         during: actingDuring("atMouth", "relax"),
       },
-      {
-        type: "travel", point: spot("palmRight"), from: actingDuring("atMouth", "relax").from, to: actingDuring("atMouth", "relax").to,
-        along: { x: -1, y: 0, z: 0 }, minimum: 0.02,
-      },
+      // It is drawn over half its own breadth.
+      See.goes(spot("palmRight"), actingEvent("atMouth"), actingEvent("relax"), { x: { handBreadth: -0.5 } }),
     ]),
   ];
 }

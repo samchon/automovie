@@ -118,7 +118,7 @@ export function actingPast(
   of: AutoMovieHumanoidRegion,
   during: IMotionFeatureCase.Span,
   minimum: number = 0,
-): IMotionFeaturePromise {
+): IMotionFeaturePromise.IPast {
   return {
     type: "past", point: { type: "region", region: point }, of: { type: "region", region: of },
     along: WAYS[way], during, minimum,
@@ -137,7 +137,7 @@ export function actingRises(
   from: string,
   to: string,
   range: IMotionFeaturePromise.IRange,
-): IMotionFeaturePromise {
+): IMotionFeaturePromise.ITravel {
   return {
     type: "travel", measure: "height", point: { type: "region", region },
     from: actingEvent(from), to: actingEvent(to), ...range,
@@ -150,7 +150,7 @@ export function actingMoves(
   from: string,
   to: string,
   range: IMotionFeaturePromise.IRange,
-): IMotionFeaturePromise {
+): IMotionFeaturePromise.ITravel {
   return {
     type: "travel", point: { type: "region", region },
     from: actingEvent(from), to: actingEvent(to), ...range,
