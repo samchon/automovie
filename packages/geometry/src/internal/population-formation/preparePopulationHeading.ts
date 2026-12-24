@@ -3,6 +3,7 @@ import type {
   IAutoMoviePopulationPlacement,
 } from "@automovie/interface";
 
+import { atan2Binary64 } from "../binary64/binary64Operations";
 import type { IPopulationCourse } from "./IPopulationCourse";
 import { courseDistance } from "./courseDistance";
 import { populationCourse } from "./populationCourse";
@@ -35,7 +36,7 @@ export function preparePopulationHeading(
       const { x, z } = course.at(
         courseDistance(own, course, slot, members),
       ).direction;
-      return (Math.atan2(x, z) * 180) / Math.PI + facing + turned;
+      return (atan2Binary64(x, z) * 180) / Math.PI + facing + turned;
     };
   }
   const layouts: IAutoMoviePopulationLayout[] =

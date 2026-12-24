@@ -6,6 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { prepareReadGroundHeight } from "../world-surface-height/prepareReadGroundHeight";
 import { preparePopulationSlot } from "./preparePopulationSlot";
 
@@ -16,7 +17,7 @@ export function createSourceOracle(
     prepareReadGroundHeight(props.world.surfaces);
   return {
     distance: (left: IAutoMovieVector3, right: IAutoMovieVector3): number =>
-      Math.hypot(left.x - right.x, left.y - right.y, left.z - right.z),
+      hypotBinary64(left.x - right.x, left.y - right.y, left.z - right.z),
     groundHeight: (point: IAutoMovieGroundQueryPoint): number =>
       ground(point) ?? 0,
     populationSlot: (

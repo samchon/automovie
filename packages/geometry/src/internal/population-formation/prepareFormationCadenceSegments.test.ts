@@ -72,4 +72,18 @@ describe("prepareFormationCadenceSegments", () => {
     const seconds = overlapping(4).reduce((sum: number, segment) => sum + segment.seconds, 0);
     assert.equal(seconds, 4);
   });
+
+  test("counts a cue that lies inside an earlier one as no way and no time of its own", () => {
+    const segments = prepareFormationCadenceSegments(
+      [{ ...MARCH, end: 10 }, { ...MARCH, id: "inside", motion: "run", start: 2, end: 3 }],
+      "unit",
+    )(12);
+    const sum = (read: (segment: IAutoMovieFormationCadenceSegment) => number): number =>
+      segments.reduce((total: number, segment) => total + read(segment), 0);
+    assert.ok(segments.every(({ seconds }) => seconds >= 0), JSON.stringify(segments));
+    assert.equal(sum(({ seconds }) => seconds), 12);
+    assert.equal(sum(({ distance }) => distance), 5);
+    // The unit then holds what the later cue ended in.
+    assert.deepEqual(segments.at(-1), { motion: "run", seconds: 2, distance: 0, turn: 0 });
+  });
 });

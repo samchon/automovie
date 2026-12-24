@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelPart,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { modelPartMatrices } from "../model-parts/modelPartMatrices";
 import { placeModelPartMesh } from "../model-rest-geometry/placeModelPartMesh";
 import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
@@ -27,7 +28,7 @@ export function modelRootRadius(model: IAutoMovieModel): number | null {
     for (let at: number = 0; at < positions.length; at += 3, ++vertices)
       radius = Math.max(
         radius,
-        Math.hypot(positions[at]!, positions[at + 1]!, positions[at + 2]!),
+        hypotBinary64(positions[at]!, positions[at + 1]!, positions[at + 2]!),
       );
   }
   return vertices === 0 ? null : radius;

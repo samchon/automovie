@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieGeometryPopulationFormation } from "../../populationRuntime/AutoMovieGeometryPopulationFormation";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { prepareFirstAfter } from "../keyframes/keyframeSearch/prepareFirstAfter";
 import type { IFormationCadenceCue } from "./IFormationCadenceCue";
 import { prepareFormationCueRatio } from "./prepareFormationCueRatio";
@@ -28,7 +29,7 @@ export function prepareFormationCadenceSegments(
         start: cue.start,
         end: cue.end,
         motion: cue.motion ?? null,
-        distance: Math.hypot(
+        distance: hypotBinary64(
           cue.to.translation.x - cue.from.translation.x,
           cue.to.translation.z - cue.from.translation.z,
         ),
@@ -49,7 +50,8 @@ export function prepareFormationCadenceSegments(
     for (const cue of cues) {
       if (cue.start >= end) break;
       hold(cue.start);
-      const closed: number = Math.min(cue.end, end);
+      // A cue that ends inside an earlier one adds nothing: the earlier one still moved the unit.
+      const closed: number = Math.max(cursor, Math.min(cue.end, end));
       const covered: number = cue.ratio(closed) - cue.ratio(cursor);
       segments.push({
         motion: cue.motion,
@@ -73,38 +75,29 @@ export function prepareFormationCadenceSegments(
     ) => (t: number): Value => traverse(t).reduce(add, start),
   });
 
-  const prefix: (() => IAutoMovieFormationCadenceSegment)[] = [];
+  const prefix: IAutoMovieFormationCadenceSegment[] = [];
   let cursor = 0;
   let motion: string | null = null;
   const prepared = cues.map((cue) => {
-    if (cue.start > cursor) {
-      const gap: IAutoMovieFormationCadenceSegment = {
+    if (cue.start > cursor)
+      prefix.push({
         motion,
         seconds: cue.start - cursor,
         distance: 0,
         turn: 0,
-      };
-      prefix.push(() => ({ ...gap }));
-    }
+      });
     const throughGap = prefix.length;
-    let sample: (t: number) => IAutoMovieFormationCadenceSegment;
-    try {
-      const startRatio = cue.ratio(cue.start);
-      sample = (t) => {
-        const covered = cue.ratio(t) - startRatio;
-        return {
-          motion: cue.motion,
-          seconds: t - cue.start,
-          distance: cue.distance * covered,
-          turn: (cue.turn * covered) / 180,
-        };
+    const startRatio = cue.ratio(cue.start);
+    const sample = (t: number): IAutoMovieFormationCadenceSegment => {
+      const covered = cue.ratio(t) - startRatio;
+      return {
+        motion: cue.motion,
+        seconds: t - cue.start,
+        distance: cue.distance * covered,
+        turn: (cue.turn * covered) / 180,
       };
-      const settled = sample(cue.end);
-      prefix.push(() => ({ ...settled }));
-    } catch (error) {
-      sample = (): never => { throw error; };
-      prefix.push(() => sample(cue.end));
-    }
+    };
+    prefix.push(sample(cue.end));
     cursor = cue.end;
     motion = cue.motion;
     return { ...cue, throughGap, throughCue: prefix.length, sample };
@@ -115,7 +108,7 @@ export function prepareFormationCadenceSegments(
   );
   function select(t: number): {
     complete: number;
-    tail: (() => IAutoMovieFormationCadenceSegment) | undefined;
+    tail: IAutoMovieFormationCadenceSegment | undefined;
   } {
     const end = Math.max(0, t);
     const index = firstIncomplete(end);
@@ -125,20 +118,20 @@ export function prepareFormationCadenceSegments(
       ? next.throughGap
       : (prior?.throughCue ?? 0);
     if (next !== undefined && next.start < end)
-      return { complete, tail: () => next.sample(end) };
+      return { complete, tail: next.sample(end) };
     if (end > (prior?.end ?? 0))
-      return { complete, tail: () => ({
+      return { complete, tail: {
         motion: prior?.motion ?? null,
         seconds: end - (prior?.end ?? 0),
         distance: 0,
         turn: 0,
-      }) };
+      } };
     return { complete, tail: undefined };
   }
   const read = (t: number): IAutoMovieFormationCadenceSegment[] => {
     const { complete, tail } = select(t);
-    const segments = prefix.slice(0, complete).map((read) => read());
-    if (tail !== undefined) segments.push(tail());
+    const segments = prefix.slice(0, complete);
+    if (tail !== undefined) segments.push(tail);
     return segments;
   };
   return Object.assign(read, {
@@ -146,19 +139,13 @@ export function prepareFormationCadenceSegments(
       start: Value,
       add: (value: Value, segment: IAutoMovieFormationCadenceSegment) => Value,
     ) => {
-      const folded: (() => Value)[] = [() => start];
-      for (const read of prefix) {
-        try {
-          const value = add(folded[folded.length - 1]!(), read());
-          folded.push(() => value);
-        } catch (error) {
-          folded.push((): never => { throw error; });
-        }
-      }
+      const folded: Value[] = [start];
+      for (const segment of prefix)
+        folded.push(add(folded[folded.length - 1]!, segment));
       return (t: number): Value => {
         const { complete, tail } = select(t);
-        const value = folded[complete]!();
-        return tail === undefined ? value : add(value, tail());
+        const value = folded[complete]!;
+        return tail === undefined ? value : add(value, tail);
       };
     },
   });

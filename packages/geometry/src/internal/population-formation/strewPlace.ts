@@ -4,6 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { cosBinary64, powBinary64, sinBinary64 } from "../binary64/binary64Operations";
 import { triangulateRegion } from "../planar-region/triangulateRegion";
 import { strewTriangles } from "./strewTriangles";
 
@@ -20,14 +21,14 @@ export function strewPlace(
     const { x, y, z } = over.radii;
     return (draw): IAutoMovieVector3 => {
       // The volume within a radius grows with its cube, and a ball's area evenly with the height.
-      const radius: number = Math.cbrt(draw(RADIUS));
+      const radius: number = powBinary64(draw(RADIUS), 1 / 3);
       const height: number = draw(HEIGHT) * 2 - 1;
       const ring: number = radius * Math.sqrt(1 - height * height);
       const angle: number = draw(ANGLE) * Math.PI * 2;
       return {
-        x: Math.cos(angle) * ring * x,
+        x: cosBinary64(angle) * ring * x,
         y: height * radius * y,
-        z: Math.sin(angle) * ring * z,
+        z: sinBinary64(angle) * ring * z,
       };
     };
   }
@@ -42,9 +43,9 @@ export function strewPlace(
       const radius: number = Math.sqrt(draw(RADIUS)) * over.radius;
       const angle: number = draw(ANGLE) * Math.PI * 2;
       return {
-        x: Math.cos(angle) * radius,
+        x: cosBinary64(angle) * radius,
         y: rise(draw),
-        z: Math.sin(angle) * radius,
+        z: sinBinary64(angle) * radius,
       };
     };
   const plan = (

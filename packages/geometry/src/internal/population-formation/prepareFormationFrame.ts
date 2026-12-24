@@ -6,6 +6,7 @@ import type {
 import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type { IFormationFrame } from "./IFormationFrame";
+import { prepareRotateFormationLocalOffset } from "./prepareRotateFormationLocalOffset";
 
 export function prepareFormationFrame(
   anchor: IAutoMovieVector3,
@@ -14,38 +15,27 @@ export function prepareFormationFrame(
   local: (point: IAutoMovieVector3) => IAutoMovieVector3;
   at: (motion: IAutoMovieFormationMotionState) => IFormationFrame;
 } {
-  const baseRadians: number = (baseFacingDeg * Math.PI) / 180;
-  const baseCosine: number = Math.cos(baseRadians);
-  const baseSine: number = Math.sin(baseRadians);
-  const local = (point: IAutoMovieVector3): IAutoMovieVector3 => {
-    const deltaX: number = point.x - anchor.x;
-    const deltaZ: number = point.z - anchor.z;
-    return {
-      x: deltaX * baseCosine - deltaZ * baseSine,
-      y: point.y,
-      z: deltaX * baseSine + deltaZ * baseCosine,
-    };
-  };
+  const back = prepareRotateFormationLocalOffset(-baseFacingDeg);
+  const local = ({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 =>
+    back({ x: x - anchor.x, y, z: z - anchor.z });
   const at = (motion: IAutoMovieFormationMotionState): IFormationFrame => {
-    const radians: number =
-      ((baseFacingDeg + motion.facingOffsetDeg) * Math.PI) / 180;
-    const cosine: number = Math.cos(radians);
-    const sine: number = Math.sin(radians);
+    const turn = prepareRotateFormationLocalOffset(
+      baseFacingDeg + motion.facingOffsetDeg,
+    );
     const level: IFormationFrame = {
       point: (point): IAutoMovieVector3 => {
-        const localX: number = point.x * motion.spacingScale.lateral;
-        const localZ: number = point.z * motion.spacingScale.depth;
+        const { x, y, z }: IAutoMovieVector3 = turn({
+          x: point.x * motion.spacingScale.lateral,
+          y: point.y,
+          z: point.z * motion.spacingScale.depth,
+        });
         return {
-          x: anchor.x + motion.translation.x + localX * cosine + localZ * sine,
-          y: point.y + motion.translation.y,
-          z: anchor.z + motion.translation.z - localX * sine + localZ * cosine,
+          x: anchor.x + motion.translation.x + x,
+          y: y + motion.translation.y,
+          z: anchor.z + motion.translation.z + z,
         };
       },
-      offset: (offset): IAutoMovieVector3 => ({
-        x: offset.x * cosine + offset.z * sine,
-        y: offset.y,
-        z: -offset.x * sine + offset.z * cosine,
-      }),
+      offset: turn,
     };
     const tilt: IAutoMovieFormationMotionState["tilt"] = motion.tilt;
     if (tilt === undefined) return level;

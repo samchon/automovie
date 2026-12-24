@@ -31,6 +31,7 @@ export function preparePoissonGrid(props: {
   ): boolean;
 } {
   const { min, max, distance } = props;
+  const reach: number = distance * distance;
   const cell: number = distance / Math.SQRT2;
   const columns: number = Math.floor((max.x - min.x) / cell) + 1;
   const rows: number = Math.floor((max.y - min.y) / cell) + 1;
@@ -80,8 +81,11 @@ export function preparePoissonGrid(props: {
         ++i
       ) {
         const other: number = read(j * columns + i);
-        if (other !== 0 && Math.hypot(
-          Math.abs(points[other - 1]!.x - x) + halfX, Math.abs(points[other - 1]!.y - y) + halfY) < distance) return true;
+        if (other === 0) continue;
+        const point: IAutoMovieVector2 = points[other - 1]!;
+        const dx: number = Math.abs(point.x - x) + halfX;
+        const dy: number = Math.abs(point.y - y) + halfY;
+        if (dx * dx + dy * dy < reach) return true;
       }
     return false;
   }

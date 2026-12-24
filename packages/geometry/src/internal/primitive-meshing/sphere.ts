@@ -1,5 +1,6 @@
 import type { IAutoMovieTessellation } from "@automovie/interface";
 
+import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 import { circleDirections } from "./circleDirections";
 
 export function sphere(
@@ -18,8 +19,8 @@ export function sphere(
     const phi: number = (latitude / rings) * Math.PI;
     const sinPhi: number = latitude === 0 || latitude === rings
       ? 0
-      : Math.sin(phi);
-    const cosPhi: number = Math.cos(phi);
+      : sinBinary64(phi);
+    const cosPhi: number = cosBinary64(phi);
     const offset: number = r <= rings / 2 ? bodyHeight / 2 : -bodyHeight / 2;
     for (const [cosine, sine] of directions) {
       const nx: number = sinPhi * cosine;

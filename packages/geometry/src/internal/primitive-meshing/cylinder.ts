@@ -1,5 +1,6 @@
 import type { IAutoMovieTessellation } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { circleDirections } from "./circleDirections";
 
 export function cylinder(
@@ -16,7 +17,7 @@ export function cylinder(
   // the profile line (radiusTop, +h/2) → (radiusBottom, −h/2) has the outward
   // perpendicular (height, radiusBottom − radiusTop) in the (radial, y) plane,
   // which degenerates to the horizontal ring normal at equal radii.
-  const slant: number = Math.hypot(height, radiusBottom - radiusTop);
+  const slant: number = hypotBinary64(height, radiusBottom - radiusTop);
   const nRadial: number = height / slant;
   const nY: number = (radiusBottom - radiusTop) / slant;
   const directions = circleDirections(segments);
