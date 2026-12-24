@@ -22,14 +22,14 @@ When reducing the cost of a suite, keep the assertion that catches each defect.
 
 For each optimization, test the result together with a bound on the work. Include a change that must trigger the work, a case that must skip it and an output that nobody requests. Count through a counting getter or typed reader on an existing input, never by elapsed time.
 
-For sampling over time, require no preparation, no solving and the values of a fresh read at the same instant. Read in every order, such as a late instant first, backward, repeated, shuffled and interleaved between readers, at several frame rates and on both sides of each seam.
+For sampling over time, require no preparation, no solving and the values of a fresh read. Sample in every order, such as a late instant first, shuffled and interleaved between readers, at several frame rates and on both sides of each seam.
 
 ## Suites
 
 Put each suite beside its source as `<owner>.test.ts` or `<owner>.test.tsx`, with `assert` from `node:assert/strict` and the comparison helpers of `@automovie/config`. Assert what a helper returns, because calling it alone cannot fail a test.
 
-Build inputs in memory from typed declarations. Where a Node operation depends on the filesystem, use a temporary folder outside the checkout and remove it. Keep fixtures that several suites of a package share in its `src/internal/test/`. Never put a fixture choice, a counter or another test-only parameter into production code.
+Build inputs in memory from typed declarations. Where an operation needs real files, use a temporary folder outside the checkout and remove it. Keep fixtures that several suites share in the package's `src/internal/test/`. Never put a fixture choice, a counter or another test-only parameter into production code.
 
 Replace a module only at a process or external boundary. Call `vi.mock` and its kin in the test file itself under the name `vi`, because the runner finds these calls in that file's text.
 
-Put full simulations and other heavy cases in a suite with its own config and script, so `pnpm test:unit` leaves them to their CI job. Include every suite and `src/internal/test/` in the no-emit test program, and exclude them from everything the package builds or publishes.
+Put full simulations and other heavy cases in a suite with its own config and script, so `pnpm test:unit` leaves them to their CI job. Type-check every suite and `src/internal/test/` in the no-emit test program, and keep them out of what the package builds.
