@@ -82,6 +82,15 @@ describe("admitFilmDialogue", (): void => {
     assert.deepEqual(doubled.value.map((admitted) => admitted.line.startFrame), [0]);
   });
 
+  test("keeps a line without a sample silent and speaks the others", async (): Promise<void> => {
+    const empty = createDialogueReceiptFixture({ line: "l2", text: "hello", samples: new Float32Array(0), sampleRate: 48_000 });
+    files.set("l2.pcm", empty.pcm).set("l2.json", empty.receiptBytes);
+    const partial = await admit([{ ...line(0), id: "l2", pcm: "l2.pcm", receipt: "l2.json" }, line(12)]);
+    assert.ok(!partial.success);
+    assert.deepEqual(partial.value.map((admitted) => admitted.line.id), ["l1"]);
+    assert.ok(partial.errors.some(({ path, value }) => path === "$input.sound.lines[0].pcm" && value === "empty-data"));
+  });
+
   test("cuts speech at the film's last frame and leaves out a line with an unreadable asset", async (): Promise<void> => {
     const overrun = await admit([line(44)]);
     assert.equal(overrun.success, false);

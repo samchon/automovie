@@ -16,8 +16,8 @@ import { spokenLineSpan } from "./spokenLineSpan";
 /**
  * Decode admitted dialogue at 48 kHz and place each line on the film clock.
  *
- * A line that repeats an id, lacks its files or does not match its receipt is left
- * out, and speech past the final frame is cut there. Each is an error beside the
+ * A line that repeats an id, lacks its files or has a recording that cannot be read
+ * or holds no sample is left out, and speech past the final frame is cut there. Each is an error beside the
  * lines that sound. Warn of each line that names a speaker no actor is bound to
  * while it sounds; a line of an off-screen voice names none.
  */
@@ -105,6 +105,8 @@ export async function admitFilmDialogue(
           line.startFrame / clock.fps,
         ));
     let samples: Float32Array = admitted.audio.samples;
+    // A recording without a sample is told above, and its line stays silent.
+    if (samples.length === 0) continue;
     let endFrame: number = AutoMovieFilmSound.speechEndFrame(
       clock,
       line.startFrame,
