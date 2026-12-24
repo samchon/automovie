@@ -8,7 +8,6 @@ export type * from "./IAutoMovieModelChoice";
 export type * from "./IAutoMovieModelConnection";
 export type * from "./IAutoMovieModelConstraint";
 export type * from "./IAutoMovieModelCoupling";
-export type * from "./IAutoMovieModelCouplingAckermann";
 export type * from "./IAutoMovieModelCouplingLevel";
 export type * from "./IAutoMovieModelCouplingLine";
 export type * from "./IAutoMovieModelCouplingPassing";

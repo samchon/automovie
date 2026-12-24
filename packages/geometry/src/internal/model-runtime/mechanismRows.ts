@@ -32,32 +32,14 @@ export function mechanismRows(
   const { anchor } = layout;
   const leading: IJointTraits | undefined = jointTraits(leader.kind);
   const driven: IJointTraits | undefined = jointTraits(follower.kind);
-  if (!leading || leading.turns !== (spec.type === "ackermann"))
-    throw new RangeError(`A ${spec.type === "ackermann" ? "turning" : "sliding"} leader is required at ${spec.id}`);
+  if (!leading || leading.turns)
+    throw new RangeError(`A sliding leader is required at ${spec.id}`);
   if (!driven || (!driven.turns && spec.type !== "line"))
     throw new RangeError(`A turning follower is required at ${follower.id}`);
   const direction = rotateVector(leader.frame.rotation, leading.way);
   const hinge = rotateVector(follower.frame.rotation, driven.way);
   const pivot = follower.frame.translation;
   switch (spec.type) {
-    case "ackermann": {
-      // PhysX f87feb8a733d VhSteeringFunctions.cpp. Measure signed offset from
-      // the axle centre and eliminate the division by tan at straight ahead.
-      const { wheelbase, offset, ratio, step } = spec;
-      if (ratio <= 0 || wheelbase <= 0 || step <= 0 ||
-        leader.travel === undefined || Math.max(leader.travel, leader.reverse ?? 0) / ratio >= 90)
-        throw new RangeError("Invalid range of the steering joint or axle geometry");
-      return samples(leader, step * ratio).map((value) => {
-        const a = value / ratio * (Math.PI / 180);
-        const dx = wheelbase * Math.cos(a) - offset * Math.sin(a);
-        if (dx <= 0)
-          throw new RangeError("The steering centre would cross a road wheel");
-        return {
-          leader: value,
-          follower: Math.atan2(wheelbase * Math.sin(a), dx) * (180 / Math.PI),
-        };
-      });
-    }
     case "slider-crank": {
       // MuJoCo 8de9b4e4e3 engine_core_smooth.c slidercrank transmission.
       // Rationalize both displacements near zero to preserve small opening steps.

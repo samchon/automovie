@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
 } from "@automovie/interface";
@@ -7,8 +8,10 @@ import type { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/Au
 import { AXLE } from "../vehicle-structures/AXLE";
 import { declareBars } from "../vehicle-structures/declareBars";
 import type { ITransitBusPlan } from "./ITransitBusPlan";
+import { steeredWheelTable } from "./steeredWheelTable";
 
 type Affordance = AutoMovieArchetypeTransitBus.Affordance;
+type Joint = IAutoMovieModelDeclaration.IBind<IAutoMovieModelJoint<Affordance>, never>;
 
 const WHEELS = [
   { axle: "front", side: 1, spin: "frontLeftSpin", steer: "frontLeftWheel" },
@@ -22,14 +25,14 @@ const WHEELS = [
  * about the tyre's middle as the steering wheel asks.
  *
  * @param bus The bus that they carry.
- * @param cab The author's steering ratio.
+ * @param cab The author's steering ratio and the lock of the axle's middle.
  */
 export function declareTransitBusWheels(
   bus: ITransitBusPlan,
-  cab: Pick<AutoMovieArchetypeTransitBus.ICab, "ratio">,
+  cab: Pick<AutoMovieArchetypeTransitBus.ICab, "ratio" | "lock">,
 ): Readonly<{
   parts: readonly IAutoMovieModelElement[];
-  joints: readonly IAutoMovieModelJoint<Affordance>[];
+  joints: readonly Joint[];
 }> {
   const { radius, width, inset } = bus.tyre;
   const { hub } = bus;
@@ -70,7 +73,7 @@ export function declareTransitBusWheels(
       }),
     ),
     joints: WHEELS.flatMap(
-      ({ axle, side, spin, steer }): IAutoMovieModelJoint<Affordance>[] => {
+      ({ axle, side, spin, steer }): Joint[] => {
         const centre = {
           part: null,
           offset: { x: side * pivot, y: radius, z: stations[axle] },
@@ -92,13 +95,14 @@ export function declareTransitBusWheels(
                   carries: [],
                   rides: null,
                   follows: {
-                    type: "ackermann" as const,
-                    id: "wheel",
-                    ratio: cab.ratio,
-                    wheelbase,
-                    offset: side * pivot,
-                    // Mean road-wheel angle between two rows of the table, degrees.
-                    step: 1,
+                    type: "table" as const,
+                    id: "wheel" as const,
+                    table: steeredWheelTable<never>({
+                      lock: cab.lock * cab.ratio,
+                      ratio: cab.ratio,
+                      wheelbase,
+                      offset: side * pivot,
+                    }),
                   },
                 },
               ]),

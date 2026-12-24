@@ -1390,13 +1390,18 @@ test("a mesh read preserves triangle order and rotates normals independently of 
   assert.deepEqual(again.value.mesh.indices, b.indices);
 });
 
-test("road wheels steer about one centre and a reversible wheel uses the same prepared table", (): void => {
+test("two followers of one table's leader agree and a reversible one uses the same prepared table", (): void => {
+  // Two wheels a metre to either side of an axle turn about one centre on another 3 m behind it.
+  const table = (offset: number) => Array.from({ length: 71 }, (_, i) => {
+    const mean = (i - 35) * Math.PI / 180;
+    return { leader: 10 * (i - 35), follower: Math.atan(Math.tan(mean) / (1 - offset / 3 * Math.tan(mean))) * 180 / Math.PI };
+  });
   const record = compile({ ...panel, joints: [
     { id: "outer", kind: "wheel", at: { part: null }, carries: [],
-      follows: { type: "ackermann", id: "wheel", ratio: 10, wheelbase: 3, offset: -1, step: 1 } },
+      follows: { type: "table", id: "wheel", table: table(-1) } },
     { id: "wheel", kind: "wheel", at: { part: null }, carries: [], travel: 350 },
     { id: "inner", kind: "wheel", at: { part: null }, carries: ["leaf"],
-      follows: { type: "ackermann", id: "wheel", ratio: 10, wheelbase: 3, offset: 1, step: 1, reversible: true } },
+      follows: { type: "table", id: "wheel", table: table(1), reversible: true } },
   ] });
   const reader = modelReader(record, { tables: ["state"], sites: [] });
   const result = reader.read({ type: "state", state: { wheel: [300] } });

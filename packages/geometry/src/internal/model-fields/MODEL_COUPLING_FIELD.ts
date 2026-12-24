@@ -29,13 +29,6 @@ export const MODEL_COUPLING_FIELD: ModelField.IUnion<IAutoMovieModelCoupling> = 
       rod: MODEL_PLACE.metres,
       step: MODEL_PLACE.degrees,
     },
-    ackermann: {
-      ...COUPLING,
-      ratio: MODEL_PLACE.ratio,
-      wheelbase: MODEL_PLACE.metres,
-      offset: MODEL_PLACE.metres,
-      step: MODEL_PLACE.degrees,
-    },
     level: {
       ...COUPLING,
       point: MODEL_ANCHOR_FIELD,
