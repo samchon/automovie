@@ -7,38 +7,22 @@ description: Publishes production command results atomically and releases leases
 
 ## Publish a result
 
-Stage every file in a private sibling of the destination and commit with one rename.
+Stage every file in a private sibling of the destination and commit with one rename. Refuse a destination that changed since staging and a linked parent, and compare names after NFC normalization and case folding. On failure remove only this invocation's stage.
 
-- Create each staged file exclusively.
-- Resolve the destination before staging and again before the rename. Refuse if it changed.
-- Resolve parents through real paths and refuse linked or non-directory parents.
-- Compare names after NFC normalization and case folding.
-- On failure remove only this invocation's stage.
-
-Publish a file that must be new by hard-linking its closed stage to the destination, then unlink the stage.
-
-Claim an output shared between runs with a ticket that names the owning process. Reclaim it only when the operating system reports that the owner has exited. Bound the retries against a concurrent claimant.
-
-To replace an earlier result, keep it until the new result and its report are both installed. Restore it if the report cannot be installed.
+Claim an output shared between runs with a ticket that names the owning process, and reclaim it only when that process has exited. Keep an earlier result until the new result and its report are both installed.
 
 ## Interrupt and release
 
-Turn the first SIGINT or SIGTERM into an abort. Leave a repeated signal to Node's default termination. Check the signal between phases after letting pending signal callbacks run. Remove the handlers when the command ends.
+Turn the first SIGINT or SIGTERM into an abort, and leave a repeated signal to Node's default termination. The commit ends cancellation, so a later signal or cleanup failure leaves the delivery published.
 
-The commit ends cancellation. A later signal or cleanup failure leaves the delivery published. Report the cleanup failure with the result.
-
-Release each lease before returning, on success and on failure. Close a browser before the server of its page. Release an output's ticket after the last file change on that output. When the operation and its cleanup both fail, report both, with the operation's failure as the cause. Print the outcome only after release.
+Release each lease on every exit path, a browser before the server of its page, and print the outcome only after release. When the operation and its cleanup both fail, report both, with the operation's failure as the cause.
 
 ## Drive a child process
 
-Serialize the input before spawning, so a serialization failure leaves no child.
-
-Resolve a streamed write only after its callback and any required drain. Ignore stdin errors after an early exit. Report the exit status with a bounded tail of the log.
-
-When a consumer of the child's output fails, stop the child and reject with that failure after it closes. On abort or timeout, destroy stdin, stop the child and wait for it to close. Destroy its output pipes too if it can start processes: a descendant that inherited a pipe delays the close event.
+When a consumer of the child's output fails, stop the child and reject with that failure after it closes. On abort, destroy its output pipes too if it can start processes: a descendant that inherited a pipe delays the close event. Report the exit status with a bounded tail of the log.
 
 ## Verify
 
-Cover each exit path: a call aborted before it starts, cancellation after a partial write, concurrent publications, linked parents and name collisions. For a child process, cover success, a failing status, abort without a hang, an exit during a write and a failed output consumer. In unit tests, run `process.execPath` with a short inline script in place of the encoder.
+Cover each exit path: abort before the start, cancellation after a partial write, concurrent publications, linked parents, name collisions, a failing child, an exit during a write and a failed output consumer.
 
 The CI jobs run on Linux. After changing renames, links, path comparison or process termination, also run the affected unit tests on Windows, or report Windows as unverified. Create directory links there as junctions. Emit a signal's event instead of sending the signal, because `process.kill` terminates a Windows process without running its handlers.
