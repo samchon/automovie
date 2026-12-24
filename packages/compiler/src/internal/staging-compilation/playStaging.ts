@@ -18,6 +18,7 @@ import { playLeg } from "./playLeg";
 import { playLegs } from "./playLegs";
 import { playMovement } from "./playMovement";
 import { tellMissed } from "./tellMissed";
+import { untestedReport } from "./untestedReport";
 import { writeMovement } from "./writeMovement";
 
 /**
@@ -25,11 +26,11 @@ import { writeMovement } from "./writeMovement";
  *
  * The movement is judged once, as a whole, so the report speaks of what is played.
  *
- * A motion that could be written is played, also with a fault in it, and the fault is told. A
- * failure names what could not be played, and its caller leaves that out. What the staging would
- * be without its corrections is only told in the report, so nothing is left out for it.
+ * Whatever a part of the work cannot do is told and left out where it stands, so a staging with seconds
+ * and an order has a motion. A judgement that finds no answer is told beside the motion, whose report then
+ * says that nobody looked at it.
  *
- * @param read Reads the staging with what is decided, without what is left out of it.
+ * @param read Reads the staging with what is decided.
  * @returns The motion with its findings at their places in the declaration. Beside a failure stands
  *   the reading in whose places its errors speak, or `null` without one.
  */
@@ -58,7 +59,7 @@ export function playStaging(
   if (!legs.success) return legs;
   const { played, motion } = legs.value;
   const timed: ITimed = { ...legs.value.timed, passes };
-  const { staging, schedule, reads } = timed;
+  const { staging, schedule } = timed;
   findings.push(...measureStruts(timed, played.movement));
 
   const bare: ReturnType<typeof writeLaid> = writeLaid(timed, played.movement);
@@ -81,12 +82,18 @@ export function playStaging(
       ...played.assumed,
     ],
   });
-  if (!report.success) return { ...report, value: { staging, reads } };
-  findings.push(...tellMissed({ staging, report: report.value }));
+  findings.push(
+    ...(report.success
+      ? tellMissed({ staging, report: report.value })
+      : report.errors),
+  );
   return {
     success: true,
     value: {
-      compilation: { motion, report: report.value },
+      compilation: {
+        motion,
+        report: report.success ? report.value : untestedReport(staging, motion),
+      },
       timed: { staging, schedule },
       findings: [
         ...legs.value.findings,

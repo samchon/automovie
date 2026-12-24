@@ -14,13 +14,10 @@ import { AutoMovieKinematicsStagingReading } from "@automovie/kinematics";
 import type { IDrawn } from "./IDrawn";
 import type { ILegRead } from "./ILegRead";
 import type { IPasses } from "./IPasses";
-import { addressKey } from "./addressKey";
 import { continueStaging } from "./continueStaging";
 import { distinctFindings } from "./distinctFindings";
-import { failedStatements } from "./failedStatements";
 import { findingsOf } from "./findingsOf";
 import { locateFindings } from "./locateFindings";
-import { muteStatement } from "./muteStatement";
 import { playStaging } from "./playStaging";
 import { readDeclaration } from "./readDeclaration";
 import { standStaging } from "./standStaging";
@@ -28,13 +25,12 @@ import { standStaging } from "./standStaging";
 /**
  * Compile one staging: read it, and play as much of it as can be played.
  *
- * When it cannot be played whole, the statements that stand in the way are left out, and it is
- * tried again. Each time one goes at least, so the work ends, at the latest with bodies that stand
- * where they begin. So whatever is declared, a staging that can be read has a motion. Everything
- * that was left out or went otherwise than declared is told at its place beside it.
+ * It is played once. What cannot be played is left out where it stands, and everything else goes on.
+ * Where nothing at all comes out, the bodies stand where they begin. So whatever is declared, a staging
+ * that can be read has a motion. Everything that was left out or went otherwise than declared is told at
+ * its place beside it.
  *
- * What is decided while it is played is read into it, so each reading has numbers of its own. What
- * was left out once is left out of each of them.
+ * What is decided while it is played is read into it, so each reading has numbers of its own.
  */
 export function compileStaging(props: {
   readonly passes: IPasses;
@@ -53,35 +49,27 @@ export function compileStaging(props: {
     continues,
   );
   const { id } = whole.staging;
-  const told: IPasses.IFinding[] = [...findingsOf(declared)];
-
-  /** Statements that are left out because the staging could not be played with them, by `addressKey`. */
-  const failed: Set<string> = new Set();
-  /** Those without which a reading that failed can be made. */
-  let unread: readonly string[] = [];
-  for (;;) {
-    const played: ReturnType<typeof playStaging> = playStaging(passes, readLeg);
-    if (played.success)
-      return answer([...told, ...played.value.findings], played.value);
-    const staging: IAutoMovieResolvedStaging = played.value?.staging ??
-      playable(whole);
-    // A reading leads its findings to the declaration itself.
-    told.push(
-      ...(played.value === null ? findingsOf(played) : declare(staging, findingsOf(played))),
-    );
-    const more: readonly string[] = played.value === null
-      ? unread
-      : failedStatements(staging, played.errors);
-    more.forEach((name) => failed.add(name));
-    if (more.length > 0) continue;
-    const drawn: IDrawn = standStaging(passes, staging);
+  const played: ReturnType<typeof playStaging> = playStaging(passes, readLeg);
+  if (played.success)
     return answer(
-      [...told, ...declare(staging, drawn.findings)],
-      drawn,
+      [...findingsOf(declared), ...played.value.findings],
+      played.value,
     );
-  }
+  const last: IAutoMovieResolvedStaging = played.value?.staging ?? whole;
+  const drawn: IDrawn = standStaging(passes, last);
+  return answer(
+    [
+      ...findingsOf(declared),
+      // A reading leads its findings to the declaration itself.
+      ...(played.value === null
+        ? findingsOf(played)
+        : declare(last, findingsOf(played))),
+      ...declare(last, drawn.findings),
+    ],
+    drawn,
+  );
 
-  /** Read the staging with what is decided, without what is left out. */
+  /** Read the staging with what is decided. */
   function readLeg(
     decided: readonly IAutoMovieResolvedDecision[],
   ): IAutoMovieStagingResult<ILegRead, ILegRead | null> {
@@ -93,12 +81,11 @@ export function compileStaging(props: {
             rigs,
             decided,
           });
-    if (again.value === null) {
-      unread = failedStatements(playable(whole), []);
+    if (again.value === null)
       return { success: false, value: null, errors: findingsOf(again) };
-    }
-    const staging: IAutoMovieResolvedStaging = playable(
-      continueStaging(again.value, continues),
+    const staging: IAutoMovieResolvedStaging = continueStaging(
+      again.value,
+      continues,
     );
     const reads: IAutoMovieStagingResult<IAutoMovieResolvedReads> =
       staging === declared.value!.staging
@@ -112,26 +99,11 @@ export function compileStaging(props: {
       ...findingsOf(again),
       ...declare(staging, findingsOf(reads)),
     ];
-    if (!reads.success) {
-      unread = failedStatements(staging, reads.errors);
-      return { success: false, value: null, errors };
-    }
+    if (!reads.success) return { success: false, value: null, errors };
     const value: ILegRead = { staging, reads: reads.value };
     return errors.length === 0
       ? { success: true, value }
       : { success: false, value, errors };
-  }
-
-  function playable(
-    staging: IAutoMovieResolvedStaging,
-  ): IAutoMovieResolvedStaging {
-    if (failed.size === 0) return staging;
-    return {
-      ...staging,
-      statements: staging.statements.map(
-        (one) => (failed.has(addressKey(one.address)) ? muteStatement(one) : one),
-      ),
-    };
   }
 }
 
