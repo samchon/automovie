@@ -1,9 +1,12 @@
 import type {
+  AutoMovieVector3Tuple,
   IAutoMovieContourLoft64,
   IAutoMovieCubicBezierCurve64,
   IAutoMovieRecoveryTensorFamiliesInput,
   IAutoMovieRecoveryTensorFamily,
 } from "@automovie/interface";
+
+import { matchesRecoveryPoint } from "../curve-conversion/matchesRecoveryPoint";
 
 /**
  * Tell why a tensor family cannot take over its declared contour groups, or
@@ -108,12 +111,10 @@ export function checkRecoveryTensorFamily(
       for (const [k, id] of ids.entries()) {
         const point: (typeof family.geometry.controls)[number] | undefined =
           family.geometry.controls[id];
-        const saved: readonly number[] = curve.spans[span]![k]!;
+        const saved: Readonly<AutoMovieVector3Tuple> = curve.spans[span]![k]!;
         if (
           point === undefined ||
-          saved[0]! * 0.001 !== point.x ||
-          saved[1]! * 0.001 !== point.y ||
-          saved[2]! * 0.001 !== point.z
+          !matchesRecoveryPoint(saved, point)
         )
           return "Tensor endpoint coefficients do not share the published curve's forward unit authority";
       }

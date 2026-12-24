@@ -7,6 +7,7 @@ import type {
   IAutoMovieRecoveryRefusal,
 } from "@automovie/interface";
 
+import { matchesRecoveryPoint } from "../curve-conversion/matchesRecoveryPoint";
 import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
 import { readRecoveryRefusal } from "../operation-results/readRecoveryRefusal";
 
@@ -216,9 +217,7 @@ export function realizeRecoveryAnalyticDomains(
           if (
             owner.controlIds[k]! < 0 ||
             !point ||
-            saved[k]![0]! * 0.001 !== point.x ||
-            saved[k]![1]! * 0.001 !== point.y ||
-            saved[k]![2]! * 0.001 !== point.z
+            !matchesRecoveryPoint(saved[k]!, point)
           )
             throw new RecoveryRefusal(
               "conflict",

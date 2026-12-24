@@ -13,6 +13,7 @@ import type {
   IAutoMovieRecoveryEventDomainCompilation,
 } from "@automovie/interface";
 
+import { metresOfRecoveryPoint } from "../curve-conversion/metresOfRecoveryPoint";
 import {
   computeRecoveryEventCurveKnots,
 } from "../event-curves/computeRecoveryEventCurveKnots";
@@ -117,11 +118,7 @@ export function compileRecoveryEventDomain(
   let maximumConstructedSharedEndpointDifferenceMm: number = 0;
   function add(p: Readonly<AutoMovieVector3Tuple>): number {
     const id: number = recipe.controls.length;
-    recipe.controls.push({
-      x: p[0] * 0.001,
-      y: p[1] * 0.001,
-      z: p[2] * 0.001,
-    });
+    recipe.controls.push(metresOfRecoveryPoint(p));
     return id;
   }
   function mix(

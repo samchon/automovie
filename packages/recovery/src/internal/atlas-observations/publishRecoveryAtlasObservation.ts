@@ -13,6 +13,7 @@ import type {
   IAutoMovieRecoveryScalarIntervalsSelection,
 } from "@automovie/interface";
 
+import { metresOfRecoveryPoint } from "../curve-conversion/metresOfRecoveryPoint";
 import { assembleRecoveryChart } from "../chart-fitting/assembleRecoveryChart";
 import { assembleRecoveryChartBatch } from "../chart-fitting/assembleRecoveryChartBatch";
 import type { IRecoveryPreparedChartBatchItem } from "./IRecoveryPreparedChartBatchItem";
@@ -152,11 +153,7 @@ export function publishRecoveryAtlasObservation(
     });
     const offset: number = controls.length;
     for (const point of fit.controlsMm)
-      controls.push({
-        x: point[0] * 0.001,
-        y: point[1] * 0.001,
-        z: point[2] * 0.001,
-      });
+      controls.push(metresOfRecoveryPoint(point));
     for (const patch of fit.patches)
       patches.push({
         id: patch.id,
@@ -268,11 +265,7 @@ export function publishRecoveryAtlasObservation(
     controls.length = 0;
     patches.length = 0;
     for (const point of merged.controlsMm)
-      controls.push({
-        x: point[0] * 0.001,
-        y: point[1] * 0.001,
-        z: point[2] * 0.001,
-      });
+      controls.push(metresOfRecoveryPoint(point));
     for (const patch of merged.patches) patches.push(patch);
     assembled = {
       diagnostics: merged.diagnostics,

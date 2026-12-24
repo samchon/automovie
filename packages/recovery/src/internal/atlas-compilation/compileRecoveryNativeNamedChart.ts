@@ -13,6 +13,7 @@ import type {
   IAutoMovieRecoveryNativeEndpoint,
 } from "@automovie/interface";
 
+import { metresOfRecoveryPoint } from "../curve-conversion/metresOfRecoveryPoint";
 import { findRecoveryComponentRoot } from "../connectivity/findRecoveryComponentRoot";
 import { joinRecoveryComponents } from "../connectivity/joinRecoveryComponents";
 import {
@@ -88,11 +89,7 @@ export function compileRecoveryNativeNamedChart(
   }
   function add(point: Readonly<AutoMovieVector3Tuple>): number {
     const id: number = recipe.controls.length;
-    recipe.controls.push({
-      x: point[0] * 0.001,
-      y: point[1] * 0.001,
-      z: point[2] * 0.001,
-    });
+    recipe.controls.push(metresOfRecoveryPoint(point));
     parent.push(id);
     rank.push(0);
     return id;
