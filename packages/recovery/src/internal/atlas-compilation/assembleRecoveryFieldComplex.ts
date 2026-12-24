@@ -1,3 +1,4 @@
+import { AutoMovieGeometryDisjointSetOperations } from "@automovie/geometry";
 import type {
   AutoMovieRecoveryRefusalCode,
   AutoMovieVector3Tuple,
@@ -13,8 +14,6 @@ import type {
   IAutoMovieRecoveryUnsupportedDomain,
 } from "@automovie/interface";
 
-import { findRecoveryComponentRoot } from "../connectivity/findRecoveryComponentRoot";
-import { joinRecoveryComponents } from "../connectivity/joinRecoveryComponents";
 import {
   readRecoveryFullParentControls,
 } from "../event-curves/readRecoveryFullParentControls";
@@ -22,6 +21,9 @@ import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
 import { readRecoveryRefusal } from "../operation-results/readRecoveryRefusal";
 import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
 import { compileRecoveryNativeNamedChart } from "./compileRecoveryNativeNamedChart";
+
+const findDisjointSet = AutoMovieGeometryDisjointSetOperations.findDisjointSet;
+const joinDisjointSet = AutoMovieGeometryDisjointSetOperations.joinDisjointSet;
 
 /**
  * Assemble named native Coons charts into connected coefficient components.
@@ -289,8 +291,7 @@ export function assembleRecoveryFieldComplex(
       );
     }
   const controls: Point[] = [],
-    parent: number[] = [],
-    rank: number[] = [];
+    parent: number[] = [];
   const boundaryOwners: Map<string, number[]> = new Map(),
     sharedEndpoints: Map<string, number> = new Map();
 
@@ -304,7 +305,7 @@ export function assembleRecoveryFieldComplex(
       throw new Error(
         "Distinct constructed coefficients cannot share one index",
       );
-    joinRecoveryComponents(parent, rank, a, b);
+    joinDisjointSet(parent, a, b);
   }
   let patchCount: number = 0;
   for (const candidate of candidates) {
@@ -319,7 +320,6 @@ export function assembleRecoveryFieldComplex(
       const id: number = controls.length;
       controls.push(point);
       parent.push(id);
-      rank.push(0);
       return id;
     });
     for (const boundary of recipe.boundaryAuthorities!) {
@@ -342,7 +342,7 @@ export function assembleRecoveryFieldComplex(
   const finalControls: Point[] = [],
     rootIds: Map<number, number> = new Map();
   function finalId(id: number): number {
-    const root: number = findRecoveryComponentRoot(parent, id);
+    const root: number = findDisjointSet(parent, id);
     let result: number | undefined = rootIds.get(root);
     if (result === undefined) {
       result = finalControls.length;

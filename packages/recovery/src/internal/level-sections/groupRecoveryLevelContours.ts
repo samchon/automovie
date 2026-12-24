@@ -1,10 +1,13 @@
+import { AutoMovieGeometryDisjointSetOperations } from "@automovie/geometry";
 import type { IAutoMovieRecoveryIndexedMesh } from "@automovie/interface";
 
-import { findRecoveryComponentRoot } from "../connectivity/findRecoveryComponentRoot";
-import { joinRecoveryComponents } from "../connectivity/joinRecoveryComponents";
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import type { IRecoveryLevelContour } from "./IRecoveryLevelContour";
 import type { IRecoveryLevelGroup } from "./IRecoveryLevelGroup";
+
+const createDisjointSet = AutoMovieGeometryDisjointSetOperations.createDisjointSet;
+const findDisjointSet = AutoMovieGeometryDisjointSetOperations.findDisjointSet;
+const joinDisjointSet = AutoMovieGeometryDisjointSetOperations.joinDisjointSet;
 
 /**
  * Find which curves below a height continue in which curves above it.
@@ -28,13 +31,12 @@ export function groupRecoveryLevelContours(
 ): IRecoveryLevelGroup[] {
   const lines: readonly IRecoveryLevelContour[] = [...below, ...above, ...borders];
   const size: number = lines.length + flat.length;
-  const parent: Int32Array = Int32Array.from({ length: size }, (_: unknown, i: number): number => i);
-  const rank: Uint8Array = new Uint8Array(size);
+  const parent: number[] = createDisjointSet(size);
   const owners: Map<number, number> = new Map();
   function claim(node: number, item: number): void {
     const owner: number | undefined = owners.get(node);
     if (owner === undefined) owners.set(node, item);
-    else joinRecoveryComponents(parent, rank, item, owner);
+    else joinDisjointSet(parent, item, owner);
   }
   lines.forEach((contour: IRecoveryLevelContour, item: number): void => {
     for (const node of contour.nodes) claim(node, item);
@@ -45,7 +47,7 @@ export function groupRecoveryLevelContours(
   });
   const groups: Map<number, IRecoveryLevelGroup> = new Map();
   for (let item: number = 0; item < size; item++) {
-    const root: number = findRecoveryComponentRoot(parent, item);
+    const root: number = findDisjointSet(parent, item);
     let group: IRecoveryLevelGroup | undefined = groups.get(root);
     if (group === undefined) {
       group = { below: [], above: [], faces: [], borders: [], kind: "change" };

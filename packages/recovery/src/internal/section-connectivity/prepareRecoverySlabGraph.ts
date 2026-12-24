@@ -1,3 +1,4 @@
+import { AutoMovieGeometryDisjointSetOperations } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoverySlabConnectivityGroup,
@@ -5,10 +6,12 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { findRecoveryComponentRoot } from "../connectivity/findRecoveryComponentRoot";
-import { joinRecoveryComponents } from "../connectivity/joinRecoveryComponents";
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
+
+const createDisjointSet = AutoMovieGeometryDisjointSetOperations.createDisjointSet;
+const findDisjointSet = AutoMovieGeometryDisjointSetOperations.findDisjointSet;
+const joinDisjointSet = AutoMovieGeometryDisjointSetOperations.joinDisjointSet;
 
 /**
  * Prepares millimetre heights for repeated open-slab queries.
@@ -56,8 +59,8 @@ export function prepareRecoverySlabGraph(
         "An upper slab plane strictly above its lower plane.", "Increasing slab bounds are required",
         "Order the physical slab bounds in millimetres.");
     const capacity: number = input.candidates?.length ?? count;
-    const parent: Int32Array = new Int32Array(capacity).fill(-1);
-    const rank: Uint8Array = new Uint8Array(capacity);
+    const parent: number[] = createDisjointSet(capacity);
+    // Where each face that enters the slab stands among the candidates.
     const slots: Map<number, number> = new Map();
     const edgeOwner: Map<number, IPrepareEdgeOwnerEntry> = new Map();
     const vertexOwner: Map<number, number> = new Map();
@@ -72,14 +75,13 @@ export function prepareRecoverySlabGraph(
           "Slab candidates must be increasing original face addresses",
           "Use unique source face addresses in increasing order.");
       previous = face;
-      slots.set(face, ti);
       const triangle: [number, number, number] = source.triangles[face]!;
       const h: number[] = triangle.map(
         (i: number): number => source.heights[i]!,
       );
       if (Math.max(...h) <= input.beforeMm || Math.min(...h) >= input.afterMm)
         continue;
-      parent[ti] = ti;
+      slots.set(face, ti);
       if (
         new Set(triangle.map((i: number): number => source.canon[i]!))
           .size !== 3
@@ -90,7 +92,7 @@ export function prepareRecoverySlabGraph(
         if (h[k]! > input.beforeMm && h[k]! < input.afterMm) {
           const priorVertex: number | undefined = vertexOwner.get(vertex);
           if (priorVertex === undefined) vertexOwner.set(vertex, ti);
-          else joinRecoveryComponents(parent, rank, ti, priorVertex);
+          else joinDisjointSet(parent, ti, priorVertex);
         }
         if (
           Math.max(h[k]!, h[(k + 1) % 3]!) <= input.beforeMm ||
@@ -103,7 +105,7 @@ export function prepareRecoverySlabGraph(
         const prior: IPreparePrior | undefined = edgeOwner.get(key);
         if (prior === undefined) edgeOwner.set(key, { triangle: ti, count: 1 });
         else {
-          joinRecoveryComponents(parent, rank, ti, prior.triangle);
+          joinDisjointSet(parent, ti, prior.triangle);
           prior.count++;
           if (prior.count > 2) invalid.add(ti);
         }
@@ -122,8 +124,7 @@ export function prepareRecoverySlabGraph(
             "Slab boundary support contains an invalid source face",
             "Reference a face from the registered source chart.");
         const slot: number | undefined = slots.get(triangle);
-        if (slot !== undefined && parent[slot] !== -1)
-          result.add(findRecoveryComponentRoot(parent, slot));
+        if (slot !== undefined) result.add(findDisjointSet(parent, slot));
       }
       return { success: true, value: result };
     }
@@ -203,7 +204,7 @@ export function prepareRecoverySlabGraph(
     }
     for (const triangle of invalid) {
       const group: IAutoMovieRecoverySlabConnectivityGroup = ensure(
-        findRecoveryComponentRoot(parent, triangle),
+        findDisjointSet(parent, triangle),
       );
       group.supported = false;
       group.reason =
@@ -211,17 +212,16 @@ export function prepareRecoverySlabGraph(
     }
     // A component born and lost inside this slab has no saved boundary loops.
     // Retain its omission instead of silently deleting it from the observation.
-    for (let ti: number = 0; ti < capacity; ti++)
-      if (parent[ti] !== -1) {
-        const group: IAutoMovieRecoverySlabConnectivityGroup = ensure(
-          findRecoveryComponentRoot(parent, ti),
-        );
-        if (group.before.length === 0 && group.after.length === 0) {
-          group.supported = false;
-          group.reason ??=
-            "Active source component has no represented slab boundary";
-        }
+    for (const slot of slots.values()) {
+      const group: IAutoMovieRecoverySlabConnectivityGroup = ensure(
+        findDisjointSet(parent, slot),
+      );
+      if (group.before.length === 0 && group.after.length === 0) {
+        group.supported = false;
+        group.reason ??=
+          "Active source component has no represented slab boundary";
       }
+    }
     return { success: true, value: [...groups.values()] };
   }
   return { success: true, value: query };

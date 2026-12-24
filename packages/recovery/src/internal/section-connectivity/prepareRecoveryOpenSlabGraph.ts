@@ -1,3 +1,4 @@
+import { AutoMovieGeometryDisjointSetOperations } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryOpenArcIncidence,
@@ -5,13 +6,15 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { findRecoveryComponentRoot } from "../connectivity/findRecoveryComponentRoot";
-import { joinRecoveryComponents } from "../connectivity/joinRecoveryComponents";
 import { classifyRecoveryVertexLink } from "../mesh-topology/classifyRecoveryVertexLink";
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import { linkRecoveryTriangle } from "../mesh-topology/linkRecoveryTriangle";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { prepareRecoverySlabGraph } from "./prepareRecoverySlabGraph";
+
+const createDisjointSet = AutoMovieGeometryDisjointSetOperations.createDisjointSet;
+const findDisjointSet = AutoMovieGeometryDisjointSetOperations.findDisjointSet;
+const joinDisjointSet = AutoMovieGeometryDisjointSetOperations.joinDisjointSet;
 
 /**
  * Prepares open-slab incidence queries over borrowed millimetre arrays.
@@ -198,11 +201,7 @@ export function prepareRecoveryOpenSlabGraph(
     }
     // Where an edge meets a cut in a vertex of its own, that vertex.
     const landings: Map<string, number> = new Map();
-    const parent: Int32Array = Int32Array.from(
-      active,
-      (_: number, i: number): number => i,
-    );
-    const rank: Uint8Array = new Uint8Array(active.length);
+    const parent: number[] = createDisjointSet(active.length);
     const vertexOwner: Map<number, number> = new Map();
     const nodes: [string, string][] = [];
     const contacts: Map<string, number[]> = new Map();
@@ -216,7 +215,7 @@ export function prepareRecoveryOpenSlabGraph(
           pair.push(`v:${vertex}`);
           const prior: number | undefined = vertexOwner.get(vertex);
           if (prior === undefined) vertexOwner.set(vertex, slot);
-          else joinRecoveryComponents(parent, rank, slot, prior);
+          else joinDisjointSet(parent, slot, prior);
         } else {
           const side: "before" | "after" =
             h <= input.beforeMm ? "before" : "after";
@@ -236,7 +235,7 @@ export function prepareRecoveryOpenSlabGraph(
     const components: IPrepareComponent[] = [];
     const ordinal: Map<number, number> = new Map();
     for (let slot: number = 0; slot < active.length; slot++) {
-      const r: number = findRecoveryComponentRoot(parent, slot);
+      const r: number = findDisjointSet(parent, slot);
       if (!ordinal.has(r)) {
         ordinal.set(r, components.length);
         components.push({
@@ -261,7 +260,7 @@ export function prepareRecoveryOpenSlabGraph(
     }
     for (const end of ends) {
       const component: (typeof components)[number] =
-        components[ordinal.get(findRecoveryComponentRoot(parent, end.slot))!]!;
+        components[ordinal.get(findDisjointSet(parent, end.slot))!]!;
       component[end.side]++;
       component.landing[end.side] = landings.get(`${end.side}:${end.slot}`);
     }
@@ -312,7 +311,7 @@ export function prepareRecoveryOpenSlabGraph(
       const own: number[] = slots.filter((slot: number): boolean => faces.has(boundary[active[slot]!]!.face));
       const found: Set<number> = new Set(
         (own.length > 0 ? own : slots).map(
-          (slot: number): number => ordinal.get(findRecoveryComponentRoot(parent, slot))!,
+          (slot: number): number => ordinal.get(findDisjointSet(parent, slot))!,
         ),
       );
       return found.size === 1 ? found.values().next().value : undefined;

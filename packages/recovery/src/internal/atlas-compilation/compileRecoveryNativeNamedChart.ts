@@ -1,3 +1,4 @@
+import { AutoMovieGeometryDisjointSetOperations } from "@automovie/geometry";
 import type {
   AutoMovieCubicBezierControls3,
   AutoMovieVector3Tuple,
@@ -14,8 +15,6 @@ import type {
 } from "@automovie/interface";
 
 import { metresOfRecoveryPoint } from "../curve-conversion/metresOfRecoveryPoint";
-import { findRecoveryComponentRoot } from "../connectivity/findRecoveryComponentRoot";
-import { joinRecoveryComponents } from "../connectivity/joinRecoveryComponents";
 import {
   readRecoveryFullParentControls,
 } from "../event-curves/readRecoveryFullParentControls";
@@ -23,6 +22,10 @@ import { sameRecoveryCurvePoint } from "../event-curves/sameRecoveryCurvePoint";
 import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
 import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";
 import { compileRecoveryEventDomain } from "./compileRecoveryEventDomain";
+
+const createDisjointSet = AutoMovieGeometryDisjointSetOperations.createDisjointSet;
+const findDisjointSet = AutoMovieGeometryDisjointSetOperations.findDisjointSet;
+const joinDisjointSet = AutoMovieGeometryDisjointSetOperations.joinDisjointSet;
 
 /**
  * Compile one named chart while retaining its complete native boundary
@@ -42,13 +45,7 @@ export function compileRecoveryNativeNamedChart(
     );
   if (!result.complete) return result;
   const recipe: IAutoMovieBicubicAtlasGeometry = result.recipe;
-  const parent: number[] = recipe.controls.map(
-    (
-      _: IAutoMovieBicubicAtlasGeometry["controls"][number],
-      i: number,
-    ): number => i,
-  );
-  const rank: number[] = recipe.controls.map((): number => 0);
+  const parent: number[] = createDisjointSet(recipe.controls.length);
   const parents: Map<string, AutoMovieCubicBezierControls3> = new Map();
   for (const arc of [
     input.chart.bottom,
@@ -85,13 +82,12 @@ export function compileRecoveryNativeNamedChart(
         "conflict",
         "Native endpoint values differ from their declared chart corner",
       );
-    joinRecoveryComponents(parent, rank, a, b);
+    joinDisjointSet(parent, a, b);
   }
   function add(point: Readonly<AutoMovieVector3Tuple>): number {
     const id: number = recipe.controls.length;
     recipe.controls.push(metresOfRecoveryPoint(point));
     parent.push(id);
-    rank.push(0);
     return id;
   }
   function native(
@@ -226,7 +222,7 @@ export function compileRecoveryNativeNamedChart(
   const compact: Map<number, number> = new Map(),
     controls: IAutoMovieBicubicAtlasGeometry["controls"] = [];
   function id(value: number): number {
-    const root: number = findRecoveryComponentRoot(parent, value);
+    const root: number = findDisjointSet(parent, value);
     if (!compact.has(root)) {
       compact.set(root, controls.length);
       controls.push(recipe.controls[root]!);

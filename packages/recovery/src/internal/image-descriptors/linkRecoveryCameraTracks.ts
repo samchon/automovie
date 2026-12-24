@@ -1,3 +1,4 @@
+import { AutoMovieGeometryDisjointSetOperations } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryError,
@@ -8,11 +9,15 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { findRecoveryComponentRoot } from "../connectivity/findRecoveryComponentRoot";
-import { joinRecoveryComponents } from "../connectivity/joinRecoveryComponents";
 import { refuseRecoveryCameraBudget } from "../operation-results/refuseRecoveryCameraBudget";
 
-/** Link reciprocal appearance matches into tracks in source view order. */
+const labelDisjointSet = AutoMovieGeometryDisjointSetOperations.labelDisjointSet;
+
+/**
+ * Link reciprocal appearance matches into tracks in source view order.
+ *
+ * The id of a track is that of its first feature, whatever the order of the pairs.
+ */
 export function linkRecoveryCameraTracks(
   features: readonly IAutoMovieRecoveryImageFeaturesExtraction.IResult[],
   pairs: readonly IAutoMovieRecoveryTrackPair[],
@@ -21,13 +26,8 @@ export function linkRecoveryCameraTracks(
   const offsets: number[] = [0];
   for (const feature of features)
     offsets.push(offsets[offsets.length - 1]! + feature.points.length);
-  const parent: number[] = Array.from(
-    { length: offsets[offsets.length - 1]! },
-    (_: unknown, at: number): number => at,
-  );
-  const rank: Uint8Array = new Uint8Array(parent.length);
+  const links: [number, number][] = [];
   const linked: Set<number> = new Set<number>();
-  let intersectionMatches: number = 0;
   for (const pair of pairs) {
     const reverse: Set<string> = new Set(
       pair.reverse.map(
@@ -39,10 +39,9 @@ export function linkRecoveryCameraTracks(
       if (reverse.has(`${match.firstIndex}:${match.secondIndex}`)) {
         const a: number = offsets[pair.first]! + match.firstIndex,
           b: number = offsets[pair.second]! + match.secondIndex;
-        joinRecoveryComponents(parent, rank, a, b);
+        links.push([a, b]);
         linked.add(a);
         linked.add(b);
-        intersectionMatches++;
         if (linked.size > budget.maxObservations)
           return refuseRecoveryCameraBudget(
             "$input.budget.maxObservations", linked.size, budget.maxObservations,
@@ -50,11 +49,12 @@ export function linkRecoveryCameraTracks(
           );
       }
   }
+  const tracked: readonly number[] = labelDisjointSet(offsets[offsets.length - 1]!, links);
   const grouped: Map<number, IAutoMovieRecoveryMapObservation[]> = new Map();
   for (const node of [...linked].sort(
     (a: number, b: number): number => a - b,
   )) {
-    const root: number = findRecoveryComponentRoot(parent, node);
+    const root: number = tracked[node]!;
     let view: number = 0;
     while (node >= offsets[view + 1]!) view++;
     const featureIndex: number = node - offsets[view]!;
@@ -93,7 +93,7 @@ export function linkRecoveryCameraTracks(
       linkedObservations: linked.size,
       components: grouped.size,
       conflictingComponents,
-      intersectionMatches,
+      intersectionMatches: links.length,
     },
   };
 }

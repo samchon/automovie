@@ -1,3 +1,4 @@
+import { AutoMovieGeometryDisjointSetOperations } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryEventRegion,
   IAutoMovieRecoveryEventRegionCells,
@@ -6,12 +7,14 @@ import type {
   IAutoMovieRecoverySourceHalfedge,
 } from "@automovie/interface";
 
-import { findRecoveryComponentRoot } from "../connectivity/findRecoveryComponentRoot";
-import { joinRecoveryComponents } from "../connectivity/joinRecoveryComponents";
 import { classifyRecoveryVertexLink } from "../mesh-topology/classifyRecoveryVertexLink";
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import type { IRecoveryEventRegionCell } from "./IRecoveryEventRegionCell";
 import type { IRecoveryEventRegionNode } from "./IRecoveryEventRegionNode";
+
+const createDisjointSet = AutoMovieGeometryDisjointSetOperations.createDisjointSet;
+const findDisjointSet = AutoMovieGeometryDisjointSetOperations.findDisjointSet;
+const joinDisjointSet = AutoMovieGeometryDisjointSetOperations.joinDisjointSet;
 
 /**
  * Describe components and boundary incidence in one clipped cell query.
@@ -38,10 +41,7 @@ export function createRecoveryEventRegionTopology(
     cellNodes,
     issue,
   }: IAutoMovieRecoveryEventRegionCells.IResult = work;
-  const parent: number[] = result.cells.map(
-    (_: IRecoveryEventRegionCell, i: number): number => i,
-  );
-  const rank: Uint8Array = new Uint8Array(parent.length);
+  const parent: number[] = createDisjointSet(result.cells.length);
   const edges: Map<string, IAutoMovieRecoverySourceHalfedge[]> = new Map(),
     cellOccurrences: Map<number, IAutoMovieRecoverySourceHalfedge[]> =
       new Map();
@@ -92,11 +92,11 @@ export function createRecoveryEventRegionTopology(
   }
   for (const uses of edges.values())
     for (let i: number = 1; i < uses.length; i++)
-      joinRecoveryComponents(parent, rank, uses[0].cell, uses[i].cell);
+      joinDisjointSet(parent, uses[0].cell, uses[i].cell);
   const components: Map<number, Component> = new Map();
   for (const cell of result.cells)
     if (cell.dimension === 2) {
-      const r: number = findRecoveryComponentRoot(parent, cell.id);
+      const r: number = findDisjointSet(parent, cell.id);
       if (!components.has(r)) {
         const component: Component = {
           id: result.components.length,

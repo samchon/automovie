@@ -1,12 +1,15 @@
+import { AutoMovieGeometryDisjointSetOperations } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryDirectedEdgeIncidence,
   IAutoMovieRecoveryMultiBoundarySurfaceAnalysis,
 } from "@automovie/interface";
 
-import { findRecoveryComponentRoot } from "../connectivity/findRecoveryComponentRoot";
-import { joinRecoveryComponents } from "../connectivity/joinRecoveryComponents";
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import { createRecoveryChartDistanceHeap } from "./createRecoveryChartDistanceHeap";
+
+const createDisjointSet = AutoMovieGeometryDisjointSetOperations.createDisjointSet;
+const findDisjointSet = AutoMovieGeometryDisjointSetOperations.findDisjointSet;
+const joinDisjointSet = AutoMovieGeometryDisjointSetOperations.joinDisjointSet;
 
 /**
  * Chooses the source edges along which one orientable surface opens into a
@@ -120,19 +123,15 @@ export function createRecoverySurfaceCut(
       (a: IRecoverySurfaceCrossing, b: IRecoverySurfaceCrossing): number =>
         b.length - a.length || (a.word < b.word ? -1 : 1),
     );
-    const parent: number[] = Array.from(
-      { length: faces },
-      (_: unknown, face: number): number => face,
-    );
-    const rank: Uint8Array = new Uint8Array(parent.length);
+    const parent: number[] = createDisjointSet(faces);
     for (const { rows } of crossings) {
       const left: number = rows[0]!.face;
       const right: number = rows[1]!.face;
       if (
-        findRecoveryComponentRoot(parent, left) !==
-        findRecoveryComponentRoot(parent, right)
+        findDisjointSet(parent, left) !==
+        findDisjointSet(parent, right)
       ) {
-        joinRecoveryComponents(parent, rank, left, right);
+        joinDisjointSet(parent, left, right);
         continue;
       }
       climb(rows[0]!.a);
