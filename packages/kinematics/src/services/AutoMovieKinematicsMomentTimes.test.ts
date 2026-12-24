@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { acceptStaged } from "../internal/test/acceptStaged";
+import { missStaged } from "../internal/test/missStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { AutoMovieKinematicsMomentTimes } from "./AutoMovieKinematicsMomentTimes";
 
@@ -25,7 +26,7 @@ describe("Seconds of all moments", (): void => {
     durations: readonly IAutoMovieResolvedDuration[],
     events: readonly AutoMovieKinematicsMomentTimes.IEvent[] = [],
     wanted: readonly AutoMovieKinematicsMomentTimes.IWanted[] = [],
-  ): IAutoMovieStagingResult<AutoMovieKinematicsMomentTimes.ITimes> =>
+  ): IAutoMovieStagingResult<AutoMovieKinematicsMomentTimes.ITimes, AutoMovieKinematicsMomentTimes.ITimes> =>
     AutoMovieKinematicsMomentTimes.solve({ moments, durations, tolerance: 1e-3, events, wanted, cuts: [] });
   const near = (actual: ArrayLike<number>, expected: readonly number[]): void =>
     expected.forEach((second, index) => assert.ok(Math.abs((actual[index] ?? Number.NaN) - second) < 1e-6, `${index}`));
@@ -53,13 +54,35 @@ describe("Seconds of all moments", (): void => {
     missed.forEach((miss) => assert.ok(Math.abs(miss.by - 0.5) < 1e-6));
   });
 
-  test("contradicting bounds are named as one ring", (): void => {
-    const errors = refuseStaged(solve(
+  test("contradicting bounds are named as one ring, and the last of them is missed by what the others need", (): void => {
+    const { value: { seconds }, errors } = missStaged(solve(
       [moment(0), moment(), moment()], [bound(0, 2, 2, Infinity), bound(2, 1, 2, Infinity), bound(0, 1, 0, 3), bound(0, 1, 0, 9)],
     ));
+    near(seconds, [0, 4, 2]);
     assert.equal(errors.length, 1);
     assert.equal(errors[0]?.kind, "conflict");
     for (const name of ["0-2", "2-1", "0-1"]) assert.ok(errors[0]?.reason.includes(name));
+  });
+
+  test("the end of the staging gives way first, then a limit, then what is stated last", (): void => {
+    // Two movements of 1 s in a staging of 1.5 s: the second goes on after its end.
+    const inside = (from: number): IAutoMovieResolvedDuration => ({ ...bound(from, 1, 0, Infinity), statement: null });
+    near(missStaged(solve(free(2, 1.5), [bound(0, 2, 1, 1), limited(2, 3, 1), inside(2), inside(3)])).value.seconds, [0, 1.5, 1, 2]);
+    // A movement whose limit needs 1 s gets the 0.4 s that are stated, wherever its row stands.
+    for (const rows of [[limited(2, 3, 1), bound(2, 3, 0.4, 0.4)], [bound(2, 3, 0.4, 0.4), limited(2, 3, 1)]]) {
+      const { value: { seconds, hurried }, errors } = missStaged(solve(free(2), [bound(0, 2, 1, 1), ...rows]));
+      near(seconds, [0, 0, 1, 1.4]);
+      assert.equal(hurried.length, 0);
+      assert.ok(errors.length === 1 && Math.abs(Number(errors[0]!.value) - 0.6) < 1e-9);
+    }
+    // No wish is met at the cost of a bound that was left out.
+    near(missStaged(solve(free(1), [bound(0, 2, 2, Infinity, 5), bound(0, 2, 0, 1)])).value.seconds, [0, 0, 2]);
+  });
+
+  test("a second that is stated before the begin is kept and named", (): void => {
+    const { value: { seconds }, errors } = missStaged(solve([...free(1), moment(-1)], [bound(3, 2, 1.5, 1.5)]));
+    near(seconds, [0, 0, 0.5, -1]);
+    assert.ok(errors.length === 1 && errors[0]!.kind === "conflict" && errors[0]!.reason.includes("moment 3 is stated at -1 s"));
   });
 
   test("a ring that misses less than the tolerance is no contradiction", (): void => {
@@ -129,6 +152,7 @@ describe("Seconds of all moments", (): void => {
     const [error] = refuseStaged(solve(free(1), [bound(0, 2, 2, Infinity), bound(2, 1, 3, Infinity), bound(0, 1, 0, 4.2)]));
     assert.ok(Math.abs(Number(error.value) - 0.8) < 1e-9);
     assert.ok(error.reason.includes("0.8 s"));
+    near(missStaged(solve(free(1), [bound(0, 2, 2, Infinity), bound(2, 1, 3, Infinity), bound(0, 1, 0, 4.2)])).value.seconds, [0, 5, 2]);
     // Any one member that gives way by the missing seconds solves it.
     assert.ok(["from 2 s to 1.2 s", "from 3 s to 2.2 s", "from 4.2 s to 5 s"].some((change) => error.fix.includes(change)));
     const [early] = refuseStaged(solve([...free(1), moment(0.5)], [bound(3, 2, -Infinity, -1)]));
@@ -208,7 +232,9 @@ describe("Seconds of all moments", (): void => {
     test("a curve whose value jumps over every answer is named with its miss", (): void => {
       // Moment 5 lies 3 s before the end of the pass. Before 0.5 s it leaves 2 s to the pass, after it 1 s.
       const rows = [bound(0, 2, 2, 2), { ...bound(2, 3, 0.01, Infinity), prefers: curve([4, 2], [5, 1]) }, bound(5, 3, 3, 3)];
-      const [error] = refuseStaged(solve([...free(2), moment(0.5), moment()], rows));
+      const { value: { seconds }, errors: [error] } = missStaged(solve([...free(2), moment(0.5), moment()], rows));
+      // The nearest try is played, and its bounds hold.
+      assert.ok(Math.abs(seconds[2]! - 2) < 1e-3 && seconds[3]! - seconds[2]! >= 0.01 && Math.abs(seconds[3]! - seconds[5]! - 3) < 1e-3);
       assert.equal(error.kind, "undecided");
       assert.ok(error.reason.includes("\"2-3\"") && error.reason.includes("moment 5 moves"));
       assert.match(error.reason, /read with it at [\d.]+ s, the curve puts it at [\d.]+ s/);
@@ -253,7 +279,7 @@ describe("Seconds of all moments", (): void => {
     durations: readonly IAutoMovieResolvedDuration[],
     cuts: readonly AutoMovieKinematicsMomentTimes.ICut[],
     events: readonly AutoMovieKinematicsMomentTimes.IEvent[] = [],
-  ): IAutoMovieStagingResult<AutoMovieKinematicsMomentTimes.ITimes> =>
+  ): IAutoMovieStagingResult<AutoMovieKinematicsMomentTimes.ITimes, AutoMovieKinematicsMomentTimes.ITimes> =>
     AutoMovieKinematicsMomentTimes.solve({ moments, durations, tolerance: 1e-3, events, wanted: [], cuts });
   const gone = (seconds: Float64Array, which: readonly number[]): void =>
     which.forEach((at) => assert.ok(Number.isNaN(seconds[at]), `${at}`));
@@ -273,8 +299,10 @@ describe("Seconds of all moments", (): void => {
       near(seconds, [0, end ?? 0.24, 0.24, 0, 0.24]);
       gone(seconds, [5, 6, 7, 8]);
     }
-    // The same plan without the call does not fit.
-    assert.equal(refuseStaged(plan(called(0.5, 0.24), parts, []))[0]?.kind, "conflict");
+    // The same plan without the call does not fit, so its last parts go on after the end.
+    const whole = missStaged(plan(called(0.5, 0.24), parts, []));
+    assert.ok(whole.errors.length > 0 && whole.errors.every(({ kind }) => kind === "conflict"));
+    near(whole.value.seconds, [0, 0.5, 0.24, 0, 0.3, 0.35, 0.7, 0.7, 0.9]);
     const later = acceptStaged(plan(called(2, 0.5), parts, calls(2))).seconds;
     near(later, [0, 2, 0.5, 0, 0.3, 0.35, 0.5]);
     gone(later, [7, 8]);
@@ -335,9 +363,10 @@ describe("Seconds of all moments", (): void => {
     const moments = (end: number): IAutoMovieResolvedMoment[] => [moment(0), moment(end), moment(), moment(), moment(), moment()];
     const open = acceptStaged(plan(moments(0.6), rhythm, [], [{ moment: 4, second: null }])).seconds;
     gone(open, [4, 5]);
-    const short = refuseStaged(plan(moments(0.6), [...rhythm, staged(5, 1)], [], [{ moment: 4, second: 0.24 }]));
+    const { value: { seconds: late }, errors: short } = missStaged(plan(moments(0.6), [...rhythm, staged(5, 1)], [], [{ moment: 4, second: 0.24 }]));
     assert.equal(short[0].kind, "conflict");
     assert.ok(short[0].reason.includes("has come at 0.24 s"));
+    near(late, [0, 0.6, open[2], open[3], 0.24, 2.24]);
     const come = acceptStaged(plan(moments(0.6), rhythm, [], [{ moment: 4, second: 0.24 }])).seconds;
     assert.equal(come[2], open[2]);
     assert.ok(open[2] < 0.24 && open[3] > 0.24);
@@ -380,7 +409,9 @@ describe("Seconds of all moments", (): void => {
     near(acceptStaged(solve(moments, [bound(0, 2, 0.001, Infinity, 1), bound(3, 4, 0.1, 0.3)])).seconds, [0, 0, 0.6, 0.06, 0.36]);
     // The same need over an open moment between the two shares.
     near(acceptStaged(solve([...moments, moment()], [bound(0, 2, 0.001, Infinity, 1), bound(3, 5, 0.4, Infinity), bound(5, 4, 0.2, Infinity)])).seconds, [0, 0, 1.2, 0.12, 0.72, 0.52]);
-    const [error] = refuseStaged(solve(moments, [bound(0, 2, 0.001, 1.1), bound(3, 4, 0.6, Infinity)]));
+    // At most 1.1 s are stated for the pass. It lasts the 1.2 s that its shares need.
+    const { value: { seconds }, errors: [error] } = missStaged(solve(moments, [bound(0, 2, 0.001, 1.1), bound(3, 4, 0.6, Infinity)]));
+    near(seconds, [0, 0, 1.2, 0.12, 0.72]);
     assert.equal(error.kind, "conflict");
     assert.ok(error.reason.includes("3-4") && error.reason.includes("0-2"));
   });
@@ -396,7 +427,9 @@ describe("Seconds of all moments", (): void => {
     near(acceptStaged(solve(passes(0.5), tight)).seconds, [0, 0, 1, 6, 0.5, 3.5]);
     // From the middle to a quarter are half of the first and a quarter of the second, 1 s.
     near(acceptStaged(solve(passes(0.25), loose)).seconds, [0, 0, 3, 9, 1.5, 4.5]);
-    assert.equal(refuseStaged(solve(passes(0.25), tight))[0]?.kind, "undecided");
+    const split = missStaged(solve(passes(0.25), tight));
+    assert.equal(split.errors[0]?.kind, "undecided");
+    near(split.value.seconds, [0, 0, 3, 9, 1.5, 4.5]);
   });
 
   test("shares of shares and a pass without an end follow the moments around them", (): void => {
@@ -436,11 +469,12 @@ describe("Seconds of all moments", (): void => {
     gone(seconds, [5, 6, 7, 8]);
   });
 
-  test("a tolerance below the rounding of the seconds is refused", (): void => {
-    const [error] = refuseStaged(AutoMovieKinematicsMomentTimes.solve({
+  test("a tolerance below the rounding of the seconds is named, and the seconds are given", (): void => {
+    const { value: { seconds }, errors } = missStaged(AutoMovieKinematicsMomentTimes.solve({
       moments: free(1), durations: [bound(0, 2, 1e6, Infinity)], tolerance: 1e-9, events: [], wanted: [], cuts: [],
     }));
-    assert.equal(error.kind, "range");
+    assert.deepEqual(errors.map(({ kind }) => kind), ["range"]);
+    near(seconds, [0, 0, 1e6]);
   });
 
   test("three machines of one table of rows", (): void => {
@@ -527,6 +561,7 @@ describe("Seconds of all moments", (): void => {
       const possible = steps.some((x) => x <= a && steps.some((y) => y <= b && y - x >= c));
       const result = solve([...free(0), moment(5), ...free(2).slice(2)], [bound(2, 3, -2, a), bound(2, 4, -2, b), bound(3, 4, c, Infinity)]);
       assert.equal(result.success, possible, `${a} ${b} ${c}`);
+      assert.ok(result.value.seconds.every((second) => Math.abs(second) <= 10), `${a} ${b} ${c}`);
     }
   });
 
@@ -536,7 +571,7 @@ describe("Seconds of all moments", (): void => {
       state = (Math.imul(state, 48271) >>> 0) % 2147483647;
       return from + (state % (to - from + 1));
     };
-    let refused = 0;
+    let excluded = 0;
     for (let network = 0; network < NETWORKS; ++network) {
       const count = draw(3, 8);
       const truth = Array.from({ length: count }, (_, at) => (at === 0 ? 0 : draw(0, 80) / 10));
@@ -556,7 +591,8 @@ describe("Seconds of all moments", (): void => {
       assert.equal(first.success, expected !== null, `${network}`);
       assert.equal(turned.success, expected !== null, `${network}`);
       if (expected === null) {
-        ++refused;
+        ++excluded;
+        for (const { value: { seconds } } of [first, turned]) assert.ok(seconds.every((second) => second > -1e-3 && second < 100), `${network}`);
         continue;
       }
       expected.forEach((second, at) => {
@@ -564,6 +600,6 @@ describe("Seconds of all moments", (): void => {
         assert.ok(Math.abs(acceptStaged(turned).seconds[at] - second) < 1e-5, `${network}: ${at} turned`);
       });
     }
-    assert.ok(refused > 0 && refused < NETWORKS / 2);
+    assert.ok(excluded > 0 && excluded < NETWORKS / 2);
   });
 });

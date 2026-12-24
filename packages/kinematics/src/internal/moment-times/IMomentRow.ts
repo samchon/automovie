@@ -18,7 +18,10 @@ export interface IMomentRow {
   /** Whether its bounds may give way within the tolerance. */
   readonly own: boolean;
 
-  /** When its wish is met: 1 first, then 2, then 3. 0 when it has none. */
+  /**
+   * When its wish is met: 1 first, then 2, then 3. 0 when it has none, and -1 for a bound that
+   * was left out, which is missed by as little as can be before any wish counts.
+   */
   readonly layer: number;
 
   /** Seconds that are wanted as they were stated. */

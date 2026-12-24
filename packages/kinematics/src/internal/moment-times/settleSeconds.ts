@@ -38,13 +38,13 @@ const UNTAUGHT = 1 / 32;
  * @param start Where the search begins. Not a number for a moment that does not come.
  * @param read Numbers of the moments on which the following seconds depend.
  * @param rest Seconds by which the answer may miss.
- * @param next What follows from some seconds, with `seconds` `null` when nothing does.
+ * @param next What follows from some seconds.
  */
 export function settleSeconds<T>(
   start: Float64Array,
   read: readonly number[],
   rest: number,
-  next: (seconds: Float64Array) => { readonly seconds: Float64Array | null; readonly answer: T },
+  next: (seconds: Float64Array) => { readonly seconds: Float64Array; readonly answer: T },
 ): SettledSeconds<T> {
   const taught: ISecondsTry<T>[] = [];
   let base: ISecondsTry<T> | null = null;
@@ -55,7 +55,6 @@ export function settleSeconds<T>(
   for (;;) {
     const at: Float64Array = seconds;
     const { seconds: after, answer } = next(at);
-    if (after === null) return { type: "stopped", answer };
     const miss: Float64Array = after.map((second: number, moment: number): number => second - at[moment]);
     const size: number = Math.sqrt(read.reduce((sum: number, moment: number): number => sum + miss[moment] * miss[moment], 0));
     const tried: ISecondsTry<T> = { seconds: at, miss, size, answer };

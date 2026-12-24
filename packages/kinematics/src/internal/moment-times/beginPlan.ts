@@ -13,5 +13,7 @@ export function beginPlan({ moments, events, cuts }: AutoMovieKinematicsMomentTi
     now: null,
     before: null,
     wishes: new Map(),
+    given: [],
+    told: [],
   };
 }

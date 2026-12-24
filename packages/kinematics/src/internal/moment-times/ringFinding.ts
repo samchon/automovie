@@ -20,12 +20,14 @@ import { saySeconds } from "./saySeconds";
  * @param plan What was decided when they did.
  * @param split Whether a need of moments at a share was divided over several times. Then
  *   another division might have held, so nothing is proved impossible.
+ * @param left The member without which the seconds are found, `null` when none could be left out.
  */
 export function ringFinding(
   { moments, durations }: AutoMovieKinematicsMomentTimes.IProps,
   { seconds, now }: IMomentPlan,
   { edges, least }: IMomentRing,
   split: boolean,
+  left: IMomentEdge | null,
 ): IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind> {
   const sideOf = ({ duration, tail }: IMomentEdge): "least" | "most" =>
     durations[duration].from === tail ? "least" : "most";
@@ -62,7 +64,8 @@ export function ringFinding(
     kind: split ? "undecided" : "conflict",
     value: least,
     expected: "Bounds that one set of seconds can meet",
-    reason: `Together these ask for ${saySeconds(least)} more than there are: ${members.join("; ")}.`,
+    reason: `Together these ask for ${saySeconds(least)} more than there are: ${members.join("; ")}. ${left === null
+      ? "What is stated is played before the begin." : `It is played as near as can be to this one, which is not met: ${sayEdge(left)}.`}`,
     fix,
   });
 }

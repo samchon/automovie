@@ -13,9 +13,10 @@ import { settleLayer } from "./settleLayer";
 /**
  * Seconds for all moments of a network, from the bounds down to what may come early.
  *
- * First the least giving at which the bounds hold at all, then the wishes in three
- * layers, then every moment as early as it may. Each step keeps what the one before it
- * decided. A decided second comes back to the last bit.
+ * First the least giving at which the bounds hold at all, then those that were left out,
+ * missed by as little as can be, then the wishes in three layers, then every moment as early
+ * as it may. Each step keeps what the one before it decided. A decided second comes back to
+ * the last bit.
  *
  * @reference R. Dechter, I. Meiri, J. Pearl, "Temporal constraint networks", Artificial Intelligence 49, 1991, 61-95, read as Khatib et al. 2003 restate it: moments as vertices, bounds as edges, and an answer exactly when no ring asks for more than nothing.
  */
@@ -24,6 +25,7 @@ export function solveNetwork({
   seconds,
   never,
   floor,
+  early,
   proved,
   tolerance,
   slack,
@@ -35,7 +37,7 @@ export function solveNetwork({
     times: new Float64Array(seconds.length),
   };
   const all: readonly number[] = [...seconds.keys()].filter((moment: number): boolean =>
-    moment > 0 && !never[moment] && (seconds[moment] === null || !proved));
+    moment > 0 && !never[moment] && !early.has(moment) && (seconds[moment] === null || !proved));
   const { giving, ring, fine }: IMomentGiving = leastGiving(
     boundEdges(rows, all, floor, start, true),
     start.times,
@@ -47,7 +49,7 @@ export function solveNetwork({
   const given: readonly IMomentRow[] = giveRows(rows, giving);
   const late: readonly number[] = lateMoments(given, start, never, floor);
   let state: IMomentState = start;
-  for (const layer of [1, 2, 3]) {
+  for (const layer of [-1, 1, 2, 3]) {
     const next: IMomentState | null = settleLayer(
       given.filter((row: IMomentRow): boolean => row.layer === layer),
       given,
@@ -59,5 +61,5 @@ export function solveNetwork({
     if (next === null) return { type: "coarse" };
     state = next;
   }
-  return { type: "found", seconds: earliestMoments(given, state, floor, slack), giving };
+  return { type: "found", seconds: earliestMoments(given, state, floor, slack), giving, settled: true };
 }

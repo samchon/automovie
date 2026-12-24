@@ -64,7 +64,7 @@ export function setTimes(props: {
     ...state.durations,
     ...[...state.limits.values()].flat(),
   ];
-  const solve = (keeps: (way: IWay) => boolean): IAutoMovieStagingResult<AutoMovieKinematicsMomentTimes.ITimes> =>
+  const solve = (keeps: (way: IWay) => boolean): ReturnType<IPasses["solveTimes"]> =>
     passes.solveTimes(staging.staging.id, {
       moments: staging.moments,
       durations: [...staging.durations, ...asked(keeps).map(({ bound }): IAutoMovieResolvedDuration => bound)],
@@ -74,16 +74,16 @@ export function setTimes(props: {
       cuts,
     });
   const askers: readonly number[] = asked(() => true).map(({ statement }) => statement);
-  let times: IAutoMovieStagingResult<AutoMovieKinematicsMomentTimes.ITimes> = solve(() => true);
+  let times: ReturnType<typeof solve> = solve(() => true);
   const bounded: readonly IWay[] = ways.filter((way) => (way.shortest?.most ?? null) !== null);
   if (!times.success && bounded.length > 0) {
-    const without: IAutoMovieStagingResult<AutoMovieKinematicsMomentTimes.ITimes> = solve(() => false);
+    const without: ReturnType<typeof solve> = solve(() => false);
     if (without.success) {
       times = without;
       const kept: Set<IWay> = new Set();
       // Alone, the only way has just been refused.
       for (const way of bounded.length === 1 ? [] : bounded) {
-        const one: IAutoMovieStagingResult<AutoMovieKinematicsMomentTimes.ITimes> = solve(
+        const one: ReturnType<typeof solve> = solve(
           (other) => other === way || kept.has(other),
         );
         if (!one.success) continue;
@@ -92,7 +92,7 @@ export function setTimes(props: {
       }
     }
   }
-  if (!times.success) return times;
+  if (!times.success) return { success: false, value: null, errors: times.errors };
 
   const cut: ReturnType<typeof cutSchedule> = cutSchedule(passes, settleMoments(staging, times.value.seconds), times.value);
   if (!cut.success) return cut;

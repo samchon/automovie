@@ -89,7 +89,7 @@ export namespace AutoMovieKinematicsMomentTimes {
   /**
    * Find seconds that meet every bound and come nearest to every preference.
    *
-   * Bounds never give way. They come first, then what is preferred, and then what only
+   * Bounds give way to nothing but each other. They come first, then what is preferred, and then what only
    * a limit bounds becomes as short as it may. A later one never costs an earlier one
    * anything. Among the times that the bounds allow, the greatest change of a preferred
    * duration in proportion to it is least, then the next greatest, and so on. So one
@@ -100,18 +100,23 @@ export namespace AutoMovieKinematicsMomentTimes {
    * again. A moment that is counted back from an event cannot come before it. It comes
    * with the event, and its duration is listed as missed.
    *
-   * Bounds that contradict each other are refused as `conflict`. The finding
-   * names every statement and limit of one ring and the seconds that are missing
-   * in it. Each bound is met within the tolerance, so a ring that misses less is no
-   * contradiction. A moment that waits for one that never comes never comes either.
-   * What it would have ended lasts to the end of the staging.
+   * Seconds are always found. Of bounds that contradict each other one is left out and missed
+   * by as little as can be: first that something ends within the staging, then the limit
+   * of a body, then what is stated last. The answer is then a failure with these seconds, and
+   * its `conflict` names every statement and limit of the ring, the seconds that are missing in
+   * it and the bound that is not met. Each bound is met within the tolerance, so a ring that
+   * misses less is no contradiction. A search that finds no rest is told as `undecided`,
+   * with its nearest seconds.
+   *
+   * A moment that waits for one that never comes never comes either. What it would have ended
+   * lasts to the end of the staging.
    *
    * What the poses decide is read once for each call, so the caller asks again when
    * it has changed.
    *
    * The cost grows with the moments times the durations.
    */
-  export function solve(props: IProps): IAutoMovieStagingResult<ITimes> {
+  export function solve(props: IProps): IAutoMovieStagingResult<ITimes, ITimes> {
     return solveMoments(props);
   }
 }

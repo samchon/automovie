@@ -1,4 +1,4 @@
-import type { IAutoMovieStagingResult } from "@automovie/interface";
+import type { AutoMovieStagingFindingKind, IAutoMovieCompilerRegistry, IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMomentTimes } from "../../services/AutoMovieKinematicsMomentTimes";
 import type { IMomentPlan } from "./IMomentPlan";
@@ -18,24 +18,28 @@ import { solveCurves } from "./solveCurves";
  * something off at the same second, and of two alike the one with the smaller number.
  * Each change keeps all seconds before it and plans the rest again, and each is taken
  * once, so the plans end.
+ *
+ * What the last plan had to leave out is told with its seconds.
  */
 export function solveMoments(
   props: AutoMovieKinematicsMomentTimes.IProps,
-): IAutoMovieStagingResult<AutoMovieKinematicsMomentTimes.ITimes> {
+): IAutoMovieStagingResult<AutoMovieKinematicsMomentTimes.ITimes, AutoMovieKinematicsMomentTimes.ITimes> {
   const events: { readonly moment: number; readonly second: number }[] = props.events
     .flatMap(({ moment, second }) => second === null ? [] : [{ moment, second }])
     .sort((a, b): number => a.second === b.second ? a.moment - b.moment : a.second - b.second);
   let plan: IMomentPlan = beginPlan(props);
   let come: number = 0;
   for (;;) {
-    const solved: IAutoMovieStagingResult<IMomentSolution> = solveCurves(props, plan);
-    if (!solved.success) return solved;
-    const solution: IMomentSolution = solved.value;
+    const solution: IMomentSolution = solveCurves(props, plan);
     const cut: number | null = nextCut(plan.cuts, solution.seconds);
     if (come < events.length && (cut === null || events[come].second <= solution.seconds[cut] + props.tolerance)) {
       const { moment, second } = events[come++];
       plan = passEvent(plan, solution, moment, second);
     } else if (cut !== null) plan = callOff(props, plan, solution, cut);
-    else return { success: true, value: answerTimes(props, plan, solution) };
+    else {
+      const errors: readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [...solution.given.map(({ finding }) => finding), ...solution.told];
+      const value: AutoMovieKinematicsMomentTimes.ITimes = answerTimes(props, plan, solution);
+      return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+    }
   }
 }

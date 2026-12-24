@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { AutoMovieKinematicsMomentTimes } from "../../services/AutoMovieKinematicsMomentTimes";
-import { acceptStaged } from "../test/acceptStaged";
 import type { ICurveWish } from "./ICurveWish";
 import type { IMomentPlan } from "./IMomentPlan";
 import { beginPlan } from "./beginPlan";
@@ -26,7 +25,7 @@ function lay(moments: readonly IAutoMovieResolvedMoment[], durations: readonly I
     prefers !== null && typeof prefers !== "number" && prefers.type === "curve" ? [{ ...duration, index, curve: prefers }] : []);
   const laid: Float64Array = relaxCurves(props, plan, curves, REST);
   const wanted = Array.from(readCurveWishes(curves, plan, laid), ([duration, seconds]) => ({ duration, seconds }));
-  return { laid, solved: acceptStaged(solvePlan({ ...props, wanted }, plan)).seconds };
+  return { laid, solved: solvePlan({ ...props, wanted }, plan).seconds };
 }
 
 test("durations that nothing presses are laid where one solve puts them", (): void => {

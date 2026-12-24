@@ -1,4 +1,4 @@
-import type { IAutoMovieResolvedDuration, IAutoMovieResolvedMoment, IAutoMovieStagingResult } from "@automovie/interface";
+import type { IAutoMovieResolvedDuration, IAutoMovieResolvedMoment } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMomentTimes } from "../../services/AutoMovieKinematicsMomentTimes";
 import type { ICurveWish } from "./ICurveWish";
@@ -20,7 +20,7 @@ const LAID_SHARE = 1 / 1024;
 /** One solve of the network with the wishes that were read for it. */
 interface ICurveRound {
   readonly wishes: ReadonlyMap<number, number>;
-  readonly solved: IAutoMovieStagingResult<IMomentSolution>;
+  readonly solved: IMomentSolution;
 }
 
 /**
@@ -34,11 +34,13 @@ interface ICurveRound {
  *
  * Shifts of single moments take no part in this, because they are measured from the seconds
  * that hold without them.
+ *
+ * Where no seconds are found that stay, the nearest ones count, and that is told.
  */
 export function solveCurves(
   props: AutoMovieKinematicsMomentTimes.IProps,
   plan: IMomentPlan,
-): IAutoMovieStagingResult<IMomentSolution> {
+): IMomentSolution {
   const { moments, durations, wanted, tolerance }: AutoMovieKinematicsMomentTimes.IProps = props;
   const curves: readonly ICurveWish[] = durations.flatMap(({ prefers, ...duration }: IAutoMovieResolvedDuration, index: number): readonly ICurveWish[] =>
     prefers === null || typeof prefers === "number" || prefers.type !== "curve" ? [] : [{ ...duration, index, curve: prefers }]);
@@ -48,24 +50,24 @@ export function solveCurves(
   const still: AutoMovieKinematicsMomentTimes.IProps = isMoved
     ? { ...props, moments: moments.map((moment: IAutoMovieResolvedMoment): IAutoMovieResolvedMoment => ({ ...moment, shift: 0 })) }
     : props;
-  const solve = (asked: AutoMovieKinematicsMomentTimes.IProps, wishes: ReadonlyMap<number, number>): IAutoMovieStagingResult<IMomentSolution> => {
-    const solved: IAutoMovieStagingResult<IMomentSolution> = solvePlan(
+  const solve = (asked: AutoMovieKinematicsMomentTimes.IProps, wishes: ReadonlyMap<number, number>): IMomentSolution => ({
+    ...solvePlan(
       { ...asked, wanted: [...wanted, ...Array.from(wishes, ([duration, seconds]): AutoMovieKinematicsMomentTimes.IWanted => ({ duration, seconds }))] },
       plan,
-    );
-    return solved.success ? { ...solved, value: { ...solved.value, wishes } } : solved;
-  };
+    ),
+    wishes,
+  });
 
   const laid: Float64Array = relaxCurves(still, plan, curves, tolerance * LAID_SHARE);
   // The wishes depend on these moments alone. One that is known or does not come is no unknown.
   const read: readonly number[] = [...new Set(curves.flatMap(({ from, curve }: ICurveWish): number[] => [from, ...curve.keys.map(({ moment }): number => moment)]))]
-    .filter((moment: number): boolean => plan.seconds[moment] === null && laid[moment] >= 0);
+    .filter((moment: number): boolean => plan.seconds[moment] === null && !Number.isNaN(laid[moment]));
   const found: SettledSeconds<ICurveRound> = settleSeconds(laid, read, tolerance * REST_SHARE, (seconds: Float64Array) => {
     const wishes: ReadonlyMap<number, number> = readCurveWishes(curves, plan, seconds);
-    const solved: IAutoMovieStagingResult<IMomentSolution> = solve(still, wishes);
-    return { seconds: solved.success ? solved.value.seconds : null, answer: { wishes, solved } };
+    const solved: IMomentSolution = solve(still, wishes);
+    return { seconds: solved.seconds, answer: { wishes, solved } };
   });
-  if (found.type === "open") return { success: false, value: null, errors: [curveFinding(moments, curves, found)] };
   const { wishes, solved }: ICurveRound = found.answer;
-  return solved.success && isMoved ? solve(props, wishes) : solved;
+  const solution: IMomentSolution = isMoved ? solve(props, wishes) : solved;
+  return found.type === "open" ? { ...solution, told: [...solution.told, curveFinding(moments, curves, found)] } : solution;
 }

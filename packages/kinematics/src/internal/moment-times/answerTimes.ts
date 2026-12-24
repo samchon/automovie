@@ -16,7 +16,7 @@ import { hurriedRows } from "./hurriedRows";
 export function answerTimes(
   { durations, tolerance }: AutoMovieKinematicsMomentTimes.IProps,
   { inner }: IMomentPlan,
-  { seconds, rows, late }: IMomentSolution,
+  { seconds, rows, late, given }: IMomentSolution,
 ): AutoMovieKinematicsMomentTimes.ITimes {
   const missed: IAutoMovieResolvedSchedule.IMiss[] = [];
   for (const { duration, from, to, layer, wish } of rows) {
@@ -25,10 +25,12 @@ export function answerTimes(
     const by: number = seconds[to] - seconds[from] - (layer === 1 ? wish : most);
     if (Math.abs(by) > tolerance) missed.push({ duration, by });
   }
+  // A limit that another bound excludes is no hardest effort. It is exceeded, and that is told.
+  const left: ReadonlySet<number> = new Set([...late, ...given.map(({ duration }): number => duration)]);
   return {
     seconds: seconds.map((second: number, moment: number): number =>
       inner.has(moment) && second > seconds[1] + tolerance ? Number.NaN : second),
     missed,
-    hurried: hurriedRows(rows.filter(({ duration }: IMomentRow): boolean => !late.has(duration)), seconds, tolerance),
+    hurried: hurriedRows(rows.filter(({ duration }: IMomentRow): boolean => !left.has(duration)), seconds, tolerance),
   };
 }
