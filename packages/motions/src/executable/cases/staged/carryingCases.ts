@@ -45,7 +45,7 @@ import { upright } from "./upright";
  */
 export function carryingCases(): readonly IStagedCase[] {
   return [
-    carried("carry-box", CARTON), carried("carry-tray", TRAY), carried("carry-generic-box", PLAIN), carried("carry-walk-with-load", CARTON), carried("carry-walk-with-load-heavy", HEAVY),
+    carried("carry-box", CARTON), carried("carry-tray", TRAY), carried("carry-generic-box", PLAIN), carried("carry-box-heavy", HEAVY),
     raised(), lowered("right"), lowered("left"), slid(), turned(), hangs(false), hangs(true),
     pushed("push", { way: 1 }), pushed("pull", { way: -1 }), pushed("drag", { way: 1, behind: true }), pushed("heavy", { way: 1, mass: 60 }), pressed(),
     droppedBall(), droppedCup(),

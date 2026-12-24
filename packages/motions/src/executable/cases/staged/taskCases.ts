@@ -152,6 +152,7 @@ function bandages(): IStagedCase {
   return lined("task-wrap-bandage", {
     persons: [{ id: "a" }, { id: "b", at: { x: 0.13, y: 0, z: 0.67 }, facing: 180 }],
     boxes: [
+      // The model of a bandage roll lies on a flat tail of its own, and here the tail is the strip that goes round the limb.
       stick.loose(stick({ id: "roll", radius: roll * Math.SQRT1_2, length: 0.1, mass: 0.03 })),
       softThing.cloth({ id: "bandage", width: wide, length: strip, matter: "gauze", in: below(0), at: { x: 0, y: 0, z: strip / 2 } }),
     ],

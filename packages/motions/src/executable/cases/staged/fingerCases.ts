@@ -41,7 +41,7 @@ import { tilted } from "../../../internal/whole-body/tilted";
  * the digits roll is led through its turn.
  */
 export function fingerCases(): readonly IStagedCase[] {
-  return [turnsPage("right"), turnsPage("left"), lays("finger-deal-card", 1, true), lays("finger-count-money", 1, false), lays("finger-count-money-pile", 2, false), ...regrasps(), passes(), ...types()];
+  return [turnsPage("right"), turnsPage("left"), lays("finger-deal-card", true), lays("finger-count-money", false), ...regrasps(), passes(), ...types()];
 }
 
 /** The leaf of a closed book is pinched at its edge and turned over the spine. */
@@ -59,9 +59,9 @@ function turnsPage(side: AutoMovieBodySide): IStagedCase {
   });
 }
 
-/** Cards, or else notes, that are taken from where they lie and laid down one after the other, the second on the first. */
-function lays(name: string, count: 1 | 2, card: boolean): IStagedCase {
-  const pieces: readonly string[] = ["first", "second"].slice(0, count);
+/** A card, or else two notes, taken from where they lie and laid down one after the other, the second on the first. */
+function lays(name: string, card: boolean): IStagedCase {
+  const pieces: readonly string[] = card ? ["first"] : ["first", "second"];
   const lies = (index: number): IAutoMovieVector3 => ({ x: 0.05 - 0.2 * index, y: 0.95, z: 0.32 });
   const model = (id: string, index: number): IPlacedModel => placeModel({
     at: lies(index),
@@ -77,7 +77,7 @@ function lays(name: string, count: 1 | 2, card: boolean): IStagedCase {
     arrives: 0.6, releases: 0.12, opens: null, returns: goesHome({ arrives: 0.4 }), stays: null, stance: UNSTATED,
   });
   return companyCase(name, {
-    seconds: 0.6 + 1.8 * count, tables: [tableAt({ x: -0.05, y: 0.95, z: 0.4 })], things: () => pieces.map(model),
+    seconds: 0.6 + 1.8 * pieces.length, tables: [tableAt({ x: -0.05, y: 0.95, z: 0.4 })], things: () => pieces.map(model),
     does: () => pieces.flatMap((id, index) => [
       takes(id, index),
       card ? AutoMovieMotionHandling.putDown({ id: `deals ${id}`, location: here(), from: at(`takes ${id}/lifts`), ...puts(id, index) })
