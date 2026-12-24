@@ -12,6 +12,7 @@ export type * from "./IAutoMovieResolvedFrame";
 export type * from "./IAutoMovieResolvedFrameDerived";
 export type * from "./IAutoMovieResolvedFrameFixed";
 export type * from "./IAutoMovieResolvedFrameLoose";
+export type * from "./IAutoMovieResolvedLayer";
 export type * from "./IAutoMovieResolvedLink";
 export type * from "./IAutoMovieResolvedMass";
 export type * from "./IAutoMovieResolvedMoment";

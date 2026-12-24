@@ -17,6 +17,7 @@ import type { ILooseParts } from "../loose-matter/ILooseParts";
 import { prepareLooseParts } from "../loose-matter/prepareLooseParts";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import { prepareStagedWaves } from "../staged-waves/prepareStagedWaves";
+import { prepareStagedLayers } from "../surface-marks/prepareStagedLayers";
 import { prepareStagedMarks } from "../surface-marks/prepareStagedMarks";
 import { CONTACT_BINDING } from "./CONTACT_BINDING";
 import type { IContactMesh } from "./IContactMesh";
@@ -50,7 +51,8 @@ import { stagedLinkFrames } from "./stagedLinkFrames";
  * them and says so by a fault.
  * Loose parts are drawn by their points, with the paint of the part of the model that
  * has their id. Once a motion is prepared, a part that gives way shows the dents of the
- * other bodies, and one that holds a fluid shows the waves that run over it.
+ * other bodies, one that holds a fluid shows the waves that run over it, and the matter
+ * that lies over a link is drawn over it.
  *
  * @param own Takes what is made here and has to be released with the model.
  */
@@ -115,6 +117,7 @@ export function bindStagedBody(
     : null;
   const skin: IStagedSkin | null = skinOf();
   const wave: ReturnType<typeof prepareStagedWaves> = prepareStagedWaves(target, rig, root, own);
+  const cover: ReturnType<typeof prepareStagedLayers> = prepareStagedLayers(target, rig, root, nodes, own);
   const matter: ILooseParts = prepareLooseParts(
     target,
     rig,
@@ -178,22 +181,24 @@ export function bindStagedBody(
       matter.learn(motion.motion.bodies[motion.body]!.loose);
       const mark: ((second: number) => void) | null = prepareStagedMarks(target, rig, motion, own);
       const swell: ((second: number) => void) | null = wave(motion.motion, motion.body);
-      function redraw(second: number): void {
+      const lie: ((second: number, frames: Float64Array) => void) | null = cover(motion);
+      function redraw(sample: IAutoMovieStagedSampleBody, second: number): void {
         mark?.(second);
         swell?.(second);
+        if (sample.type === "present") lie?.(second, sample.frames);
       }
       if (!skin) return {
         object, done: Promise.resolve(), ready: (): Promise<void> => Promise.resolve(), stop: (): void => undefined,
         write: (sample, second): void => {
           write(sample, (): void => undefined);
-          redraw(second);
+          redraw(sample, second);
         },
       };
       const player: IStagedSkinPlayer = skin.prepare(motion, workers);
       const { done, ready, stop }: IStagedSkinPlayer = player;
       return { object, done, ready, stop, write: (sample, second, side): void => {
         write(sample, (posed): void => player.draw(posed, second, side));
-        redraw(second);
+        redraw(sample, second);
       } };
     },
   };

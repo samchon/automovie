@@ -3,6 +3,7 @@ export * from "./AutoMovieGeometryLayoutCheck";
 export * from "./AutoMovieGeometryRest";
 export * from "./AutoMovieGeometryRoutePlan";
 export * from "./AutoMovieGeometrySpace";
+export * from "./AutoMovieGeometrySurfaceLayer";
 export * from "./AutoMovieGeometrySurfaceMarks";
 export * from "./AutoMovieGeometryTimedOccupancy";
 export * from "./AutoMovieGeometryVesselContents";

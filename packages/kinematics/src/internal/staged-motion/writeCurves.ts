@@ -3,6 +3,7 @@ import type {
   IAutoMovieResolvedPieces,
   IAutoMovieStagedBody,
   IAutoMovieStagedEvent,
+  IAutoMovieStagedLayer,
   IAutoMovieStagedMotion,
   IAutoMovieStagedSurface,
 } from "@automovie/interface";
@@ -19,6 +20,7 @@ import { partLinks } from "./partLinks";
 import { readHolders } from "./readHolders";
 import { spanOf } from "./spanOf";
 import { writeCoordinates } from "./writeCoordinates";
+import { writeLayers } from "./writeLayers";
 import { writeLoose } from "./writeLoose";
 import { writeOpened } from "./writeOpened";
 import { writeOrders } from "./writeOrders";
@@ -110,6 +112,7 @@ export function writeCurves(
     report,
   );
   const surfaces: readonly IAutoMovieStagedSurface[] = writeSurfaces(staging, schedule, end, report);
+  const layers: readonly IAutoMovieStagedLayer[] = writeLayers(staging, schedule, end);
   return {
     schedule,
     numbers,
@@ -126,6 +129,7 @@ export function writeCurves(
       events: [],
       instants: instants.instants,
       ...(surfaces.length === 0 ? {} : { surfaces }),
+      ...(layers.length === 0 ? {} : { layers }),
     },
   };
 }

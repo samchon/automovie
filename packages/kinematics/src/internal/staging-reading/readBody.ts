@@ -13,6 +13,7 @@ import { bodyLayout } from "./bodyLayout";
 import { bodyReader } from "./bodyReader";
 import { findMoment } from "./findMoment";
 import { listNodes } from "./listNodes";
+import { readLayers } from "./readLayers";
 import { readStart } from "./readStart";
 import { refuseName } from "./refuseName";
 import { restValues } from "./restValues";
@@ -108,6 +109,7 @@ export function readBody(
     rig,
     fixed,
     ...(simulates === undefined ? {} : { simulates }),
+    ...(body.layers === undefined ? {} : { layers: readLayers(reading, reader, index, body.layers) }),
     start: begin,
     from,
     to,

@@ -18,14 +18,13 @@ import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isMesh } from "../three-kinds/isMesh";
 import type { IRedrawnShape } from "../vessel-drawing/IRedrawnShape";
 import { prepareRedrawnShape } from "../vessel-drawing/prepareRedrawnShape";
+import type { IPassingSolid } from "./IPassingSolid";
+import { frameOfLink } from "./frameOfLink";
 import { leastHalfOf } from "./leastHalfOf";
+import { listPassingSolids } from "./listPassingSolids";
 import { markShape } from "./markShape";
-
-/** Seconds between two readings of what presses. */
-const STEP: number = 1 / 30;
-
-/** Most readings in one step, for a link that moves faster than its marks are seen. */
-const MOST: number = 8;
+import { readStagedRows } from "./readStagedRows";
+import { transformOf } from "./transformOf";
 
 /**
  * Prepare the dents that the other bodies of a motion press into this one, such as
@@ -62,18 +61,11 @@ export function prepareStagedMarks(
     AutoMovieKinematicsMotionPlaying.prepare({ motion });
   if (!reader) return null;
 
-  const others: readonly IOther[] = motion.bodies.flatMap(
-    ({ rig: other }, number): readonly IOther[] => number === body
-      ? []
-      : other.links.flatMap(({ id }, link): readonly IOther[] =>
-        (other.rig.links.find((one): boolean => one.id === id)?.solids ?? []).map(
-          (solid): IOther => ({ body: number, link, solid }),
-        )),
-  );
-  const samples: readonly IAutoMovieStagedSample[] = readingsOf(
+  const others: readonly IPassingSolid[] = listPassingSolids(motion, (number): boolean => number !== body);
+  // What was pressed before the seconds that are played is still seen in them.
+  const samples: readonly IAutoMovieStagedSample[] = readStagedRows(
     (second): IAutoMovieStagedSample => reader.read({ second }),
-    interval.start,
-    interval.end,
+    { start: motion.interval.start, end: interval.end },
     others.reduce((least, { solid }): number => Math.min(least, leastHalfOf(solid)), Infinity),
   );
   const seconds: readonly number[] = samples.map(({ second }): number => second);
@@ -83,7 +75,7 @@ export function prepareStagedMarks(
       // The solid of a part stands where the part is drawn, so its axes are those of the mesh.
       const inLink: THREE.Matrix4 = matrixOf(solid.transform);
       const toMesh: readonly (THREE.Matrix4 | null)[] = samples.map((sample): THREE.Matrix4 | null =>
-        frameOf(sample, body, link)?.multiply(inLink).invert() ?? null);
+        frameOfLink(sample, body, link)?.multiply(inLink).invert() ?? null);
       const { draw, errors }: ReturnType<typeof markShape> = markShape(shape, {
         seconds,
         greatest: pressed.greatest,
@@ -91,7 +83,7 @@ export function prepareStagedMarks(
         presses: others.map((other): AutoMovieGeometrySurfaceMarks.IPress => ({
           solid: other.solid,
           places: samples.map((sample, row): IAutoMovieRigidTransform | null => {
-            const frame: THREE.Matrix4 | null = frameOf(sample, other.body, other.link);
+            const frame: THREE.Matrix4 | null = frameOfLink(sample, other.body, other.link);
             const back: THREE.Matrix4 | null = toMesh[row]!;
             return frame && back ? transformOf(frame.premultiply(back)) : null;
           }),
@@ -119,85 +111,10 @@ interface ISoft {
   readonly mesh: THREE.Mesh;
 }
 
-/** A solid of another body. */
-interface IOther {
-  readonly body: number;
-  readonly link: number;
-  readonly solid: IAutoMovieRigSolid;
-}
-
-/**
- * Read a motion so often that no link goes farther than `move` between two readings. That
- * is half the least side of what presses, so the marks of two readings overlap in a track.
- */
-function readingsOf(
-  read: (second: number) => IAutoMovieStagedSample,
-  start: number,
-  end: number,
-  move: number,
-): readonly IAutoMovieStagedSample[] {
-  const count: number = Math.max(1, Math.ceil((end - start) / STEP));
-  const out: IAutoMovieStagedSample[] = [read(start)];
-  for (let step: number = 1; step <= count; ++step) {
-    const [from, to]: readonly [number, number] = [step - 1, step].map(
-      (one): number => start + ((end - start) * one) / count,
-    ) as [number, number];
-    const next: IAutoMovieStagedSample = read(to);
-    const parts: number = Math.min(MOST, Math.ceil(wayOf(out.at(-1)!, next) / move) || 1);
-    for (let part: number = 1; part < parts; ++part)
-      out.push(read(from + ((to - from) * part) / parts));
-    out.push(next);
-  }
-  return out;
-}
-
-/** The greatest way of a link between two samples, metres. */
-function wayOf(
-  { bodies }: IAutoMovieStagedSample,
-  next: IAutoMovieStagedSample,
-): number {
-  let way: number = 0;
-  for (const [number, a] of bodies.entries()) {
-    const b: IAutoMovieStagedSample["bodies"][number] = next.bodies[number]!;
-    if (a.type !== "present" || b.type !== "present") continue;
-    for (let at: number = 0; at < a.frames.length; at += 7)
-      way = Math.max(way, Math.hypot(
-        a.frames[at]! - b.frames[at]!,
-        a.frames[at + 1]! - b.frames[at + 1]!,
-        a.frames[at + 2]! - b.frames[at + 2]!,
-      ));
-  }
-  return way;
-}
-
-function frameOf(
-  { bodies }: IAutoMovieStagedSample,
-  body: number,
-  link: number,
-): THREE.Matrix4 | null {
-  const sample: IAutoMovieStagedSample["bodies"][number] = bodies[body]!;
-  if (sample.type !== "present") return null;
-  return new THREE.Matrix4().compose(
-    new THREE.Vector3().fromArray(sample.frames, 7 * link),
-    new THREE.Quaternion().fromArray(sample.frames, 7 * link + 3),
-    new THREE.Vector3(1, 1, 1),
-  );
-}
-
 function matrixOf({ position, rotation }: IAutoMovieRigidTransform): THREE.Matrix4 {
   return new THREE.Matrix4().compose(
     new THREE.Vector3(position.x, position.y, position.z),
     new THREE.Quaternion(rotation.x, rotation.y, rotation.z, rotation.w),
     new THREE.Vector3(1, 1, 1),
   );
-}
-
-function transformOf(matrix: THREE.Matrix4): IAutoMovieRigidTransform {
-  const position: THREE.Vector3 = new THREE.Vector3();
-  const rotation: THREE.Quaternion = new THREE.Quaternion();
-  matrix.decompose(position, rotation, new THREE.Vector3());
-  return {
-    position: { x: position.x, y: position.y, z: position.z },
-    rotation: { x: rotation.x, y: rotation.y, z: rotation.z, w: rotation.w },
-  };
 }

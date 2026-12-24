@@ -2,6 +2,7 @@ import type { IAutoMovieRigidTransform } from "../../geometry/primitive/IAutoMov
 import type { IAutoMovieStagingVelocity } from "../IAutoMovieStagingVelocity";
 import type { IAutoMovieStagedSamplePresent } from "../compiled/IAutoMovieStagedSamplePresent";
 import type { IAutoMovieResolvedFrame } from "./IAutoMovieResolvedFrame";
+import type { IAutoMovieResolvedLayer } from "./IAutoMovieResolvedLayer";
 import type { IAutoMovieResolvedRig } from "./IAutoMovieResolvedRig";
 
 /** One body of a staging with its admitted rig. */
@@ -20,6 +21,9 @@ export interface IAutoMovieResolvedBody {
    * a part decides.
    */
   readonly simulates?: readonly number[];
+
+  /** Matter that lies over its links. Absent, there is none. */
+  readonly layers?: readonly IAutoMovieResolvedLayer[];
 
   /**
    * How it begins. `null` when a statement places it from its first moment on, and for

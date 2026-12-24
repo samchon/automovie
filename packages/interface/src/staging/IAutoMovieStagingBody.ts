@@ -3,6 +3,7 @@ import type { IAutoMovieCompilerReference } from "../compiler/IAutoMovieCompiler
 import type { IAutoMovieDeclaration } from "../compiler/IAutoMovieDeclaration";
 import type { IAutoMovieRig } from "../rig/IAutoMovieRig";
 import type { IAutoMovieStagingBodyStart } from "./IAutoMovieStagingBodyStart";
+import type { IAutoMovieStagingLayer } from "./IAutoMovieStagingLayer";
 import type { IAutoMovieStagingInterval } from "./term/IAutoMovieStagingInterval";
 
 /** One body of a staging. */
@@ -51,6 +52,9 @@ export interface IAutoMovieStagingBody extends IAutoMovieCompilerNode {
    * holds or a force pushes, one that is cut, joints, and a part that nothing holds.
    */
   readonly simulates?: readonly string[];
+
+  /** Matter that lies over its links, such as foam, snow or plaster. Absent, there is none. */
+  readonly layers?: readonly IAutoMovieStagingLayer[];
 }
 
 export namespace IAutoMovieStagingBody {

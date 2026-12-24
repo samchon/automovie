@@ -4,6 +4,7 @@ import type { IAutoMovieStagedCurve } from "./IAutoMovieStagedCurve";
 import type { IAutoMovieStagedEvent } from "./IAutoMovieStagedEvent";
 import type { IAutoMovieStagedGroup } from "./IAutoMovieStagedGroup";
 import type { IAutoMovieStagedInstant } from "./IAutoMovieStagedInstant";
+import type { IAutoMovieStagedLayer } from "./IAutoMovieStagedLayer";
 import type { IAutoMovieStagedOrder } from "./IAutoMovieStagedOrder";
 import type { IAutoMovieStagedRelation } from "./IAutoMovieStagedRelation";
 import type { IAutoMovieStagedSurface } from "./IAutoMovieStagedSurface";
@@ -64,4 +65,7 @@ export interface IAutoMovieStagedMotion {
 
   /** The waves of the declared fluids that a part shows. Absent, there are none. */
   readonly surfaces?: readonly IAutoMovieStagedSurface[];
+
+  /** The matter that lies over links. Absent, there is none. */
+  readonly layers?: readonly IAutoMovieStagedLayer[];
 }

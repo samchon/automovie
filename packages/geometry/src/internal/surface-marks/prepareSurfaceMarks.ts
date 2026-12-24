@@ -2,7 +2,6 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieQuaternion,
   IAutoMovieResult,
-  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -10,20 +9,15 @@ import type { AutoMovieGeometrySurfaceMarks } from "../../space/AutoMovieGeometr
 import { missGeometry } from "../geometry-result/missGeometry";
 import { inverse } from "../rotation/quaternion/inverse";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
-import type { ISurfaceLineBody } from "../surface-line/ISurfaceLineBody";
-import { prepareSurfaceLine } from "../surface-line/prepareSurfaceLine";
 import { subtract } from "../vectors/vector3/subtract";
-import type { ISpan } from "./ISpan";
+import type { INearSolid } from "./INearSolid";
 import { depthAlong } from "./depthAlong";
 import { divideNear } from "./divideNear";
-import { spanSolid } from "./spanSolid";
-
-/** Edges across the least width of what presses, which show its outline. */
-const ACROSS: number = 6;
-
-/** Share of the greatest width of a solid below which its least one is not looked at, such as that of a sole. */
-const FLAT: number = 0.1;
-
+import { holdsPoint } from "./holdsPoint";
+import { joinSpans } from "./joinSpans";
+import { listNearSolids } from "./listNearSolids";
+import { readCorner } from "./readCorner";
+import { spanPoints } from "./spanPoints";
 /** Divide a surface where solids press on it, and note the depth of each corner at each second. */
 export function prepareSurfaceMarks({
   positions,
@@ -39,39 +33,15 @@ export function prepareSurfaceMarks({
   AutoMovieGeometrySurfaceMarks.IPrepared
 > {
   const errors: IAutoMovieGeometryError[] = [];
-  const whole: ISpan = around(positions);
-  /** What is near the surface: one solid at one second. */
-  const near: {
-    readonly body: ISurfaceLineBody;
-    readonly place: IAutoMovieRigidTransform;
-    readonly row: number;
-    readonly span: ISpan;
-    readonly size: number;
-  }[] = [];
-  for (const [number, { solid, places }] of presses.entries()) {
-    if (solid.kind === "terrain") continue;
-    const line = prepareSurfaceLine(solid);
-    if (!line.success)
-      errors.push(...line.errors.map((error) => ({ ...error, path: `$input.presses[${number}].solid` })));
-    if (line.value === null) continue;
-    const spanOf: (place: IAutoMovieRigidTransform) => ISpan = spanSolid(solid);
-    const own: ISpan = spanOf({
-      position: { x: 0, y: 0, z: 0 },
-      rotation: inverse(solid.transform.rotation),
-    });
-    const widths: readonly number[] = own.most.map((value, axis) => value - own.least[axis]!);
-    const size: number = Math.max(Math.min(...widths), FLAT * Math.max(...widths)) / ACROSS;
-    for (const [row, place] of places.entries()) {
-      if (!place) continue;
-      const span: ISpan = spanOf(place);
-      if (meets(span, whole)) near.push({ body: line.value, place, row, span, size });
-    }
-  }
-
+  const near: readonly INearSolid[] = listNearSolids(
+    presses,
+    spanPoints(positions),
+    (error) => void errors.push(error),
+  );
   const divided: ReturnType<typeof divideNear> = divideNear(
     positions,
     indices,
-    joined(near.filter(({ size }) => size > 0)),
+    joinSpans(near),
   );
   if (!divided.whole)
     errors.push(missGeometry("surface", "The surface has too many triangles, so its dents are drawn coarser than what presses.", {
@@ -96,12 +66,12 @@ export function prepareSurfaceMarks({
   for (const { body, place, row, span } of near) {
     const back: IAutoMovieQuaternion = inverse(place.rotation);
     for (let corner: number = 0; corner < count; ++corner) {
-      const point: IAutoMovieVector3 = read(divided.positions, corner);
-      if (!holds(span, point, greatest)) continue;
+      const point: IAutoMovieVector3 = readCorner(divided.positions, corner);
+      if (!holdsPoint(span, point, greatest)) continue;
       const depth: number = depthAlong(
         body,
         rotateVector(back, subtract(point, place.position)),
-        rotateVector(back, read(outward, corner)),
+        rotateVector(back, readCorner(outward, corner)),
         greatest,
       );
       if (depth === 0) continue;
@@ -147,67 +117,4 @@ function trackOf(depths: ReadonlyMap<number, number>): ITrack {
   for (const [row, depth] of [...depths].sort(([a], [b]) => a - b))
     if (depth > (highest.at(-1)?.[1] ?? 0)) highest.push([row, depth]);
   return { depths, highest };
-}
-
-/** A box in which a surface is divided to one size. */
-interface ISized extends ISpan {
-  readonly size: number;
-}
-
-/**
- * Give one box for all that lie within an edge of it, so that a solid that rests counts once. Each box is
- * an edge larger on every side, so it covers those that it stands for.
- */
-function joined(
-  boxes: readonly { readonly span: ISpan; readonly size: number }[],
-): readonly ISized[] {
-  const kept: { readonly span: ISpan; readonly size: number }[] = [];
-  for (const box of boxes) {
-    const known: boolean = kept.some(
-      ({ span, size }) =>
-        size === box.size &&
-        [0, 1, 2].every(
-          (axis) =>
-            Math.abs(span.least[axis]! - box.span.least[axis]!) <= size &&
-            Math.abs(span.most[axis]! - box.span.most[axis]!) <= size,
-        ),
-    );
-    if (!known) kept.push(box);
-  }
-  return kept.map(({ span, size }) => ({
-    least: span.least.map((value) => value - size),
-    most: span.most.map((value) => value + size),
-    size,
-  }));
-}
-
-function around(positions: ArrayLike<number>): ISpan {
-  const least: number[] = [Infinity, Infinity, Infinity];
-  const most: number[] = [-Infinity, -Infinity, -Infinity];
-  for (let i: number = 0; i < positions.length; ++i) {
-    least[i % 3] = Math.min(least[i % 3]!, positions[i]!);
-    most[i % 3] = Math.max(most[i % 3]!, positions[i]!);
-  }
-  return { least, most };
-}
-
-function meets(a: ISpan, b: ISpan): boolean {
-  return [0, 1, 2].every(
-    (axis) => a.least[axis]! <= b.most[axis]! && b.least[axis]! <= a.most[axis]!,
-  );
-}
-
-/** Whether a point lies in a box or within a distance of it. */
-function holds(
-  { least, most }: ISpan,
-  { x, y, z }: IAutoMovieVector3,
-  within: number,
-): boolean {
-  return x >= least[0]! - within && x <= most[0]! + within &&
-    y >= least[1]! - within && y <= most[1]! + within &&
-    z >= least[2]! - within && z <= most[2]! + within;
-}
-
-function read(values: Float64Array, corner: number): IAutoMovieVector3 {
-  return { x: values[3 * corner]!, y: values[3 * corner + 1]!, z: values[3 * corner + 2]! };
 }

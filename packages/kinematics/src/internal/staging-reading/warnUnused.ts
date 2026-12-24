@@ -32,7 +32,9 @@ export function warnUnused(
   ];
   const read: ReadonlySet<number> = new Set([
     end,
-    ...bodies.flatMap(({ from, to }): readonly number[] => [from, to]),
+    ...bodies.flatMap(({ from, to, layers = [] }): readonly number[] => [
+      from, to, ...layers.flatMap(({ lays }) => lays.flatMap(({ begin, end: last }) => [begin, last])),
+    ]),
     ...[...statements, ...choices.flatMap(({ when }) => when.flatMap((one) => (one === null ? [] : [one]))), ...trials.flatMap((
       trial,
     ) => trial.statements)]

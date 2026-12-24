@@ -14,6 +14,9 @@ const LISTS: ReadonlySet<string | number | undefined> = new Set([
   "on",
   "coordinates",
   "by",
+  "layers",
+  "patches",
+  "lays",
   "costs",
 ]);
 
@@ -77,7 +80,7 @@ function ofBody(
 ): readonly IReadingRemedy[] {
   if (field === "start")
     return [{ at, to: { in: { type: "world" }, place: IDENTITY } }, ...(value === undefined ? [] : [{ at }])];
-  if (field === "exists") return [{ at }];
+  if (field === "exists" || field === "layers") return [{ at }];
   return field === "fixed" ? [{ at, to: true }] : [];
 }
 

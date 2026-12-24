@@ -16,6 +16,7 @@ import type { ILooseParts } from "./ILooseParts";
 import type { ILooseSurface } from "./ILooseSurface";
 import type { IPaint } from "./IPaint";
 import type { ICarriedParts } from "./ICarriedParts";
+import { LOOSE_MATTER } from "./LOOSE_MATTER";
 import { cordSegments } from "./cordSegments";
 import { cutPaint } from "./cutPaint";
 import { followCarriedParts } from "./followCarriedParts";
@@ -52,7 +53,7 @@ export function prepareLooseParts(
   // A model that is bound again shows its older matter no more.
   for (const child of [...object.children]) if (
     isMesh(child) &&
-    child.userData[MADE] === true
+    child.userData[LOOSE_MATTER] === true
   ) {
     child.removeFromParent();
     child.geometry.dispose();
@@ -84,9 +85,6 @@ export function prepareLooseParts(
 
 /** A loose part that is made of points. */
 type Matter = Exclude<IAutoMovieRigLoose, { readonly type: "joints" }>;
-
-/** The mark on a mesh that shows loose matter. */
-const MADE: string = "automovieLooseMatter";
 
 /** The mark on a mesh of the model that its loose matter hides now. */
 const HIDDEN: string = "automovieLooseHidden";
@@ -149,7 +147,7 @@ function prepareMatter(
     materialOf(model) ?? plainMaterial(id, own),
   );
   mesh.name = `${id}#loose`;
-  mesh.userData[MADE] = true;
+  mesh.userData[LOOSE_MATTER] = true;
   mesh.visible = false;
   own({ dispose: (): void => mesh.geometry.dispose() });
   object.add(mesh);
