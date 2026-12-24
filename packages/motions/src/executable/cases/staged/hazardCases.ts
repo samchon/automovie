@@ -28,7 +28,6 @@ import { limbs } from "./limbs";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
-import { slipCases } from "./slipCases";
 import { stairWay } from "./stairWay";
 import { stanceWay } from "./stanceWay";
 import { still } from "../../../internal/expression/still";
@@ -43,7 +42,7 @@ import { wayCase } from "./wayCase";
  */
 export function hazardCases(): readonly IStagedCase[] {
   return [
-    ...slipCases(), hopped("hazard-startled-hop", { x: 0, z: -0.38, turn: 0 }), hopped("hazard-startled-hop-from", { x: -0.23, z: -0.3, turn: TURN }, true),
+    hopped("hazard-startled-hop", { x: 0, z: -0.38, turn: 0 }), hopped("hazard-startled-hop-from", { x: -0.23, z: -0.3, turn: TURN }, true),
     ...SIDES.map(steppedBack), confused(false), confused(true),
     ...SIDES.flatMap((lead) => [strides(lead, false), strides(lead, true)]), ...SIDES.map(sidesteps),
     ...onStairs(),

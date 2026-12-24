@@ -16,7 +16,6 @@ import { companyCase } from "./companyCase";
 import { floorWay } from "./floorWay";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
-import { hammerCases } from "./hammerCases";
 import { inHand } from "./inHand";
 import { setCase } from "./setCase";
 import { stanceWay } from "./stanceWay";
@@ -34,7 +33,7 @@ type IContact = AutoMovieMotionPassage.ICourse.IContact;
  * The start is one from the ground, without blocks.
  */
 export function sportCases(): readonly IStagedCase[] {
-  return [...SIDES.map(dives), starts(), tackles(), crouches(), scoops(), vaults(), ...hammerCases()];
+  return [...SIDES.map(dives), starts(), tackles(), crouches(), scoops(), vaults()];
 }
 
 /** Off both feet to one side, with both hands ahead, and down on that side of the body. */
