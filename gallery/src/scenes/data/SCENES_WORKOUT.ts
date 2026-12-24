@@ -16,6 +16,7 @@ import type { IScene } from "../structures/IScene";
 import { MAT_SHAPES } from "./MAT_SHAPES";
 import { BOX_STEP_PATTERN } from "./BOX_STEP_PATTERN";
 import { danceSteps } from "./danceSteps";
+import { preparePlacedObject } from "./preparePlacedObject";
 import { SceneBuild } from "./SceneBuild";
 import { SceneExercise } from "./SceneExercise";
 import { TAKE_OFF } from "./TAKE_OFF";
@@ -229,56 +230,67 @@ export const SCENES_WORKOUT: readonly IScene[] = [
     },
     "barbell-platform",
     { dax: "m2", eva: "f1", fox: "m1", gia: "f2" },
-    ({ dax, eva, fox, gia }) => ({ performers: [
-      person("dax", dax.body, -2.4, 0, 0, [
-        SceneExercise.row("frontSquat", 2, [1.8, 0, 1.2]),
-        SceneExercise.row("gobletSquat", 2, [1.8, 0, 1.2]),
-      ]),
-      person("eva", eva.body, -0.8, 0, 0, [
-        SceneExercise.row("romanianDeadlift", 2, [1.8, 0, 1.2]),
-        SceneExercise.row("goodMorning", 2, [1.8, 0, 1.2]),
-      ]),
-      person("fox", fox.body, 0.8, 0, 0, [
-        SceneExercise.row("powerClean", 1, [0.75, 0.2, 1.8]),
-        act("casualStretch", SCENE_GESTURES.shoulderRoll),
-        SceneExercise.row("snatch", 1, [0.8, 0.3, 2]),
-        act("fistPump", { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 1 } }),
-      ]),
-      person("gia", gia.body, 2.4, 0, 0, [
-        SceneExercise.row("overheadPress", 2, [1, 0, 1]),
-        act("pickUp", { prop: "pressBar", handle: "gripLeft", hand: "left", lift: 0, reach: 0.45 }),
-        act("pickUp", { prop: "pressBar", handle: "gripRight", hand: "right", lift: 0, reach: 0.45 }),
-        act("benchPress", {
-          count: 2,
-          on: { kind: "prop", subject: "bench", point: "surface" },
-          prop: "pressBar", lead: "left", supportGrip: "gripRight",
-          frame: { type: "link", link: "chest" },
-          // On the way to the breastbone, and over the shoulders on nearly straight arms.
-          chest: { position: { x: 0, y: 0, z: gia.measure.chestDepth / 2 }, rotation: IDENTITY },
-          lockout: {
-            position: { x: 0, y: 0.2 * gia.measure.upperArm, z: 0.8 * SceneBuild.arm(gia.measure) },
-            rotation: IDENTITY,
-          },
-          enter: 2.1, lower: 0.75, hold: 0.24, press: 0.65,
-        }),
-      ]),
-    ],
-    objects: [
-      {
-        ...object("bench", "createBench", "flat", 2.4, -0.56, 0, 0, {
-          length: 1.25, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3,
-        }),
-        fixed: true,
-      },
-      // The rack's rest lies 70 mm in front of its posts, on the bar axis.
-      {
+    ({ dax, eva, fox, gia }, compiler) => {
+      const lowest: number = 0.7;
+      const pitch: number = 0.025;
+      // The hole that lies nearest to where her nearly straight arms reach the bar.
+      const reached: number = gia.measure.shoulderHeight - 0.8 * SceneBuild.arm(gia.measure);
+      const rack = {
         ...object("rack", "createRack", "squat", 2.4, 0.35, 0, 0, {
           width: 1.1, height: 2, post: 0.06, hook: 0.08, lip: 0.02, barDiameter: 0.028, mass: 54,
+          lowest, pitch, pin: Math.round((reached - lowest) / pitch),
         }),
         fixed: true,
-      },
-      object("pressBar", "createBarbell", "womens", 2.4, 0.28, 0, 0.9, { load: 0, grip: 0.6, hand: 0.1 }),
-    ] }),
+      };
+      const rest = preparePlacedObject(rack, compiler).at()("rest").position;
+      return { performers: [
+        person("dax", dax.body, -2.4, 0, 0, [
+          SceneExercise.row("frontSquat", 2, [1.8, 0, 1.2]),
+          SceneExercise.row("gobletSquat", 2, [1.8, 0, 1.2]),
+        ]),
+        person("eva", eva.body, -0.8, 0, 0, [
+          SceneExercise.row("romanianDeadlift", 2, [1.8, 0, 1.2]),
+          SceneExercise.row("goodMorning", 2, [1.8, 0, 1.2]),
+        ]),
+        person("fox", fox.body, 0.8, 0, 0, [
+          SceneExercise.row("powerClean", 1, [0.75, 0.2, 1.8]),
+          act("casualStretch", SCENE_GESTURES.shoulderRoll),
+          SceneExercise.row("snatch", 1, [0.8, 0.3, 2]),
+          act("fistPump", { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 1 } }),
+        ]),
+        person("gia", gia.body, 2.4, 0, 0, [
+          SceneExercise.row("overheadPress", 2, [1, 0, 1]),
+          act("pickUp", { prop: "pressBar", handle: "gripLeft", hand: "left", lift: 0, reach: 0.45 }),
+          act("pickUp", { prop: "pressBar", handle: "gripRight", hand: "right", lift: 0, reach: 0.45 }),
+          act("benchPress", {
+            count: 2,
+            on: { kind: "prop", subject: "bench", point: "surface" },
+            prop: "pressBar", lead: "left", supportGrip: "gripRight",
+            frame: { type: "link", link: "chest" },
+            // On the way to the breastbone, and over the shoulders on nearly straight arms.
+            chest: { position: { x: 0, y: 0, z: gia.measure.chestDepth / 2 }, rotation: IDENTITY },
+            lockout: {
+              position: { x: 0, y: 0.2 * gia.measure.upperArm, z: 0.8 * SceneBuild.arm(gia.measure) },
+              rotation: IDENTITY,
+            },
+            enter: 2.1, lower: 0.75, hold: 0.24, press: 0.65,
+          }),
+        ]),
+      ],
+      objects: [
+        {
+          ...object("bench", "createBench", "flat", 2.4, -0.56, 0, 0, {
+            length: 1.25, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3,
+          }),
+          fixed: true,
+        },
+        rack,
+        // Her hands stand a little wider than the shoulders, the scene's choice.
+        object("pressBar", "createBarbell", "womens", rest.x, rest.z, 0, rest.y, {
+          load: 0, grip: 3.5 * gia.measure.shoulderHalfWidth, hand: 0.1,
+        }),
+      ] };
+    },
   ),
   scene(
     {
