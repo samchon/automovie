@@ -7,7 +7,7 @@ description: Keeps every draw path on one derivation, places compiler frame samp
 
 ## Place a frame
 
-Placing a second writes the compiler's sample to the scene, alike for playback, seeking, capture and encoding. Read only the rig and the sample, never an action or a body part. Only a guide pass whose output format names body parts, such as OpenPose, reads those names.
+Placing a second writes the compiler's sample to the scene, alike for playback, seeking, capture and encoding. Read only the rig and the sample, never an action or a body part. A pose picture draws the bones of any rig, or the landmark set that its request names, for each body whose rig or supply states that set.
 
 - When a placed pose is wrong, correct the declaration or the compiler service that produced it. Never offset, smooth or solve a pose here.
 - Let the picture of one request depend on its second and seed alone, never on a clock or the frame drawn before it.
@@ -15,6 +15,7 @@ Placing a second writes the compiler's sample to the scene, alike for playback, 
 - Weigh the morph targets before applying the pose, and take the contacts and strain of a skin from the geometry service over both.
 - After writing bones or morph influences outside the pose writer, invalidate the pose of each affected skinned mesh.
 - Restore the rest vertices when a contact ends.
+- Move the surface of a staged fluid only by the waves that the motion lists, because they also bear what floats.
 - Place the drawn second again after sampling shutter times or trails. Let a seek replace a placement whose pass is still pending.
 
 Require in a test that reading a frame of a prepared motion runs no solve, search or integration. Only a live pose solves its contacts, when no kept result fits. An in-memory test never uploads, so call the attribute's `onUploadCallback` before checking a partial upload.

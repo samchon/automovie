@@ -9,7 +9,7 @@
 Compute only drawing data. The compiler supplies geometry, poses, optics and schedules. When it lacks a calculation, such as a contact or a pose, add it there in general form or report it to its owner. Never make it here.
 
 - Draw every subject on one path, from the properties its surface declares. Hair, a leaf, water or a person needs no path of its own.
-- Give a look, such as wet cloth or moving water, by the [simplest](../../.agents/skills/optimization/work.md#method) standard shading that shows it, never by simulating its cause.
+- Give a look, such as wet cloth or foam, by the [simplest](../../.agents/skills/optimization/work.md#method) standard shading that shows it, never by simulating its cause.
 - Never add an offset, light, pass or option that rescues one picture. Correct the property that is declared wrongly or the step that misreads it.
 - Draw what cannot be drawn as stated as near as it can be, with a fault from `src/internal/draw-faults/`. Refuse only a request that cannot be understood, a missing GPU, a damaged file or a capture into another capture's folder.
 - Add views, passes, marks and request keys here for both the viewer and the capture host. Keep `AutoMovieRenderInspectionRequest.parseRequest`, the [instrument](docs/instrument.md) and the [request keys](docs/capture-requests.md) in step.
