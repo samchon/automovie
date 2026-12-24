@@ -38,12 +38,12 @@ export namespace performerModel {
   export function person(body: IPlaygroundComposition.Body, id: string): IAutoMovieHumanInput {
     const model: IAutoMovieHumanInput | null = human(body, id);
     if (model === null)
-      throw new Error(`${name(body)} is no person; the stock has ${Object.keys(PLAYGROUND_BODIES).join(", ")}`);
+      throw new Error(`${bodyName(body)} is no person; the stock has ${Object.keys(PLAYGROUND_BODIES).join(", ")}`);
     return model;
   }
 
   /** What a text calls a body: its name in the stock, or the id it is declared with. */
-  export function name(body: IPlaygroundComposition.Body): string {
+  export function bodyName(body: IPlaygroundComposition.Body): string {
     return typeof body === "string" ? body : body.id;
   }
 }

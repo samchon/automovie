@@ -103,7 +103,7 @@ export namespace PlaygroundPerformance {
         unavailable.add(subject);
         errors.push(PlaygroundConstraintRefusal.finding(
           subject, "performers.body", body,
-          `Nobody in the stock of people is named ${performerModel.name(body)}.`,
+          `Nobody in the stock of people is named ${performerModel.bodyName(body)}.`,
           "Name a person of the stock, or declare the performer's model.",
         ));
       }
@@ -264,7 +264,7 @@ export namespace PlaygroundPerformance {
         if (human === null) {
           // @todo Draw every performer from the links of its rig once the engine samples all bodies in one form.
           errors.push(PlaygroundConstraintRefusal.finding(
-            figure.subject, "performers.body", performerModel.name(figure.body),
+            figure.subject, "performers.body", performerModel.bodyName(figure.body),
             `${figure.subject} performs, but only the body of a person can be drawn from its performance.`,
             "Place the model among the objects to see it.",
           ));

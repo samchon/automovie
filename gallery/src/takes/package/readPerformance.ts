@@ -279,7 +279,7 @@ export namespace readPerformance {
   export function measure(
     compiler: AutoMovieCompiler,
     body: IPlaygroundComposition.Body,
-    id: string = performerModel.name(body),
+    id: string = performerModel.bodyName(body),
   ): IAutoMovieBodyMeasure {
     return ArchetypeRegistry.drawable(
       compiler.model.product(performerModel.person(body, id), { type: "measure" }),
@@ -290,7 +290,7 @@ export namespace readPerformance {
   export function solids(
     compiler: AutoMovieCompiler,
     body: IPlaygroundComposition.Body,
-    id: string = performerModel.name(body),
+    id: string = performerModel.bodyName(body),
   ) {
     return ArchetypeRegistry.drawable(
       compiler.model.product(performerModel.person(body, id), { type: "solids" }),
@@ -301,7 +301,7 @@ export namespace readPerformance {
   export function skeleton(
     compiler: AutoMovieCompiler,
     body: IPlaygroundComposition.Body,
-    id: string = performerModel.name(body),
+    id: string = performerModel.bodyName(body),
   ) {
     return ArchetypeRegistry.drawable(
       compiler.model.product(performerModel.person(body, id), { type: "humanoid" }),
@@ -313,7 +313,7 @@ export namespace readPerformance {
     compiler: AutoMovieCompiler,
     body: IPlaygroundComposition.Body,
     siteName: AutoMovieHumanoidSocket | AutoMovieHumanoidRegion,
-    id: string = performerModel.name(body),
+    id: string = performerModel.bodyName(body),
   ) {
     return ArchetypeRegistry.drawable(compiler.model.product(performerModel.person(body, id), {
       type: "humanoidSite",
@@ -326,7 +326,7 @@ export namespace readPerformance {
     compiler: AutoMovieCompiler,
     body: IPlaygroundComposition.Body,
     side: AutoMovieHumanSide,
-    id: string = performerModel.name(body),
+    id: string = performerModel.bodyName(body),
   ): (bones: IAutoMovieResolvedBones) => readonly { socket: "heel" | "ball" | "toe"; point: IAutoMovieVector3 }[] {
     const suffix = side === "left" ? "Left" : "Right";
     const sockets = ["heel", "ball", "toe"] as const;
@@ -352,7 +352,7 @@ export namespace readPerformance {
   export function restBones(
     compiler: AutoMovieCompiler,
     body: IPlaygroundComposition.Body,
-    id: string = performerModel.name(body),
+    id: string = performerModel.bodyName(body),
   ): IAutoMovieResolvedBones {
     const bind = skeleton(compiler, body, id);
     const rig = compiler.motion.query.prepareRig({ skeleton: bind });
@@ -392,7 +392,7 @@ export namespace readPerformance {
   export function colliderSegments(
     compiler: AutoMovieCompiler,
     body: IPlaygroundComposition.Body,
-    id: string = performerModel.name(body),
+    id: string = performerModel.bodyName(body),
   ): readonly {
     bone: AutoMovieHumanoidBone;
     offset: IAutoMovieVector3;
@@ -411,7 +411,7 @@ export namespace readPerformance {
   export function prepareColliderPlacement(
     compiler: AutoMovieCompiler,
     body: IPlaygroundComposition.Body,
-    id: string = performerModel.name(body),
+    id: string = performerModel.bodyName(body),
     segments?: ReturnType<typeof colliderSegments>,
   ): (
     bones: IAutoMovieResolvedBones,
@@ -446,7 +446,7 @@ export namespace readPerformance {
     compiler: AutoMovieCompiler,
     body: IPlaygroundComposition.Body,
     siteName: AutoMovieHumanoidSocket | AutoMovieHumanoidRegion,
-    id: string = performerModel.name(body),
+    id: string = performerModel.bodyName(body),
   ): {
     site: IAutoMovieModelProducts.IHumanoidSite;
     at: (bones: IAutoMovieResolvedBones) => { point: IAutoMovieVector3; normal: IAutoMovieVector3 };

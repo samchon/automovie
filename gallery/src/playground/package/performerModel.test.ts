@@ -16,8 +16,8 @@ describe("performerModel", (): void => {
     const visitor: IAutoMovieHumanInput = { ...stock, id: "visitor", massKg: 90 };
     assert.deepEqual(performerModel(visitor, "ben"), { ...visitor, id: "ben" });
     assert.deepEqual(performerModel(DOG, "rex"), { ...DOG, id: "rex" });
-    assert.equal(performerModel.name("m1"), "m1");
-    assert.equal(performerModel.name(visitor), "visitor");
+    assert.equal(performerModel.bodyName("m1"), "m1");
+    assert.equal(performerModel.bodyName(visitor), "visitor");
   });
 
   test("tells a person from any other model, and an unknown name from both", (): void => {

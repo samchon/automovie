@@ -311,7 +311,7 @@ export function formatSceneChain(
   for (const performer of composition.performers) {
     if (performer.actions.length === 0) continue;
     sessionBody.push(
-      `// ${performer.subject}: body ${performerModel.name(performer.body)}, at (${performer.x}, ${performer.z}) m${performer.y === undefined ? "" : `, ${performer.y} m up`}, facing ${performer.yaw}°, ${performer.proficiency}`,
+      `// ${performer.subject}: body ${performerModel.bodyName(performer.body)}, at (${performer.x}, ${performer.z}) m${performer.y === undefined ? "" : `, ${performer.y} m up`}, facing ${performer.yaw}°, ${performer.proficiency}`,
       `const ${nameOf(performer.subject)} = ${opening(performer.subject)}`,
       ...calls(performer.subject, performer.actions, "  "),
     );
