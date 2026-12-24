@@ -1,12 +1,17 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
+import { onTestFinished, test, vi } from "vitest";
 
 import { buildLintConfig } from "../internal/lint/buildLintConfig";
 import type { IWorkspaceMember } from "../internal/workspace/IWorkspaceMember";
 import { createLintConfig } from "./createLintConfig";
 
+const CONFIG: string = path.join(__dirname, "../..");
+
 test("import restrictions distinguish private paths from public or similarly named modules", (): void => {
-  const restricted: (specifier: string) => boolean = restrictions(createLintConfig());
+  const restricted: (specifier: string) => boolean = restrictions(createLintConfig(CONFIG));
   for (const specifier of [
     "../packages/exchange",
     "../../packages/recovery/scripts/preparePhotoAssets",
@@ -66,9 +71,31 @@ test("a published package reaches no private member by name or by path, and a pr
   );
 });
 
+test("a member's folder decides its rules in whatever folder the lint tool works", async (): Promise<void> => {
+  const root: string = fs.mkdtempSync(path.join(os.tmpdir(), "lint-"));
+  onTestFinished((): void => fs.rmSync(root, { recursive: true, force: true }));
+  const elsewhere: string = path.join(root, "elsewhere");
+  const workspace: string = path.join(root, "workspace");
+  const shape: string = path.join(workspace, "packages", "shape");
+  const bench: string = path.join(workspace, "bench");
+  for (const folder of [elsewhere, shape, bench]) fs.mkdirSync(folder, { recursive: true });
+  fs.writeFileSync(path.join(workspace, "pnpm-workspace.yaml"), "packages:\n  - bench\n  - packages/*\n");
+  fs.writeFileSync(path.join(shape, "package.json"), JSON.stringify({ name: "@unit/shape" }));
+  fs.writeFileSync(path.join(bench, "package.json"), JSON.stringify({ name: "@unit/bench", private: true }));
+
+  vi.spyOn(process, "cwd").mockReturnValue(elsewhere);
+  onTestFinished((): void => void vi.restoreAllMocks());
+  assert.ok(restrictions(createLintConfig(shape))("@unit/bench"));
+  assert.ok(!restrictions(createLintConfig(bench))("@unit/bench"));
+  assert.throws((): unknown => createLintConfig(path.join(shape, "src")), /is no member of the workspace/u);
+  assert.throws((): unknown => createLintConfig(elsewhere), /No pnpm-workspace\.yaml lies at or above/u);
+  const own: ReturnType<typeof createLintConfig> = (await import("../../lint.config")).default;
+  assert.ok(restrictions(own)("../../website/scripts"));
+});
+
 test("deterministicPow restricts **= as an AssignmentExpression", (): void => {
   const rules: NonNullable<ReturnType<typeof createLintConfig>["rules"]> =
-    createLintConfig({ deterministicPow: true }).rules!;
+    createLintConfig(CONFIG, { deterministicPow: true }).rules!;
   const setting: unknown = rules["no-restricted-syntax"];
   const [, ...entries]: [string, ...ISyntaxRestriction[]] = setting as [string, ...ISyntaxRestriction[]];
   const selectors: string[] = entries.map((entry: ISyntaxRestriction): string => entry.selector);

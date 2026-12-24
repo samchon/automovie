@@ -2,6 +2,7 @@ import * as path from "node:path";
 import type { ITtscLintConfig } from "@ttsc/lint";
 
 import type { ICreateLintConfigOptions } from "./ICreateLintConfigOptions";
+import type { IWorkspaceMember } from "../internal/workspace/IWorkspaceMember";
 import { buildLintConfig } from "../internal/lint/buildLintConfig.ts";
 import { findWorkspaceRoot } from "../internal/workspace/findWorkspaceRoot.ts";
 import { readWorkspaceMembers } from "../internal/workspace/readWorkspaceMembers.ts";
@@ -14,19 +15,23 @@ import { readWorkspaceMembers } from "../internal/workspace/readWorkspaceMembers
  * lint config. Each imported workspace package checks its own source tree.
  *
  * The members and which of them are published come from the workspace above
- * the working folder, which is the linted member's.
+ * the linted member. The lint tool evaluates a config in a temporary working
+ * folder, so the member's folder is stated.
  *
  * `pnpm format` applies the format block through `ttsc format`; checks report
  * no format diagnostics.
+ *
+ * @param folder The absolute folder of the linted member, `__dirname` in its
+ *   lint config.
  */
 export function createLintConfig(
+  folder: string,
   options?: ICreateLintConfigOptions,
 ): ITtscLintConfig {
-  const folder: string = process.cwd();
   const root: string = findWorkspaceRoot(folder);
-  return buildLintConfig(
-    options,
-    readWorkspaceMembers(root),
-    path.relative(root, folder).split(path.sep).join("/"),
-  );
+  const members: IWorkspaceMember[] = readWorkspaceMembers(root);
+  const current: string = path.relative(root, folder).split(path.sep).join("/");
+  if (!members.some((member: IWorkspaceMember): boolean => member.folder === current))
+    throw new Error(`${folder} is no member of the workspace ${root}.`);
+  return buildLintConfig(options, members, current);
 }
