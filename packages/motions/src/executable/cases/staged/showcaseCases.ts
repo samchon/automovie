@@ -2,7 +2,6 @@ import { AutoMovieArchetypePhone, AutoMovieArchetypeSelfieStick, AutoMovieArchet
 import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
-
 import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
@@ -22,7 +21,6 @@ import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
-
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import { handAt } from "./handAt";
@@ -33,7 +31,6 @@ import { onHip } from "./onHip";
 import { outAt } from "./outAt";
 import { pair } from "./pair";
 import { playRows } from "./playRows";
-
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
 import { still } from "./still";
