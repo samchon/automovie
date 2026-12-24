@@ -29,6 +29,46 @@ export const ballSpecimenCases: Readonly<Record<string, IArchetypeCase>> = {
     }, 1),
     promises: stands(0.18, 0.3)!,
   },
+  "ball-specimen-mini-basketball-measured-round": {
+    create: () => AutoMovieArchetypeSphericalBall.create({
+      location, kind: "basketball", grip: "two-hand", sizes: "specimen", circumference: 0.56, mass: 0.3,
+    }, 1),
+    promises: stands(0.56 / Math.PI, 0.3)!,
+  },
+  // IFAB Law 2: 68 to 70 cm round, so 0.22 m across is 69.1 cm.
+  "ball-football-by-its-width": {
+    create: () => AutoMovieArchetypeSphericalBall.create({
+      location, kind: "football", grip: "two-hand", diameter: 0.22, mass: 0.43,
+    }, 1),
+    promises: stands(0.22, 0.43)!,
+  },
+  "ball-football-wider-than-its-rule": {
+    create: () => AutoMovieArchetypeSphericalBall.create({
+      location, kind: "football", grip: "two-hand", diameter: 0.23,
+    }, 1),
+    refused: "circumference 68 to 70 cm",
+  },
+  // ITF: 6.54 to 6.86 cm across, so 0.21 m round is 6.68 cm.
+  "ball-tennis-by-its-girth": {
+    create: () => AutoMovieArchetypeSphericalBall.create({
+      location, kind: "tennis", grip: "power", circumference: 0.21, mass: 0.058,
+    }, 1),
+    promises: stands(0.21 / Math.PI, 0.058)!,
+  },
+  "ball-golf-narrower-round-than-its-rule": {
+    create: () => AutoMovieArchetypeSphericalBall.create({ location, kind: "golf", grip: "power", circumference: 0.13 }, 1),
+    refused: "42.67 mm",
+  },
+  "ball-of-a-width-and-a-girth": {
+    create: () => AutoMovieArchetypeSphericalBall.create({
+      location, kind: "football", grip: "two-hand", diameter: 0.22, circumference: 0.69,
+    }, 1),
+    refused: "A law owns the quantity or its option is inactive.",
+  },
+  "ball-puck-with-a-girth": {
+    create: () => AutoMovieArchetypeBall.create({ location, kind: "puck", grip: "power", circumference: 0.24 }, 1),
+    refused: OTHER_KIND_REASON,
+  },
   "ball-specimen-golf-below-the-rule": {
     create: () => AutoMovieArchetypeSphericalBall.create({
       location, kind: "golf", grip: "power", sizes: "specimen", diameter: 0.04115, mass: 0.04593,

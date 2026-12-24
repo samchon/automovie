@@ -23,7 +23,6 @@ import { BALL_BUILD_USBC_SOURCE } from "./BALL_BUILD_USBC_SOURCE";
 import { BALL_BUILD_WBSC_SOURCE } from "./BALL_BUILD_WBSC_SOURCE";
 import { BALL_BUILD_WPA_SOURCE } from "./BALL_BUILD_WPA_SOURCE";
 import { BALL_BUILD_WSF_SOURCE } from "./BALL_BUILD_WSF_SOURCE";
-import { ballDiameterBand } from "./ballDiameterBand";
 
 /**
  * The published ranges of each kind's sizes, by sport and shape.
@@ -39,7 +38,7 @@ export const BALL_BUILD_BANDS: Readonly<
   >
 > = {
   football: {
-    diameter: ballDiameterBand(
+    circumference: AutoMovieArchetypeBand.metres(
       0.68,
       0.7,
       `${BALL_BUILD_IFAB_SOURCE}: circumference 68 to 70 cm`,
@@ -52,7 +51,7 @@ export const BALL_BUILD_BANDS: Readonly<
     ),
   },
   basketball: {
-    diameter: ballDiameterBand(
+    circumference: AutoMovieArchetypeBand.metres(
       0.75,
       0.77,
       `${BALL_BUILD_FIBA_SOURCE}: circumference 750 to 770 mm`,
@@ -65,7 +64,7 @@ export const BALL_BUILD_BANDS: Readonly<
     ),
   },
   volleyball: {
-    diameter: ballDiameterBand(
+    circumference: AutoMovieArchetypeBand.metres(
       0.65,
       0.67,
       `${BALL_BUILD_FIVB_SOURCE}: circumference 65 to 67 cm`,
@@ -78,7 +77,7 @@ export const BALL_BUILD_BANDS: Readonly<
     ),
   },
   handball: {
-    diameter: ballDiameterBand(
+    circumference: AutoMovieArchetypeBand.metres(
       0.58,
       0.6,
       `${BALL_BUILD_IHF_SOURCE}: circumference 58 to 60 cm`,
@@ -104,7 +103,7 @@ export const BALL_BUILD_BANDS: Readonly<
     ),
   },
   baseball: {
-    diameter: ballDiameterBand(
+    circumference: AutoMovieArchetypeBand.metres(
       9 * AutoMovieArchetypeUnits.INCH,
       9.25 * AutoMovieArchetypeUnits.INCH,
       `${BALL_BUILD_OBR_SOURCE}: not less than nine nor more than 9 1/4 in round`,
@@ -117,13 +116,13 @@ export const BALL_BUILD_BANDS: Readonly<
     ),
   },
   softball: {
-    diameter: ballDiameterBand(0.302, 0.308, BALL_BUILD_WBSC_SOURCE),
+    circumference: AutoMovieArchetypeBand.metres(0.302, 0.308, BALL_BUILD_WBSC_SOURCE),
     mass: AutoMovieArchetypeBand.of("kg", 0.178, 0.1984, BALL_BUILD_WBSC_SOURCE),
   },
   // A one-sided rule is no range to draw from; see `BALL_BUILD_RULES`.
   golf: {},
   cricket: {
-    diameter: ballDiameterBand(
+    circumference: AutoMovieArchetypeBand.metres(
       0.224,
       0.229,
       `${BALL_BUILD_MCC_SOURCE}: 22.4 to 22.9 cm round`,
@@ -143,12 +142,12 @@ export const BALL_BUILD_BANDS: Readonly<
     ),
   },
   rugby: {
-    diameter: ballDiameterBand(0.58, 0.62, BALL_BUILD_RUGBY_SOURCE),
+    circumference: AutoMovieArchetypeBand.metres(0.58, 0.62, BALL_BUILD_RUGBY_SOURCE),
     length: AutoMovieArchetypeBand.metres(0.28, 0.3, BALL_BUILD_RUGBY_SOURCE),
     mass: AutoMovieArchetypeBand.of("kg", 0.41, 0.46, BALL_BUILD_RUGBY_SOURCE),
   },
   americanFootball: {
-    diameter: ballDiameterBand(
+    circumference: AutoMovieArchetypeBand.metres(
       21 * AutoMovieArchetypeUnits.INCH,
       21.25 * AutoMovieArchetypeUnits.INCH,
       BALL_BUILD_NFL_SOURCE,
@@ -166,7 +165,7 @@ export const BALL_BUILD_BANDS: Readonly<
     ),
   },
   futsal: {
-    diameter: ballDiameterBand(0.62, 0.64, BALL_BUILD_FUTSAL_SOURCE),
+    circumference: AutoMovieArchetypeBand.metres(0.62, 0.64, BALL_BUILD_FUTSAL_SOURCE),
     mass: AutoMovieArchetypeBand.of("kg", 0.4, 0.44, BALL_BUILD_FUTSAL_SOURCE),
   },
   tableTennis: {
@@ -208,11 +207,11 @@ export const BALL_BUILD_BANDS: Readonly<
     ),
   },
   fieldHockey: {
-    diameter: ballDiameterBand(0.224, 0.235, BALL_BUILD_FIH_SOURCE),
+    circumference: AutoMovieArchetypeBand.metres(0.224, 0.235, BALL_BUILD_FIH_SOURCE),
     mass: AutoMovieArchetypeBand.of("kg", 0.156, 0.163, BALL_BUILD_FIH_SOURCE),
   },
   lacrosse: {
-    diameter: ballDiameterBand(0.197, 0.203, BALL_BUILD_SIXES_SOURCE),
+    circumference: AutoMovieArchetypeBand.metres(0.197, 0.203, BALL_BUILD_SIXES_SOURCE),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       0.14175,

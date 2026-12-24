@@ -143,7 +143,11 @@ export const hatStyleCases: Readonly<Record<string, IArchetypeCase>> = {
   ...refusalCases(sunHat, {
     "hat-brimHat-of-an-own-size-called-published": [
       { sizes: "published" },
-      AutoMovieArchetypeWearable.BANDS.hat.width!.source,
+      AutoMovieArchetypeWearable.BANDS.hat.brim!.source,
+    ],
+    "hat-brimHat-for-a-smaller-head-called-published": [
+      { sizes: "published", width: 0.3, depth: 0.16, height: 0.1 },
+      AutoMovieArchetypeWearable.BANDS.hat.headRound!.source,
     ],
     "hat-brimHat-brim-narrower-than-its-pinch": [
       { width: 0.25 },

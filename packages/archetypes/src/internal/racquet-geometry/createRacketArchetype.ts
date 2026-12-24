@@ -9,6 +9,7 @@ import type { AutoMovieArchetypeRacket } from "../../models/sport/equipment/Auto
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { openLaws } from "../authored-measures/openLaws";
+import { roundSize } from "../authored-measures/roundSize";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { statedLimits } from "../authored-measures/statedLimits";
 import { withReference } from "../authored-measures/withReference";
@@ -34,7 +35,6 @@ const MEASURED: Readonly<Record<Kind, readonly Dimension[]>> = {
     "headWidth",
     "headLength",
     "handleLength",
-    "gripDiameter",
     "thickness",
     "mass",
   ],
@@ -43,7 +43,6 @@ const MEASURED: Readonly<Record<Kind, readonly Dimension[]>> = {
     "headWidth",
     "headLength",
     "handleLength",
-    "gripDiameter",
     "thickness",
   ],
 };
@@ -58,10 +57,13 @@ export function createRacketArchetype(
   const laws = RACKET_LAWS[kind];
   const throat =
     shape.type === "blade" ? undefined : (params.throat ?? shape.throat);
-  const constraints: IAutoMovieModelConstraint<Dimension>[] = [];
+  const grip = gripOf(kind, params);
+  const constraints: IAutoMovieModelConstraint<Dimension>[] = [
+    ...grip.constraints,
+  ];
   if (throat === "split")
     constraints.push({
-      terms: { gripDiameter: 1, neckRadius: -2 },
+      terms: { ...grip.across, neckRadius: -2 },
       minimum: 0,
       reason: "The neck must fit within the grip.",
     });
@@ -165,6 +167,16 @@ export function createRacketArchetype(
   );
 }
 
+/** The handle's width and girth, by a kind's maker or the racket's author. */
+const gripOf = (kind: Kind, params: AutoMovieArchetypeRacket.IParams) =>
+  roundSize<Dimension>(
+    "gripDiameter",
+    "gripCircumference",
+    RACKET_UNITS,
+    params,
+    params.model === "specimen" ? {} : { bands: RACKET_BANDS[kind] },
+  );
+
 /** The rules' and the angle's limits of what the reference gives a kind. */
 function referenced(kind: Kind): Limits {
   const limits: Limits = {
@@ -193,7 +205,10 @@ function option(
   params: AutoMovieArchetypeRacket.IParams,
 ): IAutoMovieModelOption<Dimension> {
   const active: boolean = kind === params.kind;
-  const limits: Limits = {};
+  const { gripDiameter, gripCircumference, ...published } = RACKET_BANDS[kind];
+  const grip = gripOf(kind, params);
+  const { bands, laws } = grip;
+  const limits: Limits = { ...grip.limits };
   for (const key of MEASURED[kind])
     limits[key] =
       RACKET_RULES[kind][key] ??
@@ -212,15 +227,17 @@ function option(
         RACKET_UNITS[key],
         `A racket of this kind has a ${key}.`,
       );
-  if (Object.keys(RACKET_BANDS[kind]).length === 0) return { limits };
+  if (Object.keys(published).length === 0) return { limits, bands, laws };
   const value = active ? params.model : undefined;
   if (kind !== "tennis")
     return {
       limits,
+      bands,
+      laws,
       choices: {
         model: specimenChoice<Dimension>(
           value,
-          RACKET_BANDS[kind],
+          published,
           RACKET_UNITS,
           RACKET_RULES[kind],
         ),
@@ -228,12 +245,14 @@ function option(
     };
   return {
     limits,
+    bands,
+    laws,
     choices: {
       model: {
         value: value ?? "published",
         options: {
           published: {
-            bands: RACKET_BANDS.tennis,
+            bands: published,
             laws: {
               headWidth: tennisHead("across"),
               headLength: tennisHead("along"),
@@ -245,7 +264,6 @@ function option(
               ...authoredLimits<Dimension>(RACKET_UNITS, {
                 headWidth: "The specimen has a headWidth.",
                 headLength: "The specimen has a headLength.",
-                gripDiameter: "The specimen has a gripDiameter.",
                 mass: "The specimen has a mass.",
               }),
               length: RACKET_RULES.tennis.length,

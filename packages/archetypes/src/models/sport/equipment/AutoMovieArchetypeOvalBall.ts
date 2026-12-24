@@ -8,7 +8,12 @@ export namespace AutoMovieArchetypeOvalBall {
    * The dimensions this producer draws or derives, in metres unless the draw
    * records kilograms.
    */
-  export type Dimension = "diameter" | "length" | "mass" | "wall";
+  export type Dimension =
+    | "diameter"
+    | "circumference"
+    | "length"
+    | "mass"
+    | "wall";
 
   /**
    * The affordance ids:
@@ -35,7 +40,14 @@ export namespace AutoMovieArchetypeOvalBall {
   /** The identifier, dimensions and choices of this shape. */
   export interface IParams extends Pick<
     AutoMovieArchetypeBall.IParams,
-    "id" | "diameter" | "length" | "mass" | "wall" | "sizes" | "color"
+    | "id"
+    | "diameter"
+    | "circumference"
+    | "length"
+    | "mass"
+    | "wall"
+    | "sizes"
+    | "color"
   > {
     location: IAutoMovieCompilerLocation;
     /** How the performer holds the ball at its centre. */

@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelConstraint,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeHat } from "../../models/props/equipment/AutoMovieArchetypeHat";
 import { authoredLimits } from "../authored-measures/authoredLimits";
@@ -15,6 +18,17 @@ import { hatStyleChoice } from "./hatStyleChoice";
 
 type Dimension = AutoMovieArchetypeHat.Dimension;
 type Amount = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+/** One of the felt maker's ranges, on the sizes that the author states. */
+const kept = (
+  size: "headRound" | "brim",
+  terms: Partial<Record<Dimension, number>>,
+): IAutoMovieModelConstraint<Dimension>[] => {
+  const band = WORN_PROP_DRAW_BANDS.hat[size];
+  return band === undefined
+    ? []
+    : [{ terms, minimum: band.minimum, maximum: band.maximum, reason: band.source }];
+};
 
 /** A felt hat standing on its round brim, the crown toward `+Y`. */
 export function createBrimHat(
@@ -45,24 +59,38 @@ export function createBrimHat(
       seed,
       fixed: params,
       limits: authoredLimits<Dimension>(WORN_PROP_DRAW_UNITS, {
+        width: "The brim has a width.",
+        depth: "The crown goes round a head.",
         thickness: "The felt has a thickness.",
         mass: "A hat has a weight.",
       }),
+      laws: {
+        headRound: scaled(Math.PI, quantity<Dimension>("depth")),
+        brim: scaled(0.5, difference(quantity<Dimension>("width"), quantity("depth"))),
+      },
       choices: {
         style: hatStyleChoice(params.style, [
           "width",
           "depth",
           "height",
+          "headRound",
+          "brim",
           "thickness",
           "mass",
         ]),
         sizes: specimenChoice<Dimension>(
           params.sizes,
-          WORN_PROP_DRAW_BANDS.hat,
+          { height: WORN_PROP_DRAW_BANDS.hat.height },
           WORN_PROP_DRAW_UNITS,
         ),
       },
       constraints: [
+        ...(params.sizes === "specimen"
+          ? []
+          : [
+              ...kept("headRound", { depth: Math.PI }),
+              ...kept("brim", { width: 0.5, depth: -0.5 }),
+            ]),
         {
           terms: { width: 1, depth: -1 },
           minimum: 2 * build.pinch,

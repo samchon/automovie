@@ -8,7 +8,7 @@ This ball is a sphere about the origin rather than on the ground, because it is 
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The rule measures round the ball, so the declaration divides that circumference by two pi to name a radius. No other figure is derived. The men's and the women's game each have their own circumference, and a specimen has its author's.
+The rule measures round the ball, so the draw holds that circumference and a law gives the diameter from it. No other figure is derived. The men's and the women's game each have their own circumference, and a specimen has its author's.
 
 - satisfied: true
 

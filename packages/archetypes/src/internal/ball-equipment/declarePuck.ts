@@ -7,14 +7,18 @@ import type { AutoMovieArchetypePuck } from "../../models/sport/ball/AutoMovieAr
 import { BALL_BUILD_COLORS } from "./BALL_BUILD_COLORS";
 import { declareBallSites } from "./declareBallSites";
 
+/** The puck's sizes, and those that only the balls of its draw have. */
+type Dimension =
+  | AutoMovieArchetypePuck.Dimension
+  | "circumference"
+  | "wall"
+  | "rebound";
+
 /** A rubber disc lying flat on the ice. */
 export function declarePuck(
-  draw: IAutoMovieModelDraw<AutoMovieArchetypePuck.Dimension | "wall" | "rebound">,
+  draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypePuck.IParams,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypePuck.Affordance,
-  AutoMovieArchetypePuck.Dimension | "wall" | "rebound"
-> {
+): IAutoMovieModelDeclaration<AutoMovieArchetypePuck.Affordance, Dimension> {
   const diameter = { dimension: "diameter" } as const;
   const length = { dimension: "length" } as const;
   const mass = { dimension: "mass" } as const;

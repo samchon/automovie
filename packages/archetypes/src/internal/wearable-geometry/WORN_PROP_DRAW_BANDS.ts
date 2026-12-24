@@ -22,17 +22,15 @@ export const WORN_PROP_DRAW_BANDS: Readonly<
     mass: AutoMovieArchetypeBand.of("kg", 0.021, 0.021, WORN_CASIO_SOURCE),
   },
   hat: {
-    width: AutoMovieArchetypeBand.metres(
-      (21.125 * AutoMovieArchetypeUnits.INCH) / Math.PI +
-        2 * 2 * AutoMovieArchetypeUnits.INCH,
-      (25.125 * AutoMovieArchetypeUnits.INCH) / Math.PI +
-        2 * 3.75 * AutoMovieArchetypeUnits.INCH,
-      `${WORN_STETSON_SOURCE}: a head's round as a circle's across and a brim on either side`,
+    headRound: AutoMovieArchetypeBand.metres(
+      21.125 * AutoMovieArchetypeUnits.INCH,
+      25.375 * AutoMovieArchetypeUnits.INCH,
+      `${WORN_STETSON_SOURCE}: once round the head`,
     ),
-    depth: AutoMovieArchetypeBand.metres(
-      (21.125 * AutoMovieArchetypeUnits.INCH) / Math.PI,
-      (25.375 * AutoMovieArchetypeUnits.INCH) / Math.PI,
-      `${WORN_STETSON_SOURCE}: the head's round as a circle's across`,
+    brim: AutoMovieArchetypeBand.metres(
+      2 * AutoMovieArchetypeUnits.INCH,
+      3.75 * AutoMovieArchetypeUnits.INCH,
+      `${WORN_STETSON_SOURCE}: the brim on one side of the crown`,
     ),
     height: AutoMovieArchetypeBand.metres(
       3.75 * AutoMovieArchetypeUnits.INCH,

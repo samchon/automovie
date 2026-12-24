@@ -8,12 +8,12 @@ One sphere stands for the ball, and the compiler takes its inertia from the wall
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Diameter and mass are drawn from the kind's rule or stated by the author of a specimen. The golf ball's and the bowling ball's rules bound one side only, so those sizes hold an authored figure at the bound until the author states another within it. A rebound is a height drawn from the rule's band and handed over with its drop; the compiler makes the restitution of it. A bounce and a rolling resistance belong to a pair of surfaces, and an author who measured the pair states either in place of them.
+Size and mass are drawn from the kind's rule or stated by the author of a specimen. A rule measures the ball across or once round; the draw holds the size it names and the compiler finds the other one by a law, and an author may state either. The golf ball's and the bowling ball's rules bound one side only, so those sizes hold an authored figure at the bound until the author states another within it. A rebound is a height drawn from the rule's band and handed over with its drop; the compiler makes the restitution of it. A bounce and a rolling resistance belong to a pair of surfaces, and an author who measured the pair states either in place of them.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Unit tests rest the ball with its top one diameter up, drop it to a rebound inside its rule's range and carry an author's own contact figures. Others compare the inertia of a walled tennis ball with a thick shell's and take a stated rebound. Named cases build a mini basketball, a golf ball smaller than the rule's and a 10 lb bowling ball, and refuse a size past a one-sided rule, a specimen without its mass and a wall that fills the ball. The added ones have not run.
+Unit tests rest the ball with its top one diameter up, drop it to a rebound inside its rule's range and carry an author's own contact figures. Others compare the inertia of a walled tennis ball with a thick shell's and take a stated rebound. Named cases build a mini basketball by its width and by its girth, a golf ball smaller than the rule's and a 10 lb bowling ball, and refuse a size past a rule in either measure, a ball with both measures, a specimen without its mass and a wall that fills the ball. The added ones have not run.
 
 - satisfied: false

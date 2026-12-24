@@ -55,7 +55,8 @@ export namespace AutoMovieArchetypeRacket {
    *   and for the other kinds.
    * - `headArea`: a published tennis racket's elliptic head, square metres.
    * - `handleLength`: the handle from the butt.
-   * - `gripDiameter`: the handle's.
+   * - `gripDiameter`, `gripCircumference`: the handle's width and its length once
+   *   round. State either, and the compiler finds the other one.
    * - `mass`: kilograms.
    * - `thickness`: the head from face to face, a bat's with its rubbers.
    * - `rimWidth`: the frame between its outline and the strings, or the arms of
@@ -75,6 +76,7 @@ export namespace AutoMovieArchetypeRacket {
     | "headLength"
     | "handleLength"
     | "gripDiameter"
+    | "gripCircumference"
     | "mass"
     | "shoulderAngle"
     | "stringGauge"

@@ -46,7 +46,7 @@ export namespace AutoMovieArchetypePuck {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypePuck.Affordance,
-    AutoMovieArchetypePuck.Dimension | "wall" | "rebound"
+    AutoMovieArchetypePuck.Dimension | "circumference" | "wall" | "rebound"
   > {
     return createPuckArchetype(params, seed);
   }

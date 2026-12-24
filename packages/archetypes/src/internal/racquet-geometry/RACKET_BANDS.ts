@@ -37,10 +37,10 @@ export const RACKET_BANDS: Readonly<
       0.394,
       `${RACKET_ITF_SOURCE}: the hitting surface at most 39.4 cm long`,
     ),
-    gripDiameter: AutoMovieArchetypeBand.metres(
-      (4 * AutoMovieArchetypeUnits.INCH) / Math.PI,
-      (4.5 * AutoMovieArchetypeUnits.INCH) / Math.PI,
-      "grip sizes 4 to 4 1/2 in round, Babolat Pure Drive Lite (https://tennisracquets.com/products/babolat-pure-drive-lite-tennis-racquet), as a diameter",
+    gripCircumference: AutoMovieArchetypeBand.metres(
+      4 * AutoMovieArchetypeUnits.INCH,
+      4.5 * AutoMovieArchetypeUnits.INCH,
+      "grip sizes 4 to 4 1/2 in round, Babolat Pure Drive Lite (https://tennisracquets.com/products/babolat-pure-drive-lite-tennis-racquet)",
     ),
     mass: AutoMovieArchetypeBand.of("kg", 0.293, 0.307, RACKET_BABOLAT_SOURCE),
   },
@@ -50,10 +50,10 @@ export const RACKET_BANDS: Readonly<
       0.677,
       "Yonex Astrox 10DG, 675 mm +/- 2 (https://www.badmintonbay.com/yonex-astrox-10dg-navy-turquoise-4ug5-badminton-racket.html), inside the BWF Law 4.1's 680 mm",
     ),
-    gripDiameter: AutoMovieArchetypeBand.metres(
-      0.08 / Math.PI,
-      0.084 / Math.PI,
-      "a Yonex G5 grip, 80 to 84 mm round (https://www.badmintonbay.com/yonex-astrox-10dg-navy-turquoise-4ug5-badminton-racket.html), as a diameter",
+    gripCircumference: AutoMovieArchetypeBand.metres(
+      0.08,
+      0.084,
+      "a Yonex G5 grip, 80 to 84 mm round (https://www.badmintonbay.com/yonex-astrox-10dg-navy-turquoise-4ug5-badminton-racket.html)",
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",

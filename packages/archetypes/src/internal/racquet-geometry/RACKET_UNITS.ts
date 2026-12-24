@@ -17,6 +17,7 @@ export const RACKET_UNITS: Readonly<
   ruleLength: "m",
   handleLength: "m",
   gripDiameter: "m",
+  gripCircumference: "m",
   mass: "kg",
   stringGauge: "m",
   shoulderAngle: "degrees",

@@ -9,6 +9,8 @@ export const WORN_PROP_DRAW_UNITS: Readonly<
   width: "m",
   depth: "m",
   height: "m",
+  headRound: "m",
+  brim: "m",
   mass: "kg",
   holdShare: "",
   strapWidth: "m",

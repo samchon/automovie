@@ -257,6 +257,17 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
       MASS_PROMISE,
     ],
   },
+  "swung-tennis-racket-by-its-grip-size": {
+    create: () => racketOf({ gripDiameter: undefined, gripCircumference: 0.09 }),
+    promises: [
+      {
+        name: "the hand closes on the handle's width",
+        read: { type: "size", site: "grip", of: "aperture" },
+        equals: 0.09 / Math.PI,
+        within: 1e-9,
+      },
+    ],
+  },
   "swung-badminton-racket": {
     create: () => AutoMovieArchetypeRacket.create({ location: { file: "src/executable/cases/swungCases.ts", line: 190, column: 19 }, kind: "badminton", ...SPORT_INPUTS.badminton }, 7),
     promises: [
@@ -351,6 +362,10 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
     "racket-with-more-strings-than-its-opening": [
       { mains: 160 },
       "The opening must accommodate all main strings.",
+    ],
+    "racket-of-a-maker-with-a-thicker-grip": [
+      { model: "published", headWidth: undefined, headLength: undefined, length: 0.7, mass: 0.3, gripDiameter: 0.04 },
+      "grip sizes 4 to 4 1/2 in round",
     ],
     "racket-with-a-rubber": [{ rubberThickness: 0.004 }, OTHER_KIND_REASON],
     "racket-specimen-without-a-width": [

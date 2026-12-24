@@ -47,7 +47,8 @@ export namespace AutoMovieArchetypeHat {
   /**
    * Brim diameter as width, crown diameter as depth and height in metres. Mass
    * is in kilograms. A cap adds its visor's length and a beanie its cuff's
-   * height.
+   * height. A brimmed hat also reads `headRound`, once round its crown, and
+   * `brim`, how far the brim stands out of it, as makers measure a hat.
    */
   export type Dimension = WornPropDrawDimension;
 

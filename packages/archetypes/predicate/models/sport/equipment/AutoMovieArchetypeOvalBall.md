@@ -8,7 +8,7 @@ A rugby ball or an American football is one ellipsoid lying along X with the rul
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The three radii are half the length and half the diameter. Resting on the ground is asked of the compiler.
+The three radii are half the length and half the diameter. Both rules measure round the ball's middle, so the draw holds that circumference and a law gives the diameter; an author may state either one. Resting on the ground is asked of the compiler.
 
 - satisfied: true
 

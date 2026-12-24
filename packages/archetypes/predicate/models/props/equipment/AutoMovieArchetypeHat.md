@@ -8,12 +8,12 @@ The parameter `style` picks a felt hat with a round brim, a baseball cap or a cu
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The author states crown, thickness and mass of every hat, and the brim, the visor or the cuff that belongs to it. A brimmed hat keeps to the felt maker's sizes unless `sizes` is `"specimen"`. What no source gives is an input of `build` with a default in `HAT_BUILD` that calls itself authored: the crown's taper, the cap's straight side, the visor's arch and outline, and where fingers pinch. The other places are sums and shares of these. The cuff is two layers of the knit thick.
+The author states crown, thickness and mass of every hat, and the brim, the visor or the cuff that belongs to it. A brimmed hat keeps to the felt maker's head sizes and brims unless `sizes` is `"specimen"`; laws give both from the stated width and depth. What no source gives is an input of `build` with a default in `HAT_BUILD` that calls itself authored: the crown's taper, the cap's straight side, the visor's arch and outline, and where fingers pinch. The other places are sums and shares of these. The cuff is two layers of the knit thick.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The cases `hat-*` build each style at two sizes. They read that every pinch lies on its edge and faces out of it, that the visor meets the crown's side, stands its length before it and arches, and that brim, crown and cuff have their sizes. They refuse a crown without room for a head, a brim narrower than its pinch, a visor arched over the crown's side, a cuff as tall as the hat and a wide brim that is called published. The second sizes, the visor's seam and the side pinches are written and not run.
+The cases `hat-*` build each style at two sizes. They read that every pinch lies on its edge and faces out of it, that the visor meets the crown's side, stands its length before it and arches, and that brim, crown and cuff have their sizes. They refuse a crown without room for a head, a brim narrower than its pinch, a visor arched over the crown's side, a cuff as tall as the hat, and a wide brim or a small head that is called published. The second sizes, the visor's seam and the side pinches are written and not run.
 
 - satisfied: false
