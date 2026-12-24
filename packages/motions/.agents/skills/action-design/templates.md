@@ -6,18 +6,16 @@ A template expresses one action as [primitive declarations](primitives.md) on a 
 
 Describe success in terms an observer can check. Declare an intended miss as a valid outcome.
 
-Identify the additional promise made by the combination. If a single primitive already meets the whole promise, reuse it directly. Keep the order, contacts, control changes and timing relationships that distinguish this composition.
+Identify the additional promise made by the combination. If a single primitive already meets the whole promise, reuse it directly.
 
 ## Declare the action
 
-Use the motion authoring types in `@automovie/interface` for every entity.
+Return the action as one named group of statements in the staging types of `@automovie/interface`, for every entity. Another action reads its moments by their path.
 
 1. Accept the choices an author makes as parameters. Accept each target in the form its primitive accepts.
 2. Name the phases in order, each after the instant it starts at. Give a length as a movement to time, or in seconds where the action's data or the author fixes it.
-3. When a role stands, sits or hangs on a support, name the operation that supports the body. Declare the channels each role controls and the instants at which control passes.
-4. Express dependencies by slot. Distinguish a read of an earlier pose from a requirement that an earlier operation succeed. Name each result used by a repeat or choice.
-5. State the decisive event, permitted cuts and channels another action may take.
-6. Return the composition as data.
+3. When a role stands, sits or hangs on a support, state what supports the body and when the support passes.
+4. State the decisive event and the permitted cuts.
 
 ## Vary the performance
 
@@ -25,10 +23,6 @@ Separate stable character traits from variation between repetitions. Declare the
 
 Vary only freedoms the action leaves open. Vary the declared values, so the compiler's checks cover the varied motion.
 
-## Place the files
+## Place and check
 
-Place the files [as for a primitive](primitives.md#place-the-files), with the public function under `src/templates/` grouped by activity.
-
-## Check the template
-
-Check that the template [exposes its work](../verification/declarations.md#expose-the-work). Then check its [displayed performance](../verification/performance.md).
+Place the files [as for a primitive](primitives.md#place-the-files), with the public function under `src/templates/` grouped by activity. Check that the template [exposes its work](../verification/SKILL.md#expose-the-work), then check its [displayed performance](../verification/SKILL.md#observe-the-action).

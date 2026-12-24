@@ -2,9 +2,9 @@
 
 ## Layer movements
 
-Let one operation control each constrained quantity over its interval. Let a required contact override incidental movement.
+State requirements that must hold together side by side over the same interval. The compiler solves them together and reports what it had to give up.
 
-Put requirements that must hold together in one operation, so the compiler solves them together or reports the conflict. Two operations blended over the same joints can break both contacts.
+Lay an incidental movement over the action as an addition. It gives way to every contact and goal. An act that calls off something of another act says so itself.
 
 Declare a pause on a moving platform as a hold in the platform's frame.
 
@@ -20,7 +20,7 @@ During a handover both participants may touch the prop. Declare one trajectory f
 
 ## Share and cut a clock
 
-Declare each shared instant once, on the clock that owns it. Refer to it by name everywhere else.
+Declare each shared instant once, on the clock that owns it. Refer to it by its path everywhere else.
 
 Never make a required event depend on a seeded draw or on the displayed level of detail.
 

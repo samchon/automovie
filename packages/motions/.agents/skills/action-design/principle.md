@@ -6,7 +6,7 @@ Apply the ownership rules below to the entire call path.
 
 Start from the observable promise in the public contract and the cases that exercise it. Identify the participants, beginning and end conditions, required contacts, timing relationships and the variations an author may choose. Check what should happen for an intended miss, an impossible request and a change of body or prop.
 
-Compare each primitive with the outcomes already expressible by the SDK. Compare each template with the compositions those primitives already express. Keep a distinct operation only for a distinct constraint, freedom, effect or result. Merge redundant forms while preserving supported promises and updating callers and checks.
+Keep a distinct operation only for a distinct constraint, freedom, effect or result that existing operations cannot express. Words whose statements differ only by values are one function, and the other words stay in its documentation as search terms.
 
 ## Owners
 
@@ -45,15 +45,15 @@ A builder may call a function while assembling data. Its result must contain onl
 
 Delete a hidden calculation whole and declare the relationship it computed. Never move one action's formula or data into the compiler.
 
-## When a declaration is refused
+## When the compiler reports a finding
 
-Read the finding, then take the first case that applies:
+The compiler plays every declaration as near as it can and names what is missed and by how much. Read the finding, then take the first case that applies:
 
 1. The declaration misstates the intended outcome. Correct the value, reference or relationship that the finding names.
-2. The body, support or target makes the outcome impossible. Keep the refusal and choose another outcome.
+2. The body, support or target makes the outcome impossible. Keep the nearest motion with its finding, or choose another outcome.
 3. The declaration is correct and its outcome is possible. The compiler lacks a general [capability](#when-a-capability-is-missing).
 
-Never widen a tolerance or shorten a contact beyond the intended outcome to make a refused declaration pass.
+Never widen a tolerance or shorten a contact beyond the intended outcome to remove a finding.
 
 ## When a capability is missing
 
@@ -64,4 +64,4 @@ When SDK operations can express the outcome and no primitive states it, add one 
 3. Attach the declaration that needs it, and a second one for another action on another kind of body. If no second one exists, the description still fits one action, so widen it.
 4. Accept the capability when a third declaration, written after it, plays without a change of the compiler.
 
-Never ask for a rule, branch or option for one action or one body part. Until the capability exists, report the action as unsupported.
+Never ask for a rule, branch or option for one action or one body part.

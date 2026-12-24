@@ -6,11 +6,9 @@ A primitive returns data that states one outcome several actions need.
 
 1. State the outcome as goals and contacts, without naming an action that uses it.
 2. Look for a primitive that already states it. If one does with another target, side or instant, use that one.
-3. Choose the operation or command in the public authoring types that states the outcome for the moved subject.
-4. Accept as parameters the moving side or surface, the target, the instants and every choice the outcome leaves to the author. Accept a target as a frame target reference, never a copied position. The compiler binds each reference to its model or environment product.
-5. Declare each [part of the outcome](#declare-each-part).
-6. Return the declaration.
-7. Check that the primitive [exposes its work](../verification/declarations.md#expose-the-work).
+3. Accept as parameters the body, the moving side or surface, the target, the instants and every choice the outcome leaves to the author. The name of a part or site is no part of a primitive. Accept a target as a reference, never a copied position.
+4. Declare each [part of the outcome](#declare-each-part).
+5. Check that the primitive [exposes its work](../verification/SKILL.md#expose-the-work).
 
 When no combination expresses the outcome, follow the [missing capability rule](principle.md#when-a-capability-is-missing).
 
@@ -32,6 +30,6 @@ Leave open every choice the outcome does not fix. A value you fix can exclude th
 In this package:
 
 - Put the public function and the parameter types only its builder uses in a namespace under `src/primitives/`, grouped by the moved subject.
-- Keep private builders and authored data with the declarations that need them. Apply the same boundary to shared helpers.
+- Keep private builders and authored data with the declarations that need them.
 
 In a production, keep the function, its types and its data in the production's source.
