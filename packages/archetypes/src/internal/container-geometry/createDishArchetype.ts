@@ -3,7 +3,6 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeVessel } from "../../models/props/container/AutoMovieArchetypeVessel";
 import type { IVesselInputs } from "./IVesselInputs";
 import { VESSEL_BUILDS } from "./VESSEL_BUILDS";
-import { VESSEL_COLORS } from "./VESSEL_COLORS";
 import { declareVesselWell } from "./declareVesselWell";
 import { drawVessel } from "./drawVessel";
 
@@ -41,7 +40,7 @@ export function createDishArchetype(
   AutoMovieArchetypeVessel.Dimension
 > {
   const build = { ...VESSEL_BUILDS[kind], ...params.build };
-  const well = declareVesselWell(VESSEL_COLORS[kind], build);
+  const well = declareVesselWell(build);
   return {
     type: "model",
     location: params.location,

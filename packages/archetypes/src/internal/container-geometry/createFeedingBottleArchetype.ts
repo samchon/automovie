@@ -22,7 +22,8 @@ export function createFeedingBottleArchetype(
   Dimension
 > {
   const { location, id, build: made, milk, ...fixed } = params;
-  const { wall, neck, teat } = { ...FEEDING_BOTTLE_BUILD, ...made };
+  const build = { ...FEEDING_BOTTLE_BUILD, ...made };
+  const { wall, neck, teat } = build;
   const height = quantity<Dimension>("height");
   const diameter = quantity<Dimension>("diameter");
   const teatLength = quantity<Dimension>("teatLength");
@@ -99,8 +100,8 @@ export function createFeedingBottleArchetype(
             { y: barrel, outer, inner: mouth },
           ],
         },
-        color: "#f4f1ea",
-        opacity: 0.6,
+        color: build.barrelColor,
+        opacity: build.barrelOpacity,
         mass:
           milk === undefined
             ? rest
@@ -121,7 +122,7 @@ export function createFeedingBottleArchetype(
                   difference(barrel, 4 * wall),
                 ),
               },
-              color: "#fffdf6",
+              color: build.milkColor,
               mass: quantity<Dimension>("milkMass"),
             },
           ]),
@@ -144,7 +145,7 @@ export function createFeedingBottleArchetype(
             },
           ],
         },
-        color: "#e2b07a",
+        color: build.teatColor,
         mass: teatMass,
       },
     ],

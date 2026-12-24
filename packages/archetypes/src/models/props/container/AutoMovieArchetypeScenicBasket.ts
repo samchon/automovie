@@ -72,6 +72,15 @@ export namespace AutoMovieArchetypeScenicBasket {
 
     /** How high the lid lifts, as a share of the height and more than the lip. */
     lift: number;
+
+    /** Color of the foot and the lid's lip, as `#rrggbb`. */
+    footColor: string;
+
+    /** Color of the coils. */
+    bodyColor: string;
+
+    /** Color of the lid. */
+    lidColor: string;
   }
 
   /** How a fish basket is made; shares are of its outside sizes. */
@@ -84,6 +93,12 @@ export namespace AutoMovieArchetypeScenicBasket {
 
     /** The floor's thickness as a share of the height. */
     floor: number;
+
+    /** Color of the floor, as `#rrggbb`. */
+    floorColor: string;
+
+    /** Colors the wall's eight panels take in turn. */
+    panelColors: readonly [string, ...string[]];
   }
 
   /** The build of each kind. */

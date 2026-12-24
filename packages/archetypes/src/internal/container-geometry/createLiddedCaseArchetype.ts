@@ -11,9 +11,6 @@ import { LIDDED_CASE_BUILD } from "./LIDDED_CASE_BUILD";
 import { LIDDED_CASE_UNITS } from "./LIDDED_CASE_UNITS";
 import { declareCaseFittings } from "./declareCaseFittings";
 
-/** Phenol brown. */
-const COLOR: string = "#4a3328";
-
 const SIDES = [
   { id: "left", edge: "max", out: 1 },
   { id: "right", edge: "min", out: -1 },
@@ -54,7 +51,7 @@ export function createLiddedCaseArchetype(
   ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
     id,
     shape: { type: "box", ...size },
-    color: COLOR,
+    color: build.boardColor,
   });
   // Keep board gauge, clear sizes and empty mass together on each stock case.
   const row = (inside: number, gauge: number, kilograms: number) => ({

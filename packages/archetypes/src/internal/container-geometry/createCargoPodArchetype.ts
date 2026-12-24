@@ -15,8 +15,6 @@ import { drawScenicContainer } from "./drawScenicContainer";
 type Affordance = AutoMovieArchetypeCargoPod.Affordance;
 type Dimension = AutoMovieArchetypeCargoPod.Dimension;
 
-const METAL: string = "#313c49";
-
 /** Where a corner of the eight-sided shell halfway between its axes lies. */
 const CORNER: number = Math.SQRT1_2 / 2;
 
@@ -53,7 +51,7 @@ export function createCargoPodArchetype(
   const stack = declareScenicStack(width, depth, height, 8, [
     {
       id: "base",
-      color: METAL,
+      color: build.baseColor,
       height: build.base,
       lower: build.baseWidth,
       upper: 1,
@@ -62,7 +60,7 @@ export function createCargoPodArchetype(
     },
     {
       id: "shell",
-      color: "#518287",
+      color: build.shellColor,
       height: shell,
       lower: 1,
       upper: 1,
@@ -74,7 +72,7 @@ export function createCargoPodArchetype(
     },
     {
       id: "cap",
-      color: "#d4dbd8",
+      color: build.capColor,
       height: build.cap,
       lower: 1,
       upper: build.capWidth,
@@ -113,7 +111,7 @@ export function createCargoPodArchetype(
           handle.thickness,
           handle.thickness,
           sum(standoff, sunk),
-          METAL,
+          build.baseColor,
         ),
       ),
       boxPart<Dimension>(
@@ -121,7 +119,7 @@ export function createCargoPodArchetype(
         handle.thickness,
         scaled(length, height),
         handle.thickness,
-        METAL,
+        build.baseColor,
       ),
     ],
     connections: [

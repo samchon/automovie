@@ -58,11 +58,27 @@ export namespace AutoMovieArchetypePlankCoffer {
     /** Radius of a hinge's barrel as a share of the lid's rear overhang. */
     barrel: number;
 
+    /** Length of a barrel, and between the two's middles, shares of the width. */
+    barrelLength: number;
+    barrelsApart: number;
+
     /**
      * How far the lid opens, degrees. With the default barrel its rear edge
      * meets the chest's back at 126 degrees.
      */
     opening: number;
+
+    /**
+     * Colors the courses take in turn from the ground up, as `#rrggbb`. The
+     * bottom has the first.
+     */
+    plankColors: readonly [string, ...string[]];
+
+    /** Color of the lid and the corner posts. */
+    lidColor: string;
+
+    /** Color of the hinges. */
+    ironColor: string;
   }
 
   /** The build of a coffer whose author states none; all of it is authored. */

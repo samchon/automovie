@@ -8,5 +8,10 @@ export const PLANK_COFFER_BUILD: AutoMovieArchetypePlankCoffer.IBuild = {
   bodyDepth: 0.9,
   board: 0.06,
   barrel: 0.25,
+  barrelLength: 0.08,
+  barrelsApart: 0.6,
   opening: 105,
+  plankColors: ["#72543b", "#927051", "#816043"],
+  lidColor: "#614834",
+  ironColor: "#3b3835",
 };

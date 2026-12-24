@@ -12,7 +12,6 @@ import { SCENIC_CONTAINER_NAMES } from "./SCENIC_CONTAINER_NAMES";
 import { declareScenicSupport } from "./declareScenicSupport";
 import { drawScenicContainer } from "./drawScenicContainer";
 
-const COLOR: string = "#435b64";
 const SIDES = [
   { sign: -1, edge: "min" },
   { sign: 1, edge: "max" },
@@ -78,7 +77,7 @@ export function createMoldedCrateArchetype(
   ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeMoldedCrate.Dimension> => ({
     id,
     shape: { type: "box", width: wall, height: tall, depth: wall },
-    color: COLOR,
+    color: build.color,
   });
   const belowRim = (down: number) => ({
     operator: "-",
@@ -113,13 +112,13 @@ export function createMoldedCrateArchetype(
       {
         id: "floor",
         shape: { type: "box", width, height: floor, depth },
-        color: COLOR,
+        color: build.color,
       },
       ...SIDES.flatMap(({ sign }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeMoldedCrate.Dimension>[] => [
         {
           id: `rim-x-${sign}`,
           shape: { type: "box", width, height: rail, depth: wall },
-          color: COLOR,
+          color: build.color,
         },
         {
           id: `rim-z-${sign}`,
@@ -129,7 +128,7 @@ export function createMoldedCrateArchetype(
             height: rail,
             depth: short(depth, 2),
           },
-          color: COLOR,
+          color: build.color,
         },
         rib(`rib-x-${sign}`, post),
         rib(`rib-z-${sign}`, low),
@@ -143,7 +142,7 @@ export function createMoldedCrateArchetype(
                   height: hold.sill,
                   depth: short(depth, 2),
                 },
-                color: COLOR,
+                color: build.color,
               } as const,
               // One middle post leaves a hand's room on either side of it.
               rib(`post-z-${sign}`, hold.height),

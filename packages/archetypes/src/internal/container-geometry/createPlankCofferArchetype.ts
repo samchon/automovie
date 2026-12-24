@@ -15,11 +15,6 @@ type Affordance = AutoMovieArchetypePlankCoffer.Affordance;
 type Dimension = AutoMovieArchetypePlankCoffer.Dimension;
 type Model = IAutoMovieModelDeclaration<Affordance, Dimension>;
 
-/** The colours the courses take in turn, from the ground up. */
-const WOODS: readonly string[] = ["#72543b", "#927051", "#816043"];
-const LID: string = "#614834";
-const IRON: string = "#3b3835";
-
 /** The corners a post stands in. */
 const CORNERS = [
   { id: "front-left", x: 1, z: 1 },
@@ -59,7 +54,7 @@ export function createPlankCofferArchetype(
   };
   const courses = Array.from({ length: build.courses }, (_, index) => ({
     id: `plank-${index}`,
-    color: WOODS[index % WOODS.length]!,
+    color: build.plankColors[index % build.plankColors.length]!,
     y: scaled<Dimension>(course * index, height),
   }));
   const walls = courses.flatMap(({ id }) => [
@@ -104,7 +99,7 @@ export function createPlankCofferArchetype(
         between(bodyWidth),
         board,
         between(bodyDepth),
-        WOODS[0]!,
+        build.plankColors[0],
       ),
       ...CORNERS.map(({ id }) =>
         boxPart<Dimension>(
@@ -112,19 +107,25 @@ export function createPlankCofferArchetype(
           board,
           difference(scaled(body, height), board),
           board,
-          LID,
+          build.lidColor,
         ),
       ),
-      boxPart<Dimension>("lid", width, scaled(build.lid, height), depth, LID),
+      boxPart<Dimension>(
+        "lid",
+        width,
+        scaled(build.lid, height),
+        depth,
+        build.lidColor,
+      ),
       ...barrels.map(
         ({ id }): Model["parts"][number] => ({
           id,
           shape: {
             type: "cylinder",
             radius: scaled(barrel, depth),
-            height: scaled(0.08, width),
+            height: scaled(build.barrelLength, width),
           },
-          color: IRON,
+          color: build.ironColor,
           surface: "iron",
         }),
       ),
@@ -172,7 +173,7 @@ export function createPlankCofferArchetype(
       ...barrels.map(({ id, side }) =>
         placeAt<Dimension>(
           id,
-          { x: scaled(side * 0.3, width), ...axis },
+          { x: scaled((side * build.barrelsApart) / 2, width), ...axis },
           { y: "center" },
           { z: 90 },
         ),

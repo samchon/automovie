@@ -14,7 +14,6 @@ type Model = IAutoMovieModelDeclaration<
   Dimension
 >;
 
-const STEEL: string = "#b7babd";
 const LATCHES = [
   { id: "latchLeft", tab: "tabLeft", side: 1 },
   { id: "latchRight", tab: "tabRight", side: -1 },
@@ -36,7 +35,7 @@ export function declareCaseFittings(
   /** The keepers, which the lid carries. */
   keepers: readonly string[];
 } {
-  const { latch, corner } = build;
+  const { latch, corner, fittingColor } = build;
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
   const depth = quantity<Dimension>("depth");
@@ -56,21 +55,21 @@ export function declareCaseFittings(
           latch.width,
           latch.height,
           latch.thickness,
-          STEEL,
+          fittingColor,
         ),
         boxPart<Dimension>(
           `${id}-base`,
           latch.width,
           0.2 * latch.height,
           latch.thickness,
-          STEEL,
+          fittingColor,
         ),
         boxPart<Dimension>(
           `${id}-keeper`,
           0.6 * latch.width,
           wall,
           latch.thickness,
-          STEEL,
+          fittingColor,
         ),
       ]),
       ...CORNERS.flatMap(({ id }) => [
@@ -79,14 +78,14 @@ export function declareCaseFittings(
           corner.leg,
           strip,
           corner.thickness,
-          STEEL,
+          fittingColor,
         ),
         boxPart<Dimension>(
           `corner-${id}-side`,
           corner.thickness,
           strip,
           corner.leg + corner.thickness,
-          STEEL,
+          fittingColor,
         ),
       ]),
     ],

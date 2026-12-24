@@ -14,9 +14,6 @@ type Model = IAutoMovieModelDeclaration<
   Dimension
 >;
 
-const STEEL: string = "#c4c7cb";
-const BLACK: string = "#2c2f33";
-
 /**
  * A plate on the rim with a lip inside the wall and a knob on a stem, which
  * lifts straight up.
@@ -42,7 +39,7 @@ export function declareVesselLid(
       {
         id: "lid",
         shape: { type: "cylinder", radius, height: plate },
-        color: STEEL,
+        color: build.color,
       },
       {
         id: "lid-lip",
@@ -55,10 +52,10 @@ export function declareVesselLid(
             inner: difference<Dimension>(outer, plate),
           })),
         },
-        color: STEEL,
+        color: build.color,
       },
-      post("lid-stem", knob.diameter / 2, knob.stem, BLACK),
-      post("lid-knob", knob.diameter, knob.height, BLACK),
+      post("lid-stem", knob.diameter / 2, knob.stem, build.knobColor),
+      post("lid-knob", knob.diameter, knob.height, build.knobColor),
     ],
     connections: [
       placeAt<Dimension>("lid", { y: rim }, { y: "min" }),

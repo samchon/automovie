@@ -85,6 +85,24 @@ export namespace AutoMovieArchetypeBag {
 
     /** The forks of a suitcase's wheels. */
     fork: IFork;
+
+    /** Color of the bag's body and lid, as `#rrggbb`. */
+    coverColor: string;
+
+    /** Color of the handles and straps. */
+    webbingColor: string;
+
+    /** Color of a suitcase's pull bar and tires and of a zip's track. */
+    trimColor: string;
+
+    /** Color of the pull bar's posts, a wheel's pin and a zip's pull. */
+    metalColor: string;
+
+    /** Color of the arms of a wheel's fork. */
+    forkColor: string;
+
+    /** Color of a tote's pocket. */
+    pocketColor: string;
   }
 
   /** A retracted telescopic handle. */
@@ -141,13 +159,27 @@ export namespace AutoMovieArchetypeBag {
     top: number;
   }
 
-  /** A wheel's fork, in shares of the wheel's width. */
+  /**
+   * A wheel's fork. `gap` and `arm` are shares of the wheel's width, the rest of
+   * its radius.
+   */
   export interface IFork {
     /** From the wheel's middle to an arm. */
     gap: number;
 
     /** Thickness of an arm. */
     arm: number;
+
+    /** The wheel's middle behind the case's back. */
+    stand: number;
+
+    /** Height of an arm, and its length behind the back. */
+    height: number;
+    length: number;
+
+    /** Radius of the pin, and of the wheel's bore round it. */
+    pin: number;
+    bore: number;
   }
 
   /** The build of a bag whose author states none; all of it is authored. */

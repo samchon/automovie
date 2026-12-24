@@ -113,6 +113,15 @@ export namespace AutoMovieArchetypeBox {
 
     /** The round bar and mounts of each side that `sideHandles` adds. */
     bar: IBar;
+
+    /** Color of the carton, as `#rrggbb`. */
+    boardColor: string;
+
+    /** Color of the flaps that `flaps` adds. */
+    flapColor: string;
+
+    /** Color of the bars and their mounts. */
+    barColor: string;
   }
 
   /** A side handle, metres. */

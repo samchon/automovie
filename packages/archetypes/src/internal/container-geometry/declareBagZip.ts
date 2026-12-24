@@ -40,7 +40,7 @@ export function declareBagZip(
           from: { part: null, offset: { x: start, y, z } },
           to: { part: null, offset: { x: end, y, z } },
         },
-        color: "#22262b",
+        color: build.trimColor,
       },
       {
         id: "zip-pull",
@@ -57,7 +57,7 @@ export function declareBagZip(
             },
           },
         },
-        color: "#8a8d91",
+        color: build.metalColor,
       },
     ],
     connections: [],

@@ -67,6 +67,16 @@ export namespace AutoMovieArchetypeFeedingBottle {
 
     /** The teat, by shares of its own length and width. */
     teat: ITeat;
+
+    /** Color of the barrel, as `#rrggbb`, and how opaque it is, 0 to 1. */
+    barrelColor: string;
+    barrelOpacity: number;
+
+    /** Color of the milk. */
+    milkColor: string;
+
+    /** Color of the teat. */
+    teatColor: string;
   }
 
   /** The hollow teat. */

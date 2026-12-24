@@ -11,4 +11,7 @@ export const CARGO_POD_BUILD: AutoMovieArchetypeCargoPod.IBuild = {
   roof: 0.2,
   opening: 110,
   handle: { thickness: 0.014, length: 0.4, standoff: 0.04 },
+  baseColor: "#313c49",
+  shellColor: "#518287",
+  capColor: "#d4dbd8",
 };

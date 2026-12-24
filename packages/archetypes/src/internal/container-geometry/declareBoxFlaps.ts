@@ -16,14 +16,14 @@ type Dimension = AutoMovieArchetypeBox.Dimension;
 type Affordance = AutoMovieArchetypeBox.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
-const BOARD: string = "#c99d68";
-
 /**
  * Declare the four shut flaps of a carton: the front and back flaps meet along
  * the seam over the two inner side flaps, and together they close the top at
  * the box's height.
+ *
+ * @param color The flaps' color.
  */
-export function declareBoxFlaps(): IBoxFlaps {
+export function declareBoxFlaps(color: string): IBoxFlaps {
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
   const depth = quantity<Dimension>("depth");
@@ -41,7 +41,7 @@ export function declareBoxFlaps(): IBoxFlaps {
       id === "flapFront" || id === "flapBack"
         ? { type: "box", width, height: board, depth: halfDepth }
         : { type: "box", width: reach, height: board, depth },
-    color: BOARD,
+    color,
     surface: "paper",
   });
   const place = (

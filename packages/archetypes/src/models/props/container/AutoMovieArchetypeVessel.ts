@@ -161,6 +161,9 @@ export namespace AutoMovieArchetypeVessel {
 
     /** The floor's diameter as a share of the rim's. */
     foot: number;
+
+    /** Color of the wall and the floor, as `#rrggbb`. */
+    color: string;
   }
 
   /** The notches a cigarette lies in. */
@@ -196,6 +199,10 @@ export namespace AutoMovieArchetypeVessel {
 
     /** How high the lid lifts. */
     lift: number;
+
+    /** Color of the plate and its lip, as `#rrggbb`, and of the knob. */
+    color: string;
+    knobColor: string;
   }
 
   /** A saucepan's well, handle and lid, metres. */
@@ -205,6 +212,9 @@ export namespace AutoMovieArchetypeVessel {
 
     /** Its length beyond the wall. */
     handle: number;
+
+    /** Color of the handle, as `#rrggbb`. */
+    handleColor: string;
 
     lid: ILidBuild;
   }
@@ -219,6 +229,9 @@ export namespace AutoMovieArchetypeVessel {
 
     /** Distance of a bar from the wall. */
     stand: number;
+
+    /** Color of the bars and their arms, as `#rrggbb`. */
+    handleColor: string;
 
     lid: ILidBuild;
   }

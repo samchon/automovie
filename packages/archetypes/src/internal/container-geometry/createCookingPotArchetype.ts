@@ -6,7 +6,6 @@ import type {
 import type { AutoMovieArchetypeVessel } from "../../models/props/container/AutoMovieArchetypeVessel";
 import type { AutoMovieArchetypeCookingPot } from "../../models/props/household/AutoMovieArchetypeCookingPot";
 import { VESSEL_BUILDS } from "./VESSEL_BUILDS";
-import { VESSEL_COLORS } from "./VESSEL_COLORS";
 import { declareVesselLid } from "./declareVesselLid";
 import { declareVesselWell } from "./declareVesselWell";
 import { drawVessel } from "./drawVessel";
@@ -17,7 +16,6 @@ type Model = IAutoMovieModelDeclaration<
 >;
 type Handles = Required<Pick<Model, "parts" | "sites">>;
 
-const BLACK: string = "#2c2f33";
 const SIDES = [
   { id: "leftHandle", edge: "max", out: 1 },
   { id: "rightHandle", edge: "min", out: -1 },
@@ -38,7 +36,7 @@ export function createCookingPotArchetype(
   const pan = { ...VESSEL_BUILDS.saucepan, ...params.build };
   const pot = { ...VESSEL_BUILDS.stockpot, ...params.build };
   const build = params.kind === "saucepan" ? pan : pot;
-  const well = declareVesselWell(VESSEL_COLORS[params.kind], build);
+  const well = declareVesselWell(build);
   const handles =
     params.kind === "saucepan"
       ? declareLongHandle(pan)
@@ -74,7 +72,7 @@ export function createCookingPotArchetype(
 function declareLongHandle(
   build: AutoMovieArchetypeVessel.ISaucepanBuild,
 ): Handles {
-  const { wall, grip, handle } = build;
+  const { wall, grip, handle, handleColor } = build;
   const at = { part: "wall", align: { x: "max", y: "max" } } as const;
   return {
     parts: [
@@ -86,7 +84,7 @@ function declareLongHandle(
           from: { ...at, offset: { x: -0.5 * wall, y: -grip } },
           to: { ...at, offset: { x: handle, y: -grip } },
         },
-        color: BLACK,
+        color: handleColor,
       },
     ],
     sites: [
@@ -113,7 +111,7 @@ function declareLongHandle(
 function declareSideHandles(
   build: AutoMovieArchetypeVessel.IStockpotBuild,
 ): Handles {
-  const { wall, grip, bar, stand } = build;
+  const { wall, grip, bar, stand, handleColor } = build;
   return {
     parts: SIDES.flatMap(
       (
@@ -136,7 +134,7 @@ function declareSideHandles(
               from: { ...at, offset: { x, y: -grip, z: -0.5 * bar } },
               to: { ...at, offset: { x, y: -grip, z: 0.5 * bar } },
             },
-            color: BLACK,
+            color: handleColor,
           },
           ...ARMS.map(
             (
@@ -166,7 +164,7 @@ function declareSideHandles(
                   },
                   to: { ...at, offset: { x, y: -grip, z } },
                 },
-                color: BLACK,
+                color: handleColor,
               };
             },
           ),

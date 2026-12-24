@@ -37,8 +37,8 @@ const dim = quantity<Dimension>;
 export function declareBagShell(
   kind: Closed,
   build: AutoMovieArchetypeBag.IBuild,
-  color: string,
 ): IBagShell {
+  const color: string = build.coverColor;
   return LIDS[kind] === "front"
     ? declareFrontOpening(kind, build, color)
     : declareTopOpening(build, color);

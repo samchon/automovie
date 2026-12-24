@@ -95,6 +95,9 @@ export namespace AutoMovieArchetypePourVessel {
 
     /** The spout at `+Z`; a cup has none. */
     spout: ISpout;
+
+    /** Color of the vessel, as `#rrggbb`. */
+    color: string;
   }
 
   /** How the rim is drawn out into a spout. */
