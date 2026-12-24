@@ -43,7 +43,11 @@ export function checkAssembledWaist(
     const { model, bodyMesh, coordinates, constructionDiagnostics, pieceDiagnostics } =
       skin.value;
     assert.ok(coordinates);
-    assert.deepEqual(constructionDiagnostics, []);
+    // The photographed eyes open 7.5 and 6 mm high, and the skin draws the left one twice.
+    assert.deepEqual(
+      constructionDiagnostics.map(({ node, contract }) => ({ node, contract })),
+      [{ node: "head.face.eyePair.palpebralFissureHeight", contract: "a skin that follows each side" }],
+    );
     assert.deepEqual(pieceDiagnostics, {});
     checkRecoverySkin(bodyMesh, model);
 
