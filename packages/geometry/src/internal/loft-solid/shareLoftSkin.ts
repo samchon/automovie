@@ -1,6 +1,7 @@
 import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftSolid } from "./ILoftSolid";
 import type { ILoftSolidReading } from "./ILoftSolidReading";
+import { measureLoftFold } from "./measureLoftFold";
 import { readLoftComposition } from "./readLoftComposition";
 import { readLoftSolid } from "./readLoftSolid";
 
@@ -16,7 +17,8 @@ const SAME_SKIN: number = 1 / 2;
 const CROSSING = { from: 0.17, to: 0.34 } as const;
 
 /**
- * Settle which part draws the skin where several parts of a body trace it.
+ * Settle which part draws the skin where several parts of a body trace it, and
+ * how wide they may join there.
  *
  * A part keeps its whole share where it stands clear of the others, and none
  * where it lies inside another or closes an end there. On the skin in between
@@ -24,11 +26,19 @@ const CROSSING = { from: 0.17, to: 0.34 } as const;
  * smoothly and none shows its rim. Skins that cross steeply leave no room for
  * that. There both keep their shares as wide as the round of their join.
  *
+ * The round of a join reaches half as far as the radius of the smallest fold
+ * beside it, as in the local blend of Bernhardt and others (Implicit Blending
+ * Revisited, Computer Graphics Forum 29(2), 2010). A wide join then does not fill
+ * a fold that lies near it. Raised details need no such care, since a join only
+ * adds to a body.
+ *
  * What a difference takes away is no part of the body and keeps its share.
+ *
+ * @reference [Implicit Blending Revisited](https://webhome.cs.uvic.ca/~blob/publications/ibr.pdf): the reach of a blend from the radius of the small details beside it
  */
 export function shareLoftSkin(tree: ILoftComposition): ILoftComposition {
   // A part and its reflection stand in the same surroundings.
-  const known: Map<ILoftSolid, Float64Array> = new Map();
+  const known: Map<ILoftSolid, ISettled> = new Map();
   const share = (
     node: ILoftComposition, radius: number, joins: ReadonlyMap<ILoftComposition.IPart, IJoin>, cutters: readonly ILoftComposition[],
   ): ILoftComposition => {
@@ -37,20 +47,19 @@ export function shareLoftSkin(tree: ILoftComposition): ILoftComposition {
         if (node.type !== "union" && i > 0) return child;
         const inner: Map<ILoftComposition.IPart, IJoin> = new Map(joins);
         if (node.type === "union") node.children.forEach((other, k) => {
-          if (k !== i)
-            for (const [part, cut] of partsOf(other))
-            inner.set(part, { width: node.radius, cutters: cut });
+          if (k !== i) for (const [part, cut] of partsOf(other)) inner.set(part, { width: node.radius, cutters: cut });
         });
         return share(child, node.radius, inner, node.type === "union" ? cutters : [...cutters, ...node.children.slice(1)]);
       }),
     };
-    let holds: Float64Array | undefined = known.get(node.solid);
-    if (!holds)
-      known.set(node.solid, (holds = measureHolds(node, joins, radius, cutters)));
-    return { ...node, holds };
+    const settled: ISettled = known.get(node.solid) ?? settleSkin(node, joins, radius, cutters);
+    known.set(node.solid, settled);
+    return { ...node, ...settled };
   };
   return share(tree, 0, new Map(), []);
 }
+
+type ISettled = Required<Pick<ILoftComposition.IPart, "holds" | "folds">>;
 
 /** The round between two parts and what is taken away from the other one. */
 interface IJoin {
@@ -72,21 +81,17 @@ function partsOf(
   node: ILoftComposition, cutters: readonly ILoftComposition[] = [],
 ): [part: ILoftComposition.IPart, cutters: readonly ILoftComposition[]][] {
   if (node.type === "part") return [[node, cutters]];
-  if (node.type === "union")
-    return node.children.flatMap((child) => partsOf(child, cutters));
+  if (node.type === "union") return node.children.flatMap((child) => partsOf(child, cutters));
   return partsOf(node.children[0]!, [...cutters, ...node.children.slice(1)]);
 }
 
-function measureHolds(
+function settleSkin(
   part: ILoftComposition.IPart, joins: ReadonlyMap<ILoftComposition.IPart, IJoin>, radius: number, cutters: readonly ILoftComposition[],
-): Float64Array {
+): ISettled {
   const { solid, mirrored } = part;
   const { positions, charts, period } = solid;
   const count: number = positions.length / 3;
-  const others: readonly IBeside[] = Array.from({ length: count }, (
-    _,
-    v,
-  ): IBeside => {
+  const others: readonly IBeside[] = Array.from({ length: count }, (_, v): IBeside => {
     const [x, y, z] = [(mirrored ? -1 : 1) * positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!];
     const isCut = (by: readonly ILoftComposition[]): boolean => by.some((cut) => (readLoftComposition(cut, x, y, z, 1e-6)?.distance ?? 1) < 0);
     const bare: boolean = isCut(cutters);
@@ -98,49 +103,47 @@ function measureHolds(
       const limit: number = best ? best.far / best.cell * cell : Math.max(cell, width);
       const reading: ILoftSolidReading | null = readLoftSolid({ solid: other.solid, root: 0 }, other.mirrored ? -x : x, y, z, limit);
       // Two skins of which one is taken away here have no join.
-      if (reading && reading.distance < limit)
-        best = { far: reading.distance, cell, width: bare || isCut(cuts) ? 0 : width };
+      if (reading && reading.distance < limit) best = { far: reading.distance, cell, width: bare || isCut(cuts) ? 0 : width };
       else if (!best && limit > open.far) open = { far: limit, cell, width: 0 };
     }
     return best ?? open;
   });
   // The points that close the ends are the first and the last vertex.
   const last: number = charts[2 * (count - 1)]! - 1;
-  const [start, end] = [
-    !period && others[0]!.far < 0,
-    !period && others[count - 1]!.far < 0,
-  ];
+  const [start, end] = [!period && others[0]!.far < 0, !period && others[count - 1]!.far < 0];
   const closing: boolean[] = Array.from({ length: count }, (_, v) =>
     (start && charts[2 * v]! <= 0) || (end && charts[2 * v]! >= last));
   const links: ReturnType<typeof linkVertices> = linkVertices(solid);
-  const clear: IWays = measureWays(
-    links,
-    (v) => !closing[v] && others[v]!.far > SAME_SKIN * others[v]!.cell,
-  );
-  const buried: IWays = measureWays(
-    links,
-    (v) => others[v]!.far < -SAME_SKIN * others[v]!.cell,
-  );
-  const ends: IWays = measureWays(links, (v) => closing[v]!);
-  const ease = (t: number): number => (t >= 1
-    ? 1
-    : t <= 0
-      ? 0
-      : t * t * (3 - 2 * t));
-  return Float64Array.from({ length: count }, (_, v) => {
+  const from = (source: (v: number) => boolean): IWays => measureWays(links, (v) => (source(v) ? 0 : Infinity));
+  const clear: IWays = from((v) => !closing[v] && others[v]!.far > SAME_SKIN * others[v]!.cell);
+  const buried: IWays = from((v) => others[v]!.far < -SAME_SKIN * others[v]!.cell);
+  const ends: IWays = from((v) => closing[v]!);
+  // The radius of a fold grows along the skin no faster than the way, so the width of a join has no step.
+  const rooms: Float64Array = measureWays(links, (v) => {
+    const { far, width } = others[v]!;
+    if (closing[v] || Math.abs(far) >= width) return Infinity;
+    const radius: number = measureLoftFold(solid, v, 2 * width);
+    return radius < 2 * width ? radius : Infinity;
+  }).ways;
+  // A round narrower than one cell is an edge to the mesh.
+  const folds: Float64Array = rooms.map((room, v) => 1 / Math.max(others[v]!.cell, room / 2));
+  const ease = (t: number): number => (t >= 1 ? 1 : t <= 0 ? 0 : t * t * (3 - 2 * t));
+  const holds: Float64Array = Float64Array.from({ length: count }, (_, v) => {
     const [out, inside]: [number, number] = [clear.ways[v]!, buried.ways[v]!];
-    // The round of a join is over at two radii from the end.
-    const whole: number = ease(ends.ways[v]! / (2 * radius || 1));
+    // The round of a join is over at two radii from the end. A skin that comes clear before that is needed there.
+    const way: number = ends.ways[v]!;
+    const whole: number = radius > 0 ? ease(way / (Math.min(2 * radius, way + out) || 1)) : way > 0 ? 1 : 0;
     if (inside === Infinity) return whole;
     if (out === Infinity) return 0;
     // Skins that cross at an angle join by their round, and near it both keep
     // their shares. A skin that sinks slowly passes over into the other one.
     const band: number = out + inside;
     const sine: number = (others[clear.from[v]!]!.far - others[buried.from[v]!]!.far) / (band || 1);
-    const { width } = others[v]!;
-    const kept: number = width && ease((sine - CROSSING.from) / (CROSSING.to - CROSSING.from)) * (1 - ease(band / width - 1));
-    return whole * (kept + (1 - kept) * ease(inside / (band || 1)));
+    const width: number = Math.min(others[v]!.width, 1 / folds[v]!);
+    const crossing: number = width && ease((sine - CROSSING.from) / (CROSSING.to - CROSSING.from)) * (1 - ease(band / width - 1));
+    return whole * (crossing + (1 - crossing) * ease(inside / (band || 1)));
   });
+  return { holds, folds };
 }
 
 /** Shortest ways from every vertex, and the vertices that they lead to. */
@@ -150,48 +153,35 @@ interface IWays {
 }
 
 /** Neighbours of every vertex and the ways to them. Vertices on one place are one. */
-function linkVertices(
-  { positions, triangles }: ILoftSolid,
-): { same: Int32Array; links: Map<number, number>[] } {
+function linkVertices({ positions, triangles }: ILoftSolid): { same: Int32Array; links: Map<number, number>[] } {
   const places: Map<string, number> = new Map();
-  const same: Int32Array = Int32Array.from(
-    { length: positions.length / 3 },
-    (_, v) => {
-      const key: string = positions.subarray(3 * v, 3 * v + 3).join();
-      const first: number | undefined = places.get(key);
-      if (first === undefined) places.set(key, v);
-      return first ?? v;
-    },
-  );
+  const same: Int32Array = Int32Array.from({ length: positions.length / 3 }, (_, v) => {
+    const key: string = positions.subarray(3 * v, 3 * v + 3).join();
+    const first: number | undefined = places.get(key);
+    if (first === undefined) places.set(key, v);
+    return first ?? v;
+  });
   const links: Map<number, number>[] = Array.from(same, () => new Map());
   for (let i = 0; i < triangles.length; ++i) {
-    const [a, b] = [
-      same[triangles[i]!]!,
-      same[triangles[i % 3 === 2 ? i - 2 : i + 1]!]!,
-    ];
-    const way: number = Math.hypot(
-      ...[0, 1, 2].map((k) => positions[3 * a + k]! - positions[3 * b + k]!),
-    );
+    const [a, b] = [same[triangles[i]!]!, same[triangles[i % 3 === 2 ? i - 2 : i + 1]!]!];
+    const way: number = Math.hypot(...[0, 1, 2].map((k) => positions[3 * a + k]! - positions[3 * b + k]!));
     links[a]!.set(b, way);
     links[b]!.set(a, way);
   }
   return { same, links };
 }
 
-/** Shortest way over the edges from every vertex to the nearest source (Dijkstra). */
-function measureWays(
-  { same, links }: ReturnType<typeof linkVertices>,
-  source: (v: number) => boolean,
-): IWays {
+/**
+ * Shortest way over the edges from every vertex to the nearest source (Dijkstra).
+ * A source may start with a way of its own. A vertex that starts at infinity is none.
+ */
+function measureWays({ same, links }: ReturnType<typeof linkVertices>, start: (v: number) => number): IWays {
   const ways: Float64Array = new Float64Array(same.length).fill(Infinity);
   const from: Int32Array = Int32Array.from(same.keys());
   const heap: [way: number, v: number][] = [];
   const push = (way: number, v: number): void => {
     let i: number = heap.push([way, v]) - 1;
-    for (let up = (i -
-      1) >>
-      1; i > 0 && heap[up]![0] > way; up = (i -
-      1) >> 1) {
+    for (let up = (i - 1) >> 1; i > 0 && heap[up]![0] > way; up = (i - 1) >> 1) {
       [heap[i], heap[up]] = [heap[up]!, heap[i]!];
       i = up;
     }
@@ -203,12 +193,7 @@ function measureWays(
       heap[0] = tail;
       for (let i = 0; ;) {
         let next: number = i;
-        for (const child of [2 * i + 1, 2 * i + 2])
-          if (
-          child < heap.length &&
-          heap[child]![0] < heap[next]![0]
-        )
-          next = child;
+        for (const child of [2 * i + 1, 2 * i + 2]) if (child < heap.length && heap[child]![0] < heap[next]![0]) next = child;
         if (next === i) break;
         [heap[i], heap[next]] = [heap[next]!, heap[i]!];
         i = next;
@@ -217,10 +202,11 @@ function measureWays(
     return top;
   };
   same.forEach((first, v) => {
-    if (ways[first] === 0 || !source(v)) return;
-    ways[first] = 0;
+    const own: number = start(v);
+    if (own >= ways[first]!) return;
+    ways[first] = own;
     from[first] = v;
-    push(0, first);
+    push(own, first);
   });
   while (heap.length) {
     const [way, v] = pop();
@@ -232,8 +218,5 @@ function measureWays(
       push(way + step, next);
     }
   }
-  return {
-    ways: ways.map((_, v) => ways[same[v]!]!),
-    from: from.map((_, v) => from[same[v]!]!),
-  };
+  return { ways: ways.map((_, v) => ways[same[v]!]!), from: from.map((_, v) => from[same[v]!]!) };
 }

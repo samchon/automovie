@@ -61,6 +61,50 @@ test("a skin that sinks slowly under another one passes over into it", () => {
   for (const { at, hold } of crossing) assert.ok(hold > 0.15 && hold < 0.85, `${hold} at ${at.join(", ")}`);
 });
 
+test("a skin that stands clear keeps its whole share however near its buried end lies", () => {
+  // The tube ends 1.4 mm under the skin of the ball, far less than two widths of the join.
+  const [middle, wide]: [AutoMovieVector3Tuple, number] = [[0, 0, 0], 10];
+  const ring = (y: number): AutoMovieVector3Tuple[] =>
+    Array.from({ length: 24 }, (_, j) => [3 * Math.cos(Math.PI * j / 12), y, 3 * Math.sin(Math.PI * j / 12)]);
+  const tube: ILoftComposition.IPart = {
+    type: "part", name: "tube", mirrored: false, root: 0,
+    solid: prepareLoftSolid({ detail: 1.5, rows: Array.from({ length: 12 }, (_, i) => ring(8.2 + 2 * i)), start: [0, 8.2, 0], end: [0, 32, 0] }),
+  };
+  const joined = (radius: number): ILoftComposition => ({ type: "union", radius, children: [ball("ball", middle, wide), tube] });
+  const far: AutoMovieVector3Tuple = [60, 0, 0];
+  for (const tree of [joined(WIDTH), joined(0), { type: "union", radius: WIDTH, children: [joined(0), ball("far", far, wide)] } satisfies ILoftComposition]) {
+    const clear: ReturnType<typeof shares> = shares(tree, "tube").filter(({ at }) => beyond(at, middle, wide) > 0.8);
+    assert.ok(clear.length > 0);
+    for (const { at, hold } of clear) assert.ok(hold > 0.999, `${hold} at ${at.join(", ")}`);
+  }
+});
+
+test("a join is narrow in a fold and wide on the plain skin of the same part", () => {
+  // A bar along y with a half round gutter of 3 mm in its front. The ball crosses the bar all around.
+  const round: [number, number][] = Array.from({ length: 13 }, (_, i): [number, number] =>
+    [3 * Math.cos(Math.PI * i / 12), -3 * Math.sin(Math.PI * i / 12)]);
+  const outline: [number, number][] = [...round, [-6, 0], [-9, 0], [-12, 0], [-12, -6], [-12, -12], [0, -12], [12, -12], [12, -6], [12, 0], [9, 0], [6, 0]];
+  const bar: ILoftComposition.IPart = {
+    type: "part", name: "bar", mirrored: false, root: 0,
+    solid: prepareLoftSolid({
+      detail: 1, rows: Array.from({ length: 13 }, (_, i) => outline.map(([x, z]): AutoMovieVector3Tuple => [x, 3 * i, z])),
+      start: [0, 0, -7], end: [0, 36, -7],
+    }),
+  };
+  const tree: ILoftComposition = { type: "union", radius: WIDTH, children: [ball("ball", [0, 0, -6], 18), bar] };
+  const [plain, joined]: ILoftComposition[] = (shareLoftSkin(tree) as ILoftComposition.IBlend).children as ILoftComposition[];
+  assert.ok((plain as ILoftComposition.IPart).folds!.every((fold) => fold === 0));
+  const { solid: { positions }, folds } = joined as ILoftComposition.IPart;
+  const at = (holds: (x: number, y: number, z: number) => boolean): number[] => Array.from(folds!).filter((_, v) =>
+    holds(positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!));
+  const [gutter, back] = [
+    at((x, y, z) => Math.abs(x) < 1 && z > -5 && y > 14 && y < 20), at((x, y, z) => Math.abs(x) < 1 && z < -11 && y > 14 && y < 20),
+  ];
+  assert.ok(gutter.length > 0 && back.length > 0);
+  for (const fold of gutter) assert.ok(1 / fold < 2, `${1 / fold}`);
+  for (const fold of back) assert.ok(1 / fold > 6, `${1 / fold}`);
+});
+
 test("two skins have no join where the crossing is cut away", () => {
   const other: AutoMovieVector3Tuple = [-7, 0, 0];
   const [middle, wide]: [AutoMovieVector3Tuple, number] = [[0, 12, 0], 10];

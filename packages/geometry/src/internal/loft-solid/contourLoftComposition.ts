@@ -3,10 +3,12 @@ import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftCrossing } from "./ILoftCrossing";
 import type { ILoftMesh } from "./ILoftMesh";
 import type { ILoftSolidReading } from "./ILoftSolidReading";
+import { findTurnedLoftFaces } from "./findTurnedLoftFaces";
 import { groupLoftSheets } from "./groupLoftSheets";
 import { pruneLoftComposition } from "./pruneLoftComposition";
 import { readLoftComposition } from "./readLoftComposition";
 import { readLoftSolid } from "./readLoftSolid";
+import { unfoldLoftFaces } from "./unfoldLoftFaces";
 
 /**
  * Sizes from the middle of a cell that its pruned composition covers: half the
@@ -23,7 +25,8 @@ const BESIDE: number = Math.sqrt(3) / 2 + 1;
  * far from the surface comes back when such an edge lies on it, because a blend
  * can be steeper than a distance. Two sheets that pass
  * through one cell have a vertex each, so every edge joins two faces. Vertices
- * settle on the smooth surface along its gradient.
+ * settle on the smooth surface along its gradient. Faces that then lie turned
+ * over are laid out again, and the mesh tells those that stay so.
  *
  * @param symmetric The composition is its own reflection across x = 0. Only one
  *   half is then read, and the mesh is that half and its exact reflection.
@@ -462,6 +465,17 @@ export function contourLoftComposition(
       a] = place[a]!;
     reflect();
   }
+  unfoldLoftFaces({
+    positions,
+    normals,
+    faces,
+    neighbors,
+    creased,
+    land: (id) => {
+      landed[id] = land(id);
+    },
+    reflect,
+  });
 
   const owners: number[] = [];
   const charts: number[] = [];
@@ -498,6 +512,11 @@ export function contourLoftComposition(
       ),
   );
   reflect();
+  const turned: readonly (readonly number[])[] = findTurnedLoftFaces({
+    positions,
+    normals,
+    faces,
+  });
   for (const { part, reading } of shaped)
     own(names.indexOf(part.name), reading);
   // A reflected vertex lies at the same place of the reflected part. A part
@@ -606,6 +625,16 @@ export function contourLoftComposition(
     owners: Int32Array.from(owners),
     charts: Float64Array.from(charts),
     parts: names,
+    turned: {
+      count: turned.length,
+      at: turned.length
+        ? [
+            positions[3 * turned[0]![0]!]!,
+            positions[3 * turned[0]![0]! + 1]!,
+            positions[3 * turned[0]![0]! + 2]!,
+          ]
+        : null,
+    },
   };
 }
 

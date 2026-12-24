@@ -9,6 +9,8 @@ export namespace ILoftComposition {
     readonly type: "part";
     /** Share that the part keeps in a join, per vertex of the solid. Without it the share is whole. */
     readonly holds?: Float64Array;
+    /** One over the widest round that leaves the folds of the skin open, per vertex of the solid. Without it no fold narrows a join. */
+    readonly folds?: Float64Array;
     readonly name: string;
     readonly solid: ILoftSolid;
     /** Reflect the part across the plane x = 0. */
@@ -27,7 +29,7 @@ export namespace ILoftComposition {
   export interface IBlend {
     /** A difference takes every later child away from the first. */
     readonly type: "union" | "difference";
-    /** Width of the transition between children. Zero leaves an edge. */
+    /** Greatest width of the transition between children. Beside a fold it is narrower. Zero leaves an edge. */
     readonly radius: number;
     readonly children: readonly ILoftComposition[];
   }
@@ -36,6 +38,8 @@ export namespace ILoftComposition {
     distance: number;
     /** Share that the closest skin keeps in a join. */
     hold: number;
+    /** One over the widest round that leaves the folds of the closest skin open. Zero without a fold. */
+    fold: number;
     /** Weights sum to one. A part that is taken away weighs negative. */
     parts: { part: IPart; weight: number; reading: ILoftSolidReading }[];
   }
