@@ -1,4 +1,4 @@
-import { ulps, vclose } from "@automovie/config";
+import { nclose, ulps } from "@automovie/config";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryRegisteredInput,
@@ -38,7 +38,8 @@ describe("prepareRecoveryMeshInput", (): void => {
       assert.equal(prepared.value.registration.metresPerUnit, unit);
       for (const [index, point] of prepared.value.observation.verticesMm.entries()) {
         const expected: number[] = metres[index]!.map((value: number): number => value * 1000);
-        assert.ok(vclose(point, expected, ulps(1270, 2)), `${unit}: ${point}`);
+        for (const axis of [0, 1, 2] as const)
+          assert.ok(nclose(point[axis], expected[axis]!, ulps(1270, 2)), `${unit}: ${point}`);
       }
     }
   });
