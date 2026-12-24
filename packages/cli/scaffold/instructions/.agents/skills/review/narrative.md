@@ -2,7 +2,7 @@
 
 ## Reading as the recipient
 
-Read first without the authors' help, in a [separate context](../multi-agent/independent-review.md). The reviewer receives only the task, the recipient and the body without annotations. Withhold opening-state comments, parent documents, author explanations and earlier verdicts until this first reading is recorded. Add a reader only for a question beyond the reviewer's competence.
+Read first without the authors' help, in a [separate context](../multi-agent/assignments.md#independent-review). The reviewer receives only the task, the recipient and the body without annotations. Withhold opening-state comments, parent documents, author explanations and earlier verdicts until this first reading is recorded. Add a reader only for a question beyond the reviewer's competence.
 
 | Layer | Read as |
 | --- | --- |
@@ -28,7 +28,7 @@ The author repairs or objects on factual grounds, and the classifier rules by th
 
 ## Findings and decisions
 
-Raise a wording finding only when the words impair comprehension, contradict a parent or violate a requirement or a direction of the user. Record the revision, scope, findings with quoted support, causes, achievements to protect, author decisions, limits and outcome at the [review locations](../story/document-layout.md#documents).
+Raise a wording finding only when the words impair comprehension, contradict a parent or violate a requirement or a direction of the user. Record the revision, scope, findings with quoted support, causes, achievements to protect, author decisions, limits and outcome at the [review locations](../story/document-layout.md).
 
 The author records each decision with its grounds. The reviewer withdraws or rebuts a disputed finding, and the author's final response closes that exchange. Carry unresolved losses into the verdict for the director. Reopen a settled finding only with a change in the text, a parent or a source.
 

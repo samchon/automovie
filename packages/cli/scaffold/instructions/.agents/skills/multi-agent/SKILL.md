@@ -7,6 +7,5 @@ description: Assigns production outcomes and coordinates independent reviews.
 
 | Read | To |
 | --- | --- |
-| [Assignments](assignments.md) | Divide work, brief an author or report a result |
-| [Independent review](independent-review.md) | Give a review the separate session it requires |
+| [Assignments](assignments.md) | Divide work, brief an author or reviewer, or report a result |
 | [Continuing](continuing.md) | Resume a subagent that stopped mid-task for its context limit |

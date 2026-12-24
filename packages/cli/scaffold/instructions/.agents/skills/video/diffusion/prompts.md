@@ -12,7 +12,7 @@ Describe recurring appearance and the film's look from adopted records, and save
 
 Open with the view and recognizable subject. Give action, reaction and result in order. Specify decisive contacts, handoffs, gaze changes and occlusions, how the camera moves relative to subjects and where it ends.
 
-Use [scene identities](../../story/document-layout.md#scene-elements) and visible distinctions when similar subjects cross or exchange objects. Specify missing light and appearance, including source and direction for revealing shadows. Show atmosphere through effects such as reflections on a wet sill. Return a missing story decision to [its owner](../../story/repair.md#where-a-decision-belongs).
+Use [scene identities](../../story/screenplay.md#scene-elements) and visible distinctions when similar subjects cross or exchange objects. Specify missing light and appearance, including source and direction for revealing shadows. Show atmosphere through effects such as reflections on a wet sill. Return a missing story decision to [its owner](../../story/repair.md#where-a-decision-belongs).
 
 For edits, name the change and the details that must persist. For example, request a glazed blue cup and preserve the hand's contact with the handle until the cup rests on the sill.
 

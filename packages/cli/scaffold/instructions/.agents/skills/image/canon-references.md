@@ -1,6 +1,6 @@
 # Canon references
 
-Make the views the commission promises or the adopted model requires. Embed each candidate in its [subject record](../story/document-layout.md#canon-records) and keep it pending until the user accepts it. Casting photographs that suit any model can precede model selection.
+Make the views the commission promises or the adopted model requires. Embed each candidate in its [subject record](../story/settings.md#canon-records) and keep it pending until the user accepts it. Casting photographs that suit any model can precede model selection.
 
 ## Views
 
