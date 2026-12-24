@@ -343,64 +343,6 @@ importers:
         specifier: catalog:vite
         version: 5.1.2(@types/node@22.20.5)(jsdom@26.1.0(supports-color@8.1.1))(vite@7.3.8(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
 
-  gallery:
-    dependencies:
-      '@automovie/archetypes':
-        specifier: workspace:^
-        version: link:../packages/archetypes
-      '@automovie/compiler':
-        specifier: workspace:^
-        version: link:../packages/compiler
-      '@automovie/geometry':
-        specifier: workspace:^
-        version: link:../packages/geometry
-      '@automovie/human':
-        specifier: workspace:^
-        version: link:../packages/human
-      '@automovie/interface':
-        specifier: workspace:^
-        version: link:../packages/interface
-      '@automovie/kinematics':
-        specifier: workspace:^
-        version: link:../packages/kinematics
-      '@automovie/motions':
-        specifier: workspace:^
-        version: link:../packages/motions
-      '@automovie/physics':
-        specifier: workspace:^
-        version: link:../packages/physics
-      '@automovie/render':
-        specifier: workspace:^
-        version: link:../packages/render
-      '@automovie/viewer':
-        specifier: workspace:^
-        version: link:../packages/viewer
-      lz-string:
-        specifier: ^1.5.0
-        version: 1.5.0
-      three:
-        specifier: catalog:three
-        version: 0.187.0
-    devDependencies:
-      '@automovie/config':
-        specifier: workspace:^
-        version: link:../config
-      '@types/node':
-        specifier: catalog:utils
-        version: 22.20.5
-      '@types/three':
-        specifier: catalog:three
-        version: 0.187.0
-      ttsc:
-        specifier: catalog:samchon
-        version: 0.41.2(typescript@7.1.2)
-      typescript:
-        specifier: catalog:typescript
-        version: 7.1.2
-      vitest:
-        specifier: catalog:vite
-        version: 5.1.2(@types/node@22.20.5)(jsdom@26.1.0(supports-color@8.1.1))(vite@7.3.8(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
-
   packages/archetypes:
     dependencies:
       '@automovie/interface':
@@ -1237,9 +1179,6 @@ importers:
       '@automovie/film':
         specifier: workspace:^
         version: link:../packages/film
-      '@automovie/gallery':
-        specifier: workspace:^
-        version: link:../gallery
       '@automovie/geometry':
         specifier: workspace:^
         version: link:../packages/geometry
@@ -1322,9 +1261,6 @@ importers:
       '@automovie/compiler':
         specifier: workspace:^
         version: link:../packages/compiler
-      '@automovie/gallery':
-        specifier: workspace:^
-        version: link:../gallery
       '@automovie/geometry':
         specifier: workspace:^
         version: link:../packages/geometry
@@ -1334,9 +1270,6 @@ importers:
       '@automovie/interface':
         specifier: workspace:^
         version: link:../packages/interface
-      '@automovie/motions':
-        specifier: workspace:^
-        version: link:../packages/motions
       '@automovie/recovery':
         specifier: workspace:^
         version: link:../packages/recovery
@@ -1349,9 +1282,6 @@ importers:
       '@theguild/remark-mermaid':
         specifier: 0.3.0
         version: 0.3.0(react@19.3.1)
-      lz-string:
-        specifier: ^1.5.0
-        version: 1.5.0
       next:
         specifier: ^15.3.4
         version: 15.5.29(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1370,9 +1300,6 @@ importers:
       three:
         specifier: catalog:three
         version: 0.187.0
-      tstl:
-        specifier: catalog:samchon
-        version: 3.0.0
     devDependencies:
       '@types/gh-pages':
         specifier: ^6.1.0
@@ -4050,10 +3977,6 @@ packages:
 
   lunr@2.3.9:
     resolution: {integrity: sha512-zTU3DaZaF3Rt9rhN3uBMGQD3dD2/vFQqnvZCDv4dl5iOzq2IZQqTxu90r4E5J+nP70J3ilqVCrbho2eWaeW8Ow==}
-
-  lz-string@1.5.0:
-    resolution: {integrity: sha512-h5bgJWpxJNswbU7qCrV0tIKQCaS3blPDrqKWx+QxzuzL1zGUzij9XCWLrSLsJPu5t+eWA/ycetzYAO5IOMcWAQ==}
-    hasBin: true
 
   magic-string@1.4.5:
     resolution: {integrity: sha512-oLLC2+YvQUfAa+vxoufE/yc1icb87M9iXIRqAoR/2EhE/8cb3SF/+Gi0c2By1B+5Vz2e2vQtUvHiu1+63Znh+w==}
@@ -7950,8 +7873,6 @@ snapshots:
   lru-cache@11.5.1: {}
 
   lunr@2.3.9: {}
-
-  lz-string@1.5.0: {}
 
   magic-string@1.4.5:
     dependencies:

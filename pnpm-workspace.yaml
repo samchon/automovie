@@ -1,7 +1,6 @@
 packages:
   - config
   - packages/*
-  - gallery
   - test
   - website
 

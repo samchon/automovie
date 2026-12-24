@@ -75,7 +75,6 @@ Each workspace member's `AGENTS.md` defines what it owns and routes its local sk
 | [evidence](packages/evidence/AGENTS.md) | Change the citation checks across a production's story, screenplay and code |
 | [exchange](packages/exchange/AGENTS.md) | Decode external media, adopt external motion or export glTF and GLB |
 | [film](packages/film/AGENTS.md) | Compile film, place cameras or admit takes |
-| [gallery](gallery/AGENTS.md) | Change the scene catalog, playground compositions, takes or scene checks |
 | [geometry](packages/geometry/AGENTS.md) | Change shared math, shapes or model and environment queries |
 | [host](packages/host/AGENTS.md) | Change production commands, processes or file publication |
 | [human](packages/human/AGENTS.md) | Generate, parameterize, rig, research or audit the realistic human figure |
