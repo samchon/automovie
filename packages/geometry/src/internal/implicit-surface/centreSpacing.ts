@@ -1,3 +1,5 @@
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+
 /**
  * The mean distance from each of some points to the nearest other one.
  *
@@ -11,7 +13,7 @@ export function centreSpacing(centres: readonly number[]): number {
       if (j !== i)
         least = Math.min(
           least,
-          Math.hypot(
+          hypotBinary64(
             centres[i]! - centres[j]!,
             centres[i + 1]! - centres[j + 1]!,
             centres[i + 2]! - centres[j + 2]!,

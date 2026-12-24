@@ -1,6 +1,8 @@
 import type { IAutoMovieFilmOptics } from "@automovie/interface";
 
+import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
+import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { filmGlareLevels } from "./filmGlareLevels";
 
 /**
@@ -36,8 +38,8 @@ export function filmGlareBlurs(
     if (streak === undefined)
       return [...alongLine(1, 0, across), ...alongLine(0, 1, across)];
     const turn: number = (streak.turn * Math.PI) / 180;
-    const x: number = Math.cos(turn);
-    const y: number = Math.sin(turn);
+    const x: number = cosBinary64(turn);
+    const y: number = sinBinary64(turn);
     return [
       ...alongLine(x, y, reduced(streak.deviation)),
       ...alongLine(-y, x, across),

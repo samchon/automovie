@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
 import { cross } from "../../vectors/vector3/cross";
 import { dot } from "../../vectors/vector3/dot";
 import { scale } from "../../vectors/vector3/scale";
@@ -21,9 +22,9 @@ import { straightenBasis } from "./straightenBasis";
  * rotation keeps the X axis and the plane of X and Y.
  */
 export function decompose(m: number[]): IAutoMovieMatrix4.IDecomposeResult {
-  const sx: number = Math.hypot(m[0]!, m[1]!, m[2]!);
-  const sy: number = Math.hypot(m[4]!, m[5]!, m[6]!);
-  const sz: number = Math.hypot(m[8]!, m[9]!, m[10]!);
+  const sx: number = hypotBinary64(m[0]!, m[1]!, m[2]!);
+  const sy: number = hypotBinary64(m[4]!, m[5]!, m[6]!);
+  const sz: number = hypotBinary64(m[8]!, m[9]!, m[10]!);
   const columns: (IAutoMovieVector3 | null)[] = [
     sx === 0 ? null : { x: m[0]! / sx, y: m[1]! / sx, z: m[2]! / sx },
     sy === 0 ? null : { x: m[4]! / sy, y: m[5]! / sy, z: m[6]! / sy },

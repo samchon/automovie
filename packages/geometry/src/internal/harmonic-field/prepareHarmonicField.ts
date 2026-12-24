@@ -1,3 +1,4 @@
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { createMeshEdgeKey } from "../mesh-topology/physicalMeshPartition/createMeshEdgeKey";
 import { solveConjugateGradients } from "../sparse-linear-algebra/solveConjugateGradients";
 import type { IHarmonicField } from "./IHarmonicField";
@@ -33,7 +34,7 @@ export function prepareHarmonicField(input: IHarmonicFieldInput): IHarmonicField
     const vx: number = positions[3 * b]! - positions[3 * o]!;
     const vy: number = positions[3 * b + 1]! - positions[3 * o + 1]!;
     const vz: number = positions[3 * b + 2]! - positions[3 * o + 2]!;
-    const cross: number = Math.hypot(
+    const cross: number = hypotBinary64(
       uy * vz - uz * vy,
       uz * vx - ux * vz,
       ux * vy - uy * vx,

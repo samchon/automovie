@@ -3,6 +3,7 @@ import {
   type IAutoMovieSingularMatrixBudget,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
 import { overflowsBinary64 } from "../../binary64/overflowsBinary64";
 import { SolverRefusal } from "../../refusal/SolverRefusal";
 
@@ -104,24 +105,12 @@ export function decomposeSingularMatrix(
         // The small root of t^2 + ((bb-aa)/ab)t - 1 = 0 avoids
         // a subtraction of nearby values and never needs a squared ratio.
         const twoAb: number = 2 * ab;
-        const ad: number = difference < 0 ? -difference : difference;
-        const a2: number = twoAb < 0 ? -twoAb : twoAb;
-        const maxD: number = ad > a2 ? ad : a2;
-        const hypD: number =
-          maxD === 0
-            ? 0
-            : maxD > 1e-150 && maxD < 1e150
-              ? Math.sqrt(difference * difference + twoAb * twoAb)
-              : Math.hypot(difference, twoAb);
         const denominator: number =
-          difference + (difference < 0 ? -1 : 1) * hypD;
+          difference +
+          (difference < 0 ? -1 : 1) * hypotBinary64(difference, twoAb);
         const tangent: number =
           denominator === 0 ? 1 : twoAb / denominator;
-        const absT: number = tangent < 0 ? -tangent : tangent;
-        const cosine: number =
-          absT < 1e150
-            ? 1 / Math.sqrt(1 + tangent * tangent)
-            : 1 / Math.hypot(1, tangent);
+        const cosine: number = 1 / hypotBinary64(1, tangent);
         const sine: number = cosine * tangent;
         for (let r: number = 0; r < height; r++) {
           const x: number = colData[aOff + r]!;
@@ -159,7 +148,7 @@ export function decomposeSingularMatrix(
     } else {
       value = 0;
       for (let r: number = 0; r < height; r++)
-        value = Math.hypot(value, colData[colOff + r]!);
+        value = hypotBinary64(value, colData[colOff + r]!);
     }
     lengths[c] = value;
     order[c] = c;
@@ -228,8 +217,8 @@ export function decomposeSingularMatrix(
           index]! * orderedRight[rOff +
           index]!;
       const original: number = scale === 0 ? 0 : srcRow[column]! / scale;
-      errorNorm = Math.hypot(errorNorm, reconstructed - original);
-      originalNorm = Math.hypot(originalNorm, original);
+      errorNorm = hypotBinary64(errorNorm, reconstructed - original);
+      originalNorm = hypotBinary64(originalNorm, original);
     }
   }
   const relativeResidual: number =

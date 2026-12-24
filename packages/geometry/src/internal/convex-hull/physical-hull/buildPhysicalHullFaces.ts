@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
 import { weldDistance } from "../../mesh-topology/weldDistance";
 import type { IPhysicalHullMesh } from "./IPhysicalHullMesh";
 import type { IPhysicalHullPlaneFace } from "./IPhysicalHullPlaneFace";
@@ -184,11 +185,7 @@ export function buildPhysicalHullFaces(
             const rx: number = ay * bz - az * by;
             const ry: number = az * bx - ax * bz;
             const rz: number = ax * by - ay * bx;
-            const areaSq: number = rx * rx + ry * ry + rz * rz;
-            const area: number =
-              areaSq > 1e-290 && areaSq < 1e290
-                ? Math.sqrt(areaSq)
-                : Math.hypot(rx, ry, rz);
+            const area: number = hypotBinary64(rx, ry, rz);
             if (area > minimumArea) {
               const inv: number = 1 / area;
               nx = rx * inv;
@@ -387,11 +384,7 @@ function orderSmallLoop(
     uy = -nx;
     uz = 0;
   }
-  const uLenSq: number = ux * ux + uy * uy + uz * uz;
-  const uLen: number =
-    uLenSq > 1e-290 && uLenSq < 1e290
-      ? Math.sqrt(uLenSq)
-      : Math.hypot(ux, uy, uz);
+  const uLen: number = hypotBinary64(ux, uy, uz);
   if (uLen === 0) return null;
   const inv: number = 1 / uLen;
   ux *= inv;

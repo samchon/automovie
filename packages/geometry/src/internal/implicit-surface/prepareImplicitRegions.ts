@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieGeometryImplicitSkinning } from "../../skinning/AutoMovieGeometryImplicitSkinning";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { inverse } from "../rotation/quaternion/inverse";
 import { multiply } from "../rotation/quaternion/multiply";
 import type { IImplicitProjector } from "./IImplicitProjector";
@@ -1070,7 +1071,7 @@ export function prepareImplicitRegions(
     gy: number,
     gz: number,
   ): number {
-    const length: number = Math.hypot(gx, gy, gz);
+    const length: number = hypotBinary64(gx, gy, gz);
     return length > 0
       ? (0.5 - value) / length
       : value >= 0.5

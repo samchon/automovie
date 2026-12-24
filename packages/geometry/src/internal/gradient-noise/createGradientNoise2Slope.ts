@@ -1,5 +1,7 @@
 import type { IAutoMovieRandom } from "@automovie/interface";
 
+import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
+import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { createRandom } from "../counter-random/createRandom";
 import { GRADIENT_NOISE_2_BOUND } from "./GRADIENT_NOISE_2_BOUND";
 import type { INoiseSlope2 } from "./INoiseSlope2";
@@ -30,7 +32,7 @@ export function createGradientNoise2Slope(
         4294967296) *
       2 *
       Math.PI;
-    return [Math.cos(angle), Math.sin(angle)];
+    return [cosBinary64(angle), sinBinary64(angle)];
   }
   // The corners of the cell read last. Neighbouring points mostly share a cell,
   // and drawing its four gradients is most of the work.

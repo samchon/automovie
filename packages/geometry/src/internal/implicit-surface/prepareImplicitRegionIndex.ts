@@ -1,3 +1,4 @@
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IShortestPathEntry } from "../shortest-path/IShortestPathEntry";
 import { searchShortestPaths } from "../shortest-path/searchShortestPaths";
 import type { IImplicitRegionIndex } from "./IImplicitRegionIndex";
@@ -206,7 +207,7 @@ export function prepareImplicitRegionIndex(
       const from: number = place[a]!;
       const end: number = place[b]!;
       if (from === end) return;
-      const long: number = Math.hypot(
+      const long: number = hypotBinary64(
         restPositions[3 * b]! - restPositions[3 * a]!,
         restPositions[3 * b + 1]! - restPositions[3 * a + 1]!,
         restPositions[3 * b + 2]! - restPositions[3 * a + 2]!,
@@ -252,7 +253,7 @@ export function prepareImplicitRegionIndex(
     const sources: IShortestPathEntry[] = [];
     const network: IRegionNetwork = networkOf(selfR);
     for (const [u, w] of seamEdgesOf(key)) {
-      const d: number = Math.hypot(
+      const d: number = hypotBinary64(
         pos[3 * u]! - pos[3 * w]!,
         pos[3 * u + 1]! - pos[3 * w + 1]!,
         pos[3 * u + 2]! - pos[3 * w + 2]!,

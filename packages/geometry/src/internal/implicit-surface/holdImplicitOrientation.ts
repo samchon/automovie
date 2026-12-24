@@ -1,3 +1,5 @@
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+
 /**
  * Hold a region's push back where it would turn a face over.
  *
@@ -76,7 +78,7 @@ export function holdImplicitOrientation(
         const z: number = (rest[3 * i + 2]! + rest[3 * j + 2]!) / 2;
         const reach: number = away(i, x, y, z);
         const most: number = 2 * slack * STRAIN * reach;
-        const apart: number = Math.hypot(
+        const apart: number = hypotBinary64(
           shifts[r]! - shifts[s]!,
           shifts[r + 1]! - shifts[s + 1]!,
           shifts[r + 2]! - shifts[s + 2]!,
@@ -228,7 +230,7 @@ export function holdImplicitOrientation(
   }
 
   function away(v: number, x: number, y: number, z: number): number {
-    return Math.hypot(
+    return hypotBinary64(
       rest[3 * v]! - x,
       rest[3 * v + 1]! - y,
       rest[3 * v + 2]! - z,

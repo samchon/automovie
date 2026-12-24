@@ -1,5 +1,4 @@
 import type { AutoMovieGeometryKeyframeSearch } from "../../../math/optimization/AutoMovieGeometryKeyframeSearch";
-import { powBinary64 } from "../../binary64/binary64Operations";
 import { prepareFirstAfter } from "./prepareFirstAfter";
 import { prepareFirstAtOrAfter } from "./prepareFirstAtOrAfter";
 
@@ -58,10 +57,9 @@ export function prepareFirstContaining<T extends IInterval>(
       (time: number, index: number, sorted: readonly number[]): boolean =>
         index === 0 || time !== sorted[index - 1],
     );
-  const size: number = powBinary64(
-    2,
-    Math.ceil(Math.log2(2 * times.length - 1)),
-  );
+  // The least power of two that holds every leaf.
+  let size: number = 1;
+  while (size < 2 * times.length - 1) size *= 2;
   const owners: number[] = new Array<number>(2 * size).fill(admitted.length);
   const reached: (t: number) => number = prepareFirstAtOrAfter(
     times.length,

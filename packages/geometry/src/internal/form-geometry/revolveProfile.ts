@@ -6,6 +6,7 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { meshOf } from "../mesh-building/meshOf";
 import type { IFormBudget } from "./IFormBudget";
@@ -58,7 +59,7 @@ export function revolveProfile(
     const previous: IAutoMovieVector2 | undefined = profile[i - 1];
     const base: number = positions.length / 3;
     if (previous)
-      length += Math.hypot(point.x - previous.x, point.y - previous.y);
+      length += hypotBinary64(point.x - previous.x, point.y - previous.y);
     if (point.x === 0) {
       positions.push(0, point.y, 0);
       uvs.push(0, length);

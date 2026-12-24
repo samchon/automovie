@@ -7,6 +7,7 @@ import type {
 import * as AutoMovieGeometryBinary64Operations from "../../operations/AutoMovieGeometryBinary64Operations";
 import type * as AutoMovieGeometryGradedGroundOperations from "../../operations/AutoMovieGeometryGradedGroundOperations";
 import * as AutoMovieGeometrySurfaceGroundOperations from "../../operations/AutoMovieGeometrySurfaceGroundOperations";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IGroundDivision } from "./IGroundDivision";
 import type { IGroundFace } from "./IGroundFace";
 import type { IGroundTriangles } from "./IGroundTriangles";
@@ -384,7 +385,7 @@ function between(
   const a: Corner = points[from]!;
   const b: Corner = points[to]!;
   const p: Corner = points[point]!;
-  const length: number = Math.hypot(b.x - a.x, b.z - a.z);
+  const length: number = hypotBinary64(b.x - a.x, b.z - a.z);
   const tx: number = (b.x - a.x) / length;
   const tz: number = (b.z - a.z) / length;
   const along: number = (p.x - a.x) * tx + (p.z - a.z) * tz;
@@ -402,7 +403,7 @@ function fansOut(
   for (let i: number = 1; i + 1 < ring.length; ++i) {
     const b: Corner = ring[(at + i) % ring.length]!;
     const c: Corner = ring[(at + i + 1) % ring.length]!;
-    const length: number = Math.hypot(c.x - b.x, c.z - b.z);
+    const length: number = hypotBinary64(c.x - b.x, c.z - b.z);
     const height: number =
       Math.abs((b.x - a.x) * (c.z - b.z) - (b.z - a.z) * (c.x - b.x)) / length;
     if (height <= 2 * clip) return false;

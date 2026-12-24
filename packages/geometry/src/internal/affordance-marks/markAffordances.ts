@@ -7,6 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose } from "../rigid-transforms/transform/compose";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
@@ -29,7 +30,7 @@ export function markAffordances({
   // An empty box has its corners the wrong way round and gives no length.
   const arrow: number =
     ARROW_SHARE *
-    Math.hypot(
+    hypotBinary64(
       Math.max(0, bounds.max.x - bounds.min.x),
       Math.max(0, bounds.max.y - bounds.min.y),
       Math.max(0, bounds.max.z - bounds.min.z),

@@ -4,6 +4,8 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
+import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
+import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { IFormArc } from "./IFormArc";
 
@@ -24,7 +26,7 @@ export function formDirections(
     });
   // Projecting either corner onto the sector bisector gives the apothem.
   const scale: number = radii === "face"
-    ? 1 / Math.cos(step * Math.PI / 360)
+    ? 1 / cosBinary64(step * Math.PI / 360)
     : 1;
   const count: number = span === 360 ? segments : segments + 1;
   const points: IAutoMovieVector2[] = [];
@@ -33,8 +35,8 @@ export function formDirections(
     const radians: number = angle * (Math.PI / 180);
     const x: number = Math.abs(angle % 180) === 90
       ? 0
-      : Math.cos(radians) * scale;
-    const y: number = angle % 180 === 0 ? 0 : Math.sin(radians) * scale;
+      : cosBinary64(radians) * scale;
+    const y: number = angle % 180 === 0 ? 0 : sinBinary64(radians) * scale;
     const previous: IAutoMovieVector2 | undefined = points[k - 1];
     if (previous && previous.x * y <= previous.y * x)
       return refuseGeometry("construction", "Sector directions collapse or reverse at this angular resolution.", {

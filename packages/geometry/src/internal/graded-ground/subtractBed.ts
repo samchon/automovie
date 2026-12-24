@@ -1,5 +1,6 @@
 import type { IAutoMovieHeightRule } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IGroundDivision } from "./IGroundDivision";
 
 /**
@@ -24,7 +25,7 @@ export function subtractBed(
   for (let i: number = 0; i < area.length; ++i) {
     const from: IAutoMovieHeightRule.IBedCorner = area[i]!;
     const to: IAutoMovieHeightRule.IBedCorner = area[(i + 1) % area.length]!;
-    const length: number = Math.hypot(to.x - from.x, to.z - from.z);
+    const length: number = hypotBinary64(to.x - from.x, to.z - from.z);
     const nx: number = (to.z - from.z) / length;
     const nz: number = (from.x - to.x) / length;
     const distances: readonly number[] = left.map(

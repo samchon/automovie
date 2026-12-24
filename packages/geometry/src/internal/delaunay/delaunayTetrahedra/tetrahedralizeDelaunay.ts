@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
 import { insphere } from "../../binary64/insphere";
 import { orient3d } from "../../binary64/orient3d";
 
@@ -51,19 +52,7 @@ export function tetrahedralizeDelaunay(
   cz /= n;
   let radius: number = Number.MIN_VALUE;
   for (let i: number = 0; i < n; ++i) {
-    const dx: number = px[i]! - cx;
-    const dy: number = py[i]! - cy;
-    const dz: number = pz[i]! - cz;
-    const ax: number = dx < 0 ? -dx : dx;
-    const ay: number = dy < 0 ? -dy : dy;
-    const az: number = dz < 0 ? -dz : dz;
-    const maxA: number = ax > ay ? (ax > az ? ax : az) : ay > az ? ay : az;
-    const dist: number =
-      maxA === 0
-        ? 0
-        : maxA > 1e-150 && maxA < 1e150
-          ? Math.sqrt(dx * dx + dy * dy + dz * dz)
-          : Math.hypot(dx, dy, dz);
+    const dist: number = hypotBinary64(px[i]! - cx, py[i]! - cy, pz[i]! - cz);
     if (dist > radius) radius = dist;
   }
 

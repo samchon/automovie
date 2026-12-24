@@ -1,3 +1,4 @@
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IImplicitInBetweenSample } from "./IImplicitInBetweenSample";
 import type { IImplicitInBetweenSpec } from "./IImplicitInBetweenSpec";
 import type { IImplicitInBetweenWaveRequest } from "./IImplicitInBetweenWaveRequest";
@@ -258,7 +259,7 @@ function deviation(
       z += wi * inner.shifts[3 * ii + 2]!;
       ++ii;
     }
-    worst = Math.max(worst, Math.hypot(x, y, z));
+    worst = Math.max(worst, hypotBinary64(x, y, z));
   }
   return worst;
 }
@@ -323,7 +324,7 @@ function onsetKinkError(
 
 /** Displacement magnitude of a sample's vertex at packed offset `at`. */
 function magnitude(s: IImplicitInBetweenSample, at: number): number {
-  return Math.hypot(
+  return hypotBinary64(
     s.shifts[3 * at]!,
     s.shifts[3 * at + 1]!,
     s.shifts[3 * at + 2]!,

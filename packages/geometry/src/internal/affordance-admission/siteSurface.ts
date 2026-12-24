@@ -4,6 +4,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
+import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { prepareConvexHull2D } from "../convex-hull/hullQueries/prepareConvexHull2D";
 import type { ISiteSurface } from "./ISiteSurface";
 
@@ -42,8 +44,8 @@ export function siteSurface(site: IAutoMovieAffordance): ISiteSurface {
     };
   if (radius !== undefined)
     return patch(Array.from({ length: CORNERS }, (_, k) => ({
-      x: radius * Math.cos((2 * Math.PI * k) / CORNERS),
-      z: radius * Math.sin((2 * Math.PI * k) / CORNERS),
+      x: radius * cosBinary64((2 * Math.PI * k) / CORNERS),
+      z: radius * sinBinary64((2 * Math.PI * k) / CORNERS),
     })));
   return { surface: { type: "point" }, frame: AT_SITE };
 }

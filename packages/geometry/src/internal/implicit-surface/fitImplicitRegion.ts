@@ -1,5 +1,6 @@
 import type { IAutoMovieImplicitRegion } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { segmentShare } from "../segment-geometry/segmentShare";
 import type { IHermiteField } from "./IHermiteField";
 import { centreSpacing } from "./centreSpacing";
@@ -89,7 +90,7 @@ export function fitImplicitRegion(
   let lastIdx: number = 0;
   let farthest: number = -1;
   for (let at: number = 0; at < keptCount; ++at) {
-    const distance: number = Math.hypot(
+    const distance: number = hypotBinary64(
       keptPos[3 * at]! - middle[0]!,
       keptPos[3 * at + 1]! - middle[1]!,
       keptPos[3 * at + 2]! - middle[2]!,
@@ -218,7 +219,7 @@ export function fitImplicitRegion(
     }
     radius = Math.max(
       radius,
-      Math.hypot(
+      hypotBinary64(
         positions[3 * v]! - ox,
         positions[3 * v + 1]! - oy,
         positions[3 * v + 2]! - oz,

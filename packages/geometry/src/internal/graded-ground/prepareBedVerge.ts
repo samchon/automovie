@@ -1,3 +1,4 @@
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IBedEdge } from "./IBedEdge";
 import type { IBedVerge } from "./IBedVerge";
 import type { IGroundBed } from "./IGroundBed";
@@ -92,7 +93,7 @@ export function prepareBedVerge(
       for (const at of sides) {
         const dx: number = x - at.edge.from.x;
         const dz: number = z - at.edge.from.z;
-        const distance: number = Math.hypot(dx, dz);
+        const distance: number = hypotBinary64(dx, dz);
         const beyond: number = Math.max(0, distance - margin);
         const height: number = at.height + rate * beyond;
         if (best !== null && side * best.value <= height) continue;

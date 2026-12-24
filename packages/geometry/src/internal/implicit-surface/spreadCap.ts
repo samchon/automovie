@@ -1,3 +1,4 @@
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { weldDistance } from "../mesh-topology/weldDistance";
 
 /**
@@ -26,7 +27,7 @@ export function spreadCap(
   const places: number[][] = [];
   for (let i: number = 0; i < rim.length; i += 3) {
     const way: number[] = middle.map((from: number, k: number): number => rim[i + k]! - from);
-    const long: number = Math.hypot(...way);
+    const long: number = hypotBinary64(way[0]!, way[1]!, way[2]!);
     for (let at: number = spacing / 2; at < long; at += spacing / 2)
       places.push(middle.map((from: number, k: number): number => from + (at / long) * way[k]!));
   }
@@ -57,5 +58,5 @@ export function spreadCap(
 }
 
 function distance(a: readonly number[], b: readonly number[]): number {
-  return Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
+  return hypotBinary64(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
 }

@@ -11,14 +11,13 @@ export function filmGlareLevels(
   kernels: readonly IAutoMovieFilmOptics.IGlareKernel[],
 ): number[] {
   return kernels.map(
-    ({ deviation, streak }: IAutoMovieFilmOptics.IGlareKernel): number =>
-      Math.max(
-        0,
-        Math.floor(
-          Math.log2(
-            (Math.min(deviation, streak?.deviation ?? deviation) * height) / 2,
-          ),
-        ),
-      ),
+    ({ deviation, streak }: IAutoMovieFilmOptics.IGlareKernel): number => {
+      // Halving is exact, and a logarithm is not at the powers of two.
+      let level: number = 0;
+      let pixels: number =
+        Math.min(deviation, streak?.deviation ?? deviation) * height;
+      for (; pixels >= 4; pixels /= 2) ++level;
+      return level;
+    },
   );
 }

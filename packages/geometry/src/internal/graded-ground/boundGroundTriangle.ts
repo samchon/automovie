@@ -1,6 +1,7 @@
 import type { IAutoMovieHeightRule } from "@automovie/interface";
 
 import type * as AutoMovieGeometryGradedGroundOperations from "../../operations/AutoMovieGeometryGradedGroundOperations";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { groundClipDistance } from "./groundClipDistance";
 import { subtractBed } from "./subtractBed";
 
@@ -29,19 +30,19 @@ export function boundGroundTriangle(
 ): number {
   const x: number = (corners[0]! + corners[2]!) / 2;
   const z: number = (corners[1]! + corners[3]!) / 2;
-  const radius: number = Math.hypot(corners[0]! - x, corners[1]! - z);
+  const radius: number = hypotBinary64(corners[0]! - x, corners[1]! - z);
   const relief: IGroundSlope = ground.relief.at(x, z);
   const bend: number = ground.relief.curvature * radius;
   if (ground.beds.length === 0) return (bend * radius) / 2;
 
   // Heights each piece can take in the triangle, from its climb.
-  const rise: number = (Math.hypot(relief.x, relief.z) + bend / 2) * radius;
+  const rise: number = (hypotBinary64(relief.x, relief.z) + bend / 2) * radius;
   const lowest: number = relief.value - rise;
   const highest: number = relief.value + rise;
   const beds: readonly IGroundBed[] = ground.beds.filter(
     ({ reach, margin, cut, fill }: IGroundBed): boolean => {
       const away: number =
-        Math.hypot(x - reach.x, z - reach.z) - reach.radius - radius - margin;
+        hypotBinary64(x - reach.x, z - reach.z) - reach.radius - radius - margin;
       return (
         away <= 0 ||
         reach.lowest + cut.rate * away <= highest ||
@@ -110,7 +111,7 @@ export function boundGroundTriangle(
     Math.max(
       ...pieces.map(
         (piece: IGroundPiece): number =>
-          Math.hypot(piece.x - middleX, piece.z - middleZ) + piece.spread,
+          hypotBinary64(piece.x - middleX, piece.z - middleZ) + piece.spread,
       ),
     )
   );

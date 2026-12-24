@@ -1,3 +1,5 @@
+import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { prepareSeamWeld } from "../mesh-topology/prepareSeamWeld";
 import { segmentShare } from "../segment-geometry/segmentShare";
 import type { IRegionSurfaceQuery } from "./IRegionSurfaceQuery";
@@ -256,7 +258,7 @@ function signedSolidAngleTriangle(
     (qax * qbx + qay * qby + qaz * qbz) +
     (qax * qcx + qay * qcy + qaz * qcz) +
     (qbx * qcx + qby * qcy + qbz * qcz);
-  return 2 * Math.atan2(num, den);
+  return 2 * atan2Binary64(num, den);
 }
 
 /**
@@ -586,7 +588,7 @@ function prepareTriangleSurface(
             const area: number =
               n2 > 1e-200 && n2 < 1e200
                 ? Math.sqrt(n2)
-                : Math.hypot(nx, ny, nz);
+                : hypotBinary64(nx, ny, nz);
             const px: number = (ax + bx + cx) / 3;
             const py: number = (ay + by + cy) / 3;
             const pz: number = (az + bz + cz) / 3;
@@ -910,7 +912,7 @@ function prepareTriangleSurface(
       const z: number = positions[v + 2]! - pz;
       const d2: number = x * x + y * y + z * z;
       const length: number =
-        d2 > 1e-200 && d2 < 1e200 ? Math.sqrt(d2) : Math.hypot(x, y, z);
+        d2 > 1e-200 && d2 < 1e200 ? Math.sqrt(d2) : hypotBinary64(x, y, z);
       if (length === 0) return -1;
       const inv: number = 1 / length;
       directions[offset] = x * inv;
@@ -1427,7 +1429,7 @@ function preparePointSurface(
       const uy: number = positions[3 * bestV + 1]!;
       const uz: number = positions[3 * bestV + 2]!;
       fieldGrad(ux, uy, uz, grad);
-      const gLen: number = Math.hypot(grad[0]!, grad[1]!, grad[2]!);
+      const gLen: number = hypotBinary64(grad[0]!, grad[1]!, grad[2]!);
       if (!(gLen > 0)) return Math.sqrt(bestDist2);
       const nx: number = -grad[0]! / gLen;
       const ny: number = -grad[1]! / gLen;

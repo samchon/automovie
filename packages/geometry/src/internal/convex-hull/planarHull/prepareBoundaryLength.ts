@@ -1,3 +1,5 @@
+import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
+
 /**
  * Prepare the length of a previously selected boundary in its given traversal
  * order. The last vertex joins the first. An empty outline or a single point has zero
@@ -19,7 +21,7 @@ export function prepareBoundaryLength<
       const a: Readonly<Record<X | Y, number>> = points[index]!;
       const b: Readonly<Record<X | Y, number>> =
         points[(index + 1) % points.length]!;
-      sum += Math.hypot(b[x] - a[x], b[y] - a[y]);
+      sum += hypotBinary64(b[x] - a[x], b[y] - a[y]);
     }
     return sum;
   };
