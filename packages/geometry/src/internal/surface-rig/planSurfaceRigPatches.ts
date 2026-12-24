@@ -30,9 +30,9 @@ export function planSurfaceRigPatches(
     registry;
   // a bridge may run along a network curve no patch samples, but a sweep point it names must be one a patch made
   function joined(point: IAutoMovieSurfaceSample, what: string): number {
-    return point.key.startsWith("s|")
-      ? existing(point.key, what)
-      : admit(point);
+    return point.point === null
+      ? admit(point)
+      : existing(point.key, what);
   }
   const blend: Set<number> = new Set();
   const layout: IAutoMovieSurfaceLayout = layoutSurfacePatches(network);

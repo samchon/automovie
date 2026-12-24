@@ -4,6 +4,7 @@ import type {
 
 import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { TERRAIN_PIECES } from "./TERRAIN_PIECES";
 import { environmentFrame } from "./environmentFrame";
 
 // Clipper2 4be46556 CPP/Clipper2Lib/src/clipper.offset.cpp:258-270,336-361,
@@ -42,7 +43,8 @@ export function terrainWay(
       across: { x: (a.x + b.x) / d, z: (a.z + b.z) / d } };
   });
   const sections: IAutoMovieEnvironmentRouteGraph.ISection[] = [];
-  const key = owner + "/paths/" + id;
+  const name = TERRAIN_PIECES.paths + "/" + id;
+  const key = owner + "/" + name;
   for (const [i, leg] of legs.entries()) {
     const start = bends[i]!;
     const end = bends[i + 1]!;
@@ -65,7 +67,7 @@ export function terrainWay(
     bed(ring(a, b, half), { kind: "plane", slopeX: sx, slopeZ: sz, originHeight: a.y - sx * a.x - sz * a.z });
     section(a, b);
     if (end.trim) landing(b, leg.b, leg, end.across);
-    face("paths/" + id + "/" + i, ring(leg.a, leg.b, width / 2, start.across, end.across));
+    face(name + "/" + i, ring(leg.a, leg.b, width / 2, start.across, end.across));
 
     function landing(p: V, q: V, u: Pick<V, "x" | "z">, v: Pick<V, "x" | "z">): void {
       const border = ring(p, q, half, u, v);
@@ -76,7 +78,7 @@ export function terrainWay(
     }
     function section(p: V, q: V): void {
       sections.push({ kind: p.y === q.y ? "level" : "grade", points: [p, q], spaceId: owner,
-        surfaceId: path.finish ? key + "/" + i : owner + "/ground", width, height: null, availableStart: null });
+        surfaceId: path.finish ? key + "/" + i : owner + "/" + TERRAIN_PIECES.ground, width, height: null, availableStart: null });
     }
   }
   return { from: { id: key + "/start", spaceId: owner, kind: "path", width, height: null,

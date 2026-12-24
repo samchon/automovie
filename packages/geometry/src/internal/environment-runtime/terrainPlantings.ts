@@ -15,6 +15,7 @@ import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurf
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentState } from "./IEnvironmentState";
+import { TERRAIN_PIECES } from "./TERRAIN_PIECES";
 import { environmentDimension } from "./environmentDimension";
 import { plantingPoints } from "./plantingPoints";
 
@@ -47,7 +48,7 @@ export function terrainPlantings(
   function plant(row: IAutoMovieEnvironmentPlanting): void {
     const { id } = row;
     const path = [...field, id];
-    if (!id.trim() || seen.has(id) || ["ground", "regions", "water", "paths"].includes(id.split("/")[0]!))
+    if (!id.trim() || seen.has(id) || Object.keys(TERRAIN_PIECES).includes(id.split("/")[0]!))
       throw new EnvironmentFault(path, "Duplicate, blank or reserved planting name");
     seen.add(id);
     const count: number | undefined = row.count === undefined ? undefined : Math.min(0xffffffff, Math.round(row.count));

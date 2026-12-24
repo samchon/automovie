@@ -16,6 +16,7 @@ import { routeLink } from "./routeLink";
 import { terrainGrades } from "./terrainGrades";
 import { terrainWay } from "./terrainWay";
 import type { IEnvironmentState } from "./IEnvironmentState";
+import { TERRAIN_PIECES } from "./TERRAIN_PIECES";
 import { environmentFrame } from "./environmentFrame";
 import { environmentOutline } from "./environmentOutline";
 import { environmentPatch } from "./environmentPatch";
@@ -64,7 +65,8 @@ export function terrainPatches(
   const exclusions: IAutoMovieVector3[][] = [];
   /** Which feature lays each bed. */
   const names: string[] = [];
-  const faces: IEnvironmentState.ITerrain["faces"] = [];
+  /** The holes, open pads and waters, which no way and no region may meet unsaid. */
+  const features: Face[] = [];
   const ways: ReturnType<typeof terrainWay>[] = [];
   const patches: IEnvironmentState.IPatch[] = [];
   const surfaces: { name: string; ring: IAutoMovieVector3[]; holes: IAutoMovieVector3[][];
@@ -74,7 +76,7 @@ export function terrainPatches(
     const ring = solid(area.outline, frame, at);
     const face = cut("holes/" + area.id, ring, null);
     holes.push(ring);
-    faces.push(face);
+    features.push(face);
     exclusions.push(ring);
   });
   each("pads", terrain.pads, (pad, at) => {
@@ -88,7 +90,7 @@ export function terrainPatches(
       { kind: "plane", originHeight: value, slopeX: 0, slopeZ: 0 }));
     const cuts = pad.open ? rings.map((ring) => cut("pads/" + pad.id, ring, null)) : [];
     lay(pad.id, beds);
-    faces.push(...cuts);
+    features.push(...cuts);
     exclusions.push(...rings);
     if (pad.open) holes.push(...rings);
     const xs = rings.flat().map((p) => p.x);
@@ -101,14 +103,15 @@ export function terrainPatches(
     ? prepareGradedGround(rule) : undefined;
   each("water", terrain.water, (water, at) => {
     const ring = solid(water.outline, frame, at);
-    const face = cut("water/" + water.id, ring, water.finish);
+    const face = cut(TERRAIN_PIECES.water + "/" + water.id, ring, water.finish);
     const beds = grade(water.id, ring, water.grade, verge(water.grade, at),
       { kind: "plane", originHeight: y + water.height, slopeX: 0, slopeZ: 0 });
     lay(water.id, beds);
     holes.push(ring);
-    faces.push(face);
+    features.push(face);
     exclusions.push(ring);
   });
+  const faces: IEnvironmentState.ITerrain["faces"] = [...features];
   builder.attempt(field, () => planPieces(footprint.boundary, holes, entry));
   each("paths", terrain.paths, (path, at) => {
     const points = path.points.map((p) => p.type === "anchor" ? anchor(p.anchor).position :
@@ -121,7 +124,7 @@ export function terrainPatches(
       (name, ring) => {
         const face = cut(name, ring, path.finish ?? null);
         if (!ring.every(inside)) met.add("Path " + path.id + " leaves the parcel");
-        for (const hole of faces) if (!hole.name.startsWith("paths/") && meets(hole, face))
+        for (const hole of features) if (meets(hole, face))
           met.add("Path " + path.id + " crosses " + hole.name);
         strips.push({ face, ring });
       }, (reason) => tell(at, reason));
@@ -137,16 +140,18 @@ export function terrainPatches(
     anchors.push({ path: [id, "paths", path.id, "start"], frame: way.from.frame },
       { path: [id, "paths", path.id, "end"], frame: way.to.frame });
   });
+  const regions: Face[] = [];
   each("regions", terrain.regions, (region, at) => {
-    const name = "regions/" + region.id;
+    const name = TERRAIN_PIECES.regions + "/" + region.id;
     const area = environmentOutline(region.outline, frame);
     const face: Face = { name, pieces: planPieces(area.boundary, area.holes, name), finish: region.finish };
     if (!area.boundary.every(inside)) tell(at, name + " leaves the parcel");
     const contains = prepareSurfaceContainsPoint(area.boundary);
-    for (const other of faces) if (!other.name.startsWith("paths/") && meets(other, face) &&
-      (other.name.startsWith("regions/") || !other.pieces.every((part) => part.every(contains))))
-      tell(at, name + " overlaps " + other.name);
+    // A region may lie around a feature as a whole.
+    for (const other of [...features.filter(({ pieces }) => !pieces.every((part) => part.every(contains))), ...regions])
+      if (meets(other, face)) tell(at, name + " overlaps " + other.name);
     faces.push(face);
+    regions.push(face);
     const cuts = holes.filter((ring) => ring.every(contains) &&
       !area.holes.some((h) => ring.every(prepareSurfaceContainsPoint(h))));
     surfaces.push({ name, ring: area.boundary, holes: [...area.holes, ...cuts], finish: region.finish });
@@ -161,11 +166,11 @@ export function terrainPatches(
     p.y = ground.height(p.x, p.z);
     anchors.push({ path: [id, "amenities", point.id], frame: environmentFrame(p, point.heading) });
   });
-  surfaces.unshift({ name: "ground", ring: footprint.boundary, holes, finish: terrain.finish });
+  surfaces.unshift({ name: TERRAIN_PIECES.ground, ring: footprint.boundary, holes, finish: terrain.finish });
   for (const surface of surfaces) patches.push(environmentPatch(entry, entry, {
     id: surface.name, polygon: surface.ring, holes: surface.holes, height: rule,
     kind: "floor", ...(surface.finish.material ? { material: surface.finish.material } : {}),
-  }, environmentFrame(), true, surface.name !== "ground", ground));
+  }, environmentFrame(), true, surface.name !== TERRAIN_PIECES.ground, ground));
   const drawing: IEnvironmentState.ITerrain = { placement: entry, origin: frame.position, rule, faces, finish: terrain.finish };
   return { frame, patches, anchors, drawing, exclusions, parcel, ground, emit: (): void => {
     builder.state.terrain.push(drawing);
