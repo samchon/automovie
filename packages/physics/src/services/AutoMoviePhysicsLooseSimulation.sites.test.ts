@@ -141,6 +141,17 @@ describe("Holds in the axes of a place on a cord", (): void => {
     }
   });
 
+  test("a push of one second twists no cord, which is told where the shape would show it", (): void => {
+    for (const [bent, told] of [[true, ["missing"]], [false, []]] as const) {
+      const found = ask({
+        bodies: [wire(bent, true)], gravity: zero, interval: { start: 0, end: 0.1 },
+        laws: [{ type: "impulse", statement: 9, during: { start: 0.05, end: 0.05 }, size: null, at: { type: "points", body: 0, part: 0, points: Uint32Array.of(4), weights: Float64Array.of(1) }, in: { type: "moves", move: stand(0).move }, impulse: zero, moment: { x: 0.001, y: 0, z: 0 } }],
+      });
+      assert.ok(found.success, found.success ? "" : found.errors[0].reason);
+      assert.deepEqual((found.warnings ?? []).map(({ kind }) => kind), told);
+    }
+  });
+
   test("one direction in the axes of a cord leaves the others free", (): void => {
     // Along the cord the place that is held is as deep as the end that hangs straight down, and beside it nothing pulls.
     const found = ask({
