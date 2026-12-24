@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-One `Base.support` bears the body on two hands or two feet of one piece of apparatus, from `supported` to `held`, or from the entry for somebody who already hangs. The kind of apparatus names the bearing parts, whether they grip and how the hold ends.
+One `Base.support` bears the body on two hands or two feet of one piece of apparatus, from `supported` to `held`, or from the entry for somebody who already hangs. A row of `APPARATUS`, or one of the author's own, names the bearing parts and whether they grip, and the way out and the end follow from that.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
@@ -10,7 +10,7 @@ Both contacts are targets of the author, and the optional posture is a preferenc
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-Here `apparatus-hold-bar`, `apparatus-ring-hang` and `apparatus-dead-hang` check the order and the two seconds of the hold, the contact of both hands and a hanging end. No case holds a pommel or stands on a beam.
+Here `apparatus-hold-bar`, `apparatus-ring-hang` and `apparatus-dead-hang` check the order and the two seconds of the hold, the contact of both hands and a hanging end. No case holds a pommel, stands on a beam or states a thing of the author's own.
 
 # src/templates/activity/exercise/AutoMovieMotionHumanApparatus.ts#AutoMovieMotionHumanApparatus.swing
 
