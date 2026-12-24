@@ -3,25 +3,13 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { roundSegments } from "../model-form/roundSegments";
 import { equals, normalize, scale, subtract } from "../vectors/vector3";
 import { normalizationScale } from "../vectors/vector3/normalizationScale";
+import type { IHangingSpan } from "./IHangingSpan";
+import type { ILaidLine } from "./ILaidLine";
 import type { ILineSpan } from "./ILineSpan";
 import type { ILineStop } from "./ILineStop";
-import { type IHangingSpan, hangSpan } from "./hangSpan";
-import { type ITautLine, tautLine } from "./tautLine";
-
-/** A line as it lies. */
-export interface ILaidLine {
-  /** Length of the tight line, metres. */
-  readonly taut: number;
-
-  /** Corners of the drawn line, both ends included. */
-  readonly points: readonly IAutoMovieVector3[];
-
-  /** Unit direction in which it leaves its first end. */
-  readonly from: IAutoMovieVector3;
-
-  /** Unit direction in which it meets its last one. */
-  readonly to: IAutoMovieVector3;
-}
+import type { ITautLine } from "./ITautLine";
+import { hangSpan } from "./hangSpan";
+import { tautLine } from "./tautLine";
 
 /**
  * Lay a line along its stops, tight or hanging.

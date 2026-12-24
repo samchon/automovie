@@ -4,10 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
-import {
-  createCookingPotArchetype,
-  createCookingPotLid,
-} from "../../../internal/container-geometry/createCookingPotArchetype";
+import { createCookingPotArchetype } from "../../../internal/container-geometry/createCookingPotArchetype";
+import { createCookingPotLid } from "../../../internal/container-geometry/createCookingPotLid";
 import { type AutoMovieArchetypeVessel } from "../container/AutoMovieArchetypeVessel";
 
 /** Constructs a steel saucepan or stockpot, open or lidded, with its handles. */

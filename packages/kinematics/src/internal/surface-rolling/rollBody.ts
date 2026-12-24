@@ -36,7 +36,8 @@ import { prepareRollSection } from "./prepareRollSection";
 import { readRoller } from "./readRoller";
 import { rollingCuts } from "./rollingCuts";
 import { slopeRows } from "./slopeRows";
-import { type IWalked, walkRolling } from "./walkRolling";
+import type { IWalked } from "./IWalked";
+import { walkRolling } from "./walkRolling";
 import { writeRolled } from "./writeRolled";
 
 /**

@@ -1,4 +1,4 @@
-import type { IClosure } from "./closureRows";
+import type { IClosure } from "./IClosure";
 
 /**
  * Tell whether a loop rests at a dead centre, where the followed joint does not change the

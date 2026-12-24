@@ -7,7 +7,8 @@ import { ruleLimit } from "../authored-measures/ruleLimit";
 import { withReference } from "../authored-measures/withReference";
 import { HIGH_JUMP_APPARATUS } from "./HIGH_JUMP_APPARATUS";
 import { HIGH_JUMP_BANDS } from "./HIGH_JUMP_BANDS";
-import { HIGH_JUMP_PARTS, HIGH_JUMP_REFERENCE } from "./HIGH_JUMP_REFERENCE";
+import { HIGH_JUMP_PARTS } from "./HIGH_JUMP_PARTS";
+import { HIGH_JUMP_REFERENCE } from "./HIGH_JUMP_REFERENCE";
 import { HIGH_JUMP_UNITS } from "./HIGH_JUMP_UNITS";
 import { declareHighJump } from "./declareHighJump";
 

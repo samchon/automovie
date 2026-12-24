@@ -26,7 +26,8 @@ import {
 import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import type { ILineStop } from "./ILineStop";
 import type { IResolvedLine } from "./IResolvedLine";
-import { type ILaidLine, layLine } from "./layLine";
+import type { ILaidLine } from "./ILaidLine";
+import { layLine } from "./layLine";
 
 // MuJoCo da8449a12f4c src/engine/engine_core_smooth.c:721-854 (sites and
 // round bodies in order), test/engine/engine_core_smooth_test.cc:217-267,341-369.

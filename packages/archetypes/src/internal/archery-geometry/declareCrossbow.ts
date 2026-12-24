@@ -13,7 +13,8 @@ import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { caughtUntil } from "../rig-ties/caughtUntil";
 import { pushedBy } from "../rig-ties/pushedBy";
-import { bowLimbCurve, type IBowLimbPlace } from "./bowLimbCurve";
+import type { IBowLimbPlace } from "./IBowLimbPlace";
+import { bowLimbCurve } from "./bowLimbCurve";
 
 /**
  * A crossbow lying on its stock, the butt at the origin and the fore-end toward

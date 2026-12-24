@@ -2,19 +2,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { scale, subtract } from "../vectors/vector3";
+import type { IHangingSpan } from "./IHangingSpan";
 import { hangingCurve } from "./hangingCurve";
-
-/** A line that hangs between two points. */
-export interface IHangingSpan {
-  /** Points on it, both ends included. */
-  readonly points: readonly IAutoMovieVector3[];
-
-  /** Unit direction in which it leaves the first point. */
-  readonly from: IAutoMovieVector3;
-
-  /** Unit direction in which it meets the last one. */
-  readonly to: IAutoMovieVector3;
-}
 
 /**
  * Hang a limp line of an even weight between two points, down along `-Y`.

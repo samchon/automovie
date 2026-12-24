@@ -45,6 +45,6 @@ function move(): readonly [IAutoMovieStaging, IAutoMovieHumanInput, IAutoMovieMo
   }
 }
 
-const [moving, ...declared] = move();
-const staging = { declarations: [moving, ...declared], staging: moving.id };
-export default staging;
+const [staging, ...declared] = move();
+const moving = { declarations: [staging, ...declared], staging: staging.id };
+export default moving;

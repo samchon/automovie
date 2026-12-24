@@ -3,8 +3,6 @@
  *
  * @module
  */
-import type { ISeparationSet } from "../internal/shape-separation/ISeparationSet";
-
 export type { ISeparation } from "../internal/shape-separation/ISeparation";
 export type { ISeparationCore } from "../internal/shape-separation/ISeparationCore";
 export type { ISeparationHalfSpace } from "../internal/shape-separation/ISeparationHalfSpace";
@@ -16,8 +14,3 @@ export { createSeparationWorkspace } from "../internal/shape-separation/createSe
 export { prepareSeparationCore } from "../internal/shape-separation/prepareSeparationCore";
 export { prepareSeparationSet } from "../internal/shape-separation/prepareSeparationSet";
 export { separateCores } from "../internal/shape-separation/separateCores";
-
-export type ISeparationSetProps = ISeparationSet.IProps;
-export type ISeparationBody = ISeparationSet.IBody;
-export type ISeparationPart = ISeparationSet.IPart;
-export type ISeparationPair = ISeparationSet.IPair;

@@ -5,13 +5,7 @@ import { perpendicularFrame } from "../planting-growth/perpendicularFrame";
 import { rotateVector } from "../rotation/quaternion";
 import { shortestArcBetween } from "../rotation/shortestArcBetween";
 import { add, addScaled, cross, dot, length, normalize, scale, subtract } from "../vectors/vector3";
-
-/** What a bent line looks like across: round, or flat with the direction of its width. */
-export type LineSection = number | {
-  readonly width: number;
-  readonly thickness: number;
-  readonly across: IAutoMovieVector3;
-};
+import type { ILineSection } from "./ILineSection";
 
 /**
  * Draw one closed surface along the corners of a line.
@@ -21,7 +15,7 @@ export type LineSection = number | {
  * square to each bar. Where the line turns back by a right angle or more, it ends
  * and begins anew in the same point.
  */
-export function lineMesh(points: readonly IAutoMovieVector3[], section: LineSection): IAutoMovieMesh {
+export function lineMesh(points: readonly IAutoMovieVector3[], section: ILineSection): IAutoMovieMesh {
   const corners: readonly ICorner[] = typeof section === "number" ? round(section) : flat(section);
   const [positions, normals, indices]: [number[], number[], number[]] = [[], [], []];
   const bars: readonly IBar[] = layBars(points, section);
@@ -97,7 +91,7 @@ interface ICorner {
   readonly next: number | null;
 }
 
-function layBars(points: readonly IAutoMovieVector3[], section: LineSection): readonly IBar[] {
+function layBars(points: readonly IAutoMovieVector3[], section: ILineSection): readonly IBar[] {
   const bars: IBar[] = [];
   for (let i: number = 1; i < points.length; ++i) {
     const [from, to] = [points[i - 1]!, points[i]!];
@@ -129,7 +123,7 @@ function round(radius: number): readonly ICorner[] {
 }
 
 /** Two corners for each side, so that its edges stay sharp. */
-function flat({ width, thickness }: Exclude<LineSection, number>): readonly ICorner[] {
+function flat({ width, thickness }: Exclude<ILineSection, number>): readonly ICorner[] {
   const [w, h] = [width / 2, thickness / 2];
   return ([[1, 0], [0, 1], [-1, 0], [0, -1]] as const).flatMap(([s, t], i): ICorner[] => {
     const normal = { s, t };

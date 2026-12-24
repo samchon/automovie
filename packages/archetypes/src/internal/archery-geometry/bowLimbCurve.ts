@@ -3,12 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-
-/** A place on a limb: how far out along the bow, and how far toward the string. */
-export interface IBowLimbPlace<Dimension extends string> {
-  readonly out: Measure<Dimension>;
-  readonly back: Measure<Dimension>;
-}
+import type { IBowLimbPlace } from "./IBowLimbPlace";
 
 /**
  * The curve of a working limb at brace and at full draw, from its root to its tip.

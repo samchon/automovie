@@ -10,7 +10,8 @@ import type {
 import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
-import { bowLimbCurve, type IBowLimbPlace } from "./bowLimbCurve";
+import type { IBowLimbPlace } from "./IBowLimbPlace";
+import { bowLimbCurve } from "./bowLimbCurve";
 
 /**
  * A braced bow standing on its lower tip, its string toward `+Z`.

@@ -1,5 +1,7 @@
 import type { IAutoMovieAffordanceCoupling } from "@automovie/interface";
 
+import type { IFittedRows } from "./IFittedRows";
+
 /**
  * Fit the rows of a transmission to the ranges that its two joints state.
  *
@@ -38,14 +40,6 @@ export function fitRows(table: IPoint[], leader: IRange | null, follower: IRange
     });
   }
   return { rows, faults };
-}
-
-/** The rows that two joints can follow. */
-export interface IFittedRows {
-  readonly rows: IPoint[];
-
-  /** The leader where the rows end elsewhere than its range, and the follower where they go past its stops. */
-  readonly faults: readonly ("leader" | "follower")[];
 }
 
 type IPoint = IAutoMovieAffordanceCoupling.IPoint;

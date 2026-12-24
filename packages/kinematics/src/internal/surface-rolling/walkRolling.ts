@@ -13,6 +13,7 @@ import type {
 import type { IRollHeading } from "./IRollHeading";
 import type { IRollLook } from "./IRollLook";
 import type { IRollView } from "./IRollView";
+import type { IWalked } from "./IWalked";
 import { ROLLING_STEP } from "./ROLLING_STEP";
 import { ROLL_COORDINATES } from "./ROLL_COORDINATES";
 import { lagBehind } from "./lagBehind";
@@ -312,19 +313,4 @@ interface IStep {
 interface INext {
   readonly second: number;
   readonly way: number;
-}
-
-/** A stretch as it was walked. */
-export interface IWalked {
-  /** The body at every step, apart from cut to cut, each with both of its ends. */
-  readonly stretches: readonly (readonly IRollView[])[];
-
-  /** What has been reached at the end. */
-  readonly state: State;
-
-  /** By how much a coordinate was turned at once at the begin. */
-  readonly set: ReadonlyMap<number, number>;
-
-  /** Greatest distance of a touch from what turns it, metres. */
-  readonly reach: number;
 }

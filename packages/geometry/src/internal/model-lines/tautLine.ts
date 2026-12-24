@@ -5,16 +5,8 @@ import { distance } from "../vectors/vector3";
 import type { ILineContact } from "./ILineContact";
 import type { ILineSpan } from "./ILineSpan";
 import type { ILineStop } from "./ILineStop";
+import type { ITautLine } from "./ITautLine";
 import { touchRound } from "./touchRound";
-
-/** The path of a tight line. */
-export interface ITautLine {
-  /** Its length, metres. */
-  readonly length: number;
-
-  /** What it is made of, in order. */
-  readonly pieces: readonly (ILineSpan | ILineContact)[];
-}
 
 /**
  * Lay the shortest line that passes its stops in order, the first and last of which are points.
