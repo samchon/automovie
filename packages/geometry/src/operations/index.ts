@@ -111,6 +111,7 @@ export * from "./AutoMovieGeometrySubdivisionRefinementOperations";
 export * from "./AutoMovieGeometrySubdivisionRingOperations";
 export * from "./AutoMovieGeometrySupportSectionOperations";
 export * from "./AutoMovieGeometrySurfaceFrameOperations";
+export * from "./AutoMovieGeometrySurfaceGapOperations";
 export * from "./AutoMovieGeometrySurfaceGroundOperations";
 export * from "./AutoMovieGeometrySurfacePlacementOperations";
 export * from "./AutoMovieGeometrySwivelArcsOperations";

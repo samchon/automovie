@@ -1,0 +1,42 @@
+import type { ISeparation } from "../shape-separation/ISeparation";
+import type { ISeparationWorkspace } from "../shape-separation/ISeparationWorkspace";
+import type { ISurfaceGapTriangle } from "./ISurfaceGapTriangle";
+
+/** Buffers that readings of gaps share one after another. */
+export interface ISurfaceGapWorkspace {
+  readonly separation: ISeparationWorkspace;
+  /** A triangle of each side as a convex solid. */
+  readonly triangles: readonly [ISurfaceGapTriangle, ISurfaceGapTriangle];
+  /** Place and unit quaternion of A, then those of B. */
+  readonly placed: Float64Array;
+  /** The rotation by rows and the translation that carry B's frame into A's. */
+  readonly relative: Float64Array;
+  /** Height at which the walls of a ground end for this question, for each side. */
+  readonly floors: [number, number];
+  /** What a walk through both trees does with each pair of parts. */
+  mode: "nearest" | "gather" | "exits";
+  /** The walk leaves out what is not nearer than this. */
+  limit: number;
+  /** The pair of parts that was read last. */
+  readonly trial: ISeparation;
+  /** The nearest pair, and then the middle of all that are as near. */
+  readonly best: ISeparation;
+  /** Sum of the weighted places on A, then the weight. */
+  readonly sum: Float64Array;
+  /** Dimension of what is shared at those places. */
+  dimension: number;
+  /** Single places that were counted, three numbers each. */
+  readonly spots: number[];
+  /** Whether as near a place has another normal. */
+  several: boolean;
+  /** Ways in which A may leave B, four numbers each: the metres after which it is out, then the unit direction. */
+  readonly exits: number[];
+  readonly point: Float64Array;
+  readonly way: Float64Array;
+  /** The shift of A that is known to part them, the one that is tried, and the least of all. */
+  readonly shifts: readonly [Float64Array, Float64Array, Float64Array];
+  /** Planes that hold a shift back, four numbers each: the normal, and how far the shift may go along it. */
+  readonly planes: Float64Array;
+  /** Place of A as it was asked. */
+  readonly asked: Float64Array;
+}
