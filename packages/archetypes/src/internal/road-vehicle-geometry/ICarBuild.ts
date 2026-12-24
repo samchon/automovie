@@ -348,8 +348,11 @@ export interface ICarBuild {
     rear: { apart: number; ahead: number; above: number; sunk: number };
   };
 
-  /** How dense the windows and the seats are beside the body, whose density is 1. */
-  density: { glass: number; cloth: number };
+  /**
+   * How dense the windows, the seats, the bright metal, the wheels with their tyres and the engine
+   * are beside the body, whose density is 1.
+   */
+  density: { glass: number; cloth: number; metal: number; tyre: number; engine: number };
 
   bodyColor: string;
   doorColor: string;

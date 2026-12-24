@@ -7,7 +7,6 @@ import type {
 
 import { DINGHY_BANDS } from "../../../internal/watercraft-geometry/DINGHY_BANDS";
 import { DINGHY_BUILD } from "../../../internal/watercraft-geometry/DINGHY_BUILD";
-import { DINGHY_EXTENSION } from "../../../internal/watercraft-geometry/DINGHY_EXTENSION";
 import { DINGHY_REFERENCE } from "../../../internal/watercraft-geometry/DINGHY_REFERENCE";
 import { DINGHY_UNITS } from "../../../internal/watercraft-geometry/DINGHY_UNITS";
 import { createDinghyArchetype } from "../../../internal/watercraft-geometry/createDinghyArchetype";
@@ -98,7 +97,7 @@ export namespace AutoMovieArchetypeDinghy {
     | "sheetSwing"
     | "sheetLift";
   /** Authored length of the tiller extension from its joint to its tip, metres. */
-  export const EXTENSION: number = DINGHY_EXTENSION;
+  export const EXTENSION: number = DINGHY_REFERENCE.extension!;
 
   /**
    * The dimensions, metres unless stated. All but the first four, which are the

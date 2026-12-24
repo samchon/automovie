@@ -7,7 +7,7 @@ import type {
 
 import { WHEELCHAIR_RECIPE_KINDS } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_KINDS";
 import { WHEELCHAIR_RECIPE_MODELS } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_MODELS";
-import { WHEELCHAIR_RECIPE_PLATE } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_PLATE";
+import { WHEELCHAIR_REFERENCE } from "../../../internal/wheeled-carriages/WHEELCHAIR_REFERENCE";
 import { WHEELCHAIR_RECIPE_RANGES } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_RANGES";
 import { WHEELCHAIR_RECIPE_RIM } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_RIM";
 import { WHEELCHAIR_RECIPE_SEAT_PLANE } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_SEAT_PLANE";
@@ -63,7 +63,7 @@ export namespace AutoMovieArchetypeWheelchair {
   export const KINDS: readonly Kind[] = WHEELCHAIR_RECIPE_KINDS;
 
   /** Depth of a footplate fore and aft where `plateDepth` states none, metres. */
-  export const PLATE: number = WHEELCHAIR_RECIPE_PLATE;
+  export const PLATE: number = WHEELCHAIR_REFERENCE.chair.plateDepth!;
 
   /**
    * The seat plane's tilt from level, degrees: 6 on every model of the maker's

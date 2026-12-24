@@ -11,10 +11,10 @@ export function lookCar(build: ICarBuild): ICarLooks {
     door: { color: build.doorColor },
     glass: { color: build.glassColor, density: build.density.glass },
     cloth: { color: build.seatColor, density: build.density.cloth },
-    metal: { color: build.metalColor },
+    metal: { color: build.metalColor, density: build.density.metal },
     dark: { color: build.trimColor },
     grey: { color: build.columnColor },
-    tyre: { color: build.tyreColor, surface: "rubber" },
-    engine: { color: build.engineColor },
+    tyre: { color: build.tyreColor, density: build.density.tyre, surface: "rubber" },
+    engine: { color: build.engineColor, density: build.density.engine },
   };
 }

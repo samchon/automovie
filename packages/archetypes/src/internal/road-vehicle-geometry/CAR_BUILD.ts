@@ -1,3 +1,5 @@
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { shellDensity } from "../vehicle-structures/shellDensity";
 import { CAR_RECIPE_CARGO_DOORS } from "./CAR_RECIPE_CARGO_DOORS";
 import { CAR_RECIPE_HANDLE } from "./CAR_RECIPE_HANDLE";
 import { CAR_RECIPE_TAILGATE } from "./CAR_RECIPE_TAILGATE";
@@ -144,7 +146,15 @@ export const CAR_BUILD: Readonly<ICarBuild> = {
     front: { ahead: 0.12, beside: 0.0225, below: 0.02 },
     rear: { apart: 0.15, ahead: 0.06, above: 0.01, sunk: 0.03 },
   },
-  density: { glass: 0.5, cloth: 0.2 },
+  density: {
+    // 5 mm of glass in a pane of 10.
+    glass: shellDensity(MATERIAL_DENSITIES.glass, 0.5),
+    cloth: shellDensity(MATERIAL_DENSITIES.foamRubber),
+    metal: shellDensity(MATERIAL_DENSITIES.aluminium),
+    // A tyre holds air round its rim, and an engine has bores and passages.
+    tyre: shellDensity(MATERIAL_DENSITIES.rubber, 0.25),
+    engine: shellDensity(MATERIAL_DENSITIES.aluminium, 0.3),
+  },
   bodyColor: "#3f6c8f",
   doorColor: "#355c7a",
   glassColor: "#a9c4d6",

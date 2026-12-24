@@ -5,7 +5,6 @@ import type {
 
 import { difference } from "../authored-measures/difference";
 import { sum } from "../authored-measures/sum";
-import { CAR_ARCH_SEGMENTS } from "./CAR_ARCH_SEGMENTS";
 import type { CarDimension } from "./CarDimension";
 import type { ICarLayout } from "./ICarLayout";
 
@@ -30,7 +29,6 @@ export function outlineCarArch(
       radii: { x: radius, y: radius },
       from: 180,
       to: 0,
-      segments: CAR_ARCH_SEGMENTS,
     },
     { x: sum(x, radius), y: l.floor },
   ];

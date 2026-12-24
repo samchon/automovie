@@ -5,7 +5,6 @@ import type {
 
 import { difference } from "../authored-measures/difference";
 import { sum } from "../authored-measures/sum";
-import { CAR_ARCH_SEGMENTS } from "./CAR_ARCH_SEGMENTS";
 import type { CarDimension } from "./CarDimension";
 import type { ICarGroup } from "./ICarGroup";
 import type { ICarLayout } from "./ICarLayout";
@@ -62,7 +61,6 @@ export function declareCarArches(l: ICarLayout): ICarGroup {
             radii: { x: l.arch.radius, y: l.arch.radius },
             from: 0,
             to: 180,
-            segments: CAR_ARCH_SEGMENTS,
           },
           { x: difference(l.arch[end], l.arch.radius), y: l.floor },
         ],

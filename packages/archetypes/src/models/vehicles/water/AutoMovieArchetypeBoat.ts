@@ -9,12 +9,8 @@ import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { BOAT_BANDS } from "../../../internal/watercraft-geometry/BOAT_BANDS";
 import { BOAT_RECIPE_CANOE } from "../../../internal/watercraft-geometry/BOAT_RECIPE_CANOE";
 import { BOAT_RECIPE_LAUNCH } from "../../../internal/watercraft-geometry/BOAT_RECIPE_LAUNCH";
-import { BOAT_RECIPE_LOCK } from "../../../internal/watercraft-geometry/BOAT_RECIPE_LOCK";
-import { BOAT_RECIPE_RAIL } from "../../../internal/watercraft-geometry/BOAT_RECIPE_RAIL";
 import { BOAT_RECIPE_ROWBOAT } from "../../../internal/watercraft-geometry/BOAT_RECIPE_ROWBOAT";
 import { BOAT_RECIPE_SIZES } from "../../../internal/watercraft-geometry/BOAT_RECIPE_SIZES";
-import { BOAT_RECIPE_THWART } from "../../../internal/watercraft-geometry/BOAT_RECIPE_THWART";
-import { BOAT_RECIPE_TRANSOM } from "../../../internal/watercraft-geometry/BOAT_RECIPE_TRANSOM";
 import { BOAT_RECIPE_UNITS } from "../../../internal/watercraft-geometry/BOAT_RECIPE_UNITS";
 import { BOAT_REFERENCE } from "../../../internal/watercraft-geometry/BOAT_REFERENCE";
 import type { IBoatForm } from "../../../internal/watercraft-geometry/IBoatForm";
@@ -105,19 +101,19 @@ export namespace AutoMovieArchetypeBoat {
   });
 
   /** Authored width of the gunwale's rail where a boarding hand takes it, metres. */
-  export const RAIL: number = BOAT_RECIPE_RAIL;
+  export const RAIL: number = BOAT_REFERENCE.rowboat.rail!;
 
   /** Authored depth of a thwart fore and aft, metres. */
-  export const THWART: number = BOAT_RECIPE_THWART;
+  export const THWART: number = BOAT_REFERENCE.rowboat.thwartDepth!;
 
   /** Authored width of a transom as a share of the beam. */
-  export const TRANSOM: number = BOAT_RECIPE_TRANSOM;
+  export const TRANSOM: number = BOAT_REFERENCE.rowboat.transomWidth!;
 
   /** Authored construction sizes of the hulls. */
   export const SIZES: Readonly<ISizes> = BOAT_RECIPE_SIZES;
 
   /** Authored height of the oar's pivot above the gunwale, metres. */
-  export const LOCK: number = BOAT_RECIPE_LOCK;
+  export const LOCK: number = BOAT_REFERENCE.rowboat.lock!;
 
   /** Authored places of a rowboat's seats; its oarlocks stand amidships. */
   export const ROWBOAT: Readonly<IRowboat> = BOAT_RECIPE_ROWBOAT;

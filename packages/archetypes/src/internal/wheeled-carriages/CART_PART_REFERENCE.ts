@@ -1,8 +1,6 @@
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
-import { CART_BOARD } from "./CART_BOARD";
 import { CART_LIMBER } from "./CART_LIMBER";
 import { CART_RICKSHAW_FOOTBOARD } from "./CART_RICKSHAW_FOOTBOARD";
-import { CART_SHAFT_RADIUS } from "./CART_SHAFT_RADIUS";
 import { CART_WAGON } from "./CART_WAGON";
 import type { ICartFigures } from "./ICartFigures";
 
@@ -30,8 +28,8 @@ export const CART_PART_REFERENCE: Readonly<
   },
   front: { poleHitch: 0.1, houndDiameter: 0.04, turnGap: 0.02, bolsterDepth: 0.1 },
   pole: { poleDiameter: 0.08, tongueHeight: CART_WAGON.drop },
-  shafts: { shaftDiameter: 2 * CART_SHAFT_RADIUS },
-  stay: { stayDiameter: CART_SHAFT_RADIUS },
+  shafts: { shaftDiameter: 0.05 },
+  stay: { stayDiameter: 0.025 },
   bodies: {
     bench: {
       floorBoard: 0.04,
@@ -44,7 +42,7 @@ export const CART_PART_REFERENCE: Readonly<
       cushionInset: 0.05,
     },
     bed: {
-      board: CART_BOARD,
+      board: 0.025,
       bedRise: CART_WAGON.bed,
       floorBoard: 0.04,
       bolsterDepth: 0.1,

@@ -2,12 +2,8 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
 import { BOAT_RECIPE_CANOE } from "./BOAT_RECIPE_CANOE";
 import { BOAT_RECIPE_LAUNCH } from "./BOAT_RECIPE_LAUNCH";
-import { BOAT_RECIPE_LOCK } from "./BOAT_RECIPE_LOCK";
-import { BOAT_RECIPE_RAIL } from "./BOAT_RECIPE_RAIL";
 import { BOAT_RECIPE_ROWBOAT } from "./BOAT_RECIPE_ROWBOAT";
 import { BOAT_RECIPE_SIZES } from "./BOAT_RECIPE_SIZES";
-import { BOAT_RECIPE_THWART } from "./BOAT_RECIPE_THWART";
-import { BOAT_RECIPE_TRANSOM } from "./BOAT_RECIPE_TRANSOM";
 import type { IBoatForm } from "./IBoatForm";
 
 type Reference = Readonly<Partial<Record<AutoMovieArchetypeBoat.Dimension, number>>>;
@@ -16,17 +12,18 @@ const HULL: Reference = {
   bottomBoard: BOAT_RECIPE_SIZES.bottom,
   plank: BOAT_RECIPE_SIZES.plank,
   post: BOAT_RECIPE_SIZES.post,
-  rail: BOAT_RECIPE_RAIL,
+  rail: 0.04,
   floorWidth: BOAT_RECIPE_SIZES.floor.beam,
   floorLength: BOAT_RECIPE_SIZES.floor.length,
   floorBoard: BOAT_RECIPE_SIZES.floor.thickness,
-  thwartDepth: BOAT_RECIPE_THWART,
+  thwartDepth: 0.23,
   seatBoard: BOAT_RECIPE_SIZES.seat,
   ledge: BOAT_RECIPE_SIZES.ledge,
 };
 
 const TRANSOM: Reference = {
-  transomWidth: BOAT_RECIPE_TRANSOM,
+  // Of the beam.
+  transomWidth: 0.6,
   transomBoard: BOAT_RECIPE_SIZES.transom,
 };
 
@@ -41,7 +38,7 @@ const TRANSOM: Reference = {
  * where the loom still passes over the rail.
  */
 const OAR: Reference = {
-  lock: BOAT_RECIPE_LOCK,
+  lock: 0.06,
   loom: 0.044,
   gripDiameter: 1.25 * AutoMovieArchetypeUnits.INCH,
   gripLength: 0.12,

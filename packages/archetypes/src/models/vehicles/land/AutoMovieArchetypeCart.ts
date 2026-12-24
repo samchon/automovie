@@ -9,7 +9,7 @@ import type {
 
 import { createCartArchetype } from "../../../internal/seeded-parameters/createCartArchetype";
 import { CART_BANDS } from "../../../internal/wheeled-carriages/CART_BANDS";
-import { CART_BOARD } from "../../../internal/wheeled-carriages/CART_BOARD";
+import { CART_PART_REFERENCE } from "../../../internal/wheeled-carriages/CART_PART_REFERENCE";
 import { CART_CARRIAGE } from "../../../internal/wheeled-carriages/CART_CARRIAGE";
 import { CART_COLORS } from "../../../internal/wheeled-carriages/CART_COLORS";
 import { CART_GRIP } from "../../../internal/wheeled-carriages/CART_GRIP";
@@ -22,7 +22,6 @@ import { CART_NAMES } from "../../../internal/wheeled-carriages/CART_NAMES";
 import { CART_RESTS } from "../../../internal/wheeled-carriages/CART_RESTS";
 import { CART_RICKSHAW_FOOTBOARD } from "../../../internal/wheeled-carriages/CART_RICKSHAW_FOOTBOARD";
 import { CART_RICKSHAW_SEAT_WIDTH } from "../../../internal/wheeled-carriages/CART_RICKSHAW_SEAT_WIDTH";
-import { CART_SHAFT_RADIUS } from "../../../internal/wheeled-carriages/CART_SHAFT_RADIUS";
 import { CART_SOURCES } from "../../../internal/wheeled-carriages/CART_SOURCES";
 import { CART_UNITS } from "../../../internal/wheeled-carriages/CART_UNITS";
 import { CART_WAGON } from "../../../internal/wheeled-carriages/CART_WAGON";
@@ -304,9 +303,9 @@ export namespace AutoMovieArchetypeCart {
    */
   export const RICKSHAW_FOOTBOARD: number = CART_RICKSHAW_FOOTBOARD;
   /** Authored radius of a shaft, metres. */
-  export const SHAFT_RADIUS: number = CART_SHAFT_RADIUS;
+  export const SHAFT_RADIUS: number = CART_PART_REFERENCE.shafts.shaftDiameter! / 2;
   /** Authored thickness of a wagon body's boards, metres. */
-  export const BOARD: number = CART_BOARD;
+  export const BOARD: number = CART_PART_REFERENCE.bodies.bed.board!;
 
   /**
    * What an author may color, each kind having some of them:

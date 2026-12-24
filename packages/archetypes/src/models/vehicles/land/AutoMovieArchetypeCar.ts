@@ -6,13 +6,13 @@ import type {
 } from "@automovie/interface";
 
 import { CAR_BANDS } from "../../../internal/road-vehicle-geometry/CAR_BANDS";
+import { CAR_BODY_REFERENCE } from "../../../internal/road-vehicle-geometry/CAR_BODY_REFERENCE";
 import { CAR_BUILD } from "../../../internal/road-vehicle-geometry/CAR_BUILD";
 import { CAR_RECIPE_BALL } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_BALL";
 import { CAR_RECIPE_BELT } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_BELT";
 import { CAR_RECIPE_DOOR_AXLE } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_DOOR_AXLE";
 import { CAR_RECIPE_DOOR_LEAD } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_DOOR_LEAD";
 import { CAR_RECIPE_DOOR_SPAN } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_DOOR_SPAN";
-import { CAR_RECIPE_FLOOR } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_FLOOR";
 import { CAR_RECIPE_FOOT } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_FOOT";
 import { CAR_RECIPE_HANDLE } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_HANDLE";
 import { CAR_RECIPE_KINDS } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_KINDS";
@@ -93,7 +93,7 @@ export namespace AutoMovieArchetypeCar {
    * openings, between the rocker's lower edge and the belt line. A van's floor
    * is its `sideStep` instead.
    */
-  export const FLOOR: number = CAR_RECIPE_FLOOR;
+  export const FLOOR: number = CAR_BODY_REFERENCE.floorHeight;
 
   /**
    * The rocker panel's lower edge above the ground at the middle pillar,

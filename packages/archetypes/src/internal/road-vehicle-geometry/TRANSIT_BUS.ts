@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
-import { TRANSIT_BUS_FLOOR } from "./TRANSIT_BUS_FLOOR";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { shellDensity } from "../vehicle-structures/shellDensity";
 
 const { INCH }: typeof AutoMovieArchetypeUnits = AutoMovieArchetypeUnits;
 const TYRE = 0.305;
@@ -26,7 +27,7 @@ export const TRANSIT_BUS: Readonly<AutoMovieArchetypeTransitBus.IBuild> = {
   length: 482 * INCH,
   width: 102 * INCH,
   height: 126 * INCH,
-  floor: TRANSIT_BUS_FLOOR,
+  floor: 14 * INCH,
   ceiling: 95 * INCH,
   floorThickness: 0.16,
   roofThickness: 0.27,
@@ -89,7 +90,8 @@ export const TRANSIT_BUS: Readonly<AutoMovieArchetypeTransitBus.IBuild> = {
     head: { width: 0.14, height: 0.18, depth: 0.12 },
   },
   mass: 27_750 * AutoMovieArchetypeUnits.POUND,
-  glassDensity: 0.4,
+  // 6 mm of glass in a wall of 75.
+  glassDensity: shellDensity(MATERIAL_DENSITIES.glass, 0.006 / 0.075),
   bodyColor: "#bfcccf",
   darkColor: "#2d343a",
   glassColor: "#48616d",

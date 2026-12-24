@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { TRANSIT_BUS_FLOOR } from "../../../internal/road-vehicle-geometry/TRANSIT_BUS_FLOOR";
+import { TRANSIT_BUS } from "../../../internal/road-vehicle-geometry/TRANSIT_BUS";
 import { createTransitBusArchetype } from "../../../internal/road-vehicle-geometry/createTransitBusArchetype";
 import type { IStandingFittings } from "../../../internal/vehicle-structures/IStandingFittings";
 import type { IVehicleBeam } from "../../../internal/vehicle-structures/IVehicleBeam";
@@ -12,7 +12,7 @@ import type { StandingRailAffordance } from "../../../internal/vehicle-structure
 /** Constructs a low-floor city bus with passenger contacts, doors and steering. */
 export namespace AutoMovieArchetypeTransitBus {
   /** Height of the shared aisle and doorway thresholds above the road in metres, independent of aisle width. */
-  export const FLOOR: number = TRANSIT_BUS_FLOOR;
+  export const FLOOR: number = TRANSIT_BUS.floor;
 
   /**
    * Builds a rigid, two-door low-floor city bus for boarding, standing and

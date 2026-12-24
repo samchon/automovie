@@ -1,6 +1,4 @@
 import type { AutoMovieArchetypeDinghy } from "../../models/vehicles/water/AutoMovieArchetypeDinghy";
-import { DINGHY_EXTENSION } from "./DINGHY_EXTENSION";
-import { DINGHY_FLOOR } from "./DINGHY_FLOOR";
 
 /**
  * A two-person training dinghy's sizes that its maker does not publish, metres and
@@ -13,7 +11,7 @@ export const DINGHY_REFERENCE: Readonly<
   draft: 0.2,
   bilge: 0.06,
   plank: 0.017,
-  floorHeight: DINGHY_FLOOR,
+  floorHeight: 0.02,
   floorBoard: 0.055,
   floorWidth: 0.7,
   gooseneck: 1.18,
@@ -34,7 +32,7 @@ export const DINGHY_REFERENCE: Readonly<
   rudderGap: 0.03,
   rudderTurn: 40,
   tillerLength: 0.87,
-  extension: DINGHY_EXTENSION,
+  extension: 0.75,
   gripDiameter: 0.034,
   sheetDiameter: 0.016,
   sheetTail: 0.6,

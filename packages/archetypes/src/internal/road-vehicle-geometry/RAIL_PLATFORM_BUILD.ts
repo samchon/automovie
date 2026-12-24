@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeRailPlatform } from "../../models/vehicles/rail/AutoMovieArchetypeRailPlatform";
-import { PLATFORM_CONCRETE_DENSITY } from "./PLATFORM_CONCRETE_DENSITY";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { RAIL_CARRIAGE_BUILD } from "./RAIL_CARRIAGE_BUILD";
 
 const { FOOT } = AutoMovieArchetypeUnits;
@@ -22,7 +22,7 @@ export const RAIL_PLATFORM_BUILD: Readonly<AutoMovieArchetypeRailPlatform.IBuild
     length: RAIL_CARRIAGE_BUILD.length,
     depth: 11 * FOOT,
     strip: FOOT,
-    density: PLATFORM_CONCRETE_DENSITY,
+    density: MATERIAL_DENSITIES.concrete,
     stripColor: "#e4b63a",
     deckColor: "#a6a29b",
   };

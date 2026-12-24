@@ -1,5 +1,4 @@
 import type { AutoMovieArchetypeWheelchair } from "../../models/vehicles/land/AutoMovieArchetypeWheelchair";
-import { WHEELCHAIR_RECIPE_PLATE } from "./WHEELCHAIR_RECIPE_PLATE";
 import { WHEELCHAIR_RECIPE_RIM } from "./WHEELCHAIR_RECIPE_RIM";
 import { WHEELCHAIR_RECIPE_SEAT_PLANE } from "./WHEELCHAIR_RECIPE_SEAT_PLANE";
 
@@ -18,7 +17,7 @@ export const WHEELCHAIR_REFERENCE: Readonly<
     seatTilt: WHEELCHAIR_RECIPE_SEAT_PLANE,
     seatThickness: 0.03,
     backThickness: 0.03,
-    plateDepth: WHEELCHAIR_RECIPE_PLATE,
+    plateDepth: 0.13,
     plateThickness: 0.01,
     frameTube: 0.024,
     frameWall: 0.002,
