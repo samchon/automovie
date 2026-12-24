@@ -11,7 +11,7 @@ Write package tests under [unit tests](unit.md), and verify a render, viewer or 
 
 For local package and test type checks, reuse this checkout's one test ttsc watch, or start `pnpm test:types:watch` at the root if none is running. The test ttsc watch excludes `website/`. Outside `website/`, check types with one-shot compiler checks or builds only in CI.
 
-Prioritize type errors in each repair batch. Read `type.watch.log` for a completed pass that began after the last relevant edit. Match its inputs to the reported revision, including uncommitted changes. The watch checks the working tree, so its pass covers a commit only when no other uncommitted change reaches the committed files. Take type evidence for a pushed head from CI.
+Prioritize type errors in each repair batch. Read `type.watch.log` for a completed pass that began after the last relevant edit. The watch checks the working tree, so its pass covers a commit only when no other uncommitted change reaches the committed files. Take type evidence for a pushed head from CI.
 
 The [test program](../../../../test/tsconfig.json) reaches only its roots and their imports. Check executable entries, such as CLI binaries, separately and report every uncovered file, including checkout tools and Markdown examples.
 
@@ -34,7 +34,7 @@ Bundle the [harness](../tooling.md#tooling) with esbuild and the plugins of [wor
 
 Check the path filters, the candidate revision and every job of a workflow. Dispatch a missing check only with authorization. Never dispatch `website.yml` for verification: its successful manual runs from any branch replace `gh-pages`. Verify the site through a pull request.
 
-For a host regression, compare the same scenario in CI before and after repair. For a new scenario, use an authorized revision containing the test before the fix. Record both runs and identify any missing evidence.
+For a host regression, compare the same scenario in CI before and after repair. For a new scenario, use an authorized revision containing the test before the fix. Record both runs.
 
 ## E2E tests
 

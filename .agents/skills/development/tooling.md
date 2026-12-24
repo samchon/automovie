@@ -14,4 +14,4 @@ Use only the editor, git, search tools, TypeScript and repository scripts for re
 
 Ephemeral in-memory Node or TypeScript harnesses may run for profiling, judging a change on HEAD, bisecting and CI artifact comparison. Feed each through standard input and write no file.
 
-The only native script exceptions are the two importer probes in [test/src/e2e/export](../../../test/src/e2e/export), for imported state that TypeScript cannot observe directly. Limit each to loading the test asset, exercising it in memory and reporting JSON observations on standard output. Keep fixtures and assertions in the TypeScript scenario that invokes it without a shell.
+The only native script exceptions are the two importer probes in [test/src/e2e/export](../../../test/src/e2e/export), for imported state that TypeScript cannot observe directly. Keep fixtures and assertions in the TypeScript scenario that invokes each.

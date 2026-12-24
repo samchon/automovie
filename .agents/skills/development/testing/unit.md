@@ -15,7 +15,7 @@ Derive each expectation independently of the code under test, by hand, from a cl
 Choose cases on both sides of each decision that can fail. Run code that reads a rig on rigs with contrasting proportions and joint hierarchies, such as a person, a horse and a machine. Keep the assertion that catches each defect when reducing cost.
 
 - For a [ported algorithm](../foreign-source.md), cover the cases in the upstream tests that its contract admits.
-- Check the [domain conditions](../implementation.md#inputs) at the operation that owns them, including the operation's own overflow.
+- Check the [domain conditions](../implementation.md#inputs) at the operation that owns them, including refusals and the operation's own overflow.
 - For a [reused buffer](../implementation.md#design-and-implementation), repeat a call after a larger, a smaller and a failed one, and nest a call where a callback permits it. Require the results of calls run alone.
 - For [static errors](../convention.md#static-errors), combine independent faults with a check blocked by one fault. Assert the full ordered findings and absence of live effects.
 

@@ -9,7 +9,7 @@ Prefix interfaces, other public object contracts and unions of object types with
 ## Layout
 
 - Group public declarations by topic under `src/`, and export every SDK operation and its types from the package's entry point.
-- Group public operations in classes or namespaces, with one namespace block per owner. Put related methods and types directly on their owner or in a separate named owner.
+- Group public operations in classes or namespaces, with one namespace block per owner.
 - A public operation only delegates to package-private functions, which hold all its logic.
 - Put package-private code in `packages/*/src/internal/` as plain functions, constants and types, one declaration per file. Group them in no namespace, class or exported object, such as a `*Data` object of helpers and tables.
 - Organize `src/internal/` by the algorithms and data its functions share, never as a copy of the public tree.
@@ -42,7 +42,7 @@ Follow the [writing rules](../prompting/documentation.md). Private declarations 
 
 Open with one short line. After a blank line, detail only what the name, type and signature leave unsaid, such as units, frames, clocks, the derivation of a constant or tolerance, effects and failures. Distinguish measurements, fitted values and conventions.
 
-Use typia JSDoc tags for each field constraint they can express exactly, such as `@minItems`, `@pattern` or `@exclusiveMinimum`. Put each fixed numeric bound on its own line as its tag followed by its value, never as interval notation in prose. A type, example, default or measured range alone establishes no bound.
+Use typia JSDoc tags for each field constraint they can express exactly, such as `@minItems`, `@pattern` or `@exclusiveMinimum`. Never state a numeric bound only in prose.
 
 ## Package runtime
 
