@@ -1,284 +1,101 @@
-import type { IAutoMovieCompilerMotion } from "@automovie/compiler";
-import { AutoMovieGeometrySkinning } from "@automovie/geometry";
 import {
-  IAutoMovieBone,
-  IAutoMovieHelperBone,
-  IAutoMovieMeshMorphTarget,
-  IAutoMoviePose,
-  IAutoMovieQuaternion,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryRigPoseOperations,
+} from "@automovie/geometry";
+import type {
   IAutoMovieResolvedBone,
-  IAutoMovieSkeleton,
-  IAutoMovieSkinRollHelper,
-  IAutoMovieTransform,
-  type IAutoMovieJointAxes,
-  type IAutoMovieRestFrame,
+  IAutoMovieRigidTransform,
+  IAutoMovieSkinRig,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
-import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
-import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
-import { isMesh } from "../three-kinds/isMesh";
-import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
-import { CONTACT_BINDING } from "./CONTACT_BINDING";
-import type { IContactBinding } from "./IContactBinding";
-import type { IContactMesh } from "./IContactMesh";
+import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
+import { listLinkLocals } from "../scene-assembly/listLinkLocals";
 import type { IContactPoser } from "./IContactPoser";
-import type { IPreparedPoseMorph } from "./IPreparedPoseMorph";
 import type { IRebindableApplyPose } from "./IRebindableApplyPose";
-import { POSE_IDENTITY_ROOT } from "./POSE_IDENTITY_ROOT";
-import { PosedSkinnedMesh } from "./PosedSkinnedMesh";
-import { applySceneObjectTransform } from "./applySceneObjectTransform";
-import { morphTargetDriversOf } from "./morphTargetDriversOf";
-import { prepareRenderRig } from "./prepareRenderRig";
-import { readHelperSkinBone } from "./readHelperSkinBone";
-import { readRenderRig } from "./readRenderRig";
+import type { IRigOutputs } from "./IRigOutputs";
+import { invalidateSkinnedPose } from "./invalidateSkinnedPose";
+import { listContactPosers } from "./listContactPosers";
+import { prepareRigOutputs } from "./prepareRigOutputs";
+
+const ORIGIN: IAutoMovieRigidTransform = {
+  position: { x: 0, y: 0, z: 0 },
+  rotation: { x: 0, y: 0, z: 0, w: 1 },
+};
 
 /**
- * Prepare a bound pose writer whose invariant topology, scene bindings,
- * pose-driven morph readers and contact projectors are constructed once, and
- * whose rest-dependent FK and helper readers can be rebound in place by
- * `applyShape` without traversing the scene or re-instantiating contacts
- * (#5154).
+ * Prepare a drawn model for poses of its rig.
+ *
+ * Every link stands where the rig puts it, and what the channels and joints weigh follows. The
+ * object of the model carries the root link to the root of the pose, or stands at the origin
+ * without one, and keeps its scale. A morph target that nothing of the rig moves keeps its weight.
+ *
+ * @param own Takes what is made here and has to be released with the model.
  */
 export function prepareRebindableApplyPose(
   target: IAutoMovieRenderModelObject,
-  skeleton: IAutoMovieSkeleton,
-  jointAxes?: Partial<Record<string, IAutoMovieJointAxes>>,
-  restFrames?: Readonly<
-    Partial<Record<string, IAutoMovieRestFrame>>
-  >,
+  rig: IAutoMovieSkinRig,
+  own?: (resource: IOwnedResource) => void,
 ): IRebindableApplyPose {
-  let activeRestFrames:
-    | Readonly<Partial<Record<string, IAutoMovieRestFrame>>>
-    | undefined = restFrames;
-  function bind(
-    source: IAutoMovieSkeleton,
-  ): IAutoMovieCompilerMotion.IRigReader {
-    return prepareRenderRig({
-      skeleton: source,
-      ...(jointAxes === undefined ? {} : { jointAxes }),
-      ...(activeRestFrames === undefined ? {} : { restFrames: activeRestFrames }),
-    });
-  }
-  let reader: IAutoMovieCompilerMotion.IRigReader = bind(skeleton);
-  const { topology } = reader;
-  const bones = topology.reachableBones.map((bone) => ({
-    bone,
-    object: target.bones.get(bone),
-  }));
-  const skipped = bones
-    .filter(({ object }) => object === undefined)
-    .map(({ bone }) => bone);
-  const boneIndexByName: Map<string, number> = new Map(
-    skeleton.bones.map(
-      (b: IAutoMovieBone, index: number): [string, number] => [
-        b.bone,
-        index,
-      ],
-    ),
-  );
-  const resolvedIndexByBone: Map<string, number> = new Map(
-    topology.reachableBones.map(
-      (
-        bone: string,
-        index: number,
-      ): [string, number] => [bone, index],
-    ),
-  );
-  const rollHelpers: readonly {
-    bone: THREE.Object3D;
-    helper: IAutoMovieSkinRollHelper;
-    sourceIndex: number;
-    sourceBoneIndex: number;
-    sourceRestLocal: IAutoMovieQuaternion;
-  }[] = (target.rollHelpers ?? []).flatMap(({ bone, helper }) => {
-    const sourceIndex: number | undefined = resolvedIndexByBone.get(
-      helper.source,
-    );
-    const sourceBoneIndex: number | undefined = boneIndexByName.get(
-      helper.source,
-    );
-    if (sourceIndex === undefined || sourceBoneIndex === undefined) return [];
-    return [
-      {
-        bone,
-        helper,
-        sourceIndex,
-        sourceBoneIndex,
-        sourceRestLocal: skeleton.bones[sourceBoneIndex]!.rest.rotation,
+  let poser: AutoMovieGeometryRigPoseOperations.IRigPoser =
+    AutoMovieGeometryRigPoseOperations.prepareRigPoser(rig);
+  let back: IAutoMovieRigidTransform = backOf(rig);
+  const { object, bones } = target;
+  const nodes: readonly (THREE.Object3D | undefined)[] = poser.rig.links.map(({ id }) => bones.get(id));
+  const contacts: readonly IContactPoser[] = listContactPosers(object);
+  const outputs: IRigOutputs = prepareRigOutputs(
+    target,
+    {
+      rig: poser.rig,
+      // Another shape brings other readings under the same names.
+      valueOf: (coordinate) => {
+        let by: typeof poser = poser;
+        let value: ReturnType<typeof poser.valueOf> = by.valueOf(coordinate);
+        return (posed): number => {
+          if (by !== poser) {
+            by = poser;
+            value = by.valueOf(coordinate);
+          }
+          return value?.(posed) ?? 0;
+        };
       },
-    ];
-  });
-  const helpers: readonly IAutoMovieHelperBone[] = skeleton.helpers ?? [];
-  const helperObjects: readonly {
-    frame: THREE.Object3D | undefined;
-    skin: THREE.Object3D | undefined;
-  }[] = helpers.map((helper: IAutoMovieHelperBone) => {
-    const frame: THREE.Object3D | undefined = target.helpers?.get(helper.bone);
-    return {
-      frame,
-      skin: frame === undefined ? undefined : readHelperSkinBone(frame),
-    };
-  });
-  const morphs: IPreparedPoseMorph[] = [];
-  const contacts: IContactPoser[] = [];
-  const posedMeshes: PosedSkinnedMesh[] = [];
-  const foreignSkinnedMeshes: THREE.SkinnedMesh[] = [];
-  const rootTransform: {
-    translation: IAutoMovieTransform["translation"];
-    rotation: IAutoMovieTransform["rotation"];
-    scale: IAutoMovieTransform["scale"];
-  } = {
-    translation: POSE_IDENTITY_ROOT.translation,
-    rotation: POSE_IDENTITY_ROOT.rotation,
-    scale: POSE_IDENTITY_ROOT.scale,
+    },
+    own,
+  );
+  return {
+    apply: (pose, onContact): ReturnType<IRebindableApplyPose["apply"]> => {
+      const posed: AutoMovieGeometryRigPoseOperations.IPosedRig =
+        poser.pose({ root: null, values: pose.values });
+      put(object, pose.root ? AutoMovieGeometryRigidTransform.prepareCompose(pose.root)(back) : ORIGIN);
+      for (const [link, local] of listLinkLocals(poser.rig, posed.frames).entries()) {
+        const node: THREE.Object3D | undefined = nodes[link];
+        if (node) put(node, local);
+      }
+      outputs.write(posed);
+      if (contacts.length) {
+        const placed: readonly IAutoMovieResolvedBone[] =
+          AutoMovieGeometryRigPoseOperations.linkBones(poser.rig, posed.frames);
+        for (const contact of contacts) contact(placed, onContact);
+      }
+      // Culling, shadows and picking follow the new pose.
+      invalidateSkinnedPose(object);
+      return AutoMovieGeometryRigPoseOperations.checkRigPose(poser.rig, pose);
+    },
+    rebind: (next): void => {
+      poser = AutoMovieGeometryRigPoseOperations.prepareRigPoser(next);
+      back = backOf(next);
+    },
   };
+}
 
-  /** The meshes that carry each target name, whose undriven weights are written alike. */
-  const carriers: Map<string, THREE.Mesh> = new Map();
+/** The frame of the model in that of the root link at rest. */
+function backOf({ root }: IAutoMovieSkinRig): IAutoMovieRigidTransform {
+  return AutoMovieGeometryRigidTransform.prepareRelative(root)(ORIGIN);
+}
 
-  target.object.traverse((object: IContactMesh): void => {
-    if (isMesh(object))
-      for (const name of Object.keys(object.morphTargetDictionary ?? {}))
-        if (!carriers.has(name)) carriers.set(name, object);
-    if (isAutoMovieSkinnedMesh(object)) posedMeshes.push(object);
-    else if (isSkinnedMesh(object)) foreignSkinnedMeshes.push(object);
-    const bind: IContactBinding | null | undefined = object[CONTACT_BINDING];
-    if (bind !== undefined) {
-      if (bind !== null) contacts.push(bind());
-      return;
-    }
-    const drivers:
-      | readonly Pick<IAutoMovieMeshMorphTarget, "name" | "driver">[]
-      | null = morphTargetDriversOf(object);
-    if (drivers === null || !isMesh(object)) return;
-    const mesh: THREE.Mesh = object;
-    if (
-      mesh.morphTargetDictionary === undefined ||
-      mesh.morphTargetInfluences === undefined
-    )
-      return;
-    const dictionary = mesh.morphTargetDictionary;
-    morphs.push({
-      mesh,
-      indices: drivers.map((driver) => dictionary[driver.name]),
-      read: AutoMovieGeometrySkinning.prepareMorphTargetWeights(drivers),
-    });
-  });
-
-  /** The weight that an undriven target has now. */
-  function weightOf(name: string): number | undefined {
-    const mesh: THREE.Mesh | undefined = carriers.get(name);
-    const index: number | undefined = mesh?.morphTargetDictionary?.[name];
-    return index === undefined
-      ? undefined
-      : mesh!.morphTargetInfluences?.[index];
-  }
-
-  function apply(
-    applied: IAutoMoviePose,
-    onContact?: Parameters<IAutoMovieRenderModelInstance["applyPose"]>[1],
-  ): string[] {
-    write(readRenderRig(reader, { pose: applied }), onContact);
-    return [...skipped];
-  }
-
-  function write(
-    sample: IAutoMovieCompilerMotion.IRigSample,
-    onContact?: Parameters<IAutoMovieRenderModelInstance["applyPose"]>[1],
-  ): void {
-    const { pose, bones: resolved } = sample;
-    for (let index: number = 0; index < resolved.length; ++index) {
-      const bone = bones[index]!.object;
-      if (bone === undefined) continue;
-      const r: IAutoMovieResolvedBone = resolved[index]!;
-      bone.quaternion.set(
-        r.localRotation.x,
-        r.localRotation.y,
-        r.localRotation.z,
-        r.localRotation.w,
-      );
-    }
-    for (let i: number = 0; i < rollHelpers.length; ++i) {
-      const { bone, helper, sourceIndex, sourceRestLocal } = rollHelpers[i]!;
-      const source = resolved[sourceIndex];
-      if (source === undefined) continue;
-      const local: IAutoMovieQuaternion =
-        AutoMovieGeometrySkinning.resolveRollHelperRotation(
-          sourceRestLocal,
-          source.localRotation,
-          helper,
-        );
-      bone.quaternion.set(local.x, local.y, local.z, local.w);
-    }
-    if (helperObjects.length !== 0) {
-      const locals: readonly IAutoMovieTransform[] = sample.helpers;
-      for (let index: number = 0; index < helperObjects.length; ++index) {
-        const { frame, skin } = helperObjects[index]!;
-        const local = locals[index];
-        if (frame === undefined || local === undefined) continue;
-        frame.position.set(
-          local.translation.x,
-          local.translation.y,
-          local.translation.z,
-        );
-        frame.quaternion.set(
-          local.rotation.x,
-          local.rotation.y,
-          local.rotation.z,
-          local.rotation.w,
-        );
-        // The skin scales along the helper's posed axes; its children ride
-        // the unscaled frame.
-        skin?.scale.set(local.scale.x, local.scale.y, local.scale.z);
-      }
-    }
-    for (let i: number = 0; i < morphs.length; ++i) {
-      const { mesh, indices, read } = morphs[i]!;
-      const influences = mesh.morphTargetInfluences;
-      if (influences === undefined) continue;
-      const weights = read(pose, weightOf);
-      for (let at: number = 0; at < indices.length; ++at) {
-        const index = indices[at];
-        const weight = weights[at];
-        if (weight !== undefined && index !== undefined)
-          influences[index] = weight;
-      }
-    }
-
-    for (let i: number = 0; i < contacts.length; ++i)
-      contacts[i]!(pose, resolved, onContact);
-
-    // Bones and correctives moved: culling, shadows and picking use this pose.
-    for (let i: number = 0; i < posedMeshes.length; ++i)
-      posedMeshes[i]!.invalidatePose();
-    for (let i: number = 0; i < foreignSkinnedMeshes.length; ++i)
-      PosedSkinnedMesh.clearBounds(foreignSkinnedMeshes[i]!);
-
-    // A null root puts the actor at its staged base. The bones below the root ride
-    // its size, as they ride its place.
-    const root: IAutoMovieTransform = pose.root ?? POSE_IDENTITY_ROOT;
-    rootTransform.translation = root.translation;
-    rootTransform.rotation = root.rotation;
-    rootTransform.scale = root.scale;
-    applySceneObjectTransform(target.object, rootTransform);
-  }
-
-  function rebind(
-    patched: IAutoMovieSkeleton,
-    nextRestFrames?: Readonly<
-      Partial<Record<string, IAutoMovieRestFrame>>
-    >,
-  ): void {
-    if (nextRestFrames !== undefined) activeRestFrames = nextRestFrames;
-    reader = bind(patched);
-    for (let i: number = 0; i < rollHelpers.length; ++i) {
-      const entry = rollHelpers[i]!;
-      entry.sourceRestLocal =
-        patched.bones[entry.sourceBoneIndex]!.rest.rotation;
-    }
-  }
-
-  return { apply, rebind };
+function put(node: THREE.Object3D, { position, rotation }: IAutoMovieRigidTransform): void {
+  node.position.copy(position);
+  node.quaternion.copy(rotation);
+  if (!node.matrixAutoUpdate) node.updateMatrix();
 }

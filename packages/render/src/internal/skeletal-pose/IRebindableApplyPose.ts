@@ -1,26 +1,15 @@
-import type {
-  IAutoMovieRestFrame,
-  IAutoMovieSkeleton,
-} from "@automovie/interface";
+import type { IAutoMovieSkinRig } from "@automovie/interface";
 
 import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
 
-/**
- * Bound pose writer whose rest-dependent FK/helper readers can be rebound in
- * place after a `#5154` `applyShape` rig update without re-indexing skeleton
- * topology, traversing the scene graph or re-instantiating contact projectors.
- */
+/** Writes poses onto one drawn model, whose rig can be replaced by that of another shape. */
 export interface IRebindableApplyPose {
-  /** Apply a pose to the bound model instance. */
+  /** Apply a pose. */
   readonly apply: IAutoMovieRenderModelInstance["applyPose"];
 
   /**
-   * Replace the rig reader while retaining mesh and contact bindings.
+   * Take the rig of an edited shape. It has the links and coordinates of the one before, in the
+   * same order, and what was prepared of the scene stays.
    */
-  readonly rebind: (
-    skeleton: IAutoMovieSkeleton,
-    restFrames?: Readonly<
-      Partial<Record<string, IAutoMovieRestFrame>>
-    >,
-  ) => void;
+  readonly rebind: (rig: IAutoMovieSkinRig) => void;
 }

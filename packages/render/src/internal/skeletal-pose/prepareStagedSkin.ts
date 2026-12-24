@@ -1,25 +1,29 @@
 import {
   AutoMovieGeometryMotionKeys,
+  AutoMovieGeometryRigPoseOperations,
   AutoMovieGeometrySkinKeys,
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
+  IAutoMovieModelOutput,
   IAutoMovieMotionInterval,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedCoordinate,
   IAutoMovieResolvedRig,
   IAutoMovieStagedSampleBody,
 } from "@automovie/interface";
+import type { AutoMovieKinematicsSkinKeys } from "@automovie/kinematics";
 
 import type { IAutoMovieRenderBodyMotion } from "../../scene/mesh/IAutoMovieRenderBodyMotion";
 import type { IAutoMovieRenderSkinWorkers } from "../../scene/mesh/IAutoMovieRenderSkinWorkers";
 import { DRAWN_SIZE_SHARE } from "./DRAWN_SIZE_SHARE";
 import type { IContactPoser } from "./IContactPoser";
+import type { IRigOutputs } from "./IRigOutputs";
 import type { ISkinKeyChoice } from "./ISkinKeyChoice";
 import type { ISkinKeyLanes } from "./ISkinKeyLanes";
 import type { ISkinKeyWorkers } from "./ISkinKeyWorkers";
 import type { ISkinReaches } from "./ISkinReaches";
 import type { IStagedFold } from "./IStagedFold";
-import type { IStagedOutputs } from "./IStagedOutputs";
-import type { IStagedPose } from "./IStagedPose";
 import type { IStagedSkin } from "./IStagedSkin";
 import type { IStagedSkinPlayer } from "./IStagedSkinPlayer";
 import { limitStagedSkin } from "./limitStagedSkin";
@@ -72,20 +76,28 @@ const LEVER_SHARE: number = 1 / 50;
  * Prepare the contacts and correctives of the skins of a body, live or from keys
  * that are solved before a motion plays.
  *
- * @param linkOf Number of the link that carries a bone.
- * @param helping Numbers of the coordinates that helpers beside the links move with.
+ * @param rig The rig that the staging moves.
+ * @param drawn The rig of the model, which follows it.
+ * @param stated What the channels of the model move.
  * @param tell Hears of a second where the drawn skin lies further from the solved
  *   one than it may, by how many times, although the steps were halved there.
  */
-export function prepareStagedSkin({ contacts, rig, outputs, poseOf, linkOf, helping, tell: tellMiss }: {
+export function prepareStagedSkin({ contacts, rig, drawn, outputs, stated, tell: tellMiss }: {
   readonly contacts: readonly IContactPoser[];
   readonly rig: IAutoMovieResolvedRig;
-  readonly outputs: IStagedOutputs;
-  readonly poseOf: (values: Float64Array) => IStagedPose;
-  readonly linkOf: (bone: string) => number;
-  readonly helping: ReadonlySet<number>;
+  readonly drawn: AutoMovieKinematicsSkinKeys.IDrawn;
+  readonly outputs: IRigOutputs;
+  readonly stated: readonly IAutoMovieModelOutput[];
   readonly tell: (second: number, times: number) => void;
 }): IStagedSkin {
+  const { links, coordinates }: AutoMovieGeometryRigPoseOperations.INumberedRig = drawn.poser.rig;
+  const carriers: ReadonlyMap<string, number> = new Map(
+    links.map(({ id }, link): [string, number] => [id, drawn.carriers[link]!]),
+  );
+  /** The coordinates of the links that the model alone has. Its own rig tells what moves them. */
+  const beside: readonly number[] = coordinates.flatMap(({ link }, i): readonly number[] =>
+    link >= 0 && rig.links.every(({ id }): boolean => id !== links[link]!.id) ? [i] : [],
+  );
   /** Each solver with the shape it was prepared from. */
   const solvers: Map<IContactPoser, readonly [AutoMovieGeometrySkinKeys.ISource, AutoMovieGeometrySkinKeys.ISolver]> = new Map();
   function solverOf(
@@ -100,8 +112,8 @@ export function prepareStagedSkin({ contacts, rig, outputs, poseOf, linkOf, help
     solvers.set(contact, [source, solver]);
     return solver;
   }
-  function draw({ pose, bones }: IStagedPose): void {
-    for (const contact of contacts) contact(pose, bones);
+  function draw(bones: readonly IAutoMovieResolvedBone[]): void {
+    for (const contact of contacts) contact(bones);
   }
 
   /** Cut the motion for one skin, and tell how its surface is asked for and judged. */
@@ -114,12 +126,14 @@ export function prepareStagedSkin({ contacts, rig, outputs, poseOf, linkOf, help
     const folds: readonly IStagedFold[] = listStagedFolds(
       source.mesh,
       levers,
-      linkOf,
+      (bone): number => carriers.get(bone)!,
       (link): number => rig.links[link]!.parent,
     );
     const reaches: ReadonlyMap<number, number> = channelReaches(
       source,
-      outputs,
+      rig,
+      drawn.poser.rig,
+      stated,
     );
     const most: number = sizeOf(source.mesh.positions) * DRAWN_SIZE_SHARE;
     const tolerance = (lever: number): number => Math.min(
@@ -132,14 +146,14 @@ export function prepareStagedSkin({ contacts, rig, outputs, poseOf, linkOf, help
       tolerance,
     );
     /** Whether each coordinate moves the skin, for the others must not ask for a solve. */
-    const links: ReadonlySet<number> = new Set(
+    const turning: ReadonlySet<number> = new Set(
       folds.flatMap(({ from, to }): readonly number[] =>
         stagedWay(rig, from, to).map(({ link }): number => link),
       ),
     );
     const moving: readonly number[] = rig.coordinates.flatMap(
       ({ link }, i): readonly number[] =>
-        links.has(link) || reaches.has(i) || helping.has(i) ? [i] : [],
+        turning.has(link) || reaches.has(i) ? [i] : [],
     );
     return {
       miss: AutoMovieGeometrySkinKeys.prepareMiss(
@@ -176,17 +190,21 @@ export function prepareStagedSkin({ contacts, rig, outputs, poseOf, linkOf, help
           program: AutoMovieGeometryMotionKeys.describe() + AutoMovieGeometrySkinKeys.prepareMiss.toString(),
           tolerance: 1,
           limits,
-          // Turns count in radians, so that a turn and a slide weigh alike.
           poses: Array.from({ length: count + 1 }, (_, pose): Float64Array => {
             const values: Float64Array = valuesOf(pose);
-            return Float64Array.from(moving, (i): number => rig.coordinates[i]!.unit === "deg" ? values[i]! * Math.PI / 180 : values[i]!);
+            const { values: posed } = drawn.pose(values);
+            return Float64Array.of(
+              ...moving.map((i): number => scaled(rig.coordinates[i]!, values[i]!)),
+              ...beside.map((i): number => scaled(coordinates[i]!, posed[i]!)),
+            );
           }),
           requestOf: (pose): AutoMovieGeometrySkinKeys.IRequest => {
             let request: AutoMovieGeometrySkinKeys.IRequest | undefined = requests.get(pose);
             if (!request) {
-              const values: Float64Array = valuesOf(pose);
-              const posed: IStagedPose = poseOf(values);
-              request = outputs.during(values, (): AutoMovieGeometrySkinKeys.IRequest => contact.request(posed.pose, posed.bones));
+              const posed: AutoMovieGeometryRigPoseOperations.IPosedRig = drawn.pose(valuesOf(pose));
+              const bones: readonly IAutoMovieResolvedBone[] =
+                AutoMovieGeometryRigPoseOperations.linkBones(drawn.poser.rig, posed.frames);
+              request = outputs.during(posed, (): AutoMovieGeometrySkinKeys.IRequest => contact.request(bones));
               requests.set(pose, request);
             }
             return request;
@@ -361,17 +379,16 @@ export function prepareStagedSkin({ contacts, rig, outputs, poseOf, linkOf, help
         });
         return Promise.race([done, reached]);
       },
-      draw: (posed, second, side = "right"): void => {
+      draw: (bones, second, side = "right"): void => {
         if (second < start || second > end) {
-          draw(posed);
+          draw(bones);
           return;
         }
-        const { pose, bones }: IStagedPose = posed;
         for (const [i, contact] of contacts.entries()) {
           const track: ITrack = tracks[i]!;
           const { keys }: ITrack = track;
           if (!holds(track, second)) {
-            contact(pose, bones);
+            contact(bones);
             continue;
           }
           // Two keys at one second are both sides of a jump.
@@ -379,12 +396,17 @@ export function prepareStagedSkin({ contacts, rig, outputs, poseOf, linkOf, help
           const next: number = found === -1 ? keys.length - 1 : found;
           const to: ITrack["keys"][number] = keys[next]!;
           const from: ITrack["keys"][number] = found > 0 ? keys[next - 1]! : to;
-          contact.replay(pose, from.value, to.value, to.second > from.second ? (second - from.second) / (to.second - from.second) : 0);
+          contact.replay(from.value, to.value, to.second > from.second ? (second - from.second) / (to.second - from.second) : 0);
         }
       },
     };
   }
   return { draw, prepare };
+}
+
+/** A value in which a turn and a slide weigh alike: radians or metres. */
+function scaled({ unit }: IAutoMovieResolvedCoordinate, value: number): number {
+  return unit === "deg" ? (value * Math.PI) / 180 : value;
 }
 
 /** The greatest side of the box around a skin at rest, metres. */
@@ -479,27 +501,34 @@ async function chooseKeys(
 }
 
 /**
- * The greatest way that each channel moves a point of a skin by its targets, metres.
+ * The greatest way that each staged channel moves a point of a skin by its targets, metres.
  *
- * A target that follows a channel through a curve is not listed, because its rate
+ * A target that follows a value through a curve is not listed, because its rate
  * jumps at the corners of the curve. The longest step alone limits it.
  */
 function channelReaches(
   { mesh: { targets = [] } }: AutoMovieGeometrySkinKeys.ISource,
-  { channelsOf }: IStagedOutputs,
+  { coordinates }: IAutoMovieResolvedRig,
+  drawn: AutoMovieGeometryRigPoseOperations.INumberedRig,
+  stated: readonly IAutoMovieModelOutput[],
 ): ReadonlyMap<number, number> {
-  const names: ReadonlySet<string> = new Set(
+  const shares: readonly (readonly AutoMovieGeometrySkinKeys.IShare[])[] = AutoMovieGeometrySkinKeys.listShares(
     targets.map(({ name }): string => name),
+    drawn,
+    stated,
   );
   const reaches: Map<number, number> = new Map();
-  for (const { name, driver, positions } of targets) {
-    if (driver) continue;
+  for (const [i, { weight, positions }] of targets.entries()) {
+    if (weight) continue;
     let most: number = 0;
     for (let at: number = 0; at < positions.length; at += 3)
       most =
         Math.max(most, Math.hypot(positions[at]!, positions[at + 1]!, positions[at + 2]!));
-    for (const { channel, factor } of channelsOf(name, names))
-      reaches.set(channel, (reaches.get(channel) ?? 0) + Math.abs(factor) * most);
+    for (const { channel, factor } of shares[i]!) {
+      const { of } = drawn.coordinates[channel]!;
+      const same: number = coordinates.findIndex((one): boolean => one.motion === "channel" && one.of === of);
+      if (same >= 0) reaches.set(same, (reaches.get(same) ?? 0) + Math.abs(factor) * most);
+    }
   }
   return reaches;
 }

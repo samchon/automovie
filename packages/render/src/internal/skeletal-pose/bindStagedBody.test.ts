@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import type { IAutoMovieLight, IAutoMovieMaterial, IAutoMovieModelOutput, IAutoMovieResolvedRig, IAutoMovieRig, IAutoMovieRigidTransform, IAutoMovieStagedSamplePresent } from "@automovie/interface";
+import type { IAutoMovieLight, IAutoMovieMaterial, IAutoMovieModelOutput, IAutoMovieResolvedRig, IAutoMovieRig, IAutoMovieRigidTransform, IAutoMovieRigJoint, IAutoMovieStagedSamplePresent } from "@automovie/interface";
 import { AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
 import * as THREE from "three";
 import { describe, test } from "vitest";
@@ -11,13 +11,29 @@ import { bindStagedBody } from "./bindStagedBody";
 /** Half of the square root of 2: both numbers of a quarter turn. */
 const Q: number = Math.SQRT1_2;
 
-function admit(rig: Pick<IAutoMovieRig, "joints" | "channels"> & { readonly links: readonly string[] }): IAutoMovieResolvedRig {
-  const admitted: ReturnType<typeof AutoMovieKinematicsRigAdmission.admit> = AutoMovieKinematicsRigAdmission.admit({ rig: {
+function declare(rig: Pick<IAutoMovieRig, "joints" | "channels" | "couplings"> & { readonly links: readonly string[] }): IAutoMovieRig {
+  return {
     type: "rig", id: "crane", location: { file: "rigs.ts", line: 1, column: 1 }, ...rig,
     links: rig.links.map((id) => ({ id, mass: null, solids: [] })),
-  } });
+  };
+}
+
+function admit(rig: Parameters<typeof declare>[0]): IAutoMovieResolvedRig {
+  const admitted: ReturnType<typeof AutoMovieKinematicsRigAdmission.admit> = AutoMovieKinematicsRigAdmission.admit({ rig: declare(rig) });
   assert.ok(admitted.success);
   return admitted.value;
+}
+
+/** Hang a link on another one by one turn about x. */
+function hinge(child: string, parent: string, y: number, rest: number = 0): IAutoMovieRigJoint {
+  return { id: child, parent, child, frame: at(0, y, 0),
+    motion: { type: "axes", axes: [{ id: "flexion", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: null, rest }] } };
+}
+
+/** The quaternion of a turn about x. */
+function bent(degrees: number): [number, number, number, number] {
+  const half: number = degrees * Math.PI / 360;
+  return [Math.sin(half), 0, 0, Math.cos(half)];
 }
 
 function at(x: number, y: number, z: number): IAutoMovieRigidTransform {
@@ -68,7 +84,7 @@ describe("bindStagedBody", (): void => {
 
       const binding: ReturnType<typeof bindStagedBody> = bindStagedBody(
         { object, bones: new Map(), parts: new Map([["arm", jib], ["cart", trolley]]) },
-        { rig: crane(size), joints: [{ id: "jib", parts: ["arm"], axes: [] }, { id: "trolley", parts: ["cart"], axes: [] }] });
+        { rig: crane(size), joints: [{ id: "jib", parts: ["arm"] }, { id: "trolley", parts: ["cart"] }] });
       assert.deepEqual(binding.bare, []);
       // The mast stands at x = 3 and is turned by a quarter about y, the jib by a quarter more, and the trolley slid 0.4 along it.
       binding.write(sample([3 * size, 0, 0, 0, Q, 0, Q, 3 * size, 2 * size, 0, 0, 1, 0, 0, 1.6 * size, 2 * size, 0, 0, 1, 0, 0], [90, 0.4 * size]));
@@ -116,7 +132,7 @@ describe("bindStagedBody", (): void => {
     // It is drawn 1 m high, half a unit of the stretched node.
     jib.position.set(0, 0.5, 0);
     const { write }: ReturnType<typeof bindStagedBody> = bindStagedBody({ object, bones: new Map(), parts: new Map([["arm", jib]]) },
-      { rig: crane(1), joints: [{ id: "jib", parts: ["arm"], axes: [] }] });
+      { rig: crane(1), joints: [{ id: "jib", parts: ["arm"] }] });
     const [fault, ...others] = readDrawFaults(stretched);
     assert.deepEqual([fault?.code, others.length], ["scale-sheared", 0]);
     assert.match(fault!.message, /"stretched" is scaled by 1, 2 and 1/);
@@ -134,17 +150,17 @@ describe("bindStagedBody", (): void => {
     // "Jaw" and "jaw" both differ from "JAW" in case alone.
     mesh.morphTargetDictionary = { JAW: 0, gauge: 1, Gauge: 2, still: 3, mixed: 4 };
     mesh.morphTargetInfluences = [9, 9, 9, 9, 9];
-    mesh.userData.automovieMorphTargetDrivers = [{ name: "mixed", driver: { factors: [
-      { type: "expression", target: "gauge", curve: { points: [{ source: 0, output: 0 }, { source: 1, output: 2 }] } },
-      { type: "expression", target: "JAW", curve: { points: [{ source: 0, output: 0 }, { source: 1, output: 1 }] } },
+    mesh.userData.automovieMorphTargetDrivers = [{ name: "mixed", weight: { factors: [
+      { coordinate: { of: "gauge" }, curve: { points: [{ source: 0, output: 0 }, { source: 1, output: 2 }] } },
+      { coordinate: { of: "jaw" }, curve: { points: [{ source: 0, output: 0 }, { source: 1, output: 1 }] } },
     ] } }];
     object.add(mesh);
     const bones: ReadonlyMap<string, THREE.Object3D> = new Map();
     const plain: ReturnType<typeof bindStagedBody> = bindStagedBody({ object, bones, parts: new Map() }, { rig });
     assert.deepEqual(plain.silent, ["7"]);
     plain.write(sample([0, 0, 0, 0, 0, 0, 1], [0.3, 0.4, 0.5, 1]));
-    // 2 x 0.5 x 0.7 = 0.7 for the mixture. The channel "gauge" has a target of its exact name, so "Gauge" gets nothing.
-    for (const [i, value] of [0.7, 0.5, 0, 0, 0.7].entries())
+    // 2 x 0.5 x 0.4 = 0.4 for the mixture. The channel "gauge" has a target of its exact name, so "Gauge" gets nothing.
+    for (const [i, value] of [0.7, 0.5, 0, 0, 0.4].entries())
       assert.ok(Math.abs(mesh.morphTargetInfluences[i]! - value) <= 1e-12, `target ${i} has ${mesh.morphTargetInfluences[i]}`);
 
     const heard: [string, number][] = [];
@@ -221,40 +237,54 @@ describe("bindStagedBody", (): void => {
     }
   });
 
-  test("moves a helper that no link carries by its channel and by the bone that it follows", (): void => {
+  test("moves a link that the model alone has by its own rig, and names a channel that it lacks", (): void => {
     const object: THREE.Group = new THREE.Group();
     const [head, eye, lid]: readonly THREE.Bone[] = [new THREE.Bone(), new THREE.Bone(), new THREE.Bone()];
     object.add(head!.add(eye!, lid!));
     eye!.position.set(0, 0.1, 0);
     lid!.position.set(0, 0.1, 0);
-    const still = (y: number) => ({ translation: { x: 0, y, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } });
-    const rig: IAutoMovieResolvedRig = admit({ links: ["head", "eye"], joints: [
-      { id: "eye", parent: "head", child: "eye", frame: at(0, 0.1, 0),
-        motion: { type: "axes", axes: [{ id: "flexion", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: null, rest: 0 }] } },
-    ], channels: [{ id: "eyeBlinkLeft", unit: "share", range: null, rest: 0 }] });
+    const share = (id: string) => ({ id, unit: "share", range: null, rest: 0 }) as const;
+    const drawn: IAutoMovieRig = declare({ links: ["head", "eye", "lid"], joints: [hinge("eye", "head", 0.1), hinge("lid", "head", 0.1)],
+      channels: [share("blink")],
+      couplings: [{ type: "sum", id: "lid", range: { least: 0, most: 0 }, terms: [
+        { coordinate: { of: "lid", axis: "flexion" }, factor: 1 },
+        { coordinate: { of: "eye", axis: "flexion" }, factor: -0.5 },
+        { coordinate: { of: "blink" }, factor: -40 },
+      ] }] });
     const binding: ReturnType<typeof bindStagedBody> = bindStagedBody({
-      object, bones: new Map<string, THREE.Object3D>([["head", head!], ["eye", eye!]]), helpers: new Map([["lid", lid!]]), parts: new Map(),
-      expressionJoints: [{ channel: "eyeBlinkLeft", joint: "lid", flexion: 40, abduction: 0, twist: 0 }],
-    }, { rig,
-      joints: [{ id: "eye", parts: [], axes: [
-        { channel: "flexion", direction: { x: 1, y: 0, z: 0 }, unit: "deg", range: null },
-        { channel: "abduction", direction: { x: 0, y: 0, z: 1 }, unit: "deg", range: null },
-        { channel: "twist", direction: { x: 0, y: 1, z: 0 }, unit: "deg", range: null },
-      ] }],
-      skeleton: { id: "face", bones: [
-        { bone: "head", parent: null, rest: still(0), constraint: null },
-        { bone: "eye", parent: "head", rest: still(0.1), constraint: null },
-      ], helpers: [{ bone: "lid", parent: "head", rest: still(0.1),
-        constraint: { flexion: { min: -90, max: 90 }, abduction: null, twist: null },
-        follow: { source: "eye", terms: [{ from: "flexion", to: "flexion", positive: 0.5, negative: 0.5 }] } }] },
-    });
-    assert.deepEqual(binding.silent, []);
+      object, rig: { rig: drawn, root: at(0, 0, 0) }, parts: new Map(),
+      bones: new Map<string, THREE.Object3D>([["head", head!], ["eye", eye!], ["lid", lid!]]),
+    }, { rig: admit({ links: ["head", "eye"], joints: [hinge("eye", "head", 0.1)], channels: [share("cough"), share("blink")] }) });
+    assert.deepEqual([binding.bare, binding.silent], [[], ["cough"]]);
     // Half of the 20 degrees of the eye and half of the 40 of the channel.
     for (const [turned, blink, asked] of [[0, 0, 0], [20, 0.5, 30], [0, 1, 40]] as const) {
-      const half: number = turned * Math.PI / 360;
-      binding.write(sample([0, 0, 0, 0, 0, 0, 1, 0, 0.1, 0, Math.sin(half), 0, 0, Math.cos(half)], [turned, blink]));
-      near(lid!, [0, 0.1, 0], [Math.sin(asked * Math.PI / 360), 0, 0, Math.cos(asked * Math.PI / 360)], 1e-9);
+      binding.write(sample([3, 0, 0, 0, 0, 0, 1, 3, 0.1, 0, ...bent(turned)], [turned, 1, blink]));
+      near(eye!, [3, 0.1, 0], bent(turned), 1e-9);
+      near(lid!, [3, 0.1, 0], bent(asked), 1e-9);
     }
+  });
+
+  test("lays a model that rests in another pose than its body on it by the angles of both", (): void => {
+    const object: THREE.Group = new THREE.Group();
+    const [chest, arm, watch]: readonly THREE.Object3D[] = [new THREE.Bone(), new THREE.Bone(), new THREE.Group()];
+    object.add(chest!.add(arm!.add(watch!)));
+    arm!.position.set(0, 1, 0);
+    arm!.quaternion.fromArray(bent(30));
+    watch!.position.set(0, 0.5, 0);
+    const links: readonly string[] = ["chest", "arm"];
+    const { write }: ReturnType<typeof bindStagedBody> = bindStagedBody({
+      object, rig: { rig: declare({ links, joints: [hinge("arm", "chest", 1, 30)] }), root: at(0, 0, 0) }, parts: new Map(),
+      bones: new Map([["chest", chest!], ["arm", arm!]]),
+    }, { rig: admit({ links, joints: [hinge("arm", "chest", 1)] }) });
+    for (const angle of [30, 0, -60]) {
+      write(sample([0, 0, 0, 0, 0, 0, 1, 0, 1, 0, ...bent(angle)], [angle]));
+      near(arm!, [0, 1, 0], bent(angle), 1e-9);
+      const [turn] = [angle * Math.PI / 180];
+      near(watch!, [0, 1 + 0.5 * Math.cos(turn!), 0.5 * Math.sin(turn!)], bent(angle), 1e-9);
+    }
+    // A link that came off is drawn where the sample has it.
+    write(sample([0, 0, 0, 0, 0, 0, 1, 4, 0, 2, ...bent(90)], [0]));
+    near(arm!, [4, 0, 2], bent(90), 1e-9);
   });
 
   test("lets a light ride its link, from the frame that the link has at rest", (): void => {

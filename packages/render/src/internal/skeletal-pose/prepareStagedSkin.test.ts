@@ -10,6 +10,7 @@ import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieR
 import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
+import { bendTube } from "../test/render/bendTube";
 import { foldStagedTube } from "../test/render/foldStagedTube";
 import { openTestSkinWorkers } from "../test/render/openTestSkinWorkers";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
@@ -36,9 +37,9 @@ function bind(instance: IAutoMovieRenderModelInstance): { readonly binding: IAut
     node[CONTACT_BINDING] = (): IContactPoser => {
       const contact: IContactPoser = contactOf();
       const { source, request, replay } = contact;
-      return Object.assign((pose: Parameters<IContactPoser>[0], bones: Parameters<IContactPoser>[1]): void => {
+      return Object.assign((...asked: Parameters<IContactPoser>): void => {
         ++count;
-        contact(pose, bones);
+        contact(...asked);
       }, { source, request, replay });
     };
   });
@@ -63,8 +64,7 @@ function apart(a: readonly number[], b: readonly number[]): number {
 
 /** Fold a model to what the staging has at a second, by the angle of its joint. */
 function fold(instance: IAutoMovieRenderModelInstance, second: number): void {
-  instance.applyPose({ skeleton: model.skeleton!.id, root: null,
-    joints: [{ bone: "spine", flexion: 140 * (1 - Math.abs(second - 1)), abduction: null, twist: 0 }] });
+  instance.applyPose(bendTube(140 * (1 - Math.abs(second - 1))));
 }
 
 describe("prepareStagedSkin", (): void => {
@@ -181,21 +181,6 @@ describe("prepareStagedSkin", (): void => {
         const [bone, other] = [bound!, posed!].map(({ model: { bones } }): number[] => bones.get("spine")!.quaternion.toArray());
         for (const [i, value] of bone!.entries()) assert.ok(Math.abs(value - other![i]!) <= 1e-12);
       }
-    } finally {
-      prepared.dispose(true);
-    }
-  });
-
-  test("draws a skin without its contacts when its skeleton is missing, and names it", (): void => {
-    const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
-    try {
-      const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
-      const rest: readonly number[] = points(instance);
-      instance.bindBody({ rig: staged.rig }).write(sample(1));
-      assert.deepEqual(points(instance), rest);
-      assert.deepEqual(readDrawFaults(instance.model.object).map(({ code }): string => code), ["skeleton-missing"]);
-      instance.bindBody(staged);
-      assert.deepEqual(readDrawFaults(instance.model.object), []);
     } finally {
       prepared.dispose(true);
     }

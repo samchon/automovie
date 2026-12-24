@@ -1,12 +1,10 @@
-import type { IAutoMovieResolvedRig } from "@automovie/interface";
 import * as THREE from "three";
 
 import { setDrawFault } from "../draw-faults/setDrawFault";
-import { stagedLinkFrames } from "./stagedLinkFrames";
 
 /**
- * Bind the nodes of a model to the links of its rig, and return what writes the
- * frames of one sample.
+ * Bind the nodes of a model to the links that move them, and return what writes one
+ * placement of these links.
  *
  * Every node keeps its place in its link as it was at rest, so the model has to be
  * at rest now. It does not matter whether a node stands in the frame of its joint
@@ -19,25 +17,24 @@ import { stagedLinkFrames } from "./stagedLinkFrames";
  * the fault `scale-sheared`.
  *
  * @param nodes The nodes that ride each link, by the id of the link.
+ * @param ids The links from the root of the body on. Where an id stands twice, as a link of
+ *   the body and as one of the model, the later one moves its nodes.
+ * @param still Seven numbers for each link in the axes of the object at rest: its place and
+ *   its unit quaternion.
+ * @returns Takes where the root stands in the world, and the frames of all links in any axes
+ *   that they share.
  */
 export function prepareStagedNodes(
   object: THREE.Object3D,
   nodes: ReadonlyMap<string, readonly THREE.Object3D[]>,
-  rig: IAutoMovieResolvedRig,
-): (frames: Float64Array) => void {
+  ids: readonly string[],
+  still: Float64Array,
+): (root: Float64Array, frames: Float64Array) => void {
   const links: Map<THREE.Object3D, number> = new Map([[object, 0]]);
-  for (const [number, { id }] of rig.links.entries())
-    for (const node of nodes.get(id) ??
-      [])
-      if (node !== object) links.set(node, number);
-  const [base] = nodes.get(rig.links[0]!.id) ?? [];
-  const root: IPlace = base && base !== object
-    ? restOf(object, base).place
-    : { position: new THREE.Vector3(), rotation: new THREE.Quaternion() };
-  const still: Float64Array = stagedLinkFrames(rig, root);
-  const rests: readonly IPlace[] = rig.links.map((_, i): IPlace =>
-    place(still, i),
-  );
+  for (const [number, id] of ids.entries())
+    for (const node of nodes.get(id) ?? [])
+      if (node !== object) links.set(node, id === ids[0] ? 0 : number);
+  const rests: readonly IPlace[] = ids.map((_, i): IPlace => place(still, i));
 
   const bound: INode[] = [];
   for (const [node, link] of links) {
@@ -59,9 +56,9 @@ export function prepareStagedNodes(
       after: compose(inverse(rests[link]!), own.place),
     });
   }
-  const lift: IPlace = inverse(root);
-  return (frames): void => {
-    // Every place is worked out from the sample, so the order of the nodes is free.
+  const lift: IPlace = inverse(rests[0]!);
+  return (root, frames): void => {
+    // Every place is worked out from the frames, so the order of the nodes is free.
     for (const { node, link, above, before, after, scale } of bound) {
       const { position, rotation }: IPlace =
         compose(
@@ -73,7 +70,7 @@ export function prepareStagedNodes(
         );
       put(node, position.divide(scale), rotation);
     }
-    const { position, rotation }: IPlace = compose(place(frames, 0), lift);
+    const { position, rotation }: IPlace = compose(place(root, 0), lift);
     put(object, position, rotation);
   };
 }
