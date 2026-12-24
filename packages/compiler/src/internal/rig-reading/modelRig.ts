@@ -24,6 +24,7 @@ import { modelMaterials } from "./modelMaterials";
 import { modelSheets } from "./modelSheets";
 import { modelSites } from "./modelSites";
 import { modelSprings } from "./modelSprings";
+import { modelStrengths } from "./modelStrengths";
 import { modelTree } from "./modelTree";
 import { modelWheels } from "./modelWheels";
 import { ownSurface } from "./ownSurface";
@@ -61,11 +62,11 @@ export function modelRig(products: IModelSource): IAutoMovieStagingResult<IMadeR
       type: "rig",
       id: source.id,
       links: wheels.links,
-      joints: springs.joints,
+      joints: modelStrengths(source, springs.joints, report),
       couplings: modelCouplings(source, tree, report),
       sites,
       ends: reach.ends,
-      materials: modelMaterials(source, wheels.links, loose, sites, report),
+      materials: modelMaterials(source, wheels.links, loose, sites),
       ...(loose.length === 0 ? {} : { loose }),
     },
     source.statedRig,

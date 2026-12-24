@@ -55,7 +55,7 @@ describe("What a rig cannot carry of a model", (): void => {
     // The same numbers in the terms of a rig: over the disc of the ball, and as a length ahead of its touch.
     const links = modelFlow(source, [{ id: "root", mass: null, solids: [ball] }]);
     assert.ok(nclose(links[0]!.flow!.round! * Math.PI * 0.01, 0.5 * 0.02, 1e-15));
-    assert.ok(nclose(modelMaterials({ ...source, substances: {} }, links, [], [], [])[0]!.rolling!, 0.003, 1e-15));
+    assert.ok(nclose(modelMaterials({ ...source, substances: {} }, links, [], [])[0]!.rolling!, 0.003, 1e-15));
   });
 
   test("is what drives the wheels of a running gear", (): void => {

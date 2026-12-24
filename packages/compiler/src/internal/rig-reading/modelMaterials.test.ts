@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { modelSource } from "../test/modelSource";
-import type { IRigFinding } from "./IRigFinding";
 import { modelMaterials } from "./modelMaterials";
 import { ownSurface } from "./ownSurface";
 
@@ -16,7 +15,6 @@ const links: readonly IAutoMovieRigLink[] = [{ id: "root", mass: null, solids: [
 
 describe("The materials of a model", (): void => {
   test("state each measured pair once and leave what nobody measured unknown", (): void => {
-    const report: IRigFinding[] = [];
     const materials = modelMaterials({
       outcome: null,
       yields: {},
@@ -25,22 +23,22 @@ describe("The materials of a model", (): void => {
         felt: { id: "felt", friction: [pair("felt", 0.5), pair("slate", 0.7)] },
         slate: { id: "slate", friction: [pair("felt", 0.7), pair("ice", 0.05)] },
       },
-    }, links, [], [], report);
+    }, links, [], []);
     assert.deepEqual(materials, [
       { id: "felt", friction: 0.5, restitution: 0.4, pairs: [{ with: "slate", friction: 0.7 }] },
       { id: "slate", restitution: 0.4, pairs: [{ with: "ice", friction: 0.05 }] },
       { id: "tin", restitution: 0.4 },
     ]);
-    assert.deepEqual(report, []);
   });
 
-  test("name in one warning all pairs that hold less in motion", (): void => {
-    const report: IRigFinding[] = [];
-    modelMaterials({
+  test("state the friction in motion where it is another one than at rest", (): void => {
+    const [felt] = modelMaterials({
       outcome: null, restitution: null, yields: {},
-      substances: { felt: { id: "felt", friction: [pair("ice", 0.2, 0.1), pair("slate", 0.7, 0.6)] } },
-    }, links, [], [], report);
-    assert.deepEqual(report.map(({ severity, value }) => [severity, value]), [["warning", "felt on ice, felt on slate"]]);
+      substances: { felt: { id: "felt", friction: [pair("ice", 0.2, 0.1), pair("felt", 0.7, 0.6), pair("slate", 0.4)] } },
+    }, links, [], []);
+    assert.deepEqual(felt, {
+      id: "felt", friction: 0.7, sliding: 0.6, pairs: [{ with: "ice", friction: 0.2, sliding: 0.1 }, { with: "slate", friction: 0.4 }],
+    });
   });
 
   test("a part's own pairs come first and reach no other part of the same material", (): void => {
@@ -63,7 +61,7 @@ describe("The materials of a model", (): void => {
       } },
     }));
     const solids = [source.solids.pad![0]!, source.solids.shell![0]!];
-    assert.deepEqual(modelMaterials(source, [{ id: "root", mass: null, solids }], [], [], []), [
+    assert.deepEqual(modelMaterials(source, [{ id: "root", mass: null, solids }], [], []), [
       {
         id: "pad#surface", pairs: [{ with: "slate", friction: 0.7 }],
         pressed: { area: 0.03, rows: [{ force: 50, depth: 0.01 }, { force: 200, depth: 0.03 }], greatest: 0.05 },
