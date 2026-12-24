@@ -85,6 +85,7 @@ export function sdkPlay(label: string, compiler: AutoMovieCompiler, staging: IAu
     },
   };
 }
+/** What is read of a staging. */
 export declare namespace sdkPlay {
   /** A staging that plays. */
   export interface IPlayed {

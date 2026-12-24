@@ -10,8 +10,8 @@ import {
   AutoMovieMotionContact,
   AutoMovieMotionPosture,
   AutoMovieMotionReach,
+  type IAutoMovieMotionBend,
 } from "@automovie/motions";
-import type { IAutoMovieMotionBend } from "@automovie/motions";
 import assert from "node:assert/strict";
 
 import { sdkBody } from "./internal/sdkBody";

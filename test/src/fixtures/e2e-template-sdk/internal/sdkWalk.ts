@@ -85,6 +85,7 @@ export function sdkWalk(props: sdkWalk.IProps): IAutoMovieStagingGroup {
     ],
   });
 }
+/** What a walk is told. */
 export declare namespace sdkWalk {
   /** Who walks, and where. */
   export interface IProps {

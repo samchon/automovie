@@ -21,6 +21,7 @@ export function sdkCruise(staging: IAutoMovieStaging, goes: readonly sdkCruise.I
     statements: [...staging.statements, ...goes.map((one) => straight(staging, one))],
   };
 }
+/** What a way at an even speed is told. */
 export declare namespace sdkCruise {
   /** A body that goes. */
   export interface IGoes {

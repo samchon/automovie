@@ -45,6 +45,7 @@ export function sdkStage(compiler: AutoMovieCompiler, props: sdkStage.IProps): I
     ],
   };
 }
+/** What a stage holds. */
 export declare namespace sdkStage {
   /** Who and what there is, and what happens. */
   export interface IProps {

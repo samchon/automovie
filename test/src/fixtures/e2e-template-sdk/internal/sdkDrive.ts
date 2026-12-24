@@ -33,6 +33,7 @@ export function sdkDrive(
     })),
   };
 }
+/** What a drive is told. */
 export declare namespace sdkDrive {
   /** The wheels and what they do. */
   export interface IDrive {

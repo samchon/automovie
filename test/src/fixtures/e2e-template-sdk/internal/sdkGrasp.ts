@@ -20,6 +20,7 @@ export function sdkGrasp({ person, side, on, digits, open }: sdkGrasp.IProps): A
   const bends = [opened[0]!, ...opened.slice(1)] as const;
   return { on: { bodies: [on] }, opens: bends, members: [first!, ...others], depth: 0.002, parts: { bends, begins: 0.15, solid: 0.05 } };
 }
+/** What a grasp is told. */
 export declare namespace sdkGrasp {
   /** Which hand closes on what. */
   export interface IProps {
