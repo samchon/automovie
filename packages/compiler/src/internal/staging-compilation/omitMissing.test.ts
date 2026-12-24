@@ -85,10 +85,9 @@ describe("What no written part of the engine calculates", (): void => {
     assert.deepEqual(uncalculated(stage({ more: [meeting("pass")] })), []);
   });
 
-  test("a way that keeps clear of a surface is told where there is time for it", (): void => {
+  test("a way that keeps clear of a surface is calculated and not told", (): void => {
     const edges = { begin: { over: 0, clear: 0.05 }, end: { over: 0, clear: 0.05 } };
-    assert.deepEqual(uncalculated(stage({ edges, from: "half" })), [`statements.${NEXT - 1}.begin.clear`]);
-    // From the first second to the last one nothing comes to it and nothing leaves.
+    assert.deepEqual(uncalculated(stage({ edges, from: "half" })), []);
     assert.deepEqual(uncalculated(stage({ edges })), []);
   });
 

@@ -34,6 +34,15 @@ describe("The end of what rolls", (): void => {
     assert.deepEqual(rollingEnds(roll([times(0, 1), times(1, 2), times(3, 4)]), CART, 0), [2, 4]);
   });
 
+  test("a run at a rate right behind it still stands on it, and so does the next one", (): void => {
+    const run = (start: number, end: number, coordinate: number = 0) => ({ body: CART, coordinate, interval: times(start, end) });
+    const timed: ITimed = roll([times(0, 1)]);
+    const ends = (rates: readonly ReturnType<typeof run>[]): readonly number[] =>
+      rollingEnds({ ...timed, rates: rates as unknown as ITimed["rates"] }, CART, 0);
+    assert.deepEqual(ends([run(2, 3), run(1, 2)]), [1, 2, 3]);
+    assert.deepEqual([ends([run(1.5, 3)]), ends([run(1, 2, 1)])], [[1], [1]]);
+  });
+
   test("another body, another coordinate and the root have no end there", (): void => {
     const timed: ITimed = roll([times(0, 2)]);
     assert.deepEqual([rollingEnds(timed, 1, 0), rollingEnds(timed, CART, 1), rollingEnds(timed, CART, "root")], [[], [], []]);

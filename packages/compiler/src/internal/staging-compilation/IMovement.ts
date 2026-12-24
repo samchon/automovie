@@ -35,8 +35,9 @@ export interface IMovement {
   readonly added: IAddedLayer;
 
   /**
-   * What was solved, as differences from the movement without it, additions included. No two of one body share
-   * a coordinate at one time. An entry has either a root or coordinates.
+   * What was solved, as differences from the movement without it, additions included. They add up in
+   * their order. What lifts a frame over an edge comes before the spans of its step, and no two spans
+   * of one step share a coordinate at one time. An entry has either a root or coordinates.
    */
   readonly corrections: readonly IAutoMovieResolvedPieces[];
 

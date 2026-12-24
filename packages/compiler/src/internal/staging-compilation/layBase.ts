@@ -7,6 +7,7 @@ import type { IAddedLayer } from "./IAddedLayer";
 import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";
 import { carryRoots } from "./carryRoots";
+import { keepLocks } from "./keepLocks";
 import { layAdded } from "./layAdded";
 import { layRates } from "./layRates";
 import { layRolling } from "./layRolling";
@@ -22,7 +23,8 @@ type ILaidBase = Pick<IMovement, "stated" | "added" | "taken" | "pieces" | "slip
  * Lay what is stated: bases, ways, and the places of what rests or is held.
  *
  * A base whose root lies on a way of its body is laid over that way, so the way is found
- * before it. What runs at a rate goes over the bases, because it begins where they have led.
+ * before it. What runs at a rate goes over the bases, because it begins where they have led. What is locked
+ * stands before anything hangs on it.
  */
 export function layBase(timed: ITimed): IAutoMovieStagingResult<ILaidBase> {
   const { passes, staging, schedule } = timed;
@@ -84,7 +86,9 @@ export function layBase(timed: ITimed): IAutoMovieStagingResult<ILaidBase> {
     ran.push(own);
   }
   const added: IAddedLayer = layAdded(timed, ran, null);
-  const pieces: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = carryRoots(timed, overlayAdded(ran, added), []);
+  const stood: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = keepLocks(timed, overlayAdded(ran, added));
+  if (!stood.success) return stood;
+  const pieces: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = carryRoots(timed, stood.value, []);
   if (!pieces.success) return pieces;
   const rolled: ReturnType<typeof layRolling> = layRolling(timed, pieces.value, timed.rolling);
   if (!rolled.success) return rolled;

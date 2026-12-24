@@ -4,12 +4,14 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import type { ILocked } from "./ILocked";
 import type { IMovement } from "./IMovement";
 import type { IPosedTarget } from "./IPosedTarget";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ISpanWork } from "./ISpanWork";
 import type { ITimed } from "./ITimed";
 import { fitsMasses } from "./fitsMasses";
+import { holdLocks } from "./holdLocks";
 import { isEdge } from "./isEdge";
 import { isSamePose } from "./isSamePose";
 import { joinSpan } from "./joinSpan";
@@ -34,6 +36,9 @@ import { statementInterval } from "./statementInterval";
  * Otherwise it is asked again. That solve begins at the pose, but its departure counts from where
  * that of the first solve did. From the pose itself each solve would add a departure of its own.
  *
+ * A second inside of a lock comes behind those up to its begin, because the span itself may lead the
+ * coordinate to the value at which it stands. So there is one more laying for each begin of a lock at most.
+ *
  * @param below The movement with every other correction and without this one.
  * @param targets The poses that were solved to lead the movement.
  */
@@ -54,6 +59,7 @@ export function solveSpan(
     seconds: readonly number[],
     movement: IMovement,
     firsts: readonly ISolvedKnot[] | null,
+    before: readonly ISolvedKnot[] = [],
   ): IAutoMovieStagingResult<readonly ISolvedKnot[]> => {
     const { pieces } = movement;
     const knots: ISolvedKnot[] = [];
@@ -95,7 +101,7 @@ export function solveSpan(
         pieces,
         open: span.unknowns,
         stated: (body, freedom) => target === undefined || !isLaid(target, body, freedom) || target.stated(body, freedom),
-        solved: firsts ?? knots,
+        solved: firsts ?? [...before, ...knots],
         masses: masses.value,
         ...(target === undefined || near === null ? {} : { guess: target.knot.pose, near }),
       });
@@ -106,15 +112,14 @@ export function solveSpan(
   };
   const join = (all: readonly ISolvedKnot[]): ReturnType<typeof joinSpan> => joinSpan(timed, span, below.pieces, all);
 
-  const first: IAutoMovieStagingResult<readonly ISolvedKnot[]> = solve([...span.seconds], below, null);
+  const grow = (all: ReturnType<typeof joinSpan>): IAutoMovieStagingResult<IMovement> =>
+    playMovement(timed, { ...below, corrections: [...below.corrections, ...all.corrections] });
+  const first: IAutoMovieStagingResult<readonly ISolvedKnot[]> = solveFirst();
   if (!first.success) return first;
   let knots: readonly ISolvedKnot[] = first.value;
   let joined: ReturnType<typeof joinSpan> = join(knots);
   if (work.between.length > 0) {
-    const grown: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
-      ...below,
-      corrections: [...below.corrections, ...joined.corrections],
-    });
+    const grown: IAutoMovieStagingResult<IMovement> = grow(joined);
     if (!grown.success) return grown;
     const others: IAutoMovieStagingResult<readonly ISolvedKnot[]> = solve(work.between, grown.value, first.value);
     if (!others.success) return others;
@@ -125,6 +130,32 @@ export function solveSpan(
     success: true,
     value: { ...work, ...joined, knots, under: below.corrections },
   };
+
+  /** Solve the seconds that are asked first, those outside of every lock before the others. */
+  function solveFirst(): IAutoMovieStagingResult<readonly ISolvedKnot[]> {
+    const locked: readonly ILocked[] = holdLocks(timed, below.pieces, new Map()).filter((one) =>
+      span.unknowns.some(({ body, coordinates }) => body === one.body && coordinates.includes(one.coordinate)),
+    );
+    /** The last begin of the locks in which a second lies. */
+    const begunAt = (second: number): number =>
+      Math.max(
+        -Infinity,
+        ...locked.filter(({ interval: { start, end } }) => start < second && second <= end).map(({ interval }) => interval.start),
+      );
+    const seconds: readonly number[] = [...span.seconds];
+    const done: ISolvedKnot[] = [];
+    for (const begun of [...new Set(seconds.map(begunAt))].sort((a, b) => a - b)) {
+      const there: IAutoMovieStagingResult<IMovement> =
+        done.length === 0 ? { success: true, value: below } : grow(join(done));
+      if (!there.success) return there;
+      const own: IAutoMovieStagingResult<readonly ISolvedKnot[]> = solve(
+        seconds.filter((second) => begunAt(second) === begun), there.value, null, done,
+      );
+      if (!own.success) return own;
+      done.push(...own.value);
+    }
+    return { success: true, value: done.sort((a, b) => a.second - b.second) };
+  }
 
   function holdsAt(statement: number, second: number): boolean {
     const { start, end } = statementInterval(staging, schedule.seconds, statement);

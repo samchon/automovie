@@ -8,18 +8,21 @@ import type {
 } from "@automovie/interface";
 import type { AutoMovieKinematicsPoseSolve } from "@automovie/kinematics";
 
+import type { ILocked } from "./ILocked";
 import type { IRateBound } from "./IRateBound";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { IStated } from "./IStated";
 import type { ITimed } from "./ITimed";
 import { activeAt } from "./activeAt";
 import { basesAt } from "./basesAt";
+import { holdLocks } from "./holdLocks";
 import { isRated } from "./isRated";
 import { isRolled } from "./isRolled";
 import { openOwnMoment } from "./openOwnMoment";
 import { readPose } from "./readPose";
 import { rolledAt } from "./rolledAt";
 import { solveMoment } from "./solveMoment";
+import { standLocked } from "./standLocked";
 import { waysAt } from "./waysAt";
 
 /**
@@ -29,7 +32,7 @@ import { waysAt } from "./waysAt";
  * serves both and nothing jumps.
  *
  * A coordinate that rolling or a stated rate moves there is none of the unknowns, and a round side
- * is asked for no more slip than it has already.
+ * is asked for no more slip than it has already. One that is locked there stands at its value.
  *
  * @param pieces The movement that the answer departs from as little as it can.
  * @param solved Seconds that were solved before and that a statement may read.
@@ -83,11 +86,16 @@ export function solveSecond(
   const there: IAutoMovieStagingResult<IAutoMovieResolvedPose> =
     props.near === undefined ? read(second, side) : { success: true, value: props.near };
   if (!there.success) return there;
-  const near: IAutoMovieResolvedPose = { bodies: there.value.bodies.filter(({ body }) => bodies.includes(body)) };
+  const locked: readonly ILocked[] = holdLocks(timed, pieces, new Map()).filter(
+    ({ interval: { start, end } }) => start < second && second <= end,
+  );
+  const near: IAutoMovieResolvedPose = standLocked({ bodies: there.value.bodies.filter(({ body }) => bodies.includes(body)) }, locked);
   const open: readonly IAutoMovieResolvedPart.IUnknown[] = props.open.map((one) => ({
     ...one,
     coordinates: one.coordinates.filter(
-      (coordinate) => !isRolled(timed, one.body, coordinate, second) && !isRated(timed, one.body, coordinate, second),
+      (coordinate) =>
+        !isRolled(timed, one.body, coordinate, second) && !isRated(timed, one.body, coordinate, second) &&
+        !locked.some(({ body, coordinate: stands }) => body === one.body && stands === coordinate),
     ),
   }));
   const order: IAutoMovieStagingResult<IAutoMovieResolvedOrder> = passes.orderSolve({
@@ -104,7 +112,7 @@ export function solveSecond(
     seconds,
     order: props.needed === undefined ? order.value : { ...order.value, parts: neededParts(order.value.parts, props.needed) },
     near,
-    guess: props.guess ?? null,
+    guess: props.guess === undefined ? null : standLocked(props.guess, locked),
     kept,
     ways: waysAt(timed.ways, second, side),
     rolled: rolledAt({ staging, schedule }, pieces, second, side),

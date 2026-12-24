@@ -14,8 +14,10 @@ import { checkMovement } from "./checkMovement";
 import { collectHeld } from "./collectHeld";
 import { firstWay } from "./firstWay";
 import { groundTracks } from "./groundTracks";
+import { findingsOf } from "./findingsOf";
 import { layBase } from "./layBase";
 import { leadTargets } from "./leadTargets";
+import { liftOverEdges } from "./liftOverEdges";
 import { meetContacts } from "./meetContacts";
 import { nameSwings } from "./nameSwings";
 import { placeRests } from "./placeRests";
@@ -33,8 +35,9 @@ import { tellUnplaced } from "./tellUnplaced";
  * steps before it have finished, so nothing is repeated until two bodies agree.
  *
  * Within a step the first way of each root that its mass will carry says where the touches
- * rest, and from then on they are held there. The poses at the targets come next, then the
- * masses over the touches, and last the joints that follow both.
+ * rest, and from then on they are held there. The poses at the targets come next. What leaves a
+ * contact or comes to one is lifted between them. Then come the masses over the touches, and last the
+ * joints that follow both.
  *
  * Before a step sets off, the second of each contact to which it goes is found from the finished
  * movement of its target.
@@ -86,10 +89,17 @@ export function playSteps(
     tellUnplaced(timed, step, targets);
     const bounds: IAutoMovieStagingResult<readonly IAskedDuration[]> = boundApproaches(timed, led.value.movement, targets, plans);
     if (!bounds.success) return bounds;
-    const settled: IAutoMovieStagingResult<IRetiming> = settleSeconds(timed, state, step, led.value.movement.pieces, bounds.value, solve);
+    const lifts: ReturnType<typeof liftOverEdges> = liftOverEdges(timed, led.value.movement, step);
+    findingsOf(lifts).forEach(timed.passes.tell);
+    const lifted: IAutoMovieStagingResult<IMovement> =
+      lifts.value.length === 0
+        ? { success: true, value: led.value.movement }
+        : playMovement(timed, { ...led.value.movement, corrections: [...led.value.movement.corrections, ...lifts.value] });
+    if (!lifted.success) return lifted;
+    const settled: IAutoMovieStagingResult<IRetiming> = settleSeconds(timed, state, step, lifted.value.pieces, bounds.value, solve);
     if (!settled.success) return settled;
     if (settled.value.next !== null) return { success: true, value: settled.value.next };
-    const corrected: ReturnType<typeof settleStep> = settleStep(timed, led.value.movement, step, targets, (violations) =>
+    const corrected: ReturnType<typeof settleStep> = settleStep(timed, lifted.value, step, targets, (violations) =>
       stretchTimes(timed, state, step, violations, solve),
     );
     if (!corrected.success) return corrected;

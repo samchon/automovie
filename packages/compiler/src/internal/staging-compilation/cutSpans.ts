@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionInterval, IAutoMovieResolvedSpan } from "@automovie/interface";
 import type { AutoMovieKinematicsBaseChecking } from "@automovie/kinematics";
 
+import type { ILocked } from "./ILocked";
 import type { ITimed } from "./ITimed";
 import { needsTime } from "./needsTime";
 import { overlapInTime } from "./overlapInTime";
@@ -16,12 +17,17 @@ interface IOpen extends IAutoMovieMotionInterval {
  * What an earlier step has finished stays, so a correction grows out of nothing behind it.
  * A span that goes on into a later step is solved up to the cut alone. Behind the cut its
  * correction fades, and the later step starts from there. A span that needs a body whose
- * turn has not come waits for it. What rolling writes over all of a span is no unknown of it.
+ * turn has not come waits for it. What rolling writes or a lock holds over all of a span is no unknown
+ * of it. Where a lock begins inside of a span, that second is solved, so the value at which the
+ * coordinate then stands is that of a pose and no further second moves it.
+ *
+ * @param locked What is locked in the movement that was checked.
  */
 export function cutSpans(
   { staging, schedule, steps, rolling }: ITimed,
   step: number,
   { spans, violations }: AutoMovieKinematicsBaseChecking.IChecked,
+  locked: readonly ILocked[] = [],
 ): readonly IAutoMovieResolvedSpan[] {
   const timesOf = (from: number, to: number): readonly IOpen[] =>
     steps.slice(from, to).flatMap(({ stretches }) =>
@@ -61,7 +67,7 @@ export function cutSpans(
     });
     if (mended.length === 0) return [];
     const isWritten = (body: number, coordinate: number): boolean =>
-      rolling.written.some((one) => one.body === body && one.coordinate === coordinate && one.interval.start <= start && cut <= one.interval.end);
+      [...rolling.written, ...locked].some((one) => one.body === body && one.coordinate === coordinate && one.interval.start <= start && cut <= one.interval.end);
     const unknowns: IAutoMovieResolvedSpan["unknowns"] = span.unknowns
       .filter(({ body }) => moves(body))
       .map((one) => ({ ...one, coordinates: one.coordinates.filter((coordinate) => !isWritten(one.body, coordinate)) }))
@@ -73,6 +79,10 @@ export function cutSpans(
       ...span.seconds.filter((second) => isAfter(second) && second <= cut),
       // What another body reads at the cut is a solved second and never one of a cubic.
       ...(cut < span.interval.end ? [cut] : []),
+      ...locked
+        .filter((one) => unknowns.some(({ body, coordinates }) => body === one.body && coordinates.includes(one.coordinate)))
+        .map((one) => one.interval.start)
+        .filter((second) => start < second && second < cut),
     ]);
     return [
       {

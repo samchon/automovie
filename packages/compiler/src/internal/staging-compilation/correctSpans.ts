@@ -13,6 +13,7 @@ import type { ITimed } from "./ITimed";
 import { checkMovement } from "./checkMovement";
 import { coversSpan } from "./coversSpan";
 import { cutSpans } from "./cutSpans";
+import { holdLocks } from "./holdLocks";
 import { planSpans } from "./planSpans";
 import { playMovement } from "./playMovement";
 import { solveSpan } from "./solveSpan";
@@ -53,7 +54,7 @@ export function correctSpans(
     if (!looked.success) return looked;
     last = looked.value;
     const { checked }: AutoMovieKinematicsBaseChecking.ILast = last;
-    const spans: readonly IAutoMovieResolvedSpan[] = cutSpans(timed, step, checked);
+    const spans: readonly IAutoMovieResolvedSpan[] = cutSpans(timed, step, checked, holdLocks(timed, movement.pieces, new Map()));
     const plan: ReturnType<typeof planSpans> = planSpans(works, spans, checked, grown < growths, ids, known);
     const end = (): IAutoMovieStagingResult<ICorrected> => {
       works.forEach(({ findings }) => findings.forEach(timed.passes.tell));

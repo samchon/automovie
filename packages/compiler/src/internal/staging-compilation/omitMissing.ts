@@ -28,8 +28,7 @@ interface IOmitted {
  */
 export function omitMissing(staging: IAutoMovieResolvedStaging): IOmitted {
   // @todo Every row leaves this list when its part is called: loose parts, influences,
-  // additions on frames, changes, events, choices that times decide, the search of a way
-  // around, and the way that keeps clear of a surface.
+  // additions on frames, changes, events, choices that times decide, and the search of a way around.
   const findings: IPasses.IFinding[] = [];
   const tell = (segments: readonly (string | number)[], value: string, what: string): void => {
     findings.push(
@@ -55,8 +54,6 @@ export function omitMissing(staging: IAutoMovieResolvedStaging): IOmitted {
     const what: string | null = missingOf(resolved);
     if (what !== null) tell(segments, statement.type, what);
     if (statement.type === "path" && cuts.length > 0) tell(segments, statement.type, "The place on a way at which a group is called off");
-    for (const edge of ["begin", "end"] as const)
-      if (keepsClear(staging, resolved, edge)) tell([...segments, edge, "clear"], statement.type, "A way that keeps clear of a surface");
     if (statement.type !== "condition" && frames.some((frame) => leavesOut(frame) || readsBase(frame))) {
       tell(segments, statement.type, frames.some(leavesOut) ? "A place without some statements" : "A place that a body would have by its base alone");
       return muteStatement(resolved);
@@ -81,8 +78,9 @@ function missingOf(resolved: IAutoMovieResolvedStatement): string | null {
       return "A force or a field from outside";
     case "addition":
       return statement.on.some(({ type }) => type === "frame") ? "A movement of a frame on top of another one" : null;
-    case "replace":
     case "lock":
+      return statement.while === undefined ? null : "A lock that waits for a predicate";
+    case "replace":
     case "cut":
     case "shape":
       return "A change of a body";
@@ -98,12 +96,12 @@ function missingOf(resolved: IAutoMovieResolvedStatement): string | null {
       return (statement.approach?.straight ?? 0) === 0 ? null : "A way that is straight in space";
     case "relation":
       return (statement.begin?.approach?.straight ?? 0) === 0 ? null : "A way that is straight in space";
-    // The report judges a condition, and one that is required is named there when it is missed.
+    // The report judges a condition, and one that is required is named there when it is missed. The
+    // values of a manner, its seed and its shifts in place and time stand in the numbers that were
+    // read, and its draw is laid with the additions.
     case "condition":
     case "base":
     case "keys":
-    // Its values, its seed and its shifts in place and time stand in the numbers that were read, and
-    // its draw is laid with the additions.
     case "manner":
       return null;
   }
@@ -122,18 +120,6 @@ function leavesOut(frame: IAutoMovieResolvedFrame): boolean {
 /** Whether a frame is read from what the bases state, without any correction. */
 function readsBase(frame: IAutoMovieResolvedFrame): boolean {
   return frame.type === "derived" && (frame.rule.type === "base" || frame.of.some(readsBase));
-}
-
-/** Whether a relation asks for a distance outside its time. At an end of the staging there is no such time. */
-function keepsClear(
-  { moments, durations }: IAutoMovieResolvedStaging,
-  { statement, from, to }: IAutoMovieResolvedStatement,
-  edge: "begin" | "end",
-): boolean {
-  if (statement.type !== "relation" || (statement[edge]?.clear ?? 0) <= 0) return false;
-  if (edge === "begin") return from !== 0 && moments[from]!.second !== 0;
-  // The declared end of a staging is a moment of its own that lies at the last one.
-  return to !== 1 && !durations.some((one) => one.from === to && one.to === 1 && one.least === 0 && one.most === 0);
 }
 
 /** How many links have a solid, over all bodies. */

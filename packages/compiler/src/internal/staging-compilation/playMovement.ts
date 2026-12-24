@@ -7,6 +7,7 @@ import type { ITimed } from "./ITimed";
 import { carryRoots } from "./carryRoots";
 import { foldAll } from "./foldAll";
 import { keepHolders } from "./keepHolders";
+import { keepLocks } from "./keepLocks";
 import { keepRanges } from "./keepRanges";
 import { layAdded } from "./layAdded";
 import { layRolling } from "./layRolling";
@@ -15,7 +16,8 @@ import { overlayAdded } from "./overlayAdded";
 /**
  * Put what is stated and what was solved together as it is played.
  *
- * The joints come first, because a held thing hangs on those of its holder. Then each
+ * The joints come first, because a held thing hangs on those of its holder, and what is locked stands
+ * at the value to which all of this has led it. Then each
  * root gets its place and its own correction, and the places at a change of holder are made
  * one. Last comes what rolls, because it follows from the finished ways of both sides.
  *
@@ -36,11 +38,9 @@ export function playMovement(
     tolerance,
   );
   if (!joints.success) return joints;
-  const carried: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = carryRoots(
-    timed,
-    keepRanges(timed, joints.value),
-    movement.led,
-  );
+  const stood: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = keepLocks(timed, keepRanges(timed, joints.value));
+  if (!stood.success) return stood;
+  const carried: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = carryRoots(timed, stood.value, movement.led);
   if (!carried.success) return carried;
   const roots: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = foldAll(
     passes,
