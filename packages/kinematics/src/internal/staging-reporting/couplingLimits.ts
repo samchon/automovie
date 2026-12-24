@@ -22,6 +22,7 @@ import { sourceSum } from "./sourceSum";
  * short spans.
  *
  * What binds for a while or one way is asked only while it binds, with the bounds that it has then.
+ * A closed loop that lets go is asked until the second at which it does.
  */
 export function couplingLimits(
   context: IMeasureContext,
@@ -40,12 +41,15 @@ export function couplingLimits(
     coordinate,
     staging.staging.tolerance,
   );
+  const released = (coupling: number): number =>
+    context.motion.bodies[number]!.opened?.find((one) => one.coupling === coupling)?.second ?? Infinity;
   const unitOf = (coordinate: number): AutoMovieStagingUnit => rig.coordinates[coordinate]!.unit;
   return rig.couplings.flatMap((stated, index) => {
     const part: string = rig.rig.couplings![index]!.id;
     const asked: IAskedLimit[] = [];
     let last: ITieStretch | null = null;
     let from: number = -Infinity;
+    const open: number = released(index);
     for (const [at, stretch] of stretches.entries()) {
       const next: ITieStretch | undefined = stretches[at + 1];
       last ??= stretch;
@@ -56,6 +60,7 @@ export function couplingLimits(
       const without = [
         ...(from > -Infinity ? [{ start: -Infinity, end: from }] : []),
         ...(till < Infinity ? [{ start: till, end: Infinity }] : []),
+        ...(open < Infinity ? [{ start: open, end: Infinity }] : []),
       ];
       asked.push(...during.map((one) => ({ ...one, without })));
       [last, from] = [null, till];
