@@ -29,6 +29,21 @@ export const FACES = {
   impatient: { ...pair({ browOuterUp: 0.55, mouthPress: 0.3 }), browInnerUp: 0.3, mouthPucker: 0.3 },
   yawn: { ...pair({ mouthStretch: 0.3, eyeBlink: 0.9, eyeSquint: 0.5 }), jawOpen: 0.85, browInnerUp: 0.3 },
 
+  /** Lips pursed behind a finger: quietly, at once, and between two who share a secret. */
+  hush: { mouthPucker: 0.55, mouthFunnel: 0.15 },
+  hushUrgent: { ...pair({ eyeWide: 0.55, browOuterUp: 0.35 }), mouthPucker: 0.55, mouthFunnel: 0.15, browInnerUp: 0.35 },
+  hushConspiratorial: { ...pair({ browOuterUp: 0.5, eyeSquint: 0.3 }), mouthPucker: 0.55, mouthFunnel: 0.15 },
+  listening: { ...pair({ eyeSquint: 0.45, browDown: 0.3 }), browInnerUp: 0.2, jawOpen: 0.05 },
+  thoughtful: { ...pair({ browDown: 0.3, eyeSquint: 0.2 }), mouthPucker: 0.15 },
+
+  /** At the end of one's patience, and behind a headache. The lids are shut in both. */
+  exasperated: pair({ eyeBlink: 1, eyeSquint: 0.5, browDown: 0.6, mouthPress: 0.3 }),
+  aching: { ...pair({ eyeBlink: 1, eyeSquint: 0.6, browDown: 0.6 }), browInnerUp: 0.2, jawOpen: 0.08 },
+
+  /** A smile that asks for pardon. */
+  sheepish: { ...pair({ mouthSmile: 0.35, mouthPress: 0.35 }), browInnerUp: 0.35 },
+  kiss: { ...pair({ eyeBlink: 0.9 }), mouthPucker: 0.7 },
+
   /** A breath blown on cold hands. */
   blowing: { mouthFunnel: 0.5, mouthPucker: 0.3, cheekPuff: 0.3 },
 } as const satisfies Record<string, playRows.IShown>;

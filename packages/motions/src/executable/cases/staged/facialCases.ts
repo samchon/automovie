@@ -1,17 +1,25 @@
 import type { IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
+import { facing } from "../../../internal/statement/facing";
+import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { onPart } from "../../../internal/test/staging/onPart";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
+import { FINGERS } from "./FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { eyesOn } from "./eyesOn";
 import { gulpRows } from "./gulpRows";
+import { handCase } from "./handCase";
 import { pair } from "./pair";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { standingCase } from "./standingCase";
+import { swung } from "./swung";
+import { tilted } from "./tilted";
+import { touchCase } from "./touchCase";
 
 /**
  * A face comes, stays and goes. A part of it may come after the rest and leave after it, such
@@ -150,17 +158,14 @@ export function facialCases(): readonly IStagedCase[] {
       }),
     ]),
     // A breath fills the lifted chest. The lids close as it runs out, and a smile opens with them.
-    standingCase("facial-relief", 4.6, () => [
-      playRows("tension", BEGIN, [[0, NONE_TENSE], [0.6, TENSE], [0.25, NONE_TENSE]]),
-      playRows("breath", BEGIN, [[0, { "chest.flexion": 0 }], [0.6, { "chest.flexion": -4 }], [1.1, { "chest.flexion": 0 }]]),
-      ...wear({ intensity: 0.75, times: [0.25, 0.85, 0.35], shows: { ...pair({ eyeBlink: 0.9 }), jawOpen: 0.15, mouthFunnel: 0.25 } }, 0.6, "release"),
-      ...wear({ intensity: 0.75, times: [0.35, 1.2, 0.6], shows: pair({ mouthSmile: 0.35, cheekSquint: 0.25 }) }, 1.7, "smile"),
-    ]),
+    standingCase("facial-relief", 4.6, () => relieved()),
+    // The palm comes to the breastbone with the smile.
+    touchCase("facial-relief-hand", { touches: [{ arrives: 2.05, lasts: 1.2, ends: [["rightPalm", "sternum"]], fingers: { right: FINGERS.eased } }], back: 0.6, also: relieved() }),
     // The eyes go down and to the right, and the smile that follows is held back by the lips.
-    face("embarrassment", {
-      intensity: 0.7, times: [0.5, 1.8, 0.5], shows: {}, turns: { "head.flexion": 10, "head.abduction": 3, "head.twist": -12, ...eyes({ down: 20, left: -15 }) },
-      follow: { lag: 0.2, linger: 0.2, shows: { mouthSmileRight: 0.45, mouthSmileLeft: 0.4, ...pair({ mouthPress: 0.5 }) } },
-      blinks: { count: 2, gap: 0.22, close: 0.075, dwell: 0.02, open: 0.155 },
+    face("embarrassment", { ...EMBARRASSED, turns: { ...EMBARRASSED.turns, "head.abduction": 3, "head.twist": -12 } }),
+    // The palm rubs the back of the neck by half its breadth to the other side and back.
+    handCase("facial-embarrassment-nape", {
+      strokes: swung(onNape(0), onNape(-0.04), { arrives: 0.9, count: 2, cycle: 0.6 }), also: wear(EMBARRASSED),
     }),
     face("boredom", { ...BORED, turns: { "chest.flexion": 3, ...eyes({ left: 9 }) } }),
     // The cheeks fill after the blink and let the air burst out, and the chest fills with them.
@@ -206,6 +211,22 @@ export function facialCases(): readonly IStagedCase[] {
       playRows("darts", BEGIN, [[0, eyes({ left: 0 })], [0.2, eyes({ left: 22 })], [0.4, eyes({ left: 22 })], [0.2, eyes({ left: 0 })]]),
     ]),
   ];
+}
+
+/** A tense breath in, a breath out behind closed lids, and a smile. */
+function relieved(): readonly IAutoMovieStagingGroup[] {
+  return [
+    playRows("tension", BEGIN, [[0, NONE_TENSE], [0.6, TENSE], [0.25, NONE_TENSE]]),
+    playRows("breath", BEGIN, [[0, { "chest.flexion": 0 }], [0.6, { "chest.flexion": -4 }], [1.1, { "chest.flexion": 0 }]]),
+    ...wear({ intensity: 0.75, times: [0.25, 0.85, 0.35], shows: { ...pair({ eyeBlink: 0.9 }), jawOpen: 0.15, mouthFunnel: 0.25 } }, 0.6, "release"),
+    ...wear({ intensity: 0.75, times: [0.35, 1.2, 0.6], shows: pair({ mouthSmile: 0.35, cheekSquint: 0.25 }) }, 1.7, "smile"),
+  ];
+}
+
+/** The left palm on the back of the neck, some metres to the left of its middle. The skin falls away to the sides. */
+function onNape(across: number): Omit<handCase.IStroke, "arrives" | "lasts"> {
+  const place = shifted(onPart("a", "nape"), { x: across, y: -Math.abs(across) / 5 });
+  return { hands: { left: { fingers: FINGERS.eased } }, meets: [["leftPalm", facing(place), tilted(45)]] };
 }
 
 /** A face that comes, stays and goes. */
@@ -328,6 +349,13 @@ const ASTONISHED: playRows.IShown = { ...pair({ browOuterUp: 0.85, eyeWide: 0.85
 
 /** A slow blink of heavy lids. */
 const HEAVY: IBlinks = { count: 1, gap: 0, close: 0.18, dwell: 0.35, open: 0.26 };
+
+/** The eyes go down and to the right, and a pressed smile follows. */
+const EMBARRASSED: IFace = {
+  intensity: 0.7, times: [0.5, 1.8, 0.5], shows: {}, turns: { "head.flexion": 10, ...eyes({ down: 20, left: -15 }) },
+  follow: { lag: 0.2, linger: 0.2, shows: { mouthSmileRight: 0.45, mouthSmileLeft: 0.4, ...pair({ mouthPress: 0.5 }) } },
+  blinks: { count: 2, gap: 0.22, close: 0.075, dwell: 0.02, open: 0.155 },
+};
 
 /** Quick blinks that hold back tears. */
 const WET: IBlinks = { count: 3, gap: 0.1, close: 0.06, dwell: 0.02, open: 0.12 };

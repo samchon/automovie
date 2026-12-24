@@ -12,6 +12,7 @@ import { handCase } from "./handCase";
 import { onSides } from "./onSides";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
+import { touchCase } from "./touchCase";
 
 /**
  * Gestures beside speech: beats on a stress, a finger at what is meant, sizes shown true to
@@ -92,6 +93,9 @@ function pointing(): readonly IStagedCase[] {
         also: [promised("the arm is raised", here(), at("gesture/stroke0"), { type: "distance", from: onPart("a"), to: palm, along: UP }, { least: 0.2 })],
       });
     })),
+    // Oneself is the breastbone or the heart.
+    touchCase("co-speech-deictic-self", { touches: [{ ...STANDS, ends: [["leftPalm", "sternum"]], fingers: { left: FINGERS.eased } }] }),
+    touchCase("co-speech-deictic-self-heart", { touches: [{ ...STANDS, ends: [["rightPalm", "leftChest"]], fingers: { right: FINGERS.eased } }] }),
     // The thumb points over the shoulder.
     handCase("co-speech-deictic-thumbBack", {
       strokes: [{ ...STANDS, hands: { right: { fingers: FINGERS.thumbUp, at: { out: 0.24, up: 0.2, ahead: 0.15, fingers: UP, palm: INWARD } } } }],

@@ -17,6 +17,7 @@ import { oralHabitCases } from "./oralHabitCases";
 import { plyometricCases } from "./plyometricCases";
 import { reachCases } from "./reachCases";
 import { restlessCases } from "./restlessCases";
+import { selfTouchCases } from "./selfTouchCases";
 import { signalCases } from "./signalCases";
 import { voiceCases } from "./voiceCases";
 import { walkingStyleCases } from "./walkingStyleCases";
@@ -26,7 +27,7 @@ export function listStagedCases(): readonly IStagedCase[] {
   return [
     ...reachCases(), ...lineWalkCases(), ...jumpCases(), ...gazeCases(), ...oculomotorCases(), ...headGestureCases(), ...facialCases(), ...oralHabitCases(),
     ...voiceCases(), ...coSpeechCases(), ...emblemCases(), ...greetingCases(), ...feelingCases(), ...applauseCases(), ...signalCases(),
-    ...restlessCases(), ...emoteCases(), ...walkingStyleCases(),
+    ...restlessCases(), ...selfTouchCases(), ...emoteCases(), ...walkingStyleCases(),
     ...drillCases(), ...oneLegCases(), ...plyometricCases(),
   ];
 }

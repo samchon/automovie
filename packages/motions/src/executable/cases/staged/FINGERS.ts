@@ -42,6 +42,9 @@ export const FINGERS = {
   /** Round a bar of 3 cm. */
   gripped: { Thumb: [25, 40, 35], Index: [65, 85, 45], Middle: [65, 85, 45], Ring: [65, 85, 45], Little: [65, 85, 45] },
 
+  /** The index and the middle finger side by side. */
+  paired: { Thumb: TUCKED, Index: STRAIGHT, Middle: STRAIGHT, Ring: [75, 85, 60], Little: [75, 85, 60] },
+
   /** Two hands that lace their fingers over each other's back. */
   clasped: { Thumb: [20, 15, 10], Index: [60, 45, 20, 8], Middle: [60, 45, 20, 8], Ring: [60, 45, 20, 8], Little: [60, 45, 20, 8] },
 

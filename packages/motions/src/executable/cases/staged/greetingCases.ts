@@ -1,4 +1,5 @@
-import type { AutoMovieHumanSide, IAutoMovieDirectionHeld, IAutoMovieStagingGroup } from "@automovie/interface";
+import { AutoMovieGeometryRotationOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { AutoMovieHumanSide, IAutoMovieDirectionHeld, IAutoMovieFrameOffset, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -15,24 +16,134 @@ import { FINGERS } from "./FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "./beat";
 import type { fingerBends } from "./fingerBends";
+import { footing } from "./footing";
 import type { handAt } from "./handAt";
 import { handCase } from "./handCase";
 import { onSides } from "./onSides";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
+import { setCase } from "./setCase";
 import { standingCase } from "./standingCase";
 import { swung } from "./swung";
+import { tilted } from "./tilted";
+import { touchCase } from "./touchCase";
 
 /**
- * Waves, raised hands, a palm that stops somebody, calls with the fingers or the head, and a
- * curtsy.
+ * Waves, raised hands, a palm that stops somebody, calls with the fingers or the head, curtsies,
+ * bows and salutes.
  *
  * All places, degrees and seconds are chosen.
  *
  * @todo A hand that trails its waving forearm waits for additions that follow a measure.
  */
 export function greetingCases(): readonly IStagedCase[] {
-  return [...waves(), ...raised(), ...calls(), curtsy("light", "right"), curtsy("formal", "left")];
+  return [...waves(), ...raised(), ...calls(), curtsy("light", "right"), curtsy("formal", "left"), ...bows(), ...salutes()];
+}
+
+/**
+ * The trunk goes down from the hips over feet that stay, and the hips go back against its weight.
+ * The hands slide down the thighs, lie on each other or on the heart.
+ */
+function bows(): readonly IStagedCase[] {
+  /** The palms are on the seams after a quarter of the way down. */
+  const slid = (name: string, to: string, bow: IBow): IStagedCase => {
+    const { arrives, lasts, back } = bow;
+    const palms = (site: string): touchCase.ITouch["ends"] => [["leftPalm", `left${site}`], ["rightPalm", `right${site}`]];
+    return touchCase(`gesture-bow-${name}`, {
+      ...bowed(bow), back,
+      touches: [{ arrives: arrives / 4, lasts: 0.03, ends: palms("ThighOuter"), fingers: { left: FINGERS.flat, right: FINGERS.flat } }, { arrives: (3 * arrives) / 4 - 0.03, lasts, ends: palms(to) }],
+    });
+  };
+  const [polite, formal] = [{ degrees: 30, behind: 0.05, arrives: 0.7, lasts: 0.6, back: 0.9 }, { degrees: 45, behind: 0.085, arrives: 0.9, lasts: 1, back: 1.2 }];
+  return [
+    slid("casual", "ThighFront", { degrees: 15, behind: 0.02, arrives: 0.45, lasts: 0.3, back: 0.6 }),
+    handCase("gesture-bow-polite", {
+      ...bowed(polite), back: polite.back,
+      strokes: [{
+        arrives: polite.arrives, lasts: polite.lasts, meets: [["rightPalm", facing(onPart("a", "leftHandBack")), tilted(20)]],
+        hands: { left: { fingers: FINGERS.flat, at: { out: 0.04, up: -0.33, ahead: 0.17, fingers: { x: -0.8, y: -0.6, z: 0 }, palm: { x: 0, y: 0, z: -1 } } }, right: { fingers: FINGERS.flat } },
+      }],
+    }),
+    touchCase("gesture-bow-formal", {
+      ...bowed(formal), back: formal.back, touches: [{ arrives: formal.arrives, lasts: formal.lasts, ends: [["rightPalm", "leftChest"]], fingers: { right: FINGERS.flat } }],
+    }),
+    slid("deepApology", "Knee", { degrees: 70, behind: 0.13, arrives: 1.1, lasts: 1.8, back: 1.45 }),
+  ];
+}
+
+/** How deep a bow is, and when. */
+interface IBow {
+  /** Degrees by which the trunk leans. */
+  readonly degrees: number;
+
+  /** Metres by which the hips go back. */
+  readonly behind: number;
+
+  /** Seconds down, there and up. */
+  readonly arrives: number;
+  readonly lasts: number;
+  readonly back: number;
+}
+
+/** The act `bow`, whose trunk is down from `low` to `left`. */
+function bowed({ degrees, behind, arrives, lasts, back }: IBow): Required<Pick<handCase.IShown, "stands" | "also">> {
+  // The chest is about 0.28 m over the hips.
+  const down = { root: setCase.hipsAt({ y: -0.01, z: -behind }), named: [setCase.chestAt({ z: 0.28 * Math.sin((degrees * Math.PI) / 180) - behind })] };
+  return {
+    stands: () => [AutoMovieMotionPassage.course({
+      id: "bow", location: here(), from: STAGE_START, balanced: [{ bodies: ["a"], from: "begin", to: null }],
+      beats: [
+        beat("still", 0.3), beat("low", arrives, { ...down, sets: "still" }), beat("left", lasts, down),
+        beat("risen", back, { root: setCase.hipsAt({}), named: [setCase.chestAt({})] }),
+      ],
+      contacts: ["leftHeel", "leftToePads", "rightHeel", "rightToePads"].map((part) => footing(part, {}, { from: "begin", to: null, sets: null })),
+    })],
+    also: ["low", "left"].map((moment) => promised(`the trunk is down at ${moment}`, here(), at(`bow/${moment}`), {
+      type: "angle", a: { type: "world" }, axisA: UP, b: { type: "aimed", from: onPart("a"), axis: UP, toward: onPart("a", "neck") }, axisB: UP,
+    }, { least: degrees - 10, most: degrees + 10 })),
+  };
+}
+
+/** The tip of the index is at the temple, or at the brim of a hat, with the palm as the service has it. */
+function salutes(): readonly IStagedCase[] {
+  const flat: fingerBends.IFingers = { ...FINGERS.flat, Thumb: FINGERS.one.Thumb };
+  const stroke = (side: AutoMovieHumanSide, arrives: number, lasts: number, fingers: fingerBends.IFingers, place: Parameters<typeof besideTemple>[1]): handCase.IStroke =>
+    ({ arrives, lasts, hands: { [side]: { fingers } }, meets: [[`${side}IndexTip`, besideTemple(side, place), SLANTED]] });
+  const us = { fingers: { x: -0.75, y: 0.65, z: 0.15 }, palm: { x: -0.2, y: -0.7, z: 0.6 } };
+  return [
+    handCase("gesture-salute-militaryUS", { strokes: [stroke("right", 0.32, 1.2, flat, us)], back: 0.25 }),
+    handCase("gesture-salute-militaryBritish", { strokes: [stroke("right", 0.34, 1.2, flat, { fingers: { x: -0.75, y: 0.65, z: 0 }, palm: AHEAD })], back: 0.25 }),
+    // Two fingers flick off the temple.
+    handCase("gesture-salute-casualTwoFinger", {
+      strokes: [
+        stroke("left", 0.3, 0, FINGERS.paired, { fingers: { x: -0.6, y: 0.8, z: 0 }, palm: { x: 0, y: -0.2, z: 1 } }),
+        stroke("left", 0.2, 0.15, FINGERS.paired, { out: 0.1, up: 0.05, ahead: 0.13, fingers: { x: 0.2, y: 0.8, z: 0.6 }, palm: { x: -0.3, y: -0.4, z: 1 } }),
+      ],
+      wears: { "head.abduction": 5, ...FACES.sly }, back: 0.35,
+    }),
+    handCase("gesture-salute-brim", { strokes: [stroke("right", 0.32, 1.2, flat, { ...us, up: 0.06, ahead: 0.05 })], back: 0.25 }),
+  ];
+}
+
+/**
+ * A place for a fingertip at the temple of a side, or metres beside it, which goes with the head.
+ *
+ * The directions are those of a hand of that side, as in `handAt`. The normal of a temple looks out
+ * and its `+Z` up, so its `+X` goes ahead on the left and back on the right.
+ */
+function besideTemple(
+  side: AutoMovieHumanSide,
+  { out = 0, up = 0, ahead = 0, fingers, palm }: Pick<handAt.IPlace, "fingers" | "palm"> & Partial<Pick<handAt.IPlace, "out" | "up" | "ahead">>,
+): IAutoMovieFrameOffset {
+  const { normalize, scale } = AutoMovieGeometryVector3;
+  const inside = ({ x, y, z }: handAt.IPlace["fingers"]) => ({ x: side === "left" ? z : -z, y: x, z: y });
+  return {
+    type: "offset", from: onPart("a", `${side}Temple`),
+    by: {
+      position: inside({ x: out, y: up, z: ahead }),
+      rotation: AutoMovieGeometryRotationOperations.aimPlane(UP, AHEAD, normalize(inside(fingers)), scale(normalize(inside(palm)), -1), 0),
+    },
+  };
 }
 
 function waves(): readonly IStagedCase[] {
@@ -168,4 +279,8 @@ const UP = { x: 0, y: 1, z: 0 };
 const DOWN = { x: 0, y: -1, z: 0 };
 const AHEAD = { x: 0, y: 0, z: 1 };
 const ZERO: IAutoMovieDirectionHeld = { type: "held", value: 0 };
+
+/** A saluting hand has its slant within ten degrees. */
+const TEN = { type: "bounded", least: -10, most: 10 } as const;
+const SLANTED = { turnX: TEN, turnY: TEN, turnZ: TEN };
 const HEAD_LEVEL: playRows.IShown = { "head.flexion": 0, "head.abduction": 0, "head.twist": 0 };
