@@ -65,7 +65,7 @@ export function placeContact(
         reason: `The end of ${name} is half a turn away from its ground at ${middle} s, so its turn about the stated axis has no single value. The shortest turn between both is read.`,
         fix: "Hold the turn at a value.",
       });
-    return [position.x, position.y, position.z, ...(turns ?? readTurns(rotation, [false, false, false])!)];
+    return [position.x, position.y, position.z, ...(turns ?? readTurns(rotation, [false, false, false]) ?? [0, 0, 0])];
   };
   const present = (): AutoMovieKinematicsContactPlacing.IPlace => {
     const [a, b] = [0, 1].map((side) => takeStaged(placeSide(props, frames[side]!, middle), findings));

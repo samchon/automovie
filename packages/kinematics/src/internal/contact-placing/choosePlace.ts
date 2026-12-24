@@ -106,7 +106,7 @@ export function choosePlace(
       reason: `No place within the border and the stated directions of ${name} is as far from the chain's first joint as it is long when it is bent the most. The nearest place on the ground is taken.`,
       fix: "Let the carrier pass farther away, or state a wider ground.",
     });
-    return find("origin", limits) ?? find("origin", [])!;
+    return find("origin", limits) ?? find("origin", []) ?? { ...wanted, moved: 0, by: null };
   }
   const longest: number = spots.reduce(
     (most, { x, z, height }) => Math.max(most, Math.sqrt((near.x - x) ** 2 + (near.z - z) ** 2 + height ** 2)), 0,
