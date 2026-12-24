@@ -1,3 +1,5 @@
+import { AutoMovieGeometryGravity as Gravity } from "@automovie/geometry";
+
 import { HELD } from "./HELD";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseState } from "./ILooseState";
@@ -65,7 +67,7 @@ export function createState(
     loosed: new Set(),
     step: 0,
     jumped: false,
-    give: (SINKS * distance) / (mass * FALL),
+    give: (SINKS * distance) / (mass * Gravity.STANDARD),
     marks: new Uint8Array(slots),
     anchors: new Float64Array(3 * slots),
     sunk: new Float64Array(slots),
@@ -77,6 +79,3 @@ export function createState(
     since: second,
   };
 }
-
-/** Fall of a body on the ground, metres per second squared. It sets a size and no weight. */
-const FALL: number = 9.80665;

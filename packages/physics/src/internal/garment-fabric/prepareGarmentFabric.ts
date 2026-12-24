@@ -1,4 +1,7 @@
-import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryGravity as Gravity,
+  AutoMovieGeometryResultOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGarmentFabric,
   IAutoMovieGarmentPattern,
@@ -208,7 +211,7 @@ export function prepareGarmentFabric(
   // stays straight across its width, so its hinges bear all of its bending.
   const stiff = ({ stretching, folding }: IFabricElement): number =>
     Math.cbrt(
-      fabric.bending * folding / (fabric.density * stretching * 9.80665),
+      fabric.bending * folding / (fabric.density * stretching * Gravity.STANDARD),
     );
   for (const [i, stencil] of stencils.entries()) {
     if (!boundary[i]) continue;

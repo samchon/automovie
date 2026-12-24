@@ -1,3 +1,4 @@
+import { AutoMovieGeometryGravity as Gravity } from "@automovie/geometry";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieGarmentCut,
@@ -259,7 +260,7 @@ export function wearGarment(
       contacts,
       masses,
       held: new Set(),
-      weight: 9.80665,
+      weight: Gravity.STANDARD,
       activation: GARMENT_ACTIVATION,
       offset: Math.max(clearance, fabric.thickness, ...under.map((one) => one.clearance)) + margin,
       acceleration: 0,

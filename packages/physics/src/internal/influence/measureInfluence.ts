@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryGravity as Gravity,
+  AutoMovieGeometryMath as Math3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedCurve,
@@ -98,7 +101,7 @@ export function measureInfluence(
   for (const { body, source, reads, edges, law } of influences) {
     const { body: number, links } = bodies[body];
     const { inside, parts, entry } = law;
-    const limit: number = tolerance * massOf(body) * WEIGHT;
+    const limit: number = tolerance * massOf(body) * Gravity.STANDARD;
     const lever: number = readLever(bodies[body], laws[source]);
     const own: AutoMoviePhysicsInfluencePreparing.ILaw = laws[source];
     // A body without any extent is turned by a stated moment alone, whose own size counts then.
@@ -273,9 +276,6 @@ export function measureInfluence(
 }
 
 const PRODUCER: string = "AutoMoviePhysicsInfluenceMeasuring.measure";
-
-/** The acceleration by which a share of the weight is counted, metres per second squared. */
-const WEIGHT: number = 9.80665;
 
 /**
  * Read how far from the origin of a link something acts at most: at its solids, at its centre
