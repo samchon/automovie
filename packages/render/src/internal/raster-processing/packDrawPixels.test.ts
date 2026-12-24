@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { encodeDrawPixels } from "./encodeDrawPixels";
+import { packDrawPixels } from "./packDrawPixels";
 
-describe("draw pixel encoding", () => {
+describe("packDrawPixels", () => {
   test("flips native rows and writes straight RGBA", () => {
     const native: Uint8Array = new Uint8Array([
       1, 2, 3, 255, 7, 8, 9, 0,
@@ -12,7 +12,7 @@ describe("draw pixel encoding", () => {
       4, 5, 6, 255, 48, 128, 255, 64,
       1, 2, 3, 255, 0, 0, 0, 0,
     ];
-    assert.equal(encodeDrawPixels(native, 2, 2, 1), btoa(String.fromCharCode(...straight)));
+    assert.deepEqual([...packDrawPixels(native, 2, 2, 1)], straight);
   });
 
   test("averages opaque and partly covered sample blocks", () => {
@@ -27,10 +27,7 @@ describe("draw pixel encoding", () => {
       ],
     ];
     for (const [samples, pixel] of sizes)
-      assert.equal(
-        encodeDrawPixels(new Uint8Array(samples), 2, 2, 2),
-        btoa(String.fromCharCode(...pixel)),
-      );
+      assert.deepEqual([...packDrawPixels(new Uint8Array(samples), 2, 2, 2)], pixel);
   });
 
   test("reduces mixed blocks in raster order and clamps unpremultiplied color", () => {
@@ -41,10 +38,7 @@ describe("draw pixel encoding", () => {
       0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     ]);
     const pixels: readonly number[] = [44, 51, 128, 32, 255, 0, 128, 1, 0, 0, 0, 0, 5, 10, 16, 255];
-    assert.equal(
-      encodeDrawPixels(samples, 4, 4, 2),
-      btoa(String.fromCharCode(...pixels)),
-    );
+    assert.deepEqual([...packDrawPixels(samples, 4, 4, 2)], pixels);
   });
 
   test("keeps a block of one byte as it is and halves the light of a half covered block", () => {
@@ -55,7 +49,7 @@ describe("draw pixel encoding", () => {
         samples.set([byte, byte, byte, 255], at);
       }
       assert.deepEqual(
-        [...Buffer.from(encodeDrawPixels(samples, 256 * factor, factor, factor), "base64")],
+        [...packDrawPixels(samples, 256 * factor, factor, factor)],
         Array.from({ length: 256 }, (_: unknown, byte: number): number[] => [byte, byte, byte, 255]).flat(),
       );
     }
@@ -63,13 +57,13 @@ describe("draw pixel encoding", () => {
     const half: Uint8Array = new Uint8Array(16).fill(255);
     half.set([0, 0, 0], 0);
     half.set([0, 0, 0], 8);
-    assert.deepEqual([...Buffer.from(encodeDrawPixels(half, 2, 2, 2), "base64")], [188, 188, 188, 255]);
+    assert.deepEqual([...packDrawPixels(half, 2, 2, 2)], [188, 188, 188, 255]);
   });
 
   test("refuses short RGBA data and indivisible sample dimensions", () => {
-    assert.throws(() => encodeDrawPixels(new Uint8Array(3), 1, 1, 1), /needs 4/u);
+    assert.throws(() => packDrawPixels(new Uint8Array(3), 1, 1, 1), /needs 4/u);
     assert.throws(
-      () => encodeDrawPixels(new Uint8Array(12), 3, 1, 2),
+      () => packDrawPixels(new Uint8Array(12), 3, 1, 2),
       /factor 2 does not divide/u,
     );
   });
