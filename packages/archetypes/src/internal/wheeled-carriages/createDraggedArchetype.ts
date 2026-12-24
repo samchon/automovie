@@ -7,10 +7,17 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDragged } from "../../models/vehicles/land/AutoMovieArchetypeDragged";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { withReference } from "../authored-measures/withReference";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import { CART_COLORS } from "./CART_COLORS";
+import { DRAGGED_CONSTRAINTS } from "./DRAGGED_CONSTRAINTS";
+import { DRAGGED_REFERENCE } from "./DRAGGED_REFERENCE";
 import { DRAGGED_UNITS } from "./DRAGGED_UNITS";
 
 type Dimension = AutoMovieArchetypeDragged.Dimension;
@@ -41,16 +48,22 @@ const SIDES = [
   { side: "right", sign: -1, edge: "min" },
 ] as const;
 
-const LENGTH = { dimension: "length" } as const;
-const WIDTH = { dimension: "width" } as const;
-const HEIGHT = { dimension: "height" } as const;
-const BED_LENGTH = { dimension: "bedLength" } as const;
+const LENGTH = quantity<Dimension>("length");
+const WIDTH = quantity<Dimension>("width");
+const HEIGHT = quantity<Dimension>("height");
+const BED_LENGTH = quantity<Dimension>("bedLength");
 
-/** Authored thickness of a harrow's frame, metres. */
-const FRAME: number = 0.06;
+const IRON = { color: CART_COLORS.metal, density: MATERIAL_DENSITIES.wroughtIron } as const;
+const WOOD = { color: CART_COLORS.wood, density: MATERIAL_DENSITIES.oak } as const;
 
-/** Authored section of a sledge's runners and thickness of its bed, metres. */
-const SLEDGE = { runner: { width: 0.06, height: 0.08 }, bed: 0.05 } as const;
+/** Authored side of a plough's square standard, metres. */
+const STANDARD: number = 0.05;
+
+/** Authored thickness of a mouldboard and how far behind the share it stands, metres. */
+const MOULDBOARD = { sheet: 0.03, behind: 0.05 } as const;
+
+/** Authored length of the hand's place at a handle's end, metres. */
+const GRIP: number = 0.12;
 
 /** A plough, a harrow, a chained log or a sledge on runners. */
 export function createDraggedArchetype(
@@ -59,39 +72,34 @@ export function createDraggedArchetype(
   AutoMovieArchetypeDragged.Affordance,
   Dimension
 > {
-  const { id, kind, location, ...fixed } = params;
+  const { id, kind, location } = params;
   const span = {
     required: true, minimum: 0, maximum: null, open: "minimum",
     unit: "m", source: "Measured implement dimension.",
   } as const;
-  const form: IForm = FORMS[kind];
+  const form: IForm = declareForm(params);
   return {
     type: "model", id: id ?? "dragged", location,
     name: kind,
-    draw: {
+    draw: withReference<Dimension>({
       family: "dragged",
       units: DRAGGED_UNITS,
-      fixed,
+      fixed: params,
       limits: {
         length: span,
-        width: kind === "sledge" ? {
-          required: true, minimum: 2 * SLEDGE.runner.width, maximum: null, unit: "m",
-          source: "Two runners fit under the bed.",
-        } : span,
+        width: span,
         mass: { ...span, unit: "kg", source: "Measured implement mass." },
       },
+      constraints: DRAGGED_CONSTRAINTS[kind],
       choices: { kind: { value: kind, options: {
         plough: { limits: { height: span, handleSpread: span, handleHeight: span } },
-        harrow: { limits: { height: { ...span, minimum: FRAME / 2 } } },
+        harrow: { limits: { height: span } },
         log: {},
         sledge: {
-          limits: {
-            height: { ...span, minimum: SLEDGE.runner.height + SLEDGE.bed },
-            bedLength: { ...span, maximum: "length" },
-          },
+          limits: { height: span, bedLength: { ...span, maximum: "length" } },
         },
       } } },
-    },
+    }, DRAGGED_REFERENCE[kind]),
     parts: form.parts,
     repeats: form.repeats,
     connections: form.connections,
@@ -106,34 +114,62 @@ export function createDraggedArchetype(
   };
 }
 
-const PLOUGH: IForm = (() => {
+function declareForm(params: AutoMovieArchetypeDragged.IParams): IForm {
+  switch (params.kind) {
+    case "plough":
+      return declarePlough();
+    case "harrow":
+      return declareHarrow(params.tines ?? { bars: 5, each: 4 });
+    case "log":
+      return declareLog();
+    case "sledge":
+      return declareSledge();
+  }
+}
+
+/**
+ * An iron share on the furrow's bottom under a standard, with the mouldboard on
+ * its right edge, and a wooden beam and two handles from the standard's top.
+ */
+function declarePlough(): IForm {
+  const rise = quantity<Dimension>("beamRise");
+  const shareLength = quantity<Dimension>("shareLength");
+  const shareDepth = quantity<Dimension>("shareDepth");
+  const handle = quantity<Dimension>("handleDiameter");
   const grip = (sign: number) => ({
-    x: scaled(sign / 2, { dimension: "handleSpread" }),
-    y: { dimension: "handleHeight" } as const,
+    x: scaled(sign / 2, quantity<Dimension>("handleSpread")),
+    y: quantity<Dimension>("handleHeight"),
     z: scaled(-0.5, LENGTH),
   });
-  // The share, its standard and mouldboard, and where the beam and handles meet
-  // them are authored; the author states the spans.
   const { parts, connections } = declareBoxes<Dimension>([
     {
       id: "share",
-      size: [WIDTH, 0.05, 0.35],
+      size: [WIDTH, shareDepth, shareLength],
       on: { part: null },
       by: { y: "min" },
+      ...IRON,
     },
     {
       id: "standard",
-      size: [0.05, 0.25, 0.05],
+      size: [STANDARD, difference(rise, shareDepth), STANDARD],
       on: { part: "share", align: { y: "max" } },
       by: { y: "min" },
+      ...IRON,
     },
     {
       id: "mouldboard",
-      size: [0.03, 0.25, 0.4],
+      size: [
+        MOULDBOARD.sheet,
+        quantity("mouldboardHeight"),
+        quantity("mouldboardLength"),
+      ],
       on: {
-        part: null,
-        offset: { x: scaled(-0.5, WIDTH), y: 0.175, z: -0.05 },
+        part: "share",
+        align: { x: "min", y: "max" },
+        offset: { z: -MOULDBOARD.behind },
       },
+      by: { y: "min" },
+      ...IRON,
     },
   ]);
   return {
@@ -144,15 +180,17 @@ const PLOUGH: IForm = (() => {
       ...declareBars<Dimension>([
         {
           id: "beam",
-          radius: 0.04,
+          radius: scaled(0.5, quantity("beamDiameter")),
           from: { part: null, offset: { y: HEIGHT, z: scaled(0.5, LENGTH) } },
-          to: { part: null, offset: { y: 0.3 } },
+          to: { part: null, offset: { y: rise } },
+          ...WOOD,
         },
         ...SIDES.map(({ side, sign }) => ({
           id: `handle-${side}`,
-          radius: 0.02,
-          from: { part: null, offset: { x: sign * 0.025, y: 0.3 } },
+          radius: scaled<Dimension>(0.5, handle),
+          from: { part: null, offset: { x: (sign * STANDARD) / 2, y: rise } },
           to: { part: null, offset: grip(sign) },
+          ...WOOD,
         })),
       ]),
     ],
@@ -164,8 +202,8 @@ const PLOUGH: IForm = (() => {
           symmetry: "round",
           at: { part: null, offset: grip(sign) },
           grip: "power",
-          aperture: 0.04,
-          length: 0.12,
+          aperture: handle,
+          length: GRIP,
         }),
       ),
       {
@@ -173,28 +211,47 @@ const PLOUGH: IForm = (() => {
         kind: "surface",
         at: { part: "share", align: { y: "min" } },
         width: WIDTH,
-        depth: 0.35,
+        depth: shareLength,
       },
     ],
   };
-})();
+}
 
-const HARROW: IForm = (() => {
+/**
+ * A frame of bars along the harrow between one across its front and one across
+ * its rear, with iron tines through each bar down to the ground.
+ */
+function declareHarrow(tines: AutoMovieArchetypeDragged.ITines): IForm {
+  const barWidth = quantity<Dimension>("barWidth");
+  const barHeight = quantity<Dimension>("barHeight");
   const { parts, connections } = declareBoxes<Dimension>([
+    ...(["max", "min"] as const).map((end) => ({
+      id: end === "max" ? "frame-front" : "frame-rear",
+      size: [WIDTH, barHeight, barWidth] as const,
+      on: {
+        part: null,
+        offset: { y: HEIGHT, z: scaled<Dimension>(end === "max" ? 0.5 : -0.5, LENGTH) },
+      },
+      by: { z: end },
+      ...WOOD,
+    })),
     {
-      id: "frame",
-      size: [WIDTH, FRAME, LENGTH],
+      id: "frame-bar",
+      size: [barWidth, barHeight, difference(LENGTH, scaled(2, barWidth))],
       on: { part: null, offset: { y: HEIGHT } },
+      ...WOOD,
     },
   ]);
-  // Five files of four tines, each tine in the middle of its share of the frame.
-  const rows = [0, 1, 2, 3].map((index) => ({
+  const top = sum(HEIGHT, scaled(0.5, barHeight));
+  // Each tine in the middle of its share of the bar.
+  const rows = Array.from({ length: tines.each }, (_, index) => ({
     id: `tine-${index}`,
     spread: {
       index,
-      count: 4,
+      count: tines.each,
       course: {
-        type: "line", along: "z", align: "center", length: LENGTH, space: "around",
+        type: "line", along: "z", align: "center",
+        length: difference(LENGTH, scaled(2, barWidth)), space: "around",
       },
     } as const,
   }));
@@ -206,25 +263,27 @@ const HARROW: IForm = (() => {
       ...declareBars<Dimension>(
         rows.map(({ id, spread }) => ({
           id,
-          radius: 0.012,
-          from: { part: null, spread, offset: { y: HEIGHT } },
+          radius: scaled<Dimension>(0.5, quantity<Dimension>("tineDiameter")),
+          from: { part: null, spread, offset: { y: top } },
           to: { part: null, spread },
+          ...IRON,
         })),
       ),
     ],
     repeats: [
       {
-        parts: rows.map(({ id }) => id),
+        parts: ["frame-bar", ...rows.map(({ id }) => id)],
         course: {
           type: "line", along: "x", align: "center", length: WIDTH, space: "around",
         },
-        count: 5,
+        count: tines.bars,
       },
     ],
   };
-})();
+}
 
-const LOG: IForm = (() => {
+/** A felled trunk as a round bar. */
+function declareLog(): IForm {
   const radius = scaled(0.5, WIDTH);
   return {
     hitch: radius,
@@ -235,38 +294,45 @@ const LOG: IForm = (() => {
         radius,
         from: { part: null, offset: { y: radius, z: scaled(-0.5, LENGTH) } },
         to: { part: null, offset: { y: radius, z: scaled(0.5, LENGTH) } },
+        ...WOOD,
       },
     ]),
   };
-})();
+}
 
-const SLEDGE_FORM: IForm = (() => {
-  const { runner } = SLEDGE;
+/** A bed on two supports over the runners. */
+function declareSledge(): IForm {
+  const runnerWidth = quantity<Dimension>("runnerWidth");
+  const runnerHeight = quantity<Dimension>("runnerHeight");
+  const bed = quantity<Dimension>("bedThickness");
   // The supports fill what the runners and the bed leave of the height.
-  const support = difference(HEIGHT, runner.height + SLEDGE.bed);
+  const support = difference(HEIGHT, sum(runnerHeight, bed));
   return {
     hitch: HEIGHT,
     ...declareBoxes<Dimension>([
       {
         id: "bed",
-        size: [WIDTH, SLEDGE.bed, BED_LENGTH],
+        size: [WIDTH, bed, BED_LENGTH],
         on: { part: null, offset: { y: HEIGHT } },
         by: { y: "max" },
+        ...WOOD,
       },
       ...SIDES.map(({ side, sign, edge }) => ({
         id: `support-${side}`,
-        size: [runner.width, support, BED_LENGTH] as const,
+        size: [runnerWidth, support, BED_LENGTH] as const,
         on: {
           part: null,
-          offset: { x: scaled(sign / 2, WIDTH), y: runner.height },
+          offset: { x: scaled<Dimension>(sign / 2, WIDTH), y: runnerHeight },
         },
         by: { x: edge, y: "min" as const },
+        ...WOOD,
       })),
       ...SIDES.map(({ side, sign, edge }) => ({
         id: `runner-${side}`,
-        size: [runner.width, runner.height, LENGTH] as const,
-        on: { part: null, offset: { x: scaled(sign / 2, WIDTH) } },
+        size: [runnerWidth, runnerHeight, LENGTH] as const,
+        on: { part: null, offset: { x: scaled<Dimension>(sign / 2, WIDTH) } },
         by: { x: edge, y: "min" as const },
+        ...WOOD,
       })),
     ]),
     sites: [
@@ -279,11 +345,4 @@ const SLEDGE_FORM: IForm = (() => {
       },
     ],
   };
-})();
-
-const FORMS: Readonly<Record<AutoMovieArchetypeDragged.Kind, IForm>> = {
-  plough: PLOUGH,
-  harrow: HARROW,
-  log: LOG,
-  sledge: SLEDGE_FORM,
-};
+}

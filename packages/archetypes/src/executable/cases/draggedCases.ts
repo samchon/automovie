@@ -118,6 +118,48 @@ export const draggedCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "dragged-sledge-of-stout-runners": {
+    create: () =>
+      AutoMovieArchetypeDragged.create({ location: { file: "src/executable/cases/draggedCases.ts", line: 123, column: 7 },
+        kind: "sledge", bedLength: 1.8, mass: 80, length: 2, width: 0.8, height: 0.3,
+        runnerWidth: 0.12, runnerHeight: 0.15,
+      }),
+    promises: [
+      {
+        name: "the runners leave the rest of the width between them",
+        read: { type: "gap", from: ["runner-left"], to: ["runner-right"] },
+        equals: 0.56,
+        within: 1e-6,
+      },
+    ],
+  },
+  "dragged-sledge-lower-than-its-runners": {
+    create: () =>
+      AutoMovieArchetypeDragged.create({ location: { file: "src/executable/cases/draggedCases.ts", line: 138, column: 7 },
+        kind: "sledge", bedLength: 1.8, mass: 80, length: 2, width: 0.8, height: 0.1,
+      }),
+    refused: "The bed stands over the runners.",
+  },
+  "dragged-harrow": {
+    create: () =>
+      AutoMovieArchetypeDragged.create({ location: { file: "src/executable/cases/draggedCases.ts", line: 145, column: 7 },
+        kind: "harrow", mass: 50, length: 1.5, height: 0.2, width: 1.2, tines: { bars: 3, each: 6 },
+      }),
+    promises: [
+      {
+        name: "its last tine in its last bar reaches the ground",
+        read: { type: "extent", parts: ["tine-5-2"], along: "y", end: "min" },
+        equals: 0,
+        within: 1e-6,
+      },
+      {
+        name: "its bars leave the ground open between them",
+        read: { type: "gap", from: ["frame-bar-0"], to: ["frame-bar-1"] },
+        equals: 0.34,
+        within: 1e-6,
+      },
+    ],
+  },
   "dragged-harrow-of-no-width": {
     create: () =>
       AutoMovieArchetypeDragged.create({ location: { file: "src/executable/cases/draggedCases.ts", line: 123, column: 7 },  kind: "harrow", mass: 50, length: 1.5, height: 0.15, width: 0 }),

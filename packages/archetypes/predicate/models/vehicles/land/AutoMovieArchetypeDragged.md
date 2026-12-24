@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Plough, harrow, log and sledge are each one rigid body with a hitch hook at the front. The plough also offers two handles and the sledge a bed. Soil resistance and draught force are not modelled.
+Plough, harrow, log and sledge are each one rigid body with a hitch hook at the front. The plough also offers two handles and its share's point, and the sledge a bed. Soil resistance and draught force are left to the compiler.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-All sizes and the mass come from the author, and no seed draws any. The harrow declares one tine and repeats it in five files of four instead of listing twenty.
+Spans and mass come from the author, and the parts' sections are dimensions with authored references. The harrow declares one bar with its tines and repeats it, and its author states how many bars and tines there are.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Cases build a plough, a log and a sledge at stated sizes and refuse a harrow without width.
+Cases measure the plough's hitch and handles, the log's hook, the sledge's bed and runners, and a harrow of three bars whose last tine reaches the ground. A harrow without width and a bed lower than its runners are refused for their own reasons.
 
-- satisfied: false
+- satisfied: true
