@@ -10,6 +10,7 @@ import type { ICordCurve } from "./ICordCurve";
 import type { ICordFrame } from "./ICordFrame";
 import type { ISoftPropCordSurface } from "./ISoftPropCordSurface";
 import type { ISoftPropCordTopology } from "./ISoftPropCordTopology";
+import { countCordSides } from "./countCordSides";
 import { findSoftPropCordFault } from "./findSoftPropCordFault";
 import { frameCord } from "./frameCord";
 import { measureCordError } from "./measureCordError";
@@ -80,10 +81,7 @@ export function softPropCordSurface(
     error,
   );
   const frames: readonly ICordFrame[] = frameCord(curve);
-  const sides: number =
-    widest <= error
-      ? 3
-      : Math.max(3, Math.ceil(Math.PI / Math.acos(1 - error / widest)));
+  const sides: number = countCordSides(widest, error);
   const vertices: number[] = [];
   const normals: number[] = [];
   const uvs: number[] = [];

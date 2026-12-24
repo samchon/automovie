@@ -1,5 +1,7 @@
 import * as THREE from "three";
 
+import { countCordSides } from "../soft-surface/countCordSides";
+import { measureCordError } from "../soft-surface/measureCordError";
 import type { ILooseSurface } from "./ILooseSurface";
 import { cordChains } from "./cordChains";
 
@@ -129,8 +131,11 @@ export function looseCord(
           normal.toArray(normals, 3 * vertex);
           ++vertex;
         }
-        const ring = (i: number, side: number): THREE.Vector3 =>
-          sides[i]!.clone().applyAxisAngle(tangents[i]!, (2 * Math.PI * side) / AROUND + (turn * i) / (at.length - 1));
+        const binormals: readonly THREE.Vector3[] = sides.map((side, i): THREE.Vector3 => tangents[i]!.clone().cross(side));
+        const ring = (i: number, side: number): THREE.Vector3 => {
+          const angle: number = (2 * Math.PI * side) / AROUND + (turn * i) / (at.length - 1);
+          return sides[i]!.clone().multiplyScalar(Math.cos(angle)).addScaledVector(binormals[i]!, Math.sin(angle));
+        };
         for (const { i, angle } of rows[number]!)
           for (let side: number = 0; side <= AROUND; ++side) {
             // The last ring of a closed cord is the first one, without the rounding of the turn.
@@ -164,8 +169,8 @@ interface IRow {
   readonly angle: number;
 }
 
-/** Sides of the tube. Its silhouette misses the circle by a thirtieth of the radius. */
-const AROUND: number = 12;
+/** Sides of the tube, by the rule of every cord that is drawn without a view. */
+const AROUND: number = countCordSides(1, measureCordError([], 1, undefined));
 
 /** Some unit vector square to a direction, x for a direction without a length. */
 function squareTo({ x, y, z }: THREE.Vector3): THREE.Vector3 {

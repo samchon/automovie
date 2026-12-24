@@ -41,6 +41,9 @@ function volumeOf({ place, points, triangles }: ILooseSurface, at: readonly numb
 /** Two triangles over the unit square in the plane of x and y. */
 const SQUARE: readonly number[] = [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0];
 
+/** Area of the section of a cord of 32 sides for each square of its radius. */
+const SECTION: number = 16 * Math.sin(Math.PI / 16);
+
 describe("surfaces of loose matter", (): void => {
   test("draws a sheet as a closed shell of its thickness, also where it is cut apart", (): void => {
     assert.ok(Math.abs(volumeOf(looseSheet([0, 1, 2, 0, 2, 3], 0.1, 4), SQUARE) - 0.1) < 1e-6);
@@ -60,7 +63,7 @@ describe("surfaces of loose matter", (): void => {
   });
 
   test("draws an open cord with two ends and a closed one with none", (): void => {
-    const area: number = 6 * Math.sin(Math.PI / 6) * 0.01;
+    const area: number = SECTION * 0.01;
     assert.ok(Math.abs(volumeOf(looseCord([0, 1, 1, 2], (): number => 0.1, [0, 0, 0, 0, 1, 0, 0, 2, 0]), [0, 0, 0, 0, 1, 0, 0, 2, 0]) - 2 * area) < 1e-6);
     // Half a ball on each end adds almost a whole one, which its flat sides fall short of.
     const line: readonly number[] = [0, 0, 0, 0, 1, 0, 0, 2, 0];
@@ -76,8 +79,7 @@ describe("surfaces of loose matter", (): void => {
   test("draws a cord of changing radius as cones, whose normals stand square to their sides", (): void => {
     const places: readonly number[] = [0, 0, 0, 0, 1, 0, 0, 2, 0];
     const surface: ILooseSurface = looseCord([0, 1, 1, 2], (point): number => 0.3 - 0.1 * point, places);
-    // A frustum over a polygon of twelve sides, whose area is 3 for each square of the radius.
-    const volume: number = [[0.3, 0.2], [0.2, 0.1]].reduce((sum, [a, b]): number => sum + (a! * a! + a! * b! + b! * b!), 0);
+    const volume: number = [[0.3, 0.2], [0.2, 0.1]].reduce((sum, [a, b]): number => sum + (SECTION / 3) * (a! * a! + a! * b! + b! * b!), 0);
     assert.ok(Math.abs(volumeOf(surface, places) - volume) < 1e-6);
     const normals: Float32Array = new Float32Array(3 * surface.points.length);
     surface.place(Float32Array.from(places), new Float32Array(normals.length), normals);
