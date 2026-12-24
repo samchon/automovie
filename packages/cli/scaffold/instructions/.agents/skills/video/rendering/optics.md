@@ -4,7 +4,7 @@
 
 <!-- @reference `IAutoMovieFilmOptics` and `AutoMovieToneMapping` in `@automovie/interface` own the response inputs and limits. -->
 
-Set exposure, white balance and tone curve in the film's `optics` by the metering rule in [project context](../../production/project-context.md#what-to-record). Film shading requires optics. Add glare and ASC CDL grade when the look requires them. Fit the glare's kernels to the lens's measured point-spread function, or adopt `AutoMovieGeometryFilmGlareKernels` from `@automovie/geometry` as a starting look. The metering leaves out effects such as sky images and occlusion, so judge exposure in beauty.
+Set exposure, white balance and tone curve in the film's `optics` by the metering rule in [project context](../../production/project-context.md#what-to-record). Film shading requires optics. Add glare and ASC CDL grade when the look requires them. Fit the glare's kernels to the lens's measured point-spread function, or choose them for the look, with a `streak` for the ray of a star or the level flare of an anamorphic lens. The metering leaves out effects such as sky images and occlusion, so judge exposure in beauty.
 
 ## Focus and motion blur
 
