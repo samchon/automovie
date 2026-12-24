@@ -166,3 +166,31 @@ it("ends the cross seam on the joined side when a trace step lands between separ
   if (!result.success) assert.fail(JSON.stringify(result.errors));
   assert.ok(result.value.measures.crossSeam > result.value.measures.crossSeamFront);
 });
+
+/** The figure with every height moved. */
+function moved(height: (y: number) => number, scale: number = 1): IAutoMovieGarmentWearer {
+  return {
+    ...FIGURE,
+    positions: Array.from(FIGURE.positions, (value, i) => scale * (i % 3 === 1 ? height(value) : value)),
+    joints: Object.fromEntries(Object.entries(FIGURE.joints as Record<string, IAutoMovieVector3>).map(([name, { x, y, z }]): [string, IAutoMovieVector3] =>
+      [name, { x: scale * x, y: scale * height(y), z: scale * z }])),
+  };
+}
+
+it("measures one trunk alike on short and on long legs", () => {
+  const [short, long] = [0.7, 1].map((leg) => {
+    const result = measureGarmentWearer(moved((y) => y < 0.8 ? y * leg / 0.8 : y - 0.8 + leg));
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    return result.value.measures;
+  });
+  for (const name of ["waist", "seat", "chest"] as const)
+    assert.ok(Math.abs(short![name] - long![name]) < 0.001, `${name}: ${short![name]} and ${long![name]}`);
+});
+
+it("finds a child's waist between its hip bone and its ribs", () => {
+  const scale: number = 1 / 1.8;
+  const result = measureGarmentWearer(moved((y) => y, scale));
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  // The narrowest row of the figure stands at 1.05 m of its 1.8 m.
+  assert.ok(Math.abs(result.value.waist.y - 1.05 * scale) < 0.003, `${result.value.waist.y}`);
+});

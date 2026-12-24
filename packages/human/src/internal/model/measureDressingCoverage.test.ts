@@ -17,9 +17,12 @@ const wearer: IAutoMovieModelProducts["wearer"] = {
     leftUpperArm: { x: 1, y: 1, z: 0 }, rightUpperArm: { x: -1, y: 1, z: 0 },
   },
 };
+const HIPS: IAutoMovieGarmentStretchSet.IBound["from"] = ["leftUpperLeg", "rightUpperLeg"];
 const part: IAutoMovieGarmentStretchSet.IPart = {
-  frame: { axis: "hips", unit: "hips", midline: "torso" },
-  bounds: [{ type: "above", height: { torso: 0 } }, { type: "within", width: 1 }],
+  bounds: [
+    { type: "beyond", from: HIPS, to: ["leftUpperArm", "rightUpperArm"], share: 0 },
+    { type: "before", from: HIPS, to: ["leftUpperLeg"], share: 1 },
+  ],
 };
 const coverage: IAutoMovieGarmentStretchSet.ICoverage = {
   standoff: { minimum: 0.25, maximum: 0.5 },
@@ -54,7 +57,7 @@ test("coverage follows neutral material bounds and measures area on the posed sk
   const contributors: [number, string][] = [];
   const result: IAutoMovieGarmentStretchFit.IReport = measureDressingCoverage(wearer, posed, [layer], [chart], {
     ...coverage, regions: [{ name: "half", by: ["panel"], parts: [{
-      ...part, bounds: [{ type: "within", width: 0.5 }],
+      bounds: [{ type: "before", from: HIPS, to: ["leftUpperLeg"], share: 0.5 }],
     }] }],
   }, undefined, (triangle: number, name: string): void => { contributors.push([triangle, name]); });
   assert.ok(result.success);

@@ -12,51 +12,36 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieHumanGarmentWearer as Wearer } from "../../generation/body/measurement/AutoMovieHumanGarmentWearer";
+import { HUMAN_LUMBAR_SHARE } from "../kinematics/skeleton-law/HUMAN_LUMBAR_SHARE";
 import type { IHumanSkinContour } from "./IHumanSkinContour";
+import type { IHumanSkinPlane } from "./IHumanSkinPlane";
+import type { IHumanSkinTape } from "./IHumanSkinTape";
+import { findHumanSkinTape } from "./findHumanSkinTape";
 import { prepareHumanSkinContours } from "./prepareHumanSkinContours";
 import { refuseGarmentWearer } from "./refuseGarmentWearer";
 
-/** A contour seen from a point of its plane, `x` to the left and `y` to the front. */
-interface ITape {
-  readonly contour: IHumanSkinContour;
-  readonly flat: readonly IAutoMovieVector2[];
-  readonly girth: number;
-}
-
-/** Axes of a cutting plane: to the left and to the front in it, and its normal. */
-interface IPlane {
-  readonly left: IAutoMovieVector3;
-  readonly front: IAutoMovieVector3;
-  readonly up: IAutoMovieVector3;
-}
-
 /** The prepared skin looks along `+X` with its right at `+Z`. */
-const LEVEL: IPlane = {
+const LEVEL: IHumanSkinPlane = {
   left: { x: 0, y: 0, z: -1 },
   front: { x: 1, y: 0, z: 0 },
   up: { x: 0, y: 1, z: 0 },
 };
 
 /**
- * clad-body's steps of a sweep, of a trace and of the shoulder arc, its two bands,
- * metres, and its levels of the lowest hip, the hip bone, the lowest rib and the
- * top of the bust in shares of the body height (`_slicer.py` `REGIONS` and
- * `WAIST_HEIGHT_PCT`).
+ * clad-body's steps of a sweep, of a trace and of the shoulder arc, and half the
+ * breadth of its tape, which is the same tape for every person, metres. The radius
+ * around the ray at the shoulder is a share of the distance between both shoulder
+ * joints: clad-body's 15 mm on an adult.
  */
 const CLAD = {
   sweep: 0.002,
   trace: 0.005,
   arc: 30,
   tape: 0.025,
-  acromion: 0.015,
-  hip: 0.46,
-  hipBone: 0.54,
-  ribs: 0.68,
-  bust: 0.76,
+  acromion: 0.04,
 } as const;
 
 const hullOf = AutoMovieGeometryPlanarHull.prepareVertices("x", "y");
-const lengthOf = AutoMovieGeometryPlanarHull.prepareBoundaryLength("x", "y");
 
 /** A landmark the skin does not show. */
 class Missing extends Error {
@@ -77,8 +62,12 @@ class Missing extends Error {
  * (Apache-2.0), `clad_body/measure`: every girth is the hull of a plane cut
  * (`_slicer.py`), the crotch is the last level with two legs
  * (`measure_inseam`), and the functions named below. The waist, the chest and the
- * seat lie at the extremes FreeSewing describes, within clad-body's levels of the
- * bones that bound them.
+ * seat lie at the extremes FreeSewing describes, between the levels of the bones that
+ * bound them. The joints give these levels, so long legs or a child's shares do not
+ * move the waist. A person's measures are those of the neutral stance in any pose.
+ *
+ * The hip bone's crest stands midway between the pelvis and the first joint above it.
+ * The lowest rib stands where the lumbar spine ends.
  */
 export function measureGarmentWearer(
   wearer: IAutoMovieGarmentWearer,
@@ -125,7 +114,7 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
   const level = (
     y: number,
     ...axes: readonly ((y: number) => IAutoMovieVector3)[]
-  ): ITape[] => {
+  ): IHumanSkinTape[] => {
     const contours: IHumanSkinContour[] = cut({ x: 0, y, z: 0 }, LEVEL.up);
     return axes.map((axis) => nearest(contours, axis(y), LEVEL));
   };
@@ -186,35 +175,17 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
   };
   const girth = (y: number): number => level(y, trunk)[0]!.girth;
 
-  let floor: number = Infinity;
-  let crown: number = -Infinity;
-  for (let i: number = 1; i < wearer.positions.length; i += 3) {
-    floor = Math.min(floor, wearer.positions[i]!);
-    crown = Math.max(crown, wearer.positions[i]!);
-  }
-  const share = (part: number): number => floor + part * (crown - floor);
-  // "Around the fullest part of your bum" and "your chest at the fullest part", as
-  // `mhr.py` finds both on a skin that marks neither: the greatest girth of
-  // `REGIONS` "hip" above the legs and "bust" below the arms.
-  const seat: number = peak(
-    "seat",
-    Math.max(crotch, share(CLAD.hip)),
-    share(CLAD.hipBone),
-    girth,
-  );
+  const { y: pelvis } = joint("hips");
+  const crest: number = (pelvis + joint("spine").y) / 2;
+  const ribs: number = pelvis + HUMAN_LUMBAR_SHARE * (joint("neck").y - pelvis);
+  // "Around the fullest part of your bum", above the legs.
+  const seat: number = peak("seat", crotch, crest, girth);
   // "Around the narrowest part of your waist", between the hip bone and the ribs.
-  const waist: number = peak(
-    "waist",
-    share(CLAD.hipBone),
-    share(CLAD.ribs),
-    (y) => -girth(y),
-  );
-  const chest: number = peak(
-    "chest",
-    share(CLAD.ribs),
-    Math.min(armpit, share(CLAD.bust)),
-    girth,
-  );
+  const waist: number = peak("waist", crest, ribs, (y) => -girth(y));
+  // "Your chest at the fullest part" is the level of the bust points (ISO 8559-1).
+  // The girth itself can go on growing towards the arms.
+  const chest: number = peak("chest", ribs, armpit, (y) =>
+    trunk(y).x + Math.max(...level(y, trunk)[0]!.flat.map((point) => point.y)));
   // The top hip girth of ISO 8559-1 5.3.12, between the waist and the hip.
   const hips: number = (waist + seat) / 2;
   // `_circumferences.py` `measure_thigh`. No tape goes around one of two thighs that
@@ -240,7 +211,7 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
     level,
   );
   const seam = traceCrossSeam(trunk, level, waist, bridge);
-  const belt: ITape = level(waist, trunk)[0]!;
+  const belt: IHumanSkinTape = level(waist, trunk)[0]!;
   const middle = (axis: "x" | "y"): number => {
     const values: number[] = belt.flat.map((point) => point[axis]);
     return (Math.min(...values) + Math.max(...values)) / 2;
@@ -283,7 +254,7 @@ function measureShoulders(
   joint: (name: AutoMovieHumanoidBone) => IAutoMovieVector3,
   trunk: (y: number) => IAutoMovieVector3,
   cut: ReturnType<typeof prepareHumanSkinContours>,
-  level: (y: number, axis: (y: number) => IAutoMovieVector3) => ITape[],
+  level: (y: number, axis: (y: number) => IAutoMovieVector3) => IHumanSkinTape[],
 ): {
   readonly neck: number;
   readonly shoulder: number;
@@ -296,22 +267,25 @@ function measureShoulders(
   const up: IAutoMovieVector3 = V.normalize(V.subtract(head, base));
   const left: IAutoMovieVector3 =
     V.normalize(V.addScaled(LEVEL.left, up, -V.dot(LEVEL.left, up)));
-  const plane: IPlane = { up, left, front: V.cross(left, up) };
+  const plane: IHumanSkinPlane = { up, left, front: V.cross(left, up) };
   const middle: IAutoMovieVector3 = V.scale(V.add(base, head), 0.5);
   const neck: number = nearest(cut(middle, up), middle, plane).girth;
 
   // `_lengths.py` `c7_surface_point` and `find_side_neck_point`.
-  const collar: ITape = level(base.y, trunk)[0]!;
+  const collar: IHumanSkinTape = level(base.y, trunk)[0]!;
   const back: number = Math.min(...crossings(collar, 0));
   const lateral: number[] = collar.flat.map(({ x }) => x);
   const sides = [Math.max(...lateral), Math.min(...lateral)] as const;
 
+  const around: number = CLAD.acromion *
+    V.distance(joint("leftUpperArm"), joint("rightUpperArm"));
   const tips = (["left", "right"] as const).map((side) =>
     acromion(
       wearer,
       joint(`${side}UpperArm`),
       joint(`${side}LowerArm`),
       side === "left" ? 1 : -1,
+      around,
     ),
   );
   // `_lengths.py` `_shoulder_arc_polyline`, through the skin over the seventh cervical vertebra.
@@ -360,6 +334,7 @@ function acromion(
   ball: IAutoMovieVector3,
   elbow: IAutoMovieVector3,
   side: 1 | -1,
+  radius: number,
 ): IAutoMovieVector3 {
   const arm: IAutoMovieVector3 = V.normalize(V.subtract(elbow, ball));
   const out: IAutoMovieVector3 = V.scale(LEVEL.left, side);
@@ -371,7 +346,7 @@ function acromion(
     const point: IAutoMovieVector3 =
       { x: positions[i]!, y: positions[i + 1]!, z: positions[i + 2]! };
     const along: number = V.dot(V.subtract(point, ball), ray);
-    if (along > 0 && V.distance(point, V.addScaled(ball, ray, along)) < CLAD.acromion &&
+    if (along > 0 && V.distance(point, V.addScaled(ball, ray, along)) < radius &&
         (!best || point.y > best.y)) best = point;
   }
   if (!best)
@@ -392,7 +367,7 @@ function acromion(
  */
 function traceCrossSeam(
   trunk: (y: number) => IAutoMovieVector3,
-  level: (y: number, axis: (y: number) => IAutoMovieVector3) => ITape[],
+  level: (y: number, axis: (y: number) => IAutoMovieVector3) => IHumanSkinTape[],
   waist: number,
   bridge: number,
 ): { readonly front: number; readonly back: number } {
@@ -400,7 +375,7 @@ function traceCrossSeam(
   for (let y: number = waist; y > bridge; y -= CLAD.trace) levels.push(y);
   levels.push(bridge);
   const traces = levels.map((y) => {
-    const tape: ITape = level(y, trunk)[0]!;
+    const tape: IHumanSkinTape = level(y, trunk)[0]!;
     const base: number = trunk(y).x;
     return {
       y,
@@ -426,7 +401,7 @@ function traceCrossSeam(
 /** The way down both sides of the trunk as they show from the front, their mean, by the levels of the cross seam. */
 function traceSide(
   trunk: (y: number) => IAutoMovieVector3,
-  level: (y: number, axis: (y: number) => IAutoMovieVector3) => ITape[],
+  level: (y: number, axis: (y: number) => IAutoMovieVector3) => IHumanSkinTape[],
   from: number,
   to: number,
 ): number {
@@ -445,7 +420,7 @@ function traceSide(
 }
 
 /** How much of a taut tape lies behind an upright plane across the body. */
-function arcBehind({ flat }: ITape, front: number): number {
+function arcBehind({ flat }: IHumanSkinTape, front: number): number {
   const hull: IAutoMovieVector2[] = hullOf(flat);
   return hull.reduce((sum, a, i) => {
     const b: IAutoMovieVector2 = hull[(i + 1) % hull.length]!;
@@ -463,7 +438,7 @@ function arcBehind({ flat }: ITape, front: number): number {
 }
 
 /** Where a contour crosses the upright plane at a distance to the left, towards the front. */
-function crossings({ contour, flat }: ITape, left: number): number[] {
+function crossings({ contour, flat }: IHumanSkinTape, left: number): number[] {
   const found: number[] = contour.chords.flatMap(([i, j]) => {
     const a: IAutoMovieVector2 = flat[i]!;
     const b: IAutoMovieVector2 = flat[j]!;
@@ -476,45 +451,14 @@ function crossings({ contour, flat }: ITape, left: number): number[] {
   return found;
 }
 
-/**
- * The contour around a point, or else the one whose hull lies nearest, as clad-body's
- * `_perpendicular_limb_contour` picks it. A joint line runs inside its own limb. Skin
- * that touches in a fold leaves crumbs, whose centres can lie nearer than the limb's.
- */
+/** The tape around a point of a limb or the trunk. */
 function nearest(
-  contours: readonly IHumanSkinContour[],
-  point: IAutoMovieVector3,
-  plane: IPlane,
-): ITape {
-  let best: ITape | null = null;
-  let least: number = Infinity;
-  for (const contour of contours) {
-    const flat: IAutoMovieVector2[] = contour.points.map((one) => {
-      const delta: IAutoMovieVector3 = V.subtract(one, point);
-      return { x: V.dot(delta, plane.left), y: V.dot(delta, plane.front) };
-    });
-    const hull: IAutoMovieVector2[] = hullOf(flat);
-    const mean = (axis: "x" | "y"): number =>
-      hull.reduce((sum, one) => sum + one[axis], 0) / hull.length;
-    const turns: number[] = hull.map((a, i): number => {
-      const b: IAutoMovieVector2 = hull[(i + 1) % hull.length]!;
-      return a.x * b.y - a.y * b.x;
-    });
-    const around: boolean = turns.every((turn) => turn > 0) ||
-      turns.every((
-      turn,
-    ) => turn < 0);
-    // Contours that lie one in another are told apart by the outer one's girth.
-    const distance: number = around
-      ? -lengthOf(hull)
-      : Math.hypot(mean("x"), mean("y"));
-    if (distance >= least) continue;
-    least = distance;
-    best = { contour, flat, girth: lengthOf(hull) };
-  }
-  if (!best)
+  ...given: Parameters<typeof findHumanSkinTape>
+): IHumanSkinTape {
+  const found: IHumanSkinTape | null = findHumanSkinTape(...given);
+  if (!found)
     throw new Missing("section", "The skin has no section at this level.");
-  return best;
+  return found;
 }
 
 /** The point of an upward line of joints at a level, held straight past its ends. */

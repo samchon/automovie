@@ -49,11 +49,12 @@ export interface IAutoMovieGarmentWearer {
 
   /**
    * Proper rotations from the native neutral skin (+X front, +Y up,
-   * +Z right) to each current segment. When supplied, transverse sizing
-   * follows the segment even in a seated, tilted or recumbent pose.
-   * Without a segment frame, sizing uses the horizontal landmark span.
+   * +Z right) to each current segment, named by the joint it hangs from. A
+   * transverse cut follows the segment whose joint is nearest to its centre,
+   * even in a seated, tilted or recumbent pose. Without any, a cut is level and
+   * faces across the nearest pair of joints.
    */
-  readonly orientation?: Readonly<Record<"pelvis" | "thorax", IAutoMovieQuaternion>>;
+  readonly orientation?: Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieQuaternion>>>;
 
   /**
    * Restrict the pattern to a subset of the skin. A physical seam point

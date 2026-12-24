@@ -23,7 +23,6 @@ export function suppliedSection(
     accepted
       ? { ...wearer, accepts: (row: number): boolean => accepted.has(row) }
       : wearer,
-    name === "chest" ? "thorax" : "pelvis",
   );
   const result: ReturnType<typeof cut> = cut(center);
   if (result.success) return { success: true, value: result.value };

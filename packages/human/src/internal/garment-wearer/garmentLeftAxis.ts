@@ -1,4 +1,7 @@
-import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGarmentWearer,
   IAutoMovieGeometryError,
@@ -8,17 +11,26 @@ import type {
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
-/** Project the directed hip or shoulder span onto the level measurement plane. */
+/**
+ * The level direction to the wearer's left, across a pair of joints.
+ *
+ * @param center A place whose nearest pair counts. Without it the hips do.
+ */
 export function garmentLeftAxis(
   joints: IAutoMovieGarmentWearer["joints"],
-  segment: "pelvis" | "thorax" = "pelvis",
+  center?: IAutoMovieVector3,
 ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieGeometryError, null> {
-  const left = segment === "pelvis" ? joints.leftUpperLeg : joints.leftUpperArm;
-  const right = segment === "pelvis"
-    ? joints.rightUpperLeg
-    : joints.rightUpperArm;
-  if (!left && !right && !Object.keys(joints).length)
+  if (!Object.keys(joints).length)
     return { success: true, value: { x: 1, y: 0, z: 0 } };
+  let [left, right] = [joints.leftUpperLeg, joints.rightUpperLeg];
+  let name: string = "hip";
+  const { leftUpperArm, rightUpperArm } = joints;
+  if (
+    center && leftUpperArm && rightUpperArm &&
+    (!left || !right ||
+      apart(center, leftUpperArm, rightUpperArm) < apart(center, left, right))
+  )
+    [left, right, name] = [leftUpperArm, rightUpperArm, "shoulder"];
   if (left && right) {
     const x: number = left.x - right.x;
     const z: number = left.z - right.z;
@@ -41,6 +53,18 @@ export function garmentLeftAxis(
     path: "joints",
     value: { left, right },
     expected: "Two finite joint centres with distinct horizontal projections.",
-    fix: "Supply both " + (segment === "pelvis" ? "hip" : "shoulder") + " centres in the surface frame.",
+    fix: `Supply both ${name} centres in the surface frame.`,
   });
+}
+
+/** Distance from a point to the middle of two others. */
+function apart(
+  at: IAutoMovieVector3,
+  a: IAutoMovieVector3,
+  b: IAutoMovieVector3,
+): number {
+  return AutoMovieGeometryVector3.distance(
+    at,
+    AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.add(a, b), 0.5),
+  );
 }

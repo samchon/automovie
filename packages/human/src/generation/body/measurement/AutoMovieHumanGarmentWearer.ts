@@ -118,12 +118,11 @@ export namespace AutoMovieHumanGarmentWearer {
     return garmentWearer(skin);
   }
 
-  /** Cut one selected, closed torso loop transverse to the given segment. */
+  /** Cut one selected, closed loop across the segment whose joint is nearest to the centre. */
   export function section(
     wearer: IAutoMovieGarmentWearer,
     center: IAutoMovieVector3,
-    segment: "pelvis" | "thorax" = "pelvis",
   ): Result<IAutoMovieGarmentSection> {
-    return garmentWearerSection(wearer, segment)(center);
+    return garmentWearerSection(wearer)(center);
   }
 }

@@ -1,3 +1,4 @@
+import type { IAutoMovieGarmentWearer } from "../human/skin/IAutoMovieGarmentWearer";
 import type { IAutoMovieGarmentDeclaration } from "./IAutoMovieGarmentDeclaration";
 import type { IAutoMovieGarmentSupport } from "./IAutoMovieGarmentSupport";
 
@@ -61,35 +62,37 @@ export namespace IAutoMovieGarmentStretchSet {
 
   /** The skin within all of the bounds, on the neutral wearer. */
   export interface IPart {
-    readonly frame: IFrame;
-
     /** @minItems 1 */
-    readonly bounds: readonly Bound[];
+    readonly bounds: readonly IBound[];
   }
-
-  /** Where a part's sideways distances are measured. */
-  export interface IFrame {
-    /** Joints whose horizontal direction is sideways. */
-    readonly axis: "hips" | "shoulders";
-
-    /** Joints whose half horizontal distance is a width of 1. */
-    readonly unit: "hips" | "shoulders";
-
-    /**
-     * The middle: upright through the middle of the hip joints, or the line from
-     * there through the middle of the shoulder joints.
-     */
-    readonly midline: "hips" | "torso";
-  }
-
-  /** One limit of a part. */
-  export type Bound =
-    | { readonly type: "above" | "below"; readonly height: Height }
-    | { readonly type: "within"; readonly width: number };
 
   /**
-   * A level above the middle of the hip joints, as a share of the height from
-   * there up to the shoulder joints or down to the knees.
+   * One limit of a part: a plane across the straight way between two places. It
+   * needs only joints that the wearer names, so a glove, a collar or the coat of
+   * an animal is bounded as a shirt is.
    */
-  export type Height = { readonly torso: number } | { readonly leg: number };
+  export interface IBound {
+    /** The side of the plane that belongs to the part, going from the first place to the second. */
+    readonly type: "beyond" | "before";
+
+    /**
+     * Where the way begins: the middle of these joints.
+     *
+     * @minItems 1
+     */
+    readonly from: readonly Joint[];
+
+    /**
+     * Where it ends: the middle of these joints.
+     *
+     * @minItems 1
+     */
+    readonly to: readonly Joint[];
+
+    /** Where the plane stands, as a share of the way. A share below 0 or above 1 lies past an end. */
+    readonly share: number;
+  }
+
+  /** A joint of the wearer. */
+  export type Joint = keyof IAutoMovieGarmentWearer["joints"];
 }

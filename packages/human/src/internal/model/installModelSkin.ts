@@ -19,6 +19,7 @@ import type {
 import { dressHumanSkin } from "../appearance-model/dressHumanSkin";
 import { garmentWearerOwners } from "../garment-wearer/garmentWearerOwners";
 import { poseGarmentWearer } from "../garment-wearer/poseGarmentWearer";
+import { stateGarmentRings } from "../garment-wearer/stateGarmentRings";
 import type { IRegisteredHumanConstruction } from "../skin-rig/IRegisteredHumanConstruction";
 import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
 import { attachPreparedMeshBuffers } from "../skin-rig/archive/attachPreparedMeshBuffers";
@@ -240,10 +241,15 @@ export function installModelSkin(
         rig.skeleton.bones.map(({ bone }) => [bone, Rigid.inverse(rig.bindings.get(bone)!.inverseBind)]),
       );
       const { leftUpperLeg: left, rightUpperLeg: right } = joints;
-      if (!joints.hips || !joints.chest || !left || !right || left.z >= right.z) return {
+      const orientation: IRegisteredWearer["neutral"]["orientation"] = Object.fromEntries(
+        (["hips", "spine", "chest", "upperChest"] as const)
+          .filter((name) => joints[name])
+          .map((name) => [name, Q.identity()]),
+      );
+      if (!left || !right || left.z >= right.z) return {
         success: false, value: null,
         errors: [humanFinding("human.wearer", "unsupported", ["wearer", "restBones"],
-          "native hip and thorax landmarks", "Missing or reflected native skin landmarks.")],
+          "native hip landmarks", "Missing or reflected native skin landmarks.")],
       };
       // Retain the same indexed rows and binary32 positions as the drawing.
       // Registered seams share their indices. Neutral tapes need no weights,
@@ -261,11 +267,15 @@ export function installModelSkin(
           positions[3 * next + axis] = mesh.positions[3 * i + axis]!;
         ++next;
       }
-      return { success: true, value: { vertices, neutral: {
+      const neutral: IRegisteredWearer["neutral"] = {
         positions, indices: used === remap.length ? mesh.indices : mesh.indices.map((
           index,
         ) => remap[index]!),
-        joints, frames, orientation: { pelvis: Q.identity(), thorax: Q.identity() },
+        joints, frames, orientation,
+      };
+      return { success: true, value: { vertices, neutral: {
+        ...neutral,
+        rings: stateGarmentRings(neutral, () => ({ x: 1, y: 0, z: 0 })),
       } } };
     },
   });

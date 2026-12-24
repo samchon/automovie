@@ -27,8 +27,10 @@ test("separate an obstructed normal from a missed panel and a distant panel", ()
     return JSON.parse(profileGarmentStandoff(wearer, layers, {
       standoff: { minimum: 0.0005, maximum: 0.005 },
       regions: [{ name: "front", by: ["panel"], parts: [{
-        frame: { axis: "hips", unit: "hips", midline: "torso" },
-        bounds: [{ type: "above", height: { torso: lower } }],
+        bounds: [{
+          type: "beyond", from: ["leftUpperLeg", "rightUpperLeg"],
+          to: ["leftUpperArm", "rightUpperArm"], share: lower,
+        }],
       }] }],
     }, 0.002));
   };
