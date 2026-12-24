@@ -104,7 +104,7 @@ A subject may add passes of its own through `passes` of its draw scene. A reques
 | `--note` | The reviewer's observation at the selected position |
 | `--reviewer`, `--decision`, `--viewed` | The reviewer, decision and observation method for file review |
 | `--resume` | Reuse an interrupted drawn capture's proven stills |
-| `--world-root` | Seal a drawn capture's root for a retained comparison |
+| `--world-root`, `--world` | Seal a drawn capture's root for a retained comparison, and name the frame it is measured in |
 | `--retained`, `--record-sha256` | A complete capture's record and its SHA-256 |
 | `--frames`, `--limit` | Retained native frames and the most one lookup returns |
 | `--view`, `--pass` | The recorded view and pass of retained stills |
@@ -124,7 +124,7 @@ For capture, `--module` is required when no `--file` is supplied. Stills of a fi
 
 `capture --module <file> --resume` reuses the stills an interrupted capture of the same plan and source proved, draws the rest and prints how many it reused. It needs the production in a git checkout, which proves the source each still was drawn from.
 
-`--world-root <role>=<path>` seals a drawn capture's inputs so a later retained comparison can read the role's root at `path`; `trail` also selects it.
+`--world-root <role>=<path> --world <name>` seals a drawn capture's inputs so a later retained comparison can read the role's root at `path`; `trail` also selects it. The name stands for the coordinate frame of the set. Only takes that give the same name are compared, so give each set its own.
 
 `capture --retained <record> --record-sha256 <hex> --frames <first>:<end> --subject <name>` opens a complete capture's recorded native stills instead of capturing. The end frame is excluded, and one lookup returns at most `--limit` frames, 1 to 256 and 32 by default. `--view` and `--pass` name the recorded view and pass, `film` or `file` and `beauty` by default. A drawn record also needs its exact `--projection-key`, and a decoded one its `--video-sha256` and `--stream` index. It prints one JSON line with each frame's file and SHA-256, and exits 1 when a frame cannot be verified.
 

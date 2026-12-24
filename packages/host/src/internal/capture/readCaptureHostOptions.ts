@@ -156,14 +156,17 @@ function readWorldRoot(
       throw new Error("Capture --world needs --world-root <role>=<path>");
     return null;
   }
-  if (frame === "") throw new Error("Capture --world needs a name");
+  if (frame === undefined || frame === "")
+    throw new Error(
+      "Capture --world-root needs --world <name>, the frame of the set that both takes stand in",
+    );
   const split: number = text.indexOf("=");
   if (split <= 0 || split === text.length - 1)
     throw new Error(`Capture --world-root "${text}" is not <role>=<path>`);
   return {
     role: text.slice(0, split),
     path: text.slice(split + 1),
-    ...(frame === undefined ? {} : { frame }),
+    frame,
   };
 }
 

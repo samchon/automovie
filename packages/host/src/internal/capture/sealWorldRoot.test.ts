@@ -15,7 +15,7 @@ describe("sealWorldRoot", () => {
       const seal: IWorldRootSeal = await sealWorldRoot(
         root,
         ["src/film.ts", path.join(root, "props.json")],
-        { role: "hero", path: "mara/pelvis" },
+        { role: "hero", path: "mara/pelvis", frame: "harbor" },
       );
       // Inputs are named with forward slashes relative to the production.
       const manifest: string = JSON.stringify([
@@ -27,7 +27,7 @@ describe("sealWorldRoot", () => {
           role: "hero",
           entity: "mara",
           rootPath: "mara/pelvis",
-          worldFrameSha256: sha256('{"source":"package","id":"harbor","up":"y","metersPerUnit":1}'),
+          worldFrameSha256: sha256('{"id":"harbor","up":"y","metersPerUnit":1}'),
           manifestSha256: sha256(manifest),
         },
       });
@@ -39,6 +39,7 @@ describe("sealWorldRoot", () => {
       const seal: IWorldRootSeal = await sealWorldRoot(root, ["src/film.ts", "props.json"], {
         role: "hero",
         path: "mara/pelvis",
+        frame: "harbor",
       });
       // A file changed during the capture keeps its first hash and shows its new one.
       await fs.writeFile(path.join(root, "props.json"), '{"changed":true}\n');
@@ -58,31 +59,18 @@ describe("sealWorldRoot", () => {
     });
   });
 
-  test("refuses an unnamed package when the query names no frame", async () => {
+  test("tells two sets of one production apart by the name of their frame", async () => {
     await withProduction(async (root: string): Promise<void> => {
-      await fs.writeFile(path.join(root, "package.json"), "{}\n");
-      await assert.rejects(
-        sealWorldRoot(root, [], { role: "prop", path: "cup" }),
-        /needs a named coordinate frame.*--world <name>/u,
+      const [kitchen, street, again]: IWorldRootSeal[] = await Promise.all(
+        ["kitchen", "street", "kitchen"].map((frame: string): Promise<IWorldRootSeal> =>
+          sealWorldRoot(root, [], { role: "prop", path: "cup", frame }),
+        ),
       );
-    });
-  });
-
-  test("takes the frame the query names, apart from a package of that name", async () => {
-    await withProduction(async (root: string): Promise<void> => {
-      const own: IWorldRootSeal = await sealWorldRoot(root, [], { role: "prop", path: "cup" });
-      await fs.writeFile(path.join(root, "package.json"), "{}\n");
-      const seal: IWorldRootSeal = await sealWorldRoot(root, [], { role: "prop", path: "cup", frame: "harbor" });
-      assert.equal(
-        seal.section.worldRoot.worldFrameSha256,
-        sha256('{"source":"declared","id":"harbor","up":"y","metersPerUnit":1}'),
-      );
-      assert.notEqual(
-        seal.section.worldRoot.worldFrameSha256,
-        own.section.worldRoot.worldFrameSha256,
-      );
-      assert.equal(seal.section.worldRoot.entity, "cup");
-      assert.equal(seal.section.worldRoot.manifestSha256, sha256("[]"));
+      const digestOf = (seal: IWorldRootSeal | undefined): string => seal!.section.worldRoot.worldFrameSha256;
+      assert.notEqual(digestOf(kitchen), digestOf(street));
+      assert.equal(digestOf(kitchen), digestOf(again));
+      assert.equal(kitchen!.section.worldRoot.entity, "cup");
+      assert.equal(kitchen!.section.worldRoot.manifestSha256, sha256("[]"));
     });
   });
 });
@@ -96,7 +84,6 @@ async function withProduction(run: (root: string) => Promise<void>): Promise<voi
   try {
     await fs.mkdir(path.join(root, "src"));
     await fs.mkdir(path.join(root, "out"));
-    await fs.writeFile(path.join(root, "package.json"), '{"name":"harbor"}\n');
     await fs.writeFile(path.join(root, "src", "film.ts"), "export {};\n");
     await fs.writeFile(path.join(root, "props.json"), "{}\n");
     await run(root);

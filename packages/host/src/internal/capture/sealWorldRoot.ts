@@ -5,7 +5,6 @@ import * as path from "node:path";
 import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
 import { hashFile } from "../file/hashFile";
 import { hashText } from "../file/hashText";
-import { parseJsonFile } from "../file/parseJsonFile";
 import { PRODUCTION_FILES } from "../production/layout/PRODUCTION_FILES";
 import type { IWorldRootSeal } from "./IWorldRootSeal";
 import type { IWorldRootSealWritten } from "./IWorldRootSealWritten";
@@ -23,11 +22,7 @@ import type { IWorldRootSealWritten } from "./IWorldRootSealWritten";
  * reports as stale.
  *
  * The frame digest covers the frame's name, its up axis and its metres per
- * unit. A query without a frame name takes the frame of the production's
- * package. That name is kept apart from a declared one, so a frame called
- * `harbor` is not the frame of the package `harbor`.
- *
- * @throws When the query names no frame and the package has no name.
+ * unit. Every world is measured in metres with y up, so only the name differs.
  */
 export async function sealWorldRoot(
   root: string,
@@ -42,7 +37,7 @@ export async function sealWorldRoot(
       hashFile(path.join(root, name)),
     ),
   );
-  const frame: IWorldFrame = await readWorldFrame(root, query.frame);
+  const frame: IWorldFrame = { id: query.frame, up: "y", metersPerUnit: 1 };
   const source: IAutoMovieRetainedWorldRootComparison.ISource = {
     role: query.role,
     entity: query.path.split("/")[0]!,
@@ -93,36 +88,8 @@ export async function sealWorldRoot(
   };
 }
 
-/**
- * Take the frame the caller names, or the one of the production's package.
- * Every world is measured in metres with y up, so only its name differs.
- */
-async function readWorldFrame(
-  root: string,
-  name: string | undefined,
-): Promise<IWorldFrame> {
-  const axes: Pick<IWorldFrame, "up" | "metersPerUnit"> = {
-    up: "y",
-    metersPerUnit: 1,
-  };
-  if (name !== undefined) return { source: "declared", id: name, ...axes };
-  const file: string = path.join(root, "package.json");
-  const manifest: IPackageManifest = parseJsonFile(
-    await fs.readFile(file, "utf8"),
-    file,
-  ) as IPackageManifest;
-  if (manifest.name === undefined || manifest.name === "")
-    throw new Error(
-      `A world root needs a named coordinate frame, and ${file} has no "name"; give the frame's name with --world <name>`,
-    );
-  return { source: "package", id: manifest.name, ...axes };
-}
-
 /** The coordinate frame a world root is measured in. */
 interface IWorldFrame {
-  /** Whether the caller or the production's package gave the name. */
-  source: "declared" | "package";
-
   /** Name of the frame. */
   id: string;
 
@@ -131,9 +98,4 @@ interface IWorldFrame {
 
   /** Metres that one unit of a coordinate stands for. */
   metersPerUnit: number;
-}
-
-/** The package field that names a production's own frame. */
-interface IPackageManifest {
-  name?: string;
 }

@@ -45,13 +45,13 @@ export const CAPTURE_OPTIONS: readonly IHostOption[] = [
     name: "world-root",
     modes: [CAPTURE_MODES.module],
     value: "<role>=<path>",
-    text: "Seal the root node at an inspection path under a role, to compare it across takes. The path's first name is its entity.",
+    text: "Seal the root node at an inspection path under a role, to compare it across takes in the frame of --world. The path's first name is its entity.",
   },
   {
     name: "world",
     modes: [CAPTURE_MODES.module],
     value: "<name>",
-    text: "Name of the coordinate frame --world-root is measured in. Takes with the same name are compared. Omit it to use the production's package.",
+    text: "Name of the coordinate frame --world-root is measured in. Takes with the same name are compared, so each set has its own.",
   },
   {
     name: "retained",
