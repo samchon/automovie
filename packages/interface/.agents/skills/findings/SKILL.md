@@ -17,7 +17,7 @@ Tell each finding once, by the operation that found it. Mark it as a warning onl
 
 Carry an upstream finding as typed data instead of copying its text. When an action fails through a declared hard dependency on another action, name that other action.
 
-Type a missing input as its own cause, and a solver's termination, such as infeasible, unbounded or stalled, apart from the prose. When a required law is missing, the finding names the unsupported request and the service that owns it. Represent an alternative the author declares for that case in the contract and let the compiler evaluate it.
+Type a missing input as its own cause, and a solver's termination, such as infeasible, unbounded or stalled, apart from the prose. When a required law is [missing](../../../../../.agents/skills/development/foreign-source.md#method), the finding names the unsupported request and the service that owns it. Represent an alternative the author declares for that case in the contract and let the compiler evaluate it.
 
 ## Verdicts
 
