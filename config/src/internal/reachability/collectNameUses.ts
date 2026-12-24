@@ -22,12 +22,16 @@ export function collectNameUses(
   for (const [word] of read.matchAll(WORD)) uses.words.add(word);
   const body: string = read.replace(IMPORT, (clause: string): string =>
     /\sas\s/u.test(clause) ? clause : " ");
-  for (const [chain] of body.matchAll(CHAIN)) {
-    const names: string[] = chain.split(/\s*\??\.\s*/u);
-    uses.whole.add(names[names.length - 1]!);
-    for (let i: number = 1; i < names.length; ++i)
-      uses.members.add(`${names[i - 1]!}.${names[i]!}`);
+  let last: string | null = null;
+  let end: number = 0;
+  for (const { 0: name, index } of body.matchAll(WORD)) {
+    if (last !== null)
+      if (DOT.test(body.slice(end, index))) uses.members.add(`${last}.${name}`);
+      else uses.whole.add(last);
+    last = name;
+    end = index + name.length;
   }
+  if (last !== null) uses.whole.add(last);
 }
 
 /** A string, which stays, or a comment. */
@@ -38,5 +42,5 @@ const WORD: RegExp = /[A-Za-z_$][\w$]*/gu;
 
 const IMPORT: RegExp = /\bimport\s[^;"']*?\sfrom\s*["'][^"'\n]*["']/gu;
 
-/** Names joined by dots, over line breaks too. */
-const CHAIN: RegExp = /[A-Za-z_$][\w$]*(?:\s*\??\.\s*[A-Za-z_$][\w$]*)*/gu;
+/** What stands between a name and its member, over line breaks too. */
+const DOT: RegExp = /^\s*\??\.\s*$/u;
