@@ -1,3 +1,5 @@
+import type { IHumanPlacedSkinMark } from "./IHumanPlacedSkinMark";
+
 /**
  * One kind of seeded mark as the general law reads it. Every kind is a value of
  * this type; the law knows none of them.
@@ -23,15 +25,14 @@ export interface IHumanSkinMarkField {
    *
    * - `density`: a Poisson count at this many per rest square centimetre.
    * - `ranked`: exactly this many over the body, a whole number.
-   * - `drawn`: this many over the body in expectation, placed one after another by
-   *   weighted area. A change of the body's area moves them.
+   * - `placed`: these marks at their places, which read neither the weights nor the amount.
    */
   readonly population:
     | { readonly type: "density"; readonly perSquareCm: number }
     | { readonly type: "ranked"; readonly count: number }
-    | { readonly type: "drawn"; readonly count: number };
+    | { readonly type: "placed"; readonly marks: readonly IHumanPlacedSkinMark[] };
 
-  /** Share of the full population, in `[0, 1]`. A drawn population takes one. */
+  /** Share of the full population, in `[0, 1]`. */
   readonly amount: number;
 
   /** Growth of `amount` over which a mark comes in; zero, at once. */

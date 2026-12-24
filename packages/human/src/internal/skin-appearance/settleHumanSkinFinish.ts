@@ -1,5 +1,7 @@
 import type {
+  IAutoMovieHumanOwnSkinMark,
   IAutoMovieHumanPigmentation,
+  IAutoMovieHumanPlacedSkinMark,
   IAutoMovieHumanSkinAppearance,
   IAutoMovieHumanSkinMark,
   IAutoMovieHumanSkinMarks,
@@ -69,41 +71,46 @@ export function settleHumanSkinFinish(
       },
       findings,
     );
-    const { freckles, moles, acne, marks }: IAutoMovieHumanSkinAppearance = drawn;
-    return {
-      ...drawn,
-      ...(freckles && {
-        freckles: settleHumanFields("skin.freckles", freckles, { density: [0, 40], diameterMm: [2, 6], contrast: SHARE }, findings),
-      }),
-      ...(moles && {
-        moles: settleHumanFields("skin.moles", moles, { count: [0, 200], diameterMm: [1, 6], contrast: SHARE }, findings),
-      }),
-      ...(acne && {
-        acne: settleHumanFields("skin.acne", acne, { density: [0, 10], diameterMm: [3, 10], severity: SHARE }, findings),
-      }),
-      ...(marks && { marks: settleMarks(marks) }),
-    };
+    const { marks }: IAutoMovieHumanSkinAppearance = drawn;
+    return { ...drawn, ...(marks && { marks: settleMarks(marks) }) };
   }
 
   function settleMarks(
-    marks: IAutoMovieHumanSkinMarks,
+    { own, ...kinds }: IAutoMovieHumanSkinMarks,
   ): IAutoMovieHumanSkinMarks {
-    return Object.fromEntries((Object.entries(marks) as [string, IAutoMovieHumanSkinMark | undefined][])
-      .map(([name, mark]): [string, IAutoMovieHumanSkinMark | undefined] => {
-        if (mark === undefined) return [name, mark];
-        const path: string = `skin.marks.${name}`;
-        const drawn: IAutoMovieHumanSkinMark = settleHumanFields(
-          path, seed(path, mark), { amount: SHARE, contrast: SHARE, sizeMm: [0.5, 200] }, findings,
-        );
-        return [name, drawn.sites === undefined ? drawn : {
-          ...drawn,
-          sites: settleHumanFields(
-            `${path}.sites`, drawn.sites, Object.fromEntries(Object.keys(drawn.sites).map((
-              place,
-            ) => [place, SHARE])), findings,
-          ),
-        }];
-      })) as IAutoMovieHumanSkinMarks;
+    return {
+      ...Object.fromEntries((Object.entries(kinds) as [string, IAutoMovieHumanSkinMark | undefined][])
+        .map(([name, mark]): [string, IAutoMovieHumanSkinMark | undefined] =>
+          [name, mark && settleMark(`skin.marks.${name}`, mark, {})])) as IAutoMovieHumanSkinMarks,
+      ...(own && {
+        own: own.map((mark: IAutoMovieHumanOwnSkinMark, i: number): IAutoMovieHumanOwnSkinMark =>
+          settleMark(`skin.marks.own[${i}]`, mark, OWN)),
+      }),
+    };
+  }
+
+  function settleMark<Mark extends IAutoMovieHumanSkinMark>(
+    path: string,
+    mark: Mark,
+    more: Readonly<Record<string, readonly [number, number]>>,
+  ): Mark {
+    const drawn: Mark = settleHumanFields(
+      path, seed(path, mark), { amount: SHARE, contrast: SHARE, sizeMm: SIZE, ...more }, findings,
+    );
+    return {
+      ...drawn,
+      ...(drawn.sites && {
+        sites: settleHumanFields(
+          `${path}.sites`, drawn.sites, Object.fromEntries(Object.keys(drawn.sites).map((
+            place,
+          ) => [place, SHARE])), findings,
+        ),
+      }),
+      ...(drawn.placed && {
+        placed: drawn.placed.map((one: IAutoMovieHumanPlacedSkinMark, i: number): IAutoMovieHumanPlacedSkinMark =>
+          settleHumanFields(`${path}.placed[${i}]`, one, { sizeMm: SIZE }, findings)),
+      }),
+    };
   }
 
   /** A seed is a whole number of 32 bits. */
@@ -123,3 +130,16 @@ export function settleHumanSkinFinish(
 
 /** Range of a share. */
 const SHARE: readonly [number, number] = [0, 1];
+
+/** Range of the diameter of a mark, millimetres. */
+const SIZE: readonly [number, number] = [0.5, 200];
+
+/** Ranges of what a kind of its own states beside the fields of every kind. */
+const OWN: Readonly<Record<string, readonly [number, number]>> = {
+  perSquareCm: [0, 40],
+  melanin: [-0.5, 0.5],
+  blood: [-0.32, 0.32],
+  edge: SHARE,
+  uneven: [0, 0.9],
+  heightMm: [-5, 5],
+};

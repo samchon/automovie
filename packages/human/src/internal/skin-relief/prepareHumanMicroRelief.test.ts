@@ -99,7 +99,7 @@ test("hollows lie where the skin is low and take nothing on the mean", (): void 
     }
   // The source's mean over all its pixels, whose spread of 0.13 leaves 0.0005 to these 65,536.
   assert.ok(Math.abs(sum / 65536) < 0.0025, String(sum / 65536));
-  assert.ok(deepest > 0.8 && deepest <= 1, String(deepest));
+  assert.ok(deepest > 0.8 && deepest <= 1 - 0.12783, String(deepest));
   // A coarser image holds less of it, and still the wide pits.
   assert.ok(soft < 0.95 * spread && soft > 0.3 * spread, String(soft / spread));
   assert.ok(count > 500 && low / count < -0.00001, `${count} ${low / count}`);

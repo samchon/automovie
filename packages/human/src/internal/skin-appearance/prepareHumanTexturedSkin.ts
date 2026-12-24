@@ -6,6 +6,7 @@ import {
 import type {
   IAutoMovieHumanEyeGlobe,
   IAutoMovieHumanPigmentation,
+  IAutoMovieHumanPlacedSkinMark,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanPreparedSkinEye,
   IAutoMovieHumanSkinAppearance,
@@ -25,10 +26,12 @@ import type { IHumanSkinUnwrap } from "../skin-charts/IHumanSkinUnwrap";
 import { rasterizeHumanSkinTexels } from "../skin-charts/rasterizeHumanSkinTexels";
 import { splitHumanSkinMesh } from "../skin-charts/splitHumanSkinMesh";
 import { unwrapHumanSkin } from "../skin-charts/unwrapHumanSkin";
+import type { IHumanPlacedSkinMark } from "../skin-marks/IHumanPlacedSkinMark";
 import type { IHumanSkinMarkLayer } from "../skin-marks/IHumanSkinMarkLayer";
 import type { IHumanSkinMarkTable } from "../skin-marks/IHumanSkinMarkTable";
 import type { IHumanSkinMarks } from "../skin-marks/IHumanSkinMarks";
 import type { IHumanSkinPigmentChange } from "../skin-marks/IHumanSkinPigmentChange";
+import { castHumanSkinMarks } from "../skin-marks/castHumanSkinMarks";
 import { listHumanSkinMarkLayers } from "../skin-marks/listHumanSkinMarkLayers";
 import { prepareHumanSkinMarks } from "../skin-marks/prepareHumanSkinMarks";
 import { HUMAN_PORE } from "../skin-relief/HUMAN_PORE";
@@ -221,6 +224,7 @@ export function prepareHumanTexturedSkin(
         paint?.roughness ?? material(model, "human.skin").roughness,
         size,
         carry,
+        findings,
       );
   if (drawn.edge !== size)
     findings.push({
@@ -427,6 +431,7 @@ function drawSkin(
   carry: (
     kind: string, pixels: Uint8Array, edge: number, colorSpace: "srgb" | "linear", tokens: readonly string[],
   ) => IAutoMovieTextureReference,
+  findings: IHumanAppearanceFinding[],
 ): IDrawn {
   const mesh: IAutoMovieMesh = prepared.bodyMesh;
   const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
@@ -491,14 +496,32 @@ function drawSkin(
   // The usual pores stand at half of the authored share.
   const grown: number = (finish.pores ?? 0.5) / 0.5;
   let places: ReturnType<typeof weighHumanSkinPlaces> | undefined;
+  const closed: Uint8Array = closeTriangles(
+    prepared,
+    regions,
+    wall,
+    corners,
+    positions.length / 3,
+  );
   const layers: readonly IHumanSkinMarkLayer[] = listHumanSkinMarkLayers(
     finish,
-    sites,
     (shares: IAutoMovieHumanSkinSites): Float32Array =>
       (places ??= weighHumanSkinPlaces(prepared, regions, sites, face))(shares),
-    finish.marks === undefined
-      ? undefined
-      : closeTriangles(regions, wall, corners, positions.length / 3),
+    (
+      placed: readonly IAutoMovieHumanPlacedSkinMark[], diameterMm: number, path: string,
+    ): readonly IHumanPlacedSkinMark[] =>
+      castHumanSkinMarks(
+        { positions, corners, bones: prepared.restBones, closed },
+        placed,
+        diameterMm,
+        (mark: number, reason: string): void => {
+          findings.push({
+            path: `${path}[${mark}]`,
+            reason: `${reason} The mark is left out.`,
+          });
+        },
+      ),
+    closed,
   );
   const marks: IHumanSkinMarks = prepareHumanSkinMarks({
     positions,
@@ -699,15 +722,6 @@ function drawSkin(
         red === null ? "none" : "lip",
         pores === null ? "none" : "pores",
         ...(nails === null ? [] : ["nails"]),
-        finish.freckles === undefined
-          ? "none"
-          : `f:${finish.freckles.density}:${finish.freckles.diameterMm}:${finish.freckles.contrast}`,
-        finish.moles === undefined
-          ? "none"
-          : `m:${finish.moles.count}:${finish.moles.diameterMm}:${finish.moles.contrast}`,
-        finish.acne === undefined
-          ? "none"
-          : `a:${finish.acne.density}:${finish.acne.diameterMm}:${finish.acne.severity}`,
         ...(grown === 1 ? [] : [`p:${grown}`]),
         ...(finish.marks === undefined ? [] : [JSON.stringify(finish.marks)]),
         // The lips, the nails, the marks and the room for lighter ones follow every colour of the skin.
@@ -779,8 +793,12 @@ function roundWall(
   }
 }
 
-/** One per triangle that lies wholly on the lining of the mouth, a nail or the wall behind the lids. */
+/**
+ * One per triangle that lies wholly on the lining of the mouth, a nail, the inside of a nostril
+ * or the wall behind the lids.
+ */
 function closeTriangles(
+  { coordinates, owners }: Pick<IAutoMovieHumanPreparedSkin, "coordinates" | "owners">,
   regions: IHumanSkinRegions,
   wall: Uint8Array,
   corners: ArrayLike<number>,
@@ -792,6 +810,12 @@ function closeTriangles(
     [regions.lining, regions.nail.vertices, regions.edge.vertices]
   )
     for (let i: number = 0; i < vertices.length; ++i) covered[vertices[i]!] = 1;
+  const nostril: Uint8Array = Uint8Array.from(
+    owners,
+    (name: string): number => Number(name.startsWith("nose.nostril")),
+  );
+  for (let v: number = 0; v < count; ++v)
+    if (nostril[coordinates[3 * v]!] === 1) covered[v] = 1;
   return wall.map((walled: number, t: number): number =>
     walled === 1 || (covered[corners[3 * t]!]! + covered[corners[3 * t + 1]!]! + covered[corners[3 * t + 2]!]! === 3)
       ? 1

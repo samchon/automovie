@@ -1,10 +1,15 @@
-import type { IAutoMovieHumanParameters } from "@automovie/interface";
+import type {
+  IAutoMovieHumanError,
+  IAutoMovieHumanParameters,
+} from "@automovie/interface";
 
 import { readHumanHairDesign } from "../hair-style/readHumanHairDesign";
 import { HUMAN_PARAMETER_DENTITION } from "./HUMAN_PARAMETER_DENTITION";
 import { HUMAN_PARAMETER_HAIR_COLOR } from "./HUMAN_PARAMETER_HAIR_COLOR";
 import { HUMAN_PARAMETER_SKIN_MARK } from "./HUMAN_PARAMETER_SKIN_MARK";
+import { HUMAN_SKIN_MARK_FORMS } from "./HUMAN_SKIN_MARK_FORMS";
 import type { IHumanParameterLayout } from "./IHumanParameterLayout";
+import { copyHumanParameterForm } from "./copyHumanParameterForm";
 import { humanBodyParameterConstraints } from "./humanBodyParameterConstraints";
 import { humanHeadParameterConstraints } from "./humanHeadParameterConstraints";
 import { humanParameterPair } from "./humanParameterPair";
@@ -218,27 +223,17 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
           oiliness: { type: "range", min: 0, max: 1 },
           wrinkles: { type: "range", min: 0, max: 1 },
           seed: { type: "range", min: 0, max: 0xffffffff, integer: true, optional: true },
-          freckles: {
-            type: "group", optional: true, fields: {
-              density: { type: "range", min: 0, max: 40 }, diameterMm: { type: "range", min: 2, max: 6 }, contrast: { type: "range", min: 0, max: 1 },
-            },
-          },
-          moles: {
-            type: "group", optional: true, fields: {
-              count: { type: "range", min: 0, max: 200 }, diameterMm: { type: "range", min: 1, max: 6 }, contrast: { type: "range", min: 0, max: 1 },
-            },
-          },
-          acne: {
-            type: "group", optional: true, fields: {
-              density: { type: "range", min: 0, max: 10 }, diameterMm: { type: "range", min: 3, max: 10 }, severity: { type: "range", min: 0, max: 1 },
-            },
-          },
           marks: {
             type: "group", optional: true, fields: {
               freckle: HUMAN_PARAMETER_SKIN_MARK, lentigo: HUMAN_PARAMETER_SKIN_MARK, mole: HUMAN_PARAMETER_SKIN_MARK,
               blemish: HUMAN_PARAMETER_SKIN_MARK, scar: HUMAN_PARAMETER_SKIN_MARK, angioma: HUMAN_PARAMETER_SKIN_MARK,
               cafeAuLait: HUMAN_PARAMETER_SKIN_MARK, portWine: HUMAN_PARAMETER_SKIN_MARK, vitiligo: HUMAN_PARAMETER_SKIN_MARK,
               melasma: HUMAN_PARAMETER_SKIN_MARK, mottling: HUMAN_PARAMETER_SKIN_MARK,
+              own: {
+                type: "record", optional: true,
+                read: (input: unknown, path: string, errors: IAutoMovieHumanError[]): unknown =>
+                  copyHumanParameterForm(input, HUMAN_SKIN_MARK_FORMS.own, path, errors),
+              },
             },
           },
           flush: { type: "range", min: 0, max: 1, optional: true },

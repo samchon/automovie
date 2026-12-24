@@ -44,7 +44,7 @@ export function prepareHumanSkinMarkTints(
     );
     const top: [number, number, number] = [...ratio];
     most.push(top);
-    if (!("melanin" in ink) || paint === undefined || paint.base === null) {
+    if (paint === undefined || paint.base === null) {
       tints.push({ ratio, local: null });
       continue;
     }

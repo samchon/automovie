@@ -1,24 +1,23 @@
 import type { IAutoMovieHumanPigmentation } from "@automovie/interface";
 
-import type { IHumanSkinMarkLayer } from "../skin-marks/IHumanSkinMarkLayer";
+import type { IHumanSkinPigmentChange } from "../skin-marks/IHumanSkinPigmentChange";
 import { changeHumanSkinPigment } from "./changeHumanSkinPigment";
 import { humanSkinReflectance } from "./humanSkinReflectance";
 
 /**
  * Linear RGB that a full mark multiplies the ordinary skin's albedo by.
  *
- * A change of pigments gives the ratio of the skin's albedo with and without it,
+ * It is the ratio of the skin's albedo with and without the change of its pigments,
  * so the same mark is faint on dark skin and plain on fair skin. A mark that
  * takes pigment away has a ratio above one.
  *
- * @param ink The ratio itself or a change of pigments.
+ * @param ink What the mark does to the pigments.
  * @param pigmentation The authored pigments; omitted, those of a fair reference.
  */
 export function tintHumanSkinMark(
-  ink: IHumanSkinMarkLayer["ink"],
+  ink: IHumanSkinPigmentChange,
   pigmentation: Pick<IAutoMovieHumanPigmentation, "melanin" | "eumelaninShare" | "haemoglobin"> = REFERENCE,
 ): readonly [number, number, number] {
-  if (!("melanin" in ink)) return ink;
   function reflect(
     { melanin, eumelaninShare, haemoglobin }: typeof pigmentation,
   ): readonly [number, number, number] {

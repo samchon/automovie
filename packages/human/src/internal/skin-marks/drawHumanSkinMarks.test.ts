@@ -1,20 +1,23 @@
 import { nclose, throwsError } from "@automovie/config";
-import type { IAutoMovieHumanSkinMark, IAutoMovieHumanSkinMarks } from "@automovie/interface";
+import type { IAutoMovieHumanSkinMark, IAutoMovieHumanSkinMarks, IAutoMovieResolvedBone } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { HUMAN_SKIN_MARK_KINDS } from "./HUMAN_SKIN_MARK_KINDS";
+import type { HumanSkinMarkName } from "./HumanSkinMarkName";
+import type { IHumanPlacedSkinMark } from "./IHumanPlacedSkinMark";
 import type { IHumanSkinMarkField } from "./IHumanSkinMarkField";
 import type { IHumanSkinMarkKind } from "./IHumanSkinMarkKind";
 import type { IHumanSkinMarkLayer } from "./IHumanSkinMarkLayer";
 import type { IHumanSkinMarkTable } from "./IHumanSkinMarkTable";
 import type { IHumanSkinMarks } from "./IHumanSkinMarks";
 import type { IHumanSkinMarksInput } from "./IHumanSkinMarksInput";
+import { castHumanSkinMarks } from "./castHumanSkinMarks";
 import { listHumanSkinMarkLayers } from "./listHumanSkinMarkLayers";
 import { prepareHumanSkinMarks } from "./prepareHumanSkinMarks";
 import { rippleHumanSkinMark } from "./rippleHumanSkinMark";
 
-type IName = keyof IAutoMovieHumanSkinMarks;
+type IName = HumanSkinMarkName;
 
 /** A flat sheet of square cells, millimetres. */
 interface ISheet {
@@ -83,13 +86,23 @@ function lower(
   on: ISheet, marks: IAutoMovieHumanSkinMarks, seed: number = 0, closed?: Uint8Array,
 ): IHumanSkinMarkLayer[] {
   return listHumanSkinMarkLayers(
-    { seed, marks }, { freckle: NONE, mole: NONE, acne: NONE },
+    { seed, marks },
     (places): Float64Array => new Float64Array(on.mesh.positions.length / 3).fill(places.cheeks ?? places.arms ?? 0),
+    (placed, sizeMm): readonly IHumanPlacedSkinMark[] => castHumanSkinMarks({
+      positions: on.mesh.positions, corners: on.mesh.indices, bones: BONES,
+      closed: closed ?? new Uint8Array(on.mesh.indices.length / 3),
+    }, placed, sizeMm, (_: number, reason: string): void => { misses.push(reason); }),
     closed,
   );
 }
 
-const NONE: Float32Array = new Float32Array(0);
+/** Two joints 100 mm behind a sheet, over its middle and 40 mm beside it. */
+const BONES: readonly IAutoMovieResolvedBone[] = [["one", 0.05], ["two", 0.09]].map(([bone, x]) => ({
+  bone, worldPosition: { x, y: 0.05, z: -0.1 },
+})) as unknown as IAutoMovieResolvedBone[];
+
+/** Reasons of the places without skin. */
+const misses: string[] = [];
 
 test("every kind grows from nothing by adding marks and never moves one", (): void => {
   // 600 by 600 mm hold several of every kind, the rarest ranked ones included.
@@ -305,15 +318,14 @@ test("the table of kinds is well formed", (): void => {
   const streams: Set<number> = new Set();
   for (const name of NAMES) {
     const kind: IHumanSkinMarkKind = HUMAN_SKIN_MARK_KINDS[name];
-    // The first three streams belong to the older groups.
-    assert.ok(Number.isInteger(kind.stream) && kind.stream > 3, name);
+    assert.ok(Number.isInteger(kind.stream) && kind.stream > 0 && kind.stream < 256, name);
     streams.add(kind.stream);
     assert.ok(kind.spread >= 1 && kind.variation >= 0 && kind.variation < 1, name);
     assert.ok(kind.softness >= 0 && kind.softness <= 1 && kind.irregularity >= 0 && kind.irregularity < 1, name);
     assert.ok(kind.diameterMm >= 0.5 && kind.diameterMm <= 200, name);
     assert.ok(kind.onset === undefined || (kind.onset > 0 && kind.onset < 1), name);
     assert.ok(Object.values(kind.sites).some((share: number): boolean => share === 1), `${name} has a fullest place`);
-    if (kind.population.type !== "density") assert.ok(Number.isInteger(kind.population.count));
+    if (kind.population.type === "ranked") assert.ok(Number.isInteger(kind.population.count));
   }
   assert.equal(streams.size, NAMES.length);
 });
@@ -332,4 +344,34 @@ test("a kind outside its contract is refused by its name", (): void => {
   ];
   for (const [changes, fragment] of cases)
     assert.ok(throwsError((): unknown => lower(on, { freckle: { amount: 0.5, ...changes } }), fragment), fragment);
+});
+
+test("a mark stands where it is put, and a line runs from one place to another", (): void => {
+  const on: ISheet = sheet(100);
+  const toward = { x: 0, y: 0, z: 1 };
+  const layers: IHumanSkinMarkLayer[] = lower(on, {
+    mole: { amount: 0, placed: [{ at: { joint: "one", toward }, sizeMm: 4 }] },
+    own: [{ amount: 0, melanin: -0.02, heightMm: -0.2, edge: 0, uneven: 0, placed: [
+      { at: { joint: "one", toward }, to: { joint: "one", until: "two", along: 1, toward }, sizeMm: 2 },
+    ] }],
+  });
+  assert.deepEqual(layers.map(({ name }): string => name), ["mole.placed", "own[0].placed"]);
+  const marks: IHumanSkinMarks = prepare(on, layers, 0);
+  const [mole, scar]: readonly IHumanSkinMarkTable[] = marks.tables;
+  assert.equal(mole!.count, 1);
+  assert.ok(nclose(mole!.centre[0]!, 0.05, 1e-12) && nclose(mole!.centre[1]!, 0.05, 1e-12));
+  assert.equal(read(on, marks, 50, 50)[0], 1);
+  assert.equal(read(on, marks, 50, 53)[0], 0);
+  // 40 mm long, 2 mm wide and pitted.
+  for (let x: number = 50; x <= 90; x += 0.5) assert.equal(read(on, marks, x, 50.8)[1], 1, String(x));
+  for (const [x, y] of [[48.8, 50], [91.2, 50], [70, 51.2]] as const) assert.equal(read(on, marks, x, y)[1], 0);
+  assert.ok(marks.raised!.some((flag: number): boolean => flag === 1));
+  assert.ok(nclose(Math.max(...scar!.centre.filter((_: number, i: number): boolean => i % 3 === 0)), 0.09, 1e-12));
+  // Neither a missing joint nor a ray into the open puts a mark anywhere.
+  misses.length = 0;
+  const none: IHumanSkinMarkLayer[] = lower(on, {
+    mole: { amount: 0, placed: [{ at: { joint: "three", toward } }, { at: { joint: "one", toward: { x: 0, y: 0, z: -1 } } }] },
+  });
+  assert.equal(misses.length, 2);
+  assert.equal(prepare(on, none).tables[0]!.count, 0);
 });

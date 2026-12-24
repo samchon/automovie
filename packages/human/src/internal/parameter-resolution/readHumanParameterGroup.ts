@@ -214,6 +214,11 @@ function readField(
         return UNREAD;
       }
       return alike(value);
+    case "record": {
+      const before: number = errors.length;
+      const read: unknown = rule.read(value, field, errors);
+      return errors.length > before ? UNREAD : alike(read);
+    }
     case "color":
       if (
         (external &&

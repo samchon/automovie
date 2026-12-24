@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryMath,
-  AutoMovieGeometryModelValidationOperations as Validation,
-} from "@automovie/geometry";
+import { AutoMovieGeometryModelValidationOperations as Validation } from "@automovie/geometry";
 import type {
   IAutoMovieHumanParameters,
   IAutoMovieHumanPreparedSkin,
@@ -41,8 +38,7 @@ const AUTHOR: Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation"> = {
   appearance: {
     skin: {
       oiliness: 0.4, wrinkles: 0.5, seed: 3,
-      freckles: { density: 4, diameterMm: 3, contrast: 1 },
-      acne: { density: 2, diameterMm: 6, severity: 1 },
+      marks: { freckle: { amount: 0.3 }, blemish: { amount: 0.5 } },
     },
   } as IAutoMovieHumanParameters["appearance"],
 };
@@ -123,53 +119,6 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     assert.ok(finest > 0.99, `the finest facial triangle keeps ${finest} of the texel density`);
   });
 
-  test("covers the face by the authored density and diameter", (): void => {
-    const pixels: Uint8Array = read(drawn, bodyMaterial(drawn).baseColorTexture);
-    const uvs: Float64Array = layout(drawn);
-    let total: number = 0;
-    const covered: [number, number] = [0, 0];
-    for (let t: number = 0; t < areas.length; ++t) {
-      if (!facial(sites.acne, t) || !facial(sites.freckle, t)) continue;
-      // The share below is that of the whole area, so every texel counts. One
-      // texel per triangle would add its own sampling error to the deviation.
-      const inside: number[] = texels(uvs, t);
-      const mean: [number, number] = [0, 0];
-      for (const at of inside) {
-        // Pigment alone darkens red, so red separates the two fields. The pores
-        // take 0.0029 of the red and 0.0038 of the green on the mean of their tile.
-        const freckle: number = (1 - decode(pixels[at]!) / (1 - 0.0029)) / (1 - 0.1588);
-        mean[0] += freckle / inside.length;
-        mean[1] +=
-          (1 - decode(pixels[at + 1]!) / (1 - 0.0038) / (1 - freckle * (1 - 0.1183))) / (1 - 0.2381) / inside.length;
-      }
-      total += areas[t]!;
-      covered[0] += areas[t]! * mean[0];
-      covered[1] += areas[t]! * mean[1];
-    }
-    assert.ok(total > 0.01, `only ${total} m2 of face carries both fields`);
-    // Discs scattered by a Poisson process of density `n` leave `exp(-n a)` bare
-    // for the mean disc area `a`. Radii are log-uniform from `R / 3` to `R`.
-    for (const [field, density, diameter] of [[0, 4, 3], [1, 2, 6]] as const) {
-      const radius: number = diameter / 2;
-      const second: number = (radius ** 2 * (1 - 1 / 9)) / (2 * Math.log(3));
-      const fourth: number = ((radius * radius) ** 2 * (1 - 1 / 81)) / (4 * Math.log(3));
-      const share: number = covered[field] / total;
-      const agrees = (factor: number): boolean => {
-        const perMm: number = (factor * density) / 100;
-        const bare: number = Math.exp(-perMm * Math.PI * second);
-        const deviation: number =
-          bare * Math.sqrt((perMm * Math.PI ** 2 * fourth) / (total * 1e6));
-        return Math.abs(share - (1 - bare)) < 4 * deviation;
-      };
-      assert.ok(
-        agrees(1),
-        `field ${field} covers ${share} of ${total} m2, expected ${1 - Math.exp(-(density / 100) * Math.PI * second)}`,
-      );
-      // The reading tells the authored density from its half and its double.
-      assert.ok(!agrees(0.5) && !agrees(2), `field ${field} fits another density`);
-    }
-  }, 300_000);
-
   test("keeps relief on the face and the lips, and marks off the mouth", (): void => {
     const relief: Uint8Array = read(drawn, bodyMaterial(drawn).normalTexture);
     const uvs: Float64Array = layout(drawn);
@@ -196,7 +145,7 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     }
     assert.ok(faces > 0 && tilted > 0, `${tilted} of ${faces} facial triangles carry relief`);
     for (const v of lining)
-      assert.ok(sites.freckle[v] === 0 && sites.mole[v] === 0 && sites.acne[v] === 0);
+      assert.ok(sites.bare[v] === 0);
   }, 300_000);
 
   test("paints a black pupil on the delivered globes without an image", (): void => {
@@ -218,7 +167,6 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     }
   });
 
-  /** Whether one field takes its full weight over a whole triangle. */
   /** Whether a triangle lies wholly on the skin of one field. The wall behind the lids is no skin. */
   function facial(weights: ArrayLike<number>, t: number): boolean {
     return wall[t] === 0 && [0, 1, 2].every((k: number): boolean => weights[corners[3 * t + k]!] === 1);
@@ -268,31 +216,6 @@ function centres(uvs: Float64Array, t: number): number[] {
       if ([0, 1, 2].every((k: number): boolean => edge(p, k, (k + 1) % 3, x + 0.5, y + 0.5) >= 0))
         out.push(3 * (y * SIZE + x));
   return out;
-}
-
-/**
- * Byte offsets of the pixels whose centres lie in one triangle, or the pixel
- * under the centroid of a triangle too small to hold a centre.
- */
-function texels(uvs: Float64Array, t: number): number[] {
-  const p: Float64Array = uvs.subarray(6 * t, 6 * t + 6);
-  const out: number[] = centres(uvs, t);
-  if (out.length > 0) return out;
-  // A disc of radius `sqrt(1 / 2)` always holds a pixel centre, so a larger
-  // inscribed circle, or a mirrored triangle, means the search above is wrong.
-  const doubled: number = edge(p, 0, 1, p[4]!, p[5]!);
-  const around: number = [0, 1, 2].reduce((sum: number, k: number): number => {
-    const n: number = (k + 1) % 3;
-    return sum + Math.hypot(p[2 * n]! - p[2 * k]!, p[2 * n + 1]! - p[2 * k + 1]!);
-  }, 0);
-  assert.ok(Math.abs(doubled) <= around * Math.SQRT1_2, `triangle ${t} holds a centre the search missed`);
-  return [texel(uvs, t)];
-}
-
-/** IEC 61966-2-1 decoding of one byte. */
-function decode(byte: number): number {
-  const value: number = byte / 255;
-  return value <= 0.04045 ? value / 12.92 : AutoMovieGeometryMath.pow((value + 0.055) / 1.055, 2.4);
 }
 
 /** Pixels of the RGB image one binding names. */

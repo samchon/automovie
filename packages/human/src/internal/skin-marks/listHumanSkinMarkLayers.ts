@@ -1,71 +1,57 @@
 import type {
-  IAutoMovieHumanAcne,
-  IAutoMovieHumanFreckles,
-  IAutoMovieHumanMoles,
+  IAutoMovieHumanOwnSkinMark,
+  IAutoMovieHumanPlacedSkinMark,
   IAutoMovieHumanSkinAppearance,
   IAutoMovieHumanSkinMark,
   IAutoMovieHumanSkinMarks,
   IAutoMovieHumanSkinSites,
 } from "@automovie/interface";
 
-import { HUMAN_SKIN_MARK_COLOR } from "../skin-appearance/HUMAN_SKIN_MARK_COLOR";
-import type { IHumanSkinSites } from "../skin-appearance/IHumanSkinSites";
 import { HUMAN_SKIN_MARK_KINDS } from "./HUMAN_SKIN_MARK_KINDS";
-import type { IHumanSkinMarkField } from "./IHumanSkinMarkField";
+import type { HumanSkinMarkName } from "./HumanSkinMarkName";
+import type { IHumanPlacedSkinMark } from "./IHumanPlacedSkinMark";
 import type { IHumanSkinMarkKind } from "./IHumanSkinMarkKind";
 import type { IHumanSkinMarkLayer } from "./IHumanSkinMarkLayer";
 
 /**
  * Lower the authored marks of one skin to the fields that the general law draws.
  *
- * The three older groups become sharp round fields without a fade, in units of
- * their own. Freckles and moles change the pigments as their kinds in `marks` do.
- * Every kind of `marks` joins its row of `HUMAN_SKIN_MARK_KINDS` with
- * what the author asks of it. A group that asks for nothing gives no field, so a
+ * Every kind joins its row of `HUMAN_SKIN_MARK_KINDS`, or the row that an own kind
+ * states, with what the author asks of it. The marks put at a place are a field of
+ * their own beside the scattered ones. A kind that asks for nothing gives no field, so a
  * zero amount or contrast costs nothing and leaves nothing. A kind with an onset
  * spreads with the amount.
  *
- * @param appearance The authored seed and groups.
- * @param sites Weights of the older groups.
+ * @param appearance The authored seed and marks.
  * @param weigh Weights of the named places under the given shares.
- * @param closed One per triangle that no mark of `marks` reaches.
+ * @param place Skin under the marks of one kind that are put at a place, given their usual
+ *   diameter and their path in the author's record.
+ * @param closed One per triangle that no mark reaches.
  * @throws RangeError For a value outside its contract.
  */
 export function listHumanSkinMarkLayers(
-  appearance: Pick<IAutoMovieHumanSkinAppearance, "seed" | "freckles" | "moles" | "acne" | "marks">,
-  sites: Pick<IHumanSkinSites, "freckle" | "mole" | "acne">,
+  appearance: Pick<IAutoMovieHumanSkinAppearance, "seed" | "marks">,
   weigh: (shares: IAutoMovieHumanSkinSites) => ArrayLike<number>,
+  place: (
+    marks: readonly IAutoMovieHumanPlacedSkinMark[], diameterMm: number, path: string,
+  ) => readonly IHumanPlacedSkinMark[],
   closed?: Uint8Array,
 ): IHumanSkinMarkLayer[] {
   const seed: number = admitSeed(appearance.seed ?? 0);
-  const { freckles, moles, acne }: typeof appearance = appearance;
   const layers: IHumanSkinMarkLayer[] = [];
-  if (freckles !== undefined && asksFreckles(freckles))
-    layers.push({
-      ...PLAIN, name: "freckle", stream: 1, seed, weights: sites.freckle,
-      population: { type: "density", perSquareCm: freckles.density },
-      diameterMm: freckles.diameterMm, contrast: freckles.contrast, ink: HUMAN_SKIN_MARK_KINDS.freckle.pigment,
-    });
-  if (moles !== undefined && asksMoles(moles))
-    layers.push({
-      ...PLAIN, name: "mole", stream: 2, seed, weights: sites.mole,
-      population: { type: "drawn", count: moles.count },
-      diameterMm: moles.diameterMm, contrast: moles.contrast, ink: HUMAN_SKIN_MARK_KINDS.mole.pigment,
-    });
-  if (acne !== undefined && asksAcne(acne))
-    layers.push({
-      ...PLAIN, name: "acne", stream: 3, seed, weights: sites.acne,
-      population: { type: "density", perSquareCm: acne.density },
-      diameterMm: acne.diameterMm, contrast: acne.severity, ink: HUMAN_SKIN_MARK_COLOR.inflamed,
-    });
   const marks: IAutoMovieHumanSkinMarks = appearance.marks ?? {};
-  for (
-    const name of
-    Object.keys(HUMAN_SKIN_MARK_KINDS) as (keyof IAutoMovieHumanSkinMarks)[]
-  ) {
-    const mark: IAutoMovieHumanSkinMark | undefined = marks[name];
-    if (mark === undefined) continue;
-    const kind: IHumanSkinMarkKind = HUMAN_SKIN_MARK_KINDS[name];
+  for (const name of Object.keys(HUMAN_SKIN_MARK_KINDS) as HumanSkinMarkName[])
+    if (marks[name] !== undefined)
+      lower(name, HUMAN_SKIN_MARK_KINDS[name], marks[name]);
+  marks.own?.forEach((mark: IAutoMovieHumanOwnSkinMark, i: number): void =>
+    lower(`own[${i}]`, kindOf(mark, i), mark));
+  return layers;
+
+  function lower(
+    name: string,
+    kind: IHumanSkinMarkKind,
+    mark: IAutoMovieHumanSkinMark,
+  ): void {
     const diameterMm: number = mark.sizeMm ?? kind.diameterMm;
     const contrast: number = mark.contrast ?? 1;
     const shares: IAutoMovieHumanSkinSites = mark.sites ?? kind.sites;
@@ -74,56 +60,100 @@ export function listHumanSkinMarkLayers(
     if (diameterMm < 0.5 || diameterMm > 200)
       throw new RangeError(`prepareHumanSkinMarks: ${name} size outside [0.5, 200] mm`);
     for (
-      const [place, share] of
+      const [site, share] of
       Object.entries(shares) as [string, number | undefined][]
     )
-      if (share !== undefined) admitShare(share, name, place);
+      if (share !== undefined) admitShare(share, name, site);
     const own: number = admitSeed(mark.seed ?? seed);
-    if (mark.amount === 0 || contrast === 0) continue;
-    const onset: number = kind.onset ?? 1;
-    layers.push({
-      name,
+    if (contrast === 0) return;
+    const common: Pick<
+      IHumanSkinMarkLayer,
+      "closed" | "contrast" | "ink" | "irregularity" | "relief" | "seed" | "softness"
+    > = {
       seed: own,
-      stream: kind.stream,
-      population: kind.population,
-      amount: mark.amount,
-      fade: FADE,
-      diameterMm: diameterMm * (onset + (1 - onset) * mark.amount),
-      spread: kind.spread,
       contrast,
-      variation: kind.variation,
       softness: kind.softness,
       irregularity: kind.irregularity,
       relief: kind.relief,
       ink: kind.pigment,
-      weights: weigh(shares),
-      ...(kind.onset === undefined ? {} : { spreads: true }),
       ...(closed === undefined ? {} : { closed }),
+    };
+    const { population }: IHumanSkinMarkKind = kind;
+    if (
+      mark.amount > 0 &&
+      (population.type !== "density" ||
+      population.perSquareCm > 0)
+    ) {
+      const onset: number = kind.onset ?? 1;
+      layers.push({
+        ...common,
+        name,
+        stream: kind.stream,
+        population,
+        amount: mark.amount,
+        fade: FADE,
+        diameterMm: diameterMm * (onset + (1 - onset) * mark.amount),
+        spread: kind.spread,
+        variation: kind.variation,
+        weights: weigh(shares),
+        ...(kind.onset === undefined ? {} : { spreads: true }),
+      });
+    }
+    if (mark.placed === undefined || mark.placed.length === 0) return;
+    layers.push({
+      ...common,
+      name: `${name}.placed`,
+      stream: kind.stream + PLACED,
+      population: {
+        type: "placed",
+        marks: place(mark.placed, diameterMm, `skin.marks.${name}.placed`),
+      },
+      amount: 1,
+      fade: 0,
+      diameterMm,
+      spread: 1,
+      variation: 0,
+      weights: weigh({}),
     });
   }
-  return layers;
+}
+
+/**
+ * Row of a kind that states itself. ESTIMATE: what its marks take when it states nothing,
+ * the middle of the named kinds.
+ */
+function kindOf(
+  {
+    perSquareCm = 1, melanin = 0, blood = 0, edge = 0.25, uneven = 0.15, heightMm = 0,
+  }: IAutoMovieHumanOwnSkinMark,
+  at: number,
+): IHumanSkinMarkKind {
+  return {
+    stream: OWN + at,
+    population: { type: "density", perSquareCm },
+    diameterMm: 5,
+    spread: 1,
+    variation: 0,
+    softness: edge,
+    irregularity: uneven,
+    relief: heightMm / 1000,
+    pigment: {
+      melanin: { scale: 1, add: melanin },
+      haemoglobin: { scale: 1, add: blood },
+    },
+    // A mole may lie on any skin.
+    sites: HUMAN_SKIN_MARK_KINDS.mole.sites,
+  };
 }
 
 /** Own: growth of the amount over which one mark comes in. */
 const FADE: number = 0.1;
 
-/**
- * What the older groups have in common. Diameters spread to a third of the
- * largest. Unverified: the freckle and mole contracts fix only that range, the
- * acne contract only its largest, and no size distribution was found.
- */
-const PLAIN: Pick<
-  IHumanSkinMarkField,
-  "amount" | "fade" | "irregularity" | "relief" | "softness" | "spread" | "variation"
-> = {
-  amount: 1,
-  fade: 0,
-  irregularity: 0,
-  relief: 0,
-  softness: 0,
-  spread: 3,
-  variation: 0,
-};
+/** First stream of the kinds that state themselves, past those of the named kinds. */
+const OWN: number = 256;
+
+/** Step from the stream of a kind to that of its marks put at a place, past every list of own kinds. */
+const PLACED: number = 65536;
 
 /** A seed within its contract. */
 function admitSeed(seed: number): number {
@@ -139,38 +169,4 @@ function admitShare(value: number, kind: string, field: string): void {
   const valid: boolean = value >= 0 && value <= 1;
   if (!valid)
     throw new RangeError(`prepareHumanSkinMarks: ${kind} ${field} outside [0, 1]`);
-}
-
-/** Whether the freckle group requests marks, after checking its ranges. */
-function asksFreckles(field: IAutoMovieHumanFreckles): boolean {
-  if (field.density < 0 || field.density > 40)
-    throw new RangeError("prepareHumanSkinMarks: freckle density outside [0, 40]");
-  if (field.diameterMm < 2 || field.diameterMm > 6)
-    throw new RangeError("prepareHumanSkinMarks: freckle diameter outside [2, 6] mm");
-  if (field.contrast < 0 || field.contrast > 1)
-    throw new RangeError("prepareHumanSkinMarks: freckle contrast outside [0, 1]");
-  return field.density !== 0 && field.contrast !== 0;
-}
-
-/** Whether the mole group requests marks, after checking its ranges. */
-function asksMoles(field: IAutoMovieHumanMoles): boolean {
-  if (field.count < 0 || field.count > 200)
-    throw new RangeError("prepareHumanSkinMarks: mole count outside [0, 200]");
-  if (field.diameterMm < 1 || field.diameterMm > 6)
-    throw new RangeError("prepareHumanSkinMarks: mole diameter outside [1, 6] mm");
-  const validContrast: boolean = field.contrast >= 0 && field.contrast <= 1;
-  if (!validContrast)
-    throw new RangeError("prepareHumanSkinMarks: mole contrast outside [0, 1]");
-  return field.count !== 0 && field.contrast !== 0;
-}
-
-/** Whether the acne group requests marks, after checking its ranges. */
-function asksAcne(field: IAutoMovieHumanAcne): boolean {
-  if (field.density < 0 || field.density > 10)
-    throw new RangeError("prepareHumanSkinMarks: acne density outside [0, 10]");
-  if (field.diameterMm < 3 || field.diameterMm > 10)
-    throw new RangeError("prepareHumanSkinMarks: acne diameter outside [3, 10] mm");
-  if (field.severity < 0 || field.severity > 1)
-    throw new RangeError("prepareHumanSkinMarks: acne severity outside [0, 1]");
-  return field.density !== 0 && field.severity !== 0;
 }

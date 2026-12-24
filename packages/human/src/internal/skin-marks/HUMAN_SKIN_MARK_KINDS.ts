@@ -1,5 +1,4 @@
-import type { IAutoMovieHumanSkinMarks } from "@automovie/interface";
-
+import type { HumanSkinMarkName } from "./HumanSkinMarkName";
 import type { IHumanSkinMarkKind } from "./IHumanSkinMarkKind";
 
 /**
@@ -36,7 +35,7 @@ import type { IHumanSkinMarkKind } from "./IHumanSkinMarkKind";
  *   https://www.aafp.org/pubs/afp/issues/2008/0101/p56.html
  */
 export const HUMAN_SKIN_MARK_KINDS: Readonly<
-  Record<keyof IAutoMovieHumanSkinMarks, IHumanSkinMarkKind>
+  Record<HumanSkinMarkName, IHumanSkinMarkKind>
 > = {
   freckle: {
     stream: 4,

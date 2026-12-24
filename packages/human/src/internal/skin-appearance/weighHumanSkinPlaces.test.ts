@@ -47,7 +47,7 @@ function weigher(
   return weighHumanSkinPlaces(
     { bodyMesh: mesh } as unknown as ISkin, { nail, edge: EMPTY },
     {
-      mole: Float32Array.from(points, ({ bare }: IPoint): number => bare ?? 1),
+      bare: Float32Array.from(points, ({ bare }: IPoint): number => bare ?? 1),
       face: Float32Array.from(points, ({ facial }: IPoint): number => facial ?? 0),
     }, face,
   );

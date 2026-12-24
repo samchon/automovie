@@ -85,11 +85,10 @@ test("a mark's ratio follows its pigments and the skin under it", (): void => {
   const bare: readonly number[] = humanSkinReflectance(0, 0.6, 0.02).rgb;
   const own: readonly number[] = humanSkinReflectance(0.35, 0.9, 0.02).rgb;
   pale.forEach((ratio: number, c: number): void => assert.ok(nclose(ratio * own[c]!, bare[c]!, 1e-9)));
-  // Pigments stop at the public maxima and a plain ratio passes through.
+  // Pigments stop at the public maxima.
   const deepest: readonly number[] = tintHumanSkinMark(
     { melanin: { scale: 9, add: 0 }, haemoglobin: { scale: 99, add: 0 } }, dark,
   );
   const most: readonly number[] = humanSkinReflectance(0.5, 0.9, 0.32).rgb;
   deepest.forEach((ratio: number, c: number): void => assert.ok(nclose(ratio * own[c]!, most[c]!, 1e-9)));
-  assert.deepEqual(tintHumanSkinMark([0.1, 0.2, 0.3], fair), [0.1, 0.2, 0.3]);
 });

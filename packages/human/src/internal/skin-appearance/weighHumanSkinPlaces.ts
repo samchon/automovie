@@ -32,7 +32,7 @@ import type { IHumanSkinSites } from "./IHumanSkinSites";
 export function weighHumanSkinPlaces(
   skin: Pick<IHumanSkinAppearanceSkin, "bodyMesh">,
   regions: Pick<IHumanSkinRegions, "edge" | "nail">,
-  sites: Pick<IHumanSkinSites, "face" | "mole">,
+  sites: Pick<IHumanSkinSites, "bare" | "face">,
   face: IHumanFaceLandmarks | null,
 ): (shares: IAutoMovieHumanSkinSites) => Float32Array {
   const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
@@ -116,7 +116,7 @@ export function weighHumanSkinPlaces(
     for (let p: number = 0; p < PLACES.length; ++p)
       columns[p * count + v] = values[PLACES[p]!];
   }
-  const free: Float32Array = Float32Array.from(sites.mole);
+  const free: Float32Array = Float32Array.from(sites.bare);
   for (const { vertices, weights } of [regions.nail, regions.edge])
     for (let i: number = 0; i < vertices.length; ++i)
       free[vertices[i]!] = Math.max(0, free[vertices[i]!]! - weights[i]!);

@@ -35,14 +35,15 @@ test("keeps the measured fingers, teeth and eyeballs and reports an impossible t
   assert.deepEqual(invalid.errors.map(({ path }) => path), ["$.head.face.mouth.dentition.upper.canine.width"]);
 });
 
-test("admits independent pigmentation and appearance without losing a fractional expected count", (): void => {
+test("admits independent pigmentation and appearance with marks put at a place", (): void => {
   const input: IAutoMovieHumanParameters = createHumanParameterExample();
   input.pigmentation = { melanin: 0.2, eumelaninShare: 0.4, haemoglobin: 0.012, iris: "green" };
   input.appearance = {
     skin: {
       oiliness: 0, wrinkles: 1, seed: 0xffffffff,
-      moles: { count: 1.5, diameterMm: 2, contrast: 0.3 },
       marks: {
+        mole: { amount: 0, placed: [{ at: { joint: "head", toward: { x: 1, y: -0.2, z: 0.3 } }, sizeMm: 2.5 }] },
+        own: [{ amount: 0.5, blood: 0.02, sites: { neck: 1 } }],
         freckle: { amount: 0 }, vitiligo: { amount: 1, seed: 0, sizeMm: 200, contrast: 0.5, sites: { hands: 1, feet: 0 } },
       },
       flush: 0, eyeShade: 1, pores: 0.25,

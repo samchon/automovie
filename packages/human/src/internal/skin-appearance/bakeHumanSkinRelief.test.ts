@@ -5,7 +5,6 @@ import { test } from "vitest";
 import type { IHumanSkinUnwrap } from "../skin-charts/IHumanSkinUnwrap";
 import { rasterizeHumanSkinTexels } from "../skin-charts/rasterizeHumanSkinTexels";
 import { unwrapHumanSkin } from "../skin-charts/unwrapHumanSkin";
-import { HUMAN_SKIN_MARK_COLOR } from "./HUMAN_SKIN_MARK_COLOR";
 import { bakeHumanSkinMarks } from "./bakeHumanSkinMarks";
 import { bakeHumanSkinRelief } from "./bakeHumanSkinRelief";
 
@@ -165,7 +164,7 @@ test("marks multiply bare white by their ratio in linear light", (): void => {
         },
       },
     },
-    { ratio: HUMAN_SKIN_MARK_COLOR.inflamed, local: null },
+    { ratio: [1, 0.2381, 0.3434], local: null },
   ]);
   function bytes(triangle: number): number[] {
     const at: number = owners.indexOf(triangle);

@@ -447,7 +447,7 @@ test("each finish control changes only its own output", (): void => {
 
   // Marks change the multiplier alone, and another seed moves them.
   const freckles: NonNullable<ReturnType<typeof finish>["appearance"]> = finish({
-    freckles: { density: 2, diameterMm: 6, contrast: 1 },
+    marks: { freckle: { amount: 1, sizeMm: 6 } },
   }).appearance!;
   const marked: IHumanTexturedSkin = prepareHumanTexturedSkin(
     skin, { pigmentation: PIGMENT, appearance: freckles }, SIZE,
