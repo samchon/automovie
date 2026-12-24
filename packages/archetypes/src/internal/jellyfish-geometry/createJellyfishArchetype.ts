@@ -134,7 +134,6 @@ export function createJellyfishArchetype(
       ...tentacles.joints,
       ...arms.joints,
     ],
-    entity: { effectors: [] },
     rig: {
       channels: [
         {

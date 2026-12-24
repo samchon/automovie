@@ -2,7 +2,6 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
-  IAutoMovieModelEntity,
   IAutoMovieModelJoint,
   IAutoMovieModelRig,
   IAutoMovieVector3,
@@ -11,6 +10,7 @@ import type {
 import { scaled } from "../authored-measures/scaled";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
+import type { ILeggedContact } from "../entity-rigs/ILeggedContact";
 import { stateLeggedRig } from "../entity-rigs/stateLeggedRig";
 import type { IJointedBuild } from "./IJointedBuild";
 import { jointedCarrier } from "./jointedCarrier";
@@ -41,8 +41,7 @@ export function declareJointedBuild<D extends string, Id extends string>(
   parts: Node<IAutoMovieModelElement, D>[];
   connections: Node<IAutoMovieModelConnection, D>[];
   joints: Node<IAutoMovieModelJoint<Id>, D>[];
-  entity: Node<IAutoMovieModelEntity, D>;
-  rig: IAutoMovieModelRig;
+  rig: Node<IAutoMovieModelRig, D>;
 } {
   const share = (factor: number) => scaled<D>(factor, size);
   const offset = ([x, y, z]: IJointedBuild.Point, sign: number) => ({
@@ -53,7 +52,7 @@ export function declareJointedBuild<D extends string, Id extends string>(
   const parts: Node<IAutoMovieModelElement, D>[] = [];
   const connections: Node<IAutoMovieModelConnection, D>[] = [];
   const joints: Node<IAutoMovieModelJoint, D>[] = [];
-  const effectors: Node<IAutoMovieModelEntity.IEffector, D>[] = [];
+  const contacts: ILeggedContact<D>[] = [];
   const carrier = jointedCarrier(build);
   /** The bodies fixed to what a joint carries. */
   const ridersOf = (joint: string): string[] =>
@@ -191,7 +190,7 @@ export function declareJointedBuild<D extends string, Id extends string>(
         });
       });
       if (limb.foot)
-        effectors.push({
+        contacts.push({
           id,
           at: {
             part: bones.at(-1)!.part,
@@ -205,16 +204,14 @@ export function declareJointedBuild<D extends string, Id extends string>(
           chain: bones.map(({ joint }) => joint),
         });
     }
-  const entity = { root: build.root, effectors };
   return {
     parts,
     connections,
     // The build names its joints, and the animal's own type says which it has.
     joints: joints as Node<IAutoMovieModelJoint<Id>, D>[],
-    entity,
     // Such an animal also walks up walls, so its feet follow its body and not its weight.
     rig: stateLeggedRig<D>({
-      entity, joints, sites: [], feet: effectors.map(({ id }) => id), hangs: false,
+      root: build.root, contacts, joints, sites: [], feet: contacts.map(({ id }) => id), hangs: false,
       paired: pairsOf(build),
       turned: build.bodies.flatMap(({ joint, paired }) =>
         joint?.type === "hinge" && paired !== true && joint.axis[0] === 0 ? [joint.id] : []),

@@ -25,7 +25,7 @@ function hoist(line: Partial<IAutoMovieModelLine> = {}): IModelRecord {
       { id: "lift", kind: "slider", at: { part: null, turn: { z: 90 } }, carries: ["hook"],
         follows: { type: "line", id: "take", line: "rope" } },
     ],
-    sites: [], physics: null, entity: { effectors: [] }, materials: [], images: [], fragments: [],
+    sites: [], physics: null, materials: [], images: [], fragments: [],
     lines: [{
       id: "rope", from: { part: null, offset: { x: -0.1, y: 5 } }, to: { part: "winch" }, radius: 0.005,
       through: [{ at: { part: "hook" }, round: { radius: 0.1, axis: { x: 0, y: 0, z: 1 }, side: { x: 0, y: -1, z: 0 } } }],

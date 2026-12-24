@@ -3,7 +3,7 @@ import {
   AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieModelRig,
+  IAutoMovieModelProducts,
   IAutoMovieResolvedRig,
   IAutoMovieRigEnd,
   IAutoMovieRigFreedom,
@@ -82,7 +82,7 @@ export function placeEnds(
 }
 
 function lost(
-  end: IAutoMovieModelRig.IEnd,
+  end: IAutoMovieModelProducts.IStatedEnd,
   index: number,
   begins: boolean,
   on: "link" | "loose" | undefined,

@@ -18,7 +18,6 @@ import type { IAutoMovieModelDraw } from "./IAutoMovieModelDraw";
 import type { IAutoMovieModelElement } from "./IAutoMovieModelElement";
 import type { IAutoMovieModelEllipseComplement } from "./IAutoMovieModelEllipseComplement";
 import type { IAutoMovieModelEllipseRadius } from "./IAutoMovieModelEllipseRadius";
-import type { IAutoMovieModelEntity } from "./IAutoMovieModelEntity";
 import type { IAutoMovieModelEquation } from "./IAutoMovieModelEquation";
 import type { IAutoMovieModelForming } from "./IAutoMovieModelForming";
 import type { IAutoMovieModelFragment } from "./IAutoMovieModelFragment";
@@ -121,13 +120,11 @@ export interface IAutoMovieModelDeclaration<
   /** How far things keep apart, and what lies inside, on or above what. */
   relations?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelRelation<Id>, Dimension>[];
 
-  /** What motion laws read of a body that moves itself, such as an animal. */
-  entity?: IAutoMovieModelDeclaration.INode<IAutoMovieModelEntity, Dimension>;
-
   /**
-   * What its rig has beside what follows from the parts: how its joints are tied, spring,
-   * give way and catch, its channels and its loose parts. Any model may state it, a thing
-   * with one hinge as well as a body that moves itself.
+   * What its rig has beside what follows from the parts: its root, the places by which it
+   * reaches, how its joints are tied, spring, give way and catch, its channels and its
+   * loose parts. Any model may state it, a thing with one hinge as well as a body that
+   * moves itself.
    */
   rig?: IAutoMovieModelDeclaration.INode<IAutoMovieModelRig, Dimension>;
 

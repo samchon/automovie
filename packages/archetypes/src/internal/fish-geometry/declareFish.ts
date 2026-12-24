@@ -234,7 +234,6 @@ export function declareFish(
     parts,
     connections,
     joints,
-    entity: { effectors: [] },
     physics: { mass: { dimension: "mass" }, material: "skin", acoustic: "soft" },
   };
 }

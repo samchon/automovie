@@ -7,13 +7,14 @@ import type {
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { scaled } from "../authored-measures/scaled";
+import type { ILeggedContact } from "../entity-rigs/ILeggedContact";
 import type { IDeclareQuadrupedBodyProps } from "./IDeclareQuadrupedBodyProps";
 import type { IQuadrupedProportionsBodyMass } from "./IQuadrupedProportionsBodyMass";
 import type { IQuadrupedProportionsRay } from "./IQuadrupedProportionsRay";
 import { QUADRUPED_BARREL_LATITUDES } from "./QUADRUPED_BARREL_LATITUDES";
 import { QUADRUPED_BARREL_SIDES } from "./QUADRUPED_BARREL_SIDES";
 import { QUADRUPED_LIMB_PLACES } from "./QUADRUPED_LIMB_PLACES";
-import { declareQuadrupedEntity } from "./declareQuadrupedEntity";
+import { declareQuadrupedContacts } from "./declareQuadrupedContacts";
 import { declareQuadrupedFrame } from "./declareQuadrupedFrame";
 import { declareQuadrupedHead } from "./declareQuadrupedHead";
 import { declareQuadrupedJoints } from "./declareQuadrupedJoints";
@@ -31,17 +32,21 @@ import { measureQuadruped } from "./measureQuadruped";
  * is the root.
  *
  * Spread the parts, connections, unknown measures, equations and joints into the animal's declaration beside
- * its own, and take `entity` and the physics' `shares` over as they stand.
+ * its own, state its `contacts` in the rig with the trunk as root, and take the physics'
+ * `shares` over as they stand.
  *
  * Its bones are named, one trunk with four limbs, a neck, a head and a tail.
  */
 export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Required<
   Pick<
     IAutoMovieModelDeclaration<AutoMovieArchetypeQuadrupedBody.Bone>,
-    "parts" | "connections" | "unknowns" | "equations" | "joints" | "entity"
+    "parts" | "connections" | "unknowns" | "equations" | "joints"
   >
 > &
-  Pick<IAutoMovieModelPhysics, "shares"> {
+  Pick<IAutoMovieModelPhysics, "shares"> & {
+    /** Where it touches the world. */
+    readonly contacts: readonly ILeggedContact<string>[];
+  } {
   const { body, withers, section, ears } = props;
   const { croup } = body;
   const ofHeight = (share: number): number => share * withers;
@@ -269,7 +274,7 @@ export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Require
     unknowns: limbs.flatMap(({ unknowns }) => unknowns),
     equations: limbs.flatMap(({ equations }) => equations),
     joints: declareQuadrupedJoints(props),
-    entity: declareQuadrupedEntity(body, props.muzzleRadius),
+    contacts: declareQuadrupedContacts(body, props.muzzleRadius),
     ...(mass === undefined
       ? {}
       : {

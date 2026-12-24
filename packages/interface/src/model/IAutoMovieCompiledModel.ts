@@ -49,9 +49,9 @@ export interface IAutoMovieCompiledModel<
   affordances: (IAutoMovieAffordance & { id: Id })[];
 
   /**
-   * The links, masses and effectors available to motion laws.
+   * The links, masses and sites available to motion laws.
    *
-   * A declaration supplies a rig through an explicit entity or ball
+   * A declaration supplies them by the `root` of its rig or by ball
    * joints. Without either, return `null`. Hinges and sliders
    * alone still expose their affordances and sites.
    */

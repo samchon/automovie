@@ -5,11 +5,11 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
-  IAutoMovieModelEntity,
   IAutoMovieModelJoint,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
+import type { ILeggedContact } from "../entity-rigs/ILeggedContact";
 import { stateLeggedRig } from "../entity-rigs/stateLeggedRig";
 import { BIRD_BUILD } from "./BIRD_BUILD";
 
@@ -152,7 +152,7 @@ export function declareBird(
     },
   ];
   const joints: Bind<IAutoMovieModelJoint<AutoMovieArchetypeBird.Affordance>>[] = [];
-  const effectors: Bind<IAutoMovieModelEntity>["effectors"][number][] = [];
+  const contacts: ILeggedContact<Dim>[] = [];
 
   for (const [side, x, inner, outer] of SIDES) {
     const tibia: string = `${side}-tibiotarsus`;
@@ -257,8 +257,9 @@ export function declareBird(
         carries: [toes],
       },
     );
-    effectors.push({
-      id: `${side}Foot`,
+    contacts.push({
+      id: `${side}Sole`,
+      end: `${side}Foot`,
       at: {
         part: toes,
         align: { y: "min", z: "min" },
@@ -357,12 +358,11 @@ export function declareBird(
     parts,
     connections,
     joints,
-    entity: { effectors },
     rig: stateLeggedRig<Dim>({
-      entity: { effectors },
+      contacts,
       joints,
       sites: [],
-      feet: effectors.map(({ id }) => id),
+      feet: SIDES.map(([side]) => `${side}Foot`),
       paired: PAIRS,
       hangs: true,
     }),
@@ -378,11 +378,12 @@ function either(degrees: number): IAutoMovieAngleRange {
   return { min: -degrees, max: degrees };
 }
 
-/** Each joint on the left with its counterpart on the right. The foot is also a sole. */
+/** Each joint on the left with its counterpart on the right, and the soles. The foot is also an end. */
 const PAIRS = [
   ["leftKnee", "rightKnee"],
   ["leftHock", "rightHock"],
   ["leftFoot", "rightFoot"],
+  ["leftSole", "rightSole"],
   ["leftShoulder", "rightShoulder"],
   ["leftWrist", "rightWrist"],
 ] as const;

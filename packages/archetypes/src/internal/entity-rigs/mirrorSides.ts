@@ -13,7 +13,7 @@ import { MODEL_MIRROR } from "./MODEL_MIRROR";
  * left out. What has no counterpart maps onto itself.
  *
  * @param joints Every joint.
- * @param places Ids of the sites and the effectors.
+ * @param places Ids of the sites and the ends.
  * @param paired The id on the left and its counterpart on the right.
  * @param turned Joints of one axis whose turn changes its sense.
  */

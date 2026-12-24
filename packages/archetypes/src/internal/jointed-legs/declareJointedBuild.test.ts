@@ -27,7 +27,7 @@ const declare = (build: IJointedBuild) =>
   declareJointedBuild<"length", string>(build, { dimension: "length" });
 
 test("bends each limb in its own upright plane and turns its mirror image alike", (): void => {
-  const { joints, entity } = declare({ bodies: [], limbs: [LIMB] });
+  const { joints, rig } = declare({ bodies: [], limbs: [LIMB] });
   assert.equal(joints.length, 6);
   for (const [side, sign] of [
     ["left", 1],
@@ -54,8 +54,8 @@ test("bends each limb in its own upright plane and turns its mirror image alike"
       }
     }
   assert.deepEqual(
-    entity.effectors.map(({ id }) => id),
-    ["leftLeg", "rightLeg"],
+    rig.ends!.map(({ id, site }) => [id, site]),
+    [["leftLeg", "leftLeg"], ["rightLeg", "rightLeg"]],
   );
 });
 

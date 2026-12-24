@@ -45,7 +45,7 @@ export namespace AutoMovieArchetypeCrab {
    * - `<side>ClawJoint1` and `<side>ClawJoint2`: the root of a claw's arm and
    *   its elbow, which carries the claw.
    * - Another `build` names its joints itself.
-   * - The feet are the entity's effectors `leftLeg1` to `rightLeg4`.
+   * - The feet are the sites and the ends `leftLeg1` to `rightLeg4`.
    */
   export type Affordance = `${string}Joint${number}`;
 

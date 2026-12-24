@@ -41,8 +41,8 @@ export interface IAutoMovieModel {
   skeleton: IAutoMovieSkeleton | null;
 
   /**
-   * Joints, link bodies, contact sites and effectors that a supplied scene brings
-   * for entity motion. Each link body names the parts it carries. Absent, the scene
+   * Joints, link bodies, contact sites and ends that a supplied scene brings for
+   * entity motion. Each link body names the parts it carries. Absent, the scene
    * supplies none. The scene of a declared model has none either: its products
    * `entity` and `joints` hold them.
    */

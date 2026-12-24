@@ -184,7 +184,6 @@ export function createSquidArchetype(
         rides: null,
       })),
     ],
-    entity: { effectors: [] },
     rig: {
       channels: [
         {

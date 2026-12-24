@@ -52,7 +52,7 @@ export namespace AutoMovieArchetypeInsect {
    * - `<side>Leg<n>Joint1`: a leg's ball joint at the thorax, `leftLeg1` in front
    *   to `leftLeg3` behind; `+X` is left.
    * - `<side>Leg<n>Joint2`: the same leg's knee.
-   * - The feet are the entity's effectors `leftLeg1` to `rightLeg3`.
+   * - The feet are the sites and the ends `leftLeg1` to `rightLeg3`.
    */
   export type Affordance =
     | `${"left" | "right"}${string}Wing`

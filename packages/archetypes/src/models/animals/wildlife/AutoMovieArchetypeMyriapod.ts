@@ -47,7 +47,7 @@ export namespace AutoMovieArchetypeMyriapod {
    *   legs on the `n`th segment that has legs. The hip turns every way; the
    *   knee only flexes, in the leg's own upright plane.
    * - `<side>FeelerJoint1`: the root of a feeler.
-   * - The feet are the entity's effectors, `leftLeg1`, `rightLeg1` and so on.
+   * - The feet are the sites and the ends `leftLeg1`, `rightLeg1` and so on.
    */
   export type Affordance = `segment${number}` | `${string}Joint${number}`;
 

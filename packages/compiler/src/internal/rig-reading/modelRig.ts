@@ -17,7 +17,6 @@ import { errorsOf } from "./errorsOf";
 import { layStated } from "./layStated";
 import { modelCords } from "./modelCords";
 import { modelCouplings } from "./modelCouplings";
-import { modelEnds } from "./modelEnds";
 import { modelFlow } from "./modelFlow";
 import { modelLinks } from "./modelLinks";
 import { modelLosses } from "./modelLosses";
@@ -54,7 +53,7 @@ export function modelRig(
   const taken: ReadonlySet<string> = new Set([
     ...tree.frames.keys(),
     ...contacts.map((site) => site.id),
-    ...(whole.entity?.effectors ?? []).map((effector) => effector.id),
+    ...(whole.statedRig?.sites ?? []).map((site) => site.id),
   ]);
   const sheets = modelSheets(whole, tree, contacts, taken, report);
   const ropes = partCords(whole, tree, sheets.sites, taken, report);
@@ -75,18 +74,10 @@ export function modelRig(
     tree,
   );
   report.push(...modelLosses(whole, bare));
-  const reach = modelEnds(
-    source,
-    tree,
-    bare,
-    new Set(contacts.map((site) => site.id)),
-    report,
-  );
   const wheels = modelWheels(source, tree, bare, report);
   const springs = modelSprings(source, tree, bare, report);
   const sites: readonly IAutoMovieRigSite[] = [
     ...ropes.sites,
-    ...reach.sites,
     ...wheels.sites,
   ];
   const loose: readonly IAutoMovieRigLoose[] = [
@@ -105,7 +96,7 @@ export function modelRig(
         joints: modelStrengths(source, springs.joints, report),
         couplings: modelCouplings(source, tree, report),
         sites,
-        ends: reach.ends,
+        ends: [],
         materials: modelMaterials(source, wheels.links, loose, sites),
         ...(loose.length === 0 ? {} : { loose }),
       },

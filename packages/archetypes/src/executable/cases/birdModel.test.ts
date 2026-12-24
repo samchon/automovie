@@ -129,15 +129,16 @@ describe("a pigeon", (): void => {
     }
   });
 
-  test("is an entity whose legs have Johnston's bones and stand their soles on the floor", (): void => {
-    const { model, reader } = buildMid();
-    const entity = model.entity!;
-    assert.equal(entity.effectors.length, 2);
+  test("reaches with legs of Johnston's bones and stands their soles on the floor", (): void => {
+    const { publication, reader } = buildMid();
+    const rig = requireArchetypeFixture(compiler.model.product(publication, { type: "statedRig" }))!;
+    assert.deepEqual(rig.ends!.map(({ id, from, site }) => [id, from, site]),
+      SIDES.map((side) => [`${side}Foot`, "root", `${side}Sole`]));
     for (const side of SIDES) {
-      const chain = entity.effectors.find(
-        ({ id }) => id === `${side}Foot`,
-      )!.chain;
-      assert.deepEqual(chain, [`${side}Knee`, `${side}Hock`, `${side}Foot`]);
+      const sole = rig.sites!.find(({ id }) => id === `${side}Sole`)!;
+      const chain = [`${side}Knee`, `${side}Hock`, `${side}Foot`];
+      assert.equal(sole.on.id, chain[2]);
+      assert.equal(reader.joints.find(({ id }) => id === chain[0])!.parent, null);
       for (const [step, length] of [0.0581, 0.0317].entries()) {
         // Ball joints have no working affordance. Their rest translations
         // locate each pivot in the preceding bone's frame.

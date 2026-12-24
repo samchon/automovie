@@ -31,6 +31,9 @@ const panel: IModelInput = {
   materials: [], images: [], fragments: [], lines: [], physics: { mass: 12, material: "wood" },
 };
 
+/** A drawn post in the frame of the model, to name as its root. */
+const POST: IModelInput["parts"][number] = { id: "post", drawn: true, shape: { type: "sphere", radius: 0.1 } };
+
 function compile(input: IModelInput): IModelRecord {
   return assembleTestModel(input);
 }
@@ -664,7 +667,7 @@ test("dry friction is resolved independently of unavailable pairs", (): void => 
 test("a rig-only fixed link publishes its contact body in the same frame as its solids", () => {
   const physical = { mass: 1, restitution: 0.6, centerOfMass: { x: 1, y: 0, z: 0 } };
   const scene = { ...compile(panel).scene, body: null, parts: [], affordances: [], entity: {
-    id: "ball", sites: [], effectors: [], joints: [],
+    id: "ball", sites: [], joints: [],
     root: { id: "ball", frame: { position: { x: 0, y: 2, z: 0 }, rotation: { x: 0, y: 1, z: 0, w: 0 } } },
     bodies: [{ link: "ball", body: physical, parts: [], shapes: [] }],
   } };
@@ -693,14 +696,14 @@ test("the links of a supplied entity come in any order, and one that cannot move
       { link: "knob", body: { mass: 1, centerOfMass: { x: 0.25, y: 0, z: 0 } }, parts: [], shapes: [] },
     ],
     sites: [{ id: "grip", link: "knob", affordance: grip }],
-    effectors: [{ id: "push", link: "knob", contact: at(1), chain: ["hinge", "knob"] }],
+    ends: [{ id: "push", from: "knob", site: "grip", rest: at(1) }],
   };
   const value = suppliedModel({ ...scene, affordances: [], entity }, digestTestContent);
   assert.deepEqual(value.joints.map(({ id, parent, parts }) => [id, parent, parts]), [["hinge", null, ["leaf"]]]);
   const folded = value.model.entity!;
   assert.deepEqual(folded.bodies.map(({ link, body }) => [link, body?.centerOfMass?.x]), [["hinge", scene.body!.centerOfMass!.x], ["hinge", 0.75]]);
   assert.deepEqual(folded.sites.map(({ link, affordance }) => [link, affordance.frame.translation.x]), [["hinge", 0.5]]);
-  assert.deepEqual(folded.effectors.map(({ link, chain, contact }) => [link, chain, contact.position.x]), [["hinge", ["hinge"], 1.5]]);
+  assert.deepEqual(value.statedRig!.ends!.map(({ from, site, rest }) => [from, site, rest!.position.x]), [["hinge", "grip", 1.5]]);
   const reader = modelReader(value, { tables: ["pose"], sites: [] });
   const [turned, beyond] = reader.batch([
     { type: "pose", state: { hinge: [90] } },
@@ -1089,7 +1092,7 @@ test("a missing group member cannot silently transfer its weight to a surviving 
 });
 
 test("an authored joint carries its colliders, sites and mass in a single link frame", (): void => {
-  const record = compile({ ...panel, entity: { effectors: [] },
+  const record = compile({ ...panel, rig: { root: "post" }, parts: [...panel.parts, POST],
     joints: [{ id: "hinge", kind: "hinge", at: { part: null, offset: { x: 0.25 } }, carries: ["leaf"], travel: 90 }] });
   const entity = record.model.entity!;
   assert.deepEqual(entity.bodies.map((body) => body.link), ["hinge"]);
@@ -1104,12 +1107,33 @@ test("an authored joint carries its colliders, sites and mass in a single link f
   assert.equal(entity.sites.find((site) => site.id === "pull")!.affordance.frame.translation.x, 1.75);
 });
 
+test("an end that folds bends its chain away from where the fold carries its site", (): void => {
+  const reach = (rig: IAutoMovieModelRig) => modelResult("model.assembly", (issues) =>
+    assembleModel({ ...panel, sites: [], rig }, (shape, physical, index) =>
+      issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]), digestTestContent, issues));
+  const tip: IAutoMovieModelRig.ISite = { id: "tip", at: { part: "leaf", align: { x: "max" } } };
+  for (const direction of [1, -1] as const) {
+    const { success, value } = reach({ sites: [tip], ends: [{ id: "reach", from: "root", site: "tip", bend: { type: "fold", joint: "hinge", direction } }] });
+    assert.ok(success);
+    const [end] = value.statedRig!.ends!;
+    assert.ok(end?.bend?.type === "travel");
+    assert.equal(end.bend.joint, "hinge");
+    // A positive turn about Y carries a point ahead along X to -Z, so the joint goes to +Z.
+    assert.ok(vclose(end.bend.direction, { x: 0, y: 0, z: direction }, 1e-12));
+  }
+  // A joint that is not there leaves the bend to the rest values and is told.
+  const lost = reach({ sites: [tip], ends: [{ id: "reach", from: "root", site: "tip", bend: { type: "fold", joint: "elbow", direction: 1 } }] });
+  assert.ok(!lost.success);
+  assert.deepEqual(lost.errors.map(({ segments }) => segments), [["rig", "ends", 0, "bend", "joint"]]);
+  assert.deepEqual(lost.value!.statedRig!.ends, [{ id: "reach", from: "root", site: "tip" }]);
+});
+
 test("a stated site stands on the link that carries its part, and on the root elsewhere", (): void => {
   const site = (id: string, at: IAutoMovieModelRig.ISite["at"]): IAutoMovieModelRig.ISite =>
     ({ id, at, surface: { type: "point" } });
   const stated = (sites: readonly IAutoMovieModelRig.ISite[]): IModelInput => ({ ...panel, sites: [],
     joints: [{ id: "hinge", kind: "hinge", at: { part: null, offset: { x: 0.25 }, turn: { z: 90 } }, carries: ["leaf"], travel: 90 }],
-    entity: { effectors: [] }, rig: { sites } });
+    rig: { sites } });
   const edge = site("edge", { part: "leaf", align: { x: "max" } });
   const sill = site("sill", { part: null, offset: { x: 1, z: 3 } });
   const record = compile(stated([edge, sill]));
@@ -1235,7 +1259,7 @@ test("physical extent excludes decorative geometry and names a missing collider"
 });
 
 test("drop and rise supply one normal speed ratio to the assembly and its moving link", (): void => {
-  const bounce = (rise: number): IModelRecord => compile({ ...panel, entity: { effectors: [] },
+  const bounce = (rise: number): IModelRecord => compile({ ...panel, rig: { root: "post" }, parts: [...panel.parts, POST],
     physics: { mass: 12, material: "wood", restitution: { type: "rebound", drop: 2, rise } } });
   const value = bounce(0.5);
   assert.equal(value.model.restitution, 0.5);
@@ -1246,7 +1270,7 @@ test("drop and rise supply one normal speed ratio to the assembly and its moving
 });
 
 test("one scale grounds a slanted sole and excludes the hemispheres from the anchor span", (): void => {
-  const record = compile({ ...panel, connections: [], sites: [], entity: { effectors: [] },
+  const record = compile({ ...panel, connections: [], sites: [],
     unknowns: [{ id: "scale", min: 0.1, max: 10, start: 1 }],
     equations: [{ type: "on", of: { part: "b", align: { y: "max", z: "max" } }, plane: { part: null } }],
     parts: [

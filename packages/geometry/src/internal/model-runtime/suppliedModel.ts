@@ -122,13 +122,18 @@ export function suppliedModel(
     },
   };
   const { id: _id, ...content } = { ...scene, body };
+  const couplings = scene.entity?.couplings ?? [];
+  const ends = folded?.ends ?? [];
   return {
     key: digest({ content }),
     scene: { ...scene, body, affordances },
     model,
     features,
     joints: folded?.joints ?? [],
-    ...(scene.entity?.couplings?.length && { statedRig: { couplings: scene.entity.couplings } }),
+    ...(couplings.length + ends.length > 0 && { statedRig: {
+      ...(couplings.length > 0 && { couplings }),
+      ...(ends.length > 0 && { ends }),
+    } }),
     sites: entity?.sites ?? affordances.map((affordance) => ({ id: affordance.id, link: "root", affordance })),
     links: Object.fromEntries(links),
     solids: Object.fromEntries(solids),

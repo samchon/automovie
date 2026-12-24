@@ -107,7 +107,7 @@ export function declareQuadrupedAnimal<Id extends string>(
       },
     };
     return {
-      key, option, entity: skeleton.entity,
+      key, option, contacts: skeleton.contacts,
       parts: [...skeleton.parts, ...fragments.flatMap((f) => f.parts)].map((
         part,
       ) => ({ ...part, when })),
@@ -159,9 +159,9 @@ export function declareQuadrupedAnimal<Id extends string>(
     equations: variants.flatMap((v) => v.equations),
     joints: variants.flatMap((v) => v.joints),
     sites: touching(variants.flatMap((v) => v.sites)),
-    entity: variants[0]!.entity,
     rig: stateLeggedRig({
-      entity: variants[0]!.entity,
+      root: "trunk",
+      contacts: variants[0]!.contacts,
       own: { sites: QUADRUPED_RESTS },
       joints: variants[0]!.joints,
       // A site that only some cohorts have cannot be named for all of them.

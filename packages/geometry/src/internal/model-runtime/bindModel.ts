@@ -8,7 +8,6 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
-  IAutoMovieModelEntity,
   IAutoMovieModelEquation,
   IAutoMovieModelForming,
   IAutoMovieModelFragment,
@@ -36,7 +35,6 @@ import { MODEL_ANCHOR_FIELD } from "../model-fields/MODEL_ANCHOR_FIELD";
 import { MODEL_BEND_FIELD } from "../model-fields/MODEL_BEND_FIELD";
 import { MODEL_CONNECTION_FIELD } from "../model-fields/MODEL_CONNECTION_FIELD";
 import { MODEL_ELEMENT_FIELD } from "../model-fields/MODEL_ELEMENT_FIELD";
-import { MODEL_ENTITY_FIELD } from "../model-fields/MODEL_ENTITY_FIELD";
 import { MODEL_EQUATION_FIELD } from "../model-fields/MODEL_EQUATION_FIELD";
 import { MODEL_FORMING_FIELD } from "../model-fields/MODEL_FORMING_FIELD";
 import { MODEL_FRAGMENT_FIELD } from "../model-fields/MODEL_FRAGMENT_FIELD";
@@ -88,7 +86,6 @@ export function bindModel(
   const partIndices: number[] = [];
   const indices: { -readonly [Key in keyof Indices]: Indices[Key] } = {};
   const origin = member.field("origin")?.value;
-  const entity = member.field("entity")?.value;
   const rig = member.field("rig")?.value;
   const lights = member.field("lights")?.value;
   const formings = member.field("formings")?.value;
@@ -171,7 +168,6 @@ export function bindModel(
     ),
     physics: weighed,
     ...(origin && active(origin, ["origin"]) ? { origin: bind<IAutoMovieModelAnchor>(origin, "origin", MODEL_ANCHOR_FIELD) } : {}),
-    ...(entity && active(entity, ["entity"]) ? { entity: bind<IAutoMovieModelEntity>(entity, "entity", MODEL_ENTITY_FIELD) } : {}),
     ...(rig && active(rig, ["rig"]) ? { rig: bind<IAutoMovieModelRig>(rig, "rig", { record: "plain" }) } : {}),
     ...(mount && { mount }),
     ...(correction ? { correction } : {}),

@@ -36,7 +36,7 @@ function compile(lines: readonly IAutoMovieModelLine[]): IModelRecord {
       { id: "hand", symmetry: "round", at: { part: null }, length: 2.5 },
       { id: "nock", at: { part: "bit" } },
     ],
-    physics: { mass: 8, material: "wood" }, entity: { effectors: [] },
+    physics: { mass: 8, material: "wood" },
     lines, materials: [], images: [], fragments: [],
   });
 }
@@ -162,7 +162,7 @@ test("a flat line keeps its width where its first end carries it, square to the 
     connections: [{ parent: { part: null, turn: { y: 90 } }, child: { part: "arm" } }],
     parts: [{ id: "arm", shape: { type: "box", width: 1, depth: 1, height: 1 }, density: 0 }],
     joints: [{ id: "turn", kind: "hinge", at: { part: null }, carries: ["arm"], travel: 90 }],
-    physics: { mass: 1, material: "leather" }, entity: { effectors: [] }, materials: [], images: [], fragments: [],
+    physics: { mass: 1, material: "leather" }, materials: [], images: [], fragments: [],
     lines: ["part", "model"].map((axes): IAutoMovieModelLine => ({
       id: axes, from: { part: "arm", ...(axes === "model" && { axes }) }, to: { part: null, offset: { y: 4 } },
       // The width leans half along the line and is laid square to it.

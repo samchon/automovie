@@ -1,7 +1,6 @@
 import type {
   IAutoMovieModelProducts,
   IAutoMovieModelRig,
-  IAutoMovieRigBend,
   IAutoMovieRigCoordinate,
   IAutoMovieRigCoupling,
   IAutoMovieRigCouplingTie,
@@ -9,7 +8,6 @@ import type {
   IAutoMovieRigLoose,
   IAutoMovieRigLooseMatter,
   IAutoMovieRigRelation,
-  IAutoMovieRigSite,
   IAutoMovieRigSymmetryMap,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -18,6 +16,7 @@ import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompos
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { rotateVector } from "../rotation/quaternion";
 import type { INestedRig } from "./INestedRig";
+import { carryEnd } from "./carryEnd";
 
 type Stated = IAutoMovieModelProducts.IStatedRig;
 
@@ -236,7 +235,9 @@ export function nestStatedRig(
     }
   }
 
-  function site(row: IAutoMovieRigSite): IAutoMovieRigSite {
+  function site(
+    row: IAutoMovieModelProducts.IStatedSite,
+  ): IAutoMovieModelProducts.IStatedSite {
     const { on, surface } = row;
     return {
       ...row,
@@ -248,39 +249,24 @@ export function nestStatedRig(
             id: name(on.id),
             frame: on.id === nested.root ? onLink(on.frame) : on.frame,
           },
-      surface: surface.type === "solid"
-        ? { ...surface, solid: name(surface.solid) }
-        : surface,
+      ...(surface?.type === "solid" && {
+        surface: { ...surface, solid: name(surface.solid) },
+      }),
     };
   }
 
-  function end(row: IAutoMovieModelRig.IEnd): IAutoMovieModelRig.IEnd {
-    const moved: boolean = row.from === nested.root;
+  function end(
+    row: IAutoMovieModelProducts.IStatedEnd,
+  ): IAutoMovieModelProducts.IStatedEnd {
+    const own: IAutoMovieModelProducts.IStatedEnd =
+      row.from === nested.root ? carryEnd(row, link) : row;
     return {
-      ...row,
+      ...own,
       id: name(row.id),
       from: name(row.from),
       site: name(row.site),
-      ...(row.rest && { rest: moved ? onLink(row.rest) : row.rest }),
-      ...(row.bend && { bend: bend(row.bend, moved) }),
+      ...(own.bend && { bend: { ...own.bend, joint: name(own.bend.joint) } }),
     };
-  }
-
-  function bend(row: IAutoMovieRigBend, moved: boolean): IAutoMovieRigBend {
-    const joint: string = name(row.joint);
-    if (!moved) return { ...row, joint };
-    const turn = (way: IAutoMovieVector3): IAutoMovieVector3 =>
-      rotateVector(link.rotation, way);
-    return row.type === "table"
-      ? {
-          ...row,
-          joint,
-          rows: row.rows.map(({ place, direction }) => ({
-            place: pointOnLink(place),
-            direction: turn(direction),
-          })),
-        }
-      : { ...row, joint, direction: turn(row.direction) };
   }
 
   function map(value: IAutoMovieRigSymmetryMap): IAutoMovieRigSymmetryMap {

@@ -24,14 +24,14 @@ function bar(id: string, from: Partial<IAutoMovieVector3>, to: Partial<IAutoMovi
 
 function build(
   tubes: IAutoMovieModelShapeSkin["tubes"], parts: IModelInput["parts"], joints: IModelInput["joints"] = [],
-  place: Pick<IModelInput, "origin" | "stands"> = { stands: false },
+  place: Pick<IModelInput, "origin" | "rig" | "stands"> = { stands: false },
 ): IModelRecord {
   return assembleTestModel({
     id: "sample", family: "animal", name: "sample", ...place, dimensions: {},
     provenance: { models: {}, bands: {}, figures: {}, units: {} },
     parts: [{ id: "skin", shape: { type: "skin", tubes } }, ...parts],
     connections: [], sites: [], joints, materials: [], images: [], fragments: [], lines: [],
-    physics: { mass: 12, material: "wood" }, entity: { effectors: [] },
+    physics: { mass: 12, material: "wood" },
   });
 }
 
@@ -89,7 +89,8 @@ test("a reversed first bar retains its rest bind as the other half of the coat t
     bars: [{ part: "rear", across: 0.25, along: 0.125 }, { part: "front", across: 0.25, along: 0.125 }],
     joints: [{ across: 0.5, along: 0.25, steps: 2, reach: 1 }],
   }], [bar("front", {}, { z: 2 }), bar("rear", {}, { z: -2 })],
-  [{ id: "bend", kind: "hinge", at: { part: null }, carries: ["front"], travel: 90 }]);
+  [{ id: "bend", kind: "hinge", at: { part: null }, carries: ["front"], travel: 90 }],
+  { stands: false, rig: { root: "rear" } });
   const rest = drawing(record.scene.parts);
   const verdict = validateModel({ model: record.scene });
   if (!verdict.success) assert.fail(JSON.stringify(verdict.errors));

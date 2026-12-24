@@ -201,9 +201,9 @@ export function createEquidArchetype(
     joints,
     sites: touching(sites),
     lines: forms.flatMap(({ lines }) => lines ?? []),
-    entity: animal.entity,
     rig: stateLeggedRig({
-      entity: animal.entity,
+      root: "trunk",
+      contacts: animal.contacts,
       own: { sites: QUADRUPED_RESTS },
       joints,
       sites,

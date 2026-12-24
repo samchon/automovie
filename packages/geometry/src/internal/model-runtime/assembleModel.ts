@@ -554,7 +554,7 @@ export function assembleModel(
       issues.tell("model.assembly", "range", ["physics", "restitution"], "Expected a coefficient in [0,1].", impact);
     restitution = Math.max(0, Math.min(1, impact));
   }
-  const { entity, sites, statedRig }: ReturnType<typeof modelEntity> = issues.attempt("model.entity", ["entity"], () =>
+  const { entity, sites, statedRig }: ReturnType<typeof modelEntity> = issues.attempt("model.entity", ["rig"], () =>
     modelEntity(input, layout, pieces, assembly, moments, solids, restitution, issues, nested)) ?? { entity: null, sites: [], statedRig: null };
   const model: IAutoMovieCompiledModel = {
     id: input.id,
@@ -634,12 +634,7 @@ export function assembleModel(
   };
   // Link masses and unbounded slot capacities are derived from the same finite parts and sites.
   const { id: _id, entity: _entity, ...content } = model;
-  const rig = entity
-    ? {
-        root: entity.root,
-        effectors: entity.effectors,
-      }
-    : null;
+  const rig = entity ? { root: entity.root } : null;
   const mechanism = {
     ...(assembly.drives.size && { drives: Object.fromEntries(assembly.drives) }),
     ...(statedRig && { statedRig }),

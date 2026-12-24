@@ -11,6 +11,9 @@ export interface IFoldedEntity {
   /** The joints that move, each after the one that carries it. */
   readonly joints: readonly IAutoMovieModelProducts.IJoint[];
 
+  /** The ends, each from a link of the folded entity. */
+  readonly ends: readonly IAutoMovieModelProducts.IStatedEnd[];
+
   /** Frame of each stated link at rest, in the model. */
   readonly frames: ReadonlyMap<string, IAutoMovieTransform>;
 

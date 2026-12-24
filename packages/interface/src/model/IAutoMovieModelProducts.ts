@@ -30,7 +30,9 @@ import type { IAutoMovieJointPose } from "../pose/IAutoMovieJointPose";
 import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
 import type { IAutoMovieRig } from "../rig/IAutoMovieRig";
 import type { IAutoMovieRigContents } from "../rig/IAutoMovieRigContents";
+import type { IAutoMovieRigEnd } from "../rig/IAutoMovieRigEnd";
 import type { IAutoMovieRigJointMotion } from "../rig/IAutoMovieRigJointMotion";
+import type { IAutoMovieRigSite } from "../rig/IAutoMovieRigSite";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBodyMeasure,
@@ -82,7 +84,7 @@ export interface IAutoMovieModelProducts {
   /** Named sites in carrying link frames. */
   readonly sites: readonly IAutoMovieSite[];
 
-  /** Root, link bodies, sites and effectors from an entity or ball joints, otherwise null. */
+  /** Root, link bodies and sites of a model with ball joints or a stated root, otherwise null. */
   readonly entity: IAutoMovieCompiledModel["entity"];
 
   /** Link frames in model metres at rest, or null without an entity. */
@@ -258,9 +260,26 @@ export namespace IAutoMovieModelProducts {
     readonly mass: IAutoMovieCombinePhysicalMassProperties.IPart;
   }
 
-  /** The stated part of a rig, with each site already in the frame of its link. */
-  export interface IStatedRig
-    extends Omit<IAutoMovieModelRig, "sites">, Pick<IAutoMovieRig, "sites"> {}
+  /** The stated part of a rig, with each site and each bend already in the frame of its link. */
+  export interface IStatedRig extends Omit<IAutoMovieModelRig, "ends" | "root" | "sites"> {
+    readonly sites?: readonly IAutoMovieModelProducts.IStatedSite[];
+    readonly ends?: readonly IAutoMovieModelProducts.IStatedEnd[];
+  }
+
+  /**
+   * A stated site on what carries it. Without a surface it has the face that the solids of
+   * its link have in its plane.
+   */
+  export interface IStatedSite
+    extends
+      Omit<IAutoMovieRigSite, "surface">,
+      Partial<Pick<IAutoMovieRigSite, "surface">> {}
+
+  /** A stated end whose rest place may be left out. */
+  export interface IStatedEnd
+    extends
+      Omit<IAutoMovieRigEnd, "rest">,
+      Partial<Pick<IAutoMovieRigEnd, "rest">> {}
 
   export interface IBodySections {
     readonly floor: number;

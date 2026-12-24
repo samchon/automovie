@@ -44,7 +44,7 @@ export namespace AutoMovieArchetypeSpider {
    * - `abdomenJoint1`: the stalk between the two bodies, which carries the
    *   abdomen.
    * - Another `build` names its joints itself.
-   * - The feet are the entity's effectors `leftLeg1` to `rightLeg4`.
+   * - The feet are the sites and the ends `leftLeg1` to `rightLeg4`.
    */
   export type Affordance = `${string}Joint${number}`;
 

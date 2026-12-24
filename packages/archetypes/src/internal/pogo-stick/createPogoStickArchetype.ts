@@ -210,8 +210,8 @@ export function createPogoStickArchetype(
           }) as const,
       ),
     ]),
-    entity: {
-      effectors: [
+    rig: {
+      sites: [
         {
           id: "foot",
           at: {
@@ -220,7 +220,6 @@ export function createPogoStickArchetype(
             axes: "model",
             facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
           },
-          chain: [],
         },
       ],
     },

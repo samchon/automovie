@@ -46,7 +46,6 @@ export function declareInsect(
       ...flying.flatMap(({ connections }) => connections),
     ],
     joints: [...jointed.joints, ...flying.flatMap(({ joints }) => joints)],
-    entity: jointed.entity,
     rig: jointed.rig,
     physics: {
       mass: { dimension: "mass" },

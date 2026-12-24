@@ -44,7 +44,7 @@ export namespace AutoMovieArchetypeFrog {
    * - `<side>ForeJoint1` and `<side>ForeJoint2`: the shoulder and elbow of a
    *   foreleg.
    * - Another `build` names its joints itself.
-   * - The feet are the entity's effectors `leftHind`, `rightHind`, `leftFore`
+   * - The feet are the sites and the ends `leftHind`, `rightHind`, `leftFore`
    *   and `rightFore`.
    */
   export type Affordance = `${string}Joint${number}`;

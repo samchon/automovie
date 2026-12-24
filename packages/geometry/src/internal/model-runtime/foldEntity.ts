@@ -13,6 +13,7 @@ import { compose } from "../rigid-transforms/transform/compose";
 import { of } from "../rigid-transforms/transform/of";
 import { multiply } from "../rotation/quaternion";
 import type { IFoldedEntity } from "./IFoldedEntity";
+import { carryEnd } from "./carryEnd";
 import { suppliedJoint } from "./suppliedJoint";
 
 /**
@@ -71,20 +72,14 @@ export function foldEntity(
       affordance: { ...affordance, frame: compose(of(within.position, within.rotation), affordance.frame) },
     });
   }
-  const effectors: IAutoMovieEntity["effectors"] = [];
-  for (const [index, effector] of entity.effectors.entries()) {
-    const carrier: ICarrier | undefined = carrierOf(["effectors", index], effector.link);
+  const ends: IAutoMovieModelProducts.IStatedEnd[] = [];
+  for (const [index, end] of (entity.ends ?? []).entries()) {
+    const carrier: ICarrier | undefined = carrierOf(["ends", index], end.from, "from");
     if (!carrier) continue;
     const { link, within } = carrier;
-    const { swingFold, ...others } = effector;
-    effectors.push({
-      ...others, link,
-      contact: within === null ? effector.contact : prepareCompose(within)(effector.contact),
-      chain: effector.chain.filter(moves),
-      ...(swingFold && moves(swingFold.link) && { swingFold }),
-    });
+    ends.push(within === null ? end : { ...carryEnd(end, within), from: link });
   }
-  return { entity: { id, root, bodies, sites, effectors }, joints, frames, carrier: (link) => carriers.get(link)?.link };
+  return { entity: { id, root, bodies, sites }, joints, ends, frames, carrier: (link) => carriers.get(link)?.link };
 
   function hang(
     index: number,
@@ -114,16 +109,13 @@ export function foldEntity(
     });
   }
 
-  function moves(link: string): boolean {
-    return link !== root.id && carriers.get(link)?.link === link;
-  }
-
   function carrierOf(
     segments: readonly (string | number)[],
     link: string,
+    field: string = "link",
   ): ICarrier | undefined {
     const carrier: ICarrier | undefined = carriers.get(link);
-    if (!carrier) tell([...segments, "link"], `No link ${link}`, link);
+    if (!carrier) tell([...segments, field], `No link ${link}`, link);
     return carrier;
   }
 }

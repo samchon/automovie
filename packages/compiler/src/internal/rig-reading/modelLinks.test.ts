@@ -30,7 +30,7 @@ function supplied(bodies: IAutoMovieEntity["bodies"]): IModelSource {
     joints: [arm],
     unweighed: ["beam", "cap"],
     entity: {
-      id: "thing", bodies, sites: [], effectors: [],
+      id: "thing", bodies, sites: [],
       root: { id: "base", frame: { position: origin, rotation: upright } },
     },
   });

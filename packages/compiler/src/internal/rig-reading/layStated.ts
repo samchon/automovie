@@ -6,10 +6,13 @@ import type {
   IAutoMovieRigJointBall,
   IAutoMovieRigLoose,
   IAutoMovieRigRange,
+  IAutoMovieRigSite,
+  IAutoMovieRigSolid,
 } from "@automovie/interface";
 
 import type { IOpenRig } from "./IOpenRig";
 import type { IRigFinding } from "./IRigFinding";
+import { faceAt } from "./faceAt";
 import { rigFinding } from "./rigFinding";
 
 /**
@@ -20,10 +23,9 @@ import { rigFinding } from "./rigFinding";
  * reported and ends where the measured one does. A coordinate that is not there is reported
  * and changes nothing.
  *
- * Each stated member of an end replaces that of the made one of its id, so a declaration
- * that says how an end hangs keeps the bend that follows from its fold. A site, a material
- * or a loose part replaces the made one of its id whole, and a joint that a stated loose
- * part names leaves the made one. Everything else is added.
+ * A site, a material or a loose part replaces the made one of its id whole, and a joint
+ * that a stated loose part names leaves the made one. A site without a surface gets the
+ * face that the solids of its link have in its plane. Everything else is added.
  */
 export function layStated(
   made: IOpenRig,
@@ -105,15 +107,29 @@ export function layStated(
     ...others,
     joints: [...joints.values()],
     couplings: [...(made.couplings ?? []), ...(couplings ?? [])],
-    sites: replace(made.sites ?? [], sites ?? []),
-    ends: replace(made.ends, (ends ?? []).map((end) => ({ ...made.ends.find((
-      one,
-    ) => one.id === end.id), ...end }))),
+    sites: replace(made.sites ?? [], (sites ?? []).map(faced)),
+    ends: [...made.ends, ...(ends ?? [])],
     materials: replace(made.materials ?? [], materials ?? []),
     ...(made.loose === undefined && loose === undefined
       ? {}
       : { loose: replace((made.loose ?? []).flatMap(rest), loose ?? []) }),
   };
+
+  /** A stated site with its surface, and with the material of the solids that give it one. */
+  function faced(
+    { surface, ...site }: IAutoMovieModelProducts.IStatedSite,
+  ): IAutoMovieRigSite {
+    if (surface !== undefined) return { ...site, surface };
+    const { on } = site;
+    if (on.type !== "link") return { ...site, surface: { type: "point" } };
+    const solids: readonly IAutoMovieRigSolid[] =
+      made.links.find((link) => link.id === on.id)?.solids ?? [];
+    return {
+      ...(solids.length === 0 ? {} : { material: solids[0]!.material }),
+      ...site,
+      surface: faceAt(on.frame, solids),
+    };
+  }
 
   /** A made group of joints without those that a stated one names. */
   function rest(part: IAutoMovieRigLoose): readonly IAutoMovieRigLoose[] {

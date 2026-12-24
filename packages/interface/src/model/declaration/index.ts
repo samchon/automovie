@@ -29,7 +29,6 @@ export type * from "./IAutoMovieModelElement";
 export type * from "./IAutoMovieModelEllipseComplement";
 export type * from "./IAutoMovieModelEllipseRadius";
 export type * from "./IAutoMovieModelEllipticArc";
-export type * from "./IAutoMovieModelEntity";
 export type * from "./IAutoMovieModelEquation";
 export type * from "./IAutoMovieModelFigures";
 export type * from "./IAutoMovieModelForming";

@@ -76,7 +76,6 @@ export function createNematodeArchetype(
           rides: index === 0 ? null : (`segment${index}` as const),
         }) as const,
     ),
-    entity: { effectors: [] },
     physics: {
       mass: { dimension: "mass" },
       material: "skin",

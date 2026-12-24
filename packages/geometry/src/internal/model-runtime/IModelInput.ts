@@ -7,7 +7,6 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
-  IAutoMovieModelEntity,
   IAutoMovieModelEquation,
   IAutoMovieModelForming,
   IAutoMovieModelFragment,
@@ -74,7 +73,6 @@ export interface IModelInput extends IModelDraw {
   readonly stands: boolean;
   readonly mount?: IAutoMovieTransform;
   readonly origin?: IAutoMovieModelAnchor;
-  readonly entity?: IAutoMovieModelEntity;
   readonly rig?: IAutoMovieModelRig;
   readonly lights?: readonly IAutoMovieModelLight[];
   readonly outputs?: readonly IAutoMovieModelOutput[];

@@ -6,16 +6,21 @@ import type {
   IAutoMovieModelProducts,
   IAutoMovieModelRig,
   IAutoMoviePhysicalShape,
-  IAutoMovieRigSite,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { combineMassProperties } from "../physical-mass-properties/combineMassProperties";
 import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompose";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose, identity } from "../rigid-transforms/transform";
-import { multiply } from "../rotation/quaternion";
+import { multiply, rotateVector } from "../rotation/quaternion";
+import { cross } from "../vectors/vector3/cross";
+import { length } from "../vectors/vector3/length";
+import { normalize } from "../vectors/vector3/normalize";
+import { scale } from "../vectors/vector3/scale";
+import { subtract } from "../vectors/vector3/subtract";
 import type { IModelInput } from "./IModelInput";
 import type { IModelPiece } from "./IModelPiece";
 import type { IModelRecord } from "./IModelRecord";
@@ -31,8 +36,8 @@ import { nestStatedRig } from "./nestStatedRig";
 import type { placeModel } from "./placeModel";
 
 /**
- * Use the same rest frames and component moments for motion, contact and drawing. A link,
- * an effector or a site that cannot be read is told, and the entity is made of the rest.
+ * Use the same rest frames and component moments for motion, contact and drawing. A link
+ * or a site that cannot be read is told, and the entity is made of the rest.
  *
  * @param nested What the models that stand in this one state for their rigs.
  */
@@ -46,15 +51,15 @@ export function modelEntity(
   statedRig: IAutoMovieModelProducts.IStatedRig | null;
 } {
   const { joints, frames, owners, affordances } = assembly;
-  const stem: string | undefined = input.entity?.root;
+  const stem: string | undefined = input.rig?.root;
   let root: string = stem ?? "root";
   if (frames.has(root) || (stem !== undefined && owners.has(root)))
-    issues.tell("model.entity", "unsupported", ["entity", "root"],
-      `Entity root ${root} must be fixed and distinct from joint ids`, root);
+    issues.tell("model.entity", "unsupported", ["rig", "root"],
+      `The root ${root} must be fixed and distinct from joint ids`, root);
   while (frames.has(root)) root = "#" + root;
   const stated: IAutoMovieTransform | undefined = stem === undefined
     ? undefined
-    : issues.attempt("model.entity", ["entity", "root"], () =>
+    : issues.attempt("model.entity", ["rig", "root"], () =>
         layout.anchor({ part: stem }),
       );
   const rest: IAutoMovieTransform = stated ?? identity();
@@ -62,17 +67,14 @@ export function modelEntity(
     [root, invertFrame(rest)],
   ]);
   const sites: IAutoMovieEntity["sites"] = [];
-  const requested: boolean = !!input.entity ||
-    joints.some((
-    joint,
-  ) => joint.kind === "ball");
+  const requested: boolean = stem !== undefined ||
+    joints.some((joint) => joint.kind === "ball");
   for (const joint of joints)
     local.set(joint.id, invertFrame(frames.get(joint.id)!));
   const entity: IAutoMovieEntity = {
     id: input.id,
     root: { id: root, frame: rigid(rest) },
     bodies: [],
-    effectors: [],
     sites,
   };
   for (const site of affordances) {
@@ -100,34 +102,6 @@ export function modelEntity(
     [root, null],
     ...joints.map(({ id, parent }): [string, string] => [id, parent ?? root]),
   ]);
-  const names: Set<string> = new Set();
-  for (
-    const [i, { at, chain, optional, ...spec }] of
-    (input.entity?.effectors ?? []).entries()
-  )
-    issues.attempt("model.entity", ["entity", "effectors", i], () => {
-      if (names.has(spec.id))
-        throw new RangeError(`Duplicate effector ${spec.id}`);
-      names.add(spec.id);
-      const link: string = carrier(at);
-      let cursor: string | null = link;
-      for (let k: number = chain.length - 1; k >= 0; --k) {
-        if (cursor !== chain[k] || !cursor)
-          throw new RangeError(`Broken effector chain on ${spec.id}`);
-        cursor = parents.get(cursor) ?? null;
-      }
-      if (spec.swingFold && !chain.includes(spec.swingFold.link))
-        throw new RangeError(`Missing fold link for ${spec.id}`);
-      let frame: IAutoMovieTransform;
-      try {
-        frame = within(link, at);
-      } catch (error) {
-        if (optional && at.touch && error instanceof NoFloorContact) return;
-        throw error;
-      }
-      entity.effectors.push({ ...spec, link, chain: [...chain],
-        contact: { position: frame.translation, rotation: frame.rotation } });
-    });
   const driven: Set<string> = new Set();
   const lines = new Set(input.lines.map((line) => line.id));
   const groups: Map<string, string[]> = new Map();
@@ -200,23 +174,18 @@ export function modelEntity(
     return (part === null ? undefined : owners.get(part)) ?? root;
   }
 
-  /** An anchor at rest in the frame of a link. */
-  function within(
-    link: string,
-    at: IAutoMovieModelAnchor,
-  ): IAutoMovieTransform {
-    return compose(local.get(link)!, layout.anchor(at));
-  }
-
-  /** What the model states itself. */
+  /** What the model states itself, each site and each bend in the frame of its link. */
   function stateRig(
-    { sites: declared, ...others }: IAutoMovieModelRig,
+    { root: _root, sites: declared, ends, ...others }: IAutoMovieModelRig,
   ): IAutoMovieModelProducts.IStatedRig {
-    if (!declared) return others;
     const path: readonly string[] = ["rig", "sites"];
-    const placed: IAutoMovieRigSite[] = [];
+    const placed: IAutoMovieModelProducts.IStatedSite[] = [];
+    const places: Map<string, IAutoMovieVector3> = new Map(
+      affordances.map(({ id, frame }) => [id, frame.translation]),
+    );
+    const absent: Set<string> = new Set();
     const known: Set<string> = new Set();
-    for (const [i, { at, ...site }] of declared.entries()) {
+    for (const [i, { at, optional, ...site }] of (declared ?? []).entries()) {
       if (known.has(site.id)) {
         issues.tell(
           "model.entity",
@@ -230,7 +199,9 @@ export function modelEntity(
       known.add(site.id);
       try {
         const link: string = carrier(at);
-        const frame: IAutoMovieTransform = within(link, at);
+        const place: IAutoMovieTransform = layout.anchor(at);
+        const frame: IAutoMovieTransform = compose(local.get(link)!, place);
+        places.set(site.id, place.translation);
         placed.push({
           ...site,
           on: {
@@ -240,10 +211,61 @@ export function modelEntity(
           },
         });
       } catch (error) {
+        absent.add(site.id);
+        if (optional && at.touch && error instanceof NoFloorContact) continue;
         issues.collect(error, "model.entity", [...path, i, "at"]);
       }
     }
-    return { ...others, sites: placed };
+    return {
+      ...others,
+      ...(declared && { sites: placed }),
+      ...(ends && {
+        ends: ends.flatMap((end, i) =>
+          absent.has(end.site) ? [] : [stateEnd(end, i, places.get(end.site))],
+        ),
+      }),
+    };
+  }
+
+  /**
+   * An end with a fold as the way to which its joint gives in.
+   *
+   * A turn of the sign `s` about the axis `a` moves the site, which lies along `l` from the
+   * joint, by `s * (a x l)`. The joint itself gives in to the other side.
+   */
+  function stateEnd(
+    { bend, ...end }: IAutoMovieModelRig.IEnd,
+    index: number,
+    tip: IAutoMovieVector3 | undefined,
+  ): IAutoMovieModelProducts.IStatedEnd {
+    if (bend === undefined) return end;
+    if (bend.type !== "fold") return { ...end, bend };
+    const frame: IAutoMovieTransform | undefined = frames.get(bend.joint);
+    const axis: IAutoMovieVector3 | undefined = joints.find(
+      ({ id }) => id === bend.joint,
+    )?.axes[0]?.direction;
+    if (!frame || !axis) {
+      issues.tell("model.entity", "reference", ["rig", "ends", index, "bend", "joint"],
+        "No joint of the model folds this end, so its rest values decide the bend.", bend.joint);
+      return end;
+    }
+    const from: IAutoMovieTransform | undefined = local.get(end.from);
+    // A link or a site that is not there is told where the end finds its place.
+    if (!from || !tip) return end;
+    const across: IAutoMovieVector3 = cross(
+      rotateVector(frame.rotation, axis),
+      subtract(tip, frame.translation),
+    );
+    // A site on the axis itself does not move, so the fold shows no side.
+    if (length(across) === 0) return end;
+    return {
+      ...end,
+      bend: {
+        type: "travel",
+        joint: bend.joint,
+        direction: rotateVector(from.rotation, normalize(scale(across, 0 - bend.direction))),
+      },
+    };
   }
 }
 

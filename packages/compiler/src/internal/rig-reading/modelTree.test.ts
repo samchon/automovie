@@ -53,7 +53,7 @@ describe("The links of a model", (): void => {
     const tree = modelTree({
       joints: [joint("mast", "hinge", null, at(1, 2, quarter)), joint("boom", "slider", "mast", at(3, 0))],
       entity: {
-        id: "crane", bodies: [], sites: [], effectors: [],
+        id: "crane", bodies: [], sites: [],
         root: { id: "base", frame: { position: { x: 5, y: 0, z: 0 }, rotation: quarter } },
       },
     });

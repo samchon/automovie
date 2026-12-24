@@ -1,4 +1,3 @@
-export type * from "./IAutoMovieEffector";
 export type * from "./IAutoMovieEntity";
 export type * from "./IAutoMovieLinkBody";
 export type * from "./IAutoMovieLinkBodyDriven";
