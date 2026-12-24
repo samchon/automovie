@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMeetingTime } from "../../services/AutoMovieKinematicsMeetingTime";
-import { timesFinding } from "../path-timing/timesFinding";
+import { stagedFinding } from "../staged-motion/stagedFinding";
 import type { ICover } from "./ICover";
 import { coverDistance } from "./coverDistance";
 import { isUnbounded } from "./isUnbounded";
@@ -44,7 +44,7 @@ export function missedMeeting(
       }
     },
   );
-  return timesFinding("AutoMovieKinematicsMeetingTime.find", {
+  return stagedFinding("AutoMovieKinematicsMeetingTime.find", {
     kind: "missed",
     value: left,
     expected: `A meeting between ${saySeconds(interval.start)} and ${saySeconds(interval.end)}`,

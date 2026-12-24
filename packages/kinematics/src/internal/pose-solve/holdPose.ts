@@ -1,3 +1,4 @@
+import { AT_BOUND } from "./AT_BOUND";
 import type { IPoseHold } from "./IPoseHold";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
@@ -142,9 +143,6 @@ export function holdPose(
     atMost,
   };
 }
-
-/** Tolerances from a bound within which a row stands at it. */
-const AT_BOUND: number = 0.1;
 
 /** Part of the width of an unknown, and of a line, within which it stands at its bound. */
 const AT_LIMIT: number = 1e-6;

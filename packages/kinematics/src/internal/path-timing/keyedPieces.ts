@@ -1,11 +1,11 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 
+import { keyedRates } from "../least-work/keyedRates";
 import { GREATEST_RATE } from "./GREATEST_RATE";
 import type { IKeyedKnot } from "./IKeyedKnot";
 import type { ITimingPieces } from "./ITimingPieces";
 import { SPEED_ROUNDING } from "./SPEED_ROUNDING";
 import { forwardPieces } from "./forwardPieces";
-import { keyedRates } from "./keyedRates";
 
 /**
  * The course through the places of a keyed way, one cubic between each two.
@@ -16,7 +16,12 @@ import { keyedRates } from "./keyedRates";
 export function keyedPieces(
   knots: readonly IKeyedKnot[],
 ): ITimingPieces {
-  const rates: readonly number[] = keyedRates(knots);
+  const rates: readonly number[] = keyedRates(
+    knots.map(({ second }) => second),
+    knots.map(({ at }) => at),
+    // An end without a stated rate rests.
+    knots.map(({ rate }, knot) => rate ?? (knot === 0 || knot === knots.length - 1 ? 0 : null)),
+  );
   const times: number[] = [knots[0].second];
   const coefficients: number[] = [];
   for (let piece: number = 0; piece < knots.length - 1; ++piece) {

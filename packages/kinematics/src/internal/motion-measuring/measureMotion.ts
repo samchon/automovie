@@ -9,9 +9,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMotionMeasuring } from "../../services/AutoMovieKinematicsMotionMeasuring";
-import { judgeFinding } from "../condition-judging/judgeFinding";
 import { answerWith } from "../staged-answers/answerWith";
 import { clipInterval } from "../staged-answers/clipInterval";
+import { stagedFinding } from "../staged-motion/stagedFinding";
 import type { IMeasureBounds } from "./IMeasureBounds";
 import type { IMeasureQuestion } from "./IMeasureQuestion";
 import type { IMeasureReader } from "./IMeasureReader";
@@ -39,8 +39,8 @@ export function measureMotion(
 ): IAutoMovieStagingResult<IAutoMovieMeasured, IAutoMovieMeasured | null> {
   const { staging, schedule, motion, statement, measure, side, question } = props;
   const errors: Finding[] = [];
-  const refuse = (finding: Parameters<typeof judgeFinding>[1]): void => {
-    errors.push(judgeFinding(PRODUCER, finding));
+  const refuse = (finding: Parameters<typeof stagedFinding>[1]): void => {
+    errors.push(stagedFinding(PRODUCER, finding));
   };
   const { start, end } = motion.interval;
   const interval: IAutoMovieMotionInterval = clipInterval(

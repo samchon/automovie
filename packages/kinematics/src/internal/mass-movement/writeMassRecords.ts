@@ -9,11 +9,11 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
+import type { IWrench } from "../motion-measuring/IWrench";
 import type { IMassLaid } from "./IMassLaid";
 import type { IMassPoint } from "./IMassPoint";
 import type { IMassStretch } from "./IMassStretch";
 import type { IMassWorld } from "./IMassWorld";
-import type { IWrench } from "./IWrench";
 import { readInnerRate } from "./readInnerRate";
 import { sumAppliedForces } from "./sumAppliedForces";
 

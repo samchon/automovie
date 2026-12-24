@@ -10,14 +10,14 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKinematicsClipFitting";
+import { quaternionAt } from "../frame-reading/quaternionAt";
+import { vectorAt } from "../frame-reading/vectorAt";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipLink } from "./IClipLink";
 import type { IClipSpot } from "./IClipSpot";
 import type { IClipWay } from "./IClipWay";
 import { clipFinding } from "./clipFinding";
-import { clipPlaceAt } from "./clipPlaceAt";
-import { clipTurnAt } from "./clipTurnAt";
 import { findClipLink } from "./findClipLink";
 import { findClipNeighbours } from "./findClipNeighbours";
 import { findRigEnd } from "./findRigEnd";
@@ -74,25 +74,25 @@ export function carryClipEnds(
       return [];
     }
     const frame: IAutoMovieRigidTransform = {
-      position: clipPlaceAt(rested, 7 * from),
-      rotation: clipTurnAt(rested, 7 * from + 3),
+      position: vectorAt(rested, 7 * from),
+      rotation: quaternionAt(rested, 7 * from + 3),
     };
     const begin: IAutoMovieVector3 = Rigid.prepareLocalPoint(frame)(
-      clipPlaceAt(rested, 7 * (listRigChain(rig, number)[0] ?? from)),
+      vectorAt(rested, 7 * (listRigChain(rig, number)[0] ?? from)),
     );
     const axes: IAutoMovieQuaternion = Q.multiply(
       Q.inverse(frame.rotation),
-      Q.multiply(map.place.turn, clipTurnAt(compared.turns, 4 * base)),
+      Q.multiply(map.place.turn, quaternionAt(compared.turns, 4 * base)),
     );
     const rows: readonly Float64Array[] = frames.map((sample) => {
       const arm: IAutoMovieVector3 = V.subtract(
         placeClipSpot(sample, spot).position,
-        clipPlaceAt(sample.places, 3 * first),
+        vectorAt(sample.places, 3 * first),
       );
       const { x, y, z } = V.addScaled(
         begin,
         Q.rotateVector(
-          Q.multiply(axes, Q.inverse(clipTurnAt(sample.turns, 4 * base))),
+          Q.multiply(axes, Q.inverse(quaternionAt(sample.turns, 4 * base))),
           arm,
         ),
         ratio,
@@ -116,7 +116,7 @@ export function carryClipEnds(
         frames[other]!.time - start,
         frames[at]!.time - start,
       );
-      return V.distance(clipPlaceAt(place, 0), clipPlaceAt(rows[at]!, 0)) / tolerance.distance;
+      return V.distance(vectorAt(place, 0), vectorAt(rows[at]!, 0)) / tolerance.distance;
     });
     return [
       {
@@ -131,8 +131,8 @@ export function carryClipEnds(
             },
         keys: kept.map((index) => ({
           time: frames[index]!.time,
-          place: clipPlaceAt(rows[index]!, 0),
-          velocity: clipPlaceAt(rates[index]!, 0),
+          place: vectorAt(rows[index]!, 0),
+          velocity: vectorAt(rates[index]!, 0),
         })),
       },
     ];

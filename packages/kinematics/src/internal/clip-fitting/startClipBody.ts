@@ -5,11 +5,11 @@ import {
 import type { IAutoMovieStagingBodyStart } from "@automovie/interface";
 
 import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKinematicsClipFitting";
+import { quaternionAt } from "../frame-reading/quaternionAt";
+import { vectorAt } from "../frame-reading/vectorAt";
 import { listLedCoordinates } from "../rig-asking/listLedCoordinates";
 import type { IClipPose } from "./IClipPose";
 import type { IClipPoseRate } from "./IClipPoseRate";
-import { clipPlaceAt } from "./clipPlaceAt";
-import { clipTurnAt } from "./clipTurnAt";
 import { nameRigCoordinate } from "./nameRigCoordinate";
 
 /**
@@ -29,7 +29,7 @@ export function startClipBody(
   );
   return {
     in: map.place.in,
-    place: { position: clipPlaceAt(root, 0), rotation: clipTurnAt(root, 3) },
+    place: { position: vectorAt(root, 0), rotation: quaternionAt(root, 3) },
     values: rig.coordinates.flatMap(({ rest }, coordinate) => {
       const value: number = values[coordinate]!;
       const speed: number = rate.values[coordinate]! / pace;
@@ -39,8 +39,8 @@ export function startClipBody(
     }),
     ...(map.place.in.type === "world" && {
       velocity: {
-        linear: V.scale(clipPlaceAt(rate.travel, 0), 1 / pace),
-        angular: V.scale(clipPlaceAt(rate.turning, 0), M.degrees(1) / pace),
+        linear: V.scale(vectorAt(rate.travel, 0), 1 / pace),
+        angular: V.scale(vectorAt(rate.turning, 0), M.degrees(1) / pace),
       },
     }),
   };

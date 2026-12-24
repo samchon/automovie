@@ -10,6 +10,7 @@ import type {
 
 import { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKinematicsPathTiming";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { stagedFinding } from "../staged-motion/stagedFinding";
 import type { IBaseTrack } from "./IBaseTrack";
 import type { IBaseUse } from "./IBaseUse";
 import type { ICurveKnot } from "./ICurveKnot";
@@ -21,7 +22,6 @@ import { fadeRate } from "./fadeRate";
 import { fitCurve } from "./fitCurve";
 import { keyWay } from "./keyWay";
 import { knotCurve } from "./knotCurve";
-import { leastWorkFinding } from "./leastWorkFinding";
 import { passSpeeds } from "./passSpeeds";
 import { readKnot } from "./readKnot";
 
@@ -88,7 +88,7 @@ export function timedWay(
     fix: string,
   ): null => {
     findings.push(
-      leastWorkFinding(SERVICE, {
+      stagedFinding(SERVICE, {
         kind: kindOf,
         value,
         expected,

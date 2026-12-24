@@ -186,7 +186,7 @@ export function findRelationCoordinates(
 
   /**
    * Name what bounds these coordinates together with ones that are not taken in, more
-   * than once, or in a way that nothing reads yet.
+   * than once, or by a law that a box of independent ranges does not hold.
    */
   function findUntold(): string | null {
     for (const [index, coupling] of couplings.entries())

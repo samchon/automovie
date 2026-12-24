@@ -1,6 +1,7 @@
 import type { IAutoMovieClip, IAutoMovieTolerance } from "@automovie/interface";
 
 import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKinematicsClipFitting";
+import { ASSUMED_TOLERANCE } from "../staged-answers/ASSUMED_TOLERANCE";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { settleTolerance } from "../staged-answers/settleTolerance";
 import { CLIP_FITTING } from "./CLIP_FITTING";
@@ -42,10 +43,10 @@ export function settleClipFit(
       segments: ["tolerance", "time"],
       value: tolerance.time,
       expected: "A tolerance above 0",
-      reason: `Two readings lie no nearer than the tolerance of time, and ${tolerance.time} s has no end. ${TIME} s is taken.`,
+      reason: `Two readings lie no nearer than the tolerance of time, and ${tolerance.time} s has no end. ${ASSUMED_TOLERANCE.time} s is taken.`,
       fix: "State a tolerance above 0.",
     });
-    tolerance = { ...tolerance, time: TIME };
+    tolerance = { ...tolerance, time: ASSUMED_TOLERANCE.time };
   }
   const { map, origins } = settleClipMap(
     props.map,
@@ -58,6 +59,3 @@ export function settleClipFit(
   );
   return { props: { ...props, clip, links, tolerance, map }, origins };
 }
-
-/** Seconds between two readings where the tolerance of time allows nothing. */
-const TIME: number = 0.001;

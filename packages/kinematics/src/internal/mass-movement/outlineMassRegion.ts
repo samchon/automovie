@@ -5,12 +5,12 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
+import type { IWrench } from "../motion-measuring/IWrench";
 import type { ILevelRegion } from "./ILevelRegion";
 import type { ILevelSide } from "./ILevelSide";
 import type { IMassBurden } from "./IMassBurden";
 import type { IMassStretch } from "./IMassStretch";
 import type { IMassWorld } from "./IMassWorld";
-import type { IWrench } from "./IWrench";
 import { listRegionCorners } from "./listRegionCorners";
 import { measureMassSupport } from "./measureMassSupport";
 import { placeStretchContacts } from "./placeStretchContacts";

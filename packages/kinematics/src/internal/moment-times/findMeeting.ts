@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMeetingTime } from "../../services/AutoMovieKinematicsMeetingTime";
-import { timesFinding } from "../path-timing/timesFinding";
+import { stagedFinding } from "../staged-motion/stagedFinding";
 import { isUnbounded } from "./isUnbounded";
 import { joinCovers } from "./joinCovers";
 import { missedMeeting } from "./missedMeeting";
@@ -28,11 +28,11 @@ export function findMeeting(
   props: AutoMovieKinematicsMeetingTime.IProps,
 ): IAutoMovieStagingResult<AutoMovieKinematicsMeetingTime.IMeeting, AutoMovieKinematicsMeetingTime.IMeeting | null> {
   const { target, goers, interval, step, tolerance }: AutoMovieKinematicsMeetingTime.IProps = props;
-  const errors: ReturnType<typeof timesFinding>[] = goers.flatMap(
-    (goer, index: number): ReturnType<typeof timesFinding>[] =>
+  const errors: ReturnType<typeof stagedFinding>[] = goers.flatMap(
+    (goer, index: number): ReturnType<typeof stagedFinding>[] =>
       isUnbounded(goer)
         ? [
-            timesFinding("AutoMovieKinematicsMeetingTime.find", {
+            stagedFinding("AutoMovieKinematicsMeetingTime.find", {
               kind: "missing",
               value: index,
               expected: "A greatest speed, a greatest change of speed or a wanted time for each that goes",

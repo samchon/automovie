@@ -4,9 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import { quaternionAt } from "../frame-reading/quaternionAt";
+import { vectorAt } from "../frame-reading/vectorAt";
 import type { IClipPose } from "./IClipPose";
-import { clipPlaceAt } from "./clipPlaceAt";
-import { clipTurnAt } from "./clipTurnAt";
 
 /** Place the links of the rig in the frame of the map's place, seven numbers for each. */
 export function sweepClipPose(
@@ -19,7 +19,7 @@ export function sweepClipPose(
       want: {},
       pose: {
         body: 0,
-        root: { position: clipPlaceAt(root, 0), rotation: clipTurnAt(root, 3) },
+        root: { position: vectorAt(root, 0), rotation: quaternionAt(root, 3) },
         values,
         velocity: null,
         rates: null,

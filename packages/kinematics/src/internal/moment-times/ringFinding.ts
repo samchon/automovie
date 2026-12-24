@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMomentTimes } from "../../services/AutoMovieKinematicsMomentTimes";
-import { timesFinding } from "../path-timing/timesFinding";
+import { stagedFinding } from "../staged-motion/stagedFinding";
 import type { IMomentEdge } from "./IMomentEdge";
 import type { IMomentPlan } from "./IMomentPlan";
 import type { IMomentRing } from "./IMomentRing";
@@ -67,7 +67,7 @@ export function ringFinding(
     fix =
       `${change}${statement === null ? "" : ` in ${sayAddress(statement)}`}, or give way in another member.`;
   }
-  return timesFinding("AutoMovieKinematicsMomentTimes.solve", {
+  return stagedFinding("AutoMovieKinematicsMomentTimes.solve", {
     kind: split ? "undecided" : "conflict",
     value: least,
     expected: "Bounds that one set of seconds can meet",

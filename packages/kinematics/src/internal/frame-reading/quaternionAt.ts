@@ -1,7 +1,7 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 /** The quaternion whose x stands at `offset`. */
-export function clipTurnAt(
+export function quaternionAt(
   numbers: Float64Array,
   offset: number,
 ): IAutoMovieQuaternion {

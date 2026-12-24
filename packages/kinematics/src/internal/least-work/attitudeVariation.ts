@@ -1,17 +1,9 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 
 import type { ICurveStretch } from "./ICurveStretch";
+import { PRODUCT_WAYS } from "./PRODUCT_WAYS";
 import { curveVariation } from "./curveVariation";
 import { multiplyVariation } from "./multiplyVariation";
-
-/** How many ways lead to order `k` with `j` of them in the first factor, for `j` below `k`. */
-const WAYS: readonly (readonly number[])[] = [
-  [],
-  [1],
-  [1, 2],
-  [1, 3, 3],
-  [1, 4, 6, 4],
-];
 
 /**
  * Bound the rates of an attitude whose four numbers follow one cubic each.
@@ -56,11 +48,11 @@ export function attitudeVariation(stretch: ICurveStretch): Float64Array {
     let carried: number = 0;
     for (let j: number = 1; j < k; ++j) {
       inner +=
-        WAYS[k]![j]! * (numbers[j]! * numbers[k -
+        PRODUCT_WAYS[k]![j]! * (numbers[j]! * numbers[k -
         j]! +
         lengths[j]! * lengths[k -
         j]!);
-      carried += WAYS[k]![j]! * lengths[j]! * unit[k - j]!;
+      carried += PRODUCT_WAYS[k]![j]! * lengths[j]! * unit[k - j]!;
     }
     lengths.push(numbers[k]! + inner / (2 * least));
     // The first rate is square to the unit numbers, so a change of the length adds nothing to it.

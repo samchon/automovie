@@ -3,15 +3,22 @@ import type {
   IAutoMovieCompilerRegistry,
 } from "@automovie/interface";
 
-/** One finding about a written motion, an error unless it says otherwise, with the members that are equal in all of them. */
+/**
+ * One finding of the engine, with the members that are equal in all of them.
+ *
+ * @param producer Name of the service as it is registered.
+ * @param finding What was asked, what stands against it and what the author can change. It is an
+ *   error of the whole request unless it says otherwise.
+ */
 export function stagedFinding(
   producer: string,
-  finding: Pick<Finding, "kind" | "segments" | "value" | "expected" | "reason" | "fix"> & Partial<Pick<Finding, "severity">>,
+  finding: Pick<Finding, "kind" | "value" | "expected" | "reason" | "fix"> & Partial<Pick<Finding, "segments" | "severity">>,
 ): Finding {
   return {
     domain: "compiler",
     producer,
     severity: "error",
+    segments: [],
     path: "",
     sources: [],
     iterations: [],

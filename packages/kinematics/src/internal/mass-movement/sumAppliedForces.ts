@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
-import type { IWrench } from "./IWrench";
+import type { IWrench } from "../motion-measuring/IWrench";
 import { readVectorCurve } from "./readVectorCurve";
 
 const ZERO: Vector = { x: 0, y: 0, z: 0 };

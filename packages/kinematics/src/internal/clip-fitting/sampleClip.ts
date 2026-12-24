@@ -5,13 +5,13 @@ import {
 } from "@automovie/geometry";
 import type { IAutoMovieTolerance } from "@automovie/interface";
 
+import { quaternionAt } from "../frame-reading/quaternionAt";
+import { vectorAt } from "../frame-reading/vectorAt";
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipLink } from "./IClipLink";
 import type { IClipNumber } from "./IClipNumber";
 import type { IClipRate } from "./IClipRate";
 import type { IClipSecond } from "./IClipSecond";
-import { clipPlaceAt } from "./clipPlaceAt";
-import { clipTurnAt } from "./clipTurnAt";
 import { joinClipNumbers } from "./joinClipNumbers";
 import { joinClipTurns } from "./joinClipTurns";
 import { measureFrameRate } from "./measureFrameRate";
@@ -113,13 +113,13 @@ function differs(
   );
   return links.some(({ used }, link) =>
     used && (
-      V.distance(clipPlaceAt(places, 3 * link), clipPlaceAt(middle.places, 3 * link)) > error.distance / 2 ||
+      V.distance(vectorAt(places, 3 * link), vectorAt(middle.places, 3 * link)) > error.distance / 2 ||
       M.degrees(Q.angle(
         joinClipTurns(
-          clipTurnAt(from.turns, 4 * link), clipPlaceAt(fromRate.turning, 3 * link),
-          clipTurnAt(to.turns, 4 * link), clipPlaceAt(toRate.turning, 3 * link), seconds, at,
+          quaternionAt(from.turns, 4 * link), vectorAt(fromRate.turning, 3 * link),
+          quaternionAt(to.turns, 4 * link), vectorAt(toRate.turning, 3 * link), seconds, at,
         ),
-        clipTurnAt(middle.turns, 4 * link),
+        quaternionAt(middle.turns, 4 * link),
       )) > error.angle / 2
     ));
 }

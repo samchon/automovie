@@ -1,11 +1,11 @@
 import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { stagedFinding } from "../staged-motion/stagedFinding";
 import type { IBaseKey } from "./IBaseKey";
 import type { IBaseTrack } from "./IBaseTrack";
 import type { IBaseUse } from "./IBaseUse";
 import type { IPacedWay } from "./IPacedWay";
 import { easedWay } from "./easedWay";
 import { keyedWay } from "./keyedWay";
-import { leastWorkFinding } from "./leastWorkFinding";
 import { timedWay } from "./timedWay";
 
 /**
@@ -27,7 +27,7 @@ export function pacedWay(
   let keys: readonly IBaseKey[] = use.keys;
   const waits: boolean = keys[0]!.second > interval.start;
   if (waits && keys[0]!.rate?.some((rate: number): boolean => rate !== 0)) {
-    findings.push(leastWorkFinding("AutoMovieKinematicsBaseLaying.lay", {
+    findings.push(stagedFinding("AutoMovieKinematicsBaseLaying.lay", {
       kind: "conflict",
       value: keys[0]!.rate![0],
       expected: "A first key at the begin of its base, or no rate at it",

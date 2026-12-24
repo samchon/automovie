@@ -1,6 +1,6 @@
 import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { stagedFinding } from "../staged-motion/stagedFinding";
 import type { IBaseUse } from "./IBaseUse";
-import { leastWorkFinding } from "./leastWorkFinding";
 
 /**
  * Give each second to one base where two state the same coordinate and none takes over by a ramp.
@@ -33,7 +33,7 @@ export function partUses(
     const [keeps, gives]: readonly [IBaseUse, IBaseUse] = first.order < second.order
       ? [first, second]
       : [second, first];
-    findings.push(leastWorkFinding("AutoMovieKinematicsBaseLaying.lay", {
+    findings.push(stagedFinding("AutoMovieKinematicsBaseLaying.lay", {
       kind: "conflict",
       value: `${second.interval.start} s`,
       expected: "One base at a time for each coordinate, or a ramp over which the later one takes over",

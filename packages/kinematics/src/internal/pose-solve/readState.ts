@@ -9,6 +9,7 @@ import type { IPoseMiss } from "./IPoseMiss";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
+import { MET } from "./MET";
 import { RIG_SHARE } from "./RIG_SHARE";
 import { bendRow } from "./bendRow";
 import { departPose } from "./departPose";
@@ -113,6 +114,3 @@ export function readState(
     findings,
   };
 }
-
-/** Tolerances within which a whole rank counts as met. More accuracy is no gain. */
-const MET: number = 0.1;

@@ -1,6 +1,7 @@
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKinematicsPathTiming";
+import type { stagedFinding } from "../staged-motion/stagedFinding";
 import { GREATEST_RATE } from "./GREATEST_RATE";
 import type { IKeyedAnchor } from "./IKeyedAnchor";
 import type { IKeyedKnot } from "./IKeyedKnot";
@@ -14,7 +15,6 @@ import { keyedPieces } from "./keyedPieces";
 import { refuseKeyedRate } from "./refuseKeyedRate";
 import { refuseLongTime } from "./refuseLongTime";
 import { refusePath } from "./refusePath";
-import type { timesFinding } from "./timesFinding";
 
 /**
  * The pace of a whole way whose marks state their seconds.
@@ -62,7 +62,7 @@ export function keyedLaw(
   const answer = (
     law: Omit<ITimingLaw, "scales" | "draw">,
   ): IAutoMovieStagingResult<ITimingLaw, ITimingLaw> => {
-    const errors: readonly ReturnType<typeof timesFinding>[] = [
+    const errors: readonly ReturnType<typeof stagedFinding>[] = [
       ...told,
       ...(refuseKeyedRate(knotsOf(anchors))?.errors ?? []),
     ];

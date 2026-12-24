@@ -1,10 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { quaternionAt } from "../frame-reading/quaternionAt";
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipLink } from "./IClipLink";
 import type { IClipNeighbour } from "./IClipNeighbour";
 import type { IClipRate } from "./IClipRate";
-import { clipTurnAt } from "./clipTurnAt";
 import { findClipNeighbours } from "./findClipNeighbours";
 import { measureClipRate } from "./measureClipRate";
 import { measureClipTurning } from "./measureClipTurning";
@@ -24,7 +24,7 @@ export function measureFrameRate(
   links.forEach(({ used }, link) => {
     if (!used) return;
     const speed: IAutoMovieVector3 = measureClipTurning(
-      (at) => clipTurnAt(frames[at]!.turns, 4 * link),
+      (at) => quaternionAt(frames[at]!.turns, 4 * link),
       index,
       neighbours,
     );

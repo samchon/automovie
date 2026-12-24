@@ -9,7 +9,7 @@ import type {
 import type { AutoMovieKinematicsValueOrder } from "../../services/AutoMovieKinematicsValueOrder";
 import { sayAddress } from "../moment-times/sayAddress";
 import { sayMoment } from "../moment-times/sayMoment";
-import { timesFinding } from "../path-timing/timesFinding";
+import { stagedFinding } from "../staged-motion/stagedFinding";
 import type { IKeptUse } from "./IKeptUse";
 import { heldFrames } from "./heldFrames";
 import { listKeptUses } from "./listKeptUses";
@@ -174,7 +174,7 @@ export function orderValues(
       { statement, moment },
     ): string =>
       `${sayStatement(statement)} keeps a value from ${sayMoment(staging.moments, moment)}`)));
-    return timesFinding(PRODUCER, {
+    return stagedFinding(PRODUCER, {
       kind: "conflict",
       value: kept.length,
       expected: "Values of which one can be found first",

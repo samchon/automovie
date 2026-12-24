@@ -3,11 +3,12 @@ import type {
   IAutoMovieCompilerRegistry,
 } from "@automovie/interface";
 
-import { timesFinding } from "../path-timing/timesFinding";
+import { stagedFinding } from "../staged-motion/stagedFinding";
+
 
 /** One finding of the cut of time. */
 export function cutFinding(
-  finding: Parameters<typeof timesFinding>[1],
+  finding: Parameters<typeof stagedFinding>[1],
 ): IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind> {
-  return timesFinding("AutoMovieKinematicsPhaseCut.cut", finding);
+  return stagedFinding("AutoMovieKinematicsPhaseCut.cut", finding);
 }

@@ -1,6 +1,8 @@
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
+import { MET } from "./MET";
+import { SMALL } from "./SMALL";
 import { keyRows } from "./keyRows";
 import { linesToward } from "./linesToward";
 import { movePose } from "./movePose";
@@ -182,14 +184,8 @@ export function tryDirect(
   return { state: null, rounds: Math.max(last, 0) };
 }
 
-/** Tolerances within which a wish counts as met. */
-const MET: number = 0.1;
-
 /** Tolerances beyond which a bounded row counts as passed. */
 const PASSED: number = 0.01;
-
-/** Part of its width below which a step is small. */
-const SMALL: number = 1e-3;
 
 /** Greatest number of rounds. A near target takes 3 to 7. */
 const ROUNDS: number = 12;

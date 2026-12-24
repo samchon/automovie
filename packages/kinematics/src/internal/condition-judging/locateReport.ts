@@ -9,8 +9,8 @@ import type {
 
 import type { AutoMovieKinematicsReportLocating } from "../../services/AutoMovieKinematicsReportLocating";
 import { answerWith } from "../staged-answers/answerWith";
+import { stagedFinding } from "../staged-motion/stagedFinding";
 import { findDeclared } from "./findDeclared";
-import { judgeFinding } from "./judgeFinding";
 
 /**
  * Give each entry of a report the place at which its statement stands now.
@@ -23,7 +23,7 @@ export function locateReport(
   const { report, staging } = props;
   const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
   if (report.staging !== staging.id)
-    errors.push(judgeFinding(PRODUCER, {
+    errors.push(stagedFinding(PRODUCER, {
       kind: "reference",
       segments: ["report", "staging"],
       value: report.staging,
@@ -44,7 +44,7 @@ export function locateReport(
     } else {
       statements.push(entry);
       const name: string = entry.statement.path.join("/");
-      errors.push(judgeFinding(PRODUCER, {
+      errors.push(stagedFinding(PRODUCER, {
         kind: "reference",
         segments: ["report", "statements", index, "statement"],
         value: name,

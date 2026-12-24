@@ -3,10 +3,10 @@ import type {
   IAutoMovieResolvedRig,
 } from "@automovie/interface";
 
+import { quaternionAt } from "../frame-reading/quaternionAt";
+import { vectorAt } from "../frame-reading/vectorAt";
 import type { IClipPose } from "./IClipPose";
 import type { IClipPoseRate } from "./IClipPoseRate";
-import { clipPlaceAt } from "./clipPlaceAt";
-import { clipTurnAt } from "./clipTurnAt";
 import { followClipLeaders } from "./followClipLeaders";
 import { joinClipNumbers } from "./joinClipNumbers";
 import { joinClipTurns } from "./joinClipTurns";
@@ -30,10 +30,10 @@ export function joinClipPoses(
     at,
   );
   const turn: IAutoMovieQuaternion = joinClipTurns(
-    clipTurnAt(from.root, 3),
-    clipPlaceAt(fromRate.turning, 0),
-    clipTurnAt(to.root, 3),
-    clipPlaceAt(toRate.turning, 0),
+    quaternionAt(from.root, 3),
+    vectorAt(fromRate.turning, 0),
+    quaternionAt(to.root, 3),
+    vectorAt(toRate.turning, 0),
     seconds,
     at,
   );

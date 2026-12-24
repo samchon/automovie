@@ -7,13 +7,13 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
+import type { IWrench } from "../motion-measuring/IWrench";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
 import type { IMassBurden } from "./IMassBurden";
 import type { IMassCourse } from "./IMassCourse";
 import type { IMassLaid } from "./IMassLaid";
 import type { IMassWorld } from "./IMassWorld";
-import type { IWrench } from "./IWrench";
 import { layMassCourse } from "./layMassCourse";
 import { prepareLevelFrame } from "./prepareLevelFrame";
 import { prepareMassBearers } from "./prepareMassBearers";

@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { clipTurnAt } from "./clipTurnAt";
+import { quaternionAt } from "../frame-reading/quaternionAt";
 import { joinClipNumbers } from "./joinClipNumbers";
 
 /**
@@ -32,7 +32,7 @@ export function joinClipTurns(
     w: sign * to.w,
   };
   return Q.normalize(
-    clipTurnAt(
+    quaternionAt(
       joinClipNumbers(
         row(from),
         rate(from, fromSpeed),

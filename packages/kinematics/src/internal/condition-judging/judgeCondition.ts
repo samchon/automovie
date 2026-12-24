@@ -14,7 +14,7 @@ import { nameStatement } from "../motion-measuring/nameStatement";
 import { resolveMeasures } from "../motion-measuring/resolveMeasures";
 import { answerWith } from "../staged-answers/answerWith";
 import { clipInterval } from "../staged-answers/clipInterval";
-import { judgeFinding } from "./judgeFinding";
+import { stagedFinding } from "../staged-motion/stagedFinding";
 import { judgePredicate } from "./judgePredicate";
 import { readMoment } from "./readMoment";
 
@@ -34,7 +34,7 @@ export function judgeCondition(
     motion.interval,
   );
   if (interval !== props.interval)
-    errors.push(judgeFinding(PRODUCER, {
+    errors.push(stagedFinding(PRODUCER, {
       kind: "range", segments: ["interval"], value: [props.interval.start, props.interval.end],
       expected: `Seconds from ${start} to ${end}, the begin not after the end`,
       reason: `The motion has no state outside of its own seconds. It is judged from ${interval.start} to ${interval.end} s.`,
@@ -48,7 +48,7 @@ export function judgeCondition(
     : null;
   if (!resolved || !measures?.predicate) {
     errors.push(
-      judgeFinding(PRODUCER, {
+      stagedFinding(PRODUCER, {
         kind: "reference",
         segments: ["statement"],
         value: typeof statement === "number"
@@ -97,7 +97,7 @@ export function judgeCondition(
         ({ interval: { start: begin }, outcome: { type } }) => begin < judged.first! && (type === "undecided" || type === "untested"),
       );
   if (open)
-    errors.push(judgeFinding(PRODUCER, {
+    errors.push(stagedFinding(PRODUCER, {
       kind: "undecided", segments: ["statement"], value: [open.interval.start, open.interval.end],
       expected: "An answer for all the time before the first second",
       reason: `${nameStatement(resolved.address)} is true for certain from ${judged.first} s on. From ${open.interval.start} to ${open.interval.end} s nobody can tell, so it may have come true there already.`,

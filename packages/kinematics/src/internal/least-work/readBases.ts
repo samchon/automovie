@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { stagedFinding } from "../staged-motion/stagedFinding";
 import type { IBaseKey } from "./IBaseKey";
 import type { IBaseUse } from "./IBaseUse";
 import type { IBodyBases } from "./IBodyBases";
@@ -19,7 +20,6 @@ import type { IMovingPlace } from "./IMovingPlace";
 import type { IRootAxes } from "./IRootAxes";
 import { divideEvenly } from "./divideEvenly";
 import { divideValue } from "./divideValue";
-import { leastWorkFinding } from "./leastWorkFinding";
 import { orderKeys } from "./orderKeys";
 import { statementInterval } from "./statementInterval";
 
@@ -49,9 +49,9 @@ export function readBases(
   axes: IRootAxes,
   findings: StagedFinding[],
 ): IBodyBases {
-  const tell = (finding: Parameters<typeof leastWorkFinding>[1]): void => {
+  const tell = (finding: Parameters<typeof stagedFinding>[1]): void => {
     findings.push(
-      leastWorkFinding("AutoMovieKinematicsBaseLaying.lay", finding),
+      stagedFinding("AutoMovieKinematicsBaseLaying.lay", finding),
     );
   };
   const { rig } = staging.bodies[body]!;

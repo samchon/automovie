@@ -7,9 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMotionMeasuring } from "../../services/AutoMovieKinematicsMotionMeasuring";
-import { judgeFinding } from "../condition-judging/judgeFinding";
 import { answerWith } from "../staged-answers/answerWith";
 import { clipInterval } from "../staged-answers/clipInterval";
+import { stagedFinding } from "../staged-motion/stagedFinding";
 import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureReader } from "./IMeasureReader";
 import type { IMeasureSource } from "./IMeasureSource";
@@ -32,17 +32,17 @@ export function traceMotion(
   const { staging, schedule, motion, statement, measure, tolerance } = props;
   const findings: Finding[] = [];
   const tell = (
-    finding: Parameters<typeof judgeFinding>[1],
+    finding: Parameters<typeof stagedFinding>[1],
     severity: Finding["severity"] = "error",
   ): void => {
-    findings.push({ ...judgeFinding(PRODUCER, finding), severity });
+    findings.push({ ...stagedFinding(PRODUCER, finding), severity });
   };
   const refuse = (
-    finding: Parameters<typeof judgeFinding>[1],
+    finding: Parameters<typeof stagedFinding>[1],
   ): IAutoMovieStagingResult<never, null> => ({
     success: false,
     value: null,
-    errors: [...findings, judgeFinding(PRODUCER, finding)],
+    errors: [...findings, stagedFinding(PRODUCER, finding)],
   });
   const interval: IAutoMovieMotionInterval = clipInterval(
     props.interval,

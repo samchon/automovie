@@ -11,14 +11,14 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKinematicsClipFitting";
+import { quaternionAt } from "../frame-reading/quaternionAt";
+import { vectorAt } from "../frame-reading/vectorAt";
 import { CLIP_DEGENERATE } from "./CLIP_DEGENERATE";
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipJoint } from "./IClipJoint";
 import type { IClipLink } from "./IClipLink";
 import type { IClipTip } from "./IClipTip";
 import { clipFinding } from "./clipFinding";
-import { clipPlaceAt } from "./clipPlaceAt";
-import { clipTurnAt } from "./clipTurnAt";
 import { findClipLink } from "./findClipLink";
 import { listClipChain } from "./listClipChain";
 import { prepareTipFinder } from "./prepareTipFinder";
@@ -50,7 +50,7 @@ export function prepareClipJoints(
   );
   const findings: Finding[] = [];
   const joints: IClipJoint[] = [];
-  const own = (link: number): IAutoMovieQuaternion => clipTurnAt(
+  const own = (link: number): IAutoMovieQuaternion => quaternionAt(
     frames,
     7 * link + 3,
   );
@@ -76,11 +76,11 @@ export function prepareClipJoints(
     const tips: readonly IClipTip[] = find(sources.at(-1)!, targets.at(-1)!);
     const tip: IClipTip | null = tips.length === 1 ? tips[0]! : null;
     const starts: readonly IAutoMovieVector3[] = [
-      ...sources.map((link) => clipPlaceAt(compared.places, 3 * link)),
+      ...sources.map((link) => vectorAt(compared.places, 3 * link)),
       ...(tip ? [tip.source] : []),
     ];
     const begins: readonly IAutoMovieVector3[] = [
-      ...targets.map((link) => clipPlaceAt(frames, 7 * link)),
+      ...targets.map((link) => vectorAt(frames, 7 * link)),
       ...(tip ? [tip.target] : []),
     ];
     const shares: readonly number[] = shareClipLengths(starts, sources.length);

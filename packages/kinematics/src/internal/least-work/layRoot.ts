@@ -6,12 +6,12 @@ import type {
 } from "@automovie/interface";
 
 import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { stagedFinding } from "../staged-motion/stagedFinding";
 import type { IBaseTrack } from "./IBaseTrack";
 import type { IBodyBases } from "./IBodyBases";
 import type { IPlaceState } from "./IPlaceState";
 import type { IRootAxes } from "./IRootAxes";
 import { layTrack } from "./layTrack";
-import { leastWorkFinding } from "./leastWorkFinding";
 import { rideTrack } from "./rideTrack";
 import { rootTracks } from "./rootTracks";
 import { standCurve } from "./standCurve";
@@ -37,7 +37,7 @@ export function layRoot(
     return { holder: way?.holder ?? -1, place: way?.place ?? null, attitude: way?.attitude ?? null };
   const { id, start } = staging.bodies[body]!;
   const tell = (reason: string): void => {
-    const finding: StagedFinding = leastWorkFinding("AutoMovieKinematicsBaseLaying.lay", {
+    const finding: StagedFinding = stagedFinding("AutoMovieKinematicsBaseLaying.lay", {
       kind: "unsupported",
       value: `${life.start} s`,
       expected: "A root that has a place at the begin and all along its way",

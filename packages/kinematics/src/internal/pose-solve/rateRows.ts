@@ -1,14 +1,12 @@
 import type { IAutoMovieStagingOpponent } from "@automovie/interface";
 
+import { AT_BOUND } from "./AT_BOUND";
 import type { IPoseHold } from "./IPoseHold";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
 import type { IRateRow } from "./IRateRow";
 import type { ISpeedRow } from "./ISpeedRow";
-
-/** Tolerances from a bound within which a row stands at it. */
-const AT_BOUND: number = 0.1;
 
 /** Room of a limit of several unknowns below which it is reached. */
 const REACHED: number = 1e-6;

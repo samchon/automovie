@@ -7,12 +7,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { quaternionAt } from "../frame-reading/quaternionAt";
+import { vectorAt } from "../frame-reading/vectorAt";
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipNeighbour } from "./IClipNeighbour";
 import type { IClipPose } from "./IClipPose";
 import type { IClipPoseRate } from "./IClipPoseRate";
-import { clipPlaceAt } from "./clipPlaceAt";
-import { clipTurnAt } from "./clipTurnAt";
 import { findClipNeighbours } from "./findClipNeighbours";
 import { measureClipRate } from "./measureClipRate";
 import { measureClipTurning } from "./measureClipTurning";
@@ -30,7 +30,7 @@ export function measurePoseRate(
     index,
     repeats,
   );
-  const turn = (at: number): IAutoMovieQuaternion => clipTurnAt(
+  const turn = (at: number): IAutoMovieQuaternion => quaternionAt(
     poses[at]!.root,
     3,
   );
@@ -40,7 +40,7 @@ export function measurePoseRate(
     { index: there, from },
     order,
   ) => {
-    const moved: IAutoMovieVector3 = V.subtract(clipPlaceAt(poses[there]!.root, 0), clipPlaceAt(poses[from]!.root, 0));
+    const moved: IAutoMovieVector3 = V.subtract(vectorAt(poses[there]!.root, 0), vectorAt(poses[from]!.root, 0));
     // Over the seam the way goes on from the attitude that the pass has reached.
     return V.addScaled(sum, from === index ? moved : Q.rotateVector(Q.multiply(turn(index), Q.inverse(turn(from))), moved), weights[order]!);
   }, { x: 0, y: 0, z: 0 });

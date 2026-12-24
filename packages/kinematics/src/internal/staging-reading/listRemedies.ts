@@ -1,5 +1,7 @@
 import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 
+import { ASSUMED_TOLERANCE } from "../staged-answers/ASSUMED_TOLERANCE";
+
 /** Lists whose entries stand for themselves, so that the others keep their meaning without one. */
 const LISTS: ReadonlySet<string | number | undefined> = new Set([
   "statements",
@@ -17,13 +19,6 @@ const LISTS: ReadonlySet<string | number | undefined> = new Set([
   "lays",
   "costs",
 ]);
-
-/** Errors that are assumed where the staging states none that can be used: metres, degrees and seconds. */
-const TOLERANCES: Readonly<Record<string, number>> = {
-  distance: 0.001,
-  angle: 0.1,
-  time: 0.001,
-};
 
 /**
  * List what can be done about a place that cannot be read, from what takes the least away to
@@ -65,7 +60,7 @@ function ofStaging(
 ): readonly Reading.IReadingRemedy[] {
   if (field === "statements") return [{ at: ["statements"], to: [] }];
   if (field === "tolerance")
-    return [{ at: segments, to: TOLERANCES[`${segments[1]}`] }];
+    return [{ at: segments, to: ASSUMED_TOLERANCE[segments[1] as keyof typeof ASSUMED_TOLERANCE] }];
   if (field === "clearance") return [{ at: ["clearance"], to: null }];
   return field === "end" ? [{ at: ["end"] }] : [];
 }

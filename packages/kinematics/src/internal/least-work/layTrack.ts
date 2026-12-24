@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { stagedFinding } from "../staged-motion/stagedFinding";
 import type { IBaseTrack } from "./IBaseTrack";
 import type { IBaseUse } from "./IBaseUse";
 import type { ICurveKnot } from "./ICurveKnot";
@@ -19,7 +20,6 @@ import { fitCurve } from "./fitCurve";
 import { foldCurve } from "./foldCurve";
 import { joinUses } from "./joinUses";
 import { knotCurve } from "./knotCurve";
-import { leastWorkFinding } from "./leastWorkFinding";
 import { pacedWay } from "./pacedWay";
 import { partUses } from "./partUses";
 import { placeSeenFrom } from "./placeSeenFrom";
@@ -266,7 +266,7 @@ function lostFrame(
   second: number,
   reason: string,
 ): StagedFinding {
-  return leastWorkFinding("AutoMovieKinematicsBaseLaying.lay", {
+  return stagedFinding("AutoMovieKinematicsBaseLaying.lay", {
     kind: "unsupported",
     value: `${second} s`,
     expected: "A frame that the bases and the ways of other bodies place while the base lasts",
@@ -282,7 +282,7 @@ function jumpFinding(
   before: readonly number[],
   after: readonly number[],
 ): StagedFinding {
-  return leastWorkFinding("AutoMovieKinematicsBaseLaying.lay", {
+  return stagedFinding("AutoMovieKinematicsBaseLaying.lay", {
     kind: "conflict",
     value: after.join(", "),
     expected: `${before.join(", ")} within ${track.tolerance}, which ${track.name} has at ${second} s`,

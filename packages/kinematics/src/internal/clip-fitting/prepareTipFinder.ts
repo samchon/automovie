@@ -5,11 +5,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKinematicsClipFitting";
+import { vectorAt } from "../frame-reading/vectorAt";
 import { CLIP_DEGENERATE } from "./CLIP_DEGENERATE";
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipLink } from "./IClipLink";
 import type { IClipTip } from "./IClipTip";
-import { clipPlaceAt } from "./clipPlaceAt";
 import { findClipLink } from "./findClipLink";
 import { findRigEnd } from "./findRigEnd";
 import { fixRigSite } from "./fixRigSite";
@@ -67,7 +67,7 @@ export function prepareTipFinder(
       (joint) => !below.some((other) => other !== joint && carries(other.target, joint.target)),
     );
     if (nearest.length)
-      return nearest.map((joint) => ({ source: clipPlaceAt(compared.places, 3 * joint.source), target: clipPlaceAt(frames, 7 * joint.target) }));
+      return nearest.map((joint) => ({ source: vectorAt(compared.places, 3 * joint.source), target: vectorAt(frames, 7 * joint.target) }));
     const tips: IClipTip[] = [];
     for (const { tip, source: from, target: to } of points) {
       const same = (

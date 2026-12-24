@@ -4,7 +4,7 @@ import type {
   IAutoMovieResolvedMoment,
 } from "@automovie/interface";
 
-import { timesFinding } from "../path-timing/timesFinding";
+import { stagedFinding } from "../staged-motion/stagedFinding";
 import type { ICurveWish } from "./ICurveWish";
 import type { SettledSeconds } from "./SettledSeconds";
 import { sayAddress } from "./sayAddress";
@@ -29,7 +29,7 @@ export function curveFinding(
   const who: string = statement === null
     ? `the duration from ${sayMoment(moments, from)} to ${sayMoment(moments, to)}`
     : sayAddress(statement);
-  return timesFinding("AutoMovieKinematicsMomentTimes.solve", {
+  return stagedFinding("AutoMovieKinematicsMomentTimes.solve", {
     kind: "undecided",
     value: miss,
     expected: "Wanted seconds that come to rest on the curve that states them",

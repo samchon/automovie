@@ -5,6 +5,7 @@ import type { IPoseMiss } from "./IPoseMiss";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
+import { MET } from "./MET";
 import { linesToward } from "./linesToward";
 import { roomRank } from "./roomRank";
 
@@ -105,9 +106,6 @@ export function stepRanks(
     },
   };
 }
-
-/** Tolerances within which a whole rank counts as met. */
-const MET: number = 0.1;
 
 /** One asked step. */
 interface IRankedStep {

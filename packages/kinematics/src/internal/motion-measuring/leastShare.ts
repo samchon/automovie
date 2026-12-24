@@ -10,6 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { FRICTION_EDGES } from "../mass-movement/FRICTION_EDGES";
 import type { ICoordinateStrength } from "./ICoordinateStrength";
 import type { IForceContact } from "./IForceContact";
 import type { IForceSystem } from "./IForceSystem";
@@ -184,12 +185,12 @@ export function leastShare(
     );
     const slope: number = (friction ??
       0) *
-      (round ? 1 : AutoMovieGeometryMath.cos(Math.PI / SIDES));
+      (round ? 1 : AutoMovieGeometryMath.cos(Math.PI / FRICTION_EDGES));
     for (const column of corners) {
       bindForce(column, { x: -normal.x, y: -normal.y, z: -normal.z }, held);
       if (slope === Infinity) continue;
-      for (let side: number = 0; side < SIDES; ++side) {
-        const angle: number = (2 * Math.PI * side) / SIDES;
+      for (let side: number = 0; side < FRICTION_EDGES; ++side) {
+        const angle: number = (2 * Math.PI * side) / FRICTION_EDGES;
         const way: IAutoMovieVector3 = {
           x: AutoMovieGeometryMath.cos(angle),
           y: -slope,
@@ -211,9 +212,6 @@ export function leastShare(
   });
   return status === 1 ? Math.max(0, primal[0]!) : null;
 }
-
-/** Sides of the pyramid that stands for a cone of friction. */
-const SIDES: number = 16;
 
 /** Three unknown numbers: a force at a point, or a moment. */
 interface IColumn {

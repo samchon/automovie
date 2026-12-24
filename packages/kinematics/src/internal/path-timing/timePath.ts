@@ -6,6 +6,7 @@ import type {
 
 import type { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKinematicsPathTiming";
 import { unrollPieces } from "../motion-addition/unrollPieces";
+import type { stagedFinding } from "../staged-motion/stagedFinding";
 import type { ITimingPieces } from "./ITimingPieces";
 import type { ITimingRun } from "./ITimingRun";
 import type { ITimingStretch } from "./ITimingStretch";
@@ -21,7 +22,6 @@ import { sayLimit } from "./sayLimit";
 import { shareDuration } from "./shareDuration";
 import { shortenRuns } from "./shortenRuns";
 import { timeStretch } from "./timeStretch";
-import type { timesFinding } from "./timesFinding";
 
 /**
  * Time a way: cut it where it rests, find the durations of each stretch, divide the
@@ -35,9 +35,9 @@ export function timePath(
   given: AutoMovieKinematicsPathTiming.IProps,
 ): IAutoMovieStagingResult<AutoMovieKinematicsPathTiming.ITiming, AutoMovieKinematicsPathTiming.ITiming | null> {
   const { start, end, duration, marks, tolerance }: AutoMovieKinematicsPathTiming.IProps = given;
-  const told: ReturnType<typeof timesFinding>[] = [...checkPace(given)];
+  const told: ReturnType<typeof stagedFinding>[] = [...checkPace(given)];
   // Several stretches may tell the same.
-  const tell = (errors: readonly ReturnType<typeof timesFinding>[]): void => {
+  const tell = (errors: readonly ReturnType<typeof stagedFinding>[]): void => {
     for (const error of errors)
       if (
       told.every(({ reason }): boolean => reason !== error.reason)

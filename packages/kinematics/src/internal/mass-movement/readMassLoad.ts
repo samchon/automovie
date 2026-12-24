@@ -1,6 +1,7 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
+import { vectorAt } from "../frame-reading/vectorAt";
 import type { IMassLoad } from "./IMassLoad";
 import type { IMassPart } from "./IMassPart";
 import type { IMassReading } from "./IMassReading";
@@ -26,11 +27,6 @@ export function readMassLoad(
   last: boolean,
 ): IMassLoad & { readonly centre: Vector } {
   const { values } = last ? finish : begin;
-  const vectorAt = (numbers: Float64Array, at: number): Vector => ({
-    x: numbers[at]!,
-    y: numbers[at + 1]!,
-    z: numbers[at + 2]!,
-  });
   const bends: Float64Array = begin.values.map((value, number) => {
     if (seconds === 0) return 0;
     const rise: number = (3 * (finish.values[number]! - value)) / seconds;

@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { clipPlaceAt } from "./clipPlaceAt";
+import { vectorAt } from "../frame-reading/vectorAt";
 import { findRigCoordinates } from "./findRigCoordinates";
 import { placeRigSite } from "./placeRigSite";
 import { sweepClipPose } from "./sweepClipPose";
@@ -71,7 +71,7 @@ function placeAtRest(
   const link: number = frame === undefined
     ? 0
     : rig.links.findIndex(({ id }) => id === frame);
-  if (link >= 0) return clipPlaceAt(frames, 7 * link);
+  if (link >= 0) return vectorAt(frames, 7 * link);
   const site: number = rig.sites.findIndex(({ id }) => id === frame);
   return site >= 0 && rig.sites[site]!.link >= 0
     ? placeRigSite(rig, frames, site).position

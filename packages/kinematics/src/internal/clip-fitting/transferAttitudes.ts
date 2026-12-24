@@ -9,6 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKinematicsClipFitting";
+import { quaternionAt } from "../frame-reading/quaternionAt";
+import { vectorAt } from "../frame-reading/vectorAt";
 import type { ILedCoordinate } from "../rig-asking/ILedCoordinate";
 import { listLedCoordinates } from "../rig-asking/listLedCoordinates";
 import { CLIP_DEGENERATE } from "./CLIP_DEGENERATE";
@@ -20,8 +22,6 @@ import type { IClipPose } from "./IClipPose";
 import type { IClipTransfer } from "./IClipTransfer";
 import { chooseAngleBranches } from "./chooseAngleBranches";
 import { clampJointAngles } from "./clampJointAngles";
-import { clipPlaceAt } from "./clipPlaceAt";
-import { clipTurnAt } from "./clipTurnAt";
 import { findClipLink } from "./findClipLink";
 import { followClipLeaders } from "./followClipLeaders";
 import { readClipMotion } from "./readClipMotion";
@@ -64,8 +64,8 @@ export function transferAttitudes(
     : findClipLink(links, map.carrier);
   const poses: readonly IClipPose[] = frames.map((frame, second) => {
     const moved: IAutoMovieVector3 = V.subtract(
-      clipPlaceAt(frame.places, 3 * carrier),
-      clipPlaceAt(compared.places, 3 * carrier),
+      vectorAt(frame.places, 3 * carrier),
+      vectorAt(compared.places, 3 * carrier),
     );
     const { x, y, z } = V.addScaled(
       map.place.root.position,
@@ -113,7 +113,7 @@ export function transferAttitudes(
     );
     const base = (second: number): IAutoMovieQuaternion =>
       Q.multiply(
-        clipTurnAt(real[second]!, 4 * rig.links[link]!.parent),
+        quaternionAt(real[second]!, 4 * rig.links[link]!.parent),
         motion.frame.rotation,
       );
 
@@ -176,16 +176,16 @@ export function transferAttitudes(
     if (slide && motion.slides.length) {
       const from: number = findClipLink(links, slide.from);
       const parent: number = links[from]!.parent;
-      const own: IAutoMovieVector3 = clipPlaceAt(compared.places, 3 * from);
+      const own: IAutoMovieVector3 = vectorAt(compared.places, 3 * from);
       const start: IAutoMovieVector3 = parent < 0
         ? own
-        : V.subtract(own, clipPlaceAt(compared.places, 3 * parent));
+        : V.subtract(own, vectorAt(compared.places, 3 * parent));
       frames.forEach((frame, second) => {
-        const place: IAutoMovieVector3 = clipPlaceAt(frame.places, 3 * from);
+        const place: IAutoMovieVector3 = vectorAt(frame.places, 3 * from);
         // How far the link stands from where its parent would carry it.
         const shift: IAutoMovieVector3 = parent < 0 ? V.subtract(place, start) : V.subtract(
-          V.subtract(place, clipPlaceAt(frame.places, 3 * parent)),
-          Q.rotateVector(Q.multiply(clipTurnAt(frame.turns, 4 * parent), Q.inverse(clipTurnAt(compared.turns, 4 * parent))), start),
+          V.subtract(place, vectorAt(frame.places, 3 * parent)),
+          Q.rotateVector(Q.multiply(quaternionAt(frame.turns, 4 * parent), Q.inverse(quaternionAt(compared.turns, 4 * parent))), start),
         );
         const angles: readonly number[] = read(second);
         const found: readonly number[] = solveSlides(

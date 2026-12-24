@@ -4,10 +4,10 @@ import {
 } from "@automovie/geometry";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
+import { quaternionAt } from "../frame-reading/quaternionAt";
+import { vectorAt } from "../frame-reading/vectorAt";
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipTouch } from "./IClipTouch";
-import { clipPlaceAt } from "./clipPlaceAt";
-import { clipTurnAt } from "./clipTurnAt";
 import { seeClipTouch } from "./seeClipTouch";
 
 /**
@@ -34,8 +34,8 @@ export function seeRigTouch(
     return { position: V.scale(position, own ?? scale), rotation };
   }
   const link: IAutoMovieRigidTransform = {
-    position: clipPlaceAt(body, 7 * touch.link),
-    rotation: clipTurnAt(body, 7 * touch.link + 3),
+    position: vectorAt(body, 7 * touch.link),
+    rotation: quaternionAt(body, 7 * touch.link + 3),
   };
   return Rigid.prepareRelative(stands)(Rigid.prepareCompose(link)(touch.frame));
 }

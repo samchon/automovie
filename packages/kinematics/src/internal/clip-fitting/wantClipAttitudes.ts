@@ -1,9 +1,9 @@
 import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
+import { quaternionAt } from "../frame-reading/quaternionAt";
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipJoint } from "./IClipJoint";
-import { clipTurnAt } from "./clipTurnAt";
 
 /**
  * The attitude that a link of the rig should have at each sample: the turn of the
@@ -29,8 +29,8 @@ export function wantClipAttitudes(
         Q.multiply(
           axes,
           Q.multiply(
-            clipTurnAt(frame.turns, 4 * link),
-            Q.inverse(clipTurnAt(compared.turns, 4 * link)),
+            quaternionAt(frame.turns, 4 * link),
+            Q.inverse(quaternionAt(compared.turns, 4 * link)),
           ),
         ),
         back,

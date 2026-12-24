@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKinematicsPathTiming";
-import { timesFinding } from "./timesFinding";
+import { stagedFinding } from "../staged-motion/stagedFinding";
 
 /**
  * One finding for each statement that the pace does not take: marks beside a pace that
@@ -16,7 +16,7 @@ export function checkPace({
 }: Pick<AutoMovieKinematicsPathTiming.IProps, "pace" | "marks">): readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] {
   const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
   if (marks.length > 0 && pace.type !== "keyed")
-    errors.push(timesFinding("AutoMovieKinematicsPathTiming.time", {
+    errors.push(stagedFinding("AutoMovieKinematicsPathTiming.time", {
       kind: "conflict",
       value: pace.type,
       expected: "A keyed pace, or no seconds at places of the way",
@@ -26,7 +26,7 @@ export function checkPace({
   if (pace.type === "eased")
     for (const number of [pace.peak, pace.passes])
       if (number !== undefined && typeof number !== "number")
-        errors.push(timesFinding("AutoMovieKinematicsPathTiming.time", {
+        errors.push(stagedFinding("AutoMovieKinematicsPathTiming.time", {
           kind: "unsupported",
           value: number.type,
           expected: "A plain number",

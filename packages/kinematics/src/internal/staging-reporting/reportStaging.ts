@@ -12,10 +12,10 @@ import type {
 import type { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
 import { AutoMovieKinematicsStatementReads } from "../../services/AutoMovieKinematicsStatementReads";
 import { findDeclared } from "../condition-judging/findDeclared";
-import { judgeFinding } from "../condition-judging/judgeFinding";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { createContext } from "../motion-measuring/createContext";
 import { sameAddress } from "../motion-measuring/sameAddress";
+import { stagedFinding } from "../staged-motion/stagedFinding";
 import type { IReportBasis } from "./IReportBasis";
 import { reportAssumed } from "./reportAssumed";
 import { reportComfort } from "./reportComfort";
@@ -48,7 +48,7 @@ export function reportStaging(
     return {
       success: false,
       value: null,
-      errors: [judgeFinding("AutoMovieKinematicsStagingReporting.report", {
+      errors: [stagedFinding("AutoMovieKinematicsStagingReporting.report", {
         kind: "reference",
         segments: ["motion", "staging"],
         value: motion.staging,

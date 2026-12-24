@@ -2,6 +2,8 @@ import { takeStaged } from "../staged-answers/takeStaged";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseState } from "./IPoseState";
 import type { ISolvedSteps } from "./ISolvedSteps";
+import { MET } from "./MET";
+import { SMALL } from "./SMALL";
 import { compareMisses } from "./compareMisses";
 import { comparePoses } from "./comparePoses";
 import { movePose } from "./movePose";
@@ -164,12 +166,6 @@ export function solveSteps(
   }
   return { state: answer, rounds, settled, eased };
 }
-
-/** Tolerances within which a whole rank counts as met. */
-const MET: number = 0.1;
-
-/** Part of its width below which a step is small. */
-const SMALL: number = 1e-3;
 
 /** Part of the longest step below which no step is tried any more. */
 const SHORTEST: number = 2e-3;

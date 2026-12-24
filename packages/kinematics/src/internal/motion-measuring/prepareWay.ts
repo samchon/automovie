@@ -1,16 +1,7 @@
 import type { AutoMovieCompilerSide } from "@automovie/interface";
 
+import { GAUSS_LEGENDRE_4 } from "../motion-path/geometry/GAUSS_LEGENDRE_4";
 import type { IMeasureOpen } from "./IMeasureOpen";
-
-/** Places in (0, 1) and weights of the four points that integrate degree 7 exactly. */
-const INNER: number = Math.sqrt(3 / 7 - (2 / 7) * Math.sqrt(6 / 5));
-const OUTER: number = Math.sqrt(3 / 7 + (2 / 7) * Math.sqrt(6 / 5));
-const GAUSS: readonly (readonly [number, number])[] = [
-  [(1 - OUTER) / 2, (18 - Math.sqrt(30)) / 72],
-  [(1 - INNER) / 2, (18 + Math.sqrt(30)) / 72],
-  [(1 + INNER) / 2, (18 + Math.sqrt(30)) / 72],
-  [(1 + OUTER) / 2, (18 - Math.sqrt(30)) / 72],
-];
 
 /**
  * Prepare the sums of some speeds since a begin.
@@ -42,13 +33,14 @@ export function prepareWay(props: {
 
   const integrate = (start: number, end: number): Sums | IMeasureOpen => {
     let sum: Sums | null = null;
-    for (const [share, weight] of GAUSS) {
+    const half: number = (end - start) / 2;
+    for (const [node, weight] of GAUSS_LEGENDRE_4) {
       const speed: Sums | IMeasureOpen = speeds(
-        start + share * (end - start),
+        start + half + half * node,
         "right",
       );
       if ("type" in speed) return speed;
-      const part: Sums = speed.map((one) => weight * (end - start) * one);
+      const part: Sums = speed.map((one) => weight * half * one);
       sum = sum === null ? part : add(sum, part);
     }
     return sum!;

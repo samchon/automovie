@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKinematicsClipFitting";
+import { quaternionAt } from "../frame-reading/quaternionAt";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
 import type { IClipFrame } from "./IClipFrame";
@@ -27,7 +28,6 @@ import type { IClipWay } from "./IClipWay";
 import { addClipSeconds } from "./addClipSeconds";
 import { carryClipEnds } from "./carryClipEnds";
 import { clipFinding } from "./clipFinding";
-import { clipTurnAt } from "./clipTurnAt";
 import { compareClipPoses } from "./compareClipPoses";
 import { compareClipSizes } from "./compareClipSizes";
 import { compareRigValues } from "./compareRigValues";
@@ -338,7 +338,7 @@ export function fitClip(
       let at: number = 0;
       transfer.wanted.get(link)?.forEach((attitude, second) => {
         const missing: number = M.degrees(
-          Q.angle(attitude, clipTurnAt(bodies[second]!, 7 * link + 3)),
+          Q.angle(attitude, quaternionAt(bodies[second]!, 7 * link + 3)),
         );
         if (missing <= most) return;
         most = missing;

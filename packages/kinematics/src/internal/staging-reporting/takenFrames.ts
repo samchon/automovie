@@ -16,6 +16,7 @@ import type {
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { trackKnots } from "../frame-reading/trackKnots";
+import { readVectorCurve } from "../mass-movement/readVectorCurve";
 import type { IFramePlayer } from "../motion-measuring/IFramePlayer";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { curveKnots } from "../motion-measuring/curveKnots";
@@ -87,7 +88,7 @@ export function takenFrames(
     if ("type" in placed) return placed.missing;
     const [now, ...axes] = placed.map(({ at }) => at);
     const lacks: Record<"move" | "turn", IAutoMovieVector3 | null> = {
-      move: place && AutoMovieGeometryVector3.subtract(readVector(place, second, side), now!.position),
+      move: place && AutoMovieGeometryVector3.subtract(readVectorCurve(place, second, side), now!.position),
       turn: attitude && turnBetween(now!.rotation, readAttitude(attitude, second, side)),
     };
     for (const kind of ["move", "turn"] as const) {
@@ -95,7 +96,7 @@ export function takenFrames(
       const added: readonly IAutoMovieVector3[] = parts.map((one, number) =>
         AutoMovieGeometryQuaternion.rotateVector(
           axes[number]!.rotation,
-          readVector(one[kind], second, side),
+          readVectorCurve(one[kind], second, side),
         ),
       );
       const whole: number = added.reduce(
@@ -134,21 +135,6 @@ function turnBetween(
     { x: turn[0]!, y: turn[1]!, z: turn[2]! },
     AutoMovieGeometryRotationOperations.RAD2DEG,
   );
-}
-
-function readVector(
-  curve: IAutoMovieStagedCurve,
-  second: number,
-  side: AutoMovieCompilerSide,
-): IAutoMovieVector3 {
-  const values: Float64Array = new Float64Array(3);
-  AutoMovieGeometryCubicPieceOperations.readStagedCurve(
-    curve,
-    second,
-    side,
-    values,
-  );
-  return { x: values[0]!, y: values[1]!, z: values[2]! };
 }
 
 function readAttitude(

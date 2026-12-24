@@ -13,6 +13,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKinematicsClipFitting";
+import { quaternionAt } from "../frame-reading/quaternionAt";
+import { vectorAt } from "../frame-reading/vectorAt";
 import { CLIP_DEGENERATE } from "./CLIP_DEGENERATE";
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipHold } from "./IClipHold";
@@ -20,8 +22,6 @@ import type { IClipKeys } from "./IClipKeys";
 import type { IClipSpan } from "./IClipSpan";
 import type { IClipTouch } from "./IClipTouch";
 import type { IClipWay } from "./IClipWay";
-import { clipPlaceAt } from "./clipPlaceAt";
-import { clipTurnAt } from "./clipTurnAt";
 import { nameRigCoordinate } from "./nameRigCoordinate";
 import { restClipHold } from "./restClipHold";
 
@@ -90,16 +90,16 @@ export function writeClipStatements(
       in: map.place.in,
       points: kept.map((index) => ({
         at: instant(frames[index]!.time),
-        place: clipPlaceAt(poses[index]!.root, 0),
-        velocity: V.scale(clipPlaceAt(rates[index]!.travel, 0), 1 / pace),
+        place: vectorAt(poses[index]!.root, 0),
+        velocity: V.scale(vectorAt(rates[index]!.travel, 0), 1 / pace),
       })),
       attitude: {
         type: "keyed",
         keys: kept.map((index) => ({
           at: instant(frames[index]!.time),
-          rotation: clipTurnAt(poses[index]!.root, 3),
+          rotation: quaternionAt(poses[index]!.root, 3),
           rate: V.scale(
-            clipPlaceAt(rates[index]!.turning, 0),
+            vectorAt(rates[index]!.turning, 0),
             M.degrees(1) / pace,
           ),
         })),

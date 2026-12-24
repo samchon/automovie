@@ -1,11 +1,11 @@
 import type { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKinematicsPathTiming";
+import type { stagedFinding } from "../staged-motion/stagedFinding";
 import type { ITimingTrack } from "./ITimingTrack";
 import { findBend } from "./findBend";
 import { findStand } from "./findStand";
 import { isOneLength } from "./isOneLength";
 import { refusePath } from "./refusePath";
 import { sayLimit } from "./sayLimit";
-import type { timesFinding } from "./timesFinding";
 import { timingTracks } from "./timingTracks";
 
 /**
@@ -20,8 +20,8 @@ import { timingTracks } from "./timingTracks";
 export function boundTracks(
   props: Pick<AutoMovieKinematicsPathTiming.IProps, "along" | "pace" | "rests">,
   keyed: boolean,
-): { readonly tracks: readonly ITimingTrack[]; readonly told: readonly ReturnType<typeof timesFinding>[] } {
-  const told: ReturnType<typeof timesFinding>[] = [];
+): { readonly tracks: readonly ITimingTrack[]; readonly told: readonly ReturnType<typeof stagedFinding>[] } {
+  const told: ReturnType<typeof stagedFinding>[] = [];
   const moving: readonly ITimingTrack[] = timingTracks(props).filter((
     track: ITimingTrack,
   ): boolean => {

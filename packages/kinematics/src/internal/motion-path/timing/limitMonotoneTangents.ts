@@ -17,11 +17,12 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * an earlier fast interval tipped backward overshoots its end; within this
  * region its leading term out of the hold points along the chord, so the
  * hold's facing is the motion's.
- * Parameter times: The samples' seconds.
- * Parameter points: The samples' points.
- * Parameter held: Whether each interval holds still.
- * Parameter tangents: The knot tangents, metres per second.
- * Returns: The limited tangents.
+ *
+ * @param times Seconds of the knots.
+ * @param points Places of the knots.
+ * @param held Whether each interval holds still.
+ * @param tangents Rates at the knots, metres per second.
+ * @returns The limited rates.
  */
 export function limitMonotoneTangents(
   times: readonly number[],

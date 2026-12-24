@@ -287,7 +287,7 @@ export namespace AutoMovieKinematicsPoseSolve {
    * equal answers, so a caller that needs independence of its own order gives
    * none.
    *
-   * There is always a pose. What cannot be read or is not calculated yet asks nothing of it,
+   * There is always a pose. What cannot be read or measured on a pose asks nothing of it,
    * and an error names each such piece. A pose with errors is to be shown like any other.
    * A body that `near` leaves out begins at its rest values, and a freedom without a cost
    * above 0 costs 1. Both are told.

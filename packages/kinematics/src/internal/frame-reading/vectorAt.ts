@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /** The vector whose x stands at `offset`. */
-export function clipPlaceAt(
+export function vectorAt(
   numbers: Float64Array,
   offset: number,
 ): IAutoMovieVector3 {

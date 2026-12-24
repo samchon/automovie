@@ -8,10 +8,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { quaternionAt } from "../frame-reading/quaternionAt";
+import { vectorAt } from "../frame-reading/vectorAt";
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipLink } from "./IClipLink";
-import { clipPlaceAt } from "./clipPlaceAt";
-import { clipTurnAt } from "./clipTurnAt";
 import { mirrorClipTurn } from "./mirrorClipTurn";
 
 /**
@@ -42,10 +42,10 @@ export function sweepClipLinks(
     let turn: IAutoMovieQuaternion = Q.normalize(rotation);
     let size: IAutoMovieVector3 = scale;
     if (link.parent >= 0) {
-      const above: IAutoMovieQuaternion = clipTurnAt(turns, 4 * link.parent);
-      const wide: IAutoMovieVector3 = clipPlaceAt(scales, 3 * link.parent);
+      const above: IAutoMovieQuaternion = quaternionAt(turns, 4 * link.parent);
+      const wide: IAutoMovieVector3 = vectorAt(scales, 3 * link.parent);
       place = V.add(
-        clipPlaceAt(places, 3 * link.parent),
+        vectorAt(places, 3 * link.parent),
         Q.rotateVector(above, { x: wide.x * place.x, y: wide.y * place.y, z: wide.z * place.z }),
       );
       turn = Q.normalize(Q.multiply(above, mirrorClipTurn(turn, mirrors[link.parent]!)));

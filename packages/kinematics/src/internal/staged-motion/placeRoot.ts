@@ -8,6 +8,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { quaternionAt } from "../frame-reading/quaternionAt";
+import { vectorAt } from "../frame-reading/vectorAt";
 import type { IHoldingLink } from "./IHoldingLink";
 import type { IRootState } from "./IRootState";
 
@@ -107,20 +109,4 @@ function turningSpeed(
 
 function scaled(q: IAutoMovieQuaternion, factor: number): IAutoMovieQuaternion {
   return { x: q.x * factor, y: q.y * factor, z: q.z * factor, w: q.w * factor };
-}
-
-function vectorAt(numbers: Float64Array, first: number): IAutoMovieVector3 {
-  return { x: numbers[first]!, y: numbers[first + 1]!, z: numbers[first + 2]! };
-}
-
-function quaternionAt(
-  numbers: Float64Array,
-  first: number,
-): IAutoMovieQuaternion {
-  return {
-    x: numbers[first]!,
-    y: numbers[first + 1]!,
-    z: numbers[first + 2]!,
-    w: numbers[first + 3]!,
-  };
 }

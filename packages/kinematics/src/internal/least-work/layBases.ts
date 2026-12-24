@@ -6,8 +6,8 @@ import type {
 import type { AutoMovieKinematicsBaseLaying } from "../../services/AutoMovieKinematicsBaseLaying";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
+import { stagedFinding } from "../staged-motion/stagedFinding";
 import { layBody } from "./layBody";
-import { leastWorkFinding } from "./leastWorkFinding";
 import { rootBodies } from "./rootBodies";
 
 /**
@@ -35,7 +35,7 @@ export function layBases(
       const names: string = [...left.keys()].map((body: number): string => staging.bodies[body]!.id).join(
         ", ",
       );
-      findings.push(leastWorkFinding("AutoMovieKinematicsBaseLaying.lay", {
+      findings.push(stagedFinding("AutoMovieKinematicsBaseLaying.lay", {
         kind: "conflict",
         value: names,
         expected: "Roots of which none follows itself",

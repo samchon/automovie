@@ -7,12 +7,13 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieQuaternion,
   IAutoMovieStagedLoose,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
+import { quaternionAt } from "../frame-reading/quaternionAt";
+import { vectorAt } from "../frame-reading/vectorAt";
 import type { ILooseTrack } from "./ILooseTrack";
 import type { IPlayedMoment } from "./IPlayedMoment";
 import { holdsAt } from "./holdsAt";
@@ -148,20 +149,4 @@ function carryPoints(
       speeds[first + axis] = speeds[first + axis]! + velocities[6 * link + axis]! + one;
     });
   }
-}
-
-function vectorAt(numbers: Float64Array, first: number): IAutoMovieVector3 {
-  return { x: numbers[first]!, y: numbers[first + 1]!, z: numbers[first + 2]! };
-}
-
-function quaternionAt(
-  numbers: Float64Array,
-  first: number,
-): IAutoMovieQuaternion {
-  return {
-    x: numbers[first]!,
-    y: numbers[first + 1]!,
-    z: numbers[first + 2]!,
-    w: numbers[first + 3]!,
-  };
 }
