@@ -354,9 +354,10 @@ export namespace AutoMovieArchetypeCart {
    * - `frontAxle`: a wagon's or carriage's front axle turning about its pivot
    *   over the axle, positive to the left; the front wheels and drawbar pitch
    *   pivot ride it.
-   * - `drawbarPitch`: the front-axle hinge of a four-wheeler's fixed-length pole,
-   *   about +X, positive lowering the forward end; coupling rides it. It ends where
-   *   the pole's end meets the ground and where the pole comes under the body.
+   * - `drawbarPitch`: the hinge of a four-wheeler's fixed-length pole on the pin
+   *   ahead of its front axle, about +X, positive lowering the forward end;
+   *   coupling rides it. It ends where the pole's end meets the ground and where
+   *   the pole comes under the body.
    * - `hood`, `hoodFold`: a rickshaw's hood where it is given: its lip, a positive
    *   travel folding it back behind the seat, and the gore between, which follows
    *   at half the turn.
@@ -530,12 +531,33 @@ export namespace AutoMovieArchetypeCart {
    *   tyre along the axle, the tyre from its tread to the rim, the rim from the
    *   tyre to the spokes, the hub, a spoke, and the axle, which ends at the hubs'
    *   outer faces.
-   * - `board`: the thickness of a wagon body's or a limber chest's boards.
+   * - `board`: the thickness of a wagon body's or a limber chest's boards, or of a
+   *   carriage's floor and roof.
    * - `chestLength`, `chestWidth`, `chestDepth`: a limber's chest inside, across
    *   the limber, along it and down it. `frameRear`: its frame's end behind the
    *   axle. `pintleHeight`: its hook above the ground.
    * - `tongueHeight`: the end of a wagon's tongue above the ground at rest.
-   *   `bedRise`: its floor above the hind axle's middle.
+   *   `bedRise`: its floor above the hind axle's middle. `floorBoard`: that
+   *   floor's thickness. `bolsterDepth`: each bolster under it along the wagon.
+   * - `poleDiameter`, `poleHitch`, `houndDiameter`: a four-wheeler's pole, its
+   *   hinge ahead of the front axle, and the two bars that carry that hinge.
+   * - `turnGap`: the room that the turning front wheels leave to the body.
+   * - `noseAcross`, `noseAlong`, `noseRise`, `noseReach`: how far the front corner
+   *   of the body over a four-wheeler's pole lies from the pole's hinge, across,
+   *   along, up and straight, which follow from its other sizes and cannot be
+   *   fixed.
+   * - `wall`: the thickness of a carriage's walls and doors. `hubGap`, `axleGap`:
+   *   the room between its body and the hubs beside it and the hind axle.
+   * - `benchDepth`, `benchGap`, `backHeight`: its inside bench, the room behind it
+   *   and at its ends, and its back above it. `pillar`: between the bench and the
+   *   door.
+   * - `stile`, `sillHeight`, `pane`: a door's frame round its window, the window's
+   *   lower edge above the floor and its glass.
+   * - `boxRise`, `boxDepth`: the driver's box from the boot to its seat and along
+   *   the carriage. `footDrop`, `footboard`: the board for the feet below the seat
+   *   and its thickness.
+   * - `postDiameter`, `ironDiameter`: the post over a carriage's front axle and
+   *   the irons over its hind one.
    * - `frontLock`, `doorSwing`: how far a carriage's front axle turns to either
    *   side and how far its doors open, degrees.
    * - `turnAcross`, `turnAlong`, `turnReach`: how far a carriage's front wheel
@@ -621,6 +643,32 @@ export namespace AutoMovieArchetypeCart {
     | "pintleHeight"
     | "tongueHeight"
     | "bedRise"
+    | "floorBoard"
+    | "bolsterDepth"
+    | "poleDiameter"
+    | "poleHitch"
+    | "houndDiameter"
+    | "turnGap"
+    | "noseAcross"
+    | "noseAlong"
+    | "noseRise"
+    | "noseReach"
+    | "wall"
+    | "hubGap"
+    | "axleGap"
+    | "benchDepth"
+    | "benchGap"
+    | "backHeight"
+    | "pillar"
+    | "stile"
+    | "sillHeight"
+    | "pane"
+    | "boxRise"
+    | "boxDepth"
+    | "footDrop"
+    | "footboard"
+    | "postDiameter"
+    | "ironDiameter"
     | "frontLock"
     | "doorSwing"
     | "turnAcross"

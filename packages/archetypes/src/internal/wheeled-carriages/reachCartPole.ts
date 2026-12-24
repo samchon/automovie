@@ -7,6 +7,10 @@ import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovi
 import { placeCart } from "./placeCart";
 
 type Measure = IAutoMovieModelDeclaration.IBind<number, AutoMovieArchetypeCart.Dimension>;
+type Anchor = IAutoMovieModelDeclaration.IBind<
+  IAutoMovieModelAnchor,
+  AutoMovieArchetypeCart.Dimension
+>;
 
 /**
  * The far end of a pole that leaves `from` ahead: it is `length` metres long and
@@ -15,10 +19,10 @@ type Measure = IAutoMovieModelDeclaration.IBind<number, AutoMovieArchetypeCart.D
  * down. `from` stands as the carrier does.
  */
 export function reachCartPole(
-  from: IAutoMovieModelAnchor,
+  from: Anchor,
   length: Measure,
   height: Measure,
-): IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, AutoMovieArchetypeCart.Dimension> {
+): Anchor {
   return {
     ...from,
     until: {

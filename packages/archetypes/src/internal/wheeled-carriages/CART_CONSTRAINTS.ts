@@ -1,9 +1,23 @@
 import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
-import { CART_BED_FLOOR } from "./CART_BED_FLOOR";
+
 import { CART_RICKSHAW_SEAT_WIDTH } from "./CART_RICKSHAW_SEAT_WIDTH";
 import { CART_WHEEL_CONSTRAINTS } from "./CART_WHEEL_CONSTRAINTS";
+
+/** The pole between its hounds ahead of a four-wheeler's front axle. */
+const POLE: readonly IAutoMovieModelConstraint<AutoMovieArchetypeCart.Dimension>[] = [
+  {
+    terms: { axleDiameter: 1, houndDiameter: -1 },
+    minimum: 0,
+    reason: "The hounds turn under what stands on the front axle.",
+  },
+  {
+    terms: { poleHitch: 1, poleDiameter: -1 },
+    minimum: 0,
+    reason: "The pole's own end stays ahead of what stands on the front axle as the pole rises.",
+  },
+];
 
 /** The rows that couple a kind's dimensions, so that its parts keep a length. */
 export const CART_CONSTRAINTS: Readonly<
@@ -93,6 +107,7 @@ export const CART_CONSTRAINTS: Readonly<
   ],
   wagon: [
     ...CART_WHEEL_CONSTRAINTS,
+    ...POLE,
     {
       terms: { frontWheelDiameter: 0.5, tyreDepth: -1, rimDepth: -1, hubDiameter: -0.5 },
       minimum: 0.01,
@@ -104,48 +119,80 @@ export const CART_CONSTRAINTS: Readonly<
       reason: "The body stands between the wheels' hubs.",
     },
     {
-      terms: { wheelDiameter: 0.5, bedRise: 1, frontWheelDiameter: -0.5, axleDiameter: -0.5 },
-      minimum: CART_BED_FLOOR + 0.01,
+      terms: {
+        wheelDiameter: 0.5, bedRise: 1, floorBoard: -1, frontWheelDiameter: -0.5, axleDiameter: -0.5,
+      },
+      minimum: 0.01,
       reason: "The bed's floor lies over the front axle.",
     },
     {
-      terms: { bedRise: 1, axleDiameter: -0.5 },
-      minimum: CART_BED_FLOOR,
+      terms: { bedRise: 1, floorBoard: -1, axleDiameter: -0.5 },
+      minimum: 0,
       reason: "The bed's floor lies over the hind axle.",
     },
     {
-      // 0.23 m: the 0.15 m ahead of the bed in which the tongue meets it, the
-      // floor's 0.04 m and the tongue's radius.
-      terms: {
-        length: 0.5, wheelbase: -0.5, board: 1, wheelDiameter: -0.5, bedRise: -1,
-        frontWheelDiameter: 0.5,
-      },
-      minimum: -0.23,
-      reason: "The raised tongue meets the bed ahead of the front axle.",
+      terms: { length: 0.5, wheelbase: -0.5, board: 1, poleHitch: -1 },
+      minimum: 0,
+      reason: "The bed reaches ahead of the tongue's hinge, where the raised tongue meets it.",
     },
   ],
   carriage: [
     ...CART_WHEEL_CONSTRAINTS,
+    ...POLE,
     {
       terms: { frontWheelDiameter: 0.5, tyreDepth: -1, rimDepth: -1, hubDiameter: -0.5 },
       minimum: 0.01,
       reason: "A front wheel's spokes reach from its hub to its rim.",
     },
     {
-      // The bench, the pillar behind it and the gaps to both axles.
-      terms: { wheelbase: 1, turnReach: -1, axleDiameter: -0.5, doorWidth: -1 },
-      minimum: 0.7,
+      // 0.05 m is left for the wall ahead of the door.
+      terms: {
+        wheelbase: 1, turnReach: -1, turnGap: -1, axleDiameter: -0.5, axleGap: -1,
+        benchGap: -1, benchDepth: -1, pillar: -1, doorWidth: -1,
+      },
+      minimum: 0.05,
       reason: "The bench and the door fit between the hind axle and the turning front wheels.",
     },
     {
-      terms: { height: 1, floorHeight: -1, doorHeight: -1 },
-      minimum: 0.1,
+      // 0.05 m is left for the wall over the door.
+      terms: { height: 1, board: -1, floorHeight: -1, doorHeight: -1 },
+      minimum: 0.05,
       reason: "The doors end under the roof.",
     },
     {
-      terms: { boxHeight: 1, frontWheelDiameter: -1 },
-      minimum: 0.5,
-      reason: "The driver's box and its footboard stand over the turning front wheels.",
+      terms: { doorHeight: 1, sillHeight: -1, stile: -1 },
+      minimum: 0.01,
+      reason: "A door's window lies between its sill and its upper rail.",
+    },
+    {
+      terms: { doorWidth: 1, stile: -2 },
+      minimum: 0.01,
+      reason: "A door's window lies between its stiles.",
+    },
+    {
+      terms: { height: 1, board: -1, seatHeight: -1, backHeight: -1 },
+      minimum: 0,
+      reason: "The bench's back ends under the roof.",
+    },
+    {
+      terms: { width: 0.5, hubLength: -1, hubGap: -1, benchGap: -1 },
+      minimum: 0.01,
+      reason: "The bench lies between the wheels' hubs.",
+    },
+    {
+      terms: { boxHeight: 1, boxRise: -1, frontWheelDiameter: -1, turnGap: -1 },
+      minimum: 0.01,
+      reason: "The driver's box stands on a boot over the turning front wheels.",
+    },
+    {
+      terms: { boxHeight: 1, footDrop: -1, footboard: -1, frontWheelDiameter: -1, turnGap: -1 },
+      minimum: 0,
+      reason: "The driver's footboard stands over the turning front wheels.",
+    },
+    {
+      terms: { length: 1, wheelbase: -1, wheelDiameter: -0.5, boxDepth: -0.5 },
+      minimum: 0.01,
+      reason: "The driver's footboard reaches ahead of the box.",
     },
     {
       terms: { length: 1, wheelbase: -1, wheelDiameter: -0.5, frontWheelDiameter: -0.5 },

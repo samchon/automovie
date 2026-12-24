@@ -44,6 +44,14 @@ function carriage(
   });
 }
 
+/** The six-mule Army wagon of 1882. */
+function wagon() {
+  return AutoMovieArchetypeCart.create({
+    location: { file: "src/executable/cases/cartCases.ts", line: 48, column: 10 },
+    kind: "wagon",
+  });
+}
+
 /** The Edo-Tokyo Museum's rickshaw 89210382 with an author's hood. */
 function rickshaw(
   change: Partial<Record<AutoMovieArchetypeCart.Dimension, number>> = {},
@@ -328,6 +336,62 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the open door stands clear of the wheels before and behind it",
         read: { type: "gap", from: ["door-left"], to: ["front-wheel-left", "rear-wheel-left"] },
         least: 0.02,
+      },
+    ],
+  },
+  ...Object.fromEntries(
+    ([
+      ["cart-carriage-pole-raised", carriage, 0, "footboard"],
+      ["cart-carriage-pole-raised-with-its-axle-turned", carriage, 40, "footboard"],
+      ["cart-wagon-tongue-raised", wagon, 0, "bed-floor"],
+      ["cart-wagon-tongue-raised-with-its-axle-turned", wagon, -14, "bed-floor"],
+    ] as const).map(([name, create, frontAxle, over]): [string, IArchetypeCase] => [
+      name,
+      {
+        create: () => create(),
+        state: ({ affordances }) => ({
+          frontAxle,
+          drawbarPitch: -affordances.find(({ id }) => id === "drawbarPitch")!.reverse!,
+        }),
+        promises: [
+          {
+            name: "the pole at the top of its travel stands clear of the body over it",
+            read: {
+              type: "gap",
+              from: ["pole"],
+              to: [over, name.includes("wagon") ? "bolster-front" : "king-post"],
+            },
+            least: 0.005,
+          },
+          {
+            name: "its hinge keeps its place ahead of the front axle",
+            read: { type: "distance", from: { site: "frontAxle" }, to: { site: "drawbarPitch" } },
+            equals: { read: { type: "dimension", id: "poleHitch" } },
+            within: 1e-6,
+          },
+        ],
+      },
+    ]),
+  ),
+  "cart-carriage-of-thicker-walls": {
+    create: () => carriage({ wall: 0.06, benchDepth: 0.45, poleHitch: 0.15 }),
+    promises: [
+      {
+        name: "a wall is as thick as its author states",
+        read: { type: "extent", along: "z", parts: ["body-back"] },
+        equals: 0.06,
+        within: 1e-9,
+      },
+      {
+        name: "its bench is as deep as its author states",
+        read: { type: "size", site: "seat", of: "depth" },
+        equals: 0.45,
+      },
+      {
+        name: "its pole still ends one pole's length ahead of the axle",
+        read: { type: "distance", from: { site: "frontAxle" }, to: { site: "coupling" } },
+        equals: CART_INPUTS.carriage.poleLength,
+        within: 1e-6,
       },
     ],
   },

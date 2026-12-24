@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelLimit,
   IAutoMovieModelOption,
@@ -23,6 +24,8 @@ import type { ICartFigures } from "./ICartFigures";
 type Dimension = AutoMovieArchetypeCart.Dimension;
 type Params = Omit<AutoMovieArchetypeCart.IParams, "kind">;
 type Option = IAutoMovieModelOption<Dimension>;
+type Laws = NonNullable<IAutoMovieModelDraw<Dimension>["laws"]>;
+type Law = IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
 const LENGTH: IAutoMovieModelLimit<Dimension> = {
   required: true,
@@ -69,7 +72,7 @@ const LIMITS = {
  * How far a carriage's front wheel reaches from the pivot it turns about: over
  * its rim's outer face and along to its tread. The width runs over the hubs.
  */
-const TURN: NonNullable<IAutoMovieModelDraw<Dimension>["laws"]> = {
+const TURN: Laws = {
   turnAcross: scaled(
     0.5,
     sum(
@@ -79,6 +82,60 @@ const TURN: NonNullable<IAutoMovieModelDraw<Dimension>["laws"]> = {
   ),
   turnAlong: scaled(0.5, quantity<Dimension>("frontWheelDiameter")),
   turnReach: { type: "distance", offsets: ["turnAcross", "turnAlong"] },
+};
+
+/**
+ * How far a front corner of the body over a four-wheeler's pole lies from the
+ * hinge of that pole, across, along, up and straight.
+ *
+ * @param across Half the width of the body's lower front edge.
+ * @param ahead That edge ahead of the front axle.
+ * @param under That edge above the ground.
+ */
+function noseOf(across: Law, ahead: Law, under: Law): Laws {
+  return {
+    noseAcross: across,
+    noseAlong: difference(ahead, quantity<Dimension>("poleHitch")),
+    noseRise: difference(under, scaled(0.5, quantity<Dimension>("frontWheelDiameter"))),
+    noseReach: { type: "distance", offsets: ["noseAcross", "noseAlong", "noseRise"] },
+  };
+}
+
+/** What follows from a kind's other dimensions. */
+const LAWS: Readonly<Partial<Record<AutoMovieArchetypeCart.Kind, Laws>>> = {
+  // The bed's floor and its front board.
+  wagon: noseOf(
+    sum(scaled(0.5, quantity<Dimension>("width")), quantity<Dimension>("board")),
+    sum(
+      scaled(0.5, difference(quantity<Dimension>("length"), quantity<Dimension>("wheelbase"))),
+      quantity<Dimension>("board"),
+    ),
+    difference(
+      sum(scaled(0.5, quantity<Dimension>("wheelDiameter")), quantity<Dimension>("bedRise")),
+      quantity<Dimension>("floorBoard"),
+    ),
+  ),
+  // The driver's footboard, whose front end closes the carriage's length.
+  carriage: {
+    ...TURN,
+    ...noseOf(
+      difference(
+        scaled(0.5, quantity<Dimension>("width")),
+        sum(
+          sum(quantity<Dimension>("hubLength"), quantity<Dimension>("hubGap")),
+          quantity<Dimension>("benchGap"),
+        ),
+      ),
+      difference(
+        difference(quantity<Dimension>("length"), quantity<Dimension>("wheelbase")),
+        scaled(0.5, quantity<Dimension>("wheelDiameter")),
+      ),
+      difference(
+        difference(quantity<Dimension>("boxHeight"), quantity<Dimension>("footDrop")),
+        quantity<Dimension>("footboard"),
+      ),
+    ),
+  },
 };
 
 /** One kind's authored inputs and catalogue, including every candidate row. */
@@ -94,7 +151,7 @@ export function drawCart(
     fixed: params,
     limits: LIMITS[kind],
     constraints: CART_CONSTRAINTS[kind] ?? [],
-    ...(kind === "carriage" ? { laws: TURN } : {}),
+    ...(LAWS[kind] === undefined ? {} : { laws: LAWS[kind] }),
     choices: {
       kind: {
         value: kind,

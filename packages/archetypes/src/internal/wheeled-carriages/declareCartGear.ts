@@ -1,8 +1,11 @@
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { CART_COLORS } from "./CART_COLORS";
+import { CART_SIDES } from "./CART_SIDES";
 import { AXLE } from "../vehicle-structures/AXLE";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
@@ -14,19 +17,27 @@ import { reachCartPole } from "./reachCartPole";
 
 type Dimension = AutoMovieArchetypeCart.Dimension;
 
-/** Authored radius of a pole, metres. */
-const POLE: number = 0.04;
-
-/** Authored room ahead of the body in which a raised pole meets it, metres. */
-const AHEAD: number = 0.15;
-
 /**
  * The rear wheels under the origin and, one wheelbase ahead, a steering front
- * axle with a pole that pitches on it between the ground and the body.
+ * axle. Two hounds reach ahead from it to a pin, on which the pole between them
+ * pitches between the ground and the body.
  */
 export function declareCartGear(gear: ICartGear): ICartForm[] {
   const [front, rear] = gear.radii;
   const surface = gear.surface === undefined ? {} : { surface: gear.surface };
+  const pole = scaled(0.5, quantity<Dimension>("poleDiameter"));
+  const hound = scaled(0.5, quantity<Dimension>("houndDiameter"));
+  /** The place `length` along the pole's line, `x` beside it. */
+  const along = (x: ICartGear.Measure, length: ICartGear.Measure) => ({
+    ...reachCartPole(
+      { part: "front-axle", axes: "model" as const, offset: { x } },
+      gear.pole,
+      gear.tip,
+    ),
+    reach: { z: length },
+  });
+  const hitch = quantity<Dimension>("poleHitch");
+  const wood = { color: CART_COLORS.wood, density: MATERIAL_DENSITIES.ash };
   return [
     declareCartWheels({
       track: gear.track,
@@ -50,18 +61,32 @@ export function declareCartGear(gear: ICartGear): ICartForm[] {
     {
       parts: declareBars<AutoMovieArchetypeCart.Dimension>([
         {
-          id: "pole",
-          radius: POLE,
-          density: MATERIAL_DENSITIES.ash,
-          from: { part: "front-axle" },
           // Its end lies one pole's length ahead of the axle, on the plane of
           // its end's height.
-          to: reachCartPole(
-            { part: "front-axle", axes: "model" },
-            gear.pole,
-            gear.tip,
-          ),
-          color: CART_COLORS.wood,
+          id: "pole",
+          radius: pole,
+          from: along(0, hitch),
+          to: along(0, gear.pole),
+          ...wood,
+        },
+        ...CART_SIDES.map(({ side, sign }) => ({
+          id: `hound-${side}`,
+          radius: hound,
+          from: {
+            part: "front-axle",
+            axes: "model" as const,
+            offset: { x: scaled(sign, sum(pole, hound)) },
+          },
+          to: along(scaled(sign, sum(pole, hound)), hitch),
+          ...wood,
+        })),
+        {
+          id: "pole-pin",
+          radius: scaled(0.5, hound),
+          from: along(scaled(-1, sum(pole, scaled(2, hound))), hitch),
+          to: along(sum(pole, scaled(2, hound)), hitch),
+          color: CART_COLORS.metal,
+          density: MATERIAL_DENSITIES.wroughtIron,
         },
       ]),
       joints: [
@@ -73,29 +98,35 @@ export function declareCartGear(gear: ICartGear): ICartForm[] {
             axes: "model",
             facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
           },
-          carries: ["front-axle"],
+          carries: ["front-axle", "hound-left", "hound-right", "pole-pin"],
           travel: gear.lock,
           rides: null,
         },
         {
           id: "drawbarPitch",
           kind: "hinge",
-          at: { part: "front-axle", ...AXLE },
+          at: { part: "pole", align: { y: "min" }, ...AXLE },
           carries: ["pole"],
+          rides: "frontAxle",
           // Down until its end lies on the ground.
           travel: {
             point: { part: "pole", align: { y: "max" } },
             plane: { part: null },
           },
-          // Up until the pole comes under the body's front edge. The pole draws
-          // back from that edge as it rises, so the point lies ahead of it.
+          // Up until the pole's top comes under the body where the body's front
+          // corner is as far from the hinge. The pole then still passes that
+          // corner, to whichever side the axle has turned.
           reverse: {
             point: {
               part: "pole",
               align: { y: "min" },
-              offset: { y: sum<Dimension>(gear.body.ahead, AHEAD) },
+              offset: { y: quantity<Dimension>("noseReach") },
             },
-            plane: placeCart(0, difference<Dimension>(gear.body.height, POLE), 0),
+            plane: placeCart(
+              0,
+              difference(sum(front, quantity<Dimension>("noseRise")), pole),
+              0,
+            ),
           },
         },
       ],
