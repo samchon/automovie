@@ -296,7 +296,7 @@ export namespace AutoMovieMotionStrike {
   /** What outlasts a blow that is called off. */
   function standing({ between, law, bearings }: Pick<IStrike, "between" | "law" | "bearings">): readonly StatementDraft[] {
     return [
-      { type: "meeting", id: "touch", during: during(at("begin"), null), a: between.a, b: between.b, law: law ?? { type: "solid" } },
+      { type: "meeting", id: "touch", during: during(at("begin"), null), a: between.a, b: between.b, law },
       ...borne(bearings, at("end")),
     ];
   }

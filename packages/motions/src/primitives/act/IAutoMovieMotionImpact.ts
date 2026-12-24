@@ -43,8 +43,8 @@ export interface IAutoMovieMotionImpact extends Omit<IAutoMovieMotionStance, "jo
    */
   readonly between: Pick<IAutoMovieStagingMeeting, "a" | "b">;
 
-  /** What they do to each other. Absent, `solid`: masses and materials decide. */
-  readonly law?: IAutoMovieStagingMeetingLaw;
+  /** What they do to each other. `solid` alone lets masses and materials decide. */
+  readonly law: IAutoMovieStagingMeetingLaw;
 }
 export namespace IAutoMovieMotionImpact {
   /** A speed along one line. */

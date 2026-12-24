@@ -8,7 +8,7 @@ A base for each joint that carries the blow, or one goal at a turning place; one
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Turning points, starts, shares, seconds, speed, stance and law are parameters. The ramp of each base is the time that is left before its start, by subtraction. An absent law is `solid`, which lets masses and materials decide.
+Turning points, starts, shares, seconds, speed, stance and law are parameters. The ramp of each base is the time that is left before its start, by subtraction. The law has no default.
 
 - satisfied: true
 
