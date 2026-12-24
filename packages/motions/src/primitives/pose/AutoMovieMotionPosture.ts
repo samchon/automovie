@@ -143,8 +143,9 @@ export namespace AutoMovieMotionPosture {
       readonly body: string;
 
       /**
-       * Values at shares of a pass, from 0 to 1. Where the first and the last value differ, the
-       * next pass begins with a jump and is refused.
+       * Values at shares of a pass, from 0 to 1. State the last value like the first. Where they
+       * differ and no `ramp` is stated, the difference fades until the next bend of the values,
+       * and a finding names its size.
        *
        * @minItems 2
        */
