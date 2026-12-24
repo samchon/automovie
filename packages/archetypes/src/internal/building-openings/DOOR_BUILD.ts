@@ -27,9 +27,10 @@ export const DOOR_BUILD: AutoMovieArchetypeDoor.IBuild = {
     thickness: 0.002,
   },
   pull: { ...CREATE_DOOR_MEASURES_PULL, y: CREATE_DOOR_MEASURES_PULL_HEIGHT },
-  latchBolt: { throw: 0.0127, height: 0.022, thickness: 0.014 },
+  latchBolt: { throw: 0.0127, height: 0.022, thickness: 0.014, release: 0.8 },
   deadbolt: {
     throw: 0.025,
+    holds: 0.2,
     diameter: 0.024,
     rose: 0.008,
     thumbturnHeight: 0.012,

@@ -9,8 +9,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
+import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
+import { shutUntil } from "../rig-ties/shutUntil";
 import type { DoorDrawDimension } from "./DoorDrawDimension";
 
 /**
@@ -20,7 +22,7 @@ import type { DoorDrawDimension } from "./DoorDrawDimension";
  * The latch's bolt stands out of the leaf's edge and goes in as the lever or the
  * knob turns; the deadbolt's comes out as its thumbturn does. Each lies in an
  * opening of the jamb. The leaf is one solid, so a drawn bolt lies inside its
- * wood.
+ * wood. A shut leaf stays shut while either bolt still lies in its opening.
  *
  * A hinged leaf breaks out of its frame whole, with its hardware, and the frame
  * stays.
@@ -594,6 +596,49 @@ export function declareDoor(
             },
           ]),
     ],
+    ...(turns || deadbolt !== undefined
+      ? {
+          rig: {
+            couplings: [
+              ...(turns
+                ? [
+                    shutUntil<DoorDrawDimension>(
+                      joint,
+                      "latch",
+                      scaled(latchBolt.release, { dimension: "latchTurn" }),
+                    ),
+                  ]
+                : []),
+              ...(deadbolt === undefined
+                ? []
+                : [
+                    {
+                      // Thrown while the leaf stands open, it holds nothing.
+                      type: "sum" as const,
+                      id: "deadboltCatch",
+                      terms: [{ coordinate: { of: joint }, factor: 1 }],
+                      range: { least: 0, most: 0 },
+                      while: [
+                        {
+                          coordinate: { of: joint },
+                          range: { least: 0, most: 0 },
+                        },
+                        {
+                          coordinate: { of: "deadboltThumbturn" },
+                          range: {
+                            least: scaled(bolt.holds, {
+                              dimension: "deadboltTurn",
+                            }),
+                            most: { dimension: "deadboltTurn" } as const,
+                          },
+                        },
+                      ],
+                    },
+                  ]),
+            ],
+          },
+        }
+      : {}),
     ...(sliding
       ? {}
       : {
