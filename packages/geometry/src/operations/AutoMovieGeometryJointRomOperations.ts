@@ -1,3 +1,4 @@
+import { ANGLE_PAST_RANGE as internalANGLE_PAST_RANGE } from "../internal/joint-rom/ANGLE_PAST_RANGE";
 import { readJointRomConstraint as internalReadJointRomConstraint } from "../internal/joint-rom/readJointRomConstraint";
 import { clinicalToRig as internalClinicalToRig } from "../internal/joint-rom/clinicalToRig";
 import { gatedRange as internalGatedRange } from "../internal/joint-rom/gatedRange";
@@ -22,6 +23,7 @@ import { swingConeAngle as internalSwingConeAngle } from "../internal/joint-rom/
 
 /** Shared joint rom operations. */
 export namespace AutoMovieGeometryJointRomOperations {
+  export const ANGLE_PAST_RANGE = internalANGLE_PAST_RANGE;
   export const clinicalToRig = internalClinicalToRig;
   export const gatedRange = internalGatedRange;
   export type IRomGate = internalIRomGate;
