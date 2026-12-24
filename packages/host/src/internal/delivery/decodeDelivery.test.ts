@@ -9,6 +9,9 @@ import { describe, test } from "vitest";
 import { deliveryDecodeRecordingFilter } from "../test/cli/deliveryDecodeRecordingFilter";
 import { deliveryDecodeRecordings } from "../test/cli/deliveryDecodeRecordings";
 import { writeDeliveryMp4Header } from "../test/cli/writeDeliveryMp4Header";
+import { writeMp4Box } from "../test/mp4/writeMp4Box";
+import { writeMp4Movie } from "../test/mp4/writeMp4Movie";
+import { writeMp4Track } from "../test/mp4/writeMp4Track";
 import type { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { FFMPEG_LOG_OPTIONS } from "../ffmpeg/FFMPEG_LOG_OPTIONS";
 import { decodeDelivery } from "./decodeDelivery";
@@ -114,7 +117,7 @@ describe("decodeDelivery", () => {
             { detector: "frozen", start: video(2002), end: null },
           ],
         },
-        audio: { success: false, type: "missing" },
+        audio: [],
       });
       assert.equal(invocations.length, 1);
     });
@@ -140,7 +143,8 @@ describe("decodeDelivery", () => {
       assert.deepEqual(audioArgs.slice(6), [
         "-map", "0:a:0", "-vn", "-af", "aformat=sample_fmts=flt,ashowinfo", "-c:a", "pcm_f32le", "-f", "f32le", "pipe:1",
       ]);
-      assert.deepEqual(decoded.audio, {
+      assert.equal(decoded.audio.length, 1);
+      assert.deepEqual(decoded.audio[0], {
         success: true,
         index: 1,
         sampleRate: 8000,
@@ -170,9 +174,9 @@ describe("decodeDelivery", () => {
   test("leaves partial PCM uncovered and keeps a native audio gap discontinuous", async () => {
     await withDelivery(async (file: string): Promise<void> => {
       const truncated = await decode(file, audioListed, [], sampleLines[1], pcm.length - 1);
-      assert.equal(truncated.audio.success ? "decoded" : truncated.audio.type, "uncovered");
+      assert.deepEqual(truncated.audio.map((stream) => stream.success ? "decoded" : stream.type), ["uncovered"]);
       const gap = await decode(file, audioListed, [], sampleLines[1].replace("pts:3 ", "pts:4 "));
-      assert.deepEqual(gap.audio, {
+      assert.deepEqual(gap.audio[0], {
         success: true,
         index: 1,
         sampleRate: 8000,
@@ -190,7 +194,45 @@ describe("decodeDelivery", () => {
         throw new Error("Decoder exited before EOF");
       });
       assert.deepEqual(refused.video, { success: false, type: "uncovered", reason: "Decoder exited before EOF" });
+      assert.deepEqual(refused.audio.map((stream) => stream.success ? "decoded" : stream.type), ["uncovered"]);
     });
+  });
+
+  test("decodes every listed sound track by its place and reads the role and language the file states", async () => {
+    const track = (name: string, language: string): Buffer =>
+      writeMp4Track({ handler: "soun", timescale: 8000, times: [[2, 3]], name, language });
+    const folder: string = await fs.mkdtemp(path.join(os.tmpdir(), "automovie-delivery-tracks-"));
+    try {
+      const file: string = path.join(folder, "film.mp4");
+      await fs.writeFile(
+        file,
+        writeMp4Box("moov", writeMp4Movie(
+          8000,
+          writeMp4Track({ handler: "vide", timescale: 30_000, times: [[5, 1001]] }),
+          track("mix", "eng"),
+          track("commentary", "kor"),
+        )),
+      );
+      const invocations: (readonly string[])[] = [];
+      const decoded = await decode(
+        file,
+        audioListed.replace("\nStream mapping:", "\n  Stream #0:2[0x3](kor): Audio: aac (LC), 48000 Hz, stereo\nStream mapping:"),
+        invocations,
+      );
+      assert.deepEqual(
+        invocations.slice(1).map((args) => args[args.indexOf("-map") + 1]),
+        ["0:a:0", "0:a:1"],
+      );
+      assert.deepEqual(
+        decoded.audio.map((stream) => stream.success && [stream.index, stream.role, stream.language, stream.end]),
+        [
+          [1, "mix", "eng", audio(6)],
+          [2, "commentary", "kor", audio(6)],
+        ],
+      );
+    } finally {
+      await fs.rm(folder, { recursive: true });
+    }
   });
 
   test("covers one exact tick at 1 fps and leaves a frame on an unsafe time base uncovered", async () => {
@@ -258,7 +300,7 @@ describe("decodeDelivery of recorded FFmpeg logs, audited by Render", () => {
       expected: { ...expected, audioRequired: false, contentRequired: false, ...policy },
       thresholds,
       streams: await decodeDelivery("ffmpeg", file, expected, thresholds, replay),
-      reference: await runDeliveryReferenceDecode("ffmpeg", { picture: `src-${source}/frame_%05d.png`, soundtrack: null }, expected, thresholds, reference),
+      reference: await runDeliveryReferenceDecode("ffmpeg", { picture: `src-${source}/frame_%05d.png`, audio: [] }, expected, thresholds, reference),
     });
   }
   const mp4 = (frame: number): IAutoMovieDeliveryContentAudit.ITimestamp => ({ ticks: frame * 1024, timeBase: [1, 10_240] });

@@ -2,6 +2,7 @@ import type {
   IAutoMovieDeliveryFormat,
   IAutoMovieProductionFrameRate,
   IAutoMovieRenderSpec,
+  IAutoMovieVideoSoundTrack,
 } from "@automovie/interface";
 
 import { statelessFilm } from "../compiler-services/statelessFilm";
@@ -25,7 +26,8 @@ import { writeColorFilter } from "./writeColorFilter";
  * In MP4 and QuickTime the movie and the picture track tick once per numerator
  * of the rate, so a frame lasts its denominator in ticks and the movie clock
  * never rounds the runtime, and the index comes first, for playback while the
- * file loads. The sound is padded with silence and cut at the film's end.
+ * file loads. Each sound track is padded with silence and cut at the film's end.
+ * All have the one sound format; a stated role is the title of its stream.
  */
 export function writeVideoArguments({
   spec,
@@ -41,10 +43,9 @@ export function writeVideoArguments({
   const rate: string = writeFrameRate(exact);
   const { container, video, audio }: IAutoMovieDeliveryFormat =
     readDeliveryFormat(spec);
-  const sound: { path: string; format: IAutoMovieDeliveryFormat.IAudio } | null =
-    film === undefined || film.audio === null || audio === null
-      ? null
-      : { path: film.audio, format: audio };
+  const tracks: readonly IAutoMovieVideoSoundTrack[] = film?.audio ?? [];
+  const sound: IAutoMovieDeliveryFormat.IAudio | null =
+    tracks.length === 0 ? null : audio;
   const ticks: boolean = VIDEO_CONTAINERS[container].ticks;
 
   const inputs: string[] = [
@@ -55,12 +56,27 @@ export function writeVideoArguments({
           ...["-video_size", `${width}x${height}`],
           ...["-framerate", rate, "-i", "pipe:0"],
         ]),
-    ...(sound === null ? [] : ["-i", sound.path]),
+    ...(sound === null
+      ? []
+      : tracks.flatMap(({ source }: IAutoMovieVideoSoundTrack): string[] => [
+          "-i",
+          source,
+        ])),
   ];
   const streams: string[] =
     film === undefined
       ? []
-      : ["-map", "0:v:0", ...(sound === null ? ["-an"] : ["-map", "1:a:0"])];
+      : [
+          ...["-map", "0:v:0"],
+          ...(sound === null
+            ? ["-an"]
+            : tracks.flatMap(
+                (_: IAutoMovieVideoSoundTrack, index: number): string[] => [
+                  "-map",
+                  `${index + 1}:a:0`,
+                ],
+              )),
+        ];
   const picture: string[] = [
     ...["-c:v", video.encoder, "-pix_fmt", video.pixelFormat],
     ...writeRate(video),
@@ -79,17 +95,18 @@ export function writeVideoArguments({
     sound === null
       ? []
       : [
-          ...["-af", writeSoundFilter(sound.format)],
-          ...["-c:a", sound.format.encoder],
-          ...(sound.format.bitRate === undefined
+          ...["-af", writeSoundFilter(sound)],
+          ...["-c:a", sound.encoder],
+          ...(sound.bitRate === undefined
             ? []
-            : ["-b:a", `${sound.format.bitRate}`]),
-          ...["-ar", `${sound.format.sampleRate}`],
-          ...["-ac", `${sound.format.channels}`],
-          ...(sound.format.layout === undefined
+            : ["-b:a", `${sound.bitRate}`]),
+          ...["-ar", `${sound.sampleRate}`],
+          ...["-ac", `${sound.channels}`],
+          ...(sound.layout === undefined
             ? []
-            : ["-channel_layout", sound.format.layout]),
-          ...writeOptions(sound.format.options ?? {}),
+            : ["-channel_layout", sound.layout]),
+          ...writeOptions(sound.options ?? {}),
+          ...tracks.flatMap(writeTrackNames),
         ];
   const held: string[] = [
     ...(ticks ? ["-movflags", "+faststart"] : []),
@@ -153,6 +170,19 @@ function writeLight({
     ...options,
     "x265-params": `${given === undefined ? "" : `${given}:`}max-cll=${light.maximumContent},${light.maximumFrameAverage}`,
   };
+}
+
+/** What the file states about a sound track, by its place among them. */
+function writeTrackNames(
+  { role, language }: IAutoMovieVideoSoundTrack,
+  index: number,
+): string[] {
+  return [
+    ...(role === undefined ? [] : [`-metadata:s:a:${index}`, `title=${role}`]),
+    ...(language === undefined
+      ? []
+      : [`-metadata:s:a:${index}`, `language=${language}`]),
+  ];
 }
 
 /** Silence to the film's end, and dither where the samples become whole numbers. */

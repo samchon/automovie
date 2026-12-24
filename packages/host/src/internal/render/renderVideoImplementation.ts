@@ -10,6 +10,7 @@ import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieResult,
   IAutoMovieVideoEncodingError,
+  IAutoMovieVideoSoundTrack,
 } from "@automovie/interface";
 import type {
   IAutoMovieRenderDrawActivity,
@@ -25,6 +26,7 @@ import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 import { DELIVERY_THRESHOLDS } from "../delivery/DELIVERY_THRESHOLDS";
 import type { DeliveryLoudnessMeter } from "../delivery/DeliveryLoudnessMeter";
 import type { IDeliveryProfileFinding } from "../delivery/IDeliveryProfileFinding";
+import type { IDeliverySoundFormat } from "../delivery/IDeliverySoundFormat";
 import type { IDeliveryVideoLog } from "../delivery/IDeliveryVideoLog";
 import { auditDeliveryFormat } from "../delivery/auditDeliveryFormat";
 import { auditDeliveryProfile } from "../delivery/auditDeliveryProfile";
@@ -604,11 +606,6 @@ export async function renderVideoImplementation(
         result.frameRate.numerator,
         result.frameRate.denominator,
       ];
-      // The encoder read the soundtrack mixed from the subject's sound list, or
-      // the one the subject supplies.
-      const encodedSound: string | null = silent
-        ? null
-        : (result.sound?.file ?? suppliedSound);
       phase = "audit";
       request("audit");
       const hash: Hash = createHash("sha256");
@@ -619,7 +616,6 @@ export async function renderVideoImplementation(
       };
       // The film is encoded and is delivered. What its audits find goes with it.
       let unfinished: string | null = null;
-      let reference: IAutoMovieDeliveryContentAudit.IProps["reference"];
       try {
         // The decoded audio meets the targets the mix applied (the production's
         // own or EBU R 128), or the production's own for a supplied soundtrack.
@@ -631,6 +627,18 @@ export async function renderVideoImplementation(
           frameCount: result.frames.length,
           frameRate: auditRate,
           audioRequired: silent ? false : (intent?.audio?.required ?? false),
+          sounds: result.audio.map(
+            ({
+              role,
+              language,
+            }: IAutoMovieVideoSoundTrack): Pick<
+              IAutoMovieVideoSoundTrack,
+              "role" | "language"
+            > => ({
+              ...(role === undefined ? {} : { role }),
+              ...(language === undefined ? {} : { language }),
+            }),
+          ),
           contentRequired: intent !== undefined,
           ...(intent?.allowances === undefined
             ? {}
@@ -641,10 +649,7 @@ export async function renderVideoImplementation(
           props.host.render.createAutoMovieLoudnessMeter ??
           AutoMovieFilmSound.createLoudnessMeter;
 
-        async function decodeReference(): Promise<{
-          video: IAutoMovieDeliveryContentAudit.IStream;
-          audio: IAutoMovieDeliveryContentAudit.IStream;
-        }> {
+        async function decodeReference(): Promise<IAutoMovieDeliveryContentAudit.IStreams> {
           const videoStream: IAutoMovieDeliveryContentAudit.IStream =
             referenceVideo.success
               ? (await referenceVideo.value.finish(expected)).video
@@ -655,29 +660,38 @@ export async function renderVideoImplementation(
                     .map(({ reason }) => reason)
                     .join("\n"),
                 };
-          const audioStream: IAutoMovieDeliveryContentAudit.IStream =
-            encodedSound === null
-              ? { success: false, type: "missing" }
-              : await runDeliverySourceAudioDecode(
-                  props.ffmpeg,
-                  encodedSound,
-                  (result.frames.length * result.frameRate.denominator) /
-                    result.frameRate.numerator,
-                  format?.audio ??
-                    (await readDeliverySoundFormat(
-                      candidate,
-                      props.host.render.AutoMovieRenderMp4SrgbColour,
-                    )),
-                  thresholds.silence,
-                  run,
-                );
-          return { video: videoStream, audio: audioStream };
+          const soundFormat: IDeliverySoundFormat | null =
+            result.audio.length === 0
+              ? null
+              : (format?.audio ??
+                (await readDeliverySoundFormat(
+                  candidate,
+                  props.host.render.AutoMovieRenderMp4SrgbColour,
+                )));
+          const audioStreams: IAutoMovieDeliveryContentAudit.IStream[] =
+            await Promise.all(
+              result.audio.map(
+                ({
+                  source,
+                }: IAutoMovieVideoSoundTrack): Promise<IAutoMovieDeliveryContentAudit.IStream> =>
+                  runDeliverySourceAudioDecode(
+                    props.ffmpeg,
+                    source,
+                    (result.frames.length * result.frameRate.denominator) /
+                      result.frameRate.numerator,
+                    soundFormat,
+                    thresholds.silence,
+                    run,
+                  ),
+              ),
+            );
+          return { video: videoStream, audio: audioStreams };
         }
 
         // Decode the staged delivery and its drawn/soundtrack reference in
         // parallel: both read immutable inputs before the frame scratch is
         // released.
-        const [streams, input]: [
+        const [streams, reference]: [
           IAutoMovieDeliveryContentAudit.IProps["streams"],
           NonNullable<IAutoMovieDeliveryContentAudit.IProps["reference"]>,
         ] = await Promise.all([
@@ -691,7 +705,6 @@ export async function renderVideoImplementation(
           ),
           decodeReference(),
         ]);
-        reference = input;
         attempt.delivery = props.host.render.AutoMovieRenderDelivery.auditContent(
           {
             source: attempt.source,
@@ -722,7 +735,7 @@ export async function renderVideoImplementation(
                 },
                 frameCount: result.frames.length,
                 frameRate: result.frameRate,
-                audio: encodedSound !== null,
+                audio: result.audio.length,
                 run,
               })
             : await auditDeliveryProfile({
@@ -731,7 +744,7 @@ export async function renderVideoImplementation(
                 width: session.subject.width,
                 height: session.subject.height,
                 frameRate: auditRate,
-                audio: encodedSound !== null,
+                audio: result.audio.length,
               });
       } catch (cause) {
         unfinished =
@@ -744,7 +757,7 @@ export async function renderVideoImplementation(
           attempt.diagnostics,
           attempt.delivery?.findings ?? [],
           delivery.checks,
-          reference,
+          attempt.delivery ?? undefined,
         ),
         ...(attempt.profile ?? []).map(
           (finding: IDeliveryProfileFinding): string =>

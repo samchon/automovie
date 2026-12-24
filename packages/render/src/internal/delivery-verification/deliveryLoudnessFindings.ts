@@ -5,12 +5,15 @@ import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
  * loudness outside the tolerance blocks, and so does a true peak over the
  * maximum. A stream without a measurement, or whose blocks all fall under the
  * absolute gate, has no loudness to accept and blocks as a loudness finding.
+ *
+ * @param role The role of the sound track, when it has one.
  */
 export function deliveryLoudnessFindings(
   stream: IAutoMovieDeliveryContentAudit.IDecodedStream,
   targets: NonNullable<
     IAutoMovieDeliveryContentAudit.IProps["expected"]["loudness"]
   >,
+  role?: string,
 ): IAutoMovieDeliveryContentAudit.IFinding[] {
   const findings: IAutoMovieDeliveryContentAudit.IFinding[] = [];
   const measuredLufs: number | null = stream.loudness?.integratedLufs ?? null;
@@ -23,6 +26,7 @@ export function deliveryLoudnessFindings(
       blocking: true,
       media: "audio",
       streamIndex: stream.index,
+      ...(role === undefined ? {} : { role }),
       measuredLufs,
       targetLufs: targets.integratedLufs,
       toleranceLu: targets.toleranceLu,
@@ -38,6 +42,7 @@ export function deliveryLoudnessFindings(
       blocking: true,
       media: "audio",
       streamIndex: stream.index,
+      ...(role === undefined ? {} : { role }),
       measuredDbtp,
       maximumDbtp: targets.maximumTruePeakDbtp,
       reason: `True peak ${measuredDbtp.toFixed(2)} dBTP exceeds the ${targets.maximumTruePeakDbtp} dBTP maximum`,

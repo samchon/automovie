@@ -434,13 +434,13 @@ export namespace AutoMovieHostRender {
      *
      * @param spec The spec it was encoded with.
      * @param plan Its frame count and exact rate.
-     * @param sound Whether a soundtrack was muxed.
+     * @param sounds How many sound tracks were muxed.
      * @returns The ordered duration and streams.
      */
     orderPresentation(
       spec: IAutoMovieRenderSpec,
       plan: Pick<IAutoMovieVideoEncodingPlan, "frameCount" | "frameRate">,
-      sound: boolean,
+      sounds: number,
     ): IAutoMovieAuditEncodedPresentationExpected;
 
     /**

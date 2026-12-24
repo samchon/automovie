@@ -9,20 +9,20 @@ import { createDeliveryVideoLog } from "./createDeliveryVideoLog";
 
 /**
  * Reads native video timing and detector markers from a successful FFmpeg
- * delivery decode. It also identifies the input's first audio stream when one
- * is listed, allowing the host to decide whether the audio pass is required.
+ * delivery decode. It also identifies the audio streams the input lists, so
+ * that the host can decode each.
  *
  * @param log Complete stderr from a successful video decode.
- * @param expected Commissioned rational frame rate and frame count.
+ * @param expected Commissioned rational frame rate, frame count and sound tracks.
  * @param clock Optional shared film frame clock from an owning compiler session.
- * @returns Decoded video evidence and the independently observed audio stream
- *   status.
+ * @returns Decoded video evidence and the independently observed audio
+ *   streams.
  */
 export async function readDeliveryDecode(
   log: string,
   expected: Pick<
     IAutoMovieDeliveryContentAudit.IPropsExpected,
-    "frameRate" | "frameCount"
+    "frameRate" | "frameCount" | "sounds"
   >,
   clock?: IAutoMovieFilmFrameClock,
 ): Promise<IDeliveryDecode> {

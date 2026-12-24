@@ -20,7 +20,7 @@ const STATES_NO_RANGE: readonly string[] = ["prores", "dnxhd"];
  * FFprobe names an 8-bit pixel format of full range by another name in some
  * codecs, so the order leaves that one to the range it states.
  *
- * @param sound Whether the plan muxed a soundtrack.
+ * @param sounds The number of sound tracks the plan muxed, all in one format.
  */
 export function orderDelivery(
   spec: IAutoMovieRenderSpec,
@@ -28,7 +28,7 @@ export function orderDelivery(
     frameCount,
     frameRate,
   }: Pick<IAutoMovieVideoEncodingPlan, "frameCount" | "frameRate">,
-  sound: boolean,
+  sounds: number,
 ): IAutoMovieAuditEncodedPresentationExpected {
   const { video, audio }: IAutoMovieDeliveryFormat = readDeliveryFormat(spec);
   const { color }: IAutoMovieDeliveryFormat.IVideo = video;
@@ -58,18 +58,16 @@ export function orderDelivery(
             : { range: color.fullRange ? "pc" : "tv" }),
         },
       },
-      ...(sound && audio !== null
-        ? [
-            {
-              kind: "audio" as const,
-              codec: audio.codec,
-              sampleRate: audio.sampleRate,
-              channels: audio.channels,
-              ...(audio.layout === undefined ? {} : { layout: audio.layout }),
-              ...(packet === undefined ? {} : { trailingSamples: packet - 1 }),
-            },
-          ]
-        : []),
+      ...(audio === null
+        ? []
+        : Array.from({ length: sounds }, () => ({
+            kind: "audio" as const,
+            codec: audio.codec,
+            sampleRate: audio.sampleRate,
+            channels: audio.channels,
+            ...(audio.layout === undefined ? {} : { layout: audio.layout }),
+            ...(packet === undefined ? {} : { trailingSamples: packet - 1 }),
+          }))),
     ],
   };
 }

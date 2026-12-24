@@ -1,6 +1,5 @@
 import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 
-import { DELIVERY_MEDIA } from "./DELIVERY_MEDIA";
 import { classifyDeliveryInterval } from "./classifyDeliveryInterval";
 import { compareDeliveryTimestamps } from "./compareDeliveryTimestamps";
 import { deliveryCoversFilm } from "./deliveryCoversFilm";
@@ -9,6 +8,7 @@ import { deliveryDurationAtLeast } from "./deliveryDurationAtLeast";
 import { deliveryLoudnessFindings } from "./deliveryLoudnessFindings";
 import { deliveryOutputFrame } from "./deliveryOutputFrame";
 import { deliveryReferenceWindows } from "./deliveryReferenceWindows";
+import { listDeliveryTracks } from "./listDeliveryTracks";
 import { mergeDeliveryAllowances } from "./mergeDeliveryAllowances";
 import { validDeliveryRatio } from "./validDeliveryRatio";
 import { validDeliveryTimestamp } from "./validDeliveryTimestamp";
@@ -18,11 +18,15 @@ import { validDeliveryTimestamp } from "./validDeliveryTimestamp";
  * black, frozen and silent ones. An allowance for a detector without thresholds
  * throws, and an observation of one is invalid.
  *
+ * The picture and each sound track are judged in the order of the file. Where
+ * the commission lists its sound tracks, one that is absent, stands in another's
+ * place or was not ordered is a finding that names its role.
+ *
  * Each interval is compared with the encoder's own input (the drawn frames or
- * the padded soundtrack, measured the same way). Where the input does not show
+ * the padded sound track of the same place, measured the same way). Where the input does not show
  * the condition, encoding introduced it, and an authored allowance does not
  * cover it. Where the input shows it, it is intentional inside an allowance and
- * drawn outside one. An input that could not be measured leaves its medium's
+ * drawn outside one. An input that could not be measured leaves its stream's
  * intervals unclassified; without any input to compare, an allowance alone
  * decides. Unexpected and unclassified intervals always block; drawn ones
  * block unless the production waives authored approval. When the commission
@@ -41,7 +45,7 @@ import { validDeliveryTimestamp } from "./validDeliveryTimestamp";
 export function auditDeliveryContent(
   props: IAutoMovieDeliveryContentAudit.IProps,
 ): IAutoMovieDeliveryContentAudit.IResult {
-  const { source, expected, thresholds, streams } = props;
+  const { source, expected, thresholds } = props;
   if (
     source.file.length === 0 ||
     expected.frameCount < 1 ||
@@ -80,24 +84,20 @@ export function auditDeliveryContent(
   );
   const strict = expected.contentRequired !== false;
   const findings: IAutoMovieDeliveryContentAudit.IFinding[] = [];
-  for (const media of DELIVERY_MEDIA) {
-    const stream = streams[media];
+  for (const { media, stream, reference, required, role, misplaced } of
+    listDeliveryTracks(props)) {
     const drawn =
-      props.reference?.[media] === undefined
+      reference === undefined
         ? undefined
-        : deliveryReferenceWindows(
-            media,
-            props.reference[media],
-            filmEnd,
-            thresholds,
-          );
-    const required = media === "video" || expected.audioRequired;
+        : deliveryReferenceWindows(media, reference, filmEnd, thresholds);
+    const named = role === undefined ? {} : { role };
     if (!stream.success && stream.type === "missing") {
       if (required)
         findings.push({
           kind: "missing-stream",
           blocking: true,
           media,
+          ...named,
           reason: "The commissioned stream is absent",
         });
       continue;
@@ -107,9 +107,21 @@ export function auditDeliveryContent(
         kind: "uncovered",
         blocking: required,
         media,
+        ...named,
         reason: stream.reason,
       });
       continue;
+    }
+    if (misplaced !== undefined) {
+      findings.push({
+        kind: misplaced.kind,
+        blocking: true,
+        media,
+        streamIndex: stream.index,
+        ...named,
+        reason: misplaced.reason,
+      });
+      if (misplaced.kind === "extra-stream") continue;
     }
     if (!deliveryCoversFilm(media, stream, filmEnd)) {
       findings.push({
@@ -117,6 +129,7 @@ export function auditDeliveryContent(
         blocking: true,
         media,
         streamIndex: stream.index,
+        ...named,
         reason:
           "The decoded stream does not cover the commissioned presentation",
       });
@@ -139,6 +152,7 @@ export function auditDeliveryContent(
           blocking: true,
           media,
           streamIndex: stream.index,
+          ...named,
           reason: "The detector interval does not belong to the decoded stream",
         });
         continue;
@@ -173,6 +187,7 @@ export function auditDeliveryContent(
               : piece.outcome !== "intentional",
           media,
           streamIndex: stream.index,
+          ...named,
           detector,
           start: piece.start,
           end: piece.end,
@@ -188,13 +203,13 @@ export function auditDeliveryContent(
       }
     }
     if (media === "audio" && expected.loudness !== undefined)
-      findings.push(...deliveryLoudnessFindings(stream, expected.loudness));
+      findings.push(...deliveryLoudnessFindings(stream, expected.loudness, role));
   }
   return {
     source,
     expected,
     thresholds,
-    streams,
+    streams: props.streams,
     ...(props.reference === undefined ? {} : { reference: props.reference }),
     findings,
     passed: findings.every((finding) => !finding.blocking),

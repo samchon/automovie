@@ -27,7 +27,10 @@ export interface IAutoMovieRenderDrawnVideoProps {
   frameDir: string;
   /** Encoded output path. */
   outputPath: string;
-  /** Complete soundtrack, or null for none. */
+  /**
+   * Complete soundtrack, or null for none. A film gives the encoder one track,
+   * into which all its sound is mixed; an encoding plan can hold several.
+   */
   audio: string | null;
   /** Store one file whole. */
   write: (path: string, data: Uint8Array) => Promise<void>;

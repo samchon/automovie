@@ -3,17 +3,18 @@ import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import type { DeliveryLoudnessMeter } from "./DeliveryLoudnessMeter";
 import type { IDeliveryDecode } from "./IDeliveryDecode";
+import { createUnlistedAudio } from "./createUnlistedAudio";
 import { planDeliveryDecode } from "./planDeliveryDecode";
 import { readDeliveryDecode } from "./readDeliveryDecode";
 import { runDeliveryAudioDecode } from "./runDeliveryAudioDecode";
 
-/** Decode delivery picture and audio into stream audit evidence. */
+/** Decode the picture and every sound track of a delivery into stream audit evidence. */
 export async function decodeDelivery(
   binary: string,
   artifact: string,
   expected: Pick<
     IAutoMovieDeliveryContentAudit.IPropsExpected,
-    "frameCount" | "frameRate"
+    "frameCount" | "frameRate" | "sounds"
   >,
   thresholds: IAutoMovieDeliveryContentAudit.IThresholds,
   run: typeof runFfmpeg = runFfmpeg,
@@ -25,16 +26,24 @@ export async function decodeDelivery(
       planDeliveryDecode(artifact, expected.frameRate, thresholds),
     );
     const decoded: IDeliveryDecode = await readDeliveryDecode(log, expected);
-    const audio: IAutoMovieDeliveryContentAudit.IStream =
-      decoded.audioIndex === undefined
+    const audio: IAutoMovieDeliveryContentAudit.IStream[] =
+      decoded.audioIndices.length === 0
         ? decoded.audio
-        : await runDeliveryAudioDecode(
-            binary,
-            artifact,
-            decoded.audioIndex,
-            thresholds.silence,
-            run,
-            meter,
+        : await Promise.all(
+            decoded.audioIndices.map(
+              (
+                streamIndex: number,
+                order: number,
+              ): Promise<IAutoMovieDeliveryContentAudit.IStream> =>
+                runDeliveryAudioDecode(
+                  binary,
+                  artifact,
+                  { streamIndex, order },
+                  thresholds.silence,
+                  run,
+                  meter,
+                ),
+            ),
           );
     return { video: decoded.video, audio };
   } catch (error) {
@@ -42,11 +51,7 @@ export async function decodeDelivery(
       error instanceof Error ? error.message : String(error);
     return {
       video: { success: false, type: "uncovered", reason },
-      audio: {
-        success: false,
-        type: "uncovered",
-        reason: "The delivery input stream listing was incomplete",
-      },
+      audio: createUnlistedAudio(expected),
     };
   }
 }

@@ -12,6 +12,9 @@ export interface IAutoMovieDeliveryContentAuditTruePeakFinding {
   /** The index of the audio stream in the file. */
   streamIndex: number;
 
+  /** The role of the sound track, when one was ordered or the file states one. */
+  role?: string;
+
   /** The measured true peak, dBTP. */
   measuredDbtp: number;
 

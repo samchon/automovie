@@ -582,7 +582,8 @@ describe("render delivery", () => {
           report.status,
           report.video,
           report.source.sha256,
-          report.delivery.streams.audio.type,
+          report.delivery.streams.audio,
+          report.delivery.expected.sounds,
           report.delivery.findings[0].outcome,
           report.profile,
         ],
@@ -590,7 +591,8 @@ describe("render delivery", () => {
           "published",
           "film.mp4",
           host.sha256(host.silent()),
-          "missing",
+          [],
+          [],
           "drawn",
           [],
         ],
@@ -1014,7 +1016,7 @@ describe("render delivery", () => {
         /audio: The decoded stream does not cover the commissioned presentation/u,
       );
       assert.equal(
-        (await host.readReport()).delivery.streams.audio.end.ticks,
+        (await host.readReport()).delivery.streams.audio[0].end.ticks,
         36_000,
       );
       assert.deepEqual(await fs.readFile(host.video), host.soundtrack(750));
@@ -1031,8 +1033,8 @@ describe("render delivery", () => {
           approved.status,
           approved.delivery.findings[1].outcome,
           approved.delivery.findings[1].firstOutputFrame,
-          approved.delivery.streams.audio.end.ticks,
-          approved.delivery.streams.audio.trailingPadding,
+          approved.delivery.streams.audio[0].end.ticks,
+          approved.delivery.streams.audio[0].trailingPadding,
         ],
         ["published", "intentional", undefined, 48_000, 24_000],
       );

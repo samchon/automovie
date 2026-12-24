@@ -11,6 +11,10 @@ export interface IAutoMovieDeliveryContentAuditLoudnessFinding {
 
   /** The index of the audio stream in the file. */
   streamIndex: number;
+
+  /** The role of the sound track, when one was ordered or the file states one. */
+  role?: string;
+
   /**
    * Measured LUFS, or null when no block passed the absolute gate or nothing
    * was measured.

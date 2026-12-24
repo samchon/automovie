@@ -263,8 +263,9 @@ describe("renderDrawnVideo", (): void => {
   test("encodes a silent film without the soundtrack its production supplies", async (): Promise<void> => {
     for (const [silent, sounds] of [[false, true], [true, false]] as const) {
       const { props }: IHost = host(SUBJECT, { audio: "score.wav", silent });
-      const { args }: IAutoMovieDrawnVideoResult = requireVideoValue(await renderDrawnVideo(props));
+      const { args, audio }: IAutoMovieDrawnVideoResult = requireVideoValue(await renderDrawnVideo(props));
       assert.equal(args.includes("score.wav"), sounds);
+      assert.deepEqual(audio, sounds ? [{ source: "score.wav" }] : []);
     }
   });
 

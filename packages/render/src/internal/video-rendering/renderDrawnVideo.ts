@@ -120,6 +120,9 @@ export async function renderDrawnVideo(
     : filmSound === undefined
       ? props.audio
       : `${props.frameDir}/soundtrack.wav`;
+  // A film gives one track: its mix.
+  const audio: IAutoMovieVideoEncodingPlan["audio"] =
+    soundtrack === null ? [] : [{ source: soundtrack }];
   const { schedule } = subject;
   if ((subject.cut !== undefined && schedule === undefined) ||
       (schedule !== undefined && (
@@ -158,14 +161,14 @@ export async function renderDrawnVideo(
         durationSeconds,
         frameDir: props.frameDir,
         outputPath: props.outputPath,
-        audio: soundtrack,
+        audio,
       })
     : planVideoEncoding({
         spec,
         durationSeconds,
         frameDir: props.frameDir,
         outputPath: props.outputPath,
-        audio: soundtrack,
+        audio,
       });
 
   if (!planned.success) return planned;
@@ -614,6 +617,7 @@ export async function renderDrawnVideo(
             frames,
             args,
             frameRate,
+            audio: plan.audio,
             ...(diagnostics === undefined ? {} : { diagnostics }),
           },
       errors,
@@ -675,7 +679,12 @@ export async function renderDrawnVideo(
       : { tracks: recordControlTracks(seeds, surfaces, cameras, placed) }),
     ...(flows === undefined ? {} : { flow: finishFlowChannel(flows) }),
   };
-  const value: IAutoMovieDrawnVideoResult = { ...drawn, args, frameRate };
+  const value: IAutoMovieDrawnVideoResult = {
+    ...drawn,
+    args,
+    frameRate,
+    audio: plan.audio,
+  };
   try {
     if (stream !== undefined) await stream.end(drawn);
     // Without a stream the first check has found this one.

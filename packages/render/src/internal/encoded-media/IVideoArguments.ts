@@ -1,4 +1,7 @@
-import type { IAutoMovieRenderSpec } from "@automovie/interface";
+import type {
+  IAutoMovieRenderSpec,
+  IAutoMovieVideoSoundTrack,
+} from "@automovie/interface";
 
 /** One FFmpeg run that encodes drawn frames. */
 export interface IVideoArguments {
@@ -13,8 +16,8 @@ export interface IVideoArguments {
     /** Frames the film holds. */
     frameCount: number;
 
-    /** The complete soundtrack, or null for none. */
-    audio: string | null;
+    /** The complete sound tracks, in the order of the file. */
+    audio: readonly IAutoMovieVideoSoundTrack[];
   };
 
   /** The file FFmpeg writes. */

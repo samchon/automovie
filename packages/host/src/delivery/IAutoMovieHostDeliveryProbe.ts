@@ -11,8 +11,8 @@ export interface IAutoMovieHostDeliveryProbe {
   /** The first H.264 track's facts, or null when the file has none. */
   video: IAutoMovieProductionVideoProbe | null;
 
-  /** The first audio track's facts, or null when the file has none. */
-  audio: IAutoMovieProductionAudioProbe | null;
+  /** Every audio track's facts in file order, empty when the file has none. */
+  audio: IAutoMovieProductionAudioProbe[];
 }
 
 /** The track list of a delivery probe. */

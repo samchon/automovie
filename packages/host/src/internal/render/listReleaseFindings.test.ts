@@ -18,6 +18,11 @@ const GATE: AutoMovieHostRender.IRenderVideoReleasePolicy = {
   ): boolean => coverage.required && !coverage.success,
 };
 
+const MISSING: IAutoMovieDeliveryContentAudit.IStream = {
+  success: false,
+  type: "missing",
+};
+
 describe("listReleaseFindings", () => {
   test("ranks blocking episodes by count and identifies the earliest affected paths", () => {
     const later: IAutoMovieInspectionDiagnostics.IObservation = observation(
@@ -188,12 +193,57 @@ describe("listReleaseFindings", () => {
           content("silence", 3, [1, 1], undefined, true, "unclassified"),
         ],
         undefined,
-        { video: { success: false, type: "uncovered", reason: "no frames" } },
+        {
+          streams: { video: MISSING, audio: [] },
+          reference: { video: { success: false, type: "uncovered", reason: "no frames" } },
+        },
       ),
       [
         'drawn silence (0.5 s) to 1 s: the soundtrack given to the encoder has it; when it is meant, add { detector: "silence", start: { ticks: 1, timeBase: [1, 2] }, end: { ticks: 2, timeBase: [1, 2] } } to delivery.allowances',
         "unclassified black at frame 0 (0 s) to 0.042 s: the drawn film could not be compared (no frames), so the encoding may have added it; delivery.allowances cannot cover it",
         "unclassified silence (3 s) to 4 s: the soundtrack given to the encoder could not be compared (its measurement does not cover the film), so the encoding may have added it; delivery.allowances cannot cover it",
+      ],
+    );
+  });
+
+  test("names the sound track by its role and reads the input of its own place", () => {
+    const track = (index: number): IAutoMovieDeliveryContentAudit.IStream => ({
+      success: true,
+      index,
+      start: { ticks: 0, timeBase: [1, 1] },
+      end: { ticks: 4, timeBase: [1, 1] },
+      continuous: true,
+      observations: [],
+    });
+    assert.deepEqual(
+      listReleaseFindings(
+        GATE,
+        null,
+        [
+          { kind: "missing-stream", blocking: true, media: "audio", role: "effects", reason: "The commissioned stream is absent" },
+          {
+            kind: "content",
+            outcome: "unclassified",
+            blocking: true,
+            media: "audio",
+            streamIndex: 2,
+            role: "commentary",
+            detector: "silence",
+            start: { ticks: 1, timeBase: [1, 1] },
+            end: { ticks: 2, timeBase: [1, 1] },
+          },
+        ],
+        undefined,
+        {
+          streams: { video: MISSING, audio: [track(1), track(2)] },
+          reference: {
+            audio: [track(0), { success: false, type: "uncovered", reason: "no samples" }],
+          },
+        },
+      ),
+      [
+        'audio "effects": The commissioned stream is absent',
+        'unclassified silence (1 s) to 2 s: the soundtrack "commentary" given to the encoder could not be compared (no samples), so the encoding may have added it; delivery.allowances cannot cover it',
       ],
     );
   });

@@ -12,6 +12,7 @@ import type { IDeliveryVideoDetector } from "./IDeliveryVideoDetector";
 import type { IDeliveryVideoFrame } from "./IDeliveryVideoFrame";
 import type { IDeliveryVideoLog } from "./IDeliveryVideoLog";
 import type { IDeliveryVideoMarker } from "./IDeliveryVideoMarker";
+import { createUnlistedAudio } from "./createUnlistedAudio";
 import { isDeliveryRatio } from "./isDeliveryRatio";
 import { readDeliveryVideoMarkers } from "./readDeliveryVideoMarkers";
 
@@ -34,7 +35,7 @@ export function createDeliveryVideoLog(
     transitions.set(detector.end, { detector, edge: "end" });
   }
   let videoIndex: number | undefined;
-  let audioIndex: number | undefined;
+  const audioIndices: number[] = [];
   let listingInput: boolean = false;
   let inputListed: boolean = false;
   let timeBase: IAutoMovieDeliveryContentAudit.Ratio | undefined;
@@ -61,7 +62,7 @@ export function createDeliveryVideoLog(
       if (match !== null) {
         const index: number = Number(match[1]);
         if (match[2] === "Video") videoIndex ??= index;
-        if (match[2] === "Audio") audioIndex ??= index;
+        if (match[2] === "Audio") audioIndices.push(index);
       }
     }
 
@@ -114,21 +115,19 @@ export function createDeliveryVideoLog(
   }
 
   async function finish(
-    expected: Pick<IAutoMovieDeliveryContentAudit.IPropsExpected, "frameRate" | "frameCount">,
+    expected: Pick<IAutoMovieDeliveryContentAudit.IPropsExpected, "frameRate" | "frameCount" | "sounds">,
   ): Promise<IDeliveryDecode> {
-    const audio: IAutoMovieDeliveryContentAudit.IStream =
-      !inputListed || audioIndex !== undefined
-        ? {
-            success: false,
-            type: "uncovered",
-            reason: inputListed
-              ? "The listed audio stream has not been decoded"
-              : "The delivery input stream listing was incomplete",
-          }
-        : { success: false, type: "missing" };
-    const inventory: Pick<IDeliveryDecode, "audio" | "audioIndex"> = {
-      audio,
-      ...(audioIndex === undefined ? {} : { audioIndex }),
+    const inventory: Pick<IDeliveryDecode, "audio" | "audioIndices"> = {
+      audio: inputListed
+        ? audioIndices.map(
+            (): IAutoMovieDeliveryContentAudit.IStream => ({
+              success: false,
+              type: "uncovered",
+              reason: "The listed audio stream has not been decoded",
+            }),
+          )
+        : createUnlistedAudio(expected),
+      audioIndices,
     };
     if (inputListed && videoIndex === undefined)
       return { video: { success: false, type: "missing" }, ...inventory };

@@ -128,7 +128,7 @@ async function audit({
       },
       frameCount: 48,
       frameRate: { numerator: 24, denominator: 1 },
-      audio: ordered,
+      audio: ordered ? 1 : 0,
       run: async (): Promise<string> =>
         [
           "Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'film.mp4':",

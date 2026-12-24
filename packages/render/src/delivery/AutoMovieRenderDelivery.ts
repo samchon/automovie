@@ -107,14 +107,14 @@ export class AutoMovieRenderDelivery {
    * State what the encoded file of a plan must hold, for
    * {@link compareEncodedPresentation}, from the render's delivery format.
    *
-   * @param sound Whether the plan muxed a soundtrack.
+   * @param sounds The number of sound tracks the plan muxed.
    */
   public static orderPresentation(
     spec: IAutoMovieRenderSpec,
     plan: Pick<IAutoMovieVideoEncodingPlan, "frameCount" | "frameRate">,
-    sound: boolean,
+    sounds: number,
   ): IAutoMovieAuditEncodedPresentationExpected {
-    return orderDelivery(spec, plan, sound);
+    return orderDelivery(spec, plan, sounds);
   }
 
   /** Refuse an encoded file that differs from its order. */

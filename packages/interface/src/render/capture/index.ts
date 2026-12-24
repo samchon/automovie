@@ -78,3 +78,4 @@ export type * from "./IAutoMovieSequenceRenderResult";
 export type * from "./IAutoMovieSequenceRenderShotSpan";
 export type * from "./IAutoMovieSequenceRenderTransitionSpan";
 export type * from "./IAutoMovieVideoEncodingPlan";
+export type * from "./IAutoMovieVideoSoundTrack";

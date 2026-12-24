@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieProductionAudioProbe,
-  IAutoMovieProductionVideoProbe,
-} from "@automovie/interface";
+import type { IAutoMovieProductionVideoProbe } from "@automovie/interface";
 
 import type { IAutoMovieHostDeliveryProbe } from "../../delivery/IAutoMovieHostDeliveryProbe";
 import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
@@ -15,11 +12,10 @@ import { readMp4File } from "./mp4/readMp4File";
  *
  * The file's boxes are read with `readMp4DeliveryProbe`. The video track is
  * compared with `AutoMovieRenderDelivery.resolveVideoProfile` of the
- * subject's raster and the planned exact frame rate. With a soundtrack, the
- * audio track is compared with the AAC profile; without one, the file must
- * hold no audio track, as the encoder's `-an` intends. The encoder writes one
- * track of each kind, so another number of them is a finding that lists their
- * codecs and languages. Every differing field is a finding; a file whose boxes
+ * subject's raster and the planned exact frame rate, and each audio track with
+ * the AAC profile. The file must hold one video track and as many audio tracks
+ * as the encoder was given; another number of them is a finding that lists
+ * their codecs and languages. Every differing field is a finding; a file whose boxes
  * cannot be read gives one `probe` finding. The comparisons and the sRGB code
  * points come from the production's own `render`, so the check
  * is the one the production's package defines.
@@ -30,7 +26,7 @@ import { readMp4File } from "./mp4/readMp4File";
  * @param props.height The subject's raster height, pixels.
  * @param props.frameRate The planned exact frame rate, `[numerator,
  *   denominator]` frames per second.
- * @param props.audio Whether the encoder muxed a soundtrack.
+ * @param props.audio How many sound tracks the encoder muxed.
  * @returns The findings, empty when the file conforms.
  */
 export async function auditDeliveryProfile(
@@ -84,25 +80,26 @@ export async function auditDeliveryProfile(
         actual: video,
       }),
     );
-  const audio: IAutoMovieProductionAudioProbe | null = probe.audio;
-  if (props.audio && sounds.length !== 1)
+  if (sounds.length !== props.audio)
     findings.push({
       media: "audio",
       field: "track",
-      expected: "one audio track",
-      observed: listTracks(sounds),
+      expected:
+        props.audio === 0
+          ? "no audio track"
+          : props.audio === 1
+            ? "one audio track"
+            : `${props.audio} audio tracks`,
+      observed:
+        props.audio === 0 && sounds.length === 1
+          ? probe.audio[0]!.codec
+          : listTracks(sounds),
     });
-  else if (!props.audio && audio !== null)
-    findings.push({
-      media: "audio",
-      field: "track",
-      expected: "no audio track",
-      observed: sounds.length === 1 ? audio.codec : listTracks(sounds),
-    });
-  else if (audio !== null)
-    findings.push(
-      ...props.render.AutoMovieRenderDelivery.compareAacProfile(audio),
-    );
+  else
+    for (const audio of probe.audio)
+      findings.push(
+        ...props.render.AutoMovieRenderDelivery.compareAacProfile(audio),
+      );
   return findings;
 }
 
@@ -126,5 +123,5 @@ interface IAuditDeliveryProfileInput {
   width: number;
   height: number;
   frameRate: readonly [number, number];
-  audio: boolean;
+  audio: number;
 }

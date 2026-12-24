@@ -63,7 +63,7 @@ export async function renderPreview(
     durationSeconds: withFrameGrid(playback, (grid) => grid.seconds(count)),
     frameDir: "",
     outputPath: props.outputPath,
-    audio: null,
+    audio: [],
   });
   if (!planned.success) return planned;
   const plan: IAutoMovieVideoEncodingPlan = planned.value;
@@ -156,6 +156,11 @@ export async function renderPreview(
   }
   return {
     success: true,
-    value: { frames, args: plan.args, frameRate: plan.frameRate },
+    value: {
+      frames,
+      args: plan.args,
+      frameRate: plan.frameRate,
+      audio: plan.audio,
+    },
   };
 }

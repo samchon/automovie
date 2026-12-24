@@ -16,15 +16,18 @@ import type { IBlockingGroup } from "./IBlockingGroup";
  * other one says whether the drawn film has the stretch or the encoding added
  * it. A drawn one gives the entry that declares it.
  *
- * @param reference The measurement of the encoder's own input, which says why a
- *   stretch could not be compared.
+ * @param evidence The audited streams and the measurement of the encoder's own
+ *   input, which says why a stretch could not be compared.
  */
 export function listReleaseFindings(
   gate: AutoMovieHostRender.IRenderVideoReleasePolicy,
   diagnostics: IAutoMovieDrawnVideoResult["diagnostics"] | null,
   delivery: readonly IAutoMovieDeliveryContentAudit.IFinding[],
   checks?: readonly string[],
-  reference?: IAutoMovieDeliveryContentAudit.IProps["reference"],
+  evidence?: Pick<
+    IAutoMovieDeliveryContentAudit.IResult,
+    "streams" | "reference"
+  >,
 ): string[] {
   const details: string[] = [];
   if (diagnostics?.hasBlockingFinding) {
@@ -75,7 +78,12 @@ export function listReleaseFindings(
   for (const finding of delivery) {
     if (!finding.blocking) continue;
     if (finding.kind !== "content") {
-      details.push(finding.media + ": " + finding.reason);
+      details.push(
+        finding.media +
+          (finding.role === undefined ? "" : ` "${finding.role}"`) +
+          ": " +
+          finding.reason,
+      );
       continue;
     }
     if (checks?.includes(finding.detector) === false) continue;
@@ -85,10 +93,31 @@ export function listReleaseFindings(
         finding.detector +
         cursor(toSeconds(finding.start), finding.firstOutputFrame) +
         ` to ${toSeconds(finding.end)} s: ` +
-        tellOrigin(finding, reference?.[finding.media]),
+        tellOrigin(finding, findReference(finding, evidence)),
     );
   }
   return details;
+}
+
+/** The input of the stream a finding is of: the picture, or the sound of its place. */
+function findReference(
+  {
+    media,
+    streamIndex,
+  }: Pick<
+    IAutoMovieDeliveryContentAuditContentFinding,
+    "media" | "streamIndex"
+  >,
+  evidence:
+    | Pick<IAutoMovieDeliveryContentAudit.IResult, "streams" | "reference">
+    | undefined,
+): IAutoMovieDeliveryContentAudit.IStream | undefined {
+  if (media === "video") return evidence?.reference?.video;
+  const place: number | undefined = evidence?.streams.audio.findIndex(
+    (stream: IAutoMovieDeliveryContentAudit.IStream): boolean =>
+      stream.success && stream.index === streamIndex,
+  );
+  return place === undefined ? undefined : evidence?.reference?.audio?.[place];
 }
 
 /** Say where a stretch comes from, and how to declare a drawn one. */
@@ -97,6 +126,7 @@ function tellOrigin(
     outcome,
     detector,
     media,
+    role,
     start,
     end,
   }: IAutoMovieDeliveryContentAuditContentFinding,
@@ -105,7 +135,7 @@ function tellOrigin(
   const input: string =
     media === "video"
       ? "the drawn film"
-      : "the soundtrack given to the encoder";
+      : `the soundtrack ${role === undefined ? "" : `"${role}" `}given to the encoder`;
   if (outcome === "drawn")
     return `${input} has it; when it is meant, add { detector: "${detector}", start: ${writeTime(start)}, end: ${writeTime(end)} } to delivery.allowances`;
   if (outcome === "unexpected")

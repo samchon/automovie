@@ -22,9 +22,9 @@ import { toSafeMp4Number } from "./toSafeMp4Number";
  * an MP4 file's own boxes.
  *
  * Every track is listed with its language, codec and presented length. The
- * video facts describe the first video track and the audio facts the first
- * audio track; how many tracks and which codecs a delivery may hold is for the
- * check that reads them.
+ * video facts describe the first video track and the audio facts every audio
+ * track; how many tracks and which codecs a delivery may hold is for the check
+ * that reads them.
  *
  * A sample table with more than one sample duration is reported with duration
  * 0, which the profile refuses as not constant. The first and last composition
@@ -48,9 +48,6 @@ export function readMp4DeliveryProbe(
   const video: IMp4Track | undefined = movie.tracks.find(
     ({ handler }: IMp4Track): boolean => handler === "vide",
   );
-  const audio: IMp4Track | undefined = movie.tracks.find(
-    ({ handler }: IMp4Track): boolean => handler === "soun",
-  );
   return {
     tracks: movie.tracks.map(
       (track: IMp4Track): IAutoMovieHostDeliveryProbe.ITrack => {
@@ -69,7 +66,12 @@ export function readMp4DeliveryProbe(
       },
     ),
     video: video === undefined ? null : readVideo(movie, video, srgb),
-    audio: audio === undefined ? null : readAudio(movie, audio),
+    audio: movie.tracks
+      .filter(({ handler }: IMp4Track): boolean => handler === "soun")
+      .map(
+        (track: IMp4Track): IAutoMovieProductionAudioProbe =>
+          readAudio(movie, track),
+      ),
   };
 }
 

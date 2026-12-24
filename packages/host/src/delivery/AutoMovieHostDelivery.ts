@@ -25,9 +25,9 @@ export namespace AutoMovieHostDelivery {
 
   /**
    * Decodes an encoded delivery for native stream audit evidence. The primary
-   * video decode also inventories the source; audio is decoded only when the
-   * source lists a primary audio stream. Any failure reports both streams as
-   * uncovered with its reason.
+   * video decode also inventories the source, and each audio stream it lists is
+   * decoded in a pass of its own. Any failure reports the streams as uncovered
+   * with its reason.
    */
   export async function decode(
     binary: string,
@@ -43,7 +43,7 @@ export namespace AutoMovieHostDelivery {
     return decodeDelivery(binary, artifact, expected, thresholds, run, meter);
   }
 
-  /** Decodes the picture and soundtrack inputs used to encode a delivery. */
+  /** Decodes the picture and each sound track used to encode a delivery. */
   export function referenceDecode(
     binary: string,
     plan: IAutoMovieHostDeliveryReferencePlan,

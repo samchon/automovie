@@ -5,6 +5,7 @@ import type { IAutoMovieProductionFrameRate } from "../../production/timeline/IA
 import type { IAutoMovieControlRecordCamera } from "../camera/IAutoMovieControlRecordCamera";
 import type { IAutoMovieDialogueLipSync } from "../capture/IAutoMovieDialogueLipSync";
 import type { IAutoMovieRenderedFrameReceipt } from "../capture/IAutoMovieRenderedFrameReceipt";
+import type { IAutoMovieVideoSoundTrack } from "../capture/IAutoMovieVideoSoundTrack";
 import type { IAutoMovieInspectionDiagnostics } from "../inspection/IAutoMovieInspectionDiagnostics";
 import type { IAutoMovieControlRecord } from "../scene/IAutoMovieControlRecord";
 import type { IAutoMovieControlRecordFlow } from "../scene/IAutoMovieControlRecordFlow";
@@ -26,6 +27,9 @@ export interface IAutoMovieDrawnVideoResult {
 
   /** The exact frame rate commissioned to the encoder. */
   frameRate: IAutoMovieProductionFrameRate;
+
+  /** The sound tracks given to the encoder, in the order of the file; empty for none. */
+  audio: readonly IAutoMovieVideoSoundTrack[];
 
   /**
    * Findings and coverage against the full output schedule, when the subject

@@ -45,6 +45,19 @@ describe("readMp4Movie", () => {
     ]);
   });
 
+  test("reads the name of a track from its user data, and none from other data", () => {
+    const movie: IMp4Movie = read(
+      sound({ name: "해설" }),
+      sound({}),
+      // QuickTime can close user data with four zero bytes.
+      sound({ data: Buffer.concat([writeMp4Box("cprt", Buffer.alloc(4)), Buffer.alloc(4)]) }),
+    );
+    assert.deepEqual(
+      movie.tracks.map(({ name }: IMp4Track): string | undefined => name),
+      ["해설", undefined, undefined],
+    );
+  });
+
   test("reads the brands, and the edits in order", () => {
     const movie: IMp4Movie = readMp4Movie({
       fileType: Buffer.from("qt  \0\0\0\0isommp42", "latin1"),

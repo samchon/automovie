@@ -20,22 +20,24 @@ describe("readDeliveryDecode", () => {
         continuous: true,
         observations: [],
       },
-      audio: { success: false, type: "missing" },
+      audio: [],
+      audioIndices: [],
     });
   });
 
-  test("names the first listed audio stream for the second pass", async () => {
+  test("names each listed audio stream for a pass of its own", async () => {
     const decoded = await readDeliveryDecode(
       log({ streams: ["Audio", "Video", "Audio"] }),
       EXPECTED,
     );
-    assert.equal(decoded.audioIndex, 0);
+    assert.deepEqual(decoded.audioIndices, [0, 2]);
     assert.equal(decoded.video.success && decoded.video.index, 1);
-    assert.deepEqual(decoded.audio, {
+    const waiting: IAutoMovieDeliveryContentAudit.IStream = {
       success: false,
       type: "uncovered",
       reason: "The listed audio stream has not been decoded",
-    });
+    };
+    assert.deepEqual(decoded.audio, [waiting, waiting]);
   });
 
   test("refuses to call audio missing when the input listing never ended", async () => {
@@ -43,11 +45,22 @@ describe("readDeliveryDecode", () => {
       log({ streams: ["Video"], mapping: false }),
       EXPECTED,
     );
-    assert.deepEqual(decoded.audio, {
+    const unlisted: IAutoMovieDeliveryContentAudit.IStream = {
       success: false,
       type: "uncovered",
       reason: "The delivery input stream listing was incomplete",
-    });
+    };
+    assert.deepEqual(decoded.audio, [unlisted]);
+    // Each ordered track is uncovered, and none is called missing.
+    assert.deepEqual(
+      (
+        await readDeliveryDecode(log({ streams: ["Video"], mapping: false }), {
+          ...EXPECTED,
+          sounds: [{ role: "mix" }, { role: "commentary" }],
+        })
+      ).audio,
+      [unlisted, unlisted],
+    );
     // The partial listing still names the video stream its frames belong to.
     assert.equal(decoded.video.success && decoded.video.index, 0);
   });
@@ -55,7 +68,7 @@ describe("readDeliveryDecode", () => {
   test("reports a listed input without video as missing video", async () => {
     const decoded = await readDeliveryDecode(log({ streams: ["Audio"] }), EXPECTED);
     assert.deepEqual(decoded.video, { success: false, type: "missing" });
-    assert.equal(decoded.audioIndex, 0);
+    assert.deepEqual(decoded.audioIndices, [0]);
   });
 
   test("marks a grid off the expected count or step as discontinuous and ignores its markers", async () => {
