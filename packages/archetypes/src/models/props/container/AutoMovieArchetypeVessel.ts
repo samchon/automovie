@@ -180,8 +180,20 @@ export namespace AutoMovieArchetypeVessel {
     depth: number;
   }
 
+  /** A dish held by its floor, with or without notches in its rim. */
+  export interface IDishBuild extends IWellBuild {
+    /** What it is fired or cast of. */
+    material: "ceramic" | "glass";
+
+    /** How a hand holds it from beneath. */
+    held: "two-hand" | "precision";
+
+    /** The notches a cigarette lies in; a whole rim when absent. */
+    notches?: INotches;
+  }
+
   /** An ashtray's well and notches. */
-  export interface IAshtrayBuild extends IWellBuild {
+  export interface IAshtrayBuild extends IDishBuild {
     notches: INotches;
   }
 
@@ -207,40 +219,48 @@ export namespace AutoMovieArchetypeVessel {
     knobColor: string;
   }
 
-  /** A saucepan's well, handle and lid, metres. */
-  export interface ISaucepanBuild extends IWellBuild {
-    /** Diameter of the handle, which hangs as far below the rim. */
+  /**
+   * A pot's well, handles and lid, metres. A pot has the handles whose sizes are
+   * stated, one long, two at its sides or all three.
+   */
+  export interface IPotBuild extends IWellBuild {
+    /** Diameter of every handle, which hangs as far below the rim. */
     grip: number;
 
-    /** Its length beyond the wall. */
-    handle: number;
+    /** Length of the long handle beyond the wall; none when absent. */
+    handle?: number;
 
-    /** Color of the handle, as `#rrggbb`. */
+    /** The two side handles; none when absent. */
+    sides?: ISideHandles;
+
+    /** Color of the handles and their arms, as `#rrggbb`. */
     handleColor: string;
 
     lid: ILidBuild;
   }
 
-  /** A stockpot's well, side handles and lid, metres. */
-  export interface IStockpotBuild extends IWellBuild {
-    /** Diameter of the bars, which hang as far below the rim. */
-    grip: number;
-
+  /** Two bars along `Z`, one at each side, metres. */
+  export interface ISideHandles {
     /** Length of each bar. */
     bar: number;
 
     /** Distance of a bar from the wall. */
     stand: number;
+  }
 
-    /** Color of the bars and their arms, as `#rrggbb`. */
-    handleColor: string;
+  /** A saucepan's build, with its long handle. */
+  export interface ISaucepanBuild extends IPotBuild {
+    handle: number;
+  }
 
-    lid: ILidBuild;
+  /** A stockpot's build, with its two side handles. */
+  export interface IStockpotBuild extends IPotBuild {
+    sides: ISideHandles;
   }
 
   /** The build of each kind. */
   export interface IBuilds {
-    bowl: IWellBuild;
+    bowl: IDishBuild;
     ashtray: IAshtrayBuild;
     saucepan: ISaucepanBuild;
     stockpot: IStockpotBuild;

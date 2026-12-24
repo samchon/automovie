@@ -3,8 +3,11 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { CONTAINER_INPUTS } from "./internal/CONTAINER_INPUTS";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
+import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { faultyCases } from "./internal/faultyCases";
 import { facingPromise } from "./internal/facingPromise";
+import { partReaches } from "./internal/partReaches";
 import { travelEndState } from "./internal/travelEndState";
 
 const WHEELS = { diameter: 0.06, width: 0.04 };
@@ -45,6 +48,17 @@ function opened(
   };
 }
 
+/** A bag no kind names: a box under a top flap with a shoulder strap on it. */
+const satchel = (change: { handleDrop?: number; pullHeight?: number } = {}) =>
+  AutoMovieArchetypeBag.create({
+    location: { file: "src/executable/cases/bagLuggageCases.ts", line: 50, column: 3 },
+    form: { ...AutoMovieArchetypeBag.FORMS.duffel, name: "satchel", shoulderStrap: true },
+    build: AutoMovieArchetypeBag.BUILDS.duffel,
+    width: 0.38, height: 0.28, depth: 0.12, strapDrop: 0.5,
+    handleDiameter: 0.02, handleClearance: 0.05, mass: 1.1,
+    ...change,
+  });
+
 /** What a traveller needs of a fitted suitcase, a worn backpack and a zipped tote. */
 export const bagLuggageCases: Readonly<Record<string, IArchetypeCase>> = {
   "bag-luggage-suitcase-fitted": {
@@ -79,6 +93,27 @@ export const bagLuggageCases: Readonly<Record<string, IArchetypeCase>> = {
     () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 81, column: 11 }, ...BAG.toolbox, sizes: "specimen", width: 0.6, height: 0.3, depth: 0.32, build: { wall: 0.004, seam: 0.9 } }),
     { from: { y: 0.8, z: 0.1 }, to: { y: 0.01, z: 0.1 } },
   ),
+  "bag-luggage-by-its-parts": {
+    create: () => satchel(),
+    promises: [
+      RESTING_PROMISE, MASS_PROMISE,
+      partReaches("strap", "y", "max", 0.78),
+      partReaches("handle", "y", "max", 0.35),
+      { name: "a handle without a length takes its share of the width", read: { type: "distance", from: { site: "handle-left" }, to: { site: "handle-right" } }, equals: 0.152 },
+    ],
+  },
+  "bag-luggage-by-its-parts-opened": {
+    create: () => satchel(),
+    state: travelEndState("lid"),
+    promises: [
+      { name: "the strap turns up with the lid it stands on", read: { type: "distance", from: { site: "strap-left" }, to: { site: "handle-left" } }, equals: 0.019 },
+      { name: "nothing stands before the open hollow", read: { type: "crossings", from: { at: { y: 0.8 } }, to: { at: { y: 0.01 } } }, equals: 0 },
+    ],
+  },
+  ...faultyCases(satchel, {
+    "bag-luggage-by-its-parts-without-a-pull": [{ pullHeight: 1 }, OTHER_KIND_REASON],
+    "bag-luggage-by-its-parts-with-two-handle-heights": [{ handleDrop: 0.1 }, OTHER_KIND_REASON],
+  }),
   "bag-luggage-suitcase-own-size": {
     create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 85, column: 19 }, ...BAG.suitcase, sizes: "specimen", width: 0.36, height: 0.5, depth: 0.2, pullHeight: 0.95, load: 5, build: { seam: 0.6 } }),
     promises: [
@@ -144,14 +179,14 @@ export const bagLuggageCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "bag-luggage-tote-without-walls": {
     create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 81, column: 19 }, ...BAG.tote, height: 0.01 }),
-    faults: "The tote's walls rise above its bottom.",
+    faults: "The bag's walls rise above its bottom.",
   },
   "bag-luggage-tote-without-width": {
     create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 85, column: 19 }, ...BAG.tote, width: 0.02 }),
-    faults: "The tote's side walls stand apart.",
+    faults: "The bag's side walls stand apart.",
   },
   "bag-luggage-tote-without-depth": {
     create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 89, column: 19 }, ...BAG.tote, depth: 0.02 }),
-    faults: "The tote's front and back walls stand apart.",
+    faults: "The bag's front and back walls stand apart.",
   },
 };

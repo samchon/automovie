@@ -13,35 +13,29 @@ import type { IBagShell } from "./IBagShell";
 
 type Dimension = AutoMovieArchetypeBag.Dimension;
 type Quantity = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Closed = Exclude<AutoMovieArchetypeBag.Kind, "tote">;
-
-/** Whether a bag opens at its front, like a book, or at its top. */
-const LIDS: Readonly<Record<Closed, "front" | "top">> = {
-  backpack: "front",
-  suitcase: "front",
-  briefcase: "front",
-  toolbox: "top",
-  handbag: "top",
-  duffel: "top",
-};
 
 const dim = quantity<Dimension>;
 
 /**
- * A closed bag's hollow body and the lid it opens by.
+ * A closed bag's hollow body and the lid it opens by; an open bag has none.
  *
  * A front lid is a tray hinged along the right (`-X`) edge of the seam. A top
- * lid lies between the walls, hinged along the back, and carries the handle that
- * stands on it. Only a zip holds it shut while the bag hangs from that handle.
+ * lid lies between the walls, hinged along the back, and carries the handle and
+ * the strap that stand on it. Only a zip holds it shut while the bag hangs from that handle.
  */
 export function declareBagShell(
-  kind: Closed,
+  form: AutoMovieArchetypeBag.IForm,
   build: AutoMovieArchetypeBag.IBuild,
-): IBagShell {
+): IBagShell | undefined {
   const color: string = build.coverColor;
-  return LIDS[kind] === "front"
-    ? declareFrontOpening(kind, build, color)
-    : declareTopOpening(build, color);
+  switch (form.opening) {
+    case "open":
+      return undefined;
+    case "front":
+      return declareFrontOpening(form.telescope, build, color);
+    case "top":
+      return declareTopOpening(form.shoulderStrap, build, color);
+  }
 }
 
 /** Four walls in one ring, `reach` long from its own origin along `+Y`. */
@@ -75,7 +69,7 @@ function wallRing(
 }
 
 function declareFrontOpening(
-  kind: Closed,
+  telescope: boolean,
   build: AutoMovieArchetypeBag.IBuild,
   color: string,
 ): IBagShell {
@@ -88,9 +82,9 @@ function declareFrontOpening(
   const at: Quantity = scaled(seam - 0.5, dim("depth"));
   const tub: Quantity = scaled(seam, dim("depth"));
   const tray: Quantity = scaled(1 - seam, dim("depth"));
-  // The load of a suitcase stands before the posts of its pull bar.
+  // The load stands before the posts of a pull bar.
   const behind: number =
-    kind === "suitcase" ? pull.inset + 1.5 * pull.post : wall;
+    telescope ? pull.inset + 1.5 * pull.post : wall;
   const depth: Quantity = difference(tub, behind);
   return {
     fast: -1,
@@ -160,6 +154,7 @@ function declareFrontOpening(
 }
 
 function declareTopOpening(
+  strapped: boolean,
   build: AutoMovieArchetypeBag.IBuild,
   color: string,
 ): IBagShell {
@@ -215,7 +210,7 @@ function declareTopOpening(
           offset: { y: dim("height"), z: hinge },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        carries: ["lid", "handle"],
+        carries: ["lid", "handle", ...(strapped ? ["strap"] : [])],
         rides: null,
         travel: build.opening,
       },

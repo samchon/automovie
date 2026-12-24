@@ -1,5 +1,4 @@
 import type {
-  AutoMovieAcousticMaterial,
   IAutoMovieModelChoice,
   IAutoMovieModelConnection,
   IAutoMovieModelConstraint,
@@ -8,13 +7,13 @@ import type {
   IAutoMovieModelElement,
   IAutoMovieModelLimit,
   IAutoMovieModelLine,
-  IAutoMovieModelOption,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
-import { authoredLimit } from "../authored-measures/authoredLimit";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
+import { foreignSizes } from "../authored-measures/foreignSizes";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
@@ -24,6 +23,7 @@ import { BAG_BANDS } from "../handheld-accessories/BAG_BANDS";
 import { cordOf } from "../yielding-parts/cordOf";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { BAG_BUILDS } from "./BAG_BUILDS";
+import { BAG_FORMS } from "./BAG_FORMS";
 import { BAG_HANDLE } from "./BAG_HANDLE";
 import { BAG_MODELS } from "./BAG_MODELS";
 import { BAG_PULLS } from "./BAG_PULLS";
@@ -42,29 +42,27 @@ const SIDES = [
   { id: "right", out: -1 },
 ] as const;
 
-/** What each kind of bag sounds like. */
-const ACOUSTICS: Readonly<
-  Record<AutoMovieArchetypeBag.Kind, AutoMovieAcousticMaterial>
-> = {
-  tote: "soft",
-  backpack: "soft",
-  suitcase: "plastic",
-  briefcase: "soft",
-  toolbox: "metal",
-  handbag: "soft",
-  duffel: "soft",
-};
+/** What an author may add to a bag that has the part it stands on. */
+interface IExtras {
+  hoist?: boolean;
+  wheels?: AutoMovieArchetypeBag.IWheels;
+  wear?: AutoMovieArchetypeBag.IWear;
+  zip?: AutoMovieArchetypeBag.IZip;
+  sheet?: AutoMovieArchetypeBag.IToteParams["sheet"];
+}
 
 /**
- * Length and clearance of the handle a bag has when its author gives none. A
- * backpack's is a short webbing loop, authored.
+ * Length and clearance of the handle a named bag has when its author gives
+ * none. A backpack's is a short webbing loop, authored. A handle without a
+ * length takes its share of the width.
  */
 const HANDLES: Readonly<
   Record<
-    Exclude<AutoMovieArchetypeBag.Kind, "tote">,
-    { length: number; clearance?: number }
+    AutoMovieArchetypeBag.Kind,
+    { length?: number; clearance?: number }
   >
 > = {
+  tote: {},
   backpack: { length: 0.08, clearance: 0.03 },
   suitcase: BAG_HANDLE,
   briefcase: BAG_HANDLE,
@@ -80,19 +78,19 @@ export function createBagArchetype(
   params: AutoMovieArchetypeBag.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeBag.Affordance, Dimension> {
-  const { kind } = params;
-  const { zip } = params;
-  const build = { ...BAG_BUILDS[kind], ...params.build };
-  const shell = kind === "tote" ? undefined : declareBagShell(kind, build);
+  const form = params.form ?? BAG_FORMS[params.kind];
+  const extras: IExtras = params;
+  const { zip } = extras;
+  const build =
+    params.form === undefined
+      ? { ...BAG_BUILDS[params.kind], ...params.build }
+      : params.build;
+  const shell = declareBagShell(form, build);
   const fittings: IBagFittings = join(
     ...(shell === undefined ? [] : [shell]),
-    declareFittings(params, build),
-    ...(params.kind === "suitcase" && params.hoist === true
-      ? [declareBagHoist(build.webbingColor)]
-      : []),
-    ...(params.kind === "suitcase" && params.wheels !== undefined
-      ? [declareBagWheels(build)]
-      : []),
+    declareFittings(form, extras, params.matter, build),
+    ...(extras.hoist === true ? [declareBagHoist(build.webbingColor)] : []),
+    ...(extras.wheels === undefined ? [] : [declareBagWheels(build)]),
     ...(zip === undefined
       ? []
       : [
@@ -100,11 +98,11 @@ export function createBagArchetype(
             ? declareTotePocket(build)
             : declareBagZip(build, shell.fast * build.zip.radius),
         ]),
-    ...(params.kind === "backpack" && params.wear !== undefined
+    ...(form.backStraps && extras.wear !== undefined
       ? [declareBagWear()]
       : []),
   );
-  // A tote's bottom, on which its load lies.
+  // An open bag's bottom, on which its load lies.
   const bottom = {
     type: "box",
     width: dim("width"),
@@ -115,14 +113,14 @@ export function createBagArchetype(
   return {
     type: "model",
     location: params.location,
-    id: params.id ?? kind,
-    name: kind,
-    draw: drawBag(params, build, seed),
+    id: params.id ?? params.kind ?? "bag",
+    name: form.name,
+    draw: drawBag(params, form, extras, build, seed),
     parts: [
       ...(shell === undefined
         ? [{ id: "body", shape: bottom, color: build.coverColor }]
         : []),
-      // What the bag holds fills a closed bag and lies on a tote's bottom.
+      // What the bag holds fills a closed bag and lies on an open one's bottom.
       ...(loaded
         ? [
             {
@@ -182,184 +180,165 @@ export function createBagArchetype(
     physics: {
       mass: loaded ? sum(dim("mass"), dim("load")) : dim("mass"),
       material: "composite",
-      acoustic: ACOUSTICS[kind],
+      acoustic: form.acoustic,
     },
   };
 }
 
 function drawBag(
   params: AutoMovieArchetypeBag.IParams,
+  form: AutoMovieArchetypeBag.IForm,
+  extras: IExtras,
   build: AutoMovieArchetypeBag.IBuild,
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
-  const fixed: Partial<Record<Dimension, number>> = {};
-  if (params.load !== undefined) fixed.load = params.load;
-  if (params.grossLimit !== undefined) fixed.grossLimit = params.grossLimit;
-  const handle = params.kind === "tote" ? undefined : HANDLES[params.kind];
-  const handleLength = params.handleLength ?? handle?.length;
-  const handleClearance = params.handleClearance ?? handle?.clearance;
-  if (handleLength !== undefined) fixed.handleLength = handleLength;
-  if (handleClearance !== undefined) fixed.handleClearance = handleClearance;
-  if (params.width !== undefined) fixed.width = params.width;
-  if (params.height !== undefined) fixed.height = params.height;
-  if (params.depth !== undefined) fixed.depth = params.depth;
-  if (params.handleDrop !== undefined) fixed.handleDrop = params.handleDrop;
-  if (params.strapDrop !== undefined) fixed.strapDrop = params.strapDrop;
-  if (params.pullHeight !== undefined) fixed.pullHeight = params.pullHeight;
-  if (params.handleDiameter !== undefined)
-    fixed.handleDiameter = params.handleDiameter;
-  if (params.mass !== undefined) fixed.mass = params.mass;
-  const wheels = params.kind === "suitcase" ? params.wheels : undefined;
-  if (wheels !== undefined) {
-    fixed.wheelDiameter = wheels.diameter;
-    fixed.wheelWidth = wheels.width;
-  }
-  const wear = params.kind === "backpack" ? params.wear : undefined;
-  if (wear !== undefined) fixed.strapClearance = wear.strapClearance;
-  const { zip } = params;
-  if (zip !== undefined) fixed.zipPullLength = zip.pullLength;
-
-  const option = (
-    kind: AutoMovieArchetypeBag.Kind,
-  ): IAutoMovieModelOption<Dimension> => {
-    const models = BAG_MODELS[kind];
-    const pulls = BAG_PULLS[kind];
-    const choices: Record<string, IAutoMovieModelChoice<Dimension>> = {};
-    const published = BAG_BANDS[kind];
-    if (
-      models !== undefined ||
-      Object.keys(published).length > 0 ||
-      params.sizes !== undefined
-    )
-      choices.sizes = specimenChoice<Dimension>(
-        params.sizes,
-        published,
-        BAG_UNITS,
-        undefined,
-        models === undefined
-          ? undefined
-          : {
-              choices: {
-                model: {
-                  value: params.model,
-                  options: Object.fromEntries(
-                    Object.entries(models).map(([model, figures]) => [
-                      model,
-                      { figures },
-                    ]),
-                  ),
-                },
-              },
-              fixes: ["width", "height", "depth"],
-            },
-      );
-    if (models === undefined && params.model !== undefined) {
-      choices.model = { value: params.model, options: {} };
-    }
-    const raised: boolean =
-      pulls !== undefined &&
-      params.pull === undefined &&
-      params.pullHeight !== undefined;
-    if (pulls !== undefined && !raised) {
-      choices.pull = {
-        value: params.pull,
-        options: Object.fromEntries(
-          Object.entries(pulls).map(([pull, figures]) => [pull, { figures }]),
-        ),
-      };
-    } else if (params.pull !== undefined) {
-      choices.pull = { value: params.pull, options: {} };
-    }
-
-    const limits: Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> = {
-      handleDiameter: authoredLimit(
-        "m",
-        `Author-supplied ${kind} handle diameter`,
-      ),
-      mass: authoredLimit("kg", `Author-supplied ${kind} empty mass`),
-      load: {
-        minimum: 0,
-        maximum: null,
-        unit: "kg",
-        source: "A bag holds nothing or something.",
-      },
-      grossLimit: {
-        minimum: 0,
-        maximum: null,
-        open: "minimum",
-        unit: "kg",
-        source: "A gross limit admits some mass.",
-      },
-    };
-    if (kind !== "tote")
-      limits.handleLength = authoredLimit("m", `${kind} handle length`);
-    if (kind !== "tote" && kind !== "handbag")
-      limits.handleClearance = authoredLimit("m", `${kind} handle clearance`);
-    if (
-      kind === "tote" ||
-      kind === "backpack" ||
-      kind === "briefcase" ||
-      kind === "duffel"
-    ) {
-      limits.width = authoredLimit("m", `Author-supplied ${kind} width`);
-      limits.height = authoredLimit("m", `Author-supplied ${kind} height`);
-      limits.depth = authoredLimit("m", `Author-supplied ${kind} depth`);
-    }
-    if (kind === "tote" || kind === "handbag") {
-      limits.handleDrop =
-        authoredLimit("m", `Author-supplied ${kind} handle drop`);
-    }
-    if (kind === "tote") {
-      limits.strapDrop = authoredLimit("m", "Author-supplied tote strap drop");
-    }
-
-    if (raised)
-      limits.pullHeight = authoredLimit("m", "Author-supplied pull height");
-    if (wheels !== undefined) {
-      limits.wheelDiameter =
-        authoredLimit("m", "Author-supplied wheel diameter");
-      limits.wheelWidth = authoredLimit("m", "Author-supplied wheel width");
-    }
-    if (wear !== undefined) {
-      limits.strapClearance =
-        authoredLimit("m", "Author-supplied strap clearance");
-    }
-    if (zip !== undefined) {
-      limits.zipPullLength = authoredLimit("m", "Author-supplied pull length");
-    }
-
-    return {
-      limits,
-      ...(Object.keys(choices).length > 0 ? { choices } : {}),
-    };
+  const { wear, wheels, zip } = extras;
+  const { kind } = params;
+  const handle = kind === undefined ? {} : HANDLES[kind];
+  const fixed: Partial<Record<Dimension, number | undefined>> = {
+    width: params.width,
+    height: params.height,
+    depth: params.depth,
+    handleDiameter: params.handleDiameter,
+    handleLength: params.handleLength ?? handle.length,
+    handleClearance: params.handleClearance ?? handle.clearance,
+    handleDrop: params.handleDrop,
+    strapDrop: params.strapDrop,
+    pullHeight: params.pullHeight,
+    mass: params.mass,
+    load: params.load,
+    grossLimit: params.grossLimit,
+    wheelDiameter: wheels?.diameter,
+    wheelWidth: wheels?.width,
+    strapClearance: wear?.strapClearance,
+    zipPullLength: zip?.pullLength,
   };
+  const looped: boolean = fixed.handleLength === undefined;
+  const models = kind === undefined ? undefined : BAG_MODELS[kind];
+  const pulls =
+    kind === undefined || !form.telescope ? undefined : BAG_PULLS[kind];
+  const published = kind === undefined ? {} : BAG_BANDS[kind];
+  const cited: boolean =
+    models !== undefined || Object.keys(published).length > 0;
+  const raised: boolean =
+    pulls === undefined ||
+    (params.pull === undefined && params.pullHeight !== undefined);
+
+  const own: readonly Dimension[] = [
+    "width",
+    "height",
+    "depth",
+    "handleDiameter",
+    "handleLength",
+    form.handle === "drop" ? "handleDrop" : "handleClearance",
+    "mass",
+    "load",
+    "grossLimit",
+    ...(form.shoulderStrap ? (["strapDrop"] as const) : []),
+    ...(form.backStraps && wear !== undefined
+      ? (["strapClearance"] as const)
+      : []),
+    ...(form.telescope ? (["pullHeight"] as const) : []),
+    ...(wheels === undefined
+      ? []
+      : (["wheelDiameter", "wheelWidth"] as const)),
+    ...(zip === undefined ? [] : (["zipPullLength"] as const)),
+  ];
+  // What a bag may hold is bounded below by nothing, its published sizes by
+  // their source, a loop by its law and a pull by the heights read.
+  const free = (id: Dimension): boolean =>
+    id !== "load" &&
+    id !== "grossLimit" &&
+    !(id === "handleLength" && looped) &&
+    !(id === "pullHeight" && !raised) &&
+    !(cited && (id === "width" || id === "height" || id === "depth"));
+  const limits: Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> = {
+    ...authoredLimits<Dimension>(
+      BAG_UNITS,
+      Object.fromEntries(
+        own
+          .filter(free)
+          .map((id) => [id, `The ${form.name} has a stated ${id}.`]),
+      ),
+    ),
+    load: {
+      minimum: 0,
+      maximum: null,
+      unit: "kg",
+      source: "A bag holds nothing or something.",
+    },
+    grossLimit: {
+      minimum: 0,
+      maximum: null,
+      open: "minimum",
+      unit: "kg",
+      source: "A gross limit admits some mass.",
+    },
+  };
+
+  const choices: Record<string, IAutoMovieModelChoice<Dimension>> = {
+    parts: foreignSizes<Dimension>(BAG_UNITS, own),
+  };
+  if (cited || params.sizes !== undefined)
+    choices.sizes = specimenChoice<Dimension>(
+      params.sizes,
+      published,
+      BAG_UNITS,
+      undefined,
+      models === undefined
+        ? undefined
+        : {
+            choices: {
+              model: {
+                value: params.model,
+                options: Object.fromEntries(
+                  Object.entries(models).map(([model, figures]) => [
+                    model,
+                    { figures },
+                  ]),
+                ),
+              },
+            },
+            fixes: ["width", "height", "depth"],
+          },
+    );
+  if (models === undefined && params.model !== undefined)
+    choices.model = { value: params.model, options: {} };
+  if (pulls !== undefined && !raised)
+    choices.pull = {
+      value: params.pull,
+      options: Object.fromEntries(
+        Object.entries(pulls).map(([pull, figures]) => [pull, { figures }]),
+      ),
+    };
+  else if (params.pull !== undefined)
+    choices.pull = { value: params.pull, options: {} };
 
   return {
     family: "bag",
     units: BAG_UNITS,
     seed,
     fixed,
-    constraints: constrainBag(params, build),
-    choices: {
-      kind: {
-        value: params.kind,
-        options: {
-          tote: option("tote"),
-          backpack: option("backpack"),
-          suitcase: option("suitcase"),
-          briefcase: option("briefcase"),
-          toolbox: option("toolbox"),
-          handbag: option("handbag"),
-          duffel: option("duffel"),
-        },
-      },
-    },
+    ...(looped
+      ? {
+          laws: {
+            handleLength: scaled<Dimension>(build.loops.handle, {
+              dimension: "width",
+            }),
+          },
+        }
+      : {}),
+    limits,
+    constraints: constrainBag(params, form, extras, build),
+    choices,
   };
 }
 
 /** What a bag's walls, a case's wheels, a zip's pull and a gross limit leave. */
 function constrainBag(
   params: AutoMovieArchetypeBag.IParams,
+  form: AutoMovieArchetypeBag.IForm,
+  extras: IExtras,
   build: AutoMovieArchetypeBag.IBuild,
 ): IAutoMovieModelConstraint<Dimension>[] {
   const constraints: IAutoMovieModelConstraint<Dimension>[] = [];
@@ -373,22 +352,22 @@ function constrainBag(
       minimum: 0,
       reason: "The packed bag stays within its gross limit.",
     });
-  if (params.kind === "tote")
+  if (form.opening === "open")
     constraints.push(
       {
         terms: { height: 1 },
         minimum: 2 * build.wall,
-        reason: "The tote's walls rise above its bottom.",
+        reason: "The bag's walls rise above its bottom.",
       },
       {
         terms: { width: 1 },
         minimum: 4 * build.wall,
-        reason: "The tote's side walls stand apart.",
+        reason: "The bag's side walls stand apart.",
       },
       {
         terms: { depth: 1 },
         minimum: 4 * build.wall,
-        reason: "The tote's front and back walls stand apart.",
+        reason: "The bag's front and back walls stand apart.",
       },
     );
   else
@@ -401,7 +380,7 @@ function constrainBag(
       {
         terms: { depth: build.seam },
         minimum:
-          params.kind === "suitcase"
+          form.telescope
             ? build.pull.inset + 2 * build.pull.post
             : 2 * build.wall,
         reason: "The bag has a hollow behind its seam.",
@@ -412,7 +391,7 @@ function constrainBag(
         reason: "The bag's walls fit before its seam.",
       },
     );
-  if (params.kind === "suitcase" && params.wheels !== undefined)
+  if (extras.wheels !== undefined)
     constraints.push({
       // Each wheel's middle stands one width in from the case's side, and its
       // fork reaches further in.
@@ -420,9 +399,9 @@ function constrainBag(
       minimum: 0.01,
       reason: "The two wheels stand apart under the case's back.",
     });
-  if (params.zip !== undefined)
+  if (extras.zip !== undefined)
     constraints.push(
-      params.kind === "tote"
+      form.opening === "open"
         ? {
             terms: { height: build.pocket.height, zipPullLength: -1 },
             minimum: 0,
@@ -437,78 +416,60 @@ function constrainBag(
   return constraints;
 }
 
+/** What each part of the form puts on the bag's body. */
 function declareFittings(
-  params: AutoMovieArchetypeBag.IParams,
+  form: AutoMovieArchetypeBag.IForm,
+  extras: IExtras,
+  matter: IAutoMovieModelLine.IMatter | undefined,
   build: AutoMovieArchetypeBag.IBuild,
 ): IBagFittings {
   const bar: Quantity = scaled(0.5, dim("handleDiameter"));
-  const { matter } = params;
-  const grip: IBagFittings = declareCarry(
-    "handle",
-    sum(dim("handleClearance"), bar),
-    dim("handleLength"),
-    bar,
-    build.webbingColor,
-    matter,
+  // A top lid carries what stands on it.
+  const rides = form.opening === "top" ? "lid" : null;
+  return join(
+    ...(form.opening === "open"
+      ? [declareOpenWalls(extras.sheet, form.shoulderStrap, build)]
+      : []),
+    declareCarry(
+      "handle",
+      form.handle === "drop"
+        ? difference(dim("handleDrop"), bar)
+        : sum(dim("handleClearance"), bar),
+      dim("handleLength"),
+      bar,
+      build.webbingColor,
+      matter,
+      rides,
+    ),
+    ...(form.shoulderStrap
+      ? [
+          declareCarry(
+            "strap",
+            difference(dim("strapDrop"), bar),
+            scaled(build.loops.strap, dim("width")),
+            bar,
+            build.webbingColor,
+            matter,
+            rides,
+          ),
+        ]
+      : []),
+    ...(form.backStraps
+      ? [
+          declareShoulderStraps(
+            build,
+            bar,
+            extras.wear === undefined ? undefined : dim("strapClearance"),
+            matter,
+          ),
+        ]
+      : []),
+    ...(form.telescope ? [declarePull(build, bar)] : []),
   );
-  switch (params.kind) {
-    case "tote":
-      return join(
-        declareToteWalls(params.sheet, build),
-        declareCarry(
-          "handle",
-          dim("handleDrop"),
-          scaled(build.loops.handle, dim("width")),
-          bar,
-          build.webbingColor,
-          matter,
-        ),
-        declareCarry(
-          "strap",
-          dim("strapDrop"),
-          scaled(build.loops.strap, dim("width")),
-          bar,
-          build.webbingColor,
-          matter,
-        ),
-      );
-    case "backpack":
-      return join(
-        declareCarry(
-          "handle",
-          dim("handleClearance"),
-          dim("handleLength"),
-          bar,
-          build.webbingColor,
-          matter,
-        ),
-        declareShoulderStraps(
-          build,
-          bar,
-          params.wear === undefined ? undefined : dim("strapClearance"),
-          matter,
-        ),
-      );
-    case "handbag":
-      return declareCarry(
-        "handle",
-        difference(dim("handleDrop"), bar),
-        dim("handleLength"),
-        bar,
-        build.webbingColor,
-        matter,
-      );
-    case "suitcase":
-      return join(grip, declarePull(build, bar));
-    case "briefcase":
-    case "duffel":
-    case "toolbox":
-      return grip;
-  }
 }
 
 /**
- * A suitcase's second handle, a bar standing off the left (`+X`) face, by which
+ * A second handle, a bar standing off the left (`+X`) face, by which
  * and the top one two hands hoist it.
  */
 function declareBagHoist(webbing: string): IBagFittings {
@@ -603,9 +564,11 @@ function declareBagWear(): IBagFittings {
       {
         id: "wear",
         at: {
-          part: "back",
-          align: { z: "min" },
-          axes: "model",
+          part: null,
+          offset: {
+            y: scaled(0.5, dim("height")),
+            z: scaled(-0.5, dim("depth")),
+          },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: -1, y: 0, z: 0 } },
         },
         width: dim("width"),
@@ -676,8 +639,9 @@ function join(...fittings: readonly IBagFittings[]): IBagFittings {
 }
 
 /**
- * A loop over the top, `rise` above it, fast at its two feet. With its `matter` it is
- * limp and falls when it is let go.
+ * A loop over the top, its middle `rise` above it, fast at its two feet, which
+ * ride on the lid they stand on. With its `matter` it is limp and falls when it
+ * is let go.
  */
 function declareCarry(
   id: "handle" | "strap",
@@ -686,6 +650,7 @@ function declareCarry(
   radius: Quantity,
   webbing: string,
   matter: IAutoMovieModelLine.IMatter | undefined,
+  rides: "lid" | null,
 ): IBagFittings {
   const top: Quantity = sum(dim("height"), rise);
   const half: Quantity = scaled(0.5, span);
@@ -733,6 +698,7 @@ function declareCarry(
         > => ({
           id: `${id}-${side.id}`,
           at: { part: null, offset: foot(side.out, dim("height")) },
+          rides,
         }),
       ),
     ],
@@ -740,13 +706,14 @@ function declareCarry(
 }
 
 /**
- * An open tote's four walls on its bottom, its opening and its inside.
+ * An open bag's four walls on its bottom, its opening and its inside.
  *
  * Walls of a measured cloth are limp between the bottom they are sewn to and
  * the webbing they hang from.
  */
-function declareToteWalls(
+function declareOpenWalls(
   sheet: AutoMovieArchetypeBag.IToteParams["sheet"],
+  strapped: boolean,
   { wall, coverColor }: AutoMovieArchetypeBag.IBuild,
 ): IBagFittings {
   const walls = [
@@ -777,8 +744,7 @@ function declareToteWalls(
         ...sheetOf(sheet, "y", [
           "handle-left",
           "handle-right",
-          "strap-left",
-          "strap-right",
+          ...(strapped ? (["strap-left", "strap-right"] as const) : []),
           "inside",
         ]),
       }),
@@ -927,7 +893,7 @@ function declareShoulderStraps(
   };
 }
 
-/** A suitcase's pull bar on two posts that slide up out of its back. */
+/** A pull bar on two posts that slide up out of the back. */
 function declarePull(
   { pull, trimColor, metalColor }: AutoMovieArchetypeBag.IBuild,
   radius: Quantity,

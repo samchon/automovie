@@ -21,7 +21,8 @@ export function drawScenicContainer(
     units: SCENIC_CONTAINER_UNITS,
     seed,
     fixed: params,
-    limits: kind === "moldedCrate"
+    // An article with cited sizes is bounded by them.
+    limits: Object.keys(SCENIC_CONTAINER_BANDS[kind]).length > 0
       ? undefined
       : {
           width: length,

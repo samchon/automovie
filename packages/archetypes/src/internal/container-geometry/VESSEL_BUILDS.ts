@@ -21,9 +21,17 @@ const HANDLE: string = "#2c2f33";
  * of these, so all of them are authored.
  */
 export const VESSEL_BUILDS: AutoMovieArchetypeVessel.IBuilds = {
-  bowl: { ...WELL, foot: 0.5, color: VESSEL_COLORS.bowl },
+  bowl: {
+    ...WELL,
+    foot: 0.5,
+    material: "ceramic",
+    held: "two-hand",
+    color: VESSEL_COLORS.bowl,
+  },
   ashtray: {
     ...WELL,
+    material: "glass",
+    held: "precision",
     foot: 1,
     notches: { count: 4, turn: 12, depth: 0.25 },
     color: VESSEL_COLORS.ashtray,
@@ -41,8 +49,7 @@ export const VESSEL_BUILDS: AutoMovieArchetypeVessel.IBuilds = {
     ...WELL,
     foot: 1,
     grip: VESSEL_GRIP,
-    bar: 0.1,
-    stand: 0.03,
+    sides: { bar: 0.1, stand: 0.03 },
     lid: LID,
     color: VESSEL_COLORS.stockpot,
     handleColor: HANDLE,

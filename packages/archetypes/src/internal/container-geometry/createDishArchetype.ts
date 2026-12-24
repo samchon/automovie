@@ -40,7 +40,10 @@ export function createDishArchetype(
   "edge" | "inside" | "body" | `rest-${number}`,
   AutoMovieArchetypeVessel.Dimension
 > {
-  const build = { ...VESSEL_BUILDS[kind], ...params.build };
+  const build: AutoMovieArchetypeVessel.IDishBuild = {
+    ...VESSEL_BUILDS[kind],
+    ...params.build,
+  };
   const well = declareVesselWell(build);
   return {
     type: "model",
@@ -60,13 +63,13 @@ export function createDishArchetype(
           part: "floor",
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        grip: kind === "bowl" ? "two-hand" : "precision",
+        grip: build.held,
         aperture: build.floor,
       },
     ]),
     physics: {
       mass: { dimension: "mass" },
-      material: kind === "bowl" ? "ceramic" : "glass",
+      material: build.material,
     },
   };
 }

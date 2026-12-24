@@ -1,4 +1,5 @@
 import type {
+  AutoMovieAcousticMaterial,
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
@@ -9,6 +10,7 @@ import type {
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { BAG_BUILDS } from "../../../internal/container-geometry/BAG_BUILDS";
+import { BAG_FORMS } from "../../../internal/container-geometry/BAG_FORMS";
 import { BAG_GROSS_LIMITS } from "../../../internal/container-geometry/BAG_GROSS_LIMITS";
 import { BAG_HANDLE } from "../../../internal/container-geometry/BAG_HANDLE";
 import { BAG_MODELS } from "../../../internal/container-geometry/BAG_MODELS";
@@ -37,7 +39,18 @@ export namespace AutoMovieArchetypeBag {
    * the `telescope` slider, so drawing it out raises it to the height it is
    * pulled at.
    *
-   * @param params The kind, the load and any dimension the author fixes.
+   * @example
+   *   // A satchel, by its parts: a front flap, a carry handle and a shoulder strap.
+   *   const satchel = AutoMovieArchetypeBag.create({
+   *     location,
+   *     form: { ...AutoMovieArchetypeBag.FORMS.briefcase, name: "satchel", shoulderStrap: true },
+   *     build: AutoMovieArchetypeBag.BUILDS.briefcase,
+   *     width: 0.38, height: 0.28, depth: 0.1, strapDrop: 0.5,
+   *     handleDiameter: 0.02, handleClearance: 0.05, mass: 1.1,
+   *   });
+   *
+   * @param params The kind or the parts, the load and any dimension the author
+   *   fixes.
    * @param seed The seed that picks the model when none is given and draws
    *   every dimension left free inside its band. Without a seed, a model or
    *   dimension left free is reported.
@@ -76,7 +89,7 @@ export namespace AutoMovieArchetypeBag {
     /** A backpack's shoulder straps. */
     straps: IStraps;
 
-    /** Lengths of a tote's handle and strap, of its width. */
+    /** Lengths of a handle without a `handleLength` and of a shoulder strap, of the width. */
     loops: ILoops;
 
     /** The zip of a closed bag, and the thickness of a tote's. */
@@ -182,6 +195,62 @@ export namespace AutoMovieArchetypeBag {
     /** Radius of the pin, and of the wheel's bore round it. */
     pin: number;
     bore: number;
+  }
+
+  /** The parts of each named kind, to state another bag from. */
+  export const FORMS: Readonly<Record<Kind, IForm>> = BAG_FORMS;
+
+  /**
+   * The parts a bag has. Its sizes, limits, handles and joints follow from them,
+   * whether or not the bag has a name among the kinds.
+   */
+  export type IForm = IOpenForm | ITopForm | IFrontForm;
+
+  /** A bag open at its top, four walls on a bottom. */
+  export interface IOpenForm extends IFormParts {
+    /** No lid. */
+    opening: "open";
+
+    /** Never: the posts of a pull bar slide inside a closed case. */
+    telescope: false;
+  }
+
+  /** A bag whose top turns up. */
+  export interface ITopForm extends IFormParts {
+    /** A lid between the walls, hinged along the back, with the handle on it. */
+    opening: "top";
+
+    /** Never: the lid lies where the posts of a pull bar would slide. */
+    telescope: false;
+  }
+
+  /** A bag that opens like a book. */
+  export interface IFrontForm extends IFormParts {
+    /** A tray before the seam, hinged along the right edge. */
+    opening: "front";
+
+    /** Whether a pull bar slides up out of the back on two posts. */
+    telescope: boolean;
+  }
+
+  interface IFormParts {
+    /** What the bag is called. */
+    name: string;
+
+    /** What it sounds like when it is set down. */
+    acoustic: AutoMovieAcousticMaterial;
+
+    /**
+     * Which size says how high the handle stands: `handleClearance`, the room
+     * under it, or `handleDrop`, its top above the body.
+     */
+    handle: "clearance" | "drop";
+
+    /** Whether a longer loop over the top hangs on a shoulder. */
+    shoulderStrap: boolean;
+
+    /** Whether two straps run up the back for a wearer. */
+    backStraps: boolean;
   }
 
   /** The build of a bag whose author states none; all of it is authored. */
@@ -309,8 +378,8 @@ export namespace AutoMovieArchetypeBag {
    * - `handleDiameter`: a suitcase's, a briefcase's, a toolbox's, a duffel's or a
    *   handbag's handle bar, or a tote's or a backpack's handle and strap
    *   webbing.
-   * - `handleLength`: the carry handle's length between its two feet; every kind
-   *   but a tote.
+   * - `handleLength`: the carry handle's length between its two feet; a tote's is
+   *   the share `loops.handle` of its width until stated.
    * - `handleClearance`: the space under that handle; every kind but a tote and a
    *   handbag, whose `handleDrop` gives it.
    * - `mass`: the empty bag, kilograms.
@@ -351,12 +420,17 @@ export namespace AutoMovieArchetypeBag {
     | ISuitcaseParams
     | IBackpackParams
     | IToteParams
-    | IOtherBagParams;
+    | IOtherBagParams
+    | IFormedOpenParams
+    | IFormedClosedParams;
 
   /** A suitcase, with its cabin-limit model and pull height. */
   export interface ISuitcaseParams extends ISharedParams {
     /** Selects the suitcase. */
     kind: "suitcase";
+
+    /** Never present: the kind states the parts. */
+    form?: never;
 
     /**
      * Whose sizes these are. `published` takes the cited ones. A `specimen`
@@ -382,6 +456,9 @@ export namespace AutoMovieArchetypeBag {
     /** Selects the backpack. */
     kind: "backpack";
 
+    /** Never present: the kind states the parts. */
+    form?: never;
+
     /** Never present: a backpack always states its own sizes. */
     sizes?: never;
 
@@ -405,6 +482,9 @@ export namespace AutoMovieArchetypeBag {
   export interface IToteParams extends ISharedParams {
     /** Selects the tote. */
     kind: "tote";
+
+    /** Never present: the kind states the parts. */
+    form?: never;
 
     /** Never present: a tote always states its own sizes. */
     sizes?: never;
@@ -431,6 +511,9 @@ export namespace AutoMovieArchetypeBag {
     /** A closed bag other than the suitcase and backpack. */
     kind: Exclude<Kind, "suitcase" | "backpack" | "tote">;
 
+    /** Never present: the kind states the parts. */
+    form?: never;
+
     /**
      * Whose sizes these are. `published` takes the cited ones. A `specimen`
      * states its own width, height and depth. A bag without cited sizes always
@@ -447,6 +530,55 @@ export namespace AutoMovieArchetypeBag {
     model?: never;
 
     /** Never present: only a suitcase has a pull height. */
+    pull?: never;
+  }
+
+  /** An open bag by its own parts. */
+  export interface IFormedOpenParams extends IFormedParams {
+    /** The parts the bag has. */
+    form: IOpenForm;
+
+    /** What was measured of the walls' cloth, as {@link IToteParams.sheet}. */
+    sheet?: IToteParams["sheet"];
+  }
+
+  /** A closed bag by its own parts. */
+  export interface IFormedClosedParams extends IFormedParams {
+    /** The parts the bag has. */
+    form: ITopForm | IFrontForm;
+  }
+
+  /**
+   * A bag by its own parts. It has no cited sizes, so its author states each one
+   * the parts need, and its build whole, for which one of {@link BUILDS} may
+   * stand.
+   */
+  interface IFormedParams extends ISharedParams {
+    /** Never present: the parts are stated instead. */
+    kind?: never;
+
+    /** What the bag is made to. */
+    build: IBuild;
+
+    /** Adds a second hoisting bar on the left face. */
+    hoist?: boolean;
+
+    /** Adds two wheels behind the back face, each in its own fork. */
+    wheels?: IWheels;
+
+    /** Stands the back straps off the panel and adds the places a wearer takes. */
+    wear?: IWear;
+
+    /** Adds a zip: across the top of a closed bag, on the pocket of an open one. */
+    zip?: IZip;
+
+    /** Never present: the author states the sizes. */
+    sizes?: never;
+
+    /** Never present: the author states the sizes. */
+    model?: never;
+
+    /** Never present: the author states `pullHeight`. */
     pull?: never;
   }
 
@@ -537,9 +669,6 @@ export namespace AutoMovieArchetypeBag {
     > {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
-
-    /** Which bag. */
-    kind: Kind;
 
     /** A suitcase's cabin limit; drawn from the seed when absent. */
     model?: Model;

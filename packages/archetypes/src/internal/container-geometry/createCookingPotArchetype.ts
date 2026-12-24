@@ -29,21 +29,22 @@ const ARMS = [
 ] as const;
 
 /**
- * A steel saucepan with a long handle, or a stockpot with two, open or under a
- * lid.
+ * A steel pot with the handles its build states, open or under a lid.
  */
 export function createCookingPotArchetype(
   params: AutoMovieArchetypeCookingPot.IParams,
   seed?: number,
 ): Model {
-  const pan = { ...VESSEL_BUILDS.saucepan, ...params.build };
-  const pot = { ...VESSEL_BUILDS.stockpot, ...params.build };
-  const build = params.kind === "saucepan" ? pan : pot;
+  const build: AutoMovieArchetypeVessel.IPotBuild = {
+    ...VESSEL_BUILDS[params.kind],
+    ...params.build,
+  };
+  const { handle, sides } = build;
   const well = declareVesselWell(build);
-  const handles =
-    params.kind === "saucepan"
-      ? declareLongHandle(pan)
-      : declareSideHandles(pot);
+  const handles: Handles[] = [
+    ...(handle === undefined ? [] : [declareLongHandle(build, handle)]),
+    ...(sides === undefined ? [] : [declareSideHandles(build, sides)]),
+  ];
   const lid =
     params.lid === true ? declareVesselLid(build.lid, build.wall) : undefined;
   return {
@@ -52,21 +53,21 @@ export function createCookingPotArchetype(
     id: params.id ?? params.kind,
     name: params.kind,
     draw: drawVessel(params.kind, params, seed),
-    parts: [...well.parts, ...handles.parts, ...(lid?.parts ?? [])],
+    parts: [...well.parts, ...handles.flatMap((each) => each.parts), ...(lid?.parts ?? [])],
     connections: [...well.connections, ...(lid?.connections ?? [])],
     joints: lid?.joints,
     relations: [
       // A handle hung below the rim of a shallow pot may not meet the stove.
       {
         type: "above",
-        things:
-          params.kind === "saucepan"
-            ? ["handle"]
-            : SIDES.map(({ id }) => id),
+        things: [
+          ...(handle === undefined ? [] : ["handle"]),
+          ...(sides === undefined ? [] : SIDES.map(({ id }) => id)),
+        ],
       },
       ...(lid?.relations ?? []),
     ],
-    sites: touching([...well.sites, ...handles.sites, ...(lid?.sites ?? [])]),
+    sites: touching([...well.sites, ...handles.flatMap((each) => each.sites), ...(lid?.sites ?? [])]),
     physics: { mass: { dimension: "mass" }, material: "steel" },
   };
 }
@@ -119,9 +120,10 @@ export function createCookingPotLid(
 
 /** One rod rooted in the wall and running straight out, a grip below the rim. */
 function declareLongHandle(
-  build: AutoMovieArchetypeVessel.ISaucepanBuild,
+  build: AutoMovieArchetypeVessel.IPotBuild,
+  handle: number,
 ): Handles {
-  const { wall, grip, handle, handleColor } = build;
+  const { wall, grip, handleColor } = build;
   const at = { part: "wall", align: { x: "max", y: "max" } } as const;
   return {
     parts: [
@@ -157,9 +159,10 @@ function declareLongHandle(
 
 /** Two bars along Z, each held off the wall by two arms rooted in it. */
 function declareSideHandles(
-  build: AutoMovieArchetypeVessel.IStockpotBuild,
+  build: AutoMovieArchetypeVessel.IPotBuild,
+  { bar, stand }: AutoMovieArchetypeVessel.ISideHandles,
 ): Handles {
-  const { wall, grip, bar, stand, handleColor } = build;
+  const { wall, grip, handleColor } = build;
   return {
     parts: SIDES.flatMap(
       (

@@ -219,7 +219,8 @@ export function createPourVesselArchetype(
           part: null,
           offset: {
             y: height,
-            z: kind === "pitcher" ? sum(rim, spout) : inside,
+            // Without a spout it pours over the inside of its rim.
+            z: build.spout.reach > 0 ? sum(rim, spout) : inside,
           },
         },
       },

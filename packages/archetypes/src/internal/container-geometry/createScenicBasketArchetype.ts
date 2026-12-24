@@ -25,7 +25,7 @@ type RoundSection = IAutoMovieModelDeclaration.IBind<
 >;
 type Body = Pick<
   IAutoMovieModelDeclaration<Affordance, Dimension>,
-  "parts" | "connections" | "joints" | "relations" | "sites"
+  "parts" | "connections" | "joints" | "relations" | "sites" | "stands"
 >;
 
 /** Sides of the coil basket, enough to look round. */
@@ -49,8 +49,6 @@ export function createScenicBasketArchetype(
     id: params.id ?? "scenicContainer",
     name: SCENIC_CONTAINER_NAMES[params.kind],
     draw: drawScenicContainer(params.kind, params, seed),
-    // A lid of its own is declared with its lip below height zero.
-    stands: params.kind === "coilBasket" && params.piece === "lid",
     ...(params.kind === "coilBasket"
       ? declareCoilBasket(
           width,
@@ -123,6 +121,8 @@ function declareCoilBasket(
     layers.slice(hollow ? 0 : 2, lidded ? 3 : 2),
   );
   return {
+    // A lid of its own is declared with its lip below height zero.
+    stands: !hollow,
     parts: [
       ...stack.parts,
       ...(lidded
