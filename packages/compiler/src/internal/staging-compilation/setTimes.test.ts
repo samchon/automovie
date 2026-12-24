@@ -173,6 +173,24 @@ describe("The times of a leg that an event has begun", (): void => {
   });
 });
 
+describe("A way that has more time than its speed at the begin allows", (): void => {
+  test("it is played in this time with the nearest course, which is told", (): void => {
+    // At 4 m/s it passes 1 m long before 2 s are over, and it does not run back.
+    const fast: IAutoMovieStagingStatement = {
+      type: "path", id: "fast-drives", location: TRIAL_LOCATION, during: spanOf(atMoment("begin"), atMoment("soon")), pace: { type: "eased" },
+      course: {
+        type: "points", frame: onBody("fast"), in: TRIAL_WORLD, attitude: { type: "free" },
+        points: [{ place: { x: 0, y: 0, z: 0 }, velocity: { x: 0, y: 0, z: 4 } }, { place: { x: 0, y: 0, z: 1 } }],
+      },
+    };
+    const { told, kept, lengths } = settle(stageOf([cart("fast", 0)], [momentAt("soon", 2), fast]));
+    assert.ok(told.length > 0);
+    assert.ok(told.every(([, place]) => place.startsWith("statements.3")), JSON.stringify(told));
+    assert.equal(kept.length, 1);
+    near(lengths[0]!, 2, 1e-9, "The time of the fast cart");
+  });
+});
+
 describe("A stated second that is too short for a movement", (): void => {
   test("it holds, and only the movement without enough time loses its limits and is told", (): void => {
     const { told, kept, lengths } = settle(

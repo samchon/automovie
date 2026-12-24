@@ -1,4 +1,4 @@
-import type { IAutoMovieResolvedStaging, IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieResolvedStaging, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieKinematicsPathLaying, AutoMovieKinematicsPathTiming } from "@automovie/kinematics";
 
 import type { IPasses } from "./IPasses";
@@ -9,7 +9,8 @@ import { unitOf } from "./unitOf";
 /**
  * Let time run along a way that was laid by its length.
  *
- * Its speeds at both ends are the stated ones, and it rests at every corner.
+ * Its speeds at both ends are the stated ones, and it rests at every corner. What cannot be had stands
+ * beside the nearest timing, and only a way without any time has none.
  */
 export function timeWay(props: {
   readonly passes: Pick<IPasses, "timeWay">;
@@ -22,12 +23,12 @@ export function timeWay(props: {
   readonly marks: readonly (readonly [point: number, second: number])[];
   /** Change of the parameter per second at the end, in place of the stated speed. */
   readonly end?: number;
-}): IAutoMovieStagingResult<AutoMovieKinematicsPathTiming.ITiming> {
+}): ReturnType<IPasses["timeWay"]> {
   const { way, laid } = props;
   const { course } = way.course;
   const speedAt = (point: number): IAutoMovieVector3 | undefined =>
     course.type === "points" ? course.points[point]!.velocity : undefined;
-  const answer: ReturnType<IPasses["timeWay"]> = props.passes.timeWay(unitOf(props.staging, way.statement), {
+  return props.passes.timeWay(unitOf(props.staging, way.statement), {
     along: way.along,
     pace: way.path.pace,
     start: slopeOnWay(laid.place, 0, way.course.start.rate),
@@ -44,6 +45,4 @@ export function timeWay(props: {
     tolerance: props.staging.staging.tolerance.time,
     angle: props.staging.staging.tolerance.angle,
   });
-  // @todo Take over a timing that stands beside an error. Until then the movement is timed again without its limits.
-  return answer.success ? answer : { ...answer, value: null };
 }

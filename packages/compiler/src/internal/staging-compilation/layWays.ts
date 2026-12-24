@@ -120,7 +120,7 @@ function layWay(
   });
   findingsOf(along).forEach((finding) => passes.tell(finding));
   const way: IWay = { ...open, laid, along: along.value ?? [limitTrack(laid.place, {}, null)] };
-  const time = (duration: number | null): IAutoMovieStagingResult<AutoMovieKinematicsPathTiming.ITiming> =>
+  const time = (duration: number | null): ReturnType<IPasses["timeWay"]> =>
     timeWay({ passes, staging, way, laid, duration, marks: [] });
   if (path.pace.type !== "fastest" && !way.along.some(isLimited)) {
     const { place } = laid;
@@ -131,13 +131,14 @@ function layWay(
     if (speed === 0 || path.pace.type === "keyed") return { success: true, value: way };
     // Nothing then gives a least time. Any time that both speeds allow tells the greatest one, and
     // the way at their sum is one. What refuses a pace here refuses it at its own seconds, too.
-    const least: IAutoMovieStagingResult<AutoMovieKinematicsPathTiming.ITiming> = time(null);
-    const bounded: IAutoMovieStagingResult<AutoMovieKinematicsPathTiming.ITiming> = least.success ? least : time(1 / speed);
+    const least: ReturnType<IPasses["timeWay"]> = time(null);
+    const bounded: ReturnType<IPasses["timeWay"]> = least.success ? least : time(1 / speed);
     return { success: true, value: { ...way, shortest: bounded.success ? bounded.value : null } };
   }
-  const shortest: IAutoMovieStagingResult<AutoMovieKinematicsPathTiming.ITiming> = time(null);
-  findingsOf(shortest).forEach((finding) => passes.tell(finding));
-  return { success: true, value: shortest.success ? { ...way, shortest: shortest.value } : freeWay(way) };
+  const shortest: ReturnType<IPasses["timeWay"]> = time(null);
+  // What forbids a part of a timing is told where the way is played, at the seconds that it then has.
+  if (shortest.success || shortest.value === null) findingsOf(shortest).forEach((finding) => passes.tell(finding));
+  return { success: true, value: shortest.value === null ? freeWay(way) : { ...way, shortest: shortest.value } };
 }
 
 /** Where a course begins, in the frame in which it is stated. */

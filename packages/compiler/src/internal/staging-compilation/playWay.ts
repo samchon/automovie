@@ -68,8 +68,9 @@ export function playWay(props: {
     progress = lineCurve("scalar", 0, duration, [0], [1]);
   } else {
     laid = way.laid;
-    const timing: IAutoMovieStagingResult<ITimedWay> = timeIn({ ...props, laid, interval });
-    if (!timing.success) return timing;
+    const timing: IAutoMovieStagingResult<ITimedWay, ITimedWay | null> = timeIn({ ...props, laid, interval });
+    if (timing.value === null) return { success: false, value: null, errors: [...findingsOf(timing)] };
+    if (!timing.success) findingsOf(timing).forEach((finding) => passes.tell(finding));
     progress = timing.value.timing.progress;
     slower = timing.value.slower;
   }
@@ -125,7 +126,8 @@ interface ITimedWay {
 
 /**
  * Time a way for its seconds. A stated speed at the end that asks for less time than there
- * is gives way to the greatest one that this time allows, and the seconds stay.
+ * is gives way to the greatest one that this time allows, and the seconds stay. Of everything else that
+ * the time forbids the nearest timing stands beside what is told.
  */
 function timeIn(props: {
   readonly passes: Pick<IPasses, "timeWay">;
@@ -134,7 +136,7 @@ function timeIn(props: {
   readonly seconds: Float64Array;
   readonly laid: AutoMovieKinematicsPathLaying.ILaid;
   readonly interval: IAutoMovieMotionInterval;
-}): IAutoMovieStagingResult<ITimedWay> {
+}): IAutoMovieStagingResult<ITimedWay, ITimedWay | null> {
   const { way, laid, interval, seconds } = props;
   const duration: number = interval.end - interval.start;
   const request: Parameters<typeof timeWay>[0] = {
@@ -145,15 +147,19 @@ function timeIn(props: {
     duration,
     marks: way.marks.map(([point, moment]) => [point, seconds[moment]! - interval.start]),
   };
-  const timing: IAutoMovieStagingResult<AutoMovieKinematicsPathTiming.ITiming> = timeWay(request);
+  const timing: ReturnType<IPasses["timeWay"]> = timeWay(request);
   if (timing.success) return { success: true, value: { timing: timing.value, slower: 0 } };
+  const nearest: IAutoMovieStagingResult<ITimedWay, ITimedWay | null> = {
+    ...timing,
+    value: timing.value === null ? null : { timing: timing.value, slower: 0 },
+  };
   const most: number | null = way.shortest?.most ?? null;
-  if (most === null || duration <= most) return timing;
+  if (most === null || duration <= most) return nearest;
   // A cubic pace from the speed at the begin covers the whole way with this last speed.
   const end: number = (3 * (1 - (slopeOnWay(laid.place, 0, way.course.start.rate) * duration) / 2)) / duration;
-  if (end < 0) return timing;
-  const eased: IAutoMovieStagingResult<AutoMovieKinematicsPathTiming.ITiming> = timeWay({ ...request, end });
-  if (!eased.success) return timing;
+  if (end < 0) return nearest;
+  const eased: ReturnType<IPasses["timeWay"]> = timeWay({ ...request, end });
+  if (!eased.success) return nearest;
   const { course } = way.course;
   const stated: number = AutoMovieGeometryVector3.length(
     (course.type === "points" ? course.points.at(-1)!.velocity : undefined) ?? { x: 0, y: 0, z: 0 },
