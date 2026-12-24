@@ -24,9 +24,9 @@ Confirm unmeasured subjects in the rendered view. Inspect the named problem inte
 
 ## Acting rhythm checks
 
-<!-- @reference `IAutoMovieCompilerMotionAudit.humanVerdicts`, `continuity` and `IAutoMovieCompilerFilm.attention` in `@automovie/interface`. -->
+<!-- @reference `AutoMovieCompiler.audit` in `@automovie/compiler`; `IAutoMovieStagingAudit` and `IAutoMovieCompilerFilm.attention` in `@automovie/interface`. -->
 
-Request the compiler's motion audit on the prepared performance from a `kind: "validate"` check: `motion.audit.humanVerdicts` for the Human performers, and `motion.audit.continuity` with its ID for any other performer, which finds joint jumps and abrupt turns. Request `film.attention` with `holds` for the stationary beats the scene calls for. Inspect each warning's performer and film span in a draft preview.
+Judge the whole film with one call of `AutoMovieCompiler.audit(results)` over the results of `compiler.staging.compile` from a `kind: "validate"` check. Require the state `passed`, and read every failed or unverified entry of `items`. Request `film.attention` with `holds` for the stationary beats the scene calls for. Inspect each finding's performer and film span in a draft preview, and look there for joint jumps and abrupt turns.
 
 ## Handoff
 

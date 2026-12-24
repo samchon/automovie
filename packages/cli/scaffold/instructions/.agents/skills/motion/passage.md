@@ -45,7 +45,7 @@ Put every performer and prop of the passage in one staging, and compile it with 
 
 ### Findings
 
-A compilation returns its motion beside its findings. When a beat misses its target or limit, write the finding out with `findingReport.ts` and choose a value for the scene, inside the reported range if there is one. If that value misses too, [report the failure](custom-actions.md#missing-capability).
+A compilation returns its motion beside its findings. When a beat misses its target or limit, write the finding out with `AutoMovieCompiler.describe(finding)` and choose a value for the scene, inside the reported range if there is one. If that value misses too, [report the failure](custom-actions.md#missing-capability).
 
 ## Physical response
 

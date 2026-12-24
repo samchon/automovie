@@ -10,9 +10,9 @@ Give an adopted model its contact surfaces and moving nodes under [import](../..
 
 ## Clothing and hair
 
-<!-- @reference `AutoMovieArchetypeShirt`, `AutoMovieArchetypeSkirt`, `AutoMovieArchetypeTrousers` and `AutoMovieArchetypeUnderwear` in `@automovie/archetypes`, with its garments skill, `AutoMovieMotionGarmentPose` in `@automovie/motions` and `AutoMovieRenderGarment` in `@automovie/render` fit, admit and draw clothing. -->
+<!-- @reference `AutoMovieArchetypeShirt`, `AutoMovieArchetypeSkirt`, `AutoMovieArchetypeTrousers` and `AutoMovieArchetypeUnderwear` in `@automovie/archetypes`, with its garments skill, and `AutoMovieRenderSurface` in `@automovie/render` fit and draw clothing. -->
 
-Dress a person under the garment instructions of the model guide, or [write a garment](../../3d-modeling/archetypes.md#write-a-model) when none fits the costume. Draw each garment only through the intervals its garment pose admits. Prepare a supported motion or [simulated response](../../motion/passage.md#physical-response) for loose cloth or hair the action depends on, and report any required effect the representation cannot provide.
+Dress a person under the garment instructions of the model guide, or [write a garment](../../3d-modeling/archetypes.md#write-a-model) when none fits the costume. Prepare a supported motion or [simulated response](../../motion/passage.md#physical-response) for loose cloth or hair the action depends on, and report any required effect the representation cannot provide.
 
 ## Set dressing
 
@@ -30,6 +30,6 @@ For missing shadows, check `environment.shadows.enabled`, `castShadow` on a dire
 
 Use `occlusion` in the film's `shading`, with a radius of the gap's scale, when indirect light leaves gaps or contacts too bright. For diffuse bounce, put static geometry and lights on the probes' layer, exclude actors so their motion is not baked, and place probes in lit space outside solids. Update the revision when included geometry, materials or lights change. Check surfaces for leaks and halos.
 
-<!-- @reference `IAutoMovieMedium` in `@automovie/interface` fills the scene's air. -->
+<!-- @reference `IAutoMovieMedium` in `@automovie/interface` fills the scene's air or a place in it. -->
 
-Use the scene's `medium` when haze should reveal a light or attenuate distant shapes, and check through the camera move what it hides.
+Add a medium to the scene's `media` when haze, smoke or steam should reveal a light or attenuate distant shapes, and check through the camera move what it hides. State its place in `within` unless it fills the whole air.

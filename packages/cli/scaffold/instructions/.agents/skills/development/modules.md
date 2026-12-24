@@ -22,7 +22,7 @@ Actors who use overlapping floors or cross between supports cite the walkable su
 
 Declare each shot with its stage, camera intent, frame rate, width and height. Compile the film through the [compiler](sdk.md#compiler)'s `film` facade and play it by the published camera and timeline.
 
-- Return each performer's scene path in `inspectionPerformance` from the film's `create`. When the film has a Human performer, also return the compiled performance as `humanPerformance`, and pass `AutoMovieRenderFilm.subjects` in `src/subjects.ts` the reader that turns it into verdicts. Check a film without one through [`motion.audit.continuity`](../production/checks.md#acting-rhythm-checks).
+- Supply the drawn model of each staged body in `playback.bodies`, bound with `AutoMovieRenderBody.bind`.
 - Mount a shot's flames with `AutoMovieRenderFlame.prepare` and its surface graphics with `AutoMovieRenderSurfaceGraphic.prepare`. Call the graphics' `renderFeeds` with the film's `optics` from the film's `beforeDraw`, after `apply`, or its feed layers stay empty.
 - Implement `seekShot` for transitions in `playback`.
 

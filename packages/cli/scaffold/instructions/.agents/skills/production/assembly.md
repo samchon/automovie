@@ -18,20 +18,15 @@ Leave the production unchanged while frames are drawn, and finish other edits be
 
 ### Required contact checks
 
-<!-- @reference `IAutoMoviePerformanceReader.contacts` and `custody` in `@automovie/interface`; `IAutoMovieRenderSelectPlacedChecksGripWindow` and `IAutoMovieRenderSelectPlacedChecksSupportPhase` in `@automovie/render`. -->
+<!-- @reference `IAutoMovieStagingAudit` in `@automovie/interface`; `IAutoMovieRenderFilmProduction.inspectionChecks` and `IAutoMovieRenderSelectPlacedChecksContinuity` in `@automovie/render`. -->
 
-Before rendering, return the applicable checks from the film's `inspectionChecks` with `AutoMovieRenderInspection.selectPlacedChecks` from `@automovie/render`, each marked `required: true`, because the audit lets a render proceed without a check nobody declared.
+The [audit of the film](checks.md#acting-rhythm-checks) judges a contact only where a staging states it. Before rendering, state these in the stagings and require the audit to pass:
 
-| Check | Include |
-| --- | --- |
-| `supports` | Each support contact of a performer, such as a foot, hoof, wheel or seat |
-| `grips` | Each attachment of an object to the performer or object that carries it |
-| `custody` | Each prop that changes hands |
-| `continuity` | Tracks that span a cut |
+- each support contact of a performer or vehicle, such as a foot, hoof, wheel or seat
+- each attachment of an object to the performer or object that carries it
+- each prop that changes hands, with both holders
 
-State the same `supports` and `grips` windows in the film's `contactRoles`, so that contact between two output frames is judged by them. Build the windows from the compiled performance: grips from `custody`, sampling the expected frame when `moving` is true, and supports from the `contacts` that bear on a surface. Convert their times to the displayed film clock when the film trims or retimes the performance. State a window by hand only for a contact the performance does not list, such as a wheel on its road, with times from the declaration that moves the object.
-
-Bind each grip and support to a socket with a rigid, right-handed world frame. Cancel a mirrored one with the reflection its representation applies, which for the Human representation is `AutoMovieHumanCanonicalBody.REFLECTION`. Parent a held prop under its holder's socket for each hold.
+For tracks that span a cut, return the `continuity` checks of `AutoMovieRenderInspection.selectPlacedChecks` from the film's `inspectionChecks`, each marked `required: true`, because a render proceeds without a check nobody declared.
 
 ### Black, still and silent stretches
 
