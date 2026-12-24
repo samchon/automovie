@@ -18,11 +18,11 @@ Plan one cell per subject, time or pose, view and pass that the round's question
 
 ### Subject
 
-Select the whole, each unit alone, each unit with the neighbors it touches, each build-up stage and each defect's region. Keep enough surrounding geometry visible to judge placement and depth.
+Select the whole, each unit alone, each unit with the neighbors it touches, each build-up stage and each defect's region.
 
 ### Views
 
-Add angles to expose occlusions and a second view to tell shape from foreshortening. Frame a close-up from outside the subject.
+Take a second view of each shape, because one view can hide or foreshorten it. Frame a close-up from outside the subject.
 
 ### Passes
 
@@ -32,9 +32,7 @@ Mark measured defect locations in a reserved color and name each finding in the 
 
 ### Times
 
-<!-- @reference [Shannon 1949](https://doi.org/10.1109/JRPROC.1949.232969) gives the sampling theorem. -->
-
-Choose the cadence from the fastest movement in question. Frames show a repeating movement only at more than twice its frequency. In diagnosis and final review, inspect every native frame, with adjacent frames, through decisive moves, contacts, cuts and joins.
+Choose the cadence from the fastest movement in question. In diagnosis and final review, inspect every native frame, with adjacent frames, through decisive moves, contacts, cuts and joins.
 
 Diagnose on chronological sheets across the scene. Start at 5 frames per second and raise the rate until consecutive frames show each phase of the fastest movement.
 

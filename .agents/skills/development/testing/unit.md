@@ -10,11 +10,9 @@ Start no host process or GPU rendering in a unit test.
 
 ## Cases
 
-Choose cases on both sides of each decision that can fail.
-
 - Run code that reads a rig on rigs with contrasting proportions and joint hierarchies, such as a person, a horse and a machine.
 - For a [ported algorithm](../foreign-source.md), cover the upstream test cases that its contract admits.
-- Check the [domain conditions](../implementation.md#inputs) at the operation that owns them, including refusals and its own overflow.
+- Check the [domain conditions](../implementation.md#inputs) at the operation that owns them, with the findings of a missed one and the operation's own overflow.
 - For a [reused buffer](../../optimization/reuse.md#decide), repeat a call after a larger, a smaller and a failed one, and inside a callback where one is permitted. Require the result of the call run alone.
 - For [static errors](../convention.md#static-errors), combine independent faults with a check that one of them blocks. Assert the full ordered findings and that no live operation ran.
 
