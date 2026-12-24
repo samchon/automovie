@@ -150,10 +150,6 @@ export function castRayHierarchy(
     const sy: number = (y === 0 ? vx : y === 1 ? vy : vz) * scale;
     const sz: number = dominant * scale;
     const normalZ: number = z === 0 ? dx : z === 1 ? dy : dz;
-    const scaledLength: number = exceptional
-      ? Math.hypot(sx, sy, sz)
-      : rawLength * scale;
-    const determinantFloor: number = 1e-18 * Math.abs(sz) * scaledLength;
     let best: number = maximum;
     let bestTriangle: number = Infinity;
     let bestA: number = 0;
@@ -290,7 +286,8 @@ export function castRayHierarchy(
           if ((a < 0 || b < 0 || d < 0) && (a > 0 || b > 0 || d > 0)) continue;
           const det: number = a + b + d;
           assertRayTrial(det, 0, 0, ordinal);
-          if (Math.abs(det) < determinantFloor || det === 0) continue;
+          // The three weights have one sign, so the hit lies within the triangle however small this is.
+          if (det === 0) continue;
           const u: number = b / det;
           const v: number = d / det;
           const front: boolean = (det > 0) !== (sz > 0);

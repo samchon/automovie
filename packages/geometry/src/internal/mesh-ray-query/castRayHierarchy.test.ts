@@ -49,6 +49,18 @@ describe("castRayHierarchy", (): void => {
     assert.equal(reads, 12);
   });
 
+  test("hits a triangle of any size", (): void => {
+    for (const size of [1e-30, 1e-10, 1, 1e10]) {
+      const ray: IAutoMovieMeshRayCaster = castRayHierarchy({
+        ...TWIN,
+        box: TWIN.box.map((value) => value * size),
+        corner: TWIN.corner.map((value) => value * size),
+      });
+      assert.equal(ray.nearest([0.25 * size, 0.25 * size, 2], [0, 0, -1], Infinity), 2);
+      assert.equal(ray.nearest([0.75 * size, 0.75 * size, 2], [0, 0, -1], Infinity), null);
+    }
+  });
+
   test("reports the travel and the lowest tied ordinal", (): void => {
     const ray: IAutoMovieMeshRayCaster = castRayHierarchy(TWIN);
     assert.deepEqual(ray.nearestHit([0.25, 0.25, 2], [0, 0, -1], Infinity), {
