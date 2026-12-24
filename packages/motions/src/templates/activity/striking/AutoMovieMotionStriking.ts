@@ -1,0 +1,213 @@
+import type { IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+
+import type { StatementDraft } from "../../../internal/statement/StatementDraft";
+import { act } from "../../../internal/statement/act";
+import { after } from "../../../internal/statement/after";
+import { at } from "../../../internal/statement/at";
+import { borne } from "../../../internal/statement/borne";
+import { brought } from "../../../internal/statement/brought";
+import { comes } from "../../../internal/statement/comes";
+import { delivered } from "../../../internal/statement/delivered";
+import { during } from "../../../internal/statement/during";
+import { leading } from "../../../internal/statement/leading";
+import { meets } from "../../../internal/statement/meets";
+import { returned } from "../../../internal/statement/returned";
+import { stood } from "../../../internal/statement/stood";
+import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
+import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
+import type { IAutoMovieMotionStance } from "../../../primitives/act/IAutoMovieMotionStance";
+import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
+import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
+import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+import type { AutoMovieMotionStrike } from "../../../primitives/target/AutoMovieMotionStrike";
+import type { AutoMovieMotionSocial } from "../../interaction/social/AutoMovieMotionSocial";
+import type { AutoMovieMotionThrowing } from "../sport/AutoMovieMotionThrowing";
+
+/**
+ * Bodies that fight, with bare ends or with something they hold.
+ *
+ * Blades that stay together after they met are `AutoMovieMotionContact.rest`, whose `lead` says
+ * which one the other follows. A slap, a poke or a shove without a blow is
+ * `AutoMovieMotionTouch.touch`. What follows from the first touch, or from none, is
+ * `AutoMovieMotionStrike.outcomes`.
+ */
+export namespace AutoMovieMotionStriking {
+  /** A blow of a whole body. */
+  export interface IBlow extends AutoMovieMotionStrike.IStrike {
+    /** What holds the thing that strikes, from the begin on. Empty where an end of the body strikes. */
+    readonly grips: readonly IAutoMovieMotionJoin[];
+
+    /** Until when it is held. `null`, to the end of the staging. */
+    readonly holds: IAutoMovieInstantReference | null;
+
+    /**
+     * How the body goes from the begin on: a step, a lunge and the way back, a pivot, a whole turn,
+     * a run-up, a stride or a jump. An end that touches there is no bearing of the act. Its beat
+     * `high` is the moment `goes/high` of the act, so a blow in the air has that moment as
+     * `delivery`. `null`, the bearings alone bear the body.
+     */
+    readonly goes: AutoMovieMotionThrowing.IGoes | null;
+
+    /** What else is held up from its own arrival to the end of the act, such as the other fist or a shield, counted from the begin. */
+    readonly raises: readonly AutoMovieMotionReach.IThrough.IPlace[];
+
+    /** Where ends go when the blow has run out, counted from `finish`. Empty, further statements or nobody say it. */
+    readonly returns: readonly AutoMovieMotionReach.IThrough.IPlace[];
+  }
+
+  /**
+   * Wind up, meet a target with speed, run on and come back.
+   *
+   * A jab, a cross, a hook, an uppercut, a backfist, an elbow, a headbutt, a knee, a stomp, a sweep
+   * and every kick are other ends, targets, turning points and directions. So are a kick of a horse and a
+   * butt of a ram. A cut, a thrust, a riposte, a stab and a swing of a club have grips. A spinning blow
+   * has a turn in `goes`, a lunge has its steps there, and a jumping kick has its flight.
+   *
+   * A feint stops at a place on the way to the target, with joints that come to rest there. A
+   * staged miss has a target beside the partner. A blow that is meant to be parried is an ordinary
+   * one, and what the defender holds in its way belongs to `between`.
+   *
+   * @returns The act with the moments `begin`, `turn`, `contact`, `finish` and `end`.
+   */
+  export function blow(props: IBlow): IAutoMovieStagingGroup {
+    return act(props, (given) => delivered(props.location, given));
+  }
+
+  /** A body that is ready to fight. */
+  export interface IGuard extends IAutoMovieMotionStart {
+    /**
+     * How the body goes from the begin on, as for a blow: feet that are set one after the other, or
+     * steps that keep the stance. `null`, the bearings alone bear it.
+     */
+    readonly goes: AutoMovieMotionThrowing.IGoes | null;
+
+    /**
+     * What is held up, such as two fists, the hilt and the point of a blade, a shield or the horns.
+     * Each is counted from the begin and follows its target until the act ends.
+     *
+     * @minItems 1
+     */
+    readonly raises: readonly [AutoMovieMotionReach.IThrough.IPlace, ...AutoMovieMotionReach.IThrough.IPlace[]];
+
+    /** When the guard is taken, counted from the begin. */
+    readonly arrives: AutoMovieMotionWhen;
+
+    /** How long it is kept. `null`, to the end of the staging. */
+    readonly lasts: AutoMovieMotionWhen | null;
+
+    /** Movements that lie over the kept guard, such as hips that bounce. */
+    readonly sways: readonly Omit<AutoMovieMotionPosture.ILayOver, keyof IAutoMovieMotionStart | "lasts">[];
+
+    /** What watches the opponent from `arrival` on. */
+    readonly looks: readonly AutoMovieMotionSocial.IAttends[];
+
+    /** What bears the body where `goes` does not, and how it stands at `arrival`. */
+    readonly stance: IAutoMovieMotionStance;
+  }
+
+  /**
+   * Take a guard and keep it, standing or going.
+   *
+   * The guard of a boxer, a middle, high or hanging guard of a blade, and steps with raised
+   * hands are other places and other beats. A held thing is in its grips by a statement of the
+   * author.
+   *
+   * @returns The act with the moments `begin`, `arrival` and `end`. A guard to the end of the
+   *   staging has no `end`. A beat `set` of `goes` comes at `goes/set`.
+   */
+  export function guard(props: IGuard): IAutoMovieStagingGroup {
+    const { location } = props;
+    return act(props, ({ goes, raises, arrives, lasts: stays, sways, looks, stance }) => {
+      const { moments, end } = meets("arrival", arrives, stays);
+      return {
+        moments,
+        lasting: [
+          ...(goes === null ? [] : [AutoMovieMotionPassage.course({ ...goes, id: "goes", location, from: at("begin") })]),
+          ...borne(stance, end),
+        ],
+        way: [
+          ...raises.map((place: AutoMovieMotionReach.IThrough.IPlace, index: number): StatementDraft => brought(`raises${index}`, location, at("begin"), place, end)),
+          ...stood(leading("arrival", arrives, end), at("arrival"), stance),
+          ...looks.map((look: AutoMovieMotionSocial.IAttends, index: number): StatementDraft =>
+            AutoMovieMotionReach.look({ ...look, id: `looks${index}`, location, from: at("begin"), arrives: at("arrival"), lasts: end })),
+          ...sways.map((sway: IGuard["sways"][number], index: number): StatementDraft =>
+            AutoMovieMotionPosture.layOver({ ...sway, id: `sways${index}`, location, from: at("arrival"), lasts: end })),
+        ],
+      };
+    });
+  }
+
+  /** A body that answers an attack. */
+  export interface IDefend extends IAutoMovieMotionStart {
+    /**
+     * When the answer sets out, counted from the begin, which is the moment at which the attack can
+     * be seen. The longer, the later the defence.
+     */
+    readonly reads: AutoMovieMotionWhen;
+
+    /** How the body goes from `read` on, as for a blow. `null`, the bearings alone bear it. */
+    readonly goes: AutoMovieMotionThrowing.IGoes | null;
+
+    /**
+     * Where ends are then: a hand, a shin or a blade in the way of the attack, or a head off its
+     * line. A target on what strikes moves with it.
+     *
+     * @minItems 1
+     */
+    readonly answers: readonly [IDefend.IAnswer, ...IDefend.IAnswer[]];
+
+    /** When they are there, counted from `read`, more than 0. */
+    readonly arrives: AutoMovieMotionWhen;
+
+    /** The moment at which the attack comes, such as `contact` of the blow. */
+    readonly contact: IAutoMovieInstantReference;
+
+    /** How long they stay, counted from there. It ends after their arrival, also where they come too late. */
+    readonly lasts: AutoMovieMotionWhen;
+
+    /** Where ends go then, counted from `leaves`. Empty, further statements or nobody say it. */
+    readonly returns: readonly AutoMovieMotionReach.IThrough.IPlace[];
+
+    /** How the body stands when the ends are there. */
+    readonly stance: IAutoMovieMotionStance;
+  }
+  export namespace IDefend {
+    /** One end and where it answers the attack. */
+    export type IAnswer = Omit<AutoMovieMotionReach.IThrough.IPlace, "arrives">;
+  }
+
+  /**
+   * See an attack, bring ends into its way or out of it, and come back.
+   *
+   * A cover, a parry with a hand or a blade, a block with a forearm, an elbow or a shield, and a
+   * shin that checks a kick are places in the way. A slip, a roll and a sway are places of the head
+   * beside, under and behind the line. Whether the attack is stopped follows from what it meets:
+   * the act changes neither the blow nor its moment.
+   *
+   * @returns The act with the moments `begin`, `read`, `arrival`, `contact`, `leaves` and `end`. A
+   *   defence that comes too late has its `arrival` after `contact`.
+   */
+  export function defend(props: IDefend): IAutoMovieStagingGroup {
+    const { location } = props;
+    return act(props, ({ reads, goes, answers, arrives, contact, lasts, returns, stance }) => {
+      const back = returned(location, at("leaves"), returns);
+      return {
+        moments: [
+          comes("read", at("begin"), reads), comes("arrival", at("read"), arrives), after("contact", contact, 0),
+          comes("leaves", at("contact"), lasts), back.end,
+        ],
+        lasting: [
+          ...(goes === null ? [] : [AutoMovieMotionPassage.course({ ...goes, id: "goes", location, from: at("read") })]),
+          ...borne(stance, at("end")),
+        ],
+        way: [
+          ...answers.map((answer: IDefend.IAnswer, index: number): StatementDraft =>
+            brought(`answers${index}`, location, at("read"), { ...answer, arrives: at("arrival") }, at("leaves"))),
+          ...stood(during(at("read"), at("arrival")), at("arrival"), stance),
+          ...back.way,
+        ],
+      };
+    });
+  }
+}

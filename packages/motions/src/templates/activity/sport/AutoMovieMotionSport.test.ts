@@ -33,7 +33,7 @@ describe("A thing that is hit", (): void => {
         AutoMovieMotionSport.implementHit({
           id: "hits", location, from: STAGE_START, end: onPart("arm", "tip"), target: worldAt({ ...middle, z: middle.z - 0.03 }), windup: { type: "place", turn: { x: 0, y: 0.05, z: -0.25 } },
           between: { a: { bodies: ["arm"], only: [{ body: "arm", part: "far" }] }, b: { bodies: ["ball"] } }, law: { type: "solid", depth: 0 }, preparation: 0.6, delivery: 0.4, finish: 0.3,
-          grips: [], holds: null, struck: onPart("ball", "middle"), leaves: { type: "place", target: worldAt(target), arrives: 0.3 }, goes: null, ...STANDS,
+          grips: [], holds: null, struck: onPart("ball", "middle"), leaves: { type: "place", target: worldAt(target), arrives: 0.3 }, goes: null, raises: [], ...STANDS,
           returns: [{ end: onPart("arm", "tip"), target: worldAt(back), arrives: 0.5, stance: UNSTATED }],
         }),
       ],

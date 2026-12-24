@@ -1,0 +1,88 @@
+import type { IAutoMovieVector3 } from "@automovie/interface";
+import { describe, test } from "vitest";
+
+import { UNSTATED } from "../../../internal/statement/UNSTATED";
+import { shifted } from "../../../internal/statement/shifted";
+import { STAGE_LOCATION as location } from "../../../internal/test/staging/STAGE_LOCATION";
+import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertNear } from "../../../internal/test/staging/assertNear";
+import { distanceOf } from "../../../internal/test/staging/distanceOf";
+import { onPart } from "../../../internal/test/staging/onPart";
+import { placeBox } from "../../../internal/test/staging/placeBox";
+import { placeReacher } from "../../../internal/test/staging/placeReacher";
+import { playActs } from "../../../internal/test/staging/playActs";
+import { reacherTip } from "../../../internal/test/staging/reacherTip";
+import { worldAt } from "../../../internal/test/staging/worldAt";
+import { AutoMovieMotionStriking } from "./AutoMovieMotionStriking";
+
+const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+const ASIDE: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
+const SMALL: IAutoMovieVector3 = { x: 0.03, y: 0.03, z: 0.03 };
+const TARGET: IAutoMovieVector3 = { x: 0, y: 0.7, z: 0.7 };
+const BACK: IAutoMovieVector3 = { x: 0.1, y: 0.95, z: 0.5 };
+const UP: IAutoMovieVector3 = { x: 1, y: 0.95, z: 0.5 };
+const START: IAutoMovieVector3 = reacherTip(0.5, { turn: 0, lift: 40, bend: -80 });
+const BODIES = [
+  placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), placeReacher({ id: "other", length: 0.5, at: ASIDE }),
+  placeBox({ id: "pad", half: SMALL, mass: null, at: { x: 5, y: 1, z: 5 } }),
+];
+const BLOW = {
+  id: "hits", location, from: STAGE_START, end: onPart("arm", "tip"), target: worldAt(TARGET), speed: { along: { x: 0, y: 0, z: 1 }, value: 1, tolerance: 0.05 },
+  windup: { type: "place", turn: { x: 0, y: 0.05, z: -0.25 } }, between: { a: { bodies: ["arm"], only: [{ body: "arm", part: "far" }] }, b: { bodies: ["pad"] } },
+  law: { type: "pass" }, preparation: 0.6, delivery: 0.4, finish: 0.3, grips: [], holds: null, goes: null, raises: [], returns: [],
+  bearings: [], balanced: [], root: null, named: [], free: [],
+} as const;
+
+describe("Bodies that fight", (): void => {
+  test("a blow meets its target with its speed while another end is held up, and comes back", (): void => {
+    const played = playActs({
+      seconds: 2, bodies: BODIES,
+      statements: [AutoMovieMotionStriking.blow({
+        ...BLOW, raises: [{ end: onPart("other", "tip"), target: worldAt(UP), arrives: 0.5, stance: UNSTATED }],
+        returns: [{ end: onPart("arm", "tip"), target: worldAt(BACK), arrives: 0.5, stance: UNSTATED }],
+      })],
+    });
+    for (const [name, second] of [["turn", 0.6], ["contact", 1], ["finish", 1.3], ["end", 1.8]] as const) assertNear(played.second(`hits/${name}`), second, name);
+    assertNear(distanceOf(played.frame("arm", "tip", 1).position, TARGET), 0, "target");
+    assertNear((played.frame("arm", "tip", 1.0005).position.z - played.frame("arm", "tip", 0.9995).position.z) / 0.001, 1, "speed", 0.06);
+    for (const second of [0.5, 1, 1.4, 1.79]) assertNear(distanceOf(played.frame("other", "tip", second).position, UP), 0, `held up at ${second}`);
+    assertNear(distanceOf(played.frame("arm", "tip", 1.8).position, BACK), 0, "back");
+  });
+
+  test("a guard is taken with a beat of the way and follows an opponent that moves", (): void => {
+    const place = shifted(onPart("opponent", "middle"), { x: 0, y: 0, z: -0.2 });
+    const played = playActs({
+      seconds: 0.4,
+      bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), placeBox({ id: "opponent", half: SMALL, mass: 1, at: { x: 0, y: 0.9, z: 0.7 }, velocity: { x: 0.3, y: 1, z: 0 } })],
+      statements: [AutoMovieMotionStriking.guard({
+        id: "guards", location, from: STAGE_START, arrives: { type: "instant", id: "guards/goes/set" }, lasts: 0.15, sways: [], looks: [], stance: UNSTATED,
+        goes: { beats: [{ name: "set", arrives: 0.25, sets: null, turns: null, root: null, named: [], joints: [], free: [] }], contacts: [], balanced: [] },
+        raises: [{ end: onPart("arm", "tip"), target: place, arrives: { type: "instant", id: "guards/goes/set" }, stance: UNSTATED }],
+      })],
+    });
+    for (const [name, second] of [["goes/set", 0.25], ["arrival", 0.25], ["end", 0.4]] as const) assertNear(played.second(`guards/${name}`), second, name);
+    for (const second of [0.25, 0.32, 0.39]) {
+      const { x, y, z } = played.frame("opponent", "middle", second).position;
+      assertNear(distanceOf(played.frame("arm", "tip", second).position, { x, y, z: z - 0.2 }), 0, `at ${second}`, 0.002001);
+    }
+  });
+
+  test("a defence sets out after it has read the attack, is there when it comes, and goes back", (): void => {
+    const start: IAutoMovieVector3 = { ...START, x: START.x + ASIDE.x };
+    const played = playActs({
+      seconds: 2, bodies: BODIES,
+      statements: [
+        AutoMovieMotionStriking.blow(BLOW),
+        AutoMovieMotionStriking.defend({
+          id: "defends", location, from: STAGE_START, reads: 0.3, goes: null, arrives: 0.4, contact: { type: "instant", id: "hits/contact" }, lasts: 0.2, stance: UNSTATED,
+          answers: [{ end: onPart("other", "tip"), target: worldAt(UP), stance: UNSTATED }],
+          returns: [{ end: onPart("other", "tip"), target: worldAt(start), arrives: 0.5, stance: UNSTATED }],
+        }),
+      ],
+    });
+    for (const [name, second] of [["read", 0.3], ["arrival", 0.7], ["contact", 1], ["leaves", 1.2], ["end", 1.7]] as const) assertNear(played.second(`defends/${name}`), second, name);
+    for (const second of [0, 0.15, 0.3]) assertNear(distanceOf(played.frame("other", "tip", second).position, start), 0, `not yet at ${second}`, 1e-6);
+    for (const second of [0.7, 1, 1.19]) assertNear(distanceOf(played.frame("other", "tip", second).position, UP), 0, `there at ${second}`);
+    assertNear(distanceOf(played.frame("other", "tip", 1.7).position, start), 0, "back");
+  });
+});
