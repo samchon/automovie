@@ -1,4 +1,7 @@
-import { AutoMovieGeometryPlanarHull as PlanarHull } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryPlanarHull as PlanarHull,
+} from "@automovie/geometry";
 
 import type { ILevelSide } from "./ILevelSide";
 import type { ILoadPlace } from "./ILoadPlace";
@@ -14,7 +17,7 @@ export function boundLoadPlaces(
   const corners: ILoadPlace[] = [];
   for (const place of hull(places))
     if (
-      corners.every((other) => Math.hypot(other.x - place.x, other.z - place.z) > near)
+      corners.every((other) => AutoMovieGeometryMath.hypot(other.x - place.x, other.z - place.z) > near)
     )
       corners.push(place);
   const [only] = corners;
@@ -25,7 +28,7 @@ export function boundLoadPlaces(
     };
   const sides: ILevelSide[] = corners.map((from, index) => {
     const to: ILoadPlace = corners[(index + 1) % corners.length]!;
-    const length: number = Math.hypot(to.x - from.x, to.z - from.z);
+    const length: number = AutoMovieGeometryMath.hypot(to.x - from.x, to.z - from.z);
     const x: number = (to.z - from.z) / length;
     const z: number = (from.x - to.x) / length;
     return {

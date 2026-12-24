@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryKeyframesOperations,
+  AutoMovieGeometryMath,
   AutoMovieGeometrySceneGraphOperations,
 } from "@automovie/geometry";
 import type {
@@ -47,7 +48,7 @@ export function prepareEffectSample(
   const { fade } = recipe.particle.opacity;
   const fadeAt: (ageRatio: number) => number = fade
     ? AutoMovieGeometrySceneGraphOperations.prepareEvaluateDrivenCurve(fade)
-    : (ageRatio) => Math.sin(Math.PI * ageRatio);
+    : (ageRatio) => AutoMovieGeometryMath.sin(Math.PI * ageRatio);
   const finalSize: number | undefined = recipe.particle.size.end;
   return sampleAt;
 

@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { ICurveStretch } from "../least-work/ICurveStretch";
 import { attitudeVariation } from "../least-work/attitudeVariation";
 import { curveVariation } from "../least-work/curveVariation";
@@ -101,7 +103,7 @@ function turnOfWays(track: ICurveTrack, from: number, to: number): number {
     (most, { coefficients }) =>
       Math.max(
         most,
-        Math.hypot(
+        AutoMovieGeometryMath.hypot(
           coefficients[0]!,
           coefficients[4]!,
           coefficients[8]!,

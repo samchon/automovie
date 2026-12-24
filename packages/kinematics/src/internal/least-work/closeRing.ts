@@ -2,6 +2,7 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { IRingView } from "./IRingView";
 import type { RingPoint } from "./RingPoint";
+import { lengthOf } from "./lengthOf";
 
 /**
  * Close a ring by two of its coordinates in closed form.
@@ -87,9 +88,9 @@ function closeTriangle(
     between(first.pivot, goal),
   ];
   const [a, b, c]: readonly number[] = [
-    Math.hypot(...near!),
-    Math.hypot(...far!),
-    Math.hypot(...way!),
+    lengthOf(near!),
+    lengthOf(far!),
+    lengthOf(way!),
   ];
   const own: number = Math.sign(cross(near!, far!));
   if (a === 0 || c === 0) return null;

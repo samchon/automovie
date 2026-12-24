@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 /** Measure how far a point stays inside an outline of straight edges in its plane. */
 export function nearestEdge(
   outline: readonly (readonly [number, number])[],
@@ -15,7 +17,7 @@ export function nearestEdge(
   for (const [corner, [ax, az]] of outline.entries()) {
     const [bx, bz] = outline[(corner + 1) % outline.length]!;
     const [dx, dz] = [bx - ax, bz - az];
-    const length: number = Math.hypot(dx, dz);
+    const length: number = AutoMovieGeometryMath.hypot(dx, dz);
     if (length === 0) continue;
     // A ray along the first axis leaves the outline an odd number of times from inside.
     if (az > z !== bz > z && x < ax + ((z - az) * dx) / dz) inside = !inside;
@@ -24,7 +26,7 @@ export function nearestEdge(
       1,
     );
     const [ox, oz] = [x - ax - share * dx, z - az - share * dz];
-    const distance: number = Math.hypot(ox, oz);
+    const distance: number = AutoMovieGeometryMath.hypot(ox, oz);
     if (distance >= away) continue;
     away = distance;
     const inward: number = Math.sign(area) / length;

@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryConvexHullOperations,
+  AutoMovieGeometryMath,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
@@ -9,6 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { lengthOf } from "../least-work/lengthOf";
 import type { ICoverSide } from "./ICoverSide";
 import type { ICoverSurface } from "./ICoverSurface";
 import { ballAround } from "./ballAround";
@@ -107,7 +109,7 @@ export function layCoverSurface(
           );
         }),
       ),
-      ball: { centre: position, radius: Math.hypot(...half) + thick },
+      ball: { centre: position, radius: lengthOf(half) + thick },
     };
   }
   if (solid.kind === "hull")
@@ -139,7 +141,7 @@ export function layCoverSurface(
       ...layRound(ends, false, false, radius),
       ...ends.map((end, index) => layDiscSide(addScaled(end, axes[1], (index === 0 ? -1 : 1) * thick), axes[1], radius)),
     ],
-    ball: { centre: position, radius: Math.hypot(radius, halfLength) + thick },
+    ball: { centre: position, radius: AutoMovieGeometryMath.hypot(radius, halfLength) + thick },
   };
 
   function layRound(

@@ -1,6 +1,7 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
+import { lengthOf } from "../least-work/lengthOf";
 import { leastLength } from "./leastLength";
 
 /** How often a piece is halved to show that its numbers are never all 0. */
@@ -40,8 +41,8 @@ export function clearTurns(curve: IAutoMovieStagedCurve): IClearTurns {
     if (cuts === null) {
       passed ??= begin;
       const [low, high] = [read(own, 0), read(own, seconds)];
-      const from: readonly number[] = sizeOf(low) > NO_ATTITUDE ? low : last;
-      const to: readonly number[] = sizeOf(high) > NO_ATTITUDE ? high : from;
+      const from: readonly number[] = lengthOf(low) > NO_ATTITUDE ? low : last;
+      const to: readonly number[] = lengthOf(high) > NO_ATTITUDE ? high : from;
       const side: number = from.reduce((sum, one, c) => sum + one * to[c]!, 0) < 0
         ? -1
         : 1;
@@ -78,10 +79,6 @@ export function clearTurns(curve: IAutoMovieStagedCurve): IClearTurns {
     return COMPONENTS.map((c) => cubicValue(own, 4 * c, at));
   }
 
-  function sizeOf(numbers: readonly number[]): number {
-    return Math.sqrt(numbers.reduce((sum, one) => sum + one * one, 0));
-  }
-
   /**
    * The ends of the parts that are shown to stay away from 0, or `null` where a part is not.
    *
@@ -95,7 +92,7 @@ export function clearTurns(curve: IAutoMovieStagedCurve): IClearTurns {
     left: number,
   ): readonly number[] | null {
     const bend: number = Math.max(
-      ...[from, to].map((at) => sizeOf(COMPONENTS.map((c) => cubicAcceleration(own, 4 * c, at)))),
+      ...[from, to].map((at) => lengthOf(COMPONENTS.map((c) => cubicAcceleration(own, 4 * c, at)))),
     );
     if (
       leastLength(read(own, from), read(own, to), (3 * (to - from) ** 2 * bend) / 8) >

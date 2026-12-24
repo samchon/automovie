@@ -6,6 +6,7 @@ import type {
 
 import type { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovieKinematicsMotionAddition";
 import { coordinateTolerance } from "../least-work/coordinateTolerance";
+import { lengthOf } from "../least-work/lengthOf";
 import { UNTOLD } from "./UNTOLD";
 import { addLaws } from "./addLaws";
 import { constantPieces } from "./constantPieces";
@@ -79,5 +80,5 @@ function greatestLength(
       );
       most[axis] = Math.max(most[axis]!, -range.least, range.greatest);
     }
-  return Math.hypot(...most);
+  return lengthOf(most);
 }

@@ -1,6 +1,7 @@
 import type { IAutoMovieQuantity } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
+import { lengthOf } from "../least-work/lengthOf";
 import { takeStaged } from "../staged-answers/takeStaged";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IRateRow } from "./IRateRow";
@@ -34,8 +35,8 @@ export function answerSpeeds(
     const wish: readonly IRateRow[] = asked[rank]!.filter(
       (row) => row.speed === speed,
     );
-    const lacks: number = Math.hypot(
-      ...wish.map((row: IRateRow): number => Math.max(row.least - valueOf(row), valueOf(row) - row.most, 0)),
+    const lacks: number = lengthOf(
+      wish.map((row: IRateRow): number => Math.max(row.least - valueOf(row), valueOf(row) - row.most, 0)),
     );
     const remains: IAutoMovieQuantity = {
       value: lacks * speed.tolerance,

@@ -1,4 +1,7 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ICoverSide } from "./ICoverSide";
@@ -58,7 +61,7 @@ export function layFlatSide(
   ) => number {
     return (point) => {
       const [x, z, height] = layDown(point);
-      return Math.hypot(height, outlineDistance([x, z], region));
+      return AutoMovieGeometryMath.hypot(height, outlineDistance([x, z], region));
     };
   }
 

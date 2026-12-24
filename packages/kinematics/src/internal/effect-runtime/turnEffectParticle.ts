@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
 import type {
   IAutoMovieEffectRecipe,
   IAutoMovieQuaternion,
@@ -28,8 +31,8 @@ export function turnEffectParticle(
     const half: number = tumble === null
       ? 0
       : Math.PI * effectValue(seed, index, 0x68656164);
-    const sin: number = Math.sin(half) * Math.SQRT1_2;
-    const cos: number = Math.cos(half) * Math.SQRT1_2;
+    const sin: number = AutoMovieGeometryMath.sin(half) * Math.SQRT1_2;
+    const cos: number = AutoMovieGeometryMath.cos(half) * Math.SQRT1_2;
     return { x: -cos, y: sin, z: sin, w: cos };
   }
   if (tumble === null) return null;
@@ -41,19 +44,19 @@ export function turnEffectParticle(
   const rate: number = tumble.min +
     (tumble.max - tumble.min) * effectValue(seed, index, 0x72617465);
   const angle: number = (rate * age) / 2;
-  const flat: number = Math.sqrt(1 - height * height) * Math.sin(angle);
+  const flat: number = Math.sqrt(1 - height * height) * AutoMovieGeometryMath.sin(angle);
   return AutoMovieGeometryQuaternion.multiply(
     {
-      x: flat * Math.cos(around),
-      y: height * Math.sin(angle),
-      z: flat * Math.sin(around),
-      w: Math.cos(angle),
+      x: flat * AutoMovieGeometryMath.cos(around),
+      y: height * AutoMovieGeometryMath.sin(angle),
+      z: flat * AutoMovieGeometryMath.sin(around),
+      w: AutoMovieGeometryMath.cos(angle),
     },
     {
-      x: Math.sqrt(1 - share) * Math.sin(first),
-      y: Math.sqrt(1 - share) * Math.cos(first),
-      z: Math.sqrt(share) * Math.sin(second),
-      w: Math.sqrt(share) * Math.cos(second),
+      x: Math.sqrt(1 - share) * AutoMovieGeometryMath.sin(first),
+      y: Math.sqrt(1 - share) * AutoMovieGeometryMath.cos(first),
+      z: Math.sqrt(share) * AutoMovieGeometryMath.sin(second),
+      w: Math.sqrt(share) * AutoMovieGeometryMath.cos(second),
     },
   );
 }

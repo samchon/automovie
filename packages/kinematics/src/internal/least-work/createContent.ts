@@ -34,8 +34,8 @@ export function createContent(
   interval: IAutoMovieMotionInterval,
 ): IContent {
   const { start, end } = interval;
-  const step: number = LENGTH *
-    (reach > 0 ? AutoMovieGeometryMath.pow(2, Math.floor(Math.log2(Math.min(1, reach)))) : 1);
+  let step: number = LENGTH;
+  while (reach > 0 && step > LENGTH * reach) step /= 2;
   const words: string[] = [];
   let timed: boolean = false;
   const add = (size: number, values: readonly number[]): void => {
@@ -91,6 +91,6 @@ export function createContent(
       return [...words, ...seconds].join(" ");
     },
   };
-  words.push(String(Math.log2(step)));
+  words.push(String(step));
   return content;
 }

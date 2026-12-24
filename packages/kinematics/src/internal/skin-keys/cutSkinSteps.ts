@@ -1,4 +1,7 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedBody,
@@ -91,7 +94,7 @@ export function cutSkinSteps({ motion, body, interval, folds, reaches, tolerance
         const at: number = 4 * (base + link);
         const [slide, speeding, turn, veering]: readonly [number, number, number, number] = [rates[at]!, rates[at + 1]!, rates[at + 2]!, rates[at + 3]!];
         const [a, b]: readonly [number, number] = [7 * (base + link), 7 * (base + rig.links[link]!.parent)];
-        const arm: number = Math.hypot(places[a]! - places[b]!, places[a + 1]! - places[b + 1]!, places[a + 2]! - places[b + 2]!) + slide * seconds;
+        const arm: number = AutoMovieGeometryMath.hypot(places[a]! - places[b]!, places[a + 1]! - places[b + 1]!, places[a + 2]! - places[b + 2]!) + slide * seconds;
         // The axis goes through the lower link, so on the way up the arm lies between it and the point.
         const own: number = up ? reach + arm : reach;
         bent += own * veering + speeding;

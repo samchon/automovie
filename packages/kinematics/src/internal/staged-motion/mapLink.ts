@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import type { ILinkMaps } from "./ILinkMaps";
 import { matrixSize } from "./matrixSize";
@@ -99,5 +101,5 @@ function spinOf(
 ): number {
   const at: number = 6 * link + 3;
   return RADIAN *
-    Math.hypot(velocities![at]!, velocities![at + 1]!, velocities![at + 2]!);
+    AutoMovieGeometryMath.hypot(velocities![at]!, velocities![at + 1]!, velocities![at + 2]!);
 }

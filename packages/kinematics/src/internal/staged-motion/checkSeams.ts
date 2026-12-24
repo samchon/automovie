@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { coordinateTolerance } from "../least-work/coordinateTolerance";
+import { lengthOf } from "../least-work/lengthOf";
 import type { ISeam } from "./ISeam";
 import type { ReadMotion } from "./ReadMotion";
 import type { ReportFinding } from "./ReportFinding";
@@ -258,10 +259,4 @@ function compareRates(
 
 function apartOf(one: Float64Array, other: Float64Array): number {
   return lengthOf(Array.from(one, (number, index) => other[index]! - number));
-}
-
-function lengthOf(numbers: readonly number[] | Float64Array): number {
-  let sum: number = 0;
-  for (const one of numbers) sum += one * one;
-  return Math.sqrt(sum);
 }

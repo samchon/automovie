@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform,
   AutoMovieGeometryVector3,
@@ -79,7 +80,7 @@ export function measureSolid(
       const lever: number = Math.max(...ends.map(place).map((end) => {
         const along: number = AutoMovieGeometryVector3.dot(end, axis);
         const across: number = AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(end, AutoMovieGeometryVector3.scale(axis, along)));
-        return Math.hypot(along, across + solid.radius);
+        return AutoMovieGeometryMath.hypot(along, across + solid.radius);
       }));
       return {
         points: pack(ends),
@@ -96,6 +97,6 @@ function widen(points: Float64Array, radius: number): ISolidSize {
   let longest: number = 0;
   for (let at: number = 0; at < points.length; at += 3)
     longest =
-      Math.max(longest, Math.hypot(points[at]!, points[at + 1]!, points[at + 2]!));
+      Math.max(longest, AutoMovieGeometryMath.hypot(points[at]!, points[at + 1]!, points[at + 2]!));
   return { points, radius, disc: null, lever: longest + radius, arm: longest };
 }

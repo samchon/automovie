@@ -82,7 +82,7 @@ export function readTurnHold(
         : beyond - 2 * Math.PI;
     return [
       ...still.map((one) => near(turn) * turn[one]!),
-      Math.hypot(turn[axis]!, turn[3]!) * AutoMovieGeometryMath.sin(past / 2),
+      AutoMovieGeometryMath.hypot(turn[axis]!, turn[3]!) * AutoMovieGeometryMath.sin(past / 2),
     ];
   };
 

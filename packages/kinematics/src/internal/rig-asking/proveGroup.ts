@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieResolvedPose } from "@automovie/interface";
 import { AutoMoviePhysicsClearanceProof } from "@automovie/physics";
 
@@ -143,12 +144,12 @@ export function proveGroup(
     const radius: number = bodies.balls[4 * piece + 3]!;
     return radius === Infinity
       ? 0
-      : Math.hypot(bodies.balls[4 * piece]!, bodies.balls[4 * piece + 1]!, bodies.balls[4 * piece + 2]!) + radius;
+      : AutoMovieGeometryMath.hypot(bodies.balls[4 * piece]!, bodies.balls[4 * piece + 1]!, bodies.balls[4 * piece + 2]!) + radius;
   }
   function ballOf(
     { centre, radius }: AutoMoviePhysicsClearanceProof.IBall,
   ): number {
-    return Math.hypot(centre.x, centre.y, centre.z) + radius;
+    return AutoMovieGeometryMath.hypot(centre.x, centre.y, centre.z) + radius;
   }
 }
 

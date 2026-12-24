@@ -1,6 +1,7 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
+import { lengthOf } from "../least-work/lengthOf";
 import type { IBearingQuestion } from "./IBearingQuestion";
 import type { ILoadPlace } from "./ILoadPlace";
 import type { IMassRow } from "./IMassRow";
@@ -103,7 +104,7 @@ export function searchBoundedLoad(
     );
     if (type !== "solved") return { type, place: { x: 0, z: 0, bearers: [] } };
     const bearers: readonly number[] = contacts.flatMap((_, contact) =>
-      (corners.some((one) => one.contact === contact && Math.hypot(...[0, 1, 2].map((
+      (corners.some((one) => one.contact === contact && lengthOf([0, 1, 2].map((
         axis,
       ) => values[one.first + axis]!)) > LOADED * size) ? [contact] : []));
     return { type, place: { x: values[0]!, z: values[1]!, bearers } };

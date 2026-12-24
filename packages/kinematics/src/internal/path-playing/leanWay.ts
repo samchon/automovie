@@ -4,6 +4,7 @@ import {
 } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
+import { lengthOf } from "../least-work/lengthOf";
 import type { Bounds } from "./Bounds";
 import type { IBalancedLean } from "./IBalancedLean";
 import type { ILeanJump } from "./ILeanJump";
@@ -153,7 +154,7 @@ export function leanWay(
       way.times[piece + 1]! - base,
     )[1];
     const direction: number = directionOf(base + (at(first) + at(last)) / 2);
-    const rests = (s: number): boolean => length(slope(s)) <=
+    const rests = (s: number): boolean => lengthOf(slope(s)) <=
       RESTING * greatest;
     const moves: boolean = greatest > 0 &&
       [1, 2, 3].some((power) => progress.coefficients[4 * pace + power] !== 0);
@@ -164,7 +165,7 @@ export function leanWay(
       const s: number = at(second);
       if (!moves || rests(s)) return { value: 0, rate: 0 };
       const [p1, p2]: readonly (readonly number[])[] = [slope(s), bend(s)];
-      const size: number = length(p1!);
+      const size: number = lengthOf(p1!);
       const level: number = p1![0]! * p1![0]! + p1![2]! * p1![2]!;
       const turning: number = p1![2]! * p2![0]! - p1![0]! * p2![2]!;
       // Straight up there is no turning, so nothing has to be balanced.
@@ -326,8 +327,8 @@ export function leanWay(
     ): number {
       const leaving: readonly number[] = bend(rest);
       const [size, sizeThird]: readonly [number, number] = [
-        length(leaving),
-        length(third),
+        lengthOf(leaving),
+        lengthOf(third),
       ];
       const swing: number = Math.abs(away.value) +
         SWING * seconds * Math.abs(away.rate);
@@ -346,10 +347,6 @@ export function leanWay(
       return AutoMovieGeometryMath.degrees((reach * across * pace1 * pace1) / (2 * weight)) +
         swing;
     }
-  }
-
-  function length(one: readonly number[]): number {
-    return Math.sqrt(dot(one, one));
   }
 
   function dot(a: readonly number[], b: readonly number[]): number {

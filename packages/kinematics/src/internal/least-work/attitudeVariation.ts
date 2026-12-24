@@ -3,6 +3,7 @@ import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { ICurveStretch } from "./ICurveStretch";
 import { PRODUCT_WAYS } from "./PRODUCT_WAYS";
 import { curveVariation } from "./curveVariation";
+import { lengthOf } from "./lengthOf";
 import { multiplyVariation } from "./multiplyVariation";
 
 /**
@@ -22,7 +23,7 @@ export function attitudeVariation(stretch: ICurveStretch): Float64Array {
       seconds / 2,
     ),
   );
-  const length: number = Math.hypot(...middle);
+  const length: number = lengthOf(middle);
   if (length === 0)
     return Float64Array.of(1, Infinity, Infinity, Infinity, Infinity);
   const along: Float64Array = new Float64Array(4);

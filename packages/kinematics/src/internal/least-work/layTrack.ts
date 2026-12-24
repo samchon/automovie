@@ -20,6 +20,7 @@ import { fitCurve } from "./fitCurve";
 import { foldCurve } from "./foldCurve";
 import { joinUses } from "./joinUses";
 import { knotCurve } from "./knotCurve";
+import { lengthOf } from "./lengthOf";
 import { pacedWay } from "./pacedWay";
 import { partUses } from "./partUses";
 import { placeSeenFrom } from "./placeSeenFrom";
@@ -142,7 +143,7 @@ export function layTrack(
     const faster: number[] = speed.map(
       (rate: number, c: number): number => rate - own.rate[c]!,
     );
-    const jumps: boolean = use.ramp === 0 && Math.hypot(...apart) > tolerance;
+    const jumps: boolean = use.ramp === 0 && lengthOf(apart) > tolerance;
     // That a base which gave way to another one jumps where it goes on is told with the reason.
     if (jumps && !use.yields)
       findings.push(jumpFinding(track, use, start, held, own.value));
@@ -232,7 +233,7 @@ function goOn(
   seconds: number,
 ): IAutoMovieStagedCurve | null {
   if (state === null) return null;
-  const speed: number = Math.hypot(...state.rate);
+  const speed: number = lengthOf(state.rate);
   if (speed === 0) return null;
   const time: number = acceleration === null
     ? seconds

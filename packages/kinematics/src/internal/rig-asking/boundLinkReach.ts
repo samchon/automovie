@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieVector3,
@@ -20,7 +21,7 @@ export function boundLinkReach(
   for (const link of walkBetweenLinks(rig, a, b)) {
     const { joint, first, count } = rig.links[link]!;
     const { x, y, z }: IAutoMovieVector3 = rig.rig.joints![joint]!.frame.position;
-    sum += Math.hypot(x, y, z);
+    sum += AutoMovieGeometryMath.hypot(x, y, z);
     for (
       let coordinate: number = first;
       coordinate < first + count;

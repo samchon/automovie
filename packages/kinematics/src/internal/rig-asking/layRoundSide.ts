@@ -60,7 +60,7 @@ export function layRoundSide(
     return (point) => {
       const way: IAutoMovieVector3 = subtract(point, from);
       const along: number = dot(way, direction);
-      return Math.hypot(
+      return AutoMovieGeometryMath.hypot(
         Math.max(length(cross(way, direction)) - reach, 0),
         Math.max(-along, along - end, 0),
       );

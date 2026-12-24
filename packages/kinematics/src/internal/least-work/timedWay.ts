@@ -22,6 +22,7 @@ import { fadeRate } from "./fadeRate";
 import { fitCurve } from "./fitCurve";
 import { keyWay } from "./keyWay";
 import { knotCurve } from "./knotCurve";
+import { lengthOf } from "./lengthOf";
 import { passSpeeds } from "./passSpeeds";
 import { readKnot } from "./readKnot";
 
@@ -105,7 +106,7 @@ export function timedWay(
     let beside: readonly number[] = state.rate.map(
       (rate: number, c: number): number => rate - Math.max(0, start) * way.read(0).slope[c]!,
     );
-    if (Math.hypot(...beside) <= ROUNDING * Math.hypot(...state.rate))
+    if (lengthOf(beside) <= ROUNDING * lengthOf(state.rate))
       beside = zeros;
     if (pace.type === "fastest") {
       const braking: number = Math.min(
@@ -118,14 +119,14 @@ export function timedWay(
       );
       if (gain === Infinity || braking === Infinity)
         return refuse("missing", state.second, "A greatest acceleration in the pace or in the rig", "goes as fast as the limits allow, and nothing limits its acceleration, so its speed would jump.", "State the acceleration of the pace.");
-      const sideways: number = Math.hypot(
-        ...state.rate.map((rate: number, c: number): number => rate - start * way.read(0).slope[c]!),
+      const sideways: number = lengthOf(
+        state.rate.map((rate: number, c: number): number => rate - start * way.read(0).slope[c]!),
       );
       if (way.size > 0 && sideways * (key.second - state.second) > tolerance)
         return refuse("conflict", state.second, "A speed along the way to the next key, or none", `goes straight to its key at ${key.second} s as fast as it can, and at ${state.second} s it comes with a speed beside that way.`, "Give the base a ramp, bring the movement before it to rest, or state another pace.");
-      if (start < 0 || (way.size === 0 && Math.hypot(...state.rate) > 0)) {
+      if (start < 0 || (way.size === 0 && lengthOf(state.rate) > 0)) {
         const knots: readonly ICurveKnot[] = brakeKnots(state, {
-          speed: lengthOf(kind, state.rate),
+          speed: speedOf(kind, state.rate),
           braking,
           jerk: pace.jerk ?? Infinity,
         });
@@ -149,11 +150,11 @@ export function timedWay(
       end < 0 ||
       (way.size === 0 &&
       key.rate !== null &&
-      Math.hypot(...key.rate) > 0)
+      lengthOf(key.rate) > 0)
     )
       return refuse("conflict", key.rate![0]!, "A rate along the way that leads to its key", `reaches its key at ${key.second} s and states a rate there that leads another way.`, `State a keyed pace, or another rate at ${key.second} s.`);
     last = seconds;
-    const moving: boolean = Math.hypot(...beside) > 0;
+    const moving: boolean = lengthOf(beside) > 0;
     if (way.size === 0 && !moving) {
       strips.push(
         knotCurve(kind, [
@@ -289,11 +290,11 @@ export function timedWay(
 }
 
 /** Metres, degrees or units that a rate goes per second. */
-function lengthOf(
+function speedOf(
   kind: IAutoMovieStagedCurve["kind"],
   rate: readonly number[],
 ): number {
-  const length: number = Math.hypot(...rate);
+  const length: number = lengthOf(rate);
   return kind === "attitude"
     ? AutoMovieGeometryMath.degrees(2 * length)
     : length;

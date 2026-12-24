@@ -1,4 +1,7 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
@@ -62,7 +65,7 @@ export function linkRates(
       row = row.map((
       value: number,
       order: number,
-    ): number => Math.hypot(value, swing[order]!));
+    ): number => AutoMovieGeometryMath.hypot(value, swing[order]!));
     result =
       { place: result.place, turn: multiplyVariation(result.turn, turnVariation(row)) };
   }

@@ -10,6 +10,7 @@ import type { IBaseKey } from "./IBaseKey";
 import type { IBaseTrack } from "./IBaseTrack";
 import { alongOf } from "./alongOf";
 import { keyWay } from "./keyWay";
+import { lengthOf } from "./lengthOf";
 
 /**
  * Tell how fast straight ways pass each key that states no rate, in the unit of `keyWay`.
@@ -88,11 +89,4 @@ export function passSpeeds(
     jerk: jerk ?? null,
     tolerance: time,
   });
-}
-
-/** The length of some numbers taken together. */
-function lengthOf(row: readonly number[]): number {
-  return Math.sqrt(
-    row.reduce((sum: number, one: number): number => sum + one * one, 0),
-  );
 }

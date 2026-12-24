@@ -1,4 +1,7 @@
-import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRigRoomOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieRigJointMotion,
   IAutoMovieRigRange,
@@ -96,7 +99,7 @@ export function emptyBox(
     if (ball.border === undefined)
       return AutoMovieGeometryRigRoomOperations.swingOf(ball, { x: roomOver(first), y: roomOver(first + 1) }, nearest(x), nearest(y)).share >
         1 + ROUNDING;
-    const reach: number = Math.hypot(x.most - x.least, y.most - y.least) / 2;
+    const reach: number = AutoMovieGeometryMath.hypot(x.most - x.least, y.most - y.least) / 2;
     // Beyond half a turn any direction is in reach.
     if (!(reach < 180)) return false;
     const { angle, most } = AutoMovieGeometryRigRoomOperations.borderAround(

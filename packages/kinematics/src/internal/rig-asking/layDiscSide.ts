@@ -1,4 +1,7 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ICoverSide } from "./ICoverSide";
@@ -23,7 +26,7 @@ export function layDiscSide(
         const beside: number = AutoMovieGeometryVector3.length(
           AutoMovieGeometryVector3.cross(way, normal),
         );
-        return Math.hypot(
+        return AutoMovieGeometryMath.hypot(
           AutoMovieGeometryVector3.dot(way, normal),
           Math.max(beside - radius, 0),
         );

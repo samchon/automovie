@@ -9,6 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { lengthOf } from "../least-work/lengthOf";
 import type { ICoordinateSpread } from "./ICoordinateSpread";
 import type { ILoopMeasure } from "./ILoopMeasure";
 import { boundLinkReach } from "./boundLinkReach";
@@ -66,7 +67,7 @@ export function measureLoop(
         [least, most],
       ) => least === most) ? 0 : reach },
       ballB: { centre: b.transform.position, radius: 0 },
-      read: (places) => Math.hypot(...missPlace(places)),
+      read: (places) => lengthOf(missPlace(places)),
       miss: missPlace,
     });
   const turns: ((turn: Float64Array) => readonly number[]) | null = readTurnHold(
@@ -81,7 +82,7 @@ export function measureLoop(
       ballA: { centre: a.transform.position, radius },
       ballB: { centre: b.transform.position, radius },
       read: (places) => {
-        const sine: number = Math.hypot(...turns(turnBetween(places)));
+        const sine: number = lengthOf(turns(turnBetween(places)));
         return 2 * radius * AutoMovieGeometryMath.atan2(sine, Math.sqrt(Math.max(0, 1 - sine * sine)));
       },
       miss: (places) =>
@@ -142,6 +143,6 @@ export function measureLoop(
   }
 
   function size(vector: IAutoMovieVector3): number {
-    return Math.hypot(vector.x, vector.y, vector.z);
+    return AutoMovieGeometryMath.hypot(vector.x, vector.y, vector.z);
   }
 }

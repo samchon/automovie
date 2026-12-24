@@ -6,6 +6,7 @@ import type {
 import type { ICurveKnot } from "./ICurveKnot";
 import { chainCurves } from "./chainCurves";
 import { knotCurve } from "./knotCurve";
+import { lengthOf } from "./lengthOf";
 import { readKnot } from "./readKnot";
 
 /** Which part of the tolerance a piece may miss by at its quarters. The other half is left to what lies between them. */
@@ -70,7 +71,7 @@ export function fitCurve(
       if (typeof at === "string") return at;
       const { value }: ICurveKnot = readKnot(piece, at.second, "right");
       fits &&=
-        Math.hypot(...value.map((one: number, c: number): number => one - at.value[c]!)) <= SHARE * tolerance;
+        lengthOf(value.map((one: number, c: number): number => one - at.value[c]!)) <= SHARE * tolerance;
     }
     if (fits) {
       pieces.push(piece);

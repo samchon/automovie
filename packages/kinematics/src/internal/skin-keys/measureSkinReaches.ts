@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
   IAutoMovieResolvedBone,
@@ -25,7 +26,7 @@ export function measureSkinReaches(
   const distance = (vertex: number, link: string): number => {
     const origin: IAutoMovieVector3 | undefined = origins.get(link);
     return origin
-      ? Math.hypot(
+      ? AutoMovieGeometryMath.hypot(
           positions[3 * vertex]! - origin.x,
           positions[3 * vertex + 1]! - origin.y,
           positions[3 * vertex + 2]! - origin.z,

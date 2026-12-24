@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { ICurveStretch } from "../least-work/ICurveStretch";
 import { attitudeVariation } from "../least-work/attitudeVariation";
 import { curveVariation } from "../least-work/curveVariation";
@@ -53,7 +55,7 @@ export function bendLinks(
         }
         // Both parts of a swing are one rotation vector.
         if (motion === "swing-y")
-          [speed, bend] = [Math.hypot(speed, swing[0]), Math.hypot(bend, swing[1])];
+          [speed, bend] = [AutoMovieGeometryMath.hypot(speed, swing[0]), AutoMovieGeometryMath.hypot(bend, swing[1])];
         const [begin, unit]: readonly [number, number] = motion === "slide"
           ? [at, 1]
           : [at + 2, RADIAN];

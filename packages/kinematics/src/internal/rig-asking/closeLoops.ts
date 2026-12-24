@@ -1,5 +1,6 @@
 import { AutoMovieGeometryDenseLinearAlgebraOperations } from "@automovie/geometry";
 
+import { lengthOf } from "../least-work/lengthOf";
 import { CLOSING_ROUNDS } from "./CLOSING_ROUNDS";
 import type { ILoopMeasure } from "./ILoopMeasure";
 import type { IRigBox } from "./IRigBox";
@@ -64,7 +65,7 @@ export function closeLoops(
       return Math.min(Math.max(value + change, domain[k]!.from), domain[k]!.to);
     });
     const left: readonly number[] = read(next);
-    if (!(Math.hypot(...left) < Math.hypot(...miss))) break;
+    if (!(lengthOf(left) < lengthOf(miss))) break;
     at = next;
     miss = left;
     closed = areClosed();

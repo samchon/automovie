@@ -1,4 +1,7 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
   IAutoMovieStagingResult,
   IAutoMovieVector3 as Vector,
@@ -61,7 +64,7 @@ export function prepareBearingReader(
   // All corners lie in a circle of this length over the root of 3 (Jung, 1901), so no friction turns by more.
   const wide: number = Math.max(
     0,
-    ...(region?.corners ?? []).flatMap((a) => region!.corners.map((b) => Math.hypot(a.x - b.x, a.z - b.z))),
+    ...(region?.corners ?? []).flatMap((a) => region!.corners.map((b) => AutoMovieGeometryMath.hypot(a.x - b.x, a.z - b.z))),
   );
 
   function ask(
@@ -126,7 +129,7 @@ export function prepareBearingReader(
       z: region.corners.reduce((sum, corner) => sum + corner.z, 0) / region.corners.length,
     };
     const most: number = turnMost(region, middle, push.y, lean);
-    const inward: number = Math.hypot(
+    const inward: number = AutoMovieGeometryMath.hypot(
       place.x + reserve.reserve * reserve.x - middle.x,
       place.z + reserve.reserve * reserve.z - middle.z,
     );

@@ -11,6 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { lengthOf } from "../least-work/lengthOf";
 import type { IRollHeading } from "./IRollHeading";
 import type { IRollLook } from "./IRollLook";
 import type { IRollView } from "./IRollView";
@@ -189,7 +190,7 @@ export function walkRolling({
       };
 
       const still: Float64Array = before.move(headings.map((): number => 0));
-      const spin: number = 2 * Math.hypot(...still.subarray(3, 7));
+      const spin: number = 2 * lengthOf(still.subarray(3, 7));
       const parts: number = Math.max(
         1,
         Math.ceil(((to - second) * spin) / TURN),

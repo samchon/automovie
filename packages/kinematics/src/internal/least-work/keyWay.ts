@@ -1,6 +1,8 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
+import { lengthOf } from "./lengthOf";
+
 /**
  * Join two keys by the straight way between them: a line for a value and a place, one turn
  * about one axis for an attitude.
@@ -16,7 +18,7 @@ export function keyWay(
   const apart: number[] = from.map(
     (one: number, c: number): number => to[c]! - one,
   );
-  const distance: number = Math.hypot(...apart);
+  const distance: number = lengthOf(apart);
   const line: IKeyWay = {
     size: distance,
     read: (share: number) => ({
@@ -31,7 +33,7 @@ export function keyWay(
   const { atan2, cos, degrees, sin } = AutoMovieGeometryMath;
   // The four numbers go around by half of the angle.
   const half: number = 2 *
-    atan2(distance, Math.hypot(...from.map((
+    atan2(distance, lengthOf(from.map((
     one: number,
     c: number,
   ): number => one + to[c]!)));

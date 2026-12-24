@@ -1,4 +1,7 @@
-import { AutoMovieGeometryKeyframesOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryKeyframesOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompiledEffect,
   IAutoMovieEffectRecipe,
@@ -58,9 +61,9 @@ export function prepareEffectParticleState(
     const turbulenceSpeed: number =
       recipe.motion.turbulence * effectValue(effect.seed, index, 0x73706565);
     const velocity: IAutoMovieVector3 = {
-      x: recipe.motion.wind.x + Math.cos(turbulenceAngle) * turbulenceSpeed,
+      x: recipe.motion.wind.x + AutoMovieGeometryMath.cos(turbulenceAngle) * turbulenceSpeed,
       y: recipe.motion.wind.y + recipe.motion.rise,
-      z: recipe.motion.wind.z + Math.sin(turbulenceAngle) * turbulenceSpeed,
+      z: recipe.motion.wind.z + AutoMovieGeometryMath.sin(turbulenceAngle) * turbulenceSpeed,
     };
     if (ballistic?.velocitySpread)
       for (const [axis, domain] of [

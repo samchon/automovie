@@ -4,6 +4,7 @@ import type {
   IAutoMovieResolvedPose,
 } from "@automovie/interface";
 
+import { lengthOf } from "../least-work/lengthOf";
 import type { IPoseProblem } from "./IPoseProblem";
 import { settleValues } from "./settleValues";
 
@@ -46,7 +47,7 @@ export function movePose(
             turn,
             0,
           );
-          const length: number = Math.hypot(...turn);
+          const length: number = lengthOf(turn);
           const [p, q, r, s] = turn.map(
             (value: number): number => value / length,
           );

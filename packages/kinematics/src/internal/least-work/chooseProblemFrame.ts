@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform,
   AutoMovieGeometryVector3,
@@ -136,7 +137,7 @@ function turnAbout(
   axis: IAutoMovieVector3,
 ): IAutoMovieQuaternion {
   const along: number = AutoMovieGeometryVector3.dot({ x, y, z }, axis);
-  const size: number = Math.hypot(along, w);
+  const size: number = AutoMovieGeometryMath.hypot(along, w);
   if (size === 0) return AutoMovieGeometryQuaternion.identity();
   return { ...AutoMovieGeometryVector3.scale(axis, along / size), w: w / size };
 }

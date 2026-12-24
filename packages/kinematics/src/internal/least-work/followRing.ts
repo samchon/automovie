@@ -12,6 +12,7 @@ import { closeRing } from "./closeRing";
 import { cutSeconds } from "./cutSeconds";
 import { fitCurve } from "./fitCurve";
 import { foldCurve } from "./foldCurve";
+import { lengthOf } from "./lengthOf";
 import { readKnot } from "./readKnot";
 import { viewRing } from "./viewRing";
 
@@ -108,7 +109,7 @@ export function followRing(
             (a![0] * gap[1] - a![1] * gap[0]) / whole,
           ]
         : [0, 0],
-      levers: [Math.hypot(...a!), Math.hypot(...b!)],
+      levers: [lengthOf(a!), lengthOf(b!)],
     };
   };
 
