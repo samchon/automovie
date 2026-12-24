@@ -100,10 +100,10 @@ describe("renderScreenplay", (): void => {
     );
   });
 
-  test("refuses a script with no beats", (): void => {
-    assert.throws(
-      () => renderScreenplay({ ...script(null), beats: [] }),
-      /script has no beats/,
+  test("writes the header alone of a script without beats", (): void => {
+    assert.equal(
+      renderScreenplay({ ...script(null), beats: [] }),
+      "LOGLINE: A cook loses a knife.\nTHEME: Loss\n",
     );
   });
 });
