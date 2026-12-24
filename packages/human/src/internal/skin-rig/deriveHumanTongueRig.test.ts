@@ -107,17 +107,18 @@ function place(
   return frames;
 }
 
-/** World place of the tongue's front end, carried by the tip helper, mm. */
+/** World place of the front end of a tongue scaled by `k`, carried by the tip helper, mm. */
 function tipAt(
   rig: IHumanTongueRig,
   tongue: IAutoMovieHumanTonguePose,
+  k: number = 1,
 ): AutoMovieVector3Tuple {
   const read = humanTonguePosePrepare({
     skeleton: { id: "tongue", bones: [], helpers: rig.helpers },
     tongueMotions: rig.motions,
   });
   const helper: IFrame = place(rig, JAW).get("tongueTip")!;
-  const { tip, tipTop } = rest();
+  const { tip, tipTop } = rest(k);
   // The helper rests unturned here, so the offset is already in its frame.
   const offset: AutoMovieVector3Tuple = [
     tip / 1000 - helper.position[0],
@@ -247,8 +248,8 @@ describe("deriveHumanTongueRig", (): void => {
     }
   });
 
-  test("hangs eight bilateral helpers on a base on the jaw, each after its parent, inside the tongue", (): void => {
-    assert.equal(rig.helpers.length, 9);
+  test.each([0.8, 1, 1.2])("hangs bilateral helpers on a base on the jaw, each after its parent, inside a tongue of size %s", (size: number): void => {
+    const rig: IHumanTongueRig = deriveHumanTongueRig(rest(size), 0, JAW);
     assert.deepEqual([rig.helpers[0]!.bone, rig.helpers[0]!.parent], ["tongueBase", "jaw"]);
     const seen: Set<AutoMovieSkinJoint> = new Set(["jaw"]);
     for (const helper of rig.helpers) {
@@ -266,7 +267,7 @@ describe("deriveHumanTongueRig", (): void => {
       assert.ok(Math.abs(l[0] - r[0]) < 1e-12 && Math.abs(l[1] - r[1]) < 1e-12);
       assert.ok(Math.abs(l[2] + r[2]) < 1e-12);
     }
-    const { tip, back, floor, dorsum } = rest();
+    const { tip, back, floor, dorsum } = rest(size);
     for (const [bone, frame] of frames) {
       if (bone === "jaw" || bone === "tongueBase") continue;
       const [x, y] = [frame.position[0] * 1000, frame.position[1] * 1000];
@@ -295,23 +296,27 @@ describe("deriveHumanTongueRig", (): void => {
     }
   });
 
-  test("moves the tip the way each tongue field names", (): void => {
-    const still = tipAt(rig, {});
+  test.each([0.8, 1, 1.2])("moves the tip of a tongue of size %s the way each field names, by a share of its length", (size: number): void => {
+    const rig: IHumanTongueRig = deriveHumanTongueRig(rest(size), 0, JAW);
+    const { tip, back } = rest(size);
+    const still = tipAt(rig, {}, size);
+    /** In lengths of the tongue. */
     const shift = (tongue: IAutoMovieHumanTonguePose): AutoMovieVector3Tuple => {
-      const p = tipAt(rig, tongue);
-      return [p[0] - still[0], p[1] - still[1], p[2] - still[2]];
+      const p = tipAt(rig, tongue, size);
+      const length: number = tip - back;
+      return [(p[0] - still[0]) / length, (p[1] - still[1]) / length, (p[2] - still[2]) / length];
     };
-    assert.ok(shift({ protrusion: 1 })[0] > 10, "protrusion 1 slides it forward");
+    assert.ok(shift({ protrusion: 1 })[0] > 0.2, "protrusion 1 slides it forward");
     assert.ok(shift({ protrusion: -1 })[0] < 0, "protrusion -1 draws it back");
-    assert.ok(shift({ height: 1 })[1] > 5, "height 1 raises it");
-    assert.ok(shift({ tipElevation: 1 })[1] > 3, "tipElevation 1 raises it");
-    assert.ok(shift({ tipElevation: -1 })[1] < -3, "tipElevation -1 lowers it");
-    assert.ok(shift({ curl: 1 })[1] > 3, "curl 1 raises it");
-    assert.ok(shift({ press: 1 })[1] > 3, "press 1 raises it");
+    assert.ok(shift({ height: 1 })[1] > 0.1, "height 1 raises it");
+    assert.ok(shift({ tipElevation: 1 })[1] > 0.06, "tipElevation 1 raises it");
+    assert.ok(shift({ tipElevation: -1 })[1] < -0.06, "tipElevation -1 lowers it");
+    assert.ok(shift({ curl: 1 })[1] > 0.06, "curl 1 raises it");
+    assert.ok(shift({ press: 1 })[1] > 0.06, "press 1 raises it");
     for (const field of ["lateral", "tipLateral"] as const) {
       const left = shift({ [field]: 1 });
       const right = shift({ [field]: -1 });
-      assert.ok(left[2] < -3, `${field} 1 turns it to the person's left`);
+      assert.ok(left[2] < -0.06, `${field} 1 turns it to the person's left`);
       assert.ok(Math.abs(left[2] + right[2]) < 1e-9, `${field} mirrors`);
       assert.ok(Math.abs(left[0] - right[0]) < 1e-9 && Math.abs(left[1] - right[1]) < 1e-9);
     }

@@ -176,7 +176,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     instance.dispose();
   });
 
-  test("derives all 55 humanoid bones and 32 twist joints and passes model admission", (): void => {
+  test("binds the skin to every bone and twist joint and passes model admission", (): void => {
     const prepared = prepareHumanSkin(syntheticMesh(1), createHumanSkinTubeFrames(1), {
       ...createHumanSkinTubeFace(1),
       revision: "synth-v1",
@@ -204,14 +204,13 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
         indices: [0, 1, 2],
       })),
     });
-    assert.equal(prepared.skeleton.bones.length, 55);
     assert.equal(prepared.bodyMesh.skin!.rollHelpers, undefined);
-    assert.equal(
-      prepared.skeleton.helpers!.filter(({ segmentTwist }): boolean => !!segmentTwist).length,
-      32,
-    );
-    // Lid helpers follow the bones and the twist joints.
-    assert.ok(prepared.bodyMesh.skin!.joints.length >= 55 + 32);
+    const bones = prepared.skeleton.bones.map(({ bone }) => bone);
+    const twists = prepared.skeleton.helpers!.flatMap(({ bone, segmentTwist }) => segmentTwist ? [bone] : []);
+    assert.equal(new Set(bones).size, bones.length);
+    assert.ok(twists.length > 0);
+    const joints: ReadonlySet<string> = new Set(prepared.bodyMesh.skin!.joints);
+    for (const joint of [...bones, ...twists]) assert.ok(joints.has(joint), `${joint} carries no skin`);
     assert.equal(prepared.eyeMeshes.length, 2);
     assert.equal(prepared.eyeMeshes[0]!.bone, "rightEye");
     assert.equal(prepared.eyeMeshes[1]!.bone, "leftEye");

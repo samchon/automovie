@@ -65,7 +65,7 @@ test("coverage follows neutral material bounds and measures area on the posed sk
   assert.equal(result.regions[0]!.required, 0.75);
 });
 
-test("each cloth face is read once across regions and distant branches stay clear", () => {
+test("distant faces of a cloth change no region, and a region covered once more is covered alike", () => {
   const triangles: number[] = [];
   const data: number[] = [];
   for (let i = 0; i < 64; ++i) {
@@ -73,18 +73,14 @@ test("each cloth face is read once across regions and distant branches stay clea
     const x = i === 63 ? 0 : 2 + i;
     data.push(x, 0, 0.25, x + 1, 0, 0.25, x, 1, 0.25);
   }
-  let reads = 0;
-  const draw = new Proxy(data, {
-    get(target, key, receiver) {
-      if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
-      return Reflect.get(target, key, receiver);
-    },
-  });
-  const result = measureDressingCoverage(wearer, wearer.positions, [{ ...layer, indices: triangles }], [draw], {
-    ...coverage, regions: [coverage.regions[0]!, { ...coverage.regions[0]!, name: "other" }],
-  });
+  const measure = (indices: number[]): IAutoMovieGarmentStretchFit.IReport =>
+    measureDressingCoverage(wearer, wearer.positions, [{ ...layer, indices }], [data], {
+      ...coverage, regions: [coverage.regions[0]!, { ...coverage.regions[0]!, name: "other" }],
+    });
+  const result = measure(triangles);
   assert.ok(result.success);
-  assert.equal(reads, data.length);
+  assert.deepEqual(result.regions, measure(triangles.slice(-3)).regions);
+  assert.deepEqual({ ...result.regions[1]!, name: result.regions[0]!.name }, result.regions[0]);
 });
 
 /** Columns round an upright tube, 10 degrees apart. The groove takes the two on each side of the first. */

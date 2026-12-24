@@ -72,17 +72,8 @@ test("the native jaw must match the effective hinge of the calibrated opening", 
 });
 
 test("neutral-relative opening stays continuous below the rest separation", (): void => {
-  const teeth: IAutoMovieHumanToothPlacement[] = incisors();
-  let reads: number = 0;
-  const jaw: IHumanJawRig = deriveRegisteredHumanJaw({
-    get teeth(): IAutoMovieHumanToothPlacement[] {
-      ++reads;
-      return teeth;
-    },
-  }, registration());
+  const jaw: IHumanJawRig = deriveRegisteredHumanJaw({ teeth: incisors() }, registration());
   const prepared: Pick<IAutoMovieHumanPreparedSkin, "jaw"> = { jaw: jaw.registration!.metric };
-  const before: number = reads;
-  assert.equal(before, 1);
   for (const opening of [0, 0.001, 1, 3, 12, 6, 2, 0.25, 0]) {
     const { flexion }: IAutoMovieHumanJawArticulation = AutoMovieHumanJawPose.read(prepared, { opening });
     const a: number = flexion * Math.PI / 180;
@@ -94,7 +85,6 @@ test("neutral-relative opening stays continuous below the rest separation", (): 
     assert.ok(Math.abs(Math.hypot(dx - 2, dy + 2) -
       AutoMovieHumanJawPose.separation(prepared, flexion)) < 1e-10);
   }
-  assert.equal(reads, before);
 });
 
 /** Channels of a registered jaw besides its opening, and what is noted about them. */

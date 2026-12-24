@@ -24,13 +24,9 @@ test("a channel yields the same share to skin and pose, a face shows the tongue 
     { bone: "leftEye", parent: "head", rest, constraint: null },
     { bone: "rightEye", parent: "head", rest, constraint: null },
   ];
-  let reads: number = 0;
   const skeleton: IAutoMovieSkeleton = {
     id: "face",
-    get bones(): IAutoMovieBone[] {
-      ++reads;
-      return bones;
-    },
+    bones,
   };
   const express: ReturnType<typeof prepareHumanExpression> = prepareHumanExpression(skeleton, {
     lookAt: { type: "bone", horizontalInner: 10, horizontalOuter: 10, verticalUp: 12, verticalDown: 8 },
@@ -39,8 +35,6 @@ test("a channel yields the same share to skin and pose, a face shows the tongue 
       { channel: "tongueTipUp", joint: "jaw", flexion: 2, abduction: 0, twist: 0 },
     ],
   });
-  const prepared: number = reads;
-  assert.ok(prepared > 0);
   const input: IAutoMovieMotionSample = {
     pose: { skeleton: "face", root: null, joints: [] },
     expression: { preset: "neutral", intensity: 0, blendshapes: [

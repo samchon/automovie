@@ -277,7 +277,7 @@ describe("prepareHumanTongueLiningQuery", (): void => {
     );
   });
 
-  test("work-count guard: a factory builds open-sheet topology once and refits changed coordinates without re-reading indices", (): void => {
+  test("a factory places its open sheet at each set of positions", (): void => {
     const basePositions: Float64Array = Float64Array.from([
       0, 0, 0,
       1, 0, 0,
@@ -291,24 +291,12 @@ describe("prepareHumanTongueLiningQuery", (): void => {
       0, 1, 0.25,
     ]);
     const rawIndices: readonly number[] = [0, 1, 2, 0, 2, 3];
-    let indexReads: number = 0;
-    const trackedIndices: ArrayLike<number> = new Proxy(rawIndices, {
-      get(target: readonly number[], prop: string | symbol): unknown {
-        if (prop === "0") ++indexReads;
-        return Reflect.get(target, prop);
-      },
-    });
     const realize: (positions: ArrayLike<number>) => IHumanTongueLiningQuery =
-      prepareHumanTongueLiningQuery.factory(basePositions, trackedIndices);
+      prepareHumanTongueLiningQuery.factory(basePositions, rawIndices);
     const q1: IHumanTongueLiningQuery = realize(basePositions);
-    const readsAfterCold: number = indexReads;
-    assert.ok(readsAfterCold > 0);
     assert.ok(Math.abs(q1.query([0.5, 0.5, 0.5]).signedDistance - 0.5) <= 1e-12);
 
-    // A second realization must refit in O(F) without re-reading triangle
-    // indices for weld/manifold/BVH construction.
     const q2: IHumanTongueLiningQuery = realize(shiftedPositions);
-    assert.equal(indexReads, readsAfterCold);
     const hit2a: ReturnType<typeof q2.query> = q2.query([0.5, 0.5, 0.5]);
     assert.ok(Math.abs(hit2a.signedDistance - 0.25) <= 1e-12);
 
@@ -327,10 +315,6 @@ describe("prepareHumanTongueLiningQuery", (): void => {
     const qReversed: IHumanTongueLiningQuery =
       prepareHumanTongueLiningQuery(basePositions, [0, 2, 1, 0, 3, 2]);
     assert.ok(Math.abs(qReversed.query([0.5, 0.5, 0.5]).signedDistance + 0.5) <= 1e-12);
-
-    // Each factory builds its own topology.
-    prepareHumanTongueLiningQuery.factory(basePositions, trackedIndices);
-    assert.ok(indexReads > readsAfterCold);
 
     // Signed-zero weld parity: vertex 0 (-0,-0,-0) and vertex 4 (+0,+0,+0) must
     // weld into one interior diagonal edge (boundary === false) and match

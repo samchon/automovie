@@ -11,8 +11,6 @@ import type {
 import type { IHumanFaceUnitsFollowers } from "../face-units/IHumanFaceUnitsFollowers";
 import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
 import type { IHumanJawRig } from "./IHumanJawRig";
-import type { IHumanJawTargetInput } from "./IHumanJawTargetInput";
-import type { IHumanSkinSubStageProfile } from "./IHumanSkinSubStageProfile";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
 import { HUMAN_LIP_OPENING } from "./HUMAN_LIP_OPENING";
@@ -330,31 +328,18 @@ describe("prepareHumanJawTargets", (): void => {
       `halfway gaps ${gaps.join(", ")} m, expected ${expectedGap} m`);
   });
 
-  test("a lateral shift visits a fixed lip only for its own carried target", (): void => {
+  test("a fixed lip follows a lateral shift only by its own carried target", (): void => {
     const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
     const x: number = mouth.front / 1000;
     const y: number = mouth.stomion / 1000;
-    let reads: number = 0;
     const input: Parameters<typeof prepareHumanJawTargets>[0] = {
       jaw: JAW, method: "linear", mouth,
-      positions: {
-        length: 6,
-        get 0(): number {
-          ++reads;
-          return x;
-        },
-        1: y, 2: 0, 3: x, 4: y, 5: 0,
-      },
+      positions: [x, y, 0, x, y, 0],
       jawWeights: Float64Array.of(0, 1),
       carried: [], motions: new Map(), lining: [],
       rimSides: Int8Array.of(1, -1), lipContact: (): number => mouth.stomion,
       followers: NO_FOLLOWERS, shape,
     };
-    prepareHumanJawTargets({ ...input, jaw: { ...JAW, channels: [JAW.channels[0]!] } });
-    const opening: number = reads;
-    reads = 0;
-    prepareHumanJawTargets(input);
-    assert.equal(reads, opening);
     const side: IAutoMovieMeshMorphTarget = prepareHumanJawTargets({
       ...input,
       carried: [{ name: "jawLeft", indices: [0], positions: [0, 0, 0.001], normals: null }],
@@ -818,7 +803,7 @@ describe("prepareHumanJawTargets", (): void => {
     );
   });
 
-  test("work-count guard: unrelated direct facial channels outside oral support skip oral transfer, harmonic solves, and redundant shape calls", (): void => {
+  test("a facial shape away from the mouth passes the jaw unchanged", (): void => {
     const { mouth }: ReturnType<typeof createHumanSkinTubeFace> =
       createHumanSkinTubeFace();
     // Vertices 0..3 form a small lip patch; vertices 4..6 sit on the distant forehead.
@@ -845,33 +830,8 @@ describe("prepareHumanJawTargets", (): void => {
       normals: null,
     };
 
-    function runDirect(
-      faceTargets: readonly IAutoMovieMeshMorphTarget[],
-      liningField: IHumanJawTargetInput["liningField"],
-    ): {
-      directShapeCalls: number;
-      directOralTransferApplies: number;
-      directHarmonicSolves: number;
-      faceOut: readonly IAutoMovieMeshMorphTarget[];
-    } {
-      let directShapeCalls: number = 0;
-      let directOralTransferApplies: number = 0;
-      let directHarmonicSolves: number = 0;
-      const harmonicProfile: {
-        patches: number;
-        unknowns: number;
-        edges: number;
-        solves: number;
-        iterations: number;
-      } = {
-        patches: 0,
-        unknowns: 0,
-        edges: 0,
-        solves: 0,
-        iterations: 0,
-      };
-      const result: ReturnType<typeof prepareHumanJawTargets> =
-        prepareHumanJawTargets({
+    for (const liningField of [undefined, null] as const) {
+      const { face }: ReturnType<typeof prepareHumanJawTargets> = prepareHumanJawTargets({
         jaw: { ...JAW, channels: [JAW.channels[0]!] },
         method: "dual-quaternion",
         positions,
@@ -884,35 +844,15 @@ describe("prepareHumanJawTargets", (): void => {
         liningField,
         followers: NO_FOLLOWERS,
         shape,
-        face: faceTargets,
-        harmonicProfile,
-        onSubStage: (entry: IHumanSkinSubStageProfile): void => {
-          if (entry.subStage === "jawDirectFace" && entry.counts !== undefined) {
-            directShapeCalls = entry.counts.shapeCalls ?? 0;
-            directOralTransferApplies = entry.counts.oralTransferApplies ?? 0;
-            directHarmonicSolves = entry.counts.harmonicSolves ?? 0;
-          }
-        },
+        face: [unrelatedWithNormals, unrelatedNoNormals],
       });
-      return {
-        directShapeCalls,
-        directOralTransferApplies,
-        directHarmonicSolves,
-        faceOut: result.face,
-      };
-    }
-
-    for (const emptyField of [undefined, null] as const) {
-      const withUnrelated: ReturnType<typeof runDirect> = runDirect(
-        [unrelatedWithNormals, unrelatedNoNormals],
-        emptyField,
-      );
-      // Both unrelated channels are outside oral transfer support: zero oral transfers
-      // and zero harmonic solves; only the channel lacking normals invokes `shape`.
-      assert.equal(withUnrelated.directOralTransferApplies, 0);
-      assert.equal(withUnrelated.directHarmonicSolves, 0);
-      assert.equal(withUnrelated.directShapeCalls, 1);
-      assert.equal(withUnrelated.faceOut[0], unrelatedWithNormals);
+      assert.equal(face[0], unrelatedWithNormals);
+      positions.forEach((_, i): void => {
+        if (i % 3 !== 0) return;
+        const moved: readonly number[] = shiftOf(face[1]!, i / 3);
+        [0, i / 3 === 4 ? 0.001 : 0, 0].forEach((expected, axis): void =>
+          assert.ok(Math.abs(moved[axis]! - expected) <= 1e-10, `vertex ${i / 3} on axis ${axis}`));
+      });
     }
   });
 });

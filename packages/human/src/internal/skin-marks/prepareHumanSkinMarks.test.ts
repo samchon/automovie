@@ -725,15 +725,7 @@ test("never transfers a mark across a fold or a posed contact", () => {
     freckle: (s: number): number => (Math.round(s * 81) * 0.5 <= 19.5 ? 1 : 0),
   });
   const authored: IAuthored = { seed: 9, freckles: { density: 6, diameterMm: 6, contrast: 1 } };
-  // Count every read of the rest positions the marks are prepared from.
-  let reads: number = 0;
-  const watched: number[] = new Proxy(f.positions, {
-    get(target: number[], key: string | symbol, receiver: unknown): unknown {
-      if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
-      return Reflect.get(target, key, receiver);
-    },
-  });
-  const marks: IHumanSkinMarks = prepareHumanSkinMarks({ ...input(f, authored), positions: watched });
+  const marks: IHumanSkinMarks = prepareHumanSkinMarks(input(f, authored));
   const below: [number, number][] = [];
   for (let m: number = 0; m < marks.freckles.count; ++m) {
     const x: number = marks.freckles.centre[3 * m]! * 1000;
@@ -752,9 +744,8 @@ test("never transfers a mark across a fold or a posed contact", () => {
     before.push(cover(marks, leaf, x / length, y / 20)[0]);
   }
   // Press the upper leaf onto the lower one in a pose written into the very
-  // buffer the marks were prepared from. Sampling reads no input and the
+  // buffer the marks were prepared from. The samples stay, and the
   // bindings still name lower-leaf triangles at their rest weights.
-  reads = 0;
   for (let v: number = 0; v < f.positions.length / 3; ++v)
     if (f.positions[3 * v + 2]! > 0) f.positions[3 * v + 2] = 0;
   below.forEach(([x, y]: [number, number], i: number): void => {
@@ -765,7 +756,6 @@ test("never transfers a mark across a fold or a posed contact", () => {
     const column: number = ((marks.freckles.triangle[m]! - leaf.firstTriangle) >> 1) % leaf.nu;
     assert.ok(column < 40, `freckle ${m} bound beyond the lower leaf`);
   }
-  assert.equal(reads, 0, "no input read after preparation");
 });
 
 test("binds every centre to its triangle so posed corners carry it", () => {

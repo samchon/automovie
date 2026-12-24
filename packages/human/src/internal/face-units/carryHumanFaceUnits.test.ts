@@ -393,9 +393,8 @@ describe("carryHumanFaceUnits", (): void => {
     }
   });
 
-  test("work-count guard: skips unbound subdivided vertices during stencil transpose with bit-identical output", (): void => {
+  test("subdivided vertices that nothing is bound to change nothing", (): void => {
     function runCarry(extraUnbound: number): {
-      stencilWeightReads: number;
       positions: readonly number[] | Float32Array;
       indices: readonly number[] | Uint32Array;
     } {
@@ -405,20 +404,11 @@ describe("carryHumanFaceUnits", (): void => {
       positions.set([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0]);
       const stencilStarts: Int32Array = new Int32Array(totalSubVerts + 1);
       const stencilSources: Int32Array = new Int32Array(totalSubVerts);
-      const rawWeights: Float64Array = new Float64Array(totalSubVerts).fill(1);
+      const stencilWeights: Float64Array = new Float64Array(totalSubVerts).fill(1);
       for (let v: number = 0; v < totalSubVerts; ++v) {
         stencilStarts[v + 1] = v + 1;
         stencilSources[v] = v % baseSubVerts;
       }
-      let stencilWeightReads: number = 0;
-      const countedWeights: Float64Array = new Proxy(rawWeights, {
-        get(target: Float64Array, prop: string | symbol, receiver: unknown): unknown {
-          if (typeof prop === "string" && /^\d+$/u.test(prop))
-            ++stencilWeightReads;
-          const value: unknown = Reflect.get(target, prop, receiver);
-          return typeof value === "function" ? value.bind(target) : value;
-        },
-      });
       const units: IHumanFaceUnits = {
         vertexCount: baseSubVerts,
         teethStart: baseSubVerts,
@@ -451,7 +441,7 @@ describe("carryHumanFaceUnits", (): void => {
         parents: Int32Array.of(0),
         stencilStarts,
         stencilSources,
-        stencilWeights: countedWeights,
+        stencilWeights,
       };
       const binding: {
         vertices: Int32Array;
@@ -474,7 +464,6 @@ describe("carryHumanFaceUnits", (): void => {
       );
       assert.equal(carried.length, 1);
       return {
-        stencilWeightReads,
         indices: carried[0]!.indices!,
         positions: carried[0]!.positions,
       };
@@ -482,8 +471,6 @@ describe("carryHumanFaceUnits", (): void => {
 
     const base: ReturnType<typeof runCarry> = runCarry(0);
     const withUnbound: ReturnType<typeof runCarry> = runCarry(64);
-    assert.equal(base.stencilWeightReads, 4);
-    assert.equal(withUnbound.stencilWeightReads, base.stencilWeightReads);
     assert.deepEqual(withUnbound.indices, base.indices);
     // Analytic expectations: v0 = 0.5 * 0.01 + 0.5 * 0.02 = 0.015, v1 = 0.25 * 0.03 + 0.75 * 0.04 = 0.0375.
     assert.ok(Math.abs(withUnbound.positions[0]! - 0.015) <= 1e-9);

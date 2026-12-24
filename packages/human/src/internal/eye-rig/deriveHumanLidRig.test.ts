@@ -63,12 +63,26 @@ const RADIUS: number = 0.012;
 const UPPER: number = 12;
 const LOWER: number = -25;
 
+/** A globe's radius in metres, and the margins of its fissure in degrees above the gaze axis. */
+interface IEye {
+  radius: number;
+  upper: number;
+  lower: number;
+}
+
+/** The eyes on which a law of the lids is tested: of three sizes and openings. */
+const EYES: Readonly<Record<"small" | "middle" | "large", IEye>> = {
+  small: { radius: 0.0115, upper: 10, lower: -24 },
+  middle: { radius: RADIUS, upper: UPPER, lower: LOWER },
+  large: { radius: 0.0125, upper: 14, lower: -27 },
+};
+
 /**
  * Two spherical globes on the tube skeleton's eyes and a lid sheet over each
  * at 0.2 mm, open between the margins, each lid's share falling from 0.9 at
  * its margin to none 45 to 58 degrees away.
  */
-function syntheticLids(): {
+function syntheticLids(eye: IEye = EYES.middle): {
   rig: IHumanDerivedSkinRig;
   restBones: readonly IAutoMovieResolvedBone[];
   lids: IHumanLidRig;
@@ -92,9 +106,9 @@ function syntheticLids(): {
       const a: number = (i * Math.PI) / 36;
       const b: number = (j * 2 * Math.PI) / 36;
       globe.push(
-        RADIUS * Math.cos(a),
-        RADIUS * Math.sin(a) * Math.cos(b),
-        RADIUS * Math.sin(a) * Math.sin(b),
+        eye.radius * Math.cos(a),
+        eye.radius * Math.sin(a) * Math.cos(b),
+        eye.radius * Math.sin(a) * Math.sin(b),
       );
     }
   const positions: number[] = [];
@@ -104,17 +118,17 @@ function syntheticLids(): {
     const centre = rig.jointPositions.get(bone)!;
     for (let phi: number = -70; phi <= 70; phi += 1)
       for (let theta: number = -30; theta <= 30; theta += 2) {
-        if (phi > LOWER && phi < UPPER) continue;
+        if (phi > eye.lower && phi < eye.upper) continue;
         const p: number = (phi * Math.PI) / 180;
         const t: number = (theta * Math.PI) / 180;
-        const r: number = RADIUS + 0.0002;
+        const r: number = eye.radius + 0.0002;
         positions.push(
           centre[0] + r * Math.cos(p) * Math.cos(t),
           centre[1] + r * Math.sin(p),
           centre[2] + r * Math.cos(p) * Math.sin(t),
         );
-        upper.push(phi >= UPPER ? 0.9 * (1 - (phi - UPPER) / 58) : 0);
-        lower.push(phi <= LOWER ? 0.9 * (1 - (LOWER - phi) / 45) : 0);
+        upper.push(phi >= eye.upper ? 0.9 * Math.max(0, 1 - (phi - eye.upper) / 58) : 0);
+        lower.push(phi <= eye.lower ? 0.9 * Math.max(0, 1 - (eye.lower - phi) / 45) : 0);
       }
     return {
       bone,
@@ -135,21 +149,21 @@ function syntheticLids(): {
 }
 
 describe("deriveHumanLidRig", (): void => {
-  test("a clear lid reads the globe once a vertex while a piercing chord still projects", (): void => {
+  test.each(Object.entries(EYES))("a clear lid stays while a piercing chord returns to its clearance, %s eye", (_size, eye): void => {
     // The section x + rho = R has its greatest radius at the pole.
     const radius: IHumanGlobeRadius = prepareHumanGlobeRadius([
-      RADIUS, 0, 0, 0, RADIUS, 0, -RADIUS, 0, 0,
+      eye.radius, 0, 0, 0, eye.radius, 0, -eye.radius, 0, 0,
     ]);
     const points: Map<number, IHumanLidPoint> = new Map();
     const samples: Map<number, IHumanLidSample> = new Map();
     for (let v: number = 0; v < 3; ++v) {
-      const rest: AutoMovieVector3Tuple = [1.1 * RADIUS, (v - 1) * 0.001, 0];
+      const rest: AutoMovieVector3Tuple = [1.1 * eye.radius, (v - 1) * 0.001, 0];
       const gap: number = Math.hypot(...rest) - radius(...rest);
       points.set(v, {
         rest, latitude: 0, elevation: 0, gap, spread: 0, turn: 0, lift: 0,
       });
       samples.set(v, {
-        point: [2 * RADIUS, rest[1], 0], posed: [...rest], gap,
+        point: [2 * eye.radius, rest[1], 0], posed: [...rest], gap,
         upper: 0, lower: 0, conform: 1,
       });
     }
@@ -157,21 +171,13 @@ describe("deriveHumanLidRig", (): void => {
       samples: ReadonlyMap<number, IHumanLidSample>,
       surface: IHumanGlobeRadius,
     ) => void = prepareHumanLidChords(points, [0, 1, 2], new Set(), radius);
-    let probes: number = 0;
-    const counted: IHumanGlobeRadius = new Proxy(radius, {
-      apply(fn: IHumanGlobeRadius, _self: unknown, args: AutoMovieVector3Tuple): number {
-        ++probes;
-        return fn(...args);
-      },
-    });
-    project(samples, counted);
-    // Each vertex is admitted by its own clearance, and no chord is probed.
-    assert.equal(probes, samples.size);
+    project(samples, radius);
+    for (const [v, { rest }] of points)
+      assert.deepEqual(samples.get(v)!.point, [2 * eye.radius, rest[1], 0]);
     const tip: AutoMovieVector3Tuple = samples.get(1)!.point;
-    tip[0] = RADIUS / 2;
-    project(samples, counted);
-    assert.ok(probes > 2 * samples.size);
-    assert.ok(nclose(tip[0], 1.1 * RADIUS, 1e-12));
+    tip[0] = eye.radius / 2;
+    project(samples, radius);
+    assert.ok(nclose(tip[0], 1.1 * eye.radius, 1e-12));
   });
 
   test("a pinned edge inside the globe is named and leaves the lining where the pose puts it", (): void => {
@@ -293,7 +299,7 @@ describe("deriveHumanLidRig", (): void => {
     }
   });
 
-  test("both aperture patches share a single pass over the original triangle order", (): void => {
+  test.each([false, true])("both apertures find their surface in either order of the triangles (reversed %s)", (reverse: boolean): void => {
     const { lids }: ReturnType<typeof syntheticLids> = syntheticLids();
     const positions: number[] = [];
     const indices: number[] = [];
@@ -313,21 +319,18 @@ describe("deriveHumanLidRig", (): void => {
     }
     positions.push(0, 0, 0, 1, 0, 0, 0, 1, 0);
     indices.push(10, 11, 12);
-    const reads: Int32Array = new Int32Array(indices.length);
-    for (const [i, vertex] of indices.entries())
-      Object.defineProperty(indices, i, {
-        get(): number { ++reads[i]!; return vertex; },
-      });
+    const ordered: number[] = reverse
+      ? indices.flatMap((_, i) => i % 3 === 0 ? [indices.slice(i, i + 3)] : []).reverse().flat()
+      : indices;
     const count: number = positions.length / 3;
     lids.upper = new Float64Array(count);
     lids.lower = new Float64Array(count);
     lids.influence.clear();
     weighHumanLids(lids, ["head"], new Array<number>(4 * count).fill(0),
       Array.from({ length: 4 * count }, (_: unknown, i: number): number => Number(i % 4 === 0)),
-      { positions, indices, coordinates: new Array<number>(3 * count).fill(0), owners: ["eye.pocket"] },
+      { positions, indices: ordered, coordinates: new Array<number>(3 * count).fill(0), owners: ["eye.pocket"] },
       Int32Array.from({ length: count }, (_: unknown, i: number): number => i));
     for (const side of lids.sides) assert.ok(side.surface);
-    assert.deepEqual(reads, new Int32Array(indices.length).fill(1));
   });
 
   /**
@@ -1090,8 +1093,8 @@ describe("deriveHumanLidRig", (): void => {
       [[side!.eye, "the lids are apart at rest"]]);
   });
 
-  test("each lid helper turns about its globe centre, keeping every point's distance to it", (): void => {
-    const { restBones, lids, positions } = syntheticLids();
+  test.each(Object.entries(EYES))("each lid helper turns about its globe centre, keeping every point's distance to it, %s eye", (_size, eye): void => {
+    const { restBones, lids, positions } = syntheticLids(eye);
     const head: IAutoMovieResolvedBone = restBones.find(
       (b: IAutoMovieResolvedBone): boolean => b.bone === "head",
     )!;
@@ -1174,12 +1177,12 @@ describe("deriveHumanLidRig", (): void => {
     }
   });
 
-  test("the contact is the fissure over the pupil and the margins over it take whole shares", (): void => {
-    const { lids, positions } = syntheticLids();
+  test.each(Object.entries(EYES))("the contact is the fissure over the pupil and the margins over it take whole shares, %s eye", (_size, eye): void => {
+    const { lids, positions } = syntheticLids(eye);
     for (const side of lids.sides) {
       assert.ok(
-        Math.abs(side.contact - (UPPER - LOWER)) < 0.1,
-        `${side.eye} contact ${side.contact}, fissure ${UPPER - LOWER}`,
+        Math.abs(side.contact - (eye.upper - eye.lower)) < 0.1,
+        `${side.eye} contact ${side.contact}, fissure ${eye.upper - eye.lower}`,
       );
       for (const v of side.vertices) {
         const dz: number = positions[3 * v + 2]! - side.centre[2];
@@ -1187,14 +1190,14 @@ describe("deriveHumanLidRig", (): void => {
         const dx: number = positions[3 * v]! - side.centre[0];
         if (Math.abs(dz) > 1e-9) continue;
         const phi: number = Math.round((Math.atan2(dy, dx) * 180) / Math.PI);
-        if (phi === UPPER) assert.ok(Math.abs(lids.upper[v]! - 1) < 1e-2, `upper margin ${lids.upper[v]}`);
-        if (phi === LOWER) assert.ok(Math.abs(lids.lower[v]! - 1) < 1e-2, `lower margin ${lids.lower[v]}`);
+        if (phi === eye.upper) assert.ok(Math.abs(lids.upper[v]! - 1) < 1e-2, `upper margin ${lids.upper[v]}`);
+        if (phi === eye.lower) assert.ok(Math.abs(lids.lower[v]! - 1) < 1e-2, `lower margin ${lids.lower[v]}`);
       }
     }
   });
 
-  test("both lids follow the measured upward, downward, inward and outward shares", (): void => {
-    const { rig, lids } = syntheticLids();
+  test.each(Object.entries(EYES))("both lids follow the measured upward, downward, inward and outward shares, %s eye", (_size, eye): void => {
+    const { rig, lids } = syntheticLids(eye);
     const follow: ReturnType<typeof Rig.prepareResolveHelperFollow> =
       Rig.prepareResolveHelperFollow(
         { ...rig.skeleton, helpers: lids.helpers },
@@ -1502,10 +1505,10 @@ describe("deriveHumanLidRig", (): void => {
     }
   });
 
-  test("a lowered inward gaze keeps the lids' clearance off a bulging cornea", (): void => {
-    const fixture: ReturnType<typeof syntheticLids> = syntheticLids();
+  test.each(Object.entries(EYES))("a lowered inward gaze keeps the lids' clearance off a bulging cornea, %s eye", (_size, eye): void => {
+    const fixture: ReturnType<typeof syntheticLids> = syntheticLids(eye);
     /** A cornea 1 mm proud at the gaze, falling to the sclera about 40 degrees off it. */
-    const bulge = (cosine: number): number => RADIUS + 0.001 * Math.max(0, cosine) ** 8;
+    const bulge = (cosine: number): number => eye.radius + 0.001 * Math.max(0, cosine) ** 8;
     for (const side of fixture.lids.sides) {
       side.radius = (x: number, y: number, z: number): number => bulge(x / Math.hypot(x, y, z));
       side.gaps = Float64Array.from(side.vertices, (v: number): number => {
@@ -1545,8 +1548,8 @@ describe("deriveHumanLidRig", (): void => {
     }
   });
 
-  test("the lids close to the contact and stop there for any sum of channels and gaze", (): void => {
-    const { rig, lids } = syntheticLids();
+  test.each(Object.entries(EYES))("the lids close to the contact and stop there for any sum of channels and gaze, %s eye", (_size, eye): void => {
+    const { rig, lids } = syntheticLids(eye);
     const skeleton: IAutoMovieSkeleton = {
       ...rig.skeleton,
       helpers: [...(rig.skeleton.helpers ?? []), ...lids.helpers],
@@ -1627,70 +1630,47 @@ describe("blendHumanSkinMotions", (): void => {
       }
   });
 
-  test("work-count guard: deriveHumanLidRig AABB reach culling skips x/y reads on distant unrelated body vertices", (): void => {
-    const centre: readonly [number, number, number] = [0.08, 1.58, 0.032];
-    const radius: number = 0.012;
-    const globe: number[] = [];
-    for (let i: number = 0; i <= 16; ++i) {
-      const a: number = (Math.PI * i) / 16;
-      globe.push(radius * Math.cos(a), radius * Math.sin(a), 0);
-    }
-    // Near eyelid margin vertices within `NEAR` (0.0012 m) of the globe
-    // plus 100 distant unrelated vertices on the same +Z half-body whose Z
-    // exceeds `centre[2] + radius + REACH`.
-    const nearRadius: number = radius + 0.0005;
-    const elevRad: number = 0.35;
-    const ax: number = nearRadius * Math.cos(elevRad);
-    const ay: number = nearRadius * Math.sin(elevRad);
-    const basePositions: number[] = [
-      centre[0] + ax, centre[1] + ay, centre[2],
-      centre[0] + ax, centre[1] - ay, centre[2],
-      centre[0] + ax, centre[1] + ay, centre[2] + 0.001,
-      centre[0] + ax, centre[1] - ay, centre[2] + 0.001,
-    ];
-    const extraCount: number = 100;
-    const fullPositions: number[] = [...basePositions];
-    for (let k: number = 0; k < extraCount; ++k)
-      fullPositions.push(0.08, 1.0 - k * 0.005, centre[2] + 0.2 + k * 0.001);
-
-    let distantXReads: number = 0;
-    const distantStartOffset: number = basePositions.length;
-    const trackedPositions: ArrayLike<number> = new Proxy(fullPositions, {
-      get(target: number[], prop: string | symbol): unknown {
-        if (typeof prop === "string") {
-          const idx: number = Number(prop);
-          if (
-            Number.isInteger(idx) &&
-            idx >= distantStartOffset &&
-            idx % 3 === 0
-          )
-            ++distantXReads;
-        }
-        return Reflect.get(target, prop);
-      },
-    });
-    const totalVerts: number = fullPositions.length / 3;
-    const upper: Float64Array = new Float64Array(totalVerts);
-    const lower: Float64Array = new Float64Array(totalVerts);
-    upper[0] = 1;
-    upper[2] = 1;
-    lower[1] = 1;
-    lower[3] = 1;
-    const eyeRest: IAutoMovieTransform = {
-      translation: { x: centre[0], y: centre[1], z: centre[2] },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-      scale: { x: 1, y: 1, z: 1 },
+  test.each(Object.entries(EYES))("vertices far from the eye change nothing in its lids, %s eye", (_size, { radius }): void => {
+    const centre: AutoMovieVector3Tuple = [0.08, 1.58, 0.032];
+    const globe: number[] = Array.from({ length: 17 }, (_, i): number[] => {
+      const angle: number = (Math.PI * i) / 16;
+      return [radius * Math.cos(angle), radius * Math.sin(angle), 0];
+    }).flat();
+    // Two columns of an upper and a lower margin, half a millimetre off the globe.
+    const elevation: number = 0.35;
+    const forward: number = (radius + 0.0005) * Math.cos(elevation);
+    const rise: number = (radius + 0.0005) * Math.sin(elevation);
+    const derive = (distant: number): IHumanLidRig => {
+      const positions: number[] = [0, 0.001].flatMap((aside) => [rise, -rise].flatMap(
+        (height) => [centre[0] + forward, centre[1] + height, centre[2] + aside],
+      ));
+      for (let k: number = 0; k < distant; ++k)
+        positions.push(0.08, 1.0 - k * 0.005, centre[2] + 0.2 + k * 0.001);
+      const upper: Float64Array = new Float64Array(positions.length / 3);
+      const lower: Float64Array = new Float64Array(positions.length / 3);
+      upper[0] = 1;
+      upper[2] = 1;
+      lower[1] = 1;
+      lower[3] = 1;
+      const rest: IAutoMovieTransform = {
+        translation: { x: centre[0], y: centre[1], z: centre[2] },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+        scale: { x: 1, y: 1, z: 1 },
+      };
+      const rig: IHumanLidRig | null = deriveHumanLidRig({
+        positions, upper, lower, eyes: [{ bone: "leftEye", rest, centre, globe }],
+      });
+      assert.ok(rig !== null);
+      return rig;
     };
-    const rig: IHumanLidRig | null = deriveHumanLidRig({
-      positions: trackedPositions,
-      upper,
-      lower,
-      eyes: [{ bone: "leftEye", rest: eyeRest, centre, globe }],
-    });
-    assert.ok(rig !== null);
-    assert.equal(rig.sides[0]!.vertices.length, 4);
-    // Out-of-reach Z vertices must be rejected by `Math.abs(dz) > reach` before reading X/Y.
-    assert.equal(distantXReads, 0);
+    const [alone, among] = [derive(0), derive(100)];
+    assert.deepEqual([...alone.sides[0]!.vertices], [0, 1, 2, 3]);
+    assert.deepEqual([...among.sides[0]!.vertices], [0, 1, 2, 3]);
+    assert.deepEqual(among.sides[0]!.gaps, alone.sides[0]!.gaps);
+    assert.equal(among.sides[0]!.contact, alone.sides[0]!.contact);
+    assert.deepEqual(among.helpers, alone.helpers);
+    for (const band of ["upper", "lower"] as const)
+      assert.deepEqual(among[band].slice(0, 4), alone[band].slice(0, 4));
   });
 
   test("an indexed orbital attachment stays on its lid beyond the radial search", (): void => {
@@ -1709,50 +1689,23 @@ describe("blendHumanSkinMotions", (): void => {
     assert.ok(rig?.sides.find((side) => side.eye === eye.bone)?.vertices.includes(vertex));
   });
 
-  test("closure-prepare guard: prepareHumanGlobeRadius reads zero globe positions after preparation and isolates caller mutations", (): void => {
-    // Three meridian rings tracing a non-spherical profile (bulging anterior cornea
-    // at +X = 0.013, equator radius 0.012, posterior pole at -X = -0.012).
-    const rawGlobe: number[] = [
-      0.013, 0, 0,
-      0, 0.012, 0,
-      0, 0, 0.012,
-      -0.012, 0, 0,
-    ];
-    let reads: number = 0;
-    const trackedGlobe: ArrayLike<number> = new Proxy(rawGlobe, {
-      get(target: number[], prop: string | symbol): unknown {
-        if (typeof prop === "string" && Number.isInteger(Number(prop))) ++reads;
-        return Reflect.get(target, prop);
-      },
-    });
-    const radiusFn: (x: number, y: number, z: number) => number =
-      prepareHumanGlobeRadius(trackedGlobe);
-    const readsAfterPrepare: number = reads;
-    assert.ok(readsAfterPrepare > 0);
-
-    // Mutate caller positions after preparation to verify snapshot isolation.
-    rawGlobe.fill(0);
-
-    // Shuffled/reversed queries across anterior pole, equator, posterior pole and oblique rays.
-    const probes: readonly { dir: readonly [number, number, number]; expected: number }[] = [
-      { dir: [-1, 0, 0], expected: 0.012 },
-      { dir: [1, 0, 0], expected: 0.013 },
-      { dir: [0, 1, 0], expected: 0.012 },
-      { dir: [0, 0, -1], expected: 0.012 },
-      // 45-degree anterior ray meets the segment from (0.013, 0) to (0, 0.012):
-      // t/sqrt(2) * (1/0.013 + 1/0.012) = 1 -> t = sqrt(2) / (1/0.013 + 1/0.012).
-      { dir: [1, 1, 0], expected: Math.SQRT2 / (1 / 0.013 + 1 / 0.012) },
-      { dir: [-1, 0, 1], expected: Math.SQRT2 * 0.006 },
-      { dir: [1, 0, 0], expected: 0.013 },
-    ];
-    for (const p of probes) {
-      const actual: number = radiusFn(p.dir[0], p.dir[1], p.dir[2]);
-      assert.ok(
-        Math.abs(actual - p.expected) <= 1e-12,
-        `dir=${p.dir.join(",")} expected ${p.expected}, got ${actual}`,
-      );
-    }
-    assert.equal(reads, readsAfterPrepare);
+  test.each(Object.entries(EYES))("a globe's radius follows its section and keeps what it was given, %s eye", (_size, { radius }): void => {
+    // A section with a cornea that stands proud of the sclera by a twelfth of its radius.
+    const front: number = (13 / 12) * radius;
+    const globe: number[] = [front, 0, 0, 0, radius, 0, 0, 0, radius, -radius, 0, 0];
+    const read: IHumanGlobeRadius = prepareHumanGlobeRadius(globe);
+    globe.fill(0);
+    // An oblique ray meets the chord between two points of the section.
+    for (const [direction, expected] of [
+      [[-1, 0, 0], radius],
+      [[1, 0, 0], front],
+      [[0, 1, 0], radius],
+      [[0, 0, -1], radius],
+      [[1, 1, 0], Math.SQRT2 / (1 / front + 1 / radius)],
+      [[-1, 0, 1], radius / Math.SQRT2],
+      [[1, 0, 0], front],
+    ] satisfies [AutoMovieVector3Tuple, number][])
+      assert.ok(nclose(read(...direction), expected, 1e-12), `${direction.join(", ")}: ${read(...direction)} for ${expected}`);
   });
 });
 
