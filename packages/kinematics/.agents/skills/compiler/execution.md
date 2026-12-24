@@ -2,17 +2,7 @@
 
 Count entry state, contacts, cuts, subscribed events and mandatory checks among the demands on a movement. A trimmed movement can still supply a successor's entry.
 
-## Prepare by input
-
-| Inputs available | Work to finish once |
-| --- | --- |
-| Definition | Compile dependencies and binding stages |
-| Rig and geometry | Bind joint axes, reach limits and collision shapes |
-| Entry, target and constraints | Solve decisive poses, fit the path and derive duration bounds |
-| Duration bounds and timing relationships | Solve the shared clock and time each path |
-| Timed tracks and a declared simulation interval | Integrate coupled bodies through physics. Publish the resulting exit state for the next occurrence. |
-| Active interval | Select tracks and prepare invariant terms |
-| Sample time | Evaluate requested channels and their dependencies from prepared tracks |
+Finish each work once, as soon as its inputs are known, under [stage](../../../../../.agents/skills/optimization/work.md#stage). After a simulation, publish its exit state for the next occurrence.
 
 ## Order reads and writes
 

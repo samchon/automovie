@@ -4,8 +4,6 @@ Place keys at changes of support, direction or constraint, including impact and 
 
 ## Prepare the curve
 
-Derive coefficients from the keys and declared interpolation, independent of process settings.
-
 For rest-to-rest minimum-jerk travel of signed displacement $\Delta x$ over duration $T>0$, check the speed limit at the midpoint, where the peak speed $15|\Delta x|/(8T)$ occurs.
 
 Use Hermite tangents for prescribed velocities. Separate incoming and outgoing rates at impact.
