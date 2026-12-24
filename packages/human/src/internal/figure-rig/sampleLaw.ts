@@ -1,11 +1,4 @@
-/** One value of a law. */
-export interface ILawSample {
-  /** Where the law was read. */
-  readonly at: number;
-
-  /** What it gives there. */
-  readonly value: number;
-}
+import type { ILawSample } from "./ILawSample";
 
 /**
  * Read a law at so many places that the straight line between two of them misses it by no

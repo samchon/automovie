@@ -90,9 +90,8 @@ export function locateHumanFaceLandmarks(
   const radius: number = depth <= 0 ? FLAT : Math.min(FLAT, (depth * depth + side * side) / (2 * depth));
   const axis: number = before - radius;
 
-  function unwrap(across: number, up: number, x: number | null = front(across, up)): [number, number] {
-    return [unwrapHumanFacePoint({ axis, radius }, x ?? before!, across / 1000), up];
-  }
+  const unwrap = (across: number, up: number, x: number | null = front(across, up)): [number, number] =>
+    [unwrapHumanFacePoint({ axis, radius }, x ?? before, across / 1000), up];
   const centre: number = (menton[1] + vertex) / 2;
   const inner: number = unwrap(fissure.inner[0], eyeY, fissure.foremost)[0];
   const eyeOuter: [number, number] = [unwrap(fissure.outer[0], eyeY, fissure.corner)[0], eyeY];
