@@ -18,8 +18,8 @@ const HANDS = [
 /**
  * The men: a padded shell over the head, a grille of level bars bent round the
  * face between two side bars and a middle one, a flap hinged at each side of the
- * shell that hangs over the shoulder, and the throat flap hinged at the lowest
- * bar.
+ * shell that hangs over the shoulder, and the throat flap that hangs under the
+ * lowest bar and swings about its own rear edge.
  */
 export function declareKendoMen(
   params: AutoMovieArchetypeKendoArmour.IParams,
@@ -196,8 +196,9 @@ export function declareKendoMen(
         kind: "hinge",
         at: {
           part: "throatFlap",
-          align: { y: "max", z: "max" },
-          offset: { y: bar, z: scaled(-1, bar) },
+          // The flap's rear upper edge, so that no corner of the thick pad rises
+          // into the bars, which run back over it on either side.
+          align: { y: "max", z: "min" },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
         carries: ["throatFlap"],
