@@ -60,7 +60,6 @@ export function createStapler(
           radii: { x: halfWidth, y: halfWidth },
           from: 180,
           to: 360,
-          segments: 16,
         },
         { x: halfWidth, y: halfLength },
         { x: scaled(-1, halfWidth), y: halfLength },

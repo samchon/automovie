@@ -62,7 +62,6 @@ export function createHeadband(
               },
               from: -20,
               to: 200,
-              segments: 44,
             },
           ],
         },

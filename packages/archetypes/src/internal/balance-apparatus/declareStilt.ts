@@ -76,8 +76,8 @@ export function declareStilt(
         shape: {
           type: "extrusion", depth: quantity<Dimension>("strapWidth"),
           outer: [
-            { center: { x: 0, y: 0 }, radii: { x: half, y: sum(rise, band) }, from: 0, to: 180, segments: 12 },
-            { center: { x: 0, y: 0 }, radii: { x: difference(half, band), y: rise }, from: 180, to: 0, segments: 12 },
+            { center: { x: 0, y: 0 }, radii: { x: half, y: sum(rise, band) }, from: 0, to: 180 },
+            { center: { x: 0, y: 0 }, radii: { x: difference(half, band), y: rise }, from: 180, to: 0 },
           ],
         },
       } satisfies Part]),

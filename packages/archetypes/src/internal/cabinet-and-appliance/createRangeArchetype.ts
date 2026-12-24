@@ -380,6 +380,5 @@ function circle(radius: number): IAutoMovieModelEllipticArc {
     radii: { x: radius, y: radius },
     from: 0,
     to: 360,
-    segments: 48,
   };
 }

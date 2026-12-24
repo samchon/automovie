@@ -134,7 +134,6 @@ export function declareAircraftSurfaces(props: {
               radii: { x: finNose, y: finNose },
               from: 180,
               to: 360,
-              segments: 8,
             },
             { x: TRAILING, y: difference<Dimension>(rudderChord, finNose) },
             { x: -TRAILING, y: difference<Dimension>(rudderChord, finNose) },

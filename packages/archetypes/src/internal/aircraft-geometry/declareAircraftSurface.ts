@@ -108,7 +108,6 @@ export function declareAircraftSurface(props: {
                   radii: { x: nose, y: nose },
                   from: 90,
                   to: 270,
-                  segments: 8,
                 },
                 { x: difference<Dimension>(notch.chord, nose), y: -TRAILING },
                 { x: difference<Dimension>(notch.chord, nose), y: TRAILING },

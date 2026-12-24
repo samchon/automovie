@@ -148,14 +148,12 @@ export function createBeverageCan(
             radii: { x: tabHalf, y: tabHalf },
             from: 0,
             to: 180,
-            segments: 12,
           },
           {
             center: { x: 0, y: 0 },
             radii: { x: tabHalf, y: tabHalf },
             from: 180,
             to: 360,
-            segments: 12,
           },
         ],
         holes: [

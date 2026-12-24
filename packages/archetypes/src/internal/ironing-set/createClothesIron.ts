@@ -238,7 +238,6 @@ export function createClothesIron(
               radii: { x: scaled(0.5, heelWidth), y: heelCrown },
               from: 0,
               to: 180,
-              segments: 16,
             },
           ],
           depth: heelDepth,

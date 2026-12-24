@@ -69,14 +69,12 @@ export function createOverheadBinArchetype(
       radii: { x: innerCorner, y: innerCorner },
       from: 270,
       to: 180,
-      segments: 6,
     },
     {
       center: { x: rear, y: upper },
       radii: { x: innerCorner, y: innerCorner },
       from: 180,
       to: 90,
-      segments: 6,
     },
     { x: front, y: underTop },
   ];
@@ -207,7 +205,6 @@ export function createOverheadBinArchetype(
               radii: { x: bulge, y: middle },
               from: -90,
               to: 90,
-              segments: 16,
             },
             {
               center: { x: 0, y: 0 },
@@ -217,7 +214,6 @@ export function createOverheadBinArchetype(
               },
               from: 90,
               to: -90,
-              segments: 16,
             },
           ],
           depth: width,
@@ -237,7 +233,6 @@ export function createOverheadBinArchetype(
               },
               from: -90,
               to: 90,
-              segments: 16,
             },
           ],
           depth: wall,

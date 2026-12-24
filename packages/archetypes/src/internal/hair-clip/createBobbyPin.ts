@@ -92,7 +92,6 @@ export function createBobbyPin(
               radii: { x: half, y: half },
               from: 0,
               to: -180,
-              segments: 12,
             },
             ...CRIMPS.map(({ along, inward }) => ({
               x: difference(scaled(inward, quantity("crimp")), half),

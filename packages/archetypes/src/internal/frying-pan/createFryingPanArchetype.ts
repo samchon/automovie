@@ -163,7 +163,6 @@ export function createFryingPanArchetype(
                   radii: { x: helperHalf, y: helperHalf },
                   from: 180,
                   to: 0,
-                  segments: 12,
                 },
                 { x: helperHalf, y: scaled(-1, helperLength), z: 0 },
               ],

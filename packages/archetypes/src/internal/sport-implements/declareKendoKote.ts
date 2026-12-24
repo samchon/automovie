@@ -80,8 +80,8 @@ export function declareKendoKote(
         ...padded,
         shape: {
           type: "extrusion",
-          outer: [{ center, radii: outer, from: 0, to: 360, segments: 24 }],
-          holes: [[{ center, radii: inner, from: 0, to: 360, segments: 24 }]],
+          outer: [{ center, radii: outer, from: 0, to: 360 }],
+          holes: [[{ center, radii: inner, from: 0, to: 360 }]],
           depth: closed,
         },
       },
@@ -90,7 +90,7 @@ export function declareKendoKote(
         ...padded,
         shape: {
           type: "extrusion",
-          outer: [{ center, radii: outer, from: 0, to: 360, segments: 24 }],
+          outer: [{ center, radii: outer, from: 0, to: 360 }],
           depth: pad,
         },
       },
