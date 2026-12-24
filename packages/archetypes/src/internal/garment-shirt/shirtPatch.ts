@@ -15,6 +15,8 @@ export function shirtPatch(params: Shirt.IParams): IGarmentPart {
   const { depth, left } = params;
   const { seam, hem } = params.allowance;
   const pocket: Shirt.IPocket = chestPocket(params);
+  // The sewn edges are turned once, and the mouth twice.
+  const { pocket: sewn = 2, pocketMouth: mouth = 3 } = params.plies ?? {};
   return {
     pieces: [
       {
@@ -57,8 +59,7 @@ export function shirtPatch(params: Shirt.IParams): IGarmentPart {
         },
       },
     ],
-    // The mouth is turned twice, and the sewn edges once.
-    finishes: [{ opening: "breastPocket", plies: 2 }, { opening: "breastPocket.mouth", plies: 3 }],
+    finishes: [{ opening: "breastPocket", plies: sewn }, { opening: "breastPocket.mouth", plies: mouth }],
     sites: [
       {
         type: "socket",

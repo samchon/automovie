@@ -234,6 +234,14 @@ describe("AutoMovieArchetypeShirt", (): void => {
     assert.deepEqual(plies({ plies: { cuff: 1, hem: 2, collar: 2 } }), [1, 3, 2, 2]);
   });
 
+  it("makes up the chest pocket of the cloths its author states", (): void => {
+    const plies = (own?: Partial<AutoMovieArchetypeShirt.IPlies>) =>
+      AutoMovieArchetypeShirt.draft(undefined, params({ breastPocket: true, plies: own })).finishes!
+        .flatMap(({ opening, plies: count }) => (opening.startsWith("breastPocket") ? [[opening, count]] : []));
+    assert.deepEqual(plies(), [["breastPocket", 2], ["breastPocket.mouth", 3]]);
+    assert.deepEqual(plies({ pocket: 1, pocketMouth: 2 }), [["breastPocket", 1], ["breastPocket.mouth", 2]]);
+  });
+
   it("names a share of the block, the pocket or the leaf that is no number by its public field", (): void => {
     const { BLOCK, POCKET, LEAF } = AutoMovieArchetypeShirt;
     const own = { block: BLOCK, breastPocket: POCKET, collar: { standHeight: 0.03, leafWidth: 0.05, leaf: LEAF } };

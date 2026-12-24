@@ -193,6 +193,10 @@ export namespace AutoMovieArchetypeShirt {
     readonly hem: number;
     /** The collar, where the garment has one. */
     readonly collar: number;
+    /** The edges by which the chest pocket is sewn on. */
+    readonly pocket: number;
+    /** The turned mouth of the chest pocket. */
+    readonly pocketMouth: number;
   }
 
   /** Positive cut dimensions. Without a right side it mirrors the left. */
@@ -209,7 +213,8 @@ export namespace AutoMovieArchetypeShirt {
     /** The author's own groups of shares in place of those of {@link BLOCK}. */
     readonly block?: Partial<IBlock>;
     /**
-     * Cloths of the parts that differ from the usual ones. A shirt has three everywhere. A
+     * Cloths of the parts that differ from the usual ones. A shirt has three everywhere, but
+     * two where its chest pocket is sewn on. A
      * hoodie has two and down a closed front one. A coat has two at the cuffs and the hem
      * and three down the front, and its collar has three, or one as a shawl.
      */
