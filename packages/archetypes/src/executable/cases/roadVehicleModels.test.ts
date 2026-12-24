@@ -527,10 +527,16 @@ describe("a double scull", (): void => {
       oarLength: 0,
     }));
     assert.ok(!result.success, "admitted");
-    assert.deepEqual(result.errors.map(({ segments }) => segments.slice(-2).join(".")).sort(), [
-      "constraints.10",
-      "fixed.beam",
-      "fixed.oarLength",
-    ]);
+    const places = result.errors.map(({ segments }) => segments.slice(-2).join("."));
+    assert.ok(places.includes("fixed.beam"));
+    assert.ok(places.includes("fixed.oarLength"));
+    // A scull of no length has no blade beyond its lock either.
+    assert.deepEqual(
+      result.errors
+        .filter(({ segments }) => segments.at(-2) === "constraints")
+        .map(({ reason }) => reason.includes("The blade stands outboard of the lock.")),
+      [true],
+    );
+    assert.equal(result.errors.length, 3);
   });
 });

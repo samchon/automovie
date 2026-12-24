@@ -1,4 +1,4 @@
-import type { IAutoMovieModelReader } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelReader } from "@automovie/interface";
 import type { ArchetypeReading } from "../ArchetypeReading";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
@@ -17,9 +17,10 @@ import { readArchetypeMeasure } from "./readArchetypeMeasure";
 export function checkArchetypeCase(one: IArchetypeCase): string[] {
   const compiler = new AutoMovieCompiler();
   try {
-    const built = compiler.model.compile(one.create());
+    const declaration: IAutoMovieModelDeclaration = one.create();
+    const built = compiler.model.compile(declaration);
     if (!built.success && one.refused !== undefined)
-      return explainRefusal(one.refused, built.errors);
+      return explainRefusal(one.refused, built.errors, declaration);
     const publication = requireArchetypeFixture(built);
     const state = Object.fromEntries(
       Object.entries(typeof one.state === "function" ? one.state(publication.model) : one.state ?? {}).map(([id, value]) => [
@@ -35,7 +36,7 @@ export function checkArchetypeCase(one: IArchetypeCase): string[] {
     if (one.refused !== undefined)
       return posed.success
         ? ["the model accepts what it must refuse"]
-        : explainRefusal(one.refused, posed.errors);
+        : explainRefusal(one.refused, posed.errors, declaration);
     requireArchetypeFixture(posed);
     const observation = { compiler, publication, reader, state };
     return [
@@ -51,19 +52,57 @@ export function checkArchetypeCase(one: IArchetypeCase): string[] {
   }
 }
 
-/** A refusal holds when one of its findings states the case's reason. */
+/**
+ * A refusal holds when one of its findings states the case's reason, at the
+ * statement the case names.
+ */
 function explainRefusal(
-  expected: true | string,
-  errors: readonly { readonly reason: string }[],
+  expected: IArchetypeCase.IRefused["refused"],
+  errors: readonly {
+    readonly reason: string;
+    readonly segments: readonly (string | number)[];
+  }[],
+  declaration: IAutoMovieModelDeclaration,
 ): string[] {
-  return expected === true ||
-    errors.some(({ reason }) => reason.includes(expected))
+  if (expected === true) return [];
+  const { reason: stated, at } =
+    typeof expected === "string" ? { reason: expected, at: undefined } : expected;
+  return errors.some(
+    ({ reason, segments }) =>
+      reason.includes(stated) &&
+      (at === undefined || listPassedIds(declaration, segments).includes(at)),
+  )
     ? []
     : [
-        `the model refuses for another reason than "${expected}": ${errors
-          .map(({ reason }) => reason)
+        `the model refuses for another reason than "${stated}"${
+          at === undefined ? "" : ` at ${at}`
+        }: ${errors
+          .map(({ reason, segments }) =>
+            at === undefined ? reason : `${reason} (${segments.join(".")})`,
+          )
           .join(" | ")}`,
       ];
+}
+
+/** The ids of the declared entries a finding's path runs through. */
+function listPassedIds(
+  declaration: IAutoMovieModelDeclaration,
+  segments: readonly (string | number)[],
+): string[] {
+  const ids: string[] = [];
+  let entry: unknown = declaration;
+  for (const segment of segments) {
+    if (typeof entry !== "object" || entry === null) break;
+    entry = Reflect.get(entry, segment);
+    if (
+      typeof entry === "object" &&
+      entry !== null &&
+      "id" in entry &&
+      typeof entry.id === "string"
+    )
+      ids.push(entry.id);
+  }
+  return ids;
 }
 
 /** Include measurements used only by a bound, including nested comparisons. */

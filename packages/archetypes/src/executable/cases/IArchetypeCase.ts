@@ -43,6 +43,15 @@ export namespace IArchetypeCase {
      * the reason one of the findings must state, so that a refusal for another
      * reason does not pass; `true` takes any finding.
      */
-    refused: true | string;
+    refused: true | string | IRefusal;
+  }
+
+  /** A reason that several statements of one model can give, and the one that must give it. */
+  export interface IRefusal {
+    /** The reason one of the findings must state. */
+    reason: string;
+
+    /** Id of the declared part, joint or site the same finding must point at. */
+    at: string;
   }
 }

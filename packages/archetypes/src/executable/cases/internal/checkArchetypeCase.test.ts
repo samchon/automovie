@@ -131,4 +131,29 @@ describe("checkArchetypeCase", (): void => {
     assert.equal(found.length, 1);
     assert.ok(found[0]!.includes("Invalid coordinates for nobody"));
   });
+
+  it("takes a refusal only at the statement the case names", (): void => {
+    const table = create();
+    const [lost, sound] = ["lost-site", "sound-site"].map((id, index) => ({
+      id,
+      kind: "surface" as const,
+      at: { part: index === 0 ? "nobody" : table.parts[0]!.id },
+      width: 0.1,
+      depth: 0.1,
+    }));
+    const astray = () => ({ ...table, sites: [...(table.sites ?? []), lost!, sound!] });
+    const built = compiler.model.compile(astray());
+    assert.ok(!built.success);
+    const { reason } = built.errors[0]!;
+    assert.deepEqual(
+      checkArchetypeCase({ create: astray, refused: { reason, at: "lost-site" } }),
+      [],
+    );
+    const found: string[] = checkArchetypeCase({
+      create: astray,
+      refused: { reason, at: "sound-site" },
+    });
+    assert.equal(found.length, 1);
+    assert.ok(found[0]!.includes("at sound-site"));
+  });
 });
