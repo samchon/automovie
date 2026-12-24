@@ -38,9 +38,9 @@ const reach = (id: string, body: string, within: IAutoMovieFrameReference, momen
 
 const worldsOf = ({ passes }: ITimed, play: IWorlds["play"]): IWorlds => ({ passes, silent: new Set(), played: new Map(), play });
 
-/** Plays every pass at the seconds that stand. */
-const whole: IWorlds["play"] = (timed) => {
-  const played = playSteps(timed, { durations: [], limits: new Map(), wanted: [], counts: new Map() }, null);
+/** Plays every pass at the seconds that stand. What it asks for belongs to the movement that is played. */
+const whole = (timed: ITimed, inside: IWorlds | null): ReturnType<IWorlds["play"]> => {
+  const played = playSteps(timed, { durations: [], limits: new Map(), wanted: [], counts: new Map() }, null, inside);
   if (!played.success) return played;
   assert.ok(played.value.type === "played", "the seconds stand");
   return { success: true, value: played.value };
@@ -90,6 +90,20 @@ describe("Frames that are read from a movement without some statements", (): voi
       valueOf(trackWorlds(timed, worlds));
       assert.deepEqual(spoke, [["drives", "strikes", "leaves", "again"], ["drives", "strikes", "evades", "again"], ["drives", "strikes", "again"]]);
       assert.equal(worlds.played.size, 3);
+    });
+  });
+
+  test("two bodies that each meet the other one's way without a statement are played, one movement inside the other", (): void => {
+    const drive = createDrive([
+      reach("strikes", "box", cartWithout(["evades"])),
+      reach("evades", "cart", { type: "base", frame: onBody("box"), without: ["leaves"] }),
+      reach("leaves", "box", onBody("crate"), "end"),
+    ]);
+    withTimed(drive, (timed) => {
+      const { tracks } = valueOf(whole(timed, null));
+      assert.equal(tracks.length, 2);
+      // Without its evasion the cart is there, and without its leaving the box has come to it.
+      for (const track of tracks) placeAt(track, 2).forEach((value, axis) => near(value, [0, 0, 2][axis]!, 2 * distance, `a body at the meeting, axis ${axis}`));
     });
   });
 
