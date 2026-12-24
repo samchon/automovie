@@ -25,7 +25,7 @@ test("bakes a matrix for each part, joint and sample of each motion", (): void =
   assert.ok(cycle);
   try {
     assert.deepEqual(
-      [cycle.samples, [...cycle.takes.keys()], cycle.fallback.gait],
+      [cycle.samples, [...cycle.takes.keys()], cycle.fallback.motion],
       [4, ["stand", "wait"], "stand"],
     );
     // The tube has a skin, whose joints follow the parts.

@@ -1,7 +1,7 @@
 /** One cycle that is baked. */
 export interface IFormationCycleSource {
   /** The name that a cue selects it by. */
-  readonly gait: string;
+  readonly motion: string;
 
   readonly periodSeconds: number;
 

@@ -7,9 +7,9 @@ import type { IAutoMovieRenderFormationCycleTake } from "../../scene/formation/I
 import { readFormationCycleMatrix } from "./readFormationCycleMatrix";
 import { sampleFormationCycleMatrix } from "./sampleFormationCycleMatrix";
 
-function take(gait: string, seed: number): IAutoMovieRenderFormationCycleTake {
+function take(motion: string, seed: number): IAutoMovieRenderFormationCycleTake {
   const matrices: Float32Array = Float32Array.from({ length: 2 * 3 * 4 * 4 }, (_: unknown, i: number): number => seed + i);
-  return { gait, strideMeters: 1, periodSeconds: 1, matrices, texture: new THREE.DataTexture() };
+  return { motion, strideMeters: 1, periodSeconds: 1, matrices, texture: new THREE.DataTexture() };
 }
 
 function cycle(): IAutoMovieRenderFormationCycle {

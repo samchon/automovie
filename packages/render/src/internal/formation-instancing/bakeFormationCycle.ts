@@ -101,7 +101,7 @@ export function bakeFormationCycle({
     built.object.updateMatrixWorld(true);
   }
   const admitted: readonly IFormationCycleSource[] = sources.filter(
-    ({ gait }): boolean => !repeated.has(gait),
+    ({ motion }): boolean => !repeated.has(motion),
   );
   if (admitted.length === 0)
     return errors.length === 0
@@ -114,7 +114,7 @@ export function bakeFormationCycle({
       ): readonly IAutoMovieRenderFormationCycleTake[] =>
         admitted.map(
           ({
-            gait,
+            motion,
             strideMeters,
             periodSeconds,
             place,
@@ -153,7 +153,7 @@ export function bakeFormationCycle({
             texture.generateMipmaps = false;
             texture.colorSpace = THREE.NoColorSpace;
             texture.needsUpdate = true;
-            return { gait, strideMeters, periodSeconds, matrices, texture };
+            return { motion, strideMeters, periodSeconds, matrices, texture };
           },
         ),
     );
@@ -163,7 +163,7 @@ export function bakeFormationCycle({
     names: rows.map(({ name }): string => name),
     takes: new Map(
       takes.map((take): readonly [string, IAutoMovieRenderFormationCycleTake] => [
-        take.gait,
+        take.motion,
         take,
       ]),
     ),

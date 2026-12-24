@@ -27,7 +27,7 @@ export function prepareFormationCadenceSegments(
       return {
         start: cue.start,
         end: cue.end,
-        gait: cue.gait ?? null,
+        motion: cue.motion ?? null,
         distance: Math.hypot(
           cue.to.translation.x - cue.from.translation.x,
           cue.to.translation.z - cue.from.translation.z,
@@ -40,10 +40,10 @@ export function prepareFormationCadenceSegments(
     const end: number = Math.max(0, t);
     const segments: IAutoMovieFormationCadenceSegment[] = [];
     let cursor: number = 0;
-    let gait: string | null = null;
+    let motion: string | null = null;
     function hold(end: number): void {
       if (end <= cursor) return;
-      segments.push({ gait, seconds: end - cursor, distance: 0, turn: 0 });
+      segments.push({ motion, seconds: end - cursor, distance: 0, turn: 0 });
       cursor = end;
     }
     for (const cue of cues) {
@@ -52,13 +52,13 @@ export function prepareFormationCadenceSegments(
       const closed: number = Math.min(cue.end, end);
       const covered: number = cue.ratio(closed) - cue.ratio(cursor);
       segments.push({
-        gait: cue.gait,
+        motion: cue.motion,
         seconds: closed - cursor,
         distance: cue.distance * covered,
         turn: (cue.turn * covered) / 180,
       });
       cursor = closed;
-      gait = cue.gait;
+      motion = cue.motion;
     }
     hold(end);
     return segments;
@@ -75,11 +75,11 @@ export function prepareFormationCadenceSegments(
 
   const prefix: (() => IAutoMovieFormationCadenceSegment)[] = [];
   let cursor = 0;
-  let gait: string | null = null;
+  let motion: string | null = null;
   const prepared = cues.map((cue) => {
     if (cue.start > cursor) {
       const gap: IAutoMovieFormationCadenceSegment = {
-        gait,
+        motion,
         seconds: cue.start - cursor,
         distance: 0,
         turn: 0,
@@ -93,7 +93,7 @@ export function prepareFormationCadenceSegments(
       sample = (t) => {
         const covered = cue.ratio(t) - startRatio;
         return {
-          gait: cue.gait,
+          motion: cue.motion,
           seconds: t - cue.start,
           distance: cue.distance * covered,
           turn: (cue.turn * covered) / 180,
@@ -106,7 +106,7 @@ export function prepareFormationCadenceSegments(
       prefix.push(() => sample(cue.end));
     }
     cursor = cue.end;
-    gait = cue.gait;
+    motion = cue.motion;
     return { ...cue, throughGap, throughCue: prefix.length, sample };
   });
   const firstIncomplete = prepareFirstAfter(
@@ -128,7 +128,7 @@ export function prepareFormationCadenceSegments(
       return { complete, tail: () => next.sample(end) };
     if (end > (prior?.end ?? 0))
       return { complete, tail: () => ({
-        gait: prior?.gait ?? null,
+        motion: prior?.motion ?? null,
         seconds: end - (prior?.end ?? 0),
         distance: 0,
         turn: 0,

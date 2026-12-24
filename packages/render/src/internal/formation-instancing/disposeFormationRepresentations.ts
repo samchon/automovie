@@ -4,7 +4,7 @@ import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
 
 /**
- * Release owned tier geometry, material objects and every declared gait table.
+ * Release owned tier geometry, material objects and every declared motion table.
  * Host-owned promoted heroes and model input declarations are never disposed.
  * Shared material identities are released once across the supplied tiers.
  */

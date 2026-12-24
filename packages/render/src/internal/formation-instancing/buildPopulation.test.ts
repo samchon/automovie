@@ -172,7 +172,7 @@ describe("buildPopulation", (): void => {
     try {
       const mesh = set.object.children[0] as THREE.InstancedMesh;
       const cycle: IAutoMovieRenderFormationCycle = readBoundFormationCycle(mesh)!;
-      assert.equal(cycle.active.gait, "sway");
+      assert.equal(cycle.active.motion, "sway");
       const phases = mesh.geometry.getAttribute("automoviePhase");
       assert.equal(new Set([0, 1, 2].map((member): number => phases.getX(member))).size, 3);
       // The tube folds once in two seconds, so half a second is a quarter of the period.

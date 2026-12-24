@@ -9,7 +9,7 @@ import { IDENTITY_TRANSFORM } from "../engine/IDENTITY_TRANSFORM";
 import { createModel } from "../engine/createModel";
 
 /**
- * A rigid box in a compact population, under two cues of unlike gaits when
+ * A rigid box in a compact population, under two cues of unlike motions when
  * `cyclic`.
  */
 export function createFormationShadowInputs(
@@ -75,7 +75,7 @@ export function createFormationShadowInputs(
         {
           id: "bob-cue",
           formation: population.id,
-          gait: "bob",
+          motion: "bob",
           start: 0,
           end: 1,
           from: still,
@@ -85,7 +85,7 @@ export function createFormationShadowInputs(
         {
           id: "high-cue",
           formation: population.id,
-          gait: "high",
+          motion: "high",
           start: 1,
           end: 3,
           from: still,

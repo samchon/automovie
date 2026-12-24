@@ -4,7 +4,7 @@ import type { IInstancedGeometry } from "./IInstancedGeometry";
 /**
  * Rigid prototype geometry with the cycle baked after its rest-space
  * extraction. An adopted rigid object has a null cycle; a generated model may
- * also return null when no bake was requested or its source supplies no gait or
+ * also return null when no bake was requested or its source supplies no motion or
  * skeleton.
  */
 export interface IInstancedModelRepresentation<

@@ -10,7 +10,7 @@ const REST = { translation: { x: 0, y: 0, z: 0 }, facingOffsetDeg: 0, spacingSca
 const MARCH: IAutoMovieFormationMotion = {
   id: "march",
   formation: "unit",
-  gait: "walk",
+  motion: "walk",
   start: 1,
   end: 3,
   from: REST,
@@ -20,7 +20,7 @@ const MARCH: IAutoMovieFormationMotion = {
 
 function close(segment: IAutoMovieFormationCadenceSegment, want: IAutoMovieFormationCadenceSegment): boolean {
   return (
-    segment.gait === want.gait &&
+    segment.motion === want.motion &&
     segment.seconds === want.seconds &&
     segment.distance === want.distance &&
     Math.abs(segment.turn - want.turn) < 1e-15
@@ -38,19 +38,19 @@ describe("prepareFormationCadenceSegments", () => {
     assert.deepEqual(read(-2), []);
   });
 
-  test("holds without a gait before the cue and covers the cue's share", () => {
+  test("holds without a motion before the cue and covers the cue's share", () => {
     const segments = read(2);
     assert.equal(segments.length, 2);
-    assert.deepEqual(segments[0], { gait: null, seconds: 1, distance: 0, turn: 0 });
+    assert.deepEqual(segments[0], { motion: null, seconds: 1, distance: 0, turn: 0 });
     // Half the march: 2.5 m and a quarter turn in radians, π/4.
-    assert.ok(close(segments[1]!, { gait: "walk", seconds: 1, distance: 2.5, turn: Math.PI / 4 }), JSON.stringify(segments));
+    assert.ok(close(segments[1]!, { motion: "walk", seconds: 1, distance: 2.5, turn: Math.PI / 4 }), JSON.stringify(segments));
   });
 
-  test("holds the last gait after the cue", () => {
+  test("holds the last motion after the cue", () => {
     const segments = read(5);
     assert.equal(segments.length, 3);
-    assert.ok(close(segments[1]!, { gait: "walk", seconds: 2, distance: 5, turn: Math.PI / 2 }));
-    assert.deepEqual(segments[2], { gait: "walk", seconds: 2, distance: 0, turn: 0 });
+    assert.ok(close(segments[1]!, { motion: "walk", seconds: 2, distance: 5, turn: Math.PI / 2 }));
+    assert.deepEqual(segments[2], { motion: "walk", seconds: 2, distance: 0, turn: 0 });
   });
 
   test("folds the same segments a reader returns", () => {
@@ -60,10 +60,10 @@ describe("prepareFormationCadenceSegments", () => {
     assert.equal(distance(0), 0);
   });
 
-  test("reads a cue that names no gait as one without a gait, whatever its action says", () => {
-    const { gait: _, ...unnamed }: IAutoMovieFormationMotion = MARCH;
+  test("reads a cue that names no motion as one without a motion, whatever its action says", () => {
+    const { motion: _, ...unnamed }: IAutoMovieFormationMotion = MARCH;
     const segments = prepareFormationCadenceSegments([unnamed], "unit")(2);
-    assert.deepEqual(segments.map((segment) => segment.gait), [null, null]);
+    assert.deepEqual(segments.map((segment) => segment.motion), [null, null]);
   });
 
   test("reads overlapping cues by traversal", () => {

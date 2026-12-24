@@ -27,9 +27,9 @@ export function tellPopulationCues(
   const errors: IAutoMovieConstraintError[] = [];
   // The steps of a motion that travels are counted by the way, so they need one.
   const carried: boolean = motions.some(
-    ({ formation, gait, from, to }): boolean =>
+    ({ formation, motion, from, to }): boolean =>
       formation === population.id &&
-      (gait !== undefined ||
+      (motion !== undefined ||
         from.facingOffsetDeg !== to.facingOffsetDeg ||
         from.translation.x !== to.translation.x ||
         from.translation.y !== to.translation.y ||
@@ -37,14 +37,14 @@ export function tellPopulationCues(
   );
   const travelling: string[] = [...representations].flatMap(
     ([prototype, tiers]): string[] => {
-      const gaits: ReadonlySet<string> = new Set(
+      const names: ReadonlySet<string> = new Set(
         [...tiers.values()].flatMap(({ cycle }): string[] =>
           cycle !== null && cycle.fallback.strideMeters > 0
-            ? [cycle.fallback.gait]
+            ? [cycle.fallback.motion]
             : [],
         ),
       );
-      return [...gaits].map((gait): string => `"${gait}" of ${prototype}`);
+      return [...names].map((motion): string => `"${motion}" of ${prototype}`);
     },
   );
   if (!carried && travelling.length !== 0)
@@ -58,15 +58,15 @@ export function tellPopulationCues(
       reason: `Population "${population.id}" repeats a motion that travels, ${travelling.join(", ")}, and no cue carries it on. Its members hold the first instant of that motion.`,
       fix: "Give a cue of this population whose placement changes, or bake a motion that stays in place.",
     });
-  for (const [index, { id, formation, gait, layout }] of motions.entries()) {
+  for (const [index, { id, formation, motion, layout }] of motions.entries()) {
     if (formation !== population.id) continue;
     const cue: string = `Population "${population.id}" cue "${id}"`;
-    if (gait !== undefined) {
+    if (motion !== undefined) {
       // Every level is drawn at some distance, so each must have the motion.
       const lacking: string[] = [...representations].flatMap(
         ([prototype, tiers]): string[] =>
           [...tiers].flatMap(([tier, { cycle }]): string[] =>
-            cycle?.takes.has(gait) === true ? [] : [`${prototype}/${tier}`],
+            cycle?.takes.has(motion) === true ? [] : [`${prototype}/${tier}`],
           ),
       );
       if (lacking.length !== 0)
@@ -74,10 +74,10 @@ export function tellPopulationCues(
           domain: "constraint",
           kind: "coverage",
           severity: "error",
-          path: `$input.motions[${index}].gait`,
-          value: gait,
+          path: `$input.motions[${index}].motion`,
+          value: motion,
           expected: "The name of a motion that every model of the population repeats",
-          reason: `${cue} calls for the motion "${gait}", which the models of ${lacking.join(", ")} do not repeat. They play their first motion, or stand.`,
+          reason: `${cue} calls for the motion "${motion}", which the models of ${lacking.join(", ")} do not repeat. They play their first motion, or stand.`,
           fix: "Give one period of this motion to each named model in `cycles`, or name a motion that they have.",
         });
     }

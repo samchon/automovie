@@ -14,15 +14,15 @@
  */
 export interface IAutoMovieFormationCadenceSegment {
   /**
-   * Gait the cue owning this interval calls for, or null before the first cue.
+   * Motion the cue owning this interval calls for, or null before the first cue.
    *
-   * This is the cue's own request (`IAutoMovieFormationMotion.gait`, or null when
-   * the cue named no gait), not a resolved figure gait.
+   * This is the cue's own request (`IAutoMovieFormationMotion.motion`, or null when
+   * the cue named no motion), not a resolved figure motion.
    * Which figure can perform it is a question about a runtime model, and a unit
    * can hold several of them at once across its LOD tiers. A gap after a cue
-   * keeps that cue's gait.
+   * keeps that cue's motion.
    */
-  gait: string | null;
+  motion: string | null;
 
   /**
    * Seconds this interval lasts; a zero-length gap is never emitted, and with

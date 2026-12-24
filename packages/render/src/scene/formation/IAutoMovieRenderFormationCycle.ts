@@ -23,10 +23,10 @@ export interface IAutoMovieRenderFormationCycle {
   /** Names of the rigid parts and the joints of the skins, in the order of the rows of the table. */
   names: readonly string[];
 
-  /** Every gait this figure declares, by name. */
+  /** Every motion this figure declares, by name. */
   takes: ReadonlyMap<string, IAutoMovieRenderFormationCycleTake>;
 
-  /** Take performed where a cue calls for no gait this figure declares. */
+  /** Take performed where a cue calls for no motion this figure declares. */
   fallback: IAutoMovieRenderFormationCycleTake;
 
   /** Take the last written frame selected. */

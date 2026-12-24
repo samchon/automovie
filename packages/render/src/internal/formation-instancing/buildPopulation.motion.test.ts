@@ -75,7 +75,7 @@ describe("cues of a population", (): void => {
   test("names a cue whose motion no model repeats and picks the members at rest", (): void => {
     const built: ReturnType<typeof buildPopulation> = buildPopulation(createFormationShadowInputs(1, true));
     assert.ok(!built.success);
-    assert.deepEqual(built.errors.map(({ path }) => path), ["$input.motions[0].gait", "$input.motions[1].gait"]);
+    assert.deepEqual(built.errors.map(({ path }) => path), ["$input.motions[0].motion", "$input.motions[1].motion"]);
     const runtime: IAutoMovieRenderPopulationObject = built.value;
     const scene: THREE.Scene = new THREE.Scene();
     scene.add(runtime.object);

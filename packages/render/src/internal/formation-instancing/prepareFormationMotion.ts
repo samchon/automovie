@@ -59,7 +59,7 @@ export function prepareFormationMotion(
     begin.z - rest.z,
   );
   return {
-    gait: name,
+    motion: name,
     periodSeconds: end - start,
     strideMeters: way.length(),
     place: (sample): void => {

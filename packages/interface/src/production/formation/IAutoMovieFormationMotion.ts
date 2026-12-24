@@ -15,7 +15,7 @@ export interface IAutoMovieFormationMotion {
    * Omitted, each model repeats the first motion that is given for it. A name
    * that a model does not have is told, and its members repeat the first one.
    */
-  gait?: string;
+  motion?: string;
 
   /**
    * The arrangement this unit is in when the cue ends.

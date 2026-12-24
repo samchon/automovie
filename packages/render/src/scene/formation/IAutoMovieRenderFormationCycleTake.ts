@@ -1,7 +1,7 @@
 import type * as THREE from "three";
 
 /**
- * One gait of a figure's repertoire, baked into a rigid part-matrix table.
+ * One motion of a figure's repertoire, baked into a rigid part-matrix table.
  *
  * A take carries the two numbers that decide how fast it is played as well as
  * the table that says what it looks like, because those numbers are properties
@@ -10,11 +10,11 @@ import type * as THREE from "three";
  *
  * Stride is a bake-derived estimate: the lowest part's closed horizontal path
  * and lower-half-height occupancy approximate contact, rather than proving
- * no-slip contact for arbitrary authored gaits.
+ * no-slip contact for arbitrary authored motions.
  */
 export interface IAutoMovieRenderFormationCycleTake {
-  /** Name of the gait this take was baked from. */
-  gait: string;
+  /** Name of the motion this take was baked from. */
+  motion: string;
 
   /**
    * Ground meters one turn of this cycle carries a member.
@@ -30,7 +30,7 @@ export interface IAutoMovieRenderFormationCycleTake {
    */
   strideMeters: number;
 
-  /** Seconds one turn takes when no ground drives it: the gait's own period. */
+  /** Seconds one turn takes when no ground drives it: the motion's own period. */
   periodSeconds: number;
 
   /**

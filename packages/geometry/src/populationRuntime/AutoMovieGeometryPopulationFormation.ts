@@ -88,7 +88,7 @@ export namespace AutoMovieGeometryPopulationFormation {
    * the shot's `formationSlotMotions`; shot admission still owns duration, cue
    * limits, numeric bounds and coexistence with other source tracks. Use a
    * fixed unit layout and spacing for the named marks to describe exact
-   * destinations. This compiles root placement. Existing gait and shot
+   * destinations. This compiles root placement. Existing motion and shot
    * clearance checks retain ownership of foot motion and clearance.
    *
    * @param design The admitted formation design that owns the named slots.
@@ -164,7 +164,7 @@ export namespace AutoMovieGeometryPopulationFormation {
    * is the earlier cue's exact `to`, and a jump from that state to the next
    * cue's `from` is a discontinuity the sampler already permits rather than
    * travel a member could walk, so it contributes seconds and no distance. The
-   * gait is retained across it, because a unit that has stopped is still doing
+   * motion is retained across it, because a unit that has stopped is still doing
    * whatever its last cue had it doing.
    *
    * Turning is reported apart from travel because the two reach a member

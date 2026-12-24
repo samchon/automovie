@@ -17,7 +17,7 @@ export function createFormationCycleLiteral(): IAutoMovieRenderFormationCycle {
     THREE.FloatType,
   );
   const take: IAutoMovieRenderFormationCycle["active"] = {
-    gait: "walk",
+    motion: "walk",
     strideMeters: 1,
     periodSeconds: 1,
     matrices,
