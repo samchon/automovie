@@ -38,6 +38,6 @@ For the form with whole forces the expected values come from laws and statics to
 
 24 drawn ways over sloped sites on several levels, half of them beside a wall, are asked of `AutoMovieKinematicsMassSupport` at three seconds of each record, at sizes of 0.1, 1 and 8. Both forms are compared with each other. Drawn wishes never give a movement with less squared acceleration. The motion of the parts against each other, a thing on a known way, and masses that join and leave follow Newton. A start, a repeated pass and a stop are compared with one program for all. Point masses play four steps, two pairs of sites with flights between, two of different size that hold each other and turn, and a load that goes over from one holder to the other.
 
-Open: the tests of the form with whole forces and those of the paragraph before are written and were not run, and the older ones were not run since that form joined. A load of a relation that changes over time has no place in the contract. Nothing here was tried on a rig with its real masses.
+Open: the tests of the form with whole forces and those of the paragraph before are written and were not run, and the older ones were not run since that form joined. A load of a relation that changes over time has its place in the contract, `IContact.load`, and nothing reads it yet. Nothing here was tried on a rig with its real masses.
 
 - satisfied: false

@@ -191,6 +191,13 @@ export namespace AutoMovieKinematicsMassMovement {
 
     /** Its place and attitude over the phase, relative to `at`, or `null` at rest. */
     readonly moves: IAutoMovieResolvedPieces | null;
+
+    /**
+     * Its declared load over the phase, where that changes. It is a share or a force in
+     * newtons, whichever of both `at` states, and `at` holds its value at the begin.
+     * Absent, what `at` states holds throughout.
+     */
+    readonly load?: IAutoMovieStagedCurve;
   }
 
   /** Something that pushes or turns the bodies. */
