@@ -21,7 +21,7 @@ Through a handover, something must hold the object at every moment. Two hands th
 
 <!-- @reference Production starter src/examples and its test in the CLI package. Installed staging and act declarations. AutoMovieMotionTouch, AutoMovieMotionSocial, AutoMovieMotionPassage and AutoMovieMotionPosture. -->
 
-`src/examples/` holds complete beats, each a staging: the people and things, and the acts between them. Copy the nearest one, with the helpers it imports, into its scene under the [source layout](../development/source-layout.md#scenes-and-films). A `@todo` marks a place that waits for the compiler and says what then replaces it. Delete the folder before delivery if nothing imports it.
+`src/examples/` holds complete beats, each a staging: the people and things, and the acts between them. Copy the nearest one, with the helpers it imports, into its scene under the [source layout](../development/source-layout.md#scenes-and-films). Delete the folder before delivery if nothing imports it.
 
 | File | Shows |
 | --- | --- |

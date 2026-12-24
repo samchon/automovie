@@ -4,7 +4,7 @@ Loft each part on its own, then join and cut the parts as solids.
 
 ## Parts
 
-- Give each part its own path, profiles and number of points. They need not match its neighbor's.
+- Give each part its own path, profiles and number of points.
 - Carry a groove or crease through the same point of every profile.
 - Use the fewest profiles and points that hold the form. More of them reproduce noise as ripples.
 - Bury a joined end in its neighbor for more than two blend radii.

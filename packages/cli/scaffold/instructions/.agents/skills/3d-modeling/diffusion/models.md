@@ -2,7 +2,7 @@
 
 <!-- @reference Every linked page was opened on 2026-12-23. The Hunyuan3D terms are in the LICENSE of Hunyuan3D-2.1, the 2mv views in hy3dgen/shapegen/preprocessors.py of Hunyuan3D-2, and the TRELLIS variants in example_variant.py. -->
 
-These facts were checked on 2026-12-23. A model that is not listed is as eligible as a listed one.
+These facts were checked on 2026-12-23.
 
 ## Generators
 

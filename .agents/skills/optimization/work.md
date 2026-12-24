@@ -12,8 +12,7 @@ Calculate as little as the picture needs. AutoMovie is no simulator of the real 
 
 ## Start from the base
 
-- Where the request names a base, such as a declared motion or pose, keep it. Solve only the instants and parts where it misses the request, and stay as near to it as possible. The result of an earlier call is no base.
-- After an edit, [recompute only what depends on it](reuse.md#change-an-input).
+- Where the request names a base, such as a declared motion or pose, keep it. Solve only the instants and parts where it misses the request, and stay as near to it as possible.
 
 ## Stage
 

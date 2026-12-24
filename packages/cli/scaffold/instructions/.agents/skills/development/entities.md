@@ -42,7 +42,7 @@ Put pictures and text on a prop's `screen` or `face` surface with a surface-grap
 
 Choose the source and level of commissioned detail for each part from the required views, contacts and controls. Build it as an option of the entity that leaves identity, dimensions, pivots, attachments, contacts and controls unchanged. Finish surfaces on that option under [materials](../3d-modeling/parts.md#materials), and find missing textures in [asset sources](../3d-modeling/sources.md). For generation, keep appearance beyond the coarse form in canon references and the [shared description](../video/diffusion/prompts.md#shared-description).
 
-Author motion, accept catalog cases and review passages on coarse forms. Compare both settings on the same passages for proportion, pivots, contacts, deformation, visibility, timing and silhouette.
+Author motion, accept catalog cases and review passages on coarse forms. Compare the coarse and detailed settings on the same passages for proportion, pivots, contacts, deformation, visibility, timing and silhouette.
 
 ## Inspection
 
