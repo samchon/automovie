@@ -51,6 +51,18 @@ describe("readHumanJointStrength", () => {
     assert(Math.abs(result.toMinimum - 6.696) < 1e-12);
   });
 
+  test("takes the measured age group nearest to the person, and the stated age at the arm", () => {
+    const share = (age: number | undefined): number =>
+      readHumanJointStrength({ male: false, height: 1.6, mass: 60, age }, "leftLowerLeg", "flexion")!.toMinimum / (1.6 * 60 * 9.81);
+    for (const [age, expected] of [
+      [undefined, 0.159], [22, 0.159], [39, 0.159], [40, 0.128], [60, 0.128], [65, 0.128], [66, 0.124],
+    ] as const)
+      assert(nclose(share(age), expected, 1e-12));
+    const elbow = (age: number): number =>
+      readHumanJointStrength({ male: true, height: 1.8, mass: 80, age }, "leftLowerArm", "flexion")!.toMaximum;
+    assert(nclose(elbow(30) - elbow(60), 30 * 0.13, 1e-9));
+  });
+
   test("bends hip, knee and ankle with the held torque of the table over angle and speed", () => {
     for (const person of [
       { male: true, height: 1.8, mass: 80 },

@@ -7,16 +7,21 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanRigIds } from "../../skeleton/rig/AutoMovieHumanRigIds";
+import { humanLegAges } from "../joint/read-human-joint-strength/humanLegAges";
 import { humanFinding } from "../model/humanFinding";
 
 /**
  * Name what the rig of a figure assumes and what it lacks, so that nobody takes a guess for
  * a measurement.
+ *
+ * @param age Age of the person in completed years, where it is known.
  */
 export function figureWarnings(
   { joints, shares, sites }: IAutoMovieModelProducts["rig"],
+  age?: number,
 ): readonly Finding[] {
   const { LANDMARKS, SITES, SKIN } = AutoMovieHumanRigIds;
+  const { group, measured } = humanLegAges(age);
   const strong = (joints ?? []).flatMap(strengths);
   const tabled: readonly string[] = strong.filter(({ bySpeed }) => bySpeed).map(
     ({ name }) => name,
@@ -83,7 +88,10 @@ export function figureWarnings(
     )] : []),
     ...(tabled.length === 0 ? [] : [warning(
       tabled.join(", "), "torques measured on the person, and at higher speeds",
-      "The torques are the mean of seven active people of 18 to 25 years of the same sex, scaled by weight and height. " +
+      `The torques are the mean of active people of ${AGES[group]} of the same sex, scaled by weight and height. ` +
+      (measured
+        ? ""
+        : `They are the nearest that were measured, for ${age === undefined ? "nobody stated the age of this person" : `this person is ${age}`}. `) +
       "The last measured share holds above 120 degrees per second, at a knee 150, which is too much for a fast motion. In braking it holds above 60, at a knee 75.",
     )]),
     ...(single.length === 0 ? [] : [warning(
@@ -93,6 +101,13 @@ export function figureWarnings(
     )]),
   ];
 }
+
+/** The age groups of the measured legs in words. */
+const AGES: Readonly<Record<ReturnType<typeof humanLegAges>["group"], string>> = {
+  from18to25: "18 to 25 years",
+  from55to65: "55 to 65 years",
+  over65: "more than 65 years",
+};
 
 type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
 

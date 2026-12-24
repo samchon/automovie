@@ -6,10 +6,11 @@ import type {
 import { HUMAN_LEG_STRENGTH } from "./HUMAN_LEG_STRENGTH";
 import type { IHumanJointStrengthPerson } from "./IHumanJointStrengthPerson";
 import type { IHumanLegStrength } from "./IHumanLegStrength";
+import { humanLegAges } from "./humanLegAges";
 
 /**
- * Tabulate what a person of 18 to 25 years can exert in one motion of the leg, over the
- * clinical angle in degrees and the speed in degrees per second.
+ * Tabulate what a person can exert in one motion of the leg, over the clinical angle in
+ * degrees and the speed in degrees per second, by the measured age group nearest to them.
  *
  * The angles are those at which the study fitted its law, over the mean range of its
  * people. The speeds end at the greatest one that a motor held there, forward and in
@@ -17,12 +18,12 @@ import type { IHumanLegStrength } from "./IHumanLegStrength";
  * and nobody measured that.
  */
 export function readHumanLegStrength(
-  { male, height, mass }: IHumanJointStrengthPerson,
+  { male, height, mass, age }: IHumanJointStrengthPerson,
   motion: keyof typeof HUMAN_LEG_STRENGTH,
 ): IAutoMovieRigStrength.IDirection {
   const law: IHumanLegStrength.ILaw = HUMAN_LEG_STRENGTH[motion][male
     ? "male"
-    : "female"];
+    : "female"][humanLegAges(age).group];
   const { from, to, count, speed } = MEASURED[motion.startsWith("hip")
     ? "hip"
     : motion.startsWith("knee")

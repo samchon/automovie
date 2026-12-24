@@ -284,9 +284,11 @@ export function installHumanModel(
           ): [string, IAutoMovieJointAxes][] =>
             axes ? [[bone, axes]] : [])),
           follows: AutoMovieGeometryPoseResolutionOperations.settleJointFollows(person.value.skeleton),
-          person: masses.success && sex && stature ? { male: sex === "male", height: stature / 1000, mass: masses.value.mass } : null,
+          person: masses.success && sex && stature ? {
+            male: sex === "male", height: stature / 1000, mass: masses.value.mass, age: weights.prior?.ageYears,
+          } : null,
         });
-        return { success: true, value: made, warnings: [...unweighed, ...palms.warnings, ...figureWarnings(made)] };
+        return { success: true, value: made, warnings: [...unweighed, ...palms.warnings, ...figureWarnings(made, weights.prior?.ageYears)] };
       } catch (error) {
         return {
           success: false, value: null,

@@ -4,16 +4,17 @@ import { HUMAN_BODY_ANATOMY_MEAN_AGE } from "../../body-anatomy/body-anatomy/HUM
 import { HUMAN_LEG_STRENGTH } from "./HUMAN_LEG_STRENGTH";
 import type { IHumanJointStrength } from "./IHumanJointStrength";
 import type { IHumanJointStrengthPerson } from "./IHumanJointStrengthPerson";
+import { humanLegAges } from "./humanLegAges";
 
 /**
  * Read the measured strength model for one clinical joint channel. Both
  * directions return torque magnitudes in newton-metres. Sided bones share the
- * same coefficient rows for their anatomical segment. A body states no age, so
- * the models of the arm take the mean age of the survey its other defaults come
- * from. Hip, knee and ankle bend by the held torque of `HUMAN_LEG_STRENGTH`,
- * whose people of 18 to 25 years are the nearest that were measured.
+ * same coefficient rows for their anatomical segment. Without a stated age the
+ * models of the arm take the mean age of the survey its other defaults come
+ * from. Hip, knee and ankle bend by the held torque of `HUMAN_LEG_STRENGTH` at
+ * the nearest measured age.
  *
- * @param person Sex branch, stature in metres and body mass in kilograms.
+ * @param person Sex branch, stature in metres, body mass in kilograms and age.
  * @param bone The humanoid bone that the joint moves.
  * @param channel The clinical flexion, abduction or twist channel.
  * @returns Peak magnitudes toward the clinical maximum and minimum, or
@@ -31,7 +32,7 @@ export function readHumanJointStrength(
     const share: number | undefined = MCNABB[name];
     if (share !== undefined) return share * person.mass;
     if (isLegMotion(name))
-      return HUMAN_LEG_STRENGTH[name][person.male ? "male" : "female"].share *
+      return HUMAN_LEG_STRENGTH[name][person.male ? "male" : "female"][humanLegAges(person.age).group].share *
         person.height *
         person.mass *
         9.81;
@@ -41,7 +42,7 @@ export function readHumanJointStrength(
     return Math.max(
       0,
       intercept +
-        age * HUMAN_BODY_ANATOMY_MEAN_AGE[person.male ? 1 : 0] +
+        age * (person.age ?? HUMAN_BODY_ANATOMY_MEAN_AGE[person.male ? 1 : 0]) +
         height * person.height +
         mass * person.mass,
     );
