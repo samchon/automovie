@@ -19,6 +19,7 @@ import type {
 
 import { AutoMovieHumanModel } from "../../model/AutoMovieHumanModel";
 import { AutoMovieHumanoidRestFrame } from "../../rom/AutoMovieHumanoidRestFrame";
+import { takeHumanProduct } from "../takeHumanProduct";
 import type {
   IHumanPolygonCompiled,
   IHumanPolygonResolvedJoint,
@@ -40,41 +41,12 @@ export function compileHumanPolygonInspection(
       throw new Error(`Cannot register human "${declaration.id}".`, { cause: replaced.errors });
 
     const ref = { target: "human" as const, id: declaration.id };
-    const skeletonResult = compiler.model.product(ref, { type: "skeleton" });
-    if (!skeletonResult.success)
-      throw new Error(`Cannot resolve shared skeleton for "${declaration.id}".`, {
-        cause: skeletonResult.errors,
-      });
-
-    const humanoidResult = compiler.model.product(ref, { type: "humanoid" });
-    if (!humanoidResult.success)
-      throw new Error(`Cannot resolve humanoid rig for "${declaration.id}".`, {
-        cause: humanoidResult.errors,
-      });
-
-    const bindResult = compiler.model.product(ref, { type: "polygonBind" });
-    if (!bindResult.success)
-      throw new Error(`Cannot resolve polygon bind for "${declaration.id}".`, {
-        cause: bindResult.errors,
-      });
-
-    const jointTableResult = compiler.model.product(ref, { type: "jointTable" });
-    if (!jointTableResult.success)
-      throw new Error(`Cannot resolve joint table for "${declaration.id}".`, {
-        cause: jointTableResult.errors,
-      });
-
-    const ringsResult = compiler.model.rings(bindResult.value);
-    if (!ringsResult.success)
-      throw new Error(`Cannot resolve polygon rings for "${declaration.id}".`, {
-        cause: ringsResult.errors,
-      });
-
-    const skeleton = skeletonResult.value;
-    const humanoid = humanoidResult.value;
-    const bind = bindResult.value;
-    const jointTable = jointTableResult.value;
-    const rings = ringsResult.value;
+    const named = (part: string): string => `${part} of "${declaration.id}"`;
+    const skeleton = takeHumanProduct(named("the shared skeleton"), compiler.model.product(ref, { type: "skeleton" }));
+    const humanoid = takeHumanProduct(named("the humanoid rig"), compiler.model.product(ref, { type: "humanoid" }));
+    const bind = takeHumanProduct(named("the polygon bind"), compiler.model.product(ref, { type: "polygonBind" }));
+    const jointTable = takeHumanProduct(named("the joint table"), compiler.model.product(ref, { type: "jointTable" }));
+    const rings = takeHumanProduct(named("the polygon rings"), compiler.model.rings(bind));
 
     const topology = AutoMovieGeometryKinematicsOperations.indexSkeletonTopology(
       humanoid.skeleton,
@@ -170,26 +142,16 @@ export function compileHumanPolygonInspection(
     function polygonModules(
       pose?: IAutoMoviePose,
     ): readonly IAutoMovieModelProducts.IPolygonModule[] {
-      const result = compiler.model.product(ref, {
+      return takeHumanProduct(named("the polygon modules"), compiler.model.product(ref, {
         type: "polygonModules",
         ...(pose === undefined ? {} : { pose }),
-      });
-      if (!result.success)
-        throw new Error(`Cannot resolve polygonModules for "${declaration.id}".`, {
-          cause: result.errors,
-        });
-      return result.value;
+      }));
     }
 
     function kinematics(
       pose: IAutoMovieHumanInput.IPose,
     ): IAutoMovieHumanPoseProjection {
-      const result = compiler.model.product(ref, { type: "kinematics", pose });
-      if (!result.success)
-        throw new Error(`Cannot resolve kinematics for "${declaration.id}".`, {
-          cause: result.errors,
-        });
-      return result.value;
+      return takeHumanProduct(named("the kinematics"), compiler.model.product(ref, { type: "kinematics", pose }));
     }
 
     return {
