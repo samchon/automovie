@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedCurve,
@@ -6,6 +5,8 @@ import type {
   IAutoMovieStagingPace,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+
+import { timePath } from "../internal/path-timing/timePath";
 
 /** Let time run along a way that is known in space. */
 export namespace AutoMovieKinematicsPathTiming {
@@ -150,10 +151,6 @@ export namespace AutoMovieKinematicsPathTiming {
    * was given. The cost grows with the pieces of the curves.
    */
   export function time(props: IProps): IAutoMovieStagingResult<ITiming> {
-    // @todo Bound the speed over the whole way from every curve's limits, run
-    // forward and backward under the bounds of acceleration, and stretch the
-    // result to a stated duration. The moments need the least duration, and the
-    // solve of a pose needs the place at each second.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsPathTiming.time", props);
+    return timePath(props);
   }
 }

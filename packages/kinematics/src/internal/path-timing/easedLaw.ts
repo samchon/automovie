@@ -1,0 +1,73 @@
+import type { IAutoMovieStagingPaceEased, IAutoMovieStagingResult } from "@automovie/interface";
+
+import type { IEasedStep } from "./IEasedStep";
+import type { ITimingLaw } from "./ITimingLaw";
+import type { ITimingPieces } from "./ITimingPieces";
+import type { ITimingStretch } from "./ITimingStretch";
+import { easedPieces } from "./easedPieces";
+import { easedProduct } from "./easedProduct";
+import { easedShare } from "./easedShare";
+import { easedStep } from "./easedStep";
+import { refusePath } from "./refusePath";
+
+/** Greatest speed at the end, times the time over the way, of a movement that only goes forward. */
+const GREATEST_PRODUCT = 3;
+
+/**
+ * The eased pace of one stretch: a part of one step, up to where its end is met.
+ *
+ * Speed at the end, time and share fix each other. With a stated share the speed follows
+ * from the time, or the time from a stated speed. Without one the share follows from
+ * both.
+ *
+ * @param pace The pace with its numbers read.
+ */
+export function easedLaw(
+  pace: IAutoMovieStagingPaceEased,
+  { from, to, start, end }: ITimingStretch,
+): IAutoMovieStagingResult<ITimingLaw> {
+  const step: IEasedStep = easedStep(typeof pace.peak === "number" ? pace.peak : 0.5);
+  const length: number = to - from;
+  const stated: number | null = typeof pace.passes === "number" ? pace.passes : null;
+  const beginning: number | null = start > 0 ? (2 * length) / start : null;
+  if (stated === 1 && end > 0)
+    return refusePath({
+      kind: "conflict",
+      value: end,
+      expected: "A share below 1, or no speed at the end",
+      reason: "The movement is stated to be over where its end is met, so it rests there. A speed is stated there too.",
+      fix: "Leave out the share or the speed.",
+    });
+  const product: number = stated === null ? 0 : easedProduct(step, stated);
+  const fixed: number | null = stated === null || end === 0 ? null : (product * length) / (end + (product * start) / 2);
+  const most: number | null = fixed ?? (end > 0 ? (GREATEST_PRODUCT * length) / (end + 1.5 * start) : beginning);
+  return {
+    success: true,
+    value: {
+      least: fixed ?? 0,
+      most,
+      scales: start === 0 && end === 0,
+      draw: (duration: number): Pick<ITimingPieces, "times" | "coefficients"> => {
+        const way: number = length - (start * duration) / 2;
+        const share: number = stated ?? (end === 0 ? 1 : easedShare(step, Math.min(GREATEST_PRODUCT, (end * duration) / way)));
+        return easedPieces(step, from, length, start, share, duration);
+      },
+      refuse: (duration: number): IAutoMovieStagingResult<never> => {
+        const seconds: string = Number((most ?? 0).toPrecision(6)).toString();
+        const asked: string = Number(duration.toPrecision(6)).toString();
+        const greatest: number = (GREATEST_PRODUCT * (length - (start * duration) / 2)) / duration;
+        return refusePath({
+          kind: "missed",
+          value: duration,
+          expected: `At most ${seconds} s with these speeds at the ends`,
+          reason: fixed !== null
+            ? `The stated share and speed at the end give ${seconds} s, and ${asked} s are asked for.`
+            : end > 0
+              ? `The speed at the end needs at most ${seconds} s over this way, and ${asked} s are asked for. ${greatest > 0 ? `In that time ${Number(((100 * greatest) / end).toPrecision(4))} hundredths of the speed are the most.` : "In that time the speed at the begin alone goes past the end."}`
+              : `The speed at the begin alone goes past the end after ${seconds} s, and ${asked} s are asked for.`,
+          fix: "State a shorter time, a lower speed or a turning point before the end.",
+        });
+      },
+    },
+  };
+}
