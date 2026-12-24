@@ -6,13 +6,12 @@ import { type AutoMovieArchetypeBow } from "./AutoMovieArchetypeBow";
 /** Public operations for Auto Movie Archetype Stage Stock Bow Prop. */
 export namespace AutoMovieArchetypeStageStockBowProp {
   /**
-   * Stock-mounted bow silhouette for screen staging.
+   * A crossbow: a bow across the end of a stock, spanned by a crank or by hand
+   * with a foot in its stirrup, and let go by its trigger.
    *
-   * A digital display model with a stock, visible spanning curve and posed
-   * actor contact marks.
+   * The two halves of the bow follow the string.
    *
-   * @param params The scene identity and optional dimensions for the display
-   *   silhouette.
+   * @param params The scene id, how it is spanned and any size.
    * @param seed Resolves omitted settings.
    * @returns The display model declaration and its joint and contact references.
    */

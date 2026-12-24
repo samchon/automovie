@@ -7,13 +7,13 @@ import { AutoMovieArchetypeBow } from "./AutoMovieArchetypeBow";
 /** Public operations for Auto Movie Archetype Stage Hand Bow Prop. */
 export namespace AutoMovieArchetypeStageHandBowProp {
   /**
-   * Hand-held bow silhouette for screen staging.
+   * A bow held in one hand and drawn with the other: its limbs bend as the string
+   * comes back, and an arrow lies on its `rest` with its nock on the string.
    *
-   * The profile keeps its existing actor handle, resting seat and animated soft
-   * display curve.
+   * `kind` names a build; `build` states any part of it otherwise, such as a
+   * riser or a surface of its own.
    *
-   * @param params An inert display model, its silhouette dimensions, and the
-   *   scene id.
+   * @param params The kind, its model or its author's sizes, and the scene id.
    * @param seed Resolves omitted settings.
    * @returns The display model declaration and its joint and contact references.
    */
@@ -58,7 +58,7 @@ export namespace AutoMovieArchetypeStageHandBowProp {
   /** Accepted profiles sharing this producer's geometry and actor contacts. */
   export const KINDS = STAGE_HAND_BOW_PROP_KINDS;
 
-  /** The selected profile within this form. */
+  /** Each a build of its own: a plain stave, or limbs on a rigid riser. */
   export type Kind = "longbow" | "recurve" | "horseBow";
 
   /** The model identity, dimensions and this form's catalogue choices. */
@@ -66,13 +66,13 @@ export namespace AutoMovieArchetypeStageHandBowProp {
     AutoMovieArchetypeBow.IParams,
     "location" | "sizes" | "riserLength" | "id" | "length" | "depth" | "brace" | "nockHeight" | "mass" | "draw"
   > {
-    /** The profile with the required outline. */
+    /** Which build the bow starts from. */
     kind: Kind;
     /** A model from this form's catalogue. */
     model?: Model;
-    /** The draw-weight catalogue choice, available on the horse-bow silhouette. */
+    /** A horse bow's draw weight, of its maker's. */
     weight?: AutoMovieArchetypeBow.Weight;
-    /** Measures beside the dimensions; those of the profile where absent. */
+    /** What the bow is built of; what the kind is built of where absent. */
     build?: Partial<AutoMovieArchetypeBow.IHandBow>;
   }
 }

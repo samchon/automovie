@@ -1,4 +1,5 @@
 import type {
+  AutoMovieModelMaterial,
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
@@ -204,7 +205,7 @@ export namespace AutoMovieArchetypeBow {
    *   longbow's follows its length by `BRACE` unless it is given.
    * - `draw`: the force holding the string drawn the kind's `DRAW_LENGTH`,
    *   newtons. A record that shapes no part.
-   * - `riserLength`: rigid middle section of a recurve or horse bow.
+   * - `riserLength`: the rigid middle of a bow that has a riser.
    * - `triggerTravel`: displacement of the moving stage trigger.
    * - `nockHeight`: a hand-drawn bow's nocking point above square to its rest.
    * - `mass`: kilograms.
@@ -450,13 +451,26 @@ export namespace AutoMovieArchetypeBow {
     stringColor: string;
   }
 
-  /** A hand bow's measures beside its dimensions. */
+  /** What a hand bow is built of, and its measures beside its dimensions. */
   export interface IHandBow {
-    /** A longbow's brace height as a share of its length, where none is given. */
-    brace: number;
+    /** What the model is called. */
+    name: string;
 
-    /** Thickness of a rigid riser, a multiple of the bow's depth. */
-    riser: number;
+    /**
+     * The brace height as a share of the bow's length, where `brace` is not
+     * given; `null` on a bow whose `brace` is measured.
+     */
+    brace: number | null;
+
+    /**
+     * Thickness of a rigid riser, a multiple of the bow's depth, the limbs hinged
+     * at the ends of its `riserLength`; `null` on a stave that bends through the
+     * hand.
+     */
+    riser: number | null;
+
+    /** What the limbs and the grip show and rest on the ground with, if known. */
+    surface: AutoMovieModelMaterial | null;
 
     /** Distance from the grip to the fully drawn nock, metres. */
     drawLength: number;

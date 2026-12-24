@@ -8,7 +8,6 @@ import type { AutoMovieArchetypeStageHandBowProp } from "../../models/weapons/Au
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { BOW_BRACES } from "../stage-prop-geometry/BOW_BRACES";
 import { BOW_CROSSBOW } from "../stage-prop-geometry/BOW_CROSSBOW";
-import { BOW_DRAW_LENGTH } from "../stage-prop-geometry/BOW_DRAW_LENGTH";
 import { BOW_MODELS } from "../stage-prop-geometry/BOW_MODELS";
 import { BOW_UNITS } from "../stage-prop-geometry/BOW_UNITS";
 import { BOW_WEIGHTS } from "../stage-prop-geometry/BOW_WEIGHTS";
@@ -43,6 +42,12 @@ export function createBowArchetype(
     source: "Supply the measured stage prop dimension in metres.",
   } as const;
   const riser = { ...measure, maximum: "length", open: "both" } as const;
+  const build: AutoMovieArchetypeBow.IHandBow | null =
+    params.kind === "crossbow"
+      ? null
+      : { ...HAND_BOW_BUILD[params.kind], ...params.build };
+  const rigid = build?.riser == null ? {} : { riserLength: riser };
+  const braced: boolean = params.brace !== undefined || build?.brace == null;
   const draw: IAutoMovieModelDraw<AutoMovieArchetypeBow.Dimension> = {
     family: "bow",
     units: BOW_UNITS,
@@ -55,7 +60,8 @@ export function createBowArchetype(
           longbow: {
             limits: {
               nockHeight: measure,
-              ...(params.brace === undefined ? {} : { brace: measure }),
+              ...rigid,
+              ...(braced ? { brace: measure } : {}),
             },
             choices: {
               sizes: specimenChoice(
@@ -121,7 +127,7 @@ export function createBowArchetype(
             },
           },
           horseBow: {
-            limits: { depth: measure, nockHeight: measure, riserLength: riser },
+            limits: { depth: measure, nockHeight: measure, ...rigid },
             choices: {
               sizes: specimenChoice(
                 params.sizes,
@@ -173,16 +179,5 @@ export function createBowArchetype(
         ...BOW_CROSSBOW,
         ...params.build,
       })
-    : declareHandBow(
-        params.kind,
-        draw,
-        params.location,
-        params.id,
-        {
-          ...HAND_BOW_BUILD,
-          drawLength: BOW_DRAW_LENGTH[params.kind],
-          ...params.build,
-        },
-        params.kind !== "longbow" || params.brace !== undefined,
-      );
+    : declareHandBow(draw, params.location, params.id, build!, braced);
 }

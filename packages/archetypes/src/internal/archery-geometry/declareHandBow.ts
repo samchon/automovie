@@ -8,7 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
-import type { AutoMovieArchetypeStageHandBowProp } from "../../models/weapons/AutoMovieArchetypeStageHandBowProp";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { bowLimbCurve, type IBowLimbPlace } from "./bowLimbCurve";
@@ -16,17 +15,16 @@ import { bowLimbCurve, type IBowLimbPlace } from "./bowLimbCurve";
 /**
  * A braced bow standing on its lower tip, its string toward `+Z`.
  *
- * A longbow's stave bends through the hand. A recurve and a horse bow keep a
- * rigid riser and hinge each working limb at the riser's end. Each limb turns
- * with the drawn string so that its half of the string keeps its length, and
- * bends on so that its root stays square to the string.
+ * A stave without a riser bends through the hand. With a rigid riser each working
+ * limb is hinged at the riser's end. Each limb turns with the drawn string so that
+ * its half of the string keeps its length, and bends on so that its root stays
+ * square to the string.
  *
- * @param build Its measures beside the drawn ones.
- * @param braced Whether its brace height is measured. A longbow's otherwise
- *   follows from its length.
+ * @param build Its parts and its measures beside the drawn ones.
+ * @param braced Whether its brace height is measured; it otherwise follows from
+ *   its length by the build's share.
  */
 export function declareHandBow(
-  kind: AutoMovieArchetypeStageHandBowProp.Kind,
   recipe: IAutoMovieModelDraw<AutoMovieArchetypeBow.Dimension>,
   location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
@@ -40,27 +38,22 @@ export function declareHandBow(
   const depth = { dimension: "depth" } as const;
   const nockHeight = { dimension: "nockHeight" } as const;
   const mass = { dimension: "mass" } as const;
-  const longbow = kind === "longbow";
-  const brace = braced
-    ? ({ dimension: "brace" } as const)
-    : ({ operator: "*", left: build.brace, right: length } as const);
+  const brace =
+    braced || build.brace === null
+      ? ({ dimension: "brace" } as const)
+      : ({ operator: "*", left: build.brace, right: length } as const);
   const radius = { operator: "*", left: 0.5, right: depth } as const;
   const string = { operator: "+", left: radius, right: brace } as const;
-  const hinge = longbow
+  const hinge = build.riser === null
     ? 0
     : { operator: "*", left: 0.5, right: { dimension: "riserLength" } } as const;
-  const riser = {
-    operator: "*",
-    left: 0.5 * build.riser,
-    right: depth,
-  } as const;
   const draw = {
     operator: "-",
     left: build.drawLength,
     right: string,
   } as const;
   const tip = { operator: "*", left: 0.5, right: length } as const;
-  const wood = longbow ? ({ surface: "wood" } as const) : {};
+  const look = build.surface === null ? {} : { surface: build.surface };
   const lowerHinge = { operator: "*", left: -1, right: hinge } as const;
   const limbs = [
     { id: "lowerLimb", bend: "lowerBend", line: "string-lower", side: -1, hinge: lowerHinge },
@@ -70,7 +63,7 @@ export function declareHandBow(
     tip,
     string,
     build.drawLength,
-    longbow ? undefined : hinge,
+    build.riser === null ? undefined : hinge,
   );
   const place = (
     side: number,
@@ -90,13 +83,11 @@ export function declareHandBow(
     type: "model",
     location,
     id: id ?? "bow",
-    name: { longbow: "longbow", recurve: "recurve bow", horseBow: "horse bow" }[
-      kind
-    ],
+    name: build.name,
     draw: recipe,
     stands: true,
     parts: [
-      ...(longbow
+      ...(build.riser === null
         ? []
         : ([
             {
@@ -104,7 +95,7 @@ export function declareHandBow(
               color: build.riserColor,
               shape: {
                 type: "strut",
-                radius: riser,
+                radius: scaled(0.5 * build.riser, depth),
                 from: { part: "grip", offset: { y: lowerHinge } },
                 to: { part: "grip", offset: { y: hinge } },
               },
@@ -116,7 +107,7 @@ export function declareHandBow(
         ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBow.Dimension> => ({
           id: limb.id,
           color: build.limbColor,
-          ...wood,
+          ...look,
           // From its hinge, in the model's axes.
           shape: bent(limb.side, curve.braced),
         }),
@@ -124,7 +115,7 @@ export function declareHandBow(
       {
         id: "grip",
         color: build.riserColor,
-        ...wood,
+        ...look,
         shape: { type: "sphere", radius },
       },
       {
@@ -224,7 +215,7 @@ export function declareHandBow(
       mass,
       material: "composite",
       acoustic: "wood",
-      ...(longbow ? { rests: "wood" } : {}),
+      ...(build.surface === null ? {} : { rests: build.surface }),
     },
   };
 }
