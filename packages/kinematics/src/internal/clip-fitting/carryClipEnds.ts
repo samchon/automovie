@@ -2,10 +2,12 @@ import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryRigidTransform as Ri
 import type { IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKinematicsClipFitting";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipLink } from "./IClipLink";
 import type { IClipSpot } from "./IClipSpot";
 import type { IClipWay } from "./IClipWay";
+import { clipFinding } from "./clipFinding";
 import { clipPlaceAt } from "./clipPlaceAt";
 import { clipTurnAt } from "./clipTurnAt";
 import { findClipLink } from "./findClipLink";
@@ -22,10 +24,12 @@ import { reduceClipKeys } from "./reduceClipKeys";
  * The ways of the ends that keep their place and not their angles.
  *
  * The recorded end is seen from the first joint of its chain in the axes of its carrier,
- * scaled by the lengths of both chains, and laid at the first joint of the rig's chain.
+ * scaled by the lengths of both chains, and laid at the first joint of the rig's chain. An
+ * end whose chain has no length on one side is told and gets no way.
  *
  * @param rested The links of the rig in the compared pose.
  * @param firm Samples that are keys in any case.
+ * @param findings Gets what is left out.
  */
 export function carryClipEnds(
   { rig, map, clip, tolerance }: AutoMovieKinematicsClipFitting.IProps,
@@ -34,14 +38,22 @@ export function carryClipEnds(
   frames: readonly IClipFrame[],
   rested: Float64Array,
   firm: readonly number[],
+  findings: StagedFinding[],
 ): readonly IClipWay[] {
-  return map.ends.map(({ end, carrier, tip }) => {
+  return map.ends.flatMap(({ end, carrier, tip }): readonly IClipWay[] => {
     const number: number = findRigEnd(rig, end);
     const { from, links: chain, site } = rig.ends[number]!;
     const base: number = findClipLink(links, carrier);
     const spot: IClipSpot = { link: findClipLink(links, tip.link), at: tip.at };
     const { length, first } = measureSourceChain(links, compared, base, spot);
     const ratio: number = measureRigChain(rig, rested, number) / length;
+    if (!(ratio > 0 && ratio < Infinity)) {
+      findings.push(clipFinding("error", {
+        kind: "range", segments: ["map", "ends"], value: end, expected: "Two chains with a length above 0",
+        reason: `The chain of ${end} has no length in the ${ratio > 0 ? "recording" : "rig"}, so the end gets no way of its own.`, fix: "Name the carrier at which the chain begins, and a tip away from it.",
+      }));
+      return [];
+    }
     const frame: IAutoMovieRigidTransform = { position: clipPlaceAt(rested, 7 * from), rotation: clipTurnAt(rested, 7 * from + 3) };
     const begin: IAutoMovieVector3 = Rigid.prepareLocalPoint(frame)(clipPlaceAt(rested, 7 * (chain[0] ?? from)));
     const axes: IAutoMovieQuaternion = Q.multiply(Q.inverse(frame.rotation), Q.multiply(map.place.turn, clipTurnAt(compared.turns, 4 * base)));
@@ -57,9 +69,9 @@ export function carryClipEnds(
       const place: Float64Array = joinClipNumbers(rows[one]!, rates[one]!, rows[other]!, rates[other]!, frames[other]!.time - start, frames[at]!.time - start);
       return V.distance(clipPlaceAt(place, 0), clipPlaceAt(rows[at]!, 0)) / tolerance.distance;
     });
-    return {
+    return [{
       end, site: rig.sites[site]!.id, from: rig.links[from]!.id,
       keys: kept.map((index) => ({ time: frames[index]!.time, place: clipPlaceAt(rows[index]!, 0), velocity: clipPlaceAt(rates[index]!, 0) })),
-    };
+    }];
   });
 }

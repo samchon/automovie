@@ -67,11 +67,13 @@ export namespace AutoMovieKinematicsClipFitting {
    * stay within the tolerance, a way of the root and the relations. An author can read, change and mix them with others, and nothing of
    * the recording is needed later.
    *
-   * It refuses a map that names what does not exist, a link that two entries move
-   * and a scale that no touch tells. What no entry names is reported as left out.
+   * It always has an answer. An entry that names what does not exist, or moves a link that
+   * another one moves, is left out with an error, and so is a damaged key or track. A
+   * scale that no touch tells is the ratio of both sizes, with a warning. What no entry
+   * names is reported as left out.
    * The cost grows with the seconds of the recording that carry news times the links.
    */
-  export function fit(props: IProps): IAutoMovieStagingResult<IAutoMovieClipFit> {
+  export function fit(props: IProps): IAutoMovieStagingResult<IAutoMovieClipFit, IAutoMovieClipFit> {
     return fitClip(props);
   }
 }

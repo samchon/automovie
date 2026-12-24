@@ -25,8 +25,8 @@ export function solveAxisAngles(
   if (axes.length === 0) return [{ angles: [], open: [] }];
   if (axes.length === 1) {
     const sine: number = V.dot(wanted, axes[0]!);
-    const open: boolean = Math.hypot(sine, wanted.w) < CLIP_DEGENERATE;
-    return [{ angles: [open ? before[0]! : 2 * Math.atan2(sine, wanted.w)], open: [open] }];
+    const open: boolean = M.hypot(sine, wanted.w) < CLIP_DEGENERATE;
+    return [{ angles: [open ? before[0]! : 2 * M.atan2(sine, wanted.w)], open: [open] }];
   }
   if (axes.length === 2) {
     const pair: IClipAxisPair = solveAxisPair(wanted, axes[0]!, axes[1]!, before[1]!);
@@ -36,13 +36,13 @@ export function solveAxisAngles(
   const along: number = V.dot(a, b) * V.dot(b, c);
   const level: number = V.dot(a, c) - along;
   const volume: number = V.dot(a, V.cross(b, c));
-  const swing: number = Math.hypot(level, volume);
+  const swing: number = M.hypot(level, volume);
   const parallel: boolean = swing < CLIP_DEGENERATE;
   const middles: number[] = [];
   if (parallel) middles.push(before[1]!);
   else {
-    const centre: number = Math.atan2(volume, level);
-    const away: number = Math.acos(M.clamp((V.dot(a, Q.rotateVector(wanted, c)) - along) / swing, -1, 1));
+    const centre: number = M.atan2(volume, level);
+    const away: number = M.acos(M.clamp((V.dot(a, Q.rotateVector(wanted, c)) - along) / swing, -1, 1));
     middles.push(centre + away);
     if (away > 0 && away < Math.PI) middles.push(centre - away);
   }

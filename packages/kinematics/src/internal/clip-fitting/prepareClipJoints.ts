@@ -28,7 +28,8 @@ type Finding = IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>
  * A pair is a chain of one link on one. Turns stand at the end of each recorded link by
  * its share of the chain's length, the turn of what carries the chain at its begin, and
  * a link of the rig takes the turn at the share at which it ends. So the last link has
- * exactly the last turn, whatever the numbers of links are.
+ * exactly the last turn, whatever the numbers of links are. One whose direction is not
+ * known takes over the attitude instead, and that is told.
  *
  * @param frames The links of the rig in the compared pose.
  */
@@ -66,7 +67,7 @@ export function prepareClipJoints(
       const before: number = below > 0 ? shares[below - 1]! : 0;
       const share: number = shares[below]! - ends[index]! <= CLIP_DEGENERATE ? 1 : (ends[index]! - before) / (shares[below]! - before);
       let rest: IAutoMovieQuaternion = own(link);
-      if (align === "direction") {
+      direction: if (align === "direction") {
         const source: IAutoMovieVector3 | null = starts[below + 1] ? V.subtract(starts[below + 1]!, starts[below]!) : null;
         const target: IAutoMovieVector3 | null = begins[index + 1] ? V.subtract(begins[index + 1]!, begins[index]!) : null;
         if (!source || !target) {
@@ -74,11 +75,11 @@ export function prepareClipJoints(
             kind: tips.length ? "ambiguous" : "missing", segments, value: tips.length,
             expected: "One mapped joint, touch or end below the link, to which it points",
             reason: tips.length
-              ? `${rig.links[link]!.id} leads to ${tips.length} mapped places, so it has no single direction.`
-              : `Nothing below ${rig.links[link]!.id} is mapped, so its direction is not known.`,
+              ? `${rig.links[link]!.id} leads to ${tips.length} mapped places, so it has no single direction. The attitude is taken over.`
+              : `Nothing below ${rig.links[link]!.id} is mapped, so its direction is not known. The attitude is taken over.`,
             fix: "Take over the attitude, or map what it points to.",
           }));
-          return;
+          break direction;
         }
         const turned: IAutoMovieVector3 = Q.rotateVector(map.place.turn, source);
         const product: number = V.length(turned) * V.length(target);
@@ -87,18 +88,18 @@ export function prepareClipJoints(
             kind: "range", segments, value: product > 0 ? 180 : 0,
             expected: "Two directions that are not opposite in the compared poses",
             reason: product > 0
-              ? `${rig.links[link]!.id} points against ${links[sources[below]!]!.id} in the compared poses, and no turn between them is the shortest.`
-              : `${rig.links[link]!.id} or ${links[sources[below]!]!.id} has no length, so it points nowhere.`,
+              ? `${rig.links[link]!.id} points against ${links[sources[below]!]!.id} in the compared poses, and no turn between them is the shortest. The attitude is taken over.`
+              : `${rig.links[link]!.id} or ${links[sources[below]!]!.id} has no length, so it points nowhere. The attitude is taken over.`,
             fix: product > 0 ? "Bring both bodies into a more similar posture by `compare` or `place.values`." : "Take over the attitude.",
           }));
-          return;
+          break direction;
         }
         rest = Q.multiply(Q.inverse(AutoMovieGeometryRotationOperations.shortestArcBetween(turned, target)), rest);
       }
       joints.push({ link, share, rest, sources: [below > 0 ? sources[below - 1]! : links[sources[0]!]!.parent, sources[below]!] });
     });
   }
-  if (!joints.some(({ link }) => link === 0) && !findings.length) {
+  if (!joints.some(({ link }) => link === 0)) {
     const carrier: number = map.carrier === undefined ? 0 : findClipLink(links, map.carrier);
     joints.push({ link: 0, share: 1, rest: own(0), sources: [carrier, carrier] });
   }

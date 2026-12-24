@@ -36,7 +36,7 @@ export function listClipOmissions(
     if (path === "translation" && placed.has(index)) return [];
     const rest = path === "translation" ? link.rest.translation : link.rest.scale;
     return list(node, path, !link.used ? "unmapped" : path === "translation" ? "slide" : "scale",
-      Math.max(...keys(track, 3).map(([x, y, z]) => Math.hypot(x! - rest.x, y! - rest.y, z! - rest.z))));
+      Math.max(...keys(track, 3).map(([x, y, z]) => M.hypot(x! - rest.x, y! - rest.y, z! - rest.z))));
   });
 }
 

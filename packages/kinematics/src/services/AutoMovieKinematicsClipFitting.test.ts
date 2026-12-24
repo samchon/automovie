@@ -665,14 +665,28 @@ describe("A recorded chain on a chain", (): void => {
     }
   });
 
-  test("a name that is not there and a touch that never comes are refused with their place", (): void => {
+  test("a name that is not there and a touch that never comes are told with their place, and the rest is fitted", (): void => {
     const rig: IAutoMovieResolvedRig = admit(createChain([1]));
     const recorded: IRecordedChain = straight(() => V.create(0, 1.5, 0), 1);
     const contact: IAutoMovieClipContact = touch({ type: "found", speed: 0.05, distance: 0.01, gap: 0, least: 0.05 }, {});
     const refused = (map: Partial<IAutoMovieClipMap>) => refuseStaged(ask(recorded, rig, mapOf([1], map))).map(({ kind, segments }) => [kind, segments]);
-    assert.deepEqual(refused({ scale: null, contacts: [contact] }), [["missing", ["map", "scale"]]]);
+    // No touch tells the size, and one mapped link alone has no size either.
+    const sized = ask(recorded, rig, mapOf([1], { scale: null, contacts: [contact] }));
+    assert.deepEqual([sized.success, sized.warnings?.map(({ kind, segments }) => [kind, segments])], [true, [["missing", ["map", "scale"]]]]);
+    assert.equal(sized.value.report.scale, 1);
+    // Links of 1 m stand for links of 0.5 m.
+    const twice = ask({ ...recorded, lengths: [0.5, 0.5] }, admit(createChain([1, 1])), mapOf([1, 1], {
+      scale: null, contacts: [], chains: [{ from: ["link-0", "link-1"], to: ["part-0", "part-1"], align: "attitude" }],
+    }));
+    assert.ok(twice.success && Math.abs(twice.value.report.scale - 2) < 1e-9);
     assert.deepEqual(refused({ contacts: [{ ...contact, chain: "tail" }] }), [["reference", ["map", "contacts", 0, "chain"]]]);
     assert.deepEqual(refused({ pairs: [{ from: "root", to: "head", align: "attitude" }] }), [["reference", ["map", "pairs", 0, "to"]]]);
+    // The entry that names nothing is as if it had never been written, and the numbers of the others are those of the request.
+    const whole = mapOf([1], {});
+    const stray = { from: "root", to: "head", align: "attitude" } as const;
+    assert.deepEqual(ask(recorded, rig, { ...whole, pairs: [stray, ...whole.pairs] }).value, ask(recorded, rig, whole).value);
+    const late = touch({ type: "stated", spans: [{ start: 0.5, end: 9 }] }, {});
+    assert.deepEqual(refused({ contacts: [{ ...late, chain: "tail" }, late] }), [["reference", ["map", "contacts", 0, "chain"]], ["range", ["map", "contacts", 1, "when", "spans", 0]]]);
     const { clip, links } = recordChain(recorded);
     const broken: IAutoMovieClip = { ...clip, tracks: clip.tracks.map((track, index) => (index ? track : { ...track, values: track.values.map((value, key) => (key === 4 ? Number.NaN : value)) })) };
     assert.deepEqual(
@@ -680,6 +694,45 @@ describe("A recorded chain on a chain", (): void => {
         .map(({ kind, segments, value }) => [kind, segments, value]),
       [["range", ["clip", "tracks", 0, "values"], 4]],
     );
+  });
+
+  test("links and keys out of order give the fit of those in order", (): void => {
+    const rig: IAutoMovieResolvedRig = admit(createChain([0.5, 0.5]));
+    const recorded: IRecordedChain = { lengths: [0.5, 0.5], turn: drawTurns(5, 2, 40), place: (second) => V.create(0, 1, second), seconds: 1, rate: 30, interpolation: "linear" };
+    const map: IAutoMovieClipMap = mapOf([0.5, 0.5], { chains: [{ from: ["link-0", "link-1"], to: ["part-0", "part-1"], align: "attitude" }] });
+    const { clip, links } = recordChain(recorded);
+    const fit = (request: { readonly clip: IAutoMovieClip; readonly links: readonly AutoMovieKinematicsClipFitting.ILink[] }) =>
+      AutoMovieKinematicsClipFitting.fit({ ...request, rig, body: "chain", from: { type: "instant", id: "start" }, map: { ...map, carrier: links[0]!.id }, tolerance: TOLERANCE });
+    const ordered = fit({ clip, links });
+    assert.ok(ordered.success);
+    const mixed = fit({
+      links: [...links].reverse(),
+      clip: { ...clip, tracks: clip.tracks.map((track) => {
+        const width: number = track.values.length / track.times.length;
+        const keys: readonly number[] = [...track.times.keys()].reverse();
+        return { ...track, times: keys.map((key) => track.times[key]!), values: keys.flatMap((key) => track.values.slice(width * key, width * (key + 1))) };
+      }) },
+    });
+    assert.ok(mixed.success && (mixed.warnings?.length ?? 0) > 0);
+    assert.deepEqual(mixed.value.statements, ordered.value.statements);
+    // A doubled attitude names the same turn.
+    const doubled = fit({ links, clip: { ...clip, tracks: clip.tracks.map((track) => (track.channel.kind === "node" && track.channel.path === "rotation" ? { ...track, values: track.values.map((value) => 2 * value) } : track)) } });
+    assert.ok(doubled.success && (doubled.warnings?.length ?? 0) > 0);
+    assert.equal(doubled.value.statements.length, ordered.value.statements.length);
+  });
+
+  test("a ring among the links is opened at its last one, and a recording without links stands still", (): void => {
+    const rig: IAutoMovieResolvedRig = admit(createChain([1]));
+    const { clip, links } = recordChain(straight(() => V.create(0, 1.5, 0), 1));
+    const fit = (own: readonly AutoMovieKinematicsClipFitting.ILink[], map: IAutoMovieClipMap) =>
+      AutoMovieKinematicsClipFitting.fit({ clip, links: own, rig, body: "chain", from: { type: "instant", id: "start" }, map, tolerance: TOLERANCE });
+    const ring = fit(links.map((link, index) => (index ? link : { ...link, parent: links.at(-1)!.id })), mapOf([1], { carrier: "root" }));
+    assert.deepEqual(refuseStaged(ring).map(({ kind, segments }) => [kind, segments]), [["cycle", ["links", links.length - 1, "parent"]]]);
+    const map: IAutoMovieClipMap = mapOf([1], {});
+    const { carrier: _, ...rest } = map;
+    const none = fit([], { ...rest, pairs: [], chains: [], slides: [], channels: [], ends: [], contacts: [] });
+    assert.deepEqual(refuseStaged(none).map(({ kind, segments }) => [kind, segments]), [["missing", ["links"]]]);
+    assert.ok(none.value && V.distance(none.value.start.place.position, map.place.root.position) < TOLERANCE.distance);
   });
 });
 
