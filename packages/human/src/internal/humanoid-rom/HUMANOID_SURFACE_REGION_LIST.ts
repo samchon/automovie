@@ -73,9 +73,10 @@ export const HUMANOID_SURFACE_REGION_LIST: readonly IHumanoidSurfaceRegion[] = (
   add("spleen", costal, AutoMovieGeometryVector3.create(0.8, 0, 0.6));
   add("upperBack", chest(0.5), AutoMovieGeometryVector3.create(0, 0, -1));
   // The yoke: the top of the back between the shoulders, behind the
-  // neck's base, where a shoulder-ride's rider sits and a yoke or a
-  // carried pole rests; on the thorax's collider near the neck, facing up
-  // and a little back along the trapezius (provisional).
+  // neck's base, where a load across both shoulders rests. Its share and
+  // its direction are estimates: a little below the neck's joint, so that
+  // the ray leaves the thorax and not the neck, and 17 degrees back of
+  // straight up, since the trapezius falls backward there.
   add("yoke", chest(0.95), AutoMovieGeometryVector3.create(0, 1, -0.3));
   add("abdomen", spine(0.4), AutoMovieGeometryVector3.create(0, 0, 1));
   add("lowerBack", spine(0.4), AutoMovieGeometryVector3.create(0, 0, -1));
@@ -105,8 +106,9 @@ export const HUMANOID_SURFACE_REGION_LIST: readonly IHumanoidSurfaceRegion[] = (
       direction: AutoMovieGeometryVector3.create(0.7 * x, -0.55, 0.45),
     });
     // The cheek: the zygomatic prominence over the buccal area, at the
-    // nose's height (its ray's -0.15) and 40 degrees out from the face's
-    // forward ray, tan 40 = 0.84 (provisional).
+    // nose's height (its ray's -0.15). The 40 degrees out from the face's
+    // forward ray, tan 40 = 0.84, are an estimate: about half way from the
+    // nose to the temple, which lies 73 degrees out.
     set("cheek", {
       station: head,
       direction: AutoMovieGeometryVector3.create(0.84 * x, -0.15, 1),
@@ -156,9 +158,11 @@ export const HUMANOID_SURFACE_REGION_LIST: readonly IHumanoidSurfaceRegion[] = (
     });
     // The top of the shoulder over the acromion, on the thorax's collider
     // at nine tenths of the way from the chest's joint to the shoulder's,
-    // facing up and a little out along the trapezius' slope
-    // (provisional). It rode the upper arm's capsule before; with the arm
-    // hanging, that point and its normal turned to the arm's outer side.
+    // facing up and a little out along the trapezius' slope. Both numbers
+    // are estimates: the acromion lies just inside the shoulder's joint,
+    // and 17 degrees out is a gentle slope. The place rides the thorax and
+    // not the upper arm, since a hanging arm would turn it to the arm's
+    // outer side.
     set("shoulder", {
       station: {
         type: "station",
