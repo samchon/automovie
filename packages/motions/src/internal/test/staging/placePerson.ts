@@ -1,29 +1,29 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieHumanInput, IAutoMovieStagingValue, IAutoMovieVector3 } from "@automovie/interface";
 
-import { captureBody } from "../../../executable/cases/captureBody";
 import type { IPlacedModel } from "./IPlacedModel";
 import { STAGE_LOCATION } from "./STAGE_LOCATION";
+import { PEOPLE } from "../people/PEOPLE";
 import { assure } from "./assure";
 import { turnedBy } from "../../statement/turnedBy";
 
 /**
- * A person of the measured population who stands with hanging arms and faces +Z.
+ * One of the known people who stands with hanging arms and faces +Z.
  *
- * @param props.person Name of the person in the population.
+ * @param props.person Name of the person in `PEOPLE`.
  * @param props.at The ground below the hips.
  * @param props.facing Degrees by which the person is turned about the vertical.
  * @param props.values Coordinates that differ from standing at rest.
  */
 export function placePerson(props: {
   readonly id: string;
-  readonly person: Extract<Parameters<typeof captureBody>[0], string>;
+  readonly person: keyof typeof PEOPLE;
   readonly at: IAutoMovieVector3;
   readonly facing?: number;
   readonly values?: readonly IAutoMovieStagingValue[];
 }): IPlacedModel {
   const { id, person, at, facing = 0, values = [] } = props;
-  const declaration: IAutoMovieHumanInput = { ...captureBody(person, STAGE_LOCATION), id };
+  const declaration: IAutoMovieHumanInput = { type: "human", id, location: STAGE_LOCATION, ...PEOPLE[person] };
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   const rig = compiler.model.product(declaration, { type: "rig" });
   compiler.close();

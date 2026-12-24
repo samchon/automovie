@@ -26,7 +26,7 @@ export interface IStagedCase {
   stage(person: IStagedCase.PersonName): IStagedCase.IStage;
 }
 export namespace IStagedCase {
-  /** Name of a person in the measured population. */
+  /** Name of one of the known people. */
   export type PersonName = Parameters<typeof placePerson>[0]["person"];
 
   /** What is compiled. */

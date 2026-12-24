@@ -46,7 +46,7 @@ export namespace companyCase {
 
   /** One person. */
   export interface IPerson extends Pick<Parameters<typeof placePerson>[0], "id" | "facing" | "values"> {
-    /** Name of the person in the population. Whoever plays the case chooses one when absent. */
+    /** Name of one of the known people. Whoever plays the case chooses one when absent. */
     readonly person?: IStagedCase.PersonName;
 
     /** The ground below the hips. The origin when absent. */
