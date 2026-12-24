@@ -50,7 +50,8 @@ export function playEvents(
     if (environment !== undefined || !binding.environment) return environment ?? null;
     const stage: ReturnType<typeof request.environment.compile> = request.environment.compile(binding.environment);
     for (const { reason, fix } of stage.success ? [] : stage.errors) fault("service", segments, id, "A resolved stage", reason, fix);
-    return environment = stage.value;
+    environment = stage.value;
+    return environment;
   }
   let staged: IStagedScene | null = prepared?.staged ?? null;
   let reader: IAutoMoviePerformanceReader | null = prepared && !prepared.staged ? prepared.reader : null;
