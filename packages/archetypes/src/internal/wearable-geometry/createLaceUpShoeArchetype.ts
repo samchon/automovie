@@ -13,6 +13,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { LACE_UP_SHOE_TOE_BEND } from "./LACE_UP_SHOE_TOE_BEND";
 import { drawLaceUpShoe } from "./drawLaceUpShoe";
 
 type Affordance = AutoMovieArchetypeLaceUpShoe.Affordance;
@@ -45,11 +46,17 @@ const TOE = [0, 0.5, 0.8, 0.95].map((ahead) => ({
  * A lace-up shoe with a hollow upper and open eyelets on each side of its
  * tongue, the toe toward `+Z`.
  *
- * @todo The shoe is one stiff piece. When the engine has a shell that creases,
- *   the sole and the upper fold at the ball as the foot rolls over the toes.
+ * The toe is a piece of its own that turns up about the ball's line on the ground,
+ * so it stays flat there while the heel rises.
  */
 export function createLaceUpShoeArchetype(
-  { location, id, rows = 3, ...stated }: AutoMovieArchetypeLaceUpShoe.IParams,
+  {
+    location,
+    id,
+    rows = 3,
+    toeBend = LACE_UP_SHOE_TOE_BEND,
+    ...stated
+  }: AutoMovieArchetypeLaceUpShoe.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const length = quantity<Dimension>("length");
@@ -120,8 +127,11 @@ export function createLaceUpShoeArchetype(
   };
   const toward = (ahead: number): Bind =>
     sum<Dimension>(ball, scaled<Dimension>(ahead, toeDepth));
-  const vault = (inner: boolean): Node<IAutoMovieModelRoundSection>[] => [
-    ...TOE.map(({ ahead, wide }) => arch(toward(ahead), wide, ahead, inner)).reverse(),
+  const vault = (inner: boolean): Node<IAutoMovieModelRoundSection>[] =>
+    TOE.map(({ ahead, wide }) => arch(toward(ahead), wide, ahead, inner)).reverse();
+  /** The upper over the ball, behind the toe's. */
+  const cover = (inner: boolean): Node<IAutoMovieModelRoundSection>[] => [
+    arch(ball, 1, 0, inner),
     arch(vamp, 1, 0, inner),
   ];
   const eyelets = SIDES.flatMap(({ side, sign, outer }) =>
@@ -176,6 +186,20 @@ export function createLaceUpShoeArchetype(
           outer: [
             heel,
             { x: halfWidth, y: vamp },
+            { x: halfWidth, y: ball },
+            { x: scaled<Dimension>(-1, halfWidth), y: ball },
+            { x: scaled<Dimension>(-1, halfWidth), y: vamp },
+          ],
+        },
+        color: "#171d25",
+        surface: "sole",
+      },
+      {
+        id: "toe-sole",
+        shape: {
+          type: "extrusion",
+          depth: sole,
+          outer: [
             {
               center: { x: 0, y: ball },
               radii: { x: halfWidth, y: toeDepth },
@@ -183,11 +207,15 @@ export function createLaceUpShoeArchetype(
               to: 180,
               segments: 12,
             },
-            { x: scaled<Dimension>(-1, halfWidth), y: vamp },
           ],
         },
         color: "#171d25",
         surface: "sole",
+      },
+      {
+        id: "ball-upper",
+        shape: { type: "loft", outer: cover(false), inner: cover(true) },
+        color: UPPER,
       },
       {
         id: "toe-upper",
@@ -273,11 +301,13 @@ export function createLaceUpShoeArchetype(
       ),
     ],
     connections: [
-      {
-        parent: { part: null, offset: { y: scaled<Dimension>(0.5, sole) }, turn: LEVEL },
-        child: { part: "sole" },
-      },
-      ...["toe-upper", "toe-cap"].map(
+      ...["sole", "toe-sole"].map(
+        (part): Node<IAutoMovieModelConnection> => ({
+          parent: { part: null, offset: { y: scaled<Dimension>(0.5, sole) }, turn: LEVEL },
+          child: { part },
+        }),
+      ),
+      ...["ball-upper", "toe-upper", "toe-cap"].map(
         (part): Node<IAutoMovieModelConnection> => ({
           parent: { part: null, offset: { y: sole }, turn: { x: -90 } },
           child: { part },
@@ -317,6 +347,19 @@ export function createLaceUpShoeArchetype(
           child: { part },
         }),
       ),
+    ],
+    joints: [
+      {
+        id: "toes",
+        kind: "hinge",
+        at: {
+          part: null,
+          offset: { z: ball },
+          facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        travel: toeBend,
+        carries: ["toe-sole", "toe-upper", "toe-cap"],
+      },
     ],
     sites: touching([
       ...SIDES.map(

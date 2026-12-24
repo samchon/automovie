@@ -8,6 +8,8 @@ import { WEARABLE_INPUTS } from "./internal/WEARABLE_INPUTS";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
 import { faultyCases } from "./internal/faultyCases";
+import { travelEndState } from "./internal/travelEndState";
+import { travelPromise } from "./internal/travelPromise";
 
 /** One contact's place from the origin along one axis. */
 function placed(
@@ -242,7 +244,8 @@ export const craftCases: Readonly<Record<string, IArchetypeCase>> = {
       MASS_PROMISE,
       partReaches("sole", "y", "min", 0),
       partReaches("sole", "y", "max", 0.025),
-      partReaches("sole", "z", "max", 0.155),
+      partReaches("toe-sole", "z", "max", 0.155),
+      partReaches("sole", "z", "max", 0.062),
       partReaches("sole", "z", "min", -0.155),
       partReaches("heel-counter", "x", "max", 0.04),
       partReaches("heel-counter", "y", "max", 0.095),
@@ -261,6 +264,15 @@ export const craftCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: { read: { type: "dimension", id: "eyeletPitch" }, times: 4 },
         within: 1e-9,
       },
+    ],
+  },
+  "craft-lace-up-shoe-toe-bent": {
+    create: () => tallShoe({ toeBend: 40 }),
+    state: travelEndState("toes"),
+    promises: [
+      travelPromise("toes"),
+      partReaches("sole", "y", "min", 0),
+      partReaches("sole", "z", "max", 0.062),
     ],
   },
   ...faultyCases(tallShoe, {
