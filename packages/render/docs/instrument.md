@@ -74,6 +74,8 @@ Write stills, sheets and record in the capture or round folder. List files befor
 
 Record revision, request, budget, layout, times and event windows. Record each cell's outcome by `success`. Per drawn cell, record path, hash, backend, camera, topmost matches and counts for each pattern, the build-up stage it draws when the plan draws stages, and what lies under each requested pick. Record each failed cell with its cause.
 
+A subject or film that states `costLimits` has every picture measured from the renderer itself, over all its passes. The record lists each cost over its limit with the objects that took most of it, and a cost that could not be measured as such. A limit stops a delivery only with `blocks: true`. `AutoMovieRenderBudgetPreflight.measurePicture` and `recordAllocations` give the same numbers to a page of your own.
+
 `AutoMovieRenderInspectionCamera.decodeRecorded` reads the camera text from a drawn cell. Read `value` on success and `errors` on failure. Each error identifies the invalid input field and the repair. A camera with descriptive settings and no projection identity can still decode.
 
 ### Comparison

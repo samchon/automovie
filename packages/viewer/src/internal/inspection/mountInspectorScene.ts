@@ -15,6 +15,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 import {
+  AutoMovieRenderBudgetPreflight,
   AutoMovieRenderCapture,
   AutoMovieRenderDraw,
   AutoMovieRenderFilmDisplay,
@@ -24,6 +25,7 @@ import {
   AutoMovieRenderInspectionOverlay,
   AutoMovieRenderPass,
   AutoMovieRenderVideo,
+  type IAutoMovieRenderCost,
   type IAutoMovieRenderDrawScene,
   type IAutoMovieRenderInspectionHandle,
   type IAutoMovieRenderPass,
@@ -834,10 +836,23 @@ export function mountInspectorScene(
         ? null
         : pickPoints(now, snapshot, cameras, trailMarks);
       const legends: (readonly IAutoMovieInspectionLegendEntry[])[] = [];
+      const costs: (readonly IAutoMovieRenderCost[])[] = [];
       for (const pass of new Set(cells.map((cell) => cell.pass)))
         for (const cell of cells)
           if (cell.pass === pass)
-            attempt(now, cell, (): void => paintCell(cell));
+            attempt(now, cell, (): void => {
+              // Only stated limits have a picture measured.
+              if (fine || instance.costLimits === undefined || now.compositor === null)
+                paintCell(cell);
+              else
+                costs.push(
+                  AutoMovieRenderBudgetPreflight.measurePicture({
+                    renderer: now.compositor,
+                    scene: instance.scene,
+                    draw: (): void => paintCell(cell),
+                  }).costs,
+                );
+            });
       // The pass an inspection failed in left the scene as placed.
       if (now.inspected === undefined) now.lifted = true;
       if (now.cells.every((cell) => cell.error !== null))
@@ -928,9 +943,19 @@ export function mountInspectorScene(
       );
       if (renamed) report.legend(joinInspectorLegends(legends));
       for (const value of values) report.value?.(value);
-      if (diagnostics !== undefined) {
-        observeInspectorDiagnostics(diagnosticLog, diagnostics, snapshot);
-        report.diagnostics?.(diagnostics);
+      const told: IAutoMovieInspectionDiagnostics | undefined =
+        costs.length === 0
+          ? diagnostics
+          : AutoMovieRenderBudgetPreflight.tellCosts(
+              diagnostics,
+              props.name,
+              { filmTime: snapshot.seconds },
+              costs,
+              instance.costLimits!,
+            );
+      if (told !== undefined) {
+        observeInspectorDiagnostics(diagnosticLog, told, snapshot);
+        report.diagnostics?.(told);
       }
       reportInspectorLabels({ now, report, playing: snapshot.playing });
       if (picks !== null) {

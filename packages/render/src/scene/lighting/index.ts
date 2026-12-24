@@ -14,4 +14,3 @@ export type * from "./IAutoMovieRenderFilmIndirectRenderer";
 export type * from "./IAutoMovieRenderFilmResponseRenderer";
 export type * from "./IAutoMovieRenderFlamesObject";
 export type * from "./IAutoMovieRenderPrepareFlamesProps";
-export * from "./IAutoMovieRenderShadowTextureHost";

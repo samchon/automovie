@@ -1,15 +1,10 @@
-import type {
-  IAutoMovieRenderTextureTarget,
-  IAutoMovieSceneShadows,
-} from "@automovie/interface";
+import type { IAutoMovieSceneShadows } from "@automovie/interface";
 import type * as THREE from "three";
 
 import { applyShadowParticipation } from "../../internal/environment-lighting/applyShadowParticipation";
 import { invalidateShadowPrograms } from "../../internal/environment-lighting/invalidateShadowPrograms";
 import { nameUndrawnShadows } from "../../internal/environment-lighting/nameUndrawnShadows";
-import { readSceneShadowTextureTargets } from "../../internal/environment-lighting/readSceneShadowTextureTargets";
 import { resetSceneShadowTargets } from "../../internal/environment-lighting/resetSceneShadowTargets";
-import type { IAutoMovieRenderShadowTextureHost } from "./IAutoMovieRenderShadowTextureHost";
 
 /** Public operations for Auto Movie Scene Shadow. */
 export namespace AutoMovieRenderSceneShadow {
@@ -30,33 +25,6 @@ export namespace AutoMovieRenderSceneShadow {
     renderer: Pick<THREE.WebGLRenderer, "getRenderTarget">,
   ): void {
     resetSceneShadowTargets(scene, renderer);
-  }
-
-  /**
-   * Describe retained light targets and required native shadow factory bounds.
-   * Hidden and noncasting lights keep their actual retained map/blur rows. An
-   * enabled caster whose next factory differs also supplies a distinct planned
-   * row; this conservative phase union is neither an observed GLuint count nor
-   * a claim that every retained and planned attachment is simultaneously live.
-   * Supply the scene's effective policy before configuring its render pass,
-   * null for a pass that draws no shadow map; omitted, the host's current
-   * shadow-map state selects the native VSM or PCF allocator family. The
-   * Engine's shadow profile remains the single policy owner.
-   * Caller scope and light keys identify distinct retained light-owned slots;
-   * include each scope once when assembling a context's renderTargets closure.
-   */
-  export function readTextureTargets(
-    scope: string,
-    renderer: IAutoMovieRenderShadowTextureHost,
-    lights: ReadonlyMap<string, THREE.Light>,
-    effectiveShadows?: IAutoMovieSceneShadows | null,
-  ): IAutoMovieRenderTextureTarget[] {
-    return readSceneShadowTextureTargets(
-      scope,
-      renderer,
-      lights,
-      effectiveShadows,
-    );
   }
 
   /**
