@@ -144,16 +144,29 @@ function dimensions(kind: Kind, fitted: boolean, build: Build): Draw["laws"] {
   } as const;
   if (kind === "mail") {
     const { neck, shoulder, arm, spread } = build.torso;
+    const across = { dimension: fitted ? "chestBreadth" : "width" } as const;
+    const through = { dimension: fitted ? "chestDepth" : "depth" } as const;
+    const wide = fitted ? 1 : spread;
     return {
       ...(fitted ? torso : {}),
+      // The front and the back, the sides, and what goes over the shoulders.
       sheetWidth: {
         operator: "+",
         left: {
-          operator: "*", left: 2 * (1 - neck * shoulder) * (fitted ? 1 : spread),
-          right: { dimension: fitted ? "chestBreadth" : "width" },
+          operator: "+",
+          left: {
+            operator: "*", left: 2 * (1 - neck * shoulder) * wide, right: across,
+          },
+          right: { operator: "*", left: 2 * (1 - arm), right: through },
         },
         right: {
-          operator: "*", left: 2 * (1 - arm), right: { dimension: fitted ? "chestDepth" : "depth" },
+          operator: "/",
+          left: {
+            operator: "*",
+            left: { operator: "*", left: (1 - neck) * wide, right: across },
+            right: through,
+          },
+          right: { dimension: "height" },
         },
       },
       // Equal mass of solid sheet. Bauforumstahl EPD 2018 p. 3 supplies

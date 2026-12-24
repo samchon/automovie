@@ -5,9 +5,8 @@ import type { IArmourShell } from "./IArmourShell";
  * Front, back and sides leave the neck and arms open. A cuirass's breast swings
  * from the edge of the left side, and a mail shirt has no opening.
  *
- * @todo No band bends closed and no sheet of links yields. Once a joint can be
- *   held by a strap, straps close the breast to the back at the shoulders and
- *   the right side; once cloth bears links, a sheet replaces the mail panels.
+ * A strap over each shoulder stands on the back and meets the breast when it is
+ * shut. Mail is drawn as stiff panels, and no strap is drawn at the right side.
  */
 export function declareTorsoArmour(
   mail: boolean,
@@ -73,6 +72,18 @@ export function declareTorsoArmour(
       ]),
       ...sides.map(
         (side): IArmourShell.Part => ({
+          id: `${side.id}-strap`,
+          ...look,
+          shape: {
+            type: "box",
+            width: strap.width,
+            height: wall,
+            depth: flank.depth,
+          },
+        }),
+      ),
+      ...sides.map(
+        (side): IArmourShell.Part => ({
           id: side.id,
           ...look,
           shape: {
@@ -100,6 +111,18 @@ export function declareTorsoArmour(
           }),
         ),
       ]),
+      ...sides.map(
+        (side): IArmourShell.Connection => ({
+          parent: {
+            part: `back-${side.id}-shoulder`,
+            align: { x: side.face, y: "max", z: "max" },
+          },
+          child: {
+            part: `${side.id}-strap`,
+            align: { x: side.face, y: "max", z: "min" },
+          },
+        }),
+      ),
       ...sides.map(
         (side): IArmourShell.Connection => ({
           parent: { part: null, offset: { x: side.x, y: reach.y } },
