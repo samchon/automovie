@@ -8,7 +8,7 @@
 - Skip a candidate untested only if a bound proves that it fails, or that it loses under the tie rule. Compare the search with exhaustive small cases, including ties.
 - Start from a closed-form estimate, or during preparation from the previous key's solution, never from the last call's result.
 - Put limits inside the solve. Never clamp a solution to meet a limit the solve left out.
-- Take each tolerance from the consumer or from an established engine, and use it in the solver and in the verdict. Never require a zero error.
+- Take each tolerance from the consumer or from an established engine, and use it in the solver and in the verdict. Stop when the result meets it. Never require a zero error.
 - When a target is missed, keep the best pose found and measure its error.
 
 ## Accept

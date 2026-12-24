@@ -24,6 +24,7 @@ Trust SDK callers' declared types and shapes. Never repeat shape checks in decla
 
 Check only the domain conditions that the algorithm needs and the types cannot express, once, at the owning operation and as soon as the required data exists. Accept an infinite input as a limit value and preserve documented sentinels, such as infinite search bounds.
 
+- Establish required numerical bounds once at the owning operation by derivation, and include rounding in the error budget.
 - Never test an input for `NaN` or finiteness, at an external boundary included. Use no `Number.isFinite`, `isFinite`, `Number.isNaN` or `isNaN`, and no negated range test such as `!(x > 0)`.
 - Write each acceptance as a plain test that must hold, such as `error <= limit`, so an overflowed result fails it.
 - Where the operation's own arithmetic or a conversion, such as to a glTF `FLOAT`, can overflow, test the result with `x === Infinity`, `Math.abs(x) === Infinity` or `overflowsBinary64`, with a one-line comment that it detects the operation's own overflow. Test each operation before opposite infinities can meet.
