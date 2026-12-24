@@ -22,8 +22,8 @@ import type { IPhotoSubjectView } from "./IPhotoSubjectView";
  * The search follows the slope from the start values. An outline needs a start
  * whose picture overlaps the subject.
  *
- * @todo No model of a human figure ships with this. It waits for the human package to
- *   publish named 3D points of a figure that is built from parameters.
+ * The model is the caller's, for a figure as for a chair: it builds the shape from the
+ * parameters and names its points.
  *
  * @returns The fit, with a finding for every input that was left out of it. Null
  *   without a photo or without a shape at the start.

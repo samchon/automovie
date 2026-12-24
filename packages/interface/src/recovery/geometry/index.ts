@@ -1,15 +1,10 @@
 export type * from "./AutoMovieRecoverySourceTopologyIssueCode";
 export type * from "./IAutoMovieMeshCriticalVertex";
-export type * from "./IAutoMovieMeshPlaneCut";
 export type * from "./IAutoMovieMeshPlaneIntersection";
-export type * from "./IAutoMovieRecoveryBoundaryCut";
-export type * from "./IAutoMovieRecoveryDirectedEdgeIncidence";
-export type * from "./IAutoMovieRecoveryDiskBoundaryPreparation";
 export type * from "./IAutoMovieRecoveryEventRegionTopology";
 export type * from "./IAutoMovieRecoveryIndexedMesh";
 export type * from "./IAutoMovieRecoveryMeshIncidencePreparation";
 export type * from "./IAutoMovieRecoveryMeshSections";
-export type * from "./IAutoMovieRecoveryMultiBoundarySurfaceAnalysis";
 export type * from "./IAutoMovieRecoveryOpenContinuationEdge";
 export type * from "./IAutoMovieRecoverySourcePortReferenceBoundary";
 export type * from "./IAutoMovieRecoverySourceTopology";

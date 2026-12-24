@@ -3,16 +3,10 @@ import type {
   IAutoMovieRecoveryInput,
   IAutoMovieRecoveryMeshSections,
   IAutoMovieRecoveryOpenContinuation,
-  IAutoMovieRecoveryOpenSlabGraph,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import {
-  AutoMovieRecoveryOpenSlabGraph,
-} from "../geometry/AutoMovieRecoveryOpenSlabGraph";
-import {
-  observeRecoveryOpenContinuation,
-} from "../internal/section-connectivity/observeRecoveryOpenContinuation";
+import { observeRecoveryOpenContinuation } from "../internal/section-connectivity/observeRecoveryOpenContinuation";
 
 /** Observes open-curve continuation for previously fitted sections. */
 export namespace AutoMovieRecoveryOpenContinuation {
@@ -34,24 +28,5 @@ export namespace AutoMovieRecoveryOpenContinuation {
     IAutoMovieRecoveryOpenContinuation | null
   > {
     return observeRecoveryOpenContinuation(input, bundle, progress);
-  }
-  /**
-   * Prepare source-backed open-slab transport queries for continuation
-   * observation.
-   */
-  export function prepareSlabGraph(
-    source: IAutoMovieRecoveryOpenSlabGraph.ISource,
-  ): IAutoMovieResult<
-    (
-      input: IAutoMovieRecoveryOpenSlabGraph.IQuery,
-    ) => IAutoMovieResult<
-      IAutoMovieRecoveryOpenSlabGraph.IResult,
-      IAutoMovieRecoveryError.IAdmission,
-      null
-    >,
-    IAutoMovieRecoveryError.IAdmission,
-    null
-  > {
-    return AutoMovieRecoveryOpenSlabGraph.prepare(source);
   }
 }

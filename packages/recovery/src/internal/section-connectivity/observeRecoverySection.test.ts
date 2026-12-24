@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { findRecoverySourceOrientation } from "../mesh-measurement/findRecoverySourceOrientation";
-import { cutExact } from "../mesh-observations/cutExact";
+import { prepareCutExact } from "../mesh-observations/prepareCutExact";
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import { observeRecoverySection } from "./observeRecoverySection";
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
@@ -33,7 +33,7 @@ describe("observeRecoverySection", (): void => {
     return {
       coordinateMm: z,
       plane,
-      contours: cutExact(skin, plane),
+      contours: prepareCutExact(skin, skin.vertices.map(([, , height]): number => height))(plane, z),
       faceEdges,
       vertexFaces,
       orientation: findRecoverySourceOrientation(skin),

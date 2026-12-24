@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMeshPlaneContour, IAutoMoviePlaneFrame, IAutoMovieRecoveryIndexedMesh } from "@automovie/interface";
 
-import { cutExact } from "../mesh-observations/cutExact";
+import { prepareCutExact } from "../mesh-observations/prepareCutExact";
 import { findRecoverySourceOrientation } from "./findRecoverySourceOrientation";
 
 describe("findRecoverySourceOrientation", (): void => {
@@ -17,7 +17,7 @@ describe("findRecoverySourceOrientation", (): void => {
     triangles: skin.triangles.map(([a, b, c]): [number, number, number] => [a, c, b]),
   };
   const plane: IAutoMoviePlaneFrame = { origin: [0, 0, 1], n: [0, 0, 1], u: [1, 0, 0], v: [0, 1, 0] };
-  const contour: IAutoMovieMeshPlaneContour = cutExact(skin, plane)[0];
+  const contour: IAutoMovieMeshPlaneContour = prepareCutExact(skin, skin.vertices.map(([, , z]): number => z))(plane, 1)[0];
   const reversed: IAutoMovieMeshPlaneContour = { ...contour, pts: [...contour.pts].reverse() };
 
   test("classifies a material contour independently of its traversal direction", (): void => {

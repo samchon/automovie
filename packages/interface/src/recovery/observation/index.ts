@@ -1,16 +1,7 @@
 export type * from "./IAutoMovieRecoveryDefaultObservationOptions";
-export type * from "./IAutoMovieRecoveryObservationAnchor";
-export type * from "./IAutoMovieRecoveryObservationEntry";
 export type * from "./IAutoMovieRecoveryObservationOptions";
-export type * from "./IAutoMovieRecoveryObservationProvenance";
-export type * from "./IAutoMovieRecoveryObservationTangents";
-export type * from "./IAutoMovieRecoveryObservationTransport";
-export type * from "./IAutoMovieRecoveryObservedInteriorPoint";
-export type * from "./IAutoMovieRecoveryObservedMeshTopology";
-export type * from "./IAutoMovieRecoveryObservedPoint";
 export type * from "./IAutoMovieRecoverySceneLandmark";
 export type * from "./IAutoMovieRecoverySectionObservation";
 export type * from "./IAutoMovieRecoverySlabObservation";
 export type * from "./IAutoMovieRecoverySourceSlabsObservation";
 export type * from "./IAutoMovieRecoverySourceTerminalsObservation";
-export type * from "./IAutoMovieRecoveryTransportedObservationRow";

@@ -11,9 +11,6 @@ import type { IAutoMovieSingularDecomposition } from "@automovie/interface";
  *
  * @param maxSweeps Passes over all pairs of columns before the solve is
  *   refused.
- * @todo Missing in `@automovie/geometry`: a `decomposeSingularMatrix` that
- *   derives this tolerance and takes no entry limit. It then replaces this
- *   function. Its least admitted tolerance is 64 roundings today.
  */
 export function decomposeRecoveryMatrix(
   rows: readonly (readonly number[])[],
