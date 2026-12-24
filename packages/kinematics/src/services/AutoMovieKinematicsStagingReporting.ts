@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedMass,
   IAutoMovieStagedMotion,
@@ -9,6 +8,7 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import { reportStaging } from "../internal/staging-reporting/reportStaging";
 import type { AutoMovieKinematicsBaseChecking } from "./AutoMovieKinematicsBaseChecking";
 import type { AutoMovieKinematicsMotionMeasuring } from "./AutoMovieKinematicsMotionMeasuring";
 
@@ -72,9 +72,6 @@ export namespace AutoMovieKinematicsStagingReporting {
    * measuring every statement and every limit once.
    */
   export function report(props: IProps): IAutoMovieStagingResult<IAutoMovieStagingReport> {
-    // @todo Judge every statement and limit on the motion, add the reasons of the
-    // solves and measure the difference to the motion before. It is the only place
-    // from which an author learns whether a wish was met.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsStagingReporting.report", props);
+    return reportStaging(props);
   }
 }

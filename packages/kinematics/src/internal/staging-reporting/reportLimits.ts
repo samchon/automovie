@@ -1,0 +1,61 @@
+import type { IAutoMovieMotionInterval, IAutoMovieStagingReportLimit } from "@automovie/interface";
+
+import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import type { IAskedLimit } from "./IAskedLimit";
+import type { IReportBasis } from "./IReportBasis";
+import { answerSources } from "./answerSources";
+import { ballLimits } from "./ballLimits";
+import { carrierLimits } from "./carrierLimits";
+import { clipTimes } from "./clipTimes";
+import { compareTexts } from "./compareTexts";
+import { coordinateLimits } from "./coordinateLimits";
+import { couplingLimits } from "./couplingLimits";
+import { findMeetings } from "./findMeetings";
+import { findStatedMeetings } from "./findStatedMeetings";
+import { loadLimits } from "./loadLimits";
+import { untestedAnswer } from "./untestedAnswer";
+import { withoutTimes } from "./withoutTimes";
+
+/** Fields that a pair of bodies answers. */
+const PAIRED: ReadonlySet<string> = new Set(["clearance", "margin"]);
+
+/**
+ * Read every limit of every rig again from the finished motion.
+ *
+ * Only what is exceeded, not decided or not tested is told, in order of body, part and time.
+ *
+ * @param untested What the work before could not test. A limit that is read here has its own
+ * answer, and only the others are told from there.
+ */
+export function reportLimits(
+  basis: IReportBasis,
+  untested: readonly AutoMovieKinematicsBaseChecking.IUntested[],
+): readonly IAutoMovieStagingReportLimit[] {
+  const { context } = basis;
+  const { motion, staging } = context;
+  const { time } = staging.staging.tolerance;
+  const meetings = findStatedMeetings(context, findMeetings(context));
+  return motion.bodies.flatMap((body, number) => {
+    const times: readonly IAutoMovieMotionInterval[] = clipTimes(body.exists, motion.interval);
+    const stated: readonly IAutoMovieMotionInterval[] = meetings.filter(({ bodies }) => bodies.has(number)).map(({ interval }) => interval);
+    const asked: readonly IAskedLimit[] = [
+      ...coordinateLimits(context, number),
+      ...ballLimits(context, number),
+      ...couplingLimits(context, number),
+      ...carrierLimits(basis, number, stated),
+      ...loadLimits(context, number, stated),
+    ];
+    const handed: readonly IAutoMovieStagingReportLimit[] = untested.flatMap(({ interval, missing, of }) =>
+      of.type === "limit" && of.body === body.id && !PAIRED.has(of.field) && !asked.some(({ field, part }) => part === of.part && field === of.field)
+        ? [{ limit: of, answer: untestedAnswer(interval, null, missing) }]
+        : []);
+    const read: readonly IAutoMovieStagingReportLimit[] = asked.flatMap(({ any, ask, direction, field, limit, part, without }) =>
+      times
+        .flatMap((one) => withoutTimes(one, without))
+        .flatMap((interval) => answerSources(direction, ask(interval), any, interval, "right", time))
+        .filter(({ outcome }) => outcome.type !== "met")
+        .map((answer): IAutoMovieStagingReportLimit => ({ limit: { type: "limit", body: body.id, part, field, limit }, answer })));
+    return [...read, ...handed].sort((a, b) =>
+      compareTexts(a.limit.part, b.limit.part) || a.answer.interval.start - b.answer.interval.start || compareTexts(a.limit.field, b.limit.field));
+  });
+}
