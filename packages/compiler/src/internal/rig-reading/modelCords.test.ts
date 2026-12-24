@@ -7,7 +7,7 @@ import { describe, test } from "vitest";
 import { modelSource } from "../test/modelSource";
 import type { IMadeRig } from "./IMadeRig";
 import type { IModelSource } from "./IModelSource";
-import { cordRest } from "./cordRest";
+import { cordError } from "./cordError";
 import { modelRig } from "./modelRig";
 
 const upright = { x: 0, y: 0, z: 0, w: 1 };
@@ -49,38 +49,62 @@ function pointsOf({ rest }: IAutoMovieRigLooseCord): readonly IAutoMovieVector3[
 const steps = (points: readonly IAutoMovieVector3[]): readonly number[] =>
   points.slice(1).map((point, index) => AutoMovieGeometryVector3.distance(points[index]!, point));
 
-describe("The rest of a slack cord", (): void => {
-  test("keeps its length in equal pieces and hangs below both ends", (): void => {
-    for (const to of [{ x: 1.5, y: 0, z: 0 }, { x: 0.6, y: 0.8, z: 0.5 }, { x: 0, y: 0, z: 0 }]) {
-      const points = cordRest({ x: 0, y: 0, z: 0 }, to, 2, 8)!;
-      assert.equal(points.length, 9);
-      for (const step of steps(points)) assert.ok(nclose(step, 0.25, 1e-9));
-      assert.ok(points[4]!.y < to.y / 2 - 0.1);
-    }
+describe("The miss of the pieces of a hanging cord", (): void => {
+  test("is at least the sagitta of the catenary at its lowest point and falls with the square of the piece", (): void => {
+    // A catenary of the parameter a over the width w is 2 a sinh(w / 2 a) long.
+    const [a, width] = [0.5, 1.2];
+    const length: number = 2 * a * Math.sinh(width / 2 / a);
+    const [from, to] = [{ x: 0, y: 2, z: 0 }, { x: 0, y: 2, z: width }];
+    const [coarse, fine] = [cordError(from, to, length, 0.04), cordError(from, to, length, 0.02)];
+    const sagitta: number = 0.04 ** 2 / (8 * a);
+    assert.ok(coarse >= sagitta && coarse < 1.1 * sagitta);
+    assert.ok(nclose(coarse / fine, 4, 1e-9));
   });
 
-  test("lies beside a span that is upright, straight in a tight one and nowhere in one that is too long", (): void => {
-    const top: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-    const beside = cordRest({ x: 0, y: 0, z: 0 }, top, 1.5, 4)!;
-    assert.ok(beside[2]!.z > 0.1 && steps(beside).every((step) => nclose(step, 0.375, 1e-9)));
-    assert.deepEqual(cordRest({ x: 0, y: 0, z: 0 }, top, 1, 2), [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0.5, z: 0 }, top]);
-    assert.equal(cordRest({ x: 0, y: 0, z: 0 }, top, 0.9, 4), null);
+  test("is nothing on a tight cord and half a piece where the cord hangs folded", (): void => {
+    const [low, high] = [{ x: 0, y: 0, z: 0 }, { x: 0.6, y: 0.8, z: 0 }];
+    // The slack of a tight cord is the rounding of its length, which enters by its root.
+    assert.ok(cordError(low, high, 1, 0.1) < 1e-8);
+    assert.equal(cordError(low, { x: 0, y: 1, z: 0 }, 1.5, 0.1), 0.05);
+    assert.equal(cordError(low, low, 1.5, 0.1), 0.05);
   });
 });
 
 describe("A line of a model with matter and a length", (): void => {
-  test("is a cord between the two links that hold its ends", (): void => {
+  test("is a straight cord without a load, whose ends the links hold where they are made fast", (): void => {
     const { rig, cord, warnings } = read(crane);
-    assert.equal(warnings, 0);
     assert.ok(cord !== undefined);
     const points = pointsOf(cord);
-    assert.ok(AutoMovieGeometryVector3.distance(points[0]!, { x: 0, y: 3, z: 0 }) < 1e-12);
-    assert.ok(AutoMovieGeometryVector3.distance(points[points.length - 1]!, { x: 1.2, y: 3, z: 0 }) < 1e-12);
+    const last: number = points.length - 1;
+    assert.ok(nclose(AutoMovieGeometryVector3.distance(points[0]!, points[last]!), 2, 1e-9));
     assert.ok(nclose(steps(points).reduce((sum, step) => sum + step, 0), 2, 1e-9));
-    assert.deepEqual(cord.fixed.map(({ link, points: own }) => [link, [...own]]), [["root", [0]], ["slew", [points.length - 1]]]);
+    // The boom turns at x 0.2 and height 3, so its eye stands 1 m along its own frame.
+    assert.deepEqual(cord.fixed.map(({ link, points: own }) => [link, [...own]]), [["root", [0]], ["slew", [last]]]);
+    for (const [index, place] of [[0, [0, 3, 0]], [1, [1, 0, 0]]] as const)
+      place.forEach((value, axis) => assert.ok(nclose(cord.fixed[index]!.at![axis]!, value, 1e-12)));
     assert.deepEqual([cord.density, cord.radius, cord.stretch, cord.twist, cord.damping], [0.25, 0.005, 8000, 0.001, 0.1]);
     assert.equal(cord.material, "rope#surface");
     assert.deepEqual(rig.materials, [{ id: "rope#surface", pairs: [{ with: "steel", friction: 0.2 }] }]);
+    // What the pieces miss is told.
+    assert.equal(warnings, 1);
+  });
+
+  test("runs on beyond a site in its whole length and is held at an inner point", (): void => {
+    const { cord } = read({ ...crane, lines: [{ ...line, to: { type: "affordance", affordance: "eye", overhang: 0.3 } }] });
+    const points = pointsOf(cord!);
+    const [held] = cord!.fixed[1]!.points;
+    assert.ok(held! < points.length - 1);
+    const lengths = steps(points);
+    assert.ok(nclose(lengths.slice(0, held).reduce((sum, step) => sum + step, 0), 1.7, 1e-9));
+    assert.ok(nclose(lengths.slice(held).reduce((sum, step) => sum + step, 0), 0.3, 1e-9));
+    assert.equal(cord!.density, 0.25);
+  });
+
+  test("is held by one link at both ends where both are made fast to it", (): void => {
+    const { cord } = read({ ...crane, lines: [{ ...line, to: { type: "part", part: "mast", at: { x: 0.4, y: 0.5, z: 0 } } }] });
+    const [hold, ...others] = cord!.fixed;
+    assert.deepEqual([hold!.link, [...hold!.points], others], ["root", [0, cord!.rest.length / 3 - 1], []]);
+    [0, 3, 0, 0.4, 3, 0].forEach((value, index) => assert.ok(nclose(hold!.at![index]!, value, 1e-12)));
   });
 
   test("has fewer pieces the stiffer it is, and never less than two", (): void => {
@@ -98,13 +122,23 @@ describe("A line of a model with matter and a length", (): void => {
       ...line, radius: null, section: { width: 0.04, thickness: 0.002, across: { x: 0, y: 0, z: 1 } },
     }] });
     assert.ok(nclose(Math.PI * cord!.radius ** 2, 0.04 * 0.002, 1e-12));
-    assert.equal(warnings, 1);
+    assert.equal(warnings, 2);
   });
 
-  test("is named and drawn only without matter, without a length and when it is too short", (): void => {
-    for (const given of [{ matter: null }, { length: null }, { length: 1 }]) {
+  test("is named and drawn only without matter and without a length", (): void => {
+    for (const given of [{ matter: null }, { length: null }]) {
       const { cord, warnings } = read({ ...crane, lines: [{ ...line, ...given }] });
       assert.deepEqual([cord, warnings], [undefined, 1]);
     }
+  });
+
+  test("is refused where it is shorter than the distance of its holds and cannot stretch", (): void => {
+    const short = (stretch: number | null, length: number): IModelSource =>
+      ({ ...crane, lines: [{ ...line, length, matter: { ...line.matter!, stretch } }] });
+    const refused = modelRig(short(null, 1));
+    assert.ok(!refused.success);
+    assert.deepEqual(refused.errors.map(({ kind, value }) => [kind, value]), [["conflict", "rope"]]);
+    assert.ok(read(short(8000, 1)).cord !== undefined);
+    assert.ok(read(short(null, 1.2)).cord !== undefined);
   });
 });

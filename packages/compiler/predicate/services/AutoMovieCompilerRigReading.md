@@ -28,7 +28,8 @@ Methods, with MuJoCo read at `da8449a12f`:
 - Drag of a sphere: the measured coefficient, carried from the stated area to the disc `π r²` (`modelFlow.ts`).
 - Plane of a sheet: the least width of a polytope over its faces (`sheetForm.ts`). Its mesh is a structured grid between two sides of the outline with diagonals that change sides (`sheetMesh.ts`). A site on it lies at the barycentric coordinates of the nearest triangle (`carryingPoints.ts`).
 - Cells of a sheet and pieces of a cord: half of the length `(B / w)^(1/3)` at which matter of the bending stiffness `B` and the weight `w` bends under it, the scale of the heavy elastica (`modelSheets.ts`, `modelCords.ts`).
-- Rest of a cord: a regular polygonal arc of its own length between its ends. Its half turn is the root of `sin φ / (n sin(φ / n)) = D / L` (`cordRest.ts`).
+- Rest of a cord: the line without a load, straight and in its whole length. Its links hold it at their own places, and the simulation of loose parts finds where it hangs (`modelCords.ts`).
+- Miss of the pieces of a cord: the sagitta `p² κ / 8` of a piece `p` at the greatest curvature `κ` of a catenary. `sinh(u) / u ≥ 1 + u² / 6 + u⁴ / 120` bounds that curvature from above (`cordError.ts`).
 - Warp of a worn garment: the affine map from the flat triangle to the worn one (`garmentSheet.ts`).
 - A cushion: the rows of its indentation test, taken over unchanged (`modelMaterials.ts`).
 
@@ -38,11 +39,12 @@ Constants:
 - 24 and 16 corners of a circle, `siteSurface.ts`. They are a choice, and miss the circle by `1 − cos(π / n)` of its radius, 0.9 % and 1.9 % at any size.
 - 64 units of rounding, times the greatest of 1 m and the lengths compared, `modelEnds.ts` and `sheetMesh.ts`. It decides whether a corner lies in the plane of a contact, whether two corners of a sheet lie on one row, and whether a side of whole cells needs one more. It is an allowance for the rounding of a change of frame and no proven bound.
 - `√½`, `sheetForm.ts`. A thread closer to the normal of a sheet than to its plane does not run in the sheet.
-- 2 and 32 pieces of a cord, `modelCords.ts`. With fewer than two it could not hang. The upper limit is a choice, at which a piece is 3 % of a cord of any length.
+- 2 pieces between the holds of a cord, `modelCords.ts`. With fewer it could not hang.
+- 1/32 of a cord as its least piece, `modelCords.ts`. It is a choice without a source, for as long as nobody can state a tolerance of the shape. A warning tells what the pieces miss.
 - One half of the bending length, `modelSheets.ts` and `modelCords.ts`. It is a choice that gives a fold two cells.
-- 1e-9 of a length, `cordRest.ts`. It decides whether a cord is tight and whether its ends lie in one place or one above the other. It is an allowance for rounding.
+- 1e-9 of a length, `modelCords.ts`. It decides whether a cord is too short and whether its holds lie in one place. It is an allowance for rounding.
 
-One step repeats, the bisection for the half turn of a cord. It halves the interval from 0 to `π` down to the spacing of the numbers, so it ends after at most 60 steps. What is missing comes back as a finding.
+No step repeats, so no limit ends the work. What is missing comes back as a finding.
 
 - satisfied: true
 
@@ -54,13 +56,13 @@ The tests beside each file vary the division of a bar, a crane below a turned ro
 
 `loopedRig.test.ts` takes a machine of 17 links with four loops through the admission and the tree sweep that this service uses. Its reach, digging depth and cutting height are compared with the published ones, and the lengths of its cylinders with the published strokes.
 
-A name that is not declared, a declaration that is no body, a range beyond the measured one, a rod and a follower at the ratio 0 are refused with tests. The first two name nothing that has a rig. The third contradicts the joint, no coupling of a rig states the rod, and a follower at 0 has no motion.
+A name that is not declared, a declaration that is no body, a range beyond the measured one, a rod, a follower at the ratio 0, a coupling with a joint of no single coordinate and a line that is too short are refused with tests. The first two name nothing that has a rig. The third contradicts the joint, no coupling of a rig states the rod, a follower at 0 has no motion, a coupling binds two coordinates, and matter that does not stretch cannot span more than its length.
 
 Missing:
 
 - The last run of these tests, on the tree of `c0cb6ea48c`, failed in one: `sheetMesh.test.ts` counted a side of whole cells as longer by the rounding of its turn. `sheetMesh.ts` now takes that rounding off. The repair has not been run.
 - The tests of a figure and its skin, of sheets, cushions, cords and dressings, and of stated surfaces, rolling radii and followers have never been run.
-- A stiff cord rests in the arc in which it hangs, although it is straight without a load, because a cord of a rig has one rest shape. `prepareLoose` in `@automovie/physics` refuses such a cord. Repair: give a loose cord a rest curvature of its own.
-- A garment counts as unstrained in the place in which it was fitted. Plies, pressed folds, sewn overlays and shut closures are named in a warning and not carried. Repair: give a loose sheet a rest shape for each triangle, a thickness for each triangle and pairs of points that are fast to each other.
+- The number of pieces of a cord follows from no tolerance. Repair: state the tolerance of its shape and take the pieces from it.
+- A garment counts as unstrained in the place in which it was fitted. That, plies, pressed folds, sewn overlays and shut closures are named in a warning and not carried. Repair: give a loose sheet a rest shape for each triangle and a begin, a thickness for each triangle and pairs of points that are fast to each other.
 
 - satisfied: false

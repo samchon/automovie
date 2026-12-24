@@ -14,14 +14,18 @@ import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
 import type { IRigFinding } from "./IRigFinding";
 import { contactLink } from "./contactLink";
-import { cordRest } from "./cordRest";
+import { cordError } from "./cordError";
 import { linkParts } from "./linkParts";
 import { looseId } from "./looseId";
+import { rigFinding } from "./rigFinding";
 import { rigLosses } from "./rigLosses";
 import { rigidFrame } from "./rigidFrame";
 
-/** The most pieces of one cord. */
-const PIECES: number = 32;
+/** The least share of a cord that is one piece. */
+const LEAST_SHARE: number = 1 / 32;
+
+/** The share of a length that counts as rounding. */
+const ROUNDING: number = 1e-9;
 
 /** Where a cord is made fast. */
 interface ICordEnd {
@@ -30,18 +34,27 @@ interface ICordEnd {
 
   /** The place in the model at rest. */
   readonly at: IAutoMovieVector3;
+
+  /** How far the line runs on beyond it, metres. */
+  readonly beyond: number;
 }
 
 /**
  * Make a cord of each line of a model whose matter and length are stated.
  *
- * Its ends stay on the links of what they are fixed to, and at rest it hangs between them
- * in its own length. It is divided into pieces of half the length `(B / w)^(1/3)`, at which
- * a cord of the stiffness `B` and the weight `w` for each metre bends under it, or into 32
- * where that is fewer. A line that makes no cord is named in a warning.
+ * Its rest shape is the line without a load: straight and in its whole length. Where it
+ * hangs is no datum of the rig, but follows from the links that hold it, each at the place
+ * in its own frame at which the line is made fast. What runs on beyond a site hangs free,
+ * so the site holds an inner point.
+ *
+ * It is divided into pieces of half the length `(B / w)^(1/3)`, at which a cord of the
+ * stiffness `B` and the weight `w` for each metre bends under it, or of 1/32 of its length
+ * where that is longer. Nobody stated a tolerance, so a warning tells how far the pieces
+ * miss the curve of a limp line. A stiff one is pressed into another curve.
  *
  * A flat line becomes a round cord of the same cross section, because a cord has one
- * stiffness to all sides. What runs on beyond a site is left out with its mass.
+ * stiffness to all sides. A line that makes no cord is named in a warning. One that is
+ * shorter than the distance of what holds it is refused, unless its matter stretches.
  *
  * @param sites The sites of the model, those of a limp part already on it.
  * @param limp Ids of the parts that are matter of their own.
@@ -68,7 +81,8 @@ export function modelCords(
   );
   const cords: readonly IAutoMovieRigLooseCord[] = source.lines.flatMap((line): readonly IAutoMovieRigLooseCord[] => {
     if (stated.has(line.id)) return [];
-    const cord: IAutoMovieRigLooseCord | string = lay(line);
+    const cord: IAutoMovieRigLooseCord | string | null = lay(line);
+    if (cord === null) return [];
     if (typeof cord !== "string") return [cord];
     losses.push([line.id, cord]);
     return [];
@@ -76,26 +90,51 @@ export function modelCords(
   report.push(...rigLosses(losses));
   return cords;
 
-  /** Lay a line out, or say why it is no cord. */
-  function lay(line: IAutoMovieCompiledModel.ILine): IAutoMovieRigLooseCord | string {
+  /** Lay a line out, or say why it is no cord. It is `null` where the line is refused. */
+  function lay(line: IAutoMovieCompiledModel.ILine): IAutoMovieRigLooseCord | string | null {
     const { matter, length } = line;
     if (matter === null || length === null) return "A line that states no matter or no length of its own is drawn between its ends only.";
     const mass: number = source.masses[line.id] ?? 0;
     if (mass <= 0) return "A line without a mass is drawn between its ends only.";
     const [from, to] = [endOf(line.from), endOf(line.to)];
     if (from === null || to === null) return "A line that is made fast to no rigid part is drawn between its ends only.";
-    const free: number = length - (line.from.overhang ?? 0) - (line.to.overhang ?? 0);
+    const apart: number = AutoMovieGeometryVector3.distance(from.at, to.at);
+    const free: number = length - from.beyond - to.beyond;
+    if (free <= 0 || (matter.stretch === null && free < apart * (1 - ROUNDING))) {
+      report.push(rigFinding({
+        kind: "conflict",
+        segments: ["lines", source.lines.indexOf(line)],
+        value: line.id,
+        expected: `A line of at least ${apart + from.beyond + to.beyond} m, or one whose matter stretches`,
+        reason: `"${line.id}" has ${free} m between two holds that are ${apart} m apart at rest.`,
+        fix: "State its true length, bring the holds together, or state how its matter stretches.",
+      }));
+      return null;
+    }
     const density: number = mass / length;
-    const rest: readonly IAutoMovieVector3[] | null = free > 0 ? cordRest(from.at, to.at, free, piecesOf(matter, density, free)) : null;
-    if (rest === null) return "A line that is shorter than the distance of its ends at rest is drawn between them only.";
-    if (free < length) losses.push([line.id, "What a line runs on beyond a site is no part of its cord."]);
+    const piece: number = Math.max(cellOf(matter, density), length * LEAST_SHARE);
+    const before: number = Math.ceil(from.beyond / piece);
+    const inside: number = Math.max(2, Math.ceil(free / piece));
+    const after: number = Math.ceil(to.beyond / piece);
+    const steps: readonly number[] = [
+      ...evenly(from.beyond, before), ...evenly(free, inside), ...evenly(to.beyond, after),
+    ];
+    const along: IAutoMovieVector3 = apart > length * ROUNDING
+      ? AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(to.at, from.at), 1 / apart)
+      : { x: 1, y: 0, z: 0 };
+    let way: number = 0 - from.beyond;
+    const rest: readonly IAutoMovieVector3[] = [0, ...steps].map((step) => {
+      way += step;
+      return AutoMovieGeometryVector3.addScaled(from.at, along, way);
+    });
+    losses.push([line.id, `The tolerance of its shape is stated nowhere. Its pieces are up to ${Math.max(...steps)} m long and miss the curve in which a limp line would hang there at rest by up to ${cordError(from.at, to.at, free, free / inside)} m, and one of the radius r by the square of that length over 8 r.`]);
     if (line.section !== null) losses.push([line.id, "A flat line is a round cord of the same cross section."]);
     return {
       type: "cord",
       id: looseId(line.id, taken),
       closed: false,
       rest: Float64Array.from(rest.flatMap((point) => AutoMovieGeometryVector3.toTuple(toRoot(point)))),
-      fixed: fixedBy(from.link, to.link, rest.length - 1),
+      fixed: fixedBy([[from, before], [to, before + inside]]),
       material: `${line.id}#surface`,
       radius: line.section === null ? line.radius! : Math.sqrt((line.section.width * line.section.thickness) / Math.PI),
       density,
@@ -113,24 +152,35 @@ export function modelCords(
       if (contact === undefined) return null;
       const id: string = tree.frames.has(contact.id) ? `${contact.id}#contact` : contact.id;
       if (sites.some((site) => site.id === id && site.on.type === "loose")) return null;
-      return { link: contactLink(contact, source.joints, tree), at: contact.frame.translation };
+      return { link: contactLink(contact, source.joints, tree), at: contact.frame.translation, beyond: end.overhang ?? 0 };
     }
-    if (end.part === null) return { link: tree.root, at: end.at };
+    if (end.part === null) return { link: tree.root, at: end.at, beyond: 0 };
     const link: string | undefined = carriers.get(end.part);
     const frame: IAutoMovieRigidTransform | undefined = frames.get(end.part);
     if (link === undefined || frame === undefined || limp.has(end.part)) return null;
-    return { link, at: AutoMovieGeometryRigidTransform.preparePoint(frame)(end.at) };
+    return { link, at: AutoMovieGeometryRigidTransform.preparePoint(frame)(end.at), beyond: 0 };
+  }
+
+  /** Each held point on its link, at the place where the line is made fast to it. */
+  function fixedBy(held: readonly (readonly [end: ICordEnd, point: number])[]): readonly IAutoMovieRigLooseMatter.IFixed[] {
+    return [...new Set(held.map(([{ link }]) => link))].map((link) => {
+      const toLink = AutoMovieGeometryRigidTransform.prepareLocalPoint(tree.frames.get(link)!);
+      const own: readonly (readonly [end: ICordEnd, point: number])[] = held.filter(([end]) => end.link === link);
+      return {
+        link,
+        points: Uint32Array.from(own, ([, point]) => point),
+        at: Float64Array.from(own.flatMap(([{ at }]) => AutoMovieGeometryVector3.toTuple(toLink(at)))),
+      };
+    });
   }
 }
 
-/** The number of pieces of a cord, at least two, so that it can hang. */
-function piecesOf({ bend }: IAutoMovieModelLine.IMatter, density: number, length: number): number {
-  const cell: number = AutoMovieGeometryMath.pow(bend / (density * AutoMovieGeometryGravity.STANDARD), 1 / 3) / 2;
-  return cell * PIECES <= length ? PIECES : Math.max(2, Math.ceil(length / cell));
+/** Half of the length at which a cord bends under its own weight. */
+function cellOf({ bend }: IAutoMovieModelLine.IMatter, density: number): number {
+  return AutoMovieGeometryMath.pow(bend / (density * AutoMovieGeometryGravity.STANDARD), 1 / 3) / 2;
 }
 
-/** The first and the last point on their links. */
-function fixedBy(from: string, to: string, last: number): readonly IAutoMovieRigLooseMatter.IFixed[] {
-  if (from === to) return [{ link: from, points: Uint32Array.of(0, last) }];
-  return [{ link: from, points: Uint32Array.of(0) }, { link: to, points: Uint32Array.of(last) }];
+/** A length in equal steps. */
+function evenly(length: number, count: number): readonly number[] {
+  return Array.from({ length: count }, () => length / count);
 }
