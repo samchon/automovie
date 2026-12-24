@@ -5,8 +5,7 @@ description: Verifies geometric laws, numerical certificates, query correctness,
 
 # Geometry verification
 
-- Test each operator against an analytic oracle, including its declared continuity at joins.
-- Test each [certified sign](../numerics/SKILL.md#certify-a-sign) on adjacent binary64 values on both sides of its threshold, signed zeros, extreme exponents and collinear, coincident and tangent inputs, against exact evaluation.
+- Test each [certified sign](../numerics/SKILL.md#certify-a-sign) against exact evaluation on adjacent binary64 values on both sides of its threshold, signed zeros, extreme exponents and collinear, coincident and tangent inputs.
 - Reuse a rejected join's indices in a later join and require no surviving vertex, seam or extreme. Mirror a construction and require preserved winding and provenance.
 - Rename the joints of a hierarchy and require the same values.
 - Test spatial queries on separated, touching and penetrating pairs, a degenerate simplex and a search that does not converge.

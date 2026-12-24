@@ -7,7 +7,6 @@ description: Builds and queries curves, surfaces, solids, garment cuts and model
 
 | Task | Read |
 | --- | --- |
-| Construct, join, trim, sew or publish a curve, solid or mesh, or evaluate its mass | [Construction](construction.md) |
-| Measure distance, separation or a ray hit | [Queries](queries.md) |
+| Construct, join, trim, sew or publish a curve, solid or mesh, evaluate its mass, or measure distance or a ray hit | [Construction](construction.md) |
 | Resolve a model or environment layout, keep its results across an edit or order shared calculations | [Layouts](layouts.md) |
 | Solve a chain in closed form or apply joint ranges | [Chains](chains.md) |
