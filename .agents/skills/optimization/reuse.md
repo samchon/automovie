@@ -4,7 +4,7 @@
 
 Pass a result directly to its consumers where one caller reaches them all. Store it only if equal inputs return at the real caller and the calculation costs more than the key, comparison and copy.
 
-Keep a store across requests and edits only in the `@automovie/compiler` session, with one owner, a size limit and a release. Keep a prepared state, such as a simulation checkpoint, only as explicit data that its compiler service holds and passes to its readers. Never hold a result anywhere else, such as a module-level cache, a `WeakMap` memo, a property attached to an input or a cache passed through parameters.
+Keep a store across requests and edits only in the `@automovie/compiler` session, with one owner, a release and a size limit no smaller than the number of inputs the caller alternates between. Keep a prepared state, such as a simulation checkpoint, only as explicit data that its compiler service holds and passes to its readers. Never hold a result anywhere else, such as a module-level cache, a `WeakMap` memo, a property attached to an input or a cache passed through parameters.
 
 Keep a preallocated scratch buffer across calls only if no call reads a value another left in it, no reference to it escapes and a nested call gets its own.
 
