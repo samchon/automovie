@@ -37,6 +37,6 @@ Follow the [writing rules](../prompting/documentation.md) in public and private 
 
 Open with one short line. After a blank line, detail only what the name, type and signature leave unsaid, such as units, frames, clocks, the derivation of a constant or tolerance, effects and failures. Distinguish measurements, fitted values and conventions.
 
-State each field constraint in the typia JSDoc tag that expresses it exactly, such as `@minItems`, `@pattern` or `@exclusiveMinimum`, never in prose alone.
+State each field constraint in the typia JSDoc tag that expresses it exactly, such as `@minItems`, `@pattern` or `@exclusiveMinimum`. Take a bound only from the contract, never from a type, example, default or measured range.
 
 Record a decided exclusion, with its reopening condition, in the JSDoc of the closest type or the package's `AGENTS.md`.
