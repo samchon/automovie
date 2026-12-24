@@ -8,12 +8,12 @@ A stretch of steel deck offers its plate to walk on and a tubular toprail along 
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-One stanchion and one lower rail per side are declared with the largest spacing the guardrail standard allows, and the compiler counts how many stand. Length, beam and plate are the author's.
+One stanchion and one lower rail per side are declared with their greatest spacing, and the compiler counts how many stand. Every size is the author's, and the guardrail's are held to the standard's limits unless it is a specimen's.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Two named cases build stretches of 4 m and 3 m. The unit test puts the toprail's top at 1 m, keeps the walking surface between the stanchions, and reports a deck of no length or one narrower than its two stanchions. The cases that state a fault now ask for the drawn result beside it, and no run has shown that yet. Repair: read these tests in the next CI run.
+Cases build stretches of 4 m and 3 m, a low guardrail of an author's own and the same one held to the standard. The unit test puts the toprail's top at 1 m, keeps the walking surface between the stanchions, and reports a deck of no length or one narrower than its two stanchions. In `deckCases.ts` and `structureModels.test.ts` these have not run since the source changed; a run in CI repairs it.
 
 - satisfied: false

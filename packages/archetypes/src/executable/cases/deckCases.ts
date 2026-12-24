@@ -1,5 +1,22 @@
 import { AutoMovieArchetypeDeck } from "../../models/vehicles/water/AutoMovieArchetypeDeck";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { faultyCases } from "./internal/faultyCases";
+import { partReaches } from "./internal/partReaches";
+
+/** A short deck whose guardrail is wholly its author's. */
+const lowDeck = (changes: Partial<AutoMovieArchetypeDeck.IParams> = {}) =>
+  AutoMovieArchetypeDeck.create({
+    location: { file: "src/executable/cases/deckCases.ts", line: 8, column: 3 },
+    length: 2,
+    beam: 1.2,
+    plate: 0.01,
+    guard: "specimen",
+    height: 0.7,
+    toprail: 0.05,
+    lowest: 0.3,
+    breadth: 0.04,
+    ...changes,
+  });
 
 /**
  * A deck with a toprail at 1 m, two lower rails, and stanchions at most 1.5 m
@@ -66,4 +83,22 @@ export const deckCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "deck-with-an-authors-guardrail": {
+    create: () => lowDeck(),
+    promises: [
+      partReaches("toprail-left", "y", "max", 0.7),
+      partReaches("rail-left-1", "y", "min", 0.3),
+      partReaches("stanchion-left-0", "x", "min", 0.56),
+    ],
+  },
+  ...faultyCases(lowDeck, {
+    "deck-guardrail-below-the-standard": [
+      { guard: "iso5480", breadth: 0.06, lowest: 0.2 },
+      "5.1.1, the toprails' height at least 1 000 mm",
+    ],
+    "deck-lowest-rail-above-the-toprail": [
+      { lowest: 0.8 },
+      "The lowest rail runs below the toprail.",
+    ],
+  }),
 };
