@@ -5,12 +5,22 @@ import { test } from "vitest";
 import { explainUnreadInstances } from "../collision-inspection/explainUnreadInstances";
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import { applyVolumeAttenuation } from "../material-textures/applyVolumeAttenuation";
+import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
 import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
 import { createFormationCycleLiteral } from "../test/render/createFormationCycleLiteral";
 import { bindVertexDeformations } from "../vertex-deformation/bindVertexDeformations";
 import { FORMATION_CYCLE_PATCH_KEY } from "./FORMATION_CYCLE_PATCH_KEY";
 import { exactPaletteMaterial } from "./exactPaletteMaterial";
 import { readFormationCycleDeformation } from "./readFormationCycleDeformation";
+
+test("keeps every declared surface of the prototype in a palette clone", (): void => {
+  const source: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial();
+  for (const key of ["wear", "sheen"]) addRenderShaderPatch(source, { key, apply: (): void => {} });
+  const material: THREE.Material = exactPaletteMaterial(source, true);
+  assert.deepEqual(readMaterialShaderPatches(material).map(({ key }): string => key), ["wear", "sheen"]);
+  source.dispose();
+  material.dispose();
+});
 
 test("retains the absorption correction in a palette clone and its formation cycle", (): void => {
   const source: THREE.MeshPhysicalMaterial = new THREE.MeshPhysicalMaterial({

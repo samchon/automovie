@@ -10,6 +10,7 @@ import type * as THREE from "three";
 
 import type { IAutoMovieRenderBuildInstancedInstanceSetProps } from "../../scene/formation/IAutoMovieRenderBuildInstancedInstanceSetProps";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
+import { copyRenderMaterial } from "../material-textures/copyRenderMaterial";
 import { materialTextureBindings } from "../material-textures/materialTextureBindings";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
@@ -102,7 +103,7 @@ export function prepareInstanceSetPrototypeRepresentation(
             materials: previous.representation.materials.map((material) => {
               let copy: THREE.Material | undefined = copies.get(material);
               if (copy === undefined) {
-                copy = own(material.clone());
+                copy = own(copyRenderMaterial(material));
                 copies.set(material, copy);
               }
               return copy;

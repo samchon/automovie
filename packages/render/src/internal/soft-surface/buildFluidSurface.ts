@@ -5,6 +5,7 @@ import type {
 import * as THREE from "three";
 
 import type { IAutoMovieRenderFluidSurfaceObject } from "../../scene/geometry/IAutoMovieRenderFluidSurfaceObject";
+import { createUnstatedMaterial } from "../material-textures/createUnstatedMaterial";
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import type { IBuildFluidSurfaceObjectProps } from "./IBuildFluidSurfaceObjectProps";
 import { prepareFluidSurfaceAttribute } from "./prepareFluidSurfaceAttribute";
@@ -34,14 +35,7 @@ export function buildFluidSurface(
   const owned: boolean = props.material === undefined;
   const material: THREE.Material<THREE.MaterialEventMap> =
     props.material ??
-    new THREE.MeshStandardMaterial({
-      color: 0x2f6f8f,
-      roughness: 0.1,
-      metalness: 0,
-      transparent: true,
-      opacity: 0.8,
-      side: THREE.DoubleSide,
-    });
+    createUnstatedMaterial(`The liquid of "${props.surface.domain}"`);
   const mesh: THREE.Mesh<
     THREE.BufferGeometry<
       THREE.NormalBufferAttributes,

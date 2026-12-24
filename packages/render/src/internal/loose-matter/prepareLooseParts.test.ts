@@ -80,7 +80,7 @@ describe("prepareLooseParts", (): void => {
     const released: string[] = [];
     prepareLooseParts(target, rigOf(joints, rope, FLAG), new THREE.Matrix4(), (): void => void released.push("one")).write(sample);
     assert.deepEqual(object.children.map(({ name, visible }) => [name, visible]), [["", false], ["banner#loose", true], ["flag#loose", true]]);
-    assert.deepEqual(readDrawFaults(matterOf(object, "banner")).map(({ code }) => code), ["loose-unpainted"]);
+    assert.deepEqual(readDrawFaults(matterOf(object, "banner").material as THREE.Material).map(({ code }) => code), ["material-missing"]);
     // Two geometries and the plain material.
     assert.equal(released.length, 3);
 

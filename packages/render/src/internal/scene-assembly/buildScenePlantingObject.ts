@@ -14,6 +14,7 @@ import type { IAutoMovieRenderPlantingObject } from "../../scene/geometry/IAutoM
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
 import { preparePopulationView } from "../formation-instancing/preparePopulationView";
+import { createUnstatedMaterial } from "../material-textures/createUnstatedMaterial";
 import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
 import type { IOwnedResource } from "./IOwnedResource";
 import type { IPlantingDrawing } from "./IPlantingDrawing";
@@ -64,15 +65,9 @@ export function buildScenePlantingObject(
     if (borrowed !== undefined) return borrowed;
     let material: THREE.Material | undefined = owned.get(part);
     if (material === undefined) {
-      material =
-        part === "wood"
-          ? new THREE.MeshStandardMaterial({ color: 0x6b5136, roughness: 0.9, metalness: 0 })
-          : new THREE.MeshStandardMaterial({
-              color: 0x4c7a3a,
-              roughness: 0.7,
-              metalness: 0,
-              side: THREE.DoubleSide,
-            });
+      material = createUnstatedMaterial(
+        `The ${part} of planting "${drawing.props.arrangement.cluster}"`,
+      );
       owned.set(part, material);
     }
     return material;
@@ -162,6 +157,7 @@ export function buildScenePlantingObject(
           ...preparePopulationView(camera, viewportHeight)(
             center.copy(bed.center).applyMatrix4(group.matrixWorld),
             reach,
+            bed.radius,
           ),
           previous: shown,
         }).lod.tier,

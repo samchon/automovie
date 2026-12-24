@@ -28,8 +28,10 @@ describe("buildSceneShotEffects", (): void => {
     try {
       const group: THREE.Object3D = scene.getObjectByName("shot-effects")!;
       assert.deepEqual(readDrawFaults(group).map(({ code, about }) => [code, about]), [["water-undrawn", "pond/dry"]]);
-      const water: THREE.Object3D = group.getObjectByName("water:dam")!;
-      assert.deepEqual(readDrawFaults(water).map(({ code }) => code), ["material-missing"]);
+      const water: THREE.Mesh = group.getObjectByName("water:dam") as THREE.Mesh;
+      const spray: THREE.Mesh = group.getObjectByName("water-spray") as THREE.Mesh;
+      assert.deepEqual(readDrawFaults(water.material as THREE.Material).map(({ code }) => code), ["material-missing"]);
+      assert.equal(spray.material, water.material);
       effects.update(new THREE.PerspectiveCamera(), [{ shot: "pond", time: 0.5 }]);
       assert.equal(water.visible, true);
     } finally {

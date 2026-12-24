@@ -2,6 +2,7 @@ import type { IAutoMovieSoftBodySurface } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderSoftBodyObject } from "../../scene/geometry/IAutoMovieRenderSoftBodyObject";
+import { createUnstatedMaterial } from "../material-textures/createUnstatedMaterial";
 import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
@@ -18,8 +19,8 @@ import { softBodyGeometryRetirement } from "./softBodyGeometryRetirement";
  * Positions, normals and UVs become Float32 attributes; installed SDK setIndex
  * chooses index representation. Engine drawn-panel bounds define the sphere and
  * null bounds hide a cord, while required userData.status preserves
- * solved/rest/derived/not-run/unsupported meaning. Default material and
- * DoubleSide values are unchanged and supplied material is borrowed. Compatible
+ * solved/rest/derived/not-run/unsupported meaning. A supplied material is
+ * borrowed, and a missing one is the neutral default with its fault. Compatible
  * buffers update in place; changed dimensions/index width transfer geometry
  * ownership and retire the prior geometry once. Failed retirement blocks
  * further updates and keeps its cause/owner for independent final close.
@@ -50,12 +51,7 @@ export function buildSoftBodyObject(
     fillSoftBodyGeometry(geometry, props.surface);
     material =
       props.material ??
-      new THREE.MeshStandardMaterial({
-        color: 0xd8cfc0,
-        roughness: 0.85,
-        metalness: 0,
-        side: THREE.DoubleSide,
-      });
+      createUnstatedMaterial(`The soft body "${props.surface.domain}"`);
     const mesh: THREE.Mesh = new THREE.Mesh(geometry, material);
     mesh.name = `soft:${props.surface.domain}`;
     function metadata(

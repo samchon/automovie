@@ -12,6 +12,9 @@ import { overrideRenderModeMaterials } from "../render-modes/overrideRenderModeM
 import { prepareGuideSlots } from "../render-modes/prepareGuideSlots";
 import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
 import type { IVertexDeformation } from "../vertex-deformation/IVertexDeformation";
+import type { IPlacedDeformation } from "../vertex-deformation/IPlacedDeformation";
+import { bindVertexDeformations } from "../vertex-deformation/bindVertexDeformations";
+import { createPlacedDeformation } from "../vertex-deformation/createPlacedDeformation";
 import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
 import type { ILeafFlutter } from "./ILeafFlutter";
 import { LEAF_FLUTTER_POSITION } from "./LEAF_FLUTTER_POSITION";
@@ -131,19 +134,41 @@ describe("AutoMovieRenderLeaves.prepare", () => {
   });
 
   it("keeps leaves that cannot turn still, names why, and turns the others", () => {
-    const [bare, flat, morphed, good] = [0, 1, 2, 3].map(() => blades(new THREE.MeshStandardMaterial()));
+    const [bare, flat, good] = [0, 1, 2].map(() => blades(new THREE.MeshStandardMaterial()));
     bare!.geometry.deleteAttribute("uv");
     (flat!.geometry.getAttribute("uv") as THREE.BufferAttribute).array.fill(0.5);
-    morphed!.geometry.morphAttributes.position = [morphed!.geometry.getAttribute("position") as THREE.BufferAttribute];
-    const all: readonly THREE.Mesh[] = [bare!, flat!, morphed!, good!];
+    const all: readonly THREE.Mesh[] = [bare!, flat!, good!];
     const materials = all.map(({ material }) => material);
     const leaves = AutoMovieRenderLeaves.prepare({ wind: GUSTY, leaves: all.map((mesh) => ({ mesh, beam: BEAM })) });
     leaves.apply(1);
-    assert.deepEqual(all.map((mesh) => readVertexDeformations(mesh).length), [0, 0, 0, 1]);
-    assert.deepEqual(all.map((mesh) => readDrawFaults(mesh).map(({ code }) => code)), [["leaves-still"], ["leaves-still"], ["leaves-still"], []]);
+    assert.deepEqual(all.map((mesh) => readVertexDeformations(mesh).length), [0, 0, 1]);
+    assert.deepEqual(all.map((mesh) => readDrawFaults(mesh).map(({ code }) => code)), [["leaves-still"], ["leaves-still"], []]);
     assert.match(readDrawFaults(bare!)[0]!.message, /no texture coordinates/);
     leaves.dispose();
     assert.deepEqual(all.map(({ material }) => material), materials);
+  });
+
+  it("turns the leaves of a skin and of a shape after another function, with their own shadows", () => {
+    const rigid: THREE.Mesh = blades(new THREE.MeshStandardMaterial());
+    const count: number = rigid.geometry.getAttribute("position").count;
+    rigid.geometry.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(new Uint16Array(4 * count), 4));
+    rigid.geometry.setAttribute("skinWeight", new THREE.Float32BufferAttribute(new Float32Array(4 * count).map((_, i) => i % 4 ? 0 : 1), 4));
+    rigid.geometry.morphAttributes.position = [rigid.geometry.getAttribute("position") as THREE.BufferAttribute];
+    const mesh: THREE.SkinnedMesh = new THREE.SkinnedMesh(rigid.geometry, rigid.material);
+    mesh.bind(new THREE.Skeleton([new THREE.Bone()]));
+    const other: IPlacedDeformation = createPlacedDeformation({
+      key: "lift", uniforms: {}, declarations: "", prepare: "", normal: "", position: "transformed.y += 1.0;", bounded: true,
+    });
+    bindVertexDeformations(mesh, [other]);
+    const shadow: THREE.MeshDepthMaterial = new THREE.MeshDepthMaterial();
+    other.install(shadow);
+    mesh.customDepthMaterial = shadow;
+    const leaves = AutoMovieRenderLeaves.prepare({ wind: GUSTY, leaves: [{ mesh, beam: BEAM }] });
+    assert.deepEqual(readDrawFaults(mesh), []);
+    assert.deepEqual([readVertexDeformations(mesh).length, readVertexDeformations(mesh)[1], mesh.frustumCulled], [2, other, false]);
+    assert.deepEqual(readMaterialShaderPatches(mesh.customDepthMaterial!).map(({ key }) => key), ["lift", "automovie-leaf-flutter"]);
+    leaves.dispose();
+    assert.deepEqual([readVertexDeformations(mesh), mesh.customDepthMaterial, mesh.frustumCulled], [[other], shadow, true]);
   });
 
   it("bounds every turned vertex over a minute of the strongest gusts", () => {

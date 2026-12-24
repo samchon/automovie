@@ -6,12 +6,14 @@ import type { IAutoMovieRenderPrepareLeavesProps } from "../../scene/mesh/IAutoM
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
 import { BLENDED_PROJECTIONS } from "../environment-lighting/BLENDED_PROJECTIONS";
-import { hasGeometryMorphTargets } from "../scene-assembly/hasGeometryMorphTargets";
+
+import { copyRenderMaterial } from "../material-textures/copyRenderMaterial";
 import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import { isBatchedMesh } from "../three-kinds/isBatchedMesh";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import type { IPlacedDeformation } from "../vertex-deformation/IPlacedDeformation";
+import type { IVertexDeformation } from "../vertex-deformation/IVertexDeformation";
 import { bindVertexDeformations } from "../vertex-deformation/bindVertexDeformations";
 import { castVertexDeformations } from "../vertex-deformation/castVertexDeformations";
 import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
@@ -35,10 +37,14 @@ import { readLeafBlades } from "./readLeafBlades";
  * over the least scale of its placements. A mesh carried higher later in a
  * sheared wind is bounded at that height.
  *
- * Leaves stand still, and their mesh names why, when it is skinned, morphed,
- * batched, marching in a formation or already turned, or projects its own shadow,
- * when a leaf has no base and tip, and when the wind or the beam is refused. A
- * wind of more gusts than the shader sums keeps those that turn a leaf most.
+ * The turn is a function of the rest vertex, ahead of the mesh's own ones, so it
+ * works on any mesh: rigid, skinned, morphed, in a crowd or in a batch. A mesh
+ * that moves by its bones or as a batch is drawn without culling, since its bounds
+ * at rest do not hold it.
+ *
+ * Leaves stand still, and their mesh names why, when a leaf has no base and tip,
+ * and when the wind or the beam is refused. A wind of more gusts than the shader
+ * sums keeps those that turn a leaf most.
  */
 export function prepareLeafFlutter(
   props: IAutoMovieRenderPrepareLeavesProps,
@@ -58,21 +64,7 @@ export function prepareLeafFlutter(
         });
       }
       for (const code of [STILL, GUSTS]) clearDrawFaults(mesh, code);
-      if (
-        isSkinnedMesh(mesh) ||
-        isBatchedMesh(mesh) ||
-        hasGeometryMorphTargets(mesh.geometry) ||
-        readVertexDeformations(mesh).length !== 0 ||
-        (customDepthMaterial ??
-          BLENDED_PROJECTIONS.depth) !== BLENDED_PROJECTIONS.depth ||
-        (customDistanceMaterial ??
-          BLENDED_PROJECTIONS.distance) !== BLENDED_PROJECTIONS.distance
-      ) {
-        stand(
-          "their mesh is skinned, morphed, batched, marching, already turned or projects its own shadow",
-        );
-        continue;
-      }
+      const others: readonly IVertexDeformation[] = readVertexDeformations(mesh);
       const result: ReturnType<typeof AutoMoviePhysicsWind.leaves> =
         AutoMoviePhysicsWind.leaves(beam, props.wind);
       if (!result.success) {
@@ -157,6 +149,16 @@ export function prepareLeafFlutter(
         mesh.boundingBox = null;
         mesh.boundingSphere = null;
       }
+      if (isSkinnedMesh(mesh) || isBatchedMesh(mesh)) {
+        const culled: boolean = mesh.frustumCulled;
+        const members: boolean | null = isBatchedMesh(mesh) ? mesh.perObjectFrustumCulled : null;
+        mesh.frustumCulled = false;
+        if (isBatchedMesh(mesh)) mesh.perObjectFrustumCulled = false;
+        undo.push((): void => {
+          mesh.frustumCulled = culled;
+          if (isBatchedMesh(mesh) && members !== null) mesh.perObjectFrustumCulled = members;
+        });
+      }
       undo.push((): void => {
         geometry.boundingBox = box;
         geometry.boundingSphere = sphere;
@@ -171,21 +173,26 @@ export function prepareLeafFlutter(
       const deformation: IPlacedDeformation =
         createLeafFlutterDeformation(flutter);
       const copy = (source: THREE.Material): THREE.Material => {
-        const made: THREE.Material = source.clone();
+        const made: THREE.Material = copyRenderMaterial(source);
         copies.push(made);
         deformation.install(made);
         return made;
       };
       mesh.material = Array.isArray(own) ? own.map(copy) : copy(own);
-      bindVertexDeformations(mesh, [deformation]);
+      bindVertexDeformations(mesh, [deformation, ...others]);
       castVertexDeformations(mesh, (made: THREE.Material): void => {
         copies.push(made);
       });
+      // A shadow material of the mesh's own keeps what it does and turns too.
+      if (customDepthMaterial && customDepthMaterial !== BLENDED_PROJECTIONS.depth)
+        mesh.customDepthMaterial = copy(customDepthMaterial);
+      if (customDistanceMaterial && customDistanceMaterial !== BLENDED_PROJECTIONS.distance)
+        mesh.customDistanceMaterial = copy(customDistanceMaterial);
       undo.push((): void => {
         mesh.material = own;
         mesh.customDepthMaterial = customDepthMaterial;
         mesh.customDistanceMaterial = customDistanceMaterial;
-        bindVertexDeformations(mesh, []);
+        bindVertexDeformations(mesh, others);
         for (const made of copies) made.dispose();
       });
     }

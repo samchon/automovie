@@ -5,6 +5,7 @@ import type {
 import * as THREE from "three";
 
 import type { IAutoMovieRenderFluidSprayObject } from "../../scene/geometry/IAutoMovieRenderFluidSprayObject";
+import { createUnstatedMaterial } from "../material-textures/createUnstatedMaterial";
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import type { IBuildFluidSprayObjectProps } from "./IBuildFluidSprayObjectProps";
 
@@ -30,14 +31,7 @@ export function buildFluidSpray(
   );
   const owned: boolean = props.material === undefined;
   const material: THREE.Material =
-    props.material ??
-    new THREE.MeshStandardMaterial({
-      color: 0xdff2ff,
-      roughness: 0.1,
-      metalness: 0,
-      transparent: true,
-      opacity: 0.7,
-    });
+    props.material ?? createUnstatedMaterial("The spray of a liquid");
   const mesh: THREE.InstancedMesh = new THREE.InstancedMesh(
     geometry,
     material,

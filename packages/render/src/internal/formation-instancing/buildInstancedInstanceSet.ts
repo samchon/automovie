@@ -464,7 +464,7 @@ export function buildInstancedInstanceSet(
               const selected: IAutoMovieCompiledFormationLod =
                 AutoMovieGeometryPopulationFormation.selectFormationLod({
                   lod: prototype.lod,
-                  ...view(center, prototype.projectionRadius),
+                  ...view(center, prototype.projectionRadius, chunk.radius),
                   previous: prototype.selected,
                 }).lod;
               prototype.selected = selected.tier;

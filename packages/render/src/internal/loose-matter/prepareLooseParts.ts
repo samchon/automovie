@@ -8,6 +8,7 @@ import * as THREE from "three";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
+import { createUnstatedMaterial } from "../material-textures/createUnstatedMaterial";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import { isMesh } from "../three-kinds/isMesh";
 import type { ILooseParts } from "./ILooseParts";
@@ -136,16 +137,12 @@ function prepareMatter(
 
   const mesh: THREE.Mesh = new THREE.Mesh(
     new THREE.BufferGeometry(),
-    materialOf(model) ?? plainMaterial(own),
+    materialOf(model) ?? plainMaterial(id, own),
   );
   mesh.name = `${id}#loose`;
   mesh.userData[MADE] = true;
   mesh.visible = false;
   own({ dispose: (): void => mesh.geometry.dispose() });
-  if (!model) setDrawFault(mesh, {
-    code: "loose-unpainted",
-    message: `No part of the model shows the loose part "${loose.id}", so it is drawn in plain grey.`,
-  });
   object.add(mesh);
 
   let surface: ILooseSurface = whole;
@@ -287,13 +284,13 @@ function materialOf(mesh: THREE.Mesh | undefined): THREE.Material | undefined {
   return Array.isArray(mesh?.material) ? mesh.material[0] : mesh?.material;
 }
 
+/** The default of matter that no part of the model shows. */
 function plainMaterial(
+  id: string,
   own: (resource: IOwnedResource) => void,
 ): THREE.Material {
-  const material: THREE.Material = new THREE.MeshStandardMaterial({
-    color: 0x808080,
-    roughness: 1,
-  });
+  const material: THREE.Material =
+    createUnstatedMaterial(`The loose part "${id}", which no part of the model shows,`);
   own(material);
   return material;
 }

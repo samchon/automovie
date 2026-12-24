@@ -34,12 +34,14 @@ export interface IAutoMovieRenderBuildPlantingObjectProps {
   levels: readonly IAutoMovieRenderBuildPlantingObjectProps.ILevel[];
 
   /**
-   * Borrowed wood material; absence creates an owned opaque default.
+   * Borrowed wood material; without one the neutral default is drawn, with the
+   * fault `material-missing`.
    */
   branchMaterial?: THREE.Material;
 
   /**
-   * Borrowed leaf material; absence creates an owned double-sided default.
+   * Borrowed leaf material; without one the neutral default is drawn, with the
+   * fault `material-missing`.
    */
   leafMaterial?: THREE.Material;
 }

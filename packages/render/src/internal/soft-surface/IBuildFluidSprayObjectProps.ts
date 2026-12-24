@@ -6,6 +6,9 @@ export interface IBuildFluidSprayObjectProps {
   /** The engine-derived spray sample with its bounded particles. */
   sample: IAutoMovieFluidSpraySample;
 
-  /** Borrowed drop material; a default the object owns is created when absent. */
+  /**
+   * Borrowed drop material; without one the neutral default is drawn, with the
+   * fault `material-missing`.
+   */
   material?: THREE.Material;
 }

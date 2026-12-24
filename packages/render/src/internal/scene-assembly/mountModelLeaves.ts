@@ -58,6 +58,9 @@ export function mountModelLeaves(props: {
     own.setIndex(shared.index);
     for (const [name, attribute] of Object.entries(shared.attributes))
       own.setAttribute(name, attribute);
+    own.morphAttributes = shared.morphAttributes;
+    own.morphTargetsRelative = shared.morphTargetsRelative;
+    own.userData = shared.userData;
     own.groups = shared.groups;
     own.drawRange = shared.drawRange;
     own.boundingBox = shared.boundingBox?.clone() ?? null;

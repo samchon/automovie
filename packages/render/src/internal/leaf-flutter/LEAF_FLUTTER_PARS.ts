@@ -10,6 +10,10 @@ import { LEAF_FLUTTER_GUSTS } from "./LEAF_FLUTTER_GUSTS";
  * `AutoMoviePhysicsWind.sway` gives the same beam there. Its cosine and sine come
  * from the tangent alone, and the rotation from Rodrigues' formula. Each gust's
  * phase arrives already advanced to the frame's second.
+ *
+ * The placement is that of the vertex: of its member in a batch or a crowd and of
+ * its bones in a skin. So the leaves of a tree that bends turn as those of a rigid
+ * one. Four texels for each of four bones is what a skinned leaf costs more.
  */
 export const LEAF_FLUTTER_PARS: string = `
 uniform vec3 automovieLeafMean;
@@ -22,11 +26,21 @@ attribute vec3 automovieLeafBase;
 attribute vec3 automovieLeafTip;
 
 mat4 automovieLeafPlace() {
-  #ifdef USE_INSTANCING
-    return modelMatrix * instanceMatrix;
-  #else
-    return modelMatrix;
+  mat4 place = modelMatrix;
+  #ifdef USE_BATCHING
+    place *= getBatchingMatrix(getIndirectIndex(gl_DrawID));
   #endif
+  #ifdef USE_INSTANCING
+    place *= instanceMatrix;
+  #endif
+  #ifdef USE_SKINNING
+    place *= bindMatrixInverse * (
+      skinWeight.x * getBoneMatrix(skinIndex.x) +
+      skinWeight.y * getBoneMatrix(skinIndex.y) +
+      skinWeight.z * getBoneMatrix(skinIndex.z) +
+      skinWeight.w * getBoneMatrix(skinIndex.w)) * bindMatrix;
+  #endif
+  return place;
 }
 
 mat3 automovieLeafTurn(const in mat4 place, out vec3 base) {

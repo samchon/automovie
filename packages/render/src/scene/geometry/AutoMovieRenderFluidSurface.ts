@@ -51,7 +51,7 @@ export namespace AutoMovieRenderFluidSurface {
   export interface IBuildSprayProps {
     /** The engine-derived spray sample with its bounded particles. */
     sample: IAutoMovieFluidSpraySample;
-    /** Drop material; a default the object owns is created when absent. */
+    /** Drop material; without one the neutral default is drawn, with a fault. */
     material?: THREE.Material;
   }
 
@@ -59,7 +59,7 @@ export namespace AutoMovieRenderFluidSurface {
   export interface IBuildSurfaceProps {
     /** The engine-derived free surface the mesh copies. */
     surface: IAutoMovieFluidSurface;
-    /** Water material; a translucent default is created when absent. */
+    /** Liquid's material; without one the neutral default is drawn, with a fault. */
     material?: THREE.Material;
     /**
      * Feature mode recorded as flowing metadata; a supplied shader may consume

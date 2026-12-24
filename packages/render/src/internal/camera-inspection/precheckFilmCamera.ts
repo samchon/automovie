@@ -12,6 +12,8 @@ import { statelessFilm } from "../compiler-services/statelessFilm";
 import { placeDrawLayer } from "../draw-session/placeDrawLayer";
 import { readLayerTime } from "../draw-session/readLayerTime";
 import { updateInspectionTransforms } from "../draw-session/updateInspectionTransforms";
+import type { IFilmBodies } from "../production-scheduling/IFilmBodies";
+import { prepareFilmBodies } from "../production-scheduling/prepareFilmBodies";
 import { productionTimeline } from "../production-scheduling/productionTimeline";
 import { readFilmRaster } from "../production-scheduling/readFilmRaster";
 import { precheckCamera } from "./precheckCamera";
@@ -53,6 +55,8 @@ export async function precheckFilmCamera<Source>(
           seekShot(shot, local, filmTime),
       }),
     };
+    const bodies: IFilmBodies | undefined = reader &&
+      prepareFilmBodies(reader, production.playback?.bodies?.bind(production.playback));
     let targetsAt: ReturnType<typeof prepareFilmCameraTargets> | undefined;
     const entries: readonly IAutoMoviePlaybackEntry[] = cut?.entries ?? [
       { entry: 0, shot: name, start: 0, played: film.durationSeconds, offset: 0 },
@@ -68,10 +72,12 @@ export async function precheckFilmCamera<Source>(
           filmTime: number,
         ): Promise<AutoMovieRenderInspectionCamera.IPrecheckSample> => {
           await placeDrawLayer(name, placement, reader ? entry : null, filmTime);
+          const entryId: string | null = layout?.entries[entry.entry]!.entryId ?? null;
+          const local: number = reader && entryId !== null ? readLayerTime(reader, entryId, filmTime) : filmTime;
+          bodies?.place(filmTime, { shot: entry.shot, time: local });
           // A focus reader may inspect world matrices or supply world bounds.
           // Settle them before that reader, as the capture host does.
           updateInspectionTransforms(placement);
-          const local: number = reader && layout ? readLayerTime(reader, layout.entries[entry.entry]!.entryId, filmTime) : filmTime;
           const { scene, camera }: IAutoMovieRenderFilmProduction<Source> = production;
           const index: number | null = filmTime === 0 ? 0 : clock.frameCount(filmTime, rate, "exact").value;
           const sample: IAutoMovieRenderDrawScene.IPlacedSample = {
@@ -84,7 +90,7 @@ export async function precheckFilmCamera<Source>(
             },
           };
           targetsAt ??= prepareFilmCameraTargets(production);
-          return { scene, camera, targets: targetsAt(sample) };
+          return { scene, camera, targets: targetsAt(sample, entryId) };
         },
       }),
     );
