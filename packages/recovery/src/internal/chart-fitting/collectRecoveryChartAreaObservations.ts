@@ -18,8 +18,9 @@ import { createRecoveryChartPhysicalJet } from "./createRecoveryChartPhysicalJet
 export function collectRecoveryChartAreaObservations(
   input: IAutoMovieRecoveryChartAreaObservations.IInput,
 ): IAutoMovieResult<IAutoMovieRecoveryChartAreaObservations.IResult, IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryChartAreaObservations.IResult | null> {
+  const maxObservations: number = input.maxObservations ?? Infinity;
   if (
-    input.maxObservations < 49 ||
+    maxObservations < 49 ||
     input.parameters.length !== input.verticesMm.length
   )
     return refuseRecoveryAdmission("$input", { observations: input.parameters.length, vertices: input.verticesMm.length, maxObservations: input.maxObservations },
@@ -174,6 +175,12 @@ export function collectRecoveryChartAreaObservations(
     }
     return output;
   }
+  function within(value: number, triangle: readonly Vertex[], axis: 0 | 1 | 2): number {
+    const a: number = triangle[0]!.point[axis],
+      b: number = triangle[1]!.point[axis],
+      c: number = triangle[2]!.point[axis];
+    return Math.min(Math.max(a, b, c), Math.max(Math.min(a, b, c), value));
+  }
   const observations: IAutoMovieRecoveryChartFit.IInput["observations"][number][] =
     [];
   let sourceAreaMm2: number = 0,
@@ -275,8 +282,8 @@ export function collectRecoveryChartAreaObservations(
             "Clipped observation area is not representable",
             "Use source triangle coordinates and a partition that retain physical area.",
           ));
-        if (observations.length + 49 > input.maxObservations)
-          return retain(refuseRecoveryAdmission("$input.maxObservations", { required: observations.length + 49, limit: input.maxObservations, face, patch },
+        if (observations.length + 49 > maxObservations)
+          return retain(refuseRecoveryAdmission("$input.maxObservations", { required: observations.length + 49, limit: maxObservations, face, patch },
             "Capacity for the next complete quadrature batch.", "Private chart area-observation budget exhausted before fitting",
             "Increase the observation budget or use a smaller admitted chart partition."),
           Math.max(maximumRelativeAreaDiscrepancy, Math.abs(retainedArea - sourceArea) / sourceArea));
@@ -307,10 +314,11 @@ export function collectRecoveryChartAreaObservations(
               gamma: number = x * y;
             const uv0: number = au + beta * duB + gamma * duC;
             const uv1: number = av + beta * dvB + gamma * dvC;
+            // A point of a triangle stays inside its bounds, also when rounded.
             const pointMm: Readonly<AutoMovieVector3Tuple> = [
-              ap0 + beta * dpB0 + gamma * dpC0,
-              ap1 + beta * dpB1 + gamma * dpC1,
-              ap2 + beta * dpB2 + gamma * dpC2,
+              within(ap0 + beta * dpB0 + gamma * dpC0, source, 0),
+              within(ap1 + beta * dpB1 + gamma * dpC1, source, 1),
+              within(ap2 + beta * dpB2 + gamma * dpC2, source, 2),
             ];
             const weight: number = 2 * childArea * x * wr * weights[s]!;
             if (weight <= 0) {
@@ -324,8 +332,8 @@ export function collectRecoveryChartAreaObservations(
             }
             observations.push({
               patch,
-              u: (uv0 - u0) / uSpan,
-              v: (uv1 - v0) / vSpan,
+              u: Math.min(1, Math.max(0, (uv0 - u0) / uSpan)),
+              v: Math.min(1, Math.max(0, (uv1 - v0) / vSpan)),
               pointMm,
               weight,
               physicalJet,

@@ -35,6 +35,9 @@ export namespace IAutoMovieRecoveryChartFitSolve {
      */
     projectedGradient: number;
 
+    /** Stated threshold of that norm, or the one derived from the tolerance. */
+    gradientTolerance: number;
+
     /** Reconstructed millimetre controls in original registry order. */
     controls: Readonly<AutoMovieVector3Tuple>[];
 

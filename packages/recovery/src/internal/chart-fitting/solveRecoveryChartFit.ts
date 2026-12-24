@@ -11,6 +11,7 @@ import type {
 
 import { solveRecoveryChartBox } from "../chart-constraints/solveRecoveryChartBox";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
+import { deriveRecoveryGradientTolerance } from "./deriveRecoveryGradientTolerance";
 
 /**
  * Solve the prepared chart's sparse bounded control problem and reconstruct
@@ -36,6 +37,8 @@ export function solveRecoveryChartFit(
     rhs,
     diagnostics,
   }: IAutoMovieRecoveryChartFitSystem.IResult = system;
+  const gradientTolerance: number =
+    input.gradientTolerance ?? deriveRecoveryGradientTolerance(input.toleranceMm / scale, system);
   const lo: [number, number, number] = [
     (lower[0] - origin[0]!) / scale,
     (lower[1] - origin[1]!) / scale,
@@ -130,7 +133,7 @@ export function solveRecoveryChartFit(
       lower: lo,
       upper: hi,
       maxIterations: input.maxIterations,
-      gradientTolerance: input.gradientTolerance,
+      gradientTolerance,
       initialValues,
     },
   );
@@ -196,6 +199,7 @@ export function solveRecoveryChartFit(
     x,
     iterations,
     projectedGradient,
+    gradientTolerance,
     controls,
     dependentEnclosureViolationMm,
   };

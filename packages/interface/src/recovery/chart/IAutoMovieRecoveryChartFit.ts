@@ -35,12 +35,6 @@ export namespace IAutoMovieRecoveryChartFit {
     relations?: readonly IInputRelation[];
 
     /**
-     * Explicit affine expansion and reduced-row budgets when relations are
-     * present.
-     */
-    relationBudget?: IInputRelationBudget;
-
-    /**
      * Bicubic patch nets, each using sixteen original control IDs with U
      * varying fastest.
      */
@@ -66,10 +60,14 @@ export namespace IAutoMovieRecoveryChartFit {
 
     /**
      * Positive projected-gradient threshold in normalized original coordinates.
+     * Omission derives it from `toleranceMm` and the measured condition of the
+     * observations: the root of the mean squared error that the solve leaves
+     * above its optimum then stays within `toleranceMm` while no control
+     * touches the enclosure.
      *
      * @exclusiveMinimum 0
      */
-    gradientTolerance: number;
+    gradientTolerance?: number;
 
     /**
      * Positive iteration cap for the projected box solve.
@@ -104,6 +102,9 @@ export namespace IAutoMovieRecoveryChartFit {
      * box coordinates.
      */
     projectedGradient: number;
+
+    /** Projected-gradient threshold that this solve was held to. */
+    gradientTolerance: number;
 
     /** Weighted RMS of fitting position observations in millimetres. */
     rmsMm: number;
@@ -260,21 +261,6 @@ export namespace IAutoMovieRecoveryChartFit {
     weight: number;
   }
 
-  /** The `relationBudget` of `Input`. */
-  export interface IInputRelationBudget {
-    /** Maximum sparse terms retained during identity expansion. */
-    maxTerms: number;
-
-    /** Maximum acyclic dependency depth. */
-    maxDepth: number;
-
-    /**
-     * Cap on all reduced observation-row addresses. Defaults to 128 with
-     * relations or 16 without them.
-     */
-    maxRowTerms?: number;
-  }
-
   /** One element of `patches` of `Input`. */
   export interface IInputPatch {
     /** Sixteen original registry IDs in U-fastest Bernstein order. */
@@ -392,23 +378,6 @@ export namespace IAutoMovieRecoveryChartFit {
     weight: number;
   }
 
-  /** One element of `sampledRows` of `maximumWitness` of `Result`. */
-  export interface IResultMaximumWitnessSampledRow {
-    /** Local U of one retained diagnostic row sample. */
-    u: number;
-
-    /** Local V of one retained diagnostic row sample. */
-    v: number;
-
-    /** Observed position of that sample in registered millimetres. */
-    targetMm: Readonly<AutoMovieVector3Tuple>;
-
-    /** Sample's original scaled tangent rows, or null if absent. */
-    physicalJet:
-      | IAutoMovieRecoveryChartFit.IInput["observations"][number]["physicalJet"]
-      | null;
-  }
-
   /** One element of `terms` of `maximumWitness` of `Result`. */
   export interface IResultMaximumWitnessTerm {
     /** Independent original control ID in the composed witness. */
@@ -517,8 +486,8 @@ export namespace IAutoMovieRecoveryChartFit {
      */
     coefficientExpressions: IResultMaximumWitnessCoefficientExpression[];
 
-    /** Bounded fitting samples from the same patch in input observation order. */
-    sampledRows: IResultMaximumWitnessSampledRow[];
+    /** Number of fitting observations in the witness's patch. */
+    patchRows: number;
 
     /** Fixed millimetre contribution after composing the witness position row. */
     constantMm: Readonly<AutoMovieVector3Tuple>;

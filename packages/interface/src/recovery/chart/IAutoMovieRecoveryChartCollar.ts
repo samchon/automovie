@@ -1,8 +1,11 @@
 /**
  * Partition one unit UV square into an affine boundary collar and local leaves.
  * Side knots are bottom, right, top and left, increasing in chart u or v. Every
- * outer leaf edge lies within one supplied side interval. The initial partition
- * has at most the four side span counts plus five leaves. This bound does not
+ * outer leaf edge lies within one supplied side interval. The lines of the
+ * partition stand where the data of the facing sides change: at their first and
+ * last interior knots, or in the middle when they have none. A region between
+ * two equal lines is left out. The initial partition has at most the four side
+ * span counts plus five leaves. This bound does not
  * cover later splits, fitted controls or generated vertices. Roots are center,
  * corner.bottom-left, corner.bottom-right, corner.top-left, corner.top-right,
  * or bottom/right/top/left followed by their interval ordinal. A split replaces
@@ -107,7 +110,7 @@ export namespace IAutoMovieRecoveryChartCollar {
     level: number;
 
     /**
-     * Global normalized chart rectangle [u0,v0,u1,v1] with strictly increasing
+     * Global normalized chart rectangle [u0,u1,v0,v1] with strictly increasing
      * extents.
      */
     bounds: [number, number, number, number];

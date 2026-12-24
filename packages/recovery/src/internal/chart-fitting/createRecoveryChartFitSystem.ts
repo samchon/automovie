@@ -28,7 +28,6 @@ export function createRecoveryChartFitSystem(
     origin,
     scale,
     slots,
-    maximumRowBudget,
     reduced,
     unknowns,
     normalizedConstants,
@@ -111,16 +110,6 @@ export function createRecoveryChartFitSystem(
       }
       const weight: number = sample.weight / totalWeight;
       if (termCount > maximumRowTerms) maximumRowTerms = termCount;
-      if (maximumRowTerms > maximumRowBudget) {
-        for (let i: number = 0; i < termCount; i++) termMark[termIds[i]!] = 0;
-        return refuseRecoveryAdmission(
-          "$input.relationBudget.maxRowTerms",
-          { observation: index, kind: row.kind, terms: maximumRowTerms, limit: maximumRowBudget },
-          "A reduced row within its declared term limit.",
-          "Reduced observation stencil exceeds its explicit assembly-work budget",
-          "Raise the work limit or reduce active terms in this observation's relations.",
-        );
-      }
       if (weight <= 0) {
         for (let i: number = 0; i < termCount; i++) termMark[termIds[i]!] = 0;
         return refuseRecoveryAdmission(

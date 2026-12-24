@@ -12,6 +12,7 @@ import { parameterizeRecoveryChart } from "../chart-topology/parameterizeRecover
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { relocateRecoveryPath } from "../operation-results/relocateRecoveryPath";
 import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";
+import { deriveRecoveryMapTolerance } from "./deriveRecoveryMapTolerance";
 import { fitRecoveryChartLeaf } from "./fitRecoveryChartLeaf";
 
 /**
@@ -107,14 +108,14 @@ export function fitRecoveryChartSurface(
       vertices: input.verticesMm.length,
       triangles: input.triangles,
       fixed: [...fixed.values()],
-      tolerance: 1e-10,
+      tolerance: deriveRecoveryMapTolerance(input.verticesMm, input.toleranceMm),
       maxIterations: input.maxIterations,
     },
   );
   if (!mapped.success) return { ...mapped, value: null };
   const map: IAutoMovieRecoveryChartMap.IResult = mapped.value;
-  const maximumRows: number = input.maxObservationRows ?? 250_000,
-    maximumRefinements: number = input.maxRefinements ?? 4;
+  const maximumRows: number = input.maxObservationRows ?? Infinity,
+    maximumRefinements: number = input.maxRefinements ?? Infinity;
   if (maximumRows < 49 || maximumRefinements < 0)
     return refuse(
       maximumRows < 49 ? "$input.maxObservationRows" : "$input.maxRefinements",
@@ -131,8 +132,8 @@ export function fitRecoveryChartSurface(
     toleranceMm: input.toleranceMm,
     maxPatches: input.maxPatches,
     maxIterations: input.maxIterations,
-    maxObservationRows: maximumRows,
-    maxRefinements: maximumRefinements,
+    maxObservationRows: input.maxObservationRows,
+    maxRefinements: input.maxRefinements,
     physicalGradientLengthMm: input.physicalGradientLengthMm,
   });
   if (!fitted.success && fitted.value === null)

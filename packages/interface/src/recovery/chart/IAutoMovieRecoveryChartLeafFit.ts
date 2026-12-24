@@ -51,11 +51,18 @@ export namespace IAutoMovieRecoveryChartLeafFit {
     /** Maximum projected solve iterations per attempted layout. */
     maxIterations: number;
 
-    /** Maximum observed area rows in one attempted layout. */
-    maxObservationRows: number;
+    /**
+     * Optional maximum of observed area rows in one attempted layout. Omission
+     * sets no limit; each clipped source triangle then takes 49 rows of memory.
+     */
+    maxObservationRows?: number;
 
-    /** Maximum residual refinement rounds. */
-    maxRefinements: number;
+    /**
+     * Optional maximum of residual refinement rounds. Omission refines until no
+     * cell is above the tolerance, the data determine no more controls or
+     * `maxPatches` is reached.
+     */
+    maxRefinements?: number;
 
     /**
      * Optional positive millimetre exchange length for physical gradient
@@ -161,5 +168,33 @@ export namespace IAutoMovieRecoveryChartLeafFit {
 
     /** Patch counts considered during refinement attempts. */
     attemptedPatches: number[];
+
+    /** Cells of the returned layout above the tolerance, worst first. */
+    unresolved: IResultUnresolvedCell[];
+  }
+
+  /** One cell that a refinement left above the requested tolerance. */
+  export interface IResultUnresolvedCell {
+    /** Identity of the cell in the returned leaf layout. */
+    leaf: string;
+
+    /** Largest position error of the cell that its free controls can change. */
+    maximumMm: number;
+
+    /**
+     * Why the cell was not divided further: `observations` when its data do not
+     * determine more controls, `patches` when the patch limit was reached,
+     * `rounds` when the caller's round limit was reached, `precision` when the
+     * cell is too thin to be divided in binary64, `progress` when another
+     * division failed or did not lower the error, and `solver` when the solve ended before
+     * its gradient tolerance.
+     */
+    reason:
+      | "observations"
+      | "patches"
+      | "rounds"
+      | "precision"
+      | "progress"
+      | "solver";
   }
 }

@@ -9,7 +9,6 @@ import type {
 
 import { relateRecoveryChartControls } from "../chart-constraints/relateRecoveryChartControls";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
-import { relocateRecoveryPath } from "../operation-results/relocateRecoveryPath";
 import { computeRecoveryCubicBasis } from "./computeRecoveryCubicBasis";
 
 /**
@@ -42,7 +41,7 @@ export function prepareRecoveryChartFit(
     const field of
     ["toleranceMm", "gradientTolerance", "maxIterations"] as const
   )
-    if (field === "maxIterations" ? input[field] < 1 : input[field] <= 0)
+    if (field === "maxIterations" ? input[field] < 1 : (input[field] ?? 1) <= 0)
       return refuse(`$input.${field}`, input[field], "An ordered constrained chart and positive fit budgets are required");
   for (const field of ["controls", "patches", "observations"] as const)
     if (input[field].length === 0)
@@ -65,25 +64,6 @@ export function prepareRecoveryChartFit(
         p,
         "Fixed curve controls must lie in the declared enclosure",
       );
-  if (input.relations && !input.relationBudget)
-    return refuse(
-      "$input.relationBudget",
-      input.relationBudget,
-      "Affine coefficient substitution requires explicit term and depth budgets",
-    );
-  const maximumRowBudget: number =
-    input.relationBudget?.maxRowTerms ?? (input.relations ? 128 : 16);
-  if (maximumRowBudget < 1)
-    return refuse(
-      "$input.relationBudget.maxRowTerms",
-      maximumRowBudget,
-      "An explicit positive reduced observation-stencil budget is required",
-    );
-  if (
-    input.relationBudget &&
-    (input.relationBudget.maxTerms < 1 || input.relationBudget.maxDepth < 0)
-  )
-    return refuse("$input.relationBudget", input.relationBudget, "Affine coefficient term and depth budgets are invalid");
   for (const [index, patch] of input.patches.entries()) {
     if (patch.controlIds.length !== 16)
       return refuse(`$input.patches[${index}].controlIds`, patch.controlIds, "Bicubic patches need sixteen valid control identities");
@@ -152,22 +132,8 @@ export function prepareRecoveryChartFit(
         p === null ? [] : [{ id, pointMm: p }],
     ),
     relations: input.relations ?? [],
-    maxTerms: input.relationBudget?.maxTerms ?? 1,
-    maxDepth: input.relationBudget?.maxDepth ?? 0,
   });
-  if (!relations.success)
-    return {
-      ...relations,
-      errors: relations.errors.map((
-        finding,
-      ): IAutoMovieRecoveryError.IAdmission => ({
-        ...finding,
-        path: relocateRecoveryPath(finding.path, {
-          "$input.maxTerms": "$input.relationBudget.maxTerms",
-          "$input.maxDepth": "$input.relationBudget.maxDepth",
-        }),
-      })),
-    };
+  if (!relations.success) return relations;
   const reduced: IAutoMovieRecoveryChartControlRelations.IResult = relations.value;
   const unknowns: number = reduced.independent.length;
   reduced.independent.forEach((id: number, slot: number): void => {
@@ -199,7 +165,6 @@ export function prepareRecoveryChartFit(
       origin,
       scale,
       slots,
-      maximumRowBudget,
       reduced,
       unknowns,
       normalizedConstants,

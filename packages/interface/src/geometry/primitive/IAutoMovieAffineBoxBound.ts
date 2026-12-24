@@ -7,7 +7,7 @@ export namespace IAutoMovieAffineBoxBound {
 
     /**
      * Independent control IDs and signed weights. Repeated IDs combine in input
-     * order and each supplied term counts toward the budget.
+     * order.
      */
     terms: readonly ITerm[];
 
@@ -26,15 +26,6 @@ export namespace IAutoMovieAffineBoxBound {
      * @exclusiveMinimum 0
      */
     toleranceMm: number;
-
-    /**
-     * Positive safe integer cap on supplied terms, including repetitions.
-     *
-     * @exclusiveMinimum 0
-     * @type int64
-     * @maximum 9007199254740991
-     */
-    maxTerms: number;
   }
 
   /** One signed coefficient assigned to an independent control. */

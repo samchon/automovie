@@ -435,9 +435,11 @@ export function solveRecoveryChartBox(
       return { ...nextObjective, value: result(initialObjective) };
     const nextMetric: number = metric(next, originalGradient);
     iterations++;
+    // Objectives that differ by their own rounding are equal; the gradient decides.
+    const rounding: number = Number.EPSILON * (Math.abs(nextObjective) + Math.abs(bestObjective));
     if (
-      nextObjective < bestObjective ||
-      (nextObjective === bestObjective && nextMetric < bestMetric)
+      nextObjective < bestObjective - rounding ||
+      (nextObjective <= bestObjective + rounding && nextMetric < bestMetric)
     ) {
       best.set(next);
       bestObjective = nextObjective;

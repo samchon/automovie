@@ -87,14 +87,15 @@ export namespace IAutoMovieRecoveryChartSurface {
     maxIterations: number;
 
     /**
-     * Optional ceiling on retained area-quadrature observation rows; omission
-     * admits at most 250,000 rows per fit.
+     * Optional ceiling on retained area-quadrature observation rows. Omission
+     * sets no limit; each clipped source triangle then takes 49 rows of memory.
      */
     maxObservationRows?: number;
 
     /**
-     * Optional ceiling on residual-driven refinement rounds; omission permits
-     * four rounds after the initial fit.
+     * Optional ceiling on residual-driven refinement rounds. Omission refines
+     * until no cell is above the tolerance, the data determine no more controls
+     * or `maxPatches` is reached.
      */
     maxRefinements?: number;
 
@@ -274,5 +275,8 @@ export namespace IAutoMovieRecoveryChartSurface {
 
     /** Patch populations attempted in each recorded refinement round. */
     attemptedPatches: number[];
+
+    /** Cells of the returned layout above the tolerance, worst first. */
+    unresolved: IAutoMovieRecoveryChartLeafFit.IResultUnresolvedCell[];
   }
 }

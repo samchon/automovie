@@ -63,14 +63,13 @@ export interface IAutoMovieRecoveryAtlasObservationInput {
   maxIterations: number;
 
   /**
-   * Optional maximum observation-row population per chart; omission retains the
-   * fitter's policy.
+   * Optional maximum observation-row population per chart; omission sets no
+   * limit.
    */
   maxObservationRowsPerChart?: number;
 
   /**
-   * Optional maximum adaptive refinements per chart; omission retains the
-   * fitter's policy.
+   * Optional maximum adaptive refinements per chart; omission sets no limit.
    */
   maxRefinementsPerChart?: number;
 

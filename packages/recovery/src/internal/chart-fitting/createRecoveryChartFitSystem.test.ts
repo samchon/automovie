@@ -23,7 +23,6 @@ const prepared: IAutoMovieRecoveryChartFitPrepare.IResult = {
   origin: [2, 2, 2],
   scale: 4,
   slots: Int32Array.of(0),
-  maximumRowBudget: 1,
   reduced: {
     independent: [0],
     expressions: [{ constant: [0, 0, 0], terms: [{ id: 0, weight: 1 }] }],

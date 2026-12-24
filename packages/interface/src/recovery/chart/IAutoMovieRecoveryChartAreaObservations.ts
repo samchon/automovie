@@ -33,10 +33,12 @@ export namespace IAutoMovieRecoveryChartAreaObservations {
     rectangles?: readonly (readonly [number, number, number, number])[];
 
     /**
-     * Maximum number of weighted area observation rows; exceeding it refuses
-     * the operation.
+     * Optional maximum number of weighted area observation rows; exceeding it
+     * refuses the operation. One clipped triangle takes 49 rows, the points of
+     * a rule that integrates products of bicubic patches exactly. Omission sets
+     * no limit.
      */
-    maxObservations: number;
+    maxObservations?: number;
 
     /**
      * Positive millimetre exchange length for the optional tangent derivative

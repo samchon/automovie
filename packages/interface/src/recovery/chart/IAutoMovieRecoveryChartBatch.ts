@@ -56,12 +56,12 @@ export namespace IAutoMovieRecoveryChartBatch {
      */
     maxIterations: number;
 
-    /** Maximum retained area-quadrature rows per fit. Defaults to 250,000. */
+    /** Maximum retained area-quadrature rows per fit. Omission sets no limit. */
     maxObservationRows?: number;
 
     /**
-     * Maximum residual refinement rounds after the initial fit. Defaults to
-     * four.
+     * Maximum residual refinement rounds after the initial fit. Omission sets
+     * no limit.
      */
     maxRefinements?: number;
 

@@ -120,6 +120,17 @@ test("names the inner controls of the one patch without observations", (): void 
   assert.deepEqual(blind.unresolvedControls, inner);
 });
 
+test("derives the solver's threshold from the position tolerance", (): void => {
+  for (const toleranceMm of [1e-1, 1e-3, 1e-5]) {
+    const input: Fit = { ...grid(3, null), toleranceMm, gradientTolerance: undefined };
+    const derived = fit(input);
+    assert.ok(derived.qualified, derived.diagnostics.join("; "));
+    assert.ok(derived.projectedGradient <= derived.gradientTolerance);
+    // The data lie on a bicubic surface, so the whole error is the solver's.
+    assert.ok(derived.rmsMm <= toleranceMm, String(derived.rmsMm));
+  }
+});
+
 test("reports validation witnesses in global coordinates without adding their error to the objective", (): void => {
   const checked = fit({
     ...sample,
@@ -199,11 +210,6 @@ test("refuses invalid registered controls, observations, budgets and chart patch
       { patches: [{ ...patch, parameterBounds: [0.6, 0.2, 0.3, 0.9] }] },
       "ordered normalized U and V",
     ],
-    [
-      "zero row work cap",
-      { relationBudget: { maxTerms: 1, maxDepth: 0, maxRowTerms: 0 } },
-      "observation-stencil budget",
-    ],
   ];
   for (const [name, edit, reason] of fitRefusals) {
     const result = fitRecoveryChart({ ...sample, ...edit });
@@ -218,7 +224,6 @@ test("preserves the original affine term when a chart relation is cyclic", (): v
     ...sample,
     controls: [null],
     relations: [{ id: 0, terms: [{ id: 0, weight: 1 }] }],
-    relationBudget: { maxTerms: 1, maxDepth: 1 },
   });
   assert.ok(!result.success);
   assert.equal(result.value, null);

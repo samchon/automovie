@@ -854,8 +854,8 @@ export namespace AutoMovieRecoveryObservation {
    * Flattens acyclic affine relations over original control IDs.
    *
    * Fixed coordinates and constants use millimetres. Signed coefficients
-   * combine by ID and exact zeros vanish. Refusals identify the control,
-   * relation or declared budget that failed.
+   * combine by ID and exact zeros vanish. Refusals identify the control or
+   * relation that failed.
    */
   export function relateChartControls(
     input: IAutoMovieRecoveryChartControlRelations.IInput,
@@ -959,8 +959,9 @@ export namespace AutoMovieRecoveryObservation {
 
   /**
    * Fit a boundary collar and its bicubic leaf fields to observed
-   * piecewise-linear source positions. Supply a chart enclosure and fit, row
-   * and refinement budgets. An optional millimetre exchange length adds
+   * piecewise-linear source positions. Cells above the tolerance are divided
+   * until none is left, their data determine no more controls, or a limit of
+   * the caller is reached. An optional millimetre exchange length adds
    * physical-gradient rows. Attempted refinements retain the previous candidate
    * unless the objective improves without increasing original position RMS.
    */
@@ -1211,8 +1212,7 @@ export namespace AutoMovieRecoveryObservation {
    * outward. `minimumDistanceMm` is approximate, while `infeasibleAtTolerance`
    * uses an exact strict comparison. Joint feasibility requires a separate fit.
    *
-   * @throws On unordered bounds, negative IDs, nonpositive tolerance or an
-   * invalid or exceeded term limit.
+   * @throws On unordered bounds, negative IDs or nonpositive tolerance.
    */
   export function computeReachableChartBox(
     input: IAutoMovieAffineBoxBound.IInput,

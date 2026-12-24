@@ -16,13 +16,14 @@ import {
 } from "../chart-boundaries/prepareRecoveryChartLeafBoundary";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { relocateRecoveryPath } from "../operation-results/relocateRecoveryPath";
-import { closeRecoveryChartRefinement } from "./closeRecoveryChartRefinement";
 import {
   collectRecoveryChartAreaObservations,
 } from "./collectRecoveryChartAreaObservations";
+import { completeRecoveryChartFit } from "./completeRecoveryChartFit";
 import { createRecoveryChartLeafControls } from "./createRecoveryChartLeafControls";
-import { fitRecoveryChart } from "./fitRecoveryChart";
+import { planRecoveryChartRefinement } from "./planRecoveryChartRefinement";
 import { prepareRecoveryChartCollar } from "./prepareRecoveryChartCollar";
+import { prepareRecoveryChartFitSystem } from "./prepareRecoveryChartFitSystem";
 
 /** One leaf of the collar carries one patch of the caller's budget. */
 const LEAF_PLACES: Readonly<Record<string, string>> = {
@@ -32,6 +33,11 @@ const LEAF_PLACES: Readonly<Record<string, string>> = {
 /**
  * Fit a boundary collar and its bicubic leaf fields to observed
  * piecewise-linear source positions.
+ *
+ * Cells above the tolerance are divided and fitted again until none is left. A
+ * division whose data leave a control open is taken back and its cell rests,
+ * while the others go on. The result names each cell that stayed above the
+ * tolerance and why.
  */
 export function fitRecoveryChartLeaf(
   input: IAutoMovieRecoveryChartLeafFit.IInput,
@@ -43,10 +49,12 @@ export function fitRecoveryChartLeaf(
     areaRmsMm: (number | null)[] = [],
     attemptedPatches: number[] = [],
     refinementWarnings: IAutoMovieRecoveryError.IAdmission[] = [];
+  const resting: Set<string> = new Set();
   let previous: IAutoMovieRecoveryChartLeafFit.IResult | undefined,
-    retainedEnclosureMm:
-      | IAutoMovieRecoveryChartFit.IInput["enclosureMm"]
-      | undefined;
+    committed: number = 0,
+    requests: ReturnType<typeof planRecoveryChartRefinement>["requests"] = [],
+    lower: Readonly<AutoMovieVector3Tuple> = [Infinity, Infinity, Infinity],
+    upper: Readonly<AutoMovieVector3Tuple> = [-Infinity, -Infinity, -Infinity];
   function retainFailure(
     failure: IAutoMovieResult.IFailure<unknown, IAutoMovieRecoveryError>,
     round: number,
@@ -58,6 +66,7 @@ export function fitRecoveryChartLeaf(
         residualsMm: [...residualsMm],
         areaRmsMm: [...areaRmsMm],
         attemptedPatches: [...attemptedPatches],
+        unresolved: listUnresolved(previous, "progress"),
       };
     return {
       ...failure,
@@ -91,6 +100,62 @@ export function fitRecoveryChartLeaf(
         "Supply the chart map position for this source vertex.",
       );
   }
+  /** Cells above the tolerance, worst first, each with its own or one common reason. */
+  function listUnresolved(
+    { joint, leafLayout }: Pick<IAutoMovieRecoveryChartLeafFit.IResult, "joint" | "leafLayout">,
+    reason: IAutoMovieRecoveryChartLeafFit.IResultUnresolvedCell["reason"],
+    reasons?: ReturnType<typeof planRecoveryChartRefinement>["reasons"],
+  ): IAutoMovieRecoveryChartLeafFit.IResultUnresolvedCell[] {
+    return joint.patchFreeSupportMaximumMm
+      .flatMap((maximumMm: number, index: number): IAutoMovieRecoveryChartLeafFit.IResultUnresolvedCell[] => {
+        const leaf: string = leafLayout.leaves[index]!.id;
+        return maximumMm > input.toleranceMm
+          ? [{ leaf, maximumMm, reason: reasons?.get(leaf) ?? reason }]
+          : [];
+      })
+      .sort(
+        (
+          a: IAutoMovieRecoveryChartLeafFit.IResultUnresolvedCell,
+          b: IAutoMovieRecoveryChartLeafFit.IResultUnresolvedCell,
+        ): number => b.maximumMm - a.maximumMm,
+      );
+  }
+  /** Add the next divisions of one accepted fit; end with that fit when none is possible. */
+  function advance(
+    from: IAutoMovieRecoveryChartLeafFit.IResult,
+  ): IAutoMovieResult.ISuccess<IAutoMovieRecoveryChartLeafFit.IResult, IAutoMovieRecoveryError> | undefined {
+    const plan: ReturnType<typeof planRecoveryChartRefinement> = planRecoveryChartRefinement({
+      leaves: from.leafLayout.leaves,
+      maximumMm: from.joint.patchFreeSupportMaximumMm,
+      toleranceMm: input.toleranceMm,
+      maxPatches: input.maxPatches,
+      resting,
+    });
+    for (const finding of plan.refusals) {
+      refinementWarnings.push({
+        ...finding,
+        path: relocateRecoveryPath(finding.path, LEAF_PLACES),
+        severity: "warning",
+      });
+      from.joint.diagnostics.push(
+        `Residual split and interface closure rejected atomically: ${finding.reason}`,
+      );
+    }
+    requests = plan.requests;
+    splits.push(...plan.splits);
+    if (requests.length > 0) return undefined;
+    from.refinement = {
+      ...from.refinement,
+      reason: [...plan.reasons.values()].includes("patches")
+        ? "no-residual-split-closure-within-budget"
+        : "observations-determine-no-more-controls",
+      residualsMm: [...residualsMm],
+      areaRmsMm: [...areaRmsMm],
+      attemptedPatches: [...attemptedPatches],
+      unresolved: listUnresolved(from, "observations", plan.reasons),
+    };
+    return accept(from);
+  }
   function accept(
     value: IAutoMovieRecoveryChartLeafFit.IResult,
   ): IAutoMovieResult.ISuccess<IAutoMovieRecoveryChartLeafFit.IResult, IAutoMovieRecoveryError> {
@@ -100,7 +165,7 @@ export function fitRecoveryChartLeaf(
       ...(refinementWarnings.length === 0 ? {} : { warnings: refinementWarnings }),
     };
   }
-  for (let round: number = 0;; round++) {
+  for (let round: number = 0;;) {
     const prepared: ReturnType<typeof prepareRecoveryChartCollar> = prepareRecoveryChartCollar(
       {
         knots: input.knots,
@@ -329,37 +394,13 @@ export function fitRecoveryChartLeaf(
         add(uv[0], uv[1], inputVertices[id]!, w);
       }
     }
-    const all: Readonly<AutoMovieVector3Tuple>[] = [
-      ...input.verticesMm,
-      ...controls.filter(
-        (
-          p: Readonly<AutoMovieVector3Tuple> | null,
-        ): p is Readonly<AutoMovieVector3Tuple> => p !== null,
-      ),
-    ];
-    function extreme(
-      pick: (a: number, b: number) => number,
-      seed: number,
-      k: 0 | 1 | 2,
-    ): number {
-      return all.reduce(
-        (x: number, p: Readonly<AutoMovieVector3Tuple>): number =>
-          pick(x, p[k]),
-        seed,
-      );
-    }
-    const lower: Readonly<AutoMovieVector3Tuple> = [
-      extreme(Math.min, Infinity, 0),
-      extreme(Math.min, Infinity, 1),
-      extreme(Math.min, Infinity, 2),
-    ];
-    const upper: Readonly<AutoMovieVector3Tuple> = [
-      extreme(Math.max, -Infinity, 0),
-      extreme(Math.max, -Infinity, 1),
-      extreme(Math.max, -Infinity, 2),
-    ];
-    // The initial problem owns the box; restricted boundary hulls cannot shrink it.
-    retainedEnclosureMm ??= { lower, upper };
+    // The first problem owns the box. Rounding of restricted controls can only widen it.
+    for (const points of [input.verticesMm, controls, initialControlsMm ?? []])
+      for (const point of points)
+        if (point !== null) {
+          lower = [Math.min(lower[0], point[0]), Math.min(lower[1], point[1]), Math.min(lower[2], point[2])];
+          upper = [Math.max(upper[0], point[0]), Math.max(upper[1], point[1]), Math.max(upper[2], point[2])];
+        }
     const quadrature: ReturnType<typeof collectRecoveryChartAreaObservations> = collectRecoveryChartAreaObservations({
       verticesMm: input.verticesMm,
       triangles: input.triangles,
@@ -385,7 +426,7 @@ export function fitRecoveryChartLeaf(
     const reason: string | null = quadrature.success
       ? null
       : findings.map(({ reason: cause }): string => cause).join("\n");
-    const fitted: ReturnType<typeof fitRecoveryChart> = fitRecoveryChart({
+    const problem: IAutoMovieRecoveryChartFit.IInput = {
       controls,
       patches: patches.map(
         (
@@ -397,15 +438,31 @@ export function fitRecoveryChartLeaf(
         }),
       ),
       relations: registry.relations,
-      relationBudget: { maxTerms: 256, maxDepth: 64 },
       observations: area?.observations ?? observations,
       validation: observations,
       initialControlsMm,
-      enclosureMm: retainedEnclosureMm,
+      enclosureMm: { lower, upper },
       toleranceMm: input.toleranceMm,
-      gradientTolerance: 1e-10,
       maxIterations: input.maxIterations,
-    });
+    };
+    const assembled: ReturnType<typeof prepareRecoveryChartFitSystem> = prepareRecoveryChartFitSystem(problem);
+    if (previous && assembled.success && assembled.value.system.observationRank < assembled.value.prepared.unknowns) {
+      // Take the divisions back whose cells hold too few data, and go on without them.
+      const open: Set<number> = new Set(assembled.value.system.unresolvedControls);
+      const cells: string[] = patches.flatMap((patch: IRecoveryChartLeafFitPatch, index: number): string[] =>
+        patch.controlIds.some((id: number): boolean => open.has(id)) ? [layout.leaves[index]!.id] : []);
+      const causes: typeof requests = requests.filter(({ touched }: (typeof requests)[number]): boolean =>
+        touched.some((divided: string): boolean =>
+          cells.some((cell: string): boolean => cell.startsWith(`${divided}.`))));
+      for (const { leaf } of causes.length > 0 ? causes : requests) resting.add(leaf);
+      splits.length = committed;
+      const ended: ReturnType<typeof advance> = advance(previous);
+      if (ended) return ended;
+      continue;
+    }
+    const fitted: ReturnType<typeof completeRecoveryChartFit> = assembled.success
+      ? completeRecoveryChartFit(problem, assembled.value.prepared, assembled.value.system)
+      : assembled;
     if (!fitted.success && (previous !== undefined || fitted.value === null))
       return retainFailure({ ...fitted, errors: [...findings, ...fitted.errors] }, round);
     const joint: IAutoMovieRecoveryChartFit.IResult = fitted.value!;
@@ -465,8 +522,10 @@ export function fitRecoveryChartLeaf(
         residualsMm: [...residualsMm],
         areaRmsMm: [...areaRmsMm],
         attemptedPatches: [...attemptedPatches],
+        unresolved: [],
       },
     };
+    candidate.refinement.unresolved = listUnresolved(candidate, "solver");
     if (!fitted.success)
       return { ...fitted, value: candidate, errors: [...findings, ...fitted.errors] };
     if (!quadrature.success) return { ...quadrature, value: candidate };
@@ -479,106 +538,27 @@ export function fitRecoveryChartLeaf(
         ...candidate.refinement,
         reason:
           "local-refinement-did-not-improve-declared-objective-without-area-regression",
+        unresolved: listUnresolved(previous, "progress"),
       };
       return accept(previous);
     }
-    const deficient: boolean =
-      joint.observationRank < joint.unknownControls ||
-      joint.dataRowRank < joint.unknownControls;
-    if (
-      joint.freeSupportMaximumMm <= input.toleranceMm ||
-      deficient ||
-      joint.unsupportedControls > 0 ||
-      joint.optimality.physicalObjectiveGapUpperMm2 >
-        input.toleranceMm * input.toleranceMm ||
-      round >= input.maxRefinements
-    )
-      return accept(candidate);
-    let planned: typeof layout.leaves = layout.leaves;
-    const wave: typeof splits = [];
-    const marked: number[] = patches
-      .map((_: (typeof patches)[number], i: number): number => i)
-      .filter(
-        (i: number): boolean =>
-          joint.patchFreeSupportMaximumMm[i]! > input.toleranceMm,
-      )
-      .sort(
-        (a: number, b: number): number =>
-          joint.patchFreeSupportMaximumMm[b]! -
-            joint.patchFreeSupportMaximumMm[a]! || a - b,
-      );
-    refinementTrial: for (const index of marked) {
-      const original: (typeof layout.leaves)[number] = layout.leaves[index]!,
-        location: [number, number] | null =
-          joint.patchMaximumLocations[index]!;
-      if (!location) continue;
-      let trial: typeof planned = planned;
-      const additions: typeof splits = [];
-      for (const axis of [0, 1] as const) {
-        const phase: number =
-          original.bounds[2 * axis]! +
-          location[axis] *
-            (original.bounds[2 * axis + 1]! - original.bounds[2 * axis]!);
-        const affected: typeof planned = trial.filter(
-          (leaf: (typeof planned)[number]): boolean =>
-            leaf.bounds[0] >= original.bounds[0] &&
-            leaf.bounds[1] <= original.bounds[1] &&
-            leaf.bounds[2] >= original.bounds[2] &&
-            leaf.bounds[3] <= original.bounds[3] &&
-            phase > leaf.bounds[2 * axis]! &&
-            phase < leaf.bounds[2 * axis + 1]!,
-        );
-        for (const leaf of affected) {
-          if (
-            !trial.some(
-              (current: (typeof trial)[number]): boolean =>
-                current.id === leaf.id,
-            )
-          )
-            continue;
-          const closure: ReturnType<typeof closeRecoveryChartRefinement> =
-            closeRecoveryChartRefinement({
-              leaves: trial,
-              request: { leaf: leaf.id, axis, parameter: phase },
-              maxLeaves: input.maxPatches,
-            });
-          if (!closure.success) {
-            for (const finding of closure.errors) {
-              refinementWarnings.push({
-                ...finding,
-                path: relocateRecoveryPath(finding.path, LEAF_PLACES),
-                severity: "warning",
-              });
-              joint.diagnostics.push(
-                `Residual split and interface closure rejected atomically: ${finding.reason}`,
-              );
-            }
-            continue refinementTrial;
-          }
-          const closed: NonNullable<typeof closure.value> = closure.value;
-          trial = closed.leaves;
-          additions.push(
-            ...closed.splits.map(
-              (
-                split: (typeof closed.splits)[number],
-              ): (typeof splits)[number] => ({
-                leaf: split.leaf,
-                axis: split.axis,
-                parameter: split.parameter,
-              }),
-            ),
-          );
-        }
-      }
-      planned = trial;
-      wave.push(...additions);
-    }
-    if (!wave.length) {
-      candidate.refinement.reason = "no-residual-split-closure-within-budget";
+    const stopped: IAutoMovieRecoveryChartLeafFit.IResultUnresolvedCell["reason"] | null =
+      joint.observationRank < joint.unknownControls
+        ? "observations"
+        : joint.projectedGradient > joint.gradientTolerance
+          ? "solver"
+          : input.maxRefinements !== undefined && round >= input.maxRefinements
+            ? "rounds"
+            : null;
+    if (joint.freeSupportMaximumMm <= input.toleranceMm || stopped !== null) {
+      candidate.refinement.unresolved = listUnresolved(candidate, stopped ?? "solver");
       return accept(candidate);
     }
+    committed = splits.length;
+    const ended: ReturnType<typeof advance> = advance(candidate);
+    if (ended) return ended;
     previous = candidate;
-    splits.push(...wave);
+    round++;
   }
 }
 
