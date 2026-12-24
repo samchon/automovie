@@ -20,6 +20,32 @@ const rounded = (values: object) =>
     ]),
   );
 
+/** The volume inside a closed skin, a tetrahedron to the origin per triangle. */
+function closedVolume(
+  positions: ArrayLike<number>,
+  indices: ArrayLike<number> | null,
+): number {
+  const count: number = indices?.length ?? positions.length / 3;
+  const corner = (at: number): [number, number, number] => {
+    const from: number = 3 * (indices?.[at] ?? at);
+    return [positions[from]!, positions[from + 1]!, positions[from + 2]!];
+  };
+  let volume: number = 0;
+  for (let at: number = 0; at < count; at += 3) {
+    const [[ax, ay, az], [bx, by, bz], [cx, cy, cz]] = [
+      corner(at),
+      corner(at + 1),
+      corner(at + 2),
+    ];
+    volume +=
+      (ax * (by * cz - bz * cy) +
+        ay * (bz * cx - bx * cz) +
+        az * (bx * cy - by * cx)) /
+      6;
+  }
+  return volume;
+}
+
 describe("a plant drawn within its species' bands", (): void => {
   const compiler = new AutoMovieCompiler();
   afterAll(() => compiler.close());
@@ -149,7 +175,7 @@ describe("a cobble and a boulder", (): void => {
           type: "surface", part: "stone",
         })), "stone");
         const reader = requireArchetypeFixture(compiler.model.prepare(rock, {
-          tables: ["extent"], sites: [],
+          tables: ["extent", "mesh"], sites: [],
         }));
         const width = archetypeExtent(reader, "x", ["stone"]);
         const height = archetypeExtent(reader, "y", ["stone"]);
@@ -157,11 +183,36 @@ describe("a cobble and a boulder", (): void => {
         assert.ok(Math.abs(height.low) < 1e-12);
         if (form === "ball")
           assert.ok(Math.abs(body.mass - 2650 * Math.PI * diameter ** 3 / 6) < 1e-9);
+        else {
+          const { mesh } = requireArchetypeFixture(reader.read({ type: "mesh", part: "stone", state: {} }));
+          const volume: number = closedVolume(mesh.positions, mesh.indices);
+          assert.ok(volume > 0 && volume < diameter ** 3);
+          // The drawn stone's vertices are rounded to binary32.
+          assert.ok(Math.abs(body.mass - 2650 * volume) <= 1e-5 * body.mass, `${body.mass} is not ${2650 * volume}`);
+        }
         const site = rock.model.affordances.find(({ id }) => id === (kind === "cobble" ? "grip" : "top"));
         assert.ok(site);
         if (kind === "cobble") assert.equal(site.aperture, diameter);
         else assert.ok(Math.abs(site.frame.translation.y - height.high) < 1e-12);
       });
+
+  test("takes a stone of any size and rock from its author, and keeps a published one in its class", (): void => {
+    for (const [source, diameter, gravity, stands] of [
+      ["specimen", 2.4, 0.65, true],
+      ["published", 2.4, 2.65, false],
+      ["published", 0.5, 0.65, false],
+    ] as const) {
+      const rock = compiler.model.compile(AutoMovieArchetypeRock.create({
+        location: { file: "src/executable/cases/natureModels.test.ts", line: 181, column: 43 },
+        kind: "boulder", form: "ball", source, diameter, gravity, color: "#c9c2b4",
+      }));
+      assert.equal(rock.success, stands, `${source} ${diameter} ${gravity}`);
+      if (!rock.success) continue;
+      const mass: number = requireArchetypeFixture(compiler.model.product(rock.value, { type: "body" }))!.mass;
+      const expected: number = 1000 * gravity * Math.PI * diameter ** 3 / 6;
+      assert.ok(Math.abs(mass - expected) <= 1e-9 * expected, `${mass} is not ${expected}`);
+    }
+  });
 
   test("a concrete slab against stone also lacks a measured pair", (): void => {
     const slab = requireArchetypeFixture(compiler.model.compile({
@@ -224,13 +275,11 @@ describe("a tree", (): void => {
           AutoMovieArchetypeTree.create({ kind, location: { file: "src/executable/cases/natureModels.test.ts", line: 110, column: 11 } }, seed),
         ));
         const tree = publication.model;
-        if (kind === "whiteOak") {
-          assert.ok(tree.parts.some(({ id }) => id === "wood"));
-          assert.ok(tree.parts.some(({ id }) => id === "leaves"));
-          assert.equal(tree.masses.wood, undefined);
-          assert.equal(tree.masses.leaves, undefined);
-          assert.ok(tree.masses.crown! > 0);
-        }
+        assert.ok(tree.parts.some(({ id }) => id === "wood"));
+        assert.ok(tree.parts.some(({ id }) => id === "leaves"));
+        assert.equal(tree.masses.wood, undefined);
+        assert.equal(tree.masses.leaves, undefined);
+        assert.ok(tree.masses.crown! > 0);
         const body = requireArchetypeFixture(compiler.model.product(publication, { type: "body" }));
         assert.ok(body);
         const reader = requireArchetypeFixture(compiler.model.prepare(publication, {

@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { ROCK_BANDS } from "../../internal/rock-geometry/ROCK_BANDS";
+import { ROCK_COLOR } from "../../internal/rock-geometry/ROCK_COLOR";
 import { ROCK_UNITS } from "../../internal/rock-geometry/ROCK_UNITS";
 import { createRockArchetype } from "../../internal/rock-geometry/createRockArchetype";
 
@@ -41,16 +42,32 @@ export namespace AutoMovieArchetypeRock {
   export type Dimension = "diameter" | "gravity";
 
   /**
-   * The parameters: the kind, and any free dimension fixed to a value inside
-   * its band.
+   * Where the stone's dimensions come from: `published` draws a granite stone of
+   * the kind's size class, `specimen` takes the author's, such as a taller
+   * boulder or a lighter pumice, and requires both.
    */
-  /** An irregular stone has an independent sixteen-digit hexadecimal outline seed. */
+  export type Source = "published" | "specimen";
+
+  /** The color of a stone that names none, `#rrggbb`. */
+  export const COLOR: string = ROCK_COLOR;
+
+  /**
+   * The parameters: the kind, the source, and any free dimension, inside its band
+   * where the source is published. An irregular stone has an independent
+   * sixteen-digit hexadecimal outline seed.
+   */
   export type IParams = Partial<Record<Dimension, number>> & {
     location: IAutoMovieCompilerLocation;
     kind: Kind;
     id?: string;
+
+    /** Where its dimensions come from; `published` when absent. */
+    source?: Source;
+
+    /** The stone's color, `#rrggbb`; {@link COLOR} when absent. */
+    color?: string;
     ground?: AutoMovieModelMaterial;
-  } & ({ form: "ball" } | { form: "irregular"; outline: string });
+  } &({ form: "ball" } | { form: "irregular"; outline: string });
 
   /**
    * A loose stone: a cobble a hand picks up, or a boulder a person sits on,

@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The author names a cobble or a boulder and a ball or an irregular outline, and one part of that shape is declared with a grip or with a top and a side. The irregular surface itself is the compiler's `stone` shape.
+The author names a cobble or a boulder and a ball or an irregular outline, and one part of that shape is declared with a grip or with a top and a side. The irregular surface itself is the compiler's `stone` shape. Diameter and specific gravity come from the cited size class and granite or, for a specimen, from the author without a bound, and the color is an input.
 
 - satisfied: true
 
@@ -14,6 +14,6 @@ Density is a thousand times the specific gravity, as an expression, and the mass
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `natureModels.test.ts` checks that both forms keep their diameter, their footing and the mass of their volume, and that friction against a ground no source covers is reported as unsupported.
+`natureModels.test.ts` checks that both forms keep their diameter and their footing and weigh their volume, the irregular one by the volume inside its drawn surface. It takes a stone larger and lighter than its class from an author, refuses the same as a published one, and reads friction against a ground no source covers as unsupported. The volume of the irregular stone and the author's own stone are new and have not run yet.
 
 - satisfied: false
