@@ -7,6 +7,7 @@ export * from "./AutoMovieArchetypeBollard";
 export * from "./AutoMovieArchetypeClimbingHold";
 export * from "./AutoMovieArchetypeCrosstie";
 export * from "./AutoMovieArchetypeCrowdBarrier";
+export * from "./AutoMovieArchetypeDrawbridge";
 export * from "./AutoMovieArchetypeFireHydrant";
 export * from "./AutoMovieArchetypeHandhold";
 export * from "./AutoMovieArchetypeJerseyBarrier";

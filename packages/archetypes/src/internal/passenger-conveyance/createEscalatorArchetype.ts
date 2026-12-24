@@ -328,6 +328,11 @@ export function createEscalatorArchetype(
             aperture: railDiameter,
           }) as const,
       ),
+      // Where the middle line of the steps bends, which a way over them follows.
+      { id: "lowerCurve", at: low(flat)(0, 0) },
+      { id: "inclineFoot", at: low(sum(flat, climbing.along), climbing.lift)(0, 0) },
+      { id: "inclineHead", at: high(scaled(-1, easing.along), easing.lift)(0, 0) },
+      { id: "upperCurve", at: high(0)(0, 0) },
     ]),
     rig: { channels: [{ id: "run", unit: "m", range: null, rest: 0 }] },
     physics: { mass: { dimension: "mass" }, material: "steel" },

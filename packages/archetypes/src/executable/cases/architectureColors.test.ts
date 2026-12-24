@@ -16,6 +16,7 @@ import { AutoMovieArchetypeRefrigerator } from "../../models/architecture/interi
 import { AutoMovieArchetypeVendingMachine } from "../../models/architecture/interior/AutoMovieArchetypeVendingMachine";
 import { AutoMovieArchetypeWashingMachine } from "../../models/architecture/interior/AutoMovieArchetypeWashingMachine";
 import { AutoMovieArchetypeAtm } from "../../models/architecture/structure/AutoMovieArchetypeAtm";
+import { AutoMovieArchetypeDrawbridge } from "../../models/architecture/structure/AutoMovieArchetypeDrawbridge";
 import { AutoMovieArchetypeFloorHazardPatch } from "../../models/architecture/structure/AutoMovieArchetypeFloorHazardPatch";
 import { AutoMovieArchetypeHandhold } from "../../models/architecture/structure/AutoMovieArchetypeHandhold";
 import { AutoMovieArchetypePayStation } from "../../models/architecture/structure/AutoMovieArchetypePayStation";
@@ -48,6 +49,7 @@ describe("colors of openings, stairs and fixed machines", () => {
     slidingWindow: AutoMovieArchetypeWindow.create({ ...BUILDING_INPUTS.sliding, colors: all(AutoMovieArchetypeWindow.COLORS) }, 1),
     stairs: AutoMovieArchetypeStairs.create({ ...BUILDING_INPUTS.stairs, steps: 4, colors: all(AutoMovieArchetypeStairs.COLORS) }, 1),
     ramp: AutoMovieArchetypeRamp.create({ ...BUILDING_INPUTS.ramp, slope: 1 / 12, colors: all(AutoMovieArchetypeRamp.COLORS) }, 1),
+    drawbridge: AutoMovieArchetypeDrawbridge.create({ colors: all(AutoMovieArchetypeDrawbridge.COLORS) }),
     pole: AutoMovieArchetypeHandhold.create({ ...BUILDING_INPUTS.pole, colors: all(AutoMovieArchetypeHandhold.COLORS) }, 1),
     strap: AutoMovieArchetypeHandhold.create({ ...BUILDING_INPUTS.strap, colors: all(AutoMovieArchetypeHandhold.COLORS) }, 1),
     key: AutoMovieArchetypeAccessHardware.create({ kind: "key", ...AutoMovieArchetypeAccessHardware.REFERENCE.key, colors: all(AutoMovieArchetypeAccessHardware.COLORS) }, 1),

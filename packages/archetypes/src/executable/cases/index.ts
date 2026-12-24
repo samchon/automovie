@@ -49,6 +49,7 @@ export * from "./djDeckCases";
 export * from "./domesticAnimalCases";
 export * from "./doorHardwareCases";
 export * from "./draggedCases";
+export * from "./drawbridgeCases";
 export * from "./dressGloveCases";
 export * from "./drinkwareCases";
 export * from "./drumKitCases";

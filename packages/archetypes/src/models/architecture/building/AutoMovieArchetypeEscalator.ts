@@ -1,6 +1,7 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
+  IAutoMovieEnvironmentWay,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
@@ -10,6 +11,7 @@ import { ESCALATOR_BUILD } from "../../../internal/passenger-conveyance/ESCALATO
 import { ESCALATOR_COLORS } from "../../../internal/passenger-conveyance/ESCALATOR_COLORS";
 import { ESCALATOR_UNITS } from "../../../internal/passenger-conveyance/ESCALATOR_UNITS";
 import { createEscalatorArchetype } from "../../../internal/passenger-conveyance/createEscalatorArchetype";
+import { declareEscalatorWay } from "../../../internal/passenger-conveyance/declareEscalatorWay";
 
 /** Declares an escalator whose steps run between two floors. */
 export namespace AutoMovieArchetypeEscalator {
@@ -47,6 +49,42 @@ export namespace AutoMovieArchetypeEscalator {
   }
 
   /**
+   * The way over the steps from one floor to the other, for the object that places
+   * the escalator. It is as wide as the steps, bends where they do and runs one way,
+   * as the band does.
+   *
+   * @param props The two floors and the direction of the band.
+   * @returns The way between the two floors.
+   */
+  export function way(
+    props: AutoMovieArchetypeEscalator.IWayProps,
+  ): IAutoMovieEnvironmentWay {
+    return declareEscalatorWay(props);
+  }
+
+  /** What a way over an escalator joins. */
+  export interface IWayProps {
+    /** Name of the way, `steps` when absent. */
+    id?: string;
+
+    /** Anchor of the place before the lower landing. */
+    lower: IAutoMovieEnvironmentWay["from"];
+
+    /** Anchor of the place behind the upper landing. */
+    upper: IAutoMovieEnvironmentWay["to"];
+
+    /** Which way the band runs, as the sign of the channel `run` does. */
+    runs: "up" | "down";
+
+    /**
+     * Clear height over the steps, metres; open to the sky when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    height?: number;
+  }
+
+  /**
    * The affordance ids. The steps rise toward `+Z` from the lower comb at `Z =
    * 0`:
    *
@@ -68,12 +106,19 @@ export namespace AutoMovieArchetypeEscalator {
    * - `leftGrip0`, `rightGrip0` and so on: the stretch of each handrail above the
    *   step of that number, one step pitch long, which runs with it. It stays level
    *   where the rail rises, and is taken as the handrails are.
+   * - `lowerCurve`, `inclineFoot`, `inclineHead`, `upperCurve`: the places on the
+   *   middle line of the steps where they leave the lower floor's level, begin the
+   *   straight incline, end it, and reach the upper floor's level.
    */
   export type Affordance =
     | "lowerLanding"
     | "upperLanding"
     | "leftHandrail"
     | "rightHandrail"
+    | "lowerCurve"
+    | "inclineFoot"
+    | "inclineHead"
+    | "upperCurve"
     | `step${number}`
     | `leftGrip${number}`
     | `rightGrip${number}`;
