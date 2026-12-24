@@ -1,5 +1,6 @@
 import type { IAutoMovieMotionFrameTarget, IAutoMovieVector3 } from "@automovie/interface";
 
+import { SceneArchetype } from "../package/SceneArchetype";
 import type { IScene } from "../structures/IScene";
 import { prepareTabletop } from "./prepareTabletop";
 import { SceneBuild } from "./SceneBuild";
@@ -87,6 +88,13 @@ export const SCENES_PLACES: readonly IScene[] = [
       const counter = SceneBuild.before(object("counter", "createTable", "counter", 0, 0, 0, 0, { length: 1.8, mass: 65 }),
         { x: 0, z: 0, yaw: 0, measure: att.measure }, { gap: SceneBuild.STEP_BACK }, compiler);
       const top = prepareTabletop(counter, compiler);
+      const depth: number = SceneArchetype.model(counter, undefined, compiler).dimensions.depth!;
+      // The traveller stands on the other side, his toes just off its back edge,
+      // and his right shoulder faces the attendant's.
+      const clear: number = 0.03;
+      const across = top.at(right - trv.measure.shoulderHalfWidth, depth + clear + toes(trv.measure));
+      // As far from the one's floor point as from the other's.
+      const middle: number = (depth + clear + toes(trv.measure) - SceneBuild.STEP_BACK - toes(att.measure)) / 2;
       return {
         performers: [
           person("att", att.body, 0, 0, 0, [
@@ -106,8 +114,8 @@ export const SCENES_PLACES: readonly IScene[] = [
             }),
             act("nod", SCENE_GESTURES.nod),
             // The tote crosses the counter as left luggage is returned: the
-            // attendant sets it down on the traveller's side of the top, and the
-            // traveller takes it up by its strap once it is let go.
+            // attendant sets it down halfway across the top, and the traveller
+            // takes it up by its strap once it is let go.
             act("pickUp", { prop: "bag", handle: "handle", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
             act(
               "putDown",
@@ -115,7 +123,7 @@ export const SCENES_PLACES: readonly IScene[] = [
                 type: "world",
                 prop: "bag",
                 hand: "right",
-                to: top.at(2 * right, 0.0875),
+                to: top.at(right, middle),
                 carry: 0.45,
                 releaseSeconds: 0.2,
                 release: 0.35,
@@ -135,8 +143,7 @@ export const SCENES_PLACES: readonly IScene[] = [
               recoverSeconds: 0.45,
             }),
           ]),
-          // Near enough to take up the tote from the counter's corner by him and inside the attendant's opening gaze field.
-          person("trv", trv.body, -0.42, 0.3, 65, [
+          person("trv", trv.body, across.x, across.z, 180, [
             act("checkWatch", SCENE_GESTURES.watch),
             act("raiseHand", { ...SCENE_GESTURES.raiseHand, side: "left" }),
             // His grip closes a beat (the scene's 0.6 s) after the attendant's
@@ -165,7 +172,8 @@ export const SCENES_PLACES: readonly IScene[] = [
             ),
             act("nod", SCENE_GESTURES.nod),
             act("wave", { ...SCENE_GESTURES.wave, sides: ["left"], repeat: { ...SCENE_GESTURES.wave.repeat, count: 2 } }),
-            act("hurry", { to: to(-2.2, -0.5), stride: 0.78, armSwing: 1.1 }),
+            // Off to his right and away from the counter.
+            act("hurry", { to: to(across.x - 1.78, across.z + 0.8), stride: 0.78, armSwing: 1.1 }),
           ]),
         ],
         objects: [
@@ -278,8 +286,13 @@ export const SCENES_PLACES: readonly IScene[] = [
     "dressing",
     { cyd: "f2" },
     ({ cyd }, compiler) => {
-      const aside: number = 0.6;
-      const counter = SceneBuild.before(object("counter", "createTable", "counter", 0, 0, 0, 0, { length: 1.8, mass: 65 }),
+      const length: number = 1.8;
+      const hatWidth: number = 0.333;
+      // The end of the counter lies to the left of her left leg, so that she
+      // crouches and steps out to kneel past it and the bag stands clear of it.
+      const end: number = cyd.measure.shoulderHalfWidth + 0.08;
+      const aside: number = end + length / 2;
+      const counter = SceneBuild.before(object("counter", "createTable", "counter", 0, 0, 0, 0, { length, mass: 65 }),
         { x: 0, z: 0, yaw: 0, measure: cyd.measure }, { left: aside }, compiler);
       return {
         performers: [
@@ -360,14 +373,13 @@ export const SCENES_PLACES: readonly IScene[] = [
           object("bag", "createBag", "tote", -0.3, 0.55, 0, 0, {
             width: 0.36, height: 0.34, depth: 0.12, handleDiameter: 0.016, handleDrop: 0.12, strapDrop: 0.28, mass: 0.45,
           }),
-          // A counter to the left of the bag and the hat near its front edge in
-          // line with the left shoulder, the mirror of `SceneBuild.counter`'s
-          // place for the right hand, so the left hand takes it standing.
+          // The hat lies whole on the near end of the counter, by its front
+          // edge, so the left hand takes it standing.
           counter,
           prepareTabletop(counter, compiler).lay({
             subject: "hat", producer: "createHat",
-            params: { style: "brimHat", width: 0.333, depth: 0.188, height: 0.105, thickness: 0.004, mass: 0.12 },
-          }, cyd.measure.shoulderHalfWidth - aside, 0.0875),
+            params: { style: "brimHat", width: hatWidth, depth: 0.188, height: 0.105, thickness: 0.004, mass: 0.12 },
+          }, (hatWidth - length) / 2, 0.0875),
         ],
       };
     },

@@ -4,7 +4,7 @@ import type { IScene } from "../structures/IScene";
 import { prepareTabletop } from "./prepareTabletop";
 import { SceneBuild } from "./SceneBuild";
 
-const { act, carrier, drawn, object, person, scene, seat, seated, to, world }: typeof SceneBuild = SceneBuild;
+const { act, carrier, drawn, object, person, scene, seat, seated, staged, to, world }: typeof SceneBuild = SceneBuild;
 
 /** Grip sites shared by every stage of the tray move. */
 const tray: AutoMovieMotionHumanCarrying.ITabletop = {
@@ -22,9 +22,16 @@ const tray: AutoMovieMotionHumanCarrying.ITabletop = {
  */
 const DOWN = [0, 0.18] as const;
 
+/**
+ * From the server's toes to the front edge, metres. The counter's panel stands
+ * back by 0.05 m, and the toes go into that recess, which leaves the hands the
+ * shortest way to the tray that the counter allows.
+ */
+const TOE_KICK: number = -0.04;
+
 /** Short performances for checking contact, posture and continuing custody. */
 export const SCENES_ACTING: readonly IScene[] = [
-  SceneBuild.lazyScene(
+  staged(
     {
       id: "tray-service",
       title: "Tray service",
@@ -34,15 +41,17 @@ export const SCENES_ACTING: readonly IScene[] = [
       needs: [],
       view: "three-quarter",
     },
-    (compiler, about) => {
-      const counter = { ...object("counter", "createTable", "counter", 0, 0.42, 180, 0, { depth: 0.6, length: 1.8, mass: 65 }), fixed: true };
+    "tray-service",
+    { ana: "m2" },
+    ({ ana }, compiler) => {
+      const counter = SceneBuild.before(
+        { ...object("counter", "createTable", "counter", 0, 0, 0, 0, { depth: 0.6, length: 1.8, mass: 65 }), fixed: true },
+        { x: 0, z: 0, yaw: 0, measure: ana.measure }, { gap: TOE_KICK }, compiler);
       const top = prepareTabletop(counter, compiler);
       const down = top.at(...DOWN);
-      return scene(
-        about,
-        "tray-service",
-        [
-          person("ana", "m2", 0, 0, 0, [
+      return {
+        performers: [
+          person("ana", ana.body, 0, 0, 0, [
             act("pickUp", { prop: "tray", hand: "left", handle: tray.leftSite, lift: 0, reach: 0.4 }),
             act("pickUp", { prop: "tray", hand: "right", handle: tray.rightSite, lift: 0, reach: 0.4 }),
             // Draw the tray in before lifting it clear of its 30 mm rim height.
@@ -56,11 +65,11 @@ export const SCENES_ACTING: readonly IScene[] = [
             }),
           ]),
         ],
-        [
+        objects: [
           counter,
           top.lay({ subject: "tray", producer: "createTray", kind: "tray", params: { mass: 0.4, wall: 0.004 } }, 0.06, 0.24),
         ],
-      );
+      };
     },
   ),
   SceneBuild.lazyScene(

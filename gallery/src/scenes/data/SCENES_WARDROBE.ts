@@ -136,7 +136,8 @@ export const SCENES_WARDROBE: readonly IScene[] = [
           setback: 0.05,
           retreat: 0.05,
         }),
-        act("walk", { to: to(0.65, 0.4) }),
+        // Off to the side that the desk leaves free.
+        act("walk", { to: to(-0.65, 0.4) }),
       ]),
     ],
     objects: [
@@ -149,13 +150,16 @@ export const SCENES_WARDROBE: readonly IScene[] = [
         fixed: true,
       },
       {
-        ...object("table", "createTable", "desk", 0.62, 0.25, 180, 0, {
+        // Its near end lies 0.35 m to the actor's left, clear of the arm that
+        // hangs beside them and of the legs that sit down.
+        ...object("table", "createTable", "desk", 1.05, 0.25, 180, 0, {
           height: DESK_TOP,
           length: 1.4,
           mass: 30,
         }),
         fixed: true,
       },
+      /** @todo The jacket hangs in the air here and where it is put back. Let it hang from a hanger on a rack that leaves the actor's feet room. */
       object("jacket", "createStageJacket", undefined, 0, 0.24, 0, 1.06, {
         width: 0.39,
         depth: 0.3,
