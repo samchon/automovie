@@ -21,15 +21,6 @@ export interface IAutoMovieRenderBodyBinding {
   readonly silent: readonly string[];
 
   /**
-   * Loose parts whose points are not drawn, by id. The model shows them at rest, or not
-   * at all.
-   *
-   * @todo A model does not name the part that shows a loose part. Once it does, their
-   *   points and the pieces of a cut are drawn, and this lists only those without one.
-   */
-  readonly loose: readonly string[];
-
-  /**
    * Draw one sample. A body that does not exist is hidden and nothing else is
    * written. The contacts and correctives of its skin are solved for it, so prepare
    * a motion that is played.

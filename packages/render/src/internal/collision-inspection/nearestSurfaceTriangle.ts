@@ -86,5 +86,6 @@ export function nearestSurfaceTriangle(
   return {
     nearest: owner < 0 ? Infinity : Math.sqrt(bestSq),
     owner,
+    ordinal: owner < 0 ? -1 : bestOrdinal,
   };
 }

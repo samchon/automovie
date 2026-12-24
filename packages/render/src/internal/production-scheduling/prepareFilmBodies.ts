@@ -74,7 +74,7 @@ export function prepareFilmBodies(
       for (const [names, code, what] of [
         [model.bare, "links-undrawn", "links move and nothing of its model rides them"],
         [model.silent, "channels-undrawn", "channels change and no output of its model is known to carry them"],
-        [model.loose, "loose-undrawn", "loose parts move and its model does not show their points"],
+
       ] as const)
         if (names?.length) tell(id, code, "warning", `Of the body "${id}" these ${what}: ${names.join(", ")}.`);
     }

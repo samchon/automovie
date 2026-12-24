@@ -55,14 +55,14 @@ describe("prepareFilmBodies", (): void => {
         "play-0": { bodies: ["cart", "horse", "dog"], gone: ["dog"] }, "play-1": { bodies: ["flag"] },
       }),
       (entryId): Readonly<Record<string, IAutoMovieRenderFilmProduction.IStagedBody>> => entryId === "play-1" ? {} : {
-        cart: model({ bare: ["axle"], silent: [], loose: ["tarp", "rope"] }), crow: model(),
+        cart: model({ bare: ["axle"], silent: ["horn", "lamp"] }), crow: model(),
       })!;
     bodies.place(0.5);
     assert.deepEqual(codes(bodies), [
-      ["cart", "links-undrawn"], ["cart", "loose-undrawn"], ["horse", "body-undrawn"], ["crow", "body-unknown"],
+      ["cart", "links-undrawn"], ["cart", "channels-undrawn"], ["horse", "body-undrawn"], ["crow", "body-unknown"],
     ]);
     const { findings, coverage } = bodies.diagnostics();
-    assert.match(findings[1]!.message, /tarp, rope/u);
+    assert.match(findings[1]!.message, /horn, lamp/u);
     // The picture is given with what it lacks.
     assert.ok(findings.every(({ blocks }) => blocks === false));
     assert.deepEqual(coverage.map(({ key }) => key), findings.map(({ key }) => key));

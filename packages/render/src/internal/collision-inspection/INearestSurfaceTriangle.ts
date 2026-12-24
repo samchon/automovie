@@ -5,4 +5,7 @@ export interface INearestSurfaceTriangle {
 
   /** First vertex index of the nearest triangle, or -1 if none fit within the cutoff. */
   readonly owner: number;
+
+  /** Number of the nearest triangle, or -1 if none fit within the cutoff. */
+  readonly ordinal: number;
 }

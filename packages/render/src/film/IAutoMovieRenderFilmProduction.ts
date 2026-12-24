@@ -355,7 +355,7 @@ export namespace IAutoMovieRenderFilmProduction {
    */
   export interface IStagedBody
     extends Pick<IAutoMovieRenderBodyPlayer, "write">,
-      Partial<Pick<IAutoMovieRenderBodyBinding, "object" | "bare" | "silent" | "loose">> {}
+      Partial<Pick<IAutoMovieRenderBodyBinding, "object" | "bare" | "silent">> {}
 
   /** The film's worn garments and the rule that chooses their levels. */
   export interface IGarments {

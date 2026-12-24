@@ -24,7 +24,7 @@ function at(x: number, y: number, z: number): IAutoMovieRigidTransform {
 }
 
 function sample(frames: readonly number[], values: readonly number[] = []): IAutoMovieStagedSamplePresent {
-  return { type: "present", frames: Float64Array.from(frames), values: Float64Array.from(values), velocities: null, rates: null, loose: [], cells: [] };
+  return { type: "present", frames: Float64Array.from(frames), values: Float64Array.from(values), velocities: null, rates: null, loose: [], looseSpeeds: null, cells: [] };
 }
 
 function near(node: THREE.Object3D, position: readonly number[], rotation: readonly number[], tolerance: number): void {
@@ -162,7 +162,7 @@ describe("bindStagedBody", (): void => {
     assert.deepEqual(heard, [["jaw", 0.4], ["7", 1]]);
   });
 
-  test("lists the loose parts, whose points nothing draws", (): void => {
+  test("draws the points of a loose part where the sample puts them in the world", (): void => {
     const admitted: ReturnType<typeof AutoMovieKinematicsRigAdmission.admit> = AutoMovieKinematicsRigAdmission.admit({ rig: {
       type: "rig", id: "flail", location: { file: "rigs.ts", line: 1, column: 1 },
       links: [{ id: "handle", mass: null, solids: [] }], joints: [], materials: [{ id: "hemp" }],
@@ -170,8 +170,14 @@ describe("bindStagedBody", (): void => {
         fixed: [{ link: "handle", points: Uint32Array.of(0) }], closed: false, radius: 0.01, density: 0.1, stretch: null, bend: 0, twist: 0 }],
     } });
     assert.ok(admitted.success);
-    const bones: ReadonlyMap<AutoMovieHumanoidBone, THREE.Object3D> = new Map();
-    assert.deepEqual(bindStagedBody({ object: new THREE.Group(), bones, parts: new Map() }, { rig: admitted.value }).loose, ["rope"]);
-    assert.deepEqual(bindStagedBody({ object: new THREE.Group(), bones, parts: new Map() }, { rig: crane(1) }).loose, []);
+    const object: THREE.Group = new THREE.Group();
+    const binding: ReturnType<typeof bindStagedBody> = bindStagedBody({ object, bones: new Map(), parts: new Map() }, { rig: admitted.value });
+    // The handle stands at x = 2 and is turned by a quarter about z, and the rope hangs straight down from it all the same.
+    binding.write({ ...sample([2, 1, 0, 0, 0, Q, Q]), loose: [Float32Array.of(2, 1, 0, 2, 0.5, 0, 2, 0, 0)], cells: [null] });
+    const [rope]: THREE.Object3D[] = object.children;
+    const { min, max }: THREE.Box3 = new THREE.Box3().setFromObject(rope!, true);
+    for (const [found, asked] of [[min.y, 0], [max.y, 1], [min.x, 1.99], [max.x, 2.01]] as const)
+      assert.ok(Math.abs(found - asked) <= 1e-3, `${found} against ${asked}`);
+    assert.deepEqual(readDrawFaults(rope!).map(({ code }): string => code), ["loose-unpainted"]);
   });
 });

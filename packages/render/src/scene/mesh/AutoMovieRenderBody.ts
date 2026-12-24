@@ -17,7 +17,13 @@ export namespace AutoMovieRenderBody {
    * The model has to be at rest. An instance of a prepared model comes to rest by
    * itself, so use {@link IAutoMovieRenderModelInstance.bindBody} there.
    *
-   * What is drawn otherwise than it should be is a fault on its object: a node whose
+   * Cloths, cords and soft volumes are drawn by the points of each sample, whole or
+   * cut, with the material and texture of the part of the model that has their id. That
+   * part is hidden meanwhile. The surfaces hang on the object, so release their
+   * geometries with it.
+   *
+   * What is drawn otherwise than it should be is a fault on its object: a loose part that
+   * no part of the model shows, a node whose
    * uneven scale shears what turns below it, or a skin with contacts or correctives
    * that comes without its skeleton.
    *
