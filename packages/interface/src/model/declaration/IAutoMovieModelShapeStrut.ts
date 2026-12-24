@@ -41,7 +41,7 @@ export interface IAutoMovieModelShapeStrut {
    * Leaves the bar out of the model where its anchors meet, as the shaft
    * between a barbell's hand and collar when the grip reaches the collar. A
    * group of its mass goes on without it. Any other part, site, line or
-   * connection that names it is refused then. Takes a `radius` in metres or a
+   * connection that names it is left out then, with a finding. Takes a `radius` in metres or a
    * `section`, without `length`, `rim`, `scale` or `clear`.
    */
   vanish?: true;

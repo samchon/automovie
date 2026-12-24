@@ -6,8 +6,8 @@ import type { IAutoMovieAngleRange } from "../../skeleton/IAutoMovieAngleRange";
  *
  * Both forms read the bones square to the joint's `lateral`, which must be level.
  * A bone's direction at rest is the `+Y` of its joint's frame. A rest outside the
- * measured range contradicts it, and the compiler refuses the model with both
- * numbers.
+ * measured range contradicts it: the joint is then free about this axis, and a
+ * finding gives both numbers.
  */
 export type IAutoMovieModelJointLimit =
   | IAutoMovieModelJointLimit.IIncluded

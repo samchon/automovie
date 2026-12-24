@@ -104,8 +104,8 @@ export interface IAutoMovieModelElement {
 
   /**
    * Least density of what the part is made of, kilograms per cubic metre. A
-   * declaration that leaves the part less mass than this density times its
-   * volume is refused: a hickory handle weighs at least 800 kg a cubic metre. It
+   * finding tells when the declaration leaves the part less mass than this density
+   * times its volume: a hickory handle weighs at least 800 kg a cubic metre. It
    * gives the part no mass.
    *
    * @exclusiveMinimum 0

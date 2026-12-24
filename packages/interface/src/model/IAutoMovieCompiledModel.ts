@@ -30,7 +30,7 @@ export interface IAutoMovieCompiledModel<
   Id extends string = string,
   Dimension extends string = string,
 > {
-  /** The family's name, such as `chair`, which refusals carry. */
+  /** The family's name, such as `chair`, which findings carry. */
   archetype: string;
 
   /** Model id. */

@@ -178,7 +178,8 @@ export namespace IAutoMovieModelPhysics {
    * Within a group the mass divides by `share`, or by volume times density, so
    * one group may state shares though the other does not. The law of the lever
    * fixes the split between the two. A plane that does not lie between the two
-   * groups' centres is refused.
+   * groups' centres cannot balance them, and the statement is left out with a
+   * finding.
    */
   export interface IBalance {
     /**

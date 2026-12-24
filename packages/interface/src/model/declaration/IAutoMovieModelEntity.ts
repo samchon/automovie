@@ -46,9 +46,9 @@ export namespace IAutoMovieModelEntity {
     at: IAutoMovieModelAnchor;
 
     /**
-     * Leaves the effector out where the `touch` of `at` finds no corner that
-     * reaches the floor: a body whose legs are too long to sit has no contact to
-     * sit on. Absent, such a body is refused.
+     * No fault where the `touch` of `at` finds no corner that reaches the floor: a
+     * body whose legs are too long to sit has no contact to sit on. The effector is
+     * left out either way. Absent, a finding tells it.
      */
     optional?: true;
 

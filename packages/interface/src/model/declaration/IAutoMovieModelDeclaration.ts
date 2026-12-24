@@ -178,7 +178,7 @@ export namespace IAutoMovieModelDeclaration {
    * Only numeric parameters accept named quantities.
    *
    * A reference retains the destination's units. Mesh buffers and nested declarations own their data.
-   * The compiler rejects a mismatched unit or unresolved shared dimension.
+   * A value with a mismatched unit or an unresolved shared dimension is left out with a finding.
    */
   export type IBind<Value, Dimension extends string> =
     Value extends IAutoMovieCompilerNode | IAutoMovieMeshGeometry | IAutoMovieCompilerLocation | ArrayBufferView

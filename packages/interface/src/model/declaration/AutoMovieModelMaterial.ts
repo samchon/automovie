@@ -8,7 +8,8 @@ import type { IAutoMovieModelSubstance } from "./IAutoMovieModelSubstance";
  * The compiler knows `rubber`, `wood`, `steel`, `leather`, `teflon`, `sole`,
  * `hoof`, `ice`, `concrete`, `asphalt`, `stone`, `brick`, `glass`, `ceramic`,
  * `plastic`, `paper`, `fabric`, `foam`, `skin`, `wax`, `food`, `aluminium`,
- * `lead`, `iron`, `composite` and `felt`, and refuses any other identifier.
+ * `lead`, `iron`, `composite` and `felt`. Any other identifier gives nothing, and a
+ * finding names it.
  *
  * - `sole`: the underside of a shoe.
  * - `hoof`: an animal's hoof or its horseshoe.
