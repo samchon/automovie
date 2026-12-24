@@ -36,8 +36,10 @@ export interface IAutoMovieHumanArmIdentity extends Required<
   /**
    * Palm length: stylion to the palmar crease at the base of the middle finger,
    * millimetres, as ANSUR II measures it (women 108.7, SD 5.9, men 116.5, SD
-   * 6.2). This endpoint is the skin crease; its correspondence to a
-   * metacarpophalangeal joint centre is not specified.
+   * 6.2). It sets where the fingers begin: of two hands of one length, the one
+   * with the longer palm has its knuckles farther from the wrist and shorter
+   * fingers. The endpoint is the skin crease and no joint, so the knuckles keep
+   * the place that they have beside the crease in the average hand.
    *
    * @exclusiveMinimum 0
    */

@@ -7,6 +7,7 @@ import { HUMAN_ARM_BONES_STYLION_WRIST } from "../../arm/arm-bones/HUMAN_ARM_BON
 import type { IHumanHandMeasures } from "../../body-anatomy/IHumanHandMeasures";
 import { placeHumanTestHand } from "../../test/hand/placeHumanTestHand";
 import type { IHumanHandBones } from "../IHumanHandBones";
+import { humanPalmLengthOf } from "../hand-proportions/humanPalmLengthOf";
 
 const TOLERANCE: number = 1e-9;
 const GIVEN: IHumanHandMeasures = { length: 190, palm: 108, breadth: 95, thumb: 60 };
@@ -28,6 +29,28 @@ describe("humanHandBonesOf", () => {
       const measured: number = toKnuckle + distance(knuckle, pip) +
         distance(pip, dip) + distance(dip, tip);
       assert.ok(nclose(measured, given.length, TOLERANCE));
+    }
+  });
+
+  test("begins the fingers farther out by the share that the palm is longer, inside one hand length", (): void => {
+    for (const sex of ["female", "male"] as const) {
+      const usual: number = humanPalmLengthOf(GIVEN.length, sex);
+      const at = (share: number): AutoMovieVector3Tuple[] => {
+        const palm: number = HUMAN_ARM_BONES_STYLION_WRIST + share * (usual - HUMAN_ARM_BONES_STYLION_WRIST);
+        return placeHumanTestHand([0, 0, 0], { ...GIVEN, palm }, sex).fingers.Middle.centres;
+      };
+      const reach = (centres: AutoMovieVector3Tuple[]): number => distance([0, 0, 0], centres[0]!);
+      const finger = (centres: AutoMovieVector3Tuple[]): number =>
+        [1, 2, 3].reduce((sum, k): number => sum + distance(centres[k - 1]!, centres[k]!), 0);
+      const own: AutoMovieVector3Tuple[] = at(1);
+      // De Leva 1996, Table 4: the wrist to the third knuckle and to the tip.
+      const [knuckle, tip] = sex === "female" ? [78, 170.1] : [86.2, 187.9];
+      assert.ok(Math.abs(reach(own) / (reach(own) + finger(own)) - knuckle / tip) <= TOLERANCE);
+      for (const share of [0.94, 1.06]) {
+        const other: AutoMovieVector3Tuple[] = at(share);
+        assert.ok(Math.abs(reach(other) - share * reach(own)) <= TOLERANCE);
+        assert.ok(Math.abs(reach(other) + finger(other) - reach(own) - finger(own)) <= TOLERANCE);
+      }
     }
   });
 

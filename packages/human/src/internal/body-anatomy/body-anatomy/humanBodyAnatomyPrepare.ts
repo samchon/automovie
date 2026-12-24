@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_HAND_PROPORTIONS } from "../../hand/hand-proportions/HUMAN_HAND_PROPORTIONS";
+import { humanPalmLengthOf } from "../../hand/hand-proportions/humanPalmLengthOf";
 import type { HumanMeasureName } from "../../measure-estimate/HumanMeasureName";
 import { estimateHumanMeasures } from "../../measure-estimate/estimateHumanMeasures";
 import { readHumanMeasures } from "../../measure-estimate/readHumanMeasures";
@@ -182,7 +183,7 @@ export function humanBodyAnatomyPrepare(
     const length: number = own?.handLength ?? likely("handLength");
     return {
       length,
-      palm: own?.palmLength ?? likely("palmLength"),
+      palm: own?.palmLength ?? humanPalmLengthOf(length, sex),
       breadth: own?.handBreadth ?? likely("handBreadth"),
       thumb: own?.thumbLength ?? HUMAN_HAND_PROPORTIONS.thumb[k] * length,
       ...(own?.indexFingerLength !== undefined && { index: own.indexFingerLength }),

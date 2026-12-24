@@ -13,6 +13,9 @@ import type { HumanMeasureName } from "./HumanMeasureName";
  *
  * The distribution knows one side, so a hand or a foot enters as the mean of the two, or
  * as the one that was measured. Each side keeps its own measures where a body is built.
+ *
+ * A palm enters only where no hand length was taken. Beside one it says how the hand is
+ * divided, which tells nothing of the rest of the body.
  */
 export function readHumanMeasures(
   params: Pick<IAutoMovieHumanInput.IParameters, "body" | "head" | "extremities">,
@@ -34,8 +37,9 @@ export function readHumanMeasures(
     state("headBreadth", (head.length * head.cephalicIndex) / 100);
   state("headCircumference", head.circumference);
   state("faceWidth", head.faceWidth);
-  for (const name of ["handLength", "palmLength", "handBreadth"] as const)
+  for (const name of ["handLength", "handBreadth"] as const)
     state(name, hands?.left?.[name], hands?.right?.[name]);
+  if (known.handLength === undefined) state("palmLength", hands?.left?.palmLength, hands?.right?.palmLength);
   for (const name of ["footLength", "footBreadth", "ankleHeight"] as const)
     state(name, feet?.left?.[name], feet?.right?.[name]);
   return known;

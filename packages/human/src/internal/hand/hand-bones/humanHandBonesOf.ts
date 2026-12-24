@@ -12,11 +12,16 @@ import type { IHumanHandFrame } from "../IHumanHandFrame";
 import { humanHandJointsToward } from "../hand-joints/humanHandJointsToward";
 import { HUMAN_HAND_KNUCKLES } from "../hand-proportions/HUMAN_HAND_KNUCKLES";
 import { HUMAN_HAND_PROPORTIONS } from "../hand-proportions/HUMAN_HAND_PROPORTIONS";
+import { humanPalmLengthOf } from "../hand-proportions/humanPalmLengthOf";
 
 /**
  * Place a hand without constructing or measuring a palm, digit or mesh.
  * Public lengths are measured in the straightened measuring pose; the drawn
  * posture turns the phalanges while keeping each segment's length.
+ *
+ * The palm sets where the fingers begin. Its crease is no joint, so the knuckles lie
+ * past the wrist as they do in the average hand, by the share that the palm has of the
+ * average one for this length. The middle finger takes what the hand has left.
  */
 export function humanHandBonesOf(
   wrist: AutoMovieVector3Tuple,
@@ -37,7 +42,9 @@ export function humanHandBonesOf(
   const { along, across }: IHumanHandFrame = frame;
   const terminal: number =
     given.length - HUMAN_ARM_BONES_STYLION_WRIST;
-  const reach: number = MET3[sex === "female" ? 0 : 1]! * terminal;
+  const palm: number = (given.palm - HUMAN_ARM_BONES_STYLION_WRIST) /
+    (humanPalmLengthOf(given.length, sex) - HUMAN_ARM_BONES_STYLION_WRIST);
+  const reach: number = MET3[sex === "female" ? 0 : 1]! * terminal * palm;
   const external: number = (terminal - reach) / (1 + WEB[1]!);
   const third: number = THIRD[sex === "female" ? 0 : 1]! * reach;
 
