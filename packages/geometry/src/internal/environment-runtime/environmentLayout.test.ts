@@ -259,6 +259,56 @@ test("an entry that cannot stand is left out alone, and what hangs on it names i
   }
 });
 
+test("a roof is the lowest of its planes, and the outer walls run up to it", (): void => {
+  const roofed = (roof: object): ReturnType<typeof laid> => laid([{ type: "place", id: "house", content: { type: "building",
+    wallThickness: 0.2, slabThickness: 0.1, finish: { color: "#ffffff" },
+    levels: [{ id: "low", height: 2.9, rooms: [{ id: "hall", outline: { type: "rectangle", x: 0, z: 0, width: 6, depth: 4 } }] }],
+    roofs: [{ id: "top", thickness: 0.2, outline: { type: "rectangle", x: -0.5, z: -0.5, width: 7, depth: 5 }, ...roof }],
+  } }] as unknown as Parameters<typeof laid>[0]);
+  const read = ({ state }: ReturnType<typeof laid>, kind: string) => {
+    const { elements } = state.buildings[0]!;
+    return state.layout.placements.filter(({ path }) => path[1] === "roofs" &&
+      elements.find((element) => element.id === path.slice(1).join("/"))!.kind === kind).map(({ bounds }) => bounds!);
+  };
+  const gable = roofed({ slopes: { "-z": 1, "+z": 1 } });
+  assert.deepEqual(gable.faults, []);
+  const slabs = read(gable, "roof");
+  assert.equal(slabs.length, 2);
+  // The eaves lie half a metre out at 3 m, and the ridge 2.5 m farther in.
+  for (const [i, { min, max }] of slabs.entries()) {
+    for (const [measured, expected] of [[min.x, -0.5], [max.x, 6.5], [min.y, 3], [max.y, 5.7], [min.z, i ? 2 : -0.5], [max.z, i ? 4.5 : 2]] as const)
+      assert.ok(near(measured, expected), `${i}: ${measured} ${expected}`);
+  }
+  const walls = read(gable, "wall");
+  // Each end wall is cut at the ridge, and each side wall lies under one plane.
+  assert.equal(walls.length, 6);
+  for (const { min, max } of walls) {
+    const end: boolean = max.x - min.x < 1;
+    assert.ok(near(min.y, 3) && near(max.y, end ? 5.5 : 3.6), `${min.y} ${max.y}`);
+  }
+  const hip = roofed({ slopes: { "-z": 1, "+z": 1, "-x": 1, "+x": 1 } });
+  assert.deepEqual([hip.faults.length, read(hip, "roof").length, read(hip, "wall").length > 0], [0, 4, true]);
+  const lean = read(roofed({ height: 3.5, slopes: { "-x": 0.1 } }), "roof");
+  assert.equal(lean.length, 1);
+  assert.ok(near(lean[0]!.min.y, 3.5) && near(lean[0]!.max.y, 4.4));
+});
+
+test("a roof over a hollow outline is left out alone, and an edge of no such name is told", (): void => {
+  const at = ["entries", "house", "content", "roofs", "top"];
+  const corners = [[0, 0], [6, 0], [6, 4], [3, 1], [0, 4]].map(([x, z]) => ({ x: x!, z: z! }));
+  const over = (outline: object, slopes: object): ReturnType<typeof laid> => laid([{ type: "place", id: "house", content: { type: "building",
+    wallThickness: 0.2, slabThickness: 0.1, finish: { color: "#ffffff" },
+    levels: [{ id: "low", height: 2.9, rooms: [{ id: "hall", outline: { type: "rectangle", x: 0, z: 0, width: 6, depth: 4 } }] }],
+    roofs: [{ id: "top", thickness: 0.2, outline, slopes }] } }] as unknown as Parameters<typeof laid>[0]);
+  const hollow = over({ type: "polygon", vertices: corners }, { 0: 1 });
+  assert.deepEqual(hollow.faults.map(({ segments }) => segments), [[...at, "outline"]]);
+  assert.ok(hollow.state.layout.placements.length > 0);
+  const { state, faults } = over({ type: "rectangle", x: 0, z: 0, width: 6, depth: 4 }, { "-z": 0, back: 1 });
+  assert.deepEqual(faults.map(({ segments }) => segments), [[...at, "slopes", "back"]]);
+  // A climb of 0 is a flat roof, on which no wall has to climb.
+  assert.deepEqual(state.layout.placements.filter(({ path }) => path[1] === "roofs").map(({ id }) => id), ["yard/house/roofs/top/0"]);
+});
+
 test("an opening past the end of its wall is cut to it, and rooms that overlap both stand", (): void => {
   const at = ["entries", "house", "content", "levels", "low"];
   const { state, faults } = laid([{ type: "place", id: "house", content: { type: "building", wallThickness: 0.2, slabThickness: 0.1,

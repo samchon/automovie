@@ -24,6 +24,7 @@ export function environmentLooks(
       case "building":
         at(content.finish, "finish");
         at(content.floor, "floor");
+        for (const roof of content.roofs ?? []) at(roof.finish, "roofs", roof.id, "finish");
         for (const level of content.levels) for (const [i, wall] of (level.walls ?? []).entries())
           at(wall.finish, "levels", level.id, "walls", i, "finish");
         break;

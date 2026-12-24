@@ -15,11 +15,13 @@ import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { buildingRecord } from "./buildingRecord";
+import { buildingRoofs } from "./buildingRoofs";
 import { buildingStairs } from "./buildingStairs";
 import { buildingWalls } from "./buildingWalls";
 import { environmentFrame } from "./environmentFrame";
 import { environmentMass } from "./environmentMass";
 import { environmentPatch } from "./environmentPatch";
+import { environmentSlab } from "./environmentSlab";
 import { environmentSpan } from "./environmentSpan";
 import { openingFill } from "./openingFill";
 import type { IRoomFace } from "./IRoomFace";
@@ -61,7 +63,8 @@ export function environmentBuilding(
   const levels: { level: IAutoMovieEnvironmentLevel; y: number; plan: ReturnType<typeof buildingWalls> }[] = [];
   for (const level of body.levels) {
     const field = [...path, "levels", level.id];
-    if (!level.id || (level.id === "stairs" && body.stairs?.length) || levels.some((l) => l.level.id === level.id)) {
+    if (!level.id || (level.id === "stairs" && body.stairs?.length) || (level.id === "roofs" && body.roofs?.length) ||
+      levels.some((l) => l.level.id === level.id)) {
       report(new EnvironmentFault(field, "Invalid storey name"));
       continue;
     }
@@ -321,6 +324,8 @@ export function environmentBuilding(
       }
     }
   }
+  buildingRoofs(builder, id, body, levels, (path, kind, finish, corners) =>
+    raise(path, kind, null, frame, finish, (key) => environmentSlab(key, finish, corners)));
   builder.footprints.set(id, footprint);
   return () => {
     for (const build of [...emit, ...flights.map((flight) => flight.emit)]) builder.attempt(path, build);
@@ -329,8 +334,14 @@ export function environmentBuilding(
 
   function solid(path: Path, kind: string, space: string | null, frame: IAutoMovieRigidTransform,
     outline: IAutoMovieEnvironmentOutline, height: number, finish: IAutoMovieEnvironmentFinish): void {
-    if (height) emit.push(() => {
-      const { scene, shapes } = environmentMass(qualify(path), { type: "mass", height, outline, finish });
+    if (height) raise(path, kind, space, frame, finish, (key) => environmentMass(key, { type: "mass", height, outline, finish }));
+  }
+
+  /** Build a solid and enter it in the record. */
+  function raise(path: Path, kind: string, space: string | null, frame: IAutoMovieRigidTransform,
+    finish: IAutoMovieEnvironmentFinish, make: (key: string) => ReturnType<typeof environmentMass>): void {
+    emit.push(() => {
+      const { scene, shapes } = make(qualify(path));
       builder.built(path, frame, scene, shapes, finish.material);
       record.models.push(scene);
       record.elements.push({ id: path.slice(1).join("/"), kind, space, model: scene.id, parent: owner,

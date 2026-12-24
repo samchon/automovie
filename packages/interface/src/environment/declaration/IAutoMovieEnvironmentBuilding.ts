@@ -1,5 +1,6 @@
 import type { IAutoMovieEnvironmentFinish } from "./IAutoMovieEnvironmentFinish";
 import type { IAutoMovieEnvironmentLevel } from "./IAutoMovieEnvironmentLevel";
+import type { IAutoMovieEnvironmentRoof } from "./IAutoMovieEnvironmentRoof";
 import type { IAutoMovieEnvironmentStair } from "./IAutoMovieEnvironmentStair";
 
 /**
@@ -57,4 +58,10 @@ export interface IAutoMovieEnvironmentBuilding {
    * building that has some is not called `stairs`.
    */
   stairs?: readonly IAutoMovieEnvironmentStair[];
+
+  /**
+   * Roofs over the ceiling slabs, which stay. A storey of a building that has some
+   * is not called `roofs`.
+   */
+  roofs?: readonly IAutoMovieEnvironmentRoof[];
 }
