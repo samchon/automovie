@@ -1,6 +1,7 @@
 import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 
+import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { HUMAN_ANKLE_REACH } from "./HUMAN_ANKLE_REACH";
 import { HUMAN_ARM_FORM } from "./HUMAN_ARM_FORM";
 import { HUMAN_HEAD_REACH } from "./HUMAN_HEAD_REACH";
@@ -62,7 +63,7 @@ const AHEAD: AutoMovieVector3Tuple = [0, 0, 1];
 export function sketchHumanBody(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, body: Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape>,
   head: ISketch,
-): Readonly<Record<string, ISketch>> {
+): Readonly<Record<string, IHumanSkinSketch>> {
   const at = (names: readonly string[]): AutoMovieVector3Tuple[] => names.map((name) => {
     const joint: AutoMovieVector3Tuple | undefined = joints[name];
     if (!joint) throw new RangeError(`Missing joint: ${name}`);
@@ -90,9 +91,12 @@ export function sketchHumanBody(
   const { palm, digits } = sketchHumanHand(joints, body);
   const ankle: IHumanLimbTube = { ...leg, reach: HUMAN_ANKLE_REACH, girdle: body.ankleCircumference / (2 * Math.PI) };
   const { sole, parts } = sketchHumanFoot(joints, body, ankle);
+  const neck: number = body.neckCircumference / (2 * Math.PI);
   return {
-    trunk: drawTrunk(trunk, [arm, leg]), arm: drawArm(arm, trunk, palm), leg: drawLeg(leg, trunk, ankle, sole),
-    head: seatHead(head, trunk, body.neckCircumference / (2 * Math.PI)),
+    trunk: drawTrunk(trunk, [arm, leg]),
+    arm: { ...drawArm(arm, trunk, palm), half: arm.girdle },
+    leg: { ...drawLeg(leg, trunk, ankle, sole), half: leg.girdle },
+    head: { ...seatHead(head, trunk, neck), half: neck },
     ...digits, ...parts,
   };
 }

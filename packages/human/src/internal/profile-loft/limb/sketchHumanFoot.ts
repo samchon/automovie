@@ -1,6 +1,7 @@
-import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 
+import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { HUMAN_FOOT_FORM } from "./HUMAN_FOOT_FORM";
 import { HUMAN_TOE_FORMS } from "./HUMAN_TOE_FORMS";
 import type { HumanLimbTape } from "./HumanLimbTape";
@@ -38,7 +39,7 @@ const DETAIL: number = 5.6;
 export function sketchHumanFoot(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, body: Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape>,
   ankle: IHumanLimbTube,
-): { readonly sole: IHumanLimbTube; readonly parts: Readonly<Record<string, AutoMovieGeometryLoftAssembly.ISketch>> } {
+): { readonly sole: IHumanLimbTube; readonly parts: Readonly<Record<string, IHumanSkinSketch>> } {
   const [joint, ball, big, little]: AutoMovieVector3Tuple[] =
     ["leftFoot", "leftToe2Proximal", "leftHalluxProximal", "leftToe5Proximal"].map((name) => {
       const at: AutoMovieVector3Tuple | undefined = joints[name];
@@ -48,7 +49,7 @@ export function sketchHumanFoot(
   const heel: AutoMovieVector3Tuple = [joint![0], HEEL * joint![1], joint![2]];
   const turns: number[] = Array.from({ length: POINTS }, (_, i) => 360 * i / POINTS);
   const foot: IHumanLimbTube = prepareHumanLimbTube(HUMAN_FOOT_FORM, [heel, ball!], UP, body, V.sub(big!, little!));
-  const parts: Record<string, AutoMovieGeometryLoftAssembly.ISketch> = {};
+  const parts: Record<string, IHumanSkinSketch> = {};
   const forms: readonly (readonly [string, IHumanDigitForm])[] = Object.entries(HUMAN_TOE_FORMS);
   const toes: readonly IHumanLimbTube[] = partHumanToes(forms.map(([, form]) =>
     prepareHumanLimbTube(form.skin, ...layHumanDigit(form, { ...joints, leftCalcaneus: heel }, UP), body)));
@@ -57,7 +58,9 @@ export function sketchHumanFoot(
     parts[name] = skin;
     parts[`${name}Nail`] = nail;
   }
-  // The foot passes onto the leg.
-  parts.foot = drawHumanTube(foot, turns, STEP, DETAIL, (place, turn) => layHumanTrunkBesideLimbs(foot, [ankle], place, turn));
+  // The foot passes onto the leg, and joins it as broad as the ankle is.
+  parts.foot = {
+    ...drawHumanTube(foot, turns, STEP, DETAIL, (place, turn) => layHumanTrunkBesideLimbs(foot, [ankle], place, turn)), half: ankle.girdle,
+  };
   return { sole: foot, parts };
 }

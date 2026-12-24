@@ -1,6 +1,7 @@
 import { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 
 import type { IHumanSkinNode } from "./IHumanSkinNode";
+import type { IHumanSkinSketch } from "./IHumanSkinSketch";
 import type { IHumanSurface } from "./IHumanSurface";
 import { keepOuterSkin } from "./keepOuterSkin";
 
@@ -11,18 +12,30 @@ import { keepOuterSkin } from "./keepOuterSkin";
  * @param sketches Every part that the assembly names, on the person, in millimetres: left, up and forward.
  */
 export function buildHumanSurface(
-  assembly: IHumanSkinNode, sketches: Readonly<Record<string, AutoMovieGeometryLoftAssembly.ISketch>>,
+  assembly: IHumanSkinNode, sketches: Readonly<Record<string, IHumanSkinSketch>>,
 ): IHumanSurface {
+  const find = (name: string): IHumanSkinSketch => {
+    const sketch: IHumanSkinSketch | undefined = sketches[name];
+    if (!sketch) throw new RangeError(`Missing part: ${name}`);
+    return sketch;
+  };
+  const widthOf = (radius: IHumanSkinNode.IBlend["radius"]): number => {
+    if (typeof radius === "number") return radius;
+    return Math.min(...radius.of.map((name) => {
+      const { half, detail } = find(name);
+      if (half === undefined) throw new RangeError(`A join is measured by a part without a breadth: ${name}`);
+      // A transition narrower than one cell breaks into teeth.
+      return Math.max(detail, radius.share * half);
+    }));
+  };
   const compose = (node: IHumanSkinNode, mirrored: boolean): AutoMovieGeometryLoftAssembly.INode => {
-    if (typeof node === "string") {
-      const sketch: AutoMovieGeometryLoftAssembly.ISketch | undefined = sketches[node];
-      if (!sketch) throw new RangeError(`Missing part: ${node}`);
-      return { type: "part", name: mirrored ? `${node}.right` : node, sketch, mirrored };
-    }
+    if (typeof node === "string")
+      return { type: "part", name: mirrored ? `${node}.right` : node, sketch: find(node), mirrored };
+    const radius: number = widthOf(node.radius);
     if (node.type === "pair") return {
-      type: "union", radius: node.radius, children: [compose(node.child, false), compose(node.child, true)],
+      type: "union", radius, children: [compose(node.child, false), compose(node.child, true)],
     };
-    return { ...node, children: node.children.map((child) => compose(child, mirrored)) };
+    return { ...node, radius, children: node.children.map((child) => compose(child, mirrored)) };
   };
   // The left side stands for both.
   const mesh: AutoMovieGeometryLoftAssembly.IMesh = AutoMovieGeometryLoftAssembly.mesh(compose(assembly, false), true);

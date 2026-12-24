@@ -1,10 +1,10 @@
-import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanHeadIdentity,
 } from "@automovie/interface";
 
+import type { IHumanSkinSketch } from "./IHumanSkinSketch";
 import type { IHumanFace } from "./face/IHumanFace";
 import { drawHumanFace } from "./face/drawHumanFace";
 import { sketchHumanBody } from "./limb/sketchHumanBody";
@@ -18,7 +18,7 @@ import { sketchHumanBody } from "./limb/sketchHumanBody";
  */
 export function sketchHumanSkin(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, measures: IAutoMovieHumanBodyMeasures, head: IAutoMovieHumanHeadIdentity,
-): { readonly sketches: Readonly<Record<string, AutoMovieGeometryLoftAssembly.ISketch>>; readonly face: IHumanFace } {
+): { readonly sketches: Readonly<Record<string, IHumanSkinSketch>>; readonly face: IHumanFace } {
   const face: IHumanFace = drawHumanFace(joints, measures, head);
   return { face, sketches: { ...face.sketches, ...sketchHumanBody(joints, measures, face.sketches.head!) } };
 }

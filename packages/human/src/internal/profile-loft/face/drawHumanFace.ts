@@ -47,9 +47,11 @@ export function drawHumanFace(
   const { landmarks } = head;
   return {
     sketches: {
-      head: drawHumanHead(head, lids, mouth), ear: drawHumanEar(ear), earHollow: drawHumanEarHollow(ear),
+      head: drawHumanHead(head, lids, mouth), earHollow: drawHumanEarHollow(ear),
+      ear: { ...drawHumanEar(ear), half: identity.earPair.left.breadth / 2 },
       lids: drawHumanLids(head, lids), globe: drawHumanEyePocket(lids),
-      nostril: drawHumanNostril(head), lips: drawHumanLips(head, mouth), lipSlit: drawHumanLipSlit(mouth),
+      nostril: { ...drawHumanNostril(head), half: identity.face.nose.width / 2 },
+      lips: drawHumanLips(head, mouth), lipSlit: drawHumanLipSlit(mouth),
     },
     landmarks: {
       ...landmarks, stomion: contact(0), cheilion: contact(1), tragion: head.tragion,

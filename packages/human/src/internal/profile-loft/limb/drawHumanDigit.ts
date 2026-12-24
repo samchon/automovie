@@ -1,6 +1,7 @@
-import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import type { IHumanDigitForm } from "./IHumanDigitForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import type { IHumanNail } from "./IHumanNail";
@@ -36,7 +37,7 @@ const BED = { depth: 0.28, from: 0.65 } as const;
  */
 export function drawHumanDigit(
   form: IHumanDigitForm, tube: IHumanLimbTube,
-): { readonly skin: AutoMovieGeometryLoftAssembly.ISketch; readonly nail: AutoMovieGeometryLoftAssembly.ISketch } {
+): { readonly skin: IHumanSkinSketch; readonly nail: IHumanSkinSketch } {
   const nail: IHumanNail = layHumanNail(form, tube);
   const [root, edge]: [number, number] = [nail.placeAt(0), nail.placeAt(1)];
   const lay = (place: number, turn: number): AutoMovieVector3Tuple => {
@@ -50,5 +51,8 @@ export function drawHumanDigit(
     return V.add(bare, V.add(sunk, V.scale(nail.out(place, turn), nail.wide * (bank - bed))));
   };
   const turns: number[] = Array.from({ length: POINTS }, (_, i) => 360 * i / POINTS);
-  return { skin: drawHumanTube(tube, turns, STEP, DETAIL, lay), nail: drawHumanNail(nail, tube) };
+  return {
+    skin: { ...drawHumanTube(tube, turns, STEP, DETAIL, lay), half: tube.girdle },
+    nail: { ...drawHumanNail(nail, tube), half: nail.wide },
+  };
 }
