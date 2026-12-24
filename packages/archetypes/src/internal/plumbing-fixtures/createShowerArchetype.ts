@@ -7,8 +7,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-import { SANITARY_CONSTRUCTION_CHINA as CHINA } from "./SANITARY_CONSTRUCTION_CHINA";
-import { SANITARY_CONSTRUCTION_CHROME as CHROME } from "./SANITARY_CONSTRUCTION_CHROME";
+import { SANITARY_COLORS } from "./SANITARY_COLORS";
 import { drawSanitary } from "./drawSanitary";
 import { sitting } from "../contact-surfaces/sitting";
 
@@ -20,6 +19,7 @@ export function createShowerArchetype(
   params: AutoMovieArchetypeShower.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeShower.Affordance, Dimension> {
+  const colors = { ...SANITARY_COLORS, ...params.colors };
   const interior = quantity<Dimension>("interior");
   const wall = quantity<Dimension>("wall");
   const threshold = quantity<Dimension>("threshold");
@@ -62,22 +62,22 @@ export function createShowerArchetype(
           height: threshold,
           depth: sum(interior, wall),
         },
-        color: CHINA,
+        color: colors.body,
       },
       {
         id: "wall-back",
         shape: { type: "box", width: outer, height: rise, depth: wall },
-        color: CHINA,
+        color: colors.body,
       },
       {
         id: "wall-left",
         shape: { type: "box", width: wall, height: rise, depth: interior },
-        color: CHINA,
+        color: colors.body,
       },
       {
         id: "wall-right",
         shape: { type: "box", width: wall, height: rise, depth: interior },
-        color: CHINA,
+        color: colors.body,
       },
       {
         id: "seat",
@@ -87,7 +87,7 @@ export function createShowerArchetype(
           height: quantity<Dimension>("seatThickness"),
           depth: run,
         },
-        color: "#d8d4cc",
+        color: colors.seat,
       },
       {
         id: "valve",
@@ -104,7 +104,7 @@ export function createShowerArchetype(
             },
           },
         },
-        color: CHROME,
+        color: colors.fittings,
       },
       {
         id: "arm",
@@ -114,7 +114,7 @@ export function createShowerArchetype(
           from: { part: null, offset: { x: side, y: armY, z: knob } },
           to: { part: null, offset: { x: headX, y: armY, z: knob } },
         },
-        color: CHROME,
+        color: colors.fittings,
       },
       {
         id: "head",
@@ -123,7 +123,7 @@ export function createShowerArchetype(
           radius: quantity<Dimension>("headRadius"),
           height: headThickness,
         },
-        color: CHROME,
+        color: colors.fittings,
       },
       {
         id: "drain",
@@ -132,7 +132,7 @@ export function createShowerArchetype(
           radius: quantity<Dimension>("drainRadius"),
           height: quantity<Dimension>("drainRise"),
         },
-        color: CHROME,
+        color: colors.fittings,
       },
     ],
     connections: [

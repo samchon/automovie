@@ -6,6 +6,7 @@ import type {
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { SANITARY_BANDS } from "../../../internal/plumbing-fixtures/SANITARY_BANDS";
+import { SANITARY_COLORS } from "../../../internal/plumbing-fixtures/SANITARY_COLORS";
 import { SANITARY_CONSTRUCTION_LIFT } from "../../../internal/plumbing-fixtures/SANITARY_CONSTRUCTION_LIFT";
 import { SANITARY_UNITS } from "../../../internal/plumbing-fixtures/SANITARY_UNITS";
 import { createSanitaryArchetype } from "../../../internal/plumbing-fixtures/createSanitaryArchetype";
@@ -188,6 +189,21 @@ export namespace AutoMovieArchetypeSanitary {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     SANITARY_UNITS;
+
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `body`: the basin, the toilet with its tank, the bath, and the shower's
+   *   tray and walls.
+   * - `fittings`: a basin's mixer, and a shower's valve, head, arm and drain.
+   * - `lever`: the mixer's lever.
+   * - `ring`, `lid`: a toilet's seat ring and its lid.
+   * - `seat`: a shower's wall seat.
+   */
+  export type Colored = "body" | "fittings" | "lever" | "ring" | "lid" | "seat";
+
+  /** The authored colors of a fixture whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = SANITARY_COLORS;
 
   /** The parameters: the kind, and that kind's own. */
   export type IParams =

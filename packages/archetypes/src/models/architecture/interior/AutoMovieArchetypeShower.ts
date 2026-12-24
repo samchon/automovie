@@ -99,6 +99,9 @@ export namespace AutoMovieArchetypeShower {
     source?: "published" | "specimen";
     /** The valve's turn from closed to full hot, degrees; 150 when absent. */
     valveTurn?: number;
+    /** What differs from `AutoMovieArchetypeSanitary.COLORS`, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<"body" | "fittings" | "seat", string>>>;
+
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
   }

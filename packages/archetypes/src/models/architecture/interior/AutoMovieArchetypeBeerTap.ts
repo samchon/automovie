@@ -6,10 +6,11 @@ import type {
 } from "@automovie/interface";
 
 import { BEER_TAP_BANDS } from "../../../internal/plumbing-fixtures/BEER_TAP_BANDS";
+import { BEER_TAP_COLORS } from "../../../internal/plumbing-fixtures/BEER_TAP_COLORS";
 import { BEER_TAP_UNITS } from "../../../internal/plumbing-fixtures/BEER_TAP_UNITS";
 import { createBeerTap } from "../../../internal/plumbing-fixtures/createBeerTap";
 
-/** A beer faucet, whose handle a hand pulls to pour. */
+/** A beer tower on a bar with two faucets, each opened by a lever a hand pulls. */
 export namespace AutoMovieArchetypeBeerTap {
   /**
    * A two-faucet beer tower on a bar counter: a column on a round base under a
@@ -98,6 +99,18 @@ export namespace AutoMovieArchetypeBeerTap {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     BEER_TAP_UNITS;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `tower`: the base, the column and the head.
+   * - `faucets`: both faucets with their spouts and studs.
+   */
+  export type Colored = "tower" | "faucets";
+
+  /** The authored colors of a tower whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> =
+    BEER_TAP_COLORS;
+
   /** The parameters: the author's measures and those of a tower they measured. */
   export interface IParams
     extends
@@ -106,6 +119,10 @@ export namespace AutoMovieArchetypeBeerTap {
     /** The model's id, unique in a scene; `beerTap` when absent. */
     id?: string;
     location?: IAutoMovieCompilerLocation;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /**
      * `published`, when absent, is the tower and the faucet of the read
      * drawings. `specimen` is one the author measured, who then states every

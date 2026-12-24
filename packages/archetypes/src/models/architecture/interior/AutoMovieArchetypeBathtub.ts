@@ -79,6 +79,9 @@ export namespace AutoMovieArchetypeBathtub {
     source?: "published" | "specimen";
     /** Rim to well floor, including freeboard above the overflow. */
     wellDepth: number;
+    /** What differs from `AutoMovieArchetypeSanitary.COLORS`, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<"body", string>>>;
+
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
   }

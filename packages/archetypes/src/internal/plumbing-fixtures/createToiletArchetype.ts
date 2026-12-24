@@ -6,7 +6,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
-import { SANITARY_CONSTRUCTION_CHINA as CHINA } from "./SANITARY_CONSTRUCTION_CHINA";
+import { SANITARY_COLORS } from "./SANITARY_COLORS";
 import { SANITARY_CONSTRUCTION_LIFT as LIFT } from "./SANITARY_CONSTRUCTION_LIFT";
 import { drawSanitary } from "./drawSanitary";
 import { sitting } from "../contact-surfaces/sitting";
@@ -16,6 +16,7 @@ export function createToiletArchetype(
   params: AutoMovieArchetypeToilet.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeToilet.Affordance, Dimension> {
+  const colors = { ...SANITARY_COLORS, ...params.colors };
   const width = quantity<Dimension>("width");
   const length = quantity<Dimension>("length");
   const seatDepth = quantity<Dimension>("seatDepth");
@@ -54,7 +55,7 @@ export function createToiletArchetype(
             section(well, opening),
           ],
         },
-        color: CHINA,
+        color: colors.body,
       },
       {
         // Closes the bowl from below and carries it.
@@ -72,7 +73,7 @@ export function createToiletArchetype(
             section(under, seat),
           ],
         },
-        color: CHINA,
+        color: colors.body,
       },
       {
         // From the wall to the opening's back, so it runs into the bowl's wall.
@@ -86,7 +87,7 @@ export function createToiletArchetype(
             gap,
           ),
         },
-        color: CHINA,
+        color: colors.body,
       },
       {
         id: "ring",
@@ -96,7 +97,7 @@ export function createToiletArchetype(
           outer: [section(0, seat), section(ring, seat)],
           inner: [section(0, opening), section(ring, opening)],
         },
-        color: CHINA,
+        color: colors.ring,
       },
       {
         id: "lid",
@@ -104,7 +105,7 @@ export function createToiletArchetype(
           type: "loft",
           outer: [section(0, seat), section(lid, seat)],
         },
-        color: CHINA,
+        color: colors.lid,
       },
       {
         id: "tank",
@@ -114,7 +115,7 @@ export function createToiletArchetype(
           height: difference(quantity<Dimension>("tankTop"), top),
           depth: quantity<Dimension>("tankDepth"),
         },
-        color: CHINA,
+        color: colors.body,
       },
     ],
     connections: [

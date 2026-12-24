@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { TAP_BANDS } from "../../../internal/plumbing-fixtures/TAP_BANDS";
+import { TAP_COLORS } from "../../../internal/plumbing-fixtures/TAP_COLORS";
 import { TAP_UNITS } from "../../../internal/plumbing-fixtures/TAP_UNITS";
 import { createTapArchetype } from "../../../internal/plumbing-fixtures/createTapArchetype";
 
@@ -78,6 +79,17 @@ export namespace AutoMovieArchetypeTap {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     TAP_UNITS;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `body`: the body and the spout.
+   * - `lever`: the lever.
+   */
+  export type Colored = "body" | "lever";
+
+  /** The authored colors of a mixer whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = TAP_COLORS;
+
   /** The parameters: the author's measures and any published one to fix. */
   export interface IParams
     extends
@@ -86,6 +98,10 @@ export namespace AutoMovieArchetypeTap {
     /** The model's id, unique in a scene; `tap` when absent. */
     id?: string;
     location?: IAutoMovieCompilerLocation;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /**
      * `published`, when absent, is a mixer of the read series. `specimen` is one
      * the author measured, who then states every dimension.

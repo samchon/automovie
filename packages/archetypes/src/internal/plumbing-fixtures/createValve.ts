@@ -8,13 +8,11 @@ import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { VALVE_COLORS } from "./VALVE_COLORS";
 import { VALVE_MODELS } from "./VALVE_MODELS";
 import { VALVE_UNITS } from "./VALVE_UNITS";
 
 type Dimension = AutoMovieArchetypeValve.Dimension;
-
-const IRON: string = "#4d5357";
-const RED: string = "#c8102e";
 
 /** The two ends of the pipe and of the body, the gate's slot between them. */
 const ENDS = [
@@ -30,7 +28,16 @@ export function createValve(
   params: AutoMovieArchetypeValve.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeValve.Affordance, Dimension> {
-  const { location, id, model, source, ...fixed } = params;
+  const {
+    location,
+    id,
+    model,
+    source,
+    spokes: count = 4,
+    colors: stated,
+    ...fixed
+  } = params;
+  const colors = { ...VALVE_COLORS, ...stated };
   const pipeLength = quantity<Dimension>("pipeLength");
   const stem = scaled(0.5, quantity<Dimension>("stemDiameter"));
   const rim = quantity<Dimension>("rimDiameter");
@@ -56,17 +63,25 @@ export function createValve(
     axes: "model",
     turn: {},
   } as const;
-  const spokes = [0, 90, 180, 270].map(
-    (y) =>
+  const spokes = Array.from({ length: count }, (_, index) => index).map(
+    (index) =>
       ({
-        id: `spoke-${y}`,
+        id: `spoke-${index}`,
         shape: {
           type: "strut",
           radius: scaled(0.5, quantity<Dimension>("spokeDiameter")),
-          from: { ...hub, turn: { y }, reach: { x: stem } },
-          to: { ...hub, turn: { y }, reach: { x: difference(radius, rim) } },
+          from: {
+            ...hub,
+            turn: { y: (360 * index) / count },
+            reach: { x: stem },
+          },
+          to: {
+            ...hub,
+            turn: { y: (360 * index) / count },
+            reach: { x: difference(radius, rim) },
+          },
         },
-        color: RED,
+        color: colors.wheel,
       }) as const,
   );
   return {
@@ -173,7 +188,7 @@ export function createValve(
           [
             {
               id: end.pipe,
-              color: IRON,
+              color: colors.body,
               surface: "steel",
               shape: {
                 type: "tube",
@@ -186,7 +201,7 @@ export function createValve(
             },
             {
               id: end.body,
-              color: IRON,
+              color: colors.body,
               surface: "steel",
               shape: {
                 type: "tube",
@@ -202,7 +217,7 @@ export function createValve(
       {
         // The body round the gate: closed below, open into the bonnet.
         id: "chamber",
-        color: IRON,
+        color: colors.body,
         surface: "steel",
         shape: {
           type: "extrusion",
@@ -223,7 +238,7 @@ export function createValve(
       {
         // From the pipe's top, inside the body, to the stem.
         id: "bonnet",
-        color: IRON,
+        color: colors.body,
         shape: {
           type: "tube",
           segments: 32,
@@ -242,12 +257,12 @@ export function createValve(
       {
         // A disc across the bore.
         id: "gate",
-        color: "#b9bec4",
+        color: colors.stem,
         shape: { type: "cylinder", radius: inner, height: gate },
       },
       {
         id: "stem",
-        color: "#b9bec4",
+        color: colors.stem,
         shape: {
           type: "strut",
           radius: stem,
@@ -260,7 +275,7 @@ export function createValve(
       },
       {
         id: "rim",
-        color: RED,
+        color: colors.wheel,
         shape: {
           type: "torus",
           radius: difference(radius, scaled(0.5, rim)),

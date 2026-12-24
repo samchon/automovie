@@ -89,6 +89,9 @@ export namespace AutoMovieArchetypeWashbasin {
     leverTurn?: number;
     /** The lever's lift from closed to full flow, degrees; 39 when absent. */
     leverLift?: number;
+    /** What differs from `AutoMovieArchetypeSanitary.COLORS`, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<"body" | "fittings" | "lever", string>>>;
+
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
   }

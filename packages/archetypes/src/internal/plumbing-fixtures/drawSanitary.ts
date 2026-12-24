@@ -16,10 +16,19 @@ export function drawSanitary(
   kind: AutoMovieArchetypeSanitary.Kind,
   params: Readonly<Partial<Record<Dimension, number>>> & {
     source?: "published" | "specimen";
+    id?: string;
+    location?: unknown;
+    colors?: unknown;
   },
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
-  const { source } = params;
+  const {
+    source,
+    id: _id,
+    location: _location,
+    colors: _colors,
+    ...fixed
+  } = params;
   const stall = specimenChoice<Dimension>(
     source,
     SANITARY_BANDS.shower,
@@ -29,7 +38,7 @@ export function drawSanitary(
     family: "sanitary",
     units: SANITARY_UNITS,
     seed,
-    fixed: params,
+    fixed,
     choices: {
       kind: {
         value: kind,

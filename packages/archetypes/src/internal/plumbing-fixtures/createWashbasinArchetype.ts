@@ -10,8 +10,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-import { SANITARY_CONSTRUCTION_CHINA as CHINA } from "./SANITARY_CONSTRUCTION_CHINA";
-import { SANITARY_CONSTRUCTION_CHROME as CHROME } from "./SANITARY_CONSTRUCTION_CHROME";
+import { SANITARY_COLORS } from "./SANITARY_COLORS";
 import { drawSanitary } from "./drawSanitary";
 
 /** A wall-backed washbasin with a rim, tap lever and spout contact. */
@@ -22,6 +21,7 @@ export function createWashbasinArchetype(
   AutoMovieArchetypeWashbasin.Affordance,
   Dimension
 > {
+  const colors = { ...SANITARY_COLORS, ...params.colors };
   const width = quantity<Dimension>("width");
   const depth = quantity<Dimension>("depth");
   const basinDepth = quantity<Dimension>("basinDepth");
@@ -73,7 +73,7 @@ export function createWashbasinArchetype(
           outer: section(width, depth),
           inner: section(bowlWidth, bowlDepth),
         },
-        color: CHINA,
+        color: colors.body,
       },
       {
         id: "floor",
@@ -83,7 +83,7 @@ export function createWashbasinArchetype(
           height: quantity<Dimension>("floorThickness"),
           depth,
         },
-        color: CHINA,
+        color: colors.body,
       },
       {
         id: "tap-body",
@@ -93,7 +93,7 @@ export function createWashbasinArchetype(
           from: mixer(0, deck),
           to: mixer(tapHeight, deck),
         },
-        color: CHROME,
+        color: colors.fittings,
       },
       {
         id: "tap-spout",
@@ -104,7 +104,7 @@ export function createWashbasinArchetype(
           from: mixer(spoutAxis, deck),
           to: mixer(spoutAxis, mouth),
         },
-        color: CHROME,
+        color: colors.fittings,
       },
       {
         id: "tap-lever",
@@ -114,7 +114,7 @@ export function createWashbasinArchetype(
           height: quantity<Dimension>("leverHeight"),
           depth: quantity<Dimension>("leverDepth"),
         },
-        color: "#b9bcc0",
+        color: colors.lever,
       },
     ],
     connections: [

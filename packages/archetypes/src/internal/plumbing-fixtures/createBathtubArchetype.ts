@@ -5,7 +5,7 @@ import type {
 import type { AutoMovieArchetypeBathtub } from "../../models/architecture/interior/AutoMovieArchetypeBathtub";
 import type { AutoMovieArchetypeSanitary } from "../../models/architecture/interior/AutoMovieArchetypeSanitary";
 import { touching } from "../contact-surfaces/touching";
-import { SANITARY_CONSTRUCTION_CHINA as CHINA } from "./SANITARY_CONSTRUCTION_CHINA";
+import { SANITARY_COLORS } from "./SANITARY_COLORS";
 import { drawSanitary } from "./drawSanitary";
 import { sitting } from "../contact-surfaces/sitting";
 
@@ -17,6 +17,7 @@ export function createBathtubArchetype(
   AutoMovieArchetypeBathtub.Affordance,
   AutoMovieArchetypeSanitary.Dimension
 > {
+  const colors = { ...SANITARY_COLORS, ...params.colors };
   const rim = { dimension: "rim" } as const;
   const length = { dimension: "length" } as const;
   const width = { dimension: "width" } as const;
@@ -51,17 +52,17 @@ export function createBathtubArchetype(
           height: floor,
           depth: width,
         },
-        color: CHINA,
+        color: colors.body,
       },
       {
         id: "back",
         shape: { type: "box", width: length, height: wellDepth, depth: side },
-        color: CHINA,
+        color: colors.body,
       },
       {
         id: "apron",
         shape: { type: "box", width: length, height: wellDepth, depth: side },
-        color: CHINA,
+        color: colors.body,
       },
       {
         id: "end-left",
@@ -71,7 +72,7 @@ export function createBathtubArchetype(
           height: wellDepth,
           depth: wellWidth,
         },
-        color: CHINA,
+        color: colors.body,
       },
       {
         id: "end-right",
@@ -81,7 +82,7 @@ export function createBathtubArchetype(
           height: wellDepth,
           depth: wellWidth,
         },
-        color: CHINA,
+        color: colors.body,
       },
     ],
     connections: [

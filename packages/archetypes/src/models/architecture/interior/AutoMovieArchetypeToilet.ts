@@ -85,6 +85,9 @@ export namespace AutoMovieArchetypeToilet {
      * one the author measured, who then states every dimension.
      */
     source?: "published" | "specimen";
+    /** What differs from `AutoMovieArchetypeSanitary.COLORS`, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<"body" | "ring" | "lid", string>>>;
+
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
   }
