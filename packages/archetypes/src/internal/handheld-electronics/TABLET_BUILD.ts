@@ -1,0 +1,10 @@
+import type { AutoMovieArchetypeTablet } from "../../models/props/instrument/AutoMovieArchetypeTablet";
+
+/** The build of a tablet. All of it is authored: none was measured. */
+export const TABLET_BUILD: AutoMovieArchetypeTablet.IBuild = {
+  glass: 0.15,
+  corner: 0.07,
+  display: { width: 0.88, height: 0.91 },
+  lens: { x: -0.42, y: 0.95, diameter: 0.045 },
+  topButton: { at: 0.36, length: 0.09, breadth: 0.4, depth: 0.3, travel: 0.08 },
+};

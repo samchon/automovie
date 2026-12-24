@@ -2,29 +2,29 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-This entry declares either the desktop keyboard or a laptop whose lid stands fixed at the stated opening. Its laptop has a power button but no lid hinge; the laptop family declares the lid that closes.
+This entry passes a saved recipe to the desktop keyboard's or the laptop's own declaration and returns it unchanged. A laptop from here therefore has the hinge that closes its lid.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Both kinds draw one catalogued model whole and require the margin, and the laptop also its lid's thickness, mass and opening. The deck's height is the closed height less the lid, written as a law the compiler applies.
+The kind selects the declaration and nothing is worked out here. Models, own sizes, margin, lid and build are read where the chosen kind is declared.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `AutoMovieArchetypeKeyboard.test.ts` compares both kinds with their own families, and finds the laptop's body open without a hinge. A keyboard case measures the desktop's key places through this entry.
+The test `AutoMovieArchetypeKeyboard.test.ts` builds both kinds through this entry and through the table of producers and finds no difference, reads the laptop's hinge at the stated opening and refuses a width that contradicts a model. A keyboard case measures the desktop's key places through this entry. The laptop's comparison and its hinge are written and not run.
 
-- satisfied: true
+- satisfied: false
 
 # src/models/props/instrument/AutoMovieArchetypeKeyboard.ts#AutoMovieArchetypeKeyboard.IProducers.keyboard
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The desktop keyboard's function is listed under the saved kind's name. Its keys are contact places on one still box.
+The desktop keyboard's function is listed under the saved kind's name, and its declaration carries every cap on a pressing joint.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -34,7 +34,7 @@ The function is stored directly, so the key pitch and the margin are met only in
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The keyboard test builds the desktop keyboard by its family and by the saved kind and finds no difference.
+The keyboard test calls this entry and the saved kind from the same seeds and finds no difference. The call through the table is written and not run.
 
 - satisfied: false
 
@@ -42,9 +42,9 @@ The keyboard test builds the desktop keyboard by its family and by the saved kin
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-This laptop closes: the function declares the lid on a hinge. The saved kind of the same name stands open without one.
+The value is the laptop family's function. The saved kind of the same name returns the same declaration, hinge included.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -54,6 +54,6 @@ The hinge is part of the laptop family's declaration. No conversion between the 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The keyboard test finds parts and weights of both laptops equal, and the hinge with the places riding on it only in the one from here.
+The keyboard test compares the contacts and weights of the laptop from here with those of the saved one. It is written and not run.
 
 - satisfied: false

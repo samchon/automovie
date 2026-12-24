@@ -1,17 +1,19 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import { LAPTOP_BUILD } from "../../../internal/handheld-electronics/LAPTOP_BUILD";
 import { createLaptopArchetype } from "../../../internal/handheld-electronics/createLaptopArchetype";
 import type { AutoMovieArchetypeKeyboard } from "./AutoMovieArchetypeKeyboard";
 
 /** A laptop from the measured Air models and their input contacts. */
 export namespace AutoMovieArchetypeLaptop {
   /**
-   * Build a laptop with a fixed keyboard and a moving display.
+   * Build a laptop with keys that press and a moving display.
    *
    * The base is centred with its typing edge toward +Z. The display starts open
    * at the supplied angle to the deck. The hinge turns about the
    * rear pivot to close. The screen and lid grasp follow it.
    *
-   * @param params The manufacturer's model and optional model identifier.
+   * @param params A manufacturer's model or the author's own sizes, the lid, the
+   *   margin, the build and an optional model identifier.
    * @param seed The seed used to select a model when omitted.
    * @returns A model declaration with the selected keyboard layout.
    */
@@ -45,6 +47,8 @@ export namespace AutoMovieArchetypeLaptop {
    * - Each character of the US layout (`AutoMovieArchetypeKeyboard.Key`): that
    *   key's cap, a key-pitch square at its centre, with the rows staggered as
    *   on an ANSI keyboard.
+   * - Each other key and the joint that presses each key, as on
+   *   `AutoMovieArchetypeDesktopKeyboard`.
    * - `hinge`: the display's hinge along the deck's rear top edge, its `+Y` axis
    *   along `X`. The display starts at the supplied opening angle, and a
    *   turn of that angle closes it onto the keys.
@@ -56,7 +60,7 @@ export namespace AutoMovieArchetypeLaptop {
    * - `trackpad`: the 2D touch surface centred on the strip in front of the
    *   keys; present only with `palmRest`.
    * - `powerButton`: the deck's top right button near the hinge, pressed down
-   *   along `-Y`; it carries the small power key standing just proud of the deck.
+   *   along `-Y`; it carries the small power key, which is flush with the deck.
    */
   export type Affordance =
     | "homeRow"
@@ -67,22 +71,42 @@ export namespace AutoMovieArchetypeLaptop {
     | "powerButton"
     | "trackpad"
     | Display
-    | AutoMovieArchetypeKeyboard.Key;
+    | AutoMovieArchetypeKeyboard.Key
+    | AutoMovieArchetypeKeyboard.NamedKey
+    | AutoMovieArchetypeKeyboard.Press;
 
   /**
    * The display's affordance ids, both riding `hinge`:
    *
-   * - `screen`: the display's face at its centre, a surface whose `+Y` points out
-   *   of the screen toward the user, the deck's width across and the deck's
-   *   depth tall, read with its `+X` along the model's `+X`.
+   * - `screen`: the display at the middle of the lid's face, a surface whose `+Y`
+   *   points out of the screen toward the user, as large as the build's
+   *   `display`, read with its `+X` along the model's `+X`.
    * - `lid`: the display's top edge, a handle the fingers pinch in a precision
    *   grip across the lid's thickness to open or close it, a third of the width
    *   long; the grasp exists at one turn only.
    */
   export type Display = "screen" | "lid";
 
-  /** The scene identity and hardware selector. */
-  export interface IParams {
+  /** A maker's laptop or one of the author's own sizes. */
+  export type IParams = IPublishedParams | ISpecimenParams;
+
+  /** A manufacturer's laptop. */
+  export interface IPublishedParams extends ICommonParams {
+    sizes?: "published";
+
+    /** The manufacturer model, selected with the seed when omitted. */
+    model?: Model;
+  }
+
+  /** A laptop of the author's own sizes, metres and kilograms. */
+  export interface ISpecimenParams
+    extends ICommonParams,
+      Record<"width" | "depth" | "closedHeight" | "mass", number> {
+    sizes: "specimen";
+  }
+
+  /** What every laptop takes. */
+  export interface ICommonParams {
     location: IAutoMovieCompilerLocation;
     /** Display assembly thickness in metres. */
     lidThickness: number;
@@ -95,15 +119,36 @@ export namespace AutoMovieArchetypeLaptop {
     /** Optional model identifier used by the scene. */
     id?: string;
 
-    /** The manufacturer model, selected with the seed when omitted. */
-    model?: Model;
-
     /**
      * The strip in front of the keys, with its trackpad. Absent, the key field
-     * keeps its place and the laptop has no palm rest or trackpad sites.
+     * keeps its place and the laptop has no palm rest or trackpad.
      */
     palmRest?: IPalmRest;
+
+    /** How it is made; what is absent is as in {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
+
+  /** How a laptop is made. */
+  export interface IBuild {
+    /** The plate under the keys, of the deck's height. */
+    floor: number;
+
+    /**
+     * A key's stroke, of the deck's height. The caps leave half a stroke of room
+     * over the floor below it.
+     */
+    press: number;
+
+    /** The gap between two caps, of the key pitch. */
+    gap: number;
+
+    /** The display, of the lid's width and height. */
+    display: { width: number; height: number };
+  }
+
+  /** The authored build. */
+  export const BUILD: Readonly<IBuild> = LAPTOP_BUILD;
 
   /** Authored measures of the palm rest strip in front of the keys, metres. */
   export interface IPalmRest {

@@ -1,11 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeKeyboard } from "../../models/props/instrument/AutoMovieArchetypeKeyboard";
-import { KEYBOARD_HARDWARE_COLOR } from "./KEYBOARD_HARDWARE_COLOR";
-import { declareKeyboard } from "./declareKeyboard";
-import { declareLaptop } from "./declareLaptop";
-import { drawKeyboardHardware } from "./drawKeyboardHardware";
+import { createDesktopKeyboardArchetype } from "./createDesktopKeyboardArchetype";
+import { createLaptopArchetype } from "./createLaptopArchetype";
 
-/** A saved desktop keyboard, or a saved laptop with its lid fixed open. */
+/** A saved desktop keyboard or laptop. */
 export function createKeyboardArchetype(
   params: AutoMovieArchetypeKeyboard.IParams,
   seed?: number,
@@ -13,12 +11,7 @@ export function createKeyboardArchetype(
   AutoMovieArchetypeKeyboard.Affordance,
   AutoMovieArchetypeKeyboard.Dimension
 > {
-  const header = {
-    type: "model",
-    id: params.id ?? "keyboard",
-    location: params.location,
-    draw: drawKeyboardHardware(params.kind, params, seed),
-  } as const;
-  if (params.kind === "laptop") return declareLaptop(header, undefined);
-  return declareKeyboard(header, "keyboard", KEYBOARD_HARDWARE_COLOR, undefined);
+  return params.kind === "laptop"
+    ? createLaptopArchetype(params, seed)
+    : createDesktopKeyboardArchetype(params, seed);
 }

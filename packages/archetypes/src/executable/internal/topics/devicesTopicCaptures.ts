@@ -18,6 +18,8 @@ import { deskBoomMicCases } from "../../cases/deskBoomMicCases";
 import { selfieStickCases } from "../../cases/selfieStickCases";
 import { deskMonitorCases } from "../../cases/deskMonitorCases";
 import { gamepadCases } from "../../cases/gamepadCases";
+import { keyboardCases } from "../../cases/keyboardCases";
+import { ownDeviceCases } from "../../cases/ownDeviceCases";
 import { paymentHardwareCases } from "../../cases/paymentHardwareCases";
 import { presentationToolsCases } from "../../cases/presentationToolsCases";
 import { productionGearCases } from "../../cases/productionGearCases";
@@ -265,6 +267,31 @@ export const devicesTopicCaptures: Readonly<
         }),
       },
     }),
+  "own-devices": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => {
+    const camera = ownDeviceCases["device-camera-of-an-own-size"]!.create();
+    const tablet = ownDeviceCases["device-tablet-of-an-own-size"]!.create();
+    const remote = ownDeviceCases["device-remote-of-an-own-size"]!.create();
+    const radio = ownDeviceCases["device-radio-of-an-own-size"]!.create();
+    return createStillArchetypeCaptureSubject(compiler, {
+      phone: ownDeviceCases["device-phone-of-an-own-size"]!.create(),
+      camera,
+      shutterPressed: atTravelEnd(camera, "button"),
+      tablet,
+      tabletPressed: atTravelEnd(tablet, "topButton"),
+      remote,
+      remotePressed: atTravelEnd(remote, "button"),
+      radio,
+      talking: atTravelEnd(radio, "talk"),
+      turnedUp: atTravelEnd(radio, "volume"),
+    });
+  },
+  "own-keyboard": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => {
+    const keyboard = keyboardCases["keyboard-desktop-of-an-own-size"]!.create();
+    return createStillArchetypeCaptureSubject(compiler, {
+      keyboard,
+      pressed: atTravelEnd(keyboard, "spacePress"),
+    });
+  },
   stylus: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
       stylus: AutoMovieArchetypeStylus.create({ location: { file: "src/executable/internal/topics/devicesTopicCaptures.ts", line: 59, column: 15 }, ...AutoMovieArchetypeStylus.REFERENCE }, 1),

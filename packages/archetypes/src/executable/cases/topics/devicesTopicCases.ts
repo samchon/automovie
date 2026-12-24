@@ -17,6 +17,7 @@ import { selfieStickCases } from "../selfieStickCases";
 import { gamepadCases } from "../gamepadCases";
 import { laptopCases } from "../laptopCases";
 import { microphoneCases } from "../microphoneCases";
+import { ownDeviceCases } from "../ownDeviceCases";
 import { paymentHardwareCases } from "../paymentHardwareCases";
 import { phoneCases } from "../phoneCases";
 import { presentationToolsCases } from "../presentationToolsCases";
@@ -44,6 +45,7 @@ export const devicesTopicCases: readonly Readonly<Record<string, IArchetypeCase>
   gamepadCases,
   laptopCases,
   microphoneCases,
+  ownDeviceCases,
   paymentHardwareCases,
   phoneCases,
   presentationToolsCases,

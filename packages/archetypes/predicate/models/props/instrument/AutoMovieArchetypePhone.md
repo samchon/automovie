@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A smartphone is one upright box with places for the glass, lens, earpiece, microphone and four holds. Its side button travels but carries no part, so a press moves only the contact place.
+A smartphone is a metal frame between two glass plates. The display and the receiver lie on the front one, the lens glass fills an opening of the rear one, and the microphone's port is in the bottom edge. The wake key sinks into a recess of the frame when it is pressed. What the display shows belongs to the renderer. The compiler refuses a lens over the edge of the back.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Case size and mass come together from one catalogued phone. The heights and extents of the places are named design shares of that case, authored and not measured.
+Case size and mass come together from one catalogued phone or from the author. The plates, the corners, the display, the lens, the receiver, the microphone, the wake key and the holds are inputs of the build with authored defaults, shares of the case except the pinch's height in metres. The plate round the key and the room behind it are fixed shares of the key and its stroke.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `AutoMovieArchetypePhone.test.ts` pairs size with mass over two hundred seeds and checks glass, lens and holds. The phone cases measure where the earpiece, microphone and button lie and refuse a press past the button's stop. The finger's place on the button sinks into the edge with it.
+The test `AutoMovieArchetypePhone.test.ts` pairs size with mass over two hundred seeds and checks glass, lens and holds. The phone cases measure where the earpiece, microphone and button lie and refuse a press past the button's stop. The device cases read the screen on the glass, measure a phone of an author's own sizes and build, sink its key into the frame and refuse a lens over the edge and a phone without mass. The device cases are written and not run on the parts as they are now.
 
-- satisfied: true
+- satisfied: false

@@ -190,6 +190,17 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       RESTING,
       spans("the NiMH radio is 42 mm deep", "z", 0.042),
+      {
+        name: "the antenna and the knobs stand over the recorded height of the case",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["antenna", "channelKnob", "volumeKnob"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0.1277,
+        within: 1e-9,
+      },
     ],
   },
   "handheld-radio-light-battery": {

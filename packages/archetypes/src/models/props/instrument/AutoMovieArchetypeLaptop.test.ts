@@ -47,8 +47,9 @@ describe("AutoMovieArchetypeLaptop", (): void => {
       const up: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(screen.frame.translation, pivot);
       assert.ok(Math.abs(AutoMovieGeometryVector3.dot(up, normal)) <= 1e-12, `${model} the screen's centre on the lid's face plane through the hinge`);
       assert.ok(Math.abs(AutoMovieGeometryVector3.length(up) - deck.z.size / 2) <= 1e-12, `${model} half a deck depth up the lid`);
-      assert.ok(Math.abs((screen.depth ?? 0) - deck.z.size) <= 1e-12, `${model} the lid as tall as the deck is deep`);
-      assert.ok(Math.abs((screen.width ?? 0) - archetypeExtent(laptop.reader, "x", ["base"]).size) <= 1e-12, `${model} as wide as the deck`);
+      const { display } = AutoMovieArchetypeLaptop.BUILD;
+      assert.ok(Math.abs((screen.depth ?? 0) - display.height * deck.z.size) <= 1e-12, `${model} the display's share of a lid as tall as the deck is deep`);
+      assert.ok(Math.abs((screen.width ?? 0) - display.width * archetypeExtent(laptop.reader, "x", ["base"]).size) <= 1e-12, `${model} the display's share of the deck's width`);
     }
   });
 

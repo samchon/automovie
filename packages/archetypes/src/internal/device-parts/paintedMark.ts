@@ -33,6 +33,7 @@ const SIDES = {
  * @param side The side of that part, `front` toward `+Z` and `left` toward `+X`.
  * @param outline Its outline about the middle of that side.
  * @param color Its flat colour.
+ * @param holes Outlines it leaves open, such as that of another marking.
  * @returns The declared part and its place.
  */
 export function paintedMark<D extends string>(
@@ -41,12 +42,13 @@ export function paintedMark<D extends string>(
   side: "top" | "underside" | "front" | "back" | "left" | "right",
   outline: Ring<D>,
   color: string,
+  holes?: readonly Ring<D>[],
 ): {
   part: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D>;
   connection: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, D>;
 } {
   return {
-    part: { id, shape: { type: "sheet", outline }, color },
+    part: { id, shape: { type: "sheet", outline, holes }, color },
     connection: { parent: { part, ...SIDES[side] }, child: { part: id } },
   };
 }

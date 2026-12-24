@@ -1,10 +1,11 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import { TABLET_BUILD } from "../../../internal/handheld-electronics/TABLET_BUILD";
 import { createTabletArchetype } from "../../../internal/handheld-electronics/createTabletArchetype";
 import type { AutoMovieArchetypeDevice } from "./AutoMovieArchetypeDevice";
 
 /**
- * Constructs an upright iPad-sized case with a front screen and full-height
- * rear grasp.
+ * Constructs an upright tablet with a bezelled front screen, a power key in its
+ * top edge and a full-height rear grasp.
  */
 export namespace AutoMovieArchetypeTablet {
   /**
@@ -14,7 +15,8 @@ export namespace AutoMovieArchetypeTablet {
    * Both catalogue configurations use a 179.5 by 248.6 by 7 millimetre body.
    * The rear grip is centred through the thickness and spans the full height.
    *
-   * @param params Source, optional scene id and catalogue selection.
+   * @param params Source, optional scene id, a catalogue selection or the
+   *   author's own sizes, and the build.
    * @param seed Draw a complete row when the selection is open.
    * @returns An upright device declaration.
    */
@@ -44,18 +46,68 @@ export namespace AutoMovieArchetypeTablet {
   export type Dimension = "height" | "mass" | "thickness" | "width";
 
   /**
-   * Centred full-height rear `grip` and the front `screen` covering the case
-   * face.
+   * - `grip`: the centred full-height power grip on the back.
+   * - `screen`: the display on the front, inside its bezel.
+   * - `lens`: the camera on the back.
+   * - `topButton`: the power key in the top edge, pressed down along `-Y`.
+   * - `topButtonPad`: that key's face, moving with it.
    */
-  export type Affordance = "grip" | "screen";
+  export type Affordance =
+    | "grip"
+    | "lens"
+    | "screen"
+    | "topButton"
+    | "topButtonPad";
+
+  /** A maker's tablet or one of the author's own sizes. */
+  export type IParams = IPublishedParams | ISpecimenParams;
 
   /** Optional scene ID and Wi-Fi or cellular configuration. */
-  export interface IParams {
-    location: IAutoMovieCompilerLocation;
-    /** Scene object ID, defaulting to `device`. */
-    id?: string;
+  export interface IPublishedParams extends ICommonParams {
+    sizes?: "published";
 
     /** Selects the dimension and mass record. */
     model?: Model;
   }
+
+  /** A tablet of the author's own sizes. */
+  export interface ISpecimenParams
+    extends ICommonParams,
+      Record<Dimension, number> {
+    sizes: "specimen";
+  }
+
+  /** What every tablet takes. */
+  export interface ICommonParams {
+    location: IAutoMovieCompilerLocation;
+    /** Scene object ID, defaulting to `device`. */
+    id?: string;
+
+    /** How it is made; what is absent is as in {@link BUILD}. */
+    build?: Partial<IBuild>;
+  }
+
+  /** How a tablet is made. */
+  export interface IBuild {
+    /** The glass plate, of the thickness. */
+    glass: number;
+
+    /** Radius of the case's corners, of the width. */
+    corner: number;
+
+    /** The lit part of the front, of the width and the height. */
+    display: { width: number; height: number };
+
+    /**
+     * The rear lens: its `x` from the middle toward `+X` of the width, its height
+     * and its diameter of the width.
+     */
+    lens: { x: number; y: number; diameter: number };
+
+    /** The power key; its `at` runs from the middle toward `+X`. */
+    topButton: AutoMovieArchetypeDevice.IEdgeKey;
+  }
+
+  /** The authored build. */
+  export const BUILD: Readonly<IBuild> = TABLET_BUILD;
 }

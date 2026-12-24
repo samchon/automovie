@@ -4,25 +4,22 @@ import { test } from "vitest";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { inspectArchetypeKindSelection } from "../../../executable/cases/internal/inspectArchetypeKindSelection";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-import { AutoMovieArchetypeCamera } from "./AutoMovieArchetypeCamera";
 import { AutoMovieArchetypeDevice } from "./AutoMovieArchetypeDevice";
-import { AutoMovieArchetypePhone } from "./AutoMovieArchetypePhone";
-import { AutoMovieArchetypeRadio } from "./AutoMovieArchetypeRadio";
-import { AutoMovieArchetypeRemote } from "./AutoMovieArchetypeRemote";
-import { AutoMovieArchetypeTablet } from "./AutoMovieArchetypeTablet";
 
-/** The family that builds each kind on its own. */
+const { PRODUCERS } = AutoMovieArchetypeDevice;
+
+/** The producer the table names for each kind. */
 const OWN: Readonly<
   Record<
     AutoMovieArchetypeDevice.Kind,
     (seed: number) => IAutoMovieModelDeclaration
   >
 > = {
-  phone: (seed) => AutoMovieArchetypePhone.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeDevice.test.ts", line: 21, column: 20 }, }, seed),
-  camera: (seed) => AutoMovieArchetypeCamera.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeDevice.test.ts", line: 22, column: 21 }, }, seed),
-  remote: (seed) => AutoMovieArchetypeRemote.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeDevice.test.ts", line: 23, column: 21 }, }, seed),
-  tablet: (seed) => AutoMovieArchetypeTablet.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeDevice.test.ts", line: 24, column: 21 }, }, seed),
-  walkieTalkie: (seed) => AutoMovieArchetypeRadio.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeDevice.test.ts", line: 25, column: 27 }, }, seed),
+  phone: (seed) => PRODUCERS.phone({ location: { file: "src/models/props/instrument/AutoMovieArchetypeDevice.test.ts", line: 21, column: 20 }, }, seed),
+  camera: (seed) => PRODUCERS.camera({ location: { file: "src/models/props/instrument/AutoMovieArchetypeDevice.test.ts", line: 22, column: 21 }, }, seed),
+  remote: (seed) => PRODUCERS.remote({ location: { file: "src/models/props/instrument/AutoMovieArchetypeDevice.test.ts", line: 23, column: 21 }, }, seed),
+  tablet: (seed) => PRODUCERS.tablet({ location: { file: "src/models/props/instrument/AutoMovieArchetypeDevice.test.ts", line: 24, column: 21 }, }, seed),
+  walkieTalkie: (seed) => PRODUCERS.walkieTalkie({ location: { file: "src/models/props/instrument/AutoMovieArchetypeDevice.test.ts", line: 25, column: 27 }, }, seed),
 };
 
 test("builds each kind as that kind's own family builds it from the same seed", (): void => {

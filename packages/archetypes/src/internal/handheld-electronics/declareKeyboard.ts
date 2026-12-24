@@ -1,95 +1,171 @@
 import type {
   IAutoMovieModelDeclaration,
+  IAutoMovieModelOutlinePoint,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeDesktopKeyboard } from "../../models/props/instrument/AutoMovieArchetypeDesktopKeyboard";
 import type { AutoMovieArchetypeKeyboard } from "../../models/props/instrument/AutoMovieArchetypeKeyboard";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { extrudedPart } from "../device-parts/extrudedPart";
+import { placeAt } from "../device-parts/placeAt";
+import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { KEYBOARD_HARDWARE_PITCH } from "./KEYBOARD_HARDWARE_PITCH";
 import { KEYBOARD_HARDWARE_ROWS } from "./KEYBOARD_HARDWARE_ROWS";
 
-/** Key rows from the space bar to the digits; the home row is the middle one. */
-const ROWS: number = 5;
+type Dimension = AutoMovieArchetypeKeyboard.Dimension;
+
+/** The key block, in pitches: five rows from the space bar to the digits. */
+const BLOCK = { width: 15, depth: 5 } as const;
 
 /** Keys a typist's fingers rest on and reach along the home row. */
-const HOME_KEYS: number = 10;
+const HOME_KEYS = 10;
 
 /**
- * A level board with its typing edge toward `+Z`. Its key field starts a margin
- * behind that edge and leaves the same margin at each side.
+ * The middle of `a` to `;`: 1.75 + 5 pitches from the block's left edge, three
+ * quarters left of its middle.
+ */
+const HOME = -0.75;
+
+/** Room for a key's stroke under its cap, in strokes. */
+const STROKE = 1.5;
+
+/** Every key with its middle, in pitches from the block's middle. */
+const KEYS = KEYBOARD_HARDWARE_ROWS.flatMap(({ row, keys }) => {
+  let left = -BLOCK.width / 2;
+  return keys.map((key) => {
+    const [name, width] = key;
+    const x = left + width / 2;
+    left += width;
+    return { name, width, row, x, site: key.length === 3 ? key[2] : key[0] };
+  });
+});
+
+/**
+ * A level board with its typing edge toward `+Z`: a frame on a bottom plate, and
+ * the caps of the main key block pressing down in the frame's opening. The block
+ * starts a margin behind the typing edge.
  *
- * @param name The model's readable name.
- * @param color Colour of the board.
- * @param palmRestDepth Depth of a palm rest strip in front of the keys, metres;
- *   undefined without one, which leaves the key field where it is.
+ * @param look The model's readable name and the colours of board and caps.
+ * @param build Its floor, how proud the caps stand, their stroke and the gaps.
+ * @param palmRest Depth of a palm rest strip in front of the keys, metres.
+ * @param openings Further openings of the frame, seen from above with `+Y`
+ *   toward the typist.
  */
 export function declareKeyboard(
-  header: Pick<IAutoMovieModelDeclaration<string, AutoMovieArchetypeKeyboard.Dimension>, "type" | "id" | "location" | "draw">,
-  name: string,
-  color: string,
-  palmRestDepth: number | undefined,
-): IAutoMovieModelDeclaration<
-  "keys" | "homeRow" | AutoMovieArchetypeKeyboard.Key,
-  AutoMovieArchetypeKeyboard.Dimension
-> {
-  const width = { dimension: "width" } as const;
-  const depth = { dimension: "depth" } as const;
-  const height = { dimension: "height" } as const;
-  const mass = { dimension: "mass" } as const;
-  const margin = { dimension: "margin" } as const;
-  const field = ROWS * KEYBOARD_HARDWARE_PITCH;
-  // The A-through-semicolon centre is 1.75 + 5 pitches from the left
-  // edge of the fifteen-pitch block, three quarters left of its centre.
-  const home = -0.75 * KEYBOARD_HARDWARE_PITCH;
-  const inset = { operator: "-", left: -0.5 * field, right: margin } as const;
-  const fieldInset = palmRestDepth === undefined
-    ? inset
-    : { operator: "-", left: inset, right: palmRestDepth } as const;
-  const middle = {
-    part: "base",
-    align: { y: "max", z: "max" },
-    offset: { z: fieldInset },
-  } as const;
+  header: Pick<
+    IAutoMovieModelDeclaration<string, Dimension>,
+    "type" | "id" | "location" | "draw"
+  >,
+  look: Readonly<Record<"name" | "board" | "keys", string>>,
+  build: AutoMovieArchetypeDesktopKeyboard.IBuild,
+  palmRest: number = 0,
+  openings: readonly (readonly IAutoMovieModelDeclaration.IBind<
+    IAutoMovieModelOutlinePoint,
+    Dimension
+  >[])[] = [],
+): IAutoMovieModelDeclaration<AutoMovieArchetypeDesktopKeyboard.Affordance, Dimension> {
+  const pitch = KEYBOARD_HARDWARE_PITCH;
+  const width = quantity<Dimension>("width");
+  const depth = quantity<Dimension>("depth");
+  const height = quantity<Dimension>("height");
+  const margin = quantity<Dimension>("margin");
+  const middle = difference<Dimension>(
+    scaled(0.5, depth),
+    sum(margin, palmRest + (BLOCK.depth * pitch) / 2),
+  );
+  const travel = scaled(build.press, height);
+  const cap = scaled(1 - build.floor - STROKE * build.press, height);
+  const keys = KEYS.map((key) => ({
+    ...key,
+    place: { x: key.x * pitch, y: height, z: sum<Dimension>(middle, key.row * pitch) },
+  }));
   return {
     ...header,
-    name,
-    parts: [{ id: "base", shape: { type: "box", width, height, depth }, color }],
-    connections: [
-      { parent: { part: null }, child: { part: "base", align: { y: "min" } } },
+    name: look.name,
+    parts: [
+      extrudedPart(
+        "base",
+        rectangleOutline(width, depth),
+        scaled(1 - build.floor - build.proud, height),
+        look.board,
+        [
+          rectangleOutline<Dimension>(BLOCK.width * pitch, BLOCK.depth * pitch, {
+            x: 0,
+            y: middle,
+          }),
+          ...openings,
+        ],
+      ),
+      {
+        id: "bottom",
+        shape: { type: "box", width, height: scaled(build.floor, height), depth },
+        color: look.board,
+      },
+      ...keys.map((key) => ({
+        id: `${key.name}Cap`,
+        shape: {
+          type: "box" as const,
+          width: (key.width - build.gap) * pitch,
+          height: cap,
+          depth: (1 - build.gap) * pitch,
+        },
+        color: look.keys,
+      })),
     ],
+    connections: [
+      // Laid level, the outline's `+Y` is the typist's side.
+      placeAt(
+        "base",
+        { y: scaled((1 + build.floor - build.proud) / 2, height) },
+        undefined,
+        { x: 90 },
+      ),
+      placeAt("bottom", {}, { y: "min" }),
+      ...keys.map(({ name, place }) =>
+        placeAt<Dimension>(`${name}Cap`, place, { y: "max" }),
+      ),
+    ],
+    joints: keys.map(({ name }) => ({
+      id: `${name}Press` as const,
+      kind: "button" as const,
+      at: { part: `${name}Cap`, align: { y: "max" as const } },
+      travel,
+      carries: [`${name}Cap`],
+      rides: null,
+    })),
     sites: [
       {
         id: "keys",
         kind: "surface",
-        at: middle,
-        width: { operator: "-", left: width, right: { operator: "*", left: 2, right: margin } },
-        depth: field,
+        at: { part: null, offset: { y: height, z: middle } },
+        width: difference(width, scaled(2, margin)),
+        depth: BLOCK.depth * pitch,
       },
       {
         id: "homeRow",
         kind: "surface",
-        at: { ...middle, offset: { z: fieldInset, x: home } },
-        width: HOME_KEYS * KEYBOARD_HARDWARE_PITCH,
-        depth: KEYBOARD_HARDWARE_PITCH,
+        at: { part: null, offset: { x: HOME * pitch, y: height, z: middle } },
+        width: HOME_KEYS * pitch,
+        depth: pitch,
       },
-      // Each key's cap is a pitch square at its centre, named by its character.
-      ...KEYBOARD_HARDWARE_ROWS.flatMap(({ keys, row, first }) =>
-        [...keys].map(
-          (key, column) =>
-            ({
-              id: key as AutoMovieArchetypeKeyboard.Key,
-              kind: "surface",
-              at: {
-                ...middle,
-                offset: {
-                  x: home + (first + column) * KEYBOARD_HARDWARE_PITCH,
-                  z: { operator: "+", left: fieldInset, right: row * KEYBOARD_HARDWARE_PITCH },
-                },
-              },
-              width: KEYBOARD_HARDWARE_PITCH,
-              depth: KEYBOARD_HARDWARE_PITCH,
-            }) as const,
-        ),
-      ),
+      ...keys.map((key) => ({
+        id: key.site,
+        kind: "surface" as const,
+        at: { part: null, offset: key.place },
+        rides: `${key.name}Press` as const,
+        // A finger aims at one pitch of a character's key and at the whole of
+        // any other.
+        width: (key.site === key.name && key.width > 1 ? key.width : 1) * pitch,
+        depth: pitch,
+      })),
     ],
-    physics: { mass, material: "composite", acoustic: "plastic" },
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: "composite",
+      acoustic: "plastic",
+    },
   };
 }
