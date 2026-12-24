@@ -6,6 +6,7 @@ import type {
 
 import { HUMAN_HAIR_BRIGHTEST } from "./HUMAN_HAIR_BRIGHTEST";
 import { HUMAN_HAIR_MIXTURES } from "./HUMAN_HAIR_MIXTURES";
+import { absorbHumanHair } from "./absorbHumanHair";
 import { humanHairTint } from "./humanHairTint";
 
 /**
@@ -18,8 +19,9 @@ import { humanHairTint } from "./humanHairTint";
  * The round side of a modelled shaft would mirror the lamps behind the head in
  * full, so a shaft reflects a share of the lobe.
  *
- * This metallic-roughness surface does not model scattering through a fibre.
- * One shaft cannot hold a mixture and takes the swatch.
+ * A head of strands answers the lamps as clear fibres do, whose pigment takes from the
+ * light that goes through them. A modelled shaft has a round side of its own, so it has
+ * no fibres on it. One shaft cannot hold a mixture and takes the swatch.
  *
  * @reference Humanoit at 7c9c898 (MIT), src/portrait/hair.js, the combed
  *   material of `hair`: roughness 0.669 for a shaft, a lobe stretched by 0.39 across the
@@ -32,7 +34,8 @@ import { humanHairTint } from "./humanHairTint";
  * @reference any-hair at 9279ff13 (Apache-2.0), addon/any_hair/core/card_setup.py,
  *   `CardConfig`: roughness 0.38 of combed hair, without its thin coat.
  * @reference Marschner et al. 2003, "Light Scattering from Human Hair Fibers",
- *   doi:10.1145/882262.882345: the index 1.55 of keratin.
+ *   doi:10.1145/882262.882345: the index 1.55 of keratin, and scales that stand off by
+ *   two to four degrees.
  *
  * @param color Hair colour.
  * @param strands Whether it is a head of strands, or the shaft of one modelled
@@ -57,9 +60,14 @@ export function humanHairMaterial(
     metallic: 0,
     roughness: strands ? 0.38 : 0.669,
     ior: 1.55,
-    // U runs across a strand, the way its round side spreads the light.
+    // V runs along a strand from its root.
     ...(strands
-      ? { anisotropy: { strength: 0.39, rotationDeg: 0, texture: null }, specularIntensity: 0.45 }
+      ? {
+          anisotropy: { strength: 0.39, rotationDeg: 90, texture: null },
+          fibre: {
+            absorption: absorbHumanHair(tint), spreadAlongDeg: 8.3, spreadAroundDeg: AROUND, tiltDeg: 2,
+          },
+        }
       : { specularIntensity: 0.288 }),
     sheen: {
       color: { r: 0.12 * tint.r, g: 0.12 * tint.g, b: 0.12 * tint.b, a: 1, hex: null },
@@ -73,3 +81,6 @@ export function humanHairMaterial(
     baseColorTexture: null,
   };
 }
+
+/** Deviation of the light around a hair that `absorbHumanHair` is fitted for, degrees. */
+const AROUND: number = 12.2;

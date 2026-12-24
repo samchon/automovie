@@ -173,7 +173,9 @@ export function hangHumanHair(
     // How far the follicle lies from bare skin: the hairline, or the part over the crown.
     const beside: number = sides[i] === 0 ? Infinity : Math.abs(measureHumanHairPart(x, y, z));
     const over: boolean = !baby && !loose && own.next() < PARTED * (1 - ease(0.002, 0.012, beside));
-    const bare: boolean = roots.edges[i]! < SOFT && x > -0.01;
+    // The cards begin among the single hairs of the face, and not at one line behind them.
+    const bare: boolean = x > -0.01 && own.next() < 1 - 0.7 * ease(0.2 * SOFT, SOFT, roots.edges[i]!) &&
+      roots.edges[i]! < SOFT;
     singles[i] = baby || loose || over || bare ? 1 : 0;
     // A baby hair is too short to reach the surface of the style.
     const breadth: number = baby ? Math.hypot(x, z) : span + lofts[lock]! + strandLofts[strand]! + (loose ? 0.003 : over ? 0.001 : 0);
@@ -195,7 +197,7 @@ export function hangHumanHair(
       const at: number = 3 * (points * i + k);
       const wave: number = swing * (
         (helix === null
-          ? (waves[lock]! * sin(2 * PI * frequency * t + phases[lock]!) +
+          ? ("hem" in cut ? SMOOTH : 1) * (waves[lock]! * sin(2 * PI * frequency * t + phases[lock]!) +
             0.0022 * sin(3.4 * PI * t + strandPhases[strand]!)) * pow(t, 1.15)
           : 0) +
         amplitude * sin(1.8 * PI * t + phase) * pow(t, 1.2)
@@ -264,6 +266,9 @@ const STAGGER: number = 0.002;
 
 /** ESTIMATE: spread of the ends of single hairs, metres. The source's 0.005 frays a level cut. */
 const RAGGED: number = 0.002;
+
+/** ESTIMATE: share of the waves that a level cut keeps. Those of a layered one lead neighbouring locks across each other. */
+const SMOOTH: number = 0.35;
 
 /** Fall of the source's hair from eye height to its cut, which its waves suit, metres. */
 const WAVED: number = 0.118;

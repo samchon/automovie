@@ -92,7 +92,10 @@ export function prepareHumanHairComb(
       // root before the crown counts as one at the side of the head that is as far forward.
       const ahead: number = 2 * (x0 - cx) / (high[0]! - low[0]!);
       const place: number = ahead > 0 ? DEGREE * Math.acos(Math.min(1, ahead)) : Math.abs(bearing);
-      const exit: number = side * (FACE + (1 - FACE / 180) * place * (0.5 + 0.5 * place / 180));
+      const drawn: number = FACE + (1 - FACE / 180) * place * (0.5 + 0.5 * place / 180);
+      // Hair rooted low falls where it grows, or it would cross the hair that comes over it.
+      const steep: number = easeHumanHair(LOW[0], LOW[1], polar);
+      const exit: number = side * (drawn + steep * (Math.max(FACE, Math.abs(bearing)) - drawn));
       const way: number = wrap(exit - bearing);
 
       let span: number;
@@ -301,6 +304,9 @@ const INNER: number = 0.96;
 
 /** ESTIMATE: angle over the head within which hair of the hairline rises to the outer layer, degrees. */
 const OUTER: number = 50;
+
+/** ESTIMATE: angles from the top of the head between which a root stops being led aside, degrees. */
+const LOW: readonly [number, number] = [40, 75];
 
 /** ESTIMATE: bearings between which hair comes free of the skull, degrees, from beside the part to behind the ear. */
 const FREE: readonly [number, number] = [30, 120];

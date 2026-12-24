@@ -36,7 +36,6 @@ import { settleHumanScalpHair } from "./settleHumanScalpHair";
 import { settleHumanHairCoat } from "./settleHumanHairCoat";
 import { shadeHumanHair } from "./shadeHumanHair";
 import { showHumanScalp } from "./showHumanScalp";
-import { spreadHumanHairUndercoat } from "./spreadHumanHairUndercoat";
 import { standHumanHair } from "./standHumanHair";
 import { trimHumanHair } from "./trimHumanHair";
 
@@ -112,13 +111,10 @@ export function prepareHumanHeadHair(
   const strands: IHumanHairStrands = settleHumanHairCoat(design !== null
     ? dressHumanHair(design, skin, cranium, shell, roots, VERTICES, length, helix, share)
     : parted !== null
-    ? spreadHumanHairUndercoat(
-      fillHumanHair(
-        roots, count, shown, centre, Math.min(1, share),
-        (picked: IHumanPickedHairRoots): IHumanHairStrands =>
-          hangHumanHair(cranium, shell, ears, picked, points, parted, helix, (hair.lift ?? LIFT) / 1000),
-      ),
-      shell, centre,
+    ? fillHumanHair(
+      roots, count, shown, centre, Math.min(1, share),
+      (picked: IHumanPickedHairRoots): IHumanHairStrands =>
+        hangHumanHair(cranium, shell, ears, picked, points, parted, helix, (hair.lift ?? LIFT) / 1000),
     )
     : stands ? standHumanHair(
       cranium, shell, roots, count, roots.count * PARTED_DENSITY / DENSITY, points, length,

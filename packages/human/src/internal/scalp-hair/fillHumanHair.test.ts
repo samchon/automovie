@@ -3,13 +3,11 @@ import { test } from "vitest";
 
 import type { IHumanHairChart } from "./IHumanHairChart";
 import type { IHumanHairRoots } from "./IHumanHairRoots";
-import type { IHumanHairShell } from "./IHumanHairShell";
 import type { IHumanHairStrands } from "./IHumanHairStrands";
 import type { IHumanPickedHairRoots } from "./IHumanPickedHairRoots";
 import { blurHumanHairField } from "./blurHumanHairField";
 import { chartHumanHairCover } from "./chartHumanHairCover";
 import { fillHumanHair } from "./fillHumanHair";
-import { spreadHumanHairUndercoat } from "./spreadHumanHairUndercoat";
 
 /** Radius of a round head, metres. */
 const HEAD: number = 0.1;
@@ -131,32 +129,4 @@ test("roots at a hairline are followed as seldom as the scalp there is to be cov
     Math.abs(filled.positions[3 * POINTS * (1_950 + i) + 2]!));
   const near = (low: number, high: number): number => added.filter((z: number): boolean => z >= low && z < high).length;
   assert.ok(near(0, 0.002) < 0.25 * near(0.004, 0.006), `${near(0, 0.002)} of ${near(0.004, 0.006)}`);
-});
-
-test("half of the hairs fan out between their roots and their tips and stay off the skin", (): void => {
-  const strands: IHumanHairStrands = comb({ ...roots, stands: new Float64Array(roots.count).fill(2) });
-  const shell: IHumanHairShell = {
-    radius: (): number => HEAD,
-    clear: (points: Float64Array, at: number, margin: number): void => {
-      const far: number = Math.hypot(points[at]!, points[at + 1]!, points[at + 2]!);
-      const out: number = Math.max(1, (HEAD + margin) / far);
-      for (let axis: number = at; axis < at + 3; ++axis) points[axis]! *= out;
-    },
-  };
-  const fanned: IHumanHairStrands = spreadHumanHairUndercoat(strands, shell, [0, 0, 0]);
-  let moved: number = 0;
-  let aside: number = 0;
-  for (let i: number = 0; i < strands.count; ++i) {
-    const inner: boolean = fanned.tones[i]! < 1;
-    if (inner) ++moved;
-    for (let k: number = 0; k < POINTS; ++k) {
-      const at: number = 3 * (POINTS * i + k);
-      const shift: number = Math.abs(fanned.positions[at]! - strands.positions[at]!);
-      aside = Math.max(aside, shift);
-      if (!inner || k === 0 || k === POINTS - 1) assert.equal(shift, 0);
-      if (k > 0) assert.ok(Math.hypot(...fanned.positions.subarray(at, at + 3)) > HEAD + 0.0005);
-    }
-  }
-  assert.ok(Math.abs(moved / strands.count - 0.55) < 0.03, `${moved}`);
-  assert.ok(aside > 0.005 && aside < 0.054, `${aside}`);
 });
