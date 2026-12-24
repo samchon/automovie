@@ -23,7 +23,8 @@ import { SharedStage } from "../../stage/SharedStage";
  *
  * The model is built only when the card first comes near the window, so a
  * page of cards builds the cards it shows. A model that fails to build
- * leaves a short note in the view, kept out of the link's name.
+ * leaves its reasons in the view, kept out of the link's name. One built with
+ * findings is drawn, and the facts under it count them.
  *
  * @param props The subject.
  * @returns The card.
@@ -39,12 +40,15 @@ export function ObjectCard(props: {
     string | null,
     Dispatch<SetStateAction<string | null>>,
   ] = useState<string | null>("Loading model…");
+  const [findings, setFindings]: [number, Dispatch<SetStateAction<number>>] =
+    useState<number>(0);
 
   useEffect((): (() => void) => {
     const preference: MediaQueryList = window.matchMedia(REDUCED_MOTION);
     let alive: boolean = true;
     let release: (() => void) | null = null;
     setNote("Loading model…");
+    setFindings(0);
 
     // The model waits until the card comes near the window.
     let cancel: () => void = (): void => undefined;
@@ -58,11 +62,12 @@ export function ObjectCard(props: {
           loadGalleryCard(subject.id, subject.variants[0]?.id ?? ""),
       )
       .then((result): void => {
-        if (!result.success) {
-          if (alive) setNote(result.errors[0]?.reason ?? "The model did not build.");
+        const errors = result.success ? [] : result.errors;
+        const card = result.value;
+        if (card === null) {
+          if (alive) setNote(errors.map(({ reason }): string => reason).join("; "));
           return;
         }
-        const card = result.value;
         if (!alive || canvas.current === null) {
           card.dispose();
           return;
@@ -85,6 +90,7 @@ export function ObjectCard(props: {
         });
         card.turn(heading);
         setNote(null);
+        setFindings(errors.length);
         release = (): void => {
           unregister();
           card.dispose();
@@ -139,6 +145,9 @@ export function ObjectCard(props: {
               .slice(0, 4)
               .map((v: { label: string }): string => v.label)
               .join(", ")}${subject.variants.length > 4 ? ", …" : ""}`}
+        {findings === 0
+          ? null
+          : `. Built with ${findings} ${findings === 1 ? "finding" : "findings"}`}
       </span>
     </li>
   );

@@ -38,9 +38,6 @@ export namespace IGalleryView {
 
     /** The band source, the axis and model a figure belongs to, or the derivation label. */
     source: string;
-
-    /** Whether the band could not be read at its primary source. */
-    provisional: boolean;
   }
 
   /** One affordance. */
@@ -48,8 +45,8 @@ export namespace IGalleryView {
     /** The id an action attaches to. */
     id: string;
 
-    /** What the contact is for, such as `seat` or `hinge`. */
-    kind: string;
+    /** What the contact is for, such as `seat` or `hinge`; null when the site states none. */
+    kind: string | null;
 
     /**
      * The colour its mark is drawn in, as `#rrggbb`.

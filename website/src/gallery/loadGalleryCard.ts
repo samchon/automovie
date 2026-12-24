@@ -7,12 +7,12 @@ import type { IGalleryCard } from "./structures/IGalleryCard";
  *
  * @param subject The producer's export name.
  * @param variant Its first kind, or the empty text when it has none.
- * @returns The card.
+ * @returns The card, also of a model built with findings, and those findings.
  */
 export async function loadGalleryCard(
   subject: string,
   variant: string,
-): Promise<IAutoMovieResult<IGalleryCard, IAutoMovieError, null>> {
+): Promise<IAutoMovieResult<IGalleryCard, IAutoMovieError, IGalleryCard | null>> {
   const { GalleryCard }: typeof import("./package/GalleryCard") =
     await import("./package/GalleryCard");
   return GalleryCard.build(subject, variant);

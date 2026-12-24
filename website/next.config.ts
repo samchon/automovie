@@ -85,9 +85,8 @@ const config: NextConfig = {
 
     // The packages' sources go through the TypeScript compiler before Next's
     // own. Next's compiler leaves a name declared in one block of a
-    // namespace unresolved in a later block of the same namespace
-    // (`HumanArmClearance.overshoot` failed in the browser as
-    // "overshoot is not defined"); TypeScript qualifies it.
+    // namespace unresolved in a later block of the same namespace, so the
+    // browser reports it as not defined; TypeScript qualifies it.
     webpack.module.rules.unshift({
       test: /\.tsx?$/,
       include: path.resolve(process.cwd(), "..", "packages"),

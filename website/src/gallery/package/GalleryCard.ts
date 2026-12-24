@@ -24,9 +24,9 @@ export namespace GalleryCard {
    *
    * @param subject The producer's export name.
    * @param variant Its first kind, or the empty text when it has none.
-   * @returns The card.
+   * @returns The card, also of a model built with findings, and those findings.
    */
-  export function build(subject: string, variant: string): IAutoMovieResult<IGalleryCard, IAutoMovieError, null> {
+  export function build(subject: string, variant: string): IAutoMovieResult<IGalleryCard, IAutoMovieError, IGalleryCard | null> {
     const prepared = GalleryArchetype.build({
       subject,
       variant,
@@ -34,8 +34,8 @@ export namespace GalleryCard {
       state: {},
       affordances: false,
     });
-    if (!prepared.success) return { ...prepared, value: null };
-    const built = prepared.value;
+    const built: GalleryArchetype.IBuilt | null = prepared.value;
+    if (built === null) return { ...prepared, value: null };
     const model: IAutoMovieRenderModelObject =
       AutoMovieRenderSceneLayout.buildModel(built.archetype);
     const scene: THREE.Scene = new THREE.Scene();

@@ -70,6 +70,12 @@
   padding: var(--am-space-3);
 }
 
+/* Findings about a model that is shown leave the lower part of it in view. */
+.am-viewport-findings {
+  bottom: auto;
+  max-height: 40%;
+}
+
 .am-viewport-error strong {
   display: block;
   margin-bottom: var(--am-space-2);

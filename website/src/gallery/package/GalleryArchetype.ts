@@ -105,7 +105,6 @@ export namespace GalleryArchetype {
                   maximum: band.maximum,
                   unit: band.unit,
                   source: band.source,
-                  provisional: false,
                 },
               ];
             const axis: string | undefined = provenance.figures[name];
@@ -120,7 +119,6 @@ export namespace GalleryArchetype {
                   axis === undefined
                     ? "Derived by the archetype"
                     : `${axis} ${provenance.models[axis]}`,
-                provisional: false,
               },
             ];
           },
@@ -129,7 +127,7 @@ export namespace GalleryArchetype {
         affordances: rest.affordances.map(
           ({ id, kind }): IGalleryView.IAffordance => ({
             id,
-            kind,
+            kind: kind ?? null,
             color: `#${AutoMovieGeometryAffordanceMarks.color(kind).toString(16).padStart(6, "0")}`,
           }),
         ),
@@ -144,8 +142,10 @@ export namespace GalleryArchetype {
 
   /**
    * The joints of a model that move, each with every axis the compiled joint
-   * table states. A follower lists none, and an axis without travel stays out
-   * with a joint that has no other.
+   * table states. A turn without a range is free, so it is offered half a turn
+   * either way. A slide without one states no travel and is offered none. A
+   * follower lists none, and an axis without travel stays out with a joint that
+   * has no other.
    */
   function jointsOf(model: GalleryCatalogue.Model): IGalleryView.IJoint[] {
     const leaders: ReadonlyMap<string, string> = new Map(
@@ -158,13 +158,17 @@ export namespace GalleryArchetype {
         const follows: string | null = leaders.get(id) ?? null;
         if (follows !== null) return [{ id, kind, follows, axes: [] }];
         const free: IGalleryView.IAxis[] = axes.map(
-          ({ channel, range, unit }: IAutoMovieModelProducts.IAxis, k: number): IGalleryView.IAxis => ({
-            key: k === 0 ? id : `${id}:${channel}`,
-            name: axes.length === 1 ? null : channel,
-            minimum: range?.[0] ?? -180,
-            maximum: range?.[1] ?? 180,
-            unit: unit === "deg" ? "degrees" : "m",
-          }),
+          ({ channel, range, unit }: IAutoMovieModelProducts.IAxis, k: number): IGalleryView.IAxis => {
+            const [minimum, maximum]: readonly [number, number] =
+              range ?? (unit === "deg" ? [-180, 180] : [0, 0]);
+            return {
+              key: k === 0 ? id : `${id}:${channel}`,
+              name: axes.length === 1 ? null : channel,
+              minimum,
+              maximum,
+              unit: unit === "deg" ? "degrees" : "m",
+            };
+          },
         );
         return free.some(({ minimum, maximum }): boolean => maximum > minimum)
           ? [{ id, kind, follows, axes: free }]

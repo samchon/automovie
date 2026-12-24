@@ -16,6 +16,15 @@ import type { IGalleryRequest } from "../../gallery/structures/IGalleryRequest";
 import type { IGalleryView } from "../../gallery/structures/IGalleryView";
 import { NamedView } from "../../stage/NamedView";
 
+/** What the packages say of a request. */
+interface IFindings {
+  /** Whether a model is shown all the same. */
+  readonly isShown: boolean;
+
+  /** One line for each finding. */
+  readonly text: string;
+}
+
 /** A cell's side in the largest unit that keeps it a whole number. */
 function side(metres: number): string {
   return metres >= 1
@@ -31,7 +40,8 @@ function side(metres: number): string {
  * The view is turned by dragging, by the arrow keys while it has focus, and
  * by the buttons under it, so every way of turning has a keyboard path.
  * While a subject is built the view says so over the previous picture; when
- * the packages refuse a request the view shows their message instead.
+ * the packages refuse a request the view shows their message instead, and a
+ * model built with findings is shown with them.
  *
  * @param props The adapter, what to show, and the listener for what was built.
  * @returns The view.
@@ -58,9 +68,9 @@ export function GalleryViewport(props: {
   const [busy, setBusy]: [boolean, Dispatch<SetStateAction<boolean>>] =
     useState<boolean>(true);
   const [error, setError]: [
-    string | null,
-    Dispatch<SetStateAction<string | null>>,
-  ] = useState<string | null>(null);
+    IFindings | null,
+    Dispatch<SetStateAction<IFindings | null>>,
+  ] = useState<IFindings | null>(null);
   const [name, setName]: [string, Dispatch<SetStateAction<string>>] =
     useState<string>("");
   const [grid, setGrid]: [
@@ -75,7 +85,10 @@ export function GalleryViewport(props: {
     try {
       stage.current = adapter.mount(canvas.current, labels.current);
     } catch (thrown) {
-      setError(thrown instanceof Error ? thrown.message : String(thrown));
+      setError({
+        isShown: false,
+        text: thrown instanceof Error ? thrown.message : String(thrown),
+      });
       setBusy(false);
       return undefined;
     }
@@ -106,13 +119,19 @@ export function GalleryViewport(props: {
         }
         setError(result.success
           ? null
-          : result.errors.map(({ path, reason, fix }) => `${path}: ${reason}. ${fix}`).join("\n"));
+          : {
+              isShown: view !== null,
+              text: result.errors.map(({ path, reason, fix }) => `${path}: ${reason}. ${fix}`).join("\n"),
+            });
         setBusy(false);
         onView(view);
       })
       .catch((thrown: unknown): void => {
         if (!alive) return;
-        setError(thrown instanceof Error ? thrown.message : String(thrown));
+        setError({
+          isShown: false,
+          text: thrown instanceof Error ? thrown.message : String(thrown),
+        });
         setBusy(false);
         onView(null);
       });
@@ -160,9 +179,9 @@ export function GalleryViewport(props: {
           </p>
         ) : null}
         {error === null ? null : (
-          <div className="am-viewport-error" role="alert">
-            <strong>Not built</strong>
-            <pre className="am-message">{error}</pre>
+          <div className={`am-viewport-error${error.isShown ? " am-viewport-findings" : ""}`} role="alert">
+            <strong>{error.isShown ? "Built with findings" : "Not built"}</strong>
+            <pre className="am-message">{error.text}</pre>
           </div>
         )}
       </div>
