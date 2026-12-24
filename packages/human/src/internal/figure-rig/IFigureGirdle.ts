@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieRigCouplingSum,
   IAutoMovieRigCouplingSwing,
   IAutoMovieRigJoint,
   IAutoMovieRigLink,
@@ -12,9 +13,12 @@ export interface IFigureGirdle {
   /** The part itself. Its solids and its mass are those of the chest. */
   readonly link: IAutoMovieRigLink;
 
-  /** The joint at the breastbone. */
+  /** The joint at the breastbone. Its first axis is the one that follows. */
   readonly joint: IAutoMovieRigJoint;
 
   /** What it follows. */
   readonly coupling: IAutoMovieRigCouplingSwing;
+
+  /** What the raise that follows and the free one keep together. */
+  readonly whole: IAutoMovieRigCouplingSum;
 }

@@ -4,12 +4,20 @@ import type {
   IAutoMovieRigLink,
 } from "@automovie/interface";
 
-/** The limits that several joints of the shared table of ranges keep together. */
+import { AutoMovieHumanDefaultHumanoidRom } from "../../rom/AutoMovieHumanDefaultHumanoidRom";
+import { figureTurn } from "./figureTurn";
+
+/** The limits that several joints of the shared tables keep together, and the turns that come with a bend. */
 export function figureCouplings(
   links: readonly IAutoMovieRigLink[],
 ): readonly IAutoMovieRigCoupling[] {
   const ids: ReadonlySet<string> = new Set(links.map(({ id }) => id));
-  return AutoMovieGeometryHumanoidRomOperations.DEFAULT_HUMANOID_SUM_LIMITS.map((
+  const turns: readonly IAutoMovieRigCoupling[] = AutoMovieGeometryHumanoidRomOperations.DEFAULT_HUMANOID_TURNS.flatMap(({ bone, axis }) => {
+    const limits = AutoMovieHumanDefaultHumanoidRom[bone];
+    const turn = limits && ids.has(bone) ? figureTurn(bone, axis, limits) : null;
+    return turn ? [turn.coupling] : [];
+  });
+  const sums: readonly IAutoMovieRigCoupling[] = AutoMovieGeometryHumanoidRomOperations.DEFAULT_HUMANOID_SUM_LIMITS.map((
     { of, by, bounds },
     index,
   ): IAutoMovieRigCoupling => {
@@ -24,4 +32,5 @@ export function figureCouplings(
       range: { least: bound.min, most: bound.max },
     };
   });
+  return [...sums, ...turns];
 }

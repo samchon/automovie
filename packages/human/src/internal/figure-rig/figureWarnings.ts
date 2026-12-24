@@ -43,9 +43,9 @@ export function figureWarnings(
       "One coefficient stands for all skin. It was measured on sliding palms against five materials, and the sole is assumed to hold alike.",
     ),
     joints?.some(({ id }) => id === "leftShoulder") ? warning(
-      "leftShoulder, rightShoulder", "shoulder blades and collar bones that also go forward and up on their own",
-      "The girdle rises with a raised arm and does no more, so a reach ahead and a shrug move no shoulder. " +
-      "For an arm raised ahead it stands some two degrees off the drawn skin.",
+      "leftShoulder, rightShoulder", "how far shoulder blades and collar bones go up, down, ahead and back on their own",
+      "The girdle may rise by 45 degrees, fall by 10 and go 15 ahead or back. Nobody measured these numbers for the rig, and the way ahead and back is probably too small. " +
+      "Nothing takes it ahead with a reach, so whoever reaches far states it. For an arm raised ahead it stands some two degrees off the drawn skin.",
     ) : warning(
       "leftShoulder, rightShoulder", "shoulder blades and collar bones that follow a raised arm",
       "The rig has no part between chest and upper arm. The whole raise happens at one ball that stays in its place, so the trunk makes up for the way that a shoulder moves in a reach.",
@@ -57,10 +57,6 @@ export function figureWarnings(
     warning(
       "leftUpperLeg.flexion, rightUpperLeg.flexion", "how far this person raises a straight leg",
       "The range is that of a hip whose knee is bent. The muscles behind the thigh stop most people earlier when the knee is straight, and training moves that limit, so no number is assumed.",
-    ),
-    warning(
-      "leftLowerLeg, rightLowerLeg", "the turn of a shin that comes with the bend of its knee",
-      "The rig bends a knee about one fixed axis. A real shin also turns about its length by some 15 degrees over the first 90 degrees of the bend.",
     ),
     joints?.some(({ id }) => id === "jaw") ? warning(
       "jawLeft, jawRight, jawForward", "a jaw that also slides to a side and ahead",

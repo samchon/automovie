@@ -116,6 +116,44 @@ describe("The rig of a person", (): void => {
     }
   });
 
+  test("a shin turns inward as its knee bends, and is free only as far as the whole turn allows", (): void => {
+    for (const side of ["left", "right"]) {
+      const bone = `${side}LowerLeg`;
+      const { motion } = rig.joints!.find(({ id }) => id === bone)!;
+      const tie = rig.couplings!.find((one) => one.type === "table" && one.follower.of === bone);
+      assert.ok(motion.type === "axes" && tie?.type === "table");
+      assert.deepEqual([tie.leader, tie.follower], [{ of: bone, axis: "flexion" }, { of: bone, axis: "twistFollows" }]);
+      const [led, free] = ["twistFollows", "twist"].map((name) => motion.axes.find(({ id }) => id === name)!);
+      assert.deepEqual(led!.direction, free!.direction);
+      const turn = (bend: number): number => between(tie.rows.map(({ leader, follower }) => [leader, follower]), bend);
+      const { rows, coordinate } = free!.rangeBy!;
+      assert.deepEqual(coordinate, tie.leader);
+      const whole = (bend: number): readonly number[] => (["least", "most"] as const).map((end) => turn(bend) + between(rows.map((row) => [row.at, row[end]]), bend));
+      // The published joint of the knee turns by 13.18 at 60 and is measured up to 120.
+      assert.equal(turn(60), -13.18);
+      assert.equal(turn(150), turn(120));
+      for (const [bend, least, most] of [[0, 0, 0], [45, -20, 10], [90, -40, 20], [150, -40, 20]] as const) {
+        const [low, high] = whole(bend);
+        assert.ok(nclose(low!, least, 1e-9) && nclose(high!, most, 1e-9), `${bone} ${bend}`);
+      }
+    }
+  });
+
+  test("a shrug raises the shoulder without its arm, and a way ahead takes it ahead, on both sides alike", (): void => {
+    for (const side of ["left", "right"]) {
+      const at = (values: Readonly<Record<string, number>>): IAutoMovieVector3 =>
+        V.subtract(framesOf(rig, { [`${side}Shoulder`]: values }).get(`${side}UpperArm`)!.position, rest.get(`${side}UpperArm`)!.position);
+      assert.ok(at({ abduction: 20 }).y > 0.02 && at({ abduction: -10 }).y < 0);
+      assert.ok(at({ flexion: 15 }).z > 0.02 && at({ flexion: -15 }).z < -0.02);
+      const { motion } = rig.joints!.find(({ id }) => id === `${side}Shoulder`)!;
+      const sum = rig.couplings!.find((one) => one.id === `${side}Shoulder.raise`);
+      assert.ok(motion.type === "axes" && sum?.type === "sum");
+      // Neither turn alone leaves the whole by more than the other one can give back.
+      const [led, free] = ["abductionFollows", "abduction"].map((name) => motion.axes.find(({ id }) => id === name)!.range!);
+      assert.ok(nclose(free!.least + led!.most, sum.range.least, 1e-9) && nclose(free!.most + led!.least, sum.range.most, 1e-9));
+    }
+  });
+
   test("the border of an upper arm beside its girdle is the one to which the skin holds it", (): void => {
     for (const side of ["left", "right"] as const) {
       const bone = `${side}UpperArm` as const;
@@ -124,7 +162,7 @@ describe("The rig of a person", (): void => {
       const coupling = rig.couplings!.find((one) => one.type === "swing" && one.ball === bone);
       assert.ok(motion.type === "ball" && motion.border && girdle.type === "axes" && coupling?.type === "swing");
       const { axis, border: { pole, from, rows } } = motion;
-      const skin = AutoMovieGeometrySwingTwistRange.humanoid(bone, AutoMovieHumanDefaultHumanoidRom[bone]!)!;
+      const skin = AutoMovieGeometrySwingTwistRange.stated(AutoMovieHumanDefaultHumanoidRom[bone]!)!;
       const read = AutoMovieGeometrySwingTwistRange.prepareRead(skin);
       const radius = AutoMovieGeometrySwingTwistRange.prepareRadius(skin);
       const follows = coupling.rows.map(({ angle, follower }) => [angle, follower] as const);
@@ -364,9 +402,10 @@ describe("The rig of a person", (): void => {
     const chin: IAutoMovieVector3 = { x: 0, y: -0.06, z: 0.08 };
     const opened: IAutoMovieVector3 = Q.rotateVector(rotation, chin);
     assert.ok(opened.y < chin.y && opened.z < chin.z);
-    const tie = rig.couplings!.find((coupling) => coupling.type === "table");
-    assert.deepEqual([tie?.leader, tie?.follower], [{ of: "jawOpen" }, { of: "jaw", axis: "flexion" }]);
-    assert.deepEqual(tie?.rows, [{ leader: 0, follower: 0 }, { leader: 1, follower: range.most }]);
+    const tie = rig.couplings!.find((coupling) => coupling.type === "table" && coupling.follower.of === "jaw");
+    assert.ok(tie?.type === "table");
+    assert.deepEqual([tie.leader, tie.follower], [{ of: "jawOpen" }, { of: "jaw", axis: "flexion" }]);
+    assert.deepEqual(tie.rows, [{ leader: 0, follower: 0 }, { leader: 1, follower: range.most }]);
   });
 
   test("a keypoint picture draws every point that it has and no other", (): void => {
@@ -416,7 +455,7 @@ describe("The rig of a person", (): void => {
     const assumed: readonly string[] = [
       "coco18", "coco-wholebody", "skin",
       "leftShoulder, rightShoulder", "leftLowerArm, rightLowerArm",
-      "leftUpperLeg.flexion, rightUpperLeg.flexion", "leftLowerLeg, rightLowerLeg",
+      "leftUpperLeg.flexion, rightUpperLeg.flexion",
       "jawLeft, jawRight, jawForward", "mouth, chin, leftJaw, rightJaw", rounded!, rig.shares!.map(({ id }) => id).join(", "),
     ];
     const legs: string = ["left", "right"].flatMap((side) =>

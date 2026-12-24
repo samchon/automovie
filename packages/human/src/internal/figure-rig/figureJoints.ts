@@ -24,10 +24,12 @@ import { AutoMovieHumanDefaultHumanoidRom } from "../../rom/AutoMovieHumanDefaul
 import { readHumanJointStrength } from "../joint/read-human-joint-strength/readHumanJointStrength";
 import { readHumanLegStrength } from "../joint/read-human-joint-strength/readHumanLegStrength";
 import type { IFigureGirdle } from "./IFigureGirdle";
+import type { IFigureTurn } from "./IFigureTurn";
 import type { IHumanFigure } from "./IHumanFigure";
 import { armBall } from "./armBall";
 import { clinicalDirection } from "./clinicalDirection";
 import { coneRows } from "./coneRows";
+import { figureTurn } from "./figureTurn";
 import { shoulderBorder } from "./shoulderBorder";
 
 /**
@@ -36,7 +38,8 @@ import { shoulderBorder } from "./shoulderBorder";
  * A coordinate has the value that the clinic reads and rests at 0, so the figure stands
  * upright with hanging arms. An axis turns the way its clinical value rises. The order of
  * the axes is that of the shared skeleton, and an axis without a range is left out. A
- * digit turns about its own axes, which follow the way its bones point.
+ * digit turns about its own axes, which follow the way its bones point. A turn that comes with a
+ * bend stands before the free one about the same axis, and its id ends in `Follows`.
  *
  * The shoulder alone is a ball. Its middle axis passes 90 degrees when an arm is raised
  * forward, and there three turns in a row lose a direction. It hangs on its girdle, whose
@@ -105,17 +108,31 @@ export function figureJoints(
       if (range === null) return [];
       const flexed: IAutoMovieFlexedCeiling | null | undefined =
         name === "abduction" ? limits.abductionFlexed : name === "twist" ? limits.twistFlexed : null;
-      const rows: readonly IAutoMovieRigRangeBy.IRow[] | null = name === "abduction" ? coneRows(limits) : flexed ? [
-        { at: 0, least: range.min, most: range.max },
-        { at: flexed.flexion, least: range.min, most: flexed.max },
-      ] : null;
+      const turn: IFigureTurn | null = figureTurn(bone, name, limits);
+      const direction: IAutoMovieVector3 = clinicalDirection(bone, name, basis);
+      const rows: readonly IAutoMovieRigRangeBy.IRow[] | null = turn
+        ? turn.rows
+        : name === "abduction"
+          ? coneRows(limits)
+          : flexed
+            ? [
+                { at: 0, least: range.min, most: range.max },
+                { at: flexed.flexion, least: flexed.min ?? range.min, most: flexed.max },
+              ]
+            : null;
       const freedom: IAutoMovieRigFreedom = {
-        range: { least: range.min, most: Math.max(range.max, flexed?.max ?? range.max) },
+        range: {
+          least: Math.min(range.min, ...(rows ?? []).map(({ least }) => least)),
+          most: Math.max(range.max, ...(rows ?? []).map(({ most }) => most)),
+        },
         rest: 0,
-        ...(rows ? { rangeBy: { coordinate: { of: bone, axis: "flexion" }, rows } } : {}),
+        ...(rows ? { rangeBy: { coordinate: turn?.coupling.leader ?? { of: bone, axis: "flexion" }, rows } } : {}),
         ...strength(bone, name, 1),
       };
-      return [{ id: name, motion: "turn", direction: clinicalDirection(bone, name, basis), ...freedom }];
+      return [
+        ...(turn ? [{ id: turn.id, motion: "turn", direction, range: turn.range, rest: 0 } as const] : []),
+        { id: name, motion: "turn", direction, ...freedom },
+      ];
     });
   }
 

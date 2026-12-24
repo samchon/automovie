@@ -23,19 +23,20 @@ export function coneRows(
   if (!flexion || !abduction) return null;
   const { min, max } = abduction;
   const greatest: number = Math.max(max, abductionFlexed?.max ?? max);
+  const lowest: number = Math.min(min, abductionFlexed?.min ?? min);
   const bends: readonly number[] = [
     flexion.min,
     flexion.max,
     ...(abductionFlexed ? [0, abductionFlexed.flexion] : []),
   ];
   const bound: boolean = swingDeg !== undefined && swingDeg !== null
-    && bends.some((bend) => Math.max(greatest, -min) > beside(bend));
+    && bends.some((bend) => Math.max(greatest, -lowest) > beside(bend));
   if (!abductionFlexed && !bound) return null;
 
   // The laws bend sharply where one of them takes over from another, so each piece is sampled alone.
   const corners: readonly number[] = !bound
     ? []
-    : [greatest, max, -min].flatMap((angle) => [beside(angle), -beside(angle)]);
+    : [greatest, max, -min, -lowest].flatMap((angle) => [beside(angle), -beside(angle)]);
   const ends: readonly number[] = [...new Set([...bends, ...corners])]
     .filter((bend) => bend >= flexion.min && bend <= flexion.max).sort((a, b) => a - b);
   const places: ReadonlySet<number> = new Set(
@@ -61,12 +62,15 @@ export function coneRows(
     return whole >= half ? 0 : 2 * M.degrees(M.acos(whole / half));
   }
   function least(bend: number): number {
-    return 0 - Math.min(-min, beside(bend));
+    return 0 - Math.min(-min + opened(bend) * (min - lowest), beside(bend));
   }
   function most(bend: number): number {
-    const share: number = abductionFlexed
+    return Math.min(max + opened(bend) * (greatest - max), beside(bend));
+  }
+  /** The share of the way to its open range that a bend gives. */
+  function opened(bend: number): number {
+    return abductionFlexed
       ? Math.min(1, Math.max(0, bend / abductionFlexed.flexion))
       : 0;
-    return Math.min(max + share * (greatest - max), beside(bend));
   }
 }
