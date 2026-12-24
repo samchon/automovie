@@ -4,8 +4,6 @@ Return the achieved state with its residuals and witnesses. Apply only a [declar
 
 ## Solve the constraints
 
-Solve under [Solve and search](../../../../../.agents/skills/optimization/solving.md).
-
 - Derive each setting that has a unit, other than a tolerance, from the masses, lengths and time step of the problem.
 - Bound a step by the distance at which contact is detected, or it can jump past the contact.
 - Start each solve from the unprojected input, because projecting a corrected point gives the closest point to the correction.
@@ -15,11 +13,11 @@ Solve under [Solve and search](../../../../../.agents/skills/optimization/solvin
 
 ## Integrate
 
-Convert every physical limit to the substep's units. In a position-based solve, the force is the multiplier divided by the squared substep, and a torque cap becomes an impulse cap when multiplied by the substep (Müller, Macklin, Chentanez, Jeschke and Kim 2020, §3.3).
-
-Start each substep from the last accepted state, and fix its mass blocks before projecting. Advance coupled bodies, cloth, fluids and their contacts in one deterministic step schedule, and a moving collider together with what it touches. Report an unresolved swept contact or inverted element instead of clipping or damping it.
-
-When an attachment passes to a new support, match the incoming anchor to the outgoing position and velocity.
+- Start a loose part at the shape in which it rests on its first holders and supports, or it jerks in the first frames.
+- Convert every physical limit to the substep's units. In a position-based solve, the force is the multiplier divided by the squared substep, and a torque cap becomes an impulse cap when multiplied by the substep (Müller, Macklin, Chentanez, Jeschke and Kim 2020, §3.3).
+- Start each substep from the last accepted state, and fix its mass blocks before projecting.
+- Advance coupled bodies, cloth, fluids and their contacts in one deterministic step schedule, and a moving collider together with what it touches. Report an unresolved swept contact or inverted element instead of clipping or damping it.
+- When an attachment passes to a new support, match the incoming anchor to the outgoing position and velocity.
 
 ## Checkpoints
 
