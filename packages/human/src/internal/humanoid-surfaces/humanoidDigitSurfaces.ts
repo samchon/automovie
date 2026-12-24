@@ -2,12 +2,7 @@ import {
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type {
-  AutoMovieHumanoidBone,
-  AutoMovieHumanoidRegion,
-  IAutoMovieBone,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieBone, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieHumanoidRestFrame } from "../../rom/AutoMovieHumanoidRestFrame";
 import type { IAutoMovieHumanSurfaces } from "../../typings/IAutoMovieHumanSurfaces";
@@ -37,10 +32,10 @@ export function humanoidDigitSurfaces(
   profile: IHumanoidSurfaceProfile,
   bones: readonly Pick<IAutoMovieBone, "bone" | "axes">[] = [],
 ): Partial<
-  Record<AutoMovieHumanoidRegion, IAutoMovieHumanSurfaces.IFrame>
+  Record<string, IAutoMovieHumanSurfaces.IFrame>
 > {
   const out: Partial<
-    Record<AutoMovieHumanoidRegion, IAutoMovieHumanSurfaces.IFrame>
+    Record<string, IAutoMovieHumanSurfaces.IFrame>
   > = {};
   const down: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
   for (const [side, Side] of [
@@ -57,18 +52,18 @@ export function humanoidDigitSurfaces(
 
       // The phalanx's own colliders, or the hand's when the profile gives
       // the phalanx none.
-      const phalanx: AutoMovieHumanoidBone = profile.segments.some(
+      const phalanx: string = profile.segments.some(
         (x: IHumanoidSurfaceSegment): boolean => x.bone === distal,
       )
         ? distal
-        : (`${side}Hand` as AutoMovieHumanoidBone);
+        : `${side}Hand`;
       const name: string = digit.toLowerCase();
       const tip: IHumanoidSurfaceRayTools.ISurfacePoint = rays.surface(
         phalanx,
         joint,
         along,
       );
-      out[`${name}Tip${Side}` as AutoMovieHumanoidRegion] = rays.local(
+      out[`${name}Tip${Side}`] = rays.local(
         distal,
         tip.point,
         tip.normal,
@@ -98,7 +93,7 @@ export function humanoidDigitSurfaces(
         prepareLerp(joint, tip.point)(0.5),
         palmar,
       );
-      out[`${name}Pad${Side}` as AutoMovieHumanoidRegion] = rays.local(
+      out[`${name}Pad${Side}`] = rays.local(
         distal,
         pad.point,
         pad.normal,

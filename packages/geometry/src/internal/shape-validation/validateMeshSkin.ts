@@ -1,5 +1,4 @@
 import {
-  AutoMovieSkinJoint,
   IAutoMovieMeshSkin,
   IAutoMovieSkinRollHelper,
   type IAutoMovieViolationAppendRangeSink,
@@ -104,7 +103,7 @@ export function validateMeshSkin(
 
   const seen: Set<string> = new Set<string>();
   for (let i: number = 0; i < skin.joints.length; ++i) {
-    const joint: AutoMovieSkinJoint = skin.joints[i]!;
+    const joint: string = skin.joints[i]!;
     if (
       !boneNames.has(joint) &&
       !helperNames.has(joint) &&

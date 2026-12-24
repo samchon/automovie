@@ -1,8 +1,4 @@
-import type {
-  AutoMovieSkinHelperBone,
-  AutoMovieSkinJoint,
-  IAutoMovieHumanTonguePose,
-} from "@automovie/interface";
+import type { IAutoMovieHumanTonguePose } from "@automovie/interface";
 
 import type { AutoMovieHumanFaceChannel } from "../../skeleton/rig/AutoMovieHumanFaceChannel";
 
@@ -39,10 +35,10 @@ export interface IHumanTongueLaw {
 export namespace IHumanTongueLaw {
   /** One helper joint at rest. */
   export interface IJoint {
-    readonly helper: AutoMovieSkinHelperBone;
+    readonly helper: string;
 
     /** The helper or bone it rides. */
-    readonly parent: AutoMovieSkinJoint;
+    readonly parent: string;
 
     /** Whether `vertical` counts lengths from the tip or shares of the section. */
     readonly basis: "tip" | "section";
@@ -64,7 +60,7 @@ export namespace IHumanTongueLaw {
     /** The field's sign that the motion answers. */
     readonly direction: 1 | -1;
 
-    readonly helper: AutoMovieSkinHelperBone;
+    readonly helper: string;
 
     /**
      * Flexion, abduction and twist in degrees, and the slide in the parent's

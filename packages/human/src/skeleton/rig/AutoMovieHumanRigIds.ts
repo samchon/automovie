@@ -30,8 +30,8 @@ export namespace AutoMovieHumanRigIds {
   /**
    * Surfaces that touch, bear or hold.
    *
-   * `eyes` is the point between both eyes. The last group are the other regions of
-   * `AutoMovieHumanoidRegion`, with their side in front. `leftUpperArmOuter` is its region
+   * `eyes` is the point between both eyes. The last group are the other regions
+   * of the surface, with their side in front. `leftUpperArmOuter` is its region
    * `upperArmLeft`, because the arm itself has the shorter name, and `leftShoulderTop` is
    * `shoulderLeft`, whose shorter name belongs to a bone.
    */

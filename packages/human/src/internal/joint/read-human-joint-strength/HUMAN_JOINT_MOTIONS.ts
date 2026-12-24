@@ -1,7 +1,4 @@
-import type {
-  AutoMovieClinicalAxis,
-  AutoMovieHumanoidBone,
-} from "@automovie/interface";
+import type { AutoMovieClinicalAxis } from "@automovie/interface";
 
 type Motions = Partial<Record<AutoMovieClinicalAxis, readonly [string, string]>>;
 
@@ -24,7 +21,7 @@ const WRIST: Motions = { flexion: ["wristExtension", "wristFlexion"] };
  * and shoulder, external rotation positive at the hip, dorsiflexion positive
  * at the ankle and extension positive at the wrist.
  */
-export const HUMAN_JOINT_MOTIONS: Partial<Record<AutoMovieHumanoidBone, Motions>> = {
+export const HUMAN_JOINT_MOTIONS: Partial<Record<string, Motions>> = {
   leftUpperLeg: HIP,
   rightUpperLeg: HIP,
   leftLowerLeg: KNEE,

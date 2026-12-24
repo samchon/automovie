@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieImplicitRegion,
   IAutoMovieJointAxes,
   IAutoMovieMeshSkin,
@@ -20,16 +19,16 @@ export interface IHumanContactBakeContext {
   readonly indices: ArrayLike<number> | null;
   readonly skin: IAutoMovieMeshSkin;
   readonly regions: readonly IAutoMovieImplicitRegion[];
-  readonly carriers: readonly AutoMovieHumanoidBone[];
+  readonly carriers: readonly string[];
   readonly vertexRegions: ArrayLike<number>;
   readonly clearance: number;
   readonly skeleton: IAutoMovieSkeleton;
   readonly restBones: readonly IAutoMovieResolvedBone[];
   readonly jointAxes: Partial<
-    Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>
+    Record<string, IAutoMovieJointAxes>
   >;
   readonly restFrames: Partial<
-    Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>
+    Record<string, IAutoMovieRestFrame>
   >;
   readonly jobs: readonly IHumanContactBakeJob[];
 }

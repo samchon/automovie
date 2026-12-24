@@ -1,5 +1,3 @@
-import type { AutoMovieSkinJoint } from "@automovie/interface";
-
 import { packHumanSkinSlotWeights } from "../skin-rig/packHumanSkinSlotWeights";
 import type { IHumanBodyWeightDenseRows } from "./IHumanBodyWeightDenseRows";
 
@@ -15,7 +13,7 @@ export function packHumanBodySkinWeights({ positions, coincident, palette, rows,
   /** Rest xyz triples in body metres, which place a refused vertex. */
   readonly positions: ArrayLike<number>;
   readonly coincident: Int32Array;
-  readonly palette: readonly AutoMovieSkinJoint[];
+  readonly palette: readonly string[];
   readonly rows: IHumanBodyWeightDenseRows;
   readonly slots: 4 | 8;
 }): { boneIndices: number[]; weights: number[] } {

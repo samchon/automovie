@@ -1,5 +1,3 @@
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
-
 /**
  * The fixed parent of every humanoid bone, `null` for the hips.
  *
@@ -10,7 +8,7 @@ import type { AutoMovieHumanoidBone } from "@automovie/interface";
  * at 94e82dd346fa).
  */
 export const AutoMovieHumanoidBoneParents: Readonly<
-  Record<AutoMovieHumanoidBone, AutoMovieHumanoidBone | null>
+  Record<string, string | null>
 > = {
   hips: null,
   spine: "hips",

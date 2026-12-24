@@ -7,7 +7,6 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieGarmentWearer,
   IAutoMovieGeometryError,
   IAutoMoviePhysicalHullFaces,
@@ -38,9 +37,9 @@ export function garmentProfileWearer(
 ): IAutoMovieResult<IAutoMovieGarmentWearer, IAutoMovieGeometryError, null> {
   const positions: number[] = [];
   const indices: number[] = [];
-  const joints: Partial<Record<AutoMovieHumanoidBone, IAutoMovieVector3>> = {};
+  const joints: Partial<Record<string, IAutoMovieVector3>> = {};
   for (const { bone, neutral, shapes } of profile.segments) {
-    joints[bone as AutoMovieHumanoidBone] = { ...neutral.position };
+    joints[bone] = { ...neutral.position };
     for (const shape of shapes) {
       const { faces, vertices } = readHull(shape);
       if (faces.length === 0)

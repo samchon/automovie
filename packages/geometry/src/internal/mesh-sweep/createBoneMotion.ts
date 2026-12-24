@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieCreateBoneMotion,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -29,17 +28,17 @@ import type { IBoneMotion } from "./IBoneMotion";
  */
 export function createBoneMotion(
   props: IAutoMovieCreateBoneMotion.IProps,
-): (bone: AutoMovieHumanoidBone) => IBoneMotion {
-  const rest: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map(
+): (bone: string) => IBoneMotion {
+  const rest: Map<string, IAutoMovieResolvedBone> = new Map(
     props.rest.map(
       (
         b: IAutoMovieResolvedBone,
-      ): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [b.bone, b],
+      ): [string, IAutoMovieResolvedBone] => [b.bone, b],
     ),
   );
   // Every bone posed and at rest moves by one rotation, fixed by the two
   // poses, so preparation computes each once for all later reads.
-  const motions: Map<AutoMovieHumanoidBone, IBoneMotion> =
+  const motions: Map<string, IBoneMotion> =
     new Map();
   for (const p of props.posed) {
     const r: IAutoMovieResolvedBone | undefined = rest.get(p.bone);
@@ -53,7 +52,7 @@ export function createBoneMotion(
         add(p.worldPosition, rotateVector(q, subtract(point, r.worldPosition))),
     });
   }
-  return (bone: AutoMovieHumanoidBone): IBoneMotion => {
+  return (bone: string): IBoneMotion => {
     const motion: IBoneMotion | undefined = motions.get(bone);
     if (motion === undefined)
       throw new Error(`bone ${bone} is missing from the rest or posed bones`);

@@ -1,5 +1,4 @@
 import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
-import type { AutoMovieSkinJoint } from "@automovie/interface";
 
 import type { IHumanTongueSection } from "../head/mouth-construction/IHumanTongueSection";
 import { readHumanTongueSection } from "../head/mouth-construction/readHumanTongueSection";
@@ -37,7 +36,7 @@ export function prepareHumanTongueWeights(
   const links: ILink[] = chain.map(({ helper, station }, i): ILink => {
     const before: number | undefined = chain[i - 1]?.station;
     const after: number | undefined = chain[i + 1]?.station;
-    const margin: AutoMovieSkinJoint | undefined =
+    const margin: string | undefined =
       joints.find(({ lateral, parent }) => lateral !== 0 && parent === helper)?.helper;
     return {
       helper,
@@ -46,7 +45,7 @@ export function prepareHumanTongueWeights(
       to: after === undefined ? 0 : before === undefined ? after : (station + after) / 2,
     };
   });
-  return (point: readonly number[]): Map<AutoMovieSkinJoint, number> => {
+  return (point: readonly number[]): Map<string, number> => {
     const share: number = (1000 * point[0]! - back) / length;
     const { half }: IHumanTongueSection = readHumanTongueSection(
       sections,
@@ -54,15 +53,15 @@ export function prepareHumanTongueWeights(
     );
     const across: number = 1000 * point[2]!;
     const edge: number = half === 0 ? 0 : AutoMovieGeometryUnitStepOperations.smootherstepClamped(Math.abs(across) / half);
-    const weights: Map<AutoMovieSkinJoint, number> = new Map();
-    const add = (joint: AutoMovieSkinJoint, weight: number): void => {
+    const weights: Map<string, number> = new Map();
+    const add = (joint: string, weight: number): void => {
       if (weight > 0) weights.set(joint, weight);
     };
     let held: number = 1;
     let holder: ILink | undefined = undefined;
     const settle = (next: number): void => {
       const own: number = held - next;
-      const margin: AutoMovieSkinJoint | undefined = holder?.margins?.[across < 0
+      const margin: string | undefined = holder?.margins?.[across < 0
         ? 0
         : 1];
       add(
@@ -83,10 +82,10 @@ export function prepareHumanTongueWeights(
 
 /** One joint of the chain, by distances back from the tip as shares of the length. */
 interface ILink {
-  helper: AutoMovieSkinJoint;
+  helper: string;
 
   /** The person's left and right margin that ride on it. */
-  margins: readonly [left: AutoMovieSkinJoint, right: AutoMovieSkinJoint] | undefined;
+  margins: readonly [left: string, right: string] | undefined;
 
   /** Where the skin begins to follow it, coming from the root. */
   from: number;

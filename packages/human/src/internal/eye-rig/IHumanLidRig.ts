@@ -1,5 +1,4 @@
 import type {
-  AutoMovieSkinHelperBone,
   IAutoMovieExpressionJoint,
   IAutoMovieHelperBone,
 } from "@automovie/interface";
@@ -37,10 +36,10 @@ export namespace IHumanLidRig {
     eye: "leftEye" | "rightEye";
 
     /** The upper lid's helper. */
-    upper: AutoMovieSkinHelperBone;
+    upper: string;
 
     /** The lower lid's helper. */
-    lower: AutoMovieSkinHelperBone;
+    lower: string;
 
     /** The globe centre, the eye's rest origin, metres. */
     centre: readonly [number, number, number];

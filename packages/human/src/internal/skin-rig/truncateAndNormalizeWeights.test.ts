@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieSkinJoint } from "@automovie/interface";
 
 import { truncateAndNormalizeWeights } from "./truncateAndNormalizeWeights";
 
 describe("truncateAndNormalizeWeights", (): void => {
-  const tied: [AutoMovieSkinJoint, number][] = [
+  const tied: [string, number][] = [
     ["tongueTip", 0.4],
     ["tongueBlade", 0.3],
     ["tongueBladeDorsum", 0.2],
@@ -63,7 +62,7 @@ describe("truncateAndNormalizeWeights", (): void => {
     );
     assert.equal(lone.joints[3], "leftTongueBladeMargin");
     const even = truncateAndNormalizeWeights(
-      tied.map(([joint]): [AutoMovieSkinJoint, number] => [joint, 0.2]),
+      tied.map(([joint]): [string, number] => [joint, 0.2]),
       "jaw",
     );
     assert.equal(new Set(even.joints).size, 4);
@@ -79,7 +78,7 @@ describe("truncateAndNormalizeWeights", (): void => {
   test("keeps unused padding slots strictly zero under IEEE-754 rounding residue", (): void => {
     // 0.5 + (0.5 - 2^-54) rounds to 1.0 in binary64, so 1 - w0 - w1 = 2^-54 > 0.
     // Slot 2 and slot 3 are inactive padding and must remain exact 0.
-    const twoRows: readonly (readonly [AutoMovieSkinJoint, number])[] = [
+    const twoRows: readonly (readonly [string, number])[] = [
       ["rightIndexProximal", 0.5],
       ["rightIndexIntermediate", 0.5 - 5.551115123125783e-17],
     ];
@@ -91,7 +90,7 @@ describe("truncateAndNormalizeWeights", (): void => {
     assert.ok(Math.abs(truncTwo.weights[0] + truncTwo.weights[1] - 1) <= 1e-15);
 
     // Three equal influences: slot 3 is inactive padding and must stay exact 0.
-    const threeRows: readonly (readonly [AutoMovieSkinJoint, number])[] = [
+    const threeRows: readonly (readonly [string, number])[] = [
       ["rightIndexProximal", 1 / 3],
       ["rightIndexIntermediate", 1 / 3],
       ["rightIndexDistal", 1 / 3],

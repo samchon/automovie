@@ -4,8 +4,6 @@ import {
   AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
-  AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
   IAutoMovieBone,
   IAutoMovieJointAxes,
@@ -264,7 +262,7 @@ export function deriveHumanSkinSkeleton(
     },
   ];
 
-  const restFrames: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>> =
+  const restFrames: Partial<Record<string, IAutoMovieRestFrame>> =
     {};
 
   for (const side of ["left", "right"] as const) {
@@ -283,10 +281,10 @@ export function deriveHumanSkinSkeleton(
     const clavicle: IAutoMovieHumanSegmentFrame = limb.clavicle ??
       axial(place(leftFrames === undefined ? "rightShoulder" : `${side}Shoulder`));
 
-    const shoulderBone = `${side}Shoulder` as AutoMovieHumanoidBone;
-    const upperArmBone = `${side}UpperArm` as AutoMovieHumanoidBone;
-    const lowerArmBone = `${side}LowerArm` as AutoMovieHumanoidBone;
-    const handBone = `${side}Hand` as AutoMovieHumanoidBone;
+    const shoulderBone = `${side}Shoulder`;
+    const upperArmBone = `${side}UpperArm`;
+    const lowerArmBone = `${side}LowerArm`;
+    const handBone = `${side}Hand`;
 
     if (armRestAbductionDeg > 5) {
       restFrames[upperArmBone] = {
@@ -331,11 +329,11 @@ export function deriveHumanSkinSkeleton(
     );
 
     for (const finger of FINGERS) {
-      let parentBone: AutoMovieHumanoidBone = handBone;
+      let parentBone: string = handBone;
       for (let s: number = 0; s < finger.segments.length; ++s) {
         const seg = finger.segments[s]!;
         const bone =
-          `${side}${finger.prefix}${seg.boneSuffix}` as AutoMovieHumanoidBone;
+          `${side}${finger.prefix}${seg.boneSuffix}`;
         const digitFrame: IAutoMovieHumanSegmentFrame = limb.read(
           `${finger.sourcePrefix}.${seg.frameSuffix}`,
         );
@@ -353,10 +351,10 @@ export function deriveHumanSkinSkeleton(
       }
     }
 
-    const upperLegBone = `${side}UpperLeg` as AutoMovieHumanoidBone;
-    const lowerLegBone = `${side}LowerLeg` as AutoMovieHumanoidBone;
-    const footBone = `${side}Foot` as AutoMovieHumanoidBone;
-    const toesBone = `${side}Toes` as AutoMovieHumanoidBone;
+    const upperLegBone = `${side}UpperLeg`;
+    const lowerLegBone = `${side}LowerLeg`;
+    const footBone = `${side}Foot`;
+    const toesBone = `${side}Toes`;
     const shin = oriented(tibia);
 
     worldBones.push(
@@ -397,8 +395,8 @@ export function deriveHumanSkinSkeleton(
     );
   }
 
-  const byName: Map<AutoMovieHumanoidBone, IWorldBoneFrame> = new Map(
-    worldBones.map((w): [AutoMovieHumanoidBone, IWorldBoneFrame] => [w.bone, w]),
+  const byName: Map<string, IWorldBoneFrame> = new Map(
+    worldBones.map((w): [string, IWorldBoneFrame] => [w.bone, w]),
   );
   // Clinical rotations are local to each segment's anatomical frame.
   // A registered rig supplies the origins and ancestry, including any
@@ -428,13 +426,13 @@ export function deriveHumanSkinSkeleton(
     },
   );
 
-  const jointAxes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
+  const jointAxes: Partial<Record<string, IAutoMovieJointAxes>> =
     {};
   for (const entry of retained) jointAxes[entry.bone] = entry.axes;
 
   // Keep only the registered origins the weight transfer and the eyes read.
   const jointPositions = registered?.jointPositions ??
-    new Map<AutoMovieSkinJoint, AutoMovieVector3Tuple>(retained.map((entry) =>
+    new Map<string, AutoMovieVector3Tuple>(retained.map((entry) =>
       [entry.bone, [...entry.frame.origin]]));
 
   const stated: IAutoMovieSkeleton =
@@ -528,7 +526,7 @@ const FINGERS: readonly {
 ];
 
 /** A bone's limits in the table that motion reads. */
-function limitsOf(bone: AutoMovieHumanoidBone): IAutoMovieJointConstraint {
+function limitsOf(bone: string): IAutoMovieJointConstraint {
   const found: IAutoMovieJointConstraint | undefined =
     DEFAULT_HUMANOID_ROM[bone];
   if (found === undefined) throw new Error(`The humanoid bounds no ${bone}.`);
@@ -536,8 +534,8 @@ function limitsOf(bone: AutoMovieHumanoidBone): IAutoMovieJointConstraint {
 }
 
 interface IWorldBoneFrame {
-  bone: AutoMovieHumanoidBone;
-  parent: AutoMovieHumanoidBone | null;
+  bone: string;
+  parent: string | null;
   frame: IAutoMovieHumanSegmentFrame; // origin in metres
   axes: IAutoMovieJointAxes;
   constraint: IAutoMovieJointConstraint;
@@ -764,7 +762,7 @@ export namespace deriveHumanSkinSkeleton {
     const measured = leftFrames !== undefined &&
       frames.has("spine") &&
       frames.has("chest");
-    const joints: Map<AutoMovieHumanoidBone, AutoMovieVector3Tuple> = new Map([
+    const joints: Map<string, AutoMovieVector3Tuple> = new Map([
       ["hips", pelvis.origin],
       ["head", headFrame.origin],
     ]);
@@ -773,12 +771,12 @@ export namespace deriveHumanSkinSkeleton {
       const mirrored: boolean = side === "left" && leftFrames === undefined;
       for (const [bone, frame] of limb.joints)
         joints.set(
-          `${side}${bone}` as AutoMovieHumanoidBone,
+          `${side}${bone}`,
           mirrored ? humanSegmentFrameMirror(frame).origin : frame.origin,
         );
     }
     const spineFrames: Partial<
-      Record<AutoMovieHumanoidBone, IAutoMovieHumanSegmentFrame>
+      Record<string, IAutoMovieHumanSegmentFrame>
     > = measured
       ? {
           spine: requireFrame(frames, "spine"),

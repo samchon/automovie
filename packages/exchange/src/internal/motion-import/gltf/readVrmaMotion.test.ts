@@ -1,7 +1,4 @@
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionImport,
-} from "@automovie/interface";
+import type { IAutoMovieMotionImport } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -16,7 +13,7 @@ type Bones = Record<string, { node: number }>;
 function declare(change: (extension: Extension, bones: Bones) => void = (): void => {}): Uint8Array {
   const fixture: IMotionFixture = createMotionFixture();
   const bones: Bones = Object.fromEntries(
-    [...fixture.bones].map(([bone, node]: [AutoMovieHumanoidBone, number]) => [bone, { node }]),
+    [...fixture.bones].map(([bone, node]: [string, number]) => [bone, { node }]),
   );
   for (const node of fixture.nodes) node.name = "n";
   const extra: number = fixture.nodes.length;

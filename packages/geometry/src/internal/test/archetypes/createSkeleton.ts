@@ -1,5 +1,4 @@
 import {
-  AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieSkeleton,
   IAutoMovieTransform,
@@ -37,8 +36,8 @@ function restAt(x: number, y: number, z: number): IAutoMovieTransform {
 }
 
 function bone(
-  name: AutoMovieHumanoidBone,
-  parent: AutoMovieHumanoidBone | null,
+  name: string,
+  parent: string | null,
   rest: IAutoMovieTransform,
 ): IAutoMovieBone {
   return { bone: name, parent, rest, constraint: null };

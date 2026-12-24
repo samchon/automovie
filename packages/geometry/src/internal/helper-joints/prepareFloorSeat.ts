@@ -1,7 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
-  AutoMovieSkinHelperBone,
-  AutoMovieSkinJoint,
   IAutoMovieBone,
   IAutoMovieHelperBone,
   IAutoMovieHelperPose,
@@ -40,21 +37,21 @@ import { findLastJointPose } from "./findLastJointPose";
  */
 export function prepareFloorSeat(
   skeleton: { readonly bones: readonly IAutoMovieBone[]; readonly helpers: readonly IAutoMovieHelperBone[] },
-  first: AutoMovieSkinHelperBone,
-  jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
-  restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
+  first: string,
+  jointAxes?: Partial<Record<string, IAutoMovieJointAxes>>,
+  restFrames?: Partial<Record<string, IAutoMovieRestFrame>>,
 ): (
   placed: readonly IAutoMovieHelperPose[], pose: Pick<IAutoMoviePose, "joints">,
 ) => ISeat {
-  const find = (joint: AutoMovieSkinJoint): IAutoMovieHelperBone | undefined =>
+  const find = (joint: string): IAutoMovieHelperBone | undefined =>
     skeleton.helpers.find(({ bone }) => bone === joint);
   const mounts: { helper: IAutoMovieHelperBone; compose: IJointComposer }[] = [];
-  let joint: AutoMovieSkinJoint = find(first)!.parent;
+  let joint: string = find(first)!.parent;
   for (let helper = find(joint); helper !== undefined; helper = find(joint)) {
     mounts.unshift({ helper, compose: prepareJointToQuaternion(helper.axes) });
     joint = helper.parent;
   }
-  const base = joint as AutoMovieHumanoidBone;
+  const base = joint;
   const turn: IJointComposer = prepareJointToQuaternion(
     skeleton.bones.find(({ bone }) => bone === base)?.axes ?? jointAxes?.[base],
     restFrames?.[base],

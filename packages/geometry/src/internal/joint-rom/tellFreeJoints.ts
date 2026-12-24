@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
@@ -18,9 +17,9 @@ export function tellFreeJoints(
   path: string,
   collector: IAutoMovieViolationAppendSink,
 ): void {
-  const free: AutoMovieHumanoidBone[] = bones
+  const free: string[] = bones
     .filter(({ parent, constraint }): boolean => parent !== null && constraint === null)
-    .map(({ bone }): AutoMovieHumanoidBone => bone);
+    .map(({ bone }): string => bone);
   if (free.length > 0)
     collector.push(
       "missing",

@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSegment,
   IAutoMovieResolvedBone,
@@ -38,21 +37,21 @@ const PROFILE: IAutoMoviePhysicalProfile = {
 
 // Every distal joint sits at (1, 0, 0) and every joint before it at the origin, so each digit points along +x.
 // A ray leaves the surface 0.02 along its direction.
-function rays(hits: [AutoMovieHumanoidBone, IAutoMovieVector3, IAutoMovieVector3][]) {
+function rays(hits: [string, IAutoMovieVector3, IAutoMovieVector3][]) {
   return {
-    at: (bone: AutoMovieHumanoidBone): IAutoMovieResolvedBone => ({
+    at: (bone: string): IAutoMovieResolvedBone => ({
       bone,
       localRotation: IDENTITY,
       worldPosition: bone.endsWith("Distal") ? { x: 1, y: 0, z: 0 } : ORIGIN,
       worldRotation: IDENTITY,
     }),
-    surface: (bone: AutoMovieHumanoidBone, origin: IAutoMovieVector3, direction: IAutoMovieVector3) => {
+    surface: (bone: string, origin: IAutoMovieVector3, direction: IAutoMovieVector3) => {
       hits.push([bone, origin, direction]);
       const size: number = Math.hypot(direction.x, direction.y, direction.z);
       const normal: IAutoMovieVector3 = { x: direction.x / size, y: direction.y / size, z: direction.z / size };
       return { point: { x: origin.x + 0.02 * normal.x, y: origin.y + 0.02 * normal.y, z: origin.z + 0.02 * normal.z }, normal };
     },
-    local: (bone: AutoMovieHumanoidBone, world: IAutoMovieVector3, direction: IAutoMovieVector3): IAutoMovieHumanSurfaces.IFrame => ({
+    local: (bone: string, world: IAutoMovieVector3, direction: IAutoMovieVector3): IAutoMovieHumanSurfaces.IFrame => ({
       bone,
       point: world,
       normal: direction,
@@ -86,7 +85,7 @@ describe("humanoidDigitSurfaces", () => {
   });
 
   test("rays a digit through its distal collider when the profile has one and through the hand otherwise", () => {
-    const hits: [AutoMovieHumanoidBone, IAutoMovieVector3, IAutoMovieVector3][] = [];
+    const hits: [string, IAutoMovieVector3, IAutoMovieVector3][] = [];
     humanoidDigitSurfaces(rays(hits), PROFILE);
     const bones = new Set(hits.map(([bone]) => bone));
     assert.deepEqual([...bones].sort(), ["leftHand", "leftIndexDistal", "rightHand"]);

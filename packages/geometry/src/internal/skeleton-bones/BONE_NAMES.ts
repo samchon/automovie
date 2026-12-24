@@ -1,7 +1,5 @@
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
-
 /** Every humanoid bone name, at its index in `BONE_INDEX`. */
-export const BONE_NAMES: readonly AutoMovieHumanoidBone[] = [
+export const BONE_NAMES: readonly string[] = [
   "hips",
   "spine",
   "chest",

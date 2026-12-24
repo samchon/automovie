@@ -1,8 +1,4 @@
-import type {
-  AutoMovieHumanoidBone,
-  AutoMovieHumanoidRegion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /*
  * Actual world observations owned only by one extent calculation.
@@ -11,12 +7,12 @@ export interface IPlaced {
   /*
    * Original region key, preserving callback/output order.
    */
-  name: AutoMovieHumanoidRegion;
+  name: string;
 
   /*
    * Existing region bone passed to the caller's breadth reader.
    */
-  bone: AutoMovieHumanoidBone;
+  bone: string;
 
   /*
    * Fresh world point in metres.

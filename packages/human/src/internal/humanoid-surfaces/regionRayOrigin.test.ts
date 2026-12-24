@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -27,7 +26,7 @@ function unused(): never {
   throw new Error("unused");
 }
 const RAYS: IHumanoidSurfaceRayTools = {
-  at: (bone: AutoMovieHumanoidBone): IAutoMovieResolvedBone => (bone === "head" ? HEAD : unused()),
+  at: (bone: string): IAutoMovieResolvedBone => (bone === "head" ? HEAD : unused()),
   bounds: unused,
   local: unused,
   station: (station: IAutoMovieHumanSurfaceRegions.IOrigin): IAutoMovieVector3 => (station === STATION ? STATIONED : unused()),

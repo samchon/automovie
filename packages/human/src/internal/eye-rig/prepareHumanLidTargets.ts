@@ -6,7 +6,6 @@ import {
   AutoMovieGeometryRigOperations as Rig,
 } from "@automovie/geometry";
 import type {
-  AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
   IAutoMovieDrivenCurve,
   IAutoMovieDrivenCurvePoint,
@@ -100,9 +99,9 @@ export function prepareHumanLidTargets(
     Rig.prepareAddJointMotions(input.skeleton, rig.expressionJoints);
   const locals: ReturnType<typeof AutoMovieGeometrySkinning.prepareHelperLocals> =
     AutoMovieGeometrySkinning.prepareHelperLocals(helpers);
-  const slotOf: Map<AutoMovieSkinJoint, number> = new Map(
+  const slotOf: Map<string, number> = new Map(
     input.palette.map(
-      (j: AutoMovieSkinJoint, i: number): [AutoMovieSkinJoint, number] => [j, i],
+      (j: string, i: number): [string, number] => [j, i],
     ),
   );
   const targets: IAutoMovieMeshMorphTarget[] = [];
@@ -685,14 +684,14 @@ export function prepareHumanLidTargets(
     const squintPose: IAutoMoviePose = poseAt([squint], 1);
     // The way of a channel begins where a blink leaves the lid, so a blink alone
     // does not start it. A blink that turns the lid the other way leaves it at rest.
-    function begin(full: IAutoMoviePose, bone: AutoMovieSkinJoint): number {
+    function begin(full: IAutoMoviePose, bone: string): number {
       const blinked: number = angle(blinkPose, bone);
       return blinked * angle(full, bone) > 0 ? blinked : 0;
     }
     const squintStart: number = begin(squintPose, side.lower);
     for (const row of listHumanLidKeyRows()) {
       const channel: string = `${row.channel}${suffix}`;
-      const bone: AutoMovieSkinJoint = side[row.lid];
+      const bone: string = side[row.lid];
       const { levels }: typeof row = row;
       const poses: IAutoMoviePose[] = levels.map(
         (level: number): IAutoMoviePose =>
@@ -906,7 +905,7 @@ export function prepareHumanLidTargets(
 }
 
 /** The final flexion of a helper after follow and the closure stop. */
-function angle(pose: IAutoMoviePose, bone: AutoMovieSkinJoint): number {
+function angle(pose: IAutoMoviePose, bone: string): number {
   const poses: readonly IAutoMovieHelperPose[] = pose.helpers ?? [];
   for (let i: number = poses.length - 1; i >= 0; --i)
     if (poses[i]!.bone === bone) return poses[i]!.flexion ?? 0;
@@ -915,7 +914,7 @@ function angle(pose: IAutoMoviePose, bone: AutoMovieSkinJoint): number {
 
 /** A driver that follows one joint angle. */
 function turned(
-  bone: AutoMovieSkinJoint,
+  bone: string,
   axis: "flexion" | "twist",
   curve: IAutoMovieDrivenCurve,
 ): IAutoMovieMorphTargetDriver {

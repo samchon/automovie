@@ -1,7 +1,4 @@
-import type {
-  AutoMovieHumanoidBone,
-  AutoMovieVector3Tuple,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanThinPlateSpline } from "../thin-plate-spline/IHumanThinPlateSpline";
 import { prepareHumanThinPlateSpline } from "../thin-plate-spline/prepareHumanThinPlateSpline";
@@ -24,8 +21,8 @@ import { HUMAN_SOMA_JOINTS } from "./HUMAN_SOMA_JOINTS";
  *   joint keeps its own place.
  */
 export function placeHumanTemplateJoints(
-  measured: ReadonlyMap<AutoMovieHumanoidBone, AutoMovieVector3Tuple>,
-): (bone: AutoMovieHumanoidBone) => AutoMovieVector3Tuple {
+  measured: ReadonlyMap<string, AutoMovieVector3Tuple>,
+): (bone: string) => AutoMovieVector3Tuple {
   const from: AutoMovieVector3Tuple[] = [];
   const to: AutoMovieVector3Tuple[] = [];
   for (const [bone, place] of measured) {
@@ -35,7 +32,7 @@ export function placeHumanTemplateJoints(
     to.push(place);
   }
   const spline: IHumanThinPlateSpline = prepareHumanThinPlateSpline(from, to);
-  return (bone: AutoMovieHumanoidBone): AutoMovieVector3Tuple => {
+  return (bone: string): AutoMovieVector3Tuple => {
     const known: AutoMovieVector3Tuple | undefined = measured.get(bone);
     if (known !== undefined) return [...known];
     const origin: AutoMovieVector3Tuple | undefined = HUMAN_SOMA_JOINTS[bone];

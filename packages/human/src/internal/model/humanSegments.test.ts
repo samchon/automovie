@@ -4,7 +4,6 @@ import { nclose, vclose } from "@automovie/config";
 import { AutoMovieGeometryPhysics } from "@automovie/geometry";
 import type {
   AutoMovieHumanJointName,
-  AutoMovieHumanoidBone,
   IAutoMovieFigureBone,
   IAutoMovieHumanInput,
   IAutoMovieModelProducts,
@@ -167,7 +166,7 @@ test("finger joints share cap centres and the distal cap reaches the measured fi
 });
 
 test("a mass that cannot be used is left out and named", (): void => {
-  const carriers: AutoMovieHumanoidBone[] = ["rightHand", "rightThumbDistal"];
+  const carriers: string[] = ["rightHand", "rightThumbDistal"];
   const hand: Mass = { bone: "rightHand", massKg: 0.5, source: "fixture palm" };
   const digit: Mass = { bone: "rightThumbDistal", massKg: 0.02, source: "fixture digit" };
   const read = (rows: readonly Mass[]): { masses: Record<string, number>; told: string[] } => {
@@ -222,8 +221,8 @@ test("weighed parts keep their masses, and the others share the rest by the prio
   const properties = humanSegmentProperties(geometry.value);
   assert.ok(properties.success);
   const divide = (total: number | null, weighed: Partial<Record<(typeof carriers)[number], number>>): { masses: number[]; total: number; told: string[] } => {
-    const parts: Map<AutoMovieHumanoidBone, Mass> = new Map(Object.entries(weighed).map(([bone, massKg]) =>
-      [bone as AutoMovieHumanoidBone, { bone: bone as AutoMovieHumanoidBone, massKg, source: "a scale" }]));
+    const parts: Map<string, Mass> = new Map(Object.entries(weighed).map(([bone, massKg]) =>
+      [bone, { bone, massKg, source: "a scale" }]));
     const result = humanSegments(properties.value, { total, parts });
     assert.ok(result.success);
     const masses: number[] = result.value.segments.map(({ mass }) => mass);

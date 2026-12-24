@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  AutoMovieHumanoidBone,
-  AutoMovieHumanoidRegion,
   IAutoMovieResolvedBone,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
@@ -13,7 +11,7 @@ import { humanoidSurfaceExtents } from "./humanoidSurfaceExtents";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 // The bone stands at (0, 1, 0), unturned.
-const at = (bone: AutoMovieHumanoidBone): IAutoMovieResolvedBone => ({
+const at = (bone: string): IAutoMovieResolvedBone => ({
   bone,
   localRotation: IDENTITY,
   worldPosition: { x: 0, y: 1, z: 0 },
@@ -26,8 +24,8 @@ function frame(x: number, nz: number): IAutoMovieHumanSurfaces.IFrame {
   return { bone: "chest", point: { x, y: 0, z: 0 }, normal: { x: 0, y: 0, z: nz } };
 }
 
-function regions(entries: Partial<Record<AutoMovieHumanoidRegion, IAutoMovieHumanSurfaces.IFrame>>): Record<AutoMovieHumanoidRegion, IAutoMovieHumanSurfaces.IFrame> {
-  return entries as Record<AutoMovieHumanoidRegion, IAutoMovieHumanSurfaces.IFrame>;
+function regions(entries: Partial<Record<string, IAutoMovieHumanSurfaces.IFrame>>): Record<string, IAutoMovieHumanSurfaces.IFrame> {
+  return entries as Record<string, IAutoMovieHumanSurfaces.IFrame>;
 }
 
 describe("humanoidSurfaceExtents", () => {

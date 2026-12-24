@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieJointAxes,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
@@ -13,10 +12,10 @@ import { preparePoseResolution } from "../kinematics/forward-kinematics/prepareP
 
 export function prepareResolvePose(
   skeleton: IAutoMovieSkeleton,
-  jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
-  restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
+  jointAxes?: Partial<Record<string, IAutoMovieJointAxes>>,
+  restFrames?: Partial<Record<string, IAutoMovieRestFrame>>,
   topology: IAutoMovieSkeletonTopology = indexSkeletonTopology(skeleton),
-  requested?: readonly AutoMovieHumanoidBone[],
+  requested?: readonly string[],
 ): (pose: IAutoMoviePose) => IAutoMovieResolvedBone[] {
   return preparePoseResolution(
     skeleton,

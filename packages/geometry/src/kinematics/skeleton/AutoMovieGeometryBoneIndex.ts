@@ -1,5 +1,3 @@
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
-
 import { BONE_INDEX } from "../../internal/skeleton-bones/BONE_INDEX";
 
 /**
@@ -9,5 +7,5 @@ import { BONE_INDEX } from "../../internal/skeleton-bones/BONE_INDEX";
  * undefined at the bones the data does not have.
  */
 export const AutoMovieGeometryBoneIndex: Readonly<
-  Record<AutoMovieHumanoidBone, number>
+  Record<string, number>
 > = BONE_INDEX;

@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieHelperBone,
   IAutoMovieHelperSegmentTwist,
   IAutoMovieQuaternion,
@@ -37,7 +36,7 @@ export function prepareHelperSegmentTwists(
       "helpers that turn by segmentTwist need the skeleton's rest bones",
     );
   const bones: IAutoMovieResolvedBones = indexResolvedBones(rest);
-  function worldOf(bone: AutoMovieHumanoidBone): IAutoMovieQuaternion {
+  function worldOf(bone: string): IAutoMovieQuaternion {
     const found: IAutoMovieResolvedBone | undefined = bones[BONE_INDEX[bone]];
     if (found === undefined)
       throw new Error(
@@ -50,14 +49,14 @@ export function prepareHelperSegmentTwists(
     const twist: IAutoMovieHelperSegmentTwist | null | undefined =
       helper.segmentTwist;
     if (twist === undefined || twist === null) return;
-    const bone: AutoMovieHumanoidBone = helper.parent as AutoMovieHumanoidBone;
+    const bone: string = helper.parent;
     const start: IHelperSegmentTwist.IBone = {
       index: BONE_INDEX[bone],
       align: normalize(helper.rest.rotation),
     };
     const frame: IAutoMovieQuaternion = multiply(worldOf(bone), start.align);
     function bind(
-      name: AutoMovieHumanoidBone | null,
+      name: string | null,
     ): IHelperSegmentTwist.IBone | null {
       return name === null
         ? null

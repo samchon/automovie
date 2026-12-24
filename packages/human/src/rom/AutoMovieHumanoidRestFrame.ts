@@ -1,7 +1,4 @@
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieRestFrame,
-} from "@automovie/interface";
+import type { IAutoMovieRestFrame } from "@automovie/interface";
 
 import { HUMANOID_REST_FRAMES } from "../internal/humanoid-rom/HUMANOID_REST_FRAMES";
 
@@ -54,5 +51,5 @@ import { HUMANOID_REST_FRAMES } from "../internal/humanoid-rom/HUMANOID_REST_FRA
  * (https://github.com/vrm-c/vrm-specification/blob/master/specification/VRMC_vrm-1.0/tpose.md).
  */
 export const AutoMovieHumanoidRestFrame: Partial<
-  Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>
+  Record<string, IAutoMovieRestFrame>
 > = HUMANOID_REST_FRAMES;

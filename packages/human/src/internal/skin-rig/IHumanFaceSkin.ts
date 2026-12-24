@@ -1,5 +1,4 @@
 import type {
-  AutoMovieSkinJoint,
   IAutoMovieConstructionDiagnostic,
   IAutoMovieExpressionJoint,
   IAutoMovieMeshMorphTarget,
@@ -10,7 +9,7 @@ import type {
 /** The binding of the face, with that of the whole skin that it completes. */
 export interface IHumanFaceSkin {
   /** Joint names in skin slot order, the lids' helpers last. */
-  readonly palette: AutoMovieSkinJoint[];
+  readonly palette: string[];
 
   /** Palette slots per vertex, aligned with `weights`. */
   readonly boneIndices: number[];

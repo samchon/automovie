@@ -1,7 +1,5 @@
-import type { AutoMovieHumanoidRegion } from "@automovie/interface";
-
 export function resolveHumanoidSurfaceMedian(
-  region: AutoMovieHumanoidRegion,
+  region: string,
 ): boolean {
   return (
     !region.endsWith("Left") &&

@@ -1,5 +1,3 @@
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
-
 import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
 import { ARMOUR_SEGMENTS } from "./ARMOUR_SEGMENTS";
 
@@ -7,7 +5,7 @@ import { ARMOUR_SEGMENTS } from "./ARMOUR_SEGMENTS";
 export function armourBone(
   form: AutoMovieArchetypeArmour.IForm,
   side: "left" | "right",
-): AutoMovieHumanoidBone {
+): string {
   switch (form.shell) {
     case "dome":
     case "brimmed":

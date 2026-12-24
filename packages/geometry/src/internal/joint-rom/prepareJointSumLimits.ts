@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieJointPose,
   IAutoMovieJointSumLimit,
   IAutoMovieRestFrame,
@@ -31,8 +30,8 @@ export function prepareJointSumLimits(
   clamp: (joints: IAutoMovieJointPose[]) => IAutoMovieJointPose[];
 } {
   type Term = IAutoMovieJointSumLimit.ITerm;
-  const present: Set<AutoMovieHumanoidBone> = new Set(
-    skeleton.bones.map(({ bone }): AutoMovieHumanoidBone => bone),
+  const present: Set<string> = new Set(
+    skeleton.bones.map(({ bone }): string => bone),
   );
   const own = (terms: readonly Term[]): Term[] =>
     terms.filter(({ bone }: Term): boolean => present.has(bone));
@@ -109,7 +108,7 @@ export function prepareJointSumLimits(
   return { scan, clamp };
 }
 
-type RestFrames = Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
+type RestFrames = Partial<Record<string, IAutoMovieRestFrame>>;
 
 function boundsAt(
   bounds: readonly IAutoMovieJointSumLimit.IBound[],

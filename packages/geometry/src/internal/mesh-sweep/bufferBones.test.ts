@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieBoneBuffer,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
@@ -11,7 +10,7 @@ import { bufferBones } from "./bufferBones";
 const S: number = Math.SQRT1_2;
 
 function bone(
-  name: AutoMovieHumanoidBone,
+  name: string,
   position: [number, number, number],
   rotation: [number, number, number, number],
 ): IAutoMovieResolvedBone {

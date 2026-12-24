@@ -1,5 +1,3 @@
-import type { AutoMovieSkinJoint } from "@automovie/interface";
-
 /**
  * Evaluated four-influence skeletal binding at one vertex or material
  * coordinate.
@@ -7,10 +5,10 @@ import type { AutoMovieSkinJoint } from "@automovie/interface";
 export interface IHumanSkinWeightBinding {
   /** Up to four joint identifiers in descending weight order. */
   joints: [
-    AutoMovieSkinJoint,
-    AutoMovieSkinJoint,
-    AutoMovieSkinJoint,
-    AutoMovieSkinJoint,
+    string,
+    string,
+    string,
+    string,
   ];
 
   /** Nonnegative normalized weights aligned with `joints`, summing to one. */

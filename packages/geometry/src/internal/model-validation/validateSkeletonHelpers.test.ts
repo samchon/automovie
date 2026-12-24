@@ -2,8 +2,6 @@ import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieG
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  AutoMovieSkinHelperBone,
-  AutoMovieSkinJoint,
   IAutoMovieHelperBone,
   IAutoMovieHelperDriver,
   IAutoMovieHelperFloor,
@@ -34,7 +32,7 @@ describe("validateSkeletonHelpers", (): void => {
   });
 
   test("refuses a name that collides with a bone or repeats", (): void => {
-    assert.deepEqual(paths(edit(0, { bone: "head" as AutoMovieSkinJoint as AutoMovieSkinHelperBone })), ["$skeleton.helpers[0].bone"]);
+    assert.deepEqual(paths(edit(0, { bone: "head" })), ["$skeleton.helpers[0].bone"]);
     assert.deepEqual(paths(edit(1, { bone: "leftUpperLid" })), ["$skeleton.helpers[1].bone", "$skeleton.helpers[2].parent"]);
   });
 

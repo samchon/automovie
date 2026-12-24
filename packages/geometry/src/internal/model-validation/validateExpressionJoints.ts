@@ -1,5 +1,4 @@
 import type {
-  AutoMovieSkinJoint,
   IAutoMovieBone,
   IAutoMovieExpressionJoint,
   IAutoMovieHelperBone,
@@ -24,14 +23,14 @@ export function validateExpressionJoints(
   path: string,
   collector: IAutoMovieViolationAppendSink,
 ): void {
-  const bones: Set<AutoMovieSkinJoint> = new Set(
+  const bones: Set<string> = new Set(
     (skeleton?.bones ?? []).map(
-      (bone: IAutoMovieBone): AutoMovieSkinJoint => bone.bone,
+      (bone: IAutoMovieBone): string => bone.bone,
     ),
   );
-  const helpers: Set<AutoMovieSkinJoint> = new Set(
+  const helpers: Set<string> = new Set(
     (skeleton?.helpers ?? []).map(
-      (helper: IAutoMovieHelperBone): AutoMovieSkinJoint => helper.bone,
+      (helper: IAutoMovieHelperBone): string => helper.bone,
     ),
   );
   const seen: Set<string> = new Set();

@@ -5,7 +5,6 @@ import {
   AutoMovieGeometryQuaternion as Q,
 } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieCompilerLocation,
   IAutoMovieFrameReference,
@@ -64,7 +63,7 @@ export function prepareHumanCaptureTouch(
     return rig.joints!.flatMap(({ child, parent }): readonly IAutoMovieJointPose[] => {
       const bone: IAutoMovieBone | undefined = bones.get(child);
       if (bone === undefined || !given.has(child)) return [];
-      const name: AutoMovieHumanoidBone = bone.bone as AutoMovieHumanoidBone;
+      const name: string = bone.bone;
       const read = AutoMovieGeometryKinematicsOperations.prepareDecomposeJointRotation(
         bone.axes ?? AutoMovieHumanoidJointAxes[name] ?? AutoMovieGeometryDefaultJointAxes,
         AutoMovieHumanoidRestFrame[name],

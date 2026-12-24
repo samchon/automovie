@@ -2,7 +2,7 @@ import {
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
-import type { AutoMovieHumanoidBone, IAutoMovieJointAxes, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieJointAxes, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -26,7 +26,7 @@ const THUMB: readonly string[] = ["Metacarpal", "Proximal", "Distal"];
 
 /** Way in which a clinical value carries the end of a bone at first. */
 function carried(bone: string, axes: IAutoMovieJointAxes, along: IAutoMovieVector3, name: "flexion" | "abduction"): IAutoMovieVector3 {
-  const sign: number = AutoMovieHumanoidRestFrame[bone as AutoMovieHumanoidBone]?.[name]?.sign ?? 1;
+  const sign: number = AutoMovieHumanoidRestFrame[bone]?.[name]?.sign ?? 1;
   return V.cross(V.scale(axes[name], sign), along);
 }
 
@@ -38,7 +38,7 @@ describe("humanDigitAxes", (): void => {
   test("a finger that points straight out has the axes of the shared table", (): void => {
     for (const name of ["Index", "Middle", "Ring", "Little"])
       for (const [bone, axes] of humanDigitAxes(digit(name, FINGER, [0.03, 0, 0]))) {
-        const table: IAutoMovieJointAxes = AutoMovieHumanoidJointAxes[bone as AutoMovieHumanoidBone]!;
+        const table: IAutoMovieJointAxes = AutoMovieHumanoidJointAxes[bone]!;
         for (const axis of ["flexion", "abduction", "twist"] as const) near(axes[axis], table[axis]);
       }
   });

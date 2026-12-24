@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieHelperPose,
   IAutoMoviePose,
@@ -23,7 +22,7 @@ const skeleton: IAutoMovieSkeleton = {
   helpers: [{ bone: "tongueTip", parent: "hips", constraint: hinge, rest }],
 };
 const admit = prepareAdmitHumanSkinPose({ skeleton, jointAxes: {} });
-const turn = (bone: AutoMovieHumanoidBone, flexion: number): IAutoMoviePose["joints"][number] =>
+const turn = (bone: string, flexion: number): IAutoMoviePose["joints"][number] =>
   ({ bone, flexion, abduction: null, twist: null });
 const curl = (flexion: number, extra: Partial<IAutoMovieHelperPose> = {}): IAutoMovieHelperPose =>
   ({ bone: "tongueTip", flexion, abduction: null, twist: null, ...extra });

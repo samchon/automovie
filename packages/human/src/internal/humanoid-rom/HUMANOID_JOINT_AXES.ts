@@ -1,19 +1,16 @@
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieJointAxes,
-} from "@automovie/interface";
+import type { IAutoMovieJointAxes } from "@automovie/interface";
 
 import { HUMAN_PHALANGES } from "../model/HUMAN_PHALANGES";
 
 export const HUMANOID_JOINT_AXES: Partial<
-  Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>
+  Record<string, IAutoMovieJointAxes>
 > = (() => {
   const arm: IAutoMovieJointAxes = {
     flexion: { x: 0, y: 1, z: 0 },
     abduction: { x: 0, y: 0, z: 1 },
     twist: { x: 1, y: 0, z: 0 },
   };
-  const slots: AutoMovieHumanoidBone[] = [
+  const slots: string[] = [
     "leftShoulder",
     "leftUpperArm",
     "leftLowerArm",
@@ -23,7 +20,7 @@ export const HUMANOID_JOINT_AXES: Partial<
   ];
   // the humerus and the forearm turn about their own length beyond the swing
   const turning: IAutoMovieJointAxes = { ...arm, twistPlacement: "distal" };
-  const table: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> = {};
+  const table: Partial<Record<string, IAutoMovieJointAxes>> = {};
   for (const s of slots)
     table[s] = s === "leftShoulder" || s === "rightShoulder" ? arm : turning;
   const hand: IAutoMovieJointAxes = {
@@ -40,7 +37,7 @@ export const HUMANOID_JOINT_AXES: Partial<
   table.rightHand = hand;
   for (const { bone, spread } of HUMAN_PHALANGES.values())
     table[bone] = spread < 0 ? ulnar : hand;
-  const forwardFlexing: AutoMovieHumanoidBone[] = [
+  const forwardFlexing: string[] = [
     "leftUpperLeg",
     "rightUpperLeg",
     "leftFoot",

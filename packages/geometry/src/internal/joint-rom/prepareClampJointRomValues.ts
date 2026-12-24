@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieAngleRange,
   IAutoMovieJointConstraint,
   IAutoMovieJointPose,
@@ -44,7 +43,7 @@ import { swingConeAngle } from "./swingConeAngle";
  * abduction and twist, degrees, each null at rest.
  */
 export function prepareClampJointRomValues(
-  bone: AutoMovieHumanoidBone,
+  bone: string,
   constraint: IAutoMovieJointConstraint,
   rig?: IAutoMoviePreparedJointRotationFrame,
 ): (

@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieCompilerRegistry,
   IAutoMovieFigureBone,
   IAutoMovieModelReader,
@@ -171,7 +170,7 @@ interface ISeat {
 }
 
 interface ISurface {
-  bone: AutoMovieHumanoidBone;
+  bone: string;
   origin: Point;
   toward: Point;
   centre?: Point;

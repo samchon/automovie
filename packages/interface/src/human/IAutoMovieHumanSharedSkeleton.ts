@@ -1,6 +1,5 @@
 import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
-import type { AutoMovieSkinHelperBone } from "../skeleton/AutoMovieSkinHelperBone";
 import type { AutoMovieHumanJointName } from "./construction/AutoMovieHumanJointName";
 
 /**
@@ -36,9 +35,9 @@ export namespace IAutoMovieHumanSharedSkeleton {
   /** A face pivot with no mesh dependency. */
   export interface IHelper {
     /** Stable face joint id. */
-    readonly bone: AutoMovieSkinHelperBone;
+    readonly bone: string;
     /** Anatomical joint or earlier face helper. */
-    readonly parent: AutoMovieHumanJointName | AutoMovieSkinHelperBone;
+    readonly parent: string;
     /** Helper to parent, in metres with unit scale. */
     readonly rest: IAutoMovieTransform;
   }
@@ -68,6 +67,6 @@ export namespace IAutoMovieHumanSharedSkeleton {
     /** Empty at interpolation samples. Several controls may share a pivot. */
     readonly joints: readonly AutoMovieHumanJointName[];
     /** Face helper pivots located at this station, if any. */
-    readonly helpers: readonly AutoMovieSkinHelperBone[];
+    readonly helpers: readonly string[];
   }
 }

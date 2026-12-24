@@ -1,5 +1,3 @@
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
-
 import { HIPS_BONE_INDEX } from "./HIPS_BONE_INDEX";
 
 /**
@@ -8,7 +6,7 @@ import { HIPS_BONE_INDEX } from "./HIPS_BONE_INDEX";
  * Data of a pose's bones, joints or rates is an array read by this index, with
  * undefined at the bones the data does not have.
  */
-export const BONE_INDEX: Readonly<Record<AutoMovieHumanoidBone, number>> = {
+export const BONE_INDEX: Readonly<Record<string, number>> = {
   hips: HIPS_BONE_INDEX,
   spine: 1,
   chest: 2,

@@ -5,7 +5,6 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanJointName,
-  AutoMovieHumanoidBone,
   IAutoMovieCompilerRegistry,
   IAutoMovieModel,
   IAutoMovieModelProducts,
@@ -26,11 +25,11 @@ export function humanPolygonModules(
   polygon: IAutoMovieModel,
   pose?: IAutoMoviePose,
 ): IAutoMovieResult<IAutoMovieModelProducts["polygonModules"], IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
-  const origins = new Map<AutoMovieHumanoidBone, IAutoMovieVector3>();
-  const carriers = new Map<string, AutoMovieHumanoidBone>(
+  const origins = new Map<string, IAutoMovieVector3>();
+  const carriers = new Map<string, string>(
     body.joints.map((joint) => [joint.bone, joint.carrier]),
   );
-  const frames = new Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>();
+  const frames = new Map<string, IAutoMovieResolvedBone>();
   const modules: IAutoMovieModelProducts.IPolygonModule[] = [];
   try {
     if (pose) {
@@ -46,7 +45,7 @@ export function humanPolygonModules(
       for (const { bone, parent, rest } of body.skeleton.bones)
         origins.set(bone, parent === null ? rest.translation :
           AutoMovieGeometryVector3.add(origins.get(parent)!, rest.translation));
-      const seen = new Set<AutoMovieHumanoidBone>();
+      const seen = new Set<string>();
       for (const joint of pose.joints) {
         if (!origins.has(joint.bone) || seen.has(joint.bone))
           throw new Error(`Unknown or repeated carrier ${joint.bone}.`);

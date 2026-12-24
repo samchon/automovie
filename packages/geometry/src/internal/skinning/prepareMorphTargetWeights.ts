@@ -1,9 +1,6 @@
 import type {
   AutoMovieClinicalAxis,
-  AutoMovieHumanoidBone,
   AutoMovieMorphTargetDriverFactor,
-  AutoMovieSkinHelperBone,
-  AutoMovieSkinJoint,
   IAutoMovieHelperPose,
   IAutoMovieJointPose,
   IAutoMovieMeshMorphTarget,
@@ -33,15 +30,14 @@ export function prepareMorphTargetWeights(
   expression?: (target: string) => number | undefined,
 ) => (number | undefined)[] {
   // Humanoid bones read by their index; helpers by a slot past the bones.
-  const helperSlots: Map<AutoMovieSkinHelperBone, number> = new Map();
-  function slotOf(joint: AutoMovieSkinJoint): number {
-    const bone: number | undefined = BONE_INDEX[joint as AutoMovieHumanoidBone];
+  const helperSlots: Map<string, number> = new Map();
+  function slotOf(joint: string): number {
+    const bone: number | undefined = BONE_INDEX[joint];
     if (bone !== undefined) return bone;
-    const helper: AutoMovieSkinHelperBone = joint as AutoMovieSkinHelperBone;
-    let slot: number | undefined = helperSlots.get(helper);
+    let slot: number | undefined = helperSlots.get(joint);
     if (slot === undefined) {
       slot = BONE_COUNT + helperSlots.size;
-      helperSlots.set(helper, slot);
+      helperSlots.set(joint, slot);
     }
     return slot;
   }

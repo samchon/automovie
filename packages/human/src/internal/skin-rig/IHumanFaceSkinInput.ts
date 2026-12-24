@@ -1,6 +1,5 @@
 import type {
   AutoMovieQuaternionTuple,
-  AutoMovieSkinJoint,
   IAutoMovieConstructionRealization,
   IAutoMovieHelperBone,
   IAutoMovieHumanPreparedSkinEye,
@@ -27,7 +26,7 @@ export interface IHumanFaceSkinInput extends Pick<
   readonly coincident: Int32Array;
 
   /** Joint names in skin slot order, before the lids' helpers join. */
-  readonly palette: readonly AutoMovieSkinJoint[];
+  readonly palette: readonly string[];
 
   /** Palette slots per vertex, aligned with `weights`. */
   readonly boneIndices: readonly number[];

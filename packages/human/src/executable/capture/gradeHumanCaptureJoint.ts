@@ -1,6 +1,6 @@
-import type { AutoMovieClinicalAxis, AutoMovieHumanoidBone } from "@automovie/interface";
+import type { AutoMovieClinicalAxis } from "@automovie/interface";
 
-import type { HumanCaptureLimb, HumanCaptureStance } from "./HumanCaptureStance";
+import type { HumanCaptureStance } from "./HumanCaptureStance";
 
 /**
  * One joint turned step by step about one axis, with its other axes at zero.
@@ -8,7 +8,7 @@ import type { HumanCaptureLimb, HumanCaptureStance } from "./HumanCaptureStance"
  * @returns The stances by `<bone>.<axis> <share>`.
  */
 export function gradeHumanCaptureJoint(
-  bone: AutoMovieHumanoidBone | HumanCaptureLimb,
+  bone: string,
   axis: AutoMovieClinicalAxis,
   shares: readonly number[],
 ): Record<string, HumanCaptureStance> {

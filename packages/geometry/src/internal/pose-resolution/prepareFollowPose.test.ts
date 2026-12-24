@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieJointAxes,
   IAutoMovieJointConstraint,
   IAutoMovieJointFollow,
@@ -27,15 +26,15 @@ import { prepareResolvePose } from "./prepareResolvePose";
 import { settleJointFollows } from "./settleJointFollows";
 
 const { twistPlacement: _, ...girdle } = LEVEL_ARM_AXES;
-const AXES: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> = {
+const AXES: Partial<Record<string, IAutoMovieJointAxes>> = {
   leftShoulder: girdle, leftUpperArm: LEVEL_ARM_AXES, leftLowerArm: LEVEL_ARM_AXES,
 };
-const FRAMES: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>> = {
+const FRAMES: Partial<Record<string, IAutoMovieRestFrame>> = {
   leftShoulder: { flexion: { sign: -1, neutral: 0 } },
   leftUpperArm: LEVEL_ARM_FRAME,
   leftLowerArm: { flexion: { sign: -1, neutral: 0 } },
 };
-const RANGES: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointConstraint>> = {
+const RANGES: Partial<Record<string, IAutoMovieJointConstraint>> = {
   leftShoulder: { flexion: { min: -15, max: 30 }, abduction: { min: -30, max: 30 }, twist: null },
   leftUpperArm: LEVEL_ARM_RANGE,
   leftLowerArm: { flexion: { min: 0, max: 150 }, abduction: null, twist: { min: -90, max: 90 } },
@@ -48,8 +47,8 @@ const LAW: IAutoMovieJointFollow = {
 /** The completion on an arm whose ranges are read by its own axes. */
 function prepareFollowPose(
   skeleton: IAutoMovieSkeleton,
-  axes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
-  frames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
+  axes?: Partial<Record<string, IAutoMovieJointAxes>>,
+  frames?: Partial<Record<string, IAutoMovieRestFrame>>,
 ): (pose: IAutoMoviePose) => IAutoMoviePose {
   return prepare(skeleton, axes, frames, AXES);
 }
@@ -67,8 +66,8 @@ function roll(degrees: number): IAutoMovieQuaternion {
  */
 function rig(raised: number, lean: number = 0): IAutoMovieSkeleton {
   function bone(
-    name: AutoMovieHumanoidBone,
-    parent: AutoMovieHumanoidBone | null,
+    name: string,
+    parent: string | null,
     translation: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion = roll(0),
   ): IAutoMovieSkeleton["bones"][number] {
@@ -92,7 +91,7 @@ function rig(raised: number, lean: number = 0): IAutoMovieSkeleton {
 }
 
 function joint(
-  bone: AutoMovieHumanoidBone,
+  bone: string,
   flexion: number | null,
   abduction: number | null,
   twist: number | null,
@@ -104,7 +103,7 @@ function pose(...joints: IAutoMovieJointPose[]): IAutoMoviePose {
 }
 function angle(
   { joints }: IAutoMoviePose,
-  bone: AutoMovieHumanoidBone = "leftShoulder",
+  bone: string = "leftShoulder",
 ): number {
   return joints.find((entry): boolean => entry.bone === bone)!.abduction!;
 }
@@ -168,7 +167,7 @@ describe("prepareFollowPose", (): void => {
   });
 
   test("starts from the clinical angle at rest", (): void => {
-    const frames: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>> = {
+    const frames: Partial<Record<string, IAutoMovieRestFrame>> = {
       leftShoulder: { abduction: { sign: 1, neutral: 4 } },
       leftUpperArm: { abduction: { sign: 1, neutral: 90 } },
     };

@@ -1,7 +1,6 @@
 import { nclose } from "@automovie/config";
 import type {
   AutoMovieHumanIrisColor,
-  AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
   IAutoMovieHumanPigmentation,
   IAutoMovieResolvedBone,
@@ -34,7 +33,7 @@ interface IFixture {
  */
 function fixture(): IFixture {
   const owners: string[] = ["trunk", "mouth.slit", "mouth.sac", "arm", "leg", "finger.left.index.nail"];
-  const joints: AutoMovieSkinJoint[] = ["head", "rightHand", "rightLowerArm", "leftIndexProximal", "rightFoot", "rightToes"];
+  const joints: string[] = ["head", "rightHand", "rightLowerArm", "leftIndexProximal", "rightFoot", "rightToes"];
   const positions: number[] = [];
   const normals: number[] = [];
   const coordinates: number[] = [];
@@ -45,7 +44,7 @@ function fixture(): IFixture {
   const at: Record<string, number> = {};
   function vertex(
     owner: number, phase: number, point: AutoMovieVector3Tuple, normal: AutoMovieVector3Tuple,
-    binding: [AutoMovieSkinJoint, number][] = [["head", 1]], tint: AutoMovieVector3Tuple = [1, 1, 1],
+    binding: [string, number][] = [["head", 1]], tint: AutoMovieVector3Tuple = [1, 1, 1],
   ): number {
     coordinates.push(owner, 0, phase);
     normals.push(...normal);

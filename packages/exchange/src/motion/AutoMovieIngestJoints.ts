@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieExternalMotionNodeInspection,
 } from "@automovie/interface";
 
@@ -66,5 +65,5 @@ export namespace AutoMovieIngestJoints {
   }
 
   /** The human body with the names that common authoring tools give it. */
-  export const humanoid: IAutoMovieJointRig<AutoMovieHumanoidBone> = HUMANOID_RIG;
+  export const humanoid: IAutoMovieJointRig = HUMANOID_RIG;
 }

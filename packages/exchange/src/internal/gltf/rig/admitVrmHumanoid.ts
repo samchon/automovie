@@ -1,5 +1,3 @@
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
-
 import type { IAutoMovieGltfInspection } from "../../../model/IAutoMovieGltfInspection";
 import { HUMANOID_BONES } from "./HUMANOID_BONES";
 import type { IHumanoidSlot } from "./IHumanoidSlot";
@@ -27,10 +25,10 @@ export function admitVrmHumanoid(
   path: string,
   findings: IAutoMovieGltfInspection.IFinding[],
 ): IHumanoidSlot[] {
-  const boneOf: Map<number, AutoMovieHumanoidBone> = new Map();
+  const boneOf: Map<number, string> = new Map();
   const kept: IHumanoidSlot[] = slots.filter(
     ({ bone, node }: IHumanoidSlot): boolean => {
-      const other: AutoMovieHumanoidBone | undefined = boneOf.get(node);
+      const other: string | undefined = boneOf.get(node);
       if (other === undefined) {
         boneOf.set(node, bone);
         return true;
@@ -42,9 +40,9 @@ export function admitVrmHumanoid(
       return false;
     },
   );
-  const present: Set<AutoMovieHumanoidBone> = new Set(boneOf.values());
-  const missing: AutoMovieHumanoidBone[] = [...REQUIRED_HUMANOID_BONES].filter(
-    (bone: AutoMovieHumanoidBone): boolean => !present.has(bone),
+  const present: Set<string> = new Set(boneOf.values());
+  const missing: string[] = [...REQUIRED_HUMANOID_BONES].filter(
+    (bone: string): boolean => !present.has(bone),
   );
   if (missing.length !== 0)
     findings.push({
@@ -52,13 +50,13 @@ export function admitVrmHumanoid(
       reason: `Bones that VRM requires are missing: ${missing.join(", ")}.`,
     });
   for (const { bone, node } of kept) {
-    let parent: AutoMovieHumanoidBone | null = HUMANOID_BONES[bone];
+    let parent: string | null = HUMANOID_BONES[bone];
     while (parent !== null && !present.has(parent))
       parent = HUMANOID_BONES[parent];
     let ancestor: number | undefined = parents[node];
     while (ancestor !== undefined && !boneOf.has(ancestor))
       ancestor = parents[ancestor];
-    const actual: AutoMovieHumanoidBone | null =
+    const actual: string | null =
       ancestor === undefined ? null : boneOf.get(ancestor)!;
     if (actual !== parent)
       findings.push({
@@ -69,6 +67,6 @@ export function admitVrmHumanoid(
   return kept;
 }
 
-function below(bone: AutoMovieHumanoidBone | null): string {
+function below(bone: string | null): string {
   return bone === null ? "no other bone" : `"${bone}"`;
 }

@@ -1,5 +1,4 @@
 import { AutoMovieGeometryText } from "@automovie/geometry";
-import type { AutoMovieSkinJoint } from "@automovie/interface";
 
 import type { IHumanSkinWeightBinding } from "./IHumanSkinWeightBinding";
 
@@ -16,10 +15,10 @@ import type { IHumanSkinWeightBinding } from "./IHumanSkinWeightBinding";
  *   guessed one tears the skin when that joint moves.
  */
 export function truncateAndNormalizeWeights(
-  accumulated: Iterable<readonly [AutoMovieSkinJoint, number]>,
-  fallback: AutoMovieSkinJoint,
+  accumulated: Iterable<readonly [string, number]>,
+  fallback: string,
 ): IHumanSkinWeightBinding {
-  const entries: [AutoMovieSkinJoint, number][] = [];
+  const entries: [string, number][] = [];
   let totalAll: number = 0;
   for (const [joint, w] of accumulated) {
     if (w > 1e-9) {
@@ -36,27 +35,27 @@ export function truncateAndNormalizeWeights(
   }
   entries.sort(
     (
-      a: [AutoMovieSkinJoint, number],
-      b: [AutoMovieSkinJoint, number],
+      a: [string, number],
+      b: [string, number],
     ): number =>
       b[1] - a[1] || AutoMovieGeometryText.compareCodeUnits(a[0], b[0]),
   );
   const next: number = entries[4]?.[1] ?? 0;
-  const apart: [AutoMovieSkinJoint, number][] = entries.slice(0, 4).filter(
-    ([, w]: [AutoMovieSkinJoint, number]): boolean => w - next > 1e-12 * w,
+  const apart: [string, number][] = entries.slice(0, 4).filter(
+    ([, w]: [string, number]): boolean => w - next > 1e-12 * w,
   );
-  const kept: [AutoMovieSkinJoint, number][] =
+  const kept: [string, number][] =
     apart.length > 0 ? apart : entries.slice(0, 4);
   let keptSum: number = 0;
   for (const [, w] of kept) keptSum += w;
   const discardedMass: number = Math.max(0, (totalAll - keptSum) / totalAll);
 
-  const primary: AutoMovieSkinJoint = kept[0]![0];
+  const primary: string = kept[0]![0];
   const joints: [
-    AutoMovieSkinJoint,
-    AutoMovieSkinJoint,
-    AutoMovieSkinJoint,
-    AutoMovieSkinJoint,
+    string,
+    string,
+    string,
+    string,
   ] = [
     kept[0]?.[0] ?? primary,
     kept[1]?.[0] ?? primary,

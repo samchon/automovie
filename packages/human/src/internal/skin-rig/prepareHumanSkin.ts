@@ -2,7 +2,6 @@ import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanSkinPreparationStageName,
   AutoMovieQuaternionTuple,
-  AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
   IAutoMovieBone,
   IAutoMovieColor,
@@ -188,15 +187,15 @@ export function prepareHumanSkin(
   const coordinates: Float64Array = mesh.normalizedCoordinates;
   lap("coordinates");
 
-  const palette: AutoMovieSkinJoint[] = [
-    ...rig.skeleton.bones.map((bone: IAutoMovieBone): AutoMovieSkinJoint => bone.bone),
+  const palette: string[] = [
+    ...rig.skeleton.bones.map((bone: IAutoMovieBone): string => bone.bone),
     ...body.map(
-      (helper: IAutoMovieHelperBone): AutoMovieSkinJoint => helper.bone,
+      (helper: IAutoMovieHelperBone): string => helper.bone,
     ),
   ];
-  const paletteIndex: Map<AutoMovieSkinJoint, number> = new Map(
+  const paletteIndex: Map<string, number> = new Map(
     palette.map(
-      (j: AutoMovieSkinJoint, i: number): [AutoMovieSkinJoint, number] => [
+      (j: string, i: number): [string, number] => [
         j,
         i,
       ],
@@ -674,9 +673,9 @@ function skinnedMesh(
   const positions: number[] = Array.from(piece.positions);
   const indices: number[] = Array.from(piece.indices);
   const count: number = positions.length / 3;
-  const seat: AutoMovieSkinJoint = tongue === null ? bone : "tongueBase";
-  const joints: AutoMovieSkinJoint[] = [seat];
-  const jointIndex: Map<AutoMovieSkinJoint, number> = new Map([[seat, 0]]);
+  const seat: string = tongue === null ? bone : "tongueBase";
+  const joints: string[] = [seat];
+  const jointIndex: Map<string, number> = new Map([[seat, 0]]);
   const boneIndices: number[] = new Array<number>(4 * count).fill(0);
   const weights: number[] = new Array<number>(4 * count).fill(0);
   const point: AutoMovieVector3Tuple = [0, 0, 0];
@@ -691,7 +690,7 @@ function skinnedMesh(
     const binding: IHumanSkinWeightBinding =
       truncateAndNormalizeWeights(tongue.weigh(point), seat);
     for (let k: number = 0; k < 4; ++k) {
-      const joint: AutoMovieSkinJoint = binding.joints[k];
+      const joint: string = binding.joints[k];
       let index: number | undefined = jointIndex.get(joint);
       if (index === undefined) {
         index = joints.length;

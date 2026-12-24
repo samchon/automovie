@@ -1,9 +1,7 @@
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
-
 /** Recognized source names for humanoid joint identification. */
-export const HUMANOID_ALIASES: ReadonlyMap<string, AutoMovieHumanoidBone> = new Map<
+export const HUMANOID_ALIASES: ReadonlyMap<string, string> = new Map<
   string,
-  AutoMovieHumanoidBone
+  string
 >([
   ["hips", "hips"],
   ["pelvis", "hips"],

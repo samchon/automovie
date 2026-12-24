@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieGeometryError,
   IAutoMoviePoseSurfaceNetwork,
   IAutoMovieResult,
@@ -76,7 +75,7 @@ export function poseSurfaceNetwork(
               string,
               IAutoMovieSurfaceNetwork.INode,
             ] => {
-              const bone: AutoMovieHumanoidBone | undefined =
+              const bone: string | undefined =
                 bindings.nodes?.[name];
               return [
                 name,
@@ -96,7 +95,7 @@ export function poseSurfaceNetwork(
               string,
               IAutoMovieSurfaceNetwork.ICurve,
             ] => {
-              const bone: AutoMovieHumanoidBone | undefined =
+              const bone: string | undefined =
                 bindings.curves?.[name];
               if (bone === undefined) return [name, c];
               const m = motion(bone);
@@ -119,7 +118,7 @@ export function poseSurfaceNetwork(
       (
         ring: IAutoMovieSurfaceNetwork.IRing,
       ): IAutoMovieSurfaceNetwork.IRing => {
-        const bone: AutoMovieHumanoidBone | undefined =
+        const bone: string | undefined =
           bindings.rings?.[ring.name];
         if (bone === undefined || ring.hold?.type !== "positions") return ring;
         const m = motion(bone);

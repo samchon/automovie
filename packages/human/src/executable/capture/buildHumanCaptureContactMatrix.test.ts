@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieCaptureCell,
   IAutoMovieCaptureComparison,
   IAutoMovieCaptureCompleteRecord,
@@ -58,7 +57,7 @@ test("the seated and reaching views retain the contact landmarks", async (): Pro
         if (camera.position.z <= chest.z)
           clipped.push(instant.label + " behind head");
       }
-      const landmarks: readonly AutoMovieHumanoidBone[] = arm
+      const landmarks: readonly string[] = arm
         ? ["rightUpperArm", "rightLowerArm", "rightHand", "rightMiddleDistal", "leftUpperArm"]
         : elbow
           ? [

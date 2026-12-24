@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieJointAxes,
   IAutoMoviePose,
@@ -57,16 +56,16 @@ import { prepareAdmitPreparedJointInto } from "./prepareAdmitPreparedJointInto";
 export function preparePoseResolution(
   skeleton: IAutoMovieSkeleton,
   jointAxes:
-    | Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>
+    | Partial<Record<string, IAutoMovieJointAxes>>
     | undefined,
   restFrames:
-    | Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>
+    | Partial<Record<string, IAutoMovieRestFrame>>
     | undefined,
   topology: IAutoMovieSkeletonTopology,
-  requested: readonly AutoMovieHumanoidBone[] | undefined,
+  requested: readonly string[] | undefined,
   indexed: boolean,
 ): (pose: IAutoMoviePose) => IAutoMovieResolvedBone[] {
-  const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
+  const axes: Partial<Record<string, IAutoMovieJointAxes>> =
     skeletonJointAxes(skeleton, jointAxes);
   function admitterOf(
     basis: IAutoMovieJointAxes | undefined,

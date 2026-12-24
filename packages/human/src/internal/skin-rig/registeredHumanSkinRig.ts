@@ -5,7 +5,6 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanJointName,
-  AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
   IAutoMovieBone,
   IAutoMovieHumanSharedSkeleton,
@@ -35,8 +34,8 @@ export function registeredHumanSkinRig(
   function chart(p: IAutoMovieVector3): IAutoMovieVector3 {
     return { x: p.z, y: p.y, z: -p.x };
   }
-  const bindings: Map<AutoMovieSkinJoint, IAutoMovieModelProducts.IBindJoint> = new Map();
-  const jointPositions: Map<AutoMovieSkinJoint, AutoMovieVector3Tuple> = new Map();
+  const bindings: Map<string, IAutoMovieModelProducts.IBindJoint> = new Map();
+  const jointPositions: Map<string, AutoMovieVector3Tuple> = new Map();
   for (const { bone, anatomicalToRest } of skeleton.bones) {
     const station: IAutoMovieHumanSharedSkeleton.IStation | undefined = native.get(
       bone,
@@ -72,7 +71,7 @@ export function registeredHumanSkinRig(
     jointPositions.set(carrier, jointPositions.get(bone)!);
   }
   const bones: IAutoMovieBone[] = [];
-  function pivotPosition(name: AutoMovieSkinJoint): IAutoMovieVector3 {
+  function pivotPosition(name: string): IAutoMovieVector3 {
     const [x, y, z] = jointPositions.get(name)!;
     return { x, y, z };
   }

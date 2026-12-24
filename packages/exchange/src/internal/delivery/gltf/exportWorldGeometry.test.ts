@@ -1,6 +1,5 @@
 import { nclose } from "@automovie/config";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieExportDelivery,
   IAutoMovieExportFile,
@@ -329,10 +328,10 @@ describe("world geometry after independent glTF import", (): void => {
     "edits a humanoid's joint and shape together and detects a dropped bank in %s",
     async (format: "glb" | "gltf"): Promise<void> => {
       const person: IAutoMovieModel = createExportModel();
-      const names: AutoMovieHumanoidBone[] = ["hips", "spine", "chest", "neck", "head"];
+      const names: string[] = ["hips", "spine", "chest", "neck", "head"];
       person.skeleton = {
         id: "figure",
-        bones: names.map((bone: AutoMovieHumanoidBone, i: number): IAutoMovieBone => ({
+        bones: names.map((bone: string, i: number): IAutoMovieBone => ({
           bone, parent: names[i - 1] ?? null, rest: at(i === 0 ? 1 : 0.5), constraint: null,
         })),
       };

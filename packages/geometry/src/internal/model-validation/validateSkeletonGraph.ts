@@ -1,5 +1,4 @@
 import {
-  AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieSkeleton,
   type IAutoMovieViolationAppendSink,
@@ -14,9 +13,9 @@ export function validateSkeletonGraph(
   path: string,
   collector: IAutoMovieViolationAppendSink,
 ): void {
-  const names: Set<AutoMovieHumanoidBone> = new Set(
+  const names: Set<string> = new Set(
     skeleton.bones.map(
-      (bone: IAutoMovieBone): AutoMovieHumanoidBone => bone.bone,
+      (bone: IAutoMovieBone): string => bone.bone,
     ),
   );
   const roots: string[] = [];

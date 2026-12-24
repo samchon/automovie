@@ -4,7 +4,6 @@ import {
   AutoMovieGeometryRigidTransform as R,
 } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieJointPose,
   IAutoMoviePose,
@@ -46,22 +45,22 @@ export function createBentHumanSkin(
       }),
     };
   }
-  const placesOf = (pose: IAutoMoviePose): Map<AutoMovieHumanoidBone, IAutoMovieRigidTransform> =>
+  const placesOf = (pose: IAutoMoviePose): Map<string, IAutoMovieRigidTransform> =>
     new Map(body(pose).map((bone) => [bone.bone, R.bone(bone)]));
   // The humanoid faces +Z and the skin faces +X.
   const facing = R.prepareCompose({ position: { x: 0, y: 0, z: 0 }, rotation: QUARTER });
-  const frames: Map<AutoMovieHumanoidBone, IAutoMovieRigidTransform> = new Map(
+  const frames: Map<string, IAutoMovieRigidTransform> = new Map(
     [...placesOf(poseOf(bound))].map(([bone, place]) => [bone, facing(place)]));
 
-  function turnOf(bone: AutoMovieHumanoidBone, i: number): IAutoMovieQuaternion {
+  function turnOf(bone: string, i: number): IAutoMovieQuaternion {
     const free: IAutoMovieQuaternion = Q.normalize({ x: Math.sin(i), y: Math.cos(3 * i), z: Math.sin(2 * i), w: 1 });
     if (!reflected) return free;
     const side: number = bone.startsWith("left") ? 1 : bone.startsWith("right") ? -1 : 0;
     const of: number = side < 0 ? humanoid.bones.findIndex((other) => other.bone === `left${bone.slice(5)}`) : i;
     return Q.normalize({ x: side * Math.sin(of), y: side * Math.cos(3 * of), z: Math.sin(2 * of), w: 1 });
   }
-  const worlds: Map<AutoMovieHumanoidBone, IAutoMovieRigidTransform> = new Map(
-    humanoid.bones.map(({ bone }, i): [AutoMovieHumanoidBone, IAutoMovieRigidTransform] => [bone, {
+  const worlds: Map<string, IAutoMovieRigidTransform> = new Map(
+    humanoid.bones.map(({ bone }, i): [string, IAutoMovieRigidTransform] => [bone, {
       position: frames.get(bone)!.position,
       rotation: turnOf(bone, i),
     }]),
@@ -91,7 +90,7 @@ export function createBentHumanSkin(
       }) },
     },
     expected: (pose) => {
-      const turned: Map<AutoMovieHumanoidBone, IAutoMovieRigidTransform> = placesOf(pose);
+      const turned: Map<string, IAutoMovieRigidTransform> = placesOf(pose);
       const toHips = R.prepareRelative(turned.get("hips")!);
       const onHips = R.prepareCompose(frames.get("hips")!);
       // A bone rides the humanoid's as it does where the skin was bound.
@@ -104,7 +103,7 @@ export function createBentHumanSkin(
 
 export namespace createBentHumanSkin {
   export type IAngles = Partial<Record<
-    AutoMovieHumanoidBone, readonly [flexion: number, abduction: number, twist: number]
+    string, readonly [flexion: number, abduction: number, twist: number]
   >>;
 
   export interface ISkin {
@@ -120,7 +119,7 @@ export namespace createBentHumanSkin {
     readonly poseOf: (listed: IAngles) => IAutoMoviePose;
 
     /** Where a pose of the humanoid puts the skin's bones, for hips that stay. */
-    readonly expected: (pose: IAutoMoviePose) => ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieRigidTransform>;
+    readonly expected: (pose: IAutoMoviePose) => ReadonlyMap<string, IAutoMovieRigidTransform>;
   }
 }
 

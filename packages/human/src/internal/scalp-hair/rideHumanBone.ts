@@ -1,6 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
-  AutoMovieSkinJoint,
   IAutoMovieBone,
   IAutoMovieHelperBone,
   IAutoMovieHumanPreparedSkin,
@@ -19,17 +17,17 @@ import type {
  */
 export function rideHumanBone(
   { bodyMesh, skeleton }: Pick<IAutoMovieHumanPreparedSkin, "bodyMesh" | "skeleton">,
-  bone: AutoMovieHumanoidBone,
+  bone: string,
 ): (vertex: number) => number {
   const skin: IAutoMovieMeshSkin | null | undefined = bodyMesh.skin;
   if (!skin) return (): number => 1;
-  const parents: Map<AutoMovieSkinJoint, AutoMovieSkinJoint | null> = new Map([
+  const parents: Map<string, string | null> = new Map([
     ...skeleton.bones.map(({ bone: name, parent }: IAutoMovieBone) => [name, parent] as const),
     ...(skeleton.helpers ?? []).map(({ bone: name, parent }: IAutoMovieHelperBone) => [name, parent] as const),
     ...(skin.rollHelpers ?? []).map(({ name, parent }: IAutoMovieSkinRollHelper) => [name, parent] as const),
   ]);
-  const rides: boolean[] = skin.joints.map((joint: AutoMovieSkinJoint): boolean => {
-    let at: AutoMovieSkinJoint | null | undefined = joint;
+  const rides: boolean[] = skin.joints.map((joint: string): boolean => {
+    let at: string | null | undefined = joint;
     while (at && at !== bone) at = parents.get(at);
     return at === bone;
   });

@@ -1,7 +1,4 @@
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieRestFrame,
-} from "@automovie/interface";
+import type { IAutoMovieRestFrame } from "@automovie/interface";
 
 import { LEFT_HAND } from "./LEFT_HAND";
 import { REVERSED } from "./REVERSED";
@@ -9,7 +6,7 @@ import { RIGHT_LEG } from "./RIGHT_LEG";
 
 /** Clinical rest-frame calibration of the canonical humanoid. */
 export const HUMANOID_REST_FRAMES: Partial<
-  Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>
+  Record<string, IAutoMovieRestFrame>
 > = {
   // arms: flexion about Y and abduction about Z, except on the hand's basis;
   // upper arm twist about X turns the front of either arm downward: internal

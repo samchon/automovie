@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieClip,
   IAutoMovieExportAdmission,
@@ -1076,7 +1075,7 @@ function checkMeasured(report: IAutoMovieExportReport, budgets: readonly IAutoMo
 }
 
 describe("reimported performance tracks", (): void => {
-  const bones: [AutoMovieHumanoidBone, AutoMovieHumanoidBone | null, Triple][] = [
+  const bones: [string, string | null, Triple][] = [
     ["hips", null, [0, 1, 0]],
     ["leftUpperLeg", "hips", [0.125, -0.0625, 0]],
     ["leftLowerLeg", "leftUpperLeg", [0, -0.4375, 0]],
@@ -1093,7 +1092,7 @@ describe("reimported performance tracks", (): void => {
 
   function walker(reads: string[]): { model: IAutoMovieModel; clip: IAutoMovieExportSource.IClip } {
     const model: IAutoMovieModel = createExportModel();
-    model.skeleton = { id: "rig", bones: bones.map(([bone, parent, [x, y, z]]: [AutoMovieHumanoidBone, AutoMovieHumanoidBone | null, Triple]): IAutoMovieBone =>
+    model.skeleton = { id: "rig", bones: bones.map(([bone, parent, [x, y, z]]: [string, string | null, Triple]): IAutoMovieBone =>
       ({ bone, parent, rest: place(x, y, z), constraint: null })) };
     model.parts.push({
       id: "shoe", name: null, attachedBone: "leftLowerLeg", material: "mat-1", transform: place(...shoe),
@@ -1146,7 +1145,7 @@ describe("reimported performance tracks", (): void => {
     const animation: Animation = doc.getRoot().listAnimations()[0]!;
     assert.equal(animation.getName(), "stride");
     assert.equal(animation.listChannels().length, 4);
-    const [root, leftThigh, leftShin, rightThigh]: Node[] = bones.map(([bone]: [AutoMovieHumanoidBone, unknown, unknown]): Node =>
+    const [root, leftThigh, leftShin, rightThigh]: Node[] = bones.map(([bone]: [string, unknown, unknown]): Node =>
       destination(doc, report, ["model", model.id, "joint", bone]));
     const [foot]: Node[] = leftShin!.listChildren();
     assert.ok(foot && foot.getMesh());

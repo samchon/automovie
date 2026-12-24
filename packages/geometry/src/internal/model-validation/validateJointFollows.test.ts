@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieJointFollow,
   IAutoMovieSkeleton,
   IAutoMovieViolationAppendSink,
@@ -9,7 +8,7 @@ import { describe, test } from "vitest";
 
 import { validateJointFollows } from "./validateJointFollows";
 
-const CHAIN: AutoMovieHumanoidBone[] = [
+const CHAIN: string[] = [
   "upperChest",
   "leftShoulder",
   "leftUpperArm",

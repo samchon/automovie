@@ -1,5 +1,4 @@
 import type {
-  AutoMovieSkinJoint,
   IAutoMovieModelProducts,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
@@ -13,5 +12,5 @@ export interface IRegisteredHumanSkinRig extends Pick<
   /** The performance's skeleton of the same bones, in its own rest pose. */
   readonly humanoid: IAutoMovieSkeleton;
 
-  readonly bindings: ReadonlyMap<AutoMovieSkinJoint, IAutoMovieModelProducts.IBindJoint>;
+  readonly bindings: ReadonlyMap<string, IAutoMovieModelProducts.IBindJoint>;
 }

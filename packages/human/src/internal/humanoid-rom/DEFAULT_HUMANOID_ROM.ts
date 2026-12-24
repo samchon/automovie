@@ -1,7 +1,4 @@
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieJointConstraint,
-} from "@automovie/interface";
+import type { IAutoMovieJointConstraint } from "@automovie/interface";
 
 import { HUMAN_EYE_TURN } from "../eye-rig/HUMAN_EYE_TURN";
 import { HUMANOID_JOINT_AXES } from "./HUMANOID_JOINT_AXES";
@@ -53,7 +50,7 @@ const UPPER_ARM: IAutoMovieJointConstraint = ballConstraint(
  *   29(24):2826-2831.
  */
 export const DEFAULT_HUMANOID_ROM: Partial<
-  Record<AutoMovieHumanoidBone, IAutoMovieJointConstraint>
+  Record<string, IAutoMovieJointConstraint>
 > = {
   // ── spine / head ──
   spine: constraint(

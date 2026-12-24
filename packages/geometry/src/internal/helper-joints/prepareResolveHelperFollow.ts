@@ -1,6 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
-  AutoMovieSkinHelperBone,
   IAutoMovieBone,
   IAutoMovieHelperBone,
   IAutoMovieHelperDriver,
@@ -52,8 +50,8 @@ import { shareOfFollowTerm } from "./shareOfFollowTerm";
  */
 export function prepareResolveHelperFollow(
   skeleton: Pick<IAutoMovieSkeleton, "bones" | "helpers" | "drivers" | "floors">,
-  jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
-  restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
+  jointAxes?: Partial<Record<string, IAutoMovieJointAxes>>,
+  restFrames?: Partial<Record<string, IAutoMovieRestFrame>>,
 ): (pose: IAutoMoviePose) => IAutoMoviePose {
   const helpers: readonly IAutoMovieHelperBone[] = skeleton.helpers ?? [];
   const followers: IAutoMovieHelperBone[] = helpers.filter(
@@ -94,9 +92,9 @@ export function prepareResolveHelperFollow(
   ];
   if (followers.length === 0 && drivers.length === 0 && stops.length === 0)
     return (pose: IAutoMoviePose): IAutoMoviePose => pose;
-  const slots: Map<AutoMovieSkinHelperBone, number> = new Map(
+  const slots: Map<string, number> = new Map(
     helpers.map((helper: IAutoMovieHelperBone, index: number): [
-      AutoMovieSkinHelperBone,
+      string,
       number,
     ] => [helper.bone, index]),
   );

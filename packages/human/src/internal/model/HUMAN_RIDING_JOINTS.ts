@@ -1,15 +1,12 @@
-import type {
-  AutoMovieHumanJointName,
-  AutoMovieHumanoidBone,
-} from "@automovie/interface";
+import type { AutoMovieHumanJointName } from "@automovie/interface";
 
 /**
  * The anatomical joints that have no channel of their own, with the bone whose
  * channel moves them. `null` moves with whatever carries the joint before it.
  */
 export const HUMAN_RIDING_JOINTS: Readonly<Record<
-  Exclude<AutoMovieHumanJointName, AutoMovieHumanoidBone>,
-  AutoMovieHumanoidBone | null
+  Exclude<AutoMovieHumanJointName, string>,
+  string | null
 >> = {
   atlas: null,
   leftScapula: null,

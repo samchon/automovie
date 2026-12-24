@@ -1,6 +1,4 @@
 import type {
-  AutoMovieSkinHelperBone,
-  AutoMovieSkinJoint,
   IAutoMovieHelperBone,
   IAutoMovieHelperFloor,
   IAutoMovieHelperPose,
@@ -19,7 +17,7 @@ import { prepareHelperLocals } from "./prepareHelperLocals";
 /** Rounding of a few products and sums of numbers below ten. */
 const ROUNDING: number = 1e-13;
 
-const CHAIN: readonly AutoMovieSkinHelperBone[] = ["tongueRoot", "tongueBody", "tongueTip"];
+const CHAIN: readonly string[] = ["tongueRoot", "tongueBody", "tongueTip"];
 
 /**
  * Three joints one apart along +X, one over the plane y = 0. Flexion lifts +X,
@@ -60,9 +58,9 @@ interface IFrame { position: IAutoMovieVector3; rotation: IAutoMovieQuaternion }
 /** Joint frames of a pose in the frame of the joint that carries the plane. */
 function framesOf(
   helpers: readonly IAutoMovieHelperBone[], poses: IAutoMovieHelperPose[],
-): Map<AutoMovieSkinJoint, IFrame> {
+): Map<string, IFrame> {
   const locals = prepareHelperLocals(helpers)({ helpers: poses });
-  const frames: Map<AutoMovieSkinJoint, IFrame> = new Map([
+  const frames: Map<string, IFrame> = new Map([
     ["jaw", { position: { x: 0, y: 0, z: 0 }, rotation: identity() }],
   ]);
   helpers.forEach((helper, i): void => {
@@ -94,7 +92,7 @@ function heightsOf(
 }
 
 function turned(
-  bone: AutoMovieSkinHelperBone, flexion: number, abduction: number = 0, twist: number = 0,
+  bone: string, flexion: number, abduction: number = 0, twist: number = 0,
 ): IAutoMovieHelperPose {
   return { bone, flexion, abduction, twist };
 }

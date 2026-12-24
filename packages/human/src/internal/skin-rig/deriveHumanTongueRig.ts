@@ -1,8 +1,6 @@
 import { AutoMovieGeometrySolidQuaternion as Q } from "@automovie/geometry";
 import type {
   AutoMovieQuaternionTuple,
-  AutoMovieSkinHelperBone,
-  AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
   IAutoMovieAngleRange,
   IAutoMovieExpressionJoint,
@@ -73,14 +71,14 @@ export function deriveHumanTongueRig(
     -q[2],
     q[3],
   ];
-  const right = (helper: AutoMovieSkinHelperBone): AutoMovieSkinHelperBone =>
-    helper.replace(/^left/, "right") as AutoMovieSkinHelperBone;
+  const right = (helper: string): string =>
+    helper.replace(/^left/, "right");
 
   // Each helper's rest world place (metres) and turn, the left mirrored.
   const rotation: AutoMovieQuaternionTuple = [0, 0, 0, 1];
   interface IPlaced {
-    helper: AutoMovieSkinHelperBone;
-    parent: AutoMovieSkinJoint;
+    helper: string;
+    parent: string;
     position: AutoMovieVector3Tuple;
     rotation: AutoMovieQuaternionTuple;
     /** Height over the underside, metres. */
@@ -106,7 +104,7 @@ export function deriveHumanTongueRig(
           helper: lateral > 0 ? right(joint.helper) : joint.helper,
           parent: joint.parent === "jaw"
             ? "tongueBase"
-            : lateral > 0 ? right(joint.parent as AutoMovieSkinHelperBone) : joint.parent,
+            : lateral > 0 ? right(joint.parent) : joint.parent,
           position: [x, y, lateral * half],
           rotation,
           clearance: (height - bottom) / 1000,
@@ -117,11 +115,11 @@ export function deriveHumanTongueRig(
         : [at(joint.lateral), at(-joint.lateral)];
     },
   );
-  const byHelper: Map<AutoMovieSkinJoint, IPlaced> = new Map(
-    placed.map((p: IPlaced): [AutoMovieSkinJoint, IPlaced] => [p.helper, p]),
+  const byHelper: Map<string, IPlaced> = new Map(
+    placed.map((p: IPlaced): [string, IPlaced] => [p.helper, p]),
   );
   const frameOf = (
-    joint: AutoMovieSkinJoint,
+    joint: string,
   ): { position: readonly number[]; rotation: AutoMovieQuaternionTuple } =>
     joint === "tongueBase" ? jaw : byHelper.get(joint)!;
 
@@ -141,7 +139,7 @@ export function deriveHumanTongueRig(
   for (const row of law.motions) {
     const p: IPlaced = byHelper.get(row.helper)!;
     const emit = (
-      helper: AutoMovieSkinHelperBone,
+      helper: string,
       direction: 1 | -1,
       side: 1 | -1,
     ): void => {

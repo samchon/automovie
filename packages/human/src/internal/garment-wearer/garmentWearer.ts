@@ -1,6 +1,5 @@
 import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieGarmentWearer,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinInstance,
@@ -80,7 +79,7 @@ export function garmentWearer(
       if (posed.length !== positions.length)
         return refuseGarmentWearer("positions", posed.length, "Invalid posed vertex field.");
       const bones: readonly IAutoMovieResolvedBone[] = instance.resolvedBones();
-      const orientation: Partial<Record<AutoMovieHumanoidBone, IAutoMovieQuaternion>> = {};
+      const orientation: Partial<Record<string, IAutoMovieQuaternion>> = {};
       for (const { bone, worldRotation } of segments) {
         const now = bones.find((one) => one.bone === bone);
         if (!now)
@@ -88,7 +87,7 @@ export function garmentWearer(
         orientation[bone] = Q.normalize(Q.multiply(now.worldRotation, Q.inverse(worldRotation)));
       }
       const moved: IAutoMovieGarmentWearer = { ...bare, positions: posed, joints: joints(bones), orientation };
-      const front = (bone: AutoMovieHumanoidBone): IAutoMovieVector3 => {
+      const front = (bone: string): IAutoMovieVector3 => {
         const before = skin.restBones.find((one) => one.bone === bone);
         const now = bones.find((one) => one.bone === bone);
         return before && now

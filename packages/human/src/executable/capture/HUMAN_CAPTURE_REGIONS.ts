@@ -1,5 +1,3 @@
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
-
 import type { IHumanCaptureRegion } from "./IHumanCaptureRegion";
 
 const SIDES: readonly IHumanCaptureRegion[] = [
@@ -47,6 +45,6 @@ export const HUMAN_CAPTURE_REGIONS: readonly IHumanCaptureRegion[] = [
   })),
 ];
 
-function reflect(bone: AutoMovieHumanoidBone): AutoMovieHumanoidBone {
-  return bone.replace(/^right/u, "left") as AutoMovieHumanoidBone;
+function reflect(bone: string): string {
+  return bone.replace(/^right/u, "left");
 }

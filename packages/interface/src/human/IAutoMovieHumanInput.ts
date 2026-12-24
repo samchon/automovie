@@ -1,6 +1,5 @@
 import type { IAutoMovieCompilerNode } from "../compiler";
 import type { IAutoMovieVector3 } from "../geometry";
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieHumanJointName } from "./construction/AutoMovieHumanJointName";
 import type { IAutoMovieHumanHeadAnatomy } from "./head/IAutoMovieHumanHeadAnatomy";
 import type { IAutoMovieHumanExtremityDimensions } from "./limb/IAutoMovieHumanExtremityDimensions";
@@ -95,7 +94,7 @@ export namespace IAutoMovieHumanInput {
 
   /** Mass of one carrier, with uniform density within its registered solids. */
   export interface ISegmentMass {
-    readonly bone: AutoMovieHumanoidBone;
+    readonly bone: string;
     /**
      * Finite measured kilograms belonging to this carrier alone.
      *

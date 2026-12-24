@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
-import type { AutoMovieSkinJoint } from "@automovie/interface";
 import { describe, test } from "vitest";
 
 import { packHumanSkinSlotWeights } from "./packHumanSkinSlotWeights";
 
-const palette: readonly AutoMovieSkinJoint[] = [
+const palette: readonly string[] = [
   "hips", "spine", "chest", "neck", "head", "jaw",
   "leftShoulder", "rightShoulder", "leftUpperArm", "rightUpperArm",
 ];
@@ -18,7 +17,7 @@ describe("the packed skin weights", (): void => {
       { slots: 8, scores: [0.24, 0.18, 0.14, 0.12, 0.1, 0.08, 0.06, 0.04, 0.025, 0.015] },
     ];
     for (const { slots, scores } of rows) {
-      const packed: ReadonlyMap<AutoMovieSkinJoint, number> = pack(scores, slots);
+      const packed: ReadonlyMap<string, number> = pack(scores, slots);
       assert.ok(packed.size <= slots, `support ${packed.size}`);
       const first: number = [...scores].sort((a, b) => b - a)[slots]!;
       const excess: number = scores.reduce((sum, score) => sum + Math.max(score - first, 0), 0);
@@ -34,7 +33,7 @@ describe("the packed skin weights", (): void => {
   });
 
   test("drop joints that tie across the last slot together", (): void => {
-    const packed: ReadonlyMap<AutoMovieSkinJoint, number> =
+    const packed: ReadonlyMap<string, number> =
       pack([0.3, 0.2, 0.15, 0.1, 0.08, 0.06, 0.02, 0.02, 0.05], 8);
     assert.ok(!packed.has("leftShoulder") && !packed.has("rightShoulder"));
     const sum: number = [...packed.values()].reduce((total, weight) => total + weight, 0);
@@ -43,7 +42,7 @@ describe("the packed skin weights", (): void => {
 });
 
 /** Pack one row of scores given in the order of the palette. */
-function pack(scores: readonly number[], slots: 4 | 8): ReadonlyMap<AutoMovieSkinJoint, number> {
+function pack(scores: readonly number[], slots: 4 | 8): ReadonlyMap<string, number> {
   const accumulated: Float64Array = Float64Array.from(palette, (_, i) => scores[i] ?? 0);
   const bones: number[] = [];
   const weights: number[] = [];
@@ -54,7 +53,7 @@ function pack(scores: readonly number[], slots: 4 | 8): ReadonlyMap<AutoMovieSki
   );
   assert.equal(bones.length, slots);
   assert.ok(accumulated.every((score) => score === 0));
-  return new Map(bones.flatMap((bone, k): [AutoMovieSkinJoint, number][] =>
+  return new Map(bones.flatMap((bone, k): [string, number][] =>
     weights[k]! > 0 ? [[palette[bone]!, weights[k]!]] : []));
 }
 

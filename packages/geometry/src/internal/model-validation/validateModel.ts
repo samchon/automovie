@@ -1,6 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
-  AutoMovieSkinHelperBone,
   IAutoMovieAffordance,
   IAutoMovieBone,
   IAutoMovieConstraintValidation,
@@ -57,14 +55,14 @@ export function validateModel(
   const materialIds: Set<string> = new Set(
     model.materials.map((m: IAutoMovieMaterial): string => m.id),
   );
-  const boneNames: Set<AutoMovieHumanoidBone> = new Set(
+  const boneNames: Set<string> = new Set(
     (model.skeleton?.bones ?? []).map(
-      (b: IAutoMovieBone): AutoMovieHumanoidBone => b.bone,
+      (b: IAutoMovieBone): string => b.bone,
     ),
   );
-  const helperNames: Set<AutoMovieSkinHelperBone> = new Set(
+  const helperNames: Set<string> = new Set(
     (model.skeleton?.helpers ?? []).map(
-      (h: IAutoMovieHelperBone): AutoMovieSkinHelperBone => h.bone,
+      (h: IAutoMovieHelperBone): string => h.bone,
     ),
   );
 
@@ -88,7 +86,7 @@ export function validateModel(
   );
   validateUniqueValues(
     (model.skeleton?.bones ?? []).map(
-      (b: IAutoMovieBone, i: number): [AutoMovieHumanoidBone, string] => [
+      (b: IAutoMovieBone, i: number): [string, string] => [
         b.bone,
         `${path}.skeleton.bones[${i}].bone`,
       ],

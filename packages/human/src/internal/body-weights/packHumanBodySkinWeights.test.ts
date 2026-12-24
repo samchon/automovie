@@ -1,4 +1,3 @@
-import type { AutoMovieSkinJoint } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -8,8 +7,8 @@ import { packHumanBodySkinWeights } from "./packHumanBodySkinWeights";
 
 /** One row per vertex, by joint. */
 function rowsOf(
-  palette: readonly AutoMovieSkinJoint[],
-  entries: readonly (readonly (readonly [AutoMovieSkinJoint, number])[])[],
+  palette: readonly string[],
+  entries: readonly (readonly (readonly [string, number])[])[],
 ): IHumanBodyWeightDenseRows {
   const rows: IHumanBodyWeightDenseRows = createHumanBodyWeightDenseRows(entries.length);
   entries.forEach((row, v: number): void => {
@@ -25,7 +24,7 @@ function rowsOf(
 
 /** Pack rows, every vertex on its own unless told otherwise. */
 function pack(
-  palette: readonly AutoMovieSkinJoint[],
+  palette: readonly string[],
   entries: Parameters<typeof rowsOf>[1],
   slots: 4 | 8 = 4,
   coincident: Int32Array = Int32Array.from(entries, (_, v) => v),
@@ -69,8 +68,8 @@ test("a non-mirrored tie at the fourth slot keeps neighbouring rows continuous",
 
 /** Scores with a tiny but nonzero spread still have a well-defined simplex projection. */
 test("nearly equal influences retain their support after rescaling", (): void => {
-  const palette: AutoMovieSkinJoint[] = ["hips", "spine", "chest", "neck", "rightShoulder", "rightUpperArm"];
-  const row: [AutoMovieSkinJoint, number][] = [];
+  const palette: string[] = ["hips", "spine", "chest", "neck", "rightShoulder", "rightUpperArm"];
+  const row: [string, number][] = [];
   for (let i: number = 1; i <= 5; i++)
     row.push([palette[i]!, 0.2 + (3 - i) * 2 ** -36]);
   const { boneIndices, weights } = pack(palette, [row]);

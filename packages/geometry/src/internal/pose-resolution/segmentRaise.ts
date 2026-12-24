@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieJointFollow,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -21,7 +20,7 @@ export function segmentRaise(
   bones: readonly IAutoMovieResolvedBone[],
   carried: IAutoMovieQuaternion = Q.identity(),
 ): number {
-  function originOf(name: AutoMovieHumanoidBone): IAutoMovieVector3 {
+  function originOf(name: string): IAutoMovieVector3 {
     return bones.find(({ bone }): boolean => bone === name)!.worldPosition;
   }
   const along: IAutoMovieVector3 = V.subtract(originOf(toward), originOf(of));

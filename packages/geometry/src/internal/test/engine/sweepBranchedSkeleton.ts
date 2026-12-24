@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieSweepBinding,
@@ -11,7 +10,7 @@ import type {
  * frame.
  */
 const BONES: Array<
-  [AutoMovieHumanoidBone, AutoMovieHumanoidBone | null, IAutoMovieVector3]
+  [string, string | null, IAutoMovieVector3]
 > = [
   ["hips", null, { x: 0, y: 0, z: 0 }],
   ["spine", "hips", { x: 0, y: 0.3, z: 0.012 }],
@@ -44,19 +43,19 @@ const BONES: Array<
 export function sweepBranchedSkeleton(): {
   rest: IAutoMovieResolvedBone[];
   pose: (
-    turns: Partial<Record<AutoMovieHumanoidBone, IAutoMovieQuaternion>>,
+    turns: Partial<Record<string, IAutoMovieQuaternion>>,
   ) => IAutoMovieResolvedBone[];
   bindings: {
     sweeps: Record<string, IAutoMovieSweepBinding>;
-    curves: Record<string, AutoMovieHumanoidBone>;
-    rings: Record<string, AutoMovieHumanoidBone>;
+    curves: Record<string, string>;
+    rings: Record<string, string>;
   };
 } {
   const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
   function pose(
-    turns: Partial<Record<AutoMovieHumanoidBone, IAutoMovieQuaternion>>,
+    turns: Partial<Record<string, IAutoMovieQuaternion>>,
   ): IAutoMovieResolvedBone[] {
-    const world: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map();
+    const world: Map<string, IAutoMovieResolvedBone> = new Map();
     for (const [bone, parent, origin] of BONES) {
       const local: IAutoMovieQuaternion = turns[bone] ?? identity;
       const up: IAutoMovieResolvedBone | undefined =
@@ -90,8 +89,8 @@ export function sweepBranchedSkeleton(): {
     return BONES.map(([bone]): IAutoMovieResolvedBone => world.get(bone)!);
   }
   function tube(
-    upper: AutoMovieHumanoidBone,
-    lower: AutoMovieHumanoidBone,
+    upper: string,
+    lower: string,
   ): IAutoMovieSweepBinding {
     return {
       points: [upper, lower],

@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieJointTwistPlacement,
   IAutoMovieJointAxes,
   IAutoMovieJointConstraint,
@@ -43,7 +42,7 @@ export function prepareLiftJointAngles(
 
   // Both Euler readings of one rotation share its swing-twist status; the
   // unchanged three-angle box ranks only the readings the pose can report.
-  const bone: AutoMovieHumanoidBone = domain.bone;
+  const bone: string = domain.bone;
   const constraint: IAutoMovieJointConstraint = boxJointOvershoot(
     domain.constraint,
   );

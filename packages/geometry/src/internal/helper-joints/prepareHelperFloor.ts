@@ -1,6 +1,4 @@
 import type {
-  AutoMovieSkinHelperBone,
-  AutoMovieSkinJoint,
   IAutoMovieHelperBone,
   IAutoMovieHelperFloor,
   IAutoMovieHelperPose,
@@ -84,9 +82,9 @@ export function prepareHelperFloor(
 
   // The joint that carries the plane has slot 0. Its frame is the frame of
   // every vector here.
-  const slots: Map<AutoMovieSkinJoint, number> = new Map();
+  const slots: Map<string, number> = new Map();
   const governed: IGoverned[] = [];
-  const first: AutoMovieSkinHelperBone = chain[0]!.bone;
+  const first: string = chain[0]!.bone;
   for (const helper of helpers) {
     if (helper.bone === first) slots.set(helper.parent, 0);
     else if (!slots.has(helper.parent) || slots.get(helper.parent) === 0)

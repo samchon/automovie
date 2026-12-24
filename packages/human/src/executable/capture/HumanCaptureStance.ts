@@ -1,5 +1,3 @@
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
-
 /**
  * How a body stands, whatever person it is.
  *
@@ -9,11 +7,6 @@ import type { AutoMovieHumanoidBone } from "@automovie/interface";
  * without a side stands so on both sides.
  */
 export type HumanCaptureStance = Readonly<Partial<Record<
-  AutoMovieHumanoidBone | HumanCaptureLimb,
+  string,
   readonly [flexion: number | null, abduction?: number | null, twist?: number | null]
 >>>;
-
-/** A bone that a body has on both sides, without its side. */
-export type HumanCaptureLimb = AutoMovieHumanoidBone extends infer Bone
-  ? Bone extends `right${infer Limb}` ? Limb : never
-  : never;

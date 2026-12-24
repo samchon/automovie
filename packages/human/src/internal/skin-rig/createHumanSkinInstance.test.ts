@@ -2,7 +2,6 @@ import { AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
 import assert from "node:assert/strict";
 
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinInstance,
   IAutoMovieHumanSkinInstanceSnapshot,
@@ -139,7 +138,7 @@ test("what a skin does not meet is named for the pose and the parts that were re
 test("a pose is told past its limit where the gate of motion stops it", (): void => {
   const prepared: IAutoMovieHumanPreparedSkin = prepareFaceSkin();
   const instance: IAutoMovieHumanSkinInstance = createHumanSkinInstance(prepared, undefined);
-  const admits = (bone: AutoMovieHumanoidBone, flexion: number, abduction: number, twist: number): boolean => {
+  const admits = (bone: string, flexion: number, abduction: number, twist: number): boolean => {
     const update = instance.applyPose({
       skeleton: prepared.skeleton.id, root: null, joints: [{ bone, flexion, abduction, twist }],
     });
@@ -211,7 +210,7 @@ test("contact follows the expressed surface through expression and restore", ():
   const project: AutoMovieGeometryImplicitSkinning.IProjectContact =
     AutoMovieGeometryImplicitSkinning.prepareContact({
       ...contact,
-      carriers: contact.carriers.map((name: AutoMovieHumanoidBone): number =>
+      carriers: contact.carriers.map((name: string): number =>
         skin.restBones.findIndex((bone: IAutoMovieResolvedBone): boolean => bone.bone === name)),
       restBones: skin.restBones,
       restPositions: bodyMesh.positions,

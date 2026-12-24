@@ -1,6 +1,5 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieGarmentWearer,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -22,14 +21,14 @@ import { prepareHumanSkinContours } from "./prepareHumanSkinContours";
  */
 export function stateGarmentRings(
   wearer: IAutoMovieGarmentWearer,
-  front: (joint: AutoMovieHumanoidBone) => IAutoMovieVector3,
+  front: (joint: string) => IAutoMovieVector3,
 ): NonNullable<IAutoMovieGarmentWearer["rings"]> {
   const { joints, positions } = wearer;
   const cut = prepareHumanSkinContours(wearer);
   const found: Record<string, NonNullable<IAutoMovieGarmentWearer["rings"]>[string]> = {};
   function state(
     name: string,
-    joint: AutoMovieHumanoidBone,
+    joint: string,
     way: readonly (IAutoMovieVector3 | undefined)[],
   ): void {
     const line: IAutoMovieVector3[] = [];

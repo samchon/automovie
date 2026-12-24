@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieConstraintValidation,
   IAutoMoviePose,
@@ -26,7 +25,7 @@ import { validateTransformScalars } from "../model-validation/validateTransformS
 export function validatePose(
   pose: IAutoMoviePose,
   skeleton: IAutoMovieSkeleton,
-  restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
+  restFrames?: Partial<Record<string, IAutoMovieRestFrame>>,
 ): IAutoMovieConstraintValidation {
   const collector = new Collector();
   if (pose.skeleton !== skeleton.id)

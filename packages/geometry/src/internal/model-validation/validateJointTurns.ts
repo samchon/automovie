@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieJointTurn,
   IAutoMovieSkeleton,
   IAutoMovieViolationAppendSink,
@@ -15,8 +14,8 @@ export function validateJointTurns(
   path: string,
   collector: IAutoMovieViolationAppendSink,
 ): void {
-  const present: ReadonlySet<AutoMovieHumanoidBone> = new Set(
-    skeleton.bones.map(({ bone }): AutoMovieHumanoidBone => bone),
+  const present: ReadonlySet<string> = new Set(
+    skeleton.bones.map(({ bone }): string => bone),
   );
   (skeleton.turns ?? []).forEach(({ bone, axis, by, rows }: IAutoMovieJointTurn, i): void => {
     const own: string = `${path}.turns[${i}]`;

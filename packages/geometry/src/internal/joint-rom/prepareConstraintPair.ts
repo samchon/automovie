@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieJointConstraint,
   IAutoMovieJointPose,
   IAutoMovieJointRotationFrame,
@@ -15,7 +14,7 @@ import { prepareClampJointRomValues } from "./prepareClampJointRomValues";
  * one prepared frame read once.
  */
 export function prepareConstraintPair(
-  bone: AutoMovieHumanoidBone,
+  bone: string,
   constraint: IAutoMovieJointConstraint | null,
   readRig: () => IAutoMovieJointRotationFrame | undefined,
 ): IPair {
@@ -23,7 +22,7 @@ export function prepareConstraintPair(
     return {
       joint: (joint: IAutoMovieJointPose): IAutoMovieJointPose => joint,
       values: (
-        bone: AutoMovieHumanoidBone,
+        bone: string,
         flexion: number | null,
         abduction: number | null,
         twist: number | null,
@@ -45,7 +44,7 @@ export function prepareConstraintPair(
     joint: (joint: IAutoMovieJointPose): IAutoMovieJointPose =>
       clamp(joint.flexion, joint.abduction, joint.twist, joint),
     values: (
-      _bone: AutoMovieHumanoidBone,
+      _bone: string,
       flexion: number | null,
       abduction: number | null,
       twist: number | null,

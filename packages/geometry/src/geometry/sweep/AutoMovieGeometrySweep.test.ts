@@ -6,7 +6,6 @@ import { nclose, throwsError } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieSubdivisionParameter,
@@ -1497,7 +1496,7 @@ describe("AutoMovieGeometrySweep.rigSweep", (): void => {
       AutoMovieGeometrySweep.bufferBones(skeleton.rest);
     const binding: (typeof skeleton.bindings.sweeps)[string] =
       skeleton.bindings.sweeps.sideLeft!;
-    function index(bone: AutoMovieHumanoidBone): number {
+    function index(bone: string): number {
       return motion.index(bone);
     }
     const rig: ReturnType<typeof AutoMovieGeometrySweep.rigSweep> =

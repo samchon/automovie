@@ -1,6 +1,5 @@
 import type {
   AutoMovieMorphTargetDriverFactor,
-  AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
   IAutoMovieMeshMorphTarget,
 } from "@automovie/interface";
@@ -21,7 +20,7 @@ function legs(size: number): Parameters<typeof prepareHumanCalfTargets>[0] {
   const positions: number[] = [];
   const normals: number[] = [];
   const indices: number[] = [];
-  const jointPositions: Map<AutoMovieSkinJoint, AutoMovieVector3Tuple> = new Map();
+  const jointPositions: Map<string, AutoMovieVector3Tuple> = new Map();
   for (const [side, z] of [["left", -0.1], ["right", 0.1]] as const) {
     const first: number = positions.length / 3;
     for (let i: number = 0; i <= ALONG; ++i)

@@ -1,5 +1,3 @@
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
-
 /** Static inputs to the parent-first composition pass. */
 export interface IPoseCompositionTables {
   /**
@@ -10,7 +8,7 @@ export interface IPoseCompositionTables {
   /**
    * Each bone's name, as its public record carries it.
    */
-  names: readonly AutoMovieHumanoidBone[];
+  names: readonly string[];
 
   /**
    * Each bone's parent row, -1 for a bone without one.

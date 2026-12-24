@@ -1,5 +1,3 @@
-import { type AutoMovieHumanoidRegion } from "@automovie/interface";
-
 import { HUMANOID_SURFACE_REGION_LIST } from "../../internal/humanoid-rom/HUMANOID_SURFACE_REGION_LIST";
 import { HUMANOID_SURFACE_REGION_TABLE } from "../../internal/humanoid-rom/HUMANOID_SURFACE_REGION_TABLE";
 import type { IHumanoidSurfaceRegion } from "../../internal/humanoid-rom/IHumanoidSurfaceRegion";
@@ -26,7 +24,7 @@ export namespace AutoMovieHumanoidSurfaceRegions {
   export const TABLE: Readonly<
     Partial<
       Record<
-        AutoMovieHumanoidRegion,
+        string,
         IAutoMovieHumanSurfaceRegions.IDefinition
       >
     >

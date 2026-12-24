@@ -1,7 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
-  AutoMovieSkinHelperBone,
-  AutoMovieSkinJoint,
   IAutoMovieClampPose,
   IAutoMovieHelperBone,
   IAutoMovieHelperPose,
@@ -38,18 +35,18 @@ export function prepareAddJointMotions(
 ): (pose: IAutoMoviePose, weights: readonly number[]) => IAutoMoviePose {
   if (motions.length === 0)
     return (pose: IAutoMoviePose): IAutoMoviePose => pose;
-  const helpers: Map<AutoMovieSkinJoint, IAutoMovieHelperBone> = new Map(
+  const helpers: Map<string, IAutoMovieHelperBone> = new Map(
     (skeleton.helpers ?? []).map(
       (
         helper: IAutoMovieHelperBone,
-      ): [AutoMovieSkinJoint, IAutoMovieHelperBone] => [
+      ): [string, IAutoMovieHelperBone] => [
         helper.bone,
         helper,
       ],
     ),
   );
   const joints: ISum[] = [];
-  const slots: Map<AutoMovieSkinJoint, ISum> = new Map();
+  const slots: Map<string, ISum> = new Map();
   motions.forEach((motion: IAutoMovieJointMotion, index: number): void => {
     let sum: ISum | undefined = slots.get(motion.joint);
     if (sum === undefined) {
@@ -117,7 +114,7 @@ export function prepareAddJointMotions(
     }
     if (!moved) return pose;
 
-    const done: Set<AutoMovieSkinJoint> = new Set();
+    const done: Set<string> = new Set();
     const bones: IAutoMovieJointPose[] = pose.joints.map(
       (joint: IAutoMovieJointPose): IAutoMovieJointPose => {
         const sum: ISum | undefined = slots.get(joint.bone);
@@ -146,7 +143,7 @@ export function prepareAddJointMotions(
       if (sum.helper === null)
         bones.push(
           clamp!.values(
-            sum.joint as AutoMovieHumanoidBone,
+            sum.joint,
             addTurn(null, sum.flexion),
             addTurn(null, sum.abduction),
             addTurn(null, sum.twist),
@@ -158,7 +155,7 @@ export function prepareAddJointMotions(
             sum.helper,
             moveHelper(
               {
-                bone: sum.joint as AutoMovieSkinHelperBone,
+                bone: sum.joint,
                 flexion: null,
                 abduction: null,
                 twist: null,

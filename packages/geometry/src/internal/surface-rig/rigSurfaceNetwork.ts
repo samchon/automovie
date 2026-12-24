@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieBoneBuffer,
   IAutoMovieGeometryError,
   IAutoMovieResolvedBone,
@@ -88,7 +87,7 @@ export function rigSurfaceNetwork(
     throw new Error("a rig with bindings needs the rest bones");
   const bones: IAutoMovieBoneBuffer | null =
     props.rest === undefined ? null : bufferBones(props.rest);
-  function boneOf(bone: AutoMovieHumanoidBone | undefined): number {
+  function boneOf(bone: string | undefined): number {
     return bone === undefined || bones === null ? -1 : bones.index(bone);
   }
 
@@ -107,7 +106,7 @@ export function rigSurfaceNetwork(
           ? {}
           : {
               binding: {
-                points: b.points.map((bone: AutoMovieHumanoidBone): number =>
+                points: b.points.map((bone: string): number =>
                   boneOf(bone),
                 ),
                 stations: b.stations.map((shares) =>

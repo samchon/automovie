@@ -1,7 +1,4 @@
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieJointConstraint,
-} from "@automovie/interface";
+import type { IAutoMovieJointConstraint } from "@automovie/interface";
 
 import { DEFAULT_HUMANOID_ROM } from "../internal/humanoid-rom/DEFAULT_HUMANOID_ROM";
 
@@ -28,5 +25,5 @@ import { DEFAULT_HUMANOID_ROM } from "../internal/humanoid-rom/DEFAULT_HUMANOID_
  * twist interval holds their admitted turns (-106 to 91).
  */
 export const AutoMovieHumanDefaultHumanoidRom: Partial<
-  Record<AutoMovieHumanoidBone, IAutoMovieJointConstraint>
+  Record<string, IAutoMovieJointConstraint>
 > = DEFAULT_HUMANOID_ROM;

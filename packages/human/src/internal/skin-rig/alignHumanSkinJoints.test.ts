@@ -2,7 +2,7 @@ import {
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
-import type { AutoMovieHumanoidBone, IAutoMovieBone, IAutoMoviePose } from "@automovie/interface";
+import type { IAutoMovieBone, IAutoMoviePose } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -45,7 +45,7 @@ test("limbs bound as reflections turn as exact reflections", (): void => {
   const { jointAxes, restFrames } = alignHumanSkinJoints(twin.native, twin.source);
   const pairs = twin.humanoid.bones.filter(({ bone }) => bone.startsWith("left") && bone !== "leftEye");
   for (const { bone } of pairs) {
-    const other = `right${bone.slice(4)}` as AutoMovieHumanoidBone;
+    const other = `right${bone.slice(4)}`;
     const { x, y, z } = jointAxes[bone]!.flexion;
     assert.deepEqual({ ...jointAxes[other]!.flexion }, { x: -x, y: -y, z }, bone);
     assert.equal(restFrames[other]!.flexion!.neutral, restFrames[bone]!.flexion!.neutral, bone);
@@ -54,7 +54,7 @@ test("limbs bound as reflections turn as exact reflections", (): void => {
 
 test("the axes stay square and the root and the face keep their own", (): void => {
   const rig: IHumanDerivedSkinRig = alignHumanSkinJoints(native, source);
-  const kept: AutoMovieHumanoidBone[] = [];
+  const kept: string[] = [];
   rig.skeleton.bones.forEach(({ bone, rest, axes }, i): void => {
     const before: IAutoMovieBone = native.skeleton.bones[i]!;
     assert.deepEqual(rest, before.rest);

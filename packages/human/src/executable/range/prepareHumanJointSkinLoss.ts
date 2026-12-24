@@ -1,6 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
-  AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
   IAutoMovieMesh,
   IAutoMovieMeshSkin,
@@ -25,7 +23,7 @@ import type { IHumanJointSkinLoss } from "./IHumanJointSkinLoss";
 export function prepareHumanJointSkinLoss(
   mesh: Pick<IAutoMovieMesh, "positions" | "indices"> & { readonly skin: IAutoMovieMeshSkin },
   skeleton: Pick<IAutoMovieSkeleton, "bones" | "helpers">,
-  bone: AutoMovieHumanoidBone,
+  bone: string,
 ): ((posed: ArrayLike<number>) => IHumanJointSkinLoss) | null {
   const { positions, skin } = mesh;
   const count: number = positions.length / 3;
@@ -101,14 +99,14 @@ interface IFace {
 
 /** Whether a joint of the skin is carried by the bone: the bone, its helpers or what follows it. */
 function rides(
-  joint: AutoMovieSkinJoint,
-  bone: AutoMovieHumanoidBone,
+  joint: string,
+  bone: string,
   skeleton: Pick<IAutoMovieSkeleton, "bones" | "helpers">,
   skin: IAutoMovieMeshSkin,
 ): boolean {
-  for (let at: AutoMovieSkinJoint | null | undefined = joint; at; ) {
+  for (let at: string | null | undefined = joint; at; ) {
     if (at === bone) return true;
-    const name: AutoMovieSkinJoint = at;
+    const name: string = at;
     at = skeleton.bones.find((one) => one.bone === name)?.parent
       ?? skeleton.helpers?.find((one) => one.bone === name)?.parent
       ?? skin.rollHelpers?.find((one) => one.name === name)?.parent;

@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { nclose } from "@automovie/config";
 import { describe, test } from "vitest";
 import type {
-  AutoMovieSkinHelperBone,
   IAutoMovieHelperPose,
   IAutoMovieHumanTongueMotion,
   IAutoMovieSkeleton,
@@ -44,7 +43,7 @@ const SKELETON: IAutoMovieSkeleton = {
 function motion(
   field: IAutoMovieHumanTongueMotion["field"],
   direction: 1 | -1,
-  joint: AutoMovieSkinHelperBone,
+  joint: string,
   flexion: number,
   z?: number,
 ): IAutoMovieHumanTongueMotion {
@@ -69,7 +68,7 @@ const MOTIONS: IAutoMovieHumanTongueMotion[] = [
 
 function find(
   helpers: readonly IAutoMovieHelperPose[],
-  bone: AutoMovieSkinHelperBone,
+  bone: string,
 ): IAutoMovieHelperPose | undefined {
   return helpers.find((h: IAutoMovieHelperPose): boolean => h.bone === bone);
 }

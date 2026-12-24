@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieCompilerRegistry,
   IAutoMovieHumanInput,
   IAutoMovieModelReader,
@@ -17,7 +16,7 @@ import { humanFinding } from "./humanFinding";
  * @param stature Metres.
  */
 export function humanSegmentMasses(
-  carriers: readonly AutoMovieHumanoidBone[],
+  carriers: readonly string[],
   observations: readonly Observation[],
   massKg: number | undefined,
   prior: IAutoMovieHumanInput["prior"],
@@ -25,8 +24,8 @@ export function humanSegmentMasses(
 ): IAutoMovieResult<IMeasured, Finding, null> {
   const { total, warnings } = humanCarrierTotal(massKg, prior, stature);
   const notes: Finding[] = [...warnings];
-  const known: ReadonlySet<AutoMovieHumanoidBone> = new Set(carriers);
-  const parts: Map<AutoMovieHumanoidBone, Observation> = new Map();
+  const known: ReadonlySet<string> = new Set(carriers);
+  const parts: Map<string, Observation> = new Map();
   for (const [index, row] of observations.entries()) {
     const warn = (
       kind: IAutoMovieModelReader.Finding,
@@ -79,5 +78,5 @@ interface IMeasured {
   /** Weight of the whole person in kilograms, or `null` where only parts were weighed. */
   readonly total: number | null;
   /** The parts that were weighed. */
-  readonly parts: ReadonlyMap<AutoMovieHumanoidBone, Observation>;
+  readonly parts: ReadonlyMap<string, Observation>;
 }

@@ -1,14 +1,11 @@
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieJointConstraint,
-} from "@automovie/interface";
+import type { IAutoMovieJointConstraint } from "@automovie/interface";
 
 import { HUMANOID_JOINT_AXES } from "./HUMANOID_JOINT_AXES";
 import { HUMANOID_REST_FRAMES } from "./HUMANOID_REST_FRAMES";
 
 /** State on a limit of swing and twist the axes and the rest frame of its bone, and its measured border. */
 export function stateGate(
-  bone: AutoMovieHumanoidBone,
+  bone: string,
   constraint: IAutoMovieJointConstraint,
   border?: readonly number[],
 ): IAutoMovieJointConstraint {

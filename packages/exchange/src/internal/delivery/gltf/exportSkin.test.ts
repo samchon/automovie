@@ -3,7 +3,6 @@ import { AutoMovieGeometrySkinning } from "@automovie/geometry";
 import assert from "node:assert/strict";
 
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieExportAdmission,
   IAutoMovieExportError,
@@ -104,8 +103,8 @@ describe("joint hierarchy and inverse binds", (): void => {
   test.each(["rest", "motion"] as const)("cannot certify a reduction from bind cancellation or endpoint-only samples in %s", async (kind: "rest" | "motion"): Promise<void> => {
     const model: IAutoMovieModel = createExportModel();
     const mesh: IAutoMovieMesh = triangle(model);
-    const names: AutoMovieHumanoidBone[] = ["hips", "spine", "chest", "neck", "head", "leftEye", "rightEye", "jaw"];
-    model.skeleton = { id: "rig", bones: names.map((bone: AutoMovieHumanoidBone): IAutoMovieBone => ({
+    const names: string[] = ["hips", "spine", "chest", "neck", "head", "leftEye", "rightEye", "jaw"];
+    model.skeleton = { id: "rig", bones: names.map((bone: string): IAutoMovieBone => ({
       bone, parent: bone === "hips" ? null : "hips", rest: transform(0), constraint: null,
     })) };
     mesh.skin = {
@@ -161,8 +160,8 @@ describe("joint hierarchy and inverse binds", (): void => {
   test("measures discarded mass separately from world-space weight reduction at the composed pose", async (): Promise<void> => {
     const model: IAutoMovieModel = createExportModel();
     const mesh: IAutoMovieMesh = triangle(model);
-    const names: AutoMovieHumanoidBone[] = ["hips", "spine", "chest", "neck", "head", "leftEye", "rightEye", "jaw"];
-    model.skeleton = { id: "rig", bones: names.map((bone: AutoMovieHumanoidBone): IAutoMovieBone => ({
+    const names: string[] = ["hips", "spine", "chest", "neck", "head", "leftEye", "rightEye", "jaw"];
+    model.skeleton = { id: "rig", bones: names.map((bone: string): IAutoMovieBone => ({
       bone, parent: bone === "hips" ? null : "hips", rest: transform(0), constraint: null,
     })) };
     mesh.skin = {
@@ -384,8 +383,8 @@ describe("joint hierarchy and inverse binds", (): void => {
   test("matches a CPU bend dominated by slot five and reports unlicensed reduction", async (): Promise<void> => {
     const model: IAutoMovieModel = createExportModel();
     const mesh: IAutoMovieMesh = triangle(model);
-    const names: AutoMovieHumanoidBone[] = ["hips", "spine", "chest", "neck", "head", "leftEye", "rightEye", "jaw"];
-    model.skeleton = { id: "rig", bones: names.map((bone: AutoMovieHumanoidBone): IAutoMovieBone => ({
+    const names: string[] = ["hips", "spine", "chest", "neck", "head", "leftEye", "rightEye", "jaw"];
+    model.skeleton = { id: "rig", bones: names.map((bone: string): IAutoMovieBone => ({
       bone, parent: bone === "hips" ? null : "hips", rest: transform(bone === "hips" ? 1 : 2), constraint: null,
     })) };
     mesh.skin = {

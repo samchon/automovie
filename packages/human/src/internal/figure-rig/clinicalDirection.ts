@@ -1,7 +1,6 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieClinicalAxis,
-  AutoMovieHumanoidBone,
   IAutoMovieJointAxes,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -10,7 +9,7 @@ import { AutoMovieHumanoidRestFrame } from "../../rom/AutoMovieHumanoidRestFrame
 
 /** The direction about which a joint turns as its clinical value rises. */
 export function clinicalDirection(
-  bone: AutoMovieHumanoidBone,
+  bone: string,
   name: AutoMovieClinicalAxis,
   basis: IAutoMovieJointAxes,
 ): IAutoMovieVector3 {

@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieModel,
   IAutoMovieModelPart,
@@ -12,9 +11,9 @@ export function modelPartMatrices(
   model: IAutoMovieModel,
 ): Map<IAutoMovieModelPart, number[] | null> {
   const result: Map<IAutoMovieModelPart, number[] | null> = new Map();
-  const world: Map<AutoMovieHumanoidBone, number[]> = new Map();
-  const visiting: Set<AutoMovieHumanoidBone> = new Set();
-  let bones: Map<AutoMovieHumanoidBone, IAutoMovieBone> | undefined;
+  const world: Map<string, number[]> = new Map();
+  const visiting: Set<string> = new Set();
+  let bones: Map<string, IAutoMovieBone> | undefined;
   for (const part of model.parts) {
     const local = part.transform;
     const frame: number[] | null = local === null
@@ -38,7 +37,7 @@ export function modelPartMatrices(
   }
   return result;
 
-  function rest(name: AutoMovieHumanoidBone): number[] | null {
+  function rest(name: string): number[] | null {
     const known: number[] | undefined = world.get(name);
     if (known) return known;
     bones ??= new Map(model.skeleton!.bones.map((bone) => [bone.bone, bone]));

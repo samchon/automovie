@@ -1,7 +1,6 @@
 import { AutoMovieGeometryPoseResolutionOperations } from "@automovie/geometry";
 import type {
   AutoMovieClinicalAxis,
-  AutoMovieHumanoidBone,
   IAutoMovieFlexedCeiling,
   IAutoMovieJointConstraint,
   IAutoMovieJointTurn,
@@ -25,7 +24,7 @@ import { DEFAULT_HUMANOID_TURNS } from "../humanoid-rom/DEFAULT_HUMANOID_TURNS";
  * @returns `null` for an axis that no table leads.
  */
 export function figureTurn(
-  bone: AutoMovieHumanoidBone,
+  bone: string,
   axis: AutoMovieClinicalAxis,
   limits: IAutoMovieJointConstraint,
 ): IFigureTurn | null {

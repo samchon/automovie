@@ -1,4 +1,4 @@
-import type { AutoMovieSkinJoint, IAutoMovieConstructionRealization } from "@automovie/interface";
+import type { IAutoMovieConstructionRealization } from "@automovie/interface";
 
 import type { IHumanSkinWeightBinding } from "../skin-rig/IHumanSkinWeightBinding";
 import { truncateAndNormalizeWeights } from "../skin-rig/truncateAndNormalizeWeights";
@@ -25,7 +25,7 @@ import { selectHumanLidTriangles } from "./selectHumanLidTriangles";
  */
 export function weighHumanLids(
   rig: IHumanLidRig,
-  palette: readonly AutoMovieSkinJoint[],
+  palette: readonly string[],
   boneIndices: number[],
   weights: number[],
   mesh: Pick<
@@ -51,9 +51,9 @@ export function weighHumanLids(
   }
   extendHumanLidShares(rig, mesh, coincident, triangles);
   const head: number = palette.indexOf("head");
-  const index: Map<AutoMovieSkinJoint, number> = new Map(
+  const index: Map<string, number> = new Map(
     palette.map(
-      (j: AutoMovieSkinJoint, i: number): [AutoMovieSkinJoint, number] => [j, i],
+      (j: string, i: number): [string, number] => [j, i],
     ),
   );
   const stride: number =
@@ -63,7 +63,7 @@ export function weighHumanLids(
       const u: number = rig.upper[v]!;
       const l: number = rig.lower[v]!;
       if (u <= 0 && l <= 0) continue;
-      const pairs: [AutoMovieSkinJoint, number][] = [];
+      const pairs: [string, number][] = [];
       let total: number = 0;
       for (let s: number = 0; s < stride; ++s) {
         const w: number = weights[stride * v + s]!;
@@ -78,7 +78,7 @@ export function weighHumanLids(
         [side.upper, total * u],
         [side.lower, total * l],
       );
-      const positive: [AutoMovieSkinJoint, number][] = pairs.filter(
+      const positive: [string, number][] = pairs.filter(
         ([, w]) => w > 0,
       );
       if (stride === 4) {

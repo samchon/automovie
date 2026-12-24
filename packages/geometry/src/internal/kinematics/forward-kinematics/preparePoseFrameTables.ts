@@ -1,5 +1,3 @@
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
-
 import type { IPoseFrameNode } from "./IPoseFrameNode";
 import type { IPoseFrameTables } from "./IPoseFrameTables";
 
@@ -10,7 +8,7 @@ export function preparePoseFrameTables(
   const count: number = nodes.length;
   const built: IPoseFrameTables = {
     count,
-    names: nodes.map((node: IPoseFrameNode): AutoMovieHumanoidBone => node.name),
+    names: nodes.map((node: IPoseFrameNode): string => node.name),
     parents: new Int32Array(count),
     spans: new Int32Array(count),
     rests: new Float64Array(4 * count),

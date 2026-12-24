@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieAngleRange,
   IAutoMovieJointPose,
   IAutoMovieSkeleton,
@@ -24,7 +23,7 @@ export function prepareHumanCaptureStance(
       (constraints.has(name) ? [name] : [`left${name}`, `right${name}`]).flatMap((bone): IAutoMovieJointPose[] => {
         const constraint = constraints.get(bone);
         return constraint ? [{
-          bone: bone as AutoMovieHumanoidBone,
+          bone,
           flexion: angleOf(constraint.flexion, flexion),
           abduction: angleOf(constraint.abduction, abduction),
           twist: angleOf(constraint.twist, twist),

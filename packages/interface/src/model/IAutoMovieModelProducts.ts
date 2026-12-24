@@ -34,7 +34,6 @@ import type { IAutoMovieRigEnd } from "../rig/IAutoMovieRigEnd";
 import type { IAutoMovieRigJointMotion } from "../rig/IAutoMovieRigJointMotion";
 import type { IAutoMovieRigSite } from "../rig/IAutoMovieRigSite";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieBodyMeasure,
   IAutoMovieFigureBone,
   IAutoMovieHelperBone,
@@ -367,7 +366,7 @@ export namespace IAutoMovieModelProducts {
     readonly bone: AutoMovieHumanJointName;
     readonly parent: AutoMovieHumanJointName | null;
     /** The bone that carries this joint rigidly. */
-    readonly carrier: AutoMovieHumanoidBone;
+    readonly carrier: string;
     /** Joint centre in model metres. */
     readonly position: readonly [number, number, number];
     /** Tip of a bone without children in model metres, otherwise `null`. */

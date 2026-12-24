@@ -1,6 +1,5 @@
 import type {
   AutoMovieHumanJointName,
-  AutoMovieSkinJoint,
   IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieMesh,
@@ -28,7 +27,7 @@ export function registeredToePalette(
 ): IAutoMovieMeshSkin {
   const { owners, coordinates } = chart;
   const stride: number = skin.influences ?? 4;
-  const joints: AutoMovieSkinJoint[] = skin.joints.slice();
+  const joints: string[] = skin.joints.slice();
   const boneIndices: Uint16Array = new Uint16Array(skin.boneIndices);
   const source: Int32Array = new Int32Array(owners.length).fill(-1);
   const target: Int32Array = new Int32Array(owners.length).fill(-1);

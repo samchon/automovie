@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieJointPose,
   IAutoMovieJointTurn,
   IAutoMovieRestFrame,
@@ -21,10 +20,10 @@ import { readJointTurn } from "./readJointTurn";
  */
 export function prepareJointTurns(
   { bones, turns }: Pick<IAutoMovieSkeleton, "bones" | "turns">,
-  restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
+  restFrames?: Partial<Record<string, IAutoMovieRestFrame>>,
 ): (joints: IAutoMovieJointPose[]) => IAutoMovieJointPose[] {
-  const present: ReadonlySet<AutoMovieHumanoidBone> = new Set(
-    bones.map(({ bone }): AutoMovieHumanoidBone => bone),
+  const present: ReadonlySet<string> = new Set(
+    bones.map(({ bone }): string => bone),
   );
   const steps = (turns ?? [])
     .filter(({ bone, axis, by, rows }): boolean =>

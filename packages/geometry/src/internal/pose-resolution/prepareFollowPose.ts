@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieJointAxes,
   IAutoMovieJointFollow,
@@ -43,13 +42,13 @@ import { segmentRaise } from "./segmentRaise";
  */
 export function prepareFollowPose(
   skeleton: IAutoMovieSkeleton,
-  jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
-  restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
-  rangeAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
+  jointAxes?: Partial<Record<string, IAutoMovieJointAxes>>,
+  restFrames?: Partial<Record<string, IAutoMovieRestFrame>>,
+  rangeAxes?: Partial<Record<string, IAutoMovieJointAxes>>,
 ): (pose: IAutoMoviePose) => IAutoMoviePose {
-  const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
+  const axes: Partial<Record<string, IAutoMovieJointAxes>> =
     skeletonJointAxes(skeleton, jointAxes);
-  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieBone> = new Map(
+  const bones: ReadonlyMap<string, IAutoMovieBone> = new Map(
     skeleton.bones.map((bone) => [bone.bone, bone]),
   );
   const resolve: ReturnType<typeof prepareResolvePose> = prepareResolvePose(
@@ -148,7 +147,7 @@ function sameAngles(a: IAutoMovieJointPose, b: IAutoMovieJointPose): boolean {
 
 /** World rotation of a bone, or none above the root. */
 function rotationOf(
-  name: AutoMovieHumanoidBone | null,
+  name: string | null,
   bones: readonly IAutoMovieResolvedBone[],
 ): IAutoMovieQuaternion {
   return (

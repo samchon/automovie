@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieModelProducts,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -7,7 +6,7 @@ import type {
 export function humanSegmentLayout(
   body: IAutoMovieModelProducts.IHumanoid,
 ): ICarrier[] {
-  const links = new Map<AutoMovieHumanoidBone, AutoMovieHumanoidBone | null>();
+  const links = new Map<string, string | null>();
   const layout: ICarrier[] = [];
   // humanHumanoid emits a carrier at its first anatomical station in
   // parent-first order. Later joints riding it retain their own centres.
@@ -28,7 +27,7 @@ export function humanSegmentLayout(
 }
 
 interface ICarrier {
-  readonly bone: AutoMovieHumanoidBone;
-  readonly parent: AutoMovieHumanoidBone | null;
+  readonly bone: string;
+  readonly parent: string | null;
   readonly origin: IAutoMovieVector3;
 }

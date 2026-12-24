@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieModelUnit,
   IAutoMovieBodyMeasure,
   IAutoMovieCompilerLocation,
@@ -544,7 +543,7 @@ export namespace AutoMovieArchetypeArmour {
     ...piece:
       | [kind: LimbKind, side: "left" | "right"]
       | [kind: Exclude<Kind, LimbKind>]
-  ): AutoMovieHumanoidBone {
+  ): string {
     return boneArmourArchetype(...piece);
   }
 }

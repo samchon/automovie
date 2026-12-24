@@ -1,6 +1,5 @@
 import type {
   AutoMovieClinicalAxis,
-  AutoMovieHumanoidBone,
   IAutoMovieRigShare,
 } from "@automovie/interface";
 
@@ -27,8 +26,8 @@ export function figureShares(): readonly IAutoMovieRigShare[] {
 
 function share(
   id: string,
-  lower: AutoMovieHumanoidBone,
-  upper: AutoMovieHumanoidBone,
+  lower: string,
+  upper: string,
   axis: AutoMovieClinicalAxis,
 ): IAutoMovieRigShare {
   const [first, second] = [lower, upper].map(

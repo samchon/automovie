@@ -1,6 +1,5 @@
 import type { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import type {
-  AutoMovieSkinJoint,
   IAutoMovieMeshMorphTarget,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
@@ -14,7 +13,7 @@ import type { IHumanLidRig } from "./IHumanLidRig";
 export interface IHumanLidTargetInput {
   rig: IHumanLidRig;
   positions: ArrayLike<number>;
-  palette: readonly AutoMovieSkinJoint[];
+  palette: readonly string[];
   boneIndices: readonly number[];
   weights: readonly number[];
   head: IAutoMovieResolvedBone;

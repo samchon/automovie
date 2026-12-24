@@ -1,6 +1,5 @@
 import { AutoMovieGeometryRigidTransform as R } from "@automovie/geometry";
 import type {
-  AutoMovieSkinJoint,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieModelProducts,
   IAutoMovieRigidTransform,
@@ -11,12 +10,12 @@ import type { IRegisteredHumanSkinRig } from "./IRegisteredHumanSkinRig";
 export function registeredSkinJoints(
   rig: IRegisteredHumanSkinRig,
   prepared: Pick<IAutoMovieHumanPreparedSkin, "restBones" | "skeleton">,
-  palette: readonly AutoMovieSkinJoint[],
+  palette: readonly string[],
 ): IAutoMovieModelProducts.IBindJoint[] {
-  const bindings: Map<AutoMovieSkinJoint, IAutoMovieModelProducts.IBindJoint> = new Map(
+  const bindings: Map<string, IAutoMovieModelProducts.IBindJoint> = new Map(
     rig.bindings,
   );
-  const world: Map<AutoMovieSkinJoint, IAutoMovieRigidTransform> = new Map();
+  const world: Map<string, IAutoMovieRigidTransform> = new Map();
   for (const entry of prepared.restBones) world.set(entry.bone, R.bone(entry));
   // Helper rest transforms are relative to the native carrier or an earlier
   // helper. Roll origins lie along their segment and lid origins at the eye.
@@ -43,7 +42,7 @@ export function registeredSkinJoints(
     });
   }
   return palette.map(
-    (joint: AutoMovieSkinJoint): IAutoMovieModelProducts.IBindJoint => {
+    (joint: string): IAutoMovieModelProducts.IBindJoint => {
       const entry: IAutoMovieModelProducts.IBindJoint | undefined = bindings.get(
         joint,
       );

@@ -1,8 +1,5 @@
 import { AutoMovieGeometryRotationOperations } from "@automovie/geometry";
-import type {
-  AutoMovieHumanoidRegion,
-  IAutoMovieRigSite,
-} from "@automovie/interface";
+import type { IAutoMovieRigSite } from "@automovie/interface";
 
 import { AutoMovieHumanRigIds } from "../../skeleton/rig/AutoMovieHumanRigIds";
 import type { IAutoMovieHumanSurfaces } from "../../typings/IAutoMovieHumanSurfaces";
@@ -24,7 +21,7 @@ export function regionSites(
   placed: ReadonlySet<string>,
 ): readonly IAutoMovieRigSite[] {
   if (regions === null) return [];
-  return (Object.keys(FIGURE_REGIONS) as AutoMovieHumanoidRegion[])
+  return Object.keys(FIGURE_REGIONS)
     .filter((region) => !placed.has(FIGURE_REGIONS[region]))
     .map((region): IAutoMovieRigSite => {
       const { bone, point, normal, radius }: IAutoMovieHumanSurfaces.IFrame = regions[region];

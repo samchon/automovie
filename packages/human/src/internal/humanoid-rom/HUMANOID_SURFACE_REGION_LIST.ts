@@ -1,8 +1,4 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type {
-  AutoMovieHumanoidBone,
-  AutoMovieHumanoidRegion,
-} from "@automovie/interface";
 
 import type { IAutoMovieHumanSurfaceRegions } from "../../typings/IAutoMovieHumanSurfaceRegions";
 import { HUMANOID_COSTAL_MARGIN } from "./HUMANOID_COSTAL_MARGIN";
@@ -50,7 +46,7 @@ export const HUMANOID_SURFACE_REGION_LIST: readonly IHumanoidSurfaceRegion[] = (
   };
   const table: IHumanoidSurfaceRegion[] = [];
   function add(
-    region: AutoMovieHumanoidRegion,
+    region: string,
     station: IAutoMovieHumanSurfaceRegions.IDefinition["station"],
     direction: IAutoMovieHumanSurfaceRegions.IDefinition["direction"],
   ): void {
@@ -92,15 +88,15 @@ export const HUMANOID_SURFACE_REGION_LIST: readonly IHumanoidSurfaceRegion[] = (
     ["Left", 1],
     ["Right", -1],
   ] as const) {
-    function s(name: string): AutoMovieHumanoidBone {
-      return `${Side.toLowerCase()}${name}` as AutoMovieHumanoidBone;
+    function s(name: string): string {
+      return `${Side.toLowerCase()}${name}`;
     }
     function set(
       name: string,
       definition: IAutoMovieHumanSurfaceRegions.IDefinition,
     ): void {
       table.push({
-        region: `${name}${Side}` as AutoMovieHumanoidRegion,
+        region: `${name}${Side}`,
         definition,
       });
     }

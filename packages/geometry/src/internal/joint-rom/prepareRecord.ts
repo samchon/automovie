@@ -1,14 +1,11 @@
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieJointPose,
-} from "@automovie/interface";
+import type { IAutoMovieJointPose } from "@automovie/interface";
 
 import type { IJointRecord } from "./IJointRecord";
 
 /*
  * Prepare one bone's records.
  */
-export function prepareRecord(bone: AutoMovieHumanoidBone): IJointRecord {
+export function prepareRecord(bone: string): IJointRecord {
   return (
     flexion: number | null,
     abduction: number | null,

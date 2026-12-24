@@ -1,6 +1,5 @@
 import { AutoMovieExport } from "@automovie/exchange";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieExportSelection,
   IAutoMovieExportSource,
@@ -68,7 +67,7 @@ export function createRigSubject(
         geometry: { type: "primitive", shape: { type: "box", width: 1, height: 1, depth: 1 } },
       });
   } else if (kind === "eight") {
-    const joints: AutoMovieHumanoidBone[] = [
+    const joints: string[] = [
       "hips",
       "spine",
       "chest",
@@ -81,7 +80,7 @@ export function createRigSubject(
     model.skeleton = {
       id: "rig",
       bones: joints.map((
-        bone: AutoMovieHumanoidBone,
+        bone: string,
         index: number,
       ): IAutoMovieBone => ({
         bone, parent: index === 0 ? null : "hips", constraint: null,

@@ -1,6 +1,5 @@
 import { AutoMovieGeometryDefaultJointAxes, AutoMovieGeometryTransform as Transform } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieJointAxes,
   IAutoMovieJointConstraint,
@@ -13,7 +12,7 @@ import { HUMANOID_JOINT_AXES } from "./HUMANOID_JOINT_AXES";
 import { DEFAULT_HUMANOID_ROM } from "./DEFAULT_HUMANOID_ROM";
 import { stateHumanoid } from "./stateHumanoid";
 
-function chain(...names: AutoMovieHumanoidBone[]): IAutoMovieSkeleton {
+function chain(...names: string[]): IAutoMovieSkeleton {
   return {
     id: "person",
     bones: names.map(

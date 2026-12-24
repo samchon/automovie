@@ -3,7 +3,6 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieRigBend,
   IAutoMovieRigEnd,
   IAutoMovieRigJoint,
@@ -56,7 +55,7 @@ export function figureEnds(
   ];
 
   function end(
-    id: string, from: AutoMovieHumanoidBone, site: string,
+    id: string, from: string, site: string,
     more: Pick<IAutoMovieRigEnd, "bend" | "hangs"> = {},
   ): IAutoMovieRigEnd {
     const { on } = sites.find((one) => one.id === site)!;
@@ -89,7 +88,7 @@ export function figureEnds(
 type IAutoMovieRigBendDirection = Extract<IAutoMovieRigBend, { readonly type: "toward" }>["direction"];
 
 function toward(
-  joint: AutoMovieHumanoidBone,
+  joint: string,
   direction: IAutoMovieRigBendDirection,
 ): IAutoMovieRigBend {
   return { type: "toward", joint, direction };

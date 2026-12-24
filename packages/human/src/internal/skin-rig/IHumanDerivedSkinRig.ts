@@ -1,6 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
-  AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
   IAutoMovieJointAxes,
   IAutoMovieRestFrame,
@@ -16,11 +14,11 @@ export interface IHumanDerivedSkinRig {
   skeleton: IAutoMovieSkeleton;
 
   /** Clinical joint axes keyed by humanoid bone (matching `skeleton.bones`). */
-  jointAxes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>;
+  jointAxes: Partial<Record<string, IAutoMovieJointAxes>>;
 
   /** Clinical rest frames keyed by humanoid bone (empty when rest is neutral). */
-  restFrames: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
+  restFrames: Partial<Record<string, IAutoMovieRestFrame>>;
 
   /** Rest world positions of the 55 bones in body metres. */
-  jointPositions: ReadonlyMap<AutoMovieSkinJoint, AutoMovieVector3Tuple>;
+  jointPositions: ReadonlyMap<string, AutoMovieVector3Tuple>;
 }

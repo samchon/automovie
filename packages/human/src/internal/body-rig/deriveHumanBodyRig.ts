@@ -3,8 +3,6 @@ import {
   AutoMovieGeometryQuaternion,
 } from "@automovie/geometry";
 import type {
-  AutoMovieBodyHelperBone,
-  AutoMovieHumanoidBone,
   AutoMovieVector3Tuple,
   IAutoMovieHelperBone,
   IAutoMovieHelperSegmentTwist,
@@ -45,14 +43,14 @@ export function deriveHumanBodyRig(
   restBones: readonly IAutoMovieResolvedBone[],
   segments: readonly IHumanTwistSegment[] = HUMAN_TWIST_SEGMENTS,
 ): IAutoMovieHelperBone[] {
-  const rest: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map(
+  const rest: Map<string, IAutoMovieResolvedBone> = new Map(
     restBones.map(
       (
         bone: IAutoMovieResolvedBone,
-      ): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [bone.bone, bone],
+      ): [string, IAutoMovieResolvedBone] => [bone.bone, bone],
     ),
   );
-  function restOf(bone: AutoMovieHumanoidBone): IAutoMovieResolvedBone {
+  function restOf(bone: string): IAutoMovieResolvedBone {
     const found: IAutoMovieResolvedBone | undefined = rest.get(bone);
     if (found === undefined)
       throw new Error(`deriveHumanBodyRig: the rest pose lacks "${bone}"`);
@@ -89,7 +87,7 @@ export function deriveHumanBodyRig(
     };
     return segment.fractions.map(
       (fraction: number, i: number): IAutoMovieHelperBone => ({
-        bone: `${bone}Twist${i + 1}` as AutoMovieBodyHelperBone,
+        bone: `${bone}Twist${i + 1}`,
         parent: bone,
         rest: {
           translation: {

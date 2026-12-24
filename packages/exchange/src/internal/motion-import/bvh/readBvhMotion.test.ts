@@ -2,7 +2,6 @@ import { AutoMovieGeometryQuaternion as Quaternion } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionImport,
   IAutoMovieQuaternion,
   IAutoMovieTrack,
@@ -54,7 +53,7 @@ describe("readBvhMotion", (): void => {
   test("agrees with the same performance in GLB", (): void => {
     const lines: string[] = [];
     const columns: ((key: number) => number[])[] = [];
-    function write(bone: AutoMovieHumanoidBone, depth: string): void {
+    function write(bone: string, depth: string): void {
       const [, parent, offset] = MOTION_FIXTURE_BONES.find(([name]): boolean => name === bone)!;
       lines.push(
         `${depth}${parent === null ? "ROOT" : "JOINT"} ${bone}`, `${depth}{`,
@@ -62,13 +61,13 @@ describe("readBvhMotion", (): void => {
         `${depth}  CHANNELS ${parent === null ? "6 Xposition Yposition Zposition" : "3"} Zrotation Xrotation Yrotation`,
       );
       columns.push((key: number): number[] => {
-        const turn: (typeof MOTION_FIXTURE_TURNS)[AutoMovieHumanoidBone] = MOTION_FIXTURE_TURNS[bone];
+        const turn: (typeof MOTION_FIXTURE_TURNS)[string] = MOTION_FIXTURE_TURNS[bone];
         return [
           ...(parent === null ? MOTION_FIXTURE_HIPS[key]!.map((v: number): number => v * 100) : []),
           ...["z", "x", "y"].map((axis: string): number => (turn?.[0] === axis ? turn[1][key]! : 0)),
         ];
       });
-      const children: AutoMovieHumanoidBone[] = MOTION_FIXTURE_BONES.filter((row): boolean => row[1] === bone).map(([name]) => name);
+      const children: string[] = MOTION_FIXTURE_BONES.filter((row): boolean => row[1] === bone).map(([name]) => name);
       if (children.length === 0) lines.push(`${depth}  End Site`, `${depth}  {`, `${depth}    OFFSET 0 5 0`, `${depth}  }`);
       for (const child of children) write(child, `${depth}  `);
       lines.push(`${depth}}`);

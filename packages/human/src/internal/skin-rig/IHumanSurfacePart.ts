@@ -1,4 +1,4 @@
-import type { AutoMovieHumanJointName, AutoMovieSkinJoint } from "@automovie/interface";
+import type { AutoMovieHumanJointName } from "@automovie/interface";
 
 /** What the readers of a finished skin know of one of its parts. */
 export interface IHumanSurfacePart {
@@ -13,7 +13,7 @@ export interface IHumanSurfacePart {
 
   /** Joint of the left and the right part that turns it apart from its neighbours, and the joint that carries them together. */
   readonly turn?: {
-    readonly carrier: readonly [left: AutoMovieSkinJoint, right: AutoMovieSkinJoint];
+    readonly carrier: readonly [left: string, right: string];
     readonly root: readonly [left: AutoMovieHumanJointName, right: AutoMovieHumanJointName];
   };
 }

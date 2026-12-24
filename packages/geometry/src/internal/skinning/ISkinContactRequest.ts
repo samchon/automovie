@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieJointAxes,
   IAutoMovieMesh,
   IAutoMovieRestFrame,
@@ -11,9 +10,9 @@ export interface ISkinContactRequest {
   readonly mesh: IAutoMovieMesh;
   readonly skeleton: IAutoMovieSkeleton;
   readonly jointAxes?: Partial<
-    Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>
+    Record<string, IAutoMovieJointAxes>
   >;
   readonly restFrames?: Partial<
-    Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>
+    Record<string, IAutoMovieRestFrame>
   >;
 }

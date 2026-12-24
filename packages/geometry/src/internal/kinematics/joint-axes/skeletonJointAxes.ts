@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieJointAxes,
   IAutoMovieSkeleton,
@@ -17,8 +16,8 @@ import { NO_JOINT_AXES } from "./NO_JOINT_AXES";
  */
 export function skeletonJointAxes(
   skeleton: IAutoMovieSkeleton,
-  jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
-): Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> {
+  jointAxes?: Partial<Record<string, IAutoMovieJointAxes>>,
+): Partial<Record<string, IAutoMovieJointAxes>> {
   const declared: readonly IAutoMovieBone[] = skeleton.bones.filter(
     (bone: IAutoMovieBone): boolean => bone.axes !== undefined,
   );

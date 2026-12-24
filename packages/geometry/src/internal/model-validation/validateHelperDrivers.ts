@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieHelperBone,
   IAutoMovieHelperDriver,
@@ -35,9 +34,9 @@ export function validateHelperDrivers(
   path: string,
   collector: IAutoMovieViolationAppendRotationSink,
 ): void {
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieBone> = new Map(
+  const bones: Map<string, IAutoMovieBone> = new Map(
     skeleton.bones.map((bone: IAutoMovieBone): [
-      AutoMovieHumanoidBone,
+      string,
       IAutoMovieBone,
     ] => [bone.bone, bone]),
   );

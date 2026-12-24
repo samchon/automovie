@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieCompilerModel,
   IAutoMovieHumanInput,
 } from "@automovie/interface";
@@ -13,7 +12,7 @@ export function materialSiteInput(
   observations: readonly Observation[],
 ): IMaterialInput {
   function select(
-    bone: AutoMovieHumanoidBone,
+    bone: string,
     ...others: string[]
   ): IMaterialInput {
     const names: string[] = [bone, ...others];
@@ -50,7 +49,7 @@ export function materialSiteInput(
     site,
   )?.[1];
   if (digit)
-    return select((side + digit[0]!.toUpperCase() + digit.slice(1) + "Distal") as AutoMovieHumanoidBone);
+    return select(side + digit[0]!.toUpperCase() + digit.slice(1) + "Distal");
   return select(`${side}Hand`, ...["Index", "Middle", "Ring", "Little"].map(
     (finger: string): string => side + finger + "Proximal",
   ), ...(site.startsWith("palmBearing") ? [side + "ThumbMetacarpal"] : []));
@@ -60,7 +59,7 @@ type Site = IAutoMovieCompilerModel.ISite["site"];
 type Observation = IAutoMovieHumanInput.IObservation;
 
 interface IMaterialInput {
-  readonly bone: AutoMovieHumanoidBone;
+  readonly bone: string;
   readonly names: readonly string[];
   readonly observations: readonly Observation[];
   readonly seat?: true;

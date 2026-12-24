@@ -1,8 +1,5 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
-  AutoMovieHumanoidRegion,
-  AutoMovieHumanoidSocket,
   IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalShapeBounds,
   IAutoMoviePhysicalShapeHull,
@@ -45,7 +42,7 @@ export function resolveHumanoidSurfaces(
   const { at, bounds, local, exit, surface } = rays;
 
   const regions = {} as Record<
-    AutoMovieHumanoidRegion,
+    string,
     IAutoMovieHumanSurfaces.IFrame
   >;
   for (const {
@@ -70,7 +67,7 @@ export function resolveHumanoidSurfaces(
   }
 
   const sockets = {} as Record<
-    AutoMovieHumanoidSocket,
+    string,
     IAutoMovieHumanSurfaces.IFrame
   >;
   const down: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
@@ -78,8 +75,8 @@ export function resolveHumanoidSurfaces(
   const forward: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
   for (const Side of ["Left", "Right"] as const) {
     const side: string = Side.toLowerCase();
-    function bone(name: string): AutoMovieHumanoidBone {
-      return `${side}${name}` as AutoMovieHumanoidBone;
+    function bone(name: string): string {
+      return `${side}${name}`;
     }
     const fingers: IAutoMovieVector3 = normalize(
       subtract(
@@ -92,14 +89,14 @@ export function resolveHumanoidSurfaces(
       at(bone("MiddleProximal")).worldPosition,
     )(0.5);
     const palm: IAutoMovieVector3 = exit(bone("Hand"), palmOrigin, down);
-    sockets[`palm${Side}` as AutoMovieHumanoidSocket] = local(
+    sockets[`palm${Side}`] = local(
       bone("Hand"),
       palm,
       down,
       fingers,
     );
     const knuckle: IAutoMovieVector3 = at(bone("MiddleProximal")).worldPosition;
-    sockets[`grip${Side}` as AutoMovieHumanoidSocket] = local(
+    sockets[`grip${Side}`] = local(
       bone("Hand"),
       add(
         exit(bone("Hand"), knuckle, down),
@@ -108,7 +105,7 @@ export function resolveHumanoidSurfaces(
       down,
       forward,
     );
-    sockets[`fist${Side}` as AutoMovieHumanoidSocket] = local(
+    sockets[`fist${Side}`] = local(
       bone("Hand"),
       add(
         knuckle,
@@ -131,25 +128,25 @@ export function resolveHumanoidSurfaces(
         z,
       };
     }
-    sockets[`heel${Side}` as AutoMovieHumanoidSocket] = local(
+    sockets[`heel${Side}`] = local(
       bone("Foot"),
       sole(foot.min.z),
       down,
       forward,
     );
-    sockets[`ball${Side}` as AutoMovieHumanoidSocket] = local(
+    sockets[`ball${Side}`] = local(
       bone("Foot"),
       { x: toes.x, y: foot.min.y, z: toes.z },
       down,
       forward,
     );
-    sockets[`toe${Side}` as AutoMovieHumanoidSocket] = local(
+    sockets[`toe${Side}`] = local(
       jointed ? bone("Toes") : bone("Foot"),
       { x: ankle.x, y: foot.min.y, z: front.max.z },
       down,
       forward,
     );
-    sockets[`sole${Side}` as AutoMovieHumanoidSocket] = local(
+    sockets[`sole${Side}`] = local(
       bone("Foot"),
       sole((foot.min.z + front.max.z) / 2),
       down,
@@ -157,7 +154,7 @@ export function resolveHumanoidSurfaces(
     );
     // The instep: the dorsum where a ray up from midway between the ankle
     // and the toe joint leaves the foot's shapes.
-    sockets[`instep${Side}` as AutoMovieHumanoidSocket] = local(
+    sockets[`instep${Side}`] = local(
       bone("Foot"),
       exit(bone("Foot"), prepareLerp(ankle, toes)(0.5), up),
       up,
@@ -177,14 +174,14 @@ export function resolveHumanoidSurfaces(
   // and pad ride its distal phalanx.
   regions.seat = { ...sockets.seat };
   for (const Side of ["Left", "Right"] as const) {
-    regions[`palm${Side}` as AutoMovieHumanoidRegion] = {
-      ...sockets[`palm${Side}` as AutoMovieHumanoidSocket],
+    regions[`palm${Side}`] = {
+      ...sockets[`palm${Side}`],
     };
-    regions[`sole${Side}` as AutoMovieHumanoidRegion] = {
-      ...sockets[`sole${Side}` as AutoMovieHumanoidSocket],
+    regions[`sole${Side}`] = {
+      ...sockets[`sole${Side}`],
     };
-    regions[`heel${Side}` as AutoMovieHumanoidRegion] = {
-      ...sockets[`heel${Side}` as AutoMovieHumanoidSocket],
+    regions[`heel${Side}`] = {
+      ...sockets[`heel${Side}`],
     };
   }
   Object.assign(
@@ -199,39 +196,39 @@ export function resolveHumanoidSurfaces(
     { x: 0, y: 1, z: 0 },
   );
   // Each region's extent about its point.
-  const radii: Record<AutoMovieHumanoidRegion, number> =
+  const radii: Record<string, number> =
     humanoidSurfaceExtents(regions, at, bounds);
-  for (const name of Object.keys(regions) as AutoMovieHumanoidRegion[])
+  for (const name of Object.keys(regions))
     regions[name] = { ...regions[name], radius: radii[name] };
   // Each side of a body has its own measures, so a left frame that differs
   // from the mirrored right one stays. One that differs by rounding alone
   // becomes the exact mirror.
-  for (const name of Object.keys(regions) as AutoMovieHumanoidRegion[]) {
-    const right: AutoMovieHumanoidRegion | undefined =
+  for (const name of Object.keys(regions)) {
+    const right: string | undefined =
       resolveHumanoidSurfaceTwin(name);
     if (right === undefined) continue;
     const mirror: IAutoMovieHumanSurfaces.IFrame =
       resolveHumanoidSurfaceMirrored(regions[right]);
     if (isHumanoidSurfaceMirror(regions[name], mirror)) regions[name] = mirror;
   }
-  for (const name of Object.keys(sockets) as AutoMovieHumanoidSocket[]) {
+  for (const name of Object.keys(sockets)) {
     if (!name.endsWith("Left")) continue;
     const mirror: IAutoMovieHumanSurfaces.IFrame =
       resolveHumanoidSurfaceMirrored(
-        sockets[name.replace(/Left$/, "Right") as AutoMovieHumanoidSocket],
+        sockets[name.replace(/Left$/, "Right")],
       );
     if (isHumanoidSurfaceMirror(sockets[name], mirror)) sockets[name] = mirror;
   }
   // A median frame is its own mirror image, so its lateral components are
   // nought to the bit: a left act mirrored to the right reads the very
   // frame a right act does, whatever the rounding of the rays.
-  for (const name of Object.keys(regions) as AutoMovieHumanoidRegion[])
+  for (const name of Object.keys(regions))
     if (resolveHumanoidSurfaceMedian(name))
       regions[name] =
         resolveHumanoidSurfaceCentred(
           regions[name],
         );
-  for (const name of Object.keys(sockets) as AutoMovieHumanoidSocket[])
+  for (const name of Object.keys(sockets))
     if (!name.endsWith("Left") && !name.endsWith("Right"))
       sockets[name] =
         resolveHumanoidSurfaceCentred(

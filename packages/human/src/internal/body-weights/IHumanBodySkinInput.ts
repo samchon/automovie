@@ -1,5 +1,4 @@
 import type {
-  AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
   IAutoMovieHelperBone,
   IAutoMovieResolvedBone,
@@ -23,10 +22,10 @@ export interface IHumanBodySkinInput extends Pick<
   readonly coincident: Int32Array;
 
   /** Joint names in skin slot order, the bones before the helpers. */
-  readonly palette: readonly AutoMovieSkinJoint[];
+  readonly palette: readonly string[];
 
   /** Rest places of the bones, metres. */
-  readonly jointPositions: ReadonlyMap<AutoMovieSkinJoint, AutoMovieVector3Tuple>;
+  readonly jointPositions: ReadonlyMap<string, AutoMovieVector3Tuple>;
 
   /** The bones with their parents and ranges. */
   readonly bones: IHumanDerivedSkinRig["skeleton"]["bones"];

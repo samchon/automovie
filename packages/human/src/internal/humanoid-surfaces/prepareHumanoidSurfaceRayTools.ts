@@ -7,7 +7,6 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBounds,
@@ -58,7 +57,7 @@ export function prepareHumanoidSurfaceRayTools(
   const segments: (ILazySegmentReading | undefined)[] = [];
   for (const [place, part] of profile.segments.entries()) {
     const index: number =
-      BONE_INDEX[part.bone as AutoMovieHumanoidBone];
+      BONE_INDEX[part.bone];
     if (segments[index] !== undefined) continue;
     segments[index] = {
       segment: part,
@@ -73,13 +72,13 @@ export function prepareHumanoidSurfaceRayTools(
       joints: [],
     }),
   );
-  function at(bone: AutoMovieHumanoidBone): IAutoMovieResolvedBone {
+  function at(bone: string): IAutoMovieResolvedBone {
     const r: IAutoMovieResolvedBone | undefined =
       rest[BONE_INDEX[bone]];
     if (r === undefined) throw new Error(`Surfaces need the rig bone ${bone}`);
     return r;
   }
-  function segment(bone: AutoMovieHumanoidBone): ILazySegmentReading {
+  function segment(bone: string): ILazySegmentReading {
     const s: ILazySegmentReading | undefined =
       segments[BONE_INDEX[bone]];
     if (s === undefined)
@@ -122,12 +121,12 @@ export function prepareHumanoidSurfaceRayTools(
     entry.shapes = built;
     return built;
   }
-  function bounds(bone: AutoMovieHumanoidBone): IAutoMoviePhysicalShapeBounds.IResult {
+  function bounds(bone: string): IAutoMoviePhysicalShapeBounds.IResult {
     const known: IAutoMoviePhysicalShapeBounds.IResult = segment(bone).bounds;
     return { min: { ...known.min }, max: { ...known.max } };
   }
   function local(
-    bone: AutoMovieHumanoidBone,
+    bone: string,
     world: IAutoMovieVector3,
     direction: IAutoMovieVector3,
     forward?: IAutoMovieVector3,
@@ -189,7 +188,7 @@ export function prepareHumanoidSurfaceRayTools(
    * Every entry tests all original colliders and the same miss gate.
    */
   function trace(
-    bone: AutoMovieHumanoidBone,
+    bone: string,
     origin: IAutoMovieVector3,
     direction: IAutoMovieVector3,
   ): IHumanoidSurfaceRayTrace {
@@ -212,7 +211,7 @@ export function prepareHumanoidSurfaceRayTools(
     return { point, direction: d, left };
   }
   function surface(
-    bone: AutoMovieHumanoidBone,
+    bone: string,
     origin: IAutoMovieVector3,
     direction: IAutoMovieVector3,
   ): IHumanoidSurfaceRayTools.ISurfacePoint {
@@ -223,7 +222,7 @@ export function prepareHumanoidSurfaceRayTools(
     };
   }
   function exit(
-    bone: AutoMovieHumanoidBone,
+    bone: string,
     origin: IAutoMovieVector3,
     direction: IAutoMovieVector3,
   ): IAutoMovieVector3 {

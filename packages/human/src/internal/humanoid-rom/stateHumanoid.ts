@@ -1,6 +1,5 @@
 import { AutoMovieGeometryDefaultJointAxes, AutoMovieGeometryPoseResolutionOperations } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieJointSumLimit,
   IAutoMovieSkeleton,
@@ -26,8 +25,8 @@ import { DEFAULT_HUMANOID_TURNS } from "./DEFAULT_HUMANOID_TURNS";
 export function stateHumanoid(
   skeleton: IAutoMovieSkeleton,
 ): IAutoMovieSkeleton {
-  const present: ReadonlySet<AutoMovieHumanoidBone> = new Set(
-    skeleton.bones.map(({ bone }): AutoMovieHumanoidBone => bone),
+  const present: ReadonlySet<string> = new Set(
+    skeleton.bones.map(({ bone }): string => bone),
   );
   function held(
     terms: readonly IAutoMovieJointSumLimit.ITerm[],

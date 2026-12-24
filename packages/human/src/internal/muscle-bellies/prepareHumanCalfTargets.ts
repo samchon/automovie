@@ -1,6 +1,5 @@
 import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import type {
-  AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
   IAutoMovieMeshMorphTarget,
 } from "@automovie/interface";
@@ -45,7 +44,7 @@ export function prepareHumanCalfTargets(skin: {
   positions: ArrayLike<number>;
   normals: ArrayLike<number>;
   indices: ArrayLike<number>;
-  jointPositions: ReadonlyMap<AutoMovieSkinJoint, AutoMovieVector3Tuple>;
+  jointPositions: ReadonlyMap<string, AutoMovieVector3Tuple>;
 }): IAutoMovieMeshMorphTarget[] {
   return (["left", "right"] as const).flatMap(
     (side: "left" | "right"): IAutoMovieMeshMorphTarget[] => legOf(skin, side),

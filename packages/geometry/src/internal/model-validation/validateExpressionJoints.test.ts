@@ -1,10 +1,7 @@
 import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  AutoMovieSkinJoint,
-  IAutoMovieExpressionJoint,
-} from "@automovie/interface";
+import type { IAutoMovieExpressionJoint } from "@automovie/interface";
 
 import { HELPER_TEST_SKELETON } from "../test/helper-joints/HELPER_TEST_SKELETON";
 
@@ -17,7 +14,7 @@ function binding(
 ): IAutoMovieExpressionJoint {
   return {
     channel,
-    joint: joint as AutoMovieSkinJoint,
+    joint,
     flexion: 10,
     abduction: 0,
     twist: 0,

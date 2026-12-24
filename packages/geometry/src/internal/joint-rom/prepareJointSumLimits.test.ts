@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieJointPose,
   IAutoMovieJointSumLimit,
   IAutoMovieSkeleton,
@@ -17,7 +16,7 @@ const rest = {
 };
 
 function skeleton(
-  bones: AutoMovieHumanoidBone[],
+  bones: string[],
   sumLimits?: IAutoMovieJointSumLimit[],
 ): Pick<IAutoMovieSkeleton, "bones" | "sumLimits"> {
   return {
@@ -31,7 +30,7 @@ function skeleton(
   };
 }
 
-function twist(bone: AutoMovieHumanoidBone, angle: number): IAutoMovieJointPose {
+function twist(bone: string, angle: number): IAutoMovieJointPose {
   return { bone, flexion: null, abduction: null, twist: angle };
 }
 
@@ -45,7 +44,7 @@ function faults(
   return output;
 }
 
-const TRUNK: AutoMovieHumanoidBone[] = ["hips", "spine", "chest", "upperChest"];
+const TRUNK: string[] = ["hips", "spine", "chest", "upperChest"];
 const LIMITS: IAutoMovieJointSumLimit[] = [{
   of: TRUNK.slice(1).map((bone) => ({ bone, axis: "twist", weight: 1 })),
   bounds: [{ at: 0, min: -45, max: 45 }],

@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieHelperBone,
   IAutoMovieHelperPose,
   IAutoMovieMesh,
@@ -72,7 +71,7 @@ export function prepareMeshContact(
     throw new Error("Mesh contact needs a mesh with contact or strain.");
   if (mesh.skin === null) throw new Error("Mesh contact needs a skinned mesh.");
   const carriers: number[] = (contact?.carriers ?? []).map(
-    (bone: AutoMovieHumanoidBone): number => {
+    (bone: string): number => {
       const index: number = rest.findIndex(
         (b: IAutoMovieResolvedBone): boolean => b.bone === bone,
       );

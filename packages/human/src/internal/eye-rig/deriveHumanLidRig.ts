@@ -1,5 +1,4 @@
 import type {
-  AutoMovieSkinHelperBone,
   IAutoMovieConstructionDiagnostic,
   IAutoMovieExpressionJoint,
   IAutoMovieHelperBone,
@@ -240,10 +239,10 @@ export function deriveHumanLidRig(input: {
 
     // Down closes the upper lid and opens the lower one.
     const side: "left" | "right" = left ? "left" : "right";
-    const upper: AutoMovieSkinHelperBone = `${side}UpperLid`;
-    const lower: AutoMovieSkinHelperBone = `${side}LowerLid`;
+    const upper: string = `${side}UpperLid`;
+    const lower: string = `${side}LowerLid`;
     const lid = (
-      bone: AutoMovieSkinHelperBone,
+      bone: string,
       share: number,
       flexion: { min: number; max: number },
     ): IAutoMovieHelperBone => ({

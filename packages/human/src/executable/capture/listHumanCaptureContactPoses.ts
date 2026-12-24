@@ -1,7 +1,4 @@
-import type {
-  AutoMovieHumanoidBone,
-  AutoMovieViseme,
-} from "@automovie/interface";
+import type { AutoMovieViseme } from "@automovie/interface";
 
 import type { IHumanSelfContactDeclaration } from "../../internal/self-contact/IHumanSelfContactDeclaration";
 import { AutoMovieHumanSounds } from "../../skeleton/rig/AutoMovieHumanSounds";
@@ -62,7 +59,7 @@ export function listHumanCaptureContactPoses(
     shown: "neck" | IHumanCaptureRegion,
     from: readonly string[],
   ): IHumanCaptureContactPose => ({ action: pose(name), declarations: [...rest, ...declarations], of: [shown], from });
-  const region = (name: string, ...bones: AutoMovieHumanoidBone[]): IHumanCaptureRegion => ({ name, bones, from: [] });
+  const region = (name: string, ...bones: string[]): IHumanCaptureRegion => ({ name, bones, from: [] });
   const lower: IHumanCaptureRegion = region("legs", "hips", "leftUpperLeg", "rightUpperLeg", "leftLowerLeg", "rightLowerLeg");
   const face = (
     name: string,

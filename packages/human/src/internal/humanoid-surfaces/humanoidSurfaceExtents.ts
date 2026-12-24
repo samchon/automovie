@@ -3,8 +3,6 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
-  AutoMovieHumanoidRegion,
   IAutoMovieResolvedBone,
   IAutoMovieSubjectBox,
   IAutoMovieVector3,
@@ -20,15 +18,15 @@ const dot = AutoMovieGeometryVector3.dot;
 
 export function humanoidSurfaceExtents(
   regions: Readonly<
-    Record<AutoMovieHumanoidRegion, IAutoMovieHumanSurfaces.IFrame>
+    Record<string, IAutoMovieHumanSurfaces.IFrame>
   >,
-  at: (bone: AutoMovieHumanoidBone) => IAutoMovieResolvedBone,
+  at: (bone: string) => IAutoMovieResolvedBone,
   bounds: (bone: string) => IAutoMovieSubjectBox,
-): Record<AutoMovieHumanoidRegion, number> {
+): Record<string, number> {
   const placed: IPlaced[] = Object.entries(regions).map(
     ([name, frame]: [string, IAutoMovieHumanSurfaces.IFrame]): IPlaced => {
       const bone: IAutoMovieResolvedBone = at(frame.bone);
-      const frameBone: AutoMovieHumanoidBone = frame.bone;
+      const frameBone: string = frame.bone;
       const origin: IAutoMovieVector3 = bone.worldPosition;
       const point: IAutoMovieVector3 = rotateVector(
         bone.worldRotation,
@@ -38,7 +36,7 @@ export function humanoidSurfaceExtents(
       point.y = origin.y + point.y;
       point.z = origin.z + point.z;
       return {
-        name: name as AutoMovieHumanoidRegion,
+        name,
         bone: frameBone,
         point,
         normal: rotateVector(bone.worldRotation, frame.normal),
@@ -60,8 +58,8 @@ export function humanoidSurfaceExtents(
       }
     }
   }
-  const out: Record<AutoMovieHumanoidRegion, number> = {} as Record<
-    AutoMovieHumanoidRegion,
+  const out: Record<string, number> = {} as Record<
+    string,
     number
   >;
   for (let i: number = 0; i < placed.length; i++) {

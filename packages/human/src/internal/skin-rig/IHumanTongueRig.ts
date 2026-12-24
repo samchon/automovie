@@ -1,5 +1,4 @@
 import type {
-  AutoMovieSkinJoint,
   IAutoMovieExpressionJoint,
   IAutoMovieHelperBone,
   IAutoMovieHelperFloor,
@@ -26,5 +25,5 @@ export interface IHumanTongueRig {
    * @param point The point, metres.
    * @returns Each joint with a positive weight and its weight, unnormalized.
    */
-  weigh(point: readonly number[]): Map<AutoMovieSkinJoint, number>;
+  weigh(point: readonly number[]): Map<string, number>;
 }

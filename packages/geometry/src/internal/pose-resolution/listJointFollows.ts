@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieJointFollow,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
@@ -13,8 +12,8 @@ export function listJointFollows({
   follows,
 }: Pick<IAutoMovieSkeleton, "bones" | "follows">): IAutoMovieJointFollow[] {
   const parents: ReadonlyMap<
-    AutoMovieHumanoidBone,
-    AutoMovieHumanoidBone | null
+    string,
+    string | null
   > = new Map(bones.map(({ bone, parent }) => [bone, parent]));
   return (follows ?? []).filter(
     ({ bone, of, toward }: IAutoMovieJointFollow): boolean =>

@@ -1,6 +1,5 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidRegion,
   IAutoMovieSkeleton,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -28,7 +27,7 @@ const subtract = AutoMovieGeometryVector3.subtract;
 export function prepareResolveHumanoidSurfaceOffset(
   skeleton: IAutoMovieSkeleton,
   profile: IHumanoidSurfaceProfile,
-  region: AutoMovieHumanoidRegion,
+  region: string,
 ): (
   tangent: IAutoMovieHumanSurfaces.ITangent,
 ) => IAutoMovieHumanSurfaces.IFrame {
@@ -38,7 +37,7 @@ export function prepareResolveHumanoidSurfaceOffset(
     throw new Error(`The region ${region} is not placed by a ray`);
   // A left region's surface point is its right twin's mirrored, the twin's
   // `out` the mirror of this one's, so the two sides stay mirror images.
-  const right: AutoMovieHumanoidRegion | undefined =
+  const right: string | undefined =
     resolveHumanoidSurfaceTwin(region);
   if (right !== undefined) {
     const twin: (

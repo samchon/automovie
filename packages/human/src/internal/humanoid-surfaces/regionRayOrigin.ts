@@ -2,10 +2,7 @@ import {
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type {
-  AutoMovieHumanoidRegion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IAutoMovieHumanSurfaceRegions } from "../../typings/IAutoMovieHumanSurfaceRegions";
 import type { IHumanoidSurfaceProfile } from "./IHumanoidSurfaceProfile";
@@ -21,7 +18,7 @@ const add = AutoMovieGeometryVector3.add;
 export function regionRayOrigin(
   profile: IHumanoidSurfaceProfile,
   rays: IHumanoidSurfaceRayTools,
-  region: AutoMovieHumanoidRegion,
+  region: string,
   station: IAutoMovieHumanSurfaceRegions.IDefinition["station"],
 ): IAutoMovieVector3 {
   const ear: IAutoMovieVector3 | undefined = profile.earRayOrigin;

@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMoviePhysicalShapeBounds,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -11,17 +10,17 @@ import type { IAutoMovieHumanSurfaces } from "../../typings/IAutoMovieHumanSurfa
 
 export interface IHumanoidSurfaceRayTools {
   /** Current reader-owned resolved rest bone; missing bones throw. */
-  at: (bone: AutoMovieHumanoidBone) => IAutoMovieResolvedBone;
+  at: (bone: string) => IAutoMovieResolvedBone;
 
   /** Fresh vectors for the segment's exact neutral world-axis bounds. */
-  bounds: (bone: AutoMovieHumanoidBone) => IAutoMoviePhysicalShapeBounds.IResult;
+  bounds: (bone: string) => IAutoMoviePhysicalShapeBounds.IResult;
 
   /**
    * Express the actual world point/directions relative to the current rest
    * joint.
    */
   local: (
-    bone: AutoMovieHumanoidBone,
+    bone: string,
     world: IAutoMovieVector3,
     direction: IAutoMovieVector3,
     forward?: IAutoMovieVector3,
@@ -37,14 +36,14 @@ export interface IHumanoidSurfaceRayTools {
 
   /** Actual farthest collider exit point for the current ray. */
   exit: (
-    bone: AutoMovieHumanoidBone,
+    bone: string,
     origin: IAutoMovieVector3,
     direction: IAutoMovieVector3,
   ) => IAutoMovieVector3;
 
   /** Actual collider exit point and its physical outward normal. */
   surface: (
-    bone: AutoMovieHumanoidBone,
+    bone: string,
     origin: IAutoMovieVector3,
     direction: IAutoMovieVector3,
   ) => IHumanoidSurfaceRayTools.ISurfacePoint;

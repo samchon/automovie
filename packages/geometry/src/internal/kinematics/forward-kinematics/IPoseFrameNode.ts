@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -9,7 +8,7 @@ export interface IPoseFrameNode {
   /**
    * The bone's name.
    */
-  name: AutoMovieHumanoidBone;
+  name: string;
 
   /**
    * The parent's row, -1 for none.

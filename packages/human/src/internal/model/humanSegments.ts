@@ -3,7 +3,6 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieCompilerRegistry,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
@@ -29,11 +28,11 @@ export function humanSegments(
   geometry: Geometry,
   { total: stated, parts }: Measured,
 ): IAutoMovieResult<Product, Finding, null> {
-  const shares: ReadonlyMap<AutoMovieHumanoidBone, number> = distribute(
+  const shares: ReadonlyMap<string, number> = distribute(
     geometry,
   );
   const weighed: number = add([...parts.values()].map(({ massKg }) => massKg));
-  const rest: AutoMovieHumanoidBone[] = [...shares.keys()].filter(
+  const rest: string[] = [...shares.keys()].filter(
     (bone) => !parts.has(bone),
   );
   const restShare: number = add(rest.map((bone) => shares.get(bone)!));
@@ -139,14 +138,14 @@ type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Findin
 
 // The property kernels integrated each carrier at unit density. Preserve
 // each group's fraction when splitting a hand or foot across its carriers.
-function distribute(geometry: Geometry): Map<AutoMovieHumanoidBone, number> {
+function distribute(geometry: Geometry): Map<string, number> {
   const volume = new Map(
     geometry.map(({ carrier, properties }) => [carrier.bone, properties.mass]),
   );
   const hands = (["left", "right"] as const).map((side) =>
     [...volume.keys()].filter((bone) =>
       bone === `${side}Hand` || HUMAN_PHALANGES.get(bone)?.side === side));
-  const masses = new Map<AutoMovieHumanoidBone, number>();
+  const masses = new Map<string, number>();
   for (const { share, bones } of humanMassGroups(hands)) {
     const own = bones.filter((bone) => volume.has(bone));
     const sum = own.reduce((v, bone) => v + volume.get(bone)!, 0);

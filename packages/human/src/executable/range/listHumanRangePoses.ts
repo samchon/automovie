@@ -4,7 +4,6 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieClinicalAxis,
-  AutoMovieHumanoidBone,
   IAutoMovieAngleRange,
   IAutoMovieClampPose,
   IAutoMovieJointPose,
@@ -30,7 +29,7 @@ import { AutoMovieHumanoidJointAxes } from "../../rom/AutoMovieHumanoidJointAxes
  */
 export function listHumanRangePoses(
   skeleton: IAutoMovieSkeleton,
-  bones: readonly AutoMovieHumanoidBone[],
+  bones: readonly string[],
   mixtures: number,
 ): IHumanCapturePoseEntry[] {
   const clamp: IAutoMovieClampPose.IJoints =
@@ -86,7 +85,7 @@ export function listHumanRangePoses(
 
 /** A joint with the axes that it can turn about. */
 interface IRangedJoint {
-  bone: AutoMovieHumanoidBone;
+  bone: string;
   ranges: (IAutoMovieAngleRange & { axis: AutoMovieClinicalAxis })[];
 }
 

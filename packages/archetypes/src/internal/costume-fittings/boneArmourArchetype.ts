@@ -1,5 +1,3 @@
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
-
 import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
 import { ARMOUR_FORMS } from "./ARMOUR_FORMS";
 import { armourBone } from "./armourBone";
@@ -17,6 +15,6 @@ export function boneArmourArchetype(
           AutoMovieArchetypeArmour.LimbKind
         >,
       ]
-): AutoMovieHumanoidBone {
+): string {
   return armourBone(ARMOUR_FORMS[kind], side ?? "left");
 }

@@ -1,6 +1,5 @@
 import { nclose } from "@automovie/config";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieJointAxes,
   IAutoMovieJointConstraint,
   IAutoMovieJointPose,
@@ -14,7 +13,7 @@ import type { IRomScan } from "./IRomScan";
 import { prepareScanBoneRom } from "./prepareScanBoneRom";
 
 /** A joint of a crane, which no table knows. */
-const boom = "boom" as AutoMovieHumanoidBone;
+const boom = "boom";
 
 /** Its long axis is Y, or X. */
 const upright: IAutoMovieJointAxes = { flexion: { x: 1, y: 0, z: 0 }, abduction: { x: 0, y: 0, z: 1 }, twist: { x: 0, y: 1, z: 0 } };

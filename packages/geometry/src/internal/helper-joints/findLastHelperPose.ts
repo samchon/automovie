@@ -1,7 +1,4 @@
-import type {
-  AutoMovieSkinHelperBone,
-  IAutoMovieHelperPose,
-} from "@automovie/interface";
+import type { IAutoMovieHelperPose } from "@automovie/interface";
 
 /**
  * The index of a helper's last pose among a pose's helpers, the one that
@@ -13,7 +10,7 @@ import type {
  */
 export function findLastHelperPose(
   helpers: readonly IAutoMovieHelperPose[],
-  bone: AutoMovieSkinHelperBone,
+  bone: string,
 ): number {
   let place: number = helpers.length - 1;
   while (place >= 0 && helpers[place]!.bone !== bone) --place;

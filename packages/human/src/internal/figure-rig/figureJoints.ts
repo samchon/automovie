@@ -5,7 +5,6 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieClinicalAxis,
-  AutoMovieHumanoidBone,
   IAutoMovieAngleRange,
   IAutoMovieFlexedCeiling,
   IAutoMovieJointAxes,
@@ -99,7 +98,7 @@ export function figureJoints(
   );
 
   function axes(
-    bone: AutoMovieHumanoidBone,
+    bone: string,
     limits: IAutoMovieJointConstraint,
   ): readonly IAutoMovieRigAxis[] {
     const basis: IAutoMovieJointAxes = own.get(bone) ??
@@ -186,7 +185,7 @@ export function figureJoints(
    * number, because no study of it was found that changed both.
    */
   function strength(
-    bone: AutoMovieHumanoidBone,
+    bone: string,
     name: AutoMovieClinicalAxis,
     way: number,
   ): Pick<IAutoMovieRigFreedom, "strength"> {

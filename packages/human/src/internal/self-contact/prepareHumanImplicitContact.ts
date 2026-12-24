@@ -3,7 +3,6 @@ import {
   AutoMovieGeometryMeshInspectionOperations as Inspection,
 } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieAngleRange,
   IAutoMovieBone,
   IAutoMovieHelperBone,
@@ -60,8 +59,8 @@ export function prepareHumanImplicitContact(input: {
   mesh: IAutoMovieMesh;
   skeleton: IAutoMovieSkeleton;
   restBones: readonly IAutoMovieResolvedBone[];
-  jointAxes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>;
-  restFrames: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
+  jointAxes: Partial<Record<string, IAutoMovieJointAxes>>;
+  restFrames: Partial<Record<string, IAutoMovieRestFrame>>;
   coordinates: ArrayLike<number>;
   owners: readonly string[];
   lining: ReadonlySet<string>;
@@ -89,9 +88,9 @@ export function prepareHumanImplicitContact(input: {
     triangles: Uint32Array.from(triangles),
   }).normals;
   const helpers: readonly IAutoMovieHelperBone[] = skeleton.helpers ?? [];
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieBone> = new Map(
+  const bones: Map<string, IAutoMovieBone> = new Map(
     skeleton.bones.map(
-      (b: IAutoMovieBone): [AutoMovieHumanoidBone, IAutoMovieBone] => [
+      (b: IAutoMovieBone): [string, IAutoMovieBone] => [
         b.bone,
         b,
       ],
@@ -113,8 +112,8 @@ export function prepareHumanImplicitContact(input: {
     skeleton,
     new Set(measured.regions.filter((_, i: number): boolean => held[i] === 1)),
   );
-  const names: AutoMovieHumanoidBone[] = [];
-  const numbers: Map<AutoMovieHumanoidBone, number> = new Map();
+  const names: string[] = [];
+  const numbers: Map<string, number> = new Map();
   for (const pair of [
     ...declared.baked.flatMap((b) => b.pairs),
     ...declared.resolved,
@@ -126,8 +125,7 @@ export function prepareHumanImplicitContact(input: {
       }
   const regionIndices: Int32Array = new Int32Array(measured.regions.length);
   for (let i: number = 0; i < measured.regions.length; ++i)
-    regionIndices[i] =
-      numbers.get(measured.regions[i] as AutoMovieHumanoidBone) ?? -1;
+    regionIndices[i] = numbers.get(measured.regions[i]!) ?? -1;
   const vertexCount: number = measured.vertexRegions.length;
   const vertexRegions: Int32Array = new Int32Array(vertexCount);
   const memberCounts: Int32Array = new Int32Array(names.length);
@@ -152,21 +150,21 @@ export function prepareHumanImplicitContact(input: {
       memberCursors[r] = at + 1;
     }
   }
-  const restByBone: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  const restByBone: Map<string, IAutoMovieResolvedBone> =
     new Map(
       restBones.map(
         (
           b: IAutoMovieResolvedBone,
-        ): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [
+        ): [string, IAutoMovieResolvedBone] => [
           b.bone,
           b,
         ],
       ),
     );
-  const restOf = (bone: AutoMovieHumanoidBone): IAutoMovieResolvedBone =>
+  const restOf = (bone: string): IAutoMovieResolvedBone =>
     restByBone.get(bone)!;
   const fieldTasks: IHumanContactFieldTask[] = names.map(
-    (bone: AutoMovieHumanoidBone, r: number): IHumanContactFieldTask => {
+    (bone: string, r: number): IHumanContactFieldTask => {
       const regionVertices: Int32Array = members[r]!;
       const { segment, joined } = carrierSegment(bone, regionVertices);
       return {
@@ -184,12 +182,12 @@ export function prepareHumanImplicitContact(input: {
     normals,
   })(fieldTasks);
   const fitted = (
-    pair: readonly [AutoMovieHumanoidBone, AutoMovieHumanoidBone],
+    pair: readonly [string, string],
   ): boolean =>
     fields[numbers.get(pair[0])!] !== null &&
     fields[numbers.get(pair[1])!] !== null;
   const indexPair = (
-    pair: readonly [AutoMovieHumanoidBone, AutoMovieHumanoidBone],
+    pair: readonly [string, string],
   ): [number, number] => [numbers.get(pair[0])!, numbers.get(pair[1])!];
 
   // Regions without a field resolve nothing; a placeholder keeps the indices.
@@ -353,11 +351,11 @@ export function prepareHumanImplicitContact(input: {
    * direction to its region's farthest vertex with its distal end free.
    */
   function carrierSegment(
-    bone: AutoMovieHumanoidBone,
+    bone: string,
     vertices: ArrayLike<number>,
   ): { segment: number[] | null; joined: [boolean, boolean] } {
     const start = restOf(bone).worldPosition;
-    const parent: AutoMovieHumanoidBone | null =
+    const parent: string | null =
       bones.get(bone)?.parent ?? null;
     const parentPos = parent === null ? null : restOf(parent).worldPosition;
     const children: IAutoMovieResolvedBone[] = skeleton.bones
@@ -464,28 +462,28 @@ function declarePairs(
   held: ReadonlySet<string>,
 ): {
   baked: {
-    bone: AutoMovieHumanoidBone;
-    pairs: [AutoMovieHumanoidBone, AutoMovieHumanoidBone][];
+    bone: string;
+    pairs: [string, string][];
   }[];
-  resolved: [AutoMovieHumanoidBone, AutoMovieHumanoidBone][];
+  resolved: [string, string][];
 } {
   const { baked, resolved }: ReturnType<typeof declarePairs> = {
     baked: [],
     resolved: [],
   };
-  const above: Map<AutoMovieHumanoidBone, AutoMovieHumanoidBone | null> =
+  const above: Map<string, string | null> =
     new Map(
       skeleton.bones.map(
         (b: IAutoMovieBone): [
-          AutoMovieHumanoidBone,
-          AutoMovieHumanoidBone | null,
+          string,
+          string | null,
         ] => [b.bone, b.parent],
       ),
     );
   const neighbourOf = (
-    bone: AutoMovieHumanoidBone,
-  ): AutoMovieHumanoidBone | null => {
-    let at: AutoMovieHumanoidBone | null = above.get(bone) ?? null;
+    bone: string,
+  ): string | null => {
+    let at: string | null = above.get(bone) ?? null;
     while (at !== null && !held.has(at)) at = above.get(at) ?? null;
     return at;
   };
@@ -493,7 +491,7 @@ function declarePairs(
     (b: IAutoMovieBone): boolean => held.has(b.bone),
   );
   parts.forEach(({ bone, constraint }: IAutoMovieBone, i: number): void => {
-    const neighbour: AutoMovieHumanoidBone | null = neighbourOf(bone);
+    const neighbour: string | null = neighbourOf(bone);
     if (neighbour !== null) {
       const { min, max }: IAutoMovieAngleRange =
         constraint?.flexion ?? { min: 0, max: 0 };

@@ -1,6 +1,5 @@
 import { AutoMovieGeometryKinematicsOperations, AutoMovieGeometrySkinning } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieHelperBone,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -157,9 +156,8 @@ function assertShares(
       const axis: Vector3 = spanOf(rest, segment.start, segment.tip)
         .normalize();
       const turn: Quaternion = new Quaternion().setFromAxisAngle(axis, angle);
-      const names: ReadonlySet<AutoMovieHumanoidBone> = new Set(
-        turned.map((name: string): AutoMovieHumanoidBone =>
-          (side + name) as AutoMovieHumanoidBone),
+      const names: ReadonlySet<string> = new Set(
+        turned.map((name: string): string => side + name),
       );
       const posed: IAutoMovieResolvedBone[] = rest.map(
         (bone: IAutoMovieResolvedBone): IAutoMovieResolvedBone => {

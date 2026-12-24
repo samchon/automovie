@@ -3,7 +3,6 @@ import type { IAutoMovieMesh } from "../../model/IAutoMovieMesh";
 import type { IAutoMovieModel } from "../../model/IAutoMovieModel";
 import type { IAutoMovieResolvedBone } from "../../pose/IAutoMovieResolvedBone";
 import type { IAutoMovieRestFrame } from "../../pose/IAutoMovieRestFrame";
-import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieJointAxes } from "../../skeleton/IAutoMovieJointAxes";
 import type { IAutoMovieSkeleton } from "../../skeleton/IAutoMovieSkeleton";
 import type { IAutoMovieHumanOralAnatomy } from "../face/IAutoMovieHumanOralAnatomy";
@@ -34,12 +33,12 @@ export interface IAutoMovieHumanPreparedSkin {
 
   /** Per-bone clinical joint axes (ISB conventions where defined). */
   readonly jointAxes: Readonly<
-    Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>
+    Partial<Record<string, IAutoMovieJointAxes>>
   >;
 
   /** Per-bone clinical rest frames mapping clinical angles into rig space. */
   readonly restFrames: Readonly<
-    Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>
+    Partial<Record<string, IAutoMovieRestFrame>>
   >;
 
   /** Resolved rest-pose bone transforms (parent before child, metres). */

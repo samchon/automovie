@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieHumanoidBone, IAutoMovieBone, IAutoMovieJointConstraint, IAutoMovieSkeleton } from "@automovie/interface";
+import type { IAutoMovieBone, IAutoMovieJointConstraint, IAutoMovieSkeleton } from "@automovie/interface";
 
 import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
 import { prepareClampJointToSkeleton } from "./prepareClampJointToSkeleton";
@@ -8,7 +8,7 @@ import { prepareClampJointToSkeleton } from "./prepareClampJointToSkeleton";
 const REST = { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } };
 const ELBOW: IAutoMovieJointConstraint = { flexion: { min: 0, max: 10 }, abduction: null, twist: null };
 
-function bone(name: AutoMovieHumanoidBone, parent: AutoMovieHumanoidBone | null, constraint: IAutoMovieJointConstraint | null): IAutoMovieBone {
+function bone(name: string, parent: string | null, constraint: IAutoMovieJointConstraint | null): IAutoMovieBone {
   return { bone: name, parent, rest: REST, constraint };
 }
 

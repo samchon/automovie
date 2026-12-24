@@ -1,13 +1,10 @@
-import {
-  AutoMovieHumanoidBone,
-  IAutoMovieJointPose,
-} from "@automovie/interface";
+import { IAutoMovieJointPose } from "@automovie/interface";
 
 /**
  * Create one engine joint-pose record. Flexion, abduction and twist use degrees; omitted axes become null so tests can exercise the engine's own partial-channel/default rules without a fixture-side validator.
  */
 export function joint(
-  name: AutoMovieHumanoidBone,
+  name: string,
   axes: Partial<
     Pick<IAutoMovieJointPose, "flexion" | "abduction" | "twist">
   > = {},

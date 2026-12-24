@@ -1,7 +1,4 @@
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieJointAxes,
-} from "@automovie/interface";
+import type { IAutoMovieJointAxes } from "@automovie/interface";
 
 import { HUMANOID_JOINT_AXES } from "../internal/humanoid-rom/HUMANOID_JOINT_AXES";
 
@@ -73,5 +70,5 @@ import { HUMANOID_JOINT_AXES } from "../internal/humanoid-rom/HUMANOID_JOINT_AXE
  * `AutoMovieHumanoidRestFrame`.
  */
 export const AutoMovieHumanoidJointAxes: Partial<
-  Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>
+  Record<string, IAutoMovieJointAxes>
 > = HUMANOID_JOINT_AXES;

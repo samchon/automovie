@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieSkeleton,
   IAutoMovieSkeletonTopology,
@@ -45,7 +44,7 @@ export function indexSkeletonTopology(
     siblings.push(bone);
     children[parent] = siblings;
   }
-  const reachableBones: AutoMovieHumanoidBone[] = [];
+  const reachableBones: string[] = [];
   function walk(bone: IAutoMovieBone): void {
     reachableBones.push(bone.bone);
     for (const child of children[BONE_INDEX[bone.bone]] ?? []) walk(child);

@@ -3,8 +3,6 @@ import {
   AutoMovieGeometryRigOperations as Rig,
 } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
-  AutoMovieSkinHelperBone,
   IAutoMovieConstraintValidation,
   IAutoMovieGeometryError,
   IAutoMovieHelperPose,
@@ -30,14 +28,14 @@ export function prepareAdmitHumanSkinPose(
 ): (
   pose: IAutoMoviePose,
 ) => { drawn: IAutoMoviePose; warnings: IAutoMovieGeometryError[] } {
-  const known: ReadonlySet<AutoMovieHumanoidBone> = new Set(
+  const known: ReadonlySet<string> = new Set(
     skeleton.bones.map(({ bone }) => bone),
   );
-  const helpers: ReadonlySet<AutoMovieSkinHelperBone> = new Set(
+  const helpers: ReadonlySet<string> = new Set(
     skeleton.helpers?.map(({ bone }) => bone),
   );
   // The gate that motion's poses pass, on the skin's own axes.
-  const scans: Map<AutoMovieHumanoidBone, ReturnType<typeof JointRom.prepareScanJointRom>> = new Map();
+  const scans: Map<string, ReturnType<typeof JointRom.prepareScanJointRom>> = new Map();
   for (const bone of skeleton.bones)
     if (bone.constraint !== null)
       scans.set(bone.bone, JointRom.prepareScanBoneRom(
@@ -76,7 +74,7 @@ export function prepareAdmitHumanSkinPose(
       }
     }
 
-    const joints: Map<AutoMovieHumanoidBone, IAutoMovieJointPose> = new Map();
+    const joints: Map<string, IAutoMovieJointPose> = new Map();
     for (const joint of pose.joints) {
       if (!known.has(joint.bone)) {
         warn(
@@ -99,7 +97,7 @@ export function prepareAdmitHumanSkinPose(
       });
 
     if (!pose.helpers?.length) return { drawn, warnings };
-    const posed: Map<AutoMovieSkinHelperBone, IAutoMovieHelperPose> = new Map();
+    const posed: Map<string, IAutoMovieHelperPose> = new Map();
     for (const helper of pose.helpers) {
       if (!helpers.has(helper.bone)) {
         warn(

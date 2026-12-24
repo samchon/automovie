@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieJointAxes,
   IAutoMoviePose,
@@ -24,7 +23,7 @@ const QUARTER_TURN: IAutoMovieQuaternion = {
   w: Math.cos(Math.PI / 4),
 };
 // The canonical index of each fixture parent.
-const INDEX: Readonly<Partial<Record<AutoMovieHumanoidBone, number>>> = {
+const INDEX: Readonly<Partial<Record<string, number>>> = {
   hips: 0,
   spine: 1,
   chest: 2,
@@ -36,8 +35,8 @@ const AXES: IAutoMovieJointAxes = {
 };
 
 function bone(
-  name: AutoMovieHumanoidBone,
-  parent: AutoMovieHumanoidBone | null,
+  name: string,
+  parent: string | null,
   translation: IAutoMovieVector3,
 ): IAutoMovieBone {
   return {
@@ -73,7 +72,7 @@ function pose(
 }
 
 function read(
-  requested: readonly AutoMovieHumanoidBone[] | undefined,
+  requested: readonly string[] | undefined,
   indexed: boolean,
   source: IAutoMoviePose,
 ): IAutoMovieResolvedBone[] {

@@ -1,5 +1,3 @@
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
-
 /**
  * Every humanoid slot of VRM with the slot that it lies below, `null` for the root.
  * The `Record` type requires exactly the union's keys.
@@ -10,7 +8,7 @@ import type { AutoMovieHumanoidBone } from "@automovie/interface";
  * @reference [VRM 1.0 `humanoid.md`](https://github.com/vrm-c/vrm-specification/blob/94e82dd346fa/specification/VRMC_vrm-1.0/humanoid.md): parent columns
  */
 export const HUMANOID_BONES: Readonly<
-  Record<AutoMovieHumanoidBone, AutoMovieHumanoidBone | null>
+  Record<string, string | null>
 > = {
   hips: null,
   spine: "hips",

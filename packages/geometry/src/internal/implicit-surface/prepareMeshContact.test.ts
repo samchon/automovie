@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieImplicitRegion,
   IAutoMovieMesh,
   IAutoMovieQuaternion,
@@ -34,7 +33,7 @@ function turn(
 }
 
 function bone(
-  name: AutoMovieHumanoidBone,
+  name: string,
   position: [number, number, number],
   rotation: IAutoMovieQuaternion,
 ): IAutoMovieResolvedBone {

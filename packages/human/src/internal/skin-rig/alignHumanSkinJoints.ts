@@ -6,7 +6,6 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieClinicalAxis,
-  AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieJointAxes,
   IAutoMovieQuaternion,
@@ -49,17 +48,17 @@ export function alignHumanSkinJoints(
 ): IHumanDerivedSkinRig {
   const jointAxes: IHumanDerivedSkinRig["jointAxes"] = { ...rig.jointAxes };
   const restFrames: IHumanDerivedSkinRig["restFrames"] = { ...rig.restFrames };
-  const places: Map<AutoMovieHumanoidBone, IAutoMovieBone> = new Map(
-    humanoid.bones.map((bone): [AutoMovieHumanoidBone, IAutoMovieBone] => [
+  const places: Map<string, IAutoMovieBone> = new Map(
+    humanoid.bones.map((bone): [string, IAutoMovieBone] => [
       bone.bone,
       bone,
     ]),
   );
-  function frameOf(bone: AutoMovieHumanoidBone): IAutoMovieQuaternion {
+  function frameOf(bone: string): IAutoMovieQuaternion {
     return R.inverse(bindings.get(bone)!.inverseBind).rotation;
   }
-  const worlds: Map<AutoMovieHumanoidBone, IAutoMovieQuaternion> = new Map();
-  const done: Set<AutoMovieHumanoidBone> = new Set();
+  const worlds: Map<string, IAutoMovieQuaternion> = new Map();
+  const done: Set<string> = new Set();
   const bones: IAutoMovieBone[] = rig.skeleton.bones.map((
     entry,
   ): IAutoMovieBone => {
@@ -109,7 +108,7 @@ export function alignHumanSkinJoints(
 
     const aligned: IAutoMovieJointAxes = { ...axes };
     const neutral: IAutoMovieRestFrame = {};
-    const paired: AutoMovieHumanoidBone | null = pairOf(bone);
+    const paired: string | null = pairOf(bone);
     const other: IAutoMovieJointAxes | undefined = paired === null ? undefined : jointAxes[paired];
     [first, middle, last].forEach((name, i): void => {
       let axis: IAutoMovieVector3 = square[i]!;
@@ -140,7 +139,7 @@ export function alignHumanSkinJoints(
   };
 }
 
-const FACE: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+const FACE: ReadonlySet<string> = new Set([
   "jaw",
   "leftEye",
   "rightEye",
@@ -150,11 +149,11 @@ const FACE: ReadonlySet<AutoMovieHumanoidBone> = new Set([
 const MIRROR: number = 1e-9;
 
 /** The bone on the body's other side. */
-function pairOf(bone: AutoMovieHumanoidBone): AutoMovieHumanoidBone | null {
+function pairOf(bone: string): string | null {
   if (bone.startsWith("left"))
-    return `right${bone.slice(4)}` as AutoMovieHumanoidBone;
+    return `right${bone.slice(4)}`;
   if (bone.startsWith("right"))
-    return `left${bone.slice(5)}` as AutoMovieHumanoidBone;
+    return `left${bone.slice(5)}`;
   return null;
 }
 

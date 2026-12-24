@@ -1,7 +1,4 @@
-import type {
-  AutoMovieHumanoidBone,
-  AutoMovieVector3Tuple,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /**
  * Rest places of the joints of the SOMA-X template, metres, right-handed +X
@@ -13,7 +10,7 @@ import type {
  * Changed: the axes and the unit, and the names of the joints.
  */
 export const HUMAN_SOMA_JOINTS: Readonly<
-  Partial<Record<AutoMovieHumanoidBone, AutoMovieVector3Tuple>>
+  Partial<Record<string, AutoMovieVector3Tuple>>
 > = {
   hips: [-0.04945001125335694, 0.9980410003662109, 3.994540097588468e-29],
   spine: [-0.049558486938476545, 1.0493554687499997, 1.8369530341288902e-11],

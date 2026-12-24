@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieHelperBone,
   IAutoMovieSkeleton,
@@ -10,8 +9,8 @@ const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
 const UNIT = { x: 1, y: 1, z: 1 } as const;
 
 function bone(
-  name: AutoMovieHumanoidBone,
-  parent: AutoMovieHumanoidBone | null,
+  name: string,
+  parent: string | null,
   translation: IAutoMovieVector3,
   constraint: IAutoMovieBone["constraint"],
 ): IAutoMovieBone {

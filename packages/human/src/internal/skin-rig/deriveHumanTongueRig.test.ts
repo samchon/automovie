@@ -9,7 +9,6 @@ import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
 import type {
   AutoMovieQuaternionTuple,
-  AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
   IAutoMovieHelperBone,
   IAutoMovieHelperPose,
@@ -83,11 +82,11 @@ function place(
   rig: IHumanTongueRig,
   jaw: IFrame,
   helpers: readonly IAutoMovieHelperPose[] = [],
-): Map<AutoMovieSkinJoint, IFrame> {
+): Map<string, IFrame> {
   const locals = AutoMovieGeometrySkinning.prepareHelperLocals(rig.helpers)({
     helpers: [...helpers],
   });
-  const frames: Map<AutoMovieSkinJoint, IFrame> = new Map([["jaw", jaw]]);
+  const frames: Map<string, IFrame> = new Map([["jaw", jaw]]);
   rig.helpers.forEach((helper: IAutoMovieHelperBone, i: number): void => {
     const parent: IFrame = frames.get(helper.parent)!;
     const { translation: t, rotation: r } = locals[i]!;
@@ -160,13 +159,13 @@ describe("deriveHumanTongueRig", (): void => {
         const section: ReturnType<typeof readHumanTongueSection> = readHumanTongueSection(
           sections, (x - tongue.back) / (tongue.tip - tongue.back),
         );
-        const scores: Map<AutoMovieSkinJoint, number> = new Map();
+        const scores: Map<string, number> = new Map();
         for (const sign of [-1, 1]) {
           const y: number = section.centre + (sign === 1 ? section.up : -section.down);
           const binding: ReturnType<typeof truncateAndNormalizeWeights> = truncateAndNormalizeWeights(
             rig.weigh([x / 1000, y / 1000, 0]), "tongueBase",
           );
-          binding.joints.forEach((joint: AutoMovieSkinJoint, i: number): void => {
+          binding.joints.forEach((joint: string, i: number): void => {
             scores.set(joint, (scores.get(joint) ?? 0) + sign * binding.weights[i]!);
           });
         }
@@ -179,8 +178,8 @@ describe("deriveHumanTongueRig", (): void => {
   });
 
   test("a section follows one turn, shared between the chain and the margins of its side", (): void => {
-    const chain: readonly AutoMovieSkinJoint[] = ["tongueBase", "tongueRoot", "tongueBody", "tongueBlade", "tongueTip"];
-    const parent: ReadonlyMap<AutoMovieSkinJoint, AutoMovieSkinJoint> =
+    const chain: readonly string[] = ["tongueBase", "tongueRoot", "tongueBody", "tongueBlade", "tongueTip"];
+    const parent: ReadonlyMap<string, string> =
       new Map(rig.helpers.map(({ bone, parent }) => [bone, parent]));
     const sections: ReturnType<typeof humanTongueSections> = humanTongueSections(rest());
     for (let i = 0; i <= 200; ++i) {
@@ -191,10 +190,10 @@ describe("deriveHumanTongueRig", (): void => {
       const shares = [-1, -0.6, 0, 0.3, 1].map((across): number[] => {
         const weights = rig.weigh([x, centre / 1000, across * half / 1000]);
         assert.ok(weights.size <= 4, `${weights.size} joints at ${share}`);
-        const sum: Map<AutoMovieSkinJoint, number> = new Map(chain.map((joint) => [joint, 0]));
+        const sum: Map<string, number> = new Map(chain.map((joint) => [joint, 0]));
         for (const [joint, weight] of weights) {
           if (joint.startsWith(across < 0 ? "right" : "left")) assert.fail(`${joint} at ${across}`);
-          const own: AutoMovieSkinJoint = chain.includes(joint) ? joint : parent.get(joint)!;
+          const own: string = chain.includes(joint) ? joint : parent.get(joint)!;
           sum.set(own, sum.get(own)! + weight);
         }
         return [...sum.values()];
@@ -229,14 +228,14 @@ describe("deriveHumanTongueRig", (): void => {
 
   test("the fourth influence leaves the dorsum continuously", (): void => {
     for (const x of [32, 40]) {
-      let previous: Map<AutoMovieSkinJoint, number> = new Map();
+      let previous: Map<string, number> = new Map();
       let jump: number = 0;
       for (let i: number = 0; i <= 3000; ++i) {
         const binding = truncateAndNormalizeWeights(
           rig.weigh([x / 1000, 0.021, i / 1e6]), "tongueBase",
         );
-        const next: Map<AutoMovieSkinJoint, number> = new Map();
-        binding.joints.forEach((joint: AutoMovieSkinJoint, k: number): void => {
+        const next: Map<string, number> = new Map();
+        binding.joints.forEach((joint: string, k: number): void => {
           next.set(joint, (next.get(joint) ?? 0) + binding.weights[k]!);
         });
         if (i > 0)
@@ -251,7 +250,7 @@ describe("deriveHumanTongueRig", (): void => {
   test.each([0.8, 1, 1.2])("hangs bilateral helpers on a base on the jaw, each after its parent, inside a tongue of size %s", (size: number): void => {
     const rig: IHumanTongueRig = deriveHumanTongueRig(rest(size), JAW);
     assert.deepEqual([rig.helpers[0]!.bone, rig.helpers[0]!.parent], ["tongueBase", "jaw"]);
-    const seen: Set<AutoMovieSkinJoint> = new Set(["jaw"]);
+    const seen: Set<string> = new Set(["jaw"]);
     for (const helper of rig.helpers) {
       assert.ok(seen.has(helper.parent), `${helper.bone} before ${helper.parent}`);
       seen.add(helper.bone);
@@ -276,7 +275,7 @@ describe("deriveHumanTongueRig", (): void => {
     }
     // The chain runs from the root back to the tip forward.
     const chain = ["tongueRoot", "tongueBody", "tongueBlade", "tongueTip"].map(
-      (bone: string): number => frames.get(bone as AutoMovieSkinJoint)!.position[0],
+      (bone: string): number => frames.get(bone)!.position[0],
     );
     assert.ok(chain.every((x: number, i: number): boolean => i === 0 || x > chain[i - 1]!));
   });
@@ -348,7 +347,7 @@ describe("deriveHumanTongueRig", (): void => {
             const point: AutoMovieVector3Tuple = [
               jaw.position[0] + arm[0], jaw.position[1] + arm[1], jaw.position[2] + arm[2],
             ];
-            return joints.reduce((height: number, joint: AutoMovieSkinJoint, k: number): number => {
+            return joints.reduce((height: number, joint: string, k: number): number => {
               const from: IFrame = still.get(joint)!;
               const to: IFrame = frames.get(joint)!;
               const [x, y, z, w]: AutoMovieQuaternionTuple = from.rotation;
@@ -539,9 +538,9 @@ describe("deriveHumanTongueRig", (): void => {
 
   test("weighs every tongue point bilaterally, the tip to the tip and the root to the root", (): void => {
     const { back, tip, dorsum } = rest();
-    const sample = (share: number, y: number, z: number): Map<AutoMovieSkinJoint, number> =>
+    const sample = (share: number, y: number, z: number): Map<string, number> =>
       rig.weigh([(back + share * (tip - back)) / 1000, y / 1000, z / 1000]);
-    const top = (weights: Map<AutoMovieSkinJoint, number>): AutoMovieSkinJoint =>
+    const top = (weights: Map<string, number>): string =>
       [...weights].sort((a, b) => b[1] - a[1])[0]![0];
     for (const share of [0.05, 0.3, 0.5, 0.7, 0.95])
       for (const [y, z] of [
@@ -554,9 +553,9 @@ describe("deriveHumanTongueRig", (): void => {
         assert.ok([...left.values()].some((w: number): boolean => w > 0));
         for (const [joint, w] of left) {
           const mirror = joint.startsWith("left")
-            ? (joint.replace(/^left/, "right") as AutoMovieSkinJoint)
+            ? joint.replace(/^left/, "right")
             : joint.startsWith("right")
-              ? (joint.replace(/^right/, "left") as AutoMovieSkinJoint)
+              ? joint.replace(/^right/, "left")
               : joint;
           assert.ok(Math.abs((right.get(mirror) ?? 0) - w) < 1e-12, `${joint} mirrors at ${share}`);
         }

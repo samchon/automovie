@@ -1,5 +1,4 @@
 import type {
-  AutoMovieSkinJoint,
   IAutoMovieHelperBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -7,7 +6,7 @@ import type {
 import type { ITerm } from "./ITerm";
 
 export interface ISum {
-  joint: AutoMovieSkinJoint;
+  joint: string;
   helper: IAutoMovieHelperBone | null;
   terms: ITerm[];
   moved: boolean;

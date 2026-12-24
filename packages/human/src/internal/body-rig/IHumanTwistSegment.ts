@@ -1,18 +1,16 @@
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
-
 /** A segment that spreads its twist over helpers: a limb, a neck or a tail. */
 export interface IHumanTwistSegment {
   /** The segment's bone, whose skin the helpers share. */
-  readonly start: AutoMovieHumanoidBone;
+  readonly start: string;
 
   /** The bone whose joint ends the segment. */
-  readonly tip: AutoMovieHumanoidBone;
+  readonly tip: string;
 
   /**
    * The bone the segment's own twist is measured from, or `null` when the
    * segment keeps its own twist whole.
    */
-  readonly parent: AutoMovieHumanoidBone | null;
+  readonly parent: string | null;
 
   /** Whether the segment takes up the twist of the bone at its tip. */
   readonly spreadsEnd: boolean;

@@ -1,5 +1,4 @@
 import type {
-  AutoMovieSkinJoint,
   IAutoMovieQuaternion,
   IAutoMovieSkinRollHelper,
   IAutoMovieVector3,
@@ -7,7 +6,7 @@ import type {
 
 export interface IBoundJoint {
   /** Joint name in the skin palette. */
-  joint: AutoMovieSkinJoint;
+  joint: string;
 
   /** Humanoid bone index, or `-1` when this entry is a roll helper. */
   bone: number;

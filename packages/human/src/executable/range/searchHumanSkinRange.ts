@@ -10,7 +10,6 @@
  */
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieJointPose,
   IAutoMovieMesh,
@@ -31,7 +30,7 @@ import { listHumanRangePoses } from "./listHumanRangePoses";
 import { prepareHumanJointSkinLoss } from "./prepareHumanJointSkinLoss";
 
 /** The joints that move together in a search, on one side of the body. */
-const LIMBS: Readonly<Record<string, readonly AutoMovieHumanoidBone[]>> = {
+const LIMBS: Readonly<Record<string, readonly string[]>> = {
   arm: ["rightUpperArm", "rightLowerArm", "rightHand"],
   hand: [
     "rightThumbMetacarpal", "rightThumbProximal", "rightThumbDistal",
@@ -43,7 +42,7 @@ const LIMBS: Readonly<Record<string, readonly AutoMovieHumanoidBone[]>> = {
 };
 
 function main([person, limb, mixtures, file, identity]: string[]): void {
-  const bones: readonly AutoMovieHumanoidBone[] | undefined = LIMBS[limb ?? ""];
+  const bones: readonly string[] | undefined = LIMBS[limb ?? ""];
   if (!bones) throw new Error(`Name a limb: ${Object.keys(LIMBS).join(", ")}.`);
   const prepared: IAutoMovieHumanPreparedSkin = load(person ?? "", file, identity);
   const mesh: IAutoMovieMesh = prepared.bodyMesh;

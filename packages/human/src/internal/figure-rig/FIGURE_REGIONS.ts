@@ -1,9 +1,7 @@
-import type { AutoMovieHumanoidRegion } from "@automovie/interface";
-
 import type { AutoMovieHumanRigIds } from "../../skeleton/rig/AutoMovieHumanRigIds";
 
 /** The site of a figure that each shared region of a body is. */
-export const FIGURE_REGIONS: Readonly<Record<AutoMovieHumanoidRegion, keyof typeof AutoMovieHumanRigIds.SITES>> = {
+export const FIGURE_REGIONS: Readonly<Record<string, keyof typeof AutoMovieHumanRigIds.SITES>> = {
   crown: "crown",
   forehead: "forehead",
   face: "face",

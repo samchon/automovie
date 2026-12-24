@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieJointFollow,
   IAutoMovieSkeleton,
   IAutoMovieViolationAppendSink,
@@ -16,8 +15,8 @@ export function validateJointFollows(
   collector: IAutoMovieViolationAppendSink,
 ): void {
   const parents: ReadonlyMap<
-    AutoMovieHumanoidBone,
-    AutoMovieHumanoidBone | null
+    string,
+    string | null
   > = new Map(skeleton.bones.map(({ bone, parent }) => [bone, parent]));
   (skeleton.follows ?? []).forEach((follow: IAutoMovieJointFollow, i): void => {
     const own: string = `${path}.follows[${i}]`;

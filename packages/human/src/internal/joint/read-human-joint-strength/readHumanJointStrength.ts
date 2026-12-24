@@ -1,5 +1,3 @@
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
-
 import { HUMAN_BODY_ANATOMY_MEAN_AGE } from "../../body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_MEAN_AGE";
 import { HUMAN_JOINT_MOTIONS } from "./HUMAN_JOINT_MOTIONS";
 import { HUMAN_LEG_STRENGTH } from "./HUMAN_LEG_STRENGTH";
@@ -24,7 +22,7 @@ import { isHumanLegMotion } from "./isHumanLegMotion";
  */
 export function readHumanJointStrength(
   person: IHumanJointStrengthPerson,
-  bone: AutoMovieHumanoidBone,
+  bone: string,
   channel: "flexion" | "abduction" | "twist",
 ): IHumanJointStrength | undefined {
   const motions: readonly [string, string] | undefined = HUMAN_JOINT_MOTIONS[bone]?.[channel];

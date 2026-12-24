@@ -4,7 +4,6 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieGarmentWearer,
   IAutoMovieNaturalCubicSpline,
   IAutoMovieVector2,
@@ -82,7 +81,7 @@ export function measureGarmentWearer(
 
 function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
   const cut = prepareHumanSkinContours(wearer);
-  const joint = (name: AutoMovieHumanoidBone): IAutoMovieVector3 => {
+  const joint = (name: string): IAutoMovieVector3 => {
     const found: IAutoMovieVector3 | undefined = wearer.joints[name];
     if (!found)
       throw new Missing(`joints.${name}`, "The measures stand on this joint.");
@@ -251,7 +250,7 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
 /** The neck, the side neck points and the tape from shoulder to shoulder. */
 function measureShoulders(
   wearer: IAutoMovieGarmentWearer,
-  joint: (name: AutoMovieHumanoidBone) => IAutoMovieVector3,
+  joint: (name: string) => IAutoMovieVector3,
   trunk: (y: number) => IAutoMovieVector3,
   cut: ReturnType<typeof prepareHumanSkinContours>,
   level: (y: number, axis: (y: number) => IAutoMovieVector3) => IHumanSkinTape[],

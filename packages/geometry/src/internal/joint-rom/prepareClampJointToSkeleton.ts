@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieClampPose,
   IAutoMovieJointAxes,
   IAutoMovieJointConstraint,
@@ -27,9 +26,9 @@ import { prepareConstraintPair } from "./prepareConstraintPair";
  */
 export function prepareClampJointToSkeleton(
   skeleton: IAutoMovieSkeleton,
-  resolvedAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
+  resolvedAxes?: Partial<Record<string, IAutoMovieJointAxes>>,
 ): IAutoMovieClampPose.IJoints {
-  const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
+  const axes: Partial<Record<string, IAutoMovieJointAxes>> =
     resolvedAxes ?? skeletonJointAxes(skeleton);
   // Each bone's range, its first record's.
   const ranges: (IAutoMovieJointConstraint | null | undefined)[] = [];
@@ -38,7 +37,7 @@ export function prepareClampJointToSkeleton(
     if (ranges[index] === undefined) ranges[index] = bone.constraint;
   }
   const pairs: readonly IPair[] = BONE_NAMES.map(
-    (name: AutoMovieHumanoidBone, index: number): IPair => {
+    (name: string, index: number): IPair => {
       const constraint: IAutoMovieJointConstraint | null = ranges[index] ?? null;
       return refusedOnUse<IPair>(
         constraint === null ||
@@ -73,7 +72,7 @@ export function prepareClampJointToSkeleton(
       pairs[BONE_INDEX[joint.bone]]!.joint(joint),
     {
       values: (
-        bone: AutoMovieHumanoidBone,
+        bone: string,
         flexion: number | null,
         abduction: number | null,
         twist: number | null,

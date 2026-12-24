@@ -1,5 +1,4 @@
 import type {
-  AutoMovieSkinHelperBone,
   IAutoMovieHelperBone,
   IAutoMovieHelperPose,
   IAutoMoviePose,
@@ -49,9 +48,9 @@ export function prepareHelperLocals(
   pose: Pick<IAutoMoviePose, "helpers">,
   posed?: readonly IAutoMovieResolvedBone[],
 ) => readonly IHelperLocal[] {
-  const slots: Map<AutoMovieSkinHelperBone, number> = new Map(
+  const slots: Map<string, number> = new Map(
     helpers.map((helper: IAutoMovieHelperBone, index: number): [
-      AutoMovieSkinHelperBone,
+      string,
       number,
     ] => [helper.bone, index]),
   );
