@@ -24,11 +24,14 @@ export namespace AutoMovieCompilerStagingCompilation {
      * The rig of a body whose staging names another declaration. The package that
      * owns the declaration makes it.
      */
-    readonly rig: (
-      context: IAutoMovieCompilerQueryContext,
-      reference: IAutoMovieCompilerReference<IAutoMovieDeclaration["type"]>,
-    ) => IAutoMovieStagingResult<IAutoMovieRig>;
+    readonly rig: IReadRig;
   }
+
+  /** Give the rig of a declaration that a body names. */
+  export type IReadRig = (
+    context: IAutoMovieCompilerQueryContext,
+    reference: IAutoMovieCompilerReference<IAutoMovieDeclaration["type"]>,
+  ) => IAutoMovieStagingResult<IAutoMovieRig>;
 
   /** One request. */
   export interface IRequest {
