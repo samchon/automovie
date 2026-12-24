@@ -9,7 +9,7 @@ import type { ModelField } from "./ModelField";
 import type { ModelFieldUnit } from "./ModelFieldUnit";
 import { modelAxesField } from "./modelAxesField";
 
-const WHEEL: ModelField.IRecord<IAutoMovieModelVehicle.IWheel<string, string>> = {
+const WHEEL: ModelField.IRecord<IAutoMovieModelVehicle.IWheel<string>> = {
   fields: {
     spin: MODEL_PLACE.contact,
     steer: MODEL_PLACE.contact,
@@ -35,26 +35,13 @@ const PEDAL: ModelField.IRecord<IAutoMovieVehicle.IPedal> = {
   },
 };
 
-/** A number, a law's answer or a distance between two contacts. */
+/** A number or a distance between two contacts. */
 function measure(
   unit: ModelFieldUnit,
-): ModelField.ISlots<IAutoMovieModelVehicle.IMeasure<string, string>> {
+): ModelField.ISlots<IAutoMovieModelVehicle.IMeasure<string>> {
   return {
     number: unit,
     fields: {
-      law: {
-        fields: {
-          source: MODEL_PLACE.word,
-          inputs: {
-            list: {
-              fields: {
-                variable: MODEL_PLACE.word,
-                dimension: MODEL_PLACE.word,
-              },
-            },
-          },
-        },
-      },
       along: MODEL_PLACE.fixed,
       from: MODEL_PLACE.contact,
       to: MODEL_PLACE.contact,

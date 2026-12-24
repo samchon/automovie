@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeFlower } from "../../models/nature/AutoMovieArchetypeFlower";
 import { angleLimit } from "../authored-measures/angleLimit";
+import { projected } from "../authored-measures/projected";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { FLOWER_BANDS } from "./FLOWER_BANDS";
 import { FLOWER_COLORS } from "./FLOWER_COLORS";
@@ -54,7 +55,7 @@ export function createFlower(
       laws: {
         radius: { operator: "*", left: 0.5, right: { dimension: "bloom" } },
         incline: { operator: "-", left: 90, right: { dimension: "tilt" } },
-        rise: { type: "projection", length: "radius", angle: "incline" },
+        rise: projected("radius", "incline"),
       },
       constraints: [
         {

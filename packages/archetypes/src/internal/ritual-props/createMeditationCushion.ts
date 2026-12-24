@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRitualProps } from "../../models/props/household/AutoMovieArchetypeRitualProps";
+import { inscribedSquare } from "../authored-measures/inscribedSquare";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { RITUAL_PROPS_OPTIONS } from "./RITUAL_PROPS_OPTIONS";
@@ -79,11 +80,7 @@ export function createMeditationCushion(
       fixed,
       laws: {
         faceDiameter: scaled(FACE, diameter),
-        seatSide: {
-          type: "inscribed-side",
-          diameter: "faceDiameter",
-          ratio: 1,
-        },
+        seatSide: inscribedSquare("faceDiameter"),
       },
       choices: {
         kind: { value: "meditationCushion", options: RITUAL_PROPS_OPTIONS },

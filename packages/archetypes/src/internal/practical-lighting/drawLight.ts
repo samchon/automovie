@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLight } from "../../models/props/household/AutoMovieArchetypeLight";
+import { projected } from "../authored-measures/projected";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { LIGHT_BANDS } from "./LIGHT_BANDS";
 import { LIGHT_UNITS } from "./LIGHT_UNITS";
@@ -150,8 +151,8 @@ const SWING: IAutoMovieModelLimit<Dimension> = {
  */
 const SWAY: NonNullable<IAutoMovieModelDraw<Dimension>["laws"]> = {
   swayRest: { operator: "-", left: 90, right: { dimension: "sway" } },
-  swayDrop: { type: "projection", length: "cord", angle: "sway" },
-  swayRise: { type: "projection", length: "shade", angle: "swayRest" },
+  swayDrop: projected("cord", "sway"),
+  swayRise: projected("shade", "swayRest"),
 };
 
 /** The dimensions and required authored limits of a practical light. */

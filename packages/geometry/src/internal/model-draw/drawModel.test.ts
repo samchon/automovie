@@ -307,53 +307,6 @@ test("independent options never probe a fixed measurement outside their branches
   assert.equal(reads, 2); // Finite input validation and measurement binding.
 });
 
-test("equivalent steel gauge uses full developed area and three independent roles", (): void => {
-  const trial: IAutoMovieModelDraw = {
-    family: "plate", units: { mass: "kg", span: "m", height: "m", thickness: "m" },
-    laws: { thickness: { source: "Bauforumstahl2018.steelSheetThickness", inputs: [
-      { variable: "height", dimension: "height" }, { variable: "width", dimension: "span" },
-      { variable: "mass", dimension: "mass" },
-    ] } },
-  };
-  const fixed = { mass: 15.7, span: 2, height: 1 };
-  const result = drawModel({ ...trial, fixed });
-  assert.ok(result.success && Math.abs(result.value.dimensions.thickness! - 0.001) < 1e-18);
-  assert.ok(!drawModel({ ...trial, fixed: { ...fixed, span: 0 } }).success);
-  assert.ok(!drawModel({ ...trial, fixed, units: { ...trial.units, mass: "m" } }).success);
-});
-
-test("the FishBase total length estimate yields kilograms only for the selected population", (): void => {
-  const trial: IAutoMovieModelDraw = { family: "trout", units: { length: "m", mass: "kg" },
-    laws: { mass: { source: "FishBase.OncorhynchusMykiss.totalLengthWeight",
-      inputs: [{ variable: "totalLength", dimension: "length" }] } } };
-  for (const length of [0.254, 0.3, 0.381]) {
-    const result = drawModel({ ...trial, fixed: { length } });
-    assert.ok(result.success);
-    assert.ok(Math.abs(result.value.dimensions.mass! - 0.00933 * (length * 100) ** 3.03 / 1000) < 1e-12);
-  }
-  for (const length of [0.253, 0.382]) assert.ok(!drawModel({ ...trial, fixed: { length } }).success);
-  assert.ok(!drawModel({ ...trial, units: { length: "kg", mass: "kg" }, fixed: { length: 0.3 } }).success);
-});
-
-test("Jenkins Tables 4 and 6 convert metres to centimetres and preserve dry mass units", (): void => {
-  const trial: IAutoMovieModelDraw = {
-    family: "tree", units: { diameter: "m", biomass: "kg", stem: "kg" },
-    fixed: { diameter: 1 },
-    laws: {
-      biomass: { source: "Jenkins2003.douglasFir.aboveground", inputs: [{ variable: "dbh", dimension: "diameter" }] },
-      stem: { source: "Jenkins2003.douglasFir.stem", inputs: [{ variable: "dbh", dimension: "diameter" }] },
-    },
-  };
-  const result: ReturnType<typeof drawModel> = drawModel(trial);
-  assert.ok(result.success);
-  const total: number = Math.exp(-2.2304) * 100 ** 2.4435;
-  const fraction: number = Math.exp(-0.3737 - 0.018055) + Math.exp(-2.098 - 0.011432);
-  assert.ok(Math.abs(result.value.dimensions.biomass! / total - 1) < 1e-14);
-  assert.ok(Math.abs(result.value.dimensions.stem! / total - fraction) < 1e-14);
-  for (const diameter of [0.024, 2.11])
-    assert.ok(!drawModel({ ...trial, fixed: { diameter } }).success);
-});
-
 test("a stated count is drawn whole, and the sizes that follow from it read the drawn one", (): void => {
   const count = { unit: "", minimum: 2, maximum: null, whole: true, source: "ladder" } as const;
   const ladder = (rungs: number) => drawModel({ family: "ladder", units: { rungs: "", rise: "m" }, fixed: { rungs },

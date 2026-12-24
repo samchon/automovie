@@ -9,7 +9,6 @@ import type {
 
 import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
 import { familyFinding } from "../family/familyFinding";
-import { modelLaw } from "../model-draw/modelLaw";
 import { add, scale } from "../vectors/vector3";
 import type { IModelContents } from "./IModelContents";
 import { ModelIssues } from "./ModelIssues";
@@ -130,14 +129,9 @@ export function modelGear(
   }
 
   function read(
-    value: IAutoMovieModelVehicle.IMeasure<string, string>,
+    value: IAutoMovieModelVehicle.IMeasure<string>,
   ): number {
     if (typeof value === "number") return value;
-    if ("law" in value) return modelLaw(value.law, (name) => {
-      if (!Object.hasOwn(record.dimensions, name))
-        throw new RangeError(`Unknown gear measurement ${name}`);
-      return { value: record.dimensions[name]!, unit: record.units[name]! };
-    }).value;
     const coordinate = (id?: string): number => id === undefined
       ? 0
       : site(id).frame.translation[value.along];
@@ -166,13 +160,13 @@ export function modelGear(
   }
 
   function wheel(
-    input: IAutoMovieModelVehicle.IWheel<string, string>,
+    input: IAutoMovieModelVehicle.IWheel<string>,
   ): IAutoMovieVehicle.IWheel {
     return { ...input, radius: positive(read(input.radius)) };
   }
 
   function oar(
-    input: IAutoMovieModelVehicle.IOar<string, string>,
+    input: IAutoMovieModelVehicle.IOar<string>,
   ): IAutoMovieVehicleOar {
     const { handle, tip, blade, ...links } = input;
     const grip = site(handle);

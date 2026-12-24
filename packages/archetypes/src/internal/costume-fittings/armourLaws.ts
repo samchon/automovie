@@ -1,7 +1,9 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
 import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
+import { projected } from "../authored-measures/projected";
 import { ARMOUR_SEGMENTS } from "./ARMOUR_SEGMENTS";
+import { MAIL_THICKNESS } from "./MAIL_THICKNESS";
 
 type Laws = NonNullable<
   IAutoMovieModelDraw<AutoMovieArchetypeArmour.Dimension>["laws"]
@@ -18,14 +20,21 @@ export function armourLaws(
       return fitted
         ? {
             ...ROUND_HEAD,
-            rimDrop: { type: "projection", length: "shellRadius", angle: "rimAngle" },
+            rimDrop: projected("shellRadius", "rimAngle"),
             height: { operator: "+", left: RADIUS, right: { dimension: "rimDrop" } },
             width: DIAMETER,
             depth: DIAMETER,
           }
         : {
+            // The dome rises from the latitude of its rim to its pole.
             crownRadius: {
-              type: "dome-radius", height: "height", from: build.rim - 90, to: 90,
+              operator: "/",
+              left: { dimension: "height" },
+              right: {
+                operator: "-",
+                left: 1,
+                right: { function: "sin", of: build.rim - 90 },
+              },
             },
           };
     case "brimmed":
@@ -127,15 +136,6 @@ function woven(
         right: { dimension: "height" },
       },
     },
-    // Equal mass of solid sheet. Bauforumstahl EPD 2018 p. 3 supplies
-    // only the reference steel density, not the shirt's weave or alloy.
-    thickness: {
-      source: "Bauforumstahl2018.steelSheetThickness",
-      inputs: [
-        { variable: "mass", dimension: "mass" },
-        { variable: "width", dimension: "sheetWidth" },
-        { variable: "height", dimension: "height" },
-      ],
-    },
+    thickness: MAIL_THICKNESS,
   };
 }

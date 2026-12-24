@@ -9,6 +9,7 @@ import type {
 import type { AutoMovieArchetypeWateringCan } from "../../models/props/container/AutoMovieArchetypeWateringCan";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
+import { projected } from "../authored-measures/projected";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -348,11 +349,7 @@ export function createWateringCanArchetype(
       bands: {},
       laws: {
         bodyRadius,
-        outletHalf: {
-          type: "projection",
-          length: "bodyRadius",
-          angle: "outletSide",
-        },
+        outletHalf: projected("bodyRadius", "outletSide"),
       },
       limits: authoredLimits(WATERING_CAN_UNITS, {
         bodyDiameter: "The can's body is a positive diameter.",

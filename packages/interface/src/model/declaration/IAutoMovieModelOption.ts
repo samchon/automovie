@@ -48,6 +48,7 @@ export interface IAutoMovieModelOption<Dimension extends string = string> {
     Dimension,
     | IAutoMovieModelLaw<Dimension>
     | IAutoMovieModelDeclaration.IArithmetic<Dimension>
+    | IAutoMovieModelDeclaration.IFunction<Dimension>
     | IAutoMovieModelDeclaration.IMeasure<Dimension>
   >>>;
 

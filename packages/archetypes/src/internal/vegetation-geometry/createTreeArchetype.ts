@@ -13,6 +13,7 @@ import { specimenChoice } from "../authored-measures/specimenChoice";
 import { TREE_BANDS } from "./TREE_BANDS";
 import { TREE_UNITS } from "./TREE_UNITS";
 import { declareTree } from "./declareTree";
+import { treeBiomass } from "./treeBiomass";
 
 /** Declare dry biomass by species and bind each limb measurement to its authored value. */
 export function createTreeArchetype(
@@ -21,7 +22,6 @@ export function createTreeArchetype(
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeTree.Affordance, Dimension> {
   const { kind, height, dbh, moisture, crownBase, branches, source, species } =
     params;
-  const inputs = [{ variable: "dbh", dimension: "dbh" }] as const;
   const option = (
     name: AutoMovieArchetypeTree.Kind,
   ): IAutoMovieModelOption<Dimension> => ({
@@ -94,10 +94,7 @@ export function createTreeArchetype(
     // another one the author states them.
     ...(species === undefined
       ? {
-          laws: {
-            dryMass: { source: `Jenkins2003.${kind}.aboveground`, inputs },
-            dryStem: { source: `Jenkins2003.${kind}.stem`, inputs },
-          },
+          laws: treeBiomass(kind),
         }
       : {}),
     constraints: [

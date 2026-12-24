@@ -31,7 +31,7 @@ const STARBOARD = {
 
 /** The boat's waterline at the stem, the stern and either side amidships. */
 export const BOAT_VEHICLE: IAutoMovieModelDeclaration.INode<
-  IAutoMovieModelVehicle.IHull<Affordance, Dimension>,
+  IAutoMovieModelVehicle.IHull<Affordance>,
   Dimension
 > = {
   type: "hull",

@@ -6,8 +6,8 @@ import type {
 
 import type { AutoMovieArchetypeControl } from "../../models/architecture/interior/AutoMovieArchetypeControl";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { projected } from "../authored-measures/projected";
 import { specimenChoice } from "../authored-measures/specimenChoice";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { CONTROL_BANDS } from "./CONTROL_BANDS";
 import { CONTROL_LEVERS } from "./CONTROL_LEVERS";
 import { CONTROL_RISE } from "./CONTROL_RISE";
@@ -35,7 +35,7 @@ export function createControlArchetype(
     seed,
     fixed:
       kind === "lever" ? { ...fixed, rise: params.rise ?? CONTROL_RISE } : fixed,
-    ...statedOrPublished<Dimension>(CONTROL_BANDS, CONTROL_UNITS, params),
+    bands: CONTROL_BANDS,
     constraints: kind === "lever" ? LEVER_ROWS : undefined,
     choices: {
       kind: {
@@ -55,7 +55,7 @@ export function createControlArchetype(
               reverse: optional("The lever turns so far the other way."),
             },
             laws: {
-              radius: { type: "projection", length: "length", angle: "rise" },
+              radius: projected("length", "rise"),
             },
             choices: {
               source: specimenChoice<Dimension>(source, {}, CONTROL_UNITS, undefined, {

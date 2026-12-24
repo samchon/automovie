@@ -15,6 +15,7 @@ import { DOOR_UNITS } from "./DOOR_UNITS";
 import type { DoorDrawDimension } from "./DoorDrawDimension";
 import { constrainDoorDeadbolt } from "./constrainDoorDeadbolt";
 import { declareDoor } from "./declareDoor";
+import { doorClearance } from "./doorClearance";
 
 /** Declare a framed door with a moving leaf and its hardware. */
 export function createDoorArchetype(
@@ -143,12 +144,7 @@ export function createDoorArchetype(
       ? {}
       : {
           laws: {
-            opening: {
-              type: "swing-clearance",
-              width: "width",
-              thickness: "thickness",
-              angle: "swing",
-            },
+            opening: doorClearance(),
           },
         }),
     limits: {

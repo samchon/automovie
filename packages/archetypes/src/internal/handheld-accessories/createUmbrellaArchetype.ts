@@ -6,6 +6,7 @@ import type {
 
 import type { AutoMovieArchetypeUmbrella } from "../../models/props/household/AutoMovieArchetypeUmbrella";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { inclined } from "../authored-measures/inclined";
 import { touching } from "../contact-surfaces/touching";
 import { UMBRELLA_BUILD } from "./UMBRELLA_BUILD";
 import { UMBRELLA_MODELS } from "./UMBRELLA_MODELS";
@@ -125,7 +126,7 @@ export function createUmbrellaArchetype(
           left: { operator: "*", left: 0.5, right: canopy },
           right: hub,
         },
-        rib: { type: "incline", run: "ribRun", angle: "droop" },
+        rib: inclined("ribRun", "droop"),
       },
     },
     parts: [

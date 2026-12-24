@@ -13,7 +13,6 @@ import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 import type { IAutoMovieModelBend } from "./IAutoMovieModelBend";
 import type { IAutoMovieModelConnection } from "./IAutoMovieModelConnection";
 import type { IAutoMovieModelDistance } from "./IAutoMovieModelDistance";
-import type { IAutoMovieModelDomeRadius } from "./IAutoMovieModelDomeRadius";
 import type { IAutoMovieModelDraw } from "./IAutoMovieModelDraw";
 import type { IAutoMovieModelElement } from "./IAutoMovieModelElement";
 import type { IAutoMovieModelEllipseComplement } from "./IAutoMovieModelEllipseComplement";
@@ -21,22 +20,14 @@ import type { IAutoMovieModelEllipseRadius } from "./IAutoMovieModelEllipseRadiu
 import type { IAutoMovieModelEntity } from "./IAutoMovieModelEntity";
 import type { IAutoMovieModelForming } from "./IAutoMovieModelForming";
 import type { IAutoMovieModelFragment } from "./IAutoMovieModelFragment";
-import type { IAutoMovieModelIncline } from "./IAutoMovieModelIncline";
-import type { IAutoMovieModelInscribedSide } from "./IAutoMovieModelInscribedSide";
 import type { IAutoMovieModelJoint } from "./IAutoMovieModelJoint";
 import type { IAutoMovieModelLight } from "./IAutoMovieModelLight";
 import type { IAutoMovieModelLine } from "./IAutoMovieModelLine";
-import type { IAutoMovieModelOctave } from "./IAutoMovieModelOctave";
 import type { IAutoMovieModelPhysics } from "./IAutoMovieModelPhysics";
-import type { IAutoMovieModelPolygonArea } from "./IAutoMovieModelPolygonArea";
-import type { IAutoMovieModelProjection } from "./IAutoMovieModelProjection";
 import type { IAutoMovieModelRelation } from "./IAutoMovieModelRelation";
 import type { IAutoMovieModelRepeat } from "./IAutoMovieModelRepeat";
 import type { IAutoMovieModelRig } from "./IAutoMovieModelRig";
-import type { IAutoMovieModelRunLength } from "./IAutoMovieModelRunLength";
-import type { IAutoMovieModelSectionSide } from "./IAutoMovieModelSectionSide";
 import type { IAutoMovieModelSite } from "./IAutoMovieModelSite";
-import type { IAutoMovieModelSwingClearance } from "./IAutoMovieModelSwingClearance";
 import type { IAutoMovieModelVehicle } from "./IAutoMovieModelVehicle";
 
 /**
@@ -77,7 +68,7 @@ export interface IAutoMovieModelDeclaration<
   rigidCarrier?: true;
 
   /** Declared running gear. Measure its geometry from the selected rest pose. */
-  runningGear?: IAutoMovieModelDeclaration.INode<IAutoMovieModelVehicle<Id, Dimension>, Dimension>;
+  runningGear?: IAutoMovieModelDeclaration.INode<IAutoMovieModelVehicle<Id>, Dimension>;
 
   /** Explicit S4 lower mass bound in kg as in MuJoCo boundmass. Omission forbids correction. */
   correction?: IAutoMovieModelDeclaration.IMassBound;
@@ -210,25 +201,19 @@ export namespace IAutoMovieModelDeclaration {
       ? Value
       : Value extends number
         ? number extends Value
-          ? Value | IAutoMovieModelDeclaration.IQuantity<Dimension> | IAutoMovieModelDeclaration.IArithmetic<Dimension>
+          ? Value | Exclude<IAutoMovieModelDeclaration.IExpression<Dimension>, number>
           : Value
         : Value extends object
           ? { readonly [K in keyof Value]: IAutoMovieModelDeclaration.IBind<Value[K], Dimension> }
           : Value;
 
-  /** Geometry measured once from named dimensions of the selected draw. */
+  /**
+   * A length that no formula of `IExpression` gives: an ellipse from its perimeter, which
+   * takes an elliptic integral, or a distance whose squares would overflow.
+   */
   export type IMeasure<Dimension extends string = string> =
     | IAutoMovieModelDistance<Dimension>
-    | IAutoMovieModelDomeRadius<Dimension>
     | IAutoMovieModelEllipseComplement<Dimension>
-    | IAutoMovieModelIncline<Dimension>
-    | IAutoMovieModelInscribedSide<Dimension>
-    | IAutoMovieModelOctave<Dimension>
-    | IAutoMovieModelPolygonArea<Dimension>
-    | IAutoMovieModelProjection<Dimension>
-    | IAutoMovieModelRunLength<Dimension>
-    | IAutoMovieModelSectionSide<Dimension>
-    | IAutoMovieModelSwingClearance<Dimension>
     | IAutoMovieModelEllipseRadius<Dimension>;
 
   /** A draw output, for example the car width shared by its landing doors. */
@@ -242,21 +227,48 @@ export namespace IAutoMovieModelDeclaration {
   }
 
   /**
+   * A formula over named dimensions and numbers.
+   *
+   * It says how one quantity follows from others, such as the side of a square inside a
+   * circle or the rise of a sloped board. Its units are checked, so a formula that adds a
+   * length to an area is told.
+   */
+  export type IExpression<Dimension extends string> =
+    | number
+    | IAutoMovieModelDeclaration.IQuantity<Dimension>
+    | IAutoMovieModelDeclaration.IArithmetic<Dimension>
+    | IAutoMovieModelDeclaration.IFunction<Dimension>;
+
+  /**
    * Ordinary arithmetic over the same placement's chosen dimensions.
    *
    * Addition, subtraction, minimum and maximum preserve the common unit.
    * A literal in these operations takes the other operand's unit. A literal
    * factor is dimensionless beside a measure with a unit; beside a plain ratio
    * it may be a rate, such as 180 degrees for each half turn. Two lengths multiply to an area in `m2`, and
-   * an area and a length to a volume in `m3`. Division reverses both.
-   * Validate both operands even when selecting an extremum. Reject
-   * incompatible units, zero divisors and nonfinite values.
-   * Measured and physical relationships remain distinct compiler services.
+   * an area and a length to a volume in `m3`. Division reverses both. A power `^`
+   * takes a plain number as its exponent and multiplies the exponents of the unit by it.
+   * Both operands are read even when an extremum takes one. Incompatible units, a zero
+   * divisor and a value that is not finite are told.
    */
   export interface IArithmetic<Dimension extends string> {
-    readonly operator: "+" | "-" | "*" | "/" | "min" | "max";
-    readonly left: number | IAutoMovieModelDeclaration.IQuantity<Dimension> | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
-    readonly right: number | IAutoMovieModelDeclaration.IQuantity<Dimension> | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
+    readonly operator: "+" | "-" | "*" | "/" | "^" | "min" | "max";
+    readonly left: IAutoMovieModelDeclaration.IExpression<Dimension>;
+    readonly right: IAutoMovieModelDeclaration.IExpression<Dimension>;
+    readonly location?: IAutoMovieCompilerLocation;
+  }
+
+  /**
+   * A function of one quantity.
+   *
+   * A root divides the exponents of the unit, so the square root of an area is a length.
+   * `sin`, `cos` and `tan` read degrees and give a ratio, and `asin`, `acos` and `atan`
+   * read a ratio and give degrees. `exp` and `ln` read and give plain numbers. A value
+   * outside the domain of the function is told.
+   */
+  export interface IFunction<Dimension extends string> {
+    readonly function: "sqrt" | "cbrt" | "exp" | "ln" | "sin" | "cos" | "tan" | "asin" | "acos" | "atan";
+    readonly of: IAutoMovieModelDeclaration.IExpression<Dimension>;
     readonly location?: IAutoMovieCompilerLocation;
   }
 }

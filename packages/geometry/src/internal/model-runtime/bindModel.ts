@@ -372,11 +372,12 @@ export function bindModel(
   }
 
   function expression(node: object): node is IAutoMovieCompilerQueryContext.IData<
-    IAutoMovieModelDeclaration.IArithmetic<string> | IAutoMovieModelDeclaration.IQuantity
+    Exclude<IAutoMovieModelDeclaration.IExpression<string>, number>
   > {
     return ("dimension" in node && typeof node.dimension === "string" &&
       Object.keys(node).every((key: string): boolean => key === "dimension" || key === "model")) ||
-      ("operator" in node && "left" in node && "right" in node);
+      ("operator" in node && "left" in node && "right" in node) ||
+      ("function" in node && "of" in node);
   }
 
   function read(

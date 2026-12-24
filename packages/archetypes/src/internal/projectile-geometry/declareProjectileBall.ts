@@ -10,9 +10,8 @@ import { STAGE_TOKEN_NAMES } from "../stage-prop-geometry/STAGE_TOKEN_NAMES";
 
 /**
  * A ball, a round shot, a throwing stone or a grenade: a sphere on the floor,
- * with a fuze on a grenade's top. A stone's diameter is resolved by the
- * compiler's `Sphere.specificGravityDiameter` law from its mass and specific
- * gravity.
+ * with a fuze on a grenade's top. A stone's diameter follows from its mass and
+ * specific gravity.
  */
 export function declareProjectileBall(
   kind: "ball" | "roundShot" | "grenade" | "stone",

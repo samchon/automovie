@@ -1,4 +1,7 @@
-import type { IAutoMovieModelOption } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelOption,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeGuitar } from "../../models/music/AutoMovieArchetypeGuitar";
 import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
@@ -22,19 +25,9 @@ export function guitarLaws({
   IAutoMovieModelOption<AutoMovieArchetypeInstrument.Dimension>["laws"]
 > {
   return {
-    guitarNeckReach: {
-      type: "octave",
-      length: "scale",
-      step: joint,
-      octave: 12,
-    },
-    guitarBoardLength: {
-      type: "octave",
-      length: "scale",
-      step: frets + 1,
-      octave: 12,
-    },
-    guitarFirstFret: { type: "octave", length: "scale", step: 1, octave: 12 },
+    guitarNeckReach: fretted(joint),
+    guitarBoardLength: fretted(frets + 1),
+    guitarFirstFret: fretted(1),
     guitarFingerboardLength: {
       operator: "-",
       left: { dimension: "scale" },
@@ -74,6 +67,21 @@ export function guitarLaws({
       operator: "-",
       left: { dimension: "scale" },
       right: { dimension: "guitarFretStart" },
+    },
+  };
+}
+
+/** Distance from the nut to a fret: each octave of twelve frets halves what is left of the string. */
+function fretted(
+  fret: number,
+): IAutoMovieModelDeclaration.IArithmetic<AutoMovieArchetypeInstrument.Dimension> {
+  return {
+    operator: "*",
+    left: { dimension: "scale" },
+    right: {
+      operator: "-",
+      left: 1,
+      right: { operator: "^", left: 2, right: -fret / 12 },
     },
   };
 }

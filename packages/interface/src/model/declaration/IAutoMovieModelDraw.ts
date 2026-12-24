@@ -96,6 +96,7 @@ export interface IAutoMovieModelDraw<
     Dimension,
     | IAutoMovieModelLaw<Dimension>
     | IAutoMovieModelDeclaration.IArithmetic<Dimension>
+    | IAutoMovieModelDeclaration.IFunction<Dimension>
     | IAutoMovieModelDeclaration.IMeasure<Dimension>
   >>>;
 

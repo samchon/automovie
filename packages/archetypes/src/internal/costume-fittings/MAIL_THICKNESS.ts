@@ -1,0 +1,30 @@
+import type { IAutoMovieModelLaw } from "@automovie/interface";
+
+import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
+
+/**
+ * Thickness of the solid steel sheet that weighs as much as a mail shirt of the same
+ * outline.
+ *
+ * @reference Bauforumstahl EPD 2018, p. 3: the density of steel, 7850 kg in each cubic
+ *   metre. It says nothing of the shirt's weave or alloy.
+ *   https://steelconstruction.info/upload/Wiki-Files/6/64/Bauforumstahl_EPD_2018.pdf#page=3
+ */
+export const MAIL_THICKNESS: IAutoMovieModelLaw<AutoMovieArchetypeArmour.Dimension> = {
+  source: "Bauforumstahl2018 steel density",
+  inputs: [
+    { dimension: "mass", unit: "kg", minimum: 0 },
+    { dimension: "sheetWidth", unit: "m", minimum: 0 },
+    { dimension: "height", unit: "m", minimum: 0 },
+  ],
+  value: {
+    operator: "/",
+    left: { operator: "/", left: { dimension: "mass" }, right: 7850 },
+    right: {
+      operator: "*",
+      left: { dimension: "sheetWidth" },
+      right: { dimension: "height" },
+    },
+  },
+  unit: "m",
+};

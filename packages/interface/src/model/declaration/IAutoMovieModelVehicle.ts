@@ -5,7 +5,6 @@ import type { IAutoMovieVehicleHull } from "../../entity/IAutoMovieVehicleHull";
 import type { IAutoMovieVehicleOar } from "../../entity/IAutoMovieVehicleOar";
 import type { IAutoMovieVehicleTracked } from "../../entity/IAutoMovieVehicleTracked";
 import type { IAutoMovieVehicleTwoWheel } from "../../entity/IAutoMovieVehicleTwoWheel";
-import type { IAutoMovieModelLaw } from "./IAutoMovieModelLaw";
 
 /**
  * What a family states about its running gear, for the model compiler to read
@@ -13,37 +12,25 @@ import type { IAutoMovieModelLaw } from "./IAutoMovieModelLaw";
  * each length the compiler measures, where it is measured.
  *
  * @template Id The model's joint and site ids.
- * @template Dimension The family's dimensions.
  * @todo Waits for the engine to roll bodies on contacts and to couple their
  *   joints. Then bodies, joints, contacts and couplings replace this type.
  */
-export type IAutoMovieModelVehicle<
-  Id extends string = string,
-  Dimension extends string = string,
-> =
-  | IAutoMovieModelVehicle.IAckermann<Id, Dimension>
-  | IAutoMovieModelVehicle.IDifferential<Id, Dimension>
-  | IAutoMovieModelVehicle.ITwoWheel<Id, Dimension>
+export type IAutoMovieModelVehicle<Id extends string = string> =
+  | IAutoMovieModelVehicle.IAckermann<Id>
+  | IAutoMovieModelVehicle.IDifferential<Id>
+  | IAutoMovieModelVehicle.ITwoWheel<Id>
   | IAutoMovieVehicleTracked<Id>
-  | IAutoMovieModelVehicle.IHull<Id, Dimension>
+  | IAutoMovieModelVehicle.IHull<Id>
   | IAutoMovieModelVehicle.ITowed<Id>;
 
 /** The parts of a vehicle command. */
 export namespace IAutoMovieModelVehicle {
   /**
-   * A value of the sheet: a number, a law over the model's dimensions, or a
-   * length between two of its joints and sites in the pose read.
+   * A value of the sheet: a number, which a declaration may give as a formula over
+   * the model's dimensions, or a length between two of its joints and sites in the
+   * pose read.
    */
-  export type IMeasure<Id extends string, Dimension extends string> =
-    | number
-    | ILaw<Dimension>
-    | IAlong<Id>;
-
-  /** A law over the model's dimensions. */
-  export interface ILaw<Dimension extends string> {
-    /** The law, each of its dimensions the model's value. */
-    law: IAutoMovieModelLaw<Dimension>;
-  }
+  export type IMeasure<Id extends string> = number | IAlong<Id>;
 
   /**
    * The coordinate of `to` less that of `from` along one model axis, each the
@@ -61,89 +48,80 @@ export namespace IAutoMovieModelVehicle {
   }
 
   /** A wheel rolling on a spin, its radius measured. */
-  export interface IWheel<
-    Id extends string,
-    Dimension extends string,
-  > extends Omit<IAutoMovieVehicle.IWheel<Id>, "radius"> {
+  export interface IWheel<Id extends string> extends Omit<IAutoMovieVehicle.IWheel<Id>, "radius"> {
     /** Rolling radius, metres. */
-    radius: IMeasure<Id, Dimension>;
+    radius: IMeasure<Id>;
   }
 
   /** An Ackermann-steered vehicle. */
-  export interface IAckermann<Id extends string, Dimension extends string>
+  export interface IAckermann<Id extends string>
     extends Omit<
       IAutoMovieVehicleAckermann<Id>,
       "wheelbase" | "track" | "rear" | "ratio" | "lock" | "wheels"
     > {
     /** Distance between the axles, metres. */
-    wheelbase: IMeasure<Id, Dimension>;
+    wheelbase: IMeasure<Id>;
 
     /** Distance between the steered wheels' pivots, metres. */
-    track: IMeasure<Id, Dimension>;
+    track: IMeasure<Id>;
 
     /** The root's distance ahead of the rear axle, metres. */
-    rear: IMeasure<Id, Dimension>;
+    rear: IMeasure<Id>;
 
     /** Steering ratio of the column to the road wheels. */
-    ratio: IMeasure<Id, Dimension>;
+    ratio: IMeasure<Id>;
 
     /** The column's lock, degrees. */
-    lock: IMeasure<Id, Dimension>;
+    lock: IMeasure<Id>;
 
     /** The road wheels. */
-    wheels: IWheel<Id, Dimension>[];
+    wheels: IWheel<Id>[];
   }
 
   /** A vehicle steered by the two wheels' difference of speed. */
-  export interface IDifferential<
-    Id extends string,
-    Dimension extends string,
-  > extends Omit<IAutoMovieVehicleDifferential<Id>, "rear" | "wheels"> {
+  export interface IDifferential<Id extends string> extends Omit<IAutoMovieVehicleDifferential<Id>, "rear" | "wheels"> {
     /** The root's distance ahead of the wheels' axle, metres. */
-    rear: IMeasure<Id, Dimension>;
+    rear: IMeasure<Id>;
 
     /** The driven wheels. */
-    wheels: IWheel<Id, Dimension>[];
+    wheels: IWheel<Id>[];
   }
 
   /** A single-track vehicle. */
-  export interface ITwoWheel<Id extends string, Dimension extends string>
+  export interface ITwoWheel<Id extends string>
     extends Omit<
       IAutoMovieVehicleTwoWheel<Id>,
       "wheelbase" | "rear" | "caster" | "wheels"
     > {
     /** Distance between the axles, metres. */
-    wheelbase: IMeasure<Id, Dimension>;
+    wheelbase: IMeasure<Id>;
 
     /** The root's distance ahead of the rear axle, metres. */
-    rear: IMeasure<Id, Dimension>;
+    rear: IMeasure<Id>;
 
     /** Rake from vertical in degrees, required for a turning fork and optional at rest on a rigid fork. */
-    caster?: IMeasure<Id, Dimension>;
+    caster?: IMeasure<Id>;
 
     /** The wheels. */
-    wheels: IWheel<Id, Dimension>[];
+    wheels: IWheel<Id>[];
   }
 
   /** A hull and its rowers. */
-  export interface IHull<
-    Id extends string,
-    Dimension extends string,
-  > extends Omit<IAutoMovieVehicleHull<Id>, "samples" | "rowers"> {
+  export interface IHull<Id extends string> extends Omit<IAutoMovieVehicleHull<Id>, "samples" | "rowers"> {
     /** The waterline's sample points, each coordinate measured. */
-    samples: Record<"x" | "y" | "z", IMeasure<Id, Dimension>>[];
+    samples: Record<"x" | "y" | "z", IMeasure<Id>>[];
 
     /**
      * The rowers. A rower is listed only when the model has the sweep of each
      * of its oars.
      */
-    rowers?: readonly IRower<Id, Dimension>[];
+    rowers?: readonly IRower<Id>[];
   }
 
   /** One rower of a hull. */
-  export interface IRower<Id extends string, Dimension extends string> {
+  export interface IRower<Id extends string> {
     /** The rower's oars. */
-    oars: readonly IOar<Id, Dimension>[];
+    oars: readonly IOar<Id>[];
 
     /** The rower's sliding seat. */
     slide?: Id;
@@ -153,10 +131,7 @@ export namespace IAutoMovieModelVehicle {
    * One oar: its joints, and the sites the compiler reads its lock, handle and
    * blade from.
    */
-  export interface IOar<
-    Id extends string,
-    Dimension extends string,
-  > extends Pick<IAutoMovieVehicleOar<Id>, "sweep" | "dip" | "feather"> {
+  export interface IOar<Id extends string> extends Pick<IAutoMovieVehicleOar<Id>, "sweep" | "dip" | "feather"> {
     /** The grip's handle site, whose length is the grip's. */
     handle: Id;
 
@@ -164,7 +139,7 @@ export namespace IAutoMovieModelVehicle {
     tip: Id;
 
     /** The blade's length along the loom, metres. */
-    blade: IMeasure<Id, Dimension>;
+    blade: IMeasure<Id>;
   }
 
   /**

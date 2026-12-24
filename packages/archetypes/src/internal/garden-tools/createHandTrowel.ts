@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeGardenTool } from "../../models/props/tool/AutoMovieArchetypeGardenTool";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
+import { inscribedSquare } from "../authored-measures/inscribedSquare";
 import { scaled as mul } from "../authored-measures/scaled";
 import { sum as add } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
@@ -66,11 +67,7 @@ export function createHandTrowel(
       seed,
       fixed,
       laws: {
-        handleSide: {
-          type: "inscribed-side",
-          diameter: "handleDiameter",
-          ratio: 1,
-        },
+        handleSide: inscribedSquare("handleDiameter"),
       },
       choices: {
         kind: { value: "handTrowel", options: GARDEN_TOOLS_OPTIONS },

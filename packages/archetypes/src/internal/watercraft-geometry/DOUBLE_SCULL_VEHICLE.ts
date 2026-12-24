@@ -16,7 +16,7 @@ type Dimension = AutoMovieArchetypeDoubleScull.Dimension;
  * dip, feather, handle and blade-tip sites.
  */
 export const DOUBLE_SCULL_VEHICLE: IAutoMovieModelDeclaration.INode<
-  IAutoMovieModelVehicle.IHull<Affordance, Dimension>,
+  IAutoMovieModelVehicle.IHull<Affordance>,
   Dimension
 > = {
   type: "hull",

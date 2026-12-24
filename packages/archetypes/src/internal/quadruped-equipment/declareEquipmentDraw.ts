@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
 import type { AutoMovieArchetypeQuadrupedLead } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedLead";
+import { inclined } from "../authored-measures/inclined";
 
 const LENGTH: IAutoMovieModelLimit = {
   unit: "m",
@@ -74,7 +75,7 @@ export function declareEquipmentDraw(
     laws: {
       ...(yoke === undefined ? {} : {
         yokeRun: { operator: "+", left: { dimension: "yoke.radius" }, right: { dimension: "yoke.clearance" } },
-        yokeStart: { type: "incline", run: "yokeRun", angle: "neckPitch" },
+        yokeStart: inclined("yokeRun", "neckPitch"),
         yokeSpan: { operator: "*", left: 2, right: {
           operator: "+", left: { dimension: "neckRadius" }, right: { dimension: "yokeRun" },
         } },

@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBellFrame } from "../../models/architecture/structure/AutoMovieArchetypeBellFrame";
 import { difference } from "../authored-measures/difference";
+import { projected } from "../authored-measures/projected";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -112,16 +113,8 @@ export function createBellFrameArchetype(
           90,
           quantity<Dimension>("clapperTravel"),
         ),
-        clapperThrow: {
-          type: "projection",
-          length: "clapperLength",
-          angle: "clapperLean",
-        },
-        clapperDrop: {
-          type: "projection",
-          length: "clapperLength",
-          angle: "clapperTravel",
-        },
+        clapperThrow: projected("clapperLength", "clapperLean"),
+        clapperDrop: projected("clapperLength", "clapperTravel"),
       },
     ),
   );

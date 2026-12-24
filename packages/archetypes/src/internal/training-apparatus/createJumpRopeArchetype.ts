@@ -2,7 +2,6 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeJumpRope } from "../../models/gym/AutoMovieArchetypeJumpRope";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { withReference } from "../authored-measures/withReference";
 import { JUMP_ROPE_BANDS } from "./JUMP_ROPE_BANDS";
 import { JUMP_ROPE_CABLES } from "./JUMP_ROPE_CABLES";
@@ -17,20 +16,14 @@ export function createJumpRopeArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeJumpRope.Affordance, Dimension> {
   const { swing, mass, gripDiameter, stock: cable, handleLength, cord } = params;
-  const { bands, limits } = statedOrPublished<Dimension>(
-    JUMP_ROPE_BANDS,
-    JUMP_ROPE_UNITS,
-    { gripDiameter },
-  );
   const half = { dimension: "halfSpan" } as const;
   const reach = { dimension: "reach" } as const;
   const stock = { dimension: "stock" } as const;
   return declareJumpRope(withReference<Dimension>({
     family: "jumpRope", units: JUMP_ROPE_UNITS, seed,
     fixed: { mass, gripDiameter, stock: cable, handleLength, cord, ...swing },
-    bands,
+    bands: JUMP_ROPE_BANDS,
     limits: {
-      ...limits,
       ...authoredLimits<Dimension>(JUMP_ROPE_UNITS, {
         ...(cable === undefined ? {} : { stock: "The cable has a length." }),
         ...(handleLength === undefined ? {} : { handleLength: "A handle has a length." }),
@@ -57,9 +50,9 @@ export function createJumpRopeArchetype(
       leg: { operator: "-", left: reach, right: half },
       // Down one leg, round the half circle and up the other.
       length: {
-        type: "run-length",
-        straights: ["leg", "leg"],
-        arcs: [{ radius: "halfSpan", sweep: 180 }],
+        operator: "+",
+        left: { operator: "*", left: 2, right: { dimension: "leg" } },
+        right: { operator: "*", left: Math.PI, right: half },
       },
     },
     choices: {

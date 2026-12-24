@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeSkateboard } from "../../models/sport/equipment/AutoMovieArchetypeSkateboard";
 import { angleLimit } from "../authored-measures/angleLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { projected } from "../authored-measures/projected";
 import { withReference } from "../authored-measures/withReference";
 import { SKATEBOARD_MODELS } from "./SKATEBOARD_MODELS";
 import { SKATEBOARD_REFERENCE } from "./SKATEBOARD_REFERENCE";
@@ -39,8 +40,8 @@ export function createSkateboardArchetype(
           ),
         },
         laws: {
-          noseReach: { type: "projection", length: "nose", angle: "kick" },
-          tailReach: { type: "projection", length: "tail", angle: "kick" },
+          noseReach: projected("nose", "kick"),
+          tailReach: projected("tail", "kick"),
         },
         constraints: [
           {

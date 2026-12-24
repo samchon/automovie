@@ -5,6 +5,7 @@ import { angleLimit } from "../authored-measures/angleLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { countLimit } from "../authored-measures/countLimit";
 import { foreignSizes } from "../authored-measures/foreignSizes";
+import { inscribedSquare } from "../authored-measures/inscribedSquare";
 import { scaled } from "../authored-measures/scaled";
 import { withReference } from "../authored-measures/withReference";
 import { SEAT_REFERENCE } from "./SEAT_REFERENCE";
@@ -21,7 +22,7 @@ const CORNER = {
     left: { dimension: "seatDepth" },
     right: { dimension: "seatWidth" },
   },
-  cornerSide: { type: "inscribed-side", diameter: "cornerSpan", ratio: 1 },
+  cornerSide: inscribedSquare("cornerSpan"),
 } as const;
 
 /** The dimensions of the seat family and the parts they belong to. */

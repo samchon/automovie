@@ -17,10 +17,7 @@ const RADIUS = {
  * its root on the rear axle's line, its two rear wheels rolling their own paths
  * about the axle's turn centre on their spins.
  */
-export const WHEELCHAIR_VEHICLE: IAutoMovieModelDeclaration.INode<IAutoMovieModelVehicle.IDifferential<
-  AutoMovieArchetypeWheelchair.Affordance,
-  AutoMovieArchetypeWheelchair.Dimension
->, AutoMovieArchetypeWheelchair.Dimension> = {
+export const WHEELCHAIR_VEHICLE: IAutoMovieModelDeclaration.INode<IAutoMovieModelVehicle.IDifferential<AutoMovieArchetypeWheelchair.Affordance>, AutoMovieArchetypeWheelchair.Dimension> = {
   type: "differential",
   rear: { along: "z", from: "leftSpin" },
   wheels: [

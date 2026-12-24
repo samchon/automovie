@@ -11,6 +11,7 @@ import { specimenChoice } from "../authored-measures/specimenChoice";
 import { FISH_BANDS } from "./FISH_BANDS";
 import { FISH_BUILD } from "./FISH_BUILD";
 import { FISH_UNITS } from "./FISH_UNITS";
+import { TROUT_MASS } from "./TROUT_MASS";
 
 /**
  * A straight fish: a chain of eight-sided links between its sections, each on a
@@ -203,13 +204,7 @@ export function declareFish(
             published: {
               ...sizes.options.published,
               // The relation of length and weight is the trout's own.
-              // FishBase species 239, Bayesian length-weight estimate, Ref. 93245.
-              laws: {
-                mass: {
-                  source: "FishBase.OncorhynchusMykiss.totalLengthWeight",
-                  inputs: [{ variable: "totalLength", dimension: "length" }],
-                },
-              },
+              laws: { mass: TROUT_MASS },
             },
           },
         },

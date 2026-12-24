@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
+import { projected } from "../authored-measures/projected";
 import { BENCH_UNITS } from "./BENCH_UNITS";
 import { declareAdjustableBench } from "./declareAdjustableBench";
 
@@ -67,7 +68,7 @@ export function createAdjustableBench(
       seatNose: { type: "distance", offsets: ["seatInset", "drop"] },
       behindAxle: { operator: "-", left: { dimension: "back" }, right: { dimension: "backInset" } },
       dip: { operator: "-", left: 90, right: { dimension: "decline" } },
-      fall: { type: "projection", length: "behindAxle", angle: "dip" },
+      fall: projected("behindAxle", "dip"),
     },
     constraints: [
       { terms: { backInset: 1, prop: 1, back: -1 }, maximum: 0, reason: "The support stands under the back pad." },

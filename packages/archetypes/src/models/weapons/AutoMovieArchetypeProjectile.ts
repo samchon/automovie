@@ -31,8 +31,7 @@ export namespace AutoMovieArchetypeProjectile {
    * A ball, a shot and a stone rest on the floor of their own space on their
    * lowest point; `body` is the ball pinched between the fingers, the shot
    * taken in two hands, or the stone closed round in one hand. A stone is a
-   * granite sphere whose diameter is derived by the compiler's
-   * `Sphere.specificGravityDiameter` law from its mass and specific gravity.
+   * granite sphere whose diameter follows from its mass and specific gravity.
    * A grenade rests on its body with its fuze up. An arrow or a bolt stands
    * along `+Y` from its butt at the origin to its point: a bolt always has a
    * four-sided steel head, an arrow where the author gives the head's sizes, and
@@ -231,8 +230,8 @@ export namespace AutoMovieArchetypeProjectile {
   /**
    * The projectile dimensions, metres unless stated:
    *
-   * - `diameter`: sphere or shaft diameter; derived on `stone` by
-   *   `Sphere.specificGravityDiameter`.
+   * - `diameter`: sphere or shaft diameter; on `stone` it follows from
+   *   `mass` and `gravity`.
    * - `length`: shaft, grenade or cartridge length.
    * - `head`: length of a bolt's or an arrow's head, a part of `length`.
    * - `headWidth`: the head's width across its base, from corner to corner.

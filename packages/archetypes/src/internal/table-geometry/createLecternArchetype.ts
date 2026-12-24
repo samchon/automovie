@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeLectern } from "../../models/furniture/AutoMovieArchetypeLectern";
 import { angleLimit } from "../authored-measures/angleLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { projected } from "../authored-measures/projected";
 import { withReference } from "../authored-measures/withReference";
 import { LECTERN_REFERENCE } from "./LECTERN_REFERENCE";
 import { LECTERN_UNITS } from "./LECTERN_UNITS";
@@ -34,10 +35,10 @@ export function createLecternArchetype(
           },
         },
         laws: {
-          run: { type: "projection", length: "depth", angle: "slope" },
+          run: projected("depth", "slope"),
           pitch: { operator: "-", left: 90, right: { dimension: "slope" } },
-          rise: { type: "projection", length: "depth", angle: "pitch" },
-          seat: { type: "projection", length: "slab", angle: "slope" },
+          rise: projected("depth", "pitch"),
+          seat: projected("slab", "slope"),
         },
         constraints: [
           {

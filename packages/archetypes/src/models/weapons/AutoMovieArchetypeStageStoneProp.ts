@@ -8,8 +8,8 @@ export namespace AutoMovieArchetypeStageStoneProp {
   /**
    * Stage stone silhouette.
    *
-   * A granite sphere whose diameter follows from its mass and specific gravity
-   * through the compiler's `Sphere.specificGravityDiameter` law, with one-hand
+   * A granite sphere whose diameter follows from its mass and specific gravity,
+   * with one-hand
    * contact at its centre above the support plane.
    *
    * @param params Source location, scene id and optional mass or gravity overrides.

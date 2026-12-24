@@ -9,6 +9,7 @@ import type {
 import type { AutoMovieArchetypeLegPress } from "../../models/gym/AutoMovieArchetypeLegPress";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { projected } from "../authored-measures/projected";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -186,7 +187,7 @@ export function createLegPress(
             }
           : {}),
       },
-      laws: { backRise: { type: "projection", length: "backLength", angle: "lean" } },
+      laws: { backRise: projected("backLength", "lean") },
       constraints: [
         { terms: { start: 1, carriage: 1, travel: 1, rail: -1 }, maximum: 0, reason: "The sled stays on its rails at the top." },
         { terms: { plateThickness: 1, peg: 1, carriage: -1 }, maximum: 0, reason: "The carriage reaches past the pegs." },

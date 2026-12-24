@@ -16,10 +16,7 @@ export interface BoatOars
   > {
   /** Who pulls them. */
   rowers?: readonly IAutoMovieModelDeclaration.INode<
-    IAutoMovieModelVehicle.IRower<
-      AutoMovieArchetypeBoat.Affordance,
-      AutoMovieArchetypeBoat.Dimension
-    >,
+    IAutoMovieModelVehicle.IRower<AutoMovieArchetypeBoat.Affordance>,
     AutoMovieArchetypeBoat.Dimension
   >[];
 }

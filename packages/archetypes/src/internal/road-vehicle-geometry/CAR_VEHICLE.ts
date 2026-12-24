@@ -17,10 +17,7 @@ const RADIUS = {
  * compiled front steering pivots, and the four road wheels rolling on their
  * spins, the front pair steered by their coupling to `wheel`.
  */
-export const CAR_VEHICLE: IAutoMovieModelDeclaration.INode<IAutoMovieModelVehicle.IAckermann<
-  AutoMovieArchetypeCar.Affordance,
-  AutoMovieArchetypeCar.Dimension
->, AutoMovieArchetypeCar.Dimension> = {
+export const CAR_VEHICLE: IAutoMovieModelDeclaration.INode<IAutoMovieModelVehicle.IAckermann<AutoMovieArchetypeCar.Affordance>, AutoMovieArchetypeCar.Dimension> = {
   type: "ackermann",
   wheelbase: { dimension: "wheelbase" },
   track: { along: "x", from: "frontRightWheel", to: "frontLeftWheel" },

@@ -61,7 +61,7 @@ type Size = IAutoMovieModelDeclaration.IBind<IAutoMovieModelSite.Size, string>;
 
 /** Whether the author states a size, so that it needs no part to be measured. */
 function stated(size: Size): size is Bind {
-  return typeof size === "number" || "dimension" in size || "operator" in size;
+  return typeof size === "number" || "dimension" in size || "operator" in size || "function" in size;
 }
 
 /** The radius of a round body of a thickness. A part gives half its size itself. */

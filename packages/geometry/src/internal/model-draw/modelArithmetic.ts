@@ -3,8 +3,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type { IModelMeasure } from "./IModelMeasure";
 import { combineModelUnits } from "./combineModelUnits";
+import { modelFunction } from "./modelFunction";
+import { raiseModelUnit } from "./raiseModelUnit";
 
 export function modelArithmetic(
   input: Operand,
@@ -16,6 +19,15 @@ export function modelArithmetic(
 ): IModelMeasure {
   if (typeof input === "number" || "dimension" in input) {
     return typeof input === "number" ? { value: input } : read(input, path);
+  }
+  if ("function" in input) {
+    const result: IModelMeasure = modelFunction(
+      input.function,
+      modelArithmetic(input.of, read, [...path, "of"]),
+    );
+    if (Math.abs(result.value) === Infinity)
+      throw new RangeError("Dimension arithmetic overflowed");
+    return result;
   }
   const a: IModelMeasure = modelArithmetic(input.left, read, [...path, "left"]);
   const b: IModelMeasure = modelArithmetic(input.right, read, [
@@ -47,6 +59,13 @@ export function modelArithmetic(
         : combineModelUnits(a.unit ?? "", b.unit, "/");
       value = a.value / b.value;
       break;
+    case "^":
+      if (b.unit) throw new RangeError(`An exponent is a plain number, not ${b.unit}`);
+      if (a.value < 0 && !Number.isInteger(b.value))
+        throw new RangeError(`${a.value} has no power of ${b.value}`);
+      unit = a.unit === undefined ? undefined : raiseModelUnit(a.unit, b.value);
+      value = powBinary64(a.value, b.value);
+      break;
   }
   // Own arithmetic operation can overflow binary64.
   if (Math.abs(value) === Infinity)
@@ -54,7 +73,7 @@ export function modelArithmetic(
   return unit === undefined ? { value } : { value, unit };
 }
 type Operand = IAutoMovieCompilerQueryContext.IData<
-  IAutoMovieModelDeclaration.IArithmetic<string>["left"]
+  IAutoMovieModelDeclaration.IExpression<string>
 >;
 
 type Quantity = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDeclaration.IQuantity>;

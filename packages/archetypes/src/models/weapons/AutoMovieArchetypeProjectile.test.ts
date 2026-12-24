@@ -39,7 +39,7 @@ function build(declaration: IAutoMovieModelDeclaration) {
 }
 
 describe("stage stone and projectile declarations", (): void => {
-  test("stage stone derives diameter via Sphere.specificGravityDiameter and centres body grip", (): void => {
+  test("a stage stone takes its diameter from its mass and gravity and centres its body grip", (): void => {
     for (const [mass, gravity] of [
       [0.5, 2.6],
       [0.75, 2.66],
@@ -63,7 +63,7 @@ describe("stage stone and projectile declarations", (): void => {
       assert.equal(built.model.drag, null);
       assert.deepEqual(inspectArchetypeModel(compiler, built.publication), []);
     }
-    // Diameter is owned by Sphere.specificGravityDiameter and cannot be fixed.
+    // The diameter follows from the mass and gravity, and no option takes one beside them.
     const faulty = compiler.model.compile(
       AutoMovieArchetypeProjectile.create({
         location,

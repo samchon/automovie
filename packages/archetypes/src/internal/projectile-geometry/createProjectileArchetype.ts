@@ -9,6 +9,7 @@ import { specimenChoice } from "../authored-measures/specimenChoice";
 import { PROJECTILE_MODELS } from "../stage-prop-geometry/PROJECTILE_MODELS";
 import { PROJECTILE_UNITS } from "../stage-prop-geometry/PROJECTILE_UNITS";
 import { PROJECTILE_BANDS } from "./PROJECTILE_BANDS";
+import { STONE_DIAMETER } from "./STONE_DIAMETER";
 import { declareProjectileBall } from "./declareProjectileBall";
 import { declareProjectileCartridge } from "./declareProjectileCartridge";
 import { declareProjectileShaft } from "./declareProjectileShaft";
@@ -271,15 +272,7 @@ export function createProjectileArchetype(
               dragCoefficient: OPTIONAL_DRAG,
               restitution: OPTIONAL_RESTITUTION,
             },
-            laws: {
-              diameter: {
-                source: "Sphere.specificGravityDiameter",
-                inputs: [
-                  { variable: "mass", dimension: "mass" },
-                  { variable: "specificGravity", dimension: "gravity" },
-                ],
-              },
-            },
+            laws: { diameter: STONE_DIAMETER },
             choices: {
               sizes: specimenChoice<Dimension>(sizes, PROJECTILE_BANDS.stone, PROJECTILE_UNITS),
             },

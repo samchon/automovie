@@ -1,22 +1,47 @@
+import type { AutoMovieModelUnit } from "./AutoMovieModelUnit";
+import type { IAutoMovieModelDeclaration } from "./IAutoMovieModelDeclaration";
+
 /**
- * Request a measured relation by its published source and named inputs.
+ * A measured relation, as its publication states it.
  *
- * The compiler owns coefficients, units, validity limits and evaluation.
- * Refuse an unsupported relation or an input outside its evidenced domain.
- * No expression, module path or executable reference is accepted.
+ * Such a relation holds between the numbers of its quantities in stated units, not
+ * between the quantities, so its coefficients have no units of their own. The formula
+ * therefore reads each input as a plain number and gives a plain number.
+ *
+ * @template Dimension The family's dimensions.
  */
 export interface IAutoMovieModelLaw<Dimension extends string = string> {
-  /** Identifies the study, revision and particular measurement relation. */
+  /** The study, its revision and the table or page of this relation. */
   readonly source: string;
 
-  /** Bind each independent quantity once. Diagnose missing or repeated roles. */
-  readonly inputs: readonly IAutoMovieModelLaw.ITerm<Dimension>[];
+  /** Every dimension that the formula reads. */
+  readonly inputs: readonly IAutoMovieModelLaw.IInput<Dimension>[];
+
+  /** The formula over the numbers of its inputs. */
+  readonly value:
+    | IAutoMovieModelDeclaration.IArithmetic<Dimension>
+    | IAutoMovieModelDeclaration.IFunction<Dimension>;
+
+  /** Unit of the number that the formula gives. */
+  readonly unit: AutoMovieModelUnit;
 }
 
 export namespace IAutoMovieModelLaw {
-  /** One measured variable in the published relation. */
-  export interface ITerm<Dimension extends string> {
-    readonly variable: string;
+  /**
+   * One dimension that the formula reads, with the range that the publication measured.
+   *
+   * Beyond the range the formula still gives a value, and a warning names the input.
+   */
+  export interface IInput<Dimension extends string> {
     readonly dimension: Dimension;
+
+    /** Unit in which the dimension is declared and its number is read. */
+    readonly unit: AutoMovieModelUnit;
+
+    /** Least measured value. Absent where the publication gives none. */
+    readonly minimum?: number;
+
+    /** Greatest measured value. Absent where the publication gives none. */
+    readonly maximum?: number;
   }
 }

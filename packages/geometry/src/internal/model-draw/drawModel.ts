@@ -413,7 +413,10 @@ export function drawModel(
       if (result.unit !== undefined && result.unit !== unit)
         throw new RangeError(`Expected ${unit} for ${name}`);
       values.set(name, result.value);
-      if ("source" in law) figures.set(name, law.source);
+      if ("source" in law) {
+        figures.set(name, law.source);
+        extrapolated(name, law);
+      }
       return { value: result.value, unit };
     } finally {
       visiting.delete(name);
@@ -500,6 +503,25 @@ export function drawModel(
     });
   }
 
+  /** Tell the inputs of a measured relation that lie beyond what its publication measured. */
+  function extrapolated(name: string, law: Relation): void {
+    for (const { dimension, minimum = -Infinity, maximum = Infinity, unit } of law.inputs) {
+      const value: number = values.get(dimension)!;
+      if (value >= minimum && value <= maximum) continue;
+      warnings.push({
+        ...familyFinding("model.draw", "range", ["laws", name], value,
+          `${dimension} lies beyond what ${law.source} measured`,
+          `Fix ${name} where the relation does not hold for this object.`),
+        severity: "warning",
+        feasible: {
+          kind: "range", unit,
+          minimum: minimum === -Infinity ? null : minimum,
+          maximum: maximum === Infinity ? null : maximum,
+        },
+      });
+    }
+  }
+
   // Record order is immaterial to compiler content identity.
   function compare(
     a: readonly [string, unknown],
@@ -510,9 +532,12 @@ export function drawModel(
 }
 type Draw = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDraw>;
 type Choice = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelChoice>;
+type Relation = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelLaw>;
 type Law =
-  | IAutoMovieModelLaw
-  | IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDeclaration.IArithmetic<string>>
+  | Relation
+  | IAutoMovieCompilerQueryContext.IData<
+      IAutoMovieModelDeclaration.IArithmetic<string> | IAutoMovieModelDeclaration.IFunction<string>
+    >
   | IAutoMovieModelDeclaration.IMeasure;
 
 type Quantity = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDeclaration.IQuantity>;

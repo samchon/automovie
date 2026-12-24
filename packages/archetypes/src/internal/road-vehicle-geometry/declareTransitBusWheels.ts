@@ -31,7 +31,7 @@ export function declareTransitBusWheels(
 ): Readonly<{
   parts: readonly IAutoMovieModelElement[];
   joints: readonly IAutoMovieModelJoint<Affordance>[];
-  runningGear: IAutoMovieModelVehicle.IAckermann<Affordance, never>;
+  runningGear: IAutoMovieModelVehicle.IAckermann<Affordance>;
 }> {
   const { radius, width, inset } = bus.tyre;
   const { hub } = bus;
