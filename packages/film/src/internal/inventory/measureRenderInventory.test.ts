@@ -41,8 +41,9 @@ test("leaves a total open when one drawable does not state its cost", (): void =
     const { triangles, vertices, drawCalls, instanceSlots, geometryBytes, nodes } = measured.value.totals;
     return [triangles, vertices, drawCalls, instanceSlots, geometryBytes, nodes];
   };
-  // The film pass adds two triangles and one draw.
-  assert.deepEqual(totals(cost), [902, 1200, 2, 300, 48_000, 1]);
+  // Without a shadow the outline guide draws the 900 triangles once more, and
+  // the film pass adds two triangles, each in one draw.
+  assert.deepEqual(totals(cost), [1802, 1200, 3, 300, 48_000, 1]);
   assert.deepEqual(totals(null), [null, null, null, null, null, 1]);
 });
 
@@ -52,8 +53,8 @@ test("counts the mesh that a flame draws", (): void => {
   ] } });
   assert.ok(measured.success);
   const { triangles, vertices, drawCalls } = measured.value.totals;
-  // A disc of 32 corners, beside the film pass.
-  assert.deepEqual([triangles, vertices, drawCalls], [34, 33, 2]);
+  // A disc of 32 corners, once more in the outline guide, beside the film pass.
+  assert.deepEqual([triangles, vertices, drawCalls], [66, 33, 3]);
 });
 
 test("refuses a filter only when the stated backend cannot draw it", (): void => {

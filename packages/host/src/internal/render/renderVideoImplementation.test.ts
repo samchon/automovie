@@ -594,7 +594,7 @@ describe("render delivery", () => {
     });
   });
 
-  test("blocks a limited-range file with the field it fails and keeps the conforming film", async () => {
+  test("blocks a limited-range file with every field it fails and keeps the conforming film", async () => {
     await withHost(async (host: Host): Promise<void> => {
       await host.render();
       host.state.encoded = host.silent(false);
@@ -646,6 +646,12 @@ describe("render delivery", () => {
               field: "color.resolved.kind",
               expected: "srgb",
               observed: "absent",
+            },
+            {
+              media: "video",
+              field: "color.fullRange",
+              expected: "true",
+              observed: "false",
             },
           ],
         ],
