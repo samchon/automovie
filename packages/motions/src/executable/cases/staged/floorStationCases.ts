@@ -55,7 +55,7 @@ function holds(kind: "plank" | "downwardDog"): IStagedCase {
   return setCase(`floor-hold-${kind}`, {
     positions: [...down.positions, { ...pose, name: "held", arrives: 2 }], contacts: [...down.contacts, ...SIDES.flatMap((side) => [down.on(`${side}Palm`, null), down.on(`${side}ToePads`, null)])], balanced: down.balanced,
     also: [
-      ...SIDES.flatMap((side) => [seen.bent(`${side}LowerArm`, held, -5, 15), seen.bent(`${side}LowerLeg`, held, -5, 15), seen.past(`${side}Heel`, onPart("ground", "top"), seen.UP, held, dog ? { least: -0.02, most: 0.03 } : { least: 0.05 })]),
+      ...SIDES.flatMap((side) => [seen.bent(`${side}LowerArm`, held, -5, 15), seen.bent(`${side}LowerLeg`, held, -5, 15), seen.past(`${side}Heel`, onPart("ground", "top"), seen.UP, held, dog ? { least: -0.02, most: 0.03 } : { least: limbs.metre(0.05) })]),
       ...(dog ? [seen.past("hips", "neck", seen.UP, held, { least: limbs.leg(0.216) }), seen.past("hips", "leftFoot", seen.UP, held, { least: limbs.leg(0.646) })]
         : [seen.leans("hips", "neck", seen.AHEAD, held, { most: 32 }), seen.leans("leftFoot", "hips", seen.AHEAD, held, { most: 32 }), seen.past("seat", onPart("ground", "top"), seen.UP, held, { least: limbs.leg(0.216), most: limbs.leg(0.698) })]),
     ],

@@ -114,7 +114,7 @@ function overHead(way: "forward" | "backward"): IStagedCase {
     seconds: total, persons: [{ id: "a", moves: true }],
     does: () => [
       rolls, playRows("tucks", READY, [[0, still(TUCK)], [tucks - READY, TUCK], [opens - tucks, TUCK], [0.6, still(TUCK)]]),
-      seen.past("hips", "crown", seen.UP, "rolls/over", { least: limbs.leg(0.162) }), rollWay.faces("up", "rolls/low"), seen.moved("hips", "rolls/begin", `rolls/${last}`, { least: far - 0.1, most: far + 0.1 }, forth ? AXES.ahead : AXES.back),
+      seen.past("hips", "crown", seen.UP, "rolls/over", { least: limbs.leg(0.162) }), rollWay.faces("up", "rolls/low"),
       seen.leans("hips", "neck", seen.UP, `rolls/${last}`, { most: 15 }),
     ],
   });

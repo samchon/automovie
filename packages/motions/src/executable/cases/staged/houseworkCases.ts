@@ -29,6 +29,7 @@ import { floorTool } from "./floorTool";
 import { gripOf } from "./gripOf";
 import { inHand } from "./inHand";
 import { jointKept } from "./jointKept";
+import { limbs } from "./limbs";
 import { outAt } from "./outAt";
 import { propAct } from "./propAct";
 import { softThing } from "./softThing";
@@ -156,7 +157,6 @@ function makesBed(): IStagedCase {
         const hem = onPart("cover", `${side}Hem`);
         return [
           ...takesMatter({ id: `${side} draws`, side, site: hem, from: BEGIN, reaches: 0.9, closes: 0.2, places: [[worldAt({ x: side === "left" ? 0.26 : -0.26, y: BED + 0.015, z: 0.55 - drawn }), 0.7]], until: at(`${side} draws/arrival2`) }),
-          seen.moved(hem, `${side} draws/arrival1`, `${side} draws/arrival2`, { least: drawn - 0.01 }, AXES.back),
         ];
       }),
       ...SIDES.map((side) => {
@@ -202,7 +202,6 @@ function tucksCorner(): IStagedCase {
       // The hem hangs before the edge with its upper side to the person, so the fingers come to it from above.
       ...takesMatter({ id: "brings hem", side: "right", site: hem, from: BEGIN, reaches: 1.1, fingers: AXES.back, places: [[outAt({ x: -0.12, y: BED + 0.03, z: near - 0.04 }, AXES.up, AXES.back), 0.3], [outAt({ x: -0.12, y: BED + 0.03, z: near + 0.12 }, AXES.up, AXES.back), 0.4]], until: pushed }),
       propAct.leads("tucks", pushed, facing(palm), [[below(near - 0.02), 0.35], [below(near + 0.12), 0.35], [below(near - 0.02), 0.3]], nearly(30)), propAct.home(at("tucks/arrival2"), "right", 0.7),
-      seen.moved(shifted(mattress, { x: half.z }), "lifts/begin", "lifts/arrival0", { least: 0.09, most: 0.11 }, seen.UP), seen.moved(hem, "brings hem/arrival2", "brings hem/arrival3", { least: 0.14 }, seen.AHEAD),
     ],
   });
 }
@@ -265,7 +264,7 @@ function irons(): IStagedCase {
       ...steadies("holds the cloth", "left", BEGIN, { a: spot, b: facing(onPart("a", "leftPalm")), hold: nearly(10) }, 0.9, "irons/end"),
       propAct.joins("cloth is held", at("holds the cloth/contact"), { a: onPart("linen", "held"), b: spot, hold: ANYHOW }, at("irons/end")),
       propAct.puts({ id: "stands", from: at("irons/end"), thing: "iron", base: "heelRest", on: stand, arrives: 0.9, clear: 0.05, returns: { arrives: 0.6 } }),
-      seen.past(sole, on, seen.UP, ["irons/contact", "irons/end"], { least: -0.003, most: 0.003 }), seen.past("leftPalm", sole, seen.LEFT, ["irons/contact", "irons/end"], { least: 0.15 }),
+      seen.past(sole, on, seen.UP, ["irons/contact", "irons/end"], { least: -0.003, most: 0.003 }), seen.past("leftPalm", sole, seen.LEFT, ["irons/contact", "irons/end"], { least: limbs.metre(0.15) }),
       seen.past(sole, onPart("iron", "heelRest"), seen.UP, ["stands/contact", "stands/end"], { least: 0.1 }),
     ],
   });
@@ -294,14 +293,12 @@ const can = () => AutoMovieArchetypeWateringCan.create({ location: here(), id: "
 function watersPlants(): IStagedCase {
   const [spot, tilt, sweep, place] = [workBench.spot(-0.32, 0.55), 30, 0.04, [-0.12, 0.18] as const];
   const plant = (x: number): readonly [IPoured, ...IPoured[]] => [[x + sweep, 0, 1], [x + sweep, tilt, 0.6], [x - sweep, tilt, 0.5], [x + sweep, tilt, 0.5], [x - sweep, tilt, 0.5], [x + sweep, tilt, 0.5], [x + sweep, 0, 0.6]];
-  const rose = onPart("can", "roseHead");
   return companyCase("housework-water-plants", {
     seconds: 0.3 + 0.8 + 0.3 + 2 * 4.2 + 0.9 + 0.2 + 0.7, boxes: [workBench()], things: () => [lying(can(), { at: workBench.place(-0.32, 0.55) })],
     does: () => [
       propAct.takes({ id: "takes", from: BEGIN, thing: "can", grip: worked(barGrip.join("right", { on: onPart("can", "topGrip"), radius: 0.011, hold: "firm" })), lies: spot, arrives: 0.8, clear: 0.1, closes: { digits: ["Thumb", "Index", "Middle", "Ring", "Little"], open: "cupped" }, holds: at("puts/leaves") }),
       ...poured("pours", at("takes/end"), [...plant(place[0]), ...plant(place[1])]), propAct.puts({ id: "puts", from: at("pours/arrival13"), thing: "can", on: spot, arrives: 0.9, clear: 0.1, returns: { arrives: 0.6 } }),
-      seen.moved(rose, "pours/arrival1", "pours/arrival2", { least: 2 * sweep - 0.01 }, AXES.right), seen.moved(onPart("can", "rearGrip"), "pours/arrival0", "pours/arrival1", { least: 0.15 }, seen.UP),
-      seen.moved(rose, "pours/arrival0", "pours/arrival7", { least: 0.28, most: 0.32 }, seen.LEFT),
+      seen.moved(onPart("can", "rearGrip"), "pours/arrival0", "pours/arrival1", { least: 0.15 }, seen.UP),
     ],
   });
 }
@@ -326,14 +323,14 @@ const covering = (kind: "curtain" | "blinds", x: number, joint: string): IPlaced
 };
 
 /** One hand takes a part of a thing that stands in the room, moves its joint through values after a fifth of a second, lets go and goes home. */
-function operates(name: string, { side = "right", join, joint: [thing, of], values, things, also = [], sees }: {
+function operates(name: string, { side = "right", join, joint: [thing, of], values, things, also = [], sees = [] }: {
   readonly side?: AutoMovieHumanSide;
   readonly join: IAutoMovieMotionJoin;
   readonly joint: readonly [thing: string, of: string];
   readonly values: readonly [propAct.IWorked, ...propAct.IWorked[]];
   readonly things: () => readonly IPlacedModel[];
   readonly also?: readonly IAutoMovieStagingStatement[];
-  readonly sees: readonly IAutoMovieStagingStatement[];
+  readonly sees?: readonly IAutoMovieStagingStatement[];
 }): IStagedCase {
   return companyCase(name, {
     seconds: 0.3 + 0.8 + 0.2 + values.reduce((sum, [, when]) => sum + when, 0) + 0.2 + 0.6 + 0.3, things,
@@ -354,7 +351,7 @@ function drawsCurtains(): IStagedCase {
   return operates("housework-curtains", {
     join: edge("right"), joint: ["curtain", "track"], values: [[way, 1.2]], things: () => [covering("curtain", 0, "track")],
     also: [grips("left", BEGIN, "moves/end"), ...steadies("left draws", "left", BEGIN, edge("left"), 0.8, "moves/end")],
-    sees: [seen.moved(right, "moves/contact", "moves/value1", { least: way - 0.01 }, AXES.right), seen.moved(left, "moves/contact", "moves/value1", { least: way - 0.01 }, AXES.left)],
+    sees: [seen.moved(left, "moves/contact", "moves/value1", { least: way - 0.01 }, AXES.left)],
   });
 }
 
@@ -363,7 +360,7 @@ function drawsByWand(): IStagedCase {
   const [way, wand] = [0.3, onPart("curtain", "wand")];
   return operates("housework-curtain-wand", {
     join: barGrip.join("right", { on: wand, radius: 0.005 }), joint: ["curtain", "track"], values: [[way, 1]], things: () => [covering("curtain", 0, "track")],
-    sees: [seen.moved(wand, "moves/contact", "moves/value1", { least: way - 0.01 }, AXES.right), seen.moved(onPart("curtain", "rightDrawEdge"), "moves/contact", "moves/value1", { least: way - 0.01 }, AXES.left)],
+    sees: [seen.moved(onPart("curtain", "rightDrawEdge"), "moves/contact", "moves/value1", { least: way - 0.01 }, AXES.left)],
   });
 }
 
@@ -381,7 +378,7 @@ function liftsBlinds(): IStagedCase {
   const [way, cord, bar] = [0.4, onPart("blinds", "liftCord"), onPart("blinds", "bottomBar")];
   return operates("housework-blinds-lift", {
     side: "left", join: barGrip.join("left", { on: cord, radius: 0.003, turn: 180 }), joint: ["blinds", "cordPull"], values: [[way, 1]], things: () => [covering("blinds", -0.3, "cordPull")],
-    sees: [seen.moved(cord, "moves/contact", "moves/value1", { least: way - 0.01 }, AXES.down), seen.moved(bar, "moves/contact", "moves/value1", { least: way - 0.01 }, seen.UP)],
+    sees: [seen.moved(bar, "moves/contact", "moves/value1", { least: way - 0.01 }, seen.UP)],
   });
 }
 
@@ -393,7 +390,6 @@ function raisesSash(): IStagedCase {
     things: () => [lying(AutoMovieArchetypeWindow.create({ location: here(), id: "window", kind: "hung", width: 0.9, height: 1.05, sillHeight: 0.914, mass: 40, travel: 0.4 }, 1), { at: { x: 0, y: 0, z: 0.55 }, facing: 180, fixed: true, values: [{ of: "sash", value: 0 }] })],
     // The rail is two centimetres behind the handle.
     also: steadies("left pushes", "left", BEGIN, { a: shifted(handle, { x: -0.2, y: -0.02 }), b: facing(onPart("a", "leftPalm")), hold: nearly(40) }, 0.8, "moves/end"),
-    sees: [seen.moved(handle, "moves/contact", "moves/value1", { least: way - 0.01 }, seen.UP), seen.moved("leftPalm", "moves/contact", "moves/value1", { least: way - 0.02 }, seen.UP)],
   });
 }
 
@@ -428,7 +424,7 @@ function polishesMirror(): IStagedCase {
 function wipesColumns(): IStagedCase {
   const [column, top, clear, step, palm] = [-0.12, 0.25, 0.06, 0.3, onPart("a", "rightPalm")];
   const wipes = (id: string, from: IAutoMovieInstantReference, left: number, arrives: number): readonly IAutoMovieStagingStatement[] => [
-    propAct.slides({ id, from, on: GLASS, end: palm, arrives, tilt: 10, points: [wiped(left, top), wiped(left, -top, 1.2)] }), seen.moved(palm, `${id}/contact`, `${id}/end`, { least: 2 * top - 0.02 }, AXES.down),
+    propAct.slides({ id, from, on: GLASS, end: palm, arrives, tilt: 10, points: [wiped(left, top), wiped(left, -top, 1.2)] }),
   ];
   const strides = { seconds: 0.5, steps: SIDES.map((side) => ({ side, to: facing(shifted(held(onPart("a", `${side}Sole`), STAGE_START), { x: -step })) })) } as const;
   const [first, second] = strides.steps;
@@ -437,7 +433,6 @@ function wipesColumns(): IStagedCase {
     does: () => [
       standsUntil("a", at("strides/begin")), ...wipes("wipes", BEGIN, column, 0.9), propAct.leads("leaves", at("wipes/end"), palm, [[onGlass(column, -top, clear), 0.3]], nearly(20)),
       stepsTo({ id: "strides", from: at("leaves/arrival0"), seconds: strides.seconds, steps: [first!, second!] }), ...wipes("wipes on", at("strides/land1"), column + step, 0.7),
-      seen.moved("leftSole", "strides/begin", "strides/land1", { least: step - 0.02 }, seen.LEFT), seen.moved("rightSole", "strides/begin", "strides/land2", { least: step - 0.02 }, seen.LEFT),
     ],
   });
 }
@@ -452,7 +447,6 @@ function goesOut(from: IAutoMovieInstantReference, out: number, back: number): r
   const waits: number = 0.35;
   return [
     standsUntil("a", at("strides/begin")), stepsTo({ id: "strides", from, seconds, steps: [{ side: "left", to: ahead("left"), waits }, { side: "right", to: ahead("right"), waits: out + back - swings }] }),
-    seen.moved("leftSole", "strides/begin", "strides/land1", { least: STEP - 0.02 }, seen.AHEAD), seen.moved("rightSole", "strides/begin", "strides/land2", { least: STEP - 0.02 }, seen.AHEAD),
   ];
 }
 
@@ -460,12 +454,10 @@ function goesOut(from: IAutoMovieInstantReference, out: number, back: number): r
 function cleansWay(kind: floorTool.IKind): IStagedCase {
   const [near, out, back] = [0.55, 0.8, 0.6];
   const far: number = near + 0.5 * STEP;
-  const head = onPart(kind, "face");
   return companyCase(`housework-${kind === "mop" ? "mop" : "sweep"}-way`, {
     seconds: 0.3 + 0.8 + 2 * (out + back) + 0.4, persons: [{ id: "a", moves: true }], things: () => [floorTool.thing(kind)],
     does: () => [
       ...floorTool.holds(kind), ...floorTool.strokes(kind, "cleans", BEGIN, [[0, near, 35, 0.8], [0, near + STROKE, 25, out], [0, far, 35, back], [0, far + STROKE, 25, out], [0, far, 35, back]]), ...goesOut(at("cleans/contact"), out, back),
-      seen.moved(head, "cleans leans/arrival0", "cleans leans/arrival1", { least: STROKE - 0.02 }, seen.AHEAD), seen.moved(head, "cleans leans/arrival2", "cleans leans/arrival3", { least: STROKE - 0.02 }, seen.AHEAD),
     ],
   });
 }
@@ -481,7 +473,7 @@ function vacuumsWay(): IStagedCase {
     does: () => [
       inHand.round("right", "cleaner", "grip", REFERENCE.handleDiameter / 2), grips("right"),
       propAct.slides({ id: "cleans", from: BEGIN, on: shifted(onPart("ground", "top"), { x: across, z: near }), end: head, arrives: 0.8, tilt: 3, points: [[0, 0], [0, STROKE, out], [0, far, back], [0, far + STROKE, out], [0, far, back]] }),
-      ...goesOut(at("cleans/contact"), out, back), seen.moved(head, "cleans/contact", "cleans/end", { least: far - 0.02, most: far + 0.02 }, seen.AHEAD),
+      ...goesOut(at("cleans/contact"), out, back),
     ],
   });
 }

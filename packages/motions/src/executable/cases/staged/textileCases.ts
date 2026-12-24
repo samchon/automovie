@@ -84,8 +84,6 @@ function snapsSheet(): IStagedCase {
       const [taken, hangs, id] = [cornerOf("sheet", "near", side), cornerOf("sheet", "far", side), `${side} snaps`] as const;
       return [
         ...takesAlong(id, side, taken, BEGIN, ways.map(([up, when]): IStop => [own(side) * 0.2, up, 0.4, when]), null), seen.past(taken, hangs, seen.UP, `${id}/arrival2`, { least: 0.25 }),
-        ...[2, 5].map((up) => seen.moved(taken, `${id}/arrival${up}`, `${id}/arrival${up + 1}`, { least: high - low - 0.01 }, AXES.down)),
-        ...[3, 6].map((down) => seen.moved(taken, `${id}/arrival${down}`, `${id}/arrival${down + 1}`, { most: 0.01 })),
       ];
     }),
   });

@@ -112,7 +112,7 @@ function shoe(way: "on" | "off"): IStagedCase {
     propAct.joins("shoe worn", STAGE_START, { a: onPart("shoe", "wear"), b: facing(heel) }, at("takes/lifts")),
     propAct.takes({ id: "takes", from: at("set/loads"), thing: "shoe", grip: propAct.worked(grip), lies: null, arrives: 0.7, closes: { digits: ["Thumb", "Index", "Middle", "Ring", "Little"], open: "cupped" }, holds: at("puts/leaves"), carry: propAct.comes(onPart("shoe", "wear"), before, 0.7, propAct.within(30)) }),
     propAct.puts({ id: "puts", from: at("takes/end"), thing: "shoe", on: shifted(onPart("ground", "top"), { x: -0.32, z: 0.4 }), hold: propAct.nearly(3), arrives: 0.9, clear: 0.08, returns: { arrives: 0.6 } }),
-    seen.apart(onPart("shoe", "wear"), "leftHeel", "takes/end", { least: 0.1 }),
+    seen.apart(onPart("shoe", "wear"), "leftHeel", "takes/end", { least: limbs.metre(0.1) }),
   ];
   return seated(setCase(`dressing-shoe-${way}`, {
     beside: () => [inHand.loose(declared)],
@@ -165,7 +165,7 @@ function gloveOff(): IStagedCase {
         carry: propAct.comes(onPart("glove"), shifted(CUFF, { y: 0.24 }), 0.7, propAct.within(20)),
       }),
       propAct.puts({ id: "puts", from: at("takes/end"), thing: "glove", on: outAt({ x: -0.2, y: workBench.TOP + 0.027, z: 0.45 }, AXES.ahead, AXES.down), hold: propAct.within(15), arrives: 0.8, clear: 0, returns: { arrives: 0.6 }, through: [propAct.comes(onPart("glove"), outAt({ x: -0.2, y: workBench.TOP + 0.12, z: 0.43 }, AXES.ahead, AXES.down), 0.4, propAct.within(25))] }),
-      seen.apart(onPart("glove", "wear"), "leftWrist", "takes/end", { least: 0.18 }),
+      seen.apart(onPart("glove", "wear"), "leftWrist", "takes/end", { least: limbs.metre(0.18) }),
     ],
   });
 }
@@ -253,7 +253,7 @@ function packOn(): IStagedCase {
       }),
       ...arm("right arm", at("puts/contact"), "right", "in"), propAct.home(at("right arm/arrival1"), "right", 0.4), ...arm("left arm", at("puts/leaves"), "left", "in"), propAct.home(at("left arm/arrival1"), "left", 0.4),
       ...SIDES.flatMap((side) => propAct.steadies(`${side} strap`, side, at("left arm/arrival1", 0.5), barGrip.join(side, { on: onPart("pack", `${side}Strap`), radius: 0.01 }), 0.5, at("left arm/arrival1", 1.8))),
-      seen.past(onPart("pack", "wear"), "sternum", { x: 0, y: 0, z: -1 }, ["puts/contact", "left arm/arrival1"], { least: 0.05 }),
+      seen.past(onPart("pack", "wear"), "sternum", { x: 0, y: 0, z: -1 }, ["puts/contact", "left arm/arrival1"], { least: limbs.metre(0.05) }),
     ],
   });
 }
@@ -270,7 +270,7 @@ function packOff(): IStagedCase {
       }),
       ...arm("right arm", at("takes/contact"), "right", "out"), propAct.home(at("right arm/arrival1"), "right", 0.6),
       propAct.puts({ id: "puts", from: at("takes/end"), thing: "pack", on: workBench.spot(0.1, 0.5), hold: propAct.nearly(3), arrives: 0.8, clear: 0.05, returns: { side: "left", arrives: 0.6 } }),
-      seen.past(onPart("pack", "handle"), "sternum", seen.AHEAD, "puts/contact", { least: 0.2 }),
+      seen.past(onPart("pack", "handle"), "sternum", seen.AHEAD, "puts/contact", { least: limbs.metre(0.2) }),
     ],
   });
 }
@@ -319,7 +319,7 @@ function bagOff(style: Slung): IStagedCase {
     does: () => [
       propAct.joins("bag worn", STAGE_START, { a: onPart("bag", "strap"), b: facing(onShoulder(style)) }, at("takes/lifts")), lifts(style, null),
       propAct.puts({ id: "puts", from: at("takes/end"), thing: "bag", on: workBench.spot(-0.05, 0.5), hold: propAct.nearly(3), arrives: 1, clear: 0.06, returns: { arrives: 0.6 } }),
-      seen.past(onPart("bag", "strap"), "sternum", seen.AHEAD, "puts/end", { least: 0.2 }),
+      seen.past(onPart("bag", "strap"), "sternum", seen.AHEAD, "puts/end", { least: limbs.metre(0.2) }),
     ],
   });
 }

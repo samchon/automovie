@@ -92,7 +92,7 @@ function shot(name: string, side: AutoMovieHumanSide, { jump, release: [x, y, z]
         leaves: { target: worldAt(v(0, 3.05, rim)), arrives: flies }, preparation: at("goes/low"), delivery: at("goes/air"), returns: (jump.step?.z ?? 0) + (jump.ahead ?? 0),
       }),
       ...(follows ? [bodyWish.looks("the wrist turns over", "a", palm, { at: at("throw/finish"), from: at("throw/release") }, v(0, -0.57, 0.82))] : []),
-      ...SIDES.map((foot) => seen.past(`${foot}ToePads`, onPart("ground", "top"), seen.UP, "throw/release", { least: limbs.leg(0.054) })), seen.past(palm, "crown", seen.UP, "throw/release", { least: 0.1 }), seen.past(palm, guides, seen.UP, "throw/finish", { least: 0 }),
+      ...SIDES.map((foot) => seen.past(`${foot}ToePads`, onPart("ground", "top"), seen.UP, "throw/release", { least: limbs.leg(0.054) })), seen.past(palm, "crown", seen.UP, "throw/release", { least: limbs.metre(0.1) }), seen.past(palm, guides, seen.UP, "throw/finish", { least: 0 }),
       seen.apart(BALL, guides, "throw/turn", { most: ballAct.RADIUS.basketball + 0.02 }), seen.moved("hips", STAGE_START.id, "throw/release", { least: limbs.leg(0.108) }, seen.UP), GROUND,
     ],
   });
@@ -173,7 +173,7 @@ function guard(): IStagedCase {
         arrives: lasts, lasts: null, steps: null, looks: AutoMovieMotionAttention.parts("a", onPart("b", "sternum")), stance: UNSTATED,
         raises: [propAct.comes(onPart("a", "leftPalm"), bodyWish.spot("b", v(-0.45, 1.25, 0.6)), 0.5)],
       }),
-      seen.apart(onPart("a"), onPart("b"), "guards/arrival", { least: 0.9, most: 1.1 }), seen.moved(onPart("a"), STAGE_START.id, "guards/arrival", { least: limbs.leg(0.646) }, seen.LEFT),
+      seen.apart(onPart("a"), onPart("b"), "guards/arrival", { least: limbs.metre(0.9), most: limbs.metre(1.1) }), seen.moved(onPart("a"), STAGE_START.id, "guards/arrival", { least: limbs.leg(0.646) }, seen.LEFT),
     ],
   });
 }

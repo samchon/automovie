@@ -116,7 +116,7 @@ function cradles(): IStagedCase {
       joins("cradled", at("lets go/begin"), { a: EARPIECE, b: atEar(ALONG.shoulder), hold: nearly(12) }, at("takes back/lifts")),
       { ...propAct.home(at("bends/key1"), "right", 0.6), id: "lets go" },
       propAct.takes({ id: "takes back", from: at("bends/key1", rests - 0.5), thing: "phone", grip: gripOf({ ...ON_BACK, on: onPart("phone") }), lies: null, arrives: 0.5, loads: 0.1, closes: { digits: ["Index", "Middle", "Ring", "Little"], open: "cupped" } }),
-      seen.apart("rightPalm", onPart("phone"), "lets go/arrival0", { least: 0.2 }),
+      seen.apart("rightPalm", onPart("phone"), "lets go/arrival0", { least: limbs.metre(0.2) }),
     ],
   });
 }
@@ -220,7 +220,7 @@ function slipsToNeck(): IStagedCase {
 function takesOff(): IStagedCase {
   return headphones("off", true, 4.2, () => [
     ...onCups(null, at("puts/leaves")), propAct.leads("goes", at("takes/end"), BAND, [[over(0.06), 0.3], [over(0.1, 0.18), 0.35]]), propAct.puts({ id: "puts", from: at("goes/arrival1"), thing: "headphones", on: REST, arrives: 0.7 }),
-    ...ears("takes/contact", EARS.on), seen.moved(TOP, "takes/contact", "puts/contact", { most: -0.4 }, seen.UP),
+    ...ears("takes/contact", EARS.on), seen.moved(TOP, "takes/contact", "puts/contact", { most: limbs.metre(-0.4) }, seen.UP),
   ]);
 }
 

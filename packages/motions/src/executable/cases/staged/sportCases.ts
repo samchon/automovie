@@ -63,7 +63,7 @@ function dives(side: AutoMovieHumanSide): IStagedCase {
           ...["Hip", "ThighOuter", "UpperArmOuter"].map((part) => slid(`${side}${part}`, "touchdown", "takeoff")),
         ],
       }),
-      seen.moved(onPart("a"), "set/still", "set/touchdown", { most: -0.3 }, seen.UP), seen.moved(onPart("a"), "set/still", "set/touchdown", side === "left" ? { least: 0.3 } : { most: -0.3 }, seen.LEFT),
+      seen.moved(onPart("a"), "set/still", "set/touchdown", { most: limbs.metre(-0.3) }, seen.UP), seen.moved(onPart("a"), "set/still", "set/touchdown", side === "left" ? { least: limbs.metre(0.3) } : { most: limbs.metre(-0.3) }, seen.LEFT),
       ...["UpperArm", "UpperLeg"].map((joint) => seen.past(`${other}${joint}`, `${side}${joint}`, seen.UP, "set/touchdown", { least: 0 })),
     ],
   });
@@ -87,8 +87,8 @@ function tackles(): IStagedCase {
           ...["rightHip", "rightThighOuter"].map((part) => slid(part, "touchdown", "takeoff")),
         ],
       }),
-      seen.moved(onPart("a"), "set/still", "set/touchdown", { most: -0.3 }, seen.UP), ...SIDES.map((side) => seen.past(`${side}Foot`, onPart("a"), seen.AHEAD, "set/touchdown", { least: 0.22 })),
-      seen.past("head", onPart("a"), seen.AHEAD, "set/touchdown", { most: 0 }), seen.past("leftUpperLeg", "rightUpperLeg", seen.UP, "set/touchdown", { least: 0 }), seen.moved(onPart("a"), "set/touchdown", "set/rests", { least: 0.1 }, seen.AHEAD),
+      seen.moved(onPart("a"), "set/still", "set/touchdown", { most: limbs.metre(-0.3) }, seen.UP), ...SIDES.map((side) => seen.past(`${side}Foot`, onPart("a"), seen.AHEAD, "set/touchdown", { least: limbs.metre(0.22) })),
+      seen.past("head", onPart("a"), seen.AHEAD, "set/touchdown", { most: 0 }), seen.past("leftUpperLeg", "rightUpperLeg", seen.UP, "set/touchdown", { least: 0 }), seen.moved(onPart("a"), "set/touchdown", "set/rests", { least: limbs.metre(0.1) }, seen.AHEAD),
     ],
   });
 }
@@ -133,7 +133,7 @@ function starts(): IStagedCase {
       // The front knee holds a right angle and the rear one 117 degrees.
       seen.bent("leftLowerLeg", ["set/ready", "set/gun"], 80, 100), seen.bent("rightLowerLeg", ["set/ready", "set/gun"], 52, 74),
       ...SIDES.flatMap((side) => ["Thumb", "Index"].map((digit) => seen.past(`${side}${digit}Tip`, onPart("ground", "top"), seen.UP, ["set/ready", "set/gun"], { least: -0.01, most: 0.01 }))),
-      ...SIDES.map((side) => seen.past(`${side}Palm`, onPart("ground", "top"), seen.UP, "set/exit", { least: 0.15 })), seen.moved(onPart("a"), "set/waits", "set/ready", { least: 0.2 }, seen.UP), seen.moved(onPart("a"), "set/gun", "set/exit", { least: 0.4 }, seen.AHEAD),
+      ...SIDES.map((side) => seen.past(`${side}Palm`, onPart("ground", "top"), seen.UP, "set/exit", { least: limbs.metre(0.15) })), seen.moved(onPart("a"), "set/waits", "set/ready", { least: limbs.metre(0.2) }, seen.UP), seen.moved(onPart("a"), "set/gun", "set/exit", { least: limbs.metre(0.4) }, seen.AHEAD),
     ],
   });
 }
@@ -148,7 +148,7 @@ function crouches(): IStagedCase {
     positions: [{ ...low, name: "low", arrives: 0.8 }, { ...low, name: "ready", arrives: 0.2 }, { ...low, name: "relax", arrives: 0.5 }, { name: "stood", arrives: 0.9, hips: {}, arms: LOOSE }],
     contacts: SIDES.flatMap((side) => [footing(`${side}Heel`, {}, { from: "begin", to: "still", sets: null }), loosened(footing(`${side}ToePads`, {}, { from: "begin", to: null, sets: null })), footing(`${side}Heel`, {}, { from: "stood", to: null, sets: "relax" })]),
     balanced: [{ bodies: ["a"], from: "begin", to: null }],
-    also: [seen.moved(onPart("a"), "set/still", "set/ready", { most: -0.34 }, seen.UP), seen.past("leftPalm", "chest", seen.AHEAD, ["set/ready", "set/relax"], { least: 0.27 })],
+    also: [seen.moved(onPart("a"), "set/still", "set/ready", { most: limbs.metre(-0.34) }, seen.UP), seen.past("leftPalm", "chest", seen.AHEAD, ["set/ready", "set/relax"], { least: limbs.metre(0.27) })],
   });
 }
 
@@ -166,8 +166,8 @@ function scoops(): IStagedCase {
     positions: [...positions, { ...low, name: "low", arrives: 0.6 }, { ...low, name: "ready", arrives: 0.2 }, { ...low, name: "relax", arrives: 0.5 }, { name: "stood", arrives: 0.9, hips: limbs.metres({ y: -0.02 }), arms: LOOSE }],
     contacts: [...contacts, ...on(null)], balanced,
     also: [
-      seen.moved(onPart("a"), "set/still", "set/ready", { most: -0.17 }, seen.UP), seen.past("leftMiddleTip", onPart("ground", "top"), seen.UP, ["set/ready", "set/relax"], { least: -0.01, most: 0.02 }),
-      seen.past("leftPalm", onPart("ground", "top"), seen.UP, ["set/ready", "set/relax"], { least: 0, most: 0.11 }), seen.past("rightPalm", "leftPalm", seen.UP, ["set/ready", "set/relax"], { least: 0 }), seen.past("leftPalm", "chest", seen.AHEAD, ["set/ready", "set/relax"], { least: 0 }),
+      seen.moved(onPart("a"), "set/still", "set/ready", { most: limbs.metre(-0.17) }, seen.UP), seen.past("leftMiddleTip", onPart("ground", "top"), seen.UP, ["set/ready", "set/relax"], { least: -0.01, most: 0.02 }),
+      seen.past("leftPalm", onPart("ground", "top"), seen.UP, ["set/ready", "set/relax"], { least: 0, most: limbs.metre(0.11) }), seen.past("rightPalm", "leftPalm", seen.UP, ["set/ready", "set/relax"], { least: 0 }), seen.past("leftPalm", "chest", seen.AHEAD, ["set/ready", "set/relax"], { least: 0 }),
     ],
   });
 }
@@ -195,7 +195,7 @@ function vaults(): IStagedCase {
     beside: () => [inHand.lying(AutoMovieArchetypeBench.create({ location: here(), id: "bench", length: 1.25, width: 0.3, height: top, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3 }, 1), { at: { x: 0, y: 0, z: 0.6 }, facing: 90, fixed: true })],
     also: [
       seen.past("leftPalm", onPart("bench", "top"), seen.UP, ["set/reaches", "set/through"], { least: -0.02, most: 0.03 }), seen.past("rightSole", onPart("bench", "top"), seen.UP, ["set/stepped", "set/through"], { least: -0.02, most: 0.03 }),
-      seen.moved(onPart("a"), "set/still", "set/stood", { least: 0.6 }, seen.AHEAD),
+      seen.moved(onPart("a"), "set/still", "set/stood", { least: limbs.metre(0.6) }, seen.AHEAD),
     ],
   });
 }

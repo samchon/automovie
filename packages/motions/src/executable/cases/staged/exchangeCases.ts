@@ -21,6 +21,7 @@ import { digitBends } from "./digitBends";
 import { goesHome } from "./goesHome";
 import { graspOf } from "./graspOf";
 import { gripOf } from "./gripOf";
+import { limbs } from "./limbs";
 import { palmsMeet } from "./palmsMeet";
 import { promised } from "./promised";
 import { tableAt } from "./tableAt";
@@ -60,7 +61,7 @@ function shaken(name: string, { one, other, side = "right", pumps = 2, seconds =
         },
         returns: [goesHome({ person: "a", side, arrives: 0.45 }), goesHome({ person: "b", side, arrives: 0.45 })],
       }),
-      promised("the hands meet between the hips and the chins", here(), at("shakes/contact"), { type: "distance", from: onPart("a"), to: palms[0]!, along: AXES.up }, { least: -0.1, most: 0.45 }),
+      promised("the hands meet between the hips and the chins", here(), at("shakes/contact"), { type: "distance", from: onPart("a"), to: palms[0]!, along: AXES.up }, { least: limbs.metre(-0.1), most: limbs.metre(0.45) }),
     ],
   });
 }
@@ -115,7 +116,7 @@ function handed(name: string, { one, other, answer = "takes", bows = false }: {
         returns: answer === "takes" ? [goesHome({ arrives: 0.6 })] : [comesTo(bottle, worldAt({ x: -0.15, y: 1, z: 0.3 }), 0.6)],
       }),
       ...(answer === "takes" ? [] : [promised("the giver keeps it", here(), at("hands/end"), { type: "distance", from: onPart("a", "rightPalm"), to: shifted(bottle, { y: LOW }) }, { most: 0.05 })]),
-      ...(bows ? [promised("the giver bows", here(), at("hands/offered"), { type: "distance", from: chest, to: onPart("a", "chest"), along: AXES.ahead }, { least: 0.05 })] : []),
+      ...(bows ? [promised("the giver bows", here(), at("hands/offered"), { type: "distance", from: chest, to: onPart("a", "chest"), along: AXES.ahead }, { least: limbs.metre(0.05) })] : []),
     ],
   });
 }

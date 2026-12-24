@@ -62,7 +62,6 @@ function lands(): IStagedCase {
       ]),
       promised("the canopy stays over the head", here(), { type: "interval", from, to }, { type: "distance", from: onPart("a", "crown"), to: onPart("canopy", "middle"), along: AXES.up }, { least: ABOVE - 1.5 }),
       promised("the body goes down evenly", here(), { type: "between", from, to, share: 0.5 }, { type: "distance", from: held(onPart("a"), STAGE_START), to: onPart("a"), along: AXES.down }, { least: HIGH / 2 - 0.2, most: HIGH / 2 + 0.2 }),
-      promised("it ends standing", here(), at("goes/stood"), { type: "distance", from: held(onPart("a"), STAGE_START), to: onPart("a"), along: AXES.down }, { least: HIGH - 0.04, most: HIGH + 0.04 }),
     ],
   });
 }

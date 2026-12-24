@@ -153,8 +153,8 @@ function thrown(): IStagedCase {
           { end: chest, target: shifted(held(chest, STAGE_START), limbs.legs({ y: -0.31, z: 0.22 }, "b")), arrives: at("set/over"), stance: UNSTATED }, { end: chest, target: held(chest, STAGE_START), arrives: at("set/lies"), stance: UNSTATED },
         ],
       }),
-      seen.past("leftSole", onPart("ground", "top"), seen.UP, "set/over", { least: limbs.leg(0.538) }), seen.past("hips", hips, seen.AHEAD, "set/lies", { least: 0.3 }),
-      seen.past("noseBridge", "headBack", seen.UP, "set/lies", { least: limbs.leg(0.054) }), promised("the thrower stands", here(), at("set/lies"), { type: "distance", from: held(hips, STAGE_START), to: hips }, { most: 0.1 }),
+      seen.past("leftSole", onPart("ground", "top"), seen.UP, "set/over", { least: limbs.leg(0.538) }), seen.past("hips", hips, seen.AHEAD, "set/lies", { least: limbs.metre(0.3) }),
+      seen.past("noseBridge", "headBack", seen.UP, "set/lies", { least: limbs.leg(0.054) }), promised("the thrower stands", here(), at("set/lies"), { type: "distance", from: held(hips, STAGE_START), to: hips }, { most: limbs.metre(0.1) }),
     ],
   });
 }

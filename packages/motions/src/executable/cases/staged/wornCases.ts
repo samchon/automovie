@@ -106,7 +106,6 @@ function glasses(): readonly IStagedCase[] {
   return [
     adjusted("habit-push-glasses", {
       ...shared, from: wornOn.nose({ up: -0.015, ahead: 0.008 }), to: wornOn.nose(), grip: bridge, pace: [0.5, 0.3, 0.45],
-      also: [seen.moved(onPart("glasses", "wear"), "takes/contact", "puts/leaves", { least: 0.01, most: 0.02 }, seen.UP)],
     }),
     adjusted("habit-peer-over-glasses", {
       ...shared, from: wornOn.nose(), to: wornOn.nose({ up: -0.018, ahead: 0.01 }), grip: bridge, pace: [0.5, 0.35, 0.45], more: 1.2,

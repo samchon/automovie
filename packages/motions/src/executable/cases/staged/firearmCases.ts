@@ -86,7 +86,7 @@ function holstered(): IStagedCase {
         id: "puts", location: here(), from: BEGIN, grip: null, through: [propAct.comes(TAIL, shifted(seat(), { y: 0.2 }), 0.8, propAct.within(10))],
         place: { a: seat(), b: TAIL_IN, clear: DEEP + 0.02 }, arrives: 0.45, releases: 0.2, opens: null, returns: goesHome(), stays: null, stance: UNSTATED,
       }),
-      seen.past(MOUTH, MUZZLE, seen.UP, "puts/end", { least: DEEP - 0.01 }), seen.apart("rightPalm", GRIP, "puts/end", { least: 0.15 }),
+      seen.past(MOUTH, MUZZLE, seen.UP, "puts/end", { least: DEEP - 0.01 }), seen.apart("rightPalm", GRIP, "puts/end", { least: limbs.metre(0.15) }),
     ],
   });
 }

@@ -99,7 +99,7 @@ function crawlsDown(): IStagedCase {
   return setCase("floor-crawl-down", {
     positions: [...down.positions, { ...floorWay.allFours(), name: "held", arrives: 0.6 }], contacts: [...down.contacts, ...FOURS.map((part) => down.on(part, null))], balanced: down.balanced,
     also: [
-      ...SIDES.flatMap((side) => [seen.past(`${side}Palm`, GROUND, seen.UP, "set/folds", { least: -0.01, most: 0.02 }), seen.past(`${side}Knee`, GROUND, seen.UP, "set/folds", { least: 0.15 }), seen.past(`${side}Knee`, GROUND, seen.UP, ["set/fours", "set/held"], { least: -0.02, most: 0.03 })]),
+      ...SIDES.flatMap((side) => [seen.past(`${side}Palm`, GROUND, seen.UP, "set/folds", { least: -0.01, most: 0.02 }), seen.past(`${side}Knee`, GROUND, seen.UP, "set/folds", { least: limbs.metre(0.15) }), seen.past(`${side}Knee`, GROUND, seen.UP, ["set/fours", "set/held"], { least: -0.02, most: 0.03 })]),
       rollWay.faces("down", ["set/fours", "set/held"]),
     ],
   });

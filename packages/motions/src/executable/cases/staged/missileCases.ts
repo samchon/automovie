@@ -142,7 +142,7 @@ function thrown(name: string, side: AutoMovieHumanSide, { declaration, held, gri
         },
         opens: { bends: [first!, ...others], arrives: 0.08 }, returns: [ballAct.hangs("a", side, 0.85 * stride)],
       }),
-      seen.moved(held, "throw/turn", "throw/release", { least: 0.5 }, seen.AHEAD), seen.apart(held, `${side}Palm`, "throw/turn", { most: 0.06 }), seen.apart(held, `${side}Palm`, "throw/finish", { least: 0.5 }),
+      seen.moved(held, "throw/turn", "throw/release", { least: limbs.metre(0.5) }, seen.AHEAD), seen.apart(held, `${side}Palm`, "throw/turn", { most: 0.06 }), seen.apart(held, `${side}Palm`, "throw/finish", { least: limbs.metre(0.5) }),
       seen.past(`${side}Palm`, "head", seen.AHEAD, "throw/turn", { most: 0 }), seen.moved(`${front}Heel`, STAGE_START.id, "throw/release", { least: limbs.metre(stride - 0.03), most: limbs.metre(stride + 0.03) }, seen.AHEAD), ...also,
     ],
   });

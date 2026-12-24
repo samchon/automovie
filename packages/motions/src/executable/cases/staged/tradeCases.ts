@@ -40,7 +40,7 @@ export function tradeCases(): readonly IStagedCase[] {
           { when: 0.2, blow: strikes("b", "right", "chin", null), answers: [covers()] },
         ],
       }),
-      seen.apart(fightAct.knuckles("left"), onPart("b", "chin"), "trade/contact0", { least: 0.06 }), seen.apart(onPart("b", "leftPalm"), onPart("b", "chin"), "trade/answer1x0/arrival", { most: 0.34 }),
+      seen.apart(fightAct.knuckles("left"), onPart("b", "chin"), "trade/contact0", { least: limbs.metre(0.06, "b") }), seen.apart(onPart("b", "leftPalm"), onPart("b", "chin"), "trade/answer1x0/arrival", { most: limbs.metre(0.34, "b") }),
       seen.apart(onPart("a", "leftHandBack"), onPart("a", "leftCheek"), "trade/answer2x0/arrival", { most: limbs.arm(0.103) }),
     ],
   })];

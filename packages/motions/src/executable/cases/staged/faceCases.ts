@@ -221,7 +221,7 @@ function phones(): readonly IStagedCase[] {
       does: () => [
         propAct.takes({ id: "takes", from: BEGIN, thing: "phone", grip: gripOf(grip), lies: pocket, base: "face", arrives: 0.6, holds: at("stows/leaves") }), reads(at("takes/end"), [], 0.6, []), ...watched(onPart("phone", "face"), "reads/leaves"), bows(1.1, 1.1),
         propAct.puts({ id: "stows", from: at("reads/leaves"), thing: "phone", on: pocket, base: "face", arrives: 0.7, returns: { arrives: 0.5 } }),
-        seen.moved(onPart("phone", "face"), "takes/contact", "reads/shown", { least: 0.3 }, seen.UP), seen.apart(onPart("phone", "face"), "rightPocketFront", "stows/end", { most: 0.02 }),
+        seen.moved(onPart("phone", "face"), "takes/contact", "reads/shown", { least: limbs.metre(0.3) }, seen.UP), seen.apart(onPart("phone", "face"), "rightPocketFront", "stows/end", { most: 0.02 }),
       ],
     }),
   ];
@@ -299,7 +299,7 @@ function selfie(): IStagedCase {
         id: "poses", location: here(), from: BEGIN, arrives: 0.7, helps: [], aims: [], works: [], lasts: 0.8, returns: [goesHome({ arrives: 0.6 })], stance: UNSTATED,
         shows: { type: "placed", end: screen, target: shifted(eyes, { x: 0.1, y: 0.41, z: 0.06 }, turnedBy("x", 187)), hold: SQUARE },
       }),
-      seen.past(screen, eyes, seen.AHEAD, ["poses/shown", "poses/leaves"], { least: 0.35 }), seen.past(onPart("phone", "topEdge"), onPart("phone", "microphone"), seen.UP, "poses/shown", { least: 0.14 }),
+      seen.past(screen, eyes, seen.AHEAD, ["poses/shown", "poses/leaves"], { least: limbs.metre(0.35) }), seen.past(onPart("phone", "topEdge"), onPart("phone", "microphone"), seen.UP, "poses/shown", { least: 0.14 }),
     ],
   });
 }
@@ -312,7 +312,7 @@ function fans(): IStagedCase {
     seconds: 4.1, things: () => [carried(AutoMovieArchetypeHandFan.create({ location: here(), id: "fan", kind: "paddle", ...AutoMovieArchetypeHandFan.REFERENCE.paddle }))],
     does: () => [
       inHand.round("right", "fan", "grip", 0.008), pinches(FINGERS.gripped), propAct.passes("fans", BEGIN, [before(0.2, 0.6), ...passes, before(0.2, 0.3)]), propAct.home(at("fans/end"), "right", 0.6),
-      seen.apart(onPart("fan", "face"), "nose", ["fans/arrival0", "fans/end"], { least: 0.12, most: 0.36 }), seen.past(onPart("fan", "grip"), onPart("fan", "face"), seen.UP, ["fans/arrival0", "fans/end"], { most: -0.1 }),
+      seen.apart(onPart("fan", "face"), "nose", ["fans/arrival0", "fans/end"], { least: limbs.metre(0.12), most: limbs.metre(0.36) }), seen.past(onPart("fan", "grip"), onPart("fan", "face"), seen.UP, ["fans/arrival0", "fans/end"], { most: -0.1 }),
     ],
   });
 }
@@ -394,7 +394,7 @@ function smokes(): readonly IStagedCase[] {
       seconds: 6.3, things: () => [cigarette()],
       does: () => [
         ...holds(), propAct.brings("puffs", BEGIN, [lips(0.7)], 1.85), propAct.brings("lowers", at("puffs/end"), [rests], 2), propAct.home(at("lowers/end")), draws, met,
-        playRows("exhales", 3.2, [[0, still(exhales)], [0.4, exhales], [1.6, exhales], [0.5, still(exhales)]]), seen.moved(onPart("cigarette", "mouth"), "puffs/end", "lowers/brought", { most: -0.15 }, seen.UP),
+        playRows("exhales", 3.2, [[0, still(exhales)], [0.4, exhales], [1.6, exhales], [0.5, still(exhales)]]), seen.moved(onPart("cigarette", "mouth"), "puffs/end", "lowers/brought", { most: limbs.metre(-0.15) }, seen.UP),
       ],
     }),
     companyCase("face-tap-ash", {

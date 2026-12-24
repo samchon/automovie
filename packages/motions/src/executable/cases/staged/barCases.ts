@@ -16,6 +16,7 @@ import { bodySeen as seen } from "./bodySeen";
 import { floorWay } from "./floorWay";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
+import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import { setCase } from "./setCase";
 
@@ -43,7 +44,7 @@ function pullUp(name: string, { width = 0.5, turn, height, rises = 0.56, ...hold
   const top: IPose = { hips: { y: rises, z: 0.12 }, chest: { z: -0.05 }, arms: REACHED, hands: GRIPPED, feet: hanging(rises, 0.1) };
   return hung(name, { ...gym(width, { turn, height }), ...hold }, TWICE.flatMap((n) => [{ ...top, name: `top${n}`, arrives: 1.1 }, { ...HUNG, name: `bottom${n}`, arrives: 1.1 }]), {
     also: (bar) => TWICE.flatMap((n) => [
-      seen.past("chin", bar("left"), seen.UP, `set/top${n}`, { least: 0 }), seen.past("chin", bar("left"), seen.UP, `set/bottom${n}`, { most: -0.2 }),
+      seen.past("chin", bar("left"), seen.UP, `set/top${n}`, { least: 0 }), seen.past("chin", bar("left"), seen.UP, `set/bottom${n}`, { most: limbs.metre(-0.2) }),
       ...SIDES.map((side) => seen.bent(`${side}LowerArm`, `set/bottom${n}`, -2, 25)),
     ]),
   });
@@ -77,7 +78,7 @@ function hangs(name: string, seconds: number, hold: IHold = gym(0.6)): IStagedCa
   return hung(name, hold, [{ ...HUNG, name: "held", arrives: seconds }], {
     stays: true,
     also: () => SIDES.flatMap((side) => [
-      seen.past(`${side}Palm`, "crown", seen.UP, ["set/hang", "set/held"], { least: 0.1 }), seen.bent(`${side}LowerArm`, ["set/hang", "set/held"], -2, 25), seen.leans(onPart("a"), "neck", seen.UP, ["set/hang", "set/held"], { most: 18 }),
+      seen.past(`${side}Palm`, "crown", seen.UP, ["set/hang", "set/held"], { least: limbs.metre(0.1) }), seen.bent(`${side}LowerArm`, ["set/hang", "set/held"], -2, 25), seen.leans(onPart("a"), "neck", seen.UP, ["set/hang", "set/held"], { most: 18 }),
     ]),
   });
 }
@@ -101,7 +102,7 @@ function swing(amplitude: number, degrees: readonly number[]): IStagedCase {
 function dip(): IStagedCase {
   const bottom: IPose = { hips: { y: 0.04, z: -0.05 }, chest: { z: 0.1 }, arms: LOOSE, hands: GRIPPED, feet: SIDES.map((side) => footRaised(side, { y: 0.25, z: -0.3 })) };
   return supported("bar-dip", TWICE.flatMap((n) => [{ ...bottom, name: `bottom${n}`, arrives: 0.8 }, { ...SUPPORT, name: `top${n}`, arrives: 0.7 }]), TWICE.flatMap((n) => [
-    ...SIDES.flatMap((side) => [seen.bent(`${side}LowerArm`, `set/bottom${n}`, 70, 110), seen.bent(`${side}LowerArm`, `set/top${n}`, -2, 25)]), seen.moved("neck", `set/bottom${n}`, `set/top${n}`, { least: 0.1 }, seen.UP),
+    ...SIDES.flatMap((side) => [seen.bent(`${side}LowerArm`, `set/bottom${n}`, 70, 110), seen.bent(`${side}LowerArm`, `set/top${n}`, -2, 25)]), seen.moved("neck", `set/bottom${n}`, `set/top${n}`, { least: limbs.metre(0.1) }, seen.UP),
   ]));
 }
 
@@ -134,7 +135,7 @@ function invertedRow(): IStagedCase {
     ],
     balanced: down.balanced, beside: () => [pullUpBar(0.76, -0.8)],
     also: TWICE.flatMap((n) => [
-      seen.past("sternum", onPart(APPARATUS, "bar"), seen.UP, `set/top${n}`, { least: -0.15, most: 0.05 }), seen.moved("chest", `set/bottom${n}`, `set/top${n}`, { least: 0.25 }, seen.UP),
+      seen.past("sternum", onPart(APPARATUS, "bar"), seen.UP, `set/top${n}`, { least: limbs.metre(-0.15), most: limbs.metre(0.05) }), seen.moved("chest", `set/bottom${n}`, `set/top${n}`, { least: limbs.metre(0.25) }, seen.UP),
       ...SIDES.flatMap((side) => [seen.bent(`${side}LowerArm`, `set/top${n}`, 90, 145), seen.bent(`${side}LowerArm`, `set/bottom${n}`, -2, 25), seen.bent(`${side}LowerLeg`, `set/top${n}`, -2, 18)]),
       ...["seat", "upperBack"].map((part) => seen.past(part, onPart("ground", "top"), seen.UP, `set/bottom${n}`, { least: 0.02 })),
     ]),
@@ -164,7 +165,7 @@ function hung(name: string, { on, beside }: IHold, moves: readonly setCase.IPosi
     balanced: [{ bodies: ["a"], from: "begin", to: "reaches" }, ...(stays ? [] : [{ bodies: ["a"], from: "lets", to: null } as const])],
     beside,
     also: [
-      ...SIDES.map((side) => seen.past(`${side}ToePads`, onPart("ground", "top"), seen.UP, ["set/hang", `set/${last}`], { least: 0.01 })), ...also((side) => on(side).on),
+      ...SIDES.map((side) => seen.past(`${side}ToePads`, onPart("ground", "top"), seen.UP, ["set/hang", `set/${last}`], { least: limbs.metre(0.01) })), ...also((side) => on(side).on),
     ],
   });
 }

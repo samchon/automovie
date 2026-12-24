@@ -183,7 +183,7 @@ function tree(on: "thigh" | "shank"): IStagedCase {
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: null }],
     also: [
-      seen.past("leftSole", "rightKnee", seen.UP, HELD, on === "thigh" ? { least: 0.05 } : { most: -0.05 }), seen.past("leftKnee", "leftSole", seen.LEFT, HELD, { least: limbs.leg(0.16) }), seen.past("leftPalm", "crown", seen.UP, HELD, { least: 0 }), legSeen.bent("right", "set/posed", -2, 15),
+      seen.past("leftSole", "rightKnee", seen.UP, HELD, on === "thigh" ? { least: limbs.metre(0.05) } : { most: limbs.metre(-0.05) }), seen.past("leftKnee", "leftSole", seen.LEFT, HELD, { least: limbs.leg(0.16) }), seen.past("leftPalm", "crown", seen.UP, HELD, { least: 0 }), legSeen.bent("right", "set/posed", -2, 15),
     ],
   });
 }

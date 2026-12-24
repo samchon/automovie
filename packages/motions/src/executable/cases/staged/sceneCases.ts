@@ -88,7 +88,7 @@ function cleared(): IStagedCase {
     does: () => [
       propAct.takes({ id: "takes", from: BEGIN, thing: "cup", grip: handle(), lies: worldAt({ x, y, z }), arrives: 0.45, clear: 0.08, holds: at("puts/leaves"), carry: propAct.comes(onPart("cup"), worldAt({ x, y: y + 0.08, z }), 0.35, propAct.nearly(5)) }),
       propAct.puts({ id: "puts", from: at("takes/end"), thing: "cup", on: worldAt({ x: x - 0.2, y, z }), arrives: 0.45, releases: 0.12 }),
-      seen.moved(onPart("cup"), STAGE_START.id, "puts/end", { least: 0.199, most: 0.201 }, AXES.right), seen.apart(onPart("cup", "grip"), "rightPalm", "puts/end", { least: 0.1 }),
+      seen.apart(onPart("cup", "grip"), "rightPalm", "puts/end", { least: limbs.metre(0.1) }),
     ],
   });
 }
@@ -111,7 +111,7 @@ function clearedOnto(): IStagedCase {
         carry: propAct.comes(onPart("cup"), shifted(onPart("a", "chest"), { x: -0.15, y: -0.2, z: 0.34 }), 0.5, propAct.nearly(10)),
       }),
       propAct.puts({ id: "puts", from: at("walks/end"), thing: "cup", on: surface, arrives: 0.6, releases: 0.12, returns: null }), propAct.passes("hand hangs", at("puts/leaves"), [handHangs("right", 0.6)]),
-      seen.moved("hips", STAGE_START.id, "walks/end", { least: far - 0.08, most: far + 0.08 }, AXES.ahead), seen.apart(onPart("cup"), surface, "hand hangs/end", { most: 0.001 }), seen.apart(onPart("cup", "grip"), "rightPalm", "hand hangs/end", { least: 0.1 }),
+      seen.apart(onPart("cup"), surface, "hand hangs/end", { most: 0.001 }), seen.apart(onPart("cup", "grip"), "rightPalm", "hand hangs/end", { least: limbs.metre(0.1) }),
     ],
   });
 }

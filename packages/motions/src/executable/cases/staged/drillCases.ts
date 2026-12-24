@@ -132,7 +132,7 @@ function treePose(side: AutoMovieHumanSide): IStagedCase {
   }, {
     stands: { a: shifted(onPart("a", `${other}ThighInner`), { z: -0.18 }), b: onPart("a", `${side}Sole`), hold: tilted(45) },
     also: [
-      promised("the knee opens to its side", here(), at("set/held"), { type: "distance", from: held(hip, STAGE_START), to: onPart("a", `${side}LowerLeg`), along: { x: out, y: 0, z: 0 } }, { least: 0.1 }),
+      promised("the knee opens to its side", here(), at("set/held"), { type: "distance", from: held(hip, STAGE_START), to: onPart("a", `${side}LowerLeg`), along: { x: out, y: 0, z: 0 } }, { least: limbs.metre(0.1) }),
       ...SIDES.map((hand) => promised(`the ${hand} hand is over the head`, here(), at("set/held"), { type: "distance", from: onPart("a", "head"), to: onPart("a", `${hand}Palm`), along: UP }, { least: limbs.arm(0.259) })),
     ],
   });
@@ -189,8 +189,8 @@ function sideStretch(side: AutoMovieHumanSide): IStagedCase {
   return handCase(`drill-sideStretch-${side}`, {
     wears: bent, back, strokes: [{ arrives: reach, lasts: hold, hands: { [side]: { fingers: FINGERS.flat, at: { ...limbs.reach(0.103, 1.31, 0.052), fingers: { x: -0.4, y: 1, z: 0 }, palm: { x: -1, y: 0, z: 0 } } } } }],
     also: ["stroke0", "left0"].flatMap((moment) => [
-      promised(`the head goes over at ${moment}`, here(), at(`gesture/${moment}`), { type: "distance", from: held(head, STAGE_START), to: head, along: { x: away === 1 ? -1 : 1, y: 0, z: 0 } }, { least: 0.1 }),
-      promised(`the hand is over the head at ${moment}`, here(), at(`gesture/${moment}`), { type: "distance", from: head, to: onPart("a", `${side}Palm`), along: UP }, { least: 0.15 }),
+      promised(`the head goes over at ${moment}`, here(), at(`gesture/${moment}`), { type: "distance", from: held(head, STAGE_START), to: head, along: { x: away === 1 ? -1 : 1, y: 0, z: 0 } }, { least: limbs.metre(0.1) }),
+      promised(`the hand is over the head at ${moment}`, here(), at(`gesture/${moment}`), { type: "distance", from: head, to: onPart("a", `${side}Palm`), along: UP }, { least: limbs.metre(0.15) }),
     ]),
   });
 }

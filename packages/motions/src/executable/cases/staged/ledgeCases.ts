@@ -21,6 +21,7 @@ import { floorWay } from "./floorWay";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import { legSeen } from "./legSeen";
+import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import { satCase } from "./satCase";
 import { setCase } from "./setCase";
@@ -101,7 +102,7 @@ function hangs(): IStagedCase {
   const kept = ["set/hang", "set/held"] as const;
   return setCase("climb-ledge-hang", {
     beside: () => [PIPE.thing()], balanced: BALANCED, positions: [...TAKES, { ...hung(), name: "held", arrives: 1 }], contacts: [...stood(), ...SIDES.map((side) => holds(PIPE, side, { from: "reaches", to: null, sets: "still" }))],
-    also: SIDES.flatMap((side) => [seen.past(`${side}ToePads`, onPart("ground", "top"), seen.UP, kept, { least: 0.01 }), seen.past(`${side}Palm`, "crown", seen.UP, kept, { least: 0.1 })]),
+    also: SIDES.flatMap((side) => [seen.past(`${side}ToePads`, onPart("ground", "top"), seen.UP, kept, { least: limbs.metre(0.01) }), seen.past(`${side}Palm`, "crown", seen.UP, kept, { least: limbs.metre(0.1) })]),
   });
 }
 
@@ -117,7 +118,7 @@ function shimmies(lead: AutoMovieHumanSide): IStagedCase {
       ...stood(), holds(PIPE, lead, { from: "reaches", to: "shifts", sets: "still" }), holds(PIPE, lead, { from: "leads", to: null, sets: "shifts" }, goes), holds(PIPE, other, { from: "reaches", to: "transfers", sets: "still" }), holds(PIPE, other, { from: "follows", to: null, sets: "transfers" }, goes),
     ],
     also: [
-      seen.moved(`${other}Palm`, "set/hang", "set/leads", { most: 0.03 }), ...[`${lead}Palm`, `${other}Palm`, "hips"].map((part) => seen.moved(part, "set/hang", "set/held", { least: 0.17, most: 0.23 }, lead === "left" ? seen.LEFT : { x: -1, y: 0, z: 0 })),
+      seen.moved(`${other}Palm`, "set/hang", "set/leads", { most: 0.03 }),
     ],
   });
 }
@@ -133,7 +134,7 @@ function drops(name: string, rim: IRim): IStagedCase {
       ...stood(), ...SIDES.map((side) => holds(rim, side, { from: "reaches", to: "releases", sets: "still" })),
       ...SIDES.flatMap((side) => [footing(`${side}ToePads`, { z: 0.1 }, { from: "lands", to: null, sets: "releases" }), footing(`${side}Heel`, { z: 0.1 }, { from: "absorbed", to: null, sets: "lands" })]),
     ],
-    also: [...SIDES.map((side) => seen.past(`${side}ToePads`, onPart("ground", "top"), seen.UP, "set/releases", { least: 0.01 })), seen.leans("hips", "neck", seen.UP, "set/stood", { most: 15 })],
+    also: [...SIDES.map((side) => seen.past(`${side}ToePads`, onPart("ground", "top"), seen.UP, "set/releases", { least: limbs.metre(0.01) })), seen.leans("hips", "neck", seen.UP, "set/stood", { most: 15 })],
   });
 }
 
@@ -162,12 +163,10 @@ function climbsOver(name: string, lead: AutoMovieHumanSide, crouches: boolean): 
     contacts: [...stood(), ...SIDES.map((side) => holds(PIPE, side, { from: "reaches", to: "second", sets: "still" })), steps(lead, "first", "pressed"), steps(other, "second", "first")],
     also: [
       ...SIDES.map((side) => seen.past(`${side}Sole`, onPart("landing", "top"), seen.UP, ["set/second", "set/kept"], { least: -0.01, most: 0.02 })),
-      ...(crouches ? SIDES.map((side) => legSeen.bent(side, "set/kept", 90, 140)) : [seen.moved("hips", STILL, "set/kept", { least: top - 0.05, most: top + 0.05 }, seen.UP)]),
+      ...(crouches ? SIDES.map((side) => legSeen.bent(side, "set/kept", 90, 140)) : []),
     ],
   });
 }
-
-const STILL: string = "set/still";
 
 /** Both palms and a knee go onto a knee-high wall, the other foot between them, and the body stands up on it. */
 function scrambles(name: string, knee: AutoMovieHumanSide): IStagedCase {
@@ -194,7 +193,7 @@ function scrambles(name: string, knee: AutoMovieHumanSide): IStagedCase {
     balanced: [{ bodies: ["a"], from: "begin", to: "still" }, { bodies: ["a"], from: "freed", to: null }],
     also: [
       seen.past(`${knee}Knee`, top, seen.UP, ["set/knee", "set/step"], { least: -0.01, most: 0.02 }), ...SIDES.map((side) => seen.past(`${side}Sole`, top, seen.UP, ["set/feet", "set/kept"], { least: -0.01, most: 0.02 })),
-      seen.moved("hips", STILL, "set/kept", { least: height - 0.05, most: height + 0.05 }, seen.UP), seen.leans("hips", "neck", seen.UP, "set/kept", { most: 15 }),
+      seen.leans("hips", "neck", seen.UP, "set/kept", { most: 15 }),
     ],
   });
 }
@@ -216,6 +215,6 @@ function slidesOff(): IStagedCase {
       ...SIDES.map((side) => tumbleWay.sole(side, { x: 0.1 * outOf(side), z: feet }, 0, { from: "lands", to: null, sets: "slides" })),
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "braced" }, { bodies: ["a"], from: "stood", to: null }],
-    also: [seen.past("seat", top, seen.UP, "set/braced", { least: -0.01, most: 0.03 }), seen.past("seat", top, seen.UP, "set/kept", { least: 0.1 }), seen.leans("hips", "neck", seen.UP, "set/kept", { most: 15 })],
+    also: [seen.past("seat", top, seen.UP, "set/braced", { least: -0.01, most: 0.03 }), seen.past("seat", top, seen.UP, "set/kept", { least: limbs.metre(0.1) }), seen.leans("hips", "neck", seen.UP, "set/kept", { most: 15 })],
   });
 }

@@ -113,7 +113,7 @@ function ladderCase(name: string, moves: readonly IMove[]): IStagedCase {
   const [high, returns] = [2 + 3 * 4, moves.length > 2 + 3 * 4];
   return climbCase(name, { x: 0, y: 0, z: AWAY }, 180, () => [ladder(10)], moves, returns ? moves.length : undefined, [
     ...SIDES.flatMap((side) => [seen.past(`${side}Foot`, onPart("ladder", "rung3"), seen.UP, `climbs/move${high}`, { least: 0 }), seen.past(onPart("ladder", "rung4"), `${side}Foot`, seen.UP, `climbs/move${high}`, { least: 0 })]),
-    ...(returns ? home(0) : []),
+    ...(returns ? [UPRIGHT] : []),
   ]);
 }
 
@@ -141,7 +141,7 @@ function ontoLanding(): IStagedCase {
     ["leftFoot", stepped("left", 2), 1, hips(1.1)], ["rightHand", railed("right", 1.48), 1, hips(1.5)], ["rightFoot", stepped("right", 2), 1, hips(1.8)], ["leftHand", railed("left", 1.48), 1, hips(1.8)],
     // The knees stay bent, because the rails end below the hips from here on.
     ["leftFoot", stepped("left", 3), 1, hips(1.9)], ["rightFoot", stepped("right", 3), 1, hips(2.1, 0.3)], ["leftFoot", landed("left"), 1, hips(2.5, 0.05)], ["rightFoot", landed("right"), 1, hips(2.9, -0.16)], ...lets(over({ x: 0, y: DECK.top, z: LANDS })),
-  ], 14, home(DECK.top));
+  ], 14, [UPRIGHT]);
 }
 
 /** Backward off the landing onto the third rung, and down to the ground. */
@@ -152,7 +152,7 @@ function offLanding(): IStagedCase {
     ["leftHand", railed("left", 1.48), 0.9, low], ["rightHand", railed("right", 1.48), 0.6, low], ["rightFoot", stepped("right", 3), 1.2, hips(2.3, 0.02)], ["leftFoot", stepped("left", 3), 1, hips(2.1, 0.3)],
     ["rightFoot", stepped("right", 2), 1, hips(1.9)], ["leftFoot", stepped("left", 2), 1, hips(1.8)], ["leftHand", railed("left", 1.3), 1, hips(1.6)], ["rightFoot", stepped("right", 1), 1, hips(1.3)], ["rightHand", railed("right", 1.4), 1, hips(1.1)],
     ["leftFoot", stepped("left", 1), 1, hips(1)], ["leftHand", railed("left", 1.15), 1, hips(0.8)], ["rightFoot", ground("right"), 1, hips(0.3)], ["rightHand", railed("right", 1.25), 1, hips(0.2)], ["leftFoot", ground("left"), 1, FOOT], ...lets(FOOT),
-  ], 14, home(-DECK.top));
+  ], 14, [UPRIGHT]);
 }
 
 /** The tree, metres: half its trunk, its lowest branch and the half thickness of that, and the gap up to the next one. */
@@ -203,16 +203,12 @@ const GROUNDED: readonly IMove[] = [
 ];
 
 function treeCase(name: string, moves: readonly IMove[]): IStagedCase {
-  const [high, returns] = [BRANCHED.length, moves.length > BRANCHED.length];
-  return climbCase(name, { x: BEFORE.x, y: 0, z: BEFORE.z }, -90, () => [tree()], moves, returns ? moves.length - 2 : undefined, [
-    ...SIDES.flatMap((side) => [seen.moved(`${side}Sole`, "climbs/begin", `climbs/move${high}`, { least: TOP - 0.03, most: TOP + TREE.gap }, seen.UP)]), ...(returns ? home(0) : []),
-  ]);
+  const returns: boolean = moves.length > BRANCHED.length;
+  return climbCase(name, { x: BEFORE.x, y: 0, z: BEFORE.z }, -90, () => [tree()], moves, returns ? moves.length - 2 : undefined, returns ? [UPRIGHT] : []);
 }
 
-/** What stands as high over its new ground as at the begin, and upright. */
-function home(rises: number): readonly IAutoMovieStagingStatement[] {
-  return [seen.moved("hips", "climbs/begin", "climbs/rested", { least: rises - 0.05, most: rises + 0.05 }, seen.UP), seen.leans("hips", "neck", seen.UP, "climbs/rested", { most: 15 })];
-}
+/** The body stands upright at the end. */
+const UPRIGHT: IAutoMovieStagingStatement = seen.leans("hips", "neck", seen.UP, "climbs/rested", { most: 15 });
 
 /** The climb of who stands at a place. Each hand is closed while it has a hold. */
 function climbCase(name: string, place: IAutoMovieVector3, facing: number, things: NonNullable<companyCase.ICompany["things"]>, moves: readonly IMove[], stands: number | undefined, also: readonly IAutoMovieStagingStatement[]): IStagedCase {

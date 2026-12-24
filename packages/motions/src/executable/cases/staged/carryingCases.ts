@@ -173,7 +173,7 @@ function turned(): IStagedCase {
         faces: { frame: onPart("a"), in: held(onPart("a"), STAGE_START), facing: 90, spread: { distance: 0.05, angle: 5 } },
         pivots: SIDES.map((side) => ({ a: facing(held(onPart("a", `${side}ToePads`), STAGE_START)), b: onPart("a", `${side}ToePads`), hold: {} })),
       }),
-      promised("the load has come to the left", here(), at("turns/end"), { type: "distance", from: onPart("a"), to: onPart("load"), along: AXES.left }, { least: 0.3 }),
+      promised("the load has come to the left", here(), at("turns/end"), { type: "distance", from: onPart("a"), to: onPart("load"), along: AXES.left }, { least: limbs.metre(0.3) }),
     ],
   });
 }

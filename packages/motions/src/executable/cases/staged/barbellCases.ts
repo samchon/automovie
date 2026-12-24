@@ -42,7 +42,7 @@ function pushPress(variant: string, dips: number, sinks: { readonly least: numbe
     ...pressed(n, dips), { ...OVER, name: `held${n}`, arrives: 0.5 }, { ...RACK, name: `bottom${n}`, arrives: 1.4 }, { ...RACK, name: `rest${n}`, arrives: 0.3 },
   ]), {
     also: TWICE.flatMap((n) => [
-      seen.moved("hips", `set/dip${n}`, `set/drive${n}`, sinks, seen.UP), seen.leans("hips", "neck", seen.UP, `set/dip${n}`, { most: 15 }), ...onShoulders(`set/dip${n}`), ...overhead(`set/top${n}`),
+      seen.moved("hips", `set/dip${n}`, `set/drive${n}`, { least: limbs.metre(sinks.least), most: limbs.metre(sinks.most) }, seen.UP), seen.leans("hips", "neck", seen.UP, `set/dip${n}`, { most: 15 }), ...onShoulders(`set/dip${n}`), ...overhead(`set/top${n}`),
       ...SIDES.map((side) => seen.bent(`${side}LowerLeg`, `set/top${n}`, -2, 18)),
     ]),
   });
@@ -93,7 +93,7 @@ function uprightRow(to: string, { bar, elbow }: { readonly bar: number; readonly
       seen.leans("hips", "neck", seen.UP, `set/top${n}`, { most: 15 }),
       ...SIDES.flatMap((side) => [
         seen.past(`${side}LowerArm`, `${side}UpperArm`, seen.UP, `set/top${n}`, { least, most }), seen.past(`${side}LowerArm`, `${side}Hand`, seen.UP, `set/top${n}`, { least: limbs.arm(0.035) }),
-        seen.moved(gripOf(side), `set/bottom${n}`, `set/top${n}`, { least: 0.35 }, seen.UP), seen.past(gripOf(side), "sternum", seen.AHEAD, `set/top${n}`, { least: -0.1, most: 0.18 }),
+        seen.moved(gripOf(side), `set/bottom${n}`, `set/top${n}`, { least: limbs.metre(0.35) }, seen.UP), seen.past(gripOf(side), "sternum", seen.AHEAD, `set/top${n}`, { least: limbs.metre(-0.1), most: limbs.metre(0.18) }),
       ]),
     ]),
   });
@@ -222,12 +222,12 @@ function splitSeen(n: number, lead: AutoMovieHumanSide): NonNullable<setCase.ISe
 
 /** The bar lies on the front of the shoulders, with the elbows ahead of them. */
 function onShoulders(when: string): NonNullable<setCase.ISet["also"]> {
-  return SIDES.flatMap((side) => [seen.past(gripOf(side), `${side}UpperArm`, seen.UP, when, { least: -0.18, most: 0.15 }), seen.past(`${side}LowerArm`, `${side}UpperArm`, seen.AHEAD, when, { least: limbs.arm(0.087) })]);
+  return SIDES.flatMap((side) => [seen.past(gripOf(side), `${side}UpperArm`, seen.UP, when, { least: limbs.metre(-0.18), most: limbs.metre(0.15) }), seen.past(`${side}LowerArm`, `${side}UpperArm`, seen.AHEAD, when, { least: limbs.arm(0.087) })]);
 }
 
 /** The bar is over the head on straight arms. */
 function overhead(when: string): NonNullable<setCase.ISet["also"]> {
-  return SIDES.flatMap((side) => [seen.past(gripOf(side), "crown", seen.UP, when, { least: 0.1 }), seen.bent(`${side}LowerArm`, when, -2, 25)]);
+  return SIDES.flatMap((side) => [seen.past(gripOf(side), "crown", seen.UP, when, { least: limbs.metre(0.1) }), seen.bent(`${side}LowerArm`, when, -2, 25)]);
 }
 
 /** The hips are about as low as the knees. */

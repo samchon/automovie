@@ -53,7 +53,7 @@ function kick(): IStagedCase {
       bodyWish.looks("the instep looks ahead", "a", "rightFootTop", { at: at("hit/contact"), from: at("hit/turn") }, v(0, 0.4, 0.9), 35),
       // The arm of the other side balances the leg.
       bodyWish.goes("the left hand goes ahead", "a", "leftPalm", { at: at("hit/turn"), from: at("goes/loads") }, { x: 0.45, y: 1.05, z: 0.25 }), bodyWish.goes("the left hand comes back", "a", "leftPalm", { at: at("hit/finish"), from: at("hit/turn") }, { x: 0.35, y: 0.9, z: -0.15 }),
-      seen.past(instep, "rightUpperLeg", seen.AHEAD, "hit/turn", { most: -0.35 }), seen.bent("rightLowerLeg", "hit/turn", 50, 130), seen.past(instep, onPart("ground", "top"), seen.UP, ["hit/turn", "hit/finish"], { least: 0.02 }), GRASS,
+      seen.past(instep, "rightUpperLeg", seen.AHEAD, "hit/turn", { most: limbs.metre(-0.35) }), seen.bent("rightLowerLeg", "hit/turn", 50, 130), seen.past(instep, onPart("ground", "top"), seen.UP, ["hit/turn", "hit/finish"], { least: limbs.metre(0.02) }), GRASS,
     ],
   });
 }
@@ -62,7 +62,7 @@ function kick(): IStagedCase {
 function chestTrap(): IStagedCase {
   return companyCase("sport-chest-trap", {
     seconds: 2, things: () => [ballAct.coming("football", ON_CHEST, INCOMING, COMES)],
-    does: () => [...taken({ direction: v(0, -0.96, 0.28), leaves: 0.8 }), seen.moved(FOOTBALL.frame, "chest/contact", "chest/end", { most: -0.05 }, seen.UP), GRASS],
+    does: () => [...taken({ direction: v(0, -0.96, 0.28), leaves: 0.8 }), seen.moved(FOOTBALL.frame, "chest/contact", "chest/end", { most: limbs.metre(-0.05) }, seen.UP), GRASS],
   });
 }
 
@@ -81,7 +81,7 @@ function thighTrap(): IStagedCase {
         back: v(-0.09, 0.95, 0.36), through: v(-0.09, 0.82, 0.3), leaves: 0.6, preparation: 0.35, delivery: at("chest/arrival"), finish: 0.2,
       }),
       bodyWish.looks("the thigh looks up", "a", "rightThighFront", { at: at("thigh/contact"), from: at("thigh/turn") }, normal, 30), bodyWish.bends("the shank hangs", "a", "rightLowerLeg", { at: at("thigh/contact"), from: at("thigh/turn") }, 75),
-      seen.moved(FOOTBALL.frame, "chest/contact", "thigh/contact", { most: -0.2 }, seen.UP), seen.past("rightSole", onPart("ground", "top"), seen.UP, "thigh/contact", { least: limbs.leg(0.108) }), GRASS,
+      seen.moved(FOOTBALL.frame, "chest/contact", "thigh/contact", { most: limbs.metre(-0.2) }, seen.UP), seen.past("rightSole", onPart("ground", "top"), seen.UP, "thigh/contact", { least: limbs.leg(0.108) }), GRASS,
     ],
   });
 }
@@ -109,7 +109,7 @@ function baseballHit(): IStagedCase {
         stands: { part: grip, turns: [gripTurn(v(0.7, 0.1, 0.7), v(-0.3, 0.85, -0.42)), gripTurn(v(1, 0, 0), v(0, 0, 1)), gripTurn(v(0, 0.2, -1), v(0.9, 0.3, 0.1))] },
         chest: [-45, 25, 60], leaves: 14, preparation: at("goes/plants"), delivery: 0.24, finish: 0.35, grips: [support],
       }),
-      seen.past(strike, "rightUpperArm", seen.UP, "hit/turn", { least: 0.1 }), seen.apart(onPart("bat", "supportGrip"), "leftPalm", "hit/contact", { most: HANDLE + 0.02 }), GRASS,
+      seen.past(strike, "rightUpperArm", seen.UP, "hit/turn", { least: limbs.metre(0.1) }), seen.apart(onPart("bat", "supportGrip"), "leftPalm", "hit/contact", { most: HANDLE + 0.02 }), GRASS,
     ],
   });
 }

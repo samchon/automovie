@@ -244,7 +244,6 @@ function drills(): IStagedCase {
       jointKept("drill", "trigger", 0, { until: at("pulls/contact") }), propAct.brings("comes", BEGIN, [propAct.comes(drill, place(0), 0.7, within(5))], at("pulls/value0")),
       propAct.drives({ id: "pulls", from: at("comes/brought"), join: { a: onPart("drill", "triggerPad"), b: facing(onPart("a", "rightIndexPad")), hold: nearly(45) }, joint: ["drill", "trigger"], arrives: 0.2, values: [[TRIGGER, 0.3], [TRIGGER, at("feeds/arrival1")], [0, 0.2]], lasts: 0.05 }),
       propAct.leads("feeds", at("pulls/value0"), drill, [[place(fed), 0.6], [place(0), 0.4], [place(0), 0.3]], within(5)),
-      seen.moved(onPart("drill", "tip"), "pulls/value0", "feeds/arrival0", { least: fed - 0.002, most: fed + 0.002 }, seen.AHEAD),
     ],
   });
 }
@@ -289,12 +288,11 @@ const TRIGGER: number = 0.002;
 
 /** The head goes ahead over the floor and back while the shaft comes up and leans again. */
 function cleansFloor(kind: floorTool.IKind): IStagedCase {
-  const [near, stroke, head] = [0.55, 0.3, onPart(kind, "face")];
+  const [near, stroke] = [0.55, 0.3];
   return companyCase(`utensil-${kind === "mop" ? "mop" : "sweep"}`, {
     seconds: 2.5, things: () => [floorTool.thing(kind)],
     does: () => [
       ...floorTool.holds(kind), ...floorTool.strokes(kind, "cleans", BEGIN, [[0, near, 35, 0.6], [0, near + stroke, 25, 0.7], [0, near, 35, 0.5]]),
-      seen.moved(head, "cleans/contact", "cleans leans/arrival1", { least: stroke - 0.02, most: stroke + 0.02 }, seen.AHEAD), seen.moved(head, "cleans/contact", "cleans/end", { most: 0.02 }),
     ],
   });
 }

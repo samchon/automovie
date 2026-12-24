@@ -16,6 +16,7 @@ import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { goesHome } from "./goesHome";
 import { graspOf } from "./graspOf";
+import { limbs } from "./limbs";
 import { palmsMeet } from "./palmsMeet";
 import { placeSitter } from "./placeSitter";
 import { promised } from "./promised";
@@ -60,7 +61,7 @@ function wrestled(winner: "one" | "other", side: AutoMovieHumanSide): IStagedCas
         swings: sways, pin: { a: onPart("table", "top"), b: onPart(loser, `${side}HandBack`), hold: { ...tilted(50), x: OPEN, z: OPEN } }, pins, stays, returns: people.map(({ id }) => goesHome({ person: id, side, arrives: back })),
       }),
       AutoMovieMotionClosing.close({ ...graspOf({ person: "b", side, on: "a", open: "eased" }), id: "answers", location: here(), from: at("bout/begin"), arrives: at("bout/contact"), closes: at("bout/closed"), lasts: at("bout/leaves") }),
-      promised("the clasp goes to the winner", here(), at("bout/pinned"), { type: "distance", from: worldAt({ x: 0, y: 0, z: 0 }), to: palm, along: ahead(winner) === 1 ? AXES.left : AXES.right }, { least: 0.1 }),
+      promised("the clasp goes to the winner", here(), at("bout/pinned"), { type: "distance", from: worldAt({ x: 0, y: 0, z: 0 }), to: palm, along: ahead(winner) === 1 ? AXES.left : AXES.right }, { least: limbs.metre(0.1) }),
     ],
   });
 }

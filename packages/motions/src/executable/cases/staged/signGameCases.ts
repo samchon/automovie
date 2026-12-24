@@ -16,6 +16,7 @@ import { companyCase } from "./companyCase";
 import { digitBends } from "./digitBends";
 import { goesHome } from "./goesHome";
 import { handShown } from "./handShown";
+import { limbs } from "./limbs";
 import { outAt } from "./outAt";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
@@ -73,10 +74,10 @@ function round(name: string, { signs, reacts = false, onPalm = false }: IRound):
       // The palm that is beaten lies under the lowest place of the fist.
       ...(onPalm ? [
         propAct.brings("offers", BEGIN, [propAct.comes(palm("a", "left"), outAt({ x: -0.06, y: DOWN - 0.055, z: 0.36 }, AXES.up, { x: -1, y: 0, z: 0.4 }, held(onPart("a", "chest"), STAGE_START)), raises, STEADY)], at("plays/thrown")), propAct.home(at("offers/end"), "left"),
-        seen.apart(palm("a"), palm("a", "left"), "low", { most: 0.07 }),
+        seen.apart(palm("a"), palm("a", "left"), "low", { most: limbs.metre(0.07) }),
       ] : []),
       { ...after("low", at("raise/end"), 2.5 * cycle), location: here() },
-      seen.moved(palm("a"), "raise/end", "low", { least: 0.08 }, AXES.down), seen.moved(palm("b"), "raise/end", "low", { least: 0.08 }, AXES.down),
+      seen.moved(palm("a"), "raise/end", "low", { least: limbs.metre(0.08) }, AXES.down), seen.moved(palm("b"), "raise/end", "low", { least: limbs.metre(0.08, "b") }, AXES.down),
       ...PEOPLE.flatMap((person, index) => FINGERS_SHOWN.flatMap((finger) => [
         bent(person, finger, "low", { least: 60 }), ...["shown", "leaves"].map((when) => bent(person, finger, `plays/${when}`, SIGNS[signs[index]!].straight.some((one) => one === finger) ? { most: 15 } : { least: 60 })),
       ])),

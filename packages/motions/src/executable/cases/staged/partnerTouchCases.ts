@@ -11,6 +11,7 @@ import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotion
 import { AXES } from "./AXES";
 import { FACES } from "../../../internal/expression/FACES";
 import type { IStagedCase } from "./IStagedCase";
+import { limbs } from "./limbs";
 import { partnerCase } from "./partnerCase";
 import { promised } from "./promised";
 import { says } from "./says";
@@ -122,7 +123,7 @@ function moving(): readonly IStagedCase[] {
 function missed(): IStagedCase {
   return partnerCase("touch-staged-miss", {
     touches: [{ arrives: 0.45, lasts: 0.4, ends: [{ end: "rightPalm", on: "leftCheek", fingers: "flat", moves: { type: "misses", by: 0.06 } }] }],
-    also: () => [promised("the palm stays off the cheek", here(), at("touch0/contact"), { type: "distance", from: onPart("b", "leftCheek"), to: onPart("a", "rightPalm") }, { least: 0.05 })],
+    also: () => [promised("the palm stays off the cheek", here(), at("touch0/contact"), { type: "distance", from: onPart("b", "leftCheek"), to: onPart("a", "rightPalm") }, { least: limbs.metre(0.05) })],
   });
 }
 

@@ -166,7 +166,7 @@ function chain(): IStagedCase {
           preparation: n === 1 ? first : each, delivery: each, finish: 0.1, returns: n > 2 ? [fightAct.raised(side)] : [],
         });
       }),
-      ...[2, 3, 4].map((n) => seen.past(fightAct.knuckles(n % 2 === 1 ? "left" : "right"), fightAct.knuckles(n % 2 === 1 ? "right" : "left"), seen.AHEAD, `chain${n}/contact`, { least: 0.02 })),
+      ...[2, 3, 4].map((n) => seen.past(fightAct.knuckles(n % 2 === 1 ? "left" : "right"), fightAct.knuckles(n % 2 === 1 ? "right" : "left"), seen.AHEAD, `chain${n}/contact`, { least: limbs.metre(0.02) })),
     ],
   });
 }

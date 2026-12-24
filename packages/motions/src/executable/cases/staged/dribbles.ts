@@ -50,7 +50,7 @@ export function dribbles(side: AutoMovieHumanSide, count: number): readonly IAut
       stance: { ...UNSTATED, named: [{ frame: palm, in: bodyWish.aimed("a", { x: 0.34 * out, y: 0.92, z: 0.32 }, { x: 0, y: -1, z: 0 }, { x: 0, y: 0, z: 1 }), place: { x: 0, y: 0, z: 0 }, spread: { distance: 0.03, angle: 15 } }] },
     }),
     bodyWish.goes("the hips sink", "a", undefined, { at: at("dribble/thrown"), from: at(STAGE_START.id, 0.3) }, { y: 0.84, z: -0.06 }), metBy(["ball"], ["ground"], { type: "solid" }),
-    ...["dribble/thrown", "dribble/caught"].map((when) => seen.apart(ball, palm, when, { most: ballAct.RADIUS.basketball + 0.02 })), seen.past(ball, "hips", { x: out, y: 0, z: 0 }, "dribble/thrown", { least: 0.25 }),
+    ...["dribble/thrown", "dribble/caught"].map((when) => seen.apart(ball, palm, when, { most: ballAct.RADIUS.basketball + 0.02 })), seen.past(ball, "hips", { x: out, y: 0, z: 0 }, "dribble/thrown", { least: limbs.metre(0.25) }),
     // It never sinks into the ground and comes back to the hand.
     seen.past(ball, onPart("ground", "top"), seen.UP, ["dribble/thrown", "dribble/caught"], { least: ballAct.RADIUS.basketball - 0.015, most: 1 }),
   ];

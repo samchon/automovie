@@ -65,7 +65,7 @@ function taps(side: AutoMovieHumanSide): IStagedCase {
   const lifts = { type: "distance" as const, from: onPart("ground", "top"), to: onPart("a", `${side}ToePads`), along: UP };
   return standingCase("gesture-tap-foot-standing", 0.3 + loads + count * cycle + 0.8, () => [
     playRows("wears", 0.3, [[0, still(FACES.impatient)], [loads, FACES.impatient], [count * cycle, FACES.impatient], [0.5, still(FACES.impatient)]]),
-    ...["up0", `up${count - 1}`].map((up) => promised(`the toes are up at ${up}`, here(), at(`taps/${up}`), lifts, { least: 0.02 })),
+    ...["up0", `up${count - 1}`].map((up) => promised(`the toes are up at ${up}`, here(), at(`taps/${up}`), lifts, { least: limbs.metre(0.02) })),
     promised("the toes are down between", here(), at("taps/tap0"), lifts, { most: 0.01 }),
   ], () => [AutoMovieMotionStance.tap({ id: "taps", location: here(), from: STAGE_START, body: "a", side, with: "toes", count, cycle, loads })]);
 }

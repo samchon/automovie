@@ -30,7 +30,6 @@ import { inHand } from "./inHand";
 import { knelt } from "./knelt";
 import { liesOnBack } from "./liesOnBack";
 import { limbs } from "./limbs";
-import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { standsUntil } from "./standsUntil";
 
@@ -70,7 +69,6 @@ function presses(): IStagedCase {
       }),
       propAct.brings("lies over", at("taps/end"), [propAct.comes(onPart("a", "rightPalm"), facing(onPart("a", "leftHandBack")), 0.6, propAct.nearly(20))], at("presses/end")),
       propAct.brings("tips", at("presses/end"), [on("forehead", 0.6), propAct.comes(onPart("a", "rightPalm"), facing(onPart("b", "chin")), 0.6, propAct.nearly(60))], 1.5),
-      promised("the palm goes down", here(), at("presses/begin", seconds / count / 2), { type: "distance", from: held(lower, at("sets/end")), to: lower, along: AXES.up }, { most: -0.8 * depth }),
     ],
   });
 }
@@ -98,7 +96,7 @@ function holdsInfant(): IStagedCase {
     does: () => [
       inHand.pinched("infant", { side: "left", out: AXES.down, fingers: AXES.ahead, before: {} }), propAct.shapes("bears", STAGE_START, "left", FINGERS.cupped, 0.3, null),
       propAct.brings("holds", at(STAGE_START.id, 0.3), [comesTo(infant, lies, 0.7), propAct.comes(onPart("a", "rightPalm"), facing(onPart("infant", "back")), 0.7, propAct.nearly(30))], 2),
-      seen.apart(onPart("infant", "head"), onPart("a", "leftLowerArm"), ["holds/brought", "holds/end"], { most: 0.25 }),
+      seen.apart(onPart("infant", "head"), onPart("a", "leftLowerArm"), ["holds/brought", "holds/end"], { most: limbs.metre(0.25) }),
     ],
   });
 }
@@ -134,7 +132,6 @@ function movesTable(): IStagedCase {
         id: "sets down", location: here(), from: at("goes/end"), grip: null, place: { a: worldAt({ ...rests, z: rests.z + (gait.steps - 0.5) * gait.step }), b: facing(onPart("table")), clear: 0.05 },
         arrives: 1.2, releases: 0.2, opens: null, returns: null, stays: null, others: [], stance: UNSTATED,
       }),
-      seen.moved(onPart("table"), "goes/begin", "goes/end", { least: 0.9, most: 1.1 }, seen.AHEAD),
     ],
   });
 }

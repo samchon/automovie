@@ -62,7 +62,7 @@ function pulldown(lean: number, start: IPlace, effort: IPlace): IStagedCase {
     also: [
       ...leaning(lean),
       ...both((side) => [
-        ...LOWS.map((when) => seen.bent(`${side}LowerArm`, when, -5, 40)), ...TOPS.map((when) => seen.past(gripOf(side), "throat", seen.UP, when, { least: -0.25, most: 0.05 })), ...TOPS.map((when) => seen.past(`${side}LowerArm`, `${side}UpperArm`, seen.UP, when, { most: -0.12 })),
+        ...LOWS.map((when) => seen.bent(`${side}LowerArm`, when, -5, 40)), ...TOPS.map((when) => seen.past(gripOf(side), "throat", seen.UP, when, { least: limbs.metre(-0.25), most: limbs.metre(0.05) })), ...TOPS.map((when) => seen.past(`${side}LowerArm`, `${side}UpperArm`, seen.UP, when, { most: limbs.metre(-0.12) })),
       ]),
       ...rises(effort[0] - start[0]),
     ],
@@ -85,7 +85,7 @@ function seatedRow(): IStagedCase {
       ...both((side) => [
         ...LOWS.map((when) => seen.bent(`${side}LowerArm`, when, -5, 40)),
         ...TOPS.flatMap((when) => [
-          seen.past(gripOf(side), "abdomen", seen.AHEAD, when, { least: -0.02, most: 0.15 }), seen.past(`${side}LowerArm`, `${side}UpperArm`, seen.AHEAD, when, { most: -0.08 }), seen.past(`${side}LowerArm`, `${side}UpperArm`, outward(side), when, { least: -0.1, most: 0.15 }),
+          seen.past(gripOf(side), "abdomen", seen.AHEAD, when, { least: limbs.metre(-0.02), most: limbs.metre(0.15) }), seen.past(`${side}LowerArm`, `${side}UpperArm`, seen.AHEAD, when, { most: limbs.metre(-0.08) }), seen.past(`${side}LowerArm`, `${side}UpperArm`, outward(side), when, { least: limbs.metre(-0.1), most: limbs.metre(0.15) }),
         ]),
       ]),
     ],
@@ -101,7 +101,7 @@ function pushdown(): IStagedCase {
     also: [
       ...leaning(0),
       ...both((side) => [
-        ...[...LOWS, ...TOPS].map((when) => seen.past(`${side}UpperArm`, `${side}LowerArm`, seen.UP, when, { least: 0.22 })), ...LOWS.map((when) => seen.bent(`${side}LowerArm`, when, 80, 120)), ...TOPS.map((when) => seen.bent(`${side}LowerArm`, when, -5, 30)),
+        ...[...LOWS, ...TOPS].map((when) => seen.past(`${side}UpperArm`, `${side}LowerArm`, seen.UP, when, { least: limbs.metre(0.22) })), ...LOWS.map((when) => seen.bent(`${side}LowerArm`, when, 80, 120)), ...TOPS.map((when) => seen.bent(`${side}LowerArm`, when, -5, 30)),
       ]),
     ],
   });
@@ -124,7 +124,7 @@ function facePull(): IStagedCase {
       ...both((side) => [
         ...LOWS.map((when) => seen.bent(`${side}LowerArm`, when, -5, 40)), ...[...LOWS, ...TOPS].map((when) => seen.bent(`${side}LowerLeg`, when, 5, 25)),
         ...TOPS.flatMap((when) => [
-          seen.past(gripOf(side), "chin", seen.AHEAD, when, { least: 0, most: 0.15 }), seen.past(`${side}LowerArm`, `${side}UpperArm`, seen.UP, when, { least: -0.1, most: 0.1 }), seen.past(`${side}LowerArm`, `${side}UpperArm`, outward(side), when, { least: 0.12 }),
+          seen.past(gripOf(side), "chin", seen.AHEAD, when, { least: 0, most: limbs.metre(0.15) }), seen.past(`${side}LowerArm`, `${side}UpperArm`, seen.UP, when, { least: limbs.metre(-0.1), most: limbs.metre(0.1) }), seen.past(`${side}LowerArm`, `${side}UpperArm`, outward(side), when, { least: limbs.metre(0.12) }),
         ]),
       ]),
     ],
@@ -181,7 +181,7 @@ function proneCurl(): IStagedCase {
     }, 0.15, 180)],
     also: [
       ...curled(5, 110), ...[...LOWS, ...TOPS].map((when) => seen.leans("hips", "neck", seen.UP, when, { least: 75, most: 105 })),
-      ...both((side) => [...LOWS, ...TOPS].flatMap((when) => [seen.past("hips", `${side}LowerLeg`, seen.UP, when, { least: -0.1, most: 0.1 }), seen.past(`${side}Sole`, onPart("ground", "top"), seen.UP, when, { least: 0.1 })])),
+      ...both((side) => [...LOWS, ...TOPS].flatMap((when) => [seen.past("hips", `${side}LowerLeg`, seen.UP, when, { least: limbs.metre(-0.1), most: limbs.metre(0.1) }), seen.past(`${side}Sole`, onPart("ground", "top"), seen.UP, when, { least: limbs.metre(0.1) })])),
     ],
   });
 }
@@ -199,7 +199,7 @@ function seatedCurl(): IStagedCase {
     }, 0.4, 0, [{ of: "lever", value: 5 }])],
     also: [
       ...curled(...bends), ...leaning(15),
-      ...both((side) => [...LOWS, ...TOPS].flatMap((when) => [seen.past(`${side}UpperLeg`, `${side}LowerLeg`, seen.UP, when, { least: -0.12, most: 0.12 }), seen.past(`${side}Sole`, onPart("ground", "top"), seen.UP, when, { least: 0.02 })])),
+      ...both((side) => [...LOWS, ...TOPS].flatMap((when) => [seen.past(`${side}UpperLeg`, `${side}LowerLeg`, seen.UP, when, { least: limbs.metre(-0.12), most: limbs.metre(0.12) }), seen.past(`${side}Sole`, onPart("ground", "top"), seen.UP, when, { least: limbs.metre(0.02) })])),
     ],
   });
 }

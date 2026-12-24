@@ -78,7 +78,7 @@ export function reachCases(): readonly IStagedCase[] {
               aims: [{ frame: tip, axis: { x: 0, y: 1, z: 0 }, toward: fromChest({ x: -0.2, y: 0.15, z: 1.2 }), within: 2, arrives: 0.6 }],
               returns: [{ end: tip, target: held(tip, STAGE_START), arrives: 0.4, stance: UNSTATED }],
             }),
-            promised("the finger is raised", here(), at("points/stroke0"), { type: "distance", from: held(tip, STAGE_START), to: tip }, { least: 0.3 }),
+            promised("the finger is raised", here(), at("points/stroke0"), { type: "distance", from: held(tip, STAGE_START), to: tip }, { least: limbs.metre(0.3) }),
             // The mark is ahead of the shoulder at about its height, so the straight arm is within 18 degrees of the way ahead.
             promised("the arm goes straight ahead", here(), at("points/stroke0"), {
               type: "angle", a: { type: "world" }, axisA: AHEAD, axisB: AHEAD,
@@ -119,7 +119,7 @@ export function reachCases(): readonly IStagedCase[] {
       does: () => [
         propAct.passes("goes out", at(STAGE_START.id, 0.3), [propAct.comes(PALM, fromChest({ x: -0.38, y: 0, z: 0.1 }, "b"), 0.4)]),
         propAct.presses("lies", at("goes out/end"), "rightPalm", [[onPart("b", "sternum"), 0.45, 0.6]], { clear: 0.04, hold: propAct.nearly(50) }),
-        seen.past(PALM, onPart("b", "chest"), seen.AHEAD, "lies/contact0", { least: 0.03 }),
+        seen.past(PALM, onPart("b", "chest"), seen.AHEAD, "lies/contact0", { least: limbs.metre(0.03, "b") }),
       ],
     }),
     {

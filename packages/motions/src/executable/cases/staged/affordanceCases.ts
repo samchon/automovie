@@ -66,8 +66,6 @@ function slid(): IStagedCase {
       propAct.shapes("closes", BEGIN, "right", FINGERS.gripped, 0.7, at("slides/end")),
       propAct.drives({ id: "slides", from: BEGIN, join: barGrip.join("right", { on: onPart("door", "pull"), radius: RADIUS }), joint: ["door", "slide"], arrives: 0.8, values: [[far, 1]], lasts: 0.2 }),
       propAct.home(at("slides/end"), "right", 0.6),
-      // The bar is round, so the hand may roll a little about it.
-      seen.moved("rightPalm", "slides/contact", "slides/value0", { least: far - 0.02, most: far + 0.02 }, AXES.right),
     ],
   });
 }

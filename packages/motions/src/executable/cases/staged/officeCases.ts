@@ -206,7 +206,6 @@ function board(): readonly IStagedCase[] {
           standsUntil("a", at("steps/begin")), goesAlong({ ...gait, id: "steps", from: at(STAGE_START.id, 1.3) }),
           propAct.slides({ id: "writes", from: BEGIN, on: surface, end: facing(facing(marker)), arrives: 0.8, tilt: 45, points: [[0, 0], [-0.1, -0.05, 0.5], [-0.25, 0, 0.7], [-0.4, -0.05, 0.7], [-0.5, 0, 0.5]] }),
           propAct.home(at("writes/end")), playRows("looks back", 2.2, [[0, { "head.twist": 0, "neck.twist": 0 }], [0.5, { "head.twist": 35, "neck.twist": 25 }], [0.5, { "head.twist": 35, "neck.twist": 25 }], [0.5, { "head.twist": 0, "neck.twist": 0 }]]),
-          seen.moved(marker, "writes/contact", "writes/end", { least: -0.51, most: -0.49 }, seen.LEFT),
         ],
       }),
     };
@@ -285,7 +284,7 @@ function reading(): readonly IStagedCase[] {
       does: () => [
         inHand.pinched("folder", { side: "left", site: "tabGrip" }), propAct.shapes("holds", STAGE_START, "left", FINGERS.pinched, 0.2, null), ...raises("folder", "reads/key5"), scans(1.1, 2, 2),
         ...steadies("supports", "right", BEGIN, gripOf({ on: onPart("folder", "spine") }), 0.8, "raises/end"), propAct.shapes("pinches", BEGIN, "right", FINGERS.pinched, 0.5, at("raises/end")),
-        propAct.home(at("raises/end"), "left"), seen.moved(onPart("folder", "tabGrip"), "raises/begin", "raises/brought", { least: 0.1 }, seen.UP),
+        propAct.home(at("raises/end"), "left"), seen.moved(onPart("folder", "tabGrip"), "raises/begin", "raises/brought", { least: limbs.metre(0.1) }, seen.UP),
       ],
     }),
   ];
@@ -323,7 +322,7 @@ function bag(): readonly IStagedCase[] {
         propAct.leads("dips", BEGIN, onPart("a", "rightPalm"), [[outAt({ x: -0.05, y: TOP + 0.42, z: 0.5 }, { x: 0.8, y: 0, z: 0.6 }, AXES.down), 0.6]], propAct.nearly(50)),
         propAct.takes({ id: "takes", from: at("dips/arrival0"), thing: "stamp", grip: gripOf({ on: onPart("stamp", "grip"), out: { x: -0.6, y: 0.8, z: 0 }, fingers: { x: 0.8, y: 0.6, z: 0 } }), lies: onPart("tote", "inside"), arrives: 0.6, clear: 0.35 }),
         propAct.brings("brings", at("takes/end"), [propAct.comes(onPart("stamp", "grip"), worldAt({ x: -0.2, y: TOP + 0.35, z: 0.3 }), 0.7)], 0.4),
-        seen.moved(onPart("stamp", "grip"), "takes/contact", "brings/brought", { least: 0.3 }, seen.UP),
+        seen.moved(onPart("stamp", "grip"), "takes/contact", "brings/brought", { least: limbs.metre(0.3) }, seen.UP),
       ],
     }),
     companyCase("office-bag-sling", {

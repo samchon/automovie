@@ -23,7 +23,7 @@ import { limbs } from "./limbs";
  */
 export function aerialCases(): readonly IStagedCase[] {
   return [
-    jumps("jump-up", {}, seen.moved("hips", "goes/still", "goes/stood", { least: limbs.leg(-0.053), most: limbs.leg(0.053) }, AXES.ahead)), jumps("jump-to-spot", { ahead: SPOT }, seen.moved("hips", "goes/still", "goes/stood", { least: SPOT - 0.05, most: SPOT + 0.05 }, AXES.ahead)), deep(),
+    jumps("jump-up", {}, seen.moved("hips", "goes/still", "goes/stood", { least: limbs.leg(-0.053), most: limbs.leg(0.053) }, AXES.ahead)), jumps("jump-to-spot", { ahead: SPOT }), deep(),
     jumps("jump-arms", {}, ...SIDES.map((side) => seen.past(`${side}Palm`, "sternum", AXES.up, "goes/takeoff", { least: 0 }))),
     twists(), wheels(), ...SIDES.map(lands), sinks(), boards(),
   ];

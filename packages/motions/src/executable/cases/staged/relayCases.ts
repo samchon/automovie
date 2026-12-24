@@ -38,7 +38,7 @@ export function relayCases(): readonly IStagedCase[] {
     relay("sport-relay-pass", [], () => [
       propAct.brings("holds back", at(STAGE_START.id, REACHES), [propAct.comes(onPart("b", "leftPalm"), behind({ x: 0, y: -0.2, z: -1 }, { x: 0, y: -1, z: 0.2 }), ARRIVES, ABOUT)], DWELL),
       AutoMovieMotionContact.hold({ id: "hands", location: here(), from: at(STAGE_START.id, REACHES), a: onPart("b", "leftPalm"), b: facing(onPart("a", "rightPalm")), hold: TOUCHES, arrives: ARRIVES, lasts: DWELL, stance: UNSTATED }),
-      seen.apart(onPart("a", "rightPalm"), onPart("b", "leftPalm"), "hands/contact", { most: 0.05 }), seen.apart(onPart("a", "rightPalm"), onPart("b", "leftPalm"), "a goes/land15", { least: 0.2 }),
+      seen.apart(onPart("a", "rightPalm"), onPart("b", "leftPalm"), "hands/contact", { most: 0.05 }), seen.apart(onPart("a", "rightPalm"), onPart("b", "leftPalm"), "a goes/land15", { least: limbs.metre(0.2) }),
     ]),
     relay("sport-relay-pass-baton", [inHand.placed(placeModel({ declaration: AutoMovieArchetypeRelayBaton.create({ location: here(), id: "baton", mass: 0.05 }, 1), at: { x: 0, y: 0, z: 0 } }))], baton),
   ];
@@ -55,7 +55,7 @@ function baton(): readonly IAutoMovieStagingStatement[] {
       offers: propAct.comes(grip, behind({ x: 0, y: 1, z: 1 }, { x: -1, y: 0, z: 0 }), ARRIVES, ALONG),
       answer: { type: "takes", grip: taken, closes: graspOf({ person: "b", side: "left", on: "baton" }), opens: { bends: digitBends("a", "right", "eased"), arrives: 0.12 }, holds: null },
     }),
-    seen.apart(grip, onPart("a", "rightPalm"), "hands/offered", { most: 0.11 }), seen.apart(grip, onPart("b", "leftPalm"), "a goes/land15", { most: 0.11 }), seen.apart(grip, onPart("a", "rightPalm"), "a goes/land15", { least: 0.2 }),
+    seen.apart(grip, onPart("a", "rightPalm"), "hands/offered", { most: 0.11 }), seen.apart(grip, onPart("b", "leftPalm"), "a goes/land15", { most: 0.11 }), seen.apart(grip, onPart("a", "rightPalm"), "a goes/land15", { least: limbs.metre(0.2) }),
   ];
 }
 

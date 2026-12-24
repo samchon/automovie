@@ -39,7 +39,7 @@ export function bedRestCases(): readonly IStagedCase[] {
     rests("floor-lie-on-surface-side", 1.6 + RISES, () => [rises(at("lies/end")), ...back()], 1),
     rests("floor-turn-over-on-surface", 0.6 + ROLLS + 0.5 + 2 * ROLLS + 1, () => [
       rolls("rolls", at("lies/held"), [-90, 0], [ASIDE, MIDDLE], 0.5, false), rolls("turns", at("rolls/end"), [0, 180], [MIDDLE, MIDDLE + 0.12], 1, true), rollWay.onSide("left", "turns/on90"), rollWay.level("turns/rested"), rollWay.faces("down", "turns/rested"),
-      seen.past("hips", BED, seen.LEFT, "turns/rested", { least: -0.35, most: 0.35 }),
+      seen.past("hips", BED, seen.LEFT, "turns/rested", { least: limbs.metre(-0.35), most: limbs.metre(0.35) }),
     ]),
   ];
 }

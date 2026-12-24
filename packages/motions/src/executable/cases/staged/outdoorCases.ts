@@ -95,7 +95,7 @@ function digs(): IStagedCase {
     })],
     does: () => [
       ...SIDES.map((side) => propAct.shapes(`${side} grips`, BEGIN, side, FINGERS.gripped, 0.7, null)),
-      ...steadies("right holds", "right", BEGIN, barGrip.join("right", { on: onPart("shovel", "grip"), radius: 0.0175 }), 0.8, null), ...steadies("left holds", "left", BEGIN, barGrip.join("left", { on: onPart("shovel", "shaft"), radius: 0.0175, x: -0.2, turn: 180 }), 0.8, null),
+      ...steadies("right holds", "right", BEGIN, barGrip.join("right", { on: onPart("shovel", "grip"), radius: 0.0175 }), 0.8, null), ...steadies("left holds", "left", BEGIN, barGrip.join("left", { on: onPart("shovel", "supportGrip"), radius: 0.0175, x: -0.2, turn: 180 }), 0.8, null),
       propAct.leads("works", at("set/grips"), onPart("shovel"), [stops[0]!, ...stops.slice(1), [set, 0.9]]), playRows("twists", 1.1, [[0, { "chest.twist": 0 }], ...twists, [0.9, { "chest.twist": 0 }]]),
       ...moments.flatMap((index) => [
         seen.apart("rightToePads", tread, [`set/trodden${index}`, `set/sunk${index}`], { most: 0.03 }), seen.moved(onPart("shovel", "face"), `set/trodden${index}`, `set/sunk${index}`, { most: -0.18 }, seen.UP),
@@ -199,7 +199,7 @@ function casts(style: keyof typeof SWINGS): IStagedCase {
       playRows("turns", 0.3, [[0, { "chest.twist": 0 }], [0.7, { "chest.twist": -20 }], [0.15, { "chest.twist": -20 }], [0.55, { "chest.twist": 0 }]]), AutoMovieMotionAttention.eyes({ body: "a", id: "looks", location: here(), from: BEGIN, toward: water, arrives: 0.5, lasts: null }),
       seen.past(TIP, GRIP, seen.AHEAD, "casts/arrival0", { most: -0.8 }), seen.past(TIP, GRIP, seen.AHEAD, "casts/arrival2", { least: 0.8 }), seen.past(TIP, GRIP, seen.AHEAD, "casts/arrival3", { least: 1.6 }),
       ...["casts/arrival0", "casts/arrival2"].map((when) => (style === "overhead" ? seen.past(TIP, GRIP, seen.UP, when, { least: 0.8 }) : seen.past(TIP, GRIP, side, when, { least: 0.8 }))),
-      seen.apart(GRIP, "rightTemple", ["casts/arrival0", "casts/arrival3"], { least: 0.15 }),
+      seen.apart(GRIP, "rightTemple", ["casts/arrival0", "casts/arrival3"], { least: limbs.metre(0.15) }),
     ],
   });
 }

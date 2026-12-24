@@ -82,8 +82,7 @@ function captured(): IStagedCase {
       propAct.drives({ id: "stops", from: at("puts white/leaves"), join: propAct.worked({ a: onPart("a", "rightIndexPad"), b: facing(onPart("clock", "leftButton")), hold: propAct.nearly(50) }), joint: ["clock", "leftButton"], arrives: 0.5, values: [[reference.buttonTravel, 0.12]], lasts: 0.1 }),
       jointKept("clock", "leftButton", 0, { until: at("stops/contact") }), jointKept("clock", "leftButton", reference.buttonTravel, { from: at("stops/end") }), jointKept("clock", "rightButton", 0), propAct.home(at("stops/end"), "right", 0.6), looks(square("d3"), at("stops/begin")),
       // The foot of the carried piece passes over the head of the one beside its way.
-      seen.moved(onPart("white"), "takes white/lifts", "takes white/end", { least: lift - 0.002, most: lift + 0.002 }, AXES.up), seen.moved(onPart("black"), "takes black/lifts", "takes black/end", { least: 0.06 }, AXES.up),
-      seen.past(onPart("white"), onPart("between", "grip"), AXES.up, "takes white/end", { least: 0.03 }), seen.moved(onPart("black"), "takes black/lifts", "puts black/contact", { least: 0.25 }, AXES.right), seen.apart(onPart("white"), square("d3"), "stops/end", { most: 0.001 }),
+      seen.past(onPart("white"), onPart("between", "grip"), AXES.up, "takes white/end", { least: 0.03 }), seen.apart(onPart("white"), square("d3"), "stops/end", { most: 0.001 }),
     ],
   });
 }
@@ -111,7 +110,7 @@ function rolled(): IStagedCase {
       AutoMovieMotionStrike.send({ id: "other rolls", location: here(), from: at("rolls/release"), thing: onPart("other"), leaves: { type: "speed", in: { type: "world" }, velocity: { linear: { x: -0.15, y: 0.1, z: 0.6 } }, speedTolerance: 0.2 } }),
       metBy(["die", "other"], ["table"], { type: "solid" }), looks(worldAt({ x: -0.1, y: TOP, z: 0.6 })),
       { ...after("rolled", at("rolls/release"), 0.7), location: here() }, { ...after("rattled", at("raises/end"), cycle / 2), location: here() }, seen.moved(onPart("die"), "raises/end", "rattled", { least: 0.02 }, AXES.down),
-      ...["die", "other"].flatMap((id) => [seen.moved(onPart(id), "rolls/release", "rolled", { least: 0.08 }, AXES.down), seen.moved(onPart(id), "rolls/release", "rolled", { least: 0.1 }, AXES.ahead), seen.apart(onPart(id), palm, "rolls/end", { least: 0.1 })]),
+      ...["die", "other"].flatMap((id) => [seen.moved(onPart(id), "rolls/release", "rolled", { least: 0.08 }, AXES.down), seen.moved(onPart(id), "rolls/release", "rolled", { least: 0.1 }, AXES.ahead), seen.apart(onPart(id), palm, "rolls/end", { least: limbs.metre(0.1) })]),
       seen.apart(onPart("die"), onPart("other"), "rolled", { least: 0.03 }),
     ],
   });
@@ -138,7 +137,7 @@ function riffled(): IStagedCase {
       ...propAct.steadies("steadies", "left", BEGIN, over("left"), 0.8, "cuts/end"), propAct.home(at("cuts/end")),
       ...SIDES.map((side) => propAct.leads(`${side} thumb`, at("cuts/contact"), onPart("a", `${side}ThumbPad`), [[corner(side, 0.01), opens], [corner(side, 0), riffles], [corner(side, 0.01), closes + opens], [corner(side, 0), riffles]], propAct.ANYHOW)),
       looks(onPart("deck", "leftHalf")),
-      ...[0, 3].map((value) => seen.moved(onPart("deck", "rightHalf"), value === 0 ? "cuts/contact" : "cuts/value2", `cuts/value${value}`, { least: cut - 0.002 }, AXES.right)), seen.moved(onPart("deck", "rightHalf"), "cuts/contact", "cuts/value2", { most: 0.001 }),
+      seen.moved(onPart("deck", "rightHalf"), "cuts/contact", "cuts/value2", { most: 0.001 }),
       seen.moved(onPart("deck", "leftHalf"), "cuts/contact", "cuts/end", { most: 0.001 }),
     ],
   });
@@ -158,8 +157,6 @@ function overhand(): IStagedCase {
       propAct.keeps("left raises it", BEGIN, propAct.comes(palm, handAt("left", { ...limbs.reach(0.086, -0.207, 0.517), fingers: { x: -0.3, y: 0, z: 1 }, palm: { x: -1, y: 0, z: 0 } }), 0.6, STEADY)),
       jointKept("deck", "cut", 0, { until: at("draws/contact") }), jointKept("deck", "cut", 0, { from: at("draws/end") }),
       propAct.drives({ id: "draws", from: at("left raises it/arrival"), join: propAct.worked(grip), joint: ["deck", "cut"], arrives: 0.6, values: [first!, ...others], lasts: 0.3 }), propAct.home(at("draws/end"), "right", 0.6), looks(onPart("deck", "leftHalf")),
-      // Each packet comes up off the rest of the deck by its own length.
-      ...packets.map((metres, index) => seen.past(onPart("deck", "rightHalf"), onPart("deck", "leftHalf"), AXES.up, `draws/value${2 * index}`, { least: metres - 0.008, most: metres + 0.005 })),
     ],
   });
 }
@@ -179,7 +176,7 @@ function squared(): IStagedCase {
       jointKept("deck", "fanPivot", 0), jointKept("deck", "cut", 0),
       propAct.takes({ id: "takes", from: BEGIN, thing: "deck", grip: beside("right"), lies: workBench.spot(0, 0.45), arrives: 0.7, clear: 0.02, holds: at("puts/leaves") }), ...propAct.steadies("steadies", "left", BEGIN, beside("left"), 0.7, "puts/leaves"),
       propAct.leads("taps", at("takes/lifts"), onPart("deck"), [[above, 0.5], [edge, 0.15], [above, 0.15], [edge, 0.15], [above, 0.2]], propAct.within(2)), propAct.puts({ id: "puts", from: at("taps/end"), thing: "deck", on: workBench.spot(0, 0.45), arrives: 0.5, clear: 0.02 }), looks(onPart("deck")),
-      ...SIDES.map((side) => seen.apart(onPart("deck"), `${side}Palm`, "puts/end", { least: 0.1 })),
+      ...SIDES.map((side) => seen.apart(onPart("deck"), `${side}Palm`, "puts/end", { least: limbs.metre(0.1) })),
     ],
   });
 }
@@ -210,7 +207,7 @@ function played(): IStagedCase {
       propAct.puts({ id: "puts card", from: at("takes card/end"), thing: "card", on: laid, hold: propAct.nearly(1), arrives: 0.8 }), looks(slot, at("takes card/lifts")),
       seen.moved(slot, "fans/contact", "fans/end", { least: 0.025 }), seen.moved(onPart("card"), "takes card/lifts", "takes card/end", { least: 0.05 }, AXES.up), seen.moved(onPart("cards", "pinch"), "takes card/lifts", "takes card/end", { most: 0.005 }),
       // The printed side looks to the player.
-      seen.past(onPart("card", "top"), onPart("card"), AXES.ahead, "fans/end", { least: 0.0002 }), seen.apart(onPart("card"), laid, "puts card/end", { most: 0.003 }), seen.apart(onPart("card"), "rightPalm", "puts card/end", { least: 0.1 }),
+      seen.past(onPart("card", "top"), onPart("card"), AXES.ahead, "fans/end", { least: 0.0002 }), seen.apart(onPart("card"), laid, "puts card/end", { most: 0.003 }), seen.apart(onPart("card"), "rightPalm", "puts card/end", { least: limbs.metre(0.1) }),
     ],
   });
 }

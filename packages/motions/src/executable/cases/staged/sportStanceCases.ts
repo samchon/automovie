@@ -32,7 +32,7 @@ function batting(): IStagedCase {
   return addressed("sport-baseball-battingStance", {
     model: AutoMovieArchetypeBaseballBat.create({ location: here(), id: "bat", model: "s154", diameter: 0.064, handleDiameter: 0.025 }, 1), grip: "primaryGrip", other: "supportGrip", radii: [0.0125, 0.0125], width: 0.5, sinks: 0.07,
     place: v(-0.08, 1.3, 0.3), turn: hitAct.gripTurn(v(0.9, 0.25, 0.1), v(-0.2, 0.9, -0.3)), chest: -15,
-    shows: [seen.leans(onPart("bat", "primaryGrip"), onPart("bat", "face"), seen.UP, READY, { most: 45 }), seen.past(onPart("bat", "primaryGrip"), "rightUpperArm", seen.AHEAD, READY, { least: 0.05 })],
+    shows: [seen.leans(onPart("bat", "primaryGrip"), onPart("bat", "face"), seen.UP, READY, { most: 45 }), seen.past(onPart("bat", "primaryGrip"), "rightUpperArm", seen.AHEAD, READY, { least: limbs.metre(0.05) })],
   });
 }
 
@@ -41,7 +41,7 @@ function waiting(): IStagedCase {
   return addressed("sport-racket-readyPosition", {
     model: AutoMovieArchetypeRacket.create({ location: here(), id: "racket", kind: "tennis", thickness: 0.024, handleLength: 0.185, neckRadius: 0.009, rimWidth: 0.011 }, 1), grip: "grip", other: "throat", radii: [0.016, 0.006], width: 0.6, sinks: 0.1,
     place: v(0.14, 0.98, 0.3), turn: hitAct.gripTurn(v(0.94, 0, -0.33), v(0.3, 0.45, 0.85)), chest: 0,
-    shows: [seen.past(onPart("racket", "face"), "chest", seen.AHEAD, READY, { least: 0.2 })],
+    shows: [seen.past(onPart("racket", "face"), "chest", seen.AHEAD, READY, { least: limbs.metre(0.2) })],
   });
 }
 

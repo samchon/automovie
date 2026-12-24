@@ -109,7 +109,7 @@ function lowThenHigh(): IStagedCase {
     seconds: 3.2, things: () => [bladeAct.thing("sword")],
     does: () => [
       ...bladeAct.held({ thing: "sword" }), ...bladeAct.guards({ ...GUARDS.low, id: "low", lasts: 0.5 }), ...bladeAct.guards({ ...GUARDS.high, id: "high", from: at("low/end"), lasts: 0.5 }), propAct.home(at("high/end")),
-      seen.moved(POINT, "low/arrival", "high/arrival", { least: 0.4 }, seen.UP),
+      seen.moved(POINT, "low/arrival", "high/arrival", { least: limbs.metre(0.4) }, seen.UP),
     ],
   });
 }
@@ -166,7 +166,7 @@ function cut(name: string, from: keyof typeof LINES, { kind = "sword", side = "r
     does: () => [
       ...bladeAct.held({ thing: kind, side }),
       ...bladeAct.strikes({ ...bladeAct.line(kind, source, place, side), kind, side, site: bladeAct.CUTS[kind], on: worldAt(place), from: BEGIN, speed, preparation, delivery }),
-      seen.moved(onPart(kind, bladeAct.CUTS[kind]), "blow/turn", "blow/contact", { least: 0.15 }, v(-source.x, -source.y, 0)),
+      seen.moved(onPart(kind, bladeAct.CUTS[kind]), "blow/turn", "blow/contact", { least: limbs.metre(0.15) }, v(-source.x, -source.y, 0)),
     ],
   });
 }
@@ -177,7 +177,7 @@ function bareHand(): IStagedCase {
     seconds: 2.4,
     does: () => [
       ...fightAct.guards({ sides: [], arrives: 0.3 }), ...fightAct.blows({ from: BEGIN, end: fightAct.bottomOf("left"), on: worldAt(v(0.15, 1.15, 0.52)), struck: { bodies: ["ground"] }, back: v(0.05, 0.6, -0.25), along: v(0, -1, 0.25), speed: 5, chest: [20, -10], preparation: 0.45, delivery: 0.2, returns: [goesHome({ side: "left" })] }),
-      seen.moved(fightAct.bottomOf("left"), "blow/turn", "blow/contact", { most: -0.3 }, seen.UP),
+      seen.moved(fightAct.bottomOf("left"), "blow/turn", "blow/contact", { most: limbs.metre(-0.3) }, seen.UP),
     ],
   });
 }
@@ -271,7 +271,7 @@ function stabOverhand(): IStagedCase {
         kind: "knife", reverse: true, site: "tip", on: worldAt(v(-0.12, 1.15, 0.58)), from: BEGIN, back: v(-0.08, 0.38, -0.12), along: v(0, -0.93, 0.35), speed: 4,
         stands: [{ blade: v(0, -0.5, 0.86), edge: v(0, 0.86, 0.5) }, { blade, edge }, { blade, edge }], chest: [-20, 15],
       }),
-      seen.moved(onPart("knife", "tip"), "blow/turn", "blow/contact", { most: -0.1 }, seen.UP), seen.past(onPart("knife", "grip"), onPart("knife", "tip"), seen.UP, "blow/contact", { least: 0.1 }),
+      seen.moved(onPart("knife", "tip"), "blow/turn", "blow/contact", { most: limbs.metre(-0.1) }, seen.UP), seen.past(onPart("knife", "grip"), onPart("knife", "tip"), seen.UP, "blow/contact", { least: 0.1 }),
     ],
   });
 }

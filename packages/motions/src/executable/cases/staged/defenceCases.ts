@@ -37,17 +37,17 @@ export function defenceCases(): readonly IStagedCase[] {
     // The back of each hand on its own cheek.
     defence("cover", { blow: JAB, on: "chin", hands: SIDES, answers: SIDES.map(toCheek), shows: SIDES.map((side) => seen.apart(own(`${side}HandBack`), own(`${side}Cheek`), "defend/arrival", { most: 0.05 })) }),
     // The palm of the side to which the fist comes is a forearm before the chin.
-    defence("parry", { blow: JAB, on: "chin", hands: ["right"], shape: "flat", answers: [before("rightPalm", { x: 0.02, y: 0.3, z: 0.34 }, { x: 0.3, y: 0, z: 1 })], shows: [seen.apart(own("rightPalm"), own("chin"), "defend/arrival", { least: 0.18, most: 0.34 })] }),
+    defence("parry", { blow: JAB, on: "chin", hands: ["right"], shape: "flat", answers: [before("rightPalm", { x: 0.02, y: 0.3, z: 0.34 }, { x: 0.3, y: 0, z: 1 })], shows: [seen.apart(own("rightPalm"), own("chin"), "defend/arrival", { least: limbs.metre(0.18, "b"), most: limbs.metre(0.34, "b") })] }),
     defence("highBlock", {
       blow: HOOK, on: "rightTemple", hands: ["right"], answers: [before("rightPalm", { x: -0.13, y: 0.46, z: 0.1 }, { x: 1, y: 0, z: 0 })], shows: [seen.past(own("rightPalm"), own("rightTemple"), seen.UP, "defend/arrival", { least: 0 })],
     }),
-    defence("elbowBlock", { blow: ROUND_KICK, on: "leftRibs", hands: ["left"], answers: [{ end: own("leftElbow"), target: shifted(own("leftRibs"), { y: 0.03 }), stance: UNSTATED }], shows: [seen.apart(own("leftElbow"), own("leftRibs"), "defend/arrival", { most: 0.06 })] }),
+    defence("elbowBlock", { blow: ROUND_KICK, on: "leftRibs", hands: ["left"], answers: [{ end: own("leftElbow"), target: shifted(own("leftRibs"), { y: 0.03 }), stance: UNSTATED }], shows: [seen.apart(own("leftElbow"), own("leftRibs"), "defend/arrival", { most: limbs.metre(0.06, "b") })] }),
     // The knee comes to the height of the hip over a folded shin.
     defence("check", {
       blow: ROUND_KICK, on: "leftThighOuter", hands: [], lifts: "left", answers: [
         { end: own("leftKnee"), target: bodyWish.spot("b", { x: 0.14, y: 0.93, z: 0.36 }), stance: UNSTATED }, { end: own("leftSole"), target: bodyWish.spot("b", { x: 0.14, y: 0.44, z: 0.32 }), stance: UNSTATED },
       ],
-      shows: [seen.past(own("leftKnee"), own("leftUpperLeg"), seen.UP, "defend/arrival", { least: -0.09 }), seen.past(own("leftSole"), onPart("ground", "top"), seen.UP, "defend/arrival", { least: 0.1 })],
+      shows: [seen.past(own("leftKnee"), own("leftUpperLeg"), seen.UP, "defend/arrival", { least: limbs.metre(-0.09, "b") }), seen.past(own("leftSole"), onPart("ground", "top"), seen.UP, "defend/arrival", { least: limbs.metre(0.1, "b") })],
     }),
     // The head leaves the line sideways, down under it, or back out of its reach.
     defence("slip", { blow: CROSS, on: "chin", hands: [], evades: true, answers: [headTo({ x: 0.2, y: -0.06, z: 0.06 })], shows: [headGoes({ x: -1, y: 0, z: 0 }, 0.12)] }),
@@ -117,7 +117,7 @@ function defence(name: string, { blow, on, hands, shape = "fist", answers: [firs
         ],
       }),
       // Nothing comes to the place that was meant.
-      seen.apart(end, own(on), ["defend/read", "defend/leaves"], { least: 0.03 }), ...shows,
+      seen.apart(end, own(on), ["defend/read", "defend/leaves"], { least: limbs.metre(0.03, "b") }), ...shows,
     ],
   });
 }

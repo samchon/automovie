@@ -102,7 +102,7 @@ function loosed(): IStagedCase {
       jointKept("bow", "string", 0, { from: left }), metBy(["arrow"], ["target"], { type: "stick" }),
       propAct.shapes("right holds", STAGE_START, "right", FINGERS.pinched, 0.2, at("looses/break")), propAct.shapes("right opens", at("looses/break"), "right", FINGERS.eased, 0.08, null),
       ...fullDraw("rightJaw", 0.5), { ...after("soon", left, 0.15), location: here() }, seen.moved(onPart("arrow", "nock"), "looses/launch", "soon", { least: 5.5 }, seen.AHEAD),
-      seen.moved(PADS, "looses/launch", "looses/end", { most: -0.04 }, seen.AHEAD), seen.apart(GRIP, "leftPalm", "looses/end", { most: 0.03 }),
+      seen.moved(PADS, "looses/launch", "looses/end", { most: limbs.metre(-0.04) }, seen.AHEAD), seen.apart(GRIP, "leftPalm", "looses/end", { most: 0.03 }),
     ],
   });
 }

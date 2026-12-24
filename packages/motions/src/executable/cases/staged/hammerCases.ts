@@ -85,7 +85,7 @@ function turns(name: string, pivot: AutoMovieHumanSide, count: number, throws: b
       ...(throws ? released(count) : []),
       seen.moved(`${pivot}Heel`, "set/heel1", "set/ball1", { most: limbs.leg(0.032) }), seen.moved(`${pivot}ToePads`, "set/ball1", "set/plant1", { most: limbs.leg(0.032) }),
       // A quarter turn in, the left shoulder is where the way takes it.
-      seen.past("leftUpperArm", "rightUpperArm", seen.AHEAD, "set/round1", way === 1 ? { most: -0.25 } : { least: 0.25 }), seen.past(`${free}Sole`, onPart("ground", "top"), seen.UP, "set/round1", { least: limbs.leg(0.054) }),
+      seen.past("leftUpperArm", "rightUpperArm", seen.AHEAD, "set/round1", way === 1 ? { most: limbs.metre(-0.25) } : { least: limbs.metre(0.25) }), seen.past(`${free}Sole`, onPart("ground", "top"), seen.UP, "set/round1", { least: limbs.leg(0.054) }),
       ...each.map((n) => seen.past("leftSole", "rightSole", seen.LEFT, `set/turn${n}`, { least: limbs.leg(0.13), most: limbs.leg(0.322) })),
       // The thrower crosses the circle backward.
       seen.moved(`${pivot}Heel`, "set/heel1", finish, { least: limbs.metre(-0.5 * count), most: limbs.metre(-0.25 * count) }, seen.AHEAD),

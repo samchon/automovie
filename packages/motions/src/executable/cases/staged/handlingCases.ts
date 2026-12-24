@@ -36,6 +36,7 @@ import { goesHome } from "./goesHome";
 import { graspOf } from "./graspOf";
 import { gripOf } from "./gripOf";
 import { jointKept } from "./jointKept";
+import { limbs } from "./limbs";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { standsUntil } from "./standsUntil";
@@ -63,7 +64,7 @@ function putDown(side: AutoMovieHumanSide, turned: number = 0): IStagedCase {
     does: () => [
       picks({ side, holds: at("puts/leaves"), carried: { x: 0.1, y: 0.92, z: 0.42 } }),
       puts(side, turned),
-      promised("the hand is away", here(), at("puts/end"), { type: "distance", from: onPart("load", side), to: onPart("a", `${side}Palm`) }, { least: 0.1 }),
+      promised("the hand is away", here(), at("puts/end"), { type: "distance", from: onPart("load", side), to: onPart("a", `${side}Palm`) }, { least: limbs.metre(0.1) }),
     ],
   });
 }

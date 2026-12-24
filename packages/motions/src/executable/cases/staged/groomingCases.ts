@@ -362,7 +362,7 @@ function mascara(): IStagedCase {
 function looksInCompact(): IStagedCase {
   return companyCase("grooming-compact-mirror", {
     seconds: 0.3 + COMES + 1.5 + BACK + 0.4, things: () => [compact()],
-    does: () => [...shows(VIEW, 1.5), ...looks(onPart("compact", "face"), 1.8, COMES), seen.apart(onPart("compact", "face"), "noseBridge", ["shows/brought", "shows/end"], { least: 0.15, most: 0.45 })],
+    does: () => [...shows(VIEW, 1.5), ...looks(onPart("compact", "face"), 1.8, COMES), seen.apart(onPart("compact", "face"), "noseBridge", ["shows/brought", "shows/end"], { least: limbs.metre(0.15), most: limbs.metre(0.45) })],
   });
 }
 

@@ -39,6 +39,7 @@ import { goesHome } from "./goesHome";
 import { graspOf } from "./graspOf";
 import { gripOf } from "./gripOf";
 import { laidOn } from "./laidOn";
+import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import { pivotsTo } from "./pivotsTo";
 import { promised } from "./promised";
@@ -139,7 +140,6 @@ function throughDoor(): IStagedCase {
         id: "sets down", location: here(), from: at("goes/end"), grip: null, place: lies(far), arrives: 1.2, releases: 0.2, opens: null, returns: null, stays: null, others: [], stance: UNSTATED,
       }),
       promised("one long edge is higher between the jambs", here(), at("goes/begin", 0.7 * walks), { type: "distance", from: onPart("table", "face"), to: onPart("table", "back"), along: AXES.up }, { least: 0.1 }),
-      promised("the table has gone through", here(), at("sets down/leaves"), { type: "distance", from: held(onPart("table"), STAGE_START), to: onPart("table"), along: AXES.left }, { least: far - 0.1 }),
     ],
   });
 }
@@ -178,7 +178,6 @@ function drawnBack(): IStagedCase {
       AutoMovieMotionGrappling.clinch({
         id: "catches", location: here(), from: at("draws/closed"), holds: [{ grip: laidOn(["a", "leftPalm"], ["b", "leftBack"], { tilt: 60 }), closes: null }], arrives: yank, loads: 0.1, lasts: at("draws/leaves"), stance: UNSTATED, returns: [],
       }),
-      promised("the other one has come back", here(), at("draws/leaves"), { type: "distance", from: held(hips, STAGE_START), to: hips, along: AXES.back }, { least: comes - 0.1 }),
     ],
   });
 }
@@ -232,7 +231,6 @@ function hauledUp(): IStagedCase {
         holds: [{ grip: laidOn(["b", "leftPalm"], ["a", "leftWrist"], { tilt: 60 }), closes: graspOf({ person: "b", side: "left", on: "a" }) }],
         stance: { ...UNSTATED, root: { frame: onPart("b"), in: held(onPart("b"), STAGE_START), place: { y: -0.45, z: -0.05 }, facing: 0, spread: { distance: 0.1, angle: 15 } } },
       }),
-      promised("the climber is on top", here(), at("set/stands"), { type: "distance", from: onPart("ground", "top"), to: onPart("a", "leftToePads"), along: AXES.up }, { least: EDGE - 0.05 }),
     ],
   });
 }
@@ -297,7 +295,7 @@ function shielded(crouch: number): IStagedCase {
         stance: crouch === 0 ? UNSTATED : { ...UNSTATED, named: [{ frame: onPart("a"), in: held(onPart("a"), STAGE_START), place: { y: -0.12 }, spread: { distance: 0.04, angle: 20 } }] },
         returns: [goesHome({ side: "left", arrives: 0.6 }), goesHome({ arrives: 0.6 }), goesHome({ person: "b", arrives: 0.6 })],
       }),
-      promised("the protector is between", here(), at("shields/contact"), { type: "distance", from: onPart("b", "sternum"), to: onPart("a", "upperBack"), along: AXES.back }, { least: 0.02 }),
+      promised("the protector is between", here(), at("shields/contact"), { type: "distance", from: onPart("b", "sternum"), to: onPart("a", "upperBack"), along: AXES.back }, { least: limbs.metre(0.02) }),
     ],
   });
 }

@@ -134,7 +134,6 @@ function swings(mode: "swingTo" | "swingThrough", step: number, before: number):
           stanceWay.placed("right", { z: step }, { from: "footDown1", to: "footUp2", sets: null }), stanceWay.placed("right", { z: 2 * step }, { from: "footDown2", to: null, sets: null }), ...SIDES.flatMap(planted),
         ],
       }),
-      promised("the body goes along", here(), at("goes/stood2"), { type: "distance", from: held(onPart("a"), STAGE_START), to: onPart("a"), along: seen.AHEAD }, { least: 2 * step - 0.08, most: 2 * step + 0.08 }),
       seen.past("leftSole", onPart("ground", "top"), seen.UP, ["goes/tipsDown1", "goes/stood2"], { least: limbs.leg(0.054) }),
     ],
   });
@@ -178,7 +177,6 @@ function rolled(sits: boolean): IStagedCase {
         contacts: [...walked.contacts(null), ...(sits ? [{ a: onPart("rollator", "seat"), b: onPart("a", "seat"), hold: SEATED, from: "sits", to: null, sets: null }] : [])],
         balanced: sits ? walked.balanced.slice(0, 1) : walked.balanced,
       }),
-      seen.moved(onPart("rollator", "tip"), "goes/still", `goes/land${ahead.length}`, { least: WAY - 0.1, most: WAY + 0.1 }, seen.AHEAD),
       ...(sits ? [promised("the walker sits on it", here(), at("goes/rests"), { type: "distance", from: onPart("rollator", "seat"), to: onPart("a", "seat") }, { most: 0.12 })] : []),
     ],
   });

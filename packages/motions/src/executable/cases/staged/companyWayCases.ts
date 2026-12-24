@@ -26,6 +26,7 @@ import { gaitOf } from "./gaitOf";
 import { goesAlong } from "./goesAlong";
 import { goesHome } from "./goesHome";
 import { pair } from "../../../internal/expression/pair";
+import { limbs } from "./limbs";
 import { pivotsTo } from "./pivotsTo";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
@@ -165,7 +166,7 @@ function peeks(): IStagedCase {
         returns: [{ end: head, target: held(head, STAGE_START), arrives: 0.3, stance: UNSTATED }, goesHome({ arrives: 0.3 })],
       }),
       hidden("peeks/begin"), hidden("peeks/end"),
-      promised("half of the head is out", here(), at("peeks/out"), { type: "distance", from: worldAt({ x: edge, y: 0, z: 0 }), to: onPart("a", "leftCheek"), along: AXES.left }, { least: 0.05 }),
+      promised("half of the head is out", here(), at("peeks/out"), { type: "distance", from: worldAt({ x: edge, y: 0, z: 0 }), to: onPart("a", "leftCheek"), along: AXES.left }, { least: limbs.metre(0.05) }),
     ],
   });
 }

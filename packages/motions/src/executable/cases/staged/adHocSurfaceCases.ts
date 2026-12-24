@@ -118,7 +118,7 @@ function perched(name: string, { meets, ahead = 0.02, aside = 0, leans, crosses,
       seen.past("seat", worldAt({ x: 0, y: LEDGE, z: 0 }), seen.UP, ["set/contact", "set/rise"], { least: -0.03, most: 0.03 }),
       ...meets.map(([end, on]) => promised(`the ${end} rests`, here(), during(at("set/rested"), at("set/rise")), { type: "distance", from: on, to: onPart("a", end) }, { most: 0.04 })),
       ...(leans === undefined ? [] : [leaning(...leans)]),
-      ...(crosses === undefined ? [] : [seen.past(`${crosses}Heel`, `${otherOf(crosses)}Heel`, seen.LEFT, ["set/rested", "set/rise"], far === 1 ? { least: 0.02 } : { most: -0.02 })]),
+      ...(crosses === undefined ? [] : [seen.past(`${crosses}Heel`, `${otherOf(crosses)}Heel`, seen.LEFT, ["set/rested", "set/rise"], far === 1 ? { least: limbs.metre(0.02) } : { most: limbs.metre(-0.02) })]),
     ],
   });
 }

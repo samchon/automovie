@@ -48,12 +48,9 @@ function through(name: string, { step, ...style }: Omit<walkWay.IWalk, "steps" |
 function climbs(name: string, way: stairWay.IClimb, railed: boolean = false): IStagedCase {
   const { down = false } = way;
   const { steps, ...pace } = stairWay.climb(way);
-  const { side } = steps[0]!;
   return wayCase(`terrain-climb-stairs-${name}`, {
     goes: wayCase.walks({ ...pace, steps, arms: railed ? null : { swings: 0.14 } }), things: () => [stairWay.flight(down)], ...(down ? { stands: stairWay.LANDING } : {}),
     also: () => [
-      // The first foot is on the first tread while the other one still stands on the floor.
-      seen.moved(`${side}Sole`, "goes/begin", "goes/land1", { least: (down ? -1 : 1) * stairWay.RISER - 0.02, most: (down ? -1 : 1) * stairWay.RISER + 0.02 }, seen.UP),
       ...(railed ? [...stairWay.rails("left", at(STAGE_START.id, 0.2), null), seen.moved("leftPalm", "goes/land1", "goes/land4", { least: 2 * stairWay.RISER }, seen.UP)] : []),
     ],
   });

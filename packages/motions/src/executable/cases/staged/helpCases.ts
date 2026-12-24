@@ -157,7 +157,7 @@ function burped(): IStagedCase {
         taps: { places: [{ end: palm, target: facing(shifted(back, { y: 0.04 })), hold: tilted(40), share: 0.5, sets: 1 }], touches: [{ a: back, b: palm, hold: tilted(40), from: 0.85, to: 1, sets: null }], period: { least: cycle, most: cycle }, count },
       }],
     }),
-    promised("the mouth is over the shoulder", here(), at("comes/contact"), { type: "distance", from: onPart("a", "leftShoulderTop"), to: onPart("infant", "mouth") }, { most: 0.15 }),
+    promised("the mouth is over the shoulder", here(), at("comes/contact"), { type: "distance", from: onPart("a", "leftShoulderTop"), to: onPart("infant", "mouth") }, { most: limbs.metre(0.15) }),
   ]);
 }
 
@@ -174,7 +174,7 @@ function rocked(): IStagedCase {
       id: "sways", location: here(), from: at("lies/arrival"), lasts, ramp: 0.3, law: { type: "wave", period, sines: [{ amplitude: 0.04, phase: 0 }] },
       on: [onPart("infant"), onPart("a", "chest")].map((frame) => ({ type: "frame", frame, in: { type: "world" }, move: sideways })),
     }),
-    promised("it sways", here(), at("sways/begin", period / 4), { type: "distance", from: held(nape, at("sways/begin")), to: nape, along: sideways }, { least: 0.02 }),
+    promised("it sways", here(), at("sways/begin", period / 4), { type: "distance", from: held(nape, at("sways/begin")), to: nape, along: sideways }, { least: limbs.metre(0.02) }),
   ]);
 }
 

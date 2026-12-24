@@ -24,6 +24,7 @@ import { barGrip } from "./barGrip";
 import { beat } from "../../../internal/whole-body/beat";
 import { companyCase } from "./companyCase";
 import { inCar } from "./inCar";
+import { limbs } from "./limbs";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
@@ -64,7 +65,7 @@ function getIn(): IStagedCase {
           ],
         },
       }),
-      promised("the head is inside", here(), at("gets in/end"), { type: "distance", from: onPart("car", "driverAperture"), to: onPart("a", "head"), along: AXES.right }, { least: 0.1 }),
+      promised("the head is inside", here(), at("gets in/end"), { type: "distance", from: onPart("car", "driverAperture"), to: onPart("a", "head"), along: AXES.right }, { least: limbs.metre(0.1) }),
     ],
   });
 }
@@ -121,7 +122,7 @@ function getOut(door: "driver" | "passenger"): IStagedCase {
       ...(shuts ? [] : [inCar.stays(hinge, 60, at("gets out/way/goes/upright"))]),
       // No contact says how far both legs are stretched.
       straight(at("gets out/way/goes/lifted"), at("gets out/way/goes/upright")),
-      promised("the breastbone comes up", here(), at("gets out/way/goes/upright"), { type: "distance", from: held(onPart("a", "sternum"), STAGE_START), to: onPart("a", "sternum"), along: AXES.up }, { least: 0.3 }),
+      promised("the breastbone comes up", here(), at("gets out/way/goes/upright"), { type: "distance", from: held(onPart("a", "sternum"), STAGE_START), to: onPart("a", "sternum"), along: AXES.up }, { least: limbs.metre(0.3) }),
       promised("the body is out of the car", here(), at("gets out/way/goes/upright"), { type: "distance", from: onPart("car", seat), to: onPart("a", "sternum"), along: { x: out, y: 0, z: 0 } }, { least: 0.4 }),
     ],
   });

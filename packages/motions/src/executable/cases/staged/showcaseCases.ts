@@ -191,7 +191,7 @@ function withPhone(): IStagedCase {
       inHand.holds("phone", barGrip.join("right", { on: onPart("phone", "selfiePinch"), radius: 0.004, hold: "firm" })), handShown({ shape: "cupped", from: STAGE_START, lasts: null }),
       shown({ x: -0.2, y: 1.68, z: 0.5 }, 0.7, 12), propAct.home(at("holds up/end"), "right", 0.6), ...looks(BEGIN, onPart("phone", "lens")), ...plays("left", open, "five", { ...FACES.grin, "head.abduction": 6 }),
       playRows("waves", 1, [wave(0, 0), ...[1, 2, 3].flatMap(() => [wave(degrees, cycle / 4), wave(-degrees, cycle / 2), wave(0, cycle / 4)])]),
-      seen.apart(onPart("phone", "face"), "nose", ["holds up/brought", "holds up/end"], { least: 0.3 }),
+      seen.apart(onPart("phone", "face"), "nose", ["holds up/brought", "holds up/end"], { least: limbs.metre(0.3) }),
     ],
   });
 }

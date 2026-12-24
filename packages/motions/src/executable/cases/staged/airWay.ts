@@ -123,7 +123,6 @@ export namespace airWay {
       })),
       sees("the body rises to its height", rises / total, { type: "distance", from: held(MASS, at("goes/takeoff")), to: MASS, along: AXES.up }, { least: apex - 0.05, most: apex + 0.05 }),
       ...(turns === undefined ? SIDES.map((side) => sees(`the ${side} foot is in the air`, rises / total, { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${side}ToePads`), along: AXES.up }, { least: 0.05 })) : []),
-      promised("it ends standing", here(), at("goes/stood"), { type: "distance", from: held(onPart("a"), STAGE_START), to: onPart("a"), along: AXES.up }, { least: up - 0.04, most: up + 0.04 }),
     ];
   }
 

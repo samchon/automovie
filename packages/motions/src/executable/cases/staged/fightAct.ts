@@ -98,7 +98,7 @@ export namespace fightAct {
       ...(chest === undefined ? [] : [bodyWish.turns(`${id} chest winds`, person, "chest", { at: turn, from }, chest[0]), bodyWish.turns(`${id} chest comes`, person, "chest", { at: contact, from: turn }, chest[1])]),
       ...(bent === undefined ? [] : [seen.bent(bent.link, `${id}/contact`, bent.least, bent.most)]),
       // It comes the way its name says, and touches.
-      seen.moved(end, `${id}/turn`, `${id}/contact`, { least: 0.03 }, way), ...(comes === null ? [] : [seen.apart(end, on, `${id}/contact`, { most: comes })]),
+      seen.moved(end, `${id}/turn`, `${id}/contact`, { least: limbs.metre(0.03) }, way), ...(comes === null ? [] : [seen.apart(end, on, `${id}/contact`, { most: comes })]),
     ];
   }
 

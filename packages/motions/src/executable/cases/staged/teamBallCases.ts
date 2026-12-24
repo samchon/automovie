@@ -91,7 +91,7 @@ function overhead(side: AutoMovieHumanSide, { meets, toward, leaves, through, ..
       chest: [turned(-40), turned(5), turned(25)], returns: [ballAct.hangs("a", side, 0)],
     }),
     bodyWish.looks("the palm looks ahead", "a", palm, { at: at("hit/contact"), from: at("hit/turn") }, toward),
-    seen.past(palm, "crown", seen.UP, "hit/contact", { least: 0.05 }), seen.past(palm, `${side}UpperArm`, seen.AHEAD, "hit/contact", { least: 0 }), seen.past(`${other}UpperArm`, `${side}UpperArm`, seen.AHEAD, "hit/turn", { least: limbs.leg(0.054) }),
+    seen.past(palm, "crown", seen.UP, "hit/contact", { least: limbs.metre(0.05) }), seen.past(palm, `${side}UpperArm`, seen.AHEAD, "hit/contact", { least: 0 }), seen.past(`${other}UpperArm`, `${side}UpperArm`, seen.AHEAD, "hit/turn", { least: limbs.leg(0.054) }),
   ];
 }
 
@@ -124,7 +124,7 @@ function block(): IStagedCase {
           propAct.shapes(`the ${side} fingers spread`, at("goes/still"), side, FINGERS.five, 0.5, null),
           bodyWish.goes(`the ${side} hand waits`, "a", palm, { at: at("goes/low"), from: at("goes/still") }, { ...place(0.25, 1.3, 0.35) }), bodyWish.goes(`the ${side} hand is over the net`, "a", palm, { at: at("goes/air"), from: at("goes/low") }, place(0.16, 2.27, 0.3)),
           bodyWish.looks(`the ${side} palm looks ahead`, "a", palm, { at: at("goes/air"), from: at("goes/low") }, v(0, -0.3, 0.95)), propAct.passes(`the ${side} hand hangs`, at("goes/land"), [ballAct.hangs("a", side, 0, 0.7)]),
-          seen.past(palm, "crown", seen.UP, "goes/air", { least: 0.15 }), seen.past(palm, `${side}UpperArm`, seen.AHEAD, "goes/air", { least: 0 }),
+          seen.past(palm, "crown", seen.UP, "goes/air", { least: limbs.metre(0.15) }), seen.past(palm, `${side}UpperArm`, seen.AHEAD, "goes/air", { least: 0 }),
         ];
       }),
     ],
@@ -214,7 +214,7 @@ function bouncePass(): IStagedCase {
       ...ballAct.throws({
         kind: "basketball", hands: ballAct.PUSHES, release: v(0, 1.05, 0.5), back: v(0, 0.1, -0.26), leaves: { target: worldAt(v(0, ballAct.RADIUS.basketball, 2.5)), arrives: 0.45 }, preparation: 0.55, delivery: 0.2, finish: 0.3,
       }),
-      { ...after("up again", at("throw/arrival"), 0.2), location: here() }, seen.moved(BALL, "throw/turn", "throw/release", { least: 0.1 }, seen.AHEAD), seen.moved(BALL, "throw/arrival", "up again", { least: 0.1 }, seen.UP), GROUND,
+      { ...after("up again", at("throw/arrival"), 0.2), location: here() }, seen.moved(BALL, "throw/turn", "throw/release", { least: limbs.metre(0.1) }, seen.AHEAD), seen.moved(BALL, "throw/arrival", "up again", { least: limbs.metre(0.1) }, seen.UP), GROUND,
     ],
   });
 }

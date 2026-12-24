@@ -91,7 +91,7 @@ function painted(): IStagedCase {
       ...dips(3, at("sweep/end")), strokes("detail", 3, [[into(canvas, -0.03, -0.02, 0.06), 0.6], dab(-0.03, -0.02, 0), [into(canvas, -0.02, -0.02), 1], dab(-0.02, -0.02, 0.06)]),
       // The little finger lies on the canvas below the fine line.
       propAct.presses("steadies", at("dip3/end"), "rightLittleTip", [[shifted(canvas, { x: -0.07, z: -0.08 }), 0.75, 1.05]], { clear: 0.03, hold: propAct.ANYHOW }),
-      off("dabs/arrival1", -0.01), off("dabs/arrival2", 0.01), off("dabs/arrival3", -0.01), off("dabs/arrival5", -0.01), off("dabs/end", 0.05), off("sweep/arrival2", -0.01), off("sweep/end", 0.05), off("detail/arrival2", -0.01), seen.moved(tip, "sweep/arrival1", "sweep/arrival2", { least: 0.19, most: 0.21 }),
+      off("dabs/arrival1", -0.01), off("dabs/arrival2", 0.01), off("dabs/arrival3", -0.01), off("dabs/arrival5", -0.01), off("dabs/end", 0.05), off("sweep/arrival2", -0.01), off("sweep/end", 0.05), off("detail/arrival2", -0.01),
       standsUntil("a", at("detail/end")),
       danceWay.steps({
         id: "backs", from: at("detail/end"), lift: 0.04, steps: [

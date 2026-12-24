@@ -26,6 +26,7 @@ import { gaitOf } from "./gaitOf";
 import { goesAlong } from "./goesAlong";
 import { graspOf } from "./graspOf";
 import { laidOn } from "./laidOn";
+import { limbs } from "./limbs";
 import { promised } from "./promised";
 import { standsUntil } from "./standsUntil";
 import { tilted } from "../../../internal/whole-body/tilted";
@@ -110,7 +111,7 @@ function borne(name: string, { holds, at: place, hold, bends, lift = 1, walks }:
       AutoMovieMotionPosture.show({ id: "hangs", location: here(), from: at("holds/closed"), bends, arrives: lift, lasts: up }),
       ...(walks === undefined ? [bears("a", at("lands/arrival"), null, ["a"], "a stands")] : [goesAlong({ ...walks, id: "goes", from: at("carries/arrival"), carries: ["b"] })]),
       ...landed("b", at("carries/end"), down, way),
-      promised("the other one is up", here(), at("carries/arrival"), { type: "distance", from: held(onPart("b", "leftSole"), STAGE_START), to: onPart("b", "leftSole"), along: AXES.up }, { least: 0.05 }),
+      promised("the other one is up", here(), at("carries/arrival"), { type: "distance", from: held(onPart("b", "leftSole"), STAGE_START), to: onPart("b", "leftSole"), along: AXES.up }, { least: limbs.metre(0.05, "b") }),
     ],
   });
 }
@@ -157,7 +158,7 @@ function seatedOnHands(): IStagedCase {
       }),
       AutoMovieMotionReach.bring({ id: "carries", location: here(), from: at("holds/closed"), end: onPart("b"), target: seat, arrives: lift, stays: up, stance: UNSTATED }),
       AutoMovieMotionPosture.show({ id: "hangs", location: here(), from: at("holds/closed"), bends: legs(90, 90), arrives: lift, lasts: up }), ...landed("b", at("carries/end"), down, 0),
-      promised("the thighs are ahead of the hips", here(), at("carries/arrival"), { type: "distance", from: onPart("b"), to: onPart("b", "leftKnee"), along: AXES.ahead }, { least: 0.2 }),
+      promised("the thighs are ahead of the hips", here(), at("carries/arrival"), { type: "distance", from: onPart("b"), to: onPart("b", "leftKnee"), along: AXES.ahead }, { least: limbs.metre(0.2, "b") }),
     ],
   });
 }

@@ -28,6 +28,7 @@ import { goesWay } from "./goesWay";
 import { handHangs } from "./handHangs";
 import { inHand } from "./inHand";
 import { jointKept } from "./jointKept";
+import { limbs } from "./limbs";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { standsUntil } from "./standsUntil";
@@ -140,7 +141,7 @@ function lift(): IStagedCase {
       jointKept("lift", "leftDoor", 0, { from: at("doors/end") }), jointKept("lift", "rightDoor", 0, { from: at("doors/end") }),
       ...pressed("chooses", at("enters/end"), "left", "floorButton3"),
       // The passenger faces the door they came in by, so the right foot is where the left one was on the way in.
-      promised("the passenger has turned about", here(), at("enters/end"), { type: "distance", from: onPart("a", "leftSole"), to: onPart("a", "rightSole"), along: AXES.left }, { least: 0.15 }),
+      promised("the passenger has turned about", here(), at("enters/end"), { type: "distance", from: onPart("a", "leftSole"), to: onPart("a", "rightSole"), along: AXES.left }, { least: limbs.metre(0.15) }),
     ],
   });
 }

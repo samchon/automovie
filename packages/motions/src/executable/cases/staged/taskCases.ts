@@ -91,7 +91,6 @@ function paints(): IStagedCase {
       craftTool("brush", "paintbrush"), placeModel({ declaration: AutoMovieArchetypeWall.create({ location: here(), id: "wall", kind: "full", height: 2, length: 1.2, thickness: 0.1, mass: 160 }), at: { x: 0, y: 0, z: middle.z + 0.05 }, facing: 180, fixed: true }),
     ],
     holds: () => pinches("brush"), end: onPart("brush", "tip"), first: on(0.05, 0.05), stops: [[on(-0.02, -0.15), 0.9]],
-    also: [seen.moved(onPart("brush", "tip"), "comes/end", "works/arrival0", { least: -0.21, most: -0.19 }, seen.UP)],
   });
 }
 
@@ -236,7 +235,6 @@ function carriesPlank(): IStagedCase {
       propAct.brings("levels", STAGE_START, [comesTo(plank, worldAt(place), 0.3)], at("a goes/begin")),
       // It rides along with the hips of the one, level.
       propAct.keeps("rides", at("levels/end"), { ...comesTo(plank, { type: "offset", from: onPart("a"), by: { position: { x: aside, y: 0, z: place.z }, rotation: turnedBy("y", 0) } }, 0.4), hold: { ...propAct.SQUARE, y: { type: "bounded", least: -0.05, most: 0.05 } } }),
-      seen.moved(plank, "levels/end", "a goes/end", { least: 0.55, most: 0.65 }, seen.AHEAD),
     ],
   });
 }

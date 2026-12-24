@@ -73,7 +73,7 @@ function shifts(side: AutoMovieHumanSide, returns: boolean): IStagedCase {
 function tilts(): readonly IStagedCase[] {
   const tilt = (name: string, degrees: number, [rise, hold, fall]: readonly [number, number, number]): IStagedCase => standingCase(`everyday-head-tilt-${name}`, 0.3 + rise + hold + fall + 0.3, () => [
     playRows("tilts", 0.3, [[0, { "head.abduction": 0 }], [rise, { "head.abduction": degrees }], [hold, { "head.abduction": degrees }], [fall, { "head.abduction": 0 }]]),
-    seen.past("crown", "chin", seen.LEFT, ["tilts/key1", "tilts/key2"], degrees > 0 ? { most: -0.03 } : { least: 0.03 }), seen.past("crown", "chin", seen.LEFT, "tilts/key3", { least: limbs.leg(-0.01), most: limbs.leg(0.01) }),
+    seen.past("crown", "chin", seen.LEFT, ["tilts/key1", "tilts/key2"], degrees > 0 ? { most: limbs.metre(-0.03) } : { least: limbs.metre(0.03) }), seen.past("crown", "chin", seen.LEFT, "tilts/key3", { least: limbs.leg(-0.01), most: limbs.leg(0.01) }),
   ]);
   return [tilt("left", -15, [0.4, 0.4, 0.4]), tilt("right", 15, [0.4, 0.4, 0.4]), tilt("long-look", 15, [0.3, 1, 0.6])];
 }
@@ -112,7 +112,6 @@ function swipes(side: AutoMovieHumanSide): IStagedCase {
       propAct.brings("shows", STAGE_START, [propAct.comes(screen, outAt(limbs.arms({ x: 0, y: 0.55, z: 0 }), { x: 0, y: -0.87, z: 0.5 }, { x: 0, y: -0.5, z: -0.87 }, onPart("a", "sternum")), 0.6, propAct.within(12))], 2),
       propAct.shapes("points", BEGIN, side, FINGERS.one, 0.4, at("swipes/end")),
       propAct.slides({ id: "swipes", from: at("shows/brought"), on: shifted(screen, undefined, turnedBy("y", 180)), end: pad, arrives: 0.6, tilt: 50, points: [[stroke, 0], [-stroke, 0, 0.4]] }), propAct.home(at("swipes/end"), side, 0.5),
-      seen.moved(pad, "swipes/contact", "swipes/end", { least: -2 * stroke - 0.005, most: -2 * stroke + 0.005 }, seen.LEFT),
     ],
   });
 }

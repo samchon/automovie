@@ -82,7 +82,7 @@ function pushUp(variant: string, { way = {}, low, spread, bench }: {
     })],
     also: [
       ...TWICE.flatMap((n) => SIDES.flatMap((side) => [seen.bent(`${side}LowerArm`, `set/bottom${n}`, 70, 115), seen.bent(`${side}LowerArm`, `set/top${n}`, -2, 25)])),
-      seen.apart("leftPalm", "rightPalm", "set/bottom1", spread === undefined ? { most: 0.55 } : { least: spread }),
+      seen.apart("leftPalm", "rightPalm", "set/bottom1", spread === undefined ? { most: limbs.metre(0.55) } : { least: limbs.metre(spread) }),
     ],
   });
 }

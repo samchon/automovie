@@ -17,6 +17,7 @@ import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { goesAlong } from "./goesAlong";
 import { inHand } from "./inHand";
+import { limbs } from "./limbs";
 import { longCane } from "./longCane";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
@@ -67,7 +68,7 @@ function walked(name: string, { walk = WALK, after = 0.4, things = () => [], doe
       // The hand is before the waist and gives way a little as the tip goes from side to side.
       propAct.keeps("hand stays ahead", START, propAct.comes(onPart("a", "rightPalm"), shifted(onPart("a"), { x: -0.08, y: 0.05, z: 0.3 }), 0.5, NEARBY)),
       goesAlong({ id: "walks", from: at(STAGE_START.id, 0.3 + WALKS), ...walk }), does(walk),
-      ...STEPS.map((step) => promised(`the tip is beside the rear foot at ${step}`, here(), at(`walks/land${step}`), { type: "distance", from: onPart("a", "sternum"), to: TIP, along: outward(walk, step) }, { least: 0.15 })),
+      ...STEPS.map((step) => promised(`the tip is beside the rear foot at ${step}`, here(), at(`walks/land${step}`), { type: "distance", from: onPart("a", "sternum"), to: TIP, along: outward(walk, step) }, { least: limbs.metre(0.15) })),
     ],
   });
 }

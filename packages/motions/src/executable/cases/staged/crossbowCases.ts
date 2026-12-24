@@ -133,7 +133,7 @@ function loaded(): IStagedCase {
       AutoMovieMotionHandling.putDown({
         id: "loads", location: here(), from: BEGIN, grip: null, place: { a: NOCK, b: nock, clear: 0.04 }, arrives: 0.9, releases: 0.15, opens: null, returns: goesHome(), stays: null, stance: UNSTATED,
       }),
-      seen.apart(nock, NOCK, "loads/end", { most: 0.003 }), seen.past(onPart("bolt", "tip"), nock, seen.AHEAD, "loads/end", { least: 0.2 }), seen.apart(nock, "rightPalm", "loads/end", { least: 0.3 }),
+      seen.apart(nock, NOCK, "loads/end", { most: 0.003 }), seen.past(onPart("bolt", "tip"), nock, seen.AHEAD, "loads/end", { least: 0.2 }), seen.apart(nock, "rightPalm", "loads/end", { least: limbs.metre(0.3) }),
     ],
   });
 }

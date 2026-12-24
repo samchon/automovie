@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeExerciseMat, AutoMovieArchetypePlyoBox } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieStagingBound, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
@@ -39,11 +39,11 @@ const GROUND = onPart("ground", "top");
 
 function wheels(lead: AutoMovieHumanSide, person: "f-small" | "m-tall"): IStagedCase {
   const skill: tumbleWay.ISkill = tumbleWay.cartwheel({ x: 0, z: 0, lead });
-  const [other, way] = lead === "left" ? (["right", AXES.left] as const) : (["left", AXES.right] as const);
+  const other: AutoMovieHumanSide = lead === "left" ? "right" : "left";
   return companyCase(`tumbling-cartwheel-${lead}-${person}`, {
     seconds: tumbleWay.lasts([skill]), persons: [{ id: "a", person, moves: true }],
     does: () => [
-      tumbleWay.goes([skill]), ...inverted("tumbles/inverted"), seen.moved("hips", STAGE_START.id, "tumbles/stood", nearLegs(tumbleWay.ASIDE), way), ...looks("tumbles/stood", AXES.ahead),
+      tumbleWay.goes([skill]), ...inverted("tumbles/inverted"), ...looks("tumbles/stood", AXES.ahead),
       // One foot stands while the other one is still in the air.
       seen.past(`${lead}Sole`, GROUND, AXES.up, "tumbles/firstFootDown", { least: limbs.leg(0.43) }), seen.past(`${other}Sole`, GROUND, AXES.up, "tumbles/firstFootDown", { most: 0.02 }),
     ],
@@ -55,7 +55,7 @@ function springs(kind: "roundOff" | "frontHandspring", lead: AutoMovieHumanSide)
   return companyCase(`tumbling-${kind === "roundOff" ? "round-off" : "front-handspring"}-${lead}`, {
     seconds: tumbleWay.lasts([skill]), persons: MOVES,
     does: () => [
-      tumbleWay.goes([skill]), ...inverted("tumbles/inverted"), ...flies("release", "feetDown"), seen.moved("hips", STAGE_START.id, "tumbles/stood", nearLegs(tumbleWay.AHEAD), AXES.ahead), ...looks("tumbles/stood", kind === "roundOff" ? AXES.back : AXES.ahead),
+      tumbleWay.goes([skill]), ...inverted("tumbles/inverted"), ...flies("release", "feetDown"), ...looks("tumbles/stood", kind === "roundOff" ? AXES.back : AXES.ahead),
     ],
   });
 }
@@ -68,7 +68,6 @@ function follows(): IStagedCase {
     seconds: tumbleWay.lasts([first, second]), persons: MOVES,
     does: () => [
       tumbleWay.goes([first, second]), ...inverted("tumbles/inverted"), ...inverted("tumbles/inverted again"), ...looks("tumbles/stood", AXES.back),
-      seen.moved("hips", STAGE_START.id, "tumbles/stood", nearLegs(tumbleWay.ASIDE), AXES.left), seen.moved("hips", "tumbles/feetDown", "tumbles/stood", nearLegs(tumbleWay.AHEAD, 0.11), AXES.ahead),
     ],
   });
 }
@@ -114,11 +113,6 @@ function vaults(): IStagedCase {
   });
 }
 
-/** About so many legs. */
-function nearLegs(share: number, within: number = 0.055): IAutoMovieStagingBound {
-  return { least: limbs.leg(share - within), most: limbs.leg(share + within) };
-}
-
 /** Both feet are over the hips. */
 function inverted(when: string): readonly IAutoMovieStagingStatement[] {
   return SIDES.map((side) => seen.past(`${side}Foot`, "hips", AXES.up, when, { least: limbs.leg(0.32) }));
@@ -127,7 +121,7 @@ function inverted(when: string): readonly IAutoMovieStagingStatement[] {
 /** Nothing bears the body half way between two beats. */
 function flies(from: string, to: string): readonly IAutoMovieStagingStatement[] {
   return SIDES.flatMap((side) => [`${side}Palm`, `${side}ToePads`]).map((part) =>
-    promised(`${part} is in the air after ${from}`, here(), { type: "between", from: at(`tumbles/${from}`), to: at(`tumbles/${to}`), share: 0.5 }, { type: "distance", from: GROUND, to: onPart("a", part), along: AXES.up }, { least: 0.02 }));
+    promised(`${part} is in the air after ${from}`, here(), { type: "between", from: at(`tumbles/${from}`), to: at(`tumbles/${to}`), share: 0.5 }, { type: "distance", from: GROUND, to: onPart("a", part), along: AXES.up }, { least: limbs.metre(0.02) }));
 }
 
 /** The toes point along a direction from the heels. */

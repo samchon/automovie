@@ -66,7 +66,7 @@ function dart(name: string, side: AutoMovieHumanSide, { windup, shows }: { reado
       }),
       bodyWish.wish("the dart looks ahead at the turn", DART, bodyWish.spot("a", ORIGIN), { at: at("throw/turn"), from: at(STAGE_START.id, 0.3) }, LEVEL), bodyWish.wish("the dart looks ahead at the release", DART, bodyWish.spot("a", ORIGIN), { at: at("throw/release"), from: at("throw/turn") }, LEVEL),
       // It sticks in the board near its middle.
-      metBy(["dart"], ["board"], { type: "stick" }), seen.apart(DART, worldAt({ ...BULL, z: BULL.z - LONG }), "throw/arrival", { most: 0.04 }), seen.apart(DART, `${side}Palm`, "throw/finish", { least: 0.3 }), ...shows,
+      metBy(["dart"], ["board"], { type: "stick" }), seen.apart(DART, worldAt({ ...BULL, z: BULL.z - LONG }), "throw/arrival", { most: 0.04 }), seen.apart(DART, `${side}Palm`, "throw/finish", { least: limbs.metre(0.3) }), ...shows,
     ],
   });
 }

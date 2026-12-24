@@ -29,6 +29,7 @@ import { goesAlong } from "./goesAlong";
 import { goesWay } from "./goesWay";
 import { inCar } from "./inCar";
 import { jointKept } from "./jointKept";
+import { limbs } from "./limbs";
 import { metBy } from "./metBy";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
@@ -72,7 +73,7 @@ function wheeled(): IStagedCase {
         AutoMovieMotionContact.hold({
           ...barGrip.join("right", { on: onPart("bicycle", "leftGrip"), radius: GRIP }), id: "holds the grip", location: here(), from: BEGIN, arrives: CLOSES, lasts: null, stance: UNSTATED,
         }),
-        promised("the walker stays beside it", here(), during(at("holds the grip/contact"), null), { type: "distance", from: onPart("bicycle", "saddle"), to: onPart("a"), along: AXES.left }, { least: 0.3 }),
+        promised("the walker stays beside it", here(), during(at("holds the grip/contact"), null), { type: "distance", from: onPart("bicycle", "saddle"), to: onPart("a"), along: AXES.left }, { least: limbs.metre(0.3) }),
       ];
     },
   });
@@ -115,7 +116,7 @@ function struck(): IStagedCase {
       touch, standsUntil("a", at("struck")), ...comes([{ at: 0, z: -9, speed: 7 }, { at: 1, z: -2, speed: 7 }, { at: 3, z: 5, speed: 0 }, { at: 4, z: 5, speed: 0 }]),
       metBy(["car"], ["a"], { type: "solid", moves: "b" }), metBy(["a"], ["ground"], { type: "solid" }),
       promised("the body goes along with the car", here(), at("struck", 1.5), { type: "distance", from: held(onPart("a"), at("struck")), to: onPart("a"), along: AXES.ahead }, { least: 1 }),
-      promised("the body comes down", here(), at(STAGE_START.id, 4), { type: "distance", from: onPart("ground", "top"), to: onPart("a"), along: AXES.up }, { most: 0.4 }),
+      promised("the body comes down", here(), at(STAGE_START.id, 4), { type: "distance", from: onPart("ground", "top"), to: onPart("a"), along: AXES.up }, { most: limbs.metre(0.4) }),
     ],
   });
 }

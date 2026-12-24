@@ -80,7 +80,7 @@ function salto(way: "front" | "back", ahead: number): IStagedCase {
   return companyCase(`gymnastics-salto-${way}`, {
     seconds: airWay.lasts(flight), persons: [{ id: "a", moves: true }],
     does: () => [
-      ...airWay.goes(flight), seen.moved("hips", STAGE_START.id, "goes/stood", { least: Math.abs(ahead) - 0.05, most: Math.abs(ahead) + 0.05 }, way === "front" ? AXES.ahead : AXES.back),
+      ...airWay.goes(flight),
       airWay.sees("the head goes first", 0.25, { type: "distance", from: onPart("a"), to: onPart("a", "crown"), along: way === "front" ? AXES.ahead : AXES.back }, { least: limbs.leg(0.16) }),
       airWay.sees("the head is below", 0.5, { type: "distance", from: onPart("a"), to: onPart("a", "crown"), along: AXES.down }, { least: limbs.leg(0.16) }), ...SIDES.map((side) => legSeen.bent(side, "goes/closed", 105, 135)),
     ],

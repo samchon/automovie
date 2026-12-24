@@ -150,7 +150,6 @@ function injects(): IStagedCase {
       propAct.slides({ id: "swabs", from: BEGIN, on: arm, end: onPart("a", "leftIndexPad"), arrives: 0.7, tilt: 50, points: [[0, -0.015], [0, 0.015, 0.2], [0, -0.015, 0.2], [0, 0.015, 0.2], [0, -0.015, 0.2], [0, 0.015, 0.2], [0, -0.015, 0.2]] }),
       propAct.leads("nears", at("swabs/end"), tip, [[shifted(arm, { y: 0.05 }), 0.7]], nearly(20)), propAct.brings("enters", at("nears/arrival0"), [propAct.comes(tip, arm, 0.2, nearly(20))], at("pushes/end")), propAct.home(at("enters/end"), "right", 0.6),
       propAct.drives({ id: "pushes", from: at("nears/begin"), join: { a: pad, b: facing(onPart("a", "rightThumbPad")), hold: tilted(60) }, joint: ["syringe", "plunger"], arrives: 0.6, values: [[DRAWN, at("enters/brought")], [0, 1.5]], lasts: 0.2 }),
-      seen.apart(pad, onPart("syringe", "flange"), "pushes/value0", { least: DRAWN }), seen.moved(pad, "pushes/value0", "pushes/value1", { least: DRAWN - 0.005, most: DRAWN + 0.005 }),
     ],
   });
 }

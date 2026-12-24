@@ -152,7 +152,7 @@ function benchDip(variant: string, low: NonNullable<setCase.IPosition["hips"]>, 
     })],
     also: TWICE.flatMap((n) => [
       ...SIDES.flatMap((side) => [seen.bent(`${side}LowerArm`, `set/bottom${n}`, ...elbow), seen.bent(`${side}LowerArm`, `set/top${n}`, -2, 25)]),
-      seen.past("seat", onPart("bench", "top"), seen.AHEAD, `set/bottom${n}`, { least: 0.15 }), seen.moved("hips", `set/bottom${n}`, `set/top${n}`, elbow[0] > 60 ? { least: 0.12 } : { least: 0.02, most: 0.12 }, seen.UP),
+      seen.past("seat", onPart("bench", "top"), seen.AHEAD, `set/bottom${n}`, { least: limbs.metre(0.15) }), seen.moved("hips", `set/bottom${n}`, `set/top${n}`, elbow[0] > 60 ? { least: limbs.metre(0.12) } : { least: limbs.metre(0.02), most: limbs.metre(0.12) }, seen.UP),
     ]),
   });
 }

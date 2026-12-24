@@ -16,6 +16,7 @@ import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
 import { handShown } from "./handShown";
 import { inHand } from "./inHand";
+import { limbs } from "./limbs";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
@@ -77,7 +78,7 @@ function violin(name: string, direction: "down" | "up", hair: readonly [number, 
       inHand.round("right", "bow", "grip", 0.004), handShown({ shape: "pinched", from: STAGE_START, lasts: null }),
       drawn({ id: "bows", from: at(STAGE_START.id, 0.2), string: "string1", along: -below, across: -90, hair: direction === "down" ? hair : [hair[1], hair[0]], arrives: 0.65, lasts: 0.8 }),
       AutoMovieMotionHandling.bring({ id: "lifts", location: here(), from: at("bows/end"), stays: 0.1, brings: [propAct.comes(frog, shifted({ type: "held", frame: frog, at: at("bows/end") }, { y: -0.03 }), 0.35)] }),
-      promised("most of the hair goes by", here(), at("bows/end"), { type: "distance", from: { type: "held", frame: frog, at: at("bows/contact") }, to: frog }, { least: 0.35 }),
+      promised("most of the hair goes by", here(), at("bows/end"), { type: "distance", from: { type: "held", frame: frog, at: at("bows/contact") }, to: frog }, { least: limbs.metre(0.35) }),
     ],
   });
 }
@@ -107,7 +108,7 @@ function cello(name: string, below: number, first: number): IStagedCase {
       AutoMovieMotionHandling.play({ id: "stops", location: here(), from: STAGE_START, supports: [], voices: [voice!, ...voices], stance: UNSTATED }),
       // The trunk rocks with the strokes, and the finger on the string does with it.
       playRows("rocks", LEAD, [[0, { "chest.twist": 0 }], [second, { "chest.twist": 4 }], [2 * second, { "chest.twist": -4 }], [2 * second, { "chest.twist": 4 }], [second, { "chest.twist": 0 }]]),
-      ...[0, 2].map((index) => promised(`stroke ${index} goes down`, here(), at(`stroke${index}/end`), { type: "distance", from: { type: "held", frame: onPart("bow", "grip"), at: at(`stroke${index}/contact`) }, to: onPart("bow", "grip") }, { least: 0.3 })),
+      ...[0, 2].map((index) => promised(`stroke ${index} goes down`, here(), at(`stroke${index}/end`), { type: "distance", from: { type: "held", frame: onPart("bow", "grip"), at: at(`stroke${index}/contact`) }, to: onPart("bow", "grip") }, { least: limbs.metre(0.3) })),
     ],
   }));
 }

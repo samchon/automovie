@@ -48,7 +48,7 @@ function farmersCarry(aside: number): IStagedCase {
     ...SIDES.map(weight.inHand), seen.moved("hips", "walk/still", "walk/settled", { least: (steps - 1) * style.step - 0.08, most: (steps - 1) * style.step + 0.08 }, seen.AHEAD),
     ...["walk/land3", "walk/settled"].flatMap((when) => [
       seen.leans("hips", "neck", seen.UP, when, { most: 15 }),
-      ...SIDES.flatMap((side) => [seen.leans(`${side}Hand`, `${side}UpperArm`, seen.UP, when, { most: aside + 10 }), seen.bent(`${side}LowerArm`, when, -2, 25), seen.past(onPart(side, "grip"), onPart("ground", "top"), seen.UP, when, { least: 0.4 })]),
+      ...SIDES.flatMap((side) => [seen.leans(`${side}Hand`, `${side}UpperArm`, seen.UP, when, { most: aside + 10 }), seen.bent(`${side}LowerArm`, when, -2, 25), seen.past(onPart(side, "grip"), onPart("ground", "top"), seen.UP, when, { least: limbs.metre(0.4) })]),
     ]),
   ]);
 }

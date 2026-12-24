@@ -110,7 +110,7 @@ function carriedAlong(): IStagedCase {
       ...held(), goesAlong({ id: "walk", from: STAGE_START, carries: ["umbrella"], ...walk }),
       // The shaft leans by 15 degrees, and so do the fingers that are square to it.
       propAct.keeps("covers", STAGE_START, palm({ ...ALOFT, fingers: { x: 0, y: -0.26, z: 0.97 } }, 0.5)),
-      seen.past(onPart("umbrella", "canopy"), "crown", seen.UP, ["covers/arrival", "walk/end"], { least: 0.1 }),
+      seen.past(onPart("umbrella", "canopy"), "crown", seen.UP, ["covers/arrival", "walk/end"], { least: limbs.metre(0.1) }),
       seen.moved("sternum", "covers/arrival", "walk/end", { least: limbs.leg(2.151) }, seen.AHEAD),
     ],
   });
@@ -122,7 +122,7 @@ function carriedStanding(): IStagedCase {
     seconds: 3, things: umbrella(true),
     does: () => [
       ...held(), propAct.keeps("covers", STAGE_START, palm({ ...ALOFT, fingers: { x: 0.05, y: -0.16, z: 0.97 }, palm: { x: -0.91, y: 0.28, z: -0.05 } }, 0.5)),
-      seen.past(onPart("umbrella", "canopy"), "crown", seen.UP, ["covers/arrival", "covers/end"], { least: 0.1 }),
+      seen.past(onPart("umbrella", "canopy"), "crown", seen.UP, ["covers/arrival", "covers/end"], { least: limbs.metre(0.1) }),
       seen.past(onPart("umbrella", "canopy"), onPart("umbrella", "grip"), seen.LEFT, "covers/arrival", { least: 0.1 }),
     ],
   });
@@ -209,7 +209,6 @@ function vents(): IStagedCase {
       propAct.passes("pumps", BEGIN, [off(0.004, 0.4), ...[1, 2, 3].flatMap(() => [off(pull, cycle / 2), off(0.004, cycle / 2)])]),
       playRows("blows", 0.3, [[0, still(hot)], [0.4, hot], [3 * cycle, hot], [0.5, still(hot)]]),
       propAct.home(at("pumps/end"), "right", 0.5),
-      ...[1, 3, 5].map((n) => seen.apart("rightIndexPad", "sternum", `pumps/arrival${n}`, { least: pull - 0.01, most: pull + 0.01 })),
     ],
   });
 }

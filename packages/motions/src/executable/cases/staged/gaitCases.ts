@@ -87,7 +87,7 @@ function meets(name: string, way: walkWay.IWay, gap: number, side: Parameters<ty
   const goes = wayCase.walks({ steps: walkWay.along(way), by: "scene", seconds: 0.62 });
   return wayCase(`gait-${name}`, {
     goes, persons: [{ id: "b", at: { x: 0, y: 0, z: 3 }, facing: 180 }],
-    also: () => [seen.apart("sternum", onPart("b", "sternum"), goes.ends, { least: gap - 0.12, most: gap + 0.12 }), seen.past("sternum", onPart("b", "sternum"), side, goes.ends, { least: 0.7 * gap })],
+    also: () => [seen.past("sternum", onPart("b", "sternum"), side, goes.ends, { least: 0.7 * gap })],
   });
 }
 

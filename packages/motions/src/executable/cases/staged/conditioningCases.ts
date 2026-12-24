@@ -175,7 +175,7 @@ function jumpRope(): IStagedCase {
       // Behind the heels at first, then over the head and down before the feet.
       turning("rope", "ropeTurn", [[0, 250], [1.3, 250], [0.7, 540], [0.6, 900], [0.6, 1260], [0.5, 1400]]),
       ...THRICE.flatMap((n) => SIDES.map((side) => seen.past(`${side}Sole`, onPart("rope", "cordTop"), seen.UP, `set/ropeUnder${n}`, { least: 0 }))),
-      ...THRICE.map((n) => seen.past(onPart("rope", "cordTop"), "hips", seen.UP, `set/ropeUnder${n}`, { most: -0.7 })), ...THRICE.map((n) => seen.moved("hips", `set/low${n}`, `set/ropeUnder${n}`, { least: limbs.leg(0.087) }, seen.UP)),
+      ...THRICE.map((n) => seen.past(onPart("rope", "cordTop"), "hips", seen.UP, `set/ropeUnder${n}`, { most: limbs.metre(-0.7) })), ...THRICE.map((n) => seen.moved("hips", `set/low${n}`, `set/ropeUnder${n}`, { least: limbs.leg(0.087) }, seen.UP)),
     ],
   });
 }

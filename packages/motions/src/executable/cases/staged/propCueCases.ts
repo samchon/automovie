@@ -59,7 +59,7 @@ function shows(person: string, from: number, place: IAutoMovieFrameReference): r
   return [
     inHand.holds("cup", barGrip.join("right", { person, on: onPart("cup", "grip"), radius: 0.006, turn: 180, hold: "firm" })),
     propAct.brings("shows", at(STAGE_START.id, from), [propAct.comes(cup, place, RAISES, propAct.nearly(5))], STAYS), propAct.passes("restores", at("shows/end"), [propAct.comes(cup, held(cup, STAGE_START), BACK)]),
-    seen.moved(cup, STAGE_START.id, "shows/brought", { least: 0.2 }), seen.moved(cup, STAGE_START.id, "restores/end", { most: 0.002 }),
+    seen.moved(cup, STAGE_START.id, "shows/brought", { least: limbs.metre(0.2) }), seen.moved(cup, STAGE_START.id, "restores/end", { most: 0.002 }),
   ];
 }
 
@@ -88,7 +88,7 @@ function fell(): IStagedCase {
       ],
       contacts: [...contacts, ...["seat", "lowerBack", "upperBack", "headBack", "leftHeel", "leftToePads", "rightHeel", "rightToePads"].map((part) => on(part, null))],
     }),
-    ...["hips", "chest", "head"].map((part) => seen.past(part, onPart("ground", "top"), AXES.up, "set/supine", { most: 0.3 })),
+    ...["hips", "chest", "head"].map((part) => seen.past(part, onPart("ground", "top"), AXES.up, "set/supine", { most: limbs.metre(0.3) })),
   ]);
 }
 
