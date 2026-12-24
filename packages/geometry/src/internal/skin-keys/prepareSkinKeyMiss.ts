@@ -1,4 +1,4 @@
-import type { ISkinSurface } from "./ISkinSurface";
+import type { IAutoMovieSkinSurface } from "@automovie/interface";
 
 /**
  * Prepare the largest distance of a solved surface from the line between two
@@ -18,10 +18,10 @@ export function prepareSkinKeyMiss(
   vertexCount: number,
   limits?: Float64Array,
 ): (
-  from: ISkinSurface,
-  to: ISkinSurface,
+  from: IAutoMovieSkinSurface,
+  to: IAutoMovieSkinSurface,
   share: number,
-  solved: ISkinSurface,
+  solved: IAutoMovieSkinSurface,
 ) => number {
   /** Sums of each vertex's distance from the line, zeros between calls. */
   const off: Float64Array = new Float64Array(3 * vertexCount);

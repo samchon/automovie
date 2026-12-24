@@ -107,6 +107,8 @@ export type * from "./IAutoMovieSkinFloor";
 export type * from "./IAutoMovieSkinReading";
 export type * from "./IAutoMovieSkinRig";
 export type * from "./IAutoMovieSkinRollHelper";
+export type * from "./IAutoMovieSkinSurface";
+export type * from "./IAutoMovieSkinTrack";
 export type * from "./IAutoMovieSkinTwist";
 export type * from "./IAutoMovieSphereShape";
 export type * from "./IAutoMovieSuppliedAsset";
