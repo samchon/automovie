@@ -54,7 +54,7 @@ export function checkWishes({ report, entries }: IReading, staging: IAutoMovieRe
       const resolved: IAutoMovieResolvedStatement = staging.statements[wish]!;
       const field: ReadingPath = resolved.statement.type === "goal" ? ["approach"] : ["begin", "approach"];
       const keyOf: (body: number, coordinate: number) => string = approachKeys(approachOf(resolved.statement)!, field, listAtoms(resolved));
-      const { may }: IAutoMovieResolvedReads.IStatement = readStatementUnknowns(staging, roots, resolved);
+      const { may }: IAutoMovieResolvedReads.IStatement = readStatementUnknowns(staging, roots, wish);
       for (const { body, coordinates } of may) for (const coordinate of coordinates) {
         const name: string = `${body} ${coordinate}`;
         const key: string = keyOf(body, coordinate);

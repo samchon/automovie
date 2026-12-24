@@ -177,21 +177,11 @@ export function findBodyReadings({ staging, schedule, reads, open: contacts, req
       if (hanging[contact]!.has(at) && goers.some(({ reader }): boolean => reader === body) === false) behind.set(`${body} ${at}`, { body, second: seconds[at]! });
     };
     statements.forEach((one: IAutoMovieResolvedStatement, statement: number): void => {
-      for (const body of changedBodies(one, statement)) for (const at of [one.from, one.to]) add(body, at);
+      for (const body of reads.statements[statement]!.changes) for (const at of [one.from, one.to]) add(body, at);
     });
     bodies.forEach((one, body: number): void => {
       for (const at of [one.from, one.to]) add(body, at);
     });
     return { from: seconds[from]!, to: seconds[to]!, goers, behind: Array.from(behind.values()).sort((a, b): number => a.body - b.body || a.second - b.second) };
-  }
-
-  /** The bodies whose movement a statement states, moves or pushes. */
-  function changedBodies(one: IAutoMovieResolvedStatement, statement: number): readonly number[] {
-    const { ends, may, unknowns } = reads.statements[statement]!;
-    if (one.statement.type === "condition") return [];
-    if (one.statement.type === "influence") return pushedBodies(one);
-    if (one.statement.type === "addition") return additionSides(staging, statement)!.changed;
-    if (may.length > 0) return may.map(({ body }): number => body);
-    return unknowns.map(({ body }): number => body).filter((body: number): boolean => ends.some((end): boolean => end.target && end.body === body) === false);
   }
 }

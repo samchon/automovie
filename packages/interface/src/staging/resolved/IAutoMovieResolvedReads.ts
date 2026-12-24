@@ -32,6 +32,12 @@ export namespace IAutoMovieResolvedReads {
      */
     readonly may: readonly IAutoMovieResolvedPart.IUnknown[];
 
+    /**
+     * Numbers of the bodies whose movement it states, moves or pushes, rising. A body that
+     * it only reads is not among them.
+     */
+    readonly changes: Int32Array;
+
     /** Values that have to be known from another moment first. */
     readonly values: readonly IValue[];
 

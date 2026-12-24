@@ -51,7 +51,7 @@ export function ringFaults(
   };
   const end = (link: number, target: boolean): IAutoMovieResolvedReads.IEnd => ({ body, link, target });
   const read: IAutoMovieResolvedReads.IStatement = {
-    ends: [end(a.link, true), end(b.link, false)], world: false, unknowns: [wholeBody(staging, body)], may: [], values: [],
+    ends: [end(a.link, true), end(b.link, false)], world: false, unknowns: [wholeBody(staging, body)], may: [], changes: Int32Array.of(body), values: [],
     statements: new Int32Array(0), loose: new Int32Array(0), masses: new Int32Array(0), carried: new Int32Array(0),
   };
   return statementFaults(

@@ -6,7 +6,7 @@ import { readStatementUnknowns } from "./readStatementUnknowns";
 /** List what every statement of a staging reads, and turn the lists around. */
 export function findReads(staging: IAutoMovieResolvedStaging): IAutoMovieResolvedReads {
   const roots: Int32Array = numberUnknowns(staging);
-  const statements: readonly IAutoMovieResolvedReads.IStatement[] = staging.statements.map((one) => readStatementUnknowns(staging, roots, one));
+  const statements: readonly IAutoMovieResolvedReads.IStatement[] = Array.from(staging.statements.keys(), (one: number) => readStatementUnknowns(staging, roots, one));
   const rows = staging.bodies.map(({ rig }): { readonly root: number[]; readonly coordinates: readonly number[][] } => ({
     root: [], coordinates: rig.coordinates.map((): number[] => []),
   }));

@@ -90,6 +90,31 @@ describe("What a statement reads", (): void => {
     assert.deepEqual(may.map((one) => one.body), [1]);
   });
 
+  test("a statement changes what it moves, states or pushes, and nothing that it only reads", (): void => {
+    const { location } = PERSON_LIFTS_STAGING;
+    const start = { type: "instant" as const, id: "start" };
+    const whole = { type: "interval" as const, from: start, to: { ...start, offset: 0.1 } };
+    const palm: IAutoMovieFrameReference = { type: "body", body: "person", frame: "palm" };
+    const handle: IAutoMovieFrameReference = { type: "body", body: "crate", frame: "handle" };
+    const changes = (statement: IAutoMovieStagingStatement): readonly number[] =>
+      Array.from(reads({ ...PERSON_LIFTS_STAGING, statements: [...PERSON_LIFTS_STAGING.statements, statement] }, "asked").changes);
+    const node = { id: "asked", location };
+    // Body 1 is the person and body 2 the crate.
+    assert.deepEqual(Array.from(goal({}).changes), [1]);
+    assert.deepEqual(changes({
+      ...node, type: "influence", when: whole, law: { type: "force", at: handle, in: palm, force: { x: 0, y: 1, z: 0 } },
+    }), [2]);
+    assert.deepEqual(changes({
+      ...node, type: "addition", during: whole, ramp: 0, on: [{ type: "frame", frame: palm, in: handle, move: { x: 0, y: 1, z: 0 } }],
+      law: { type: "noise", seed: 1, frequency: 2, parts: 1 },
+    }), [1]);
+    assert.deepEqual(changes({
+      ...node, type: "condition", when: whole,
+      that: { type: "within", measure: { type: "distance", from: palm, to: handle }, within: { least: 0 }, tolerance: 0.01 },
+    }), []);
+    assert.deepEqual(changes({ ...node, type: "manner", body: "person", during: whole }), [1]);
+  });
+
   test("what is not read changes nothing between two frames, and what is read does", (): void => {
     let drawn: number = 0;
     const random: IAutoMovieRandom = AutoMovieGeometryRandom.createRandom(AutoMovieGeometryRandom.deriveSeed("reads"));

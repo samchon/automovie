@@ -121,8 +121,8 @@ export function stageBases(
   });
   const statements: readonly IAutoMovieResolvedStatement[] = [...based, ...wished];
   const nothing = {
-    ends: [], world: false, unknowns: [], may: [], values: [], statements: new Int32Array(0), loose: new Int32Array(0),
-    masses: new Int32Array(0), carried: new Int32Array(0),
+    ends: [], world: false, unknowns: [], may: [], changes: new Int32Array(0), values: [], statements: new Int32Array(0),
+    loose: new Int32Array(0), masses: new Int32Array(0), carried: new Int32Array(0),
   };
   const reads: IAutoMovieResolvedReads = {
     // Nothing here asks who reads a joint, so the lists by body stay empty.
@@ -131,7 +131,7 @@ export function stageBases(
       const { body = 0, may = [], root = false } = one;
       const own: readonly number[] = [one, ...may].flatMap((name) => Array.from(use(body, name).coordinates));
       const unknowns = [{ body, root, coordinates: Int32Array.from(new Set(own)).sort((a, b) => a - b) }];
-      return { ...nothing, unknowns, may: unknowns };
+      return { ...nothing, unknowns, may: unknowns, changes: Int32Array.of(body) };
     })],
   };
   const staging: IAutoMovieResolvedStaging = {
