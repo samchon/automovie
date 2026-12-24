@@ -5,7 +5,7 @@ description: Builds forms in code and routes to the modeling pages productions o
 
 # 3D modeling
 
-The scaffold ships the [crafting](crafting/SKILL.md) pages to productions. It owns every other modeling page itself, and those bind here too when a package's work needs them. Edit either under [scaffold prompting](../scaffold-prompting/SKILL.md).
+How to build and check forms. The scaffold owns every page below except Crafting, and those pages bind here too.
 
 | Read | For |
 | --- | --- |
@@ -14,3 +14,4 @@ The scaffold ships the [crafting](crafting/SKILL.md) pages to productions. It ow
 | [Rigging](../../../packages/cli/scaffold/instructions/.agents/skills/3d-modeling/rigging.md) | Add or change skeletons, skin, attachments or deformation |
 | [Environments](../../../packages/cli/scaffold/instructions/.agents/skills/3d-modeling/environments.md) | Place pieces, or settle support and clearance |
 | [Inspecting a form](../../../packages/cli/scaffold/instructions/.agents/skills/3d-modeling/inspection.md) | Check measures, coverage, construction or export |
+| [Scaffold prompting](../scaffold-prompting/SKILL.md) | Edit any of these pages, all of which the scaffold ships to productions |

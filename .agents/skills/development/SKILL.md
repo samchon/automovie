@@ -5,7 +5,7 @@ description: Changes and validates AutoMovie code, tests, workflows and package 
 
 # Development
 
-The scaffold ships [Workflow](workflow.md) and [Repair](repair.md) to productions. Edit them under [scaffold prompting](../scaffold-prompting/SKILL.md).
+How to change this repository's code, tests and tools.
 
 | Read | For |
 | --- | --- |
@@ -16,3 +16,4 @@ The scaffold ships [Workflow](workflow.md) and [Repair](repair.md) to production
 | [Tools and configuration](tooling.md) | Choose a tool, write a script or harness, or change a tsconfig or a runtime dependency |
 | [Repair](repair.md) | Change existing behavior |
 | [Testing](testing/SKILL.md) | Write or run tests and checks |
+| [Scaffold prompting](../scaffold-prompting/SKILL.md) | Edit Workflow or Repair, which the scaffold ships to productions |
