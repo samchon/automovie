@@ -34,8 +34,8 @@ test("blood darkens skin and lowers green against red at fixed melanin", (): voi
   // Blood absorbs at every wavelength, so luminance falls over the whole
   // admitted range. Its extinction near 550 nm is tens of times that near
   // 650 nm, so green falls faster than red over the model range of Donner
-  // and Jensen, up to 0.1. Beyond it, dark skin's green approaches the 3
-  // percent surface reflection and the ratio need not fall.
+  // and Jensen, up to 0.1. Beyond it, dark skin's green approaches
+  // what the epidermis alone sends back and the ratio need not fall.
   for (const melanin of [0, 0.11, 0.43]) {
     const sweep: IHumanSkinReflectance[] = [0.001, 0.012, 0.05, 0.1, 0.2, 0.32].map(
       (haemoglobin: number): IHumanSkinReflectance => humanSkinReflectance(melanin, 0.7, haemoglobin),

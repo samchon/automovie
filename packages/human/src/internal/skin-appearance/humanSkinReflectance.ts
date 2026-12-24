@@ -24,7 +24,9 @@ import type { IHumanSkinReflectance } from "./IHumanSkinReflectance";
  * `A = (1 + r) / (1 - r)` and the diffuse Fresnel fit
  * `r = -1.440 / n^2 + 0.710 / n + 0.668 + 0.0636 n` (Jensen et al. 2001, "A
  * Practical Model for Subsurface Light Transport", SIGGRAPH). The flux that
- * leaves is the reflectance, and the surface adds its own at normal incidence.
+ * leaves is the reflectance. The light that the surface throws back before it enters is
+ * left out, because the specular lobe of the material draws it, and a base colour that
+ * holds it too would veil dark skin with it twice.
  *
  * The CIE D65 illuminant weights the spectrum at 10 nm from 400 to 700 nm.
  * The CIE 1931 2 degree observer uses the multi-lobe fit of Wyman, Sloan and
@@ -35,7 +37,8 @@ import type { IHumanSkinReflectance } from "./IHumanSkinReflectance";
  *
  * Admitted pigments reach the 16 mean skin colours of Xiao et al. (2017,
  * "Characterising the variations in ethnic skin colours", Skin Res Technol
- * 23:21-29) within 0.45 CIELAB units on average and 1.3 at most. The former Kubelka-Munk dermis
+ * 23:21-29) within 0.45 CIELAB units on average and 1.3 at most, once the surface's
+ * share is added as the instrument saw it. The former Kubelka-Munk dermis
  * under an absorbing filter missed them by 9.7. Unverified: the paper's
  * illuminant, taken here as D65. Melanin at zero makes the eumelanin share
  * exactly irrelevant. Callers admit the parameter domains.
@@ -76,7 +79,7 @@ export function humanSkinReflectance(
     let lower: number = haemoglobin * blood[i]! + oneMinusHb * baseline;
     upper = part(upper, scattered);
     lower = part(lower, 0.5 * scattered);
-    const reflectance: number = SURFACE + (1 - SURFACE) *
+    const reflectance: number = (1 - SURFACE) *
       leave(upper, scattered, lower, 0.5 * scattered);
     s0 += reflectance * w0[i]!;
     s1 += reflectance * w1[i]!;
