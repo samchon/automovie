@@ -1,7 +1,12 @@
-import type { IPoseLandmarks } from "./IPoseLandmarks";
+import type { IAutoMovieLandmarkSet } from "@automovie/interface";
 
-/**
- * One body's points of a landmark set in the picture's pixels, by their ids. A
- * point that has no place in the picture is absent.
- */
-export type ILandmarkFigure = ReadonlyMap<string, IPoseLandmarks.IPixel>;
+import type { ILandmarkPixel } from "./ILandmarkPixel";
+
+/** One body's points of its landmark set in the picture's pixels. */
+export interface ILandmarkFigure {
+  /** What is drawn between the points. */
+  readonly set: Pick<IAutoMovieLandmarkSet, "layers" | "height">;
+
+  /** The points by their ids. One that has no place in the picture is absent. */
+  readonly points: ReadonlyMap<string, ILandmarkPixel>;
+}

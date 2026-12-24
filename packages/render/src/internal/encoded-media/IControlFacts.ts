@@ -2,7 +2,6 @@ import type {
   IAutoMovieInspectionPass,
   IAutoMovieLandmarkSet,
   IAutoMovieSemanticMask,
-  IAutoMovieWholeBodyLandmark,
 } from "@automovie/interface";
 
 import type { IControlDepth } from "../delivery-verification/IControlDepth";
@@ -21,9 +20,6 @@ export interface IControlFacts {
    */
   readonly depth?: "relative" | IControlDepth;
 
-  /** The points bound to skins that the pass was given. */
-  readonly landmarks?: readonly IAutoMovieWholeBodyLandmark[];
-
-  /** The subject's landmark set the page reported. */
+  /** The landmark set that the page drew. */
   readonly landmarkSet?: IAutoMovieLandmarkSet;
 }

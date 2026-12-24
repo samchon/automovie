@@ -37,10 +37,6 @@ export function prepareShadeDrawImplementation(): AutoMovieRenderInspection.IPre
         values: readPassSettings(pass, props.settings),
         width: props.width,
         height: props.height,
-        ...(props.landmarks === undefined ? {} : { landmarks: props.landmarks }),
-        ...(props.onLandmarks === undefined
-          ? {}
-          : { onLandmarks: props.onLandmarks }),
       });
     },
     dispose(): void {

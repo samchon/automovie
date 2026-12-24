@@ -17,14 +17,14 @@ import { prepareFrameInspectionRay } from "../diagnostic-overlays/prepareFrameIn
 import type { ILandmarkBody } from "./ILandmarkBody";
 import type { ILandmarkFigure } from "./ILandmarkFigure";
 import type { ILandmarkFrame } from "./ILandmarkFrame";
-import type { IPoseLandmarks } from "./IPoseLandmarks";
+import type { ILandmarkPixel } from "./ILandmarkPixel";
 import { listLandmarkBodies } from "./listLandmarkBodies";
 import { prepareLandmarkProjection } from "./prepareLandmarkProjection";
 import { readShownScene } from "./readShownScene";
 
 /**
- * Place the points of a landmark set on every body that has it, in the pixels
- * of the frame.
+ * Place the points of the landmark set of this name on every body that has one,
+ * in the pixels of the frame.
  *
  * A point is the weighted sum of its joints' and surface places as the frame
  * poses them. One behind the camera, with a place the body lacks, or hidden
@@ -34,26 +34,26 @@ import { readShownScene } from "./readShownScene";
  */
 export function placeLandmarks(
   frame: ILandmarkFrame,
-  supply: IAutoMovieRenderLandmarkSupply,
+  id: string,
+  supplies: readonly IAutoMovieRenderLandmarkSupply[],
 ): ILandmarkFigure[] {
   return readShownScene(frame.scene, (): ILandmarkFigure[] => {
     const { scene, camera, width, height }: ILandmarkFrame = frame;
-    const { set, figures }: IAutoMovieRenderLandmarkSupply = supply;
-    const bodies: ILandmarkBody[] = listLandmarkBodies(scene, figures);
+    const bodies: ILandmarkBody[] = listLandmarkBodies(scene, id, supplies);
     const owners: ReadonlyMap<string, ISurfaceOwner | null> = findOwners();
     const project: ReturnType<typeof prepareLandmarkProjection> =
       prepareLandmarkProjection(frame);
-    const placed: Map<string, IPoseLandmarks.IPixel>[] = [];
+    const placed: ILandmarkFigure[] = [];
     const rays: ITrackRay[] = [];
     // The figure and the point of each ray, by the ray's index.
-    const aimed: (readonly [Map<string, IPoseLandmarks.IPixel>, string])[] = [];
+    const aimed: (readonly [Map<string, ILandmarkPixel>, string])[] = [];
     let prepared: IPreparedFrameInspectionRay | undefined;
     for (const body of bodies) {
-      const figure: Map<string, IPoseLandmarks.IPixel> = new Map();
-      placed.push(figure);
-      for (const { id, source, cover } of set.points) {
+      const figure: Map<string, ILandmarkPixel> = new Map();
+      placed.push({ set: body.set, points: figure });
+      for (const { id, source, cover } of body.set.points) {
         const at: THREE.Vector3 | null = sum(body, source);
-        const pixel: IPoseLandmarks.IPixel | null =
+        const pixel: ILandmarkPixel | null =
           at === null ? null : project(at);
         if (at === null || pixel === null) continue;
         figure.set(id, pixel);
@@ -82,7 +82,7 @@ export function placeLandmarks(
     function findOwners(): ReadonlyMap<string, ISurfaceOwner | null> {
       const wanted: Set<string> = new Set(
         bodies.flatMap((body: ILandmarkBody): string[] =>
-          set.points.flatMap(({ source }): string[] =>
+          body.set.points.flatMap(({ source }): string[] =>
             source.flatMap((place: Source): string[] =>
               place.type === "surface" ? [locate(body, place.site)] : [],
             ),
@@ -116,10 +116,7 @@ export function placeLandmarks(
           path,
         });
       }
-      const joint: THREE.Object3D | undefined = body.joints.get(place.joint);
-      if (joint === undefined) return null;
-      const { x, y, z } = place.offset ?? { x: 0, y: 0, z: 0 };
-      return new THREE.Vector3(x, y, z).applyMatrix4(joint.matrixWorld);
+      return body.stand(place.joint, place.offset);
     }
   });
 }

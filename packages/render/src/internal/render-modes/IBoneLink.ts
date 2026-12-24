@@ -1,19 +1,13 @@
 import type * as THREE from "three";
 
-/**
- * One bone-to-parent-bone segment of the pose overlay, rewritten from the two
- * bones' world positions on every update.
- */
+/** One segment from a joint to the next of the pose overlay, rewritten on every update. */
 export interface IBoneLink {
-  /** Parent bone at the segment's first end. */
-  parent: THREE.Bone;
+  /** World positions of its two ends, or `null` while the body has no pose. */
+  ends(): readonly [THREE.Vector3, THREE.Vector3] | null;
 
-  /** Child bone at the segment's second end. */
-  bone: THREE.Bone;
+  /** Its drawn line, whose bounding sphere follows the ends. */
+  readonly line: THREE.Line;
 
-  /** Owned two-point line geometry whose bounding sphere follows the ends. */
-  geometry: THREE.BufferGeometry;
-
-  /** The geometry's position attribute, two world-metre points. */
-  position: THREE.BufferAttribute;
+  /** The position attribute of the line, two world-metre points. */
+  readonly position: THREE.BufferAttribute;
 }

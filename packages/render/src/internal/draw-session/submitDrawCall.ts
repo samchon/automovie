@@ -2,15 +2,12 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieDrawCall,
   IAutoMovieDrawnFilmCameras,
-  IAutoMovieDrawnSurfacePoint,
   IAutoMovieInspectionCamera,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionLegendEntry,
   IAutoMovieInspectionTrail,
   IAutoMovieInspectionView,
   IAutoMovieTrackedPoint,
-  IAutoMovieWholeBodyLandmark,
-  IAutoMovieWholeBodyLandmarkState,
 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -32,7 +29,6 @@ import { renderWithoutBackdrop } from "../film-compositing/renderWithoutBackdrop
 import { withFrozenSceneMatrices } from "../film-compositing/withFrozenSceneMatrices";
 import { parseInspectionView } from "../inspection-identity/parseInspectionView";
 import { readRequestEffects } from "../inspection-identity/readRequestEffects";
-import { checkPoseLandmarks } from "../render-modes/checkPoseLandmarks";
 import { readPassTraits } from "../render-passes/readPassTraits";
 import { settleRequestPass } from "../render-passes/settleRequestPass";
 import type { IDrawFilm } from "./IDrawFilm";
@@ -73,14 +69,6 @@ export async function submitDrawCall(
   const { pass, values }: ReturnType<typeof settleRequestPass> =
     settleRequestPass(call.request, scene.passes);
   const traits: IAutoMovieRenderPass.ISettledTraits = readPassTraits(pass);
-  // Keypoints bound to skins, for a pass that draws them; refuse a wrong one.
-  const bound: readonly IAutoMovieWholeBodyLandmark[] | undefined =
-    pass.binds?.(values) === true &&
-    call.landmarks !== undefined &&
-    call.landmarks.length !== 0
-      ? call.landmarks
-      : undefined;
-  if (bound !== undefined) checkPoseLandmarks(bound);
 
   // 1. The background. A pass may be transparent by itself.
   const transparent: boolean =
@@ -148,9 +136,6 @@ export async function submitDrawCall(
     | IAutoMovieInspectionCamera.IProjectionIdentity
     | undefined
   )[] = [];
-  // Keypoints bound to skins and what the pass drew of them, once placed.
-  let landmarks: readonly AutoMovieRenderInspection.IPlacedLandmark[] | undefined;
-  let drawnLandmarks: readonly IAutoMovieWholeBodyLandmarkState[] | undefined;
   function drawSurface(camera: THREE.Camera): void {
     const shadeDraw: AutoMovieRenderInspection.IPreparedShadeDraw =
       (loaded.shadeDraw ??= AutoMovieRenderInspection.prepareShadeDraw());
@@ -167,16 +152,6 @@ export async function submitDrawCall(
         passes: scene.passes,
         width,
         height,
-        ...(landmarks === undefined
-          ? {}
-          : {
-              landmarks,
-              onLandmarks: (
-                states: readonly IAutoMovieWholeBodyLandmarkState[],
-              ): void => {
-                drawnLandmarks = states;
-              },
-            }),
       }),
     );
   }
@@ -254,29 +229,6 @@ export async function submitDrawCall(
           call.height,
           call.track,
         );
-      // The pose shade hides every mesh, so its skin points are placed now.
-      if (bound !== undefined)
-        landmarks = trackSurfacePoints(
-          scene.scene,
-          resolveAt(call.seconds).camera,
-          width,
-          height,
-          bound.map(
-            (
-              { site }: IAutoMovieWholeBodyLandmark,
-            ): IAutoMovieDrawnSurfacePoint =>
-              site,
-          ),
-        ).map(
-          (
-            point: IAutoMovieTrackedPoint,
-            order: number,
-          ): AutoMovieRenderInspection.IPlacedLandmark => ({
-            index: bound[order]!.index,
-            path: bound[order]!.site.path,
-            point,
-          }),
-        );
     },
     (trails): void => {
       const sourceTrails = trails.filter((trail) => trail.samples !== undefined);
@@ -335,7 +287,6 @@ export async function submitDrawCall(
     diagnostics,
     picks: frame?.picks,
     tracked,
-    landmarks: drawnLandmarks,
     ...(frame?.instanceInspection === undefined ? {} : { instanceInspection: frame.instanceInspection }),
     motionTrails,
     mouths: picture.filler ? undefined : readDrawPlacementMouths(placement),

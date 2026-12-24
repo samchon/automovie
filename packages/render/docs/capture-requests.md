@@ -59,7 +59,7 @@ In a pattern, `*` matches within one name and `**` across names. `!<path>` selec
 | `normal` | The direction each surface faces | None |
 | `position` | World x, y and z as red, green and blue, so a still surface keeps its colours while the camera moves | The metres after which the colours repeat, 1 by default |
 | `outline` | White lines on black | The width in pixels, 2 by default; then, each `1` or `0`, the lines around objects, at steps in depth and along folds, all on by default; then the angle in degrees from which a fold has a line, 30 by default |
-| `pose` | The skeletons of the scene | The keypoints `coco18` (the default), `coco-wholebody` or `bone-segments`, or a landmark set that the subject adds for its own bodies |
+| `pose` | The skeletons of the scene | `bone-segments`, or the name of the landmark set to draw of every body that has one, such as `coco18` (the default) or `coco-wholebody` |
 | `albedo` | Each surface in its material's base colour | None |
 | `graphics` | Only the graphics on surfaces, over transparency | None |
 | `clay` | Every surface in one grey under the scene's lights | None |
@@ -67,7 +67,7 @@ In a pattern, `*` matches within one name and `**` across names. `!<path>` selec
 
 A pass takes its settings under its own name: the first, then after a colon the others separated by commas. `depth=inverse:0.5,20` draws inverse distance from 0.5 m to 20 m, and `outline=1` a thinner line. Settings left out at the end keep their defaults.
 
-`linear` and `inverse` keep the grey of a distance from picture to picture. `relative` stretches inverse distance to each frame's own nearest and farthest surface, as the depth annotators of control adapters normalize. `coco18` draws the OpenPose COCO-18 keypoints with 21-keypoint hands as DWPose draws them. `coco-wholebody` adds the toe keypoints Wan2.2-Animate draws and the 68-point face dots DWPose draws, placed on the skin by a draw call's `landmarks` binding. `bone-segments` draws a white line per bone connection of any rig.
+`linear` and `inverse` keep the grey of a distance from picture to picture. `relative` stretches inverse distance to each frame's own nearest and farthest surface, as the depth annotators of control adapters normalize. A landmark set says which points a body has, where each lies on its links and sites, and what is drawn between them. A rig states its sets in `landmarks`. That of a person has `coco18`, the OpenPose COCO-18 keypoints with 21-keypoint hands as DWPose draws them, and `coco-wholebody`, which adds the toe keypoints Wan2.2-Animate draws. A subject gives a set to a body without a rig, or one with points on a skin, by `AutoMovieRenderPass.pose`. A moving body without the set is left out and listed by path. `bone-segments` draws a white line per bone connection of any skeleton.
 
 Inside a transition, `beauty`, `graphics` and `clay` mix the shots as the delivered film does. Every other pass shows the shot of the most weight alone, because the mean of two distances, directions or ids means nothing. So does a picture with a selection, marks, a trail, a colour, a label, an underlay or a cut, which are made on one shot. The inspector says when a picture shows one shot alone. The witnesses of findings are drawn over `beauty` and `clay`.
 

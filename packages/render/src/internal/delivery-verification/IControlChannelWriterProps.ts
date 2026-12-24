@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieInspectionPass,
-  IAutoMovieWholeBodyLandmark,
-} from "@automovie/interface";
+import type { IAutoMovieInspectionPass } from "@automovie/interface";
 
 import type { IAutoMovieRenderFrameSequence } from "../../capture/IAutoMovieRenderFrameSequence";
 import type { IControlDepth } from "./IControlDepth";
@@ -41,10 +38,4 @@ export interface IControlChannelWriterProps {
    * request; the defaults of a pass that is left out.
    */
   settings?: Readonly<Record<string, string>>;
-
-  /**
-   * The points bound to skins that a pass was given, whose indices tell its
-   * convention whether face points and toes were drawn.
-   */
-  landmarks?: readonly IAutoMovieWholeBodyLandmark[];
 }

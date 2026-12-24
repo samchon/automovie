@@ -41,7 +41,6 @@ export function finishControlChannels(
           values: readPassSettings(pass, writer.settings?.[pass.id]),
           semanticMask: report.mask,
           depth: writer.depth,
-          landmarks: writer.landmarks,
           landmarkSet: report.landmarkSet,
         }),
         ...(writer.transparent === true && pass.transparent !== true

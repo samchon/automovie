@@ -26,9 +26,9 @@ export namespace AutoMovieRenderPass {
   }
 
   /**
-   * The pose pass with landmark sets of a subject's own bodies, for the
-   * subject's `passes`. A request, the inspector and a render name each set
-   * where they name `coco18`.
+   * The pose pass with landmark sets for bodies whose rig states none, for the
+   * subject's `passes`. A set that a rig states is drawn without this. A request,
+   * the inspector and a render name each set where they name `coco18`.
    *
    * ```ts
    * const passes = [
@@ -37,8 +37,8 @@ export namespace AutoMovieRenderPass {
    * ```
    *
    * @throws When a set draws at a point it does not have, has weights that do
-   *   not add up to one or a size that is not above zero, or has the id of
-   *   another set.
+   *   not add up to one or a size that is not above zero, or is named
+   *   `bone-segments`.
    */
   export function pose(
     supplies: readonly IAutoMovieRenderLandmarkSupply[],

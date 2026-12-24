@@ -8,12 +8,11 @@ import type {
 } from "@automovie/interface";
 
 /**
- * One event of the film as a cue that a capture finds by its id, or null for an
- * event without a contact.
+ * One contact of the film as a cue that a capture finds by its id, or null for an
+ * event without one.
  *
- * @todo A cue has only the kinds of the performance. Once it can hold an event of a
- *   staging as it is, begins, ends, instants and changes are cues too. Until then they
- *   are among the events of the film only.
+ * What begins, ends, is reached or changes is an event of the film, which a capture
+ * takes by its second.
  */
 export function playedCue(
   event: IAutoMovieCompilerFilm.IEvent,

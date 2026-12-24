@@ -17,8 +17,6 @@ import type {
   IAutoMovieTrackedPoint,
   IAutoMovieVideoEncodingError,
   IAutoMovieVideoEncodingPlan,
-  IAutoMovieWholeBodyLandmark,
-  IAutoMovieWholeBodyLandmarkState,
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderFrameSequence } from "../../capture/IAutoMovieRenderFrameSequence";
@@ -34,7 +32,6 @@ import { finishControlChannels } from "../delivery-verification/finishControlCha
 import { finishFlowChannel } from "../delivery-verification/finishFlowChannel";
 import { readControlDepth } from "../delivery-verification/readControlDepth";
 import { recordControlCamera } from "../delivery-verification/recordControlCamera";
-import { recordControlLandmarks } from "../delivery-verification/recordControlLandmarks";
 import { recordControlTracks } from "../delivery-verification/recordControlTracks";
 import { writeControlChannelFrame } from "../delivery-verification/writeControlChannelFrame";
 import { writeFlowChannelFrame } from "../delivery-verification/writeFlowChannelFrame";
@@ -51,7 +48,6 @@ import { observeDrawActivity } from "../draw-session/observeDrawActivity";
 import { buildEncodedFrameTimes } from "../encoded-timing/buildEncodedFrameTimes";
 import { encodeRasterPng } from "../raster-processing/encodeRasterPng";
 import { hashRasterImage } from "../raster-processing/hashRasterImage";
-import { checkPoseLandmarks } from "../render-modes/checkPoseLandmarks";
 import { BEAUTY_PASS } from "../render-passes/BEAUTY_PASS";
 import { DEPTH_PASS } from "../render-passes/DEPTH_PASS";
 import { POSE_PASS } from "../render-passes/POSE_PASS";
@@ -330,9 +326,6 @@ export async function renderDrawnVideo(
           ...(transparent ? { transparent } : {}),
           ...(depth === undefined ? {} : { depth }),
           settings,
-          ...(props.controls.landmarks === undefined
-            ? {}
-            : { landmarks: props.controls.landmarks }),
         });
 
   // Tracks are bound before the film is drawn, so a seed over nothing costs at
@@ -352,15 +345,11 @@ export async function renderDrawnVideo(
       `Subject "${subject.name}" asks for forward flow without a control pass to record it beside`,
       "Request the control pass the flow conditions.",
     );
-  // The subject may have added landmark sets of its own to the pose pass.
-  let binds: boolean;
   try {
     const pose: IAutoMovieInspectionPass = (
       subject.passes ?? describeRenderPasses()
     ).find(({ id }: IAutoMovieInspectionPass): boolean => id === POSE_PASS.id)!;
-    binds =
-      POSE_PASS.binds!(readPassSettings(pose, props.controls?.pose)) &&
-      passes.includes(POSE_PASS.id);
+    readPassSettings(pose, props.controls?.pose);
   } catch (cause: unknown) {
     return refuseVideoEncoding(
       "controls",
@@ -371,29 +360,6 @@ export async function renderDrawnVideo(
       "Name a keypoint set of the pose pass, or leave it out.",
     );
   }
-  // Landmarks are drawn only by the whole-body pose pass, and admitted whole.
-  const landmarks: readonly IAutoMovieWholeBodyLandmark[] =
-    props.controls?.landmarks ?? [];
-  if (landmarks.length !== 0 && !binds)
-    return refuseVideoEncoding(
-      "controls", "$input.controls.landmarks", landmarks.length,
-      "Landmarks drawn by a pose pass with the coco-wholebody preset.",
-      `Subject "${subject.name}" binds ${landmarks.length} landmarks without a coco-wholebody pose pass to draw them`,
-      "Request the pose pass with pose coco-wholebody.",
-    );
-  try {
-    checkPoseLandmarks(landmarks);
-  } catch (cause: unknown) {
-    return refuseVideoEncoding(
-      "controls",
-      "$input.controls.landmarks",
-      landmarks.length,
-      "Landmarks the whole-body pose pass can draw.",
-      cause instanceof Error ? cause.message : String(cause),
-      "Bind the feet (17 to 22) and the inner face (40 to 90), each once per skin.",
-    );
-  }
-  const poseSlot: number = 1 + passes.indexOf(POSE_PASS.id);
   const flows: IFlowChannelWriter | undefined =
     props.controls?.flow === true && channels !== undefined
       ? { files: channels.files, write: props.write, frames: [] }
@@ -452,7 +418,6 @@ export async function renderDrawnVideo(
   const packets: IAutoMovieInspectionDiagnostics[] = [];
   const cameras: IAutoMovieControlRecordCamera[] = [];
   const placed: (readonly IAutoMovieTrackedPoint[])[] = [];
-  const drawnLandmarks: (readonly IAutoMovieWholeBodyLandmarkState[])[] = [];
   const mouths: (IAutoMovieDrawnMouth[] | undefined)[] = [];
   // Set once a requested frame is refused: the run fails when the loop reaches
   // that frame, so no later frame is asked for.
@@ -485,7 +450,6 @@ export async function renderDrawnVideo(
                   ...(range === null ? {} : { [DEPTH_PASS.id]: range }),
                 },
                 ...(surfaces.length === 0 ? {} : { track: surfaces }),
-                ...(landmarks.length === 0 ? {} : { landmarks }),
               },
         ),
     );
@@ -565,15 +529,6 @@ export async function renderDrawnVideo(
             `Control frame ${index} places ${tracked?.length ?? 0} of ${surfaces.length} tracked points`,
           );
         placed.push(tracked);
-      }
-      if (landmarks.length !== 0) {
-        const states: IAutoMovieDrawnPass["landmarks"] =
-          pictures[poseSlot]!.landmarks;
-        if (states?.length !== landmarks.length)
-          throw new Error(
-            `Control frame ${index} reports ${states?.length ?? 0} of ${landmarks.length} landmarks`,
-          );
-        drawnLandmarks.push(states);
       }
       if (diagnostics !== undefined) {
         const { time } = diagnostics;
@@ -738,7 +693,6 @@ export async function renderDrawnVideo(
     | "controls"
     | "cameras"
     | "tracks"
-    | "landmarks"
     | "flow"
   > = {
     frames,
@@ -751,9 +705,6 @@ export async function renderDrawnVideo(
     ...(surfaces.length === 0
       ? {}
       : { tracks: recordControlTracks(seeds, surfaces, cameras, placed) }),
-    ...(landmarks.length === 0
-      ? {}
-      : { landmarks: recordControlLandmarks(landmarks, drawnLandmarks) }),
     ...(flows === undefined ? {} : { flow: finishFlowChannel(flows) }),
   };
   const value: IAutoMovieDrawnVideoResult = { ...drawn, args, frameRate };

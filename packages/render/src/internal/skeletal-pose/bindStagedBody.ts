@@ -19,6 +19,7 @@ import type { IContactPoser } from "./IContactPoser";
 import type { IStagedOutputs } from "./IStagedOutputs";
 import type { IStagedSkin } from "./IStagedSkin";
 import type { IStagedSkinPlayer } from "./IStagedSkinPlayer";
+import { bindRigPlaces } from "./bindRigPlaces";
 import { invalidateSkinnedPose } from "./invalidateSkinnedPose";
 import { prepareStagedCarrier } from "./prepareStagedCarrier";
 import { prepareStagedNodes } from "./prepareStagedNodes";
@@ -72,6 +73,7 @@ export function bindStagedBody(
     nodes,
     rig,
   );
+  const stand: (frames: Float64Array) => void = bindRigPlaces(target.object, rig);
   const roll: () => void = prepareStagedRolls(target);
   const outputs: IStagedOutputs = prepareStagedOutputs(
     target,
@@ -123,6 +125,7 @@ export function bindStagedBody(
     target.object.visible = sample.type === "present";
     if (sample.type !== "present") return;
     place(sample.frames);
+    stand(sample.frames);
     roll();
     matter.write(sample);
     outputs.write(sample);

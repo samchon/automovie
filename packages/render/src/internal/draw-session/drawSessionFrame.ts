@@ -1,13 +1,11 @@
 import type {
   IAutoMovieDrawCall,
   IAutoMovieDrawnPass,
-  IAutoMovieInspectionPass,
   IAutoMovieInspectionRequest,
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawFrameOptions } from "../../draw/IAutoMovieRenderDrawFrameOptions";
 import { parseInspectionRequest } from "../inspection-identity/parseInspectionRequest";
-import { describeRenderPasses } from "../render-passes/describeRenderPasses";
 import type { IDrawSession } from "./IDrawSession";
 import { drawSessionCall } from "./drawSessionCall";
 
@@ -19,8 +17,7 @@ import { drawSessionCall } from "./drawSessionCall";
  * `background` `transparent` the page draws over a transparent background and
  * returns straight alpha. When `diagnosticPass` is given, only that pass
  * collects diagnostics. The first pass alone answers the options' picks and
- * tracked points, because every pass places the same scene; the passes that
- * bind keypoints to skins alone draw and answer the landmarks.
+ * tracked points, because every pass places the same scene.
  */
 export async function drawSessionFrame(
   session: IDrawSession,
@@ -34,14 +31,6 @@ export async function drawSessionFrame(
   const plain: IAutoMovieInspectionRequest = parseInspectionRequest(
     (): undefined => undefined,
   );
-  const offered: readonly IAutoMovieInspectionPass[] =
-    session.subject.passes ?? describeRenderPasses();
-  function binds(pass: string): boolean {
-    return offered.some(
-      (entry: IAutoMovieInspectionPass): boolean =>
-        entry.id === pass && entry.binds === true,
-    );
-  }
   return Promise.all(
     passes.map(
       async (
@@ -64,9 +53,6 @@ export async function drawSessionFrame(
             ...(options.track === undefined || slot !== 0
               ? {}
               : { track: options.track }),
-            ...(options.landmarks === undefined || !binds(pass)
-              ? {}
-              : { landmarks: options.landmarks }),
             width: session.subject.width,
             height: session.subject.height,
             frame: [seconds],
@@ -99,9 +85,6 @@ export async function drawSessionFrame(
             : { filmCameras: result.filmCameras }),
           ...(result.picks === undefined ? {} : { picks: result.picks }),
           ...(result.tracked === undefined ? {} : { tracked: result.tracked }),
-          ...(result.landmarks === undefined
-            ? {}
-            : { landmarks: result.landmarks }),
           ...(result.mouths === undefined ? {} : { mouths: result.mouths }),
         };
       },
