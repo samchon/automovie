@@ -1,35 +1,36 @@
 import type { IAutoMovieResolvedStaging, IAutoMovieResolvedStatement } from "@automovie/interface";
 
 import type { IPasses } from "./IPasses";
+import { addressKey } from "./addressKey";
 import { bodiesOfFrame } from "./bodiesOfFrame";
 import { locateStatement } from "./locateStatement";
-import { muteStatement } from "./muteStatement";
 
 /**
- * Leave out the statements with which a staging could not be played, so that all others are.
+ * Find the statements with which a staging could not be played, so that all others are.
  *
- * Those that the findings name go first. When they name none, all go that ask something of a
+ * Those that the findings name come first. When they name none, it is all that ask something of a
  * body which the findings name, and when they name no body either, all that are left. So every
- * call leaves out one at least, and in the end the bodies stand where they begin.
+ * call finds one at least, and in the end the bodies stand where they begin.
  *
- * @returns The staging without them, or `null` when nothing was left that could go.
+ * @param staging The staging in whose places the findings speak.
+ * @returns Their names by `addressKey`, because another reading has other numbers. None when nothing
+ *   was left that could go.
  */
-export function muteFailed(
+export function failedStatements(
   staging: IAutoMovieResolvedStaging,
   errors: readonly Pick<IPasses.IFinding, "segments">[],
-): IAutoMovieResolvedStaging | null {
+): readonly string[] {
   const asking: readonly IAutoMovieResolvedStatement[] = staging.statements.filter(({ statement }) => statement.type !== "instant");
   const bodies: readonly unknown[] = errors.flatMap(({ segments: [list, body] }) => (list === "bodies" ? [body] : []));
-  const failed: readonly IAutoMovieResolvedStatement[] | undefined = [
+  const failed: readonly IAutoMovieResolvedStatement[] = [
     asking.filter(({ address }) => {
       const here: readonly (string | number)[] = locateStatement(staging.staging.statements, address);
       return errors.some(({ segments }) => here.every((step, index) => segments[index] === step));
     }),
     asking.filter((resolved) => bodiesOf(resolved).some((body) => bodies.includes(body))),
     asking,
-  ].find((some) => some.length > 0);
-  if (failed === undefined) return null;
-  return { ...staging, statements: staging.statements.map((one) => (failed.includes(one) ? muteStatement(one) : one)) };
+  ].find((some) => some.length > 0) ?? [];
+  return failed.map(({ address }) => addressKey(address));
 }
 
 /** Every body of which a statement asks something. */

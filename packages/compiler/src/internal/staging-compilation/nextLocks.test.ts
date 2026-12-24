@@ -2,7 +2,7 @@ import type { IAutoMovieStaging, IAutoMovieStagingStatement } from "@automovie/i
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { playLeg } from "../test/playLeg";
+import { playFirstLeg } from "../test/playFirstLeg";
 import { atMoment } from "../test/trial/atMoment";
 import { createDrive } from "../test/trial/createDrive";
 import { createReachRig } from "../test/trial/createReachRig";
@@ -29,7 +29,7 @@ const LOCK: IAutoMovieStagingStatement = {
   },
 };
 const drive: IAutoMovieStaging = createDrive([LOCK]);
-const played = playLeg({ ...drive, bodies: [...drive.bodies, placeBody("arm", createReachRig("arm", ["y", "y"], 1, 0), {}, true)] });
+const played = playFirstLeg({ ...drive, bodies: [...drive.bodies, placeBody("arm", createReachRig("arm", ["y", "y"], 1, 0), {}, true)] });
 const lock: string = addressKey(played.staging.statements.at(-1)!.address);
 const change = (second: number, holds: boolean, stays: boolean = false): ILeg["locks"][number] => ({ lock, second, holds, stays });
 const ask = (second: number, finished: number, locks: ILeg["locks"]) =>

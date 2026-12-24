@@ -2,7 +2,7 @@ import type { IAutoMovieStagingPredicate, IAutoMovieStagingStatement } from "@au
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { playLeg } from "../test/playLeg";
+import { playFirstLeg } from "../test/playFirstLeg";
 import { atMoment } from "../test/trial/atMoment";
 import { createDrive } from "../test/trial/createDrive";
 import { momentAt } from "../test/trial/momentAt";
@@ -36,7 +36,7 @@ const chooses = (at: string, metres: number): IAutoMovieStagingStatement => ({
 
 /** Ask for the next decision from a second on, with every body finished up to another one. */
 const ask = (statements: readonly IAutoMovieStagingStatement[], from: number = 0, finished: number = 4, passed: readonly string[] = []) => {
-  const leg = playLeg(createDrive(statements));
+  const leg = playFirstLeg(createDrive(statements));
   const { staging, timed, motion } = leg;
   const keys = momentKeys(staging);
   const numberOf = (id: string): number => staging.statements.find(({ address }) => address.path.at(-1) === id)!.from;

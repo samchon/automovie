@@ -17,6 +17,9 @@ import { findingsOf } from "./findingsOf";
 interface IRead {
   readonly staging: IAutoMovieResolvedStaging;
   readonly reads: IAutoMovieResolvedReads;
+
+  /** The admitted rig of each declared body, or `null`, for another reading of the same staging. */
+  readonly rigs: Readonly<Record<string, IAutoMovieResolvedRig | null>>;
 }
 
 /**
@@ -70,7 +73,7 @@ export function readDeclaration(props: {
   if (staging.value !== null) {
     const reads: IAutoMovieStagingResult<IAutoMovieResolvedReads> = passes.findReads(props.staging.id, { staging: staging.value });
     findings.push(...findingsOf(reads));
-    if (reads.value !== null) value = { staging: staging.value, reads: reads.value };
+    if (reads.value !== null) value = { staging: staging.value, reads: reads.value, rigs };
   }
   const errors: readonly IPasses.IFinding[] = findings.filter(({ severity }) => severity === "error");
   const warnings: readonly IPasses.IFinding[] = findings.filter(({ severity }) => severity !== "error");

@@ -15,7 +15,7 @@ import { stagingFinding } from "./stagingFinding";
  */
 export function omitMissing(staging: IAutoMovieResolvedStaging): readonly IPasses.IFinding[] {
   // @todo Every row leaves this list when its part is called: loose parts, influences,
-  // changes, events, choices that times decide, and the search of a way around.
+  // changes, and the search of a way around.
   const findings: IPasses.IFinding[] = [];
   const tell = (segments: readonly (string | number)[], value: string, what: string): void => {
     findings.push(
@@ -36,16 +36,10 @@ export function omitMissing(staging: IAutoMovieResolvedStaging): readonly IPasse
   if (staging.staging.clearance !== null && countSolidLinks(staging) > 1)
     tell(["clearance"], staging.staging.id, "A way around what comes too near");
   for (const resolved of staging.statements) {
-    const { statement, address, cuts } = resolved;
-    const segments: readonly (string | number)[] = locateStatement(staging.staging.statements, address);
+    const { statement, address } = resolved;
     const what: string | null = missingOf(resolved);
-    if (what !== null) tell(segments, statement.type, what);
-    if (statement.type === "path" && cuts.length > 0) tell(segments, statement.type, "The place on a way at which a group is called off");
+    if (what !== null) tell(locateStatement(staging.staging.statements, address), statement.type, what);
   }
-  for (const choice of staging.choices)
-    tell(locateStatement(staging.staging.statements, choice.address), "choice", "A choice that is made while the staging runs");
-  for (const cycle of staging.cycles)
-    tell(locateStatement(staging.staging.statements, cycle.address), "cycle", "A cycle whose number of passes follows from its times");
   return findings;
 }
 
@@ -55,14 +49,10 @@ function missingOf(resolved: IAutoMovieResolvedStatement): string | null {
   switch (statement.type) {
     case "influence":
       return "A force or a field from outside";
-    case "lock":
-      return statement.while === undefined ? null : "A lock that waits for a predicate";
     case "replace":
     case "cut":
     case "shape":
       return "A change of a body";
-    case "instant":
-      return statement.at?.type === "event" ? "A moment that waits for an event" : null;
     case "meeting":
       if (statement.law.type === "pass") return null;
       return statement.law.type === "clear" ? "A way around what comes too near" : "What two bodies do when they touch";
@@ -78,7 +68,9 @@ function missingOf(resolved: IAutoMovieResolvedStatement): string | null {
     case "addition":
     case "base":
     case "goal":
+    case "instant":
     case "keys":
+    case "lock":
     case "relation":
       return null;
   }

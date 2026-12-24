@@ -136,7 +136,7 @@ describe("What no written part of the engine calculates", (): void => {
     assert.deepEqual(uncalculated(stage({ more: [condition] })), []);
   });
 
-  test("what waits for an event does not happen, and the rest is played", (): void => {
+  test("an event that never comes is calculated and not told", (): void => {
     const event: IAutoMovieStagingStatement = {
       type: "instant", id: "falls", location: TRIAL_LOCATION,
       at: {
@@ -148,6 +148,6 @@ describe("What no written part of the engine calculates", (): void => {
       type: "goal", id: "behind", location: TRIAL_LOCATION, when: { type: "moment", at: atMoment("falls") },
       aim: { type: "frame", in: onBody("stand", "top"), frame: onBody("block"), hold: { y: { type: "held", value: 5 } } },
     };
-    assert.deepEqual(uncalculated(stage({ more: [event, goal] })), [`statements.${NEXT}`]);
+    assert.deepEqual(uncalculated(stage({ more: [event, goal] })), []);
   });
 });
