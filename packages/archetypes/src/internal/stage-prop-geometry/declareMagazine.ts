@@ -52,11 +52,10 @@ export function declareMagazine(
   const rim = difference(length, wall);
   const top = scaled(-0.5, curve);
   const foot = scaled(0.5, curve);
-  /** The box at a height, `share` of the bend forward of its middle. */
-  const section = (y: Length, share: number, cut: boolean): Point[] => {
+  /** The box at a height, its middle at a place along `Z`; `cut` inside its walls. */
+  const section = (y: Length, at: Length, cut: boolean): Point[] => {
     const x = cut ? difference(half.x, wall) : half.x;
     const z = cut ? difference(half.z, wall) : half.z;
-    const at = scaled(share, curve);
     return [
       { x: scaled(-1, x), y, z: difference(at, z) },
       { x, y, z: difference(at, z) },
@@ -64,12 +63,25 @@ export function declareMagazine(
       { x: scaled(-1, x), y, z: sum(at, z) },
     ];
   };
+  const waist = scaled(0.5, length);
   // Authored: the upper half bends by a quarter of the curve, the lower by the rest.
   const rows = [
-    [plate, 0.5],
-    [scaled(0.5, length), -0.25],
-    [rim, -0.5],
+    [plate, foot],
+    [waist, scaled(-0.25, curve)],
+    [rim, top],
   ] as const;
+  /** The bend's place at a depth below the rim, on the upper half's slope. */
+  const bend = (depth: Length): Length =>
+    sum(top, {
+      operator: "/",
+      left: { operator: "*", left: depth, right: scaled(0.25, curve) },
+      right: difference(rim, waist),
+    });
+  /** What stands over the follower: the drop, and a full magazine's round. */
+  const over: Length = loaded ? sum(drop, scaled(2, round)) : drop;
+  /** The follower at a depth below the rim, filling the box between its walls. */
+  const slice = (depth: Length): Point[] =>
+    section(difference(rim, depth), bend(depth), true);
   const parts: Node<IAutoMovieModelElement>[] = [
     {
       id: "body",
@@ -77,8 +89,8 @@ export function declareMagazine(
       shape: {
         type: "loft",
         closed: true,
-        outer: rows.map(([y, share]) => section(y, share, false)),
-        inner: rows.map(([y, share]) => section(y, share, true)),
+        outer: rows.map(([y, at]) => section(y, at, false)),
+        inner: rows.map(([y, at]) => section(y, at, true)),
       },
     },
     {
@@ -89,12 +101,8 @@ export function declareMagazine(
     {
       id: "follower",
       color: "#5b6470",
-      shape: {
-        type: "box",
-        width: scaled(2, difference(half.x, wall)),
-        height: follower,
-        depth: difference(deep, scaled(2, wall)),
-      },
+      // A full magazine presses it down by its topmost round.
+      shape: { type: "loft", outer: [slice(sum(over, follower)), slice(over)] },
     },
   ];
   const connections: Node<IAutoMovieModelConnection>[] = [
@@ -103,17 +111,7 @@ export function declareMagazine(
       parent: { part: null, offset: { z: foot } },
       child: { part: "basePlate", align: { y: "min" } },
     },
-    {
-      // A full magazine presses it down by its topmost round.
-      parent: {
-        part: null,
-        offset: {
-          y: difference(rim, loaded ? sum(drop, scaled(2, round)) : drop),
-          z: top,
-        },
-      },
-      child: { part: "follower", align: { y: "max" } },
-    },
+    { parent: { part: null }, child: { part: "follower" } },
   ];
   for (const [id, side] of [
     ["leftLip", 1],
@@ -161,7 +159,8 @@ export function declareMagazine(
         part: null,
         offset: {
           y: difference(rim, sum(drop, round)),
-          z: sum(difference(top, half.z), wall),
+          // The rear wall leans forward downwards: it meets the case's foot.
+          z: sum(difference(bend(over), half.z), wall),
         },
         facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
       },
