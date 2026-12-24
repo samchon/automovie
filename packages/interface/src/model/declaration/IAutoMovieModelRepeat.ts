@@ -8,6 +8,7 @@ import type { IAutoMovieModelCoursePlaces } from "./IAutoMovieModelCoursePlaces"
 import type { IAutoMovieModelCourseSpan } from "./IAutoMovieModelCourseSpan";
 import type { IAutoMovieModelJoint } from "./IAutoMovieModelJoint";
 import type { IAutoMovieModelSite } from "./IAutoMovieModelSite";
+import type { IAutoMovieModelTravel } from "./IAutoMovieModelTravel";
 
 /**
  * Parts repeated along a course with their joints and sites: the slats of a
@@ -158,6 +159,9 @@ export interface IAutoMovieModelRepeat {
    * @minimum 0
    */
   mass?: number;
+
+  /** What moves the copies along the course. Absent, each stays on its place. */
+  travels?: IAutoMovieModelTravel;
 }
 
 /** Limits that give the number of copies. */

@@ -18,6 +18,7 @@ import type { IAutoMovieModelElement } from "./IAutoMovieModelElement";
 import type { IAutoMovieModelEllipseComplement } from "./IAutoMovieModelEllipseComplement";
 import type { IAutoMovieModelEllipseRadius } from "./IAutoMovieModelEllipseRadius";
 import type { IAutoMovieModelEntity } from "./IAutoMovieModelEntity";
+import type { IAutoMovieModelForming } from "./IAutoMovieModelForming";
 import type { IAutoMovieModelFragment } from "./IAutoMovieModelFragment";
 import type { IAutoMovieModelIncline } from "./IAutoMovieModelIncline";
 import type { IAutoMovieModelInscribedSide } from "./IAutoMovieModelInscribedSide";
@@ -114,8 +115,11 @@ export interface IAutoMovieModelDeclaration<
   /** The joints at rest. */
   joints?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<Id>, Dimension>[];
 
-  /** The bars that bend as links on hinges. */
+  /** The slender parts that bend as links on hinges. */
   bends?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelBend, Dimension>[];
+
+  /** The parts that a coordinate carries from one stated shape to another. */
+  formings?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelForming, Dimension>[];
 
   /** The contact sites. */
   sites?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<Id>, Dimension>[];
