@@ -1,38 +1,23 @@
 import type {
   AutoMovieStagingFindingKind,
   IAutoMovieCompilerRegistry,
-  IAutoMovieMotionInterval,
-  IAutoMovieResolvedPieces,
-  IAutoMovieStagedBody,
   IAutoMovieStagedEvent,
   IAutoMovieStagedMotion,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
-import { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
 import { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
 import type { AutoMovieKinematicsMotionWriting } from "../../services/AutoMovieKinematicsMotionWriting";
 import { answerWith } from "../staged-answers/answerWith";
-import { CurveList } from "./CurveList";
-import { InstantList } from "./InstantList";
 import type { ReportFinding } from "./ReportFinding";
-import { admitWriting } from "./admitWriting";
 import { checkSeams } from "./checkSeams";
-import { coverBody } from "./coverBody";
 import { digestStagedMotion } from "./digestStagedMotion";
-import { endStagedMotion } from "./endStagedMotion";
-import { openRings } from "./openRings";
 import { placeEvents } from "./placeEvents";
-import { spanOf } from "./spanOf";
 import { stagedFinding } from "./stagedFinding";
 import { turnFrames } from "./turnFrames";
-import { writeCoordinates } from "./writeCoordinates";
+import { writeCurves } from "./writeCurves";
 import { writeEvents } from "./writeEvents";
 import { writeLoads } from "./writeLoads";
-import { writeLoose } from "./writeLoose";
-import { writeOrders } from "./writeOrders";
-import { writePlacements } from "./writePlacements";
-import { writeRelations } from "./writeRelations";
 
 const PRODUCER: string = "AutoMovieKinematicsMotionWriting.write";
 
@@ -50,37 +35,11 @@ export function writeStagedMotion(props: AutoMovieKinematicsMotionWriting.IProps
   const report: ReportFinding = (finding) => {
     errors.push(stagedFinding(PRODUCER, finding));
   };
-  const admitted: ReturnType<typeof admitWriting> = admitWriting(props, report);
-  const { staging, schedule, end } = admitted;
-  const interval: IAutoMovieMotionInterval = { start: schedule.seconds[0]!, end };
-  const { pieces, loose, masses, events: impacts } = endStagedMotion(admitted, end);
-  const held = AutoMovieKinematicsHolderReading.read({ staging, schedule });
-  if (!held.success) errors.push(...held.errors);
-  const spans: readonly (readonly IAutoMovieMotionInterval[])[] = staging.bodies.map(({ from, to }) => {
-    const span: IAutoMovieMotionInterval | null = spanOf(schedule, from, to, [], end);
-    return span ? [span] : [];
-  });
-  const entries: readonly (readonly IAutoMovieResolvedPieces[])[] = spans.map(([span], body) => coverBody(
-    staging, schedule, end, body, span ?? null,
-    pieces.filter((one) => one.body === body).sort((a, b) => a.interval.start - b.interval.start), held.value ?? [], report,
-  ));
-  const parts: readonly IAutoMovieStagedBody["loose"][] = staging.bodies.map((body, number) => writeLoose(body, number, spans[number]!, loose, report));
+  const { staging } = props;
+  const { impacts, list, masses, motion, numbers, schedule }: ReturnType<typeof writeCurves> = writeCurves(props, report);
+  const { relations } = motion;
+  const moments: readonly IAutoMovieStagedEvent[] = writeEvents(staging, schedule, motion.interval, impacts, numbers, report);
 
-  const list: CurveList = new CurveList();
-  const instants: InstantList = new InstantList(staging, schedule, interval);
-  const { relations, numbers } = writeRelations(staging, schedule, interval, list, instants, report);
-  const bodies: readonly IAutoMovieStagedBody[] = openRings(interval, staging.bodies.map((body, number) => ({
-    id: body.id, rig: body.rig, exists: spans[number]!, loose: parts[number]!,
-    ...writeCoordinates(body, entries[number]!, list, report),
-    placements: writePlacements(staging, entries[number]!, numbers, spans, list, report),
-  })), report);
-  const orders: IAutoMovieStagedMotion["orders"] = writeOrders(interval, bodies);
-  const moments: readonly IAutoMovieStagedEvent[] = writeEvents(staging, schedule, interval, impacts, numbers, report);
-
-  const motion: IAutoMovieStagedMotion = {
-    type: "staged-motion", staging: staging.staging.id, digest: "", interval,
-    curves: list.curves, bodies, orders, relations, events: [], instants: instants.instants,
-  };
   const close = (whole: IAutoMovieStagedMotion): IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion> => {
     const value: IAutoMovieStagedMotion = { ...whole, digest: digestStagedMotion(whole) };
     return answerWith(value, errors);

@@ -51,21 +51,21 @@ export function findTouches(context: IMeasureContext, meetings: readonly IPairMe
       end: Math.min(motion.interval.end, ...near.filter((second) => second > end)),
     };
   };
-  const join = (a: readonly ITouchLink[], b: readonly ITouchLink[], interval: IAutoMovieMotionInterval, depth: number): readonly ITouch[] =>
-    a.length > 0 && b.length > 0 ? [{ a, b, interval: widen(interval, [...a, ...b]), depth }] : [];
+  const join = (by: ITouch["by"], a: readonly ITouchLink[], b: readonly ITouchLink[], core: IAutoMovieMotionInterval, depth: number): readonly ITouch[] =>
+    a.length > 0 && b.length > 0 ? [{ a, b, interval: widen(core, [...a, ...b]), core, by, depth }] : [];
 
   return [
-    ...motion.relations.flatMap(({ a, b, interval }) => join(linksOf(a), linksOf(b), interval, depthOf(context, a) + depthOf(context, b))),
+    ...motion.relations.flatMap(({ a, b, interval }) => join("relation", linksOf(a), linksOf(b), interval, depthOf(context, a) + depthOf(context, b))),
     ...staging.statements.flatMap((resolved) => {
       if (resolved.statement.type !== "goal") return [];
       const { aim } = resolved.statement as AutoMovieResolvedNumbers<IAutoMovieStagingGoal>;
       const time = askedTime(context, resolved);
       if (aim.type !== "frame" || typeof time === "string") return [];
       const [a, b] = resolved.frames.map(linksOf);
-      return meet(context, a!, b!, time.interval.start) ? join(a!, b!, time.interval, 0) : [];
+      return meet(context, a!, b!, time.interval.start) ? join("goal", a!, b!, time.interval, 0) : [];
     }),
     ...meetings.flatMap(({ a, b, interval, law }) =>
-      law.type === "pass" ? join(setTouchLinks(context, a, interval.start), setTouchLinks(context, b, interval.start), interval, 0) : []),
+      law.type === "pass" ? join("passage", setTouchLinks(context, a, interval.start), setTouchLinks(context, b, interval.start), interval, 0) : []),
   ];
 }
 

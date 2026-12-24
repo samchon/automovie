@@ -1,0 +1,132 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import type { IAutoMovieRig, IAutoMovieStagingMeeting, IAutoMovieStagingMeetingLaw } from "@automovie/interface";
+
+import { viewPieces } from "../internal/motion-measuring/viewPieces";
+import { acceptStaged } from "../internal/test/acceptStaged";
+import { playStated } from "../internal/test/playStated";
+import { AutoMovieKinematicsClearanceMeasuring } from "./AutoMovieKinematicsClearanceMeasuring";
+
+const location = { file: "measured.ts", line: 1, column: 1 };
+/** A loose ball with a radius of 0.1 m. */
+const BALL: IAutoMovieRig = {
+  type: "rig", id: "ball", location, materials: [{ id: "steel", friction: 0.4 }], sites: [],
+  links: [{
+    id: "ball", mass: null,
+    solids: [{ kind: "sphere", id: "round", material: "steel", radius: 0.1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } }],
+  }],
+};
+
+const meets = (law: IAutoMovieStagingMeetingLaw, id: string = "law", during: IAutoMovieStagingMeeting["during"] = { type: "interval", from: { type: "instant", id: "start" }, to: null }): IAutoMovieStagingMeeting =>
+  ({ type: "meeting", id, location, during, a: { bodies: ["post"] }, b: { bodies: ["runner"] }, law });
+
+/** A runner passes a post at `aside` metres from centre to centre, half a second after the begin. */
+function run(aside: number, stated: Partial<playStated.IProps> = {}) {
+  const played: playStated.IPlayed = playStated({
+    end: 1, clearance: { margin: 0.1 }, statements: [],
+    bodies: [{ id: "post", rig: BALL, fixed: true }, { id: "runner", rig: BALL, place: [[-1, 2], 0, aside] }],
+    ...stated,
+  });
+  const { motion, schedule, staging } = played;
+  return {
+    ...played,
+    movement: { staging, schedule, pieces: viewPieces(staging, motion), prepared: acceptStaged(AutoMovieKinematicsClearanceMeasuring.prepare({ staging })) },
+  };
+}
+
+const whole = { start: 0, end: 1 };
+const RUNS: readonly AutoMovieKinematicsClearanceMeasuring.ISpan[] = [{ body: 1, interval: whole }];
+const measure = (
+  movement: AutoMovieKinematicsClearanceMeasuring.IMovement,
+  more: Partial<AutoMovieKinematicsClearanceMeasuring.IProps> = {},
+): readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[] =>
+  acceptStaged(AutoMovieKinematicsClearanceMeasuring.measure({ ...movement, moving: RUNS, later: [], last: null, ...more }));
+const near = (actual: number | null, expected: number, error: number): void =>
+  assert.ok(actual !== null && Math.abs(actual - expected) <= error, `${actual} is not ${expected}`);
+
+describe("AutoMovieKinematicsClearanceMeasuring", (): void => {
+  test("two balls that pass too near are found with the second and the distance of the nearest point", (): void => {
+    const [found, ...others] = measure(run(0.25).movement);
+    assert.equal(others.length, 0);
+    assert.ok(found!.away && found!.yields === null);
+    const { a, answer, b, gap, interval, least, statement, worst } = found!.clearance;
+    assert.deepEqual([a, b, gap, statement, answer], [{ body: 0, link: 0 }, { body: 1, link: 0 }, 0.1, -1, "below"]);
+    // The centres are sqrt(x^2 + 0.25^2) apart, so 0.3 m at x = sqrt(0.0275).
+    near(worst, 0.5, 0.02);
+    near(least, 0.05, 0.001);
+    const half: number = Math.sqrt(0.0275) / 2;
+    assert.ok(interval.start >= 0.5 - half - 0.01 && interval.end <= 0.5 + half + 0.01 && interval.start <= 0.5 && interval.end >= 0.5);
+  });
+
+  test("two balls that keep their gap have one entry for the whole time", (): void => {
+    const [found, ...others] = measure(run(0.5).movement);
+    assert.equal(others.length, 0);
+    assert.equal(found!.clearance.answer, "clear");
+    assert.deepEqual(found!.clearance.interval, whole);
+    assert.ok(found!.clearance.least! <= 0.3 + 1e-9);
+  });
+
+  test("a stated law decides the gap, who yields and whether another way is looked for", (): void => {
+    const of = (law: IAutoMovieStagingMeetingLaw) => measure(run(0.25, { statements: [meets(law)] }).movement);
+    const [clear] = of({ type: "clear", margin: 0.2, yields: "b" });
+    assert.deepEqual([clear!.clearance.gap, clear!.clearance.answer, clear!.away, clear!.yields], [0.2, "below", true, "b"]);
+    const [solid] = of({ type: "solid" });
+    assert.deepEqual([solid!.clearance.answer, solid!.away], ["clear", false]);
+    assert.deepEqual(of({ type: "pass" }), []);
+  });
+
+  test("a side keeps its name where the pair stands the other way round", (): void => {
+    const turned: IAutoMovieStagingMeeting = { ...meets({ type: "clear", yields: "a" }), a: { bodies: ["runner"] }, b: { bodies: ["post"] } };
+    const [found] = measure(run(0.25, { statements: [turned] }).movement);
+    assert.deepEqual([found!.clearance.a.body, found!.clearance.b.body, found!.yields], [0, 1, "b"]);
+  });
+
+  test("a pair for which nobody states a distance has no entry", (): void => {
+    assert.deepEqual(measure(run(0.25, { clearance: null }).movement), []);
+  });
+
+  test("bodies that are not looked at, or whose movement comes later, are left out", (): void => {
+    const { movement } = run(0.25);
+    assert.deepEqual(measure(movement, { moving: [] }), []);
+    assert.deepEqual(measure(movement, { later: [{ body: 0, interval: whole }] }), []);
+    // Only the second half is asked, and the way before it stays unread.
+    const [found] = measure(movement, { moving: [{ body: 1, interval: { start: 0.55, end: 1 } }] });
+    assert.ok(found!.clearance.interval.start >= 0.55);
+  });
+
+  test("a pair of which neither link has moved keeps its answer, and another one is measured again", (): void => {
+    const first = run(0.25);
+    const before = measure(first.movement);
+    // An answer that no measuring gives shows where it was taken from.
+    const marked = before.map((one) => ({ ...one, clearance: { ...one.clearance, least: 0.0123 } }));
+    const last = { pieces: first.movement.pieces, measured: marked };
+    // The same numbers in other arrays are the same movement.
+    assert.equal(measure(run(0.25).movement, { last })[0]!.clearance.least, 0.0123);
+    near(measure({ ...first.movement, pieces: run(0.26).movement.pieces }, { last })[0]!.clearance.least, 0.06, 0.001);
+  });
+
+  test("a second hears the pairs that are near and those that are named, with the larger gap", (): void => {
+    const { movement } = run(0.25);
+    const at = (second: number, named: readonly AutoMovieKinematicsClearanceMeasuring.INamed[] = []) =>
+      AutoMovieKinematicsClearanceMeasuring.pairsAt({ ...movement, second, side: "right", named });
+    const { first, pairs } = at(0.5);
+    assert.deepEqual(pairs, [{ pair: { type: "apart", a: 0, b: 1, gap: 0.1 }, statement: null, rank: 200 }]);
+    assert.deepEqual([...first], [0, 1]);
+    // At the begin the centres are about a metre apart, and both balls with the gap reach 0.5 m.
+    assert.deepEqual(at(0).pairs, []);
+    assert.deepEqual([...at(0).first], [-1, -1]);
+    const pair = { a: { body: 1, link: 0 }, b: { body: 0, link: 0 } };
+    assert.equal(at(0, [{ ...pair, gap: 0.15 }]).pairs[0]!.pair.gap, 0.15);
+    assert.equal(at(0, [{ ...pair, gap: 0.05 }]).pairs[0]!.pair.gap, 0.1);
+  });
+
+  test("the gaps over a time are cut where a statement changes them", (): void => {
+    const { movement, numberOf } = run(0.25, {
+      instants: { half: 0.5 },
+      statements: [meets({ type: "clear", margin: 0.2 }, "wide", { type: "interval", from: { type: "instant", id: "half" }, to: null })],
+    });
+    const stages = AutoMovieKinematicsClearanceMeasuring.pairsDuring({ ...movement, interval: { start: 0.25, end: 1 } });
+    assert.deepEqual(stages.map(({ pairs, until }) => [until, pairs[0]!.pair.gap, pairs[0]!.statement]), [[0.5, 0.1, -1], [1, 0.2, numberOf("wide")]]);
+  });
+});

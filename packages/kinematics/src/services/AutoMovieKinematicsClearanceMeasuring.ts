@@ -1,0 +1,218 @@
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedClearance,
+  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedSchedule,
+  IAutoMovieResolvedStaging,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
+import type { AutoMoviePhysicsClearancePreparing, AutoMoviePhysicsClearanceProof } from "@automovie/physics";
+
+import { listStages } from "../internal/clearance-measuring/listStages";
+import { measureClearances } from "../internal/clearance-measuring/measureClearances";
+import { pairsNear } from "../internal/clearance-measuring/pairsNear";
+import { prepareSolids } from "../internal/clearance-measuring/prepareSolids";
+import type { AutoMovieKinematicsStatementMeasuring } from "./AutoMovieKinematicsStatementMeasuring";
+
+/**
+ * Tell what every two links have to keep, and whether a movement keeps it.
+ *
+ * One table decides the gap of a pair, and the report reads the same one. So a movement that is
+ * mended here is not found again there.
+ */
+export namespace AutoMovieKinematicsClearanceMeasuring {
+  /** A movement with what says which distances count. */
+  export interface IMovement {
+    /** The staging that was read. */
+    readonly staging: IAutoMovieResolvedStaging;
+
+    /** The seconds of all moments and the phases between them. */
+    readonly schedule: IAutoMovieResolvedSchedule;
+
+    /** The movement of every body as it would be played. */
+    readonly pieces: readonly IAutoMovieResolvedPieces[];
+
+    /** What `prepare` has found for this staging. */
+    readonly prepared: IPrepared;
+  }
+
+  /** What follows from the rigs of a staging alone. */
+  export interface IPrepared {
+    /** The solids of all links, body behind body in the order of the staging. */
+    readonly bodies: AutoMoviePhysicsClearancePreparing.IPrepared;
+
+    /** Number of the first link of each body among them. */
+    readonly first: Int32Array;
+
+    /** What the rig of each body states between its own solids. */
+    readonly rules: readonly (readonly IRule[])[];
+  }
+
+  /** A relation that a rig states between its own solids. */
+  export interface IRule {
+    /** Whether both groups keep a distance, or the first one stays inside the second. */
+    readonly type: "apart" | "inside";
+
+    /** One group. */
+    readonly a: IParts;
+
+    /** The other group. */
+    readonly b: IParts;
+
+    /** Metres. */
+    readonly gap: number;
+
+    /** Greatest error that counts as met, metres. */
+    readonly tolerance: number;
+
+    /** Whether it is proven for every pose of the rig, so that no motion can break it. */
+    readonly proven: boolean;
+  }
+
+  /** Parts of a rig by their numbers. */
+  export interface IParts {
+    /** Whole links. */
+    readonly links: readonly number[];
+
+    /** Single solids in the order of the rig. */
+    readonly solids: readonly number[];
+  }
+
+  /** What is measured. */
+  export interface IProps extends IMovement {
+    /** The bodies whose movement is looked at. Each pair has one of them at least. */
+    readonly moving: readonly ISpan[];
+
+    /**
+     * Bodies whose movement is not found yet. A pair with one of them is left out, because
+     * whoever finds that movement looks at the pair.
+     */
+    readonly later: readonly ISpan[];
+
+    /**
+     * An earlier look with the same staging, seconds and bodies, or `null`. A pair of which
+     * neither link has moved since then keeps its answer.
+     */
+    readonly last: ILast | null;
+  }
+
+  /** A time of one body. */
+  export interface ISpan {
+    /** Number of the body. */
+    readonly body: number;
+
+    /** Seconds. */
+    readonly interval: IAutoMovieMotionInterval;
+  }
+
+  /** An earlier look. */
+  export interface ILast extends Pick<IMovement, "pieces"> {
+    /** What was found. */
+    readonly measured: readonly IMeasured[];
+  }
+
+  /** What was found of two links over a time, with what may be done about it. */
+  export interface IMeasured extends IDuty {
+    /** The distance. */
+    readonly clearance: IAutoMovieResolvedClearance;
+  }
+
+  /** What follows from a distance that is too small. */
+  export interface IDuty {
+    /**
+     * Whether another way is looked for. What is known to touch, to be stopped or to be
+     * passed through is never led around.
+     */
+    readonly away: boolean;
+
+    /** Which side leaves its way, as the author states it, or `null` when nobody does. */
+    readonly yields: "a" | "b" | "both" | null;
+  }
+
+  /** What is asked at one second. */
+  export interface IAt extends IMovement {
+    /** The second. */
+    readonly second: number;
+
+    /** From which side a change at this second is read. */
+    readonly side: AutoMovieCompilerSide;
+
+    /** Pairs that count however far they are, with the gap that was asked for last. */
+    readonly named: readonly INamed[];
+  }
+
+  /** A pair that was found too near before. */
+  export interface INamed extends Pick<IAutoMovieResolvedClearance, "a" | "b"> {
+    /** Metres. The gap of the table counts where it is larger. */
+    readonly gap: number;
+  }
+
+  /** What is asked over a time. */
+  export interface IDuring extends IMovement {
+    /** Seconds. */
+    readonly interval: IAutoMovieMotionInterval;
+  }
+
+  /** The pairs that count until a second. */
+  export interface IStage {
+    /** The second. */
+    readonly until: number;
+
+    /** The pairs, by the numbers of the links in `prepared`. */
+    readonly pairs: readonly IStagePair[];
+  }
+
+  /** Two links with what they have to keep. */
+  export interface IStagePair extends IDuty {
+    /** The links and the gap. */
+    readonly pair: AutoMoviePhysicsClearanceProof.IPair;
+
+    /** Number of the statement that decided it, or -1. */
+    readonly statement: number;
+  }
+
+  /**
+   * Prepare the solids of all bodies, and prove what their rigs state of them.
+   *
+   * It reads no movement and no second, so one answer serves a whole staging. What is wrong
+   * with a solid is told here once, and its pairs are untested.
+   */
+  export function prepare(props: Pick<IMovement, "staging">): IAutoMovieStagingResult<IPrepared, IPrepared> {
+    return prepareSolids(props.staging);
+  }
+
+  /**
+   * Prove what every pair keeps over the time of the bodies that are looked at.
+   *
+   * What a pair has to keep changes with the statements, so the time is cut there and each part
+   * is proven for itself. Two links that no box around their ways brings near each other are
+   * clear without a proof. A pair for which nobody states a distance has no entry.
+   *
+   * A pair that keeps its gap has one entry for its whole time. One that does not has an entry
+   * for each time in which it was read too near. The cost is that of the proof over the pairs
+   * that come near.
+   */
+  export function measure(props: IProps): IAutoMovieStagingResult<readonly IMeasured[], readonly IMeasured[]> {
+    return measureClearances(props);
+  }
+
+  /**
+   * List the pairs that a pose at one second has to hear.
+   *
+   * Beside those that are named these are all whose links are no farther from each other than
+   * they are large, by the balls around them. A pose that goes farther than that is found by the
+   * proof behind it, and the pair is then named.
+   *
+   * A pair of links counts once. Where solids of one link keep unlike gaps, the least one counts
+   * for the link, so that nothing is held off that may come near. The proof tells them apart.
+   */
+  export function pairsAt(props: IAt): AutoMovieKinematicsStatementMeasuring.ISolids {
+    return pairsNear(props);
+  }
+
+  /** List the pairs of links with their gaps over a time, cut where these change. */
+  export function pairsDuring(props: IDuring): readonly IStage[] {
+    return listStages(props);
+  }
+}

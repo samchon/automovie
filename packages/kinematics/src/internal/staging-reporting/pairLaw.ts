@@ -1,9 +1,8 @@
 import type { IAutoMovieResolvedSet, IAutoMovieResolvedStaging } from "@automovie/interface";
 
+import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { IPairLaw } from "./IPairLaw";
 import type { IPairMeeting } from "./IPairMeeting";
-import type { IRigParts } from "./IRigParts";
-import type { IRigRule } from "./IRigRule";
 import type { ISolidUnit } from "./ISolidUnit";
 import type { ITouch } from "./ITouch";
 import type { ITouchLink } from "./ITouchLink";
@@ -12,8 +11,11 @@ import type { ITouchLink } from "./ITouchLink";
 interface IPairRules {
   readonly staging: IAutoMovieResolvedStaging;
 
+  /** The time in which all of it holds, by a second inside. */
+  readonly second: number;
+
   /** The relations of the rig of each body. */
-  readonly rigs: readonly (readonly IRigRule[])[];
+  readonly rigs: readonly (readonly AutoMovieKinematicsClearanceMeasuring.IRule[])[];
 
   /** The meetings that hold, with the bodies that belong to both groups now. */
   readonly meetings: readonly (IPairMeeting & { readonly bodiesA: ReadonlySet<number>; readonly bodiesB: ReadonlySet<number> })[];
@@ -30,35 +32,50 @@ interface IPairRules {
  * through, and at last the clearance that all share. That one speaks of the drawn surfaces where
  * both links state how far these stand out.
  *
+ * Another way is looked for where a distance is to be kept, and around a touch, which itself stays.
+ * What is stated to be solid, to stick or to be passed through is led nowhere.
+ *
  * @returns `null` for no pair, and the name of what is missing for one of which nobody states
  * what it keeps.
  */
-export function pairLaw({ meetings, rigs, staging, touches }: IPairRules, a: ISolidUnit, b: ISolidUnit): IPairLaw | string | null {
+export function pairLaw({ meetings, rigs, second, staging, touches }: IPairRules, a: ISolidUnit, b: ISolidUnit): IPairLaw | string | null {
   const { clearance, tolerance } = staging.staging;
   const slack: number = (clearance?.tolerance ?? tolerance.distance) / 2;
   if (a.body === b.body) {
     const { links } = staging.bodies[a.body]!.rig;
-    const isFirst = (rule: IRigRule): boolean => holds(rule.a, a) && holds(rule.b, b);
-    const rule: IRigRule | undefined = rigs[a.body]!.find((one) => isFirst(one) || (holds(one.a, b) && holds(one.b, a)));
+    const isFirst = (rule: AutoMovieKinematicsClearanceMeasuring.IRule): boolean => holds(rule.a, a) && holds(rule.b, b);
+    const rule: AutoMovieKinematicsClearanceMeasuring.IRule | undefined = rigs[a.body]!.find((one) => isFirst(one) || (holds(one.a, b) && holds(one.b, a)));
     if (rule?.proven) return null;
-    if (rule) return { type: rule.type === "apart" ? "clear" : "inside", isFirstInside: isFirst(rule), gap: rule.gap, slack: rule.tolerance / 2, statement: -1 };
+    if (rule) return { type: rule.type === "apart" ? "clear" : "inside", isFirstInside: isFirst(rule), gap: rule.gap, slack: rule.tolerance / 2, statement: -1, away: true, yields: null };
     if (a.link === b.link || links[a.link]!.parent === b.link || links[b.link]!.parent === a.link) return null;
   }
-  const solid = (depth: number, statement: number): IPairLaw => ({ type: "solid", isFirstInside: false, gap: -depth, slack, statement });
-  const clear = (margin: number, statement: number): IPairLaw => ({ type: "clear", isFirstInside: false, gap: margin + drawnOut(staging, a, b), slack, statement });
+  const solid = (depth: number, statement: number, away: boolean): IPairLaw => ({
+    type: "solid", isFirstInside: false, gap: -depth, slack, statement, away, yields: null,
+  });
+  const clear = (margin: number, statement: number, yields: IPairLaw["yields"]): IPairLaw => ({
+    type: "clear", isFirstInside: false, gap: margin + drawnOut(staging, a, b), slack, statement, away: true, yields,
+  });
 
-  const meeting: IPairMeeting | undefined = meetings.filter(({ a: one, b: other, bodiesA, bodiesB }) =>
-    (contains(one, bodiesA, a) && contains(other, bodiesB, b)) || (contains(one, bodiesA, b) && contains(other, bodiesB, a))).at(-1);
+  const isDirect = ({ a: one, b: other, bodiesA, bodiesB }: IPairRules["meetings"][number]): boolean => contains(one, bodiesA, a) && contains(other, bodiesB, b);
+  const isTurned = ({ a: one, b: other, bodiesA, bodiesB }: IPairRules["meetings"][number]): boolean => contains(one, bodiesA, b) && contains(other, bodiesB, a);
+  const meeting: IPairRules["meetings"][number] | undefined = meetings.filter((one) => isDirect(one) || isTurned(one)).at(-1);
   if (meeting) {
     const { law, statement } = meeting;
     if (law.type === "pass") return null;
-    if (law.type !== "clear") return solid(law.type === "solid" ? (law.depth ?? slack) : slack, statement);
+    if (law.type !== "clear") return solid(law.type === "solid" ? (law.depth ?? slack) : slack, statement, false);
     const margin: number | undefined = law.margin ?? clearance?.margin;
-    return margin === undefined ? "clearance" : clear(margin, statement);
+    const { yields = null } = law;
+    // The author names the sides of the statement, and this pair may stand the other way round.
+    return margin === undefined ? "clearance" : clear(margin, statement, yields === "both" || yields === null || isDirect(meeting) ? yields : yields === "a" ? "b" : "a");
   }
   const joined: readonly ITouch[] = touches.filter((one) => (names(one.a, a) && names(one.b, b)) || (names(one.a, b) && names(one.b, a)));
-  if (joined.length > 0) return solid(Math.max(slack, ...joined.map(({ depth }) => depth)), -1);
-  return clearance ? clear(clearance.margin, -1) : "clearance";
+  if (joined.length > 0) return solid(Math.max(slack, ...joined.map(({ depth }) => depth)), -1, joined.every((one) => leadsAway(one, second)));
+  return clearance ? clear(clearance.margin, -1, null) : "clearance";
+}
+
+/** Whether what is too near at a second may be led around. The touch itself stays, and so does what lies behind a goal. */
+function leadsAway({ by, core }: ITouch, second: number): boolean {
+  return by !== "passage" && (second < core.start || (by === "relation" && second > core.end));
 }
 
 /** How far the drawn surfaces of both links stand out of their solids together, or 0 where one does not state it. */
@@ -70,7 +87,7 @@ function drawnOut({ bodies }: IAutoMovieResolvedStaging, a: ISolidUnit, b: ISoli
   return one === undefined || other === undefined ? 0 : one + other;
 }
 
-function holds({ links, solids }: IRigParts, { link, numbers }: ISolidUnit): boolean {
+function holds({ links, solids }: AutoMovieKinematicsClearanceMeasuring.IParts, { link, numbers }: ISolidUnit): boolean {
   return links.includes(link) || numbers.every((number) => solids.includes(number));
 }
 
