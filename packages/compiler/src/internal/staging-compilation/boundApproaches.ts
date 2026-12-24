@@ -139,7 +139,7 @@ export function boundApproaches(
 
   /**
    * The moment that lies at a second. Several may lie there by chance and part when the times
-   * change, so the one that belongs to the movement comes first.
+   * change, so the one that belongs to the movement comes first. An addition leads nobody.
    */
   function momentAt(second: number, statements: readonly number[], body: number): number {
     const momentsOf = (number: number): readonly number[] => {
@@ -149,7 +149,9 @@ export function boundApproaches(
     const near: readonly number[] = [
       ...statements.flatMap(momentsOf),
       staging.bodies[body]!.from,
-      ...[...staging.statements.keys()].filter((number) => reads.statements[number]!.may.some((one) => one.body === body)).flatMap(momentsOf),
+      ...[...staging.statements.keys()]
+        .filter((number) => staging.statements[number]!.statement.type !== "addition" && reads.statements[number]!.may.some((one) => one.body === body))
+        .flatMap(momentsOf),
       ...staging.moments.keys(),
     ];
     return near.find((moment) => seconds[moment] === second)!;

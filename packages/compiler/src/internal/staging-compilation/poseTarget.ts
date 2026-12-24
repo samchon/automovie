@@ -18,6 +18,7 @@ import { overTarget } from "./overTarget";
 import { solveSecond } from "./solveSecond";
 import { statedBy } from "./statedBy";
 import { statedUntil } from "./statedUntil";
+import { turnGoals } from "./turnGoals";
 import { wishedValue } from "./wishedValue";
 import { wishesAt } from "./wishesAt";
 
@@ -35,6 +36,8 @@ type ICounted = Pick<IPosedTarget, "knot" | "near" | "stated">;
  * answer. So the answer is solved once more with it on top, and without a pull to the rest. The rows
  * take back what would move a contact or a wish, and the rest of the addition stays. A target costs
  * three solves at most.
+ *
+ * The whole turns that a goal states come last. They move no frame, so the pose stays solved.
  *
  * @param movement The movement with the ways of all targets of the passes before.
  * @param posed Those targets.
@@ -69,7 +72,7 @@ export function poseTarget(
     unknowns: readonly IAutoMovieResolvedPart.IUnknown[],
     missed: ISolvedKnot | null,
   ): IAutoMovieStagingResult<ICounted> => {
-    const near: ReturnType<typeof nearTarget> = nearTarget(timed, pieces, { ...target, open: unknowns }, stated, known);
+    const near: ReturnType<typeof nearTarget> = nearTarget(timed, pieces, { ...target, open: unknowns }, stated, known, solved);
     if (!near.success) return near;
     const found: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(timed, {
       unit: `${staging.staging.id}/${second}/target`,
@@ -120,6 +123,15 @@ export function poseTarget(
     if (!summed.success) return summed;
     last = { knot: summed.value, near: over, stated: () => true };
   }
+  const turned: IAutoMovieResolvedPose = turnGoals(
+    timed,
+    { pieces },
+    { second, statements, open: asked.map((one) => ({ ...one, coordinates: one.coordinates.filter((coordinate) => !stated(one.body, coordinate)) })) },
+    solved,
+    last.knot.pose,
+  );
+  if (turned !== last.knot.pose)
+    last = { ...last, knot: { ...last.knot, pose: turned }, near: turnAlong(last.near, last.knot.pose, turned) };
 
   const laid: readonly IAutoMovieResolvedPart.IUnknown[] = last.knot.asked
     .filter((part) => part.statements.some((statement) => statements.includes(statement)))
@@ -131,6 +143,17 @@ export function poseTarget(
     }))
     .filter(({ root, coordinates }) => root || coordinates.length > 0);
   return { success: true, value: laid.length === 0 ? null : { ...target, ...last, laid } };
+}
+
+/** Turn a pose by what was added to another one, so that a later solve does not turn it back. */
+function turnAlong(near: IAutoMovieResolvedPose, from: IAutoMovieResolvedPose, to: IAutoMovieResolvedPose): IAutoMovieResolvedPose {
+  return {
+    bodies: near.bodies.map((one): IAutoMovieResolvedPose.IBody => {
+      const [before, after] = [from, to].map(({ bodies }) => bodies.find(({ body }) => body === one.body));
+      if (before === undefined || after === undefined || before === after) return one;
+      return { ...one, values: one.values.map((value, coordinate) => value + after.values[coordinate]! - before.values[coordinate]!) };
+    }),
+  };
 }
 
 function isMissed({ parts }: ISolvedKnot, statements: readonly number[]): boolean {

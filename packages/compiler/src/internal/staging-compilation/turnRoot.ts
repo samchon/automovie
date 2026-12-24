@@ -6,7 +6,6 @@ import type {
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
   IAutoMovieStagedCurve,
-  IAutoMovieStagingAimFrame,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -21,7 +20,7 @@ import { readPose } from "./readPose";
 import { secondsWithin } from "./secondsWithin";
 import { shapeOver } from "./shapeOver";
 import { standCurve } from "./standCurve";
-import { turnsOver } from "./turnsOver";
+import { turnsOfFlight } from "./turnsOfFlight";
 
 /** How a root is turned at one second. */
 interface ITurn {
@@ -53,7 +52,7 @@ interface ITurned {
  * Over contacts it turns as in the movement so far, because the contacts can turn it. In the
  * air nothing can: the momentum with which it leaves stays, whatever its parts do. So it
  * leaves in the way that brings it to where it is turned when the next contact begins, with as
- * many whole turns as the movement so far makes on the way there. When it is let go, its
+ * many whole turns as a goal in the air states, or else as the movement so far makes on the way there. When it is let go, its
  * momentum is given, and it goes on from the attitude at which it arrives. A flight that misses
  * something is taken as it is, with what it misses told. Without any flight it turns as in the
  * movement so far.
@@ -114,8 +113,9 @@ export function turnRoot(
     });
     if (!shape.success) return shape;
     const wanted: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(by, lands.value.rotation);
-    const own: IAutoMovieStagedCurve | null = pieces.find((one) => one.body === body)!.attitude;
-    const turns: IAutoMovieStagingAimFrame.ITurns | null = own && turnsOver(own, interval);
+    const asked: ReturnType<typeof turnsOfFlight> = turnsOfFlight(timed, { pieces }, body, interval);
+    findingsOf(asked).forEach((finding) => passes.tell({ ...finding, segments: ["bodies", body, ...finding.segments] }));
+    const { value: turns } = asked;
     const flown: ReturnType<typeof passes.fly> = passes.fly(
       `${staging.staging.id}/${id}/${first.phase}`,
       {

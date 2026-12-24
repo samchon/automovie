@@ -28,7 +28,7 @@ interface IOmitted {
  */
 export function omitMissing(staging: IAutoMovieResolvedStaging): IOmitted {
   // @todo Every row leaves this list when its part is called: loose parts, influences,
-  // additions on frames, changes, events, choices that times decide, and the search of a way around.
+  // changes, events, choices that times decide, and the search of a way around.
   const findings: IPasses.IFinding[] = [];
   const tell = (segments: readonly (string | number)[], value: string, what: string): void => {
     findings.push(
@@ -76,8 +76,6 @@ function missingOf(resolved: IAutoMovieResolvedStatement): string | null {
   switch (statement.type) {
     case "influence":
       return "A force or a field from outside";
-    case "addition":
-      return statement.on.some(({ type }) => type === "frame") ? "A movement of a frame on top of another one" : null;
     case "lock":
       return statement.while === undefined ? null : "A lock that waits for a predicate";
     case "replace":
@@ -91,11 +89,6 @@ function missingOf(resolved: IAutoMovieResolvedStatement): string | null {
       return statement.law.type === "clear" ? "A way around what comes too near" : "What two bodies do when they touch";
     case "path":
       return isUndivided(resolved) ? "A rate that several coordinates share without stated parts" : null;
-    case "goal":
-      if (statement.aim.type === "frame" && statement.aim.turns !== undefined) return "A number of whole turns";
-      return (statement.approach?.straight ?? 0) === 0 ? null : "A way that is straight in space";
-    case "relation":
-      return (statement.begin?.approach?.straight ?? 0) === 0 ? null : "A way that is straight in space";
     // The values of a manner, its seed and its shifts in place and time stand in the numbers that
     // were read, and its draw is laid with the additions.
     case "manner":
@@ -103,8 +96,11 @@ function missingOf(resolved: IAutoMovieResolvedStatement): string | null {
     // The report judges it, and one that is required is named there when it is missed.
     case "condition":
       return null;
+    case "addition":
     case "base":
+    case "goal":
     case "keys":
+    case "relation":
       return null;
   }
 }

@@ -5,16 +5,19 @@ import type { IApproachPlan } from "./IApproachPlan";
 import type { IMovement } from "./IMovement";
 import type { IPosedTarget } from "./IPosedTarget";
 import type { ISolvedKnot } from "./ISolvedKnot";
+import type { IStraightHalf } from "./IStraightHalf";
 import type { ITarget } from "./ITarget";
 import type { ITimed } from "./ITimed";
 import { assumeApproaches } from "./assumeApproaches";
 import { findTargets } from "./findTargets";
+import { findingsOf } from "./findingsOf";
 import { fitRates } from "./fitRates";
 import { holdFindings } from "./holdFindings";
 import { layApproaches } from "./layApproaches";
 import { planApproaches } from "./planApproaches";
 import { poseTarget } from "./poseTarget";
 import { rankTargets } from "./rankTargets";
+import { straightWays } from "./straightWays";
 import { weighTargets } from "./weighTargets";
 
 /** The movement through the targets of one step. */
@@ -36,7 +39,8 @@ interface ILed {
  *
  * Every target gets a pose of its own near the rest of the rig, and then each joint goes from
  * one to the next. An inner point is led first, so an outer one finds its way there. Speeds
- * at the targets come last, because they are measured against the ways without them.
+ * at the targets come behind them, because they are measured against the ways without them. A way that
+ * shall be straight in space is drawn to its line last, from where all of this has led it.
  *
  * Each pose hears from the first solve on what bears its body, so none is found that would tip over
  * and has to be found again.
@@ -54,13 +58,14 @@ export function leadTargets(timed: ITimed, start: IMovement, step: number): IAut
   let movement: IMovement = start;
   let targets: readonly IPosedTarget[] = [];
   let plans: readonly IApproachPlan[] = [];
+  let halves: readonly IStraightHalf[] = [];
   let beyond: ILed["assumed"] = [];
   // Only the last ways are played, so what an earlier laying tells goes with it.
   let release: () => void = () => undefined;
 
   const lay = (): IAutoMovieStagingResult<null> => {
     const held: ReturnType<typeof holdFindings> = holdFindings(timed);
-    const laid: ReturnType<typeof layApproaches> = layApproaches(held.timed, { ...start, added: movement.added }, targets, plans);
+    const laid: ReturnType<typeof layApproaches> = layApproaches(held.timed, { ...start, added: movement.added }, targets, plans, halves);
     if (!laid.success) return laid;
     ({ movement, beyond } = laid.value);
     ({ release } = held);
@@ -94,6 +99,13 @@ export function leadTargets(timed: ITimed, start: IMovement, step: number): IAut
   }
   if (fitted.some((one, index) => one !== targets[index])) {
     targets = fitted;
+    const laid: IAutoMovieStagingResult<null> = lay();
+    if (!laid.success) return laid;
+  }
+  const straight: ReturnType<typeof straightWays> = straightWays(timed, movement, targets, plans);
+  findingsOf(straight).forEach(timed.passes.tell);
+  if (straight.value.length > 0) {
+    halves = straight.value;
     const laid: IAutoMovieStagingResult<null> = lay();
     if (!laid.success) return laid;
   }

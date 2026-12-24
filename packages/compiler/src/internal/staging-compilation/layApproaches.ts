@@ -17,6 +17,7 @@ import type { IAddedLayer } from "./IAddedLayer";
 import type { IApproachPlan } from "./IApproachPlan";
 import type { IMovement } from "./IMovement";
 import type { IPosedTarget } from "./IPosedTarget";
+import type { IStraightHalf } from "./IStraightHalf";
 import type { ITimed } from "./ITimed";
 import { findingsOf } from "./findingsOf";
 import { holdFindings } from "./holdFindings";
@@ -63,28 +64,36 @@ const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  * @param start The movement without the ways of these targets, with the additions that were laid
  *   last.
  * @param targets In order of time, with the poses that are played.
+ * @param halves The poses half way to targets whose approach asks for a straight way.
  */
 export function layApproaches(
   timed: ITimed,
   start: IMovement,
   targets: readonly IPosedTarget[],
   plans: readonly IApproachPlan[],
+  halves: readonly IStraightHalf[] = [],
 ): IAutoMovieStagingResult<ILaid> {
   const most: number = start.added.statements.filter(readsBelow).length;
   let { added } = start;
   let led: readonly IPosedTarget[] = lessAll(added, targets);
+  let drawn: readonly IStraightHalf[] = lessHalves(added, halves);
   for (let laying: number = 0; ; ++laying) {
     // What an earlier laying tells speaks of ways that nobody sees.
     const held: ReturnType<typeof holdFindings> = holdFindings(timed);
-    const laid: IAutoMovieStagingResult<ILaid> = layOnce(held.timed, { ...start, added }, led, plans, laying === 0 ? "" : `/${laying}`);
+    const laid: IAutoMovieStagingResult<ILaid> = layOnce(held.timed, { ...start, added }, led, plans, drawn, laying === 0 ? "" : `/${laying}`);
     if (!laid.success) return laid;
     ({ added } = laid.value.movement);
     const next: readonly IPosedTarget[] = lessAll(added, targets);
-    if (laying >= most || next.every(({ knot }, index) => isSamePose(knot.pose, led[index]!.knot.pose))) {
+    const middle: readonly IStraightHalf[] = lessHalves(added, halves);
+    const isSame: boolean =
+      next.every(({ knot }, index) => isSamePose(knot.pose, led[index]!.knot.pose)) &&
+      middle.every(({ pose }, index) => isSamePose(pose, drawn[index]!.pose));
+    if (laying >= most || isSame) {
       held.release();
       return laid;
     }
     led = next;
+    drawn = middle;
   }
 }
 
@@ -94,6 +103,11 @@ function lessAll(added: IAddedLayer, targets: readonly IPosedTarget[]): readonly
     const pose: IAutoMovieResolvedPose = lessAdded(added, target.knot.pose, target.second);
     return pose === target.knot.pose ? target : { ...target, knot: { ...target.knot, pose } };
   });
+}
+
+/** The poses half way as the ways have to pass them. */
+function lessHalves(added: IAddedLayer, halves: readonly IStraightHalf[]): readonly IStraightHalf[] {
+  return halves.map((half): IStraightHalf => ({ ...half, pose: lessAdded(added, half.pose, half.second) }));
 }
 
 /** Whether what an addition adds follows from the movement below it. */
@@ -117,6 +131,7 @@ function isSamePose(a: IAutoMovieResolvedPose, b: IAutoMovieResolvedPose): boole
  * Lay the ways of all plans once.
  *
  * @param targets In order of time, with the poses that the ways themselves meet.
+ * @param halves The poses to which they are drawn half way.
  * @param part What the names of the answers end with.
  */
 function layOnce(
@@ -124,6 +139,7 @@ function layOnce(
   start: IMovement,
   targets: readonly IPosedTarget[],
   plans: readonly IApproachPlan[],
+  halves: readonly IStraightHalf[],
   part: string,
 ): IAutoMovieStagingResult<ILaid> {
   const { passes, staging, schedule } = timed;
@@ -196,7 +212,7 @@ function layOnce(
           targets: leading.meets.map(({ target, time }, k, all): AutoMovieKinematicsApproachLaying.ITarget => ({
             second: targets[target]!.second,
             pose: { bodies: targets[target]!.knot.pose.bodies.filter((one) => one.body === body) },
-            half: null,
+            half: halfOf(target, group.map(({ meets: own }) => own[k]!.statement), body),
             time,
             own: group.flatMap(({ freedom, meets: own }) =>
               freedom === "root"
@@ -307,6 +323,12 @@ function layOnce(
 
   const played: IAutoMovieStagingResult<IMovement> = playMovement(timed, { ...start, stated, led, taken });
   return played.success ? { success: true, value: { movement: played.value, beyond } } : played;
+
+  /** The pose half way to a target, when the approach of one of these statements asks for one. */
+  function halfOf(target: number, statements: readonly number[], body: number): IAutoMovieResolvedPose | null {
+    const half: IStraightHalf | undefined = halves.find((one) => one.target === target && statements.includes(one.statement));
+    return half === undefined ? null : { bodies: half.pose.bodies.filter((one) => one.body === body) };
+  }
 
   /** The state from which a list sets off. */
   function stateAt(

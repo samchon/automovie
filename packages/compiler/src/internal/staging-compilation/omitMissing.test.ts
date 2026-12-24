@@ -104,13 +104,13 @@ describe("What no written part of the engine calculates", (): void => {
     assert.deepEqual(uncalculated(stage({ more: [manner({ free: 2 })] })), []);
   });
 
-  test("of the additions only one on a frame is told", (): void => {
+  test("an addition is played, on a frame too", (): void => {
     const shake = (on: IAutoMovieStagingAddition["on"][number]): IAutoMovieStagingStatement => ({
       type: "addition", id: "shakes", location: TRIAL_LOCATION, during: whole, ramp: 0.1, on: [on],
       law: { type: "wave", period: 1, sines: [{ amplitude: 1, phase: 0 }] },
     });
     const frame = shake({ type: "frame", frame: onBody("block"), in: onBody("stand"), move: { x: 0, y: 0.01, z: 0 } });
-    assert.deepEqual(uncalculated(stage({ more: [frame] })), [`statements.${NEXT}`]);
+    assert.deepEqual(uncalculated(stage({ more: [frame] })), []);
   });
 
   test("a time that follows from a distance is computed and not told", (): void => {
