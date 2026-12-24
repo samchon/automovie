@@ -20,6 +20,24 @@ function ahead(from: string, to: string, equals: number): IArchetypePromise {
   };
 }
 
+/** An oar lies in its lock without touching the metal round it or the rail. */
+const OAR_CLEARANCES: readonly IArchetypePromise[] = (["left", "right"] as const).map(
+  (side): IArchetypePromise => ({
+    name: `the ${side} oar lies free in its lock over the rail`,
+    read: {
+      type: "gap",
+      from: [`oar-${side}`],
+      to: [
+        side === "left" ? "gunwale" : "gunwale-right",
+        `lock-${side}-saddle`,
+        `lock-${side}-horn-0`,
+        `lock-${side}-horn-1`,
+      ],
+    },
+    least: 0.001,
+  }),
+);
+
 /** A launch's thwarts and a rowboat's, which stand a thwart's apart along the boat. */
 export const boatSeatCases: Readonly<Record<string, IArchetypeCase>> = {
   "launch-thwarts-32-in-apart": {
@@ -51,6 +69,49 @@ export const boatSeatCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: -AutoMovieArchetypeBoat.THWART / 2,
         within: 1e-6,
       },
+      {
+        name: "the handles of two rowers on a thwart end short of each other",
+        read: { type: "gap", from: ["grip-left-2"], to: ["grip-right-2"] },
+        least: 0.1,
+      },
+      {
+        name: "an oar passes clear of the thwart astern of it",
+        read: { type: "gap", from: ["oar-left-2", "grip-left-2"], to: ["seat-thwart1"] },
+        least: 0.05,
+      },
+    ],
+  },
+  "canoe-sides-rise-to-its-end-posts": {
+    create: () =>
+      AutoMovieArchetypeBoat.create({
+        location: {
+          file: "src/executable/cases/boatSeatCases.ts",
+          line: 96,
+          column: 7,
+        },
+        kind: "canoe",
+        model: "prospector16",
+        layup: "fiberglass",
+        seatHeight: 8 * AutoMovieArchetypeUnits.INCH,
+      }),
+    promises: [
+      {
+        name: "a side is as high as the end posts, 23 in over the bottom",
+        read: { type: "extent", parts: ["side-left"], along: "y" },
+        equals: 23 * AutoMovieArchetypeUnits.INCH,
+        within: 1e-6,
+      },
+      {
+        name: "the gunwale amidships stands 15 in over the bottom",
+        read: {
+          type: "distance",
+          from: { parts: ["bottom"], align: { y: "min" } },
+          to: { site: "gunwale" },
+          along: "y",
+        },
+        equals: 15 * AutoMovieArchetypeUnits.INCH,
+        within: 1e-6,
+      },
     ],
   },
   "rowboat-forward-thwart-32-in-ahead": {
@@ -78,16 +139,22 @@ export const boatSeatCases: Readonly<Record<string, IArchetypeCase>> = {
         }),
       ),
       {
-        name: "the oarlocks stand at one height",
+        name: "the left oarlock stands a step above the right",
         read: {
           type: "distance",
-          from: { site: "leftOarlock" },
-          to: { site: "rightOarlock" },
+          from: { site: "rightOarlock" },
+          to: { site: "leftOarlock" },
           along: "y",
         },
-        equals: 0,
+        equals: AutoMovieArchetypeBoat.REFERENCE.rowboat.lockStep!,
         within: 1e-6,
       },
+      {
+        name: "the handles overlap amidships and pass over each other",
+        read: { type: "gap", from: ["grip-left"], to: ["grip-right"] },
+        least: 0.003,
+      },
+      ...OAR_CLEARANCES,
     ],
   },
 };

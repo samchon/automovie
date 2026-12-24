@@ -63,7 +63,7 @@ describe("a boat's catalogue hulls", (): void => {
     ["canoe", 4 * 0.0254],
     ["launch", 18 * 0.0254],
   ] as const)
-    test(`stands a ${kind} at its cited draft and refuses another`, (): void => {
+    test(`stands a ${kind} at its cited draft and refuses to sink it`, (): void => {
       // A canoe's seat height is drawn; any value of its band leaves the draft alone.
       const params = {
         location,
@@ -86,14 +86,90 @@ describe("a boat's catalogue hulls", (): void => {
         Math.abs(top - (bottom + floor.thickness - draft)) < 1e-9,
         `floor top ${top}`,
       );
-      const refused = compiler.model.compile(
+      // No boat floats with its gunwale under water.
+      const sunk = compiler.model.compile(
         AutoMovieArchetypeBoat.create({ ...params, draft: 2 }),
       );
-      assert.ok(!refused.success, "admitted");
-      assert.ok(refused.errors.every(({ segments }) => segments.includes("draft")));
+      assert.ok(!sunk.success, "admitted");
+      // The skiff's draft is its designer's. The other two are reference
+      // waterlines, so an author states the loaded boat's.
+      const loaded = compiler.model.compile(
+        AutoMovieArchetypeBoat.create({ ...params, draft: 0.2 }),
+      );
+      assert.equal(loaded.success, kind !== "rowboat");
+      if (loaded.success) assert.equal(loaded.value.model.dimensions.draft, 0.2);
+      else assert.ok(loaded.errors.every(({ segments }) => segments.includes("draft")));
     });
 
-  test("records the named hull, and none for a launch", (): void => {
+  test("builds the author's own hull and refuses one with a size left out", (): void => {
+    const own = {
+      location,
+      model: "specimen",
+      length: 3.2,
+      beam: 1.35,
+      depth: 0.5,
+      draft: 0.14,
+      mass: 48,
+    } as const;
+    const rowboat = requireArchetypeFixture(
+      compiler.model.compile(AutoMovieArchetypeBoat.create({ ...own, kind: "rowboat" })),
+    ).model.dimensions;
+    assert.deepEqual(
+      [rowboat.length, rowboat.beam, rowboat.depth, rowboat.draft, rowboat.mass],
+      [3.2, 1.35, 0.5, 0.14, 48],
+    );
+    const canoe = compiler.model.compile(
+      AutoMovieArchetypeBoat.create({
+        ...own, kind: "canoe", length: 4.9, beam: 0.9, endHeight: 0.6, seatHeight: 0.2,
+      }),
+    );
+    assert.ok(canoe.success, JSON.stringify(canoe));
+    const { mass: _mass, ...unweighed } = own;
+    const refused = compiler.model.compile(
+      AutoMovieArchetypeBoat.create({ ...unweighed, kind: "rowboat" }),
+    );
+    assert.ok(!refused.success, "admitted");
+    assert.ok(refused.errors.every(({ segments }) => segments.includes("mass")));
+  });
+
+  test("refuses the choices a kind does not have", (): void => {
+    for (const params of [
+      { kind: "launch", model: "thamesSkiff" },
+      { kind: "rowboat", model: "thamesSkiff", layup: "blueSteel" },
+      { kind: "rowboat", model: "thamesSkiff", thwarts: 5 },
+      { kind: "canoe", model: "spiritII", layup: "flexCore", oars: "fitted" },
+    ] as const)
+      assert.ok(
+        !compiler.model.compile(AutoMovieArchetypeBoat.create({ location, ...params }, 1)).success,
+        JSON.stringify(params),
+      );
+  });
+
+  test("seats a launch by its count, with an oar a side at every thwart or none", (): void => {
+    for (const [thwarts, oars, rowers] of [
+      [5, "fitted", 10],
+      [4, "fitted", 8],
+      [3, "none", undefined],
+    ] as const) {
+      const publication = requireArchetypeFixture(
+        compiler.model.compile(
+          AutoMovieArchetypeBoat.create({ location, kind: "launch", thwarts, oars }),
+        ),
+      );
+      assert.equal(
+        publication.model.affordances.filter(({ id }) => id.startsWith("thwart")).length,
+        thwarts,
+      );
+      const gear = requireArchetypeFixture(
+        compiler.model.product(publication, { type: "runningGear" }),
+      );
+      assert.equal(gear.type, "hull");
+      assert.equal(gear.rowers?.length, rowers);
+      assert.ok(gear.rowers?.every((row) => row.oars.length === 1) ?? true);
+    }
+  });
+
+  test("records the named hull", (): void => {
     const hull = (params: Omit<AutoMovieArchetypeBoat.IParams, "location">) =>
       requireArchetypeFixture(
         compiler.model.compile(
@@ -109,7 +185,7 @@ describe("a boat's catalogue hulls", (): void => {
       ).model.provenance.models["model"];
     assert.equal(hull({ kind: "rowboat", model: "whitehall17" }), "whitehall17");
     assert.equal(hull({ kind: "canoe", model: "spiritII" }), "spiritII");
-    assert.equal(hull({ kind: "launch", model: "thamesSkiff" }), undefined);
+    assert.equal(hull({ kind: "launch" }), undefined);
   });
 
   for (const kind of ["rowboat", "canoe"] as const)
