@@ -23,8 +23,12 @@ export namespace IAutoMovieDeliveryContentAudit {
   /** The selected primary stream under inspection. */
   export type Media = "video" | "audio";
 
-  /** Video luminance, repeated image content, or quiet decoded audio. */
-  export type Detector = "black" | "frozen" | "silence";
+  /**
+   * Name of a condition a decoder searches for, which is its key in
+   * {@link IThresholds}: `black` for dark pictures, `frozen` for repeated ones,
+   * `silence` for quiet sound, or a further one of the host.
+   */
+  export type Detector = string;
 
   /**
    * A measured detector interval. A null end extends to the verified decoded
@@ -57,10 +61,17 @@ export namespace IAutoMovieDeliveryContentAudit {
   }
 
   /**
-   * Effective settings used to measure content. Pixel values, mean differences
-   * and amplitude are ratios in [0, 1].
+   * Effective settings used to measure content, by the detector's name. Pixel
+   * values, mean differences and amplitude are ratios in [0, 1].
    */
   export interface IThresholds {
+    /** Settings of any further detector. */
+    [detector: string]:
+      | IThresholdsDetector
+      | IThresholdsBlack
+      | IThresholdsFrozen
+      | IThresholdsSilence;
+
     /**
      * Shortest reported black interval, the share of the picture that must be
      * dark and the darkness level.
@@ -78,11 +89,26 @@ export namespace IAutoMovieDeliveryContentAudit {
     silence: IThresholdsSilence;
   }
 
-  /** The silence object of {@link IThresholds}. */
-  export interface IThresholdsSilence {
-    /** The shortest silence reported. */
+  /** What each detector of {@link IThresholds} states. */
+  export interface IThresholdsDetector {
+    /** The shortest interval reported. */
     minimumDuration: ITimestamp;
 
+    /**
+     * The stream the detector judges. Absent, `silence` judges sound, `black`
+     * and `frozen` judge the picture, and any other may be reported on either.
+     */
+    media?: Media;
+
+    /**
+     * Further levels of the detector by name, each a ratio in [0, 1]. Those of
+     * `black`, `frozen` and `silence` stand beside this field instead.
+     */
+    levels?: Readonly<Record<string, number>>;
+  }
+
+  /** The silence object of {@link IThresholds}. */
+  export interface IThresholdsSilence extends IThresholdsDetector {
     /**
      * The loudest amplitude, in [0, 1], still counted as quiet on every
      * channel.
@@ -94,10 +120,7 @@ export namespace IAutoMovieDeliveryContentAudit {
   }
 
   /** The frozen object of {@link IThresholds}. */
-  export interface IThresholdsFrozen {
-    /** The shortest freeze reported. */
-    minimumDuration: ITimestamp;
-
+  export interface IThresholdsFrozen extends IThresholdsDetector {
     /**
      * The largest mean picture change, in [0, 1], still counted as unchanged.
      *
@@ -108,10 +131,7 @@ export namespace IAutoMovieDeliveryContentAudit {
   }
 
   /** The black object of {@link IThresholds}. */
-  export interface IThresholdsBlack {
-    /** The shortest black interval reported. */
-    minimumDuration: ITimestamp;
-
+  export interface IThresholdsBlack extends IThresholdsDetector {
     /**
      * The share of the picture, in [0, 1], that must be dark.
      *

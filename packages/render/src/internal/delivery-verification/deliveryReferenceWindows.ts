@@ -3,6 +3,7 @@ import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 import type { IDeliveryInterval } from "./IDeliveryInterval";
 import { compareDeliveryTimestamps } from "./compareDeliveryTimestamps";
 import { deliveryCoversFilm } from "./deliveryCoversFilm";
+import { deliveryDetectorJudges } from "./deliveryDetectorJudges";
 import { mergeDeliveryAllowances } from "./mergeDeliveryAllowances";
 import { validDeliveryTimestamp } from "./validDeliveryTimestamp";
 
@@ -15,7 +16,11 @@ export function deliveryReferenceWindows(
   media: IAutoMovieDeliveryContentAudit.Media,
   reference: IAutoMovieDeliveryContentAudit.IStream | undefined,
   filmEnd: IAutoMovieDeliveryContentAudit.ITimestamp,
-): Record<IAutoMovieDeliveryContentAudit.Detector, IDeliveryInterval[]> | null {
+  thresholds: IAutoMovieDeliveryContentAudit.IThresholds,
+): ReadonlyMap<
+  IAutoMovieDeliveryContentAudit.Detector,
+  IDeliveryInterval[]
+> | null {
   if (
     reference?.success !== true ||
     !deliveryCoversFilm(media, reference, filmEnd)
@@ -25,7 +30,7 @@ export function deliveryReferenceWindows(
   for (const observation of reference.observations) {
     const end = observation.end ?? reference.end;
     if (
-      (observation.detector === "silence") !== (media === "audio") ||
+      !deliveryDetectorJudges(observation.detector, media, thresholds) ||
       !validDeliveryTimestamp(observation.start) ||
       !validDeliveryTimestamp(end) ||
       observation.start.ticks < 0 ||

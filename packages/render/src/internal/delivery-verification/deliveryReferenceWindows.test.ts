@@ -11,6 +11,11 @@ describe("deliveryReferenceWindows", (): void => {
   }
 
   const FILM_END: IAutoMovieDeliveryContentAudit.ITimestamp = at(4);
+  const THRESHOLDS: IAutoMovieDeliveryContentAudit.IThresholds = {
+    black: { minimumDuration: at(1), minimumPictureRatio: 0.98, maximumPixelThreshold: 0.1 },
+    frozen: { minimumDuration: at(1), maximumMeanDifference: 0.001 },
+    silence: { minimumDuration: at(1), maximumAmplitude: 0.001 },
+  };
 
   /** A video reference covering four seconds with the given observations. */
   function reference(
@@ -35,22 +40,26 @@ describe("deliveryReferenceWindows", (): void => {
           { detector: "frozen", start: at(3), end: null },
         ]),
         FILM_END,
+        THRESHOLDS,
       ),
-      {
-        black: [{ start: at(0), end: at(1) }],
-        frozen: [{ start: at(3), end: at(4) }],
-        silence: [],
-      },
+      new Map([
+        ["black", [{ start: at(0), end: at(1) }]],
+        ["frozen", [{ start: at(3), end: at(4) }]],
+      ]),
     );
   });
 
   test("returns null without a complete decoded reference", (): void => {
-    assert.equal(deliveryReferenceWindows("video", undefined, FILM_END), null);
+    assert.equal(
+      deliveryReferenceWindows("video", undefined, FILM_END, THRESHOLDS),
+      null,
+    );
     assert.equal(
       deliveryReferenceWindows(
         "video",
         { ...reference([]), continuous: false },
         FILM_END,
+        THRESHOLDS,
       ),
       null,
     );
@@ -64,7 +73,12 @@ describe("deliveryReferenceWindows", (): void => {
       { detector: "black", start: { ticks: -1, timeBase: [1, 1] }, end: at(1) },
     ] satisfies IAutoMovieDeliveryContentAudit.IObservation[])
       assert.equal(
-        deliveryReferenceWindows("video", reference([observation]), FILM_END),
+        deliveryReferenceWindows(
+          "video",
+          reference([observation]),
+          FILM_END,
+          THRESHOLDS,
+        ),
         null,
       );
   });

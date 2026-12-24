@@ -6,20 +6,17 @@ import { compareDeliveryTimestamps } from "./compareDeliveryTimestamps";
 import { validDeliveryTimestamp } from "./validDeliveryTimestamp";
 
 /**
- * Indexes authored half-open windows and joins overlapping or adjoining ranges.
+ * Indexes authored half-open windows by detector and joins overlapping or
+ * adjoining ranges. A detector without a window has no entry.
  */
 export function mergeDeliveryAllowances(
   authored: readonly IAutoMovieDeliveryContentAudit.IAllowance[],
   filmEnd: IAutoMovieDeliveryContentAudit.ITimestamp,
-): Record<IAutoMovieDeliveryContentAudit.Detector, IDeliveryInterval[]> {
-  const indexed: Record<
+): ReadonlyMap<IAutoMovieDeliveryContentAudit.Detector, IDeliveryInterval[]> {
+  const indexed: Map<
     IAutoMovieDeliveryContentAudit.Detector,
     IDeliveryInterval[]
-  > = {
-    black: [],
-    frozen: [],
-    silence: [],
-  };
+  > = new Map();
   for (const { detector, start, end } of authored) {
     if (
       !validDeliveryTimestamp(start) ||
@@ -31,16 +28,13 @@ export function mergeDeliveryAllowances(
       throw new Error(
         "A delivery allowance lies outside the commissioned film",
       );
-    indexed[detector].push({ start, end });
+    const windows: IDeliveryInterval[] | undefined = indexed.get(detector);
+    if (windows === undefined) indexed.set(detector, [{ start, end }]);
+    else windows.push({ start, end });
   }
-  const detectors: readonly IAutoMovieDeliveryContentAudit.Detector[] = [
-    "black",
-    "frozen",
-    "silence",
-  ];
-  for (const detector of detectors) {
+  for (const [detector, windows] of indexed) {
     const merged: IDeliveryInterval[] = [];
-    for (const next of indexed[detector].sort((left, right) =>
+    for (const next of windows.sort((left, right) =>
       compareDeliveryTimestamps(left.start, right.start),
     )) {
       const last = merged.at(-1);
@@ -52,7 +46,7 @@ export function mergeDeliveryAllowances(
       else if (compareDeliveryTimestamps(next.end, last.end) > 0)
         last.end = next.end;
     }
-    indexed[detector] = merged;
+    indexed.set(detector, merged);
   }
   return indexed;
 }

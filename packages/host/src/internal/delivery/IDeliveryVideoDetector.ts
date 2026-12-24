@@ -2,13 +2,7 @@ import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 
 /** One FFmpeg filter that finds intervals of a condition in the picture. */
 export interface IDeliveryVideoDetector {
-  /**
-   * The condition the audit reports.
-   *
-   * @todo A further condition needs `IAutoMovieDeliveryContentAudit.Detector`
-   *   and `IThresholds` in `interface` to be open to names; any text then
-   *   replaces this union.
-   */
+  /** The condition the audit reports, and the key of its thresholds. */
   readonly name: IAutoMovieDeliveryContentAudit.Detector;
 
   /** The filter and its settings for one film. */

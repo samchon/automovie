@@ -28,14 +28,16 @@ describe("mergeDeliveryAllowances", (): void => {
         ],
         FILM_END,
       ),
-      {
-        black: [
-          { start: at(1), end: at(4) },
-          { start: at(6), end: at(9) },
+      new Map([
+        [
+          "black",
+          [
+            { start: at(1), end: at(4) },
+            { start: at(6), end: at(9) },
+          ],
         ],
-        frozen: [],
-        silence: [{ start: at(2), end: at(5) }],
-      },
+        ["silence", [{ start: at(2), end: at(5) }]],
+      ]),
     );
   });
 
@@ -47,7 +49,7 @@ describe("mergeDeliveryAllowances", (): void => {
           { detector: "frozen", start: { ticks: 41, timeBase: [1, 20] }, end: at(3) },
         ],
         FILM_END,
-      ).frozen.length,
+      ).get("frozen")?.length,
       2,
     );
   });
