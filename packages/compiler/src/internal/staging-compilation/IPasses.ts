@@ -72,8 +72,11 @@ export interface IPasses {
   /**
    * Names something that is played otherwise than it was declared, at its place in the
    * staging. The work goes on after it.
+   *
+   * With the second of which it speaks it goes when a later leg of the staging moves that body
+   * otherwise from before that second on. Without one the begin of its statement counts.
    */
-  readonly tell: (finding: IPasses.IFinding) => void;
+  readonly tell: (finding: IPasses.IFinding, second?: number) => void;
 }
 export namespace IPasses {
   /** What is not as it was declared, at a place of the staging. */

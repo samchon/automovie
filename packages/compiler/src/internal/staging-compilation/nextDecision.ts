@@ -16,6 +16,7 @@ import { bodiesOfStatement } from "./bodiesOfStatement";
 import { declaredCycle } from "./declaredCycle";
 import { locateStatement } from "./locateStatement";
 import { momentKeys } from "./momentKeys";
+import { nextLocks } from "./nextLocks";
 import { stagingFinding } from "./stagingFinding";
 
 /** The order in which moments of one second are taken. */
@@ -42,26 +43,30 @@ interface IJudged {
  * the moments of choices and the ends of cycles that finish their pass.
  *
  * Events within the tolerance of time come at one second, the first of them. One that lies
- * within it beside a moment of the plan comes with that moment.
+ * within it beside a moment of the plan comes with that moment. Where a lock begins or ceases to
+ * hold with its condition, that is a decision too.
  *
  * Where nobody can tell whether an event has come before, that is told beside the answer.
  *
  * @param props.staging The staging as it was read, in the numbers of `timed`. The one that is
  *   played does not hold the events that have not come.
  * @param props.cut Number of the moment that calls off the first statement in force, or `null`.
- * @param props.motion The movement as far as it is worked out.
+ * @param props.motion Writes the movement as far as it is worked out, or gives `null` where that
+ *   cannot be done. It is asked once at most, and only when something has to be measured.
  * @param props.finished The second up to which each body is finished.
  */
 export function nextDecision(props: {
   readonly staging: IAutoMovieResolvedStaging;
   readonly timed: Pick<ITimed, "staging" | "schedule">;
   readonly cut: number | null;
-  readonly motion: IAutoMovieStagedMotion;
-  readonly leg: Pick<ILeg, "second" | "passed">;
+  readonly motion: () => IAutoMovieStagedMotion | null;
+  readonly leg: Pick<ILeg, "second" | "passed" | "locks">;
   readonly finished: Float64Array;
 }): IAutoMovieStagingResult<IDecision | null, IDecision | null> {
-  const { staging, timed, cut, motion, leg, finished } = props;
+  const { staging, timed, cut, leg, finished } = props;
   const { seconds } = timed.schedule;
+  let written: IAutoMovieStagedMotion | null | undefined;
+  const motion = (): IAutoMovieStagedMotion | null => (written === undefined ? (written = props.motion()) : written);
   const tolerance: number = staging.staging.tolerance.time;
   const keys: readonly string[] = momentKeys(staging);
   const planned: readonly IComing[] = listPlanned();
@@ -70,15 +75,20 @@ export function nextDecision(props: {
     first === null ? [] : [{ type: "event", moment: from, second: first }],
   );
 
-  const second: number = Math.min(...planned.map((one) => one.second), ...events.map(settledSecond));
+  const locked: ReturnType<typeof nextLocks> = nextLocks({ staging, timed, motion, leg, finished });
+  const second: number = Math.min(...planned.map((one) => one.second), ...events.map(settledSecond), ...locked.changes.map((one) => one.second));
   const moments: readonly IDecision.IMoment[] = [
     ...events.filter((one) => one.second <= second + tolerance),
     ...planned.filter((one) => one.second === second),
   ]
     .sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type) || a.moment - b.moment)
     .map(({ type, moment }) => ({ type, moment }));
-  const value: IDecision | null = second === Infinity ? null : { second, moments };
-  const errors: readonly IPasses.IFinding[] = judged.flatMap(tellOpen);
+  const locks: IDecision["locks"] = locked.changes.filter((one) => one.second === second);
+  const value: IDecision | null = second === Infinity ? null : { second, moments, locks };
+  const errors: readonly IPasses.IFinding[] = [
+    ...judged.flatMap(tellOpen),
+    ...locked.findings.filter((one) => one.second <= second).map(({ finding }) => finding),
+  ];
   return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
 
   /** The second of an event, or that of a moment of the plan which nobody can tell from it. */
@@ -96,7 +106,7 @@ export function nextDecision(props: {
       all.push({ type, moment });
       at.push(Math.max(leg.second, seconds[known]!));
     };
-    if (cut !== null) add("cut", cut, cut);
+    if (cut !== null && !leg.passed.has(keys[cut]!)) add("cut", cut, cut);
     for (const { moment } of staging.choices) {
       // It never comes while it is open, but the moment that the author names does.
       const named: number | undefined = staging.durations.find(({ to, least, most }) => to === moment && least === 0 && most === 0)?.from;
@@ -115,15 +125,18 @@ export function nextDecision(props: {
     if (statement.type !== "instant" || statement.at?.type !== "event" || leg.passed.has(keys[from]!)) return [];
     const start: number = Math.max(
       leg.second,
+      seconds[0]!,
       ...staging.durations.filter(({ to, least }) => to === from && least !== -Infinity).map((one) => seconds[one.from]! + one.least),
     );
-    const end: number = Math.min(motion.interval.end, ...bodiesOfStatement(staging.statements, event).map((body) => finished[body]!));
+    const end: number = Math.min(seconds[1]!, ...bodiesOfStatement(staging.statements, event).map((body) => finished[body]!));
     // The second of what it waits for is no number while that has not come, and then this is false too.
     if (!(start <= end)) return [];
+    const measured: IAutoMovieStagedMotion | null = motion();
+    if (measured === null) return [];
     const answer: IAutoMovieStagingResult<IAutoMovieJudgement, IAutoMovieJudgement> = AutoMovieKinematicsConditionJudging.judge({
       staging: timed.staging,
       schedule: timed.schedule,
-      motion,
+      motion: measured,
       statement: event,
       interval: { start, end },
       side: "right",

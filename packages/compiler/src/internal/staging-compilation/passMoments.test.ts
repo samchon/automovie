@@ -44,22 +44,22 @@ describe("What has passed when a leg ends", (): void => {
   const nothing = { passed: new Map<string, number>(), curved: new Map<string, number>() };
 
   test("every moment up to the end of the leg has, and the end of the staging never", (): void => {
-    const { passed } = passMoments({ staging, seconds, curved: [], decision: { second: 2, moments: [] }, leg: nothing });
+    const { passed } = passMoments({ staging, seconds, curved: [], decision: { second: 2, moments: [], locks: [] }, leg: nothing });
     const last: number = numberOf(staging, "last");
     assert.deepEqual([passed.get(keys[0]!), passed.has(keys[last]!), passed.has(keys[1]!)], [0, false, false]);
-    assert.ok(!passMoments({ staging, seconds, curved: [], decision: { second: 9, moments: [] }, leg: nothing }).passed.has(keys[1]!));
+    assert.ok(!passMoments({ staging, seconds, curved: [], decision: { second: 9, moments: [], locks: [] }, leg: nothing }).passed.has(keys[1]!));
   });
 
   test("what is decided stands at the end, and what had passed stays to the last bit", (): void => {
     const last: number = numberOf(staging, "last");
     const leg = { passed: new Map([[keys[0]!, 1e-9]]), curved: new Map<string, number>() };
-    const { passed } = passMoments({ staging, seconds, curved: [], decision: { second: 1.75, moments: [{ type: "event", moment: last }] }, leg });
+    const { passed } = passMoments({ staging, seconds, curved: [], decision: { second: 1.75, moments: [{ type: "event", moment: last }], locks: [] }, leg });
     assert.deepEqual([passed.get(keys[0]!), passed.get(keys[last]!)], [1e-9, 1.75]);
   });
 
   test("it comes back in the numbers of another reading", (): void => {
     const next = goes(["first", atMoment("half", 0.25)], ["last", atMoment("half", 0.5)]).staging;
-    const { passed, curved } = passMoments({ staging, seconds, curved: [], decision: { second: 2.5, moments: [] }, leg: nothing });
+    const { passed, curved } = passMoments({ staging, seconds, curved: [], decision: { second: 2.5, moments: [], locks: [] }, leg: nothing });
     const { past } = passedTimes(next, { by: "event", second: 2.5, passed, curved });
     assert.ok(past);
     assert.equal(past.seconds[numberOf(next, "last")], 2.5);

@@ -1,16 +1,16 @@
-import type { IAutoMovieResolvedDecision, IAutoMovieStagedState } from "@automovie/interface";
+import type { IAutoMovieResolvedDecision } from "@automovie/interface";
 
-import type { ILooseRun } from "./ILooseRun";
-import type { IMovement } from "./IMovement";
+import type { ILockChange } from "./ILockChange";
 
 /**
- * What is finished and decided when a leg of a staging begins.
+ * What is decided and known when a leg of a staging begins.
  *
- * A leg is the time from one decided second to the next. Everything that it takes over is named
- * by address, because a group that is taken gives the numbers behind it another meaning.
+ * A leg is the time from one decided second to the next. Everything here is named by address,
+ * because a group that is taken gives the numbers behind it another meaning. The finished curves
+ * follow from the seconds of a plan, so `IOpenedLeg` holds them.
  */
 export interface ILeg {
-  /** The second at which it begins. */
+  /** The second at which it begins. Negative infinity for the first one, which begins with the staging. */
   readonly second: number;
 
   /** The key of the moment that ended the leg before, or `null` at the begin of the staging. */
@@ -25,23 +25,6 @@ export interface ILeg {
   /** The seconds that curves wanted for durations that have begun, by the keys of `durationKeys`. */
   readonly curved: ReadonlyMap<string, number>;
 
-  /**
-   * The runs of loose things up to `second`. Their numbers are those of the reading that each was
-   * run with, and only `end` of the last one, `fits` and `parted` are carried on.
-   */
-  readonly loose: readonly ILooseRun[];
-
-  // @todo The courses of round sides, which no state holds.
-
-  /**
-   * The finished curves up to `second`, and beyond it for bodies that the decision does not
-   * concern. `null` at the begin of the staging.
-   */
-  readonly movement: IMovement | null;
-
-  /** The state of the bodies that begin here, read from the left, or `null` when none does. */
-  readonly state: IAutoMovieStagedState | null;
-
-  /** Ids of the bodies that begin here. */
-  readonly bodies: ReadonlySet<string>;
+  /** Changes of the locks that hold only while something is true, in order of time. */
+  readonly locks: readonly ILockChange[];
 }

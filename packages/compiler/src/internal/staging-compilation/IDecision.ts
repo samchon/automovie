@@ -1,3 +1,5 @@
+import type { ILockChange } from "./ILockChange";
+
 /** The end of a leg: a second at which something is decided. */
 export interface IDecision {
   /** The second. */
@@ -8,6 +10,9 @@ export interface IDecision {
    * something off, then choices, then cycles that end with their pass.
    */
   readonly moments: readonly IDecision.IMoment[];
+
+  /** Locks whose condition begins or ceases to hold there. */
+  readonly locks: readonly ILockChange[];
 }
 export namespace IDecision {
   /** What a moment decides. */

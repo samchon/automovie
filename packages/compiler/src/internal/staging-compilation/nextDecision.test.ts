@@ -41,8 +41,8 @@ const ask = (statements: readonly IAutoMovieStagingStatement[], from: number = 0
   const keys = momentKeys(staging);
   const numberOf = (id: string): number => staging.statements.find(({ address }) => address.path.at(-1) === id)!.from;
   const answer = nextDecision({
-    staging, timed, motion, cut: null, finished: Float64Array.from(staging.bodies, () => finished),
-    leg: { second: from, passed: new Map(passed.map((id) => [keys[numberOf(id)]!, from])) },
+    staging, timed, motion: () => motion, cut: null, finished: Float64Array.from(staging.bodies, () => finished),
+    leg: { second: from, locks: [], passed: new Map(passed.map((id) => [keys[numberOf(id)]!, from])) },
   });
   return { ...leg, answer, numberOf };
 };
@@ -81,7 +81,7 @@ describe("The end of a leg", (): void => {
     const statements = [momentAt("late", 3), chooses("late", 3.95), comes("half way", 2)];
     assert.equal(ask(statements).answer.value?.moments[0]?.type, "event");
     const { answer, staging } = ask(statements, 2.5, 4, ["half way"]);
-    const value: IDecision = { second: 3, moments: [{ type: "choice", moment: staging.choices[0]!.moment }] };
+    const value: IDecision = { second: 3, moments: [{ type: "choice", moment: staging.choices[0]!.moment }], locks: [] };
     assert.deepEqual(answer.value, value);
   });
 });
@@ -90,7 +90,7 @@ describe("What the end of a leg decides", (): void => {
   test("a choice takes the groups whose condition is met just then", (): void => {
     for (const [metres, groups] of [[2, [0, 1]], [3.95, [1]]] as const) {
       const { staging, timed, motion } = ask([momentAt("late", 3), chooses("late", metres)]);
-      const decided = decideAt({ staging, timed, motion, decision: { second: 3, moments: [{ type: "choice", moment: staging.choices[0]!.moment }] } });
+      const decided = decideAt({ staging, timed, motion, decision: { second: 3, moments: [{ type: "choice", moment: staging.choices[0]!.moment }], locks: [] } });
       assert.ok(decided.success);
       assert.deepEqual(decided.value.map((one) => one.type === "taken" && [one.address.path, one.groups]), [[["chooses"], groups]]);
     }
@@ -101,7 +101,7 @@ describe("What the end of a leg decides", (): void => {
       momentAt("late", 3),
       { type: "choice", id: "chooses", location: TRIAL_LOCATION, at: atMoment("late"), groups: [{ id: "far", when: beyond(9), statements: [] }] },
     ]);
-    const decided = decideAt({ staging, timed, motion, decision: { second: 3, moments: [{ type: "choice", moment: staging.choices[0]!.moment }] } });
+    const decided = decideAt({ staging, timed, motion, decision: { second: 3, moments: [{ type: "choice", moment: staging.choices[0]!.moment }], locks: [] } });
     assert.ok(!decided.success);
     assert.deepEqual(decided.errors.map(({ kind, segments }) => [kind, segments]), [["missed", ["statements", 5]]]);
     assert.deepEqual(decided.value.map((one) => one.type === "taken" && one.groups), [[]]);

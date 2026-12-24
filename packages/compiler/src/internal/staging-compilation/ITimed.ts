@@ -1,7 +1,13 @@
-import type { IAutoMovieResolvedReads, IAutoMovieResolvedSchedule, IAutoMovieResolvedStaging } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedReads,
+  IAutoMovieResolvedSchedule,
+  IAutoMovieResolvedStaging,
+} from "@automovie/interface";
 import type {
   AutoMovieKinematicsFrameReading,
   AutoMovieKinematicsHolderReading,
+  AutoMovieKinematicsMomentTimes,
   AutoMovieKinematicsStretchOrder,
 } from "@automovie/kinematics";
 
@@ -24,6 +30,21 @@ export interface ITimed {
 
   /** The seconds of all moments and the phases between them. */
   readonly schedule: IAutoMovieResolvedSchedule;
+
+  /**
+   * Number of the moment that calls off the first statement in force, or `null` when none does. The
+   * seconds are those that hold as if it did not come, because nothing before it may know of it.
+   */
+  readonly cut: number | null;
+
+  /** The seconds that curves wanted, each read where its duration begins. */
+  readonly curved: readonly AutoMovieKinematicsMomentTimes.IWanted[];
+
+  /**
+   * For each lock with a condition the seconds in which that is met, by the number of the lock and as
+   * far as they are decided. One without an entry holds nowhere yet.
+   */
+  readonly opened: ReadonlyMap<number, readonly IAutoMovieMotionInterval[]>;
 
   /** The declared ways over their time. */
   readonly ways: readonly IPlayedWay[];

@@ -19,6 +19,9 @@ type Plan = Pick<ITimed, "staging" | "reads" | "schedule">;
  * @param props.after The plan with what is decided there. Its steps begin at the second.
  * @param props.tracked Numbers of its statements that read a frame which another movement
  *   gives, where that has changed behind the second.
+ * @param props.begun Ids of bodies that begin anew for another reason. Absent, none.
+ * @param props.together Ids of bodies that are worked out together beside those of one step, such as
+ *   loose things that are run together. Absent, none.
  * @returns Their ids.
  */
 export function changedBodies(props: {
@@ -26,10 +29,12 @@ export function changedBodies(props: {
   readonly after: Plan & Pick<ITimed, "steps">;
   readonly second: number;
   readonly tracked: readonly number[];
+  readonly begun?: Iterable<string>;
+  readonly together?: readonly (readonly string[])[];
 }): ReadonlySet<string> {
-  const { before, after, second, tracked } = props;
+  const { before, after, second, tracked, begun = [], together = [] } = props;
   const tolerance: number = after.staging.staging.tolerance.time;
-  const changed: Set<string> = new Set();
+  const changed: Set<string> = new Set(begun);
   const add = ({ staging, reads }: Plan, statement: number): void =>
     reads.statements[statement]!.changes.forEach((body) => changed.add(staging.bodies[body]!.id));
 
@@ -56,6 +61,7 @@ export function changedBodies(props: {
     size = changed.size;
     for (const [step, { after: earlier }] of after.steps.entries())
       if ([step, ...earlier].some((one) => groups[one]!.some((id) => changed.has(id)))) groups[step]!.forEach((id) => changed.add(id));
+    for (const group of together) if (group.some((id) => changed.has(id))) group.forEach((id) => changed.add(id));
   }
   return changed;
 

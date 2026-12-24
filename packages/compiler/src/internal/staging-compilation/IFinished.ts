@@ -1,0 +1,30 @@
+import type { IAutoMovieStagingHeld, IAutoMovieStagingReportRound } from "@automovie/interface";
+import type { AutoMovieKinematicsBaseChecking, AutoMovieKinematicsStagingReporting } from "@automovie/kinematics";
+
+import type { ILooseCourse } from "./ILooseCourse";
+import type { IMovement } from "./IMovement";
+import type { ITold } from "./ITold";
+
+/** A movement that legs of a staging have given, with what is to be said about how it came about. */
+export interface IFinished {
+  /** The movement from the begin of the staging on. */
+  readonly movement: IMovement;
+
+  /** What moved by itself. */
+  readonly loose: readonly ILooseCourse[];
+
+  /** What stood against a statement where a pose was solved or a mass was moved. */
+  readonly held: readonly IAutoMovieStagingHeld[];
+
+  /** Work that stopped at its number of rounds. */
+  readonly rounds: readonly IAutoMovieStagingReportRound[];
+
+  /** What was decided for the author. */
+  readonly assumed: readonly AutoMovieKinematicsStagingReporting.IAssumed[];
+
+  /** What could not be tested. */
+  readonly untested: readonly AutoMovieKinematicsBaseChecking.IUntested[];
+
+  /** What was told, at its places in the declaration. */
+  readonly told: readonly ITold[];
+}

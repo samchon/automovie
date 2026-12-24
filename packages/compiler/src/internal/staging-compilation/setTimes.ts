@@ -4,11 +4,16 @@ import type {
   IAutoMovieResolvedStaging,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import type { AutoMovieKinematicsHolderReading, AutoMovieKinematicsStretchOrder } from "@automovie/kinematics";
+import type {
+  AutoMovieKinematicsHolderReading,
+  AutoMovieKinematicsMomentTimes,
+  AutoMovieKinematicsStretchOrder,
+} from "@automovie/kinematics";
 
 import type { IAskedDuration } from "./IAskedDuration";
 import type { ICut } from "./ICut";
 import type { IFreeContact } from "./IFreeContact";
+import type { ILeg } from "./ILeg";
 import type { IPassState } from "./IPassState";
 import type { IPasses } from "./IPasses";
 import type { IPlayedWay } from "./IPlayedWay";
@@ -24,8 +29,11 @@ import { freeWay } from "./freeWay";
 import { leadsOfRolling } from "./leadsOfRolling";
 import { listFound } from "./listFound";
 import { listRates } from "./listRates";
+import { momentKeys } from "./momentKeys";
 import { openContact } from "./openContact";
 import { openMoments } from "./openMoments";
+import { openedLocks } from "./openedLocks";
+import { passedTimes } from "./passedTimes";
 import { placeFinding } from "./placeFinding";
 import { playWay } from "./playWay";
 import { settleMoments } from "./settleMoments";
@@ -56,10 +64,14 @@ type Times = ReturnType<IPasses["solveTimes"]>;
  * A contact with something that moves gets the earliest second that its bounds allow. Who goes there
  * waits for its target until a round has found where both meet.
  *
- * No event and no choice is judged yet, so their moments never come. What waits for one does
- * not happen, and the answer holds the staging as it is played without it.
+ * An event and a choice that no leg has decided never come. What waits for one does not happen, and
+ * the answer holds the staging as it is played without it. What has passed keeps its second to the
+ * last bit. Where something that is in force is called off later, the seconds are those that hold as
+ * if it were not, because the movement up to there knows nothing of it.
  *
  * @param props.state What earlier rounds have found.
+ * @param props.leg What is decided when the leg begins. Absent, nothing ever is, and everything is
+ *   planned at once with whatever calls it off.
  */
 export function setTimes(props: {
   readonly passes: IPasses;
@@ -67,15 +79,18 @@ export function setTimes(props: {
   readonly reads: IAutoMovieResolvedReads;
   readonly ways: readonly IWay[];
   readonly state: Pick<IPassState, "durations" | "limits" | "wanted">;
+  readonly leg?: ILeg;
 }): IAutoMovieStagingResult<ITimed> {
-  const { staging, ways, state } = props;
+  const { staging, ways, state, leg } = props;
   const { time: tolerance } = staging.staging.tolerance;
   const told: IPasses.IFinding[] = [];
   const passes: IPasses = { ...props.passes, tell: (finding) => told.push(finding) };
-  const open: ReturnType<typeof openMoments> = openMoments(staging);
+  const open = { ...openMoments(staging), ...(leg === undefined ? {} : passedTimes(staging, leg)) };
   const declared: number = staging.durations.length;
   const found: readonly IAskedDuration[] = listFound(state);
-  const round: string = found.length === 0 ? staging.staging.id : `${staging.staging.id}/times/${found.at(-1)?.found ?? 0}`;
+  // A leg is named by what began it, never by its second, so an event that comes a little later keeps its records.
+  const unit: string = leg === undefined || leg.by === null ? staging.staging.id : `${staging.staging.id}/${leg.by}`;
+  const round: string = found.length === 0 ? unit : `${unit}/times/${found.at(-1)?.found ?? 0}`;
   const solve = (part: string, bounds: readonly IAskedDuration[]): Times =>
     passes.solveTimes(`${round}${part}`, {
       ...open,
@@ -87,22 +102,23 @@ export function setTimes(props: {
 
   const limits: readonly IAskedDuration[] = [...boundWays(staging, ways), ...boundKeys(passes, staging)];
   const first: Times = solve("", [...limits, ...found]);
-  const quicker: readonly IAskedDuration[] = boundRates(first.value.seconds);
+  const quicker: readonly IAskedDuration[] = boundRates(planOf(first).seconds);
   const asked: readonly IAskedDuration[] = [...limits, ...quicker, ...found];
   const times: Times = quicker.length === 0 ? first : solve("/rates", asked);
-  const { seconds } = times.value;
+  const plan: AutoMovieKinematicsMomentTimes.IPlan = planOf(times);
+  const { seconds } = plan;
   const isShort = ({ bound: { from, to, least } }: IAskedDuration): boolean => seconds[to]! - seconds[from]! < least - tolerance;
   const unmet: ReadonlySet<IAskedDuration> = new Set(
-    Array.from(times.value.unmet).flatMap((duration): readonly IAskedDuration[] => (duration < declared ? [] : [asked[duration - declared]!])),
+    Array.from(plan.unmet).flatMap((duration): readonly IAskedDuration[] => (duration < declared ? [] : [asked[duration - declared]!])),
   );
   const short: readonly IAskedDuration[] = limits.filter((one) => unmet.has(one) && isShort(one));
   if (!times.success) tellContradictions(times);
 
-  const { staging: settled, schedule }: ICut = cutSchedule(passes, settleMoments(staging, seconds), times.value);
+  const { staging: settled, schedule }: ICut = cutSchedule(passes, settleMoments(staging, seconds), plan);
   const isWhole: boolean = settled.statements.every(({ statement }, number) => statement === staging.statements[number]!.statement);
   const reads: IAutoMovieStagingResult<IAutoMovieResolvedReads> = isWhole
     ? { success: true, value: props.reads }
-    : passes.findReads(`${staging.staging.id}/settled`, { staging: settled });
+    : passes.findReads(`${unit}/settled`, { staging: settled });
   if (!reads.success) return reads;
 
   const errors: IPasses.IFinding[] = [];
@@ -130,6 +146,9 @@ export function setTimes(props: {
     staging: settled,
     reads: reads.value,
     schedule,
+    cut: leg === undefined ? null : (times.value.before?.moment ?? null),
+    curved: plan.curved,
+    opened: leg === undefined ? new Map() : openedLocks(staging, leg.locks),
     ways: played,
     rates: listRates(passes, settled, schedule.seconds),
     holders: holders.value,
@@ -139,7 +158,7 @@ export function setTimes(props: {
     tracks: [],
     hurried: Array.from(
       new Set(
-        Array.from(times.value.hurried, (duration) => asked[duration - declared]?.statement ?? -1).filter((statement) => statement !== -1),
+        Array.from(plan.hurried, (duration) => asked[duration - declared]?.statement ?? -1).filter((statement) => statement !== -1),
       ),
     ),
     told,
@@ -152,11 +171,17 @@ export function setTimes(props: {
     schedule,
     reads: reads.value,
     open: contacts.filter((one) => !isFound(one)).map((one) => one.open),
+    ...(leg === undefined || leg.by === null ? {} : { begin: momentKeys(staging).indexOf(leg.by) }),
   });
   if (!steps.success) return steps;
   const ordered: ITimed = { ...still, steps: steps.value, open: contacts };
   // Who leads what rolls follows from everything else that is known by now.
   return { success: true, value: { ...ordered, rolling: leadsOfRolling(ordered) } };
+
+  /** The plan that is played: the one that holds until something in force is called off. */
+  function planOf({ value }: Times): AutoMovieKinematicsMomentTimes.IPlan {
+    return leg === undefined ? value : (value.before ?? value);
+  }
 
   /** Bounds of what turns or changes too fast at some seconds. */
   function boundRates(present: Float64Array): readonly IAskedDuration[] {
