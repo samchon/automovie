@@ -454,6 +454,23 @@ describe("Movement of a common mass", (): void => {
     balance(drawn.masses);
   });
 
+  test("loads that nothing can bear are written in no finer parts than their balance needs, at any size", (): void => {
+    for (const size of [0.1, 1, 10]) {
+      const end: number = 0.4 * Math.sqrt(size);
+      const own = (relation: number, x: number): AutoMovieKinematicsMassMovement.IContact => pad(relation, [x * size, 0, 0], [0.1 * size, 0.1 * size]);
+      const answer = AutoMovieKinematicsMassMovement.move({
+        gravity, holds: [], tolerance: 1e-3 * size,
+        groups: [{ bodies: Int32Array.of(0), wishes: [], start: rest(0, size), end: rest(size, size), phases: [general(phase(0, 0, end, 72, [own(0, 0), own(1, 0.5)]))] }],
+      });
+      refuseStaged(answer);
+      const { masses } = answer.value.groups[0]!;
+      balance(masses, size);
+      // At one height the moment bends by the weight times the level acceleration, some 40 metres per second squared.
+      // Over `h` a straight one misses by an eighth of that times `h * h`, so 7 milliseconds are enough at size 1.
+      for (const mass of masses) assert.ok(span(mass) > end / 256);
+    }
+  });
+
   test("a mass climbs from one step to the next", (): void => {
     const [low, step] = [region(0, -0.2, 0.05), region(1, 0.2, 0.05)];
     const high: AutoMovieKinematicsMassMovement.IContact = { ...step, at: { ...step.at, corners: step.at.corners.map((corner) => ({ ...corner, y: 0.17 })) } };

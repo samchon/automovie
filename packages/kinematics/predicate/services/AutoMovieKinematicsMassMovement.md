@@ -27,7 +27,7 @@ That form serves one group whose contacts lie on one level in each phase. Everyt
 - `1e4` weighs the squared force of a hold against the squared acceleration. From 100 to a million the masses kept their distances within a millimetre in trials.
 - A plane for the limit of a hold is laid where its force is a thousandth above it.
 - Where nothing gives a moment about a point or a line, and where contacts move against each other, the control numbers prove nothing between them. The miss is read at three seconds of each piece, and the pieces are cut finer until it is below `tolerance`. This is a reading and no proof, and `untested` says so for contacts that move.
-- A record is halved at most ten times where the shares of the contacts change at once.
+- A record is halved at most ten times. Where a half still misses more than half of what the whole missed, the shares of the contacts change at once in it. Each load then stays at its first point with the rest of its moment beside it, as soon as that balances within the tolerance.
 
 - satisfied: true
 
