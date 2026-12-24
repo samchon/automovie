@@ -4,7 +4,7 @@
 
 Hold every operation that reads a staged subject to the [general engine](.agents/skills/contracts/clauses.md#no-subject-knowledge).
 
-In shipped source, import implementation code only from the public roots of `@automovie/kinematics`, `@automovie/physics`, `@automovie/geometry` and `@automovie/human`, and no `node:` module or `three`. Of the packages that calculate, this one alone imports `human`. The compiler imports `human` only to install its queries and check its prepared skins. Never import `@automovie/compiler`, which injects its contracts.
+In shipped source, import implementation code only from the public roots of `@automovie/kinematics`, `@automovie/physics`, `@automovie/geometry` and `@automovie/human`, and no `node:` module or `three`. Of the packages that calculate, this one alone imports `human`. Never import `@automovie/compiler`, which injects its contracts.
 
 | Task | Skill |
 | --- | --- |
