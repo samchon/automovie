@@ -15,5 +15,5 @@
     "rootDir": "../..",
     "outDir": "lib"
   },
-  "include": ["*.ts", "profile*.mts"]
+  "include": ["*.ts"]
 }

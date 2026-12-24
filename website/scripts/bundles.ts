@@ -1,8 +1,8 @@
-// Keep the engine out of what a page loads before the reader asks for a take.
+// Keep the engine out of what a page loads before the reader asks for a model.
 //
 //   pnpm run bundles     (after `next build`; `build` runs it)
 //
-// Each page reads baked takes and loads computation only when requested. The
+// Each page loads computation only when requested. The
 // build records the sources of every file it writes, and this check looks for a
 // workspace package among the sources of each route's own files.
 import fs from "node:fs";
@@ -12,9 +12,8 @@ import { firstLoadViolations } from "../src/workspace/firstLoadViolations";
 import type { IChunkModules } from "../src/workspace/recordChunkModules";
 import { workspaceBundles } from "../src/workspace/workspaceBundles";
 
-/** What every route may load at once: the reader of a baked take, and the types and rotations it needs. */
+/** What every route may load at once: the types and the rotations. */
 const ALLOWED: ReadonlySet<string> = new Set([
-  "@automovie/gallery/page",
   "@automovie/geometry",
   "@automovie/interface",
 ]);

@@ -1,39 +1,21 @@
 import Link from "next/link";
-import type { ReactElement } from "react";
+import { Fragment, type ReactElement } from "react";
 
-import { SITE_BASE } from "../SITE_BASE";
-import { BakedClient } from "../baked/BakedClient";
-import { BakedManifest } from "../baked/BakedManifest";
-import type { IBakedManifest } from "../baked/IBakedManifest";
 import { CopyCommand } from "../components/landing/CopyCommand";
-import { SceneGraph } from "../components/landing/SceneGraph";
 import { Reveal } from "../components/landing/Reveal";
-import { ScriptStage } from "../components/landing/ScriptStage";
-import { SCENES } from "@automovie/gallery";
-import type { IScene } from "@automovie/gallery";
+import { SceneGraph } from "../components/landing/SceneGraph";
+import { ScriptPage } from "../components/landing/ScriptPage";
+import type { ILandingFilm } from "./ILandingFilm";
 import { LANDING_FILM } from "./LANDING_FILM";
-import { LANDING_RAIL } from "./LANDING_RAIL";
-import { landingFilmSource } from "./landingFilmSource";
-import { landingRail } from "./landingRail";
-
-const SCENE: IScene | undefined = SCENES.find((scene) => scene.id === LANDING_FILM.scene);
-if (SCENE === undefined) throw new Error(`Cannot find ${LANDING_FILM.scene} in the gallery`);
-const [FIRST_EXCHANGE, SECOND_EXCHANGE] = landingFilmSource(SCENE, LANDING_FILM);
 
 /**
  * The landing page. It follows one scene from the decisions it rests on to the
- * frames it computes: the screenplay beside its take, the chain of documents
- * and code, the scene graph, variations on a take and how to start.
+ * hint it delivers: the screenplay, the chain of documents and code, the scene
+ * graph and how to start.
  *
  * @returns The page.
  */
 export function Landing(): ReactElement {
-  const manifest: IBakedManifest = BakedManifest.read();
-  const scene: IScene = SCENE!;
-  const { shown: rail, missing }: landingRail.IRail = landingRail(LANDING_RAIL, manifest.motions);
-  if (missing.length !== 0)
-    console.error(`The landing rail leaves out motions without a baked take: ${missing.join(", ")}`);
-
   return (
     <main className="am-landing">
       {/* Hero */}
@@ -54,14 +36,11 @@ export function Landing(): ReactElement {
               <Link className="am-button am-button-primary" href="/docs/">
                 Read the docs
               </Link>
-              <Link className="am-button" href="/scenes/">
-                Scene studies
-              </Link>
             </div>
             <CopyCommand command="npx automovie create my-film" />
           </div>
         </div>
-        <ScriptStage film={LANDING_FILM} />
+        <ScriptPage film={LANDING_FILM} />
       </section>
 
       {/* Why */}
@@ -149,10 +128,16 @@ export function Landing(): ReactElement {
               </p>
             </div>
             <div className="am-chain-panel">
-              <p className="am-panel-file">{LANDING_FILM.modules[0]!.file}</p>
-              <pre className="am-doc am-doc-code">
-                {lines(FIRST_EXCHANGE!)}
-              </pre>
+              {LANDING_FILM.modules.map(
+                ({ file, beats }: ILandingFilm["modules"][number]): ReactElement => (
+                  <Fragment key={file}>
+                    <p className="am-panel-file">{file}</p>
+                    <pre className="am-doc">
+                      {beats.map((anchor: string): string => `plays #${anchor}`).join("\n")}
+                    </pre>
+                  </Fragment>
+                ),
+              )}
             </div>
           </Reveal>
           <Reveal as="li" className="am-chain-step">
@@ -165,18 +150,7 @@ export function Landing(): ReactElement {
                 and recomputed at the same second.
               </p>
             </div>
-            <div className="am-chain-panel am-chain-panel-still">
-              {manifest.scenes[LANDING_FILM.scene] === undefined ? (
-                <div className="am-figure-canvas" aria-hidden="true" />
-              ) : (
-                <img
-                  src={BakedClient.address("scene", LANDING_FILM.scene, "svg")}
-                  alt="A still of the kickboxing take: the key pose solid, the poses around it faint, and the hands' paths."
-                  width={480}
-                  height={360}
-                  loading="lazy"
-                />
-              )}
+            <div className="am-chain-panel am-chain-panel-hint">
               <ul className="am-channels" aria-label="What a hint delivers">
                 {[
                   "hint video",
@@ -251,59 +225,25 @@ export function Landing(): ReactElement {
           <p>
             The engine solves the primitives: a hand reaching its target, a foot
             planted, a grip closed, the balance kept, an instant timed to
-            another body. Actions are typed calls over them that chain, overlay
-            and sync into a performance. What the library lacks, a production
-            adds as an action of its own.
+            another body. An action is a typed call over them, and one begins
+            at a moment of another. What the library lacks, a production adds as
+            an action of its own. The{" "}
+            <Link className="am-text-link" href="/archetypes/">
+              archetypes
+            </Link>{" "}
+            are the coarse seeded objects whose contacts an action reads.
           </p>
         </header>
-        <ul className="am-rail" aria-label="Some motions">
-          {rail.map(
-            (name: string): ReactElement => (
-              <li key={name}>
-                <a href={`${SITE_BASE}/motions/${name}/`}>
-                  <img
-                    src={BakedClient.address("motion", name, "svg")}
-                    alt=""
-                    width={240}
-                    height={180}
-                    loading="lazy"
-                  />
-                  <span>{name}</span>
-                </a>
-              </li>
-            ),
-          )}
-        </ul>
-        <nav className="am-library-links" aria-label="Library">
-          <Link href="/scenes/">
-            <strong>Scene studies</strong>
-            <span>Whole performances, each with its takes and its code.</span>
-          </Link>
-          <Link href="/motions/">
-            <strong>Motions</strong>
-            <span>Every action and its named variants, by family.</span>
-          </Link>
-          <Link href="/archetypes/">
-            <strong>Archetypes</strong>
-            <span>Coarse seeded objects and the contacts an action reads.</span>
-          </Link>
-          <Link href="/gallery/">
-            <strong>Gallery</strong>
-            <span>
-              Short 3D takes that combine motions, performers and objects.
-            </span>
-          </Link>
-        </nav>
       </section>
 
       {/* Coarse models, detailed motion */}
       <section className="am-motion" aria-labelledby="am-motion-title">
+        <h2 id="am-motion-title" className="am-section-title">
+          Simple figures,
+          <br />
+          exact motion.
+        </h2>
         <div className="am-motion-copy">
-          <h2 id="am-motion-title" className="am-section-title">
-            Simple figures,
-            <br />
-            exact motion.
-          </h2>
           <p>
             People are block figures and sets are coarse models until the
             motion is accepted. A video model or detailed 3D supplies the
@@ -314,27 +254,12 @@ export function Landing(): ReactElement {
           <p>
             One composition plays the same way every time. A seed changes the
             detail of a performance, such as where each step falls, but not
-            what happens. A different body or skill performs the same code.
+            what happens. A different body performs the same code.
           </p>
           <Link className="am-text-link" href="/docs/film/staging/">
             Staging in 3D
           </Link>
         </div>
-        <figure className="am-chain-panel am-motion-code">
-          <p className="am-panel-file">{LANDING_FILM.modules[1]!.file}</p>
-          <pre className="am-doc am-doc-code">
-            {lines(SECOND_EXCHANGE!, LANDING_FILM.marked)}
-          </pre>
-          <figcaption className="am-panel-note">
-            The code of the round at the top of this page from Kai&apos;s answer
-            on: his counters land on Ren&apos;s guard, and a feint, a liver hook
-            and a head kick put him down. Every instant is computed from these
-            lines.{" "}
-            <Link className="am-text-link" href={`/scenes/${scene.id}/`}>
-              The whole scene
-            </Link>
-          </figcaption>
-        </figure>
       </section>
 
       {/* Start */}
@@ -376,27 +301,5 @@ export function Landing(): ReactElement {
         </ol>
       </section>
     </main>
-  );
-}
-
-/** Highlight the code lines named in the accompanying passage. */
-function lines(
-  text: readonly string[],
-  marked: readonly string[] = [],
-): ReactElement[] {
-  return text.map(
-    (line: string, index: number): ReactElement => (
-      <span
-        key={index}
-        className={
-          marked.some((m: string): boolean => line.includes(m))
-            ? "am-line-mark"
-            : undefined
-        }
-      >
-        {line}
-        {"\n"}
-      </span>
-    ),
   );
 }

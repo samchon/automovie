@@ -90,10 +90,7 @@ const config: NextConfig = {
     // "overshoot is not defined"); TypeScript qualifies it.
     webpack.module.rules.unshift({
       test: /\.tsx?$/,
-      include: [
-        path.resolve(process.cwd(), "..", "packages"),
-        path.resolve(process.cwd(), "..", "gallery"),
-      ],
+      include: path.resolve(process.cwd(), "..", "packages"),
       exclude: [/node_modules/, /\.test\.tsx?$/],
       enforce: "pre",
       use: [

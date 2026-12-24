@@ -6,8 +6,8 @@ import {
 } from "@automovie/render";
 import * as THREE from "three";
 
-import { NamedView } from "../../stage/NamedView";
 import { ViewReach } from "../../stage/ViewReach";
+import { viewAngles } from "../../stage/viewAngles";
 import type { IGalleryCard } from "../structures/IGalleryCard";
 import { GalleryArchetype } from "./GalleryArchetype";
 
@@ -64,12 +64,14 @@ export namespace GalleryCard {
     const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(30, 4 / 3);
     ViewReach.fitDepth(camera, size / 2, size * 1.9);
     const target: THREE.Vector3 = new THREE.Vector3(0, centre.y, 0);
+    const { azimuth, elevation }: viewAngles.IAngles = viewAngles("three-quarter");
     camera.position
-      .copy(target)
-      .add(
-        new THREE.Vector3(...NamedView.toward("three-quarter"))
-          .multiplyScalar(size * 1.9),
-      );
+      .setFromSphericalCoords(
+        size * 1.9,
+        THREE.MathUtils.degToRad(90 - elevation),
+        THREE.MathUtils.degToRad(azimuth),
+      )
+      .add(target);
     camera.lookAt(target);
 
     const value: IGalleryCard = {

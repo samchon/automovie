@@ -57,7 +57,7 @@ describe("GalleryArchetype compiler-backed adapter", () => {
     assert.ok(outOfRange.value !== null, "rest fallback view remains inspectable on pose refusal");
   });
 
-  test("compiling the gallery declaration twice in one session executes once and reuses deterministically", () => {
+  test("compiling the shown declaration twice in one session executes once and reuses deterministically", () => {
     const built = GalleryArchetype.build({
       subject: "createBook",
       variant: "",
@@ -104,11 +104,11 @@ describe("GalleryArchetype compiler-backed adapter", () => {
     const hinge = rest.value.view.affordances.find((item) => item.id === "hinge");
     assert.ok(hinge !== undefined);
     assert.match(hinge.color, /^#[0-9a-f]{6}$/);
-    assert.equal(GalleryArchetype.color("hinge"), hinge.color);
     const pull = rest.value.view.affordances.find((item) => item.id === "pull");
     assert.ok(pull !== undefined);
     assert.ok(rest.value.view.joints.every((item) => item.id !== "pull"), "a grip is no joint");
     assert.match(pull.color, /^#[0-9a-f]{6}$/);
+    assert.notEqual(pull.color, hinge.color, "each kind has its own colour");
   });
 
   test("offers every axis of every joint of a model and moves each one", () => {

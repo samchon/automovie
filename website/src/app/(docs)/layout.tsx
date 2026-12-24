@@ -21,11 +21,8 @@ const COLUMNS: readonly {
     ],
   },
   {
-    title: "Gallery",
+    title: "Catalogues",
     links: [
-      { label: "Overview", href: `${SITE_BASE}/gallery/` },
-      { label: "Scene studies", href: `${SITE_BASE}/scenes/` },
-      { label: "Motions", href: `${SITE_BASE}/motions/` },
       { label: "Archetypes", href: `${SITE_BASE}/archetypes/` },
       { label: "Measure from photos", href: `${SITE_BASE}/human/photo/` },
     ],

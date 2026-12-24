@@ -1,10 +1,10 @@
-import { PLAYGROUND_BODIES } from "@automovie/gallery/compute";
 import type { IAutoMovieRecoveryHumanPhotoMeasurement } from "@automovie/interface";
 import { compareMarks } from "@automovie/recovery/photo";
 import { AutoMovieRecoveryHumanPhoto as Photo } from "@automovie/recovery";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { PHOTO_PEOPLE } from "./PHOTO_PEOPLE";
 import { column, place } from "./photoMarks";
 import type { IMarks, IPhotoSheet, Orientation } from "./photoMarks";
 import { readMeasurements } from "./readMeasurements";
@@ -31,7 +31,7 @@ test("every Human hair swatch maps back to the same author color", async () => {
 });
 
 test("face and hair edits survive Human admission and JSON reload with and without survey predictions", async () => {
-  const source = PLAYGROUND_BODIES.f1!.parameters;
+  const source = PHOTO_PEOPLE.f1;
   const head = { ...source.head, face: { ...source.head.face, intercanthalWidth: 32 } };
   const baseline = { id: "portrait", head, sex: source.body.anatomy.sex };
   const appearance = source.appearance!;
@@ -148,7 +148,7 @@ test("compact conversion keeps photo heights and round-trips the edited Human do
   const measured = await readMeasurements([sheet("front", front), sheet("side", side)], 1600);
   assert.ok("measurement" in measured);
   const measurement: IAutoMovieRecoveryHumanPhotoMeasurement = measured.measurement;
-  const { head, body } = PLAYGROUND_BODIES.f1!.parameters;
+  const { head, body } = PHOTO_PEOPLE.f1;
   const baseline: IHead = { id: "f1", head, sex: body.anatomy.sex };
   const basic = await resolvePhotoParameters({ measurement, baseline });
   if (typeof basic === "string") assert.fail(basic);

@@ -13,9 +13,6 @@ import GalleryMovie from "./GalleryMovie";
 interface IObjectsProps {
   /** Every producer by family. */
   catalogue: IGalleryCatalogue;
-
-  /** The listed scenes that place each producer, by its export name. */
-  uses: Record<string, ISceneLink[]>;
 }
 
 /** A family with the archetypes the search keeps. */
@@ -27,15 +24,6 @@ interface IShownGroup {
   shown: IGalleryCatalogue.ISubject[];
 }
 
-/** A scene an archetype's page links to. */
-interface ISceneLink {
-  /** The scene's id. */
-  id: string;
-
-  /** Its title. */
-  title: string;
-}
-
 /**
  * The archetypes: an index of the families beside a section per family,
  * each a grid of cards drawing the producer's first kind. The search keeps
@@ -44,13 +32,13 @@ interface ISceneLink {
  * instead; the address is read on every navigation, so a link back to the
  * grid shows it.
  *
- * @param props The catalogue, and the listed scenes that place each producer by its export name, which an archetype's page lists.
+ * @param props The catalogue.
  * @returns The page.
  */
 export default function ObjectsMovie(props: IObjectsProps): ReactElement {
   const params: ReadonlyURLSearchParams = useSearchParams();
   const query: string = params.get("q") ?? "";
-  if (params.has("subject")) return <GalleryMovie uses={props.uses} />;
+  if (params.has("subject")) return <GalleryMovie />;
 
   function change(next: string): void {
     const address: URL = new URL(window.location.href);

@@ -93,15 +93,6 @@
   min-width: 0;
 }
 
-.am-count {
-  border-radius: 999px;
-  background: var(--am-bg-hover);
-  color: var(--am-fg-muted);
-  padding: 0 0.45rem;
-  font-size: var(--am-text-xs);
-  font-variant-numeric: tabular-nums;
-}
-
 @media (max-width: 767px) {
   .am-viewport {
     aspect-ratio: 1 / 1;

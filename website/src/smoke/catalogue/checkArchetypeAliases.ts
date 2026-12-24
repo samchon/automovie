@@ -1,24 +1,12 @@
-import * as archetypes from "@automovie/archetypes";
-import {
-  ArchetypeRegistry,
-  PlaygroundAddress,
-  SCENES,
-  SceneArchetype,
-  formatSceneChain,
-} from "@automovie/gallery";
-import type { IPlaygroundComposition } from "@automovie/gallery";
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { compileFunction } from "node:vm";
-import ts from "typescript";
 
 import { GalleryAddress } from "../../gallery/GalleryAddress";
+import { ArchetypeRegistry } from "../../gallery/package/ArchetypeRegistry";
 import { GalleryArchetype } from "../../gallery/package/GalleryArchetype";
 import { GalleryCatalogue } from "../../gallery/package/GalleryCatalogue";
 import type { IGalleryCatalogue } from "../../gallery/structures/IGalleryCatalogue";
 import type { IGalleryRequest } from "../../gallery/structures/IGalleryRequest";
 import type { IGalleryView } from "../../gallery/structures/IGalleryView";
-import { SceneChainNames } from "../../scenes/package/SceneChainNames";
 
 /** The seed every sample is drawn with, which its address must keep. */
 const SEED: number = 7;
@@ -27,13 +15,12 @@ const SEED: number = 7;
 const JOINT_ROUNDING: number = 1e-12;
 
 /**
- * Check every archetype and every scene by the same statements.
+ * Check every archetype by the same statements.
  *
  * - Every producer is shown, or leads to the producers that replace it.
  * - Every form is built, and its address reads back to the same request.
  * - Every axis of a joint moves the model, or is refused with a reason.
  * - Every address of a replaced producer opens a form with the same model.
- * - Every scene's address and printed source give the things it places.
  *
  * @throws {Error} When any of them fails, naming each.
  */
@@ -69,8 +56,6 @@ export function checkArchetypeAliases(): void {
   for (const alias of aliases)
     for (const replacement of alias.variants)
       state(`${alias.id} ${replacement.id}`, (): void => checkAlias(catalogue, alias.id, replacement));
-  for (const { id, composition } of SCENES)
-    if (composition !== null) state(`scene ${id}`, (): void => checkScene(composition));
 
   if (findings.length !== 0) throw new Error(`The catalogue has faults:\n${findings.join("\n")}`);
 }
@@ -180,69 +165,6 @@ function checkAlias(
     assert.deepEqual(kept, expected, `it keeps the site ${site.id}`);
     if (rode !== undefined) assert.equal(rides, rode, `the site ${site.id} keeps its joint`);
   }
-}
-
-/** Read a scene's address back, and run the statements of its source that make its things. */
-function checkScene(composition: IPlaygroundComposition): void {
-  const restored: IPlaygroundComposition | null = PlaygroundAddress.decode(PlaygroundAddress.encode(composition)).value;
-  assert(restored !== null, "its address reads back");
-  assert.deepEqual(
-    PlaygroundAddress.decode(PlaygroundAddress.encode(restored)).value,
-    restored,
-    "its address reads back to itself",
-  );
-
-  // A piece fitted to its wearer needs the body that the printed source declares.
-  const objects: readonly IPlaygroundComposition.IObject[] = (restored.objects ?? []).filter(
-    (object: IPlaygroundComposition.IObject): boolean => !SceneArchetype.fits(object),
-  );
-  const printed: readonly unknown[] = runModels(formatSceneChain(restored, SceneChainNames.read(restored)));
-  assert.equal(printed.length, objects.length, "its source makes every thing it places");
-  for (const [index, { subject, producer, kind, params, seed }] of objects.entries()) {
-    const key: string = ArchetypeRegistry.get(producer)?.variant.key || "kind";
-    const placed: IAutoMovieModelDeclaration = ArchetypeRegistry.declare(
-      producer,
-      { ...params, id: subject, ...(kind === undefined ? {} : { [key]: kind }) },
-      seed,
-    );
-    assert.equal(statedDeclaration(printed[index]), statedDeclaration(placed), `its source makes ${subject}`);
-  }
-}
-
-/**
- * Run the statements of a printed scene that call a producer, in their order,
- * without the rest of the source, which needs the prepared bodies.
- */
-function runModels(source: string): readonly unknown[] {
-  const file: ts.SourceFile = ts.createSourceFile("scene.ts", source, ts.ScriptTarget.ES2022, true);
-  const calls: string[] = [];
-  function visit(node: ts.Node): void {
-    if (
-      ts.isVariableDeclaration(node) &&
-      node.initializer !== undefined &&
-      ts.isCallExpression(node.initializer) &&
-      node.initializer.expression.getText(file).startsWith("archetypes.")
-    )
-      calls.push(node.initializer.getText(file));
-    else ts.forEachChild(node, visit);
-  }
-  visit(file);
-  const location: IAutoMovieCompilerLocation = { file: file.fileName, line: 1, column: 1 };
-  const made: unknown = compileFunction(`return [${calls.join(",\n")}];`, ["archetypes", "location"], {
-    filename: "printed-scene.cjs",
-  })(archetypes, location);
-  assert(Array.isArray(made));
-  return made;
-}
-
-/**
- * A declaration's content as text, without where it was written and without
- * the registry's own rule for a producer that is given no seed.
- */
-function statedDeclaration(declaration: unknown): string {
-  return JSON.stringify(declaration, (key: string, value: unknown): unknown =>
-    key === "location" || key === "unseeded" ? undefined : value,
-  );
 }
 
 /** Build a request as the page does. */

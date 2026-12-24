@@ -8,8 +8,8 @@ import * as THREE from "three";
  * each card its own. Here one renderer draws each view in turn into the corner
  * of its own canvas and copies that corner into the view's 2D canvas. Views out
  * of the window are neither posed nor drawn, a view draws only when it says it
- * changed, and `near` and `visibility` let a view wait to load until it comes
- * near or into the window, so a page of cards costs what it shows.
+ * changed, and `near` lets a view wait to load until it comes near the window,
+ * so a page of cards costs what it shows.
  */
 export namespace SharedStage {
   /** One registered view. */
@@ -23,9 +23,6 @@ export namespace SharedStage {
     /** The camera it draws through; its aspect is kept to the canvas. */
     camera: THREE.PerspectiveCamera;
 
-    /** Optionally draw a preview's diagnostics around the view's render. */
-    render?: (width: number, height: number, draw: () => void) => void;
-
     /**
      * Advance the view to a wall-clock time and say whether it must be drawn.
      *
@@ -33,18 +30,6 @@ export namespace SharedStage {
      * @returns Whether the picture changed since the last draw.
      */
     tick(now: number): boolean;
-  }
-
-  /** A registration, which ends the view's drawing. */
-  export interface IRegistration {
-    /** Stop drawing the view. */
-    release(): void;
-
-    /**
-     * Ask for the view to be drawn on the next frame, as after a change outside
-     * `tick`.
-     */
-    invalidate(): void;
   }
 
   /** The renderer's canvas grows to the largest view and never shrinks. */
@@ -65,21 +50,16 @@ export namespace SharedStage {
    * Start drawing a view.
    *
    * @param view The view.
-   * @returns Its registration.
+   * @returns What stops drawing it.
    */
-  export function register(view: IView): IRegistration {
+  export function register(view: IView): () => void {
     const entry: IEntry = { view, visible: false, dirty: true };
     entries.set(view.canvas, entry);
     watch().observe(view.canvas);
-    return {
-      release: (): void => {
-        observer?.unobserve(view.canvas);
-        entries.delete(view.canvas);
-        if (entries.size === 0) stop();
-      },
-      invalidate: (): void => {
-        entry.dirty = true;
-      },
+    return (): void => {
+      observer?.unobserve(view.canvas);
+      entries.delete(view.canvas);
+      if (entries.size === 0) stop();
     };
   }
 
@@ -103,29 +83,6 @@ export namespace SharedStage {
         callback();
       },
       { rootMargin: "100% 0px" },
-    );
-    watcher.observe(element);
-    return (): void => watcher.disconnect();
-  }
-
-  /**
-   * Tell each time an element enters or leaves the window, so a view starts
-   * costly work only while it is seen and abandons it when scrolled past.
-   *
-   * @param element The element, such as a view's canvas.
-   * @param changed Called with whether it is in the window, first when
-   *   observation starts.
-   * @returns What stops watching.
-   */
-  export function visibility(
-    element: Element,
-    changed: (inside: boolean) => void,
-  ): () => void {
-    const watcher: IntersectionObserver = new IntersectionObserver(
-      (records: IntersectionObserverEntry[]): void => {
-        const last: IntersectionObserverEntry | undefined = records.at(-1);
-        if (last !== undefined) changed(last.isIntersecting);
-      },
     );
     watcher.observe(element);
     return (): void => watcher.disconnect();
@@ -230,8 +187,7 @@ export namespace SharedStage {
     r.setViewport(0, 0, width, height);
     r.setScissor(0, 0, width, height);
     r.setScissorTest(true);
-    if (view.render === undefined) r.render(view.scene, view.camera);
-    else view.render(width, height, () => r.render(view.scene, view.camera));
+    r.render(view.scene, view.camera);
 
     const context: CanvasRenderingContext2D | null =
       view.canvas.getContext("2d");

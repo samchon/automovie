@@ -1,13 +1,13 @@
-import { PLAYGROUND_BODIES } from "@automovie/gallery/compute";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { PHOTO_PEOPLE } from "./PHOTO_PEOPLE";
 import { resolvePhotoParameters } from "./resolvePhotoParameters";
 
 test("parameter editing keeps absent and explicit clothing separate from public pose verification", async () => {
-  const person = Object.values(PLAYGROUND_BODIES).find((body) => body.parameters.appearance);
+  const person = Object.values(PHOTO_PEOPLE).find((parameters) => parameters.appearance);
   assert.ok(person);
-  const { head, body, appearance } = person.parameters;
+  const { head, body, appearance } = person;
   assert.ok(appearance);
   const baseline = { head, sex: body.anatomy.sex };
   const generated = await resolvePhotoParameters({ baseline });

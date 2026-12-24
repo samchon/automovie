@@ -15,8 +15,9 @@ import * as THREE from "three";
 import type { IGalleryAdapter } from "../IGalleryAdapter";
 import type { IGalleryRequest } from "../structures/IGalleryRequest";
 import type { IGalleryView } from "../structures/IGalleryView";
-import { NamedView } from "../../stage/NamedView";
+import type { NamedView } from "../../stage/NamedView";
 import { ViewReach } from "../../stage/ViewReach";
+import { viewAngles } from "../../stage/viewAngles";
 import { GalleryArchetype } from "./GalleryArchetype";
 
 /**
@@ -118,7 +119,7 @@ export namespace GalleryStage {
     // subject drawn sets the target, its radius and the distance.
     const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(35, 1);
     const target: THREE.Vector3 = new THREE.Vector3();
-    let { azimuth, elevation }: NamedView.IAngles = NamedView.ANGLES["three-quarter"];
+    let { azimuth, elevation }: viewAngles.IAngles = viewAngles("three-quarter");
     let radius: number = 1;
     let distance: number = 2 * DISTANCE;
 
@@ -229,7 +230,7 @@ export namespace GalleryStage {
 
     /** Put the camera where the whole subject fits the view. */
     function whole(view: NamedView.Name): void {
-      ({ azimuth, elevation } = NamedView.ANGLES[view]);
+      ({ azimuth, elevation } = viewAngles(view));
       distance = 2 * radius * DISTANCE;
       ViewReach.fitDepth(camera, radius, distance);
     }

@@ -198,7 +198,7 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
   return <section className="am-panel">
     <h2>Editable Human parameters</h2>
     {(hasScale || photo) && <>
-      <p>The gallery head supplies unmeasured features. Supply age and mass together to estimate missing measurements from US Army surveys.</p>
+      <p>The selected head supplies unmeasured features. Supply age and mass together to estimate missing measurements from US Army surveys.</p>
       {!hasScale && <p>Body measurements use defaults until you measure a scaled view.</p>}
       {photo && <fieldset disabled={working}>
         <legend>Face and hair</legend>
@@ -217,7 +217,7 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
         }} />Estimate facial dimensions from this view</label> :
           <p>Use Find guides on a front photo with open eyes, closed lips and a neutral expression.</p>}
         {fit && (fit.estimates.length ? <>
-          <p>Estimates in mm using {scale === undefined ? "the gallery face width" : "this photo’s scale"}.
+          <p>Estimates in mm using {scale === undefined ? "the selected head’s face width" : "this photo’s scale"}.
             Check the values before saving. Perspective and expression can change them.</p>
           <button type="button" onClick={toggleModel}>
             {model ? "Use projected spans only" : "Apply learned face corrections"}
@@ -226,12 +226,12 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
           {model && <p>Corrections estimate foreshortening from synthetic MPFB2 faces.
             A front view cannot establish depth. Switch back to projected spans if the estimates conflict.</p>}
           <ul>{fit.estimates.map((item) => <li key={item.field}>{item.field} · {item.value.toFixed(1)} mm · {item.learned ? "learned" : "projected"}</li>)}</ul>
-        </> : <p role="status">No usable face measurements. Check the scale and landmarks or keep the gallery head.</p>)}
+        </> : <p role="status">No usable face measurements. Check the scale and landmarks or keep the selected head.</p>)}
         {head.appearance && <>
           <label><input type="checkbox" checked={!!hair} onChange={(event): void => {
             setHair(event.currentTarget.checked ? head.appearance?.hair : undefined);
             edit("");
-          }} />Edit hair and include the gallery’s other appearance settings</label>
+          }} />Edit hair and include the selected head’s other appearance settings</label>
           {hair && <PhotoHair key={photo.id + head.id} file={photo.file} value={hair} mmPerPixel={scale}
             onChange={(next): void => { setHair(next); edit(""); }} />}
         </>}

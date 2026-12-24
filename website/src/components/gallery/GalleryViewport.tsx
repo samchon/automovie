@@ -16,9 +16,6 @@ import type { IGalleryRequest } from "../../gallery/structures/IGalleryRequest";
 import type { IGalleryView } from "../../gallery/structures/IGalleryView";
 import { NamedView } from "../../stage/NamedView";
 
-/** The named views a button puts the camera on. */
-const VIEWS: readonly NamedView.Name[] = ["three-quarter", "front", "right", "back", "left", "top"];
-
 /** A cell's side in the largest unit that keeps it a whole number. */
 function side(metres: number): string {
   return metres >= 1
@@ -170,7 +167,7 @@ export function GalleryViewport(props: {
         )}
       </div>
       <div className="am-toolbar" role="group" aria-label="View">
-        {VIEWS.map(
+        {NamedView.NAMES.map(
           (view: NamedView.Name): ReactElement => (
             <button
               key={view}

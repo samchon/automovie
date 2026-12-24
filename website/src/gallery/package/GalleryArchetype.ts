@@ -1,4 +1,3 @@
-import { ArchetypeRegistry } from "@automovie/gallery";
 import { AutoMovieGeometryAffordanceMarks } from "@automovie/geometry";
 import type {
   IAutoMovieCompiledModel,
@@ -11,6 +10,7 @@ import type {
 
 import type { IGalleryRequest } from "../structures/IGalleryRequest";
 import type { IGalleryView } from "../structures/IGalleryView";
+import { ArchetypeRegistry } from "./ArchetypeRegistry";
 import { GalleryCatalogue } from "./GalleryCatalogue";
 
 /**
@@ -88,6 +88,7 @@ export namespace GalleryArchetype {
       rest.provenance;
     const drawn: Readonly<Partial<Record<string, number>>> =
       archetype.dimensions;
+    const colors: ReadonlyMap<string, string> = colorsOf(rest);
     const value: IBuilt = {
       archetype,
       view: {
@@ -128,7 +129,7 @@ export namespace GalleryArchetype {
         ),
 
         affordances: rest.affordances.map(
-          ({ id, kind }): IGalleryView.IAffordance => ({ id, kind, color: color(kind) }),
+          ({ id, kind }): IGalleryView.IAffordance => ({ id, kind, color: colors.get(id)! }),
         ),
         joints: [...joints],
       },
@@ -170,42 +171,16 @@ export namespace GalleryArchetype {
     );
   }
 
-  /**
-   * The colour the package draws an affordance kind in.
-   *
-   * @todo Read it from `geometry`, once it publishes the colour with each
-   *   affordance kind. The invented contact and the stored colours then go.
-   *
-   * @param kind The affordance kind.
-   * @returns The colour as `#rrggbb`.
-   */
-  export function color(kind: string): string {
-    const known: string | undefined = COLORS.get(kind);
-    if (known !== undefined) return known;
-
-    // The package keeps its palette to itself, so the colour is read from
-    // the mark it makes for a contact of that kind.
-    const mark: IAutoMovieMark | undefined = AutoMovieGeometryAffordanceMarks.of({
-      path: "probe",
-      arrow: 1,
-      affordances: [
-        {
-          id: "probe",
-          kind: kind as never,
-          frame: {
-            translation: { x: 0, y: 0, z: 0 },
-            rotation: { x: 0, y: 0, z: 0, w: 1 },
-            scale: { x: 1, y: 1, z: 1 },
-          },
-          extent: null,
-        },
-      ],
-    })[0];
-    const hex: string = `#${(mark?.color ?? 0x808080).toString(16).padStart(6, "0")}`;
-    COLORS.set(kind, hex);
-    return hex;
+  /** The colour of the mark that shows each affordance on the model, as `#rrggbb` by its id. */
+  function colorsOf({ affordances }: GalleryCatalogue.Model): Map<string, string> {
+    return new Map(
+      affordances.map((affordance): [string, string] => {
+        const [mark]: IAutoMovieMark[] = AutoMovieGeometryAffordanceMarks.of({
+          path: "subject",
+          affordances: [affordance], arrow: 1,
+        });
+        return [affordance.id, `#${mark!.color.toString(16).padStart(6, "0")}`];
+      }),
+    );
   }
-
-  /** The colours read so far, by affordance kind. */
-  const COLORS: Map<string, string> = new Map();
 }

@@ -23,8 +23,8 @@ const APPLICATION: {
 
 /**
  * The site's top-level pages, in the order the navigation bar lists them. The
- * index is the landing page, which the logo links to. The guide and the gallery
- * are in the bar. Former addresses stay as hidden pages that forward.
+ * index is the landing page, which the logo links to. The guide and the
+ * archetypes are in the bar. Former addresses stay as hidden pages that forward.
  */
 const meta: MetaRecord = {
   index: {
@@ -37,38 +37,13 @@ const meta: MetaRecord = {
     title: "Docs",
     type: "page",
   },
-  gallery: {
-    title: "Gallery",
-    type: "page",
-    theme: APPLICATION,
-  },
-  // The catalogues have their own pages and a shared gallery entry.
-  scenes: {
-    title: "Scene studies",
-    type: "page",
-    display: "hidden",
-    theme: APPLICATION,
-  },
-  motions: {
-    title: "Motions",
-    type: "page",
-    display: "hidden",
-    theme: APPLICATION,
-  },
   archetypes: {
     title: "Archetypes",
     type: "page",
-    display: "hidden",
     theme: APPLICATION,
   },
   objects: {
     title: "Archetypes",
-    type: "page",
-    display: "hidden",
-    theme: APPLICATION,
-  },
-  playground: {
-    title: "Gallery",
     type: "page",
     display: "hidden",
     theme: APPLICATION,

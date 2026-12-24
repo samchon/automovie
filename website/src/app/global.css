@@ -104,14 +104,6 @@ article h1 {
   box-sizing: border-box;
 }
 
-.am-app-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--am-space-2) var(--am-space-4);
-  margin-bottom: var(--am-space-4);
-}
-
 .am-app h1 {
   margin: 0;
   font-size: var(--am-text-xl);
@@ -133,11 +125,6 @@ article h1 {
 
 .am-app p {
   margin: 0;
-}
-
-.am-lede {
-  flex: 1 1 20rem;
-  color: var(--am-fg-muted);
 }
 
 .am-muted {
@@ -248,21 +235,6 @@ article h1 {
   opacity: 0.55;
 }
 
-/* The one primary action reads as the site's primary buttons do: ink, and
-   amber while pointed at. */
-.am-app button.am-primary {
-  border-color: var(--am-fg);
-  background: var(--am-fg);
-  color: var(--am-bg);
-  font-weight: 600;
-}
-
-.am-app button.am-primary:hover:not(:disabled) {
-  border-color: var(--am-accent-bg);
-  background: var(--am-accent-bg);
-  color: var(--am-accent-fg);
-}
-
 .am-app :is(input, select, textarea, button, canvas, summary, a):focus-visible {
   outline: 2px solid var(--am-focus);
   outline-offset: 2px;
@@ -298,25 +270,6 @@ article h1 {
   flex: 1 1 6rem;
 }
 
-.am-row > .am-narrow {
-  flex: 0 1 5.5rem;
-}
-
-.am-row > .am-medium {
-  flex: 0 1 9rem;
-}
-
-.am-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--am-space-2);
-}
-
-.am-field-error {
-  color: var(--am-danger);
-  font-size: var(--am-text-xs);
-}
-
 /* Messages */
 .am-message {
   margin: 0;
@@ -348,37 +301,12 @@ article h1 {
   margin-top: var(--am-space-2);
 }
 
-.am-ok {
-  border: 1px solid var(--am-success);
-  border-radius: var(--am-radius);
-  background: var(--am-success-soft);
-  color: var(--am-success);
-  padding: var(--am-space-2) var(--am-space-3);
-  font-weight: 600;
-}
-
 .am-status {
   border: 1px dashed var(--am-border-control);
   border-radius: var(--am-radius);
   padding: var(--am-space-5);
   color: var(--am-fg-muted);
   text-align: center;
-}
-
-.am-facts {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: var(--am-space-1) var(--am-space-3);
-  margin: 0;
-}
-
-.am-facts dt {
-  color: var(--am-fg-muted);
-}
-
-.am-facts dd {
-  margin: 0;
-  overflow-wrap: anywhere;
 }
 
 /* Tables */
@@ -436,24 +364,6 @@ article h1 {
   flex: 1 1 auto;
 }
 
-/* Pane tabs: shown only where the two panes of a page stack */
-.am-tabs {
-  display: none;
-  gap: var(--am-space-1);
-  margin-bottom: var(--am-space-3);
-}
-
-.am-tabs button {
-  flex: 1 1 0;
-}
-
-.am-tabs button[aria-selected="true"] {
-  border-color: var(--am-accent);
-  background: var(--am-accent-soft);
-  color: var(--am-accent);
-  font-weight: 700;
-}
-
 /* Under reduced motion nothing on any page eases or animates. */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -469,19 +379,4 @@ article h1 {
 div:has(> footer) {
   border-top: 1px solid var(--am-border);
   background: var(--am-bg-panel) !important;
-}
-
-/* The heading row of an archetype detail page. */
-.am-app .am-app-head h1 {
-  font-family: var(--am-font-display);
-  font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
-  font-weight: 400;
-  letter-spacing: -0.01em;
-}
-
-/* The title over a table a docs page draws from a package, as a caption
-   would be, outside the table so the table can scroll on its own. */
-.am-table-title {
-  margin: 1.25em 0 0.5em;
-  font-weight: 600;
 }

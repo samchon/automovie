@@ -4,10 +4,6 @@ import * as THREE from "three";
  * How near and how far a camera that turns about a subject may stand, the depth
  * it draws and the floor grid it stands on, each a share of the subject's size.
  * A ring and a ship are framed, approached and measured alike.
- *
- * @todo Move this law to `viewer` with the control itself, once it publishes one
- *   that turns and zooms a camera about any subject. The scene player and the
- *   archetype page then share one control in place of their own.
  */
 export namespace ViewReach {
   /** Share of the radius that fills half the picture from the nearest distance. */

@@ -1,6 +1,3 @@
-import { SCENES } from "@automovie/gallery";
-import type { IPlaygroundComposition, IScene } from "@automovie/gallery";
-
 import { GalleryAddress } from "../../gallery/GalleryAddress";
 import { GalleryArchetype } from "../../gallery/package/GalleryArchetype";
 import { GalleryCatalogue } from "../../gallery/package/GalleryCatalogue";
@@ -80,14 +77,6 @@ export function archetypeSmokeCases(): readonly IArchetypeCase[] {
       .find(({ id, variants }: IGalleryCatalogue.ISubject): boolean => id === request.subject && variants.length > 1)
       ?.variantKey,
   );
-  const [placed, scene] = first("a scene that places it", ({ request }: IForm): IScene | undefined =>
-    SCENES.find(({ hidden, composition }: IScene): boolean =>
-      hidden !== true &&
-      (composition?.objects ?? []).some(
-        ({ producer }: IPlaygroundComposition.IObject): boolean => producer === request.subject,
-      ),
-    ),
-  );
 
   const moved: string = GalleryAddress.encode({ ...jointed.request, state });
   const plain: string = GalleryAddress.encode(drawn.request);
@@ -120,16 +109,8 @@ export function archetypeSmokeCases(): readonly IArchetypeCase[] {
       contexts: 1,
     },
     {
-      name: "an archetype links the scenes that place it",
-      path: `archetypes/${GalleryAddress.encode(placed.request)}`,
-      shows: [DRAWN, `a[href$="/scenes/${scene.id}/"]:text-is(${JSON.stringify(scene.title)})`],
-      lacks: FAILED,
-      contexts: 1,
-    },
-    {
-      name: "the oldest archetype address arrives at the moved joint",
-      path: `gallery/${moved}`,
-      arrives: `archetypes/${moved}`,
+      name: "an archetype opens with a moved joint and its marks",
+      path: `archetypes/${moved}`,
       shows: [
         DRAWN,
         ".am-viewport-tag",
