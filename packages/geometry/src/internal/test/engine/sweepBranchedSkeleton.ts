@@ -95,7 +95,7 @@ export function sweepBranchedSkeleton(): {
   ): IAutoMovieSweepBinding {
     return {
       points: [upper, lower],
-      stations: [[upper], [upper, lower], [lower]],
+      stations: [equal(upper), equal(upper, lower), equal(lower)],
     };
   }
   return {
@@ -105,19 +105,13 @@ export function sweepBranchedSkeleton(): {
       sweeps: {
         trunk: {
           points: ["hips", "spine", "spine"],
-          stations: [
-            ["hips"],
-            ["hips", "spine"],
-            ["spine"],
-            ["spine"],
-            ["spine"],
-          ],
+          stations: [equal("hips"), equal("hips", "spine"), equal("spine"), equal("spine"), equal("spine")],
         },
         sideLeft: tube("leftUpperArm", "leftLowerArm"),
         sideRight: tube("rightUpperArm", "rightLowerArm"),
         forkLeft: tube("leftUpperLeg", "leftLowerLeg"),
         forkRight: tube("rightUpperLeg", "rightLowerLeg"),
-        top: { points: ["neck", "neck"], stations: [["neck"], ["neck"]] },
+        top: { points: ["neck", "neck"], stations: [equal("neck"), equal("neck")] },
       },
       curves: { fork: "hips" },
       rings: {
@@ -126,6 +120,11 @@ export function sweepBranchedSkeleton(): {
       },
     },
   };
+}
+
+/** The joints of a station with equal shares. */
+function equal(...joints: readonly string[]): IAutoMovieSweepBinding.IShare[] {
+  return joints.map((joint): IAutoMovieSweepBinding.IShare => ({ joint, weight: 1 }));
 }
 
 function multiply(

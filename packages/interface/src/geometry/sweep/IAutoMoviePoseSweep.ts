@@ -22,8 +22,7 @@ export namespace IAutoMoviePoseSweep {
     sweep: IAutoMovieSweep;
 
     /**
-     * Authored bone identities aligned with rest spine controls and stations.
-     * Station tuples choose one bone or a two-bone rotation midpoint.
+     * The joints that carry the controls of the spine and turn the stations.
      */
     binding: IAutoMovieSweepBinding;
 
@@ -41,7 +40,7 @@ export namespace IAutoMoviePoseSweep {
 
     /**
      * Largest share of the authored rest volume by which the posed one may differ
-     * from it. One scale factor of the two-bone stations is then settled to it.
+     * from it. One scale factor of the stations of several joints is then settled to it.
      * Omission leaves the volume free. Where no scale reaches that volume, the
      * nearest is kept and the miss is told.
      *

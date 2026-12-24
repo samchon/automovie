@@ -1505,8 +1505,8 @@ describe("AutoMovieGeometrySweep.rigSweep", (): void => {
         sweep: sweepBranchedBody().sweeps.sideLeft!,
         binding: {
           points: binding.points.map(index),
-          stations: binding.stations.map(
-            (bones: AutoMovieHumanoidBone[]): number[] => bones.map(index),
+          stations: binding.stations.map((shares) =>
+            shares.map(({ joint, weight }) => ({ bone: index(joint), weight })),
           ),
         },
         volumeDeviation: 1e-6,

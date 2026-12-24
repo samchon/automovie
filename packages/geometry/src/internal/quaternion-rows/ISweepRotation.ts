@@ -48,14 +48,10 @@ export namespace ISweepRotation {
   }
 
   /**
-   * Caller-owned four-component destination for shortest-arc quaternion
-   * interpolation.
-   *
-   * The kernel evaluates the supplied parameter directly, including
-   * extrapolation.
+   * Caller-owned four-component destination of the rotation between several.
    */
-  export interface ISlerpOut {
-    /** Interpolated component; `x, y, z, w` from the offset. */
+  export interface IBlendOut {
+    /** Blended component; `x, y, z, w` from the offset. */
     [index: number]: number;
   }
 }

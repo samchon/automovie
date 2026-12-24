@@ -110,11 +110,8 @@ export function rigSurfaceNetwork(
                 points: b.points.map((bone: AutoMovieHumanoidBone): number =>
                   boneOf(bone),
                 ),
-                stations: b.stations.map(
-                  (s: AutoMovieHumanoidBone[]): number[] =>
-                    s.map((bone: AutoMovieHumanoidBone): number =>
-                      boneOf(bone),
-                    ),
+                stations: b.stations.map((shares) =>
+                  shares.map(({ joint, weight }) => ({ bone: boneOf(joint), weight })),
                 ),
               },
             }),

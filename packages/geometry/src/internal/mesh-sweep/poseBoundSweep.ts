@@ -1,20 +1,20 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieGeometryError,
   IAutoMovieOrientedPlane,
   IAutoMoviePoseSweep,
   IAutoMovieQuaternion,
   IAutoMovieResult,
   IAutoMovieSweep,
+  IAutoMovieSweepBinding,
   IAutoMovieSweepSpine,
   IAutoMovieSweepSurface,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { blendQuaternionRows } from "../quaternion-rows/blendQuaternionRows";
 import {
   multiply,
   normalize,
-  prepareSlerp,
   rotateVector,
 } from "../rotation/quaternion";
 import { quaternionFromBasis } from "../rotation/rotationOperations";
@@ -41,16 +41,16 @@ import { createBoneMotion } from "./createBoneMotion";
  */
 export function poseBoundSweep(
   props: IAutoMoviePoseSweep.IProps,
-  networkMotion?: (bone: AutoMovieHumanoidBone) => IPoseSweepMotionResult,
+  networkMotion?: (joint: string) => IPoseSweepMotionResult,
 ): IAutoMovieResult<IAutoMovieSweep, IAutoMovieGeometryError> {
   const { sweep, binding }: typeof props = props;
   if (binding.points.length !== sweep.spine.points.length)
-    throw new Error("sweep binding needs one bone per spine point");
+    throw new Error("sweep binding needs one joint per spine point");
   if (binding.stations.length !== sweep.stations.length)
-    throw new Error("sweep binding needs one bone or joint per station");
-  const motion: (bone: AutoMovieHumanoidBone) => IPoseSweepMotionResult =
+    throw new Error("sweep binding needs the joints of every station");
+  const motion: (joint: string) => IPoseSweepMotionResult =
     networkMotion ?? createBoneMotion({ rest: props.rest, posed: props.posed });
-  // declared end tangents turn with the bones of the first and last points
+  // declared end tangents turn with the joints of the first and last points
   function turnTangents(
     t: NonNullable<IAutoMovieSweepSpine["tangents"]>,
   ): NonNullable<IAutoMovieSweepSpine["tangents"]> {
@@ -77,16 +77,16 @@ export function poseBoundSweep(
   ): Station {
     const f: IAutoMovieOrientedPlane = rest.frame(station.at);
     const plane: IAutoMovieQuaternion = quaternionFromBasis(f.x, f.y, f.normal);
-    const turned: IAutoMovieQuaternion[] = binding.stations[k]!.map(
-      (bone: AutoMovieHumanoidBone): IAutoMovieQuaternion =>
-        normalize(multiply(motion(bone).rotation, plane)),
-    );
+    const shares: readonly IAutoMovieSweepBinding.IShare[] = binding.stations[k]!;
+    const turned: number[] = shares.flatMap(({ joint }): number[] => {
+      const q: IAutoMovieQuaternion = normalize(multiply(motion(joint).rotation, plane));
+      return [q.x, q.y, q.z, q.w];
+    });
+    const blended: number[] = [0, 0, 0, 1];
+    blendQuaternionRows(turned, shares.map(({ weight }): number => weight), blended, 0);
     return {
       ...station,
-      rotation:
-        turned.length === 1
-          ? turned[0]!
-          : prepareSlerp(turned[0]!, turned[1]!)(0.5),
+      rotation: { x: blended[0]!, y: blended[1]!, z: blended[2]!, w: blended[3]! },
     };
   }
   const posed: IAutoMovieSweep = {
@@ -107,13 +107,7 @@ export function poseBoundSweep(
         : { tangents: turnTangents(sweep.spine.tangents) }),
     },
   };
-  const joints: boolean[] = binding.stations.map(
-    (
-      b:
-        | [AutoMovieHumanoidBone, AutoMovieHumanoidBone]
-        | [AutoMovieHumanoidBone],
-    ): boolean => b.length === 2,
-  );
+  const joints: boolean[] = binding.stations.map(({ length }): boolean => length > 1);
   const { volumeDeviation }: typeof props = props;
   if (
     volumeDeviation === undefined ||

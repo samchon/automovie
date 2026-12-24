@@ -13,13 +13,12 @@ import type { IAutoMovieSweepOrientation } from "../../geometry/sweep/IAutoMovie
 import type { IAutoMovieSweepRig } from "../../geometry/sweep/IAutoMovieSweepRig";
 import type { IAutoMovieSweepTransport } from "../../geometry/sweep/IAutoMovieSweepTransport";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+import { blendQuaternionRows } from "../quaternion-rows/blendQuaternionRows";
 import { multiplyQuaternionRows } from "../quaternion-rows/multiplyQuaternionRows";
 import { normalizeQuaternionRow } from "../quaternion-rows/normalizeQuaternionRow";
-import { slerpQuaternionRows } from "../quaternion-rows/slerpQuaternionRows";
 import { quaternionFromBasis } from "../rotation/rotationOperations";
 import { preserveSweepVolume } from "../sweep-volume/preserveSweepVolume";
 import type { ICompiledSweepSurface } from "./ICompiledSweepSurface";
-import type { IRigSweepBindBones } from "./IRigSweepBindBones";
 import type { IRigSweepProbe } from "./IRigSweepProbe";
 import type { IRigSweepScaleSlot } from "./IRigSweepScaleSlot";
 import type { ISweepSectionRow } from "./ISweepSectionRow";
@@ -35,9 +34,9 @@ export function rigSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweepRig {
     compileSweep(sweep);
   if (binding !== undefined) {
     if (binding.points.length !== sweep.spine.points.length)
-      throw new Error("sweep binding needs one bone per spine point");
+      throw new Error("sweep binding needs one joint per spine point");
     if (binding.stations.length !== sweep.stations.length)
-      throw new Error("sweep binding needs one bone or joint per station");
+      throw new Error("sweep binding needs the joints of every station");
   }
   const frameAt: Map<number, number> = new Map();
   const scaleAt: Map<number, IRigSweepScaleSlot> = new Map();
@@ -346,7 +345,7 @@ export function rigSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweepRig {
   };
   // the posed sweep: spine, orientation and, with joint stations, volume
   function bind(
-    bones: IRigSweepBindBones,
+    bones: IAutoMovieRigSweep.IPropsBinding,
   ): (motion: IAutoMovieBoneBuffer | null) => void {
     const n: number = sweep.spine.points.length;
     const s: number = sweep.stations.length;
@@ -383,10 +382,9 @@ export function rigSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweepRig {
       const q: IAutoMovieQuaternion = quaternionFromBasis(f.x, f.y, f.normal);
       planes.set([q.x, q.y, q.z, q.w], 4 * k);
     });
-    const turned: Float64Array = new Float64Array(8);
-    const joints: boolean[] = bones.stations.map(
-      (b: number[]): boolean => b.length === 2,
-    );
+    const weights: number[][] = bones.stations.map((shares): number[] => shares.map(({ weight }) => weight));
+    const joints: boolean[] = weights.map(({ length }): boolean => length > 1);
+    const turned: Float64Array = new Float64Array(4 * Math.max(...weights.map(({ length }) => length)));
     const { volumeDeviation }: typeof props = props;
     const volume: (() => number) | null =
       volumeDeviation !== undefined && joints.some((j: boolean): boolean => j)
@@ -417,11 +415,11 @@ export function rigSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweepRig {
       motion.turn(last, ends, 6, transport.end, 0);
       transport.update();
       for (let k: number = 0; k < s; ++k) {
-        const pair: number[] = bones.stations[k]!;
-        for (let j: number = 0; j < pair.length; ++j) {
+        const shares: IAutoMovieRigSweep.IStationShare[] = bones.stations[k]!;
+        for (let j: number = 0; j < shares.length; ++j) {
           multiplyQuaternionRows(
             motion.rotations,
-            4 * pair[j]!,
+            4 * shares[j]!.bone,
             planes,
             4 * k,
             turned,
@@ -429,19 +427,7 @@ export function rigSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweepRig {
           );
           normalizeQuaternionRow(turned, 4 * j);
         }
-        if (pair.length === 2)
-          slerpQuaternionRows(
-            turned,
-            0,
-            turned,
-            4,
-            0.5,
-            orientation.rotations,
-            4 * k,
-          );
-        else
-          for (let a: number = 0; a < 4; ++a)
-            orientation.rotations[4 * k + a] = turned[a]!;
+        blendQuaternionRows(turned, weights[k]!, orientation.rotations, 4 * k);
       }
       orientation.update();
       for (let f: number = 0; f < frameU.length; ++f)

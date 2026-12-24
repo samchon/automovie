@@ -780,8 +780,8 @@ export namespace AutoMovieGeometrySweep {
   /**
    * Pose a sweep's spine and section frames with their assigned bones.
    *
-   * Use the sweep deformation of Hyun et al. (2005). A two-bone joint takes
-   * the midpoint rotation. Optional volume preservation adjusts joint scales
+   * Use the sweep deformation of Hyun et al. (2005). A station of several
+   * joints takes the rotation that their shares weigh. Optional volume preservation adjusts joint scales
    * after features. Where no scale keeps the volume, the sweep has the nearest one
    * and the miss is an error beside it. Source sections are shared.
    *
