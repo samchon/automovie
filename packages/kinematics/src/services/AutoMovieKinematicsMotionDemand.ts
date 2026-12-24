@@ -85,6 +85,7 @@ export namespace AutoMovieKinematicsMotionDemand {
    * statements times what each reads.
    */
   export function trace(props: IProps): IAutoMovieStagingResult<IDemand> {
+    // @todo No compilation calls this yet. A request names no outputs, so all of a motion is read and nothing could be saved.
     return { success: true, value: traceMotionDemand(props) };
   }
 }

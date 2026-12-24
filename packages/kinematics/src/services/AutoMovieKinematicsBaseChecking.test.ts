@@ -14,6 +14,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieRigMass,
   IAutoMovieStagedCurve,
+  IAutoMovieStagingAimMeasure,
   IAutoMovieStagingInterval,
   IAutoMovieStagingOpponent,
   IAutoMovieStagingStatement,
@@ -773,7 +774,7 @@ describe("What is asked between two frames", (): void => {
         ...joint, motion: { ...joint.motion, axes: joint.motion.axes.map((axis) => ({ ...axis, comfort: { type: "square" as const, below: 1, above: 1 } })) },
       })),
     };
-    const wish = (measure: Extract<IAutoMovieStagingAim, { readonly type: "measure" }>["measure"], most: number): IOwn => only({
+    const wish = (measure: IAutoMovieStagingAimMeasure["measure"], most: number): IOwn => only({
       type: "goal", id: "eases", location, when: during(20, 40), aim: { type: "measure", measure, within: { most }, tolerance: 0.001 },
     }, { rig });
     // The cost is the square of the metres that the arm is out, 0.16 at its farthest.
