@@ -8,8 +8,6 @@ import type {
 import type { AutoMovieArchetypeKendoArmour } from "../../models/sport/equipment/AutoMovieArchetypeKendoArmour";
 import { angleLimit } from "../authored-measures/angleLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { openLaws } from "../authored-measures/openLaws";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { withReference } from "../authored-measures/withReference";
 import { KENDO_ARMOUR_LAWS } from "./KENDO_ARMOUR_LAWS";
 import { KENDO_ARMOUR_REFERENCE } from "./KENDO_ARMOUR_REFERENCE";
@@ -158,7 +156,7 @@ export function createKendoArmourArchetype(
     piece: AutoMovieArchetypeKendoArmour.Kind,
   ): IAutoMovieModelOption<Dimension> =>
     piece === kind
-      ? { laws: openLaws<Dimension>(params, laws) }
+      ? { laws }
       : {
           laws: KENDO_ARMOUR_LAWS[piece],
           limits: authoredLimits<Dimension>(
@@ -187,13 +185,9 @@ export function createKendoArmourArchetype(
             mass: "Measured mass of the selected equipment",
             padThickness: "Measured padding of the selected equipment",
           }),
-          ...statedLimits<Dimension>(
-            params,
-            KENDO_ARMOUR_UNITS,
-            Object.fromEntries(
+          ...authoredLimits<Dimension>(KENDO_ARMOUR_UNITS, Object.fromEntries(
               Object.keys(laws).map((key) => [key, `The piece has a ${key}.`]),
-            ),
-          ),
+            )),
           ...limits,
         },
         constraints,

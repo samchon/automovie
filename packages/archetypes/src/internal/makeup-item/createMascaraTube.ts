@@ -3,10 +3,8 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { touching } from "../contact-surfaces/touching";
 import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
 
@@ -55,13 +53,13 @@ export function createMascaraTube(
                   capDiameter: "The neck fits a cap of positive diameter.",
                   mass: "The tube has a positive mass.",
                 }),
-                ...statedLimits<Dimension>(fixed, MAKEUP_ITEM_UNITS, {
+                ...authoredLimits<Dimension>(MAKEUP_ITEM_UNITS, {
                   neckLength: "The neck stands out of the shoulder.",
                 }),
               },
-              laws: openLaws<Dimension>(fixed, {
+              laws: {
                 neckLength: scaled(0.4, quantity<Dimension>("capLength")),
-              }),
+              },
             },
             mascaraWand: {},
           },

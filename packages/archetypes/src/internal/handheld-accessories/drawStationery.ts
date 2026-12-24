@@ -1,6 +1,5 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { STATIONERY_DRAW_BANDS } from "./STATIONERY_DRAW_BANDS";
 import { STATIONERY_DRAW_MODELS } from "./STATIONERY_DRAW_MODELS";
 import { STATIONERY_DRAW_UNITS } from "./STATIONERY_DRAW_UNITS";
@@ -77,11 +76,6 @@ export function drawStationery(
   const own = kind === "clipboard" &&
     model === undefined &&
     fixed.width !== undefined;
-  const map = statedOrPublished<StationeryDrawDimension>(
-    STATIONERY_DRAW_BANDS.map,
-    STATIONERY_DRAW_UNITS,
-    fixed,
-  );
   return {
     family: "stationery",
     units: STATIONERY_DRAW_UNITS,
@@ -184,7 +178,10 @@ export function drawStationery(
                   },
                 },
               },
-          map: { bands: map.bands, limits: { ...map.limits, thickness, mass } },
+          map: {
+            bands: STATIONERY_DRAW_BANDS.map,
+            limits: { thickness, mass },
+          },
         },
       },
     },

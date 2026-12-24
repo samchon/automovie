@@ -3,7 +3,6 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeCricketWicket } from "../../models/sport/field/AutoMovieArchetypeCricketWicket";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { ruleLimit } from "../authored-measures/ruleLimit";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { withReference } from "../authored-measures/withReference";
 import { CRICKET_WICKET_REFERENCE } from "./CRICKET_WICKET_REFERENCE";
 import { CRICKET_WICKET_SIZES } from "./CRICKET_WICKET_SIZES";
@@ -31,7 +30,7 @@ export function createCricketWicketArchetype(
           ...authoredLimits<Dimension>(CRICKET_WICKET_UNITS, {
             mass: "Weigh the stumps and bails.",
           }),
-          ...statedLimits<Dimension>(params, CRICKET_WICKET_UNITS, {
+          ...authoredLimits<Dimension>(CRICKET_WICKET_UNITS, {
             buried: "The stumps go into the ground.",
           }),
           ...(kind === "senior"

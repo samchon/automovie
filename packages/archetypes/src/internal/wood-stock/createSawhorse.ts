@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWoodStock } from "../../models/props/tool/AutoMovieArchetypeWoodStock";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
@@ -80,8 +79,8 @@ export function createSawhorse(
       units: WOOD_STOCK_UNITS,
       seed,
       fixed,
-      laws: openLaws<Dimension>(fixed, LAWS),
-      choices: { kind: { value: "sawhorse", options: woodStockOptions(fixed) } },
+      laws: LAWS,
+      choices: { kind: { value: "sawhorse", options: woodStockOptions } },
       constraints: [
         {
           terms: { spread: 1, width: -1 },

@@ -9,7 +9,6 @@ import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { touching } from "../contact-surfaces/touching";
 import { cordOf } from "../yielding-parts/cordOf";
 import { NECKLACE_BANDS } from "./NECKLACE_BANDS";
@@ -107,12 +106,7 @@ export function createNecklaceArchetype(
     of: AutoMovieArchetypeNecklace.Kind,
     limits: IAutoMovieModelDraw<NecklaceDimension>["limits"] = {},
   ) {
-    const own = statedOrPublished<NecklaceDimension>(
-      NECKLACE_BANDS[of],
-      NECKLACE_UNITS,
-      params,
-    );
-    return { bands: own.bands, limits: { ...own.limits, ...limits } };
+    return { bands: NECKLACE_BANDS[of], limits };
   }
   const { name, color, material } = LOOKS[kind];
   const thread = quantity<NecklaceDimension>("thread");

@@ -6,7 +6,6 @@ import type {
 
 import type { AutoMovieArchetypeWallet } from "../../models/props/equipment/AutoMovieArchetypeWallet";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
@@ -178,7 +177,7 @@ export function createWalletArchetype(
         },
       ],
       undefined,
-      openLaws<Dimension>(stated, WALLET_LAWS),
+      WALLET_LAWS,
     ),
     stands: true,
     parts: [

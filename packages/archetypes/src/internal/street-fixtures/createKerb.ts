@@ -5,7 +5,6 @@ import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { touching } from "../contact-surfaces/touching";
 import { KERB_BANDS } from "./KERB_BANDS";
 import { KERB_UNITS } from "./KERB_UNITS";
@@ -28,16 +27,6 @@ export function createKerb(
     ? difference(depth, quantity<Dimension>("batterWidth"))
     : depth;
   const front = { part: kind, align: { y: "max", z: "min" } } as const;
-  const open = statedOrPublished<Dimension>(
-    KERB_BANDS.kerb,
-    KERB_UNITS,
-    params,
-  );
-  const free = statedOrPublished<Dimension>(
-    KERB_BANDS.step,
-    KERB_UNITS,
-    params,
-  );
   const batter = battered
     ? {
         batterWidth: {
@@ -66,11 +55,10 @@ export function createKerb(
         kind: {
           value: kind,
           options: {
-            kerb: { bands: open.bands, limits: { ...open.limits, ...batter } },
+            kerb: { bands: KERB_BANDS.kerb, limits: batter },
             step: {
-              bands: free.bands,
+              bands: KERB_BANDS.step,
               limits: {
-                ...free.limits,
                 ...batter,
                 length: authoredLimit<Dimension>("m", "The tread has a width."),
                 mass: authoredLimit<Dimension>("kg", "The step has a mass."),

@@ -1,7 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRhythmicBall } from "../../models/gym/AutoMovieArchetypeRhythmicBall";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { RHYTHMIC_BALL_BANDS } from "./RHYTHMIC_BALL_BANDS";
 import { RHYTHMIC_BALL_UNITS } from "./RHYTHMIC_BALL_UNITS";
 import { declareRhythmicBall } from "./declareRhythmicBall";
@@ -14,11 +13,6 @@ export function createRhythmicBallArchetype(
   AutoMovieArchetypeRhythmicBall.Affordance,
   AutoMovieArchetypeRhythmicBall.Dimension
 > {
-  const { bands, limits } = statedOrPublished<AutoMovieArchetypeRhythmicBall.Dimension>(
-    RHYTHMIC_BALL_BANDS,
-    RHYTHMIC_BALL_UNITS,
-    params,
-  );
   return declareRhythmicBall(
     {
       family: "rhythmicBall",
@@ -26,7 +20,6 @@ export function createRhythmicBallArchetype(
       seed,
       fixed: { diameter: params.diameter, mass: params.mass },
       limits: {
-        ...limits,
         mass: {
           required: true,
           minimum: 0.4,
@@ -35,7 +28,7 @@ export function createRhythmicBallArchetype(
           source: "World Gymnastics RG 4 minimum ball mass of 400 g.",
         },
       },
-      bands,
+      bands: RHYTHMIC_BALL_BANDS,
     },
     params,
   );

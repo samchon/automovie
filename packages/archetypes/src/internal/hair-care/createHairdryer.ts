@@ -3,10 +3,8 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeHairCare } from "../../models/props/household/AutoMovieArchetypeHairCare";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { chamferedSection } from "../authored-measures/chamferedSection";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { HAIRDRYER_BUILD } from "./HAIRDRYER_BUILD";
@@ -53,11 +51,11 @@ export function createHairdryer(
       units: HAIR_CARE_UNITS,
       seed,
       fixed,
-      laws: openLaws<Dimension>(params, {
+      laws: {
         handleSetback: scaled(0.3, bodyLength),
         motorMass: scaled(0.35, quantity<Dimension>("mass")),
-      }),
-      limits: statedLimits<Dimension>(params, HAIR_CARE_UNITS, {
+      },
+      limits: authoredLimits<Dimension>(HAIR_CARE_UNITS, {
         handleSetback: "The handle stands before the intake.",
         motorMass: "The motor has a positive mass.",
       }),

@@ -6,8 +6,6 @@ import type {
 import type { AutoMovieArchetypeStageBladeProp } from "../../models/props/equipment/AutoMovieArchetypeStageBladeProp";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { foreignLimits } from "../authored-measures/foreignLimits";
-import { openLaws } from "../authored-measures/openLaws";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { STAGE_BLADE_LAWS } from "./STAGE_BLADE_LAWS";
 import { STAGE_BLADE_PROFILES } from "./STAGE_BLADE_PROFILES";
 import { STAGE_BLADE_UNITS } from "./STAGE_BLADE_UNITS";
@@ -101,17 +99,13 @@ export function createStageBladePropArchetype(
       units: STAGE_BLADE_UNITS,
       seed,
       fixed: params,
-      laws: openLaws<Dimension>(params, STAGE_BLADE_LAWS[kind]),
+      laws: STAGE_BLADE_LAWS[kind],
       limits: {
         ...authoredLimits<Dimension>(STAGE_BLADE_UNITS, {
           length: "Authored length from the handle's end to the tip.",
           mass: "Weigh the complete padded prop.",
         }),
-        ...statedLimits<Dimension>(
-          params,
-          STAGE_BLADE_UNITS,
-          Object.fromEntries(own.map((key) => [key, `The prop has a ${key}.`])),
-        ),
+        ...authoredLimits<Dimension>(STAGE_BLADE_UNITS, Object.fromEntries(own.map((key) => [key, `The prop has a ${key}.`]))),
       },
       constraints: [
         ...EVERY,

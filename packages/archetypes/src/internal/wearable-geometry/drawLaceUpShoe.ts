@@ -2,10 +2,8 @@ import type { IAutoMovieModelDraw } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLaceUpShoe } from "../../models/props/equipment/AutoMovieArchetypeLaceUpShoe";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { withReference } from "../authored-measures/withReference";
 import { LACE_UP_SHOE_REFERENCE } from "./LACE_UP_SHOE_REFERENCE";
 import { LACE_UP_SHOE_UNITS } from "./LACE_UP_SHOE_UNITS";
@@ -38,7 +36,7 @@ export function drawLaceUpShoe(
       units: LACE_UP_SHOE_UNITS,
       seed,
       fixed: stated,
-      laws: openLaws<Dimension>(stated, {
+      laws: {
         heelWidth: across(0.9),
         heelDepth: along(0.16),
         ball: along(0.2),
@@ -50,14 +48,14 @@ export function drawLaceUpShoe(
         eyeletReach: across(0.217),
         eyeletBack: along(0.083),
         eyeletPitch: along(0.057),
-      }),
+      },
       limits: {
         ...authoredLimits<Dimension>(LACE_UP_SHOE_UNITS, {
           length: "Supply shoe sole footprint length in metres.",
           width: "Supply shoe sole footprint width in metres.",
           mass: "Supply the weighed shoe in kilograms.",
         }),
-        ...statedLimits<Dimension>(stated, LACE_UP_SHOE_UNITS, {
+        ...authoredLimits<Dimension>(LACE_UP_SHOE_UNITS, {
           heelWidth: "The heel has a width.",
           heelDepth: "The heel is round.",
           ball: "The ball lies ahead of the middle.",

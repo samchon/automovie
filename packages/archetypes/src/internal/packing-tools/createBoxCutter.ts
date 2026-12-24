@@ -1,10 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypePackingTools } from "../../models/props/tool/AutoMovieArchetypePackingTools";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { BOX_CUTTER_BUILD } from "./BOX_CUTTER_BUILD";
@@ -93,17 +92,17 @@ export function createBoxCutter(
             boxCutter: {
               limits: {
                 ...PACKING_TOOLS_OPTIONS.boxCutter.limits,
-                ...statedLimits<Dimension>(fixed, PACKING_TOOLS_UNITS, {
+                ...authoredLimits<Dimension>(PACKING_TOOLS_UNITS, {
                   cornerCut: "The body's long edges are cut off for the hand.",
                   channelHeight: "The blade lies in a channel.",
                   slitWidth: "The stem passes a slit.",
                 }),
               },
-              laws: openLaws<Dimension>(fixed, {
+              laws: {
                 cornerCut: scaled(0.24, bodyThickness),
                 channelHeight: scaled(3, bladeThickness),
                 slitWidth: scaled(0.4, sliderWidth),
-              }),
+              },
             },
           },
         },

@@ -4,7 +4,6 @@ import type { AutoMovieArchetypeBoxingGlove } from "../../models/gym/AutoMovieAr
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { BOXING_GLOVE_BANDS } from "./BOXING_GLOVE_BANDS";
 import { BOXING_GLOVE_FORM } from "./BOXING_GLOVE_FORM";
 import { BOXING_GLOVE_UNITS } from "./BOXING_GLOVE_UNITS";
@@ -20,11 +19,6 @@ export function createBoxingGloveArchetype(
     length, height, width, cuff, mass, cuffShare = BOXING_GLOVE_FORM.cuffShare, thumb, thumbLength,
     swell = BOXING_GLOVE_FORM.swell, knuckles = BOXING_GLOVE_FORM.knuckles,
   } = params;
-  const { bands, limits } = statedOrPublished<Dimension>(
-    BOXING_GLOVE_BANDS,
-    BOXING_GLOVE_UNITS,
-    { length, height, cuff },
-  );
   // A glove of a stated mass is none of the rules' weights.
   const own: boolean = params.weight === undefined && mass !== undefined;
   return declareBoxingGlove({
@@ -32,9 +26,8 @@ export function createBoxingGloveArchetype(
     units: BOXING_GLOVE_UNITS,
     seed,
     fixed: { length, height, width, cuff, mass, cuffShare, thumb, thumbLength, swell, knuckles },
-    bands,
+    bands: BOXING_GLOVE_BANDS,
     limits: {
-      ...limits,
       ...(own ? { mass: authoredLimit<Dimension>("kg", "The glove has a mass.") } : {}),
       width: authoredLimit("m", "Measured fist width across the knuckles."),
       cuffShare: { ...authoredLimit<Dimension>("", "The cuff lies above the floor the fist lies on."), maximum: 1 },

@@ -7,10 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import { figuresLeft } from "../authored-measures/figuresLeft";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
+
 import { HAND_TOOL_DEFAULTS } from "./HAND_TOOL_DEFAULTS";
 import { HAND_TOOL_DRAW_BANDS } from "./HAND_TOOL_DRAW_BANDS";
 import { HAND_TOOL_DRAW_KNIFE_THICKNESS } from "./HAND_TOOL_DRAW_KNIFE_THICKNESS";
@@ -58,19 +57,7 @@ export function drawHandTool(
   seed: number | undefined,
 ): IAutoMovieModelDraw<HandToolDrawDimension> {
   const grip: Limits = { gripDiameter: length, gripLength: length };
-  const published = (of: HandToolDrawKind) =>
-    statedOrPublished<Dimension>(
-      HAND_TOOL_DRAW_BANDS[of],
-      HAND_TOOL_DRAW_UNITS,
-      params,
-    );
-  /** The limits of the sizes the author states in place of a law or a figure. */
-  const own = (limits: Limits): Limits =>
-    Object.fromEntries(
-      Object.entries(limits).filter(
-        ([name]) => params[name as Dimension] !== undefined,
-      ),
-    );
+
   const laws: Readonly<Record<HandToolDrawKind, Laws>> = {
     hammer: params.peen === "plain"
       ? {}
@@ -145,19 +132,17 @@ export function drawHandTool(
     ],
   };
   const models = figuresLeft(HAND_TOOL_DRAW_MODELS.knife!, params);
-  const screwdriver = published("screwdriver");
-  const fork = published("fork");
-  const ladle = published("ladle");
-  const primingWire = published("primingWire");
+
   const bowl: Limits = {
     sheet: below("bowlDepth", "The bowl is deeper than its wall."),
-    ...own({ bowlWidth: length, bowlDepth: length }),
+    bowlWidth: length,
+    bowlDepth: length,
   };
   // A plain block has no peen, so it reports the length of one.
   const peen: IAutoMovieModelOption<Dimension> = {
-    limits: own({
+    limits: {
       peenLength: below("headSpan", "The striking block is a part of the head."),
-    }),
+    },
   };
   const options: Record<HandToolDrawKind, IAutoMovieModelOption<HandToolDrawDimension>> = {
     hammer: {
@@ -172,23 +157,21 @@ export function drawHandTool(
     },
     saw: { limits: {
       ...grip, length, blade: below("length"), bladeWidth: length, sheet: length, mass,
-      ...own({ toothDepth: below("bladeWidth", "The teeth are cut into the blade.") }),
+      toothDepth: below("bladeWidth", "The teeth are cut into the blade."),
     } },
-    screwdriver: { bands: screwdriver.bands, limits: {
-      ...screwdriver.limits, ...grip,
+    screwdriver: { bands: HAND_TOOL_DRAW_BANDS.screwdriver, limits: {
+      ...grip,
       shankDiameter: below("gripDiameter", "The shank enters the handle."),
-      ...own({
-        tipLength: below("blade", "The point is a part of the shank."),
-        tipThickness: below("shankDiameter", "The point's blades are cut from the shank."),
-      }),
+      tipLength: below("blade", "The point is a part of the shank."),
+      tipThickness: below("shankDiameter", "The point's blades are cut from the shank."),
     } },
-    fork: { bands: fork.bands, limits: {
-      ...fork.limits, ...grip, blade: below("length"), bladeWidth: length, sheet: length,
-      ...own({ tineLength: below("blade", "The tines leave a bridge of the plate.") }),
+    fork: { bands: HAND_TOOL_DRAW_BANDS.fork, limits: {
+      ...grip, blade: below("length"), bladeWidth: length, sheet: length,
+      tineLength: below("blade", "The tines leave a bridge of the plate."),
     } },
-    ladle: { bands: ladle.bands, limits: {
-      ...ladle.limits, ...grip, ...bowl,
-      ...own({ hook: { ...length, minimum: 0, source: "The hook turns round something." } }),
+    ladle: { bands: HAND_TOOL_DRAW_BANDS.ladle, limits: {
+      ...grip, ...bowl,
+      hook: { ...length, minimum: 0, source: "The hook turns round something." },
     } },
     spoon: { limits: {
       ...grip, length, mass, ...bowl,
@@ -197,19 +180,17 @@ export function drawHandTool(
     knife: {
       limits: {
         ...grip,
-        ...own({
-          length, blade: below("length"), bladeWidth: length, mass,
-          bladeThickness: below("bladeWidth", "The blade is thinner than it is wide."),
-        }),
+        length, blade: below("length"), bladeWidth: length, mass,
+        bladeThickness: below("bladeWidth", "The blade is thinner than it is wide."),
       },
       choices: models === undefined
         ? undefined
         : { model: { value: params.model, options: models } },
     },
-    primingWire: { bands: primingWire.bands, limits: {
-      ...primingWire.limits, mass, ring: length,
+    primingWire: { bands: HAND_TOOL_DRAW_BANDS.primingWire, limits: {
+      mass, ring: length,
       wire: below("ring", "The ring is bent from the wire."),
-      ...own({ pointLength: length }),
+      pointLength: length,
     } },
   };
   return {
@@ -224,7 +205,7 @@ export function drawHandTool(
         ),
       ),
     },
-    laws: openLaws(params, laws[kind]),
+    laws: laws[kind],
     constraints: rows[kind],
     choices: { kind: { value: kind, options } },
   };

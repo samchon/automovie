@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeJavelin } from "../../models/sport/equipment/AutoMovieArchetypeJavelin";
-import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { withReference } from "../authored-measures/withReference";
 import { JAVELIN_BANDS } from "./JAVELIN_BANDS";
 import { JAVELIN_REFERENCE } from "./JAVELIN_REFERENCE";
@@ -33,7 +32,7 @@ export function createJavelinArchetype(
 > {
   return declareJavelin(
     withReference<Dimension>(
-      takeStatedSizes<Dimension>({
+      {
         family: "javelin",
         units: JAVELIN_UNITS,
         seed,
@@ -65,7 +64,7 @@ export function createJavelinArchetype(
             },
           },
         },
-      }),
+      },
       JAVELIN_REFERENCE[params.kind],
     ),
     params,

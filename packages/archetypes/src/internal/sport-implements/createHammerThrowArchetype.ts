@@ -2,7 +2,6 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHammerThrow } from "../../models/sport/equipment/AutoMovieArchetypeHammerThrow";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { withReference } from "../authored-measures/withReference";
 import { HAMMER_THROW_BANDS } from "./HAMMER_THROW_BANDS";
 import { HAMMER_THROW_REFERENCE } from "./HAMMER_THROW_REFERENCE";
@@ -19,7 +18,7 @@ export function createHammerThrowArchetype(
 > {
   return declareHammerThrow(
     withReference<Dimension>(
-      takeStatedSizes<Dimension>({
+      {
         family: "hammerThrow",
         units: HAMMER_THROW_UNITS,
         seed,
@@ -38,7 +37,7 @@ export function createHammerThrowArchetype(
             },
           },
         },
-      }),
+      },
       HAMMER_THROW_REFERENCE[params.kind],
     ),
     params,

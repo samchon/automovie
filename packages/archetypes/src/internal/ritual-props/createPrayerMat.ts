@@ -9,7 +9,6 @@ import type { AutoMovieArchetypeRitualProps } from "../../models/props/household
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { touching } from "../contact-surfaces/touching";
 import { RITUAL_PROPS_OPTIONS } from "./RITUAL_PROPS_OPTIONS";
 import { RITUAL_PROPS_UNITS } from "./RITUAL_PROPS_UNITS";
@@ -167,13 +166,13 @@ export function createPrayerMat(
             prayerMat: {
               limits: {
                 ...RITUAL_PROPS_OPTIONS.prayerMat.limits,
-                ...statedLimits<Dimension>(fixed, RITUAL_PROPS_UNITS, {
+                ...authoredLimits<Dimension>(RITUAL_PROPS_UNITS, {
                   kneeDistance: "The knee zone lies ahead of the near end.",
                   palmDistance: "The palm zone lies ahead of the near end.",
                   foreheadDistance: "The forehead zone lies ahead of the near end.",
                 }),
                 ...(zones.length === 0
-                  ? statedLimits<Dimension>(fixed, RITUAL_PROPS_UNITS, SPREAD)
+                  ? authoredLimits<Dimension>(RITUAL_PROPS_UNITS, SPREAD)
                   : authoredLimits<Dimension>(RITUAL_PROPS_UNITS, SPREAD)),
               },
             },

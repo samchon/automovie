@@ -6,7 +6,6 @@ import type {
 import type { AutoMovieArchetypeStairs } from "../../models/architecture/building/AutoMovieArchetypeStairs";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { countLimit } from "../authored-measures/countLimit";
-import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { STAIRS_BANDS } from "./STAIRS_BANDS";
 import { STAIRS_BUILD } from "./STAIRS_BUILD";
 import { STAIRS_LANDING } from "./STAIRS_LANDING";
@@ -82,7 +81,7 @@ export function createStairsArchetype(
       },
     },
   };
-  return declareStairs({ ...params, rail }, takeStatedSizes(draw), {
+  return declareStairs({ ...params, rail }, draw, {
     ...STAIRS_BUILD,
     ...params.build,
   });

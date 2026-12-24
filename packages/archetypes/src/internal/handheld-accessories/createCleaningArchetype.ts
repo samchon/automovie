@@ -5,7 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeCleaning } from "../../models/props/household/AutoMovieArchetypeCleaning";
 import { authoredLimit } from "../authored-measures/authoredLimit";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
+
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { CLEANING_BANDS } from "./CLEANING_BANDS";
@@ -19,16 +19,7 @@ export function createCleaningArchetype(
   AutoMovieArchetypeCleaning.Affordance,
   AutoMovieArchetypeCleaning.Dimension
 > {
-  const cloth = statedOrPublished<AutoMovieArchetypeCleaning.Dimension>(
-    CLEANING_BANDS.cloth,
-    CLEANING_UNITS,
-    params,
-  );
-  const sponge = statedOrPublished<AutoMovieArchetypeCleaning.Dimension>(
-    CLEANING_BANDS.sponge,
-    CLEANING_UNITS,
-    params,
-  );
+
   const draw: IAutoMovieModelDraw<
     AutoMovieArchetypeCleaning.Dimension,
     { kind: AutoMovieArchetypeCleaning.Kind }
@@ -41,11 +32,10 @@ export function createCleaningArchetype(
       kind: {
         value: params.kind,
         options: {
-          cloth,
+          cloth: { bands: CLEANING_BANDS.cloth },
           sponge: {
-            bands: sponge.bands,
+            bands: CLEANING_BANDS.sponge,
             limits: {
-              ...sponge.limits,
               mass: authoredLimit("kg", "Measured sponge mass"),
             },
           },

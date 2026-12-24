@@ -4,13 +4,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStick } from "../../models/sport/equipment/AutoMovieArchetypeStick";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
-import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { withReference } from "../authored-measures/withReference";
 import { STICK_BUILD_BANDS } from "./STICK_BUILD_BANDS";
 import { STICK_BUILD_UNITS } from "./STICK_BUILD_UNITS";
@@ -95,7 +93,7 @@ export function drawStick(
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
   return withReference<Dimension>(
-    takeStatedSizes<Dimension>({
+    {
       family: "stick",
       units: STICK_BUILD_UNITS,
       seed,
@@ -103,16 +101,12 @@ export function drawStick(
       limits: {
         // The bat's `head` is a band of the ice hockey stick too. The draw takes
         // an author's own as this kind's only where this kind bounds it.
-        ...statedLimits<Dimension>(
-          params,
-          STICK_BUILD_UNITS,
-          Object.fromEntries(
+        ...authoredLimits<Dimension>(STICK_BUILD_UNITS, Object.fromEntries(
             Object.keys(SHARES[kind]).map((key) => [key, `The stick has a ${key}.`]),
-          ),
-        ),
+          )),
         ...STICK_LIMITS[kind],
       },
-      laws: { ...openLaws<Dimension>(params, SHARES[kind]), ...LAWS[kind] },
+      laws: { ...SHARES[kind], ...LAWS[kind] },
       constraints: STICK_FITS[kind],
       choices: {
         kind: {
@@ -125,7 +119,7 @@ export function drawStick(
           },
         },
       },
-    }),
+    },
     STICK_REFERENCE[kind],
   );
 }

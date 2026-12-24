@@ -4,7 +4,6 @@ import type { AutoMovieArchetypeExerciseBike } from "../../models/gym/AutoMovieA
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { withReference } from "../authored-measures/withReference";
 import { EXERCISE_BIKE_BANDS } from "./EXERCISE_BIKE_BANDS";
 import { EXERCISE_BIKE_FOOTPRINT } from "./EXERCISE_BIKE_FOOTPRINT";
@@ -17,11 +16,6 @@ export function createExerciseBikeArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeExerciseBike.Affordance, Dimension> {
   const { location, id, flywheel, saddleSlide, barSlide, ...sizes } = params;
-  const mass = statedOrPublished<Dimension>(
-    EXERCISE_BIKE_BANDS,
-    EXERCISE_BIKE_UNITS,
-    sizes,
-  );
   const pinned = [saddleSlide?.rise, barSlide?.rise, barSlide?.shift].some(
     (one) => one !== undefined,
   );
@@ -46,7 +40,6 @@ export function createExerciseBikeArchetype(
       barRise: barSlide?.rise, barShift: barSlide?.shift,
     },
     limits: {
-      ...mass.limits,
       ...authoredLimits<Dimension>(EXERCISE_BIKE_UNITS, {
         ...(flywheel === undefined ? {} : {
           flywheelDiameter: "The flywheel is round.",
@@ -102,7 +95,7 @@ export function createExerciseBikeArchetype(
         reason: "The handlebar's pin stays in its post.",
       }]),
     ],
-    bands: mass.bands,
+    bands: EXERCISE_BIKE_BANDS,
   }, EXERCISE_BIKE_FOOTPRINT), params);
 }
 

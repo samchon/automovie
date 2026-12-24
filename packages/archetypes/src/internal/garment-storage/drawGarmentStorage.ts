@@ -5,9 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeGarmentStorage } from "../../models/furniture/AutoMovieArchetypeGarmentStorage";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { openLaws } from "../authored-measures/openLaws";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { GARMENT_STORAGE_UNITS } from "./GARMENT_STORAGE_UNITS";
 
 type Dimension = AutoMovieArchetypeGarmentStorage.Dimension;
@@ -89,10 +87,10 @@ export function drawGarmentStorage(
     fixed,
     ...(params.kind === "clothesHanger"
       ? {
-          laws: openLaws<Dimension>(params, {
+          laws: {
             shoulderStock: scaled(1.7, { dimension: "stock" }),
-          }),
-          limits: statedLimits<Dimension>(params, GARMENT_STORAGE_UNITS, {
+          },
+          limits: authoredLimits<Dimension>(GARMENT_STORAGE_UNITS, {
             shoulderStock: "The height of the arms at their joint.",
           }),
         }

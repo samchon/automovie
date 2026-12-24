@@ -1,7 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDie } from "../../models/props/equipment/AutoMovieArchetypeDie";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
@@ -110,11 +109,11 @@ export function createDieArchetype(
         },
       ],
       undefined,
-      openLaws<Dimension>(fixed, {
+      {
         edge: scaled(0.06, side),
         pip: scaled(0.18, side),
         pipSpacing: scaled(0.25, side),
-      }),
+      },
     ),
     parts: [
       bevelledBlock<Dimension>(

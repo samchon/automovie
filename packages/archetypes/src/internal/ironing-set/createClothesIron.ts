@@ -6,10 +6,8 @@ import type {
 import type { AutoMovieArchetypeIroningSet } from "../../models/props/household/AutoMovieArchetypeIroningSet";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { CLOTHES_IRON_BUILD } from "./CLOTHES_IRON_BUILD";
@@ -108,12 +106,12 @@ export function createClothesIron(
         gripRoom: fixed.gripRoom ?? GRIP_ROOM,
         dialTurn: fixed.dialTurn ?? DIAL_TURN,
       },
-      laws: openLaws<Dimension>(fixed, {
+      laws: {
         heelWidth: scaled(0.72, width),
         buttonAhead: scaled(0.05, length),
         dialBehind: scaled(0.08, length),
-      }),
-      limits: statedLimits<Dimension>(fixed, IRONING_SET_UNITS, {
+      },
+      limits: authoredLimits<Dimension>(IRONING_SET_UNITS, {
         heelWidth: "The heel plate has a positive width.",
         buttonAhead: "The button stands ahead of the sole's middle.",
         dialBehind: "The dial stands behind the sole's middle.",

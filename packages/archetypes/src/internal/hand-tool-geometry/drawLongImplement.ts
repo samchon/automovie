@@ -6,10 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import { figuresLeft } from "../authored-measures/figuresLeft";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
+
 import { withReference } from "../authored-measures/withReference";
 import { ATLATL_SPUR } from "./ATLATL_SPUR";
 import { LONG_IMPLEMENT_DRAW_BANDS } from "./LONG_IMPLEMENT_DRAW_BANDS";
@@ -141,12 +140,7 @@ export function drawLongImplement(
   },
   seed: number | undefined,
 ): IAutoMovieModelDraw<LongImplementDrawDimension> {
-  const published = (of: LongImplementDrawKind) =>
-    statedOrPublished<Dimension>(
-      LONG_IMPLEMENT_DRAW_BANDS[of],
-      LONG_IMPLEMENT_DRAW_UNITS,
-      params,
-    );
+
   const ground = { length, mass, width: length, shaftDiameter: length };
   // A swept tool's hands stand on the clear shaft above its head.
   const swept: Partial<Record<Dimension, Limit>> = {
@@ -167,9 +161,7 @@ export function drawLongImplement(
     source: "The bristles stand in a block.",
   };
   const rods = figuresLeft(LONG_IMPLEMENT_DRAW_MODELS.fishingRod!, params);
-  const sling = published("sling");
-  const atlatl = published("atlatl");
-  const forestAxe = published("forestAxe");
+
   const options: Record<LongImplementDrawKind, IAutoMovieModelOption<Dimension>> = {
     broom: {
       limits: params.bristle === undefined ? swept : { ...swept, bristle },
@@ -193,9 +185,8 @@ export function drawLongImplement(
         : { model: { value: params.model, options: rods } },
     },
     forestAxe: {
-      bands: forestAxe.bands,
+      bands: LONG_IMPLEMENT_DRAW_BANDS.forestAxe,
       limits: {
-        ...forestAxe.limits,
         pollInset: {
           required: true,
           minimum: 0,
@@ -206,17 +197,16 @@ export function drawLongImplement(
         },
       },
     },
-    spongeRammer: published("spongeRammer"),
-    worm: published("worm"),
-    trailHandspike: published("trailHandspike"),
+    spongeRammer: { bands: LONG_IMPLEMENT_DRAW_BANDS.spongeRammer },
+    worm: { bands: LONG_IMPLEMENT_DRAW_BANDS.worm },
+    trailHandspike: { bands: LONG_IMPLEMENT_DRAW_BANDS.trailHandspike },
     sling: {
-      bands: sling.bands,
-      limits: { ...sling.limits, mass, loop: length, knot: length },
+      bands: LONG_IMPLEMENT_DRAW_BANDS.sling,
+      limits: { mass, loop: length, knot: length },
     },
     atlatl: {
-      bands: atlatl.bands,
+      bands: LONG_IMPLEMENT_DRAW_BANDS.atlatl,
       limits: {
-        ...atlatl.limits,
         mass,
         thickness: length,
         spurRise: length,
@@ -240,9 +230,9 @@ export function drawLongImplement(
       seed,
       fixed: kind === "atlatl" ? { ...ATLATL_SPUR, ...params } : params,
       laws: kind === "broom"
-        ? openLaws<Dimension>(params, {
+        ? {
             bristle: scaled(0.65, quantity("headHeight")),
-          })
+          }
         : {},
       choices: { kind: { value: kind, options } },
       constraints: ROWS[kind],

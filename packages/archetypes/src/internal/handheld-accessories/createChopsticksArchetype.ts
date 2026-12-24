@@ -2,7 +2,6 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeChopsticks } from "../../models/props/household/AutoMovieArchetypeChopsticks";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -85,7 +84,7 @@ export function createChopsticksArchetype(
         },
       ],
       undefined,
-      openLaws<Dimension>(fixed, { hold: scaled<Dimension>(1 / 3, length) }),
+      { hold: scaled<Dimension>(1 / 3, length) },
     ),
     parts: [
       {

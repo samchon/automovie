@@ -1,11 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeShuttlecock } from "../../models/sport/ball/AutoMovieArchetypeShuttlecock";
-import { openLaws } from "../authored-measures/openLaws";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
-import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { withReference } from "../authored-measures/withReference";
 import { SHUTTLECOCK_BANDS } from "./SHUTTLECOCK_BANDS";
 import { SHUTTLECOCK_UNITS } from "./SHUTTLECOCK_UNITS";
@@ -34,7 +32,7 @@ export function createShuttlecockArchetype(
   AutoMovieArchetypeShuttlecock.Affordance,
   AutoMovieArchetypeShuttlecock.Dimension
 > {
-  return declareShuttlecock(params, withReference<Dimension>(takeStatedSizes<Dimension>({
+  return declareShuttlecock(params, withReference<Dimension>({
     family: "shuttlecock",
     units: SHUTTLECOCK_UNITS,
     seed,
@@ -53,14 +51,14 @@ export function createShuttlecockArchetype(
         minimum: 0, maximum: "skirtDiameter", open: "minimum", unit: "m", required: true,
         source: "Measure the tip chord of one vane.",
       },
-      ...statedLimits<Dimension>(params, SHUTTLECOCK_UNITS, {
+      ...authoredLimits<Dimension>(SHUTTLECOCK_UNITS, {
         corkHeight: "The cork has a height.",
         quillCircle: "The quills stand on a circle in the cork's top.",
         seatDepth: "The quills are set into the cork.",
         skirtMass: "The feathers have a mass.",
       }),
     },
-    laws: openLaws<Dimension>(params, LAWS),
+    laws: LAWS,
     constraints: [
       { terms: { corkHeight: 2, corkDiameter: -1 }, minimum: 0, reason: "The cork is at least as tall as its round nose." },
       { terms: { quillCircle: 1, rootWidth: 1, corkDiameter: -1 }, maximum: 0, reason: "The quills stand within the cork's top." },
@@ -68,5 +66,5 @@ export function createShuttlecockArchetype(
       { terms: { vaneLength: 1, featherLength: -1 }, maximum: 0, reason: "The barbs begin above the cork." },
       { terms: { skirtMass: 1, mass: -1 }, maximum: 0, reason: "The skirt weighs no more than the whole shuttlecock." },
     ],
-  }), { vaneLength: 0.038 }));
+  }, { vaneLength: 0.038 }));
 }

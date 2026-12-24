@@ -7,10 +7,8 @@ import type { AutoMovieArchetypeCableMachine } from "../../models/gym/AutoMovieA
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
 import { CABLE_MACHINE_UNITS } from "./CABLE_MACHINE_UNITS";
@@ -170,7 +168,7 @@ export function createCableMachine(
                 plateGap: "The cable passes between the plates.",
               }),
         }),
-        ...statedLimits<Dimension>(lesser, CABLE_MACHINE_UNITS, {
+        ...authoredLimits<Dimension>(CABLE_MACHINE_UNITS, {
           rodSpacing: "The two guide rods stand apart.",
           pulleyArm: "The pulley's arm is a round bar.",
           carriageHeight: "The carriage has a height.",
@@ -203,13 +201,13 @@ export function createCableMachine(
           right: { operator: "/", left: q("selected"), right: q("stackMass") },
         },
         resting: difference(q("stackHeight"), q("lifted")),
-        ...openLaws<Dimension>(lesser, {
+        ...{
           rodSpacing: scaled(0.5, q("stackWidth")),
           pulleyArm: scaled(1, q("rod")),
           carriageHeight: scaled(2, q("tube")),
           carriageDepth: scaled(0.5, q("tube")),
           ...(knees === undefined ? {} : { padPost: scaled(0.5, q("tube")) }),
-        }),
+        },
       },
       constraints,
     }, { rod: STACK_GUIDE.rod, pulleyWidth: STACK_GUIDE.pulleyWidth }),

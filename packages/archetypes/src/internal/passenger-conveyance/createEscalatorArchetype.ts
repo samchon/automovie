@@ -10,7 +10,6 @@ import { countLimit } from "../authored-measures/countLimit";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { touching } from "../contact-surfaces/touching";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -123,7 +122,7 @@ export function createEscalatorArchetype(
     location: params.location,
     id: params.id ?? "escalator",
     name: "escalator",
-    draw: takeStatedSizes<Dimension>({
+    draw: {
       family: "escalator",
       units: ESCALATOR_UNITS,
       seed,
@@ -164,7 +163,7 @@ export function createEscalatorArchetype(
           incline: { value: String(params.incline), options: inclinesEscalator(params.speed) },
         },
       } : {}),
-    }),
+    },
     parts: [
       ...landings.parts,
       {

@@ -2,7 +2,6 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBarbell } from "../../models/gym/AutoMovieArchetypeBarbell";
 import { authoredLimit } from "../authored-measures/authoredLimit";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { withReference } from "../authored-measures/withReference";
 import { BARBELL_BANDS } from "./BARBELL_BANDS";
 import { BARBELL_RULE } from "./BARBELL_RULE";
@@ -50,8 +49,8 @@ export function createBarbellArchetype(
       kind: {
         value: params.kind,
         options: {
-          mens: statedOrPublished<AutoMovieArchetypeBarbell.Dimension>(BARBELL_BANDS.mens, BARBELL_UNITS, params),
-          womens: statedOrPublished<AutoMovieArchetypeBarbell.Dimension>(BARBELL_BANDS.womens, BARBELL_UNITS, params),
+          mens: { bands: BARBELL_BANDS.mens },
+          womens: { bands: BARBELL_BANDS.womens },
         },
       },
     },

@@ -4,10 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeJewelrySmall } from "../../models/props/equipment/AutoMovieArchetypeJewelrySmall";
-import { openLaws } from "../authored-measures/openLaws";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { touching } from "../contact-surfaces/touching";
 import { JEWELRY_LIMITS } from "./JEWELRY_LIMITS";
 import { JEWELRY_UNITS } from "./JEWELRY_UNITS";
@@ -49,10 +48,10 @@ export function createDecorativeHairpin(
       choices: {
         kind: { value: "decorativeHairpin", options: JEWELRY_LIMITS },
       },
-      laws: openLaws<Dimension>(params, {
+      laws: {
         prongSpacing: scaled(0.5, ornamentDiameter),
-      }),
-      limits: statedLimits<Dimension>(params, JEWELRY_UNITS, {
+      },
+      limits: authoredLimits<Dimension>(JEWELRY_UNITS, {
         prongSpacing: "The two prongs have a middle between them.",
       }),
       // The rows order the widths and the lengths of one pin.

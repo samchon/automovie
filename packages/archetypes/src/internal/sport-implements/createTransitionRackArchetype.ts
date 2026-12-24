@@ -2,10 +2,8 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTransitionRack } from "../../models/sport/equipment/AutoMovieArchetypeTransitionRack";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { withReference } from "../authored-measures/withReference";
 import { TRANSITION_RACK_REFERENCE } from "./TRANSITION_RACK_REFERENCE";
 import { TRANSITION_RACK_UNITS } from "./TRANSITION_RACK_UNITS";
@@ -33,14 +31,14 @@ export function createTransitionRackArchetype(
             barDiameter: "The bar is a tube.",
             mass: "Weigh the complete frame.",
           }),
-          ...statedLimits<Dimension>(params, TRANSITION_RACK_UNITS, {
+          ...authoredLimits<Dimension>(TRANSITION_RACK_UNITS, {
             legDiameter: "The legs are tubes.",
           }),
         },
-        laws: openLaws<Dimension>(params, {
+        laws: {
           // Authored: a rack is welded of one tube.
           legDiameter: scaled(1, quantity<Dimension>("barDiameter")),
-        }),
+        },
         constraints: [
           {
             terms: { height: 1, barDiameter: -0.5, legDiameter: -0.5 },

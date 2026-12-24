@@ -3,9 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypePogoStick } from "../../models/sport/equipment/AutoMovieArchetypePogoStick";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
@@ -57,7 +55,7 @@ export function createPogoStickArchetype(
       units: POGO_STICK_UNITS,
       seed,
       fixed,
-      laws: openLaws<Dimension>(fixed, LAWS),
+      laws: LAWS,
       limits: { ...authoredLimits<Dimension>(POGO_STICK_UNITS, {
         leg: "The spring attachment stands above the ground.",
         compression: "The spring gives.",
@@ -72,7 +70,7 @@ export function createPogoStickArchetype(
         pedalDepth: "A shoe stands on a footrest.",
         pedalThickness: "A footrest is a plate.",
         mass: "The stick weighs something.",
-      }), ...statedLimits<Dimension>(fixed, POGO_STICK_UNITS, {
+      }), ...authoredLimits<Dimension>(POGO_STICK_UNITS, {
         boreDiameter: "The barrel is hollow.",
         gripLength: "A hand takes a length of the crossbar.",
       }) },

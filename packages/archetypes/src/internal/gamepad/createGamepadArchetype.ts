@@ -3,7 +3,6 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeGamepad } from "../../models/props/instrument/AutoMovieArchetypeGamepad";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -134,11 +133,11 @@ export function createGamepadArchetype(
         minimum: 0,
         reason: "A pressed button stays proud of the body.",
       },
-    ], undefined, openLaws<Dimension>(fixed, {
+    ], undefined, {
       stickBack: scaled(0.2, bodyDepth),
       controlAhead: scaled(0.15, bodyDepth),
       triggerHeight: scaled(0.36, bodyHeight),
-    })),
+    }),
     stands: true,
     relations: [
       { type: "apart", things: cross, from: buttons },

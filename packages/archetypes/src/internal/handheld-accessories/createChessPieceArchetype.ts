@@ -2,7 +2,6 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeChessPiece } from "../../models/props/equipment/AutoMovieArchetypeChessPiece";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
@@ -121,14 +120,14 @@ export function createChessPieceArchetype(
       },
     ],
     undefined,
-    openLaws<Dimension>(fixed, {
+    {
       base: scaled<Dimension>(CHESS_PIECE_BASE, height),
       foot: scaled<Dimension>(0.15, height),
       stem: scaled<Dimension>(0.45, base),
       collar: scaled<Dimension>(0.62, base),
       ...shares(RISE[kind], height),
       ...shares(ACROSS[kind], base),
-    }),
+    },
   );
   const color = COLORS[side];
   const head = declareChessHead(kind, side, color);

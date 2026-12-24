@@ -1,11 +1,10 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHairClip } from "../../models/props/equipment/AutoMovieArchetypeHairClip";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { bentByShare } from "../bending-parts/bentByShare";
 import { touching } from "../contact-surfaces/touching";
 import { HAIR_CLIP_LIMITS } from "./HAIR_CLIP_LIMITS";
@@ -55,10 +54,10 @@ export function createBobbyPin(
       seed,
       fixed: sizes,
       choices: { kind: { value: "bobbyPin", options: HAIR_CLIP_LIMITS } },
-      laws: openLaws<AutoMovieArchetypeHairClip.Dimension>(sizes, {
+      laws: {
         crimp: scaled(0.3, width),
-      }),
-      limits: statedLimits(sizes, HAIR_CLIP_UNITS, {
+      },
+      limits: authoredLimits(HAIR_CLIP_UNITS, {
         crimp: "A crimp stands in from its prong.",
       }),
       constraints: [

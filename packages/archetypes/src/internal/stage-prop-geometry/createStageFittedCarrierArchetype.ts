@@ -3,10 +3,8 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeStageFittedCarrier } from "../../models/props/equipment/AutoMovieArchetypeStageFittedCarrier";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
@@ -51,18 +49,14 @@ export function createStageFittedCarrierArchetype(
             display: "Authored length of the padded sword it holds.",
             mass: "Weigh the empty carrier.",
           }),
-          ...statedLimits<Dimension>(
-            params,
-            STAGE_FITTED_CARRIER_UNITS,
-            Object.fromEntries(
+          ...authoredLimits<Dimension>(STAGE_FITTED_CARRIER_UNITS, Object.fromEntries(
               Object.keys(STAGE_FITTED_CARRIER_LAWS).map((key) => [
                 key,
                 `The carrier has a ${key}.`,
               ]),
-            ),
-          ),
+            )),
         },
-        laws: openLaws<Dimension>(params, STAGE_FITTED_CARRIER_LAWS),
+        laws: STAGE_FITTED_CARRIER_LAWS,
         constraints: [
           {
             terms: {

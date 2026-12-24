@@ -6,10 +6,8 @@ import type {
 import type { AutoMovieArchetypeIroningSet } from "../../models/props/household/AutoMovieArchetypeIroningSet";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { IRONING_BOARD_BUILD } from "./IRONING_BOARD_BUILD";
@@ -97,15 +95,15 @@ export function createIroningBoard(
       units: IRONING_SET_UNITS,
       seed,
       fixed,
-      laws: openLaws<Dimension>(fixed, {
+      laws: {
         noseWidth: scaled(0.4, width),
         restWidth: scaled(0.6, width),
         rearFoot: scaled(0.44, length),
         frontFoot: scaled(0.16, length),
         outerFrameWidth: scaled(0.68, width),
         innerFrameWidth: scaled(0.48, width),
-      }),
-      limits: statedLimits<Dimension>(fixed, IRONING_SET_UNITS, {
+      },
+      limits: authoredLimits<Dimension>(IRONING_SET_UNITS, {
         noseWidth: "The nose ends in a positive width.",
         restWidth: "The rest holds an iron.",
         rearFoot: "The rear feet stand behind the board's middle.",

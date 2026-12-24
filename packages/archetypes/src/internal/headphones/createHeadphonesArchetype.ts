@@ -9,10 +9,8 @@ import type {
 import type { AutoMovieArchetypeHeadphones } from "../../models/props/instrument/AutoMovieArchetypeHeadphones";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { bentByShare } from "../bending-parts/bentByShare";
 import { touching } from "../contact-surfaces/touching";
@@ -317,15 +315,15 @@ export function createHeadphonesArchetype(
           unit: "degrees",
           source: "A quarter turn lays a cup flat.",
         },
-        ...statedLimits<Dimension>(params, HEADPHONES_UNITS, {
+        ...authoredLimits<Dimension>(HEADPHONES_UNITS, {
           padThickness: "An ear pad has a thickness.",
           crownPad: "The band's padding has a radius.",
         }),
       },
-      laws: openLaws<Dimension>(params, {
+      laws: {
         padThickness: scaled(0.25, cupDiameter),
         crownPad: scaled(1.5, band),
-      }),
+      },
       // Each row orders the widths of one stack or divides one height.
       constraints: [
         {

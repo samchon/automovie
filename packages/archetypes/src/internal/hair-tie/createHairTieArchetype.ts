@@ -9,10 +9,8 @@ import type {
 import type { AutoMovieArchetypeHairTie } from "../../models/props/equipment/AutoMovieArchetypeHairTie";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
 import { HAIR_TIE_REFERENCE } from "./HAIR_TIE_REFERENCE";
@@ -86,9 +84,9 @@ export function createHairTieArchetype(
         units: HAIR_TIE_UNITS,
         seed,
         fixed: params,
-        laws: openLaws<Dimension>(params, {
+        laws: {
           widest: scaled(2.5, quantity("diameter")),
-        }),
+        },
         limits: {
           ...authoredLimits<Dimension>(HAIR_TIE_UNITS, {
             diameter: "A loop has a diameter.",
@@ -96,7 +94,7 @@ export function createHairTieArchetype(
             stretch: "Each side of the loop draws out.",
             mass: "A tie has a weight.",
           }),
-          ...statedLimits<Dimension>(params, HAIR_TIE_UNITS, {
+          ...authoredLimits<Dimension>(HAIR_TIE_UNITS, {
             widest: "Elastic gives up to a width.",
           }),
         },

@@ -3,7 +3,6 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeExerciseMat } from "../../models/gym/AutoMovieArchetypeExerciseMat";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { EXERCISE_MAT_BANDS } from "./EXERCISE_MAT_BANDS";
 import { EXERCISE_MAT_SIZES } from "./EXERCISE_MAT_SIZES";
 import { EXERCISE_MAT_UNITS } from "./EXERCISE_MAT_UNITS";
@@ -53,7 +52,7 @@ export function createExerciseMat(
         value: params.kind,
         options: {
           yoga: {
-            ...statedOrPublished<AutoMovieArchetypeExerciseMat.Dimension>(EXERCISE_MAT_BANDS.yoga, EXERCISE_MAT_UNITS, stated),
+            bands: EXERCISE_MAT_BANDS.yoga,
             choices: {
               size: {
                 value: params.size,
@@ -65,7 +64,7 @@ export function createExerciseMat(
             },
           },
           gym: {
-            ...statedOrPublished<AutoMovieArchetypeExerciseMat.Dimension>(EXERCISE_MAT_BANDS.gym, EXERCISE_MAT_UNITS, stated),
+            bands: EXERCISE_MAT_BANDS.gym,
             choices: {
               size: {
                 value: params.size,

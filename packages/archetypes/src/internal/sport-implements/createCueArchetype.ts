@@ -2,7 +2,6 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCue } from "../../models/sport/equipment/AutoMovieArchetypeCue";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { withReference } from "../authored-measures/withReference";
 import { CUE_BANDS } from "./CUE_BANDS";
 import { CUE_BUTTS } from "./CUE_BUTTS";
@@ -29,7 +28,7 @@ export function createCueArchetype(
   const { piece = "whole", ...stated } = params;
   return declareCue(
     withReference<Dimension>(
-      takeStatedSizes<Dimension>({
+      {
         family: "cue",
         units: CUE_UNITS,
         seed,
@@ -95,7 +94,7 @@ export function createCueArchetype(
             },
           },
         },
-      }),
+      },
       CUE_REFERENCE,
     ),
     { ...params, piece },

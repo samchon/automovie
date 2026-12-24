@@ -7,11 +7,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHairClip } from "../../models/props/equipment/AutoMovieArchetypeHairClip";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { HAIR_CLIP_LIMITS } from "./HAIR_CLIP_LIMITS";
@@ -157,12 +156,12 @@ export function createClawClip(
       seed,
       fixed: params,
       choices: { kind: { value: "clawClip", options: HAIR_CLIP_LIMITS } },
-      laws: openLaws<Dimension>(params, {
+      laws: {
         ring: scaled(0.6, height),
         wingWidth: scaled(0.6, depth),
         wingSpread: scaled(0.25, width),
-      }),
-      limits: statedLimits<Dimension>(params, HAIR_CLIP_UNITS, {
+      },
+      limits: authoredLimits<Dimension>(HAIR_CLIP_UNITS, {
         ring: "The closed teeth make a ring.",
         wingWidth: "A wing has a width.",
         wingSpread: "The upper edges of the wings stand apart.",

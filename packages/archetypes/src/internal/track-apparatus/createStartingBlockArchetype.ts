@@ -2,10 +2,8 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStartingBlock } from "../../models/sport/field/AutoMovieArchetypeStartingBlock";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { withReference } from "../authored-measures/withReference";
 import { STARTING_BLOCK_MODELS } from "./STARTING_BLOCK_MODELS";
 import { STARTING_BLOCK_REFERENCE } from "./STARTING_BLOCK_REFERENCE";
@@ -52,7 +50,7 @@ export function createStartingBlockArchetype(
                 }
               : {}),
           }),
-          ...statedLimits<Dimension>(params, STARTING_BLOCK_UNITS, {
+          ...authoredLimits<Dimension>(STARTING_BLOCK_UNITS, {
             railHeight: "The rail has a height.",
           }),
           angle: TILT,
@@ -65,10 +63,10 @@ export function createStartingBlockArchetype(
             source: "The front plate stands on the rail.",
           },
         },
-        laws: openLaws<Dimension>(params, {
+        laws: {
           railHeight: scaled(0.5, quantity<Dimension>("rail")),
           rearAngle: scaled(1, quantity<Dimension>("angle")),
-        }),
+        },
         choices: {
           model: own
             ? { value: "specimen", options: { specimen: {} } }

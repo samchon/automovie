@@ -6,7 +6,6 @@ import type {
 import type { AutoMovieArchetypeLadder } from "../../models/architecture/structure/AutoMovieArchetypeLadder";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { countLimit } from "../authored-measures/countLimit";
-import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { LADDER_BANDS } from "./LADDER_BANDS";
 import { LADDER_UNITS } from "./LADDER_UNITS";
 import { declareLadder } from "./declareLadder";
@@ -66,5 +65,5 @@ export function createLadderArchetype(
       },
     },
   };
-  return declareLadder(params, takeStatedSizes(draw));
+  return declareLadder(params, draw);
 }

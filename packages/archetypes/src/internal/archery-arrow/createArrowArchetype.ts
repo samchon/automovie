@@ -6,7 +6,6 @@ import type {
 
 import type { AutoMovieArchetypeArrow } from "../../models/archery/AutoMovieArchetypeArrow";
 import { authoredLimit } from "../authored-measures/authoredLimit";
-import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { ARROW_BANDS } from "./ARROW_BANDS";
 import { ARROW_MODELS } from "./ARROW_MODELS";
 import { ARROW_UNITS } from "./ARROW_UNITS";
@@ -117,5 +116,5 @@ export function createArrowArchetype(
       },
     },
   };
-  return declareArrow(takeStatedSizes(draw), params);
+  return declareArrow(draw, params);
 }

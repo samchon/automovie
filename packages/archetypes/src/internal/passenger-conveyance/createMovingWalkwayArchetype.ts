@@ -5,7 +5,6 @@ import type {
 import type { AutoMovieArchetypeMovingWalkway } from "../../models/architecture/building/AutoMovieArchetypeMovingWalkway";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { touching } from "../contact-surfaces/touching";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -60,7 +59,7 @@ export function createMovingWalkwayArchetype(
     location: params.location,
     id: params.id ?? "movingWalkway",
     name: "moving walkway",
-    draw: takeStatedSizes<Dimension>({
+    draw: {
       family: "movingWalkway",
       units: MOVING_WALKWAY_UNITS,
       seed,
@@ -74,7 +73,7 @@ export function createMovingWalkwayArchetype(
           reason: "A pallet lies level between the two combs.",
         },
       ],
-    }),
+    },
     parts: [
       ...plates.parts,
       {

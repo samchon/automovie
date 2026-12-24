@@ -2,7 +2,6 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGuitar } from "../../models/music/AutoMovieArchetypeGuitar";
 import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { GUITAR_BUILD } from "../stringed-instruments/GUITAR_BUILD";
 import { declareGuitar } from "../stringed-instruments/declareGuitar";
 import { INSTRUMENT_BUILD_UNITS } from "./INSTRUMENT_BUILD_UNITS";
@@ -21,11 +20,6 @@ export function createGuitarArchetype(
   AutoMovieArchetypeInstrument.Dimension
 > {
   const build = { ...GUITAR_BUILD, ...params.build };
-  const { bands, limits } = statedOrPublished(
-    INSTRUMENT_OPTIONS.guitar.bands,
-    INSTRUMENT_BUILD_UNITS,
-    params,
-  );
   return declareGuitar(params, build, {
     family: "instrument",
     units: INSTRUMENT_BUILD_UNITS,
@@ -37,8 +31,8 @@ export function createGuitarArchetype(
         options: {
           ...INSTRUMENT_OPTIONS,
           guitar: {
-            bands,
-            limits: { ...INSTRUMENT_OPTIONS.guitar.limits, ...limits },
+            bands: INSTRUMENT_OPTIONS.guitar.bands,
+            limits: INSTRUMENT_OPTIONS.guitar.limits,
             laws: guitarLaws(build),
           },
         },

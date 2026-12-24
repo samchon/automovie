@@ -8,10 +8,8 @@ import type { AutoMovieArchetypeTableware } from "../../models/props/household/A
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { foreignLimits } from "../authored-measures/foreignLimits";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { withReference } from "../authored-measures/withReference";
 import { TABLEWARE_MODELS } from "./TABLEWARE_MODELS";
 import { TABLEWARE_REFERENCE } from "./TABLEWARE_REFERENCE";
@@ -148,17 +146,13 @@ export function drawTableware(
       units: TABLEWARE_UNITS,
       ...(seed === undefined ? {} : { seed }),
       fixed: params,
-      laws: openLaws<Dimension>(params, platter ? PLATTER_LAWS : ROUND_LAWS),
-      limits: statedLimits<Dimension>(
-        params,
-        TABLEWARE_UNITS,
-        platter
+      laws: platter ? PLATTER_LAWS : ROUND_LAWS,
+      limits: authoredLimits<Dimension>(TABLEWARE_UNITS, platter
           ? {
               footLength: "The platter stands on its foot.",
               footWidth: "The platter stands on its foot.",
             }
-          : { foot: "The piece stands on its foot." },
-      ),
+          : { foot: "The piece stands on its foot." }),
       constraints: FITS,
       choices: {
         kind: {

@@ -4,9 +4,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import { openLaws } from "../authored-measures/openLaws";
-import { statedLimits } from "../authored-measures/statedLimits";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { withReference } from "../authored-measures/withReference";
 import { WORN_PROP_DRAW_BANDS } from "./WORN_PROP_DRAW_BANDS";
 import { WORN_PROP_DRAW_KINDS } from "./WORN_PROP_DRAW_KINDS";
@@ -111,22 +109,17 @@ export function drawWearable(
       topShare: { ...share, source: "The dome ends in a small flat top." },
     },
   } as const;
-  const published = statedOrPublished<WornPropDrawDimension>(
-    WORN_PROP_DRAW_BANDS[kind],
-    WORN_PROP_DRAW_UNITS,
-    fixed,
-  );
   const draw: IAutoMovieModelDraw<WornPropDrawDimension> = {
     family: "wearable",
     units: WORN_PROP_DRAW_UNITS,
     seed,
     fixed,
-    laws: openLaws<WornPropDrawDimension>(fixed, Object.fromEntries(
+    laws: Object.fromEntries(
       Object.entries(WORN_PROP_DRAW_LAWS[kind]).filter(([size]) => {
         const piece = PIECES[size];
         return piece === undefined || fixed[piece] !== undefined;
       }),
-    )),
+    ),
     choices: {
       kind: {
         value: kind,
@@ -134,11 +127,10 @@ export function drawWearable(
           name,
           name === kind
             ? {
-                bands: published.bands,
+                bands: WORN_PROP_DRAW_BANDS[kind],
                 limits: {
-                  ...published.limits,
                   ...limits[name],
-                  ...statedLimits<WornPropDrawDimension>(fixed, WORN_PROP_DRAW_UNITS, LESSER),
+                  ...authoredLimits<WornPropDrawDimension>(WORN_PROP_DRAW_UNITS, LESSER),
                 },
               }
             : { bands: WORN_PROP_DRAW_BANDS[name], limits: limits[name] },

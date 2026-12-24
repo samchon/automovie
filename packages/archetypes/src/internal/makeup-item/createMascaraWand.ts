@@ -3,10 +3,8 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { bentByShare } from "../bending-parts/bentByShare";
 import { touching } from "../contact-surfaces/touching";
@@ -67,13 +65,13 @@ export function createMascaraWand(
                   brushDiameter: "The brush is a positive diameter.",
                   mass: "The wand has a positive mass.",
                 }),
-                ...statedLimits<Dimension>(fixed, MAKEUP_ITEM_UNITS, {
+                ...authoredLimits<Dimension>(MAKEUP_ITEM_UNITS, {
                   skirtDepth: "The skirt takes the tube's neck.",
                 }),
               },
-              laws: openLaws<Dimension>(fixed, {
+              laws: {
                 skirtDepth: scaled(0.45, capLength),
-              }),
+              },
             },
           },
         },

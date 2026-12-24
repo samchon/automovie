@@ -8,10 +8,8 @@ import type {
 import type { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { foreignLimits } from "../authored-measures/foreignLimits";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { withReference } from "../authored-measures/withReference";
 import { DRINKWARE_MODELS } from "./DRINKWARE_MODELS";
 import { DRINKWARE_REFERENCE } from "./DRINKWARE_REFERENCE";
@@ -146,7 +144,7 @@ export function drawDrinkware(
       units: DRINKWARE_UNITS,
       ...(seed === undefined ? {} : { seed }),
       fixed: { ...params, ...(level === null ? {} : { level }) },
-      laws: isUpright(kind) ? openLaws<Dimension>(params, UPRIGHT) : {},
+      laws: isUpright(kind) ? UPRIGHT : {},
       limits: {
         ...(kind === "beerBottle"
           ? {}
@@ -154,14 +152,14 @@ export function drawDrinkware(
               mass: "Weigh the empty vessel.",
             })),
         ...(level === null
-          ? statedLimits<Dimension>(params, DRINKWARE_UNITS, {
+          ? authoredLimits<Dimension>(DRINKWARE_UNITS, {
               fullContents: "Weigh a full charge.",
             })
           : authoredLimits<Dimension>(DRINKWARE_UNITS, {
               fullContents: "Weigh a full charge.",
             })),
         ...(isUpright(kind)
-          ? statedLimits<Dimension>(params, DRINKWARE_UNITS, {
+          ? authoredLimits<Dimension>(DRINKWARE_UNITS, {
               floorDiameter: "The vessel stands on its floor.",
               rimDiameter: "The vessel opens at its rim.",
             })

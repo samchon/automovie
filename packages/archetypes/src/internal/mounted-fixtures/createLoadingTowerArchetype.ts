@@ -1,7 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLoadingTower } from "../../models/architecture/structure/AutoMovieArchetypeLoadingTower";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { authoredDraw } from "../device-parts/authoredDraw";
@@ -62,7 +61,7 @@ export function createLoadingTowerArchetype(
         },
       ],
       undefined,
-      openLaws<Dimension>(params, WHEEL_LAWS),
+      WHEEL_LAWS,
     ),
   );
 }

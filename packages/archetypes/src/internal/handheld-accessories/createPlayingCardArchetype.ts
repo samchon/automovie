@@ -2,7 +2,6 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypePlayingCard } from "../../models/props/equipment/AutoMovieArchetypePlayingCard";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
@@ -67,10 +66,10 @@ export function createPlayingCardArchetype(
     undefined,
     undefined,
     undefined,
-    openLaws<Dimension>(fixed, {
+    {
       border: scaled(0.05, width),
       pip: scaled(0.35, width),
-    }),
+    },
   );
   return {
     type: "model",

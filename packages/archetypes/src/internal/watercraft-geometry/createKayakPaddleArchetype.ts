@@ -10,7 +10,6 @@ import type { AutoMovieArchetypeKayakPaddle } from "../../models/vehicles/water/
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
@@ -25,19 +24,13 @@ export function createKayakPaddleArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const own = (name: Dimension): Expr => quantity<Dimension>(name);
-  const { bands, limits } = statedOrPublished<Dimension>(
-    KAYAK_PADDLE_BANDS,
-    KAYAK_PADDLE_UNITS,
-    params,
-  );
   const draw: IAutoMovieModelDraw<Dimension> = withReference<Dimension>(
     {
       family: "kayakPaddle",
       units: KAYAK_PADDLE_UNITS,
       seed,
       fixed: params,
-      bands,
-      limits,
+      bands: KAYAK_PADDLE_BANDS,
       // These two sums keep the grips on the shaft.
       constraints: [
         {

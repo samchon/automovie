@@ -5,7 +5,6 @@ import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { DOUBLE_SCULL_BANDS } from "./DOUBLE_SCULL_BANDS";
@@ -24,11 +23,6 @@ export function drawDoubleScull(
   { cockpit, section }: AutoMovieArchetypeDoubleScull.IBuild,
   seed?: number,
 ): IAutoMovieModelDraw<Dimension> {
-  const { bands, limits } = statedOrPublished<Dimension>(
-    DOUBLE_SCULL_BANDS,
-    DOUBLE_SCULL_UNITS,
-    params,
-  );
   const sculls = scaled<Dimension>(4, quantity<Dimension>("oarMass"));
   const whole: boolean = params.mass !== undefined;
   return withReference<Dimension>(
@@ -37,9 +31,8 @@ export function drawDoubleScull(
       units: DOUBLE_SCULL_UNITS,
       seed,
       fixed: params,
-      bands,
+      bands: DOUBLE_SCULL_BANDS,
       limits: {
-        ...limits,
         ...(whole
           ? { mass: authoredLimit<Dimension>("kg", "The rigged shell has a mass.") }
           : {}),

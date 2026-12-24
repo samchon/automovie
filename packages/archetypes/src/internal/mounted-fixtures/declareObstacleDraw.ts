@@ -4,9 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
-import { openLaws } from "../authored-measures/openLaws";
-import { statedLimits } from "../authored-measures/statedLimits";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { OBSTACLE_BANDS } from "../outdoor-structures/OBSTACLE_BANDS";
 import { SANDBAG_STACK } from "../outdoor-structures/SANDBAG_STACK";
 import { JERSEY_BARRIER_LOWER_FACE } from "../street-fixtures/JERSEY_BARRIER_LOWER_FACE";
@@ -36,11 +34,6 @@ export function declareObstacleDraw(
 ): IAutoMovieModelDraw<Dimension> {
   const section = TIE_SIZES.section.crosstie!;
   const span = TIE_SIZES.length.crosstie!;
-  const bag = statedOrPublished<Dimension>(
-    OBSTACLE_BANDS.sandbag,
-    fixtureDrawObstacle,
-    params,
-  );
   // A tie of a stated section or length is its author's, none of the read ones.
   const sawn: boolean =
     params.section === undefined &&
@@ -57,12 +50,11 @@ export function declareObstacleDraw(
       kind: {
         value: params.kind,
         options: {
-          jerseyBarrier: statedOrPublished<Dimension>(OBSTACLE_BANDS.jerseyBarrier, fixtureDrawObstacle, params),
+          jerseyBarrier: { bands: OBSTACLE_BANDS.jerseyBarrier },
           sandbag: {
-            bands: bag.bands,
+            bands: OBSTACLE_BANDS.sandbag,
             limits: {
-              ...bag.limits,
-              ...statedLimits<Dimension>(params, fixtureDrawObstacle, {
+              ...authoredLimits<Dimension>(fixtureDrawObstacle, {
                 height: "The bag has a height.",
                 width: "The bag has a width.",
                 edge: "The bag's long edges are cut back.",
@@ -70,11 +62,11 @@ export function declareObstacleDraw(
               }),
               mass,
             },
-            laws: openLaws<Dimension>(params, {
+            laws: {
               height: { operator: "/", left: SANDBAG_STACK.height, right: SANDBAG_STACK.bags },
               width: { operator: "/", left: SANDBAG_STACK.width, right: SANDBAG_STACK.bags },
               edge: { operator: "*", left: BAG_EDGE, right: { dimension: "height" } },
-            }),
+            },
           },
           crowdBarrier: {
             limits: {
@@ -88,7 +80,7 @@ export function declareObstacleDraw(
               length, height: length, base: length, ropeDiameter: length, mass,
               post: { ...length, maximum: "length", open: "both" },
               plate: { ...length, maximum: "height", open: "both" },
-              ...statedLimits<Dimension>(params, fixtureDrawObstacle, {
+              ...authoredLimits<Dimension>(fixtureDrawObstacle, {
                 sag: "The rope's middle hangs below its ends.",
               }),
             },

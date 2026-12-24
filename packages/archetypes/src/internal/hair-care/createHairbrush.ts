@@ -2,10 +2,8 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHairCare } from "../../models/props/household/AutoMovieArchetypeHairCare";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { touching } from "../contact-surfaces/touching";
 import { HAIRBRUSH_PADDLE_BUILD } from "./HAIRBRUSH_PADDLE_BUILD";
 import { HAIRBRUSH_PIN } from "./HAIRBRUSH_PIN";
@@ -64,13 +62,13 @@ export function createHairbrush(
       laws:
         paddle === null
           ? undefined
-          : openLaws<Dimension>(paddle, {
+          : {
               bristleSpacing: scaled(0.08, quantity<Dimension>("headLength")),
-            }),
+            },
       limits:
         paddle === null
           ? undefined
-          : statedLimits<Dimension>(paddle, HAIR_CARE_UNITS, {
+          : authoredLimits<Dimension>(HAIR_CARE_UNITS, {
               bristleSpacing: "Bristles stand apart along a column.",
             }),
       choices: {

@@ -7,10 +7,8 @@ import type {
 import type { AutoMovieArchetypePolearm } from "../../models/weapons/AutoMovieArchetypePolearm";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { withReference } from "../authored-measures/withReference";
 import { POLEARM_BANDS } from "./POLEARM_BANDS";
 import { POLEARM_GRIP } from "./POLEARM_GRIP";
@@ -102,15 +100,11 @@ export function createPolearmArchetype(
         units: POLEARM_UNITS,
         seed,
         fixed: params,
-        laws: openLaws<Dimension>(params, laws),
+        laws,
         limits: {
-          ...statedLimits<Dimension>(
-            params,
-            POLEARM_UNITS,
-            Object.fromEntries(
+          ...authoredLimits<Dimension>(POLEARM_UNITS, Object.fromEntries(
               Object.keys(laws).map((key) => [key, `The polearm has a ${key}.`]),
-            ),
-          ),
+            )),
           ...(staff
             ? {}
             : {

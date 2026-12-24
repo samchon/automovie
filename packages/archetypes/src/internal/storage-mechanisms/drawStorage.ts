@@ -9,7 +9,6 @@ import { angleLimit } from "../authored-measures/angleLimit";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
 import { foreignLimits } from "../authored-measures/foreignLimits";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { withReference } from "../authored-measures/withReference";
 import { STORAGE_MODELS } from "./STORAGE_MODELS";
@@ -72,7 +71,7 @@ export function drawStorage(
       fixed: params,
       // A slide is as long as its travel where the case has room for it.
       laws: drawn
-        ? openLaws<Dimension>(params, {
+        ? {
             slideLength: {
               operator: "min",
               left: quantity("travel"),
@@ -81,7 +80,7 @@ export function drawStorage(
                 { operator: "+", left: quantity("panel"), right: quantity("rearGap") },
               ),
             },
-          })
+          }
         : {},
       limits: {
         ...limitsOf(STORAGE_OPEN[kind].stated, kind),

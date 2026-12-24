@@ -7,7 +7,7 @@ import type {
 
 import { AutoMovieArchetypeDensity } from "../../models/core/AutoMovieArchetypeDensity";
 import type { AutoMovieArchetypeDeck } from "../../models/vehicles/water/AutoMovieArchetypeDeck";
-import { statedLimits } from "../authored-measures/statedLimits";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
 import { DECK_COLORS } from "./DECK_COLORS";
@@ -111,16 +111,12 @@ export function createDeckArchetype(
           options: {
             iso5480: { limits: DECK_RULES },
             specimen: {
-              limits: statedLimits<Dim>(
-                DECK_GUARD,
-                DECK_UNITS,
-                Object.fromEntries(
+              limits: authoredLimits<Dim>(DECK_UNITS, Object.fromEntries(
                   Object.keys(DECK_GUARD).map((key) => [
                     key,
                     `The guardrail has a ${key}.`,
                   ]),
-                ),
-              ),
+                )),
             },
           },
         },

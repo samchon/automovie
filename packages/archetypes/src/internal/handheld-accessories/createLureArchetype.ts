@@ -1,7 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLure } from "../../models/props/equipment/AutoMovieArchetypeLure";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
@@ -54,11 +53,11 @@ export function createLureArchetype(
       seed,
       undefined,
       undefined,
-      openLaws<Dimension>(fixed, {
+      {
         lip: scaled(0.9, thickness),
         hook: scaled(0.35, length),
         wire: scaled(0.1, thickness),
-      }),
+      },
     ),
     parts: [
       {

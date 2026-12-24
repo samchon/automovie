@@ -8,10 +8,8 @@ import type { AutoMovieArchetypeBaseballBat } from "../../models/sport/equipment
 import type { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeClub";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { withReference } from "../authored-measures/withReference";
 import { CLUB_BUILD_HANDS } from "./CLUB_BUILD_HANDS";
 import { CLUB_BUILD_MODELS } from "./CLUB_BUILD_MODELS";
@@ -89,13 +87,13 @@ export function createBaseballBatArchetype(
             unit: "m",
             source: "Measure the handle below the taper to the wider barrel.",
           },
-          ...statedLimits<Dimension>(params, CLUB_BUILD_UNITS, {
+          ...authoredLimits<Dimension>(CLUB_BUILD_UNITS, {
             handleLength: "The bat has a handle.",
             tipDiameter: "The barrel ends in a tip.",
             hands: "The hands take a run of the handle.",
           }),
         },
-        laws: openLaws<Dimension>(params, {
+        laws: {
           // Authored: the slender part of a bat ends near three tenths of it.
           handleLength: scaled(0.3, quantity<Dimension>("length")),
           tipDiameter: scaled(1, quantity<Dimension>("diameter")),
@@ -107,7 +105,7 @@ export function createBaseballBatArchetype(
               quantity<Dimension>("knobLength"),
             ),
           },
-        }),
+        },
         constraints: [
           ...FITS,
           ...(params.hands === undefined

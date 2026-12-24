@@ -12,11 +12,8 @@ import { angleLimit } from "../authored-measures/angleLimit";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
@@ -103,11 +100,6 @@ export function createHandcuffsArchetype(
   const cheek = scaled<Dimension>(0.5, difference<Dimension>(high, slot));
   // A pair weighed by its author is none of the maker's models.
   const own = stated.mass !== undefined;
-  const measured = statedOrPublished<Dimension>(
-    HANDCUFFS_BANDS,
-    HANDCUFFS_UNITS,
-    stated,
-  );
   /** A length from a lock box's far side out into its cuff. */
   const out = (sign: 1 | -1, length: Bind): Bind =>
     scaled<Dimension>(-sign, length);
@@ -164,11 +156,10 @@ export function createHandcuffsArchetype(
         units: HANDCUFFS_UNITS,
         seed,
         fixed: stated,
-        bands: own ? measured.bands : HANDCUFFS_BANDS,
+        bands: HANDCUFFS_BANDS,
         limits: {
           ...(own
             ? {
-                ...measured.limits,
                 ...authoredLimits<Dimension>(HANDCUFFS_UNITS, {
                   chain: "The chain joins the two lock boxes.",
                   mass: "The pair has a mass.",
@@ -182,7 +173,7 @@ export function createHandcuffsArchetype(
             boxWidth: "The lock box has a width.",
             boxLength: "The lock box has a length.",
           }),
-          ...statedLimits<Dimension>(stated, HANDCUFFS_UNITS, {
+          ...authoredLimits<Dimension>(HANDCUFFS_UNITS, {
             slotDepth: "The strand enters the lock box.",
           }),
           opening: angleLimit(0, 360, "The strand swings at most once round its pin."),
@@ -212,7 +203,7 @@ export function createHandcuffsArchetype(
             scaled<Dimension>(2, sum<Dimension>(boxLength, scaled<Dimension>(2, ring))),
           ),
           ...(own ? { maximumLength: scaled<Dimension>(1, quantity<Dimension>("length")) } : {}),
-          ...openLaws<Dimension>(stated, { slotDepth: scaled<Dimension>(0.7, boxLength) }),
+          slotDepth: scaled<Dimension>(0.7, boxLength),
         },
         constraints: [
           ...(own

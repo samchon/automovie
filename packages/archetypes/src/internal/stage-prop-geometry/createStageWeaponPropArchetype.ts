@@ -6,8 +6,6 @@ import type {
 import type { AutoMovieArchetypeStageWeaponProp } from "../../models/props/equipment/AutoMovieArchetypeStageWeaponProp";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { foreignLimits } from "../authored-measures/foreignLimits";
-import { openLaws } from "../authored-measures/openLaws";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { STAGE_SHAFT_LAWS } from "./STAGE_SHAFT_LAWS";
 import { STAGE_SHAFT_UNITS } from "./STAGE_SHAFT_UNITS";
 import { declareStageWeaponProp } from "./declareStageWeaponProp";
@@ -78,26 +76,19 @@ export function createStageWeaponPropArchetype(
 > {
   const { kind } = params;
   const own = sizesOf(kind);
-  // Height and head leave the shaft its length; only links leave it free.
-  const stated =
-    kind === "linked" ? params : { ...params, shaftLength: undefined };
   return declareStageWeaponProp(
     {
       family: "stageWeaponProp",
       units: STAGE_SHAFT_UNITS,
       seed,
       fixed: params,
-      laws: openLaws<Dimension>(stated, STAGE_SHAFT_LAWS[kind]),
+      laws: STAGE_SHAFT_LAWS[kind],
       limits: {
         ...authoredLimits<Dimension>(STAGE_SHAFT_UNITS, {
           height: "Authored height of the standing prop.",
           mass: "Weigh the complete padded prop.",
         }),
-        ...statedLimits<Dimension>(
-          stated,
-          STAGE_SHAFT_UNITS,
-          Object.fromEntries(own.map((key) => [key, `The prop has a ${key}.`])),
-        ),
+        ...authoredLimits<Dimension>(STAGE_SHAFT_UNITS, Object.fromEntries(own.map((key) => [key, `The prop has a ${key}.`]))),
       },
       constraints: [...constraintsOf(kind)],
       choices: {

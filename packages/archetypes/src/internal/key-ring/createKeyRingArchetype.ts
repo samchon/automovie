@@ -2,7 +2,6 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeKeyRing } from "../../models/props/equipment/AutoMovieArchetypeKeyRing";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -95,12 +94,12 @@ export function createKeyRingArchetype(
           : []),
       ],
       undefined,
-      openLaws<Dimension>(params, {
+      {
         bowLength: scaled(1, keyWidth),
         holeDiameter: scaled(0.34, keyWidth),
         holeSetback: scaled(0.08, keyWidth),
         bladeWidth: scaled(0.36, keyWidth),
-      }),
+      },
     ),
     stands: true,
     // Each key keeps clear of the next, the last one of the first too.

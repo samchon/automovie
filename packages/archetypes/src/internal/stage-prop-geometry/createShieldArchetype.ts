@@ -6,8 +6,6 @@ import type {
 
 import type { AutoMovieArchetypeShield } from "../../models/weapons/AutoMovieArchetypeShield";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { openLaws } from "../authored-measures/openLaws";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { withReference } from "../authored-measures/withReference";
 import { SHIELD_BINDING } from "./SHIELD_BINDING";
 import { SHIELD_LAWS } from "./SHIELD_LAWS";
@@ -77,14 +75,10 @@ export function createShieldArchetype(
         units: SHIELD_UNITS,
         seed,
         fixed: params,
-        laws: openLaws<Dimension>(params, laws),
-        limits: statedLimits<Dimension>(
-          params,
-          SHIELD_UNITS,
-          Object.fromEntries(
+        laws,
+        limits: authoredLimits<Dimension>(SHIELD_UNITS, Object.fromEntries(
             Object.keys(laws).map((key) => [key, `The shield has a ${key}.`]),
-          ),
-        ),
+          )),
         constraints: kind === "strapped" ? [] : CENTRE,
         choices: {
           edge: {

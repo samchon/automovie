@@ -4,7 +4,6 @@ import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBowlingLane } from "../../models/sport/court/AutoMovieArchetypeBowlingLane";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { withReference } from "../authored-measures/withReference";
 import { BOWLING_LANE_REFERENCE } from "./BOWLING_LANE_REFERENCE";
 import { BOWLING_LANE_UNITS } from "./BOWLING_LANE_UNITS";
@@ -20,7 +19,7 @@ export function createBowlingLaneArchetype(
 > {
   return declareBowlingLane(
     withReference<Dimension>(
-      takeStatedSizes<Dimension>({
+      {
         family: "bowlingLane",
         units: BOWLING_LANE_UNITS,
         seed,
@@ -42,7 +41,7 @@ export function createBowlingLaneArchetype(
             reason: "The lane's side closes a gutter down to its floor.",
           },
         ],
-      }),
+      },
       BOWLING_LANE_REFERENCE,
     ),
     params,

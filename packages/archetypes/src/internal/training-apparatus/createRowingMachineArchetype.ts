@@ -3,7 +3,6 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeRowingMachine } from "../../models/gym/AutoMovieArchetypeRowingMachine";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { figuresLeft } from "../authored-measures/figuresLeft";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { withReference } from "../authored-measures/withReference";
 import { ROWING_MACHINE_BANDS } from "./ROWING_MACHINE_BANDS";
 import { ROWING_MACHINE_LEGS } from "./ROWING_MACHINE_LEGS";
@@ -16,11 +15,6 @@ export function createRowingMachineArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeRowingMachine.Affordance, Dimension> {
   const { location, id, legs, fan, ...sizes } = params;
-  const { bands, limits } = statedOrPublished<Dimension>(
-    ROWING_MACHINE_BANDS,
-    ROWING_MACHINE_UNITS,
-    sizes,
-  );
   // The legs give what the author leaves out of the seat's height and the mass.
   const options = figuresLeft<AutoMovieArchetypeRowingMachine.Legs, Dimension>(
     ROWING_MACHINE_LEGS,
@@ -40,7 +34,6 @@ export function createRowingMachineArchetype(
     seed,
     fixed: { ...sizes, fanDiameter: fan?.diameter, fanThickness: fan?.thickness },
     limits: {
-      ...limits,
       ...authoredLimits<Dimension>(ROWING_MACHINE_UNITS, {
         ...(sizes.seatHeight === undefined ? {} : { seatHeight: "The seat stands above the floor." }),
         ...(sizes.mass === undefined ? {} : { mass: "The machine is weighed." }),
@@ -83,7 +76,7 @@ export function createRowingMachineArchetype(
         { terms: { fanThickness: 1, caseWidth: -1 }, maximum: 0, reason: "The fan turns inside the width of its housing." },
       ]),
     ],
-    bands,
+    bands: ROWING_MACHINE_BANDS,
     choices: options === undefined ? {} : { legs: { value: legs, options } },
   }, { chain: CHAIN }), params);
 }

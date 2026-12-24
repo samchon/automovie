@@ -5,10 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePackingTools } from "../../models/props/tool/AutoMovieArchetypePackingTools";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { PACKING_TOOLS_OPTIONS } from "./PACKING_TOOLS_OPTIONS";
@@ -142,15 +141,15 @@ export function createPackingTapeDispenser(
             packingTapeDispenser: {
               limits: {
                 ...PACKING_TOOLS_OPTIONS.packingTapeDispenser.limits,
-                ...statedLimits<Dimension>(fixed, PACKING_TOOLS_UNITS, {
+                ...authoredLimits<Dimension>(PACKING_TOOLS_UNITS, {
                   axleDiameter: "The hub turns on an axle.",
                   pinDiameter: "The roller turns on a pin.",
                 }),
               },
-              laws: openLaws<Dimension>(fixed, {
+              laws: {
                 axleDiameter: scaled(0.16, coreDiameter),
                 pinDiameter: scaled(0.25, rollerDiameter),
-              }),
+              },
             },
           },
         },

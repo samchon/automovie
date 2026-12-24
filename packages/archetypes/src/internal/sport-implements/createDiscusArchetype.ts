@@ -1,7 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDiscus } from "../../models/sport/equipment/AutoMovieArchetypeDiscus";
-import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { withReference } from "../authored-measures/withReference";
 import { DISCUS_BANDS } from "./DISCUS_BANDS";
 import { DISCUS_REFERENCE } from "./DISCUS_REFERENCE";
@@ -18,7 +17,7 @@ export function createDiscusArchetype(
 > {
   return declareDiscus(
     withReference<Dimension>(
-      takeStatedSizes<Dimension>({
+      {
         family: "discus",
         units: DISCUS_UNITS,
         seed,
@@ -32,7 +31,7 @@ export function createDiscusArchetype(
             },
           },
         },
-      }),
+      },
       DISCUS_REFERENCE[params.kind],
     ),
     params,

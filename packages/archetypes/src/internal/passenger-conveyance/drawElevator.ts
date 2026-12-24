@@ -5,7 +5,6 @@ import type {
 
 import type { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { withReference } from "../authored-measures/withReference";
 import { ELEVATOR_BANDS } from "./ELEVATOR_BANDS";
 import { ELEVATOR_CARS } from "./ELEVATOR_CARS";
@@ -21,11 +20,6 @@ export function drawElevator(
   params: AutoMovieArchetypeElevator.IParams,
   seed?: number,
 ): IAutoMovieModelDraw<Dimension> {
-  const published = statedOrPublished<Dimension>(
-    ELEVATOR_BANDS,
-    ELEVATOR_UNITS,
-    params,
-  );
   const { heights, car, doorway } = params;
   // A maker's car named beside the author's own heights is reported for its figures.
   const own = heights !== undefined &&
@@ -37,9 +31,8 @@ export function drawElevator(
       units: ELEVATOR_UNITS,
       ...(seed === undefined ? {} : { seed }),
       fixed: { ...params, height: heights?.car, doorHeight: heights?.door },
-      bands: published.bands,
+      bands: ELEVATOR_BANDS,
       limits: {
-        ...published.limits,
         ...authoredLimits<Dimension>(ELEVATOR_UNITS, {
           mass: "The empty car's authored mass.",
           ...(own

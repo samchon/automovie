@@ -1,7 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { BENCH_BANDS } from "./BENCH_BANDS";
 import { BENCH_UNITS } from "./BENCH_UNITS";
 import { createAdjustableBench } from "./createAdjustableBench";
@@ -17,11 +16,6 @@ export function createBenchArchetype(
 > {
   if ("back" in params) return createAdjustableBench(params, seed);
   const { length, width, height, mass, leg, pad, inset, seat } = params;
-  const published = statedOrPublished<AutoMovieArchetypeBench.Dimension>(
-    BENCH_BANDS.flat,
-    BENCH_UNITS,
-    { width, height },
-  );
   const measured = {
     minimum: 0,
     maximum: null,
@@ -36,9 +30,8 @@ export function createBenchArchetype(
       units: BENCH_UNITS,
       ...(seed === undefined ? {} : { seed }),
       fixed: { length, width, height, mass, leg, pad, inset, seat },
-      bands: published.bands,
+      bands: BENCH_BANDS.flat,
       limits: {
-        ...published.limits,
         length: measured,
         mass: { ...measured, unit: "kg", source: "Weighed bench." },
         leg: measured,

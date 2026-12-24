@@ -4,9 +4,7 @@ import type { AutoMovieArchetypeSculptingStand } from "../../models/props/househ
 import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { SCULPTING_STAND_UNITS } from "./SCULPTING_STAND_UNITS";
@@ -41,7 +39,7 @@ export function createSculptingStandArchetype(
       units: SCULPTING_STAND_UNITS,
       seed,
       fixed,
-      laws: openLaws<Dimension>(fixed, LAWS),
+      laws: LAWS,
       limits: {
         ...authoredLimits<Dimension>(SCULPTING_STAND_UNITS, {
           height: "The disc's top stands where the hands work.",
@@ -52,7 +50,7 @@ export function createSculptingStandArchetype(
           baseThickness: "The base is a plate.",
           mass: "The stand weighs something.",
         }),
-        ...statedLimits<Dimension>(fixed, SCULPTING_STAND_UNITS, {
+        ...authoredLimits<Dimension>(SCULPTING_STAND_UNITS, {
           rimLength: "The fingers take a run of the disc's edge.",
         }),
       },

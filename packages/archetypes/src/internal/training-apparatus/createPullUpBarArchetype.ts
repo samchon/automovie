@@ -5,7 +5,6 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { PULL_UP_BAR_BANDS } from "./PULL_UP_BAR_BANDS";
 import { PULL_UP_BAR_UNITS } from "./PULL_UP_BAR_UNITS";
 import { declarePullUpBar } from "./declarePullUpBar";
@@ -26,11 +25,6 @@ export function createPullUpBarArchetype(
   const edged = top !== undefined ||
     (height === undefined &&
     bands.top !== undefined);
-  const published = statedOrPublished<Dimension>(
-    { ...bands, ...(edged ? {} : { top: undefined }) },
-    PULL_UP_BAR_UNITS,
-    params,
-  );
   /** Why the author states a size, or nothing where a norm gives it. */
   const unlessNormed = (
     dimension: Dimension,
@@ -44,9 +38,8 @@ export function createPullUpBarArchetype(
     fixed: {
       height, top, length, diameter, upright, mass, plate, plateThickness, guySpan, guyDepth, guyDiameter, sag,
     },
-    bands: published.bands,
+    bands: { ...bands, ...(edged ? {} : { top: undefined }) },
     limits: {
-      ...published.limits,
       ...authoredLimits<Dimension>(PULL_UP_BAR_UNITS, {
         upright: "A post is a round bar.",
         mass: "The assembly is weighed.",

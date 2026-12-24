@@ -3,9 +3,7 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import { openLaws } from "../authored-measures/openLaws";
 import { scaled } from "../authored-measures/scaled";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { GROOMING_PROP_DRAW_BANDS } from "./GROOMING_PROP_DRAW_BANDS";
 import { GROOMING_PROP_DRAW_MODELS } from "./GROOMING_PROP_DRAW_MODELS";
 import { GROOMING_PROP_DRAW_TUBE_LENGTHS } from "./GROOMING_PROP_DRAW_TUBE_LENGTHS";
@@ -80,11 +78,6 @@ export function drawCareItem(
       },
     },
   });
-  const caseSizes = statedOrPublished<GroomingPropDrawDimension>(
-    GROOMING_PROP_DRAW_BANDS.lipstick,
-    GROOMING_PROP_DRAW_UNITS,
-    params,
-  );
   return {
     family: "careItem",
     units: GROOMING_PROP_DRAW_UNITS,
@@ -107,12 +100,12 @@ export function drawCareItem(
               ...(params.toothWidth === undefined ? {} : { toothWidth: span }),
               ...(params.toothGap === undefined ? {} : { toothGap: span }),
             },
-            laws: openLaws<GroomingPropDrawDimension>(params, {
+            laws: {
               toothHeight: scaled<GroomingPropDrawDimension>(0.6, { dimension: "width" }),
               toothThickness: scaled<GroomingPropDrawDimension>(0.6, { dimension: "thickness" }),
               toothWidth: scaled<GroomingPropDrawDimension>(0.6, { dimension: "thickness" }),
               toothGap: scaled<GroomingPropDrawDimension>(0.4, { dimension: "thickness" }),
-            }),
+            },
           },
           toothbrush: {
             limits: {
@@ -122,10 +115,10 @@ export function drawCareItem(
               }),
               ...(params.tuftGap === undefined ? {} : { tuftGap: span }),
             },
-            laws: openLaws<GroomingPropDrawDimension>(params, {
+            laws: {
               bristleHeight: scaled<GroomingPropDrawDimension>(0.6, { dimension: "headHeight" }),
               tuftGap: scaled<GroomingPropDrawDimension>(0.08, { dimension: "width" }),
-            }),
+            },
           },
           tube: {
             ...(own ? {} : option("tube")),
@@ -146,9 +139,8 @@ export function drawCareItem(
             },
           },
           lipstick: {
-            bands: caseSizes.bands,
+            bands: GROOMING_PROP_DRAW_BANDS.lipstick,
             limits: {
-              ...caseSizes.limits,
               mass,
               exposure: { ...span, maximum: "bore", open: "both", source: "The bullet turns down into its case." },
               tipDiameter: { ...span, maximum: "width", open: "both", source: "The bullet fits inside the case." },
@@ -161,9 +153,9 @@ export function drawCareItem(
               }),
             },
             laws: {
-              ...openLaws<GroomingPropDrawDimension>(params, {
+              ...{
                 baseLength: scaled<GroomingPropDrawDimension>(0.35, { dimension: "caseLength" }),
-              }),
+              },
               bore: { operator: "-", left: { dimension: "caseLength" }, right: { dimension: "baseLength" } },
               length: {
                 operator: "+", left: { dimension: "caseLength" },

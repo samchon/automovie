@@ -6,11 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageJacket } from "../../models/props/equipment/AutoMovieArchetypeStageJacket";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
@@ -178,18 +177,14 @@ export function createStageJacketArchetype(
     draw: withReference<Dimension>({
       family: "stageJacket", seed, fixed: params,
       units: STAGE_JACKET_UNITS,
-      laws: openLaws<Dimension>(params, STAGE_JACKET_LAWS),
+      laws: STAGE_JACKET_LAWS,
       limits: {
-        ...statedLimits<Dimension>(
-          params,
-          STAGE_JACKET_UNITS,
-          Object.fromEntries(
+        ...authoredLimits<Dimension>(STAGE_JACKET_UNITS, Object.fromEntries(
             Object.keys(STAGE_JACKET_LAWS).map((key) => [
               key,
               `The jacket has a ${key}.`,
             ]),
-          ),
-        ),
+          )),
         width: measure, depth: measure, length: measure,
         sleeveWidth: measure, sleeveLength: measure, zipTravel: measure,
         mass: { ...measure, unit: "kg", source: "Weigh the assembled jacket." },

@@ -3,10 +3,8 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeWallClock } from "../../models/props/household/AutoMovieArchetypeWallClock";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
@@ -58,7 +56,7 @@ export function createWallClockArchetype(
       units: WALL_CLOCK_UNITS,
       seed,
       fixed,
-      laws: openLaws<Dimension>(fixed, WALL_CLOCK_LAWS),
+      laws: WALL_CLOCK_LAWS,
       limits: {
         ...authoredLimits<Dimension>(WALL_CLOCK_UNITS, {
           diameter: "The dial is round.",
@@ -70,7 +68,7 @@ export function createWallClockArchetype(
           handThickness: "A hand is a thin plate.",
           mass: "The clock weighs something.",
         }),
-        ...statedLimits<Dimension>(fixed, WALL_CLOCK_UNITS, {
+        ...authoredLimits<Dimension>(WALL_CLOCK_UNITS, {
           dialHeight: "The dial covers the movement.",
           markLength: "A mark shows an hour.",
           markWidth: "A mark shows an hour.",

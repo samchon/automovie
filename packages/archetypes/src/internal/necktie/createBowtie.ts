@@ -1,12 +1,11 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeNecktie } from "../../models/props/equipment/AutoMovieArchetypeNecktie";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
@@ -98,19 +97,15 @@ export function createBowtie(
             bowtie: {
               limits: {
                 ...NECKTIE_LIMITS.bowtie.limits,
-                ...statedLimits<AutoMovieArchetypeNecktie.Dimension>(
-                  fixed,
-                  NECKTIE_UNITS,
-                  {
+                ...authoredLimits<AutoMovieArchetypeNecktie.Dimension>(NECKTIE_UNITS, {
                     knotHeight: "The knot has a height.",
                     wingNeck: "The wings leave the knot with a height.",
-                  },
-                ),
+                  }),
               },
-              laws: openLaws<AutoMovieArchetypeNecktie.Dimension>(fixed, {
+              laws: {
                 knotHeight: scaled(0.5, wingHeight),
                 wingNeck: scaled(0.25, wingHeight),
-              }),
+              },
             },
           },
         },

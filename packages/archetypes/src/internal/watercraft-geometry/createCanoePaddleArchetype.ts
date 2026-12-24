@@ -7,7 +7,6 @@ import type { AutoMovieArchetypeCanoePaddle } from "../../models/vehicles/water/
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
@@ -23,19 +22,13 @@ export function createCanoePaddleArchetype(
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const own = (name: Dimension): Expr => quantity<Dimension>(name);
   const wood: string = "#b7854d";
-  const { bands, limits } = statedOrPublished<Dimension>(
-    CANOE_PADDLE_BANDS,
-    CANOE_PADDLE_UNITS,
-    params,
-  );
   const draw: IAutoMovieModelDraw<Dimension> = withReference<Dimension>(
     {
       family: "canoePaddle",
       units: CANOE_PADDLE_UNITS,
       seed,
       fixed: params,
-      bands,
-      limits,
+      bands: CANOE_PADDLE_BANDS,
       // The first two sums keep the lower grip on the shaft.
       constraints: [
         {

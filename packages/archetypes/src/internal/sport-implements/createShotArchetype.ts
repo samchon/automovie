@@ -1,7 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeShot } from "../../models/sport/equipment/AutoMovieArchetypeShot";
-import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { withReference } from "../authored-measures/withReference";
 import { SHOT_BANDS } from "./SHOT_BANDS";
 import { SHOT_REFERENCE } from "./SHOT_REFERENCE";
@@ -18,7 +17,7 @@ export function createShotArchetype(
 > {
   return declareShot(
     withReference<AutoMovieArchetypeShot.Dimension>(
-      takeStatedSizes<AutoMovieArchetypeShot.Dimension>({
+      {
         family: "shot",
         units: SHOT_UNITS,
         seed,
@@ -32,7 +31,7 @@ export function createShotArchetype(
             },
           },
         },
-      }),
+      },
       SHOT_REFERENCE[params.kind],
     ),
     params,

@@ -1,7 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeAxillaryCrutch } from "../../models/props/equipment/AutoMovieArchetypeAxillaryCrutch";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { touching } from "../contact-surfaces/touching";
 import { AXILLARY_CRUTCH_BANDS } from "./AXILLARY_CRUTCH_BANDS";
 import { AXILLARY_CRUTCH_UNITS } from "./AXILLARY_CRUTCH_UNITS";
@@ -25,11 +24,6 @@ export function createAxillaryCrutchArchetype(
     unit: "m",
     source: "Measured support component.",
   } as const;
-  const published = statedOrPublished<AutoMovieArchetypeAxillaryCrutch.Dimension>(
-    AXILLARY_CRUTCH_BANDS,
-    AXILLARY_CRUTCH_UNITS,
-    params,
-  );
   const length = { dimension: "length" } as const;
   const diameter = { dimension: "diameter" } as const;
   const mass = { dimension: "mass" } as const;
@@ -52,9 +46,8 @@ export function createAxillaryCrutchArchetype(
     name: "axillary crutch",
     draw: {
       family: "axillaryCrutch", units: AXILLARY_CRUTCH_UNITS, seed, fixed: params,
-      bands: published.bands,
+      bands: AXILLARY_CRUTCH_BANDS,
       limits: {
-        ...published.limits,
         mass: { ...span, unit: "kg", source: "Weighed crutch." },
         diameter: span, gripLength: span, gripHeight: span, padHeight: span, padWidth: span,
         padDepth: { ...span, minimum: "diameter", open: undefined },

@@ -6,10 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandFan } from "../../models/props/equipment/AutoMovieArchetypeHandFan";
-import { openLaws } from "../authored-measures/openLaws";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { touching } from "../contact-surfaces/touching";
 import { HAND_FAN_LIMITS } from "./HAND_FAN_LIMITS";
 import { HAND_FAN_UNITS } from "./HAND_FAN_UNITS";
@@ -109,8 +108,8 @@ export function createFoldingFan(
       seed,
       fixed: params,
       choices: { kind: { value: "folding", options: HAND_FAN_LIMITS } },
-      laws: openLaws<Dimension>(params, { stickLength: scaled(0.4, radius) }),
-      limits: statedLimits<Dimension>(params, HAND_FAN_UNITS, {
+      laws: { stickLength: scaled(0.4, radius) },
+      limits: authoredLimits<Dimension>(HAND_FAN_UNITS, {
         stickLength: "A blade widens from a stick.",
       }),
       constraints: [

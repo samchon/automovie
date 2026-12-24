@@ -2,7 +2,6 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeVaultingPole } from "../../models/sport/equipment/AutoMovieArchetypeVaultingPole";
 import { authoredLimit } from "../authored-measures/authoredLimit";
-import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { VAULTING_POLE_BANDS } from "./VAULTING_POLE_BANDS";
 import { VAULTING_POLE_SERIES } from "./VAULTING_POLE_SERIES";
 import { VAULTING_POLE_UNITS } from "./VAULTING_POLE_UNITS";
@@ -19,7 +18,7 @@ export function createVaultingPoleArchetype(
   const own: boolean = params.series === undefined &&
     params.length !== undefined;
   return declareVaultingPole(
-    takeStatedSizes<AutoMovieArchetypeVaultingPole.Dimension>({
+    {
       family: "vaultingPole",
       units: VAULTING_POLE_UNITS,
       seed,
@@ -48,7 +47,7 @@ export function createVaultingPoleArchetype(
               },
             },
           },
-    }),
+    },
     params,
   );
 }

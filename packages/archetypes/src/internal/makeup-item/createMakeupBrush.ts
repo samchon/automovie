@@ -2,10 +2,8 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { bentByShare } from "../bending-parts/bentByShare";
 import { touching } from "../contact-surfaces/touching";
@@ -58,20 +56,20 @@ export function createMakeupBrush(
                   bristleDiameter: "The bristle head is a positive diameter.",
                   mass: "The brush has a positive mass.",
                 }),
-                ...statedLimits<Dimension>(fixed, MAKEUP_ITEM_UNITS, {
+                ...authoredLimits<Dimension>(MAKEUP_ITEM_UNITS, {
                   buttDiameter: "The butt is a positive diameter.",
                   bristleBelly: "The bristles widen before they close.",
                   bristleTip: "The bristles end in a round tip.",
                 }),
               },
-              laws: openLaws<Dimension>(fixed, {
+              laws: {
                 buttDiameter: scaled(0.7, handleDiameter),
                 bristleBelly: scaled(0.6, bristleLength),
                 bristleTip: scaled(
                   0.3,
                   quantity<Dimension>("bristleDiameter"),
                 ),
-              }),
+              },
             },
             mascaraTube: {},
             mascaraWand: {},

@@ -66,7 +66,7 @@ export function createBoard(
       units: WOOD_STOCK_UNITS,
       seed,
       fixed,
-      choices: { kind: { value: "board", options: woodStockOptions(fixed) } },
+      choices: { kind: { value: "board", options: woodStockOptions } },
       constraints: places.map(({ from, reason }) => ({
         terms: { length: 1, [from]: -1 },
         minimum: 0,

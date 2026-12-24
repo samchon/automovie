@@ -7,10 +7,8 @@ import type {
 import type { AutoMovieArchetypeTissueBox } from "../../models/props/household/AutoMovieArchetypeTissueBox";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
@@ -122,7 +120,7 @@ export function createTissueBoxArchetype(
   }
   const limits = {
     ...authoredLimits(TISSUE_BOX_UNITS, reasons),
-    ...statedLimits<Dimension>(fixed, TISSUE_BOX_UNITS, {
+    ...authoredLimits<Dimension>(TISSUE_BOX_UNITS, {
       stackHeight: "The box holds some tissues.",
       stackGap: "The stack lies loose in the box.",
       gatherWidth: "The tissue is gathered in the slot.",
@@ -142,7 +140,7 @@ export function createTissueBoxArchetype(
       units: TISSUE_BOX_UNITS,
       seed,
       fixed,
-      laws: openLaws<Dimension>(fixed, LAWS),
+      laws: LAWS,
       choices: {
         kind: {
           value: kind,

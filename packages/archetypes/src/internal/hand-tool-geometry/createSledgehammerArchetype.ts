@@ -6,7 +6,6 @@ import type {
 import type { AutoMovieArchetypeSledgehammer } from "../../models/props/equipment/AutoMovieArchetypeSledgehammer";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
@@ -98,9 +97,9 @@ export function createSledgehammerArchetype(
         },
       },
       laws: pick
-        ? openLaws<Dimension>(stated, {
+        ? {
             droop: scaled(0.42, quantity("headHeight")),
-          })
+          }
         : {},
     },
     parts: [

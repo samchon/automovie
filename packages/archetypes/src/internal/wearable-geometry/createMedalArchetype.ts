@@ -5,7 +5,6 @@ import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
@@ -47,7 +46,7 @@ export function createMedalArchetype(
         units: MEDAL_UNITS,
         seed,
         fixed: stated,
-        ...statedOrPublished<Dimension>(MEDAL_BANDS, MEDAL_UNITS, stated),
+        bands: MEDAL_BANDS,
         constraints: [
           {
             terms: { ribbon: 0.5, ribbonThickness: -1, holdHeight: -1 },

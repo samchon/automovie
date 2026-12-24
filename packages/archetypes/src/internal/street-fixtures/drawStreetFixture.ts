@@ -7,7 +7,7 @@ import type {
 import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { specimenChoice } from "../authored-measures/specimenChoice";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
+
 import { STREET_FIXTURE_BANDS } from "./STREET_FIXTURE_BANDS";
 import { STREET_FIXTURE_MODELS } from "./STREET_FIXTURE_MODELS";
 import { STREET_FIXTURE_UNITS } from "./STREET_FIXTURE_UNITS";
@@ -21,16 +21,7 @@ export function drawStreetFixture(
   const mass = authoredLimit<Dimension>("kg", "The fixture has a mass.");
   const value: AutoMovieArchetypeStreetFixture.Model | undefined = params.model;
   const { trafficCone, bollard, signPost } = STREET_FIXTURE_MODELS;
-  const sizes = (kind: AutoMovieArchetypeStreetFixture.Kind) =>
-    statedOrPublished<Dimension>(
-      STREET_FIXTURE_BANDS[kind],
-      STREET_FIXTURE_UNITS,
-      params,
-    );
-  const post = sizes("bollard");
-  const hydrant = sizes("hydrant");
-  const lamp = sizes("lampPost");
-  const sign = sizes("signPost");
+
   const rows: Readonly<Record<AutoMovieArchetypeStreetFixture.Kind, readonly Row[]>> = {
     trafficCone: [
       {
@@ -97,8 +88,7 @@ export function drawStreetFixture(
             },
           },
           bollard: {
-            bands: post.bands,
-            limits: post.limits,
+            bands: STREET_FIXTURE_BANDS.bollard,
             choices: {
               source: specimenChoice<Dimension>(
                 params.source,
@@ -113,9 +103,8 @@ export function drawStreetFixture(
             },
           },
           hydrant: {
-            bands: hydrant.bands,
+            bands: STREET_FIXTURE_BANDS.hydrant,
             limits: {
-              ...hydrant.limits,
               mass,
               diameter: length,
               nutHeight: optional("m", "The operating nut has a height."),
@@ -125,10 +114,10 @@ export function drawStreetFixture(
               ),
             },
           },
-          lampPost: { bands: lamp.bands, limits: { ...lamp.limits, mass } },
+          lampPost: { bands: STREET_FIXTURE_BANDS.lampPost, limits: { mass } },
           signPost: {
-            bands: sign.bands,
-            limits: { ...sign.limits, mass, blankThickness: length },
+            bands: STREET_FIXTURE_BANDS.signPost,
+            limits: { mass, blankThickness: length },
             choices: {
               source: specimenChoice<Dimension>(
                 params.source,

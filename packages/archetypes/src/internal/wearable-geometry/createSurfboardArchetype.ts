@@ -6,8 +6,6 @@ import type {
 import type { AutoMovieArchetypeSurfboard } from "../../models/sport/equipment/AutoMovieArchetypeSurfboard";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { openLaws } from "../authored-measures/openLaws";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { withReference } from "../authored-measures/withReference";
 import { SURFBOARD_FIN_REFERENCE } from "./SURFBOARD_FIN_REFERENCE";
 import { SURFBOARD_LAWS } from "./SURFBOARD_LAWS";
@@ -35,18 +33,14 @@ export function createSurfboardArchetype(
         units: SURFBOARD_UNITS,
         seed,
         fixed: params,
-        laws: openLaws<Dimension>(params, SURFBOARD_LAWS),
+        laws: SURFBOARD_LAWS,
         limits: {
-          ...statedLimits<Dimension>(
-            params,
-            SURFBOARD_UNITS,
-            Object.fromEntries(
+          ...authoredLimits<Dimension>(SURFBOARD_UNITS, Object.fromEntries(
               Object.keys(SURFBOARD_LAWS).map((key) => [
                 key,
                 `The board has a ${key}.`,
               ]),
-            ),
-          ),
+            )),
           mass: authoredLimit("kg", "Weigh the finished item in kilograms."),
           frontFoot: place(false),
           rearFoot: place(false),

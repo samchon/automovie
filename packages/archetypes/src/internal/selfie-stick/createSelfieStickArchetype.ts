@@ -5,7 +5,6 @@ import type {
 
 import type { AutoMovieArchetypeSelfieStick } from "../../models/props/equipment/AutoMovieArchetypeSelfieStick";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -162,7 +161,7 @@ export function createSelfieStickArchetype(
         },
       ],
       undefined,
-      openLaws<Dimension>(stated, SELFIE_LAWS),
+      SELFIE_LAWS,
     ),
     parts: [
       roundPart("gripBody", scaled<Dimension>(0.5, gripDiameter), gripLength, "#1c1c1f", bore),

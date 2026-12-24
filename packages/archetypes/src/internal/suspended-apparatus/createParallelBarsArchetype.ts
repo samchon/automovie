@@ -6,7 +6,6 @@ import { difference } from "../authored-measures/difference";
 import { foreignLimits } from "../authored-measures/foreignLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { PARALLEL_BARS_BANDS } from "./PARALLEL_BARS_BANDS";
 import { PARALLEL_BARS_FORMS } from "./PARALLEL_BARS_FORMS";
 import { PARALLEL_BARS_UNITS } from "./PARALLEL_BARS_UNITS";
@@ -21,11 +20,6 @@ export function createParallelBarsArchetype(
   const stated: Readonly<Partial<Record<Dimension, number>>> = fixed;
   const form = PARALLEL_BARS_FORMS[kind];
   const bands = PARALLEL_BARS_BANDS[kind];
-  const published = statedOrPublished<Dimension>(
-    bands,
-    PARALLEL_BARS_UNITS,
-    stated,
-  );
   /** A norm measures the rail's upper edge; without one the author measures its axis. */
   const edged = bands.top !== undefined;
   const measured = "Measured assembly dimension.";
@@ -46,7 +40,7 @@ export function createParallelBarsArchetype(
     units: PARALLEL_BARS_UNITS,
     seed,
     fixed: stated,
-    bands: published.bands,
+    bands: bands,
     limits: {
       ...authoredLimits<Dimension>(PARALLEL_BARS_UNITS, {
         upright: measured, spacing: measured, mass: "Weighed apparatus.",
@@ -55,7 +49,6 @@ export function createParallelBarsArchetype(
         ...(edged || stated.sag === undefined ? {} : { sag: "The rails give under a load." }),
         ...(edged ? {} : { length: measured, diameter: measured, height: measured, posts: measured }),
       }),
-      ...published.limits,
     },
     laws: {
       ...(stated.girder === undefined ? { girder: scaled(GIRDER_RADII, upright) } : {}),

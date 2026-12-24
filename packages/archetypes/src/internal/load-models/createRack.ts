@@ -5,7 +5,6 @@ import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { sum } from "../authored-measures/sum";
 import { RACK_BANDS } from "./RACK_BANDS";
 import { RACK_REFERENCE } from "./RACK_REFERENCE";
@@ -26,11 +25,6 @@ export function createRack(
   } = params;
   const band = RACK_BANDS.squat.pin!;
   const pins = params.pins ?? band.maximum + 1;
-  const published = statedOrPublished<Dimension>(
-    { pitch: RACK_BANDS.squat.pitch },
-    RACK_UNITS,
-    { pitch },
-  );
   const step = quantity<Dimension>("pitch");
   // The rows below order the author's own heights and the holes of one upright. They
   // hold for every pin, while the built rack shows only the chosen one.
@@ -40,9 +34,8 @@ export function createRack(
       height, width, mass, post, hook, lip, barDiameter, pin, pitch, lowest, front, rear, hole,
       safetyHeight: safety?.height, safetyReach: safety?.reach, safetyThickness: safety?.thickness,
     },
-    bands: { ...published.bands, pin: { ...band, maximum: pins - 1 } },
+    bands: { pitch: RACK_BANDS.squat.pitch, pin: { ...band, maximum: pins - 1 } },
     limits: {
-      ...published.limits,
       ...authoredLimits<Dimension>(RACK_UNITS, {
         post: "Measured rack and bar dimensions.",
         lip: "Measured rack and bar dimensions.",

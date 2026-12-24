@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { authoredLimit } from "../authored-measures/authoredLimit";
-import { openLaws } from "../authored-measures/openLaws";
+
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { SMOKING_PROP_DRAW_MODELS } from "./SMOKING_PROP_DRAW_MODELS";
@@ -74,34 +74,36 @@ export function drawSmoking(
   };
   const own = params.model === undefined && params.length !== undefined;
   const depth = quantity<SmokingPropDrawDimension>("diameter");
-  const laws: ReturnType<typeof openLaws<SmokingPropDrawDimension>> = {
-    wheelDiameter: scaled(0.6, depth),
-    wheelWidth: scaled(0.4, quantity("width")),
-    buttonDepth: scaled(0.25, depth),
-    buttonHeight: scaled(0.3, depth),
-  };
-  const stated = (
-    name: SmokingPropDrawDimension,
+  const within = (
     maximum: SmokingPropDrawDimension | null,
     source: string,
-  ) =>
-    params[name] === undefined && laws[name] !== undefined
-      ? {}
-      : {
-          [name]: {
-            ...authoredLimit<SmokingPropDrawDimension>("m", source),
-            maximum,
-          },
-        };
+  ) => ({
+    ...authoredLimit<SmokingPropDrawDimension>("m", source),
+    maximum,
+  });
   const lighter: IAutoMovieModelOption<SmokingPropDrawDimension> = {
-    laws: openLaws<SmokingPropDrawDimension>(params, laws),
+    laws: {
+      wheelDiameter: scaled(0.6, depth),
+      wheelWidth: scaled(0.4, quantity("width")),
+      buttonDepth: scaled(0.25, depth),
+      buttonHeight: scaled(0.3, depth),
+    },
     limits: {
-      ...stated("wheelDiameter", "diameter", "The wheel lies within the case's depth"),
-      ...stated("wheelWidth", "width", "The wheel lies within the case's width"),
-      ...stated("buttonDepth", "diameter", "The button lies within the case's depth"),
-      ...stated("buttonHeight", null, "The button stands out of the case"),
-      ...stated("buttonTravel", "buttonHeight", "The button sinks no further than it stands out"),
-      ...stated("flameHeight", null, "The flame stands over the lighter"),
+      wheelDiameter: within(
+        "diameter",
+        "The wheel lies within the case's depth",
+      ),
+      wheelWidth: within("width", "The wheel lies within the case's width"),
+      buttonDepth: within(
+        "diameter",
+        "The button lies within the case's depth",
+      ),
+      buttonHeight: within(null, "The button stands out of the case"),
+      buttonTravel: within(
+        "buttonHeight",
+        "The button sinks no further than it stands out",
+      ),
+      flameHeight: within(null, "The flame stands over the lighter"),
       ...(own
         ? {
             length: authoredLimit("m", "Measured lighter height"),

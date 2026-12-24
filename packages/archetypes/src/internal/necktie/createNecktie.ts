@@ -1,12 +1,11 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeNecktie } from "../../models/props/equipment/AutoMovieArchetypeNecktie";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
@@ -56,15 +55,11 @@ export function createNecktie(
             necktie: {
               limits: {
                 ...NECKTIE_LIMITS.necktie.limits,
-                ...statedLimits<AutoMovieArchetypeNecktie.Dimension>(
-                  fixed,
-                  NECKTIE_UNITS,
-                  { knotBase: "The blades leave the knot with a width." },
-                ),
+                ...authoredLimits<AutoMovieArchetypeNecktie.Dimension>(NECKTIE_UNITS, { knotBase: "The blades leave the knot with a width." }),
               },
-              laws: openLaws<AutoMovieArchetypeNecktie.Dimension>(fixed, {
+              laws: {
                 knotBase: scaled(0.5, knotSize),
-              }),
+              },
             },
           },
         },

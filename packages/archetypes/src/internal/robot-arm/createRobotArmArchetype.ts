@@ -4,10 +4,8 @@ import type { AutoMovieArchetypeRobotArm } from "../../models/architecture/inter
 import { angleLimit } from "../authored-measures/angleLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
@@ -84,7 +82,7 @@ export function createRobotArmArchetype(
       units: ROBOT_ARM_UNITS,
       seed,
       fixed,
-      laws: openLaws<Dimension>(fixed, ROBOT_ARM_LAWS),
+      laws: ROBOT_ARM_LAWS,
       limits: {
         ...authoredLimits<Dimension>(ROBOT_ARM_UNITS, {
           shoulderHeight: "The shoulder stands above the floor.",
@@ -98,7 +96,7 @@ export function createRobotArmArchetype(
           jaw: "The fingers open.",
           mass: "The arm weighs something.",
         }),
-        ...statedLimits<Dimension>(fixed, ROBOT_ARM_UNITS, {
+        ...authoredLimits<Dimension>(ROBOT_ARM_UNITS, {
           plateThickness: "The plate is solid.",
           columnDiameter: "The column carries the shoulder.",
           jointDiameter: "A housing holds the drive.",

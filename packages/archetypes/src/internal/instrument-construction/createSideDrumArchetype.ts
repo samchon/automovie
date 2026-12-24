@@ -5,7 +5,6 @@ import type { AutoMovieArchetypeSideDrum } from "../../models/music/AutoMovieArc
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
@@ -122,11 +121,7 @@ export function createSideDrumArchetype(
           value: "sideDrum",
           options: {
             ...INSTRUMENT_OPTIONS,
-            sideDrum: statedOrPublished(
-              INSTRUMENT_BANDS.sideDrum,
-              INSTRUMENT_BUILD_UNITS,
-              params,
-            ),
+            sideDrum: { bands: INSTRUMENT_BANDS.sideDrum },
           },
         },
       },
