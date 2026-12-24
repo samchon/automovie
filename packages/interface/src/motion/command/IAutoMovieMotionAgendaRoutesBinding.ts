@@ -17,5 +17,5 @@ export interface IAutoMovieMotionAgendaRoutesBinding {
 
   /** The compiler reads the selected environment's walkable regions and routes. */
   readonly environment: IAutoMovieCompilerReference<"environment">;
-  readonly value: Omit<IAutoMovieMotionAgendaRoutes, "environment">;
+  readonly value: Omit<IAutoMovieMotionAgendaRoutes, "scene">;
 }

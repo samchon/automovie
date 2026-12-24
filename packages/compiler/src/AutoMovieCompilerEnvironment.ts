@@ -37,6 +37,10 @@ export class AutoMovieCompilerEnvironment extends AutoMovieCompilerModule implem
     return this.services.environment.routeGraph;
   }
 
+  public get route(): IAutoMovieCompilerEnvironment["route"] {
+    return this.services.environment.route;
+  }
+
   public get collisionWorld(): IAutoMovieCompilerEnvironment["collisionWorld"] {
     return this.services.environment.collisionWorld;
   }

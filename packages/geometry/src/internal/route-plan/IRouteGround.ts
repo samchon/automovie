@@ -1,0 +1,34 @@
+import type { IRouteFoot } from "./IRouteFoot";
+
+/** Every ground of a scene, read at points and across gaps. */
+export interface IRouteGround {
+  /**
+   * The ground that a contact meets at a point, or null where there is none.
+   *
+   * It is the highest one within reach of the expected height, because a lower one
+   * lies under it, and else the nearest one.
+   *
+   * @param near Expected height, metres.
+   * @param reach Greatest height that a contact rises or drops at once, metres.
+   */
+  foot(x: number, z: number, near: number, reach: number): IRouteFoot | null;
+
+  /**
+   * The gap around a point without ground, along a unit direction. The contact is
+   * carried on the line between both rims.
+   *
+   * @param near Expected height, metres.
+   * @param reach Greatest height between a rim and the expected height, metres.
+   * @returns Null where one side has no rim.
+   */
+  gap(x: number, z: number, dx: number, dz: number, near: number, reach: number): IRouteGround.IGap | null;
+}
+export namespace IRouteGround {
+  export interface IGap {
+    readonly foot: IRouteFoot;
+    /** From rim to rim, metres. */
+    readonly width: number;
+    /** Height between the rims, metres. */
+    readonly rise: number;
+  }
+}

@@ -1,0 +1,18 @@
+import type { IAutoMovieRoutePlan } from "@automovie/interface";
+
+import type { IRoutePose } from "./IRoutePose";
+
+/** The worst thing that a body misses at a pose or along a piece. */
+export interface IRouteBreach {
+  readonly limit: IAutoMovieRoutePlan.ILimit;
+  /**
+   * Metres beyond the limit, at most 0 where the limit holds, and Infinity where
+   * no ground follows. A slope counts by its rise over one spacing.
+   */
+  readonly excess: number;
+  /** In the unit of the limit, null for a gap without an end. */
+  readonly measured: number | null;
+  readonly bound: number;
+  readonly solid: string | null;
+  readonly pose: IRoutePose;
+}

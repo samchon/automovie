@@ -3,6 +3,7 @@ import { nclose } from "@automovie/config";
 import type {
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieMotionAgenda,
+  IAutoMovieMotionAgendaRoutes,
   IAutoMovieMotionDefinition,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -88,8 +89,17 @@ describe("AutoMovieMotionHumanAgenda", () => {
     const compiler = motionSession();
     const compiled = compiler.motion.author.program(program);
     if (!compiled.success) assert.fail(JSON.stringify(compiled.errors));
-    const place = (x: number, z: number) => ({ space: "ground/hall", point: { x, y: 0, z } });
-    const walker = { radius: 0.25, height: 1.8, speed: 1.2 };
+    const place = (x: number, z: number) => ({ position: { x, y: 0, z } });
+    const walker: IAutoMovieMotionAgendaRoutes.IWalker = {
+      speed: 1.2,
+      body: {
+        shapes: [{
+          id: "body", material: "", kind: "capsule", radius: 0.25, halfLength: 0.65,
+          transform: { position: { x: 0, y: 0.9, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        }],
+        contacts: [{ x: 0, z: 0 }], turning: { radius: 0, courses: [0] }, slope: 0.5, step: 0.2, gap: 0.3,
+      },
+    };
     const environments = compiler.replace([FLOOR]);
     if (!environments.success) assert.fail(JSON.stringify(environments.errors));
     const bound = compiled.value.bind([{
@@ -99,7 +109,8 @@ describe("AutoMovieMotionHumanAgenda", () => {
       value: {
         places: { door: place(1, 1), counter: place(6, 4), exit: place(11, 7) },
         walkers: { first: walker, second: walker },
-        tolerance: 0.01,
+        spacing: 0.25,
+        most: 20_000,
       },
     }]);
     if (!bound.success) assert.fail(JSON.stringify(bound.errors));

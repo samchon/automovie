@@ -1,63 +1,59 @@
-import type { IAutoMovieBuiltEnvironment } from "../../architecture/IAutoMovieBuiltEnvironment";
-import type { IAutoMovieBuiltRoute } from "../../architecture/IAutoMovieBuiltRoute";
+import type { IAutoMovieEnvironmentCollisionShape } from "../../environment/IAutoMovieEnvironmentCollisionShape";
+import type { IAutoMovieRoutePlan } from "../../environment/IAutoMovieRoutePlan";
 
 /**
- * Where an agenda's named places stand in a built environment, and how each
- * actor walks between them.
+ * Where an agenda's named places stand in a scene, and how each actor goes
+ * between them.
  *
- * Each walk is planned once by `AutoMovieCoreBuiltRoute.plan` from one place to
- * the next, with the actor's radius and height, at the second the walk leaves.
- * It lasts the route's length divided by the actor's speed. A walk the planner
- * refuses fails its job with the planner's findings.
+ * Each way is planned once by `AutoMovieGeometryRoutePlan.plan` from one place to
+ * the next with the actor's body. It lasts the route's length divided by the
+ * actor's speed. A way that the planner refuses fails its job with the planner's
+ * finding.
  *
  * @todo Waits for the engine to report the begin, end and impact of any
  *   constraint. Then a declaration with its arguments, or a schedule over
  *   resources, replaces this type.
  */
 export interface IAutoMovieMotionAgendaRoutes {
-  /**
-   * The environment walked through. Its `availableFrom` and `availableStart`
-   * seconds are read on the agenda's clock: a walk leaving at agenda second
-   * `t` is planned with `at` equal to `t`.
-   */
-  readonly environment: IAutoMovieBuiltEnvironment;
+  /** What the actors go through, as {@link IAutoMovieRoutePlan.IProps.scene}. */
+  readonly scene: readonly IAutoMovieEnvironmentCollisionShape[];
 
   /**
    * Each named place by name: every station id, every actor's `from`, every
    * place a patrol names and both ends of every carry.
    */
-  readonly places: Readonly<Record<string, IAutoMovieBuiltRoute.IEnd>>;
+  readonly places: Readonly<Record<string, IAutoMovieRoutePlan.IPlacement>>;
 
-  /** How each actor walks, by subject id; every actor is listed. */
+  /** How each actor goes, by subject id; every actor is listed. */
   readonly walkers: Readonly<Record<string, IAutoMovieMotionAgendaRoutes.IWalker>>;
 
   /**
-   * Ramer–Douglas–Peucker tolerance in metres for each route, as
-   * `IAutoMovieBuiltRoute.IProps.tolerance`.
+   * Metres between placements of each search, as
+   * {@link IAutoMovieRoutePlan.IProps.spacing}.
+   *
+   * @exclusiveMinimum 0
    */
-  readonly tolerance: number;
+  readonly spacing: number;
+
+  /**
+   * Greatest number of placements of each search, as
+   * {@link IAutoMovieRoutePlan.IProps.most}.
+   *
+   * @type uint32
+   * @minimum 1
+   */
+  readonly most: number;
 }
 
 /** Parts of {@link IAutoMovieMotionAgendaRoutes}. */
 export namespace IAutoMovieMotionAgendaRoutes {
-  /** One actor's walking body and pace. */
+  /** One actor's body and pace. */
   export interface IWalker {
-    /**
-     * Disc radius in metres, as `IAutoMovieBuiltRoute.IProps.radius`.
-     *
-     * @exclusiveMinimum 0
-     */
-    readonly radius: number;
+    /** What goes and what it can do. */
+    readonly body: IAutoMovieRoutePlan.IBody;
 
     /**
-     * Headroom in metres, as `IAutoMovieBuiltRoute.IProps.height`.
-     *
-     * @minimum 0
-     */
-    readonly height: number;
-
-    /**
-     * Walking speed along the route, in metres per second.
+     * Speed along the route, in metres per second.
      *
      * @exclusiveMinimum 0
      */

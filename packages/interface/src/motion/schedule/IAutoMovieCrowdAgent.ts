@@ -21,8 +21,8 @@ export interface IAutoMovieCrowdAgent {
   /**
    * Where it heads: one point, or points passed in order, the last its
    * destination; world metres. Steering avoids only what is near, so a goal
-   * behind walls takes the waypoints `AutoMovieCoreBuiltRoute.plan` returns
-   * for the agent's radius.
+   * behind walls takes the ends of the pieces that
+   * `AutoMovieGeometryRoutePlan.plan` returns for a round body of its radius.
    */
   goal: IAutoMovieVector3 | readonly IAutoMovieVector3[];
 

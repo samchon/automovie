@@ -25,6 +25,8 @@ import type {
   IAutoMoviePropSpec,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
+  IAutoMovieRouteError,
+  IAutoMovieRoutePlan,
   IAutoMovieSetPieceSupport,
   IAutoMovieSpaceObservationStation,
   IAutoMovieVector3,
@@ -78,6 +80,21 @@ export interface IAutoMovieCompilerEnvironment {
   routeGraph(
     environment: IAutoMovieCompilerEnvironment.IKey,
   ): IAutoMovieResult<IAutoMovieEnvironmentRouteGraph, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+
+  /**
+   * Plan a way for one body through everything that stands in the environment.
+   *
+   * The scene is the environment's collision world at rest, movable shapes
+   * included, so a closed door is a wall. The body bears only on ground that is
+   * walkable. A refusal of the plan names the placement that fails.
+   */
+  route(
+    request: IAutoMovieCompilerEnvironment.IRoute,
+  ): IAutoMovieResult<
+    IAutoMovieRoutePlan.IRoute,
+    IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale"> | IAutoMovieRouteError,
+    null
+  >;
 
   /** One shared rest index. Drake geometry_state.cc:435–468. */
   collisionWorld(
@@ -254,6 +271,11 @@ export declare namespace IAutoMovieCompilerEnvironment {
 
     /** Motion-supplied dimensions in metres. */
     readonly agent: IAutoMovieEnvironmentWalkable.IAgent;
+  }
+
+  /** A plan whose scene is the environment itself. */
+  export interface IRoute extends Omit<IAutoMovieRoutePlan.IProps, "scene"> {
+    readonly environment: IAutoMovieCompilerEnvironment.IKey;
   }
 
   /** Jolt AABox.h:164–168 includes touching faces. */

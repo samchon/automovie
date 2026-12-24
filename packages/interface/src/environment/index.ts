@@ -21,6 +21,7 @@ export type * from "./IAutoMovieEnvironmentWalkable";
 export type * from "./IAutoMovieOpeningClearance";
 export type * from "./IAutoMovieOpeningClearanceBounds";
 export type * from "./IAutoMovieOpeningClearanceExact";
+export type * from "./IAutoMovieRoutePlan";
 export type * from "./IAutoMovieSetPieceSupport";
 export type * from "./IAutoMovieTrackedRide";
 export type * from "./IAutoMovieWallMount";

@@ -2,7 +2,8 @@ import type {
   AutoMovieEnvironmentFindingKind, IAutoMovieCompiledEnvironment, IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerFinding, IAutoMovieCompilerRegistry, IAutoMovieCompilerRequest, IAutoMovieCompilerSelection,
   IAutoMovieEnvironmentAnchor, IAutoMovieEnvironmentDeclaration, IAutoMovieEnvironmentReader, IAutoMovieEnvironmentWalkable,
-  IAutoMovieModelPublication, IAutoMovieMotionHumanObstacle, IAutoMovieOpeningClearance, IAutoMovieResult, IAutoMovieSetPieceSupport,
+  IAutoMovieModelPublication, IAutoMovieMotionHumanObstacle, IAutoMovieOpeningClearance, IAutoMovieResult, IAutoMovieRoutePlan,
+  IAutoMovieSetPieceSupport,
 } from "@automovie/interface";
 
 import { familyFinding } from "../family/familyFinding";
@@ -12,6 +13,7 @@ import type { IPathTree } from "../path-tree/IPathTree";
 import { pathNode } from "../path-tree/pathNode";
 import { pathValue } from "../path-tree/pathValue";
 import { pathValues } from "../path-tree/pathValues";
+import { planRoute } from "../route-plan/planRoute";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { collisionIndex } from "./collisionIndex";
@@ -85,6 +87,17 @@ export function installEnvironment(
       const errors = finiteInputs("environment.passage", input);
       if (errors.length) return { success: false, value: null, errors };
       return environmentAttempt("environment.passage", () => context.service("environment.passage", firstBlock, input));
+    },
+  });
+  // A refused plan is a value here, since its error names a placement and no authored line.
+  const way = registry.register<IAutoMovieRoutePlan.IProps, ReturnType<typeof planRoute>,
+    AutoMovieEnvironmentFindingKind, "content">({
+    name: "environment.route", keying: "content",
+    execute(context, { input }) {
+      const { scene: _, ...asked } = input;
+      const errors = finiteInputs("environment.route", asked);
+      if (errors.length) return { success: false, value: null, errors };
+      return environmentAttempt("environment.route", () => context.service("environment.route", planRoute, input));
     },
   });
   return (request: IAutoMovieCompilerRequest): IAutoMovieCompilerEnvironment => {
@@ -176,6 +189,18 @@ export function installEnvironment(
         return request.run({}, (context) => navigation(context, { type: "content", input: selected.value }));
       },
       routeGraph: (key) => read(key, (state) => ({ portals: state.portals, links: state.links })),
+      route({ environment, ...asked }) {
+        const result = resolve(environment);
+        if (!result.success) return result;
+        const { patches, collisions } = result.value.state;
+        const keyOf = (spaceId: string, surfaceId: string): string => JSON.stringify([spaceId, surfaceId]);
+        const walkable: ReadonlySet<string> = new Set(patches.filter((patch) => patch.walkable)
+          .map(({ support }) => keyOf(support.spaceId, support.surfaceId)));
+        const scene = collisions.filter(({ geometry }) =>
+          geometry.kind !== "ground" || walkable.has(keyOf(geometry.spaceId, geometry.surfaceId)));
+        const plan = request.run({}, (context) => way(context, { type: "content", input: { ...asked, scene } }));
+        return plan.success ? plan.value : plan;
+      },
       fixture: ({ environment, path }) => read(environment, (state) => {
         const fixture = pathValue(state.fixtures, path);
         if (!fixture) throw new RangeError("Unknown fixture path");

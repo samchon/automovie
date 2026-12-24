@@ -1,0 +1,246 @@
+import type {
+  IAutoMovieEnvironmentCollisionShape, IAutoMovieHeightRule, IAutoMoviePhysicalShape, IAutoMovieRouteError, IAutoMovieRoutePlan,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
+
+import { rotateVector } from "../rotation/quaternion/rotateVector";
+import { planRoute } from "./planRoute";
+
+type Shape = IAutoMovieEnvironmentCollisionShape;
+type Range = readonly [number, number];
+
+const STILL = { x: 0, y: 0, z: 0, w: 1 };
+
+const shape = (id: string, x: Range, y: Range, z: Range, position: IAutoMovieVector3, geometry: Shape["geometry"]): Shape => ({
+  id, entryId: id, partId: null, anchored: true, material: null, frame: { position, rotation: STILL }, geometry,
+  bounds: { min: { x: x[0], y: y[0], z: z[0] }, max: { x: x[1], y: y[1], z: z[1] } },
+});
+const solid = (id: string, x: Range, y: Range, z: Range): Shape => shape(id, x, y, z,
+  { x: (x[0] + x[1]) / 2, y: (y[0] + y[1]) / 2, z: (z[0] + z[1]) / 2 },
+  { kind: "box", halfExtents: { x: (x[1] - x[0]) / 2, y: (y[1] - y[0]) / 2, z: (z[1] - z[0]) / 2 } });
+const floor = (id: string, x: Range, z: Range, rule: IAutoMovieHeightRule = { kind: "constant", value: 0 }): Shape =>
+  shape(id, x, [-1, 1], z, { x: 0, y: 0, z: 0 }, {
+    kind: "ground", spaceId: "place", surfaceId: id, key: id, rule, holes: [],
+    boundary: [{ x: x[0], z: z[0] }, { x: x[0], z: z[1] }, { x: x[1], z: z[1] }, { x: x[1], z: z[0] }],
+  });
+const box = (x: number, y: number, z: number, height: number): IAutoMoviePhysicalShape => ({
+  id: "box", material: "", kind: "box", halfExtents: { x, y, z }, transform: { position: { x: 0, y: height, z: 0 }, rotation: STILL },
+});
+const wheels = (x: number, z: number): IAutoMovieRoutePlan.IBody["contacts"] =>
+  [{ x, z }, { x: -x, z }, { x, z: -z }, { x: -x, z: -z }];
+
+/** Round, 0.6 m wide and 1.7 m tall. */
+const walker: IAutoMovieRoutePlan.IBody = {
+  shapes: [{ id: "body", material: "", kind: "capsule", radius: 0.3, halfLength: 0.55,
+    transform: { position: { x: 0, y: 0.85, z: 0 }, rotation: STILL } }],
+  contacts: [{ x: 0, z: 0 }], turning: { radius: 0, courses: [0] }, slope: 0.5, step: 0.2, gap: 0.5,
+};
+
+function found(props: IAutoMovieRoutePlan.IProps): IAutoMovieRoutePlan.IRoute {
+  const result = planRoute(props);
+  assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+  return result.value;
+}
+function refused(props: IAutoMovieRoutePlan.IProps): IAutoMovieRouteError {
+  const result = planRoute(props);
+  assert.ok(!result.success);
+  assert.equal(result.errors.length, 1);
+  return result.errors[0]!;
+}
+const near = (actual: number | null, expected: number, tolerance: number = 1e-8): void =>
+  assert.ok(actual !== null && Math.abs(actual - expected) <= tolerance, `${actual} is not ${expected}`);
+
+describe("planRoute", () => {
+  const door = (width: number): Shape[] => [
+    floor("floor", [-3, 3], [-3, 3]),
+    solid("left", [-3, -width / 2], [0, 2.5], [-0.05, 0.05]),
+    solid("right", [width / 2, 3], [0, 2.5], [-0.05, 0.05]),
+  ];
+  const through = (width: number): IAutoMovieRoutePlan.IProps => ({
+    scene: door(width), body: walker, spacing: 0.1, most: 20_000,
+    from: { position: { x: 0.02, y: 0, z: -2 } }, to: { position: { x: 1, y: 0, z: 2 } },
+  });
+
+  it("takes a round body of radius 0.3 m through a door of 0.7 m without a touch", () => {
+    const route = found(through(0.7));
+    const last = route.pieces[route.pieces.length - 1]!.to.position;
+    near(last.x, 1);
+    near(last.z, 2);
+    // The door leaves 5 cm on each side and lies off the straight line.
+    assert.ok(route.clearance >= -1e-9 && route.clearance <= 0.05 + 1e-9);
+    assert.ok(route.length > Math.hypot(0.98, 4) && route.length < Math.hypot(0.98, 4) + 0.5);
+    let end = { x: 0.02, y: 0, z: -2 };
+    for (const { from, to, length } of route.pieces) {
+      assert.ok(Math.hypot(from.position.x - end.x, from.position.z - end.z) <= 1e-9);
+      near(length, Math.hypot(to.position.x - from.position.x, to.position.z - from.position.z));
+      end = to.position;
+      for (let i = 0; i <= 200; ++i) {
+        const x = from.position.x + (to.position.x - from.position.x) * i / 200;
+        const z = from.position.z + (to.position.z - from.position.z) * i / 200;
+        // Distance on the plan to the nearer of both walls.
+        const wall = Math.hypot(Math.max(0, 0.35 - Math.abs(x)), Math.max(0, Math.abs(z) - 0.05));
+        assert.ok(wall >= 0.3 - 1e-3, `${wall} at ${x}, ${z}`);
+      }
+    }
+  });
+
+  it("names the door of 0.55 m with the 0.05 m that it lacks", () => {
+    const error = refused(through(0.55));
+    assert.equal(error.kind, "blocked");
+    assert.equal(error.limit, "room");
+    near(error.measured, 0.55);
+    near(error.bound, 0.6);
+    assert.ok(Math.abs(error.place.position.z) <= 0.05 + 1e-3 && Math.abs(error.place.position.x) < 0.1);
+    assert.ok(error.solid === "left" || error.solid === "right");
+  });
+
+  it("asks for its clearance on both sides of a door", () => {
+    const error = refused({ ...through(0.7), clearance: 0.1 });
+    near(error.measured, 0.7);
+    near(error.bound, 0.8);
+  });
+
+  it("gives one answer to one question", () => {
+    assert.deepEqual(planRoute(through(0.7)), planRoute(through(0.7)));
+  });
+
+  // Two corridors of 1 m meet in a corner.
+  const corridor: Shape[] = [
+    floor("floor", [-0.2, 6.2], [-0.2, 6.2]),
+    solid("block", [1, 6.2], [0, 2.5], [-0.2, 5]),
+    solid("left", [-0.2, 0], [0, 2.5], [-0.2, 6.2]),
+    solid("top", [0, 6.2], [0, 2.5], [6, 6.2]),
+  ];
+  const carried = (length: number): IAutoMovieRoutePlan.IProps => ({
+    scene: corridor, spacing: 0.2, most: 100_000,
+    body: { ...walker, shapes: [box(0.05, 0.05, length / 2, 1)], turning: { radius: 0, courses: [0, 90, 180, 270] } },
+    from: { position: { x: 0.5, y: 0, z: 2.5 } }, to: { position: { x: 3.5, y: 0, z: 5.5 }, heading: 90 },
+  });
+
+  it("carries 2 m around a corner of two corridors of 1 m", () => {
+    // A bar 0.1 m wide passes up to a length of 2 √2 - 0.2 = 2.63 m.
+    const route = found(carried(2));
+    near(route.pieces[route.pieces.length - 1]!.to.heading, 90);
+  });
+
+  it("names the corner that a load of 4 m cannot turn in", () => {
+    const error = refused(carried(4));
+    assert.equal(error.kind, "blocked");
+    assert.equal(error.limit, "room");
+    assert.ok(error.measured! < error.bound);
+    const { x, z } = error.place.position;
+    assert.ok(Math.hypot(x - 1, z - 5) <= 2.1, `${x}, ${z}`);
+  }, 60_000);
+
+  it("answers a horse, a wheelchair and a cart apart on one way", () => {
+    // A rise of 0.1 m, and then a gate of 0.9 m.
+    const scene: Shape[] = [
+      floor("low", [-2, 2], [-5, 0]), floor("high", [-2, 2], [0, 5], { kind: "constant", value: 0.1 }),
+      solid("left", [-2, -0.45], [0.1, 2.5], [1, 1.2]), solid("right", [0.45, 2], [0.1, 2.5], [1, 1.2]),
+    ];
+    const way = (body: IAutoMovieRoutePlan.IBody): IAutoMovieRoutePlan.IProps => ({
+      scene, body, spacing: 0.2, most: 100_000,
+      from: { position: { x: 0, y: 0, z: -3 } }, to: { position: { x: 0, y: 0.1, z: 3 }, heading: 0 },
+    });
+    const horse = found(way({ shapes: [box(0.3, 0.4, 1.2, 1.2)], contacts: wheels(0.2, 0.6),
+      turning: { radius: 1, courses: [0] }, slope: 0.5, step: 0.3, gap: 0.3 }));
+    near(horse.length, 6);
+    near(horse.clearance, 0.15);
+    near(horse.pieces[horse.pieces.length - 1]!.to.position.y, 0.1);
+
+    const wheelchair = refused(way({ shapes: [box(0.35, 0.45, 0.55, 0.6)], contacts: wheels(0.3, 0.3),
+      turning: { radius: 0, courses: [0, 180] }, slope: 0.1, step: 0.02, gap: 0.05 }));
+    assert.equal(wheelchair.limit, "step");
+    near(wheelchair.measured, 0.1);
+    assert.equal(wheelchair.bound, 0.02);
+
+    const cart = refused(way({ shapes: [box(0.5, 0.4, 0.6, 0.7)], contacts: wheels(0.4, 0.4),
+      turning: { radius: 2, courses: [0] }, slope: 0.2, step: 0.15, gap: 0.1 }));
+    assert.equal(cart.limit, "room");
+    near(cart.measured, 0.9);
+    near(cart.bound, 1);
+  }, 60_000);
+
+  it("crosses missing ground up to the body's gap", () => {
+    const props = (gap: number): IAutoMovieRoutePlan.IProps => ({
+      scene: [floor("near", [-1, 1], [-2, 0]), floor("far", [-1, 1], [0.3, 2])], body: { ...walker, gap }, spacing: 0.2, most: 5_000,
+      from: { position: { x: 0, y: 0, z: -1 } }, to: { position: { x: 0, y: 0, z: 1 } },
+    });
+    near(found(props(0.4)).length, 2);
+    const error = refused(props(0.2));
+    assert.equal(error.limit, "gap");
+    near(error.measured, 0.3);
+    assert.equal(error.bound, 0.2);
+  });
+
+  it("walks over a sill lower than its step and around a higher one", () => {
+    const props = (height: number): IAutoMovieRoutePlan.IProps => ({
+      scene: [floor("floor", [-2, 2], [-2, 2]), solid("sill", [-1, 1], [0, height], [-0.1, 0.1])], body: walker, spacing: 0.1, most: 5_000,
+      from: { position: { x: 0, y: 0, z: -1.5 } }, to: { position: { x: 0, y: 0, z: 1.5 } },
+    });
+    near(found(props(0.15)).length, 3);
+    // Around the end of the sill at a distance of 0.3 m from its corners.
+    assert.ok(found(props(0.6)).length > 2 * Math.hypot(1, 1.4));
+  });
+
+  it("leans four contacts with a slope and refuses a steeper one", () => {
+    const props = (slopeZ: number): IAutoMovieRoutePlan.IProps => ({
+      scene: [floor("ramp", [-2, 2], [-3, 3], { kind: "plane", originHeight: 0, slopeX: 0, slopeZ })], spacing: 0.2, most: 5_000,
+      body: { ...walker, shapes: [box(0.3, 0.4, 0.5, 0.7)], contacts: wheels(0.2, 0.4), slope: 0.2 },
+      from: { position: { x: 0, y: 0, z: -1 } }, to: { position: { x: 0, y: 0, z: 1 }, heading: 0 },
+    });
+    const { rotation, position } = found(props(0.1)).pieces[0]!.to;
+    near(position.y, 0.1);
+    const up = rotateVector(rotation, { x: 0, y: 1, z: 0 });
+    near(up.x, 0);
+    near(up.y, 1 / Math.hypot(1, 0.1));
+    near(up.z, -0.1 / Math.hypot(1, 0.1));
+    const error = refused(props(0.3));
+    assert.equal(error.kind, "start");
+    assert.equal(error.limit, "slope");
+    near(error.measured, 0.3);
+  });
+
+  it("turns no tighter than its radius and backs only where it can", () => {
+    const props = (courses: readonly number[]): IAutoMovieRoutePlan.IProps => ({
+      scene: [floor("yard", [-20, 20], [-20, 20])], spacing: 0.5, most: 5_000,
+      body: { ...walker, shapes: [box(0.5, 0.4, 0.6, 0.7)], contacts: wheels(0.4, 0.4), turning: { radius: 2, courses } },
+      from: { position: { x: 0, y: 0, z: 0 } }, to: { position: { x: 0, y: 0, z: -5 }, heading: 0 },
+    });
+    const ahead = found(props([0]));
+    for (const { length, turn } of ahead.pieces)
+      if (turn !== 0) assert.ok(length / Math.abs(turn * Math.PI / 180) >= 2 - 1e-9);
+    // It has to come back to its own heading: at least one whole circle.
+    assert.ok(ahead.length > 4 * Math.PI);
+    const back = found(props([0, 180]));
+    near(back.length, 5);
+    assert.deepEqual(back.pieces.map(({ course, turn }) => [Math.round(Math.abs(course)), turn]), [[180, 0]]);
+  });
+
+  it("refuses a placement that the body cannot take", () => {
+    const outside = refused({ ...through(0.7), to: { position: { x: 5, y: 0, z: 0 } } });
+    assert.equal(outside.kind, "goal");
+    assert.equal(outside.limit, "gap");
+    assert.equal(outside.measured, null);
+    const inside = refused({ ...through(0.7), from: { position: { x: 2, y: 0, z: -0.2 } } });
+    assert.equal(inside.kind, "start");
+    assert.equal(inside.limit, "room");
+    assert.equal(inside.solid, "right");
+    // One side only: 0.6 m taken, 0.15 m of it by the wall.
+    near(inside.measured, 0.45);
+  });
+
+  it("tells an ended search from a way that is not there", () => {
+    const error = refused({ ...through(0.7), most: 3 });
+    assert.equal(error.kind, "unfinished");
+    assert.equal(error.limit, null);
+    assert.equal(error.bound, 3);
+  });
+
+  it("refuses a body that would go sideways on a curve", () => {
+    assert.throws(() => planRoute({ ...through(0.7), body: { ...walker, turning: { radius: 1, courses: [90] } } }), RangeError);
+    assert.throws(() => planRoute({ ...through(0.7), spacing: 0 }), RangeError);
+  });
+});

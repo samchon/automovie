@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieArchetypeError,
-  IAutoMovieBuiltRouteOffFloor,
-  IAutoMovieBuiltRoute,
   IAutoMovieConstraintError,
   IAutoMovieInspectionDiagnostics as Diagnostics,
   IAutoMovieInspectionLegendEntry,
   IAutoMovieMark,
   IAutoMovieMotionError,
+  IAutoMovieResult,
+  IAutoMovieRouteError,
+  IAutoMovieRoutePlan,
 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -182,19 +183,21 @@ describe("createInspectionDiagnosticOverlay", (): void => {
   });
 
   test("draws route failures, fallback motion refusals and timed constraint warnings", (): void => {
-    function offFloor(end: "from" | "to", x: number): IAutoMovieBuiltRouteOffFloor {
+    function offFloor(kind: "start" | "goal", x: number): IAutoMovieRouteError {
       const point = { x, y: 0, z: 0 };
       return {
-        domain: "route", kind: "offFloor", severity: "error", end, space: "hall",
-        path: `$input.${end}.point`, value: point, location: { point },
-        expected: "A point on the walkable floor",
-        reason: "The endpoint lies outside the floor",
-        fix: "Move the endpoint onto the hall floor",
+        domain: "route", kind, severity: "error",
+        path: kind === "start" ? "$input.from" : "$input.to", value: point, location: { point },
+        place: { position: point, rotation: { x: 0, y: 0, z: 0, w: 1 }, heading: 0 },
+        limit: "gap", measured: null, bound: 0, solid: null,
+        expected: "Ground under every contact",
+        reason: "The placement lies outside the floor",
+        fix: "Move the placement onto the hall floor",
       };
     }
-    const route: IAutoMovieBuiltRoute.IResult = {
+    const route: IAutoMovieResult<IAutoMovieRoutePlan.IRoute, IAutoMovieRouteError, null> = {
       success: false, value: null, warnings: [],
-      errors: [offFloor("from", 2), offFloor("to", 4)],
+      errors: [offFloor("start", 2), offFloor("goal", 4)],
     };
     const overlay = AutoMovieRenderInspectionOverlay.createDiagnosticOverlay();
     const scene: THREE.Scene = new THREE.Scene();
