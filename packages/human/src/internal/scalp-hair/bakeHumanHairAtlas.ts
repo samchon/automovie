@@ -6,7 +6,6 @@ import type { IHumanHairTile } from "./IHumanHairTile";
 import { createHumanHairRandom } from "./createHumanHairRandom";
 import { cutHumanHair } from "./cutHumanHair";
 import { dimHumanHair } from "./dimHumanHair";
-import { easeHumanHair } from "./easeHumanHair";
 import { encodeHumanHairShade } from "./encodeHumanHairShade";
 import { packHumanHairTiles } from "./packHumanHairTiles";
 
@@ -16,15 +15,13 @@ import { packHumanHairTiles } from "./packHumanHairTiles";
  * Each strip shows its own hairs where they lie. A hair that stands for
  * several is drawn as up to four thin ones, spread over 0.8 mm and a little
  * shorter, by at most 3 mm, or a level cut would fray. Its true width goes to the
- * texels it covers, so none is drawn wider to be seen. Only next to its root is it a
- * texel wide, or the few hairs beside a part would fall under the cutoff and the
- * scalp end in the teeth of the strips. Directions are averaged as doubled angles,
+ * texels it covers, so none is drawn wider to be seen. Directions are averaged as doubled angles,
  * because a hair has no sign. Hairs are laid over one another from the head outward,
  * so the outer ones show and the picture holds the depth of the lock.
  *
  * @reference Humanoit src/hair-studio/locks/cards-atlas.js at ab8ca9cf (MIT), `raster`: the thin
  *   hairs, their spread and shortening of 7.5 percent. It averages all hairs of a
- *   texel, and has neither the bound of 3 mm nor the wider root.
+ *   texel, and has no bound of 3 mm.
  *
  * @param strands Hair of the cut.
  * @param colours Shade of every point, three factors each.
@@ -107,10 +104,7 @@ export function bakeHumanHairAtlas(
             const scale: number = w / (2 * wing);
             const place: number = ((paths[a]! + t * (paths[b]! - paths[a]!)) + 1) * w / 2 +
               aside * SPREAD * (0.45 + 0.55 * q) * scale;
-            const seen: number = copy === 0 ? SEEN * (1 - easeHumanHair(0, ROOTED, (v - start) * length)) : 0;
-            const half: number = Math.max(
-              seen, slant * scale * (radii[from]! + t * (radii[from + 1]! - radii[from]!)) / copies,
-            );
+            const half: number = slant * scale * (radii[from]! + t * (radii[from + 1]! - radii[from]!)) / copies;
             const open: number = dimHumanHair(sky[from]! + t * (sky[from + 1]! - sky[from]!));
             const low: number = place - half;
             const high: number = place + half;
@@ -174,12 +168,6 @@ const SPREAD: number = 0.0008;
 
 /** ESTIMATE: most that a thin hair ends before the one it stands beside, metres. */
 const SHORTER: number = 0.003;
-
-/** Half width that a hair is drawn with at its root, texels. It covers the better part of one. */
-const SEEN: number = 0.6;
-
-/** ESTIMATE: way from its root over which a hair takes its true width, metres. */
-const ROOTED: number = 0.012;
 
 /** Half width of one real hair of the scalp, metres. */
 const RADIUS: number = 0.0000335;
