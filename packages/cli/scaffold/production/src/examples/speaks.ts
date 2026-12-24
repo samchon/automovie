@@ -21,14 +21,14 @@ import { START } from "./stage";
  *   gives its own shape for each sound.
  */
 export function speaks(
-  { speaker, line, start, words }: ILine,
+  { speaker, line, language, start, words }: ILine,
   location: IAutoMovieCompilerLocation,
 ): IAutoMovieStagingGroup {
   const { timeline } = AutoMovieFilmSound.joinDialogueVisemes({
     line: {
       id: line,
       text: words.map(({ text }) => text).join(" "),
-      language: "en",
+      language,
       speaker,
       startFrame: 0,
       endFrame: words[words.length - 1]!.endSample,
@@ -74,6 +74,9 @@ export interface ILine {
 
   /** Its id among the lines. */
   readonly line: string;
+
+  /** Its language tag, such as `ko` or `en`. */
+  readonly language: string;
 
   /** Second of the staging of the first sample. */
   readonly start: number;

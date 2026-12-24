@@ -21,7 +21,7 @@ import { stands } from "./walks";
  */
 const location: IAutoMovieCompilerLocation = {
   file: "src/examples/dialogueShot.ts",
-  line: 95,
+  line: 97,
   column: 1,
 };
 
@@ -38,6 +38,7 @@ const RATE: number = 24;
 const ASK: ILine = {
   speaker: "ana",
   line: "ask",
+  language: "en",
   start: 0.5,
   words: [
     { text: "Shall", phonemes: "ʃæl", startSample: 0, endSample: 9_600 },
@@ -48,6 +49,7 @@ const ASK: ILine = {
 const ANSWER: ILine = {
   speaker: "ben",
   line: "answer",
+  language: "en",
   // Ben thinks for a moment first.
   start: endOf(ASK) + 0.4,
   words: [
