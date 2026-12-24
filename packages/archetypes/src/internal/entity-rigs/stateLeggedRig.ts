@@ -15,6 +15,8 @@ import { mirrorSides } from "./mirrorSides";
  * - A foot that `hangs` keeps its place under a body that pitches or rolls.
  * - Left and right change places.
  *
+ * What the animal's own rig states stays beside these.
+ *
  * @param entity The animal's links and contacts.
  * @param joints Every joint of the model.
  * @param sites Every site of the model that all its variants have.
@@ -45,6 +47,7 @@ export function stateLeggedRig<Dimension extends string>({
   return {
     ...entity,
     rig: {
+      ...entity.rig,
       ends,
       carriers: [...new Set(ends.map(({ from }) => from))].map((link) => ({
         link,
@@ -53,7 +56,9 @@ export function stateLeggedRig<Dimension extends string>({
       symmetries: [
         mirrorSides(
           joints,
-          [...sites, ...entity.effectors].map(({ id }) => id),
+          [...sites, ...entity.effectors, ...(entity.rig?.sites ?? [])].map(
+            ({ id }) => id,
+          ),
           turned ?? [],
         ),
       ],

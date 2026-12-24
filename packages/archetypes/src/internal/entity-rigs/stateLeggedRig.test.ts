@@ -35,6 +35,16 @@ describe.each(Object.entries(animals))("the rig that a %s states", (_, animal) =
       } else assert.equal(images.has(id), false, id);
   });
 
+  test("rests on its breastbone and on the flank, stifle, hock and carpus of either side", (): void => {
+    const images = new Map(mirror.parts.map(({ from, to }) => [from, to]));
+    assert.deepEqual(rig!.sites!.map(({ id }) => id).sort(), [
+      "leftCarpus", "leftFlank", "leftHock", "leftStifle",
+      "rightCarpus", "rightFlank", "rightHock", "rightStifle", "sternum",
+    ]);
+    assert.equal(images.get("leftHock"), "rightHock");
+    assert.equal(images.has("sternum"), false);
+  });
+
   test("turns the neck the other way and bends it alike", (): void => {
     const turned = mirror.values.filter(({ coordinate }) => coordinate.of === "neck");
     assert.deepEqual(turned.map(({ coordinate, factor }) => [coordinate.axis, factor]), [["abduction", -1], ["twist", -1]]);

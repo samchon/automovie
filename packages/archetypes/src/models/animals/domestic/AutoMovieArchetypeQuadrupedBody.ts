@@ -32,6 +32,10 @@ import type { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFr
  * by its `IBody`: bone lengths and standing angles as fractions of the height
  * at the withers and degrees, mass shares as fractions, and the few shapes
  * of the head, neck and tail.
+ *
+ * Beside its feet, `haunches` and `muzzle` it states where it rests when it lies
+ * or kneels: `sternum`, and for each side `Flank`, `Carpus`, `Stifle` and `Hock`
+ * after `left` or `right`.
  */
 export namespace AutoMovieArchetypeQuadrupedBody {
   /** The four limbs. */
