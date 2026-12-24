@@ -13,12 +13,9 @@ import { listJointCoordinates } from "./listJointCoordinates";
  * @param body Number of the body, for the findings.
  */
 export function readFreedoms(report: IFindingReport, resolved: IAutoMovieResolvedRig, link: number, body: number): readonly ILooseJoint.IFreedom[] {
-  const { rig, links, coordinates, couplings } = resolved;
+  const { rig, links, coordinates } = resolved;
   const { id, motion } = rig.joints![links[link].joint];
   const numbers: readonly number[] = listJointCoordinates(resolved, link);
-  // @todo Close a loop of the rig as a hold between two of its links.
-  if (couplings.some((one) => one.type === "loop" && [one.a.link, one.b.link].some((end) => end >= link && end <= links[link].last)))
-    report.tell("uncalculated", [body, link], "a loose joint outside of every loop", `Joint "${id}" of body ${body} is loose, and it lies on a loop of its rig. The loop is not closed here yet, so the joint moves by itself.`, "Take the joint out of the loop, or out of the loose part.");
   const declared: readonly IAutoMovieRigFreedom[] = motion.type === "ball" ? [motion.x, motion.y, motion.twist] : motion.axes;
   return declared.map((freedom, k): ILooseJoint.IFreedom => {
     const unknown: readonly string[] = (["stiffness", "damping", "friction"] as const).filter((field) => freedom[field] === undefined);

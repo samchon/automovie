@@ -18,6 +18,7 @@ import { listClamps } from "./listClamps";
 import { listMatters } from "./listMatters";
 import { namesPart } from "./namesPart";
 import { prepareHolds } from "./prepareHolds";
+import { prepareLoops } from "./prepareLoops";
 import { preparePoses } from "./preparePoses";
 import { prepareRigids } from "./prepareRigids";
 import { prepareSolids } from "./prepareSolids";
@@ -60,7 +61,7 @@ export function prepareLoose(report: IFindingReport, given: AutoMoviePhysicsLoos
   });
 
   const tied = tieMatters(report, props, matters, movers, seatOf);
-  const holds: readonly ILooseHold[] = [...prepareHolds(report, props, listed, movers, seatOf), ...tied.holds];
+  const holds: readonly ILooseHold[] = [...prepareHolds(report, props, listed, movers, seatOf), ...tied.holds, ...prepareLoops(props, movers, seatOf)];
 
   const laws: ILooseLaw[] = [];
   for (const law of props.laws) {

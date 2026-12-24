@@ -6,6 +6,7 @@ export function listChanges({ props: { contacts, changes }, movers, holds, laws,
   return [
     ...[...holds, ...locks, ...contacts, ...changes.filter((change) => change.type !== "cut"), ...laws.map(({ law }) => law)].flatMap(({ during }) => [during.start, during.end]),
     ...[...movers, ...shifts].flatMap(({ move }) => listJumps(move)),
+    ...holds.flatMap(({ rows }) => rows.flatMap(({ least, most }) => [...listJumps(least), ...listJumps(most)])),
     ...laws.flatMap(({ law }) => listJumps(law.size)),
     ...poses.flatMap(({ led }) => led.flatMap(({ curve }) => listJumps(curve))),
     ...rigids.flatMap(({ outside }) => outside?.jumps ?? []),

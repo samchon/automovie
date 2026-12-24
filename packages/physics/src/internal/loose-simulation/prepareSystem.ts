@@ -58,11 +58,11 @@ export function prepareSystem(
   function nodesOf({ points: own, rigid }: ILooseEnd): readonly number[] {
     return rigid >= 0 ? [rigids[rigid]] : own.map((point) => points[point]).filter((node) => node >= 0);
   }
-  const nodes: readonly number[] = holds.map(({ a, b, directions, turns }, hold) => {
+  const nodes: readonly number[] = holds.map(({ a, b, directions, turns, rows }, hold) => {
     if (!acts[hold]) return -1;
     const own: readonly number[] = [...nodesOf(a), ...nodesOf(b)];
     if (own.length === 0) return -1;
-    const node: number = add(directions.length / 3 + (turns ? 3 : 0), true);
+    const node: number = add(directions.length / 3 + (turns ? 3 : 0) + rows.length, true);
     for (const one of own) join(one, node);
     return node;
   });

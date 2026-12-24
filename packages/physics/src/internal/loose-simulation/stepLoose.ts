@@ -271,10 +271,12 @@ export function stepLoose(
   }
   for (const { meet: { rule }, depth: own } of hits) depth = Math.max(depth, sinks(rule, own));
 
-  const parted: readonly number[] = holds.flatMap(({ breaks, directions }, hold) => {
+  const parted: readonly number[] = holds.flatMap(({ breaks, directions, turns: whole, rows }, hold) => {
     if (system.holds[hold] < 0 || breaks === null) return [];
+    const [ways, first]: [number, number] = [directions.length / 3, directions.length / 3 + (whole ? 3 : 0)];
     let square: number = 0;
-    for (let row: number = 0; 3 * row < directions.length; ++row) square += pulls[gives.length + HELD * hold + row] ** 2;
+    // The numbers of a place count, and not those of a turn.
+    for (let row: number = 0; row < first + rows.length; ++row) if (row < ways || (row >= first && rows[row - first].axis < 3)) square += pulls[gives.length + HELD * hold + row] ** 2;
     return Math.sqrt(square) > breaks ? [hold] : [];
   });
   const snapped: { readonly statement: number; readonly rigid: number }[] = [];

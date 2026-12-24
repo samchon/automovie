@@ -57,7 +57,9 @@ export function standStill(one: ILooseCase, second: number): ILooseCase {
         outside: outside && still(outside),
       };
     }),
-    holds: one.holds.map((hold) => ({ ...hold, during: keep(hold.during) })),
+    holds: one.holds.map((hold) => ({
+      ...hold, during: keep(hold.during), rows: hold.rows.map(({ axis, least, most }) => ({ axis, least: least && stop(least), most: most && stop(most) })),
+    })),
     poses: one.poses.map((pose) => ({ ...pose, led: [], still: readPose({ ...pose, numbers: new Int32Array(pose.numbers.length).fill(-1) }, new Float64Array(0), second) })),
     locks: one.locks.map((lock) => ({ ...lock, during: keep(lock.during) })),
     laws: one.laws.map((law) => ({

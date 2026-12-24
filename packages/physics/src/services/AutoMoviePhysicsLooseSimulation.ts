@@ -4,6 +4,7 @@ import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigMaterial,
   IAutoMovieRigSolid,
+  IAutoMovieStagedCurve,
   IAutoMovieStagedLoose,
   IAutoMovieStagingResult,
   IAutoMovieTolerance,
@@ -128,17 +129,32 @@ export namespace AutoMoviePhysicsLooseSimulation {
     /** One end. */
     readonly a: IEnd;
 
-    /** The other end, in whose axes `directions` are stated. */
+    /** The other end, in whose axes `directions` and `rows` are stated. */
     readonly b: IEnd;
 
-    /** Held directions as unit vectors, one to three. */
+    /** Held directions as unit vectors, up to three. */
     readonly directions: Float64Array;
 
-    /** Whether they keep their turn against each other too. */
+    /** Whether they keep the turn against each other that they have at the begin of the hold. */
     readonly turns: boolean;
+
+    /** What else is held at a value or stays between two, up to six numbers with those above. */
+    readonly rows?: readonly IRow[];
 
     /** Pull at which it lets go, newtons, or `null`. */
     readonly breaks: number | null;
+  }
+
+  /** One of the six numbers of the first end of a hold in the axes of the second one. */
+  export interface IRow {
+    /** Which number: 0 to 2 are its place, metres, and 3 to 5 its turn as one vector, degrees. */
+    readonly axis: 0 | 1 | 2 | 3 | 4 | 5;
+
+    /** Least value over time, or `null`. With the same number as `most` it is held there. */
+    readonly least: IAutoMovieStagedCurve | null;
+
+    /** Greatest value over time, or `null`. */
+    readonly most: IAutoMovieStagedCurve | null;
   }
 
   /** An end of a hold. */

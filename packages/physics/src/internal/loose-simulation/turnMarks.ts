@@ -72,13 +72,16 @@ export function turnMarks(
   for (const { point, mover } of ties) add(point, mover);
   const held: [number, number][] = [];
   const bonds: Float64Array = state.bonds.slice();
-  for (const [hold, { a, b, turns }] of holds.entries()) {
+  for (const [hold, { a, b, directions, turns, rows }] of holds.entries()) {
     if (system.holds[hold] < 0) {
       bonds.fill(0, 4 * hold, 4 * hold + 4);
       continue;
     }
-    for (const point of [...a.points, ...b.points]) for (const key of [...keysOf(a), ...keysOf(b)]) add(point, key);
-    for (const first of keysOf(a)) for (const other of keysOf(b)) held.push([first, other]);
+    // What holds an attitude alone lies nowhere.
+    if (directions.length > 0 || rows.some(({ axis }) => axis < 3)) {
+      for (const point of [...a.points, ...b.points]) for (const key of [...keysOf(a), ...keysOf(b)]) add(point, key);
+      for (const first of keysOf(a)) for (const other of keysOf(b)) held.push([first, other]);
+    }
     if (!turns || bonds.subarray(4 * hold, 4 * hold + 4).some((value) => value !== 0)) continue;
     const [near, far] = [a, b].map((end) => readFrameTurn(readEnd(one, end, state.places, state.rigids, second).frame!));
     bonds.set(multiplyTurns([-far[0], -far[1], -far[2], far[3]], near), 4 * hold);

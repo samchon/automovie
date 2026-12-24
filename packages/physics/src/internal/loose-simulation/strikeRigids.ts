@@ -19,6 +19,7 @@ import { readMomenta } from "./readMomenta";
 import { readMomentum } from "./readMomentum";
 import { readMover } from "./readMover";
 import { readRigidFrame } from "./readRigidFrame";
+import { readRows } from "./readRows";
 import { readSpeed } from "./readSpeed";
 
 /** What carries something: a rigid body, or a mover, and what moves inside the body. */
@@ -90,10 +91,10 @@ export function strikeRigids(
 
   /** Conditions between a carrier and what it holds, with their rows as a turn and a way. */
   const joins: { readonly join: AutoMoviePhysicsImpact.IJoin; readonly carrier: ICarrier }[] = [];
-  function tie(statement: number, carrier: ICarrier, child: AutoMoviePhysicsImpact.ISide, place: ArrayLike<number>, rows: readonly (readonly number[])[]): void {
+  function tie(statement: number, carrier: ICarrier, child: AutoMoviePhysicsImpact.ISide, place: ArrayLike<number>, rows: readonly (readonly number[])[], speeds: readonly number[] = []): void {
     joins.push({
       carrier,
-      join: { statement, a: sideOf(...carrier), b: child, point: vector(place, 0), rows: Float64Array.from(rows.flat()), speeds: new Float64Array(rows.length) },
+      join: { statement, a: sideOf(...carrier), b: child, point: vector(place, 0), rows: Float64Array.from(rows.flat()), speeds: Float64Array.from(rows, (_, row) => speeds[row] ?? 0) },
     });
   }
   for (const joint of joints) {
@@ -101,14 +102,18 @@ export function strikeRigids(
     tie(-1, [joint.parent, joint.mover, joint.shift], sideOf(joint.child, -1, -1), link, closed.map((row) =>
       [...turnVector(base, { x: row[3], y: row[4], z: row[5] }, 1), ...turnVector(base, { x: row[0], y: row[1], z: row[2] }, 1)]));
   }
-  for (const [hold, { statement, a, b, directions, turns }] of holds.entries()) {
+  for (const [hold, { statement, a, b, directions, turns, rows }] of holds.entries()) {
     if (system.holds[hold] < 0 || a.points.length > 0 || b.points.length > 0) continue;
     const [first, firm]: readonly ILooseEnd[] = a.rigid >= 0 ? [a, b] : [b, a];
-    const { frame } = readEnd(one, b, state.places, state.rigids, second);
+    const [near, far] = [readEnd(one, a, state.places, state.rigids, second), readEnd(one, b, state.places, state.rigids, second)];
+    const { frame } = far;
     const ways: readonly (readonly number[])[] = Array.from({ length: directions.length / 3 }, (_, row) =>
       [0, 0, 0, ...turnVector(frame!, { x: directions[3 * row], y: directions[3 * row + 1], z: directions[3 * row + 2] }, 1)]);
-    tie(statement, [firm.rigid, firm.mover, firm.shift], sideOf(first.rigid, -1, first.shift), readEnd(one, first, state.places, state.rigids, second).place,
-      turns ? [...ways, ...AXES.map((axis) => [...axis, 0, 0, 0])] : ways);
+    const whole: readonly (readonly number[])[] = turns ? [...ways, ...AXES.map((axis) => [...axis, 0, 0, 0])] : ways;
+    // A bound gives way, so it stops nothing at once.
+    const kept = readRows(rows, near, far, second).filter(({ state: acts }) => acts === "held");
+    tie(statement, [firm.rigid, firm.mover, firm.shift], sideOf(first.rigid, -1, first.shift), near.place,
+      [...whole, ...kept.map(({ way }) => [...way.slice(3), ...way.slice(0, 3)])], [...whole.map(() => 0), ...kept.map(({ rate }) => (first === a ? rate : -rate))]);
   }
   const glued: readonly ILooseHit[] = hits.filter(({ meet: { rule } }) => rule.kind === "sticks");
   /** Number of the condition of the first thing that sticks. */

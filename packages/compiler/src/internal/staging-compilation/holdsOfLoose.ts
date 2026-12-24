@@ -1,14 +1,16 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedPieces,
   IAutoMovieRigidTransform,
+  IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 import type { AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
 
+import type { IAskedDirection } from "./IAskedDirection";
 import type { ILooseRun } from "./ILooseRun";
 import type { IPasses } from "./IPasses";
 import type { IRootCurves } from "./IRootCurves";
@@ -16,10 +18,10 @@ import type { ITimed } from "./ITimed";
 import { DIRECTIONS } from "./DIRECTIONS";
 import { WORLD } from "./WORLD";
 import { addressKey } from "./addressKey";
+import { askDirections } from "./askDirections";
 import { bodiesOfFrame } from "./bodiesOfFrame";
 import { directionsBetween } from "./directionsBetween";
 import { frameFromDirections } from "./frameFromDirections";
-import { holdOf } from "./holdOf";
 import { isOnLoose } from "./isOnLoose";
 import { lifeOfFrames } from "./lifeOfFrames";
 import { partOfFrame } from "./partOfFrame";
@@ -55,6 +57,9 @@ interface IHolds {
  *
  * A direction that keeps a value, or whose value the engine chooses, has the one with which the
  * relation begins. Every such begin has to be the begin of the asked time.
+ *
+ * Where a link gives the axes, the place at which something stands goes into that end, so that its pull
+ * acts there. Turns, bounds and what changes over time are numbers of the hold itself.
  *
  * @param props.moves Whether a part moves by itself.
  * @param props.place Places a frame at the begin of the asked time.
@@ -99,44 +104,45 @@ export function holdsOfLoose(props: {
         ),
       );
 
-    // The numbers at which each direction is held.
-    const directions = holdOf(staging, statement);
+    const [looseA, looseB]: readonly [boolean, boolean] = [a.type === "loose", b.type === "loose"];
+    const asked: readonly IAskedDirection[] = askDirections(staging, seconds, statement, () => {
+      const known: Float64Array | undefined = kept.find((one) => one.key === key)?.six;
+      if (known !== undefined) return known;
+      const [from, to] = [place(a), place(b)];
+      const six: Float64Array = from === null || to === null ? new Float64Array(6) : directionsBetween(from, to);
+      kept.push({ key, six });
+      return six;
+    });
+    if (asked.length === 0) continue;
     const six: Float64Array = new Float64Array(6);
-    const isHeld: boolean[] = [];
-    let had: Float64Array | null = kept.find((one) => one.key === key)?.six ?? null;
-    for (const [index, name] of DIRECTIONS.entries()) {
-      const direction = directions[name];
-      isHeld.push(direction === undefined || (direction.type !== "bounded" && direction.type !== "open"));
-      if (direction === undefined || direction.type === "open") continue;
-      if (direction.type === "held") {
-        if (typeof direction.value === "number") six[index] = direction.value;
-        else {
-          // @todo A hold whose numbers change, by a frame that moves against its link.
-          six[index] = direction.value.keys[0]!.value;
-          miss("hold", name, `"${name}" changes over time, and the engine does not move a hold of something loose yet. It keeps its first value, ${six[index]}.`, "State one number, or move what holds it.");
-        }
-      } else if (direction.type === "bounded")
-        // @todo Bounds between a loose thing and what holds it.
-        miss("hold", name, `"${name}" is free between two values, and the engine does not bound something loose by a relation yet. It is left free.`, "Hold it, or let a solid stop it.");
-      else {
-        if (had === null) {
-          const [from, to] = [place(a), place(b)];
-          had = from === null || to === null ? new Float64Array(6) : directionsBetween(from, to);
-          kept.push({ key, six: had });
-        }
-        six[index] = had[index]!;
-      }
+    for (const { axis, still, least, most } of asked) {
+      if (still !== null) six[axis] = still;
+      else if (looseA && least !== null && least === most) {
+        // @todo The axes of a place on a loose part.
+        const first: Float64Array = new Float64Array(1);
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(least, during.start, "right", first);
+        six[axis] = first[0]!;
+        miss("hold", DIRECTIONS[axis]!, `"${DIRECTIONS[axis]!}" changes over time in the axes of a place on a loose part, and the engine does not follow these yet. It keeps its first value, ${first[0]!}.`, "State one number, or name the loose part second.");
+      } else if (looseA)
+        miss("hold", DIRECTIONS[axis]!, `"${DIRECTIONS[axis]!}" is free between two values in the axes of a place on a loose part, and the engine does not follow these yet. It is left free.`, "Name the loose part second.");
     }
-    const axes: readonly number[] = [0, 1, 2].filter((axis) => isHeld[axis]);
-    const turned: number = isHeld.slice(3).filter(Boolean).length;
-    if (turned === 1 || turned === 2)
-      // @todo An axis that is kept while the turn about it is free.
-      miss("hold", `${turned}`, `It holds ${turned} of the three turns, and the engine holds all or none of something loose yet. They are left free.`, "Hold all three turns or none.");
-    if (axes.length === 0 && turned < 3) continue;
-    const turns: boolean = turned === 3;
-    if (axes.length === 0) {
-      miss("hold", "turns", "It holds the turns and no place, and the engine holds no attitude alone yet. It holds nothing.", "Hold a place as well.");
-      continue;
+    const isHeld = ({ still, least, most }: IAskedDirection): boolean => still !== null || (looseA && least === most);
+    const axes: readonly number[] = asked.flatMap((one) => (one.axis < 3 && isHeld(one) ? [one.axis] : []));
+    const turned: number = asked.filter((one) => one.axis > 2 && isHeld(one)).length;
+    const turns: boolean = looseA && turned === 3;
+    const rows: readonly AutoMoviePhysicsLooseSimulation.IRow[] = looseA ? [] : asked.flatMap(({ axis, still, least, most }) => {
+      if (still === null) return [{ axis, least, most }];
+      if (axis < 3) return [];
+      const stands: IAutoMovieStagedCurve = standCurve("scalar", [still], during);
+      return [{ axis, least: stands, most: stands }];
+    });
+    if (looseA) {
+      if (turned === 1 || turned === 2)
+        miss("hold", `${turned}`, `It holds ${turned} of the three turns against a place on a loose part, and the engine holds all or none of these yet. They are left free.`, "Hold all three turns or none.");
+      if (axes.length === 0) {
+        if (turns) miss("hold", "turns", "It holds the turns against a place on a loose part and no place, and the engine holds no such attitude alone yet. It holds nothing.", "Hold a place as well.");
+        continue;
+      }
     }
     const within: IAutoMovieRigidTransform = frameFromDirections(turns ? six : [six[0]!, six[1]!, six[2]!, 0, 0, 0]);
     const isShifted: boolean = within.position.x !== 0 || within.position.y !== 0 || within.position.z !== 0;
@@ -191,7 +197,6 @@ export function holdsOfLoose(props: {
       };
     };
 
-    const [looseA, looseB]: readonly [boolean, boolean] = [a.type === "loose", b.type === "loose"];
     // The simulation reads the directions in the axes of its second end. Where a link gives these,
     // the numbers go into the place of that end. Points alone give no axes, so they need all three.
     const isTold: boolean = !looseA || axes.length < 3;
@@ -223,6 +228,7 @@ export function holdsOfLoose(props: {
           }),
         ),
         turns,
+        rows,
         breaks: pulls.length === 0 ? null : Math.min(...pulls),
       },
     });

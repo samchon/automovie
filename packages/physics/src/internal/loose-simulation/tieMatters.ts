@@ -83,7 +83,7 @@ export function tieMatters(
         const at: Float64Array = new Float64Array(FRAME);
         writeStillFrame({ position: { x: a, y: b, z: c }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, at, 0);
         holds.push({
-          statement: -1, during: { start: -Infinity, end: Infinity }, directions: EVERY, turns: false, breaks: null,
+          statement: -1, during: { start: -Infinity, end: Infinity }, directions: EVERY, turns: false, rows: [], breaks: null,
           a: { points: [own], weights: [1], mover: -1, rigid: -1, shift: -1, own: null, index },
           b: { points: [], weights: [], mover: -1, rigid: carrier.rigid, shift: carrier.shift, own: at, index: -1 },
         });

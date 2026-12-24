@@ -8,7 +8,9 @@ import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseHold } from "./ILooseHold";
 import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseMover } from "./ILooseMover";
+import type { ILooseRow } from "./ILooseRow";
 import type { ILooseSeat } from "./ILooseSeat";
+import { HELD } from "./HELD";
 import { findCarrier } from "./findCarrier";
 
 /** All three directions of a hold. */
@@ -54,7 +56,7 @@ export function prepareHolds(
   }
 
   const holds: ILooseHold[] = [];
-  for (const { statement, during, a, b, directions, turns, breaks } of props.holds) {
+  for (const { statement, during, a, b, directions, turns, rows = [], breaks } of props.holds) {
     // A hold between two led links, or inside of one body, is no matter of what is loose.
     const seats: readonly (ILooseSeat | null)[] = [a, b].map((end) => (end.type === "link" ? seatOf(end.body, end.link) : null));
     if (a.type === "link" && b.type === "link" && seats[0]?.rigid === seats[1]?.rigid) continue;
@@ -66,10 +68,23 @@ export function prepareHolds(
     if (one.points.length === 0 && other.points.length === 0 && one.rigid === other.rigid) continue;
     // The axes of the directions are those of the second end, and a turn needs both.
     // @todo Read the attitude of a place on a cord, and hold it.
-    const lacks: boolean = turns ? one.points.length > 0 || other.points.length > 0 : directions.length !== 9 && other.points.length > 0;
-    if (lacks)
-      report.tell("uncalculated", statement, "a hold of points in all directions", `Relation ${statement} ${turns ? "holds the attitude of" : "is stated in the axes of"} a place on a loose part, which is not read here yet. The points are held in all directions, and their attitude is free.`, "Hold the points alone.", [statement]);
-    holds.push({ statement, a: one, b: other, directions: lacks ? EVERY : directions, turns: turns && !lacks, breaks, during });
+    const [framed, bare]: [boolean, boolean] = [one.points.length === 0 && other.points.length === 0, other.points.length > 0];
+    const asked: readonly ILooseRow[] = rows.filter(({ least, most }) => least !== null || most !== null);
+    const turned: boolean = !framed && (turns || asked.some(({ axis }) => axis > 2));
+    const placed: boolean = bare && ((directions.length > 0 && directions.length < 9) || asked.some(({ axis }) => axis < 3));
+    if (turned)
+      report.tell("uncalculated", [statement, 3], "a hold of the place of points alone", `Relation ${statement} holds the attitude of a place on a loose part, which is not read here yet. That attitude is free.`, "Hold the place alone.", [statement]);
+    if (placed)
+      report.tell("uncalculated", [statement, 0], "a hold of points in all directions", `Relation ${statement} is stated in the axes of a place on a loose part, which are not read here yet. The points are held in all directions.`, "Hold all three directions of the points.", [statement]);
+    const able: readonly ILooseRow[] = asked.filter(({ axis }) => (axis < 3 ? !bare : framed));
+    // Two conditions on one number have no single answer, and three directions leave no fourth.
+    const ways: number = directions.length / 3;
+    const kept: readonly ILooseRow[] = able.filter(({ axis }, at) =>
+      (axis > 2 ? !turns : ways + able.slice(0, at).filter((row) => row.axis < 3).length < HELD / 2) && able.findIndex((row) => row.axis === axis) === at);
+    if (kept.length < able.length)
+      report.tell("conflict", statement, "one condition for each number between both ends", `Relation ${statement} states ${able.length - kept.length} conditions more than there are free numbers between its ends. The first ones count.`, "State each direction once.", [statement]);
+    const hold: ILooseHold = { statement, a: one, b: other, directions: placed ? EVERY : directions, turns: turns && framed, rows: kept, breaks, during };
+    if (hold.directions.length > 0 || hold.turns || kept.length > 0) holds.push(hold);
   }
   return holds;
 }
