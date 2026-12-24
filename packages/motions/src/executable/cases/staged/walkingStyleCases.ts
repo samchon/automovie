@@ -10,6 +10,7 @@ import { worldAt } from "../../../internal/test/staging/worldAt";
 import { FACES } from "./FACES";
 import { FINGERS } from "./FINGERS";
 import type { IStagedCase } from "./IStagedCase";
+import { armAt } from "./armAt";
 import { eyesOn } from "./eyesOn";
 import type { fingerBends } from "./fingerBends";
 import type { handAt } from "./handAt";
@@ -155,7 +156,7 @@ function unsteady(): readonly IStagedCase[] {
 
 /** Arms that swing from a shoulder by so many degrees each way, about an elbow that is bent more ahead and less behind. */
 function swings([shoulder, elbow, more]: readonly [shoulder: number, elbow: number, more: number], { fingers = FINGERS.eased, out }: { readonly fingers?: fingerBends.IFingers; readonly out?: number } = {}): (ahead: boolean) => handCase.IHand {
-  return (ahead) => ({ fingers, at: walkCase.armAt(ahead ? shoulder : -shoulder, ahead ? elbow + more : elbow - more, out) });
+  return (ahead) => ({ fingers, at: armAt(ahead ? shoulder : -shoulder, ahead ? elbow + more : elbow - more, out) });
 }
 
 /** The head turns to the left and to the right, a half of it in the neck, and looks ahead again. */

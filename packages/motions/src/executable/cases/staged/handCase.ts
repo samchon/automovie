@@ -4,6 +4,7 @@ import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
 import { here } from "../../../internal/test/here";
+import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/test/staging/onPart";
 import { AutoMovieMotionGesture } from "../../../templates/expression/expressive/AutoMovieMotionGesture";
@@ -21,7 +22,7 @@ import { still } from "./still";
  *
  * A hand that no stroke names is promised to stay where it hangs.
  */
-export function handCase(name: string, { strokes, wears, aims = [], back = 0.5, also = [], stands }: handCase.IShown): IStagedCase {
+export function handCase(name: string, { strokes, wears, aims = [], back = 0.5, also = [], stands, beside }: handCase.IShown): IStagedCase {
   const [{ arrives }] = strokes;
   const shown: number = strokes.reduce((sum, stroke) => sum + stroke.arrives + (stroke.lasts ?? 0), 0);
   const used: readonly AutoMovieHumanSide[] = SIDES.filter((side) => strokes.some(({ hands }) => hands[side] !== undefined));
@@ -50,7 +51,7 @@ export function handCase(name: string, { strokes, wears, aims = [], back = 0.5, 
     ...SIDES.filter((side) => !used.includes(side)).map((side) =>
       promised(`the ${side} hand stays`, here(), at("gesture/stroke0"), { type: "distance", from: held(palmOf(side), STAGE_START), to: palmOf(side) }, { most: 0.05 })),
     ...also,
-  ], stands);
+  ], stands, beside);
 }
 export namespace handCase {
   /** What a person shows with the hands. */
@@ -76,6 +77,9 @@ export namespace handCase {
 
     /** What bears the person. Both feet stay where they are when it is absent. */
     readonly stands?: () => readonly IAutoMovieStagingStatement[];
+
+    /** Further bodies. */
+    readonly beside?: () => readonly IPlacedModel[];
   }
 
   /** One stroke. */

@@ -8,10 +8,10 @@ import { onPart } from "../../../internal/test/staging/onPart";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import type { IStagedCase } from "./IStagedCase";
+import { armAt } from "./armAt";
 import { beat } from "./beat";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
-import type { handAt } from "./handAt";
 import { handCase } from "./handCase";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
@@ -36,7 +36,7 @@ export function walkCase(name: string, style: walkCase.IStyle): IStagedCase {
   });
   return handCase(`walking-style-${name}`, {
     back: null, stands: () => [walked(style, footed)],
-    strokes: [strokes[0]!, ...strokes.slice(1), { arrives: SETTLE, hands: Object.fromEntries(SIDES.map((side) => [side, { at: walkCase.armAt(0, 12) }])) }],
+    strokes: [strokes[0]!, ...strokes.slice(1), { arrives: SETTLE, hands: Object.fromEntries(SIDES.map((side) => [side, { at: armAt(0, 12) }])) }],
     also: [
       ...(Object.keys(wears).length === 0 ? [] : [playRows("carries", walkCase.BEGIN, [[0, still(wears)], [CARRIED, wears], [last - walkCase.BEGIN - 2 * CARRIED, wears], [CARRIED, still(wears)]])]),
       promised("the body goes along", here(), at("walk/land3"), { type: "distance", from: held(onPart("a"), at("walk/land1")), to: onPart("a"), along: directed(style) }, { least: 0.7 * step }),
@@ -107,15 +107,6 @@ export namespace walkCase {
   /** Second of the staging at which foot number `index` lands. */
   export function landsAt({ seconds }: Pick<IStyle, "seconds">, index: number): number {
     return BEGIN + LOAD + index * seconds;
-  }
-
-  /** The palm of an arm that swings ahead by so many degrees at the shoulder and is bent by so many at the elbow. */
-  export function armAt(swing: number, elbow: number, out: number = 0.2): handAt.IPlace {
-    const [upper, lower] = [swing, swing + elbow].map((degrees) => (degrees * Math.PI) / 180) as [number, number];
-    return {
-      out, up: 0.2 - 0.27 * Math.cos(upper) - 0.31 * Math.cos(lower), ahead: 0.27 * Math.sin(upper) + 0.31 * Math.sin(lower),
-      fingers: { x: 0, y: -Math.cos(lower), z: Math.sin(lower) }, palm: { x: -1, y: 0, z: 0 },
-    };
   }
 }
 
