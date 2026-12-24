@@ -3,8 +3,8 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeCamera } from "../../models/props/instrument/AutoMovieArchetypeCamera";
 import { CAMERA_BUILD } from "./CAMERA_BUILD";
 import { CAMERA_MODELS } from "./CAMERA_MODELS";
+import { CAMERA_MODEL_BUILDS } from "./CAMERA_MODEL_BUILDS";
 import { CAMERA_UNITS } from "./CAMERA_UNITS";
-import { CAMERA_VIEWFINDER } from "./CAMERA_VIEWFINDER";
 import { declareCamera } from "./declareCamera";
 import { drawHandheldDevice } from "./drawHandheldDevice";
 import { CAMERA_COLORS } from "./CAMERA_COLORS";
@@ -17,11 +17,10 @@ export function createCameraArchetype(
   AutoMovieArchetypeCamera.Affordance,
   AutoMovieArchetypeCamera.Dimension
 > {
-  // Of the two read bodies only the X100VI has a viewfinder.
-  const viewfinder =
-    params.sizes !== "specimen" && params.model === "x100vi"
-      ? CAMERA_VIEWFINDER
-      : CAMERA_BUILD.viewfinder;
+  const published =
+    params.sizes === "specimen" || params.model === undefined
+      ? undefined
+      : CAMERA_MODEL_BUILDS[params.model];
   return declareCamera(
     {
       type: "model",
@@ -38,7 +37,7 @@ export function createCameraArchetype(
         },
       }),
     },
-    { ...CAMERA_BUILD, viewfinder, ...params.build },
+    { ...CAMERA_BUILD, ...published, ...params.build },
     { ...CAMERA_COLORS, ...params.colors },
   );
 }
