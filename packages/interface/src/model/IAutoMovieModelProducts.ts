@@ -26,7 +26,6 @@ import type {
   IAutoMoviePhysicalProfile,
 } from "../physics";
 import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape";
-import type { IAutoMovieHumanoidSurfaces } from "../pose/IAutoMovieHumanoidSurfaces";
 import type { IAutoMovieJointPose } from "../pose/IAutoMovieJointPose";
 import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
 import type { IAutoMovieRig } from "../rig/IAutoMovieRig";
@@ -316,7 +315,22 @@ export namespace IAutoMovieModelProducts {
   }
 
   /** Oriented material site in the carrying bone's rest frame. */
-  export interface ISite extends IAutoMovieHumanoidSurfaces.IFrame {
+  export interface ISite {
+    /** The bone that carries the site. */
+    readonly bone: string;
+
+    /** Place from the joint of that bone, in its frame at rest, metres. */
+    readonly point: IAutoMovieVector3;
+
+    /** Outward unit normal in the frame of the bone at rest. */
+    readonly normal: IAutoMovieVector3;
+
+    /**
+     * Radius about the point that still belongs to the site, metres. Absent, the site
+     * is the point alone.
+     */
+    readonly radius?: number;
+
     /** Unit tangent along local +Z with the outward normal along local +Y. */
     readonly forward: IAutoMovieVector3;
   }

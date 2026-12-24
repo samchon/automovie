@@ -2,28 +2,26 @@ import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
-  IAutoMovieHumanoidSurfaceRegions,
-  IAutoMovieHumanoidSurfaceRegionsLevel,
-  IAutoMovieHumanoidSurfaceRegionsStation,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanSurfaceRegions } from "../../typings/IAutoMovieHumanSurfaceRegions";
 import { HUMANOID_COSTAL_MARGIN } from "./HUMANOID_COSTAL_MARGIN";
 import type { IHumanoidSurfaceRegion } from "./IHumanoidSurfaceRegion";
 
 export const HUMANOID_SURFACE_REGION_LIST: readonly IHumanoidSurfaceRegion[] = (() => {
-  const head: IAutoMovieHumanoidSurfaceRegionsStation = {
+  const head: IAutoMovieHumanSurfaceRegions.IStation = {
     type: "station",
     bone: "head",
     toward: "centre",
     share: 0,
   };
-  const neck: IAutoMovieHumanoidSurfaceRegionsStation = {
+  const neck: IAutoMovieHumanSurfaceRegions.IStation = {
     type: "station",
     bone: "neck",
     toward: "head",
     share: 0.5,
   };
-  function chest(share: number): IAutoMovieHumanoidSurfaceRegionsStation {
+  function chest(share: number): IAutoMovieHumanSurfaceRegions.IStation {
     return {
       type: "station",
       bone: "chest",
@@ -31,7 +29,7 @@ export const HUMANOID_SURFACE_REGION_LIST: readonly IHumanoidSurfaceRegion[] = (
       share,
     };
   }
-  function spine(share: number): IAutoMovieHumanoidSurfaceRegionsStation {
+  function spine(share: number): IAutoMovieHumanSurfaceRegions.IStation {
     return {
       type: "station",
       bone: "spine",
@@ -44,7 +42,7 @@ export const HUMANOID_SURFACE_REGION_LIST: readonly IHumanoidSurfaceRegion[] = (
   // which a body kick, a hook to the liver or a punch to the kidney lands
   // on or just above. The rig's spine runs from the omphalion to the
   // xiphion, so the margin lies on it, at the tenth rib's height.
-  const costal: IAutoMovieHumanoidSurfaceRegionsLevel = {
+  const costal: IAutoMovieHumanSurfaceRegions.ILevel = {
     type: "level",
     bone: "spine",
     toward: "chest",
@@ -53,8 +51,8 @@ export const HUMANOID_SURFACE_REGION_LIST: readonly IHumanoidSurfaceRegion[] = (
   const table: IHumanoidSurfaceRegion[] = [];
   function add(
     region: AutoMovieHumanoidRegion,
-    station: IAutoMovieHumanoidSurfaceRegions.IDefinition["station"],
-    direction: IAutoMovieHumanoidSurfaceRegions.IDefinition["direction"],
+    station: IAutoMovieHumanSurfaceRegions.IDefinition["station"],
+    direction: IAutoMovieHumanSurfaceRegions.IDefinition["direction"],
   ): void {
     table.push({ region, definition: { station, direction } });
   }
@@ -99,7 +97,7 @@ export const HUMANOID_SURFACE_REGION_LIST: readonly IHumanoidSurfaceRegion[] = (
     }
     function set(
       name: string,
-      definition: IAutoMovieHumanoidSurfaceRegions.IDefinition,
+      definition: IAutoMovieHumanSurfaceRegions.IDefinition,
     ): void {
       table.push({
         region: `${name}${Side}` as AutoMovieHumanoidRegion,

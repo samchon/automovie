@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieHumanoidSurfaces,
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSegment,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanSurfaces } from "../../typings/IAutoMovieHumanSurfaces";
 import { humanoidDigitSurfaces } from "./humanoidDigitSurfaces";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
@@ -52,7 +52,7 @@ function rays(hits: [AutoMovieHumanoidBone, IAutoMovieVector3, IAutoMovieVector3
       const normal: IAutoMovieVector3 = { x: direction.x / size, y: direction.y / size, z: direction.z / size };
       return { point: { x: origin.x + 0.02 * normal.x, y: origin.y + 0.02 * normal.y, z: origin.z + 0.02 * normal.z }, normal };
     },
-    local: (bone: AutoMovieHumanoidBone, world: IAutoMovieVector3, direction: IAutoMovieVector3): IAutoMovieHumanoidSurfaces.IFrame => ({
+    local: (bone: AutoMovieHumanoidBone, world: IAutoMovieVector3, direction: IAutoMovieVector3): IAutoMovieHumanSurfaces.IFrame => ({
       bone,
       point: world,
       normal: direction,

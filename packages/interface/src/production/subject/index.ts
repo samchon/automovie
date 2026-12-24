@@ -13,7 +13,6 @@ export type * from "./IAutoMovieAssetProvenance";
 export type * from "./IAutoMovieAssetUse";
 export type * from "./IAutoMovieCompiledInstancePrototype";
 export type * from "./IAutoMovieExplicitInstanceTransform";
-export type * from "./IAutoMovieHumanoidSurfaceExtents";
 export type * from "./IAutoMovieInstancePrototypeDesign";
 export type * from "./IAutoMovieInstanceVariation";
 export type * from "./IAutoMovieModelLod";

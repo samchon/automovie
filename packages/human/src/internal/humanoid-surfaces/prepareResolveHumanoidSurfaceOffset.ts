@@ -1,13 +1,12 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidRegion,
-  IAutoMovieHumanoidSurfaceRays,
-  IAutoMovieHumanoidSurfaceRegions,
-  IAutoMovieHumanoidSurfaces,
   IAutoMovieSkeleton,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanSurfaceRegions } from "../../typings/IAutoMovieHumanSurfaceRegions";
+import type { IAutoMovieHumanSurfaces } from "../../typings/IAutoMovieHumanSurfaces";
 import type { IHumanoidSurfaceProfile } from "./IHumanoidSurfaceProfile";
 import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
 import { SURFACE_BOUNDARY } from "./SURFACE_BOUNDARY";
@@ -31,9 +30,9 @@ export function prepareResolveHumanoidSurfaceOffset(
   profile: IHumanoidSurfaceProfile,
   region: AutoMovieHumanoidRegion,
 ): (
-  tangent: IAutoMovieHumanoidSurfaces.ITangent,
-) => IAutoMovieHumanoidSurfaces.IFrame {
-  const def: IAutoMovieHumanoidSurfaceRegions.IDefinition | undefined =
+  tangent: IAutoMovieHumanSurfaces.ITangent,
+) => IAutoMovieHumanSurfaces.IFrame {
+  const def: IAutoMovieHumanSurfaceRegions.IDefinition | undefined =
     HUMANOID_SURFACE_REGION_TABLE[region];
   if (def === undefined)
     throw new Error(`The region ${region} is not placed by a ray`);
@@ -43,12 +42,12 @@ export function prepareResolveHumanoidSurfaceOffset(
     resolveHumanoidSurfaceTwin(region);
   if (right !== undefined) {
     const twin: (
-      tangent: IAutoMovieHumanoidSurfaces.ITangent,
-    ) => IAutoMovieHumanoidSurfaces.IFrame =
+      tangent: IAutoMovieHumanSurfaces.ITangent,
+    ) => IAutoMovieHumanSurfaces.IFrame =
       prepareResolveHumanoidSurfaceOffset(skeleton, profile, right);
     return (
-      tangent: IAutoMovieHumanoidSurfaces.ITangent,
-    ): IAutoMovieHumanoidSurfaces.IFrame =>
+      tangent: IAutoMovieHumanSurfaces.ITangent,
+    ): IAutoMovieHumanSurfaces.IFrame =>
       resolveHumanoidSurfaceMirrored(
         twin({ up: tangent.up, out: -tangent.out }),
       );
@@ -77,15 +76,15 @@ export function prepareResolveHumanoidSurfaceOffset(
   const out: IAutoMovieVector3 = cross(up, d);
   const left: IAutoMovieVector3 = exit(def.station.bone, origin, d);
   return (
-    tangent: IAutoMovieHumanoidSurfaces.ITangent,
-  ): IAutoMovieHumanoidSurfaces.IFrame => {
+    tangent: IAutoMovieHumanSurfaces.ITangent,
+  ): IAutoMovieHumanSurfaces.IFrame => {
     const ray: IAutoMovieVector3 = subtract(
       add(left, add(scale(up, tangent.up), scale(out, tangent.out))),
       origin,
     );
     const toward: IAutoMovieVector3 =
     length(ray) > SURFACE_BOUNDARY ? ray : d;
-    const hit: IAutoMovieHumanoidSurfaceRays.ISurfacePoint = surface(
+    const hit: IHumanoidSurfaceRayTools.ISurfacePoint = surface(
       def.station.bone,
       origin,
       toward,

@@ -5,7 +5,7 @@ import {
 import type {
   IAutoMovieMesh,
   IAutoMoviePhysicalHullFaces,
-  IAutoMovieResolveHumanoidRingModules,
+  IAutoMovieRingModule,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -14,7 +14,7 @@ import type {
  * including the pitched jaw. Preserve the original point indices across both sides of every ring.
  */
 export function humanPolygonMesh(
-  module: IAutoMovieResolveHumanoidRingModules.IModule,
+  module: IAutoMovieRingModule,
 ): IAutoMovieMesh {
   const positions: number[] = [];
   const indices: number[] = [];
@@ -56,7 +56,7 @@ export function humanPolygonMesh(
       throw new Error("Incomplete polygon band.");
   }
   for (const i of [0, module.rings.length - 1]) {
-    const ring: IAutoMovieResolveHumanoidRingModules.IRing = module.rings[i]!;
+    const ring: IAutoMovieRingModule.IRing = module.rings[i]!;
     const apex: number = append(
       (i === 0 ? module.basePole : module.pole) ?? ring.centre,
     );

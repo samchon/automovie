@@ -3,7 +3,6 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieHumanoidSurfaces,
   IAutoMovieRigSite,
   IAutoMovieRigSurfacePatch,
   IAutoMovieRigidTransform,
@@ -11,6 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanRigIds } from "../../skeleton/rig/AutoMovieHumanRigIds";
+import type { IAutoMovieHumanSurfaces } from "../../typings/IAutoMovieHumanSurfaces";
 import { FIGURE_DIGITS } from "./FIGURE_DIGITS";
 import type { IHumanFigure } from "./IHumanFigure";
 import { disc } from "./disc";
@@ -67,7 +67,7 @@ export function handSites(
   ];
 
   function region(
-    { point, normal, radius }: IAutoMovieHumanoidSurfaces.IFrame,
+    { point, normal, radius }: IAutoMovieHumanSurfaces.IFrame,
   ): IPalm {
     return {
       frame: {

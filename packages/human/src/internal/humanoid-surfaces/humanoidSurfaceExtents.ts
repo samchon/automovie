@@ -5,12 +5,12 @@ import {
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
-  IAutoMovieHumanoidSurfaceExtents,
-  IAutoMovieHumanoidSurfaces,
   IAutoMovieResolvedBone,
+  IAutoMovieSubjectBox,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanSurfaces } from "../../typings/IAutoMovieHumanSurfaces";
 import { CONTACT } from "./CONTACT";
 import type { IPlaced } from "./IPlaced";
 
@@ -20,13 +20,13 @@ const dot = AutoMovieGeometryVector3.dot;
 
 export function humanoidSurfaceExtents(
   regions: Readonly<
-    Record<AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaces.IFrame>
+    Record<AutoMovieHumanoidRegion, IAutoMovieHumanSurfaces.IFrame>
   >,
   at: (bone: AutoMovieHumanoidBone) => IAutoMovieResolvedBone,
-  bounds: IAutoMovieHumanoidSurfaceExtents.ReadBounds,
+  bounds: (bone: string) => IAutoMovieSubjectBox,
 ): Record<AutoMovieHumanoidRegion, number> {
   const placed: IPlaced[] = Object.entries(regions).map(
-    ([name, frame]: [string, IAutoMovieHumanoidSurfaces.IFrame]): IPlaced => {
+    ([name, frame]: [string, IAutoMovieHumanSurfaces.IFrame]): IPlaced => {
       const bone: IAutoMovieResolvedBone = at(frame.bone);
       const frameBone: AutoMovieHumanoidBone = frame.bone;
       const origin: IAutoMovieVector3 = bone.worldPosition;
@@ -66,7 +66,7 @@ export function humanoidSurfaceExtents(
   >;
   for (let i: number = 0; i < placed.length; i++) {
     const region: IPlaced = placed[i]!;
-    const box: IAutoMovieHumanoidSurfaceExtents.IReadBoundsResult = bounds(
+    const box: IAutoMovieSubjectBox = bounds(
       region.bone,
     );
     const breadth: number = Math.min(

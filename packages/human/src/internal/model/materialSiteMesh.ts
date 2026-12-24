@@ -1,9 +1,10 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieCompilerRegistry,
+  IAutoMovieFigureBone,
   IAutoMovieModelReader,
-  IAutoMovieResolveHumanoidRingModules,
   IAutoMovieResult,
+  IAutoMovieRingModule,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -106,7 +107,7 @@ export function materialSiteMesh(
       // The lower ring centre is the shared vertex of the polygon's flat cap.
       // OpenSim 7e60ab548bd7, Simulation/Model/Station.cpp:44-50,74-78 and
       // Simulation/tests/testPoints.cpp:61-85 store a station in its carrier.
-      const cap: IAutoMovieResolveHumanoidRingModules.IRing = selected.rings[0]!;
+      const cap: IAutoMovieRingModule.IRing = selected.rings[0]!;
       const offset: Point = {
         x: cap.centre.x - origin.x,
         y: cap.centre.y - origin.y,
@@ -159,7 +160,7 @@ export function materialSiteMesh(
     return materialSiteFailure(bone, error);
   }
 }
-type Bone = IAutoMovieResolveHumanoidRingModules.IBone;
+type Bone = IAutoMovieFigureBone;
 type Point = IAutoMovieVector3;
 
 type Result<T> = IAutoMovieResult<T, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null>;

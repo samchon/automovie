@@ -1,8 +1,6 @@
-import type {
-  AutoMovieHumanoidRegion,
-  IAutoMovieHumanoidSurfaceRegions,
-} from "@automovie/interface";
+import type { AutoMovieHumanoidRegion } from "@automovie/interface";
 
+import type { IAutoMovieHumanSurfaceRegions } from "../../typings/IAutoMovieHumanSurfaceRegions";
 import { HUMANOID_SURFACE_REGION_LIST } from "./HUMANOID_SURFACE_REGION_LIST";
 import type { IHumanoidSurfaceRegion } from "./IHumanoidSurfaceRegion";
 
@@ -10,7 +8,7 @@ export const HUMANOID_SURFACE_REGION_TABLE: Readonly<
   Partial<
     Record<
       AutoMovieHumanoidRegion,
-      IAutoMovieHumanoidSurfaceRegions.IDefinition
+      IAutoMovieHumanSurfaceRegions.IDefinition
     >
   >
 > = Object.fromEntries(
@@ -20,7 +18,7 @@ export const HUMANOID_SURFACE_REGION_TABLE: Readonly<
       definition,
     }: IHumanoidSurfaceRegion): [
       string,
-      IAutoMovieHumanoidSurfaceRegions.IDefinition,
+      IAutoMovieHumanSurfaceRegions.IDefinition,
     ] => [region, definition],
   ),
 );

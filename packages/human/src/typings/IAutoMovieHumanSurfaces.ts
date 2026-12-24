@@ -1,12 +1,10 @@
-import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
- * Body contact frames produced from skeleton and physical-profile geometry and
- * placed by AutoMovieCoreKinematics.resolveAutoMovieHumanoidSurfaces. Frames are mutable records;
- * callers preserve unit directions and matching bone identity when reusing
- * them.
+ * Where the skin of a person lies about the bones: the frames of the regions and of the
+ * sockets, and what they become under a pose.
  */
-export namespace IAutoMovieHumanoidSurfaces {
+export namespace IAutoMovieHumanSurfaces {
   /** A bone-local surface frame. */
   export interface IFrame {
     /** The bone it rides. */
@@ -32,10 +30,10 @@ export namespace IAutoMovieHumanoidSurfaces {
   /** Every region and socket of one body. */
   export interface ISurfaces {
     /** Regions by name. */
-    regions: Record<string, IAutoMovieHumanoidSurfaces.IFrame>;
+    regions: Record<string, IAutoMovieHumanSurfaces.IFrame>;
 
     /** Sockets by name. */
-    sockets: Record<string, IAutoMovieHumanoidSurfaces.IFrame>;
+    sockets: Record<string, IAutoMovieHumanSurfaces.IFrame>;
   }
 
   /** A point of a region's tangent plane, measured from the region's own point. */

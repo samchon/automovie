@@ -1,12 +1,13 @@
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieHumanoidSurfaces,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanSurfaces } from "../../typings/IAutoMovieHumanSurfaces";
+
 export function resolveHumanoidSurfaceMirrored(
-  frame: IAutoMovieHumanoidSurfaces.IFrame,
-): IAutoMovieHumanoidSurfaces.IFrame {
+  frame: IAutoMovieHumanSurfaces.IFrame,
+): IAutoMovieHumanSurfaces.IFrame {
   function flip(v: IAutoMovieVector3): IAutoMovieVector3 {
     return {
       x: -v.x,

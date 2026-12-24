@@ -3,11 +3,11 @@ import { describe, test } from "vitest";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
-  IAutoMovieHumanoidSurfaceExtents,
-  IAutoMovieHumanoidSurfaces,
   IAutoMovieResolvedBone,
+  IAutoMovieSubjectBox,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanSurfaces } from "../../typings/IAutoMovieHumanSurfaces";
 import { CONTACT } from "./CONTACT";
 import { humanoidSurfaceExtents } from "./humanoidSurfaceExtents";
 
@@ -20,14 +20,14 @@ const at = (bone: AutoMovieHumanoidBone): IAutoMovieResolvedBone => ({
   worldRotation: IDENTITY,
 });
 // Every bone's box is 1 deep at its thinnest.
-const bounds: IAutoMovieHumanoidSurfaceExtents.ReadBounds = () => ({ min: { x: 0, y: 0, z: 0 }, max: { x: 2, y: 1, z: 3 } });
+const bounds: (bone: string) => IAutoMovieSubjectBox = () => ({ min: { x: 0, y: 0, z: 0 }, max: { x: 2, y: 1, z: 3 } });
 
-function frame(x: number, nz: number): IAutoMovieHumanoidSurfaces.IFrame {
+function frame(x: number, nz: number): IAutoMovieHumanSurfaces.IFrame {
   return { bone: "chest", point: { x, y: 0, z: 0 }, normal: { x: 0, y: 0, z: nz } };
 }
 
-function regions(entries: Partial<Record<AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaces.IFrame>>): Record<AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaces.IFrame> {
-  return entries as Record<AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaces.IFrame>;
+function regions(entries: Partial<Record<AutoMovieHumanoidRegion, IAutoMovieHumanSurfaces.IFrame>>): Record<AutoMovieHumanoidRegion, IAutoMovieHumanSurfaces.IFrame> {
+  return entries as Record<AutoMovieHumanoidRegion, IAutoMovieHumanSurfaces.IFrame>;
 }
 
 describe("humanoidSurfaceExtents", () => {

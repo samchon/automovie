@@ -1,11 +1,9 @@
-import {
-  type AutoMovieHumanoidRegion,
-  type IAutoMovieHumanoidSurfaceRegions,
-} from "@automovie/interface";
+import { type AutoMovieHumanoidRegion } from "@automovie/interface";
 
 import { HUMANOID_SURFACE_REGION_LIST } from "../../internal/humanoid-rom/HUMANOID_SURFACE_REGION_LIST";
 import { HUMANOID_SURFACE_REGION_TABLE } from "../../internal/humanoid-rom/HUMANOID_SURFACE_REGION_TABLE";
 import type { IHumanoidSurfaceRegion } from "../../internal/humanoid-rom/IHumanoidSurfaceRegion";
+import type { IAutoMovieHumanSurfaceRegions } from "../../typings/IAutoMovieHumanSurfaceRegions";
 
 
 /**
@@ -29,7 +27,7 @@ export namespace AutoMovieHumanoidSurfaceRegions {
     Partial<
       Record<
         AutoMovieHumanoidRegion,
-        IAutoMovieHumanoidSurfaceRegions.IDefinition
+        IAutoMovieHumanSurfaceRegions.IDefinition
       >
     >
   > = HUMANOID_SURFACE_REGION_TABLE;

@@ -1,7 +1,7 @@
 import type {
   IAutoMovieCompilerRegistry,
+  IAutoMovieFigureBone,
   IAutoMovieModelReader,
-  IAutoMovieResolveHumanoidRingModules,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -12,7 +12,7 @@ import { humanFinding } from "./humanFinding";
 
 /** Resolve the drawing sections and their contact allowance from one bind. */
 export function humanRings(
-  bones: readonly IAutoMovieResolveHumanoidRingModules.IBone[],
+  bones: readonly IAutoMovieFigureBone[],
 ): IAutoMovieResult<IHumanRings, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
   const names: Set<string> = new Set();
   for (const [i, bone] of bones.entries()) {

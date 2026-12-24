@@ -39,6 +39,7 @@ export type * from "./IAutoMovieMinimizeMeshClearance";
 export type * from "./IAutoMovieRefineSubdivisionCage";
 export type * from "./IAutoMovieRefineSubdivisionPoints";
 export type * from "./IAutoMovieRefineSubdivisionUvs";
+export type * from "./IAutoMovieRingModule";
 export type * from "./IAutoMovieSelectTriangleRegion";
 export type * from "./IAutoMovieSignedMeshQuery";
 export type * from "./IAutoMovieSignedMeshQueryHit";

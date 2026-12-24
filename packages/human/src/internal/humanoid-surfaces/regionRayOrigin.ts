@@ -4,10 +4,10 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidRegion,
-  IAutoMovieHumanoidSurfaceRegions,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanSurfaceRegions } from "../../typings/IAutoMovieHumanSurfaceRegions";
 import type { IHumanoidSurfaceProfile } from "./IHumanoidSurfaceProfile";
 import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
 
@@ -22,7 +22,7 @@ export function regionRayOrigin(
   profile: IHumanoidSurfaceProfile,
   rays: IHumanoidSurfaceRayTools,
   region: AutoMovieHumanoidRegion,
-  station: IAutoMovieHumanoidSurfaceRegions.IDefinition["station"],
+  station: IAutoMovieHumanSurfaceRegions.IDefinition["station"],
 ): IAutoMovieVector3 {
   const ear: IAutoMovieVector3 | undefined = profile.earRayOrigin;
   if (ear === undefined || (region !== "earLeft" && region !== "earRight"))

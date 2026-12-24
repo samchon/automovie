@@ -1,6 +1,6 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
-  IAutoMovieResolveHumanoidRingModules,
+  IAutoMovieFigureBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -19,7 +19,7 @@ export function humanCanonicalBodyDimensions(
   const headRadius: number = girth(head.circumference);
   const wristRadius = girth(measures.wristCircumference);
   const digits = humanCanonicalBodyDigitRadii(measures.sex, measures.handCircumference);
-  const sections: Record<string, IAutoMovieResolveHumanoidRingModules.ISection> = {
+  const sections: Record<string, IAutoMovieFigureBone.ISection> = {
     head: {
       breadth: head.length * head.cephalicIndex / 1e5,
       depth: head.length / 1000,
@@ -116,7 +116,7 @@ export function humanCanonicalBodyDimensions(
 
 interface IBind {
   wristRadius?: number;
-  section?: IAutoMovieResolveHumanoidRingModules.ISection;
+  section?: IAutoMovieFigureBone.ISection;
   bone: string;
   parent: string | null;
   position: IAutoMovieVector3;

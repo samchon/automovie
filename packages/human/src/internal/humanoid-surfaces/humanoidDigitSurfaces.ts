@@ -6,15 +6,14 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   IAutoMovieBone,
-  IAutoMovieHumanoidSurfaceRays,
-  IAutoMovieHumanoidSurfaceReader,
-  IAutoMovieHumanoidSurfaces,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieHumanoidRestFrame } from "../../rom/AutoMovieHumanoidRestFrame";
+import type { IAutoMovieHumanSurfaces } from "../../typings/IAutoMovieHumanSurfaces";
 import { DIGITS } from "./DIGITS";
 import type { IHumanoidSurfaceProfile } from "./IHumanoidSurfaceProfile";
+import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
 import type { IHumanoidSurfaceSegment } from "./IHumanoidSurfaceSegment";
 import { humanoidDigitBones } from "./humanoidDigitBones";
 
@@ -34,14 +33,14 @@ const subtract = AutoMovieGeometryVector3.subtract;
  * T-pose. A last bone that states no axes takes the palm's side, which is down.
  */
 export function humanoidDigitSurfaces(
-  rays: Pick<IAutoMovieHumanoidSurfaceReader, "at" | "local" | "surface">,
+  rays: Pick<IHumanoidSurfaceRayTools, "at" | "local" | "surface">,
   profile: IHumanoidSurfaceProfile,
   bones: readonly Pick<IAutoMovieBone, "bone" | "axes">[] = [],
 ): Partial<
-  Record<AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaces.IFrame>
+  Record<AutoMovieHumanoidRegion, IAutoMovieHumanSurfaces.IFrame>
 > {
   const out: Partial<
-    Record<AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaces.IFrame>
+    Record<AutoMovieHumanoidRegion, IAutoMovieHumanSurfaces.IFrame>
   > = {};
   const down: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
   for (const [side, Side] of [
@@ -64,7 +63,7 @@ export function humanoidDigitSurfaces(
         ? distal
         : (`${side}Hand` as AutoMovieHumanoidBone);
       const name: string = digit.toLowerCase();
-      const tip: IAutoMovieHumanoidSurfaceRays.ISurfacePoint = rays.surface(
+      const tip: IHumanoidSurfaceRayTools.ISurfacePoint = rays.surface(
         phalanx,
         joint,
         along,
@@ -94,7 +93,7 @@ export function humanoidDigitSurfaces(
           ? closing
           : subtract(down, scale(unit, dot(down, unit))),
       );
-      const pad: IAutoMovieHumanoidSurfaceRays.ISurfacePoint = rays.surface(
+      const pad: IHumanoidSurfaceRayTools.ISurfacePoint = rays.surface(
         phalanx,
         prepareLerp(joint, tip.point)(0.5),
         palmar,

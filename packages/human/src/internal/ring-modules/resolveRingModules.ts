@@ -5,7 +5,8 @@ import {
   AutoMovieGeometryVectorsOperations,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieResolveHumanoidRingModules,
+  IAutoMovieFigureBone,
+  IAutoMovieRingModule,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -68,13 +69,13 @@ const { UP } = AutoMovieGeometryVectorsOperations;
  *   measurement, or a degenerate section frame.
  */
 export function resolveRingModules(
-  bones: readonly IAutoMovieResolveHumanoidRingModules.IBone[],
+  bones: readonly IAutoMovieFigureBone[],
   selected?: string,
-): IAutoMovieResolveHumanoidRingModules.IModule[] {
+): IAutoMovieRingModule[] {
   // Index before binding, as in three.js 7817146e973c SkeletonUtils.clone.
   // Display bones also include non-rig joints. Keep the last named record
   // and preserve declaration order for the first eligible child and toe fan.
-  type Bone = IAutoMovieResolveHumanoidRingModules.IBone;
+  type Bone = IAutoMovieFigureBone;
   const named: Map<string, Bone> = new Map();
   const children: Map<string, Bone[]> = new Map();
   const footSide = selected === "leftFoot"
@@ -92,7 +93,7 @@ export function resolveRingModules(
     if (siblings === undefined) children.set(parent, [bone]);
     else siblings.push(bone);
   }
-  function boneAt(name: string): IAutoMovieResolveHumanoidRingModules.IBone {
+  function boneAt(name: string): IAutoMovieFigureBone {
     const bone: Bone | undefined = named.get(name);
     if (bone === undefined)
       throw new Error(`Missing ring module skeleton bone: ${name}`);
@@ -101,12 +102,12 @@ export function resolveRingModules(
     return bone;
   }
   function at(
-    bone: IAutoMovieResolveHumanoidRingModules.IBone,
+    bone: IAutoMovieFigureBone,
   ): IAutoMovieVector3 {
     return vector(bone.position);
   }
   function average(
-    list: readonly IAutoMovieResolveHumanoidRingModules.IBone[],
+    list: readonly IAutoMovieFigureBone[],
   ): IAutoMovieVector3 {
     if (list.length === 0)
       throw new Error("A ring module requires joint endpoints");
@@ -114,7 +115,7 @@ export function resolveRingModules(
     for (const bone of list) centre = addVector3(centre, at(bone));
     return scale(centre, 1 / list.length);
   }
-  const modules: IAutoMovieResolveHumanoidRingModules.IModule[] = [];
+  const modules: IAutoMovieRingModule[] = [];
   const emitted: Set<string> = new Set();
   // A polygon closes by index, so it needs no repeated seam vertex.
   const directions: (readonly [number, number])[] = AutoMovieGeometryPrimitiveMeshingOperations.circleDirections(SIDES).slice(
@@ -122,7 +123,7 @@ export function resolveRingModules(
     SIDES,
   );
   function add(
-    bone: IAutoMovieResolveHumanoidRingModules.IBone,
+    bone: IAutoMovieFigureBone,
     sections: ISection[],
     axis: IAutoMovieVector3,
     breadth: IAutoMovieVector3 | null,
@@ -169,7 +170,7 @@ export function resolveRingModules(
         ({
           normal,
           ...ring
-        }: ISection): IAutoMovieResolveHumanoidRingModules.IRing => {
+        }: ISection): IAutoMovieRingModule.IRing => {
           const [u, v]: [IAutoMovieVector3, IAutoMovieVector3] =
             normal === undefined ? square : frame(normal);
           return {
@@ -301,7 +302,7 @@ export function resolveRingModules(
   }
   function trunk(bone: Bone, defaultBreadth: number | undefined): ISection {
     const centre: IAutoMovieVector3 = at(bone);
-    const site: IAutoMovieResolveHumanoidRingModules.ISection | undefined =
+    const site: IAutoMovieFigureBone.ISection | undefined =
       bone.section;
     if (site === undefined) {
       if (defaultBreadth === undefined)
@@ -387,7 +388,7 @@ export function resolveRingModules(
     // it stands at 0.35 of the way from the joint to the crown and the upper
     // band at 0.75, and the 0.92 of the former breadth are ESTIMATES without a
     // source. Preserve the brow's circumference and front edge.
-    const vault: IAutoMovieResolveHumanoidRingModules.ISection | undefined =
+    const vault: IAutoMovieFigureBone.ISection | undefined =
       head.section;
     if (vault !== undefined && (vault.breadth <= 0 || vault.depth <= 0))
       throw new Error(`Invalid vault section on ${head.bone}`);
@@ -678,10 +679,10 @@ export function resolveRingModules(
     treadBands(side);
   }
   function treadBands(side: "left" | "right"): void {
-    const subtalar: IAutoMovieResolveHumanoidRingModules.IBone = boneAt(
+    const subtalar: IAutoMovieFigureBone = boneAt(
       `${side}Subtalar`,
     );
-    const midfoot: IAutoMovieResolveHumanoidRingModules.IBone = boneAt(
+    const midfoot: IAutoMovieFigureBone = boneAt(
       `${side}Midfoot`,
     );
     const toes: Bone[] = children.get(midfoot.bone) ?? [];

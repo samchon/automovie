@@ -1,10 +1,8 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import type {
-  IAutoMovieHumanoidSurfaces,
-  IAutoMovieSkeleton,
-} from "@automovie/interface";
+import type { IAutoMovieSkeleton } from "@automovie/interface";
 
 import { AutoMovieHumanRigIds } from "../../skeleton/rig/AutoMovieHumanRigIds";
+import type { IAutoMovieHumanSurfaces } from "../../typings/IAutoMovieHumanSurfaces";
 import type { IHumanoidSurfaceSegment } from "../humanoid-surfaces/IHumanoidSurfaceSegment";
 import { resolveHumanoidSurfaces } from "../humanoid-surfaces/resolveHumanoidSurfaces";
 import { humanFinding } from "../model/humanFinding";
@@ -34,7 +32,7 @@ export function figurePalms(
     }),
   );
   try {
-    const { regions }: IAutoMovieHumanoidSurfaces.ISurfaces = resolveHumanoidSurfaces(
+    const { regions }: IAutoMovieHumanSurfaces.ISurfaces = resolveHumanoidSurfaces(
       skeleton,
       { segments },
     );

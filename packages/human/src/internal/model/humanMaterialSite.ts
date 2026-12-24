@@ -5,13 +5,13 @@ import {
 import type {
   IAutoMovieCompilerModel,
   IAutoMovieCompilerRegistry,
-  IAutoMovieHumanoidSurfaceRegions,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanSurfaceRegions } from "../../typings/IAutoMovieHumanSurfaceRegions";
 import { regionSurfaceRay } from "../humanoid-surfaces/regionSurfaceRay";
 import { materialSiteFailure } from "./materialSiteFailure";
 import type { materialSiteMesh } from "./materialSiteMesh";
@@ -27,7 +27,7 @@ const down: Point = { x: 0, y: -1, z: 0 };
 const forward: Point = { x: 0, y: 0, z: 1 };
 // Grant, Habes and Steward (1992), 50 mm power-grip handle, radius in metres.
 const gripRadius: number = 0.025;
-const regions: Readonly<Partial<Record<Site, IAutoMovieHumanoidSurfaceRegions.IDefinition>>> =
+const regions: Readonly<Partial<Record<Site, IAutoMovieHumanSurfaceRegions.IDefinition>>> =
   HUMANOID_SURFACE_REGION_TABLE;
 
 /** Read the outer exit, even when the ray crosses more than one convex band. */

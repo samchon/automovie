@@ -1,6 +1,6 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieHumanoidSurfaces } from "@automovie/interface";
 
+import type { IAutoMovieHumanSurfaces } from "../../typings/IAutoMovieHumanSurfaces";
 import { SURFACE_BOUNDARY } from "./SURFACE_BOUNDARY";
 
 /**
@@ -10,8 +10,8 @@ import { SURFACE_BOUNDARY } from "./SURFACE_BOUNDARY";
  * face it is read from.
  */
 export function isHumanoidSurfaceMirror(
-  frame: IAutoMovieHumanoidSurfaces.IFrame,
-  mirror: IAutoMovieHumanoidSurfaces.IFrame,
+  frame: IAutoMovieHumanSurfaces.IFrame,
+  mirror: IAutoMovieHumanSurfaces.IFrame,
 ): boolean {
   return (
     AutoMovieGeometryVector3.distance(frame.point, mirror.point) <= SURFACE_BOUNDARY &&

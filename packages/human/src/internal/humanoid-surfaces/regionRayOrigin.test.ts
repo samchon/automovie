@@ -1,14 +1,19 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieHumanoidBone, IAutoMovieHumanoidSurfaceRegions, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import type { IAutoMovieHumanSurfaceRegions } from "../../typings/IAutoMovieHumanSurfaceRegions";
 import type { IHumanoidSurfaceProfile } from "./IHumanoidSurfaceProfile";
 import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
 import { regionRayOrigin } from "./regionRayOrigin";
 import { regionSurfaceRay } from "./regionSurfaceRay";
 
 const PROFILE: IHumanoidSurfaceProfile = { segments: [] };
-const STATION: IAutoMovieHumanoidSurfaceRegions.IOrigin = { type: "station", bone: "head", toward: "centre", share: 0 };
+const STATION: IAutoMovieHumanSurfaceRegions.IOrigin = { type: "station", bone: "head", toward: "centre", share: 0 };
 const STATIONED: IAutoMovieVector3 = { x: 9, y: 9, z: 9 };
 // The head stands at (0, 1.6, 0), turned 90 degrees about +y: its local +x points to world -z.
 const HEAD: IAutoMovieResolvedBone = {
@@ -25,7 +30,7 @@ const RAYS: IHumanoidSurfaceRayTools = {
   at: (bone: AutoMovieHumanoidBone): IAutoMovieResolvedBone => (bone === "head" ? HEAD : unused()),
   bounds: unused,
   local: unused,
-  station: (station: IAutoMovieHumanoidSurfaceRegions.IOrigin): IAutoMovieVector3 => (station === STATION ? STATIONED : unused()),
+  station: (station: IAutoMovieHumanSurfaceRegions.IOrigin): IAutoMovieVector3 => (station === STATION ? STATIONED : unused()),
   exit: unused,
   surface: unused,
 };

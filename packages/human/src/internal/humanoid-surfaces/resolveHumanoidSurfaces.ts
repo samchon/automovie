@@ -3,8 +3,6 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   AutoMovieHumanoidSocket,
-  IAutoMovieHumanoidSurfaceRays,
-  IAutoMovieHumanoidSurfaces,
   IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalShapeBounds,
   IAutoMoviePhysicalShapeHull,
@@ -12,6 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanSurfaces } from "../../typings/IAutoMovieHumanSurfaces";
 import { GRIP_RADIUS } from "./GRIP_RADIUS";
 import type { IHumanoidSurfaceProfile } from "./IHumanoidSurfaceProfile";
 import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
@@ -40,14 +39,14 @@ export function resolveHumanoidSurfaces(
   profile: IHumanoidSurfaceProfile,
   neutral?: readonly IAutoMoviePhysicalShapeBounds.IResult[],
   callHulls?: Map<IAutoMoviePhysicalShapeHull, IAutoMoviePhysicalHullFaces.IHull>,
-): IAutoMovieHumanoidSurfaces.ISurfaces {
+): IAutoMovieHumanSurfaces.ISurfaces {
   const rays: IHumanoidSurfaceRayTools =
     prepareHumanoidSurfaceRayTools(skeleton, profile, neutral, callHulls);
   const { at, bounds, local, exit, surface } = rays;
 
   const regions = {} as Record<
     AutoMovieHumanoidRegion,
-    IAutoMovieHumanoidSurfaces.IFrame
+    IAutoMovieHumanSurfaces.IFrame
   >;
   for (const {
     region: name,
@@ -62,7 +61,7 @@ export function resolveHumanoidSurfaces(
     const ray = regionSurfaceRay(name, origin, def.direction, (o, d) =>
       exit(def.station.bone, o, d),
     );
-    const hit: IAutoMovieHumanoidSurfaceRays.ISurfacePoint = surface(
+    const hit: IHumanoidSurfaceRayTools.ISurfacePoint = surface(
       def.station.bone,
       ray.origin,
       ray.direction,
@@ -72,7 +71,7 @@ export function resolveHumanoidSurfaces(
 
   const sockets = {} as Record<
     AutoMovieHumanoidSocket,
-    IAutoMovieHumanoidSurfaces.IFrame
+    IAutoMovieHumanSurfaces.IFrame
   >;
   const down: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
@@ -211,13 +210,13 @@ export function resolveHumanoidSurfaces(
     const right: AutoMovieHumanoidRegion | undefined =
       resolveHumanoidSurfaceTwin(name);
     if (right === undefined) continue;
-    const mirror: IAutoMovieHumanoidSurfaces.IFrame =
+    const mirror: IAutoMovieHumanSurfaces.IFrame =
       resolveHumanoidSurfaceMirrored(regions[right]);
     if (isHumanoidSurfaceMirror(regions[name], mirror)) regions[name] = mirror;
   }
   for (const name of Object.keys(sockets) as AutoMovieHumanoidSocket[]) {
     if (!name.endsWith("Left")) continue;
-    const mirror: IAutoMovieHumanoidSurfaces.IFrame =
+    const mirror: IAutoMovieHumanSurfaces.IFrame =
       resolveHumanoidSurfaceMirrored(
         sockets[name.replace(/Left$/, "Right") as AutoMovieHumanoidSocket],
       );

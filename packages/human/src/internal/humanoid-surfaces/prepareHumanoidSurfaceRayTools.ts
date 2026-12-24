@@ -8,9 +8,6 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieHumanoidSurfaceRays,
-  IAutoMovieHumanoidSurfaceRegions,
-  IAutoMovieHumanoidSurfaces,
   IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBounds,
@@ -22,6 +19,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanSurfaceRegions } from "../../typings/IAutoMovieHumanSurfaceRegions";
+import type { IAutoMovieHumanSurfaces } from "../../typings/IAutoMovieHumanSurfaces";
 import { prepareHumanoidNeutralBounds } from "../kinematics/rest-geometry/prepareHumanoidNeutralBounds";
 import type { IHumanoidSurfaceProfile } from "./IHumanoidSurfaceProfile";
 import type { IHumanoidSurfaceRayNormal } from "./IHumanoidSurfaceRayNormal";
@@ -132,7 +131,7 @@ export function prepareHumanoidSurfaceRayTools(
     world: IAutoMovieVector3,
     direction: IAutoMovieVector3,
     forward?: IAutoMovieVector3,
-  ): IAutoMovieHumanoidSurfaces.IFrame {
+  ): IAutoMovieHumanSurfaces.IFrame {
     const r: IAutoMovieResolvedBone = at(bone);
     const inverse: IAutoMovieQuaternion = inverseQuaternion(r.worldRotation);
     return {
@@ -161,7 +160,7 @@ export function prepareHumanoidSurfaceRayTools(
   let stature: number = -Infinity;
   for (const known of measured) stature = Math.max(stature, known.max.y);
   function station(
-    s: IAutoMovieHumanoidSurfaceRegions.IOrigin,
+    s: IAutoMovieHumanSurfaceRegions.IOrigin,
   ): IAutoMovieVector3 {
     if (s.type === "level") {
       const from: IAutoMovieVector3 = at(s.bone).worldPosition;
@@ -216,7 +215,7 @@ export function prepareHumanoidSurfaceRayTools(
     bone: AutoMovieHumanoidBone,
     origin: IAutoMovieVector3,
     direction: IAutoMovieVector3,
-  ): IAutoMovieHumanoidSurfaceRays.ISurfacePoint {
+  ): IHumanoidSurfaceRayTools.ISurfacePoint {
     const hit: IHumanoidSurfaceRayTrace = trace(bone, origin, direction);
     return {
       point: hit.point,

@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieHumanoidSurfaces,
   IAutoMoviePhysicalShapeBounds,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
@@ -21,6 +20,7 @@ import { resolveHumanoidSurfaceMirrored as mirrored } from "../../internal/human
 import { resolveHumanoidSurfaceRayed as rayed } from "../../internal/humanoid-surfaces/resolveHumanoidSurfaceRayed";
 import { resolveHumanoidSurfaceTwin as twin } from "../../internal/humanoid-surfaces/resolveHumanoidSurfaceTwin";
 import { resolveHumanoidSurfaces as surfaces } from "../../internal/humanoid-surfaces/resolveHumanoidSurfaces";
+import type { IAutoMovieHumanSurfaces } from "../../typings/IAutoMovieHumanSurfaces";
 
 /** Bone-local contact frames of a body and their posed locations. */
 export namespace AutoMovieHumanSurfaceOperations {
@@ -35,7 +35,7 @@ export namespace AutoMovieHumanSurfaceOperations {
     skeleton: IAutoMovieSkeleton,
     profile: IHumanoidSurfaceProfile,
     neutral?: readonly IAutoMoviePhysicalShapeBounds.IResult[],
-  ): IAutoMovieHumanoidSurfaces.ISurfaces {
+  ): IAutoMovieHumanSurfaces.ISurfaces {
     return surfaces(skeleton, profile, neutral);
   }
 

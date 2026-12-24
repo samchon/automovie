@@ -6,10 +6,10 @@ import type {
   AutoMovieHumanJointName,
   IAutoMovieCompilerModel,
   IAutoMovieCompilerRegistry,
+  IAutoMovieFigureBone,
   IAutoMovieHumanInput,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
-  IAutoMovieResolveHumanoidRingModules,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -65,7 +65,7 @@ export function humanFootSite(
         throw new Error("The ankle pivots or measured foot breadths are inconsistent.");
       function bone(
         { item, frame }: ReturnType<typeof read>, parent: string | null,
-      ): IAutoMovieResolveHumanoidRingModules.IBone {
+      ): IAutoMovieFigureBone {
         if (!positive(item.radius))
           throw new Error(`Missing radius on ${item.joint}.`);
         return {

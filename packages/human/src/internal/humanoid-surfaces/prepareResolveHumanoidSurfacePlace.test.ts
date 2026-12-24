@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieHumanoidSurfaces, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import type { IAutoMovieHumanSurfaces } from "../../typings/IAutoMovieHumanSurfaces";
 import { prepareResolveHumanoidSurfacePlace } from "./prepareResolveHumanoidSurfacePlace";
 
 // The bone stands at (10, 20, 30), turned a quarter about +y: local (x, y, z) lands on (z, y, -x).
 const BONE = { worldPosition: { x: 10, y: 20, z: 30 }, worldRotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 } };
-const FRAME: IAutoMovieHumanoidSurfaces.IFrame = {
+const FRAME: IAutoMovieHumanSurfaces.IFrame = {
   bone: "head",
   point: { x: 2, y: 3, z: 4 },
   normal: { x: 1, y: 0, z: 0 },

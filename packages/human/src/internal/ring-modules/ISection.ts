@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieResolveHumanoidRingModules,
+  IAutoMovieRingModule,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -8,7 +8,7 @@ import type {
  * section the module's axis does not square, its own plane normal.
  */
 export interface ISection extends Omit<
-  IAutoMovieResolveHumanoidRingModules.IRing,
+  IAutoMovieRingModule.IRing,
   "points"
 > {
   /*

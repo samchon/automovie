@@ -11,3 +11,6 @@ export type * from "./IAutoMovieHumanCalibrationBone";
 export type * from "./IAutoMovieHumanJawArticulation";
 export type * from "./IAutoMovieHumanMeasurements";
 export type * from "./IAutoMovieHumanJawPose";
+export type * from "./IAutoMovieHumanDigitJoint";
+export type * from "./IAutoMovieHumanSurfaceRegions";
+export type * from "./IAutoMovieHumanSurfaces";

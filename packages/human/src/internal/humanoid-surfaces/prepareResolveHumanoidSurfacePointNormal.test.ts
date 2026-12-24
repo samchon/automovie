@@ -1,7 +1,8 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieHumanoidSurfaces, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieHumanSurfaces } from "../../typings/IAutoMovieHumanSurfaces";
 import { prepareResolveHumanoidSurfaceNormal } from "./prepareResolveHumanoidSurfaceNormal";
 import { prepareResolveHumanoidSurfacePlace } from "./prepareResolveHumanoidSurfacePlace";
 import { prepareResolveHumanoidSurfacePoint } from "./prepareResolveHumanoidSurfacePoint";
@@ -16,19 +17,19 @@ test("actual surface field demands retain the same rigid bone-local placement", 
     worldRotation: rotation,
   };
   const local: IAutoMovieVector3 = { x: 2, y: 3, z: 4 };
-  const frame: IAutoMovieHumanoidSurfaces.IFrame = {
+  const frame: IAutoMovieHumanSurfaces.IFrame = {
     bone: "head",
     point: local,
     normal: { x: 1, y: 0, z: 0 },
     forward: { x: 0, y: 0, z: 1 },
   };
-  const pairFrame: IAutoMovieHumanoidSurfaces.IFrame = {
+  const pairFrame: IAutoMovieHumanSurfaces.IFrame = {
     ...frame,
     get forward(): never {
       throw new Error("point/normal does not demand forward");
     },
   };
-  const pointFrame: IAutoMovieHumanoidSurfaces.IFrame = {
+  const pointFrame: IAutoMovieHumanSurfaces.IFrame = {
     ...frame,
     get normal(): never {
       throw new Error("point does not demand normal");
@@ -37,7 +38,7 @@ test("actual surface field demands retain the same rigid bone-local placement", 
       throw new Error("point does not demand forward");
     },
   };
-  const normalFrame: IAutoMovieHumanoidSurfaces.IFrame = {
+  const normalFrame: IAutoMovieHumanSurfaces.IFrame = {
     ...frame,
     get point(): never {
       throw new Error("normal does not demand point");

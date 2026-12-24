@@ -1,19 +1,23 @@
 import assert from "node:assert/strict";
-import type { IAutoMovieResolveHumanoidRingModules, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieFigureBone,
+  IAutoMovieRingModule,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { test } from "vitest";
 
 import { resolveRingModules } from "./resolveRingModules";
 
-type Bone = IAutoMovieResolveHumanoidRingModules.IBone;
-type Ring = IAutoMovieResolveHumanoidRingModules.IRing;
-type Module = IAutoMovieResolveHumanoidRingModules.IModule;
+type Bone = IAutoMovieFigureBone;
+type Ring = IAutoMovieRingModule.IRing;
+type Module = IAutoMovieRingModule;
 
 /**
  * Check the authored trunk, throat, cranial vault and limb section shape.
  */
 test("rounds the silhouette from neck to hips and keeps the limb pivots", (): void => {
   const bones: Bone[] = bindBones();
-  const modules: readonly IAutoMovieResolveHumanoidRingModules.IModule[] =
+  const modules: readonly IAutoMovieRingModule[] =
     resolveRingModules(bones);
   function rings(name: string): Ring[] {
     return modules.find((module: Module): boolean => module.bone === name)!.rings;

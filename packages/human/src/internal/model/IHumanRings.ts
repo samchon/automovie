@@ -1,8 +1,8 @@
-import type { IAutoMovieResolveHumanoidRingModules } from "@automovie/interface";
+import type { IAutoMovieRingModule } from "@automovie/interface";
 
 /** Neutral sections of the bind, with +X to the left and +Z ahead, retaining the bone of each module. */
 export interface IHumanRings {
-  readonly modules: readonly IAutoMovieResolveHumanoidRingModules.IModule[];
+  readonly modules: readonly IAutoMovieRingModule[];
 
   /**
    * Permitted surface compression in metres.

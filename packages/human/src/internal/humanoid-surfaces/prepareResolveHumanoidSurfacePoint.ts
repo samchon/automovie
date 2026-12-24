@@ -1,14 +1,15 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
-  IAutoMovieHumanoidSurfaces,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanSurfaces } from "../../typings/IAutoMovieHumanSurfaces";
+
 const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
 
 export function prepareResolveHumanoidSurfacePoint(
-  frame: IAutoMovieHumanoidSurfaces.IFrame,
+  frame: IAutoMovieHumanSurfaces.IFrame,
 ): (
   bone: Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">,
 ) => IAutoMovieVector3 {

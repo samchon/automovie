@@ -10,7 +10,7 @@ import type {
   IAutoMovieModelProducts,
   IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalShape,
-  IAutoMovieResolveHumanoidRingModules,
+  IAutoMovieRingModule,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { test } from "vitest";
@@ -24,7 +24,7 @@ import { humanSegmentProperties } from "./humanSegmentProperties";
 import { humanSegments } from "./humanSegments";
 
 type Mass = IAutoMovieHumanInput.ISegmentMass;
-type Module = IAutoMovieResolveHumanoidRingModules.IModule;
+type Module = IAutoMovieRingModule;
 
 function cube(bone: string, left: number): Module {
   return {

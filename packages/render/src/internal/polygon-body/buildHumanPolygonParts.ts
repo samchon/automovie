@@ -1,6 +1,6 @@
 import type {
   IAutoMovieFigureBone,
-  IAutoMovieResolveHumanoidRingModules,
+  IAutoMovieRingModule,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import * as THREE from "three";
@@ -16,7 +16,7 @@ import type { IHumanPolygonSection } from "./IHumanPolygonSection";
  * collision surface share every vertex.
  */
 export function buildHumanPolygonParts(
-  modules: readonly IAutoMovieResolveHumanoidRingModules.IModule[],
+  modules: readonly IAutoMovieRingModule[],
   boneAt: (name: string) => IAutoMovieFigureBone,
   add: (
     bone: IAutoMovieFigureBone,
@@ -36,7 +36,7 @@ export function buildHumanPolygonParts(
       boneAt(module.bone),
       module.rings.map(
         (
-          ring: IAutoMovieResolveHumanoidRingModules.IRing,
+          ring: IAutoMovieRingModule.IRing,
         ): IHumanPolygonSection => ({
           centre: three(ring.centre),
           depth: ring.depth,

@@ -1,11 +1,10 @@
-import type {
-  IAutoMovieHumanoidSurfaces,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { IAutoMovieHumanSurfaces } from "../../typings/IAutoMovieHumanSurfaces";
 
 export function resolveHumanoidSurfaceCentred(
-  frame: IAutoMovieHumanoidSurfaces.IFrame,
-): IAutoMovieHumanoidSurfaces.IFrame {
+  frame: IAutoMovieHumanSurfaces.IFrame,
+): IAutoMovieHumanSurfaces.IFrame {
   function plane(v: IAutoMovieVector3): IAutoMovieVector3 {
     return {
       x: 0,
