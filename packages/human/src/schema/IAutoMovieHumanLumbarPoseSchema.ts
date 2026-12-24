@@ -1,8 +1,0 @@
-import type { IAutoMovieHumanLumbarPose } from "@automovie/interface";
-
-/**
- * Lumbar flexion, side bend and axial rotation in degrees from anatomical
- * neutral. Positive flexion bends forward. Positive side bend and rotation
- * move toward the person's left.
- */
-export type IAutoMovieHumanLumbarPoseSchema = IAutoMovieHumanLumbarPose;

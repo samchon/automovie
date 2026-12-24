@@ -15,6 +15,5 @@ Never add a type, variant or field because one motion, model or scene asks for i
 - A declaration states the intended result and its inputs. What follows from them is a result type that the compiler fills.
 - Name contract files `IAutoMovie<Name>.ts` and tag files `AutoMovie<Name>.ts`, with no package name in either prefix.
 - Keep each existing `kind` discriminant. Tag a new union with `type`.
-- When a Human contract with a matching `*Schema` type changes, change that type in `packages/human/src/schema` too.
 
 This package has no tests, and the type check cannot see a changed unit, frame, clock, missing-value meaning or failure policy. Trace every producer and reader of such a field, and check it in the suite of the package that computes it.
