@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IPreparedRenderContact } from "../skeletal-pose/IPreparedRenderContact";
+import type { ISkinCopies } from "../skeletal-pose/ISkinCopies";
 import type { ISkinPoseTemplate } from "../skeletal-pose/ISkinPoseTemplate";
 import type { IMorphRegionTemplate } from "./IMorphRegionTemplate";
 import type { IPartSkinBinding } from "./IPartSkinBinding";
@@ -14,7 +14,10 @@ import type { IPartSkinBinding } from "./IPartSkinBinding";
 /** One drawn part of a model, shared by every copy of the model. */
 export interface IModelPartTemplate {
   readonly joints: ISkinPoseTemplate | undefined;
-  readonly contact: IPreparedRenderContact | undefined;
+
+  /** Where the drawn geometries have each vertex, for a skin whose surface changes with the pose. */
+  readonly copies: (() => ISkinCopies) | undefined;
+
   readonly part: IAutoMovieModelPart;
   readonly geometry: THREE.BufferGeometry;
   readonly material: THREE.MeshStandardMaterial;

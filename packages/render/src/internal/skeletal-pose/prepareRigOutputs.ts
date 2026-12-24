@@ -21,7 +21,6 @@ import type { IRigOutputs } from "./IRigOutputs";
 import { morphTargetDriversOf } from "./morphTargetDriversOf";
 import { prepareLightNumbers } from "./prepareLightNumbers";
 import { prepareMaterialNumbers } from "./prepareMaterialNumbers";
-import { skinScaleTarget } from "./skinScaleTarget";
 
 /**
  * Bind what a rig moves of a model beside its links, and return what writes one pose.
@@ -76,7 +75,8 @@ export function prepareRigOutputs(
     }
   }
 
-  const shapes: IShape[] = [];
+  /** What writes the morph targets of each mesh that the rig moves. */
+  const shapes: ((posed: AutoMovieGeometryRigPoseOperations.IPosedRig) => void)[] = [];
   /** The targets that nothing moves. */
   const idle: { readonly influences: number[]; readonly index: number }[] = [];
   object.traverse((node: THREE.Object3D): void => {
@@ -88,6 +88,7 @@ export function prepareRigOutputs(
     const names: readonly string[] = Object.keys(dictionary);
     const shares: readonly (readonly AutoMovieGeometrySkinKeys.IShare[])[] =
       AutoMovieGeometrySkinKeys.listShares(names, poser.rig, stated);
+    /** The place of each target among the names of the mesh, and in its influences. */
     const moved: { readonly at: number; readonly index: number }[] = [];
     for (const [at, name] of names.entries()) {
       const index: number = dictionary[name]!;
@@ -113,13 +114,9 @@ export function prepareRigOutputs(
       poser,
       stated,
     );
-    shapes.push({
-      influences,
-      moved,
-      write: (posed): void => {
-        const weights: readonly number[] = weigh(posed);
-        for (const { at, index } of moved) influences[index] = weights[at]!;
-      },
+    shapes.push((posed): void => {
+      const weights: readonly number[] = weigh(posed);
+      for (const { at, index } of moved) influences[index] = weights[at]!;
     });
   });
 
@@ -178,30 +175,10 @@ export function prepareRigOutputs(
       for (const { influences, index } of idle) influences[index] = 0;
     },
     write: (posed): void => {
-      for (const { write } of shapes) write(posed);
+      for (const write of shapes) write(posed);
       for (const { read, write } of outputs) write(read(posed));
     },
-    during: (posed, run): ReturnType<typeof run> => {
-      const drawn: readonly (readonly number[])[] = shapes.map(({ influences }) => influences.slice());
-      for (const { write } of shapes) write(posed);
-      try {
-        return run();
-      } finally {
-        for (const [i, { influences, moved }] of shapes.entries())
-          for (const { index } of moved) influences[index] = drawn[i]![index]!;
-      }
-    },
   };
-}
-
-/** The morph targets of one mesh that the rig moves. */
-interface IShape {
-  readonly influences: number[];
-
-  /** Place of each among the names of the mesh, and in its influences. */
-  readonly moved: readonly { readonly at: number; readonly index: number }[];
-
-  readonly write: (posed: AutoMovieGeometryRigPoseOperations.IPosedRig) => void;
 }
 
 /** Reads a number off a pose. */
@@ -210,7 +187,7 @@ type Read = (posed: AutoMovieGeometryRigPoseOperations.IPosedRig) => number;
 /** The morph target that an output moves, or `null` when it moves something else. */
 function targetOf(to: IAutoMovieModelOutput["to"]): string | null {
   if (to.type === "morph") return to.target;
-  return to.type === "scale" ? skinScaleTarget(to) : null;
+  return to.type === "scale" ? AutoMovieGeometrySkinKeys.scaleTarget(to) : null;
 }
 
 /** Find the number that an output moves, or `null` when the model has none or a morph target stands for it. */

@@ -3,9 +3,10 @@ import {
   AutoMovieGeometryRigPoseOperations,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieResolvedBone,
+  IAutoMovieMotionInterval,
   IAutoMovieResolvedRig,
   IAutoMovieRigidTransform,
+  IAutoMovieSkinTrack,
   IAutoMovieStagedSampleBody,
 } from "@automovie/interface";
 import { AutoMovieKinematicsSkinKeys } from "@automovie/kinematics";
@@ -16,23 +17,19 @@ import type { IAutoMovieRenderBodyBinding } from "../../scene/mesh/IAutoMovieRen
 import type { IAutoMovieRenderBodyPlayer } from "../../scene/mesh/IAutoMovieRenderBodyPlayer";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
-import { setDrawFault } from "../draw-faults/setDrawFault";
 import type { ILooseParts } from "../loose-matter/ILooseParts";
 import { prepareLooseParts } from "../loose-matter/prepareLooseParts";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import { prepareStagedWaves } from "../staged-waves/prepareStagedWaves";
 import { prepareStagedLayers } from "../surface-marks/prepareStagedLayers";
 import { prepareStagedMarks } from "../surface-marks/prepareStagedMarks";
-import type { IContactPoser } from "./IContactPoser";
+import type { IModelSkinDrawing } from "./IModelSkinDrawing";
 import type { IRigOutputs } from "./IRigOutputs";
-import type { IStagedSkin } from "./IStagedSkin";
-import type { IStagedSkinPlayer } from "./IStagedSkinPlayer";
 import { bindRigPlaces } from "./bindRigPlaces";
 import { invalidateSkinnedPose } from "./invalidateSkinnedPose";
-import { listContactPosers } from "./listContactPosers";
 import { prepareRigOutputs } from "./prepareRigOutputs";
 import { prepareStagedNodes } from "./prepareStagedNodes";
-import { prepareStagedSkin } from "./prepareStagedSkin";
+import { readModelSkins } from "./readModelSkins";
 import { stagedLinkFrames } from "./stagedLinkFrames";
 
 /**
@@ -89,26 +86,13 @@ export function bindStagedBody(
   const stand: (frames: Float64Array) => void = bindRigPlaces(object, rig);
   const outputs: IRigOutputs = prepareRigOutputs(target, drawn?.poser ?? readerOf(rig), own);
   outputs.rest();
-  clearDrawFaults(object, "skin-between-keys");
-  const contacts: readonly IContactPoser[] = drawn ? listContactPosers(object) : [];
-  const skin: IStagedSkin | null = drawn && contacts.length
-    ? prepareStagedSkin({
-        contacts, rig, drawn, outputs,
-        stated: target.outputs ?? [],
-        tell: (second, times): void => setDrawFault(object, {
-          code: "skin-between-keys",
-          message: `At ${second.toFixed(3)} s the skin of "${object.name}" is drawn ${times.toFixed(1)} times as far from its solved surface as it may be.`,
-        }),
-      })
-    : null;
+  const skins: IModelSkinDrawing | null = drawn && readModelSkins(object);
   const wave: ReturnType<typeof prepareStagedWaves> = prepareStagedWaves(target, still, own);
   const cover: ReturnType<typeof prepareStagedLayers> = prepareStagedLayers(target, rig, still, nodes, own);
   const matter: ILooseParts = prepareLooseParts(target, rig, root, own);
 
-  function write(
-    sample: IAutoMovieStagedSampleBody,
-    draw: (bones: readonly IAutoMovieResolvedBone[]) => void,
-  ): void {
+  /** @param play Draws the skins from solved tracks. Without it they are solved for the sample. */
+  function write(sample: IAutoMovieStagedSampleBody, play?: () => void): void {
     object.visible = sample.type === "present";
     if (sample.type !== "present") return;
     const { frames, values } = sample;
@@ -121,11 +105,12 @@ export function bindStagedBody(
     } else place(frames, frames);
     stand(frames);
     matter.write(sample);
-    if (drawn && skin) {
+    if (drawn && skins) {
       // A skin is solved once for equal values, wherever the body is in the world.
       const posed: AutoMovieGeometryRigPoseOperations.IPosedRig = drawn.pose(values);
       outputs.write(posed);
-      draw(AutoMovieGeometryRigPoseOperations.linkBones(drawn.poser.rig, posed.frames));
+      if (play) play();
+      else skins.pose(posed);
     } else outputs.write(shown);
     // Culling, shadows and picking follow the new pose.
     invalidateSkinnedPose(object);
@@ -137,32 +122,39 @@ export function bindStagedBody(
     ),
     silent: listSilent(rig, drawn?.poser.rig ?? null, outputs.shown),
 
-    write: (sample): void => write(sample, (bones): void => skin?.draw(bones)),
-    prepare: (motion, workers): IAutoMovieRenderBodyPlayer => {
+    write: (sample): void => write(sample),
+    prepare: (motion): IAutoMovieRenderBodyPlayer => {
       matter.learn(motion.motion.bodies[motion.body]!.loose);
       const mark: ((second: number) => void) | null = prepareStagedMarks(target, rig, motion, own);
       const swell: ((second: number) => void) | null = wave(motion.motion, motion.body);
       const lie: ((second: number, frames: Float64Array) => void) | null = cover(motion);
-      function redraw(sample: IAutoMovieStagedSampleBody, second: number): void {
-        mark?.(second);
-        swell?.(second);
-        if (sample.type === "present") lie?.(second, sample.frames);
-      }
-      if (!skin) return {
-        object, done: Promise.resolve(), ready: (): Promise<void> => Promise.resolve(), stop: (): void => undefined,
-        write: (sample, second): void => {
-          write(sample, (): void => undefined);
-          redraw(sample, second);
+      /** The solved intervals in the order of time. */
+      let taken: readonly ISolvedInterval[] = [];
+      return {
+        object,
+        take: (tracks, { start, end }): void => {
+          taken = [
+            ...taken.filter((one) => (one.end <= start || one.start >= end) && (one.start !== start || one.end !== end)),
+            { start, end, tracks },
+          ].sort((a, b) => a.start - b.start || a.end - b.end);
+        },
+        write: (sample, second, side = "right"): void => {
+          const around: readonly ISolvedInterval[] = taken.filter(({ start, end }) => start <= second && second <= end);
+          // Two intervals can meet at the second.
+          const solved: ISolvedInterval | undefined = side === "left" ? around[0] : around.at(-1);
+          write(sample, solved && ((): void => skins?.play(solved.tracks, second, side)));
+          mark?.(second);
+          swell?.(second);
+          if (sample.type === "present") lie?.(second, sample.frames);
         },
       };
-      const player: IStagedSkinPlayer = skin.prepare(motion, workers);
-      const { done, ready, stop }: IStagedSkinPlayer = player;
-      return { object, done, ready, stop, write: (sample, second, side): void => {
-        write(sample, (bones): void => player.draw(bones, second, side));
-        redraw(sample, second);
-      } };
     },
   };
+}
+
+/** The skins of the body over an interval of its motion. */
+interface ISolvedInterval extends Readonly<IAutoMovieMotionInterval> {
+  readonly tracks: readonly IAutoMovieSkinTrack[];
 }
 
 /** The channels of a body that neither an output nor a coupling of the model reads. */

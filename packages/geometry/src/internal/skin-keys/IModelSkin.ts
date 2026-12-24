@@ -4,8 +4,9 @@ import type {
   IAutoMovieSkinSurface,
 } from "@automovie/interface";
 
+import type { IFittedContact } from "../implicit-surface/IFittedContact";
 import type { IPosedRig } from "../rig-pose/IPosedRig";
-import type { ISkinSurface } from "./ISkinSurface";
+import type { ISolvedSkin } from "./ISolvedSkin";
 
 /** One skin of a model whose rest surface changes with the pose. */
 export interface IModelSkin {
@@ -21,6 +22,9 @@ export interface IModelSkin {
   /** Vertices that the correctives can move or shade, increasing. */
   readonly reach: Int32Array;
 
+  /** The contact with the shape it was fitted to, or `null` without one. An edited shape carries it over. */
+  readonly fitted: IFittedContact | null;
+
   /** Numbers of the coordinates that the weights of its targets read. */
   readonly reads: readonly number[];
 
@@ -30,9 +34,16 @@ export interface IModelSkin {
    */
   readonly moves: ReadonlyMap<number, number>;
 
-  /** Solve the surface of a pose. It is not shaded yet. */
-  readonly solve: (posed: IPosedRig) => ISkinSurface;
+  /**
+   * Solve the surface of a pose. It is not lit yet.
+   *
+   * @param weights The weights of all targets of the mesh as they are drawn. Without them the pose gives them.
+   */
+  readonly solve: (posed: IPosedRig, weights?: readonly number[]) => ISolvedSkin;
 
-  /** Shade the surface that was solved for a pose, so that it can be drawn. */
-  readonly shade: (posed: IPosedRig, surface: ISkinSurface) => IAutoMovieSkinSurface;
+  /** Solve and light the surface of a pose that is drawn at once. */
+  readonly draw: (posed: IPosedRig, weights?: readonly number[]) => ISolvedSkin;
+
+  /** Light the surface that was solved for a pose, and round it for a key. */
+  readonly shade: (posed: IPosedRig, solved: ISolvedSkin) => IAutoMovieSkinSurface;
 }

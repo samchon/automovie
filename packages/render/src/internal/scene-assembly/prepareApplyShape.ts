@@ -9,8 +9,10 @@ import type { IAutoMovieRenderShapeUpdate } from "../../scene/geometry/IAutoMovi
 import type { IAutoMovieRenderShapeDiagnostics } from "../../scene/inspection/IAutoMovieRenderShapeDiagnostics";
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
+import type { IModelSkinDrawing } from "../skeletal-pose/IModelSkinDrawing";
 import type { IRestBoneInversesWorkspace } from "../skeletal-pose/IRestBoneInversesWorkspace";
 import { invalidateSkinnedPose } from "../skeletal-pose/invalidateSkinnedPose";
+import { readModelSkins } from "../skeletal-pose/readModelSkins";
 import { writeRestBoneInverses } from "../skeletal-pose/writeRestBoneInverses";
 import type { IAdmittedShapeUpdate } from "./IAdmittedShapeUpdate";
 import type { IPartMorphSupport } from "./IPartMorphSupport";
@@ -50,8 +52,8 @@ const ROUNDING: number = 1e-12;
  * weights through {@link writeShapeSlopes}, gives the morph
  * layouts entries for newly moved vertices through {@link widenShapeMorphs}, writes
  * optional tangent-frame transported morph deltas through
- * {@link writeShapeMorphDeltas}, rebases each contact binding's write bases
- * onto the new rest and refreshes inverse binds through
+ * {@link writeShapeMorphDeltas}, gives the drawing of the skins the new
+ * shape and refreshes inverse binds through
  * {@link writeRestBoneInverses}, then invalidates every skinned pose exactly
  * as `applyPose` does. An update that rewrote anything, or that failed and so may
  * have rewritten part of the rest shape, reports one change through `onChange`.
@@ -75,6 +77,7 @@ export function prepareApplyShape(
   readDetachedGpuBytes?: () => IAutoMovieRenderDetachedGpuBytes,
   onChange?: () => void,
 ): (shape: IAutoMovieRenderShapeUpdate) => void {
+  const skins: IModelSkinDrawing | null = readModelSkins(root);
   let currentRig: IAutoMovieSkinRig | undefined = rig?.rig;
   /** Where each link rests, worked out for the first new rig. */
   let restLocals: Map<THREE.Object3D, IAutoMovieRigidTransform> | null = null;
@@ -178,7 +181,8 @@ export function prepareApplyShape(
             restWriteWorkspace,
           );
           const contactRestChanged: boolean =
-            part.contact !== undefined &&
+            skins !== null &&
+            skins.has(id) &&
             updateContactRestSnapshot(
               id,
               positions,
@@ -193,7 +197,7 @@ export function prepareApplyShape(
               slopesByPart.get(id),
             );
             if (slopes !== undefined) slopesByPart.set(id, slopes);
-            part.contact?.({ positions, normals: written });
+            if (skins?.has(id)) skins.reshape(id, positions, written);
             rewritten = true;
           }
         }
@@ -221,7 +225,7 @@ export function prepareApplyShape(
             morphStats,
           );
           if (morphDeltaWorkspace.lastChanged === true) {
-            part.contact?.({ morphDeltas: deltas });
+            if (skins?.has(id)) skins.retarget(id, deltas);
             rewritten = true;
           }
         }
@@ -265,7 +269,7 @@ export function prepareApplyShape(
     // The caller may change its own rig and give it again.
     const next: IAutoMovieSkinRig = structuredClone(given);
     restLocals ??= listRestLocals(target);
-    const { links, bones }: IRigRest = readRigRest(next);
+    const { links }: IRigRest = readRigRest(next);
     let moved: number = 0;
     for (const { id, local } of links) {
       const object: THREE.Bone = target.bones.get(id)!;
@@ -275,15 +279,14 @@ export function prepareApplyShape(
       restLocals.set(object, local);
       ++moved;
     }
-    if (moved > 0) {
+    if (moved > 0)
       writeRestBoneInverses(
         root,
         restLocals,
         target.skeletons,
         restBoneInversesWorkspace,
       );
-      for (const part of parts.values()) part.contact?.({ rest: bones });
-    }
+    skins?.rebind(next);
     currentRig = next;
     target.rebind(next);
     return moved;

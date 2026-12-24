@@ -1,10 +1,10 @@
+import { AutoMovieGeometrySkinKeys } from "@automovie/geometry";
 import type { IAutoMovieConstraintError } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderFormationMotion } from "../../scene/formation/IAutoMovieRenderFormationMotion";
 import type { IAutoMovieRenderBodyBinding } from "../../scene/mesh/IAutoMovieRenderBodyBinding";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
-import { DRAWN_SIZE_SHARE } from "../skeletal-pose/DRAWN_SIZE_SHARE";
 import { bindStagedBody } from "../skeletal-pose/bindStagedBody";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import type { IFormationCycleSource } from "./IFormationCycleSource";
@@ -49,7 +49,7 @@ export function prepareFormationMotion(
       0,
     );
     const size: THREE.Vector3 = new THREE.Box3().setFromPoints([...before]).getSize(new THREE.Vector3());
-    const closing: number = Math.max(size.x, size.y, size.z) * DRAWN_SIZE_SHARE;
+    const closing: number = Math.max(size.x, size.y, size.z) * AutoMovieGeometrySkinKeys.SIZE_SHARE;
     if (apart > closing) tell({
       domain: "constraint", kind: "range", severity: "error", path, value: apart,
       expected: `A period whose end meets its begin within ${closing.toPrecision(2)} m`,

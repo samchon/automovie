@@ -3,7 +3,6 @@ import type { Object3D } from "three";
 
 import type { IAutoMovieRenderBodyMotion } from "./IAutoMovieRenderBodyMotion";
 import type { IAutoMovieRenderBodyPlayer } from "./IAutoMovieRenderBodyPlayer";
-import type { IAutoMovieRenderSkinWorkers } from "./IAutoMovieRenderSkinWorkers";
 
 /** What writes the samples of one body onto its drawn model. */
 export interface IAutoMovieRenderBodyBinding {
@@ -21,21 +20,14 @@ export interface IAutoMovieRenderBodyBinding {
 
   /**
    * Draw one sample. A body that does not exist is hidden and nothing else is
-   * written. The contacts and correctives of its skin are solved for it, so prepare
-   * a motion that is played.
+   * written. The contacts, the correctives and the strain of its skins are solved for it, so
+   * prepare a motion that is played.
    */
   write(sample: IAutoMovieStagedSampleBody): void;
 
   /**
-   * Solve the contacts and correctives of the skin for a motion before it plays. What
-   * is drawn does not change by it.
-   *
-   * @param workers Threads that solve several seconds at once. The keys are the same
-   *   with any number of them. Without them the whole motion is solved before this
-   *   returns.
+   * Prepare what a motion leaves on the body, such as dents, waves and the matter that lies on
+   * it. What is drawn does not change by it.
    */
-  prepare(
-    motion: IAutoMovieRenderBodyMotion,
-    workers?: IAutoMovieRenderSkinWorkers,
-  ): IAutoMovieRenderBodyPlayer;
+  prepare(motion: IAutoMovieRenderBodyMotion): IAutoMovieRenderBodyPlayer;
 }

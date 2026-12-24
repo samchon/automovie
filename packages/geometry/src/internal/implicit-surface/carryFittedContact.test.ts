@@ -1,0 +1,129 @@
+import type {
+  IAutoMovieImplicitRegion,
+  IAutoMovieMeshContact,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import type { IFittedContact } from "./IFittedContact";
+import { carryFittedContact } from "./carryFittedContact";
+import { prepareImplicitRegionIndex } from "./prepareImplicitRegionIndex";
+
+const NO_TURN: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+
+/** A quarter turn about z, which takes x to y. */
+const QUARTER: IAutoMovieQuaternion = { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 };
+
+/** The corners of two boxes of 2 x 4 x 6 m, the first about the origin and the second about x 10. */
+const POSITIONS: readonly number[] = [0, 10].flatMap((middle) =>
+  [-1, 1].flatMap((x) => [-2, 2].flatMap((y) => [-3, 3].flatMap((z) => [middle + x, y, z]))),
+);
+
+function link(
+  bone: string,
+  worldPosition: IAutoMovieVector3,
+  worldRotation: IAutoMovieQuaternion = NO_TURN,
+): IAutoMovieResolvedBone {
+  return { bone, worldPosition, worldRotation, localRotation: worldRotation };
+}
+
+const REST: readonly IAutoMovieResolvedBone[] = [
+  link("near", { x: 0, y: 0, z: 0 }),
+  link("far", { x: 10, y: 0, z: 0 }),
+];
+
+/** A field that grows by 1, 2 and 3 along the axes and is the number of its region at the origin. */
+function fit(): IFittedContact {
+  const contact: IAutoMovieMeshContact = {
+    regions: [0, 10].map((x): IAutoMovieImplicitRegion => ({
+      centres: [x, 0, 0],
+      alphas: [1],
+      betas: [0, 0, 0],
+      radius: 0.5,
+      bounds: [x - 2, -3, -4, x + 2, 3, 4],
+    })),
+    carriers: ["near", "far"],
+    vertexRegions: POSITIONS.filter((_, at) => at % 3 === 0).map((x) => (x > 5 ? 1 : 0)),
+    pairs: [[0, 1]],
+    clearance: 0.001,
+  };
+  return {
+    contact,
+    positions: POSITIONS,
+    rest: REST,
+    index: {
+      ...prepareImplicitRegionIndex({
+        regions: contact.regions,
+        restPositions: POSITIONS,
+        vertexRegions: contact.vertexRegions,
+      }),
+      gridOf: (region) => (x, y, z, gradient): number => {
+        gradient?.set([1, 2, 3]);
+        return region + x + 2 * y + 3 * z;
+      },
+    },
+  };
+}
+
+function near(actual: ArrayLike<number>, expected: readonly number[]): void {
+  assert.equal(actual.length, expected.length);
+  expected.forEach((value, at) => assert.ok(Math.abs(actual[at]! - value) < 1e-12, `${at}: ${actual[at]}`));
+}
+
+describe("carryFittedContact", (): void => {
+  const fitted: IFittedContact = fit();
+  const gradient: Float64Array = new Float64Array(3);
+
+  test("keeps the contact of a shape that did not change", (): void => {
+    const carried = carryFittedContact(fitted, {
+      mesh: { positions: [...POSITIONS], normals: null, indices: null },
+      rest: REST,
+    });
+    assert.equal(carried.contact, fitted.contact);
+    assert.equal(carried.index, fitted.index);
+  });
+
+  test("scales and moves the field with the box of its region, and leaves the other region", (): void => {
+    // The first box becomes twice as wide and moves by 5 m along z.
+    const carried = carryFittedContact(fitted, {
+      mesh: {
+        positions: POSITIONS.map((value, at) =>
+          at >= POSITIONS.length / 2 ? value : at % 3 === 0 ? 2 * value : at % 3 === 2 ? value + 5 : value,
+        ),
+        normals: null,
+        indices: null,
+      },
+      rest: REST,
+    });
+    const [first, second] = carried.contact.regions;
+    near(first!.bounds, [-4, -3, 1, 4, 3, 9]);
+    assert.equal(first!.radius, 1);
+    assert.equal(second, fitted.contact.regions[1]);
+    near([carried.index.gridOf(0)(3, 1, 7, gradient)], [1.5 + 2 * 1 + 3 * 2]);
+    near(gradient, [0.5, 2, 3]);
+    near([carried.index.gridOf(1)(3, 1, 7, gradient)], [1 + 3 + 2 * 1 + 3 * 7]);
+    near(gradient, [1, 2, 3]);
+  });
+
+  test("turns the field with the link that carries it", (): void => {
+    const carried = carryFittedContact(fitted, {
+      mesh: {
+        positions: POSITIONS.map((value, at) =>
+          at >= POSITIONS.length / 2
+            ? value
+            : at % 3 === 0 ? -POSITIONS[at + 1]! : at % 3 === 1 ? POSITIONS[at - 1]! : value,
+        ),
+        normals: null,
+        indices: null,
+      },
+      rest: [link("near", { x: 0, y: 0, z: 0 }, QUARTER), REST[1]!],
+    });
+    near(carried.contact.regions[0]!.bounds, [-3, -2, -4, 3, 2, 4]);
+    // The point that was at (1, 2, 3) is at (-2, 1, 3) now.
+    near([carried.index.gridOf(0)(-2, 1, 3, gradient)], [1 + 2 * 2 + 3 * 3]);
+    near(gradient, [-2, 1, 3]);
+  });
+});

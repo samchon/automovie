@@ -18,9 +18,6 @@ import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieR
 import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
 import type { IAutoMovieRenderShapeDiagnostics } from "../../scene/inspection/IAutoMovieRenderShapeDiagnostics";
 import type { IAutoMovieRenderShapeMorphDelta } from "../../scene/skeletal/IAutoMovieRenderShapeMorphDelta";
-import { CONTACT_BINDING } from "../skeletal-pose/CONTACT_BINDING";
-import type { IContactBinding } from "../skeletal-pose/IContactBinding";
-import type { IContactMesh } from "../skeletal-pose/IContactMesh";
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { createSparseMorphUniforms } from "../skeletal-pose/createSparseMorphUniforms";
 import { evaluateSparseMorphPosition } from "../skeletal-pose/evaluateSparseMorphPosition";
@@ -1025,12 +1022,20 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
     }
   });
 
-  test("isolates contact write bases from mutated caller scratch buffers and skips contact re-instantiation across rig drags", (): void => {
+  test("isolates the rest shape from mutated caller scratch buffers and prepares no strain anew across rig drags", (): void => {
     const model: IAutoMovieModel = createMorphRegionTubeModel();
     const geometry = model.parts[0]!.geometry;
     assert.equal(geometry.type, "mesh");
     const mesh: IAutoMovieMesh = geometry.mesh;
-    mesh.skin!.strain = { maximum: 2, radii: [0.2, 0.2] };
+    /** Reads of the greatest strain, which every preparation makes. */
+    let strainReads: number = 0;
+    mesh.skin!.strain = {
+      get maximum(): number {
+        ++strainReads;
+        return 2;
+      },
+      radii: [0.2, 0.2],
+    };
 
     const template: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
     const live: IAutoMovieRenderModelInstance = template.instantiate();
@@ -1038,18 +1043,6 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
     const bent: IAutoMovieRigPose = bendTube(150);
 
     try {
-      // Count any re-invocation of CONTACT_BINDING during rig drags (must remain 0).
-      let contactBindCalls: number = 0;
-      const partMesh: IContactMesh = live.model.parts.get("tube") as IContactMesh;
-      const origBind: IContactBinding | null | undefined =
-        partMesh[CONTACT_BINDING];
-      if (origBind == null)
-        throw new Error("expected tube part to expose CONTACT_BINDING");
-      partMesh[CONTACT_BINDING] = () => {
-        ++contactBindCalls;
-        return origBind();
-      };
-
       // First enter a bent pose with active strain offsets.
       live.applyPose(bent);
 
@@ -1071,13 +1064,15 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       posScratch.fill(999);
       normScratch.fill(-999);
 
-      // Repeated rig-only slider drags never re-instantiate contact projectors.
+      // Repeated rig-only slider drags prepare nothing until a pose is drawn.
+      const readsBefore: number = strainReads;
+      assert.ok(readsBefore > 0);
       for (let step: number = 0; step < 5; ++step) {
         live.applyShape({
           rig: createTubeRig({ x: 0, y: 1.15 + step * 0.01, z: 0 }),
         });
       }
-      assert.equal(contactBindCalls, 0);
+      assert.equal(strainReads, readsBefore);
 
       // Re-enter bent pose and return to neutral: restore must read copied rest bases, never 999.
       live.applyPose(bent);

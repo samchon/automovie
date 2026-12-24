@@ -158,8 +158,6 @@ export function prepareSceneModel(
 
       let instanceDisposed: boolean = false;
       const ownedLeaves: Set<IAutoMovieRenderLeavesObject> = new Set();
-      /** What stops each motion that is still being prepared. */
-      const preparing: Set<() => void> = new Set();
       const instance: IAutoMovieRenderModelInstance = {
         get model(): IAutoMovieRenderModelObject {
           if (instanceDisposed)
@@ -221,19 +219,15 @@ export function prepareSceneModel(
               admit();
               write(sample);
             },
-            prepare: (motion, workers): IAutoMovieRenderBodyPlayer => {
+            prepare: (motion): IAutoMovieRenderBodyPlayer => {
               admit();
-              const player: IAutoMovieRenderBodyPlayer = prepare(motion, workers);
+              const player: IAutoMovieRenderBodyPlayer = prepare(motion);
               const solved: number = shapeRevision;
-              preparing.add(player.stop);
               return {
                 ...player,
-                done: player.done.finally((): void => {
-                  preparing.delete(player.stop);
-                }),
                 write: (sample, second, side): void => {
                   admit();
-                  // Keys of another shape are not laid on this one.
+                  // Surfaces of another shape are not laid on this one.
                   if (shapeRevision !== solved) write(sample);
                   else player.write(sample, second, side);
                 },
@@ -269,7 +263,6 @@ export function prepareSceneModel(
         dispose(): void {
           if (instanceDisposed) return;
           instanceDisposed = true;
-          for (const stop of preparing) stop();
           for (const leaves of [...ownedLeaves]) leaves.dispose();
           liveInstances.delete(instance);
           group.removeFromParent();

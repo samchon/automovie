@@ -142,8 +142,6 @@ describe("serveProductionDrawPage", () => {
       assert.deepEqual(routes, [
         "/__automovie/archive",
         "/__automovie/motion",
-        "/__automovie/skin-worker.js",
-        "/__automovie/skin-keys",
         "/__automovie/frame",
       ]);
       assert.ok(page.frameTransport !== undefined);

@@ -7,7 +7,10 @@ import type {
   IAutoMovieSkinTrack,
 } from "@automovie/interface";
 
-import { deriveAreaWeightedNormals32 } from "../primitive-meshing/deriveAreaWeightedNormals32";
+import type { IFittedContact } from "../implicit-surface/IFittedContact";
+import type { IImplicitRegionIndex } from "../implicit-surface/IImplicitRegionIndex";
+import { carryFittedContact } from "../implicit-surface/carryFittedContact";
+import { prepareImplicitRegionIndex } from "../implicit-surface/prepareImplicitRegionIndex";
 import type { IPosedRig } from "../rig-pose/IPosedRig";
 import type { IRigPoser } from "../rig-pose/IRigPoser";
 import type { ITargetShare } from "../rig-pose/ITargetShare";
@@ -18,11 +21,12 @@ import { prepareRigPoser } from "../rig-pose/prepareRigPoser";
 import { prepareShapeWeights } from "../rig-pose/prepareShapeWeights";
 import type { IModelSkin } from "./IModelSkin";
 import type { IModelSkins } from "./IModelSkins";
-import type { ISkinKeyRequest } from "./ISkinKeyRequest";
-import type { ISkinKeySolver } from "./ISkinKeySolver";
+import type { ISkinRequest } from "./ISkinRequest";
+import type { ISkinSolver } from "./ISkinSolver";
 import { addSkinScaleTargets } from "./addSkinScaleTargets";
 import { listSkinReach } from "./listSkinReach";
-import { prepareSkinKeySolver } from "./prepareSkinKeySolver";
+import { prepareSkinSolver } from "./prepareSkinSolver";
+import { roundSolvedSkin } from "./roundSolvedSkin";
 
 type Model = Pick<IAutoMovieModel, "rig" | "parts" | "outputs">;
 
@@ -34,8 +38,13 @@ const PREPARED: WeakMap<Model, IModelSkins> = new WeakMap();
  *
  * The preparation belongs to the model and is made once for it. A skin is prepared at its first
  * solve. The surface of a pose follows from the pose alone, in any order of calls.
+ *
+ * @param before The skins of the model of which this one is an edited shape with the same
+ *   topology. They give the reach of the correctives and the fitted regions of the contacts, so
+ *   that nothing is fitted anew. Such a shape is prepared at each call.
  */
-export function prepareModelSkins(model: Model): IModelSkins {
+export function prepareModelSkins(model: Model, before?: IModelSkins): IModelSkins {
+  if (before) return makeSkins(model, before);
   const known: IModelSkins | undefined = PREPARED.get(model);
   if (known) return known;
   const made: IModelSkins = makeSkins(model);
@@ -43,7 +52,7 @@ export function prepareModelSkins(model: Model): IModelSkins {
   return made;
 }
 
-function makeSkins({ rig, parts, outputs = [] }: Model): IModelSkins {
+function makeSkins({ rig, parts, outputs = [] }: Model, before?: IModelSkins): IModelSkins {
   const asking = parts.flatMap((one) => {
     const part: IAutoMovieModelPart = addSkinScaleTargets(one, outputs);
     if (part.attachedBone !== null || part.geometry.type !== "mesh") return [];
@@ -62,7 +71,7 @@ function makeSkins({ rig, parts, outputs = [] }: Model): IModelSkins {
     [...mesh.skin!.joints, ...(mesh.contact?.carriers ?? [])].every((id) => links.has(id));
   const skins: readonly IModelSkin[] = asking
     .filter(isWhole)
-    .map(({ part, mesh }) => makeSkin(part, mesh));
+    .map(({ part, mesh }) => makeSkin(part, mesh, before?.skins.find((one) => one.part === part)));
   return {
     poser,
     skins,
@@ -74,7 +83,7 @@ function makeSkins({ rig, parts, outputs = [] }: Model): IModelSkins {
     })),
   };
 
-  function makeSkin(part: string, mesh: IAutoMovieMesh): IModelSkin {
+  function makeSkin(part: string, mesh: IAutoMovieMesh, first?: IModelSkin): IModelSkin {
     const targets: readonly IAutoMovieMeshMorphTarget[] = mesh.targets ?? [];
     const weigh = prepareShapeWeights(targets, poser, outputs);
     const shares: readonly (readonly ITargetShare[])[] = listTargetShares(
@@ -82,37 +91,61 @@ function makeSkins({ rig, parts, outputs = [] }: Model): IModelSkins {
       poser.rig,
       outputs,
     );
-    const reach: Int32Array = listSkinReach(mesh);
-    let solver: ISkinKeySolver | undefined;
-    const solverOf = (): ISkinKeySolver => (solver ??= prepareSkinKeySolver({
-      mesh,
-      rest,
-      reach,
-      shading: mesh.normals ?? deriveAreaWeightedNormals32(mesh.positions, mesh.indices),
-      portable: true,
-    }));
-    const requestOf = (posed: IPosedRig): ISkinKeyRequest => {
-      const weights: readonly number[] = weigh(posed);
-      return {
-        bones: linkBones(poser.rig, posed.frames),
-        // The strain fits the shape that the joints drive, and the other targets lie on it.
-        driven: weights.map((weight, index) => targets[index]!.weight ? weight : undefined),
-        resolved: weights,
-      };
-    };
-    return {
+    const reach: Int32Array = first?.reach ?? listSkinReach(mesh);
+    let fitted: IFittedContact | null | undefined = first?.fitted;
+    let solver: ISkinSolver | undefined;
+    let reads: readonly number[] | undefined;
+    let moves: ReadonlyMap<number, number> | undefined;
+    const skin: IModelSkin = {
       part,
       mesh,
       rest,
       reach,
-      reads: listReads(targets, shares),
-      moves: listMoves(targets, shares),
-      solve: (posed) => solverOf().solve(requestOf(posed)),
-      shade: (posed, { offsets, ...surface }) => ({
-        ...surface,
-        shading: solverOf().shade(requestOf(posed), offsets),
-      }),
+      get fitted(): IFittedContact | null {
+        return (fitted ??= mesh.contact ? fitOf(mesh.contact, mesh) : null);
+      },
+      get reads(): readonly number[] {
+        return (reads ??= listReads(targets, shares));
+      },
+      get moves(): ReadonlyMap<number, number> {
+        return (moves ??= listMoves(targets, shares));
+      },
+      solve: (posed, weights) => solverOf().solve(requestOf(posed, weights)),
+      draw: (posed, weights) => {
+        const request: ISkinRequest = requestOf(posed, weights);
+        return solverOf().light(request, solverOf().solve(request));
+      },
+      shade: (posed, solved) => roundSolvedSkin(solverOf().light(requestOf(posed), solved)),
     };
+    return skin;
+
+    function requestOf(posed: IPosedRig, resolved: readonly number[] = weigh(posed)): ISkinRequest {
+      return {
+        bones: linkBones(poser.rig, posed.frames),
+        // The strain fits the shape that the joints drive, and the other targets lie on it.
+        driven: resolved.map((weight, index) => targets[index]!.weight ? weight : undefined),
+        resolved,
+      };
+    }
+
+    function solverOf(): ISkinSolver {
+      if (solver) return solver;
+      const from: IFittedContact | null = skin.fitted;
+      if (from === null) return (solver = prepareSkinSolver({ mesh, rest, reach }));
+      const { contact, index } = first ? carryFittedContact(from, { mesh, rest }) : from;
+      return (solver = prepareSkinSolver({ mesh: { ...mesh, contact }, rest, reach, index }));
+    }
+  }
+
+  function fitOf(contact: IFittedContact["contact"], mesh: IAutoMovieMesh): IFittedContact {
+    const index: IImplicitRegionIndex = prepareImplicitRegionIndex({
+      regions: contact.regions,
+      restPositions: mesh.positions,
+      vertexRegions: contact.vertexRegions,
+      indices: mesh.indices,
+      restNormals: mesh.normals,
+    });
+    return { contact, positions: mesh.positions, rest, index };
   }
 
   function listReads(

@@ -120,8 +120,8 @@ export function createRenderPolygonFigure(
           binding.write(sample);
           express(sample);
         },
-        prepare: (motion, workers): IAutoMovieRenderBodyPlayer => {
-          const player: IAutoMovieRenderBodyPlayer = binding.prepare(motion, workers);
+        prepare: (motion): IAutoMovieRenderBodyPlayer => {
+          const player: IAutoMovieRenderBodyPlayer = binding.prepare(motion);
           return {
             ...player,
             write: (sample, second, side): void => {

@@ -1,11 +1,13 @@
 import type { IAutoMovieSkinSurface } from "@automovie/interface";
 
+/** The displacements of a surface, stored or just solved. */
+type ISurface = Pick<IAutoMovieSkinSurface, "unit" | "vertices" | "shifts"> & {
+  readonly corrected: ArrayLike<number>;
+};
+
 /**
  * Prepare the largest distance of a solved surface from the line between two
  * others, in metres, or in shares of what each vertex may miss.
- *
- * A store names a choice of keys by this function's text and its limits, so nothing
- * else decides a measure.
  *
  * @param reach Vertices whose position the correctives can change, increasing.
  * @param vertexCount The mesh's vertices.
@@ -18,10 +20,10 @@ export function prepareSkinKeyMiss(
   vertexCount: number,
   limits?: Float64Array,
 ): (
-  from: IAutoMovieSkinSurface,
-  to: IAutoMovieSkinSurface,
+  from: ISurface,
+  to: ISurface,
   share: number,
-  solved: IAutoMovieSkinSurface,
+  solved: ISurface,
 ) => number {
   /** Sums of each vertex's distance from the line, zeros between calls. */
   const off: Float64Array = new Float64Array(3 * vertexCount);
@@ -29,11 +31,9 @@ export function prepareSkinKeyMiss(
     const p: number = (1 - share) * from.unit;
     const q: number = share * to.unit;
     const r: number = solved.unit;
-    const [a, b, c]: readonly [Int16Array, Int16Array, Int16Array] = [
-      from.corrected,
-      to.corrected,
-      solved.corrected,
-    ];
+    const a: ArrayLike<number> = from.corrected;
+    const b: ArrayLike<number> = to.corrected;
+    const c: ArrayLike<number> = solved.corrected;
     if (a.length !== 0)
       for (let i: number = 0; i < reach.length; ++i) {
         const at: number = 3 * reach[i]!;

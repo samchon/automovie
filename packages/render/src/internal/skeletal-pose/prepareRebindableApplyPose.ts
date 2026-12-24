@@ -3,7 +3,6 @@ import {
   AutoMovieGeometryRigPoseOperations,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieSkinRig,
 } from "@automovie/interface";
@@ -12,12 +11,12 @@ import type * as THREE from "three";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import { listLinkLocals } from "../scene-assembly/listLinkLocals";
-import type { IContactPoser } from "./IContactPoser";
+import type { IModelSkinDrawing } from "./IModelSkinDrawing";
 import type { IRebindableApplyPose } from "./IRebindableApplyPose";
 import type { IRigOutputs } from "./IRigOutputs";
-import { invalidateSkinnedPose } from "./invalidateSkinnedPose";
-import { listContactPosers } from "./listContactPosers";
 import { prepareRigOutputs } from "./prepareRigOutputs";
+import { prepareSkinInvalidation } from "./prepareSkinInvalidation";
+import { readModelSkins } from "./readModelSkins";
 
 const ORIGIN: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
@@ -43,7 +42,8 @@ export function prepareRebindableApplyPose(
   let back: IAutoMovieRigidTransform = backOf(rig);
   const { object, bones } = target;
   const nodes: readonly (THREE.Object3D | undefined)[] = poser.rig.links.map(({ id }) => bones.get(id));
-  const contacts: readonly IContactPoser[] = listContactPosers(object);
+  const skins: IModelSkinDrawing | null = readModelSkins(object);
+  const invalidate: () => void = prepareSkinInvalidation(object);
   const outputs: IRigOutputs = prepareRigOutputs(
     target,
     {
@@ -73,13 +73,9 @@ export function prepareRebindableApplyPose(
         if (node) put(node, local);
       }
       outputs.write(posed);
-      if (contacts.length) {
-        const placed: readonly IAutoMovieResolvedBone[] =
-          AutoMovieGeometryRigPoseOperations.linkBones(poser.rig, posed.frames);
-        for (const contact of contacts) contact(placed, onContact);
-      }
+      skins?.pose(posed, onContact);
       // Culling, shadows and picking follow the new pose.
-      invalidateSkinnedPose(object);
+      invalidate();
       return AutoMovieGeometryRigPoseOperations.checkRigPose(poser.rig, pose);
     },
     rebind: (next): void => {

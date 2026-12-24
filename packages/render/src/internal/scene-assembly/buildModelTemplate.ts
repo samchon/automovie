@@ -1,4 +1,7 @@
-import { AutoMovieGeometrySkinning } from "@automovie/geometry";
+import {
+  AutoMovieGeometrySkinKeys,
+  AutoMovieGeometrySkinning,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGeometry,
   IAutoMovieGeometryError,
@@ -13,8 +16,9 @@ import * as THREE from "three";
 import type { AutoMovieRenderTextureResolver } from "../../scene/material/AutoMovieRenderTextureResolver";
 import { buildRenderMaterial } from "../material-textures/buildRenderMaterial";
 import { createDefaultRenderMaterial } from "../material-textures/createDefaultRenderMaterial";
+import type { ISkinCopies } from "../skeletal-pose/ISkinCopies";
+import { listSkinCopies } from "../skeletal-pose/listSkinCopies";
 import { listSkinDeformations } from "../skeletal-pose/listSkinDeformations";
-import { prepareRenderContact } from "../skeletal-pose/prepareRenderContact";
 import type { IApplyMaterialWearResult } from "../surface-shaders/IApplyMaterialWearResult";
 import { applyReliefWeightShading } from "../surface-shaders/applyReliefWeightShading";
 import { applyWearShading } from "../surface-shaders/applyWearShading";
@@ -28,7 +32,6 @@ import type { IPartSkinBinding } from "./IPartSkinBinding";
 import type { IRigRest } from "./IRigRest";
 import type { ISkinSlopes } from "./ISkinSlopes";
 import type { IUndrawnPartTemplate } from "./IUndrawnPartTemplate";
-import { addSkinScaleTargets } from "./addSkinScaleTargets";
 import { bindSkinSlopes } from "./bindSkinSlopes";
 import { buildGeometry } from "./buildGeometry";
 import { createSkinSlopes } from "./createSkinSlopes";
@@ -41,8 +44,7 @@ import { splitMeshMorphRegions } from "./splitMeshMorphRegions";
 
 /**
  * Build what every copy of a model shares: the geometry, morph data and
- * material of each part, with its skin, its contact binding and its regional
- * morph pieces. Nothing of it knows a place, a pose or a time.
+ * material of each part, with its skin and its regional morph pieces. Nothing of it knows a place, a pose or a time.
  *
  * A mesh with skin data and no rigid attachment is a skin, and one whose skin has
  * binds is bound to its model's own joint parts. An `attachedBone` wins over
@@ -73,7 +75,7 @@ export function buildModelTemplate(
     new Map();
   let morphBytes: number = 0;
   for (const declared of model.parts) {
-    const part: IAutoMovieModelPart = addSkinScaleTargets(
+    const part: IAutoMovieModelPart = AutoMovieGeometrySkinKeys.addScaleTargets(
       declared,
       model.outputs ?? [],
     );
@@ -225,19 +227,14 @@ export function buildModelTemplate(
     morphBytes += readSparseMorphLayout(geo)?.bytes ?? 0;
     parts.push({
       part,
-      contact:
+      copies:
         skin !== null &&
         rest !== null &&
         part.geometry.type === "mesh" &&
-        (part.geometry.mesh.contact !== undefined ||
-          part.geometry.mesh.skin?.strain !== undefined ||
-          part.geometry.mesh.skin?.correctives !== undefined)
-          ? prepareRenderContact(part.geometry.mesh, rest.bones, [
+        (part.geometry.mesh.contact || skin.strain || skin.correctives)
+          ? prepareCopies(part.geometry.mesh, [
               geo,
-              ...regions.map(
-                (region: IMorphRegionTemplate): THREE.BufferGeometry =>
-                  region.geometry,
-              ),
+              ...regions.map(({ geometry }): THREE.BufferGeometry => geometry),
             ])
           : undefined,
       geometry: geo,
@@ -258,4 +255,13 @@ export function buildModelTemplate(
     });
   }
   return { rest, parts, geometryFindings, morphBytes };
+}
+
+/** List the drawn copies of the vertices once, when a surface is first laid. */
+function prepareCopies(
+  { positions }: IAutoMovieMesh,
+  pieces: readonly THREE.BufferGeometry[],
+): () => ISkinCopies {
+  let copies: ISkinCopies | undefined;
+  return () => (copies ??= listSkinCopies(positions.length / 3, pieces));
 }

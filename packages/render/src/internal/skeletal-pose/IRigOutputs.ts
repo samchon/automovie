@@ -13,10 +13,4 @@ export interface IRigOutputs {
 
   /** Write one pose. */
   readonly write: (posed: AutoMovieGeometryRigPoseOperations.IPosedRig) => void;
-
-  /**
-   * Call a function while the morph targets have the weights of a pose, and give them back what
-   * is drawn. External sinks hear nothing of it.
-   */
-  readonly during: <T>(posed: AutoMovieGeometryRigPoseOperations.IPosedRig, run: () => T) => T;
 }

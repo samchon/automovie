@@ -12,11 +12,13 @@ import { setDrawFault } from "../draw-faults/setDrawFault";
 import { buildLight } from "../environment-lighting/buildLight";
 import { INSPECTION_IDENTITY_KEY } from "../inspection-identity/INSPECTION_IDENTITY_KEY";
 import { copyRenderMaterial } from "../material-textures/copyRenderMaterial";
-import type { IPreparedRenderContact } from "../skeletal-pose/IPreparedRenderContact";
+import type { IDrawnSkin } from "../skeletal-pose/IDrawnSkin";
+import { MODEL_SKINS } from "../skeletal-pose/MODEL_SKINS";
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { SKIN_POSE_TEMPLATE } from "../skeletal-pose/SKIN_POSE_TEMPLATE";
 import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
 import { bindSkinDeformations } from "../skeletal-pose/bindSkinDeformations";
+import { prepareModelSkinDrawing } from "../skeletal-pose/prepareModelSkinDrawing";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import type { IModelPartTemplate } from "./IModelPartTemplate";
 import type { IModelTemplate } from "./IModelTemplate";
@@ -46,14 +48,14 @@ import { placeUndrawnModelPart } from "./placeUndrawnModelPart";
  * distance materials, so the shadow deforms like the surface.
  *
  * @param own Takes each skeleton and shadow material as soon as it exists.
- * @param contacts Takes the geometries that a contact writes for this copy
- *   alone; without it the contact writes the shared ones.
+ * @param skins Takes the geometries whose surface a pose changes for this copy
+ *   alone. Without it the copy is the only one, and the shared ones are written.
  */
 export function mountModelTemplate(
   model: IAutoMovieModel,
   template: IModelTemplate,
   own: <Resource extends IOwnedResource>(resource: Resource) => Resource,
-  contacts?: THREE.BufferGeometry[],
+  skins?: THREE.BufferGeometry[],
 ): IMountedModel {
   const group: THREE.Group = new THREE.Group();
   group.name = model.name ?? model.id;
@@ -129,6 +131,8 @@ export function mountModelTemplate(
   const parts: Map<string, THREE.Object3D> = new Map();
   const partSkins: IPartSkinBinding[] = [];
   const shapeParts: Map<string, IPreparedShapePart> = new Map();
+  /** The skins whose surface changes with the pose. */
+  const drawnSkins: Map<string, IDrawnSkin> = new Map();
 
   for (const tpl of template.parts) {
     if (tpl.geometry === null) {
@@ -219,8 +223,6 @@ export function mountModelTemplate(
             ),
         ),
       ];
-      const restUpdate: ReturnType<IPreparedRenderContact> | undefined =
-        tpl.contact?.(skinned, contacts);
       const shapePieces: IPreparedShapePiece[] = skinned.map(
         (
           piece: PosedSkinnedMesh,
@@ -234,8 +236,13 @@ export function mountModelTemplate(
       shapeParts.set(tpl.part.id, {
         pieces: shapePieces,
         ...shapeSource(tpl),
-        contact: restUpdate,
       });
+      if (tpl.copies && tpl.part.geometry.type === "mesh")
+        drawnSkins.set(tpl.part.id, {
+          mesh: tpl.part.geometry.mesh,
+          pieces: shapePieces,
+          copies: tpl.copies,
+        });
       for (const drawn of skinned) bindSkinDeformations(drawn, tpl, own);
     } else if (isAutoMovieSkinnedMesh(mesh) && tpl.partSkin !== undefined) {
       // Its joints are parts, bound once every part is built and placed.
@@ -257,10 +264,13 @@ export function mountModelTemplate(
       shapeParts.set(tpl.part.id, {
         pieces: [{ mesh, geometry: tpl.geometry }],
         ...shapeSource(tpl),
-        contact: undefined,
       });
   }
   bindPartSkins(group, parts, partSkins, own);
+  if (drawnSkins.size !== 0)
+    Object.assign(group, {
+      [MODEL_SKINS]: prepareModelSkinDrawing(model, drawnSkins, skins),
+    });
 
   // Without a rig every part is fixed to the root: one rigid assembly
   // for placed collision checks while its parts keep their built placement.
