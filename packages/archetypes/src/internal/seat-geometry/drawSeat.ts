@@ -32,7 +32,7 @@ export function drawSeat(
   places: number,
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
-  const { colors: _colors, ...fixed } = params;
+  const { colors: _colors, squeeze: _squeeze, ...fixed } = params;
   const own = seatSizes(form);
   const armed = form.arms !== "none";
   const cornered = form.arms === "panels" && form.back !== "none";

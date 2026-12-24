@@ -120,6 +120,7 @@ export function declareSeat(
           ? { type: "cylinder", radius: scaled(0.5, width), height: slab }
           : { type: "box", width, height: slab, depth },
         ...board,
+        ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
       ...(base === "column" ? declareOfficeBase(colors.metal) : []),
       ...(base === "plinth"

@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
@@ -360,6 +361,9 @@ export namespace AutoMovieArchetypeSeat {
 
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** How the pan gives under a sitter, as measured; rigid when absent. */
+    squeeze?: IAutoMovieModelYieldSqueeze;
 
     /**
      * A breakaway seat's scene-specific fracture calibration, in joules: a hit

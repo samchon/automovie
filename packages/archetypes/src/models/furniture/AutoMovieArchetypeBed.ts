@@ -18,7 +18,7 @@ import { AutoMovieArchetypeHospitalBed } from "./AutoMovieArchetypeHospitalBed";
 import { AutoMovieArchetypeMattress } from "./AutoMovieArchetypeMattress";
 import { AutoMovieArchetypePlatformBed } from "./AutoMovieArchetypePlatformBed";
 
-/** Replays saved bed variants through the named furniture producers. */
+/** Creates platform, hospital, crib and bunk beds, stretchers and loose mattresses. */
 export namespace AutoMovieArchetypeBed {
   /**
    * Replay a stored platform bed, loose mattress, care bed, crib or bunk.
