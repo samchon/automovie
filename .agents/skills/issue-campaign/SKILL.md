@@ -7,7 +7,7 @@ description: Runs discovery rounds and lands their issues in one pull request pe
 
 Audit the target branch. When authorized, resolve the accepted issues in one pull request per cycle. An audit-only request publishes and pushes nothing.
 
-Report at once any work that must reach beyond the campaign's topic.
+Stay within the authorized phases and the campaign's topic. Report at once any work that must reach beyond the topic.
 
 Finish when the latest baseline has no findings, every accepted issue is closed, the campaign's branches are deleted and its pull requests are closed.
 
