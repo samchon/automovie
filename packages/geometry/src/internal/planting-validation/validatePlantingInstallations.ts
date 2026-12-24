@@ -86,7 +86,7 @@ export function validatePlantingInstallations(
   if (installations.length === 0) return out.toValidation();
   const spaces = new Map(environment.spaces.map((space) => [space.id, space]));
   const surfaces = new Set(
-    environment.surfaces.map(({ surface }) => surface.id),
+    environment.spaces.flatMap(({ surfaces = [] }) => surfaces),
   );
   const elements = new Set(environment.elements.map((element) => element.id));
   const boundaries = new Set(

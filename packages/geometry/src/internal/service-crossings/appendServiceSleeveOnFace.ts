@@ -1,7 +1,7 @@
 import type {
   IAutoMovieBoundaryFace,
   IAutoMovieBuiltBoundary,
-  IAutoMovieBuiltEnvironment,
+  IAutoMovieSpaceLayer,
   IAutoMovieBuiltOpening,
   IAutoMovieServicePenetration,
   IAutoMovieVector2,
@@ -21,7 +21,7 @@ import { sleeveCorners } from "./sleeveCorners";
 
 /** Check the placement and footprint of a penetration sleeve. */
 export function appendServiceSleeveOnFace(
-  environment: IAutoMovieBuiltEnvironment,
+  environment: IAutoMovieSpaceLayer,
   sleeve: IAutoMovieServicePenetration,
   path: string,
   out: IAutoMovieViolationAppendSink,

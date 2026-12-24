@@ -1,5 +1,5 @@
 import {
-  IAutoMovieBuiltEnvironment,
+  IAutoMovieSpaceLayer,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -8,7 +8,7 @@ export function canonicalDrawingCell(
   id: string,
   min: IAutoMovieVector3,
   max: IAutoMovieVector3,
-): IAutoMovieBuiltEnvironment["spaces"][number]["cells"][number] {
+): IAutoMovieSpaceLayer["spaces"][number]["cells"][number] {
   return {
     id,
     planes: [

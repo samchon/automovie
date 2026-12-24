@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieBuiltEnvironment,
+  IAutoMovieSpaceLayer,
   IAutoMovieBuiltSpace,
 } from "@automovie/interface";
 
@@ -8,7 +8,7 @@ import type {
  * environment and the missing id.
  */
 export function requireBuiltSpace(
-  environment: IAutoMovieBuiltEnvironment,
+  environment: IAutoMovieSpaceLayer,
   spaceId: string,
 ): IAutoMovieBuiltSpace {
   const space: IAutoMovieBuiltSpace | undefined = environment.spaces.find(

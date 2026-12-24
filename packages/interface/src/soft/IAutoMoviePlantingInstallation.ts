@@ -14,7 +14,7 @@ export interface IAutoMoviePlantingInstallation {
   /** Stable installation identity within the production. */
   id: string;
 
-  /** Id of the `IAutoMovieBuiltEnvironment` that owns the installation. */
+  /** Id of the `IAutoMovieSpaceLayer` that owns the installation. */
   environment: string;
 
   /** Id of the logical space inside that environment holding the planting. */

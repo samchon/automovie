@@ -1,4 +1,4 @@
-import type { IAutoMovieBuiltEnvironment } from "../architecture/IAutoMovieBuiltEnvironment";
+import type { IAutoMovieSpaceLayer } from "../architecture/IAutoMovieSpaceLayer";
 import type { IAutoMovieFluidDomain } from "../fluid/IAutoMovieFluidDomain";
 import type { IAutoMoviePlantingCluster } from "./IAutoMoviePlantingCluster";
 import type { IAutoMoviePlantingDomain } from "./IAutoMoviePlantingDomain";
@@ -36,7 +36,7 @@ export namespace IAutoMovieValidatePlantingInstallations {
      * support/port references; this pass does not validate the building
      * itself.
      */
-    environment: IAutoMovieBuiltEnvironment;
+    environment: IAutoMovieSpaceLayer;
 
     /**
      * Installation bindings in diagnostic order; empty skips binding/geometry

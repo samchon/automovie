@@ -1,4 +1,4 @@
-import type { IAutoMovieBuiltEnvironment } from "../architecture/IAutoMovieBuiltEnvironment";
+import type { IAutoMovieSpaceLayer } from "../architecture/IAutoMovieSpaceLayer";
 import type { IAutoMovieServiceNetwork } from "./IAutoMovieServiceNetwork";
 
 /**
@@ -29,6 +29,6 @@ export namespace IAutoMovieValidateServiceNetwork {
      * declarations resolve network references without revalidating the
      * building.
      */
-    environment: IAutoMovieBuiltEnvironment;
+    environment: IAutoMovieSpaceLayer;
   }
 }

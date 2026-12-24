@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   AutoMovieViolationKind,
-  IAutoMovieBuiltEnvironment,
+  IAutoMovieSpaceLayer,
   IAutoMovieFluidDomain,
   IAutoMoviePlantingCluster,
   IAutoMoviePlantingDomain,
@@ -19,28 +19,11 @@ import { roomEnvironment } from "../test/render/roomEnvironment";
 import { validatePlantingInstallations } from "./validatePlantingInstallations";
 
 /** A room bounded by one box cell, |x|, |z| <= 2 and 0 <= y <= `top`. */
-function environment(top: number = 2): IAutoMovieBuiltEnvironment {
+function environment(top: number = 2): IAutoMovieSpaceLayer {
   return {
-    version: 1,
     id: "house",
-    units: "meter",
-    buildings: [],
-    models: [],
-    modelReferences: [],
-    elements: [
-      {
-        id: "tap",
-        kind: "tap",
-        parent: null,
-        transform: {
-          translation: { x: 0, y: 0, z: 0 },
-          rotation: { x: 0, y: 0, z: 0, w: 1 },
-          scale: { x: 1, y: 1, z: 1 },
-        },
-        model: null,
-        space: "room",
-      },
-    ],
+    units: [],
+    elements: [{ id: "tap", kind: "tap", space: "room" }],
     spaces: [
       {
         id: "room",
@@ -65,8 +48,6 @@ function environment(top: number = 2): IAutoMovieBuiltEnvironment {
     boundaries: [{ id: "wall", kind: "wall", spaces: ["room"], elements: [] }],
     openings: [],
     connectors: [],
-    surfaces: [],
-    walkable: [],
   };
 }
 

@@ -1,4 +1,4 @@
-import type { IAutoMovieBuiltEnvironment } from "../architecture/IAutoMovieBuiltEnvironment";
+import type { IAutoMovieSpaceLayer } from "../architecture/IAutoMovieSpaceLayer";
 import type { IAutoMovieServiceNetwork } from "./IAutoMovieServiceNetwork";
 
 /**
@@ -38,6 +38,6 @@ export namespace IAutoMovieValidateWetZones {
      * Borrowed building whose logical spaces and bounding boundaries define
      * zone coverage; no geometry is inferred from meshes.
      */
-    environment: IAutoMovieBuiltEnvironment;
+    environment: IAutoMovieSpaceLayer;
   }
 }

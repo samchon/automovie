@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieBuiltEnvironment,
+  IAutoMovieSpaceLayer,
   IAutoMovieBuiltSpace,
   IAutoMovieHalfSpacePlane,
 } from "@automovie/interface";
@@ -19,8 +19,8 @@ const SIDES: IAutoMovieHalfSpacePlane[] = [
  * bridging lattice with one wholly inside the west half, deriving containment
  * from these authored halfspaces. Cells and plane arrays are fresh; the shared
  * SIDES plane records are borrowed exactly as in the original fixture. */
-export function createNotchedFluidBasinEnvironment(): IAutoMovieBuiltEnvironment {
-  const environment: IAutoMovieBuiltEnvironment = basinEnvironment();
+export function createNotchedFluidBasinEnvironment(): IAutoMovieSpaceLayer {
+  const environment: IAutoMovieSpaceLayer = basinEnvironment();
   return {
     ...environment,
     spaces: environment.spaces.map(

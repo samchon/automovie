@@ -1,4 +1,4 @@
-import type { IAutoMovieBuiltEnvironment } from "../architecture/IAutoMovieBuiltEnvironment";
+import type { IAutoMovieSpaceLayer } from "../architecture/IAutoMovieSpaceLayer";
 import type { IAutoMovieFluidDomain } from "./IAutoMovieFluidDomain";
 import type { IAutoMovieFluidFeature } from "./IAutoMovieFluidFeature";
 
@@ -40,7 +40,7 @@ export namespace IAutoMovieValidateFluidFeatures {
      * Previously admitted building whose id, spaces and boundaries resolve
      * feature references; not itself validated here.
      */
-    environment: IAutoMovieBuiltEnvironment;
+    environment: IAutoMovieSpaceLayer;
 
     /**
      * Feature bindings in diagnostic order; an empty list requests no binding

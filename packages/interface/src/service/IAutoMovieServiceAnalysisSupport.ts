@@ -1,4 +1,4 @@
-import type { IAutoMovieBuiltEnvironment } from "../architecture/IAutoMovieBuiltEnvironment";
+import type { IAutoMovieSpaceLayer } from "../architecture/IAutoMovieSpaceLayer";
 import type { IAutoMovieServiceNetwork } from "./IAutoMovieServiceNetwork";
 
 /**
@@ -37,6 +37,6 @@ export namespace IAutoMovieServiceAnalysisSupport {
      * Borrowed building whose stated space volumes and sleeve-host faces
      * determine geometric applicability.
      */
-    environment: IAutoMovieBuiltEnvironment;
+    environment: IAutoMovieSpaceLayer;
   }
 }

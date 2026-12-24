@@ -232,7 +232,7 @@ test("a shared wall has a real aperture and a flight joins only the declared sto
   const lintel = { ...cut, y: 2.5 };
   assert.equal(within({ min: cut, max: cut }).length, 0);
   assert.equal(within({ min: lintel, max: lintel }).length, 1);
-  assert.deepEqual(state.buildings[0]!.connectors.map((link) => [link.from, link.to]),
+  assert.deepEqual(state.layers[0]!.connectors.map(({ spaces }) => spaces),
     [["low/hall", "low/den"], ["low/hall", "high/hall"]]);
   assert.equal(state.links[2]!.sections.length, 16);
   assert.equal(state.links[2]!.length, 7);
@@ -343,7 +343,7 @@ test("a roof is the lowest of its planes, and the outer walls run up to it", ():
     roofs: [{ id: "top", thickness: 0.2, outline: { type: "rectangle", x: -0.5, z: -0.5, width: 7, depth: 5 }, ...roof }],
   } }] as unknown as Parameters<typeof laid>[0]);
   const read = ({ state }: ReturnType<typeof laid>, kind: string) => {
-    const { elements } = state.buildings[0]!;
+    const { elements } = state.layers[0]!;
     return state.layout.placements.filter(({ path }) => path[1] === "roofs" &&
       elements.find((element) => element.id === path.slice(1).join("/"))!.kind === kind).map(({ bounds }) => bounds!);
   };
@@ -397,7 +397,7 @@ test("an opening past the end of its wall is cut to it, and rooms that overlap b
   assert.deepEqual(faults.map(({ segments, message }) => [segments, message]), [
     [[...at, "rooms", "den", "outline"], "Overlapping room interiors"], [[...at, "openings", "view"], "Opening exceeds wall by 0.5 m"],
   ]);
-  const [house] = state.buildings;
+  const [house] = state.layers;
   assert.deepEqual(state.layout.spaces.map(({ id }) => id), ["yard/house/low/hall", "yard/house/low/den"]);
   const { outline } = house!.openings[0]!.profile!;
   assert.deepEqual([Math.min(...outline.map(({ x }) => x)), Math.max(...outline.map(({ x }) => x))], [0, 6]);

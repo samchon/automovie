@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import type { IAutoMovieBuiltEnvironment, IAutoMovieQuaternion, IAutoMovieRoomVisibility, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieSpaceLayer, IAutoMovieQuaternion, IAutoMovieRoomVisibility, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import { canonicalDrawingCell as drawingCell } from "../test/engine/canonicalDrawingCell";
@@ -16,10 +16,10 @@ const IN_DECK: IAutoMovieVector3 = { x: 5, y: 3.2, z: 3 };
 const OUTSIDE: IAutoMovieVector3 = { x: 50, y: 50, z: 50 };
 
 /**
- * The atelier without any opening or connector, so no sight line joins its
+ * The atelier without any opening or way, so no sight line joins its
  * rooms.
  */
-function sealed(): IAutoMovieBuiltEnvironment {
+function sealed(): IAutoMovieSpaceLayer {
   return {
     ...drawingEnvironment(),
     openings: [],
@@ -123,7 +123,7 @@ describe("Room visibility", (): void => {
     });
 
     test("a room of unknown extent stays visible and the others are still decided", (): void => {
-      const environment: IAutoMovieBuiltEnvironment = row(turn);
+      const environment: IAutoMovieSpaceLayer = row(turn);
       environment.spaces.push({ id: "loft", kind: "attic", parent: null, cells: [] });
       const seen: IAutoMovieRoomVisibility = roomVisibility({
         environment,
@@ -144,7 +144,7 @@ describe("Room visibility", (): void => {
 });
 
 /** Rooms `a`, `b` and `c` in a row, turned about the origin. */
-function row(turn: IAutoMovieQuaternion): IAutoMovieBuiltEnvironment {
+function row(turn: IAutoMovieQuaternion): IAutoMovieSpaceLayer {
   const { multiply, rotateVector } = AutoMovieGeometryQuaternion;
   const names: string[] = ["a", "b", "c"];
   return {

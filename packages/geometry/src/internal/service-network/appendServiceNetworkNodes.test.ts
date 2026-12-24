@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieBuiltEnvironment, IAutoMovieServiceNetwork, IAutoMovieServiceNode, IAutoMovieServicePort, IAutoMovieServiceSystem } from "@automovie/interface";
+import type { IAutoMovieSpaceLayer, IAutoMovieServiceNetwork, IAutoMovieServiceNode, IAutoMovieServicePort, IAutoMovieServiceSystem } from "@automovie/interface";
 
 import { serviceEnvironment } from "../test/engine/serviceFixturesInternal/serviceEnvironment";
 import { serviceNetwork } from "../test/engine/serviceFixturesInternal/serviceNetwork";
@@ -17,7 +17,7 @@ interface IRun {
   portPaths: Map<string, string>;
 }
 const run = (network: IAutoMovieServiceNetwork, seen: string[] = []): IRun => {
-  const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
+  const environment: IAutoMovieSpaceLayer = serviceEnvironment();
   const out: AutoMovieGeometryViolationCollector = new AutoMovieGeometryViolationCollector();
   const portPaths: Map<string, string> = new Map();
   appendServiceNetworkNodes({

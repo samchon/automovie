@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieBuiltEnvironment,
+  IAutoMovieSpaceLayer,
   IAutoMovieEnvironmentAnchor,
   IAutoMovieEnvironmentBuilding,
   IAutoMovieEnvironmentLevel,
@@ -19,7 +19,6 @@ import {
   prepareCompose,
   preparePoint,
 } from "../rigid-transforms/rigidTransform";
-import { of } from "../rigid-transforms/transform/of";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentState } from "./IEnvironmentState";
@@ -38,7 +37,7 @@ import { wayTurn } from "./wayTurn";
 // stair-sizing.test.ts:98-117. Use the author's riser and going limits.
 export function buildingStairs(
   builder: IEnvironmentBuilder, entry: string, body: IAutoMovieEnvironmentBuilding, frame: IAutoMovieRigidTransform,
-  storeys: readonly { readonly level: IAutoMovieEnvironmentLevel; readonly y: number }[], record: IAutoMovieBuiltEnvironment,
+  storeys: readonly { readonly level: IAutoMovieEnvironmentLevel; readonly y: number }[], layer: IAutoMovieSpaceLayer,
 ) {
   type Path = IAutoMovieEnvironmentAnchor["path"];
   type V = IAutoMovieVector3;
@@ -225,15 +224,7 @@ export function buildingStairs(
           builder.built(path, base, scene, shapes, finish.material);
           const element = path.slice(1).join("/");
           elements.push(element);
-          record.models.push(scene);
-          record.elements.push({
-            id: element,
-            kind: tread === null ? "landing" : "tread",
-            parent: record.id,
-            model: scene.id,
-            space: from,
-            transform: of(base.position, base.rotation),
-          });
+          layer.elements.push({ id: element, kind: tread === null ? "landing" : "tread", space: from });
         }
         const patch = environmentPatch(
           owner,
@@ -272,20 +263,7 @@ export function buildingStairs(
       if (buried) tell("The flight stands on its own lower steps. State a thickness that leaves room below it.");
       builder.space(owner, key, rows);
       routeLink(state, owner, ends[0]!, ends[1]!, sections);
-      record.connectors.push({
-        id: "stairs/" + id,
-        kind: "stair",
-        from,
-        to,
-        bidirectional: true,
-        width,
-        route: [ends[0]!.frame.position, ...legs.slice(1).map(({ point, pieces }) => {
-          const { left, right, y } = pieces[0]!.near;
-          return point({ x: (left.x + right.x) / 2, y, z: (left.z + right.z) / 2 });
-        }), ends[1]!.frame.position],
-        steps: { count, rise: rise / count, run: length / count },
-        elements,
-      });
+      layer.connectors.push({ id: "stairs/" + id, kind: "stair", spaces: [from, to], elements });
     }
   }
 

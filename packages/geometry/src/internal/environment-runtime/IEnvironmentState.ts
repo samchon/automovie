@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieBuiltEnvironment,
+  IAutoMovieSpaceLayer,
   IAutoMovieCompiledEnvironment,
   IAutoMovieCompilerEnvironment,
   IAutoMovieEnvironmentAnchor,
@@ -12,7 +12,6 @@ import type {
   IAutoMovieEnvironmentSupport,
   IAutoMovieEnvironmentTrack,
   IAutoMovieHeightRule,
-  IAutoMovieMovablePanel,
   IAutoMoviePhysicalShapeBox,
   IAutoMoviePropSpec,
   IAutoMovieRigidTransform,
@@ -22,6 +21,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IPathTree } from "../path-tree/IPathTree";
+import type { IOpeningLeaf } from "./IOpeningLeaf";
 import type { IRoomFace } from "./IRoomFace";
 
 export interface IEnvironmentState {
@@ -39,7 +39,7 @@ export interface IEnvironmentState {
   readonly tracks: IPathTree<string, IAutoMovieEnvironmentTrack>;
   readonly portals: IAutoMovieEnvironmentRouteGraph.IPortal[];
   readonly links: IAutoMovieEnvironmentRouteGraph.ILink[];
-  readonly buildings: IAutoMovieBuiltEnvironment[];
+  readonly layers: IAutoMovieSpaceLayer[];
   readonly rooms: { readonly spaceId: string; readonly faces: readonly IRoomFace[] }[];
   readonly mounts: IAutoMovieWallMount[];
   readonly sweeps: IEnvironmentState.ISweeps;
@@ -47,10 +47,10 @@ export interface IEnvironmentState {
 
 export namespace IEnvironmentState {
   export interface ISweeps {
-    readonly panels: {
-      building: string; opening: string; leaf: IAutoMovieMovablePanel; frame: IAutoMovieRigidTransform;
+    readonly leaves: {
+      placement: string; leaf: IOpeningLeaf; frame: IAutoMovieRigidTransform;
       /** The leaves that carry it, the nearest first, each in its frame at rest. */
-      carriers?: readonly { readonly motion: IAutoMovieMovablePanel["motion"]; readonly frame: IAutoMovieRigidTransform }[];
+      carriers?: readonly { readonly leaf: IOpeningLeaf; readonly frame: IAutoMovieRigidTransform }[];
     }[];
     readonly obstacles: { node: string; bounds: IAutoMovieWorldBounds; box: IAutoMoviePhysicalShapeBox }[];
   }

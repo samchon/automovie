@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { namedFacts, nclose, vclose } from "@automovie/config";
-import { AutoMovieServiceFlow, IAutoMovieBuiltEnvironment, type IAutoMovieBuiltSpace, IAutoMovieConstraintViolation, type IAutoMovieFluidDomain, type IAutoMovieLowerWetZoneDrainage, IAutoMovieMesh, IAutoMovieMeshGeometry, IAutoMovieModel, IAutoMoviePropBox, IAutoMovieServiceNetwork, IAutoMovieServiceNode, IAutoMovieServicePenetration, IAutoMovieServicePort, IAutoMovieServiceSegment, IAutoMovieServiceSystem, IAutoMovieStageSetPiece, IAutoMovieConstraintValidation, IAutoMovieVector3, type IAutoMovieViolationAppendSink, IAutoMovieWetZone } from "@automovie/interface";
+import { AutoMovieServiceFlow, IAutoMovieSpaceLayer, type IAutoMovieBuiltSpace, IAutoMovieConstraintViolation, type IAutoMovieFluidDomain, type IAutoMovieLowerWetZoneDrainage, IAutoMovieMesh, IAutoMovieMeshGeometry, IAutoMovieModel, IAutoMoviePropBox, IAutoMovieServiceNetwork, IAutoMovieServiceNode, IAutoMovieServicePenetration, IAutoMovieServicePort, IAutoMovieServiceSegment, IAutoMovieServiceSystem, IAutoMovieStageSetPiece, IAutoMovieConstraintValidation, IAutoMovieVector3, type IAutoMovieViolationAppendSink, IAutoMovieWetZone } from "@automovie/interface";
 import { describe, test } from "vitest";
-import { AutoMovieGeometryArchitecture } from "../architecture/AutoMovieGeometryArchitecture";
 import { hasViolation } from "../internal/test/archetypes/hasViolation";
 import { hasWarning } from "../internal/test/archetypes/hasWarning";
 import { validationHasNoWarnings } from "../internal/test/archetypes/validationHasNoWarnings";
@@ -43,7 +42,7 @@ function readSchematic(
 }
 
 describe("AutoMovieGeometryService circulation loops", (): void => {
-  const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
+  const environment: IAutoMovieSpaceLayer = serviceEnvironment();
 
   /**
    * A recirculating hot water loop, wholly inside the plant room.
@@ -510,7 +509,7 @@ describe("AutoMovieGeometryService circulation loops", (): void => {
 });
 
 describe("AutoMovieGeometryService network defects", (): void => {
-  const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
+  const environment: IAutoMovieSpaceLayer = serviceEnvironment();
 
   function refuse(
     network: IAutoMovieServiceNetwork = serviceNetwork(),
@@ -1263,7 +1262,7 @@ describe("AutoMovieGeometryService network geometry", (): void => {
    *    the run feeding that equipment is not.
    */
   test("interference is decided span by span, and that decision is the whole reason a run carries a radius", (): void => {
-    const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
+    const environment: IAutoMovieSpaceLayer = serviceEnvironment();
     const network: IAutoMovieServiceNetwork = serviceNetwork();
     const coldRun: IAutoMovieServiceSegment = network.segments[0]!;
     const coldBranch: IAutoMovieServiceSegment = network.segments[1]!;
@@ -1572,7 +1571,7 @@ describe("AutoMovieGeometryService.lowerServiceNetwork", (): void => {
    *    the path the violation stands at.
    */
   test("A run is drawn from the same centre line the validator measured, and from nothing else", (): void => {
-    const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
+    const environment: IAutoMovieSpaceLayer = serviceEnvironment();
     const network: IAutoMovieServiceNetwork = serviceNetwork();
     const admitted: ReturnType<typeof AutoMovieGeometryService.lowerServiceNetwork> =
       AutoMovieGeometryService.lowerServiceNetwork({
@@ -1717,7 +1716,7 @@ describe("AutoMovieGeometryService.lowerServiceNetwork", (): void => {
 });
 
 describe("AutoMovieGeometryService penetration seals", (): void => {
-  const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
+  const environment: IAutoMovieSpaceLayer = serviceEnvironment();
 
   function refuse(
     network: IAutoMovieServiceNetwork = serviceNetwork(),
@@ -1729,8 +1728,8 @@ describe("AutoMovieGeometryService penetration seals", (): void => {
   }
 
   /** The same building with every room reduced to a name and no volume. */
-  function semantic(): IAutoMovieBuiltEnvironment {
-    const built: IAutoMovieBuiltEnvironment = serviceEnvironment();
+  function semantic(): IAutoMovieSpaceLayer {
+    const built: IAutoMovieSpaceLayer = serviceEnvironment();
     return {
       ...built,
       spaces: built.spaces.map(
@@ -2140,7 +2139,7 @@ describe("AutoMovieGeometryService penetration seals", (): void => {
 });
 
 describe("AutoMovieGeometryService run defects", (): void => {
-  const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
+  const environment: IAutoMovieSpaceLayer = serviceEnvironment();
 
   function refuse(
     network: IAutoMovieServiceNetwork = serviceNetwork(),
@@ -2509,7 +2508,7 @@ describe("AutoMovieGeometryService run defects", (): void => {
 });
 
 describe("AutoMovieGeometryService.validateWetZones drainage", (): void => {
-  const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
+  const environment: IAutoMovieSpaceLayer = serviceEnvironment();
 
   function refuse(
     network: IAutoMovieServiceNetwork = serviceNetwork(),
@@ -3408,10 +3407,8 @@ describe("AutoMovieGeometryService network topology", (): void => {
    *
    * Scenarios:
    *
-   * 1. The building itself validates as a building, and the multi-discipline network
-   *    over it validates clean on both the graph and its wet zones, with no
-   *    warnings riding along. A network held against a building that would not
-   *    stand up proves nothing.
+   * 1. The multi-discipline network over the building validates clean on both the
+   *    graph and its wet zones, with no warnings riding along.
    * 2. Every system's reach is exactly the nodes carrying its ports, in declaration
    *    order, for all three flow directions.
    * 3. An undirected system reaches through a run in the direction opposite to the
@@ -3437,10 +3434,6 @@ describe("AutoMovieGeometryService network topology", (): void => {
       serviceEnvironment();
     const network: ReturnType<typeof serviceNetwork> = serviceNetwork();
 
-    assert.ok(validationHasNoWarnings(
-        "service environment",
-        AutoMovieGeometryArchitecture.validateBuiltEnvironment({ environment }),
-      ), "the building the network is checked against is itself a valid building");
     assert.ok(validationHasNoWarnings(
         "service network",
         AutoMovieGeometryService.validateServiceNetwork({ network, environment }),

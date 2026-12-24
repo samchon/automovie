@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieBuiltEnvironment, IAutoMovieServiceNetwork, IAutoMovieServiceSegment } from "@automovie/interface";
+import type { IAutoMovieSpaceLayer, IAutoMovieServiceNetwork, IAutoMovieServiceSegment } from "@automovie/interface";
 
 import { serviceEnvironment } from "../test/engine/serviceFixturesInternal/serviceEnvironment";
 import { sleeve } from "../test/engine/serviceFixturesInternal/sleeve";
@@ -17,7 +17,7 @@ const SEGMENT = {
     { x: 5, y: 1, z: 2 },
   ],
 } as IAutoMovieServiceSegment;
-const defects = (environment: IAutoMovieBuiltEnvironment, segment: IAutoMovieServiceSegment, network: object = { penetrations: [] }): unknown[][] => {
+const defects = (environment: IAutoMovieSpaceLayer, segment: IAutoMovieServiceSegment, network: object = { penetrations: [] }): unknown[][] => {
   const out: AutoMovieGeometryViolationCollector = new AutoMovieGeometryViolationCollector();
   appendServiceCrossings(network as IAutoMovieServiceNetwork, environment, segment, "p", out);
   return out.items.map(({ path, expected, value }): unknown[] => [path, expected, value]);
@@ -39,6 +39,6 @@ void test("admits a crossing covered by a cited sleeve on a boundary of either s
 });
 
 void test("checks nothing in a building without located spaces", (): void => {
-  const environment: IAutoMovieBuiltEnvironment = { ...serviceEnvironment(), spaces: [{ id: "works", kind: "building", parent: null, cells: [] }] };
+  const environment: IAutoMovieSpaceLayer = { ...serviceEnvironment(), spaces: [{ id: "works", kind: "building", parent: null, cells: [] }] };
   assert.deepEqual(defects(environment, SEGMENT), []);
 });

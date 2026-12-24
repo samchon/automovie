@@ -198,7 +198,7 @@ export function environmentCarrier(
   function readDoors({ fill: declared, wall: stated }: NonNullable<ICarrier.IStop["stop"]["doors"]>, where: readonly string[]) {
     if (stated <= 0) fail([...where, "doors", "wall"], "Expected positive thickness");
     const wall: number = Math.max(0, stated);
-    const fill = openingFill(builder, id, [...where, "opening"].join("/"), declared, [...field, ...where, "doors", "fill"],
+    const fill = openingFill(builder, id, declared, [...field, ...where, "doors", "fill"],
       ({ poses }) => declared.values && poses?.get([...where, "doors"].join("/")));
     const model = fill.model!;
     if (!fill.clear) fail([...where, "doors", "fill", "aperture"], "Nothing passes these doors");
@@ -396,11 +396,11 @@ export function environmentCarrier(
       if (fill.clear) for (const [name, x, y] of [["left", -fill.clear.x / 2, 0], ["right", fill.clear.x / 2, 0], ["head", 0, fill.clear.y]] as const)
         publish([...opening, "clear", name], inside(environmentFrame({ x: fill.clear.z + x, y, z: 0 })));
       pathNode(state.fixtures, opening).value = { id: qualify(opening), entryId: qualify([...key, "doors"]),
-        frame: door, jointIds: fill.operation?.panels.map((panel) => panel.id) ?? [], stops: null };
+        frame: door, jointIds: fill.leaves.map((leaf) => leaf.id), stops: null };
       emit.push(() => {
         builder.place([...key, "doors"], door, model);
-        for (const leaf of leafSweeps(fill, inside))
-          state.sweeps.panels.push({ building: owner, opening: opening.slice(1).join("/"), ...leaf });
+        for (const leaf of leafSweeps(fill.leaves, inside))
+          state.sweeps.leaves.push({ placement: qualify([...key, "doors"]), ...leaf });
       });
     }
     const fitted = new Set<string>(["landing", "doors", "opening", "approach"]);

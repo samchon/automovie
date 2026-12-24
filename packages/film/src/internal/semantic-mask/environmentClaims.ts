@@ -1,113 +1,48 @@
 import { AutoMovieGeometryText } from "@automovie/geometry";
-import type {
-  IAutoMovieBuildingUnit,
-  IAutoMovieBuiltBoundary,
-  IAutoMovieBuiltEnvironment,
-  IAutoMovieBuiltOpening,
-} from "@automovie/interface";
+import type { IAutoMovieSpaceLayer } from "@automovie/interface";
 
 import type { IClaim } from "./IClaim";
-import { buildingOwner } from "./buildingOwner";
 
 const compareCodeUnits = AutoMovieGeometryText.compareCodeUnits;
 
-/*
- * Claims for one built environment's buildings, spaces, and drawables.
- */
+/** Claims for the units, spaces, boundaries, openings and elements of one layer of spaces. */
 export function environmentClaims(
-  environment: IAutoMovieBuiltEnvironment,
+  layer: IAutoMovieSpaceLayer,
   owned: Set<string>,
 ): IClaim[] {
-  const scope: string = environment.id;
-  const buildingOfElement: Map<string, string> = new Map();
-  const buildingOfSpace: Map<string, string> = new Map();
-  for (const building of environment.buildings) {
-    buildingOfElement.set(building.element, building.id);
-    buildingOfSpace.set(building.space, building.id);
-  }
-  // The tightest declared container of an element: the opening it fills, else
-  // the boundary it realizes, else its parent element, else its building unit.
-  // Ties inside one layer break on the ascending owner id so the chain is a
-  // property of the design and not of declaration order.
-  const boundaryOfElement: Map<string, string> = new Map<string, string>();
-  for (const boundary of [...environment.boundaries].sort(
-    (left: IAutoMovieBuiltBoundary, right: IAutoMovieBuiltBoundary): number =>
-      compareCodeUnits(left.id, right.id),
-  ))
-    for (const element of boundary.elements)
-      if (!boundaryOfElement.has(element))
-        boundaryOfElement.set(element, boundary.id);
-  const openingOfElement: Map<string, string> = new Map<string, string>();
-  for (const opening of [...environment.openings].sort(
-    (left: IAutoMovieBuiltOpening, right: IAutoMovieBuiltOpening): number =>
-      compareCodeUnits(left.id, right.id),
-  ))
-    if (opening.fill !== null && !openingOfElement.has(opening.fill))
-      openingOfElement.set(opening.fill, opening.id);
+  const scope: string = layer.id;
+  const claims: IClaim[] = [];
+  const claim = (kind: string, id: string, label: string | null, owner: string | null, nodes: string[] = []): void => {
+    claims.push({ id: `${kind}:${scope}/${id}`, kind, label, owner, nodes, slot: null });
+  };
+  // Where two could hold the same thing, the first by its id does, so the order of
+  // declaration changes nothing.
+  const first = (rows: readonly (readonly [member: string, holder: string])[]): Map<string, string> => {
+    const held: Map<string, string> = new Map();
+    for (const [member, holder] of [...rows].sort((a, b) => compareCodeUnits(a[1], b[1])))
+      if (!held.has(member)) held.set(member, holder);
+    return held;
+  };
+  const unitOf = first(layer.units.flatMap(({ id, spaces }) => spaces.map((space) => [space, `unit:${scope}/${id}`] as const)));
+  // An element belongs to the opening that it fills, else to the boundary that it
+  // realizes, else to its space.
+  const openingOf = first(layer.openings.flatMap(({ id, fill }) => fill === null ? [] : [[fill, `opening:${scope}/${id}`] as const]));
+  const boundaryOf = first(layer.boundaries.flatMap(({ id, elements }) =>
+    elements.map((element) => [element, `boundary:${scope}/${id}`] as const)));
+  const spaceOf = (id: string | null | undefined): string | null =>
+    id === null || id === undefined ? null : `space:${scope}/${id}`;
 
-  const claims: IClaim[] = environment.buildings.map(
-    (building: IAutoMovieBuildingUnit): IClaim => ({
-      id: `building:${scope}/${building.id}`,
-      kind: "building",
-      label: null,
-      owner: null,
-      nodes: [],
-      slot: null,
-    }),
-  );
-  for (const space of environment.spaces)
-    claims.push({
-      id: `space:${scope}/${space.id}`,
-      kind: "space",
-      label: space.kind,
-      owner:
-        space.parent !== null
-          ? `space:${scope}/${space.parent}`
-          : buildingOwner(scope, buildingOfSpace.get(space.id)),
-      nodes: [],
-      slot: null,
-    });
-  for (const boundary of environment.boundaries)
-    claims.push({
-      id: `boundary:${scope}/${boundary.id}`,
-      kind: "boundary",
-      label: boundary.kind,
-      owner:
-        boundary.spaces.length === 0
-          ? null
-          : `space:${scope}/${boundary.spaces[0]!}`,
-      nodes: [],
-      slot: null,
-    });
-  for (const opening of environment.openings)
-    claims.push({
-      id: `opening:${scope}/${opening.id}`,
-      kind: "opening",
-      label: opening.kind,
-      owner: `boundary:${scope}/${opening.boundary}`,
-      nodes: [],
-      slot: null,
-    });
-  for (const element of environment.elements) {
-    const node: string = `${scope}/${element.id}`;
-    if (element.model !== null) owned.add(node);
-    const opening: string | undefined = openingOfElement.get(element.id);
-    const boundary: string | undefined = boundaryOfElement.get(element.id);
-    claims.push({
-      id: `element:${scope}/${element.id}`,
-      kind: "element",
-      label: element.kind,
-      owner:
-        opening !== undefined
-          ? `opening:${scope}/${opening}`
-          : boundary !== undefined
-            ? `boundary:${scope}/${boundary}`
-            : element.parent !== null
-              ? `element:${scope}/${element.parent}`
-              : buildingOwner(scope, buildingOfElement.get(element.id)),
-      nodes: element.model !== null ? [node] : [],
-      slot: null,
-    });
+  for (const { id } of layer.units) claim("unit", id, null, null);
+  for (const { id, kind, parent } of layer.spaces)
+    claim("space", id, kind, spaceOf(parent) ?? unitOf.get(id) ?? null);
+  for (const { id, kind, spaces } of layer.boundaries)
+    claim("boundary", id, kind, spaceOf(spaces[0]));
+  for (const { id, kind, boundary } of layer.openings)
+    claim("opening", id, kind, `boundary:${scope}/${boundary}`);
+  for (const { id, kind, space } of layer.elements) {
+    const node: string = `${scope}/${id}`;
+    owned.add(node);
+    claim("element", id, kind, openingOf.get(id) ?? boundaryOf.get(id) ?? spaceOf(space), [node]);
   }
   return claims;
 }

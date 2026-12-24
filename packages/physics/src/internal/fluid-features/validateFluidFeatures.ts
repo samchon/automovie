@@ -4,7 +4,7 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieBuiltBoundary,
-  IAutoMovieBuiltEnvironment,
+  IAutoMovieSpaceLayer,
   IAutoMovieBuiltSpace,
   IAutoMovieConstraintValidation,
   IAutoMovieFluidDomain,
@@ -28,7 +28,7 @@ import { strayCell } from "./strayCell";
 export function validateFluidFeatures(
   props: IAutoMovieValidateFluidFeatures.IProps,
 ): IAutoMovieConstraintValidation {
-  const environment: IAutoMovieBuiltEnvironment = props.environment;
+  const environment: IAutoMovieSpaceLayer = props.environment;
   const out: IAutoMovieViolationCollector = new AutoMovieGeometryViolationCollector();
   const root: string = "$input";
 

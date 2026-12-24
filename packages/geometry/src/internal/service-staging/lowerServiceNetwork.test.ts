@@ -3,7 +3,7 @@ import { test } from "vitest";
 import { nclose, ulps } from "@automovie/config";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieBuiltEnvironment,
+  IAutoMovieSpaceLayer,
   IAutoMovieConstraintValidation,
   IAutoMovieLowerServiceNetwork,
   IAutoMovieModel,
@@ -161,7 +161,7 @@ test("draws a run whose legal port route reverses and tells the point", (): void
 });
 
 test("draws every run beside the independent section, crossing and drainage findings", (): void => {
-  const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
+  const environment: IAutoMovieSpaceLayer = serviceEnvironment();
   const network: IAutoMovieServiceNetwork = serviceNetwork();
   const bare: IAutoMovieServiceNetwork = withSegment(network, "cold-run", (segment) => ({
     ...segment,
@@ -203,7 +203,7 @@ test("draws every run beside the independent section, crossing and drainage find
 });
 
 test("keeps models and placements when an unused sleeve only produces advice", (): void => {
-  const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
+  const environment: IAutoMovieSpaceLayer = serviceEnvironment();
   const network: IAutoMovieServiceNetwork = serviceNetwork();
   const unused: IAutoMovieServiceNetwork["penetrations"][number] = {
     ...network.penetrations[0]!,

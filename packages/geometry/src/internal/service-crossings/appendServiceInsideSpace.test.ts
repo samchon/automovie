@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieBuiltEnvironment, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieSpaceLayer, IAutoMovieVector3 } from "@automovie/interface";
 
 import { serviceEnvironment } from "../test/engine/serviceFixturesInternal/serviceEnvironment";
 import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
@@ -8,7 +8,7 @@ import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieG
 import { appendServiceInsideSpace } from "./appendServiceInsideSpace";
 
 const defects = (space: string, point: IAutoMovieVector3): string[][] => {
-  const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
+  const environment: IAutoMovieSpaceLayer = serviceEnvironment();
   const out: AutoMovieGeometryViolationCollector = new AutoMovieGeometryViolationCollector();
   appendServiceInsideSpace({
     environment,

@@ -8,9 +8,8 @@ import type { IAutoMovieSurface } from "./IAutoMovieSurface";
  * This low-level record intentionally owns only the surface facts needed by
  * motion, support, and contact math (`heightAt`, support contacts,
  * walkability). Rooms, storeys, boundaries, openings, and traversal connectors
- * live in {@link IAutoMovieBuiltEnvironment}; its lowering produces one or more
- * of these support spaces. A plain outdoor world may still author this type
- * directly. The space answers "how high is the ground and may I stand there",
+ * live in {@link IAutoMovieSpaceLayer}, whose spaces name such surfaces. A plain
+ * outdoor world needs none. The space answers "how high is the ground and may I stand there",
  * while the higher-level owner answers where the region begins and how it is
  * connected.
  */

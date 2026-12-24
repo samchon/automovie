@@ -146,7 +146,7 @@ describe("roomFaces", () => {
     near(area(gable!), 5.8 * 3 + 5.8);
     near(dot(areaVector(gable!.openings[0]!.outline), gable!.normal), Math.SQRT2 / 2);
     // Nothing but the floor slab and the four walls is built.
-    const { elements } = state.buildings[0]!;
+    const { elements } = state.layers[0]!;
     assert.equal(elements.filter(({ kind }) => kind === "wall").length, 4);
     assert.equal(elements.some(({ kind }) => kind === "ceiling"), false);
   });
@@ -164,8 +164,9 @@ describe("roomFaces", () => {
     near(Math.max(...wall!.outline.map(({ x }) => x)), 5.9 + 3 * Math.tan(lean));
     near(dot(areaVector(wall!.openings[0]!.outline), wall!.normal), 2);
     // The way through it stays level.
-    const threshold = state.buildings[0]!.surfaces.find(({ surface }) => surface.id.endsWith("gate/threshold"));
-    assert.ok(threshold!.surface.polygon.every(({ y }) => Math.abs(y) < 1e-9));
+    const id = state.layers[0]!.spaces.flatMap(({ surfaces = [] }) => surfaces).find((surface) => surface.endsWith("gate/threshold"));
+    const threshold = state.patches.find(({ support }) => support.surfaceId === id);
+    assert.ok(threshold!.support.boundary.every(({ y }) => Math.abs(y) < 1e-9));
   });
 
   it("cuts one opening through the chain of walls round a tower", () => {
@@ -173,7 +174,7 @@ describe("roomFaces", () => {
     const state: IEnvironmentState = build({ levels: [{ id: "low", height: 3, rooms: [{ id: "tower", outline: { type: "polygon", vertices: plan } }],
       openings: [{ id: "gap", kind: "passage", fill: { type: "void", width: 4, height: 2 },
         wall: { from: "tower", to: null, edge: { from: { x: 3, z: 0 }, to: { x: 6, z: 3 } } } }] }] });
-    const { openings } = state.buildings[0]!;
+    const { openings } = state.layers[0]!;
     assert.deepEqual(openings.map(({ id }) => id), ["low/gap", "low/gap/2", "low/gap/3"]);
     assert.equal(new Set(openings.map(({ boundary }) => boundary)).size, 3);
     const widths: number[] = openings.map(({ profile }) => {

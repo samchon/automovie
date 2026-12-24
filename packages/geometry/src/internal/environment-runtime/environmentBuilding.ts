@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieBuiltEnvironment,
+  IAutoMovieSpaceLayer,
   IAutoMovieEnvironmentAnchor,
   IAutoMovieEnvironmentBuilding,
   IAutoMovieEnvironmentFinish,
@@ -8,7 +8,6 @@ import type {
   IAutoMovieEnvironmentRouteGraph,
   IAutoMoviePlanarRegion,
   IAutoMovieRigidTransform,
-  IAutoMovieSurface,
   IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -20,17 +19,14 @@ import {
   prepareCompose,
   preparePoint,
 } from "../rigid-transforms/rigidTransform";
-import { identity } from "../rigid-transforms/transform/identity";
-import { of } from "../rigid-transforms/transform/of";
 import { multiply, prepareAxisAngle } from "../rotation/quaternion";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
-import { subtract } from "../vectors/vector3";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import type { IRoomFace } from "./IRoomFace";
 import type { IWallRun } from "./IWallRun";
-import { buildingRecord } from "./buildingRecord";
+import { buildingLayer } from "./buildingLayer";
 import { buildingRoofs } from "./buildingRoofs";
 import { buildingStairs } from "./buildingStairs";
 import { buildingWalls } from "./buildingWalls";
@@ -78,7 +74,7 @@ export function environmentBuilding(
     slabThickness: Math.max(0, declared.slabThickness),
   };
   const owner: string = qualify([id]);
-  const record: IAutoMovieBuiltEnvironment = buildingRecord(owner);
+  const layer: IAutoMovieSpaceLayer = buildingLayer(owner);
   const emit: (() => void)[] = [];
   const path = ["entries", id, "content"];
   const slab: number = body.slabThickness;
@@ -117,7 +113,7 @@ export function environmentBuilding(
     top = y + level.height + (level.open ? 1 : 2) * slab;
     levels.push({ level, y, plan: buildingWalls(builder, id, body, level) });
   }
-  const flights = buildingStairs(builder, id, body, frame, levels, record);
+  const flights = buildingStairs(builder, id, body, frame, levels, layer);
   const footprint: V[][] = [];
   for (const { level, y, plan } of levels) {
     const field = [...path, "levels", level.id];
@@ -139,7 +135,8 @@ export function environmentBuilding(
       // Architectural stations measure clearance from wall centrelines.
       // Walkable patches and furniture still use the inset floor.
       const cells = roomCells(local, rings.map((ring) => ring.map((p) => point({ ...p, y }))), level.height);
-      record.spaces.push({ id: local, kind: "room", parent: owner, cells });
+      const surfaces: string[] = [];
+      layer.spaces.push({ id: local, kind: "room", parent: owner, cells, surfaces });
       const lower: V[][] = flights.filter((f) => f.to === local).map((f) => f.cut);
       const upper: V[][] = flights.filter((f) => f.from === local).map((f) => f.cut);
       const holes = [...inside.slice(1), ...flights.filter((f) => f.from === local || f.to === local).map((
@@ -159,13 +156,7 @@ export function environmentBuilding(
         footprint.push(plan.inset(room, rings[0]!, -1).map(point));
       emit.push(() => {
         builder.space(roomId, key, rows);
-        for (const row of rows) {
-          const s = row.support;
-          const surface: IAutoMovieSurface = { id: s.surfaceId, kind: "floor", height: { kind: "constant", value: s.boundary[0]!.y },
-            polygon: [...s.boundary], holes: s.holes.map((h) => [...h]), ...(s.material ? { material: s.material } : {}) };
-          record.surfaces.push({ space: local, surface });
-          if (row.walkable) record.walkable.push(surface.id);
-        }
+        surfaces.push(...rows.map(({ support }) => support.surfaceId));
       });
       for (const side of level.open ? ["floor"] as const : ["floor", "ceiling"] as const) {
         const holes = [...rings.slice(1), ...(side === "floor" ? lower : upper)];
@@ -257,7 +248,7 @@ export function environmentBuilding(
       );
       const spaces: string[] = [level.id + "/" + wall.from];
       if (wall.to) spaces.push(level.id + "/" + wall.to);
-      record.boundaries.push({
+      layer.boundaries.push({
         id: name,
         kind: "wall",
         spaces,
@@ -305,8 +296,8 @@ export function environmentBuilding(
         (last, start, i) => start <= x ? i : last,
         0,
       );
-      const fill = openingFill(builder, id, name, opening.fill, [...at, "fill"], ({ poses }) => poses?.get(name));
-      const { width, height, clear, model, operation } = fill;
+      const fill = openingFill(builder, id, opening.fill, [...at, "fill"], ({ poses }) => poses?.get(name));
+      const { width, height, clear, model, leaves } = fill;
       if (width <= 0 || height <= 0)
         throw new EnvironmentFault(at, `An opening of ${width} by ${height} m has no size`);
       const bottom: number = opening.sill ?? 0;
@@ -319,7 +310,7 @@ export function environmentBuilding(
       const middle: number = runAt(across);
       const wall: IWallRun = runs[middle]!;
       const x: number = across - starts[middle]!;
-      const boundaryOf = (run: IWallRun) => record.boundaries.find((b) =>
+      const boundaryOf = (run: IWallRun) => layer.boundaries.find((b) =>
         b.id === level.id + "/walls/" + plan.walls.indexOf(run))!;
       const face = boundaryOf(wall).face!;
       const shape = opening.outline && faceRing(opening.outline, reverse ? 0 : undefined);
@@ -364,39 +355,17 @@ export function environmentBuilding(
         builder.sites(path, base, staged);
         emit.push(() => {
           builder.place(path, base, staged);
-          for (const leaf of leafSweeps(fill, local))
-            state.sweeps.panels.push({ building: owner, opening: name, ...leaf });
+          for (const leaf of leafSweeps(leaves, local))
+            state.sweeps.leaves.push({ placement: key, ...leaf });
         });
-        const frameId = operation ? name + "/frame" : name;
-        if (operation && operation.panels.length > 1)
-          record.elements.push({ id: name, kind: opening.kind, parent: owner, space: from, model: null,
-            transform: of(base.position, base.rotation) });
-        for (const element of [frameId, ...fill.origins.keys()]) {
-          const origin = fill.origins.get(element) ?? environmentFrame().position;
-          const parts = model.scene.parts.filter((p) => (fill.members.get(p.id) ?? frameId) === element).map((
-            p,
-          ) => {
-            const transform = p.transform ?? identity();
-            return { ...p, transform: { ...transform, translation: subtract(transform.translation, origin) } };
-          });
-          const modelId = owner + "/" + element;
-          const nested = element !== frameId && element !== name;
-          // A leaf that hangs from another stands in the frame of that one.
-          const carrier = fill.parents.get(element);
-          const pose = carrier !== undefined
-            ? environmentFrame(subtract(origin, fill.origins.get(carrier)!))
-            : nested ? environmentFrame(origin) : local(environmentFrame(origin));
-          record.models.push({ ...model.scene, id: modelId, parts });
-          record.elements.push({ id: element, kind: element === frameId && operation ? "frame" : opening.kind,
-            parent: carrier ?? (nested ? name : owner), model: modelId, space: from, transform: of(pose.position, pose.rotation) });
-        }
+        layer.elements.push({ id: name, kind: opening.kind, space: from });
       }
       // Beside its wall it stands there and cuts nothing.
       for (const [i, { run, part }] of (cut ? pieces : [{ run: wall, part: onto(middle) }]).entries())
-        record.openings.push({ id: i ? name + "/" + (i + 1) : name, kind: opening.kind, boundary: boundaryOf(run).id,
-          fill: model && !i ? name : null, profile: { outline: part }, ...(operation && !i ? { operation } : {}) });
+        layer.openings.push({ id: i ? name + "/" + (i + 1) : name, kind: opening.kind, boundary: boundaryOf(run).id,
+          fill: model && !i ? name : null, profile: { outline: part } });
       pathNode(state.fixtures, path).value = { id: key, entryId: key, frame: base,
-        jointIds: operation?.panels.map((p) => p.id) ?? [], stops: null };
+        jointIds: leaves.map((leaf) => leaf.id), stops: null };
       if (!clear) return;
       for (const side of ["left", "right", "head"] as const)
         publish([...path, "clear", side], local(environmentFrame({
@@ -425,15 +394,13 @@ export function environmentBuilding(
       }
       const b = portal("to", qualify([id, level.id, other]));
       const route = [a.frame.position, b.frame.position] as const;
-      if (passage) record.connectors.push({ id: name, kind: "passage", from, to: level.id + "/" + other,
-        width: passage.x, clearHeight: passage.y, bidirectional: true, elements: model ? [name] : [],
-        route: passage === clear ? [...route] :
-          [-half, half].map((z) => leveled(environmentFrame({ x: passage.z, y: 0, z })).position) });
+      if (passage) layer.connectors.push({ id: name, kind: "passage", spaces: [from, level.id + "/" + other],
+        elements: model ? [name] : [] });
       // The link runs through the middle of the whole opening, so a leaf beside it takes from both sides.
       const beside: number = passage ? passage.x - 2 * Math.abs(passage.z - clear.z) : 0;
       emit.push(() => routeLink(state, key, a, b, [{ kind: "level", points: route, width: beside > 0 ? beside : clear.x,
         height: clear.y, spaceId, surfaceId: beside > 0 ? key + "/threshold" : null, availableStart: null }],
-        "both", operation ? key : null));
+        "both", leaves.length ? key : null));
     });
     // A room that is left out above has its finding.
     for (const [room, rings] of plan.rooms) if (patches.has(room)) builder.attempt([...field, "rooms", room], () => {
@@ -441,7 +408,7 @@ export function environmentBuilding(
       emit.push(() => state.rooms.push({ spaceId: qualify([id, level.id, room]), faces }));
     });
     for (const [index, wall] of plan.walls.entries()) {
-      const boundary = record.boundaries.find(
+      const boundary = layer.boundaries.find(
         (b) => b.id === level.id + "/walls/" + index,
       )!;
       const face = boundary.face!;
@@ -515,7 +482,7 @@ export function environmentBuilding(
     }
   }
   buildingRoofs(builder, id, body, levels, (path, kind, finish, corners) =>
-    raise(path, kind, null, frame, finish, (key) =>
+    raise(path, kind, owner, frame, finish, (key) =>
       environmentSlab(key, finish, corners),
     ),
   );
@@ -523,7 +490,7 @@ export function environmentBuilding(
   return () => {
     for (const build of [...emit, ...flights.map((flight) => flight.emit)])
       builder.attempt(path, build);
-    state.buildings.push(record);
+    state.layers.push(layer);
   };
 
   function solid(path: Path, kind: string, space: string | null, frame: IAutoMovieRigidTransform,
@@ -532,7 +499,7 @@ export function environmentBuilding(
       raise(path, kind, space, frame, finish, (key) => environmentMass(key, { type: "mass", height, outline, finish }));
   }
 
-  /** Build a solid and enter it in the record. */
+  /** Build a solid and enter it in the layer. */
   function raise(path: Path, kind: string, space: string | null, frame: IAutoMovieRigidTransform,
     finish: IAutoMovieEnvironmentFinish, make: (
       key: string,
@@ -540,15 +507,7 @@ export function environmentBuilding(
     emit.push(() => {
       const { scene, shapes } = make(qualify(path));
       builder.built(path, frame, scene, shapes, finish.material);
-      record.models.push(scene);
-      record.elements.push({
-        id: path.slice(1).join("/"),
-        kind,
-        space,
-        model: scene.id,
-        parent: owner,
-        transform: of(frame.position, frame.rotation),
-      });
+      layer.elements.push({ id: path.slice(1).join("/"), kind, space });
     });
   }
 

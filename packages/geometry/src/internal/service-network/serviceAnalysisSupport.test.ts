@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieBuiltEnvironment, IAutoMovieServiceCheckReport, IAutoMovieServiceNetwork } from "@automovie/interface";
+import type { IAutoMovieSpaceLayer, IAutoMovieServiceCheckReport, IAutoMovieServiceNetwork } from "@automovie/interface";
 
 import { serviceEnvironment } from "../test/engine/serviceFixturesInternal/serviceEnvironment";
 import { serviceNetwork } from "../test/engine/serviceFixturesInternal/serviceNetwork";
@@ -22,7 +22,7 @@ void test("supports placement and crossings where a space states a volume, and n
 });
 
 void test("refuses placement without volumes and names the first faceless pierced boundary", (): void => {
-  const environment = { spaces: [{ id: "room", cells: [] }], boundaries: [{ id: "shell" }] } as unknown as IAutoMovieBuiltEnvironment;
+  const environment = { spaces: [{ id: "room", cells: [] }], boundaries: [{ id: "shell" }] } as unknown as IAutoMovieSpaceLayer;
   const network = {
     systems: [{ discipline: "plumbing" }, { discipline: "plumbing" }, { discipline: "hvac" }],
     penetrations: [{ boundary: "shell" }, { boundary: "ghost" }],

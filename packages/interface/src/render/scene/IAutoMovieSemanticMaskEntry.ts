@@ -12,14 +12,14 @@ export interface IAutoMovieSemanticMaskEntry {
   /**
    * Stable semantic id, of the form `<kind>:<path>`.
    *
-   * Examples: `building:tower/unit-a`, `space:tower/level-2`,
+   * Examples: `unit:tower/flat-a`, `space:tower/level-2`,
    * `opening:tower/door-12`, `node:hero-actor`, `population-slot:windows#417`.
    */
   id: string;
 
   /**
    * Family of the thing in the vocabulary of whoever claimed it, such as
-   * `building`, `node`, `population` or `garment`. A free label: no program
+   * `unit`, `node`, `population` or `garment`. A free label: no program
    * reads it to find or colour the thing.
    */
   kind: string;

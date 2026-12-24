@@ -74,7 +74,7 @@ export namespace AutoMovieFilmRenderSemanticMask {
    * building's logical layers, its spaces, boundaries and openings, paint nothing
    * of their own and are reached through `owner`, so a wall pixel resolves to its
    * element, then to the boundary that wall realizes, then to the room, then to
-   * the building unit. An element that fills an opening is owned by that opening,
+   * the unit that the room belongs to. An element that fills an opening is owned by that opening,
    * which is how a door prop is addressable as a door rather than as an anonymous
    * panel.
    *
@@ -123,7 +123,7 @@ export namespace AutoMovieFilmRenderSemanticMask {
    *
    * This is the whole point of the sidecar: a segmentation consumer holds a
    * pixel, not a graph. `#0A1B2C` becomes a door leaf, which becomes the door
-   * opening, the wall boundary, the room, the storey and the building unit, and
+   * opening, the wall boundary, the room, the storey and the unit, and
    * every one of those is a stable id the design can be edited by.
    *
    * An unknown or malformed colour returns `null` rather than a guess.

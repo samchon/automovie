@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   AutoMovieViolationKind,
-  IAutoMovieBuiltEnvironment,
+  IAutoMovieSpaceLayer,
   IAutoMovieFluidDomain,
   IAutoMovieValidateFluidFeatures,
   IAutoMovieConstraintValidation,
@@ -16,13 +16,9 @@ import { basinEnvironment } from "../test/motions/basinEnvironment";
 import { validateFluidFeatures } from "./validateFluidFeatures";
 
 /** A court bounded by x, z in [0, 2] and y in [0, 1], a rim wall, and a volume-less garden. */
-const house: IAutoMovieBuiltEnvironment = {
-  version: 1,
+const house: IAutoMovieSpaceLayer = {
   id: "house",
-  units: "meter",
-  buildings: [],
-  models: [],
-  modelReferences: [],
+  units: [],
   elements: [],
   spaces: [
     {
@@ -51,8 +47,6 @@ const house: IAutoMovieBuiltEnvironment = {
   ],
   openings: [],
   connectors: [],
-  surfaces: [],
-  walkable: [],
 };
 
 /** A stable 2 x 2 pool of unit cells from origin (x0, 0, 0). */
@@ -162,7 +156,7 @@ describe("the atrium pond bound to its basin", () => {
     material: null,
     ...overrides,
   });
-  const bind = (domain: IAutoMovieFluidDomain, environment: IAutoMovieBuiltEnvironment = basinEnvironment()): IAutoMovieConstraintValidation =>
+  const bind = (domain: IAutoMovieFluidDomain, environment: IAutoMovieSpaceLayer = basinEnvironment()): IAutoMovieConstraintValidation =>
     validateFluidFeatures({ environment, features: [atrium()], domains: [domain] });
   const reports = (result: IAutoMovieConstraintValidation, kind: AutoMovieViolationKind, path: string): void => assert.ok(hasViolation(result, kind, path), `${kind} at ${path}`);
   const FEATURE = "$input.features[0].domain";

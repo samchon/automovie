@@ -2,7 +2,7 @@ import type {
   IAutoMovieAppendServiceInsideSpace,
   IAutoMovieAppendServiceNetworkNodes,
   IAutoMovieAppendServiceNetworkSegments,
-  IAutoMovieBuiltEnvironment,
+  IAutoMovieSpaceLayer,
   IAutoMovieConstraintError,
   IAutoMovieConstraintValidation,
   IAutoMovieLowerServiceNetwork,
@@ -114,7 +114,7 @@ export namespace AutoMovieGeometryService {
    */
   export function appendServiceCrossings(
     network: IAutoMovieServiceNetwork,
-    environment: IAutoMovieBuiltEnvironment,
+    environment: IAutoMovieSpaceLayer,
     segment: IAutoMovieServiceSegment,
     path: string,
     out: IAutoMovieViolationAppendSink,
@@ -212,7 +212,7 @@ export namespace AutoMovieGeometryService {
    * unsupported.
    */
   export function appendServiceSleeveOnFace(
-    environment: IAutoMovieBuiltEnvironment,
+    environment: IAutoMovieSpaceLayer,
     sleeve: IAutoMovieServicePenetration,
     path: string,
     out: IAutoMovieViolationAppendSink,

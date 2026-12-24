@@ -1,7 +1,6 @@
 import type {
   IAutoMovieBuiltBoundary,
-  IAutoMovieBuiltEnvironment,
-  IAutoMovieConnectorLanding,
+  IAutoMovieSpaceLayer,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -24,7 +23,7 @@ import { openingSight } from "./openingSight";
  * @param view Directions of the picture, or null for every direction.
  */
 export function reach(props: {
-  environment: IAutoMovieBuiltEnvironment;
+  environment: IAutoMovieSpaceLayer;
   camera: IAutoMovieVector3;
   starts: readonly string[];
   view: ISightCone | null;
@@ -59,16 +58,7 @@ export function reach(props: {
   // when walking is declared one way. The hole it takes through a floor is not
   // declared, so it bounds no direction.
   for (const connector of environment.connectors)
-    join(
-      [
-        connector.from,
-        ...(connector.landings ?? []).map(
-          (landing: IAutoMovieConnectorLanding): string => landing.space,
-        ),
-        connector.to,
-      ],
-      null,
-    );
+    join(connector.spaces, null);
 
   const walked: Map<Place, (ISightCone | null)[]> = new Map();
   const queue: { place: Place; sight: ISightCone | null }[] = [];

@@ -28,7 +28,7 @@ import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
-import { buildingRecord } from "./buildingRecord";
+import { buildingLayer } from "./buildingLayer";
 import { environmentBuilding } from "./environmentBuilding";
 import { environmentCarrier } from "./environmentCarrier";
 import { environmentFaults } from "./environmentFaults";
@@ -90,10 +90,10 @@ export function environmentLayout(
     tracks: { next: new Map() },
     portals: [],
     links: [],
-    buildings: [],
+    layers: [],
     rooms: [],
     mounts: [],
-    sweeps: { panels: [], obstacles: [] },
+    sweeps: { leaves: [], obstacles: [] },
   };
   const root: Frame = unit(source.frame ?? environmentFrame(), [
     "frame",
@@ -184,7 +184,7 @@ export function environmentLayout(
         })),
         props: state.props,
         mounts: state.mounts,
-        buildings: state.buildings,
+        layers: state.layers,
       }),
     },
   };
@@ -281,17 +281,9 @@ export function environmentLayout(
           body,
         );
         built([id, "facade"], frame, scene, shapes, body.finish.material);
-        const record = buildingRecord(owner);
-        record.models.push(scene);
-        record.elements.push({
-          id: "facade",
-          kind: "facade",
-          space: null,
-          model: scene.id,
-          parent: owner,
-          transform: of(frame.position, frame.rotation),
-        });
-        state.buildings.push(record);
+        const layer = buildingLayer(owner);
+        layer.elements.push({ id: "facade", kind: "facade", space: owner });
+        state.layers.push(layer);
         break;
       }
       case "passage":

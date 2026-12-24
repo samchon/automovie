@@ -34,9 +34,9 @@ export interface IAutoMovieFluidFeature {
   id: string;
 
   /**
-   * Id of the `IAutoMovieBuiltEnvironment` that owns the feature. The caller
+   * Id of the `IAutoMovieSpaceLayer` that owns the feature. The caller
    * of `AutoMoviePhysicsFluid.validateFeatures` refuses one that names no
-   * building the shot stages.
+   * layer of the shot.
    */
   environment: string;
 

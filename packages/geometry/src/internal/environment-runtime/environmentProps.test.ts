@@ -34,7 +34,7 @@ function faults(host: IAutoMovieAffordance, relation: Pick<IAutoMoviePropRelatio
       { id: "host", path: ["host"], frame: { position: { x: 0, y: 0, z: 0 }, rotation: upright } },
       { id: "guest", path: ["guest"], frame: { position, rotation } },
     ] },
-    buildings: [], patches: [],
+    layers: [], patches: [],
   } as unknown as IEnvironmentState;
   const told: string[] = [];
   environmentProps(state, (fault) => { told.push(fault.message); });

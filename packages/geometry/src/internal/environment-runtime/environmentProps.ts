@@ -166,7 +166,7 @@ export function environmentProps(
         );
         continue;
       }
-      const building = state.buildings.find((b) => b.id === target.environment);
+      const building = state.layers.find((b) => b.id === target.environment);
       environments.add(target.environment);
       if (!building) {
         errors.push(

@@ -1,4 +1,4 @@
-import type { IAutoMovieBuiltEnvironment } from "../architecture/IAutoMovieBuiltEnvironment";
+import type { IAutoMovieSpaceLayer } from "../architecture/IAutoMovieSpaceLayer";
 import type { IAutoMovieStageSetPiece } from "../authoring/IAutoMovieStageSetPiece";
 import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
 import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
@@ -62,7 +62,7 @@ export namespace IAutoMovieLowerServiceNetwork {
      * Borrowed served building used by both validation gates; its id must match
      * network.environment.
      */
-    environment: IAutoMovieBuiltEnvironment;
+    environment: IAutoMovieSpaceLayer;
 
     /**
      * Straight sides of a round run, a safe integer of at least 3. When absent,

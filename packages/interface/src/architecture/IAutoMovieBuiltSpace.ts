@@ -11,7 +11,7 @@ import type { IAutoMovieSpaceShell } from "./IAutoMovieSpaceShell";
  * locates nothing and contains no point.
  */
 export interface IAutoMovieBuiltSpace {
-  /** Stable logical-space identity, unique within the environment. */
+  /** Identity, unique within the layer. */
   id: string;
 
   /**
@@ -20,11 +20,11 @@ export interface IAutoMovieBuiltSpace {
    */
   kind: string;
 
-  /**
-   * Parent logical-space id, or null for a root partition; every root must be
-   * some building unit's root space, and the parent chain may not cycle.
-   */
+  /** The space around it, or \`null\` for the outermost. */
   parent: string | null;
+
+  /** Support surfaces that lie in it. None when absent. */
+  surfaces?: string[];
 
   /**
    * World-space convex cells whose union locates the region. An empty list with

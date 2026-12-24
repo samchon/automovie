@@ -1,6 +1,6 @@
 import type {
   AutoMovieEnvironmentFindingKind,
-  IAutoMovieBuiltEnvironment,
+  IAutoMovieSpaceLayer,
   IAutoMovieCompiledEnvironment,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerSelection,
@@ -22,7 +22,7 @@ import type {
   IAutoMovieModel,
   IAutoMovieModelPublication,
   IAutoMovieModelReader,
-  IAutoMovieOpeningClearance,
+  IAutoMovieJointClearance,
   IAutoMoviePassageObstacle,
   IAutoMoviePropSpec,
   IAutoMovieResult,
@@ -182,10 +182,10 @@ export interface IAutoMovieCompilerEnvironment {
     environment: IAutoMovieCompilerEnvironment.IKey,
   ): IAutoMovieResult<readonly IAutoMovieEnvironmentAnchor[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieEnvironmentAnchor[] | null>;
 
-  /** Inspect detached building records, including stationary openings and connectors. */
-  architecture(
+  /** What the spaces of the place are, over the things that stand in it. None where nothing names a space. */
+  spaceLayers(
     environment: IAutoMovieCompilerEnvironment.IKey,
-  ): IAutoMovieResult<readonly IAutoMovieBuiltEnvironment[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieBuiltEnvironment[] | null>;
+  ): IAutoMovieResult<readonly IAutoMovieSpaceLayer[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieSpaceLayer[] | null>;
 
   /** Resolve repeated placements and their appearance in declared set order. */
   instances(
@@ -228,10 +228,10 @@ export interface IAutoMovieCompilerEnvironment {
     environment: IAutoMovieCompilerEnvironment.IKey,
   ): IAutoMovieResult<readonly IAutoMovieSetPieceSupport[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieSetPieceSupport[] | null>;
 
-  /** Full opening sweeps against set pieces, ordered by opening then occurrence. */
+  /** What each leaf meets over the whole range of its joint, ordered by joint and then by placement. */
   clearances(
     environment: IAutoMovieCompilerEnvironment.IKey,
-  ): IAutoMovieResult<readonly IAutoMovieOpeningClearance[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieOpeningClearance[] | null>;
+  ): IAutoMovieResult<readonly IAutoMovieJointClearance[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieJointClearance[] | null>;
 
   /** Bind only the requested layers and anchors to the current snapshot. */
   prepare(

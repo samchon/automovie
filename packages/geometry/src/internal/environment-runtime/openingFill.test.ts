@@ -43,7 +43,7 @@ function door(clear: { width: number; at: number }, kind: "hinge" | "slider" = "
 function fill(model: IEnvironmentInput.IModel, leaf: number): ReturnType<typeof openingFill> {
   const report = (fault: Error): void => assert.fail(fault);
   const builder = { lookup: () => model, report } as unknown as IEnvironmentBuilder;
-  return openingFill(builder, "house", "door", { type: "model", model: DOOR, aperture: "way", joints: ["leaf"], values: { leaf } }, []);
+  return openingFill(builder, "house", { type: "model", model: DOOR, aperture: "way", joints: ["leaf"], values: { leaf } }, []);
 }
 
 function near(actual: number, expected: number): void {
@@ -81,12 +81,13 @@ describe("openingFill", () => {
       box("near", [0.45, 2, 0.04], [0.225, 1, 0]), box("far", [0.45, 2, 0.04], [-0.225, 1, 0]), box("lever", [0.1, 0.02, 0.02], [0.1, 1, 0.05])] },
     joints: [turn("a", null, 0.45, 0.02, ["near"]), turn("b", "a", -0.45, 0, ["far"]), turn("grip", "a", -0.35, 0.01, ["lever"])] };
     const builder = { lookup: () => model, report: (fault: Error) => assert.fail(fault) } as unknown as IEnvironmentBuilder;
-    const filled = openingFill(builder, "house", "door", { type: "model", model: DOOR, aperture: "way", joints: ["a", "b"], values: { a: 90, b: -180 } }, []);
-    assert.deepEqual([...filled.parents], [["door/b", "door/a"]]);
-    assert.deepEqual(filled.members.get("lever"), "door/a");
+    const filled = openingFill(builder, "house", { type: "model", model: DOOR, aperture: "way", joints: ["a", "b"], values: { a: 90, b: -180 } }, []);
+    assert.deepEqual(filled.leaves.map(({ id, carrier }) => [id, carrier]), [["a", null], ["b", "a"]]);
+    // The near leaf reaches with its lever from 0.02 m behind its middle to 0.06 m before it.
+    near(filled.leaves[0]!.origin.z, 0.02);
     // The near leaf stands from 0.41 to 0.45 m, and the far one lies back on its face beside the way.
     near(filled.passage!.x, 0.86);
-    const shut = openingFill(builder, "house", "door", { type: "model", model: DOOR, aperture: "way", joints: ["a", "b"], values: { a: 0, b: 0 } }, []);
+    const shut = openingFill(builder, "house", { type: "model", model: DOOR, aperture: "way", joints: ["a", "b"], values: { a: 0, b: 0 } }, []);
     assert.equal(shut.passage, null);
   });
 
@@ -116,8 +117,9 @@ describe("openingFill", () => {
         digestTestContent, (fault) => assert.fail(fault));
     };
     const open = build(90);
-    const [connector] = open.buildings[0]!.connectors;
-    near(connector!.width!, 0.86);
+    assert.deepEqual(open.layers[0]!.connectors,
+      [{ id: "low/door", kind: "passage", spaces: ["low/hall", "low/den"], elements: ["low/door"] }]);
+    assert.equal(open.links[0]!.connectorId, "yard/house/low/door");
     const section = open.links[0]!.sections[0]!;
     // Through the middle of the opening, 0.41 m are free on the side of the leaf.
     near(section.width, 0.82);
@@ -127,8 +129,8 @@ describe("openingFill", () => {
     near(Math.max(...threshold.map(({ z }) => z)) - Math.min(...threshold.map(({ z }) => z)), 0.86);
     // A third open, the leaf stands across the middle: a way beside it, and none along the link.
     const ajar = build(60);
-    assert.equal(ajar.buildings[0]!.connectors.length, 1);
+    assert.equal(ajar.layers[0]!.connectors.length, 1);
     assert.equal(ajar.links[0]!.sections[0]!.surfaceId, null);
-    assert.equal(build(0).buildings[0]!.connectors.length, 0);
+    assert.equal(build(0).layers[0]!.connectors.length, 0);
   });
 });

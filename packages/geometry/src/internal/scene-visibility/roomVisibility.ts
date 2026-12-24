@@ -1,5 +1,5 @@
 import {
-  IAutoMovieBuiltEnvironment,
+  IAutoMovieSpaceLayer,
   IAutoMovieBuiltSpace,
   IAutoMovieVector3,
   type IAutoMovieRoomVisibility,
@@ -19,7 +19,7 @@ export function roomVisibility(
   const {
     environment,
     camera,
-  }: { environment: IAutoMovieBuiltEnvironment; camera: IAutoMovieVector3 } =
+  }: { environment: IAutoMovieSpaceLayer; camera: IAutoMovieVector3 } =
     props;
   const view: ISightCone | null =
     props.view === undefined ? null : cameraSight(props.view);

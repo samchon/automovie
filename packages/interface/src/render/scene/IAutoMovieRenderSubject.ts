@@ -1,4 +1,4 @@
-import type { IAutoMovieBuiltEnvironment } from "../../architecture/IAutoMovieBuiltEnvironment";
+import type { IAutoMovieSpaceLayer } from "../../architecture/IAutoMovieSpaceLayer";
 import type { IAutoMovieCompiledPopulation } from "../../production/population/IAutoMovieCompiledPopulation";
 import type { IAutoMovieSceneDisplay } from "../../scene/IAutoMovieSceneDisplay";
 import type { IAutoMovieRenderDrawable } from "./IAutoMovieRenderDrawable";
@@ -14,8 +14,8 @@ export interface IAutoMovieRenderSubject {
   /** Staged scene: ordinary nodes, lights, and the render environment. */
   scene: IAutoMovieSceneDisplay;
 
-  /** Structured buildings retained by the compiled shot, if any. */
-  environments?: readonly IAutoMovieBuiltEnvironment[];
+  /** Layers of spaces over what the shot stages, if any. */
+  environments?: readonly IAutoMovieSpaceLayer[];
 
   /**
    * Compiled populations, drawn as instanced batches that the camera selects. The
