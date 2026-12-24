@@ -34,6 +34,7 @@ export function modelCut(
       figures: member.field("figures")?.value, unknowns: member.field("unknowns")?.value,
       solve: member.field("solve")?.value, closures: member.field("closures")?.value,
       overlays: member.field("overlays")?.value, folds: member.field("folds")?.value,
+      finishes: member.field("finishes")?.value, fabric: member.field("fabric")?.value,
       passages: member.field("passages")?.value, holds: member.field("holds")?.value,
       sites: member.field("sites")?.value, limits: member.field("limits")?.value, spacing: member.field("spacing")?.value,
     } };

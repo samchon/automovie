@@ -82,6 +82,7 @@ describe("the pockets of a coat, a skirt and trousers", (): void => {
       // The lower lip and the edges of the bag bound one opening, so a hand comes between both cloths.
       const rim = topology!.rims.find(({ names }) => names.includes(id))!;
       assert.deepEqual([...new Set(rim.names)].sort(), [id, bag.id]);
+      assert.ok(topology!.finishes!.some(({ opening }) => opening === id), id);
     }
   });
 

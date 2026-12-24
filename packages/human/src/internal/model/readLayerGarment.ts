@@ -36,10 +36,12 @@ export function readLayerGarment(
     overlays: member.field("overlays")?.value,
     folds: member.field("folds")?.value,
     closures: member.field("closures")?.value,
+    finishes: member.field("finishes")?.value,
     passages: member.field("passages")?.value,
     holds: member.field("holds")?.value,
     sites: member.field("sites")?.value,
     limits: member.field("limits")?.value,
+    fabric: member.field("fabric")?.value,
     spacing: member.field("spacing")?.value,
   };
 }
