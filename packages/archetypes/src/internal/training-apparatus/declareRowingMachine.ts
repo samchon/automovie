@@ -311,7 +311,11 @@ export function declareRowingMachine(
       ),
     ],
     relations: [
-      { type: "apart", things: ["handle"], from: ["flywheel"] },
+      {
+        type: "apart", things: ["handle"],
+        // The housing is open round its fan, so the handle must miss that as well.
+        from: ["flywheel", ...(fan === undefined ? [] : ["fan", "fanAxle", "fanStay-left", "fanStay-right"])],
+      },
       { type: "apart", things: ["seat"], from: plates.map(({ name }) => `${name}Plate`) },
       { type: "apart", things: ["rearFoot"], from: ["frontFoot"] },
     ],

@@ -79,8 +79,13 @@ describe("AutoMovieArchetypeRowingMachine", (): void => {
       assertNear(site("fan")[axis], (housing.low + housing.high) / 2, `axle along ${axis}`);
     }
     // The housing keeps its opening: its mass is less than the closed box's share.
+    // Round its opening it is built of several solids of one name.
+    const housing = (from: typeof model): number => from.parts
+      .filter(({ name }) => name === "flywheel")
+      .reduce((mass, { id }) => mass + from.masses[id]!, 0);
     const closed = prepareArchetype(AutoMovieArchetypeRowingMachine.create({ location, ...gym, fan: undefined })).model;
-    assert.ok(model.masses.flywheel! < closed.masses.flywheel!);
+    assert.ok(housing(model) > 0);
+    assert.ok(housing(model) < housing(closed));
     assert.ok(!closed.affordances.some(({ id }) => id === "fan"));
   });
 
@@ -92,7 +97,9 @@ describe("AutoMovieArchetypeRowingMachine", (): void => {
     assertNear(raised.model.properties!.mass, AutoMovieArchetypeRowingMachine.LEGS.standard.mass!, "the legs' mass");
     assertArchetypeRefused(create({ length: 1.5 }), /full seat on the rail/);
     assertArchetypeRefused(create({ width: 0.25 }), /stretchers fit within the machine width/);
-    assertArchetypeRefused(create({ handleInset: 0.4 }), /handle enters .* into flywheel/);
+    // A closed housing stops the handle; an open one lets it through as far as the fan.
+    assertArchetypeRefused(create({ handleInset: 0.4, fan: undefined }), /handle enters .* into flywheel/);
+    assertArchetypeRefused(create({ handleInset: 0.4 }), /handle enters .* into fan/);
     assertArchetypeRefused(create({ plateInset: 0.95 }), /seat enters .* into \w+FootPlate/);
     assertArchetypeRefused(create({ fan: { diameter: 0.48, thickness: 0.1 } }), /inside the length of its housing/);
     assertArchetypeRefused(create({ fan: { diameter: 0.3, thickness: 0.4 } }), /inside the width of its housing/);
