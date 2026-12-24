@@ -7,6 +7,7 @@ import { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArc
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
 import { WATERCRAFT_INPUTS } from "./internal/WATERCRAFT_INPUTS";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
+import { requireStatedFaults } from "./internal/requireStatedFaults";
 
 const location = {
   file: "src/executable/cases/boatModel.test.ts",
@@ -28,7 +29,7 @@ describe("a boat's catalogue hulls", (): void => {
       const result = compiler.model.compile(
         AutoMovieArchetypeBoat.create({ location, kind, model }, 1),
       );
-      const faults = requireDrawnFaults(result);
+      const faults = requireStatedFaults(result);
       const [finding, ...rest] = faults;
       assert.equal(rest.length, 0);
       assert.ok(finding!.segments.includes("model"));
@@ -51,7 +52,7 @@ describe("a boat's catalogue hulls", (): void => {
         beam: 0,
       }),
     );
-    const faults = requireDrawnFaults(result);
+    const faults = requireStatedFaults(result);
     assert.deepEqual(
       faults
         .map(({ segments }) => segments[segments.length - 1])
@@ -130,7 +131,7 @@ describe("a boat's catalogue hulls", (): void => {
     const faulty = compiler.model.compile(
       AutoMovieArchetypeBoat.create({ ...unweighed, kind: "rowboat" }),
     );
-    const faults = requireDrawnFaults(faulty);
+    const faults = requireStatedFaults(faulty);
     assert.ok(faults.every(({ segments }) => segments.includes("mass")));
   });
 

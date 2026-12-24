@@ -47,8 +47,8 @@ export namespace AutoMovieArchetypeHat {
   /**
    * Brim diameter as width, crown diameter as depth and height in metres. Mass
    * is in kilograms. A cap adds its visor's length and a beanie its cuff's
-   * height. A brimmed hat also reads `headRound`, once round its crown, and
-   * `brim`, how far the brim stands out of it, as makers measure a hat.
+   * height. A brimmed hat also has `headRound`, once round its crown, and `brim`,
+   * how far the brim stands out of it, as makers measure a hat.
    */
   export type Dimension = WornPropDrawDimension;
 
@@ -59,9 +59,6 @@ export namespace AutoMovieArchetypeHat {
 
     /** Scene object ID, defaulting to `wearable`. */
     id?: string;
-
-    /** Crown diameter in metres. */
-    depth: number;
 
     /** Crown height in metres. */
     height: number;
@@ -86,8 +83,23 @@ export namespace AutoMovieArchetypeHat {
      */
     sizes?: "published" | "specimen";
 
-    /** Brim diameter in metres. */
-    width: number;
+    /**
+     * Crown diameter in metres. A hat takes it or `headRound`, and the other one
+     * follows. Without either the seed draws the maker's `headRound`.
+     */
+    depth?: number;
+
+    /** Once round the crown in metres, in place of `depth`. */
+    headRound?: number;
+
+    /**
+     * Brim diameter in metres. A hat takes it or `brim`, and the other one
+     * follows. Without either the seed draws the maker's `brim`.
+     */
+    width?: number;
+
+    /** How far the brim stands out of the crown in metres, in place of `width`. */
+    brim?: number;
 
     /** What differs from `BUILD.brimHat`. */
     build?: Partial<IBrimBuild>;
@@ -97,6 +109,9 @@ export namespace AutoMovieArchetypeHat {
   export interface ICap extends IBase {
     /** The hat's cut. */
     style: "baseballCap";
+
+    /** Crown diameter in metres. */
+    depth: number;
 
     /** How far the visor stands before the crown, in metres. */
     visorLength: number;
@@ -109,6 +124,9 @@ export namespace AutoMovieArchetypeHat {
   export interface IBeanie extends IBase {
     /** The hat's cut. */
     style: "beanie";
+
+    /** Crown diameter in metres. */
+    depth: number;
 
     /** Cuff height in metres. */
     cuffHeight: number;

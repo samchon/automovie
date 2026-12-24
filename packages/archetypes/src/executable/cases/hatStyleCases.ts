@@ -105,6 +105,24 @@ export const hatStyleCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("wear", { x: 0, y: 0.086, z: 0 }),
     ],
   },
+  "hat-brimHat-by-its-head-and-its-brim": {
+    create: () =>
+      AutoMovieArchetypeHat.create({
+        location: { file: FILE, line: 110, column: 7 },
+        style: "brimHat",
+        headRound: 0.2 * Math.PI,
+        brim: 0.07,
+        height: 0.11,
+        thickness: 0.003,
+        mass: 0.14,
+      }),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      partReaches("crown", "x", "max", 0.1),
+      partReaches("brim", "x", "max", 0.17),
+    ],
+  },
   "hat-baseballCap-of-an-own-cut": {
     create: () => childCap(),
     promises: [

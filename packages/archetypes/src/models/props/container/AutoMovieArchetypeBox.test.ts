@@ -5,6 +5,7 @@ import { afterAll, test } from "vitest";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeBox } from "./AutoMovieArchetypeBox";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
+import { requireStatedFaults } from "../../../executable/cases/internal/requireStatedFaults";
 
 function near(got: number, wanted: number, label: string): void {
   assert.ok(Math.abs(got - wanted) <= 1e-12, `${label}: ${got}, ${wanted} expected`);
@@ -47,7 +48,7 @@ test("adds the payload to the carton mass and reports loads outside its maker's 
   requireArchetypeFixture(carton({ load: rating, rating }));
   requireDrawnFaults(carton({ load: rating + 0.5, rating }));
   const negative = carton({ load: -1 });
-  const faults = requireDrawnFaults(negative);
+  const faults = requireStatedFaults(negative);
   assert.deepEqual(faults.map(({ segments, value }) => [segments.at(-1), value]), [["load", -1]]);
 });
 

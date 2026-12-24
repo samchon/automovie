@@ -1,34 +1,47 @@
+import type { IAutoMovieError, IAutoMovieResult } from "@automovie/interface";
+
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import type { ArchetypeReading } from "../ArchetypeReading";
 import type { IArchetypeObservation } from "./IArchetypeObservation";
 import { publishedParts } from "./publishedParts";
 
-/** Read one test observation at the requested joint coordinates. */
+/**
+ * Read one test observation at the requested joint coordinates.
+ *
+ * A read of a sound model must succeed. One of a faulty model gives its value
+ * beside the model's findings, which the case checks.
+ */
 export function readArchetypeMeasure(
-  { compiler, publication, reader, state }: IArchetypeObservation,
+  { compiler, publication, reader, state, faulty }: IArchetypeObservation,
   read: ArchetypeReading,
 ): number {
   const { model } = publication;
+  const take = <Value>(
+    result: IAutoMovieResult<Value, IAutoMovieError, Value | null>,
+  ): Value =>
+    faulty && result.value !== null
+      ? result.value
+      : requireArchetypeFixture(result);
   switch (read.type) {
     case "distance":
-      return requireArchetypeFixture(reader.read({ ...read, state })).metres;
+      return take(reader.read({ ...read, state })).metres;
     case "gap":
-      return requireArchetypeFixture(reader.read({ ...read, state })).metres;
+      return take(reader.read({ ...read, state })).metres;
     case "siteExtent":
-      return requireArchetypeFixture(reader.read({
+      return take(reader.read({
         type: "siteExtent", state, site: read.site, along: read.along,
       }))[read.end];
     case "extent": {
-      const { unit } = requireArchetypeFixture(
+      const { unit } = take(
         reader.read({ type: "direction", state, from: read.along }),
       );
-      const { min, max } = requireArchetypeFixture(reader.read({
+      const { min, max } = take(reader.read({
         type: "extent", state, parts: read.parts ?? null, along: unit,
       }));
       return read.end === "min" ? min : read.end === "max" ? max : max - min;
     }
     case "angle":
-      return requireArchetypeFixture(reader.read({
+      return take(reader.read({
         type: "direction", state, from: read.from, to: read.to,
       })).angleDegrees!;
     case "size":
@@ -38,7 +51,7 @@ export function readArchetypeMeasure(
       );
     case "travel":
       return measured(
-        requireArchetypeFixture(reader.read({ type: "state", state })).state[read.joint]?.[0],
+        take(reader.read({ type: "state", state })).state[read.joint]?.[0],
         read.joint,
       );
     case "dimension":
@@ -50,19 +63,19 @@ export function readArchetypeMeasure(
             .flatMap((part) => publishedParts({ compiler, publication }, part))
             .reduce((sum, id) => sum + measured(model.masses[id], id), 0);
     case "moment": {
-      const { unit } = requireArchetypeFixture(
+      const { unit } = take(
         reader.read({ type: "direction", state, from: read.along }),
       );
-      return requireArchetypeFixture(compiler.model.product(publication, {
+      return take(compiler.model.product(publication, {
         type: "moment",
         point: { x: 0, y: 0, z: 0, ...read.through.at },
         direction: unit,
       }));
     }
     case "crossings":
-      return requireArchetypeFixture(reader.read({ ...read, state })).count;
+      return take(reader.read({ ...read, state })).count;
     case "fragments":
-      return requireArchetypeFixture(reader.read({
+      return take(reader.read({
         type: "broken", state,
         hit: { energy: read.energy, momentum: { x: 0, y: 0, z: 0 } },
       })).split?.fragments.length ?? 0;

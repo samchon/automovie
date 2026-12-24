@@ -120,11 +120,14 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
     }));
     assert.ok(living.some((path) => path.endsWith(".room.width")));
     assert.ok(living.some((path) => path.endsWith(".coffee.relation.gap")));
-    assert.deepEqual(paths(AutoMovieArchetypeEnvironmentFurnishing.bedroomKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 121, column: 28 }, {
+    const bedroom = paths(AutoMovieArchetypeEnvironmentFurnishing.bedroomKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 121, column: 28 }, {
       ...LAYOUT,
       ...ROOM_INPUTS.bedroom,
       chestGap: -0.1,
-    })), ["$.entries.room.content.pieces.chest.relation.gap"]);
+    }));
+    assert.ok(bedroom.includes("$.entries.room.content.pieces.chest.relation.gap"));
+    // The chest that stands in another piece is named beside its gap, and nothing else.
+    assert.ok(bedroom.every((path) => path.startsWith("$.entries.room.content.pieces.chest")), bedroom.join());
     // A gym lays its stations in a row that uses the aisle.
     const gym = (layout: AutoMovieArchetypeEnvironmentFurnishing.ILayoutWithAisle): string[] => {
       const placed = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 137, column: 22 },

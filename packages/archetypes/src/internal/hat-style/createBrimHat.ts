@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieModelConstraint,
+  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
@@ -7,8 +7,10 @@ import type { AutoMovieArchetypeHat } from "../../models/props/equipment/AutoMov
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
+import { roundSize } from "../authored-measures/roundSize";
 import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { WORN_PROP_DRAW_BANDS } from "../wearable-geometry/WORN_PROP_DRAW_BANDS";
 import { WORN_PROP_DRAW_UNITS } from "../wearable-geometry/WORN_PROP_DRAW_UNITS";
@@ -20,23 +22,38 @@ import { hatStyleChoice } from "./hatStyleChoice";
 type Dimension = AutoMovieArchetypeHat.Dimension;
 type Amount = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-/** One of the felt maker's ranges, on the sizes that the author states. */
-const kept = (
-  size: "headRound" | "brim",
-  terms: Partial<Record<Dimension, number>>,
-): IAutoMovieModelConstraint<Dimension>[] => {
-  const band = WORN_PROP_DRAW_BANDS.hat[size];
-  return band === undefined
-    ? []
-    : [{ terms, minimum: band.minimum, maximum: band.maximum, reason: band.source }];
-};
-
 /** A felt hat standing on its round brim, the crown toward `+Y`. */
 export function createBrimHat(
   params: AutoMovieArchetypeHat.IBrimHat,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeHat.Affordance, Dimension> {
   const build = { ...HAT_BUILD.brimHat, ...params.build };
+  const bands: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
+    params.sizes === "specimen" ? {} : WORN_PROP_DRAW_BANDS.hat;
+  const head = roundSize<Dimension>(
+    "depth",
+    "headRound",
+    WORN_PROP_DRAW_UNITS,
+    params,
+    { bands: bands.headRound === undefined ? {} : { headRound: bands.headRound } },
+  );
+  /** The brim gives the hat's width, unless the author states the width. */
+  const byBrim =
+    params.width === undefined &&
+    (params.brim !== undefined || bands.brim !== undefined);
+  /** So many widths and depths of the hat, in the sizes that it is given by. */
+  const terms = (
+    width: number,
+    depth: number,
+  ): Partial<Record<Dimension, number>> => {
+    const across = byBrim ? width + depth : depth;
+    const given: Partial<Record<Dimension, number>> =
+      width === 0 ? {} : byBrim ? { brim: 2 * width } : { width };
+    if (across !== 0)
+      for (const [size, share] of Object.entries(head.across))
+        given[size as Dimension] = across * share;
+    return given;
+  };
   const height = quantity("height");
   const thickness = quantity("thickness");
   const rim = scaled(0.5, quantity("width"));
@@ -59,15 +76,26 @@ export function createBrimHat(
       units: WORN_PROP_DRAW_UNITS,
       seed,
       fixed: params,
-      limits: authoredLimits<Dimension>(WORN_PROP_DRAW_UNITS, {
-        width: "The brim has a width.",
-        depth: "The crown goes round a head.",
-        thickness: "The felt has a thickness.",
-        mass: "A hat has a weight.",
-      }),
+      bands: {
+        ...head.bands,
+        ...(byBrim && bands.brim !== undefined ? { brim: bands.brim } : {}),
+      },
+      limits: {
+        ...authoredLimits<Dimension>(WORN_PROP_DRAW_UNITS, {
+          ...(byBrim ? {} : { width: "The brim has a width." }),
+          ...(byBrim && bands.brim === undefined
+            ? { brim: "The brim stands out of the crown." }
+            : {}),
+          thickness: "The felt has a thickness.",
+          mass: "A hat has a weight.",
+        }),
+        ...head.limits,
+      },
       laws: {
-        headRound: scaled(Math.PI, quantity<Dimension>("depth")),
-        brim: scaled(0.5, difference(quantity<Dimension>("width"), quantity("depth"))),
+        ...head.laws,
+        ...(byBrim
+          ? { width: sum(quantity<Dimension>("depth"), scaled(2, quantity<Dimension>("brim"))) }
+          : { brim: scaled(0.5, difference(quantity<Dimension>("width"), quantity("depth"))) }),
       },
       choices: {
         style: hatStyleChoice(params.style, [
@@ -86,14 +114,19 @@ export function createBrimHat(
         ),
       },
       constraints: [
-        ...(params.sizes === "specimen"
+        ...head.constraints,
+        ...(byBrim || bands.brim === undefined
           ? []
           : [
-              ...kept("headRound", { depth: Math.PI }),
-              ...kept("brim", { width: 0.5, depth: -0.5 }),
+              {
+                terms: terms(0.5, -0.5),
+                minimum: bands.brim.minimum,
+                maximum: bands.brim.maximum,
+                reason: bands.brim.source,
+              },
             ]),
         {
-          terms: { width: 1, depth: -1 },
+          terms: terms(1, -1),
           minimum: 2 * build.pinch,
           reason: "Leave a pinch on each side of the brim.",
         },
@@ -103,7 +136,7 @@ export function createBrimHat(
           reason: "The crown wall lies between brim and top.",
         },
         {
-          terms: { depth: Math.min(1, build.taper), thickness: -4 },
+          terms: { ...terms(0, Math.min(1, build.taper)), thickness: -4 },
           minimum: 0,
           reason: "The crown wall leaves room for a head.",
         },

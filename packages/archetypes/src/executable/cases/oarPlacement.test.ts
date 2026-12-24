@@ -74,7 +74,7 @@ describe("a rowboat's oars", (): void => {
       near(
         lock.y -
           readArchetypeMeasure(
-            { compiler, publication, reader, state: {} },
+            { compiler, publication, reader, state: {}, faulty: false },
             {
               type: "distance",
               from: { at: {} },
@@ -136,6 +136,7 @@ describe("a rowboat's oars", (): void => {
             publication,
             reader,
             state: { [`${side}Oar`]: [oar.travel] },
+            faulty: false,
           },
           {
             type: "distance",

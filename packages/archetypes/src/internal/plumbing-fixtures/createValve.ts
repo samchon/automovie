@@ -315,6 +315,10 @@ export function createValve(
         carries: ["rim", ...spokes.map((spoke) => spoke.id)],
         // As many turns as the screw needs to raise the gate by the bore.
         travel: scaled(360, { operator: "/", left: bore, right: lead }),
+        // Closed at rest, it opens one way only.
+        // @todo It waits for the engine to read `reverse` of a wheel, which it
+        // turns as far to either side now, the gate down through the body.
+        reverse: 0,
       },
       {
         id: "gate",

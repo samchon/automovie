@@ -159,7 +159,14 @@ const VARIANTS: Readonly<
   AutoMovieArchetypeTool: TOOL_INPUTS,
   AutoMovieArchetypeWearable: {
     watch: WEARABLE_INPUTS.watch,
-    hat: WEARABLE_INPUTS.hat,
+    // By its head and its brim, as its maker measures a hat.
+    hat: {
+      kind: "hat",
+      style: "brimHat",
+      height: WEARABLE_INPUTS.hat.height,
+      thickness: WEARABLE_INPUTS.hat.thickness,
+      mass: WEARABLE_INPUTS.hat.mass,
+    },
     spectacles: WEARABLE_INPUTS.spectacles,
     helmet: WEARABLE_INPUTS.helmet,
   },

@@ -6,6 +6,7 @@ import { requireArchetypeFixture } from "../../internal/seeded-parameters/requir
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
+import { requireStatedFaults } from "./internal/requireStatedFaults";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
@@ -46,7 +47,7 @@ describe("a pigeon", (): void => {
         mass: 0,
       }),
     );
-    const faults = requireDrawnFaults(result);
+    const faults = requireStatedFaults(result);
     const fields = faults
       .map(({ segments }) => segments[segments.length - 1])
       .sort();

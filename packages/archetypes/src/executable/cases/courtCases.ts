@@ -209,7 +209,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases(bowlingLane, {
     "court-bowling-pins-beyond-the-lane": [
       { spacing: 0.35 },
-      "over the edge of a face of lane",
+      "m off lane at rest",
     ],
     "court-bowling-spots-over-each-other": [{ spot: 0.14 }, "into pin"],
     "court-bowling-gutter-under-the-lane": [
@@ -285,7 +285,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases(cueTable, {
     "court-cue-table-pocket-through-the-cabinet": [
       { pocket: 0.16 },
-      "out of cabinet",
+      "touch or cross",
     ],
     "court-cue-table-bag-too-narrow": [
       { pocket: 0.03 },

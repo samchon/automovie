@@ -10,4 +10,7 @@ export interface IArchetypeObservation {
   readonly publication: IAutoMovieModelPublication;
   readonly reader: IAutoMovieModelReader;
   readonly state: IAutoMovieModelReader.IState;
+
+  /** The model or its state has a fault, so a read is taken beside its findings. */
+  readonly faulty: boolean;
 }

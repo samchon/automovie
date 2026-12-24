@@ -13,6 +13,7 @@ import { requireArchetypeFixture } from "../../internal/seeded-parameters/requir
 import { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoMovieArchetypeAircraft";
 import { AutoMovieArchetypeHelicopter } from "../../models/vehicles/air/AutoMovieArchetypeHelicopter";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
+import { requireStatedFaults } from "./internal/requireStatedFaults";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
@@ -231,8 +232,7 @@ describe("a grooming brush", (): void => {
     near(face.frame.translation.y, 0, "face");
     near(up("face"), -1, "face down");
     const faulty = build(1, { length: 0.3 });
-    const faults = requireDrawnFaults(faulty);
-    assert.ok(faults.length > 0);
+    const faults = requireStatedFaults(faulty);
     assert.ok(faults.every(({ segments }) => segments.includes("length")));
   });
 });

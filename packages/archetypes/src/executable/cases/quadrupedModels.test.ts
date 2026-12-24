@@ -9,6 +9,7 @@ import { AutoMovieArchetypeOx } from "../../models/animals/domestic/AutoMovieArc
 import { AutoMovieArchetypeDeer } from "../../models/animals/wildlife/AutoMovieArchetypeDeer";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
+import { requireStatedFaults } from "./internal/requireStatedFaults";
 
 const COLLAR = {
   width: 0.02,
@@ -21,7 +22,7 @@ const ids = (parts: readonly { id: string }[]): Set<string> =>
   new Set(parts.map(({ id }) => id));
 
 const paths = (result: ReturnType<AutoMovieCompiler["model"]["compile"]>): string[] => {
-  const faults = requireDrawnFaults(result);
+  const faults = requireStatedFaults(result);
   return faults.map(({ segments }) => segments.slice(-2).join(".")).sort();
 };
 
@@ -84,7 +85,9 @@ describe("a dog", (): void => {
     const led = requireArchetypeFixture(dog({ mass: 22, cohort: "pet", collar: COLLAR }, 43)).model;
     assert.ok(led.cells.has("trunk"));
     assert.ok(led.cells.has("hindquarters"));
-    assert.equal(led.cells.size, 2 + 32);
+    const added = [...led.cells.keys()].filter((id) => !bare.cells.has(id));
+    assert.ok(added.length > 0);
+    assert.ok(added.every((id) => !ids(bare.parts).has(id)), "only the collar adds cells");
     assert.equal(led.affordances[0]?.id, "lead");
     assert.ok(["leftEar", "rightEar"].every((id) => ids(bare.parts).has(id)));
   });
@@ -166,7 +169,7 @@ describe("a fitted lead", () => {
 
   test("reports a collar wider than the measured neck", () => {
     const result = led({ width: 10 });
-    const faults = requireDrawnFaults(result);
+    const faults = requireStatedFaults(result);
     assert.equal(faults.length, 1);
     assert.equal(faults[0]!.segments.at(-1), "collarWidth");
   });

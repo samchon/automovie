@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeParallelBars } from "../../models/gym/AutoMovieArchetypeParallelBars";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
+import { foreignLimits } from "../authored-measures/foreignLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { statedOrPublished } from "../authored-measures/statedOrPublished";
@@ -29,6 +30,14 @@ export function createParallelBarsArchetype(
   /** A norm measures the rail's upper edge; without one the author measures its axis. */
   const edged = bands.top !== undefined;
   const measured = "Measured assembly dimension.";
+  const lacking = {
+    limits: foreignLimits<Dimension>(
+      PARALLEL_BARS_UNITS,
+      [...(edged ? ["top" as const] : []), ...(form.feet ? ["foot" as const] : [])],
+      ["top", "foot"],
+      "Only the other apparatus has this size.",
+    ),
+  };
   const upright = quantity<Dimension>("upright");
   return declareParallelBars({
     family: "parallelBars",
@@ -59,7 +68,9 @@ export function createParallelBarsArchetype(
     choices: {
       kind: {
         value: kind,
-        options: { dipStation: {}, parallelBars: {} },
+        options: Object.fromEntries(
+          Object.keys(PARALLEL_BARS_FORMS).map((name) => [name, name === kind ? {} : lacking]),
+        ),
       },
     },
   }, params, form);

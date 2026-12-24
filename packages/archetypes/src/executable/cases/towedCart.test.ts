@@ -7,7 +7,6 @@ import { readRunningGear } from "../../internal/test/archetypes/readRunningGear"
 import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { CART_INPUTS } from "./internal/CART_INPUTS";
 import { CART_SPECIMENS } from "./internal/CART_SPECIMENS";
-import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
@@ -27,6 +26,12 @@ function pushedGear() {
   const trolley = cartOf("trolley");
   assert.equal(trolley.runningGear, undefined);
   return gear({ ...trolley, runningGear: cartOf("cart").runningGear });
+}
+
+/** What a gear that cannot be read lacks. */
+function lacks(result: ReturnType<typeof gear>) {
+  assert.ok(!result.success, "the gear is read whole");
+  return result.errors;
 }
 
 function near(actual: number, expected: number, label: string): void {
@@ -76,7 +81,7 @@ describe("a cart's running gear", (): void => {
 
   test("reports a pushed kind, naming the coupling it lacks", (): void => {
     const result = pushedGear();
-    const faults = requireDrawnFaults(result);
+    const faults = lacks(result);
     assert.ok(
       faults.map((issue) => issue.value).includes("coupling"),
       faults.map((issue) => String(issue.value)).join(", "),
@@ -85,7 +90,7 @@ describe("a cart's running gear", (): void => {
 
   test("reports a pushed kind's missing wheels beside its missing coupling", (): void => {
     const result = pushedGear();
-    const faults = requireDrawnFaults(result);
+    const faults = lacks(result);
     assert.deepEqual(
       faults.map((issue) => issue.value),
       ["coupling", "leftSpin", "rightSpin"],
@@ -102,7 +107,7 @@ describe("a cart's running gear", (): void => {
           : joint,
       ),
     });
-    const faults = requireDrawnFaults(result);
+    const faults = lacks(result);
     assert.deepEqual(
       faults.map((issue) => issue.segments.at(-1)),
       ["frontRightSpin", "rearRightSpin"],

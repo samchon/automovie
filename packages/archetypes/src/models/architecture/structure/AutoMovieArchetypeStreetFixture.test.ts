@@ -12,7 +12,7 @@ import { AutoMovieArchetypeLampPost } from "./AutoMovieArchetypeLampPost";
 import { AutoMovieArchetypeSignPost } from "./AutoMovieArchetypeSignPost";
 import { AutoMovieArchetypeStreetFixture } from "./AutoMovieArchetypeStreetFixture";
 import { AutoMovieArchetypeTrafficCone } from "./AutoMovieArchetypeTrafficCone";
-import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
+import { requireStatedFaults } from "../../../executable/cases/internal/requireStatedFaults";
 
 /** The family that builds each kind on its own. */
 const OWN: Readonly<
@@ -41,6 +41,6 @@ const bollard = (height: number) =>
 test("builds a bollard as tall as its author says and reports one without height", (): void => {
   assert.equal(requireArchetypeFixture(bollard(1.8)).model.dimensions.height, 1.8);
   const flat = bollard(0);
-  const faults = requireDrawnFaults(flat);
+  const faults = requireStatedFaults(flat);
   assert.deepEqual(faults.map(({ segments }) => segments.at(-1)), ["height"]);
 });

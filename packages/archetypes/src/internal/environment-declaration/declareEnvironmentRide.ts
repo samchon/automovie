@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieEnvironmentModelSource,
   IAutoMovieEnvironmentRide,
   IAutoMovieEnvironmentStation,
 } from "@automovie/interface";
@@ -25,11 +26,32 @@ export function declareEnvironmentRide({
   platform,
 }: AutoMovieArchetypeEnvironmentRide.ITrack): IAutoMovieEnvironmentRide {
   const cars = [{ id, model: car, boarding, rest, stops }, ...train];
+  const declared = new Set<IAutoMovieEnvironmentModelSource>();
+  /** The ride declares a model that several of its cars have once. */
+  const once = (
+    model: IAutoMovieEnvironmentModelSource,
+  ): IAutoMovieEnvironmentModelSource => {
+    if (model.type === "reference" || !declared.has(model)) {
+      declared.add(model);
+      return model;
+    }
+    return {
+      type: "reference",
+      target: model.type,
+      id: model.id,
+      location: model.location,
+    };
+  };
   return {
     type: "ride",
     path,
     rail: { ...RIDE_RAIL, ...rail },
-    cars: cars.map(({ stops: _, ...carried }) => carried),
+    cars: cars.map((each) => ({
+      id: each.id,
+      model: once(each.model),
+      ...(each.boarding === undefined ? {} : { boarding: each.boarding }),
+      rest: each.rest,
+    })),
     stations: cars.flatMap((carried) =>
       Object.entries(carried.stops ?? {}).map(
         ([station, at]): IAutoMovieEnvironmentStation => ({

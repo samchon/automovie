@@ -7,7 +7,7 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { CART_INPUTS } from "./internal/CART_INPUTS";
 import { CART_SPECIMENS } from "./internal/CART_SPECIMENS";
-import { requireDrawnFaults } from "./internal/requireDrawnFaults";
+import { requireStatedFaults } from "./internal/requireStatedFaults";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
@@ -96,7 +96,7 @@ describe("a horse cart's shafts and its gap behind the horse", (): void => {
   test("cannot be stated for a cart whose shafts are read", (): void => {
     const faulty = build({ model: "multiUse", clearance: 0.3 });
     assert.deepEqual(
-      requireDrawnFaults(faulty).map(({ segments }) => segments.at(-1)),
+      requireStatedFaults(faulty).map(({ segments }) => segments.at(-1)),
       ["clearance"],
     );
   });

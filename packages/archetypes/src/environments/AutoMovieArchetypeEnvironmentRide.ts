@@ -38,7 +38,7 @@ export namespace AutoMovieArchetypeEnvironmentRide {
     readonly platform: IPlatform;
   }
 
-  /** One more car of a ride. */
+  /** One more car of a ride. It may have the model of another. */
   export interface ITrainCar extends IAutoMovieEnvironmentRideCar {
     /**
      * Metres along the path at which this car stops, by station name, distinct

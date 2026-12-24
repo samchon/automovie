@@ -42,7 +42,7 @@ function tread(
     }),
   );
   return readArchetypeMeasure(
-    { compiler, publication, reader, state: {} },
+    { compiler, publication, reader, state: {}, faulty: false },
     {
       type: "distance",
       from: { at: {} },

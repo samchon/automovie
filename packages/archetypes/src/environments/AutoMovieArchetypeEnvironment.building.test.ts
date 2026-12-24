@@ -498,8 +498,13 @@ describe("AutoMovieArchetypeEnvironment.building faults", (): void => {
       content: invalid,
     }]);
     const familyFaults = requireDrawnFaults(family);
-    assert.equal(familyFaults.length, 1);
-    assert.match(familyFaults[0]!.path, /door.*latchTurn/);
+    const turns = (faults: typeof familyFaults): string[] =>
+      faults.map(({ path }) => path).filter((path) => /latchTurn$/.test(path));
+    const [turn, ...others] = turns(familyFaults);
+    assert.ok(turn !== undefined && others.length === 0, turns(familyFaults).join());
+    // What follows from the turn is named beside it, inside the same door.
+    const ofDoor = turn.slice(0, turn.indexOf(".openings.door.") + ".openings.door.".length);
+    assert.ok(familyFaults.every(({ path }) => path.startsWith(ofDoor)), ofDoor);
     assert.equal(invalid.type, "building");
     const level = invalid.levels[0]!;
     const door = level.openings![0]!;
@@ -515,8 +520,8 @@ describe("AutoMovieArchetypeEnvironment.building faults", (): void => {
       ] }] },
     }]);
     const repeatedFaults = requireDrawnFaults(repeated);
-    assert.deepEqual(repeatedFaults.map((e) => e.path).sort(), ["door", "east", "west"].map((id) =>
-      repeatedFaults[0]!.path.replace(".openings.door.", ".openings." + id + ".")));
+    assert.deepEqual(turns(repeatedFaults).sort(), ["door", "east", "west"].map((id) =>
+      turn.replace(".openings.door.", ".openings." + id + ".")));
     const far = compose([
       {
         id: "house",

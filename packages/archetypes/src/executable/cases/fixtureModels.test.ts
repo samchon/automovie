@@ -214,8 +214,10 @@ describe("a wall", (): void => {
   ): void => {
     const faulty = obstacleCompiler.model.compile(AutoMovieArchetypeWall.create(params));
     const faults = requireDrawnFaults(faulty, JSON.stringify(params));
+    // What follows from a wrong statement of the draw is named beside it.
+    const stated = faults.filter(({ segments }) => segments[0] === "draw");
     assert.deepEqual(
-      faults.map((error) =>
+      (stated.length === 0 ? faults : stated).map((error) =>
         error.segments.at(-1),
       ),
       [axis],

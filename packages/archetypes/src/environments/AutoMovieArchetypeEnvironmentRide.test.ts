@@ -189,7 +189,7 @@ describe("a tracked ride with the coaster car", (): void => {
   test("stands the platform off the threshold and gives it the stated size", (): void => {
     const bounds = (platform: AutoMovieArchetypeEnvironmentRide.IPlatform) => {
       const found = compile(declare({ platform })).placements.find(
-        ({ id }) => id === "park/ride/platform",
+        ({ id }) => id === "park/ride/stops/platform",
       );
       assert.ok(found?.bounds);
       return found.bounds;

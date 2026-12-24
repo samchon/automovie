@@ -41,7 +41,9 @@ export function checkArchetypeCase(one: IArchetypeCase): string[] {
     if (reader === null)
       return [`nothing can be read: ${explainArchetypeFaults(prepared)}`];
     const posed = reader.read({ type: "pose", state });
-    const observation = { compiler, publication, reader, state };
+    const observation = {
+      compiler, publication, reader, state, faulty: one.faults !== undefined,
+    };
     if (one.faults === undefined) requireArchetypeFixture(posed);
     else if (posed.value === null)
       return [`no pose is drawn: ${explainArchetypeFaults(posed)}`];
