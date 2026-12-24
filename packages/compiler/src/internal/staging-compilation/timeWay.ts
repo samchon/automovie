@@ -44,6 +44,6 @@ export function timeWay(props: {
     tolerance: props.staging.staging.tolerance.time,
     angle: props.staging.staging.tolerance.angle,
   });
-  // A timing beside an error is not taken over here, only what the error says.
+  // @todo Take over a timing that stands beside an error. Until then the movement is timed again without its limits.
   return answer.success ? answer : { ...answer, value: null };
 }
