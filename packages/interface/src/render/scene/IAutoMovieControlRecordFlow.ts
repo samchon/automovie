@@ -17,10 +17,11 @@
  *   RAFT's `flow_viz.flow_to_image` draws it, normalized by that frame's
  *   largest known motion; unknown pixels are black.
  *
- * Unknown flow is never filled. It covers a pixel that shows nothing or a
- * surface the CPU cannot reproduce, a surface whose connectivity changes or
- * whose path two objects share, a point that leaves the view or turns away,
- * a point the next frame hides, and every pixel across a cut.
+ * Both frames are drawn with the shaders of the film, so whatever bends a
+ * surface moves its flow too. Unknown flow is never filled. It covers a pixel
+ * that shows nothing, a surface or a copy that the next frame does not have or
+ * whose triangles change, a point that leaves the view or turns away, a point
+ * the next frame hides, and every pixel across a cut.
  */
 export interface IAutoMovieControlRecordFlow {
   /** FFmpeg-style input patterns of the three files, relative to the record. */

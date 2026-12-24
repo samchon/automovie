@@ -12,8 +12,9 @@
  * - `mask`: flat unlit colours per semantic entity, or per top-level scene child
  *   when the scene carries no semantic palette; the segmentation hint.
  * - `normal`: the unlit surface-normal render; the normal-map hint.
- * - `outline`: white inverted-hull silhouette contours on black, with no host
- *   post-processing; the line hint.
+ * - `outline`: white lines on black where a pixel's neighbour shows another
+ *   body, a step of the same body or a fold of its surface, as wide in pixels on
+ *   a near object as on a far one; the line hint.
  * - `pose`: meshes hidden and every bone-to-child segment drawn over black; the
  *   pose hint.
  * - `albedo`: every mesh drawn unlit in its material's base colour, the colour
@@ -49,7 +50,7 @@ export type AutoMovieGuidePass =
   /** Unlit surface-normal render. */
   | "normal"
 
-  /** White silhouette contours on black. */
+  /** White lines around bodies, steps and folds on black. */
   | "outline"
 
   /** Bone segments over black with meshes hidden. */

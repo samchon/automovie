@@ -12,7 +12,8 @@ export interface IAutoMovieDrawFlowResult {
   /**
    * Base64 of the flow's little-endian float32 pairs, `x` right and `y` down
    * in pixels, one pair per pixel in raster order from the top-left. Both
-   * components are `1e10` where the flow is unknown, as the Middlebury
+   * components are `1e10` where the flow is unknown, as
+   * `IAutoMovieControlRecordFlow` states it, as the Middlebury
    * format writes it. Empty when the page sent the bytes to a binary
    * endpoint instead.
    */

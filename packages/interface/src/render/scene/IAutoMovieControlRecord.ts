@@ -11,7 +11,6 @@ import type { IAutoMovieControlRecordGraphicsPlate } from "./IAutoMovieControlRe
 import type { IAutoMovieControlRecordLandmark } from "./IAutoMovieControlRecordLandmark";
 import type { IAutoMovieControlRecordMaskPositional } from "./IAutoMovieControlRecordMaskPositional";
 import type { IAutoMovieControlRecordMaskSemantic } from "./IAutoMovieControlRecordMaskSemantic";
-import type { IAutoMovieControlRecordOutlineHull } from "./IAutoMovieControlRecordOutlineHull";
 import type { IAutoMovieControlRecordPoseCoco18 } from "./IAutoMovieControlRecordPoseCoco18";
 import type { IAutoMovieControlRecordPoseLandmarks } from "./IAutoMovieControlRecordPoseLandmarks";
 import type { IAutoMovieControlRecordPoseSegments } from "./IAutoMovieControlRecordPoseSegments";
@@ -168,7 +167,6 @@ export namespace IAutoMovieControlRecord {
     | IAutoMovieControlRecordMaskSemantic
     | IAutoMovieControlRecordMaskPositional
     | IAutoMovieControlRecordNormalCamera
-    | IAutoMovieControlRecordOutlineHull
     | IAutoMovieControlRecordPoseCoco18
     | IAutoMovieControlRecordPoseLandmarks
     | IAutoMovieControlRecordPoseSegments
