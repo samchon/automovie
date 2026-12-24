@@ -90,30 +90,12 @@ export function drawHolster(
   // The author states the size of the blade's carrier, or its source does.
   const made = (
     fit: AutoMovieArchetypeHolster.Fitted,
-    ranges: Readonly<Partial<Record<"length", IAutoMovieModelBand>>> = {},
-  ): IAutoMovieModelOption<Dimension> => {
-    const { length, width } = params;
-    const banded = length === undefined ? ranges.length : undefined;
-    return {
-      limits: {
-        ...(length === undefined && (banded ?? fit.length) !== undefined
-          ? {}
-          : { length: POSITIVE_LENGTH }),
-        ...(width === undefined && fit.width !== undefined
-          ? {}
-          : { width: POSITIVE_LENGTH }),
-      },
-      ...(banded === undefined ? {} : { bands: { length: banded } }),
-      laws: {
-        ...(length === undefined && fit.length !== undefined
-          ? { length: fit.length }
-          : {}),
-        ...(width === undefined && fit.width !== undefined
-          ? { width: fit.width }
-          : {}),
-      },
-    };
-  };
+    bands: Readonly<Partial<Record<"length", IAutoMovieModelBand>>> = {},
+  ): IAutoMovieModelOption<Dimension> => ({
+    limits: { length: POSITIVE_LENGTH, width: POSITIVE_LENGTH },
+    bands,
+    laws: fit,
+  });
   return {
     family: "holster",
     units: HOLSTER_UNITS,
@@ -176,10 +158,10 @@ export function drawHolster(
               blade: {
                 value: kind === "scabbard" ? params.blade : undefined,
                 options: {
-                  crecy: { laws: scabbard.crecy },
-                  regent: { laws: scabbard.regent },
-                  knight: { laws: scabbard.knight },
-                  poitiers: { laws: scabbard.poitiers },
+                  crecy: made(scabbard.crecy),
+                  regent: made(scabbard.regent),
+                  knight: made(scabbard.knight),
+                  poitiers: made(scabbard.poitiers),
                   sabre: made({}, HOLSTER_BLADE_BANDS.sabre),
                   katana: made({}, HOLSTER_BLADE_BANDS.katana),
                   rapier: made(scabbard.rapier),
