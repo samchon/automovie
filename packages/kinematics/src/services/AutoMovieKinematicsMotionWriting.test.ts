@@ -61,7 +61,7 @@ const write = (
   pieces: readonly IAutoMovieResolvedPieces[],
   events: readonly IAutoMovieStagedEvent[] = [],
   more: Partial<Pick<AutoMovieKinematicsMotionWriting.IProps, "masses" | "loose" | "end">> = {},
-): IAutoMovieStagingResult<IAutoMovieStagedMotion> =>
+): IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion> =>
   AutoMovieKinematicsMotionWriting.write({ staging, schedule, pieces, masses: [], loose: [], events, ...more });
 
 /** A curve of one piece for each row of coefficients of each component. */
@@ -80,6 +80,17 @@ const partOf = (curve: IAutoMovieStagedCurve, first: number, last: number): IAut
 
 const read = (motion: IAutoMovieStagedMotion): IAutoMovieCompilerReader<AutoMovieKinematicsMotionPlaying.IRead, IAutoMovieStagedSample>["read"] =>
   acceptStaged(AutoMovieKinematicsMotionPlaying.prepare({ motion })).read;
+
+/** The findings of an answer whose motion is played all the same. */
+const tell = (answer: ReturnType<typeof AutoMovieKinematicsMotionWriting.write>): ReturnType<typeof refuseStaged> => {
+  const { start, end } = answer.value.interval;
+  const play = read(answer.value);
+  for (const share of [0, 0.3, 0.7, 1])
+    play({ second: start + share * (end - start) }).bodies.forEach((body, number) => {
+      if (body.type === "present") assert.ok(body.frames.every(Number.isFinite), `Body ${number}`);
+    });
+  return refuseStaged(answer);
+};
 
 /** The frame of a link of a body in a sample. */
 const frameIn = (sample: IAutoMovieStagedSample, body: number, link: number = 0): IAutoMovieRigidTransform => {
@@ -123,11 +134,12 @@ describe("The written motion", (): void => {
     assert.notEqual(digest(0), digest(0.001));
   });
 
-  test("a body without curves for a part of its time is refused", (): void => {
+  test("a body without curves stays at its start, and that is told", (): void => {
     const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged(EXCAVATOR_DIGS_STAGING));
     const seconds = Float64Array.from(staging.moments, (moment, index) => (index === 0 ? 0 : moment.second ?? 6));
     const schedule: IAutoMovieResolvedSchedule = acceptStaged(AutoMovieKinematicsPhaseCut.cut({ staging, seconds, missed: [] }));
-    refuseStaged(AutoMovieKinematicsMotionWriting.write({ staging, schedule, pieces: [], masses: [], loose: [], events: [] }));
+    const found = tell(AutoMovieKinematicsMotionWriting.write({ staging, schedule, pieces: [], masses: [], loose: [], events: [] }));
+    assert.deepEqual(found.filter((one) => one.segments.length === 2).map((one) => [one.kind, one.segments]), staging.bodies.map((_, body) => ["missing", ["bodies", body]]));
   });
 
   test("no piece changes, however many entries a movement was cut into", (): void => {
@@ -236,7 +248,7 @@ describe("The written motion", (): void => {
   });
 
   test("a jump needs an event of the same body and second, and only a change moves it at once", (): void => {
-    const jumping = (value: number, rate: number, changes: relateBodies.IProps["changes"], contact: number | null): IAutoMovieStagingResult<IAutoMovieStagedMotion> => {
+    const jumping = (value: number, rate: number, changes: relateBodies.IProps["changes"], contact: number | null): IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion> => {
       const related: relateBodies.IRelated = relateBodies({
         end: 2, bodies: [{ rig: GROUND_RIG }, { rig: GROUND_RIG, id: "other" }], changes: changes ?? [],
         relations: contact === null ? [] : [{ id: "touch", a: on(-1), b: on(contact), from: 1, lead: 0.5 }],
@@ -251,19 +263,22 @@ describe("The written motion", (): void => {
     const change = (body: number): relateBodies.IProps["changes"] => [{ id: "swaps", second: 1, bodies: [body] }];
     acceptStaged(jumping(0, 0, [], null));
     for (const answer of [jumping(0.001, 0, [], null), jumping(0.001, 0, [], 0), jumping(0.001, 0, change(1), null), jumping(0, 0.01, [], null), jumping(0, 0.01, [], 1), jumping(0, 0.01, change(1), null)]) {
-      const [found, ...more] = refuseStaged(answer);
+      const [found, ...more] = tell(answer);
       assert.equal(more.length, 0);
       assert.equal(found?.kind, "conflict");
       assert.deepEqual(found?.segments, ["bodies", 0]);
       assert.equal((found?.value as readonly number[])[0], 1);
     }
+    // The jump is played as it was stated.
+    const jumped = read(jumping(0.25, 0, [], null).value);
+    assert.deepEqual((["left", "right"] as const).map((side) => frameIn(jumped({ second: 1, side }), 0).position.x), [1, 1.25]);
     acceptStaged(jumping(0.001, 0, change(0), null));
     acceptStaged(jumping(0, 0.01, change(0), null));
     acceptStaged(jumping(0, 0.01, [], 0));
   });
 
   test("a movement that is stated for a part of the time starts and ends at rest, or an event says why not", (): void => {
-    const moving = (piece: readonly number[], second: number | null): IAutoMovieStagingResult<IAutoMovieStagedMotion> => {
+    const moving = (piece: readonly number[], second: number | null): IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion> => {
       const related: relateBodies.IRelated = relateBodies({
         end: 2, bodies: [{ rig: GROUND_RIG }], relations: [], changes: second === null ? [] : [{ id: "swaps", second, bodies: [0] }],
       });
@@ -273,7 +288,7 @@ describe("The written motion", (): void => {
     acceptStaged(moving([0, 0, 3, -2], null));
     // The first movement begins with 1 m/s and ends at rest, the second one does the reverse.
     for (const [piece, second] of [[[0, 1, -0.5, 0], 0.5], [[0, 0, 0.5, 0], 1.5]] as const) {
-      const [found, ...more] = refuseStaged(moving(piece, null));
+      const [found, ...more] = tell(moving(piece, null));
       assert.equal(more.length, 0);
       assert.equal(found?.kind, "conflict");
       assert.equal((found?.value as readonly number[])[0], second);
@@ -305,10 +320,10 @@ describe("The written motion", (): void => {
     assert.ok(Math.abs(speed("left") + 4.952) < 5e-4);
     assert.equal(speed("right"), 1.5);
     assert.deepEqual(motion.events.map((one) => one.kind), ["impact"]);
-    const [inside] = refuseStaged(write(related, [ground!, falls([0, 1], 0)], [impact]));
+    const [inside] = tell(write(related, [ground!, falls([0, 1], 0)], [impact]));
     assert.equal(inside?.value, second);
-    assert.equal(refuseStaged(write(related, [ground!, falls([0, second, 1], 1.5)])).length, 1);
-    assert.equal(refuseStaged(write(related, [ground!, falls([0, second, 1], 1.5)], [{ ...impact, kind: "change" }]))[0]?.kind, "conflict");
+    assert.equal(tell(write(related, [ground!, falls([0, second, 1], 1.5)])).length, 1);
+    assert.equal(tell(write(related, [ground!, falls([0, second, 1], 1.5)], [{ ...impact, kind: "change" }]))[0]?.kind, "conflict");
   });
 
   test("the shares of two holders that follow each other sum to the whole", (): void => {
@@ -373,14 +388,54 @@ describe("The written motion", (): void => {
     });
     const [first, second, third, fourth] = standBodies(related);
     const span = (start: number, end: number): { readonly interval: IAutoMovieMotionInterval } => ({ interval: { start, end } });
-    const found = refuseStaged(write(related, [
+    const answer = write(related, [
       { ...first!, ...span(0, 1) }, { ...first!, ...span(1.5, 2) }, { ...second!, ...span(0, 1.5) }, { ...second!, ...span(1, 2) },
       { ...third!, place: null }, { ...fourth!, holder: -1 },
-    ]));
-    assert.deepEqual(found.map((one) => [one.kind, one.segments[1], one.value]), [
+    ]);
+    assert.deepEqual(tell(answer).map((one) => [one.kind, one.segments[1], one.value]), [
       ["missing", 0, [1, 1.5]], ["conflict", 1, [1, 1.5]], ["missing", 2, [0, 2]], ["conflict", 3, [-1, 0]],
     ]);
-    assert.deepEqual(refuseStaged(write(related, [{ ...first!, body: 9 }])).map((one) => [one.kind, one.value]), [["reference", 9]]);
+    assert.deepEqual(answer.value.bodies.map((body) => [body.placements[0]!.interval.start, body.placements.at(-1)!.interval.end]), [[0, 2], [0, 2], [0, 2], [0, 2]]);
+    assert.deepEqual(tell(write(related, [{ ...first!, body: 9 }, first!, second!, third!, fourth!])).map((one) => [one.kind, one.value]), [["reference", 9]]);
+  });
+
+  test("a gap keeps the last pose, of two movements the first one counts, and a ring is opened", (): void => {
+    const related: relateBodies.IRelated = relateBodies({ end: 4, bodies: [{ rig: GROUND_RIG }], relations: [] });
+    const [own] = standBodies(related, [still]);
+    const along = (start: number, end: number, first: number, last: number): IAutoMovieResolvedPieces => {
+      const [seconds, way] = [end - start, last - first];
+      return {
+        ...own!, interval: { start, end },
+        place: curveOf("place", [start, end], [[[first, 0, (3 * way) / seconds ** 2, (-2 * way) / seconds ** 3], [0, 0, 0, 0], [0, 0, 0, 0]]]),
+        attitude: curveOf("attitude", [start, end], [[[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [1, 0, 0, 0]]]),
+      };
+    };
+    const xs = (answer: ReturnType<typeof write>, seconds: readonly number[]): readonly number[] => seconds.map((second) => frameIn(read(answer.value)({ second }), 0).position.x);
+    const near = (found: readonly number[], wanted: readonly number[]): boolean => found.length === wanted.length && found.every((one, index) => Math.abs(one - wanted[index]!) < 1e-12);
+
+    const gap = write(related, [along(0, 1, 0, 2), along(3, 4, 2, 5)]);
+    assert.deepEqual(tell(gap).map((one) => [one.kind, one.value]), [["missing", [1, 3]]]);
+    assert.ok(near(xs(gap, [0, 0.5, 1, 2, 2.9, 3.5, 4]), [0, 1, 2, 2, 2, 3.5, 5]));
+
+    const late = write(related, [along(1, 3, 2, 4)]);
+    assert.deepEqual(tell(late).map((one) => [one.kind, one.value]), [["missing", [0, 1]], ["missing", [3, 4]]]);
+    assert.ok(near(xs(late, [0, 0.9, 2, 3, 4]), [2, 2, 3, 4, 4]));
+
+    // The later movement goes from 0 to 4 between 1 s and 4 s, and counts from 2 s on.
+    const twice = write(related, [along(0, 2, 0, 1), along(1, 4, 0, 4)]);
+    assert.deepEqual(tell(twice).filter((one) => (one.value as readonly number[]).length === 2 && one.reason.includes("Two movements")).map((one) => [one.kind, one.value]), [["conflict", [1, 2]]]);
+    const later = (second: number): number => 4 * (3 - (2 * (second - 1)) / 3) * ((second - 1) / 3) ** 2;
+    assert.ok(near(xs(twice, [1, 1.9999, 2, 3, 4]), [0.5, (3 - 1.9999) * (1.9999 / 2) ** 2, later(2), later(3), 4]));
+
+    const ring: relateBodies.IRelated = relateBodies({
+      end: 2, bodies: [{ rig: GROUND_RIG }, { rig: GROUND_RIG, id: "other" }],
+      relations: [{ id: "one", a: on(0), b: on(1), lead: 1 }, { id: "two", a: on(1), b: on(0), lead: 1 }],
+    });
+    const bare: relateBodies.IRelated = { ...ring, schedule: { ...ring.schedule, phases: ring.schedule.phases.map((phase) => ({ ...phase, relations: new Int32Array(0) })) } };
+    const held = write({ ...ring, schedule: ring.schedule }, standBodies(bare).map((one) => ({ ...one, holder: 1 - one.body })));
+    const cycles = tell(held).filter((one) => one.kind === "cycle");
+    assert.deepEqual(cycles.map((one) => one.value), [[0, 1]]);
+    assert.deepEqual(held.value.bodies.map((body) => body.placements.map((one) => one.type)), [["held"], ["free"]]);
   });
 
   test("names decide nothing", (): void => {
@@ -521,8 +576,12 @@ describe("The written motion", (): void => {
     const related: relateBodies.IRelated = relateBodies({ end: 3, bodies: [{ rig: GROUND_RIG }], relations: [] });
     const short: readonly IAutoMovieResolvedPieces[] = standBodies(related).map((one) => ({ ...one, interval: { start: 0, end: 2 } }));
     acceptStaged(write(related, short, [], { end: 2 }));
-    assert.deepEqual(refuseStaged(write(related, short, [], { end: 2.1 })).map((one) => [one.kind, one.value]), [["missing", [2, 2.1]]]);
-    for (const end of [-1, 3.001, NaN]) assert.deepEqual(refuseStaged(write(related, short, [], { end })).map((one) => one.kind), ["range"]);
+    assert.deepEqual(tell(write(related, short, [], { end: 2.1 })).map((one) => [one.kind, one.value]), [["missing", [2, 2.1]]]);
+    for (const [end, nearest] of [[-1, 0], [3.001, 3], [NaN, 3]] as const) {
+      const outside = write(related, standBodies(related), [], { end });
+      assert.deepEqual(tell(outside).map((one) => one.kind), ["range"]);
+      assert.deepEqual(outside.value.interval, { start: 0, end: nearest });
+    }
     const first: IAutoMovieStagedMotion = acceptStaged(write(related, short, [], { end: 0 }));
     assert.deepEqual(first.bodies[0]!.placements.map((one) => one.interval), [{ start: 0, end: 0 }]);
     assert.equal(Math.abs(frameIn(read(first)({ second: 0 }), 0).position.x), 0);
@@ -610,11 +669,11 @@ describe("The written motion", (): void => {
     }
     assert.deepEqual([straps?.point, straps?.force, straps?.moment], [-1, -1, -1]);
     assert.deepEqual(at([record(0, [0])]).relations.map((one) => one.force), [-1, -1, -1]);
-    const [odd] = refuseStaged(write(related, standBodies(related), [], { masses: [record(0, [9])] }));
+    const [odd] = tell(write(related, standBodies(related), [], { masses: [record(0, [9])] }));
     assert.deepEqual([odd?.kind, odd?.segments, odd?.value], ["reference", ["masses", 0, "loads", 0, "relation"], 9]);
   });
 
-  test("the points of loose parts are kept, and a part without them is refused", (): void => {
+  test("the points of loose parts are kept, and a part without them stays at rest", (): void => {
     const related: relateBodies.IRelated = relateBodies({ end: 3, bodies: [{ rig: CLOTHED_RIG }, { rig: GROUND_RIG, fixed: true }], relations: [
       { id: "pinned", a: { type: "loose", body: 0, site: 0, transform: still }, b: on(1), from: 1, lead: 0.5, meet: "surfaces" },
     ] });
@@ -622,7 +681,9 @@ describe("The written motion", (): void => {
       place: { x: x + 0.25 * second, y, z: z - 0.5 * second }, speed: { x: 0.25, y: 0, z: -0.5 },
     })).bodies[0]!;
     const [bare, dressed] = [write(related, standBodies(related)), (end: number) => acceptStaged(write(related, standBodies(related), [], { end, loose: [{ body: 0, parts: [...blocks].reverse() }] }))];
-    assert.deepEqual(refuseStaged(bare).map((one) => [one.kind, one.segments, one.value]), [["missing", ["bodies", 0, "loose", 0], 0], ["missing", ["bodies", 0, "loose", 1], 0]]);
+    assert.deepEqual(tell(bare).map((one) => [one.kind, one.segments, one.value]), [["missing", ["bodies", 0, "loose", 0], 0], ["missing", ["bodies", 0, "loose", 1], 0]]);
+    assert.deepEqual(bare.value.bodies[0]!.loose.map((one) => [one.interval, Array.from(one.places)]), (CLOTHED_RIG.loose ?? []).flatMap((matter) =>
+      (matter.type === "joints" ? [] : [[{ start: 0, end: 3 }, Array.from(Float32Array.from(matter.rest))]])));
     const whole: IAutoMovieStagedMotion = dressed(3);
     assert.deepEqual(whole.bodies.map((one) => one.loose), [blocks, []]);
     const { point } = whole.events.find((one) => one.kind === "begin")!;
@@ -634,8 +695,8 @@ describe("The written motion", (): void => {
     const [cloth, rope] = blocks;
     for (const [parts, kind, value] of [
       [[{ ...cloth!, interval: { start: 0, end: 2 } }, rope!], "missing", 2], [[cloth!, rope!, { ...rope!, interval: { start: 2, end: 3 } }], "conflict", 2],
-    ] as const) assert.deepEqual(refuseStaged(write(related, standBodies(related), [], { loose: [{ body: 0, parts }] })).map((one) => [one.kind, one.value]), [[kind, value]]);
-    assert.deepEqual(refuseStaged(write(related, standBodies(related), [], { loose: [{ body: 7, parts: blocks }] })).map((one) => [one.kind, one.value]), [["reference", 7]]);
+    ] as const) assert.deepEqual(tell(write(related, standBodies(related), [], { loose: [{ body: 0, parts }] })).map((one) => [one.kind, one.value]), [[kind, value]]);
+    assert.deepEqual(tell(write(related, standBodies(related), [], { loose: [{ body: 0, parts: blocks }, { body: 7, parts: blocks }] })).map((one) => [one.kind, one.value]), [["reference", 7]]);
   });
 
   test("a relation begins where a frame stayed, unless the motion ends before that moment", (): void => {
@@ -674,6 +735,8 @@ describe("The written motion", (): void => {
       assert.ok(Math.abs(evaluateStagedCurve(lead, index / 100)[0]! - (3 - 2 * u) * u * u) < 1e-12);
     }
     const never: relateBodies.IRelated = shared([NaN, NaN]);
-    assert.deepEqual(refuseStaged(write(never, standBodies(never))).map((one) => [one.kind, one.segments]), [["missing", ["statements", 0, "lead", "keys"]]]);
+    const unkeyed = write(never, standBodies(never));
+    assert.deepEqual(tell(unkeyed).map((one) => [one.kind, one.segments]), [["missing", ["statements", 0, "lead", "keys"]]]);
+    assert.deepEqual(evaluateStagedCurve(unkeyed.value.curves[unkeyed.value.relations[0]!.lead], 2), [0]);
   });
 });

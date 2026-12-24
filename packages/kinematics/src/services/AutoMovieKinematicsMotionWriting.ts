@@ -67,12 +67,16 @@ export namespace AutoMovieKinematicsMotionWriting {
    * A motion that ends earlier has the same values as the whole one up to there, and an
    * instant behind its end has no second.
    *
-   * It refuses a gap in the time of a body, two placements at one time, and a
-   * holder that would have to be placed after what it holds. The digest covers
-   * everything that a player reads, so equal motions have equal digests. The
-   * cost grows with the size of the curves.
+   * The motion is given whatever is wrong with the request, and each fault is told
+   * beside it. In a gap a body stays where it was last. Of two movements at one time the one
+   * that begins first counts. In a ring of bodies that hold each other the last one is
+   * placed in the world. What names nothing is left out, and a jump that no event explains
+   * is played as it is.
+   *
+   * The digest covers everything that a player reads, so equal motions have equal digests.
+   * The cost grows with the size of the curves.
    */
-  export function write(props: IProps): IAutoMovieStagingResult<IAutoMovieStagedMotion> {
+  export function write(props: IProps): IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion> {
     return writeStagedMotion(props);
   }
 }

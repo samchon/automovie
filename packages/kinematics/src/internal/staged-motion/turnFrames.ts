@@ -1,5 +1,7 @@
 import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
+  AutoMovieStagingFindingKind,
+  IAutoMovieCompilerRegistry,
   IAutoMovieResolvedFrame,
   IAutoMovieRigidTransform,
   IAutoMovieStagedMotion,
@@ -16,7 +18,8 @@ const STILL: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotati
  * Prepare the place of single frames of a written motion, each to be read alone.
  *
  * Frames on one link share its reader, so a ground on which much stands is prepared once. A
- * frame that stays from a moment which the motion does not reach has no place in it.
+ * frame that stays from a moment which the motion does not reach has no place in it. One
+ * that cannot be placed for another reason has none either, and that is told.
  *
  * @param producer Name of the service that asks.
  * @param frames The frames, with the numbers of the instants of the motion.
@@ -27,12 +30,13 @@ export function turnFrames(
   motion: IAutoMovieStagedMotion,
   frames: readonly IAutoMovieResolvedFrame[],
   paths: readonly (readonly (string | number)[])[],
-): IAutoMovieStagingResult<readonly FrameTurner[]> {
+): { readonly turners: readonly FrameTurner[]; readonly errors: readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] } {
   const seconds: readonly (number | null)[] = motion.instants.map(({ second }) => second);
   const comes = (frame: IAutoMovieResolvedFrame): boolean =>
     frame.type !== "derived" || ((frame.moment < 0 || seconds[frame.moment] !== null) && frame.of.every(comes));
   const links: Map<string, FramePlacer> = new Map();
   const turners: FrameTurner[] = [];
+  const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
   for (const [index, frame] of frames.entries()) {
     if (!comes(frame)) {
       turners.push(() => null);
@@ -47,7 +51,11 @@ export function turnFrames(
     if (!placer) {
       const followed: IAutoMovieResolvedFrame = frame.type === "fixed" ? { ...frame, site: -1, transform: STILL } : frame;
       const prepared: IAutoMovieStagingResult<FramePlacer> = followFrames(producer, motion, [followed], seconds, [paths[index]!]);
-      if (!prepared.success) return prepared;
+      if (!prepared.success) {
+        errors.push(...prepared.errors);
+        turners.push(() => null);
+        continue;
+      }
       placer = prepared.value;
       if (key !== null) links.set(key, placer);
     }
@@ -59,5 +67,5 @@ export function turnFrames(
       return { at: frame.type === "fixed" ? AutoMovieGeometryRigidTransform.prepareCompose(at)(frame.transform) : at, angular };
     });
   }
-  return { success: true, value: turners };
+  return { turners, errors };
 }
