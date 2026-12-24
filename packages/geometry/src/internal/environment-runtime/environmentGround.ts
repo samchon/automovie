@@ -5,6 +5,8 @@ import type {
 import { canonicalize } from "../canonical-json/canonicalize";
 import type { IGroundSlope } from "../graded-ground/IGroundSlope";
 import { prepareGradedGround } from "../graded-ground/prepareGradedGround";
+import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
 import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurfaceContainsPoint";
 import type { IEnvironmentState } from "./IEnvironmentState";
@@ -30,7 +32,7 @@ export function environmentGround(
       throw new RangeError("Select a prepared space and a finite world point");
     let known: boolean = surfaceId === undefined;
     let highest: number = -Infinity;
-    const hits: typeof readers = [];
+    const under: { row: (typeof readers)[number]; height: number }[] = [];
     // Grading yields height and slope together. Ground and finish patches
     // over the same parcel use one sample, local to this read.
     let samples: Map<IAutoMovieHeightRule.IGraded, IGroundSlope> | undefined;
@@ -48,15 +50,14 @@ export function environmentGround(
       } else height = row.ground!.height(x, z);
       // Ground height rule evaluation can overflow to Infinity.
       if (Math.abs(height) === Infinity) throw new RangeError("Ground height is not representable");
-      if (height < highest) continue;
-      if (height > highest) {
-        hits.length = 0;
-        highest = height;
-      }
-      hits.push(row);
+      highest = Math.max(highest, height);
+      under.push({ row, height });
     }
     if (!known) throw new RangeError(`Unknown surface ${surfaceId}`);
-    if (!hits.length) return null;
+    if (!under.length) return null;
+    // Two frames give one height with different rounding, so the surfaces that share it are level.
+    const level: number = placeWeldDistance([{ x, y: highest, z }]);
+    const hits = under.filter(({ height }) => highest - height <= level).map(({ row }) => row);
     const finished = hits.filter((r) => r.finish);
     const owners = finished.length ? finished : hits;
     const differs = (key: "material" | "acoustic"): boolean => owners.some(({ support }) =>
@@ -93,9 +94,11 @@ export function environmentGround(
     }
     const first = facets[0];
     if (!first) throw new RangeError("Point outside the heightfield samples");
+    const shared = (key: "risePerX" | "risePerZ"): number | null =>
+      facets.every((f) => Math.abs(f[key] - first[key]) <= weldDistance(Math.max(Math.abs(f[key]), Math.abs(first[key]))))
+        ? first[key] : null;
     return { spaceId, surfaceId: support.surfaceId, height: highest, material: support.material,
       acoustic: support.acoustic, availableStart: support.availableStart, facets,
-      risePerX: facets.every((f) => f.risePerX === first.risePerX) ? first.risePerX : null,
-      risePerZ: facets.every((f) => f.risePerZ === first.risePerZ) ? first.risePerZ : null };
+      risePerX: shared("risePerX"), risePerZ: shared("risePerZ") };
   };
 }

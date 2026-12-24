@@ -298,6 +298,24 @@ test("surface finishes override material classes and disagreeing equal owners ar
   assert.throws(() => environmentGround([wood, rug], spaces)(point), /Ambiguous/);
 });
 
+test("a finish laid at the height of its floor covers it, whatever frame placed either", (): void => {
+  const polygon = [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }];
+  const lay = (id: string, base: number, value: number, slopeX: number, material: "wood" | "stone", finish: boolean) =>
+    environmentPatch("house", "floor", { id, kind: "floor", polygon, material,
+      height: { kind: "plane", originHeight: value, slopeX, slopeZ: 0 } }, environmentFrame({ x: 0, y: base, z: 0 }), true, finish);
+  const read = (...patches: ReturnType<typeof lay>[]) =>
+    environmentGround(patches, new Set(["floor"]))({ spaceId: "floor", x: 0.1, z: 0.1 })!;
+  // The sum of 0.1 and 0.2 lies one rounding above 0.3.
+  assert.ok(0.1 + 0.2 > 0.3);
+  const floor = lay("floor", 0.2, 0.1, 0.3, "stone", false);
+  const level = read(floor, lay("rug", 0, 0.3, 0.1 + 0.2, "wood", true));
+  assert.equal(level.material, "wood");
+  assert.equal(level.risePerX, 0.1 + 0.2);
+  assert.throws(() => read(floor, lay("other", 0, 0.3, 0.3, "wood", false)), /Ambiguous/);
+  // A finish a tenth of a millimetre lower lies under the floor.
+  assert.equal(read(floor, lay("under", 0, 0.2999, 0.3, "wood", true)).material, "stone");
+});
+
 test("a one-way stair links two later anchors and retains one support per tread", (): void => {
   const post = { type: "mass", finish: { color: "#888888" }, height: 1,
     outline: { type: "rectangle", x: 5, z: 0, width: 1, depth: 1 } } as const;
