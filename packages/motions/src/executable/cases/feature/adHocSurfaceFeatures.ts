@@ -159,7 +159,7 @@ function squeezed(armTuck: "atSides" | "handsAtChest"): IMotionFeatureCase {
     }),
     promises: [
       actingOrder("walk", "release"),
-      { type: "past", point: region("sternum"), of: point(0, 0, 0.8), along: AHEAD, minimum: 0.4, during: actingAt("release") },
+      See.arrives("a", 0, 1.6, actingAt("release")),
       // Between the walls the right shoulder goes ahead of the left one.
       {
         type: "past", point: region("shoulderRight"), of: region("shoulderLeft"), along: AHEAD, minimum: 0.8, per: HANDS,

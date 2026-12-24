@@ -1,9 +1,10 @@
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { AutoMovieHumanSide, AutoMovieHumanoidRegion } from "@automovie/interface";
 
 import { sided } from "../../../internal/social-act/sided";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 import { AutoMovieMotionHumanGestureFeeling as Feeling } from "../../../templates/expression/expressive/AutoMovieMotionHumanGestureFeeling";
-import { HAND_BREADTHS, HANDS } from "../internal/bodyLengths";
+import { HAND_BREADTHS, HANDS, NECK_OVER_HIPS } from "../internal/bodyLengths";
 import { facePromises } from "../internal/facePromises";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
@@ -24,14 +25,14 @@ function shrugs(): readonly IMotionFeatureCase[] {
   const up = (side: AutoMovieHumanSide): IMotionFeaturePromise =>
     actingRises(sided("shoulder", side), "start", "stroke", { minimum: 0.2, per: HAND_BREADTHS });
   const open = (side: AutoMovieHumanSide): IMotionFeaturePromise =>
-    actingPast(sided("palm", side), "above", sided("handBack", side), STANDS, 0.01);
+    actingPast(sided("palm", side), "above", sided("handBack", side), STANDS, { minimum: 0.12, per: HAND_BREADTHS });
   return [
     ...(["full", "exasperated"] as const).map((form) => actingCase(`gesture-shrug-${form}`, Feeling.shrug({
       ...Feeling.SHRUGS[form], tilt: { side: "right", degrees: 8 },
     }), [
       up("left"), up("right"), open("left"), open("right"),
-      actingPast("palmLeft", "left", "shoulderLeft", STANDS, form === "full" ? 0.05 : 0.12),
-      actingPast("palmRight", "right", "shoulderRight", STANDS, form === "full" ? 0.05 : 0.12),
+      actingPast("palmLeft", "left", "shoulderLeft", STANDS, { minimum: form === "full" ? 0.6 : 1.35, per: HAND_BREADTHS }),
+      actingPast("palmRight", "right", "shoulderRight", STANDS, { minimum: form === "full" ? 0.6 : 1.35, per: HAND_BREADTHS }),
       actingBends("head", "abduction", "stroke", 8),
     ])),
     actingCase("gesture-shrug-shouldersOnly", Feeling.shrug({
@@ -47,15 +48,15 @@ function shrugs(): readonly IMotionFeatureCase[] {
     ]),
     actingCase("gesture-shrug-oneHand", Feeling.shrug({ ...Feeling.SHRUGS.oneHand, side: "left" }), [
       up("left"), open("left"), actingPast("palmLeft", "left", "shoulderLeft", STANDS, { minimum: 0.6, per: HAND_BREADTHS }),
-      actingRises("shoulderRight", "start", "stroke", { maximum: 0.01 }), still("left"),
+      actingRises("shoulderRight", "start", "stroke", { maximum: 0.11, per: HAND_BREADTHS }), still("left"),
     ]),
   ];
 }
 
 function palms(): IMotionFeatureCase {
   return actingCase("gesture-palms-up", Feeling.palmsUp({ sides: ["left", "right"], approach: 0.4, hold: 0.6 }), [
-    actingPast("palmLeft", "above", "handBackLeft", STANDS, 0.01),
-    actingPast("palmRight", "above", "handBackRight", STANDS, 0.01),
+    actingPast("palmLeft", "above", "handBackLeft", STANDS, { minimum: 0.12, per: HAND_BREADTHS }),
+    actingPast("palmRight", "above", "handBackRight", STANDS, { minimum: 0.12, per: HAND_BREADTHS }),
     actingPast("palmLeft", "ahead", "elbowLeft", STANDS, { minimum: 1.35, per: HAND_BREADTHS }),
     actingPast("palmLeft", "left", "palmRight", STANDS, { minimum: 1.05, per: HANDS }),
   ]);
@@ -66,7 +67,7 @@ function offered(): IMotionFeatureCase {
   return actingCase("gesture-palms-up-low", Feeling.palmsUp({
     sides: ["right"], approach: 0.4, hold: 0.6, at: { up: -1, out: 1.6 },
   }), [
-    actingPast("palmRight", "above", "handBackRight", STANDS, 0.01),
+    actingPast("palmRight", "above", "handBackRight", STANDS, { minimum: 0.12, per: HAND_BREADTHS }),
     actingPast("abdomen", "above", "palmRight", STANDS), actingPast("palmRight", "right", "shoulderRight", STANDS, { minimum: 0.6, per: HAND_BREADTHS }),
     still("right"),
   ]);
@@ -121,14 +122,19 @@ function bearings(): readonly IMotionFeatureCase[] {
   ];
 }
 
-/** Both arms are almost straight and hang down, however the back bends. */
+/**
+ * Both arms hang down almost straight, however the back bends. They are stretched to the
+ * 0.98 and let 8 degrees outward that the slump states, so the line from the shoulder to
+ * the wrist stands that far from the plumb line, and two about equal lengths meet at twice
+ * the arccosine of the stretch.
+ */
 function plumb(from: string, to: string): readonly IMotionFeaturePromise[] {
   return SIDES.flatMap((side): IMotionFeaturePromise[] => [
     {
       type: "past", point: { type: "joint", bone: `${side}Hand` }, of: { type: "joint", bone: `${side}UpperArm` },
-      along: { x: 0, y: -1, z: 0 }, as: "share", during: actingDuring(from, to), minimum: 0.97,
+      along: { x: 0, y: -1, z: 0 }, as: "share", during: actingDuring(from, to), minimum: Math.cos((8 + ATTITUDE) * Math.PI / 180),
     },
-    { type: "bend", bone: `${side}LowerArm`, axis: "flexion", during: actingDuring(from, to), maximum: 30 },
+    { type: "bend", bone: `${side}LowerArm`, axis: "flexion", during: actingDuring(from, to), maximum: 2 * Math.acos(0.98) * 180 / Math.PI + ATTITUDE },
   ]);
 }
 
@@ -138,7 +144,7 @@ function bracedKnees(): IMotionFeatureCase {
     ...Feeling.DROP_TO_KNEES, knee: "left", hands: { thighs: 0.5 },
   }), promises: [
     actingOrder("kneeContact", "secondKnee", "settled"),
-    { type: "height", bones: ["leftLowerLeg"], during: actingAt("kneeContact"), minimum: -0.01, maximum: 0.03 },
+    { type: "height", bones: ["leftLowerLeg"], during: actingAt("kneeContact"), minimum: -SITE, maximum: SITE },
     actingMeets("palmLeft", "thighFrontLeft", actingAt("settled")),
     actingMeets("palmRight", "thighFrontRight", actingAt("settled")),
     { type: "end", base: "kneeling" },
@@ -150,8 +156,8 @@ function knees(): IMotionFeatureCase {
   return workCase({ name: "gesture-drop-to-knees", play: Feeling.dropToKnees({ ...Feeling.DROP_TO_KNEES, knee: "right" }), promises: [
     actingOrder("kneeContact", "secondKnee", "settled"),
     { type: "last", from: actingEvent("settled"), to: actingEvent("end"), minimum: seconds.hold - 1e-6 },
-    { type: "height", bones: ["rightLowerLeg"], during: actingAt("kneeContact"), minimum: -0.01, maximum: 0.03 },
-    { type: "height", bones: ["leftLowerLeg"], during: actingAt("settled"), minimum: -0.01, maximum: 0.03 },
+    { type: "height", bones: ["rightLowerLeg"], during: actingAt("kneeContact"), minimum: -SITE, maximum: SITE },
+    { type: "height", bones: ["leftLowerLeg"], during: actingAt("settled"), minimum: -SITE, maximum: SITE },
     actingBends("head", "flexion", "settled", Feeling.DROP_TO_KNEES.nodDegrees),
     { type: "end", base: "kneeling" },
   ] });
@@ -177,8 +183,7 @@ function prayers(): readonly IMotionFeatureCase[] {
         place[prayer.form],
         ...(!("lean" in body) ? [] : [{
           type: "travel", measure: "floor", point: { type: "joint", bone: "neck" }, from: actingEvent("start"),
-          // The neck is about half a metre from the hips the trunk leans at.
-          to: actingEvent("stroke"), minimum: 0.4 * Math.sin((body.lean * Math.PI) / 180),
+          to: actingEvent("stroke"), minimum: NECK_OVER_HIPS * Math.sin((body.lean * Math.PI) / 180),
         } satisfies IMotionFeaturePromise]),
       ]);
     });
@@ -232,13 +237,13 @@ function faces(): readonly IMotionFeatureCase[] {
     ...(["left", "right"] as const).map((side) => actingCase(`gesture-pinch-bridge-${side}`, Feeling.pinchBridge({
       ...PINCH_BRIDGE, side, approach: 0.5,
     }), [
-      // Each pad lies on its own flank, half the stated width from the middle, to the compiler's tolerance.
+      // Each pad lies on its own flank, half the stated width from the middle, to a site's tolerance in radii of the head.
       ...(["thumbPad", "indexPad"] as const).map((pad): IMotionFeaturePromise => ({
         type: "apart", a: { type: "region", region: sided(pad, side) }, b: { type: "region", region: "noseBridge" },
         during: STANDS, per: { measures: ["headRadius"] }, minimum: PINCH_BRIDGE.width / 2 - 0.05, maximum: PINCH_BRIDGE.width / 2 + 0.05,
       })),
       // The bridge lies between the two: the thumb on the hand's own side of it.
-      actingPast(sided("thumbPad", side), side, sided("indexPad", side), STANDS, 0.01),
+      actingPast(sided("thumbPad", side), side, sided("indexPad", side), STANDS, { minimum: 0.12, per: HAND_BREADTHS }),
       ...facePromises(PINCH_BRIDGE.body.face, STANDS), still(side),
     ])),
   ];
@@ -288,6 +293,8 @@ function still(side: AutoMovieHumanSide): IMotionFeaturePromise {
 }
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
+
+const { FILM_SITE: SITE, FILM_SITE_ATTITUDE: ATTITUDE } = AutoMovieGeometryFilmToleranceOperations;
 
 /** While the attitude stands. */
 const STANDS: IMotionFeatureCase.Span = actingDuring("stroke", "strokeLeave");

@@ -87,7 +87,7 @@ export function facialFeatures(): readonly IMotionFeatureCase[] {
     actingCase("facial-surprise-mild", Facial.surprise(SURPRISE.mild), wears(SURPRISE.mild)),
     actingCase("facial-surprise-startled", Facial.surprise(SURPRISE.startled), [
       ...wears(SURPRISE.startled), actingSpares("mouthStretchLeft", "peak"),
-      { type: "last", from: actingEvent("start"), to: actingEvent("peak"), maximum: 0.15 },
+      comesIn(SURPRISE.startled),
     ]),
     actingCase("facial-surprise-stunned", Facial.surprise(SURPRISE.stunned), wears(SURPRISE.stunned)),
     actingCase("facial-disgust-distaste", Facial.disgust(DISGUST.distaste), wears(DISGUST.distaste)),
@@ -121,7 +121,7 @@ export function facialFeatures(): readonly IMotionFeatureCase[] {
     ]),
     actingCase("facial-awe", Facial.awe({ ...Facial.AWE, gaze: TARGET }), [
       ...wears(Facial.AWE),
-      { type: "last", from: actingEvent("start"), to: actingEvent("peak"), minimum: 0.6 },
+      comesIn(Facial.AWE),
       actingBends("head", "flexion", "peak", Facial.AWE.head.pitch), ...looks(),
     ]),
     actingCase("facial-pain-wince-sharp", Facial.painWince({
@@ -181,8 +181,13 @@ export function facialFeatures(): readonly IMotionFeatureCase[] {
       },
       {
         type: "swings", point: { type: "region", region: "palmLeft" }, along: { x: -1, y: 0, z: 0 },
-        count: Facial.GESTURES.nape.count, least: 0.02, during: actingDuring("reached", "settle"),
+        count: Facial.GESTURES.nape.count, during: actingDuring("reached", "settle"),
       },
+      // Each rub goes half the breadth of the hand to the other side, and half back.
+      ...Array.from({ length: 2 * Facial.GESTURES.nape.count }, (_, i): IMotionFeaturePromise => ({
+        type: "travel", point: { type: "region", region: "palmLeft" }, along: { x: i % 2 === 0 ? -1 : 1, y: 0, z: 0 },
+        from: rubbed(i), to: rubbed(i + 1), minimum: 0.44, per: HAND_BREADTHS,
+      })),
       ...wearsBy("right", { ...Facial.EMBARRASSMENT.follow, intensity: Facial.EMBARRASSMENT.intensity }, ["reached"]),
     ]),
     actingCase("facial-boredom", Facial.boredom({ ...Facial.BOREDOM, side: "left" }), wearsBy("left", Facial.BOREDOM)),
@@ -209,8 +214,8 @@ export function facialFeatures(): readonly IMotionFeatureCase[] {
       ...wearsBy("right", { ...Facial.EYE_ROLL, shape: Facial.EYE_ROLL.aside }, ["home"]),
       actingRests("eyeLookUpLeft", "end"),
       // The head leans to the side the eyes come from and is upright again at the end.
-      actingPast("crown", "left", "chin", actingAt("over"), 0.01),
-      { type: "past", point: { type: "region", region: "crown" }, of: { type: "region", region: "chin" }, along: { x: 1, y: 0, z: 0 }, during: actingAt("end"), minimum: -0.005, maximum: 0.005 },
+      actingPast("crown", "left", "chin", actingAt("over"), { minimum: 0.12, per: HAND_BREADTHS }),
+      { type: "past", point: { type: "region", region: "crown" }, of: { type: "region", region: "chin" }, along: { x: 1, y: 0, z: 0 }, during: actingAt("end"), minimum: -SITE, maximum: SITE },
     ]),
     actingCase("facial-squint", Facial.squint(REACTIONS.squint), wears(REACTIONS.squint)),
     actingCase("facial-pout", Facial.pout(PLAYFUL_BEATS.pout), [
@@ -256,6 +261,16 @@ function wearsBy(
   return facePromises(sidedRecipe("beat", side, beat.shape), actingAt(...events), beat.intensity);
 }
 
+/** The face is full after the seconds its rise takes. */
+function comesIn({ rise }: Pick<Facial.IShaped, "rise">): IMotionFeaturePromise {
+  return { type: "last", from: actingEvent("start"), to: actingEvent("peak"), minimum: rise - CLOCK, maximum: rise + CLOCK };
+}
+
+/** The ends of the rubs over the nape, in order. */
+function rubbed(end: number): IMotionFeatureCase.IShare {
+  return { type: "share", from: actingEvent("reached"), to: actingEvent("settle"), share: end / (2 * Facial.GESTURES.nape.count) };
+}
+
 /** Both lids are shut in a blink. */
 function shuts(event: string): readonly IMotionFeaturePromise[] {
   return wears({ channels: CLOSED_LIDS, intensity: 1 }, [event]);
@@ -292,7 +307,7 @@ function shrinks(
 /** Both eyes stay on the target for the whole hold. */
 function looks(): readonly IMotionFeaturePromise[] {
   return (["leftEye", "rightEye"] as const).map((bone): IMotionFeaturePromise => ({
-    type: "aim", bone, at: { type: "world", point: PLACE }, during: actingDuring("peak", "leave"), maximum: 2,
+    type: "aim", bone, at: { type: "world", point: PLACE }, during: actingDuring("peak", "leave"), maximum: ANGLE,
   }));
 }
 
@@ -305,7 +320,10 @@ function nodded(share: number, degrees: number): IMotionFeaturePromise {
   };
 }
 
-const { FILM_REFINEMENT_ANGLE: ANGLE } = AutoMovieGeometryFilmToleranceOperations;
+const { FILM_REFINEMENT_ANGLE: ANGLE, FILM_SITE: SITE } = AutoMovieGeometryFilmToleranceOperations;
+
+/** Seconds a clock reading may differ by. */
+const CLOCK: number = Math.sqrt(Number.EPSILON);
 
 /** The least weight of a channel that has begun to move or has not come to rest. */
 const TRACE = 0.001;

@@ -114,7 +114,7 @@ The target must be given, and the type asks for it. Everything else is a paramet
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `facial-glare` asks for the declared weights of the stern face, for both eyes within 2 degrees of the target from `peak` to `leave`, and for lids that no blink moves. Unproven: it is written, not run. Repair: run it when the engine is finished.
+The case `facial-glare` asks for the declared weights of the stern face, for both eyes within half a degree of the target from `peak` to `leave`, and for lids that no blink moves. Unproven: it is written, not run. Repair: run it when the engine is finished.
 
 - satisfied: false
 

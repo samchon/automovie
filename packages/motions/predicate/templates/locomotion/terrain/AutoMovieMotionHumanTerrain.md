@@ -158,6 +158,6 @@ Half the stated span, the gap and half a sole are added up to place a foot. Whet
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-Four `hazard-leap-over-*` cases stride over half a metre of water with either foot first, from a stance and at the end of a walk. They ask for every sole at least half a foot away from the water while it bears, for the leading foot above it halfway and for the eyes on it before the stride. The two `hazard-sidestep-*` cases ask for both soles off the whole rectangle of water, for the side that is passed and for a glance at it. Unproven: they are written, not run. Repair: run them when the engine is finished.
+Four `hazard-leap-over-*` cases stride over half a metre of water with either foot first, from a stance and at the end of a walk. They ask for every sole at least half a foot away from the water while it bears, for the leading foot at the stated lift halfway over it and for the eyes on it before the stride. The two `hazard-sidestep-*` cases ask for both soles off the whole rectangle of water, for the side that is passed, for a glance at it and for the end of the route. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false

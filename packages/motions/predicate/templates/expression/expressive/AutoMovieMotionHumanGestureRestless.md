@@ -56,7 +56,7 @@ A tap goes up for half of the authored cycle and down for the other half, stated
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `gesture-tap-foot-standing` asks for toes 2 cm or more up at the raised beats and down at the taps, a heel that stays, and hips that move to the other side. `gesture-tap-foot-seated` asks for a heel that rises at half a cycle and returns, with the other foot still and a seated end. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The case `gesture-tap-foot-standing` asks for a ball of the foot as high at the raised beats as the stated degrees about the heel take it, for toes on the floor at the taps, a heel that stays, and hips that move to the other side. `gesture-tap-foot-seated` asks for a heel that rises by its stated degrees at half a cycle and returns, with the other foot still and a seated end. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -76,7 +76,7 @@ Beats without hands mark the taps, so the arms and the foot read one clock. The 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `gesture-impatient-wait-crossed` asks both palms to lie on the opposite arms before and after the look, raised toes, a head that faces the wrist and a wrist whose back is turned to the eyes within 15 degrees. `gesture-impatient-wait-low` reads the watch before the belly and asks the same of a wrist whose back then faces straight up. `gesture-impatient-wait-hips` taps the other foot without a watch and asks for hands on the hips throughout and a chest that opens in the last breath. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The case `gesture-impatient-wait-crossed` asks both palms to lie on the opposite arms before and after the look, toes raised by the stated degrees, both eyes on the wrist, a head that turns to it and a wrist whose back is turned to the eyes within 15 degrees. `gesture-impatient-wait-low` reads the watch before the belly and asks the same of a wrist whose back then faces straight up. `gesture-impatient-wait-hips` taps the other foot without a watch and asks for hands on the hips throughout and a chest that opens in the last breath. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 

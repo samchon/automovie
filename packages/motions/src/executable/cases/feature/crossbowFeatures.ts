@@ -236,7 +236,10 @@ function drawn(action: string, travel: number): IMotionFeaturePromise {
 
 /** The stock points straight ahead. */
 function onMark(during: IMotionFeatureCase.Span): IMotionFeaturePromise {
-  return { type: "faces", point: siteAt("crossbow", "rail"), toward: AHEAD, maximum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE, during };
+  return {
+    type: "faces", point: siteAt("crossbow", "rail"), toward: AHEAD, during,
+    maximum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE,
+  };
 }
 
 /**

@@ -64,6 +64,7 @@ function slips(): readonly IMotionFeatureCase[] {
         name: `hazard-slip-fall-${name}`, play: Reaction.wetFloorSlipAndRecover({ ...fall, slipFoot: side }), before,
         promises: [
           actingOrder("flung", "slid", "struck", "rested"), ...slides(side, fall.slide), ...flung("slid"),
+          // The seat is a hand's breadth or more in the air as the foot has slid out, on the average body.
           { type: "height", bones: ["hips", "leftUpperLeg", "rightUpperLeg"], during: actingAt("slid"), minimum: 0.1 },
           ...(["leftHand", "rightHand"] as const).flatMap((part): readonly IMotionFeaturePromise[] => [
             { type: "contact", part, open: true, during: actingDuring("struck", "end") },
@@ -141,7 +142,8 @@ function frights(): readonly IMotionFeatureCase[] {
   const stimulus = { kind: "point", frame: "world", at: place } as const;
   const back = (along: IAutoMovieVector3, metres: number) => SIDES.map((side) => goes(side, along, metres, "end"));
   const sees: readonly IMotionFeaturePromise[] = [
-    { type: "aim", bone: "head", at: { type: "world", point: place }, during: actingAt("backed", "calming"), maximum: 20 },
+    // The eyes take about 15 degrees of a look before the head goes along.
+    { type: "aim", bone: "head", at: { type: "world", point: place }, during: actingAt("backed", "calming"), maximum: 15 + Tolerance.FILM_SITE_ATTITUDE },
     ...See.watches("a", See.world(place.x, place.y, place.z), See.at("backed", "calming")),
   ];
   const { hop, step } = Reaction.JUMP_BACK;
@@ -201,7 +203,7 @@ function frights(): readonly IMotionFeatureCase[] {
         actingPast("shoulderLeft", "ahead", "shoulderRight", actingAt("lookBehindHeld"), { minimum: 0.6, per: HAND_BREADTHS }),
         ...facePromises(Reaction.CONFUSED[variant].face, actingAt("carried", "carriedEnd")),
         ...(variant === "plain" ? [] : [actingApart("palmLeft", "palmRight", actingAt("askHeld"), { minimum: 1.85, per: HANDS })]),
-        actingMoves("soleLeft", "start", "end", { maximum: 0.01 }), actingMoves("soleRight", "start", "end", { maximum: 0.01 }),
+        actingMoves("soleLeft", "start", "end", { maximum: Tolerance.FILM_SITE }), actingMoves("soleRight", "start", "end", { maximum: Tolerance.FILM_SITE }),
       ],
     )),
   ];
@@ -242,8 +244,8 @@ function puddles(): readonly IMotionFeatureCase[] {
         ...([[lead, "crossed"], [other, "followed"], [lead, "arrived"]] as const).map(([side, landed]): IMotionFeaturePromise => ({
           type: "past", point: sole(side), of: See.world(0, 0, middle + half), along: AHEAD, during: actingAt(landed), ...dry,
         })),
-        // The foot is above the water halfway over it.
-        { type: "height", bones: [`${lead}Foot`], during: See.at(See.between("planted", "crossed", 0.5)), minimum: 0.05 },
+        // The foot is as high as the stride states halfway over the water.
+        { type: "height", bones: [`${lead}Foot`], during: See.at(See.between("planted", "crossed", 0.5)), minimum: Terrain.LEAP_OVER.lift - Tolerance.FILM_SITE },
         // The eyes are on the water before the stride.
         ...See.watches("a", See.siteOf("puddle", "center"), See.at(See.between("adjusted", "planted", 0.5))),
         { type: "end", base: "standing" },
@@ -265,7 +267,7 @@ function puddles(): readonly IMotionFeatureCase[] {
           during: See.at(See.between("start", "end", 0.5)), minimum: 0.3,
         },
         ...See.watches("a", See.siteOf("puddle", "center"), See.at("glanceHeld")),
-        actingMoves("sternum", "start", "end", { minimum: 3 }),
+        See.arrives("a", 0, 3.6, See.at("end")),
       ],
     })),
   ];
@@ -344,7 +346,10 @@ function stairs(): readonly IMotionFeatureCase[] {
       }),
       promises: [
         up, gripsOn("left", "box", "left", "carried", "carriedEnd"), gripsOn("right", "box", "right", "carried", "carriedEnd"),
-        { type: "past", point: siteAt("box", "left"), of: siteAt("box", "right"), along: { x: 1, y: 0, z: 0 }, during: actingDuring("carried", "carriedEnd"), minimum: 0.2 },
+        {
+          type: "past", point: siteAt("box", "left"), of: siteAt("box", "right"), along: X, as: "share", during: actingDuring("carried", "carriedEnd"),
+          minimum: Math.cos(Tolerance.FILM_SITE_ATTITUDE * Math.PI / 180),
+        },
         level("box"),
         // Its underside stays above the highest tread, so it strikes none of them.
         {
@@ -369,7 +374,8 @@ function stairs(): readonly IMotionFeatureCase[] {
         gripsOn("right", "phone", "grip", "carried", "carriedEnd"),
         ...See.watches("a", siteAt("phone", "screen"), actingAt("readHeld", "readOnHeld")),
         ...See.watches("a", siteAt("stairs", "step3"), actingAt("checkHeld")),
-        { type: "aim", bone: "head", at: siteAt("phone", "screen"), during: actingAt("readHeld", "readOnHeld"), maximum: 25 },
+        // Beside the share of the eyes, so near a thing lies lower from the joint of the head than from the eyes.
+        { type: "aim", bone: "head", at: siteAt("phone", "screen"), during: actingAt("readHeld", "readOnHeld"), maximum: 15 + 2 * Tolerance.FILM_SITE_ATTITUDE },
         ...(railed ? [
           { type: "contact", part: "leftHand", with: "stairs", open: true, during: actingDuring("carried", "carriedEnd") } as const,
         ] : []),

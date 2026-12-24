@@ -10,6 +10,7 @@ import { AutoMovieMotionHumanFaceAct } from "../../../primitives/human/authoring
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanGestureTemplates as Gesture } from "../../../templates/expression/expressive/AutoMovieMotionHumanGestureTemplates";
+import { facePromises } from "../internal/facePromises";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
@@ -63,7 +64,7 @@ export function headGestureFeatures(): readonly IMotionFeatureCase[] {
       promises: [
         ORDER,
         bends("head", "flexion", stroke(1 / 4), slowThoughtful.swing.head),
-        { type: "show", channel: "mouthPressLeft", minimum: 0.5, during: { type: "at", instants: [event("strokeEnd")] } },
+        ...facePromises(AutoMovieMotionHumanFaceAct.MICRO_MASKS.lipPress, { type: "at", instants: [event("strokeEnd")] }),
         ...PLANTED,
       ],
     },
@@ -131,9 +132,7 @@ export function headGestureFeatures(): readonly IMotionFeatureCase[] {
         bends("head", "flexion", event("strokeStart"), -greeting.lift.head),
         bends("head", "flexion", event("retract"), -greeting.lift.head),
         bends("head", "flexion", event("end"), 0),
-        { type: "show", channel: "browOuterUpLeft", minimum: 0.5, during: {
-          type: "between", from: event("strokeStart"), to: event("retract"),
-        } },
+        ...facePromises(Gesture.FACES.browFlash, { type: "between", from: event("strokeStart"), to: event("retract") }),
         { type: "show", channel: "browOuterUpLeft", maximum: 0, during: { type: "at", instants: [event("end")] } },
         ...PLANTED,
       ],

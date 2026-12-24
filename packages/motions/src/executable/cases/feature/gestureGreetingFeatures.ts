@@ -7,7 +7,8 @@ import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanGestureGreeting as Greeting } from "../../../templates/expression/expressive/AutoMovieMotionHumanGestureGreeting";
-import { HAND_BREADTHS, HANDS } from "../internal/bodyLengths";
+import { HAND_BREADTHS, HANDS, NECK_OVER_HIPS } from "../internal/bodyLengths";
+import { actPromises as See } from "../internal/actPromises";
 import { facePromises } from "../internal/facePromises";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
@@ -65,7 +66,8 @@ function waving(): readonly IMotionFeatureCase[] {
 
 /**
  * The hand lags its forearm: at one and the same place of the arc it is bent toward the
- * thumb on the way out and toward the little finger on the way back. A stiff hand is bent alike.
+ * thumb on the way out and toward the little finger on the way back. A stiff hand is bent
+ * alike, to the tolerance of an attitude.
  */
 function trailed(side: AutoMovieHumanSide, count: number): IMotionFeaturePromise {
   const passing = (share: number): IMotionFeatureCase.IShare => ({
@@ -73,7 +75,7 @@ function trailed(side: AutoMovieHumanSide, count: number): IMotionFeaturePromise
   });
   return {
     type: "bend", bone: `${side}Hand`, axis: "abduction", since: passing(0.25),
-    during: { type: "at", instants: [passing(0.75)] }, maximum: -5,
+    during: { type: "at", instants: [passing(0.75)] }, maximum: -ATTITUDE,
   };
 }
 
@@ -99,21 +101,23 @@ function wavingBoth(): IMotionFeatureCase {
 /** The first wave is over before the feet go, and the last one is made on the way, looking back. */
 function farewell(): IMotionFeatureCase {
   const face = { x: 0, y: 1.6, z: 2 } as const;
+  const away = { x: 3, y: 0, z: -0.5 } as const;
   /** The head is turned to the person left. */
   const looks = (event: string, maximum: number): IMotionFeaturePromise =>
     ({ type: "aim", bone: "head", at: { type: "world", point: face }, during: actingAt(event), maximum });
   return workCase({ name: "gesture-farewell", play: Greeting.farewellTurnAndWave({
     ...Greeting.FAREWELL, side: "right", approach: 0.5,
     partner: { type: "world", transform: { position: face, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
-    walk: { to: { x: 3, y: 0, z: -0.5 } },
+    walk: { to: away },
   }), promises: [
     actingOrder("wave", "waveEnd", "farewell", "farewellEnd", "walked"),
     actingPast("middleTipRight", "above", "shoulderRight", actingAt("wave", "farewell"), { minimum: 0.6, per: HAND_BREADTHS }),
-    // The eyes take the last degrees of a look over the shoulder, and the path is looked at again after it.
-    looks("wave", 15), looks("farewell", 45),
+    // The way leads more than a right angle off the person. So the head looks back over the shoulder
+    // where it is within half of one, the eyes taking the rest, and along the way where it is past 75 degrees.
+    looks("wave", ATTITUDE), looks("farewell", 45),
     { type: "aim", bone: "head", at: { type: "world", point: face }, during: actingAt("walked"), minimum: 75 },
     { type: "travel", measure: "floor", point: { type: "root" }, from: actingEvent("start"), to: actingEvent("waveEnd"), maximum: 1.1, per: HAND_BREADTHS },
-    { type: "travel", measure: "floor", point: { type: "root" }, from: actingEvent("waveEnd"), to: actingEvent("end"), minimum: 2 },
+    See.arrives("a", away.x, away.z, actingAt("end")),
     // The hand is down again before the walk is over.
     actingPast("hipRight", "above", "middleTipRight", actingAt("walked")),
     { type: "end", base: "standing" },
@@ -133,16 +137,17 @@ function bowing(): readonly IMotionFeatureCase[] {
     const { degrees } = Greeting.BOWS[depth];
     return actingCase(`gesture-bow-${depth}`, Greeting.bow({ ...Greeting.BOWS[depth], arms: arms[depth] }), [
       actingOrder("stroke", "strokeLeave"),
-      // The line from the hips to the neck is about 0.5 m long and inclines by these degrees.
+      // The line from the hips to the neck inclines by these degrees.
+      See.slants(See.joint("a", "hips"), See.joint("a", "neck"), { x: 0, y: 0, z: 1 }, degrees, deepest),
       {
         type: "past", point: { type: "joint", bone: "neck" }, of: { type: "joint", bone: "hips" },
         along: { x: 0, y: 0, z: 1 }, during: deepest,
-        minimum: 0.4 * Math.sin((degrees * Math.PI) / 180),
+        minimum: NECK_OVER_HIPS * Math.sin((degrees * Math.PI) / 180),
       },
       ...(arms[depth] === "sides" ? slid("thighFront") : arms[depth] === "knees" ? slid("knee")
         : arms[depth] === "claspedFront" ? [actingMeets("palmRight", "handBackLeft", deepest)]
         : [actingMeets("palmRight", "chestLeft", deepest)]),
-      actingRises("crown", "start", "end", { minimum: -SLACK, maximum: SLACK }),
+      actingRises("crown", "start", "end", { minimum: -SITE, maximum: SITE }),
       ...planted(),
     ]);
   });
@@ -197,11 +202,11 @@ function curtsying(): readonly IMotionFeatureCase[] {
       actingPast(sided("sole", backFoot), "behind", sided("sole", front), actingAt("placed", "stroke"), { minimum: 0.8, per: HANDS }),
       {
         type: "travel", measure: "height", point: { type: "joint", bone: "hips" },
-        from: actingEvent("placed"), to: actingEvent("stroke"), minimum: -props.depth - SLACK, maximum: -props.depth + SLACK,
+        from: actingEvent("placed"), to: actingEvent("stroke"), minimum: -props.depth - SITE, maximum: -props.depth + SITE,
       },
       actingBends("head", "flexion", "stroke", props.nodDegrees),
-      actingMoves(sided("sole", front), "start", "end", { maximum: SLACK }),
-      actingMoves(sided("sole", backFoot), "start", "end", { maximum: SLACK }),
+      actingMoves(sided("sole", front), "start", "end", { maximum: SITE }),
+      actingMoves(sided("sole", backFoot), "start", "end", { maximum: SITE }),
       { type: "end", base: "standing" },
     ]);
   });
@@ -271,8 +276,8 @@ function calling(): readonly IMotionFeatureCase[] {
         bent("Index", curl[1]),
         bent("Little", form === "palmUpIndex" ? 0 : curl[1]),
         form === "palmDown"
-          ? actingPast(sided("handBack", side), "above", sided("palm", side), actingAt("stroke"), 0.01)
-          : actingPast(sided("palm", side), "above", sided("handBack", side), actingAt("stroke"), 0.01),
+          ? actingPast(sided("handBack", side), "above", sided("palm", side), actingAt("stroke"), { minimum: 0.12, per: HAND_BREADTHS })
+          : actingPast(sided("palm", side), "above", sided("handBack", side), actingAt("stroke"), { minimum: 0.12, per: HAND_BREADTHS }),
         still(side),
       ]);
     }),
@@ -302,12 +307,12 @@ function saluting(): readonly IMotionFeatureCase[] {
   return [
     actingCase("gesture-salute-militaryUS", Greeting.salute({ ...militaryUS, side: "right" }), [
       actingMeets("indexTipRight", "templeRight", during),
-      actingPast("handBackRight", "above", "palmRight", during, 0.005),
+      actingPast("handBackRight", "above", "palmRight", during, { minimum: 0.06, per: HAND_BREADTHS }),
       still("right"),
     ]),
     actingCase("gesture-salute-militaryBritish", Greeting.salute({ ...militaryBritish, side: "right" }), [
       actingMeets("indexTipRight", "templeRight", during),
-      actingPast("palmRight", "ahead", "handBackRight", during, 0.01),
+      actingPast("palmRight", "ahead", "handBackRight", during, { minimum: 0.12, per: HAND_BREADTHS }),
       still("right"),
     ]),
     actingCase("gesture-salute-casualTwoFinger", Greeting.salute({ ...casualTwoFinger, side: "left" }), [
@@ -345,6 +350,4 @@ function planted(): readonly IMotionFeaturePromise[] {
 /** The times of a signal whose preset states none. */
 const TIMES = { approach: 0.5, hold: 0.8, retract: 0.5 } as const;
 
-/** Metres the body may stand off its entry when a gesture is over. */
-const SLACK = 0.02;
 const { FILM_REFINEMENT_ANGLE: ANGLE, FILM_SITE: SITE, FILM_SITE_ATTITUDE: ATTITUDE } = AutoMovieGeometryFilmToleranceOperations;

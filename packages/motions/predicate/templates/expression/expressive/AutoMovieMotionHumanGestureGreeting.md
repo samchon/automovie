@@ -34,7 +34,7 @@ The instants on the way are parts of the length the walk operation reports, at s
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `gesture-farewell` leaves a person two metres ahead by a walk behind the performer. It checks the order of both waves and the lowered hand, raised fingers at each wave, a head turned to the person at the first wave and back over the shoulder at the last one and away again after it, feet that stay until the first wave is over and then go two metres or more, a hand below the hip before the end, and a standing end. Unproven: it is written, not run. Repair: run it when the engine is finished.
+The case `gesture-farewell` leaves a person two metres ahead by a walk behind the performer. It checks the order of both waves and the lowered hand, raised fingers at each wave, a head turned to the person at the first wave and back over the shoulder at the last one and away again after it, feet that stay until the first wave is over and then go to the end of the walk, a hand below the hip before the end, and a standing end. Unproven: it is written, not run. Repair: run it when the engine is finished.
 
 - satisfied: false
 
@@ -54,7 +54,7 @@ The authored degrees and the thigh shares the hips move back go to the lean, neg
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The four `gesture-bow-*` cases play each depth with one of four arm forms. The neck must be ahead of the hips by the share of the trunk's length that the stated angle gives. Sliding palms must meet the outer thighs at `laid` and the front of the thighs or the knees through the bow, and the other forms keep their palm contact. Both feet stay planted and the crown returns to its height within 2 cm. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The four `gesture-bow-*` cases play each depth with one of four arm forms. The line from the hips to the neck must lean forward by the stated angle, with the neck ahead of the hips. Sliding palms must meet the outer thighs at `laid` and the front of the thighs or the knees through the bow, and the other forms keep their palm contact. Both feet stay planted and the crown returns to its height within the film's tolerance of a site. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -94,7 +94,7 @@ The two raised arms are a direction out of the acting shoulder and a share of th
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `gesture-raise-classroom` requires the fingertip 20 cm above the crown through the hold and the wrist a whole arm's length from the shoulder. `gesture-raise-tentative` requires the hand above the shoulder but the palm below the crown. `gesture-raise-hailTaxi` requires it up, ahead, to the outside and at the stated share of the arm. `gesture-raise-tired` changes the place to a half-stretched arm that leans in. The unasked hand is still in all four. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The case `gesture-raise-classroom` requires the fingertip a hand's length above the crown through the hold and the wrist a whole arm's length from the shoulder. `gesture-raise-tentative` requires the hand above the shoulder but the palm below the crown. `gesture-raise-hailTaxi` requires it up, ahead, to the outside and at the stated share of the arm. `gesture-raise-tired` changes the place to a half-stretched arm that leans in. The unasked hand is still in all four. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 

@@ -104,14 +104,14 @@ export function locomotionFeatures(cane?: {
     // far apart, one ahead and one behind, as the feet land.
     stands("travel-still-arms", travelled({ mode: "walk", path: [AHEAD], armSwing: 0, seconds: 6 }), AHEAD, ["move", "arrive"],
       PALMS.map((palm) => ({
-        type: "stays", point: region(palm), on: { type: "joint", bone: "chest" }, within: 0.05, during: { type: "between", from: "footfall2", to: "footfall4" },
+        type: "stays", point: region(palm), on: { type: "joint", bone: "chest" }, within: Tolerance.FILM_SITE, during: { type: "between", from: "footfall2", to: "footfall4" },
       }))),
     stands("travel-wide-arms", travelled({ mode: "walk", path: [AHEAD], armSwing: 2, seconds: 6 }), AHEAD, ["move", "arrive"], [{
       type: "apart", a: region("palmLeft"), b: region("palmRight"), minimum: 3.65, per: HANDS, during: { type: "at", instants: ["footfall3", "footfall4"] },
     }]),
     stands("travel-elbows-out", travelled({ mode: "walk", path: [AHEAD], elbows: 25, seconds: 6 }), AHEAD, ["move", "arrive"],
       (["leftUpperArm", "rightUpperArm"] as const).map((bone) => ({
-        type: "bend", bone, axis: "abduction", minimum: 20, maximum: 30, during: { type: "between", from: "footfall2", to: "footfall4" },
+        type: "bend", bone, axis: "abduction", minimum: 25 - Tolerance.FILM_REFINEMENT_ANGLE, maximum: 25 + Tolerance.FILM_REFINEMENT_ANGLE, during: { type: "between", from: "footfall2", to: "footfall4" },
       }))),
     // It walks at its speed and then stands until its time is over.
     stands("travel-speed", travelled({ mode: "walk", path: [AHEAD], speed: 0.8, seconds: 8 }), AHEAD, ["move", "arrive"],
@@ -208,7 +208,8 @@ export function locomotionFeatures(cane?: {
       [0.3, 0.4, 0.5].map((share) => ({
         type: "travel", point: { type: "joint", bone: "hips" }, measure: "height", per: { measures: ["hipHeight"] },
         from: { type: "film", bound: "start" }, to: { type: "share", from: "move", to: "arrive", share },
-        minimum: -LOWERED - 0.01, maximum: -LOWERED + 0.01,
+        // The tolerance of a site, counted in heights of the hip.
+        minimum: -LOWERED - 0.005, maximum: -LOWERED + 0.005,
       })),
     ),
     {
@@ -279,7 +280,7 @@ export function locomotionFeatures(cane?: {
         // The body and the tip of the cane go on by five stations, and the tip stays where it is planted.
         {
           type: "travel", point: { type: "joint", bone: "hips" }, along: { x: 0, y: 0, z: 1 },
-          from: { type: "film", bound: "start" }, to: { type: "film", bound: "end" }, minimum: 5 * AIDED_STEP - 0.05, maximum: 5 * AIDED_STEP + 0.05,
+          from: { type: "film", bound: "start" }, to: { type: "film", bound: "end" }, minimum: 5 * AIDED_STEP - Tolerance.FILM_SITE, maximum: 5 * AIDED_STEP + Tolerance.FILM_SITE,
         },
         ...[1, 2, 3, 4, 5].map((n): IMotionFeaturePromise => ({
           type: "meet", a: { type: "site", prop: "cane", site: "tip" },
@@ -369,7 +370,7 @@ function framed(): IMotionFeatureCase {
       })),
       {
         type: "travel", point: { type: "joint", bone: "hips" }, along: FORWARD, from: See.event("start"), to: See.event("end"),
-        minimum: 3 * AIDED_STEP - 0.05, maximum: 3 * AIDED_STEP + 0.05,
+        minimum: 3 * AIDED_STEP - Tolerance.FILM_SITE, maximum: 3 * AIDED_STEP + Tolerance.FILM_SITE,
       },
       { type: "end", base: "standing" },
     ],

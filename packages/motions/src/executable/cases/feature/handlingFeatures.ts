@@ -87,7 +87,8 @@ export function handlingFeatures(): readonly IMotionFeatureCase[] {
         ...(variant === "turned" ? [{
           // The handle on the right side has come forward with the turn.
           type: "past", point: { type: "site", prop: "load", site: "right" }, of: { type: "root", subject: "load" },
-          along: { x: 0, y: 0, z: 1 }, minimum: 0.05,
+          along: { x: 0, y: 0, z: 1 },
+          minimum: WIDTH / 2 * Math.sin((TURN - AutoMovieGeometryFilmToleranceOperations.FILM_SITE_ATTITUDE) * Math.PI / 180),
           during: { type: "at", instants: [{ type: "film", bound: "end" }] },
         }] as const : []),
       ],
@@ -185,7 +186,7 @@ function carton(): IAutoMovieMotionPerformance.IProp {
     id: "load",
     location: here(),
     subject: AutoMovieArchetypeBox.create({
-      location: here(), width: 0.3, depth: 0.28, height: 0.2, mass: 0.6, sideHandles: true,
+      location: here(), width: WIDTH, depth: 0.28, height: 0.2, mass: 0.6, sideHandles: true,
     }, 1),
     frame: { position: { x: 0, y: 0.8, z: 0.45 }, rotation: AutoMovieGeometryQuaternion.identity() },
   });
@@ -200,6 +201,9 @@ const TWIN: IAutoMovieVector3 = { x: 2, y: 0, z: 0 };
 function at(position: IAutoMovieVector3) {
   return { position, rotation: AutoMovieGeometryQuaternion.identity() };
 }
+
+/** Metres of the carton from one side handle to the other. */
+const WIDTH = 0.3;
 
 /** Degrees the carton is turned as it is set down. */
 const TURN = 30;

@@ -13,7 +13,7 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanGait as Gait } from "../../../templates/locomotion/walking/AutoMovieMotionHumanGait";
 import { gaitPromises } from "../internal/gaitPromises";
-import { HAND_BREADTHS, HANDS } from "../internal/bodyLengths";
+import { HAND_BREADTHS, HANDS, NECK_OVER_HIPS } from "../internal/bodyLengths";
 import { facePromises } from "../internal/facePromises";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
@@ -147,7 +147,7 @@ export function walkingStyleFeatures(): readonly IMotionFeatureCase[] {
         type: "aim", bone, at: { type: "world", point: THREAT_EYES }, during: CARRY, maximum: Tolerance.FILM_SITE_ATTITUDE,
       })),
       ...SIDES.map((side) => actingPast(sided("palm", side), "ahead", "sternum", CARRY, { minimum: 1.15, per: HAND_BREADTHS })),
-      { type: "aim", bone: "chest", at: { type: "world", point: { ...THREAT, y: 1.3 } }, during: CARRY, maximum: 25 },
+      { type: "aim", bone: "chest", at: { type: "world", point: { ...THREAT, y: 1.3 } }, during: CARRY, maximum: Gait.RETREAT.carriage.angles.chest[0] + Tolerance.FILM_SITE_ATTITUDE },
     ]),
     nervousPacing(),
     thoughtfulPacing(),
@@ -155,10 +155,10 @@ export function walkingStyleFeatures(): readonly IMotionFeatureCase[] {
 }
 
 /**
- * The toes stand 14 degrees out, and the trunk leans 4 degrees over one leg and then over the other.
+ * The toes stand 14 degrees out, and the trunk leans over one leg and then over the other.
  *
  * The ball lies 0.67 of the foot's length ahead of the heel, so it lies 0.15 of it out from the heel,
- * and 0.08 in the 7 degrees of a common stance. The neck is half a metre over the hips and goes 3.5 cm to each side.
+ * and 0.08 in the 7 degrees of a common stance.
  */
 function waddles(): readonly IMotionFeaturePromise[] {
   const middle = (from: string, to: string): IMotionFeatureCase.IShare =>
@@ -170,7 +170,8 @@ function waddles(): readonly IMotionFeaturePromise[] {
       along: { x: side === "left" ? 1 : -1, y: 0, z: 0 }, minimum: 0.105, per: { measures: ["footLength"] }, during: actingAt("footfall3", "footfall4"),
     })),
     {
-      type: "scatter", what: "the trunk leans over one leg and then over the other", minimum: 0.02,
+      type: "scatter", what: "the trunk leans over one leg and then over the other",
+      minimum: NECK_OVER_HIPS * Math.sin(Gait.LUMBAR.gait.list.left * Math.PI / 180),
       of: { type: "places", places: [middle("footfall2", "footfall3"), middle("footfall3", "footfall4")].map((at) => ({ ...lean, at })) },
     },
   ];
@@ -206,8 +207,8 @@ function limps(): readonly IMotionFeatureCase[] {
   return SIDES.flatMap((injured) => (["ankle", "knee", "hip", "ribs"] as const).map((where) => {
     const promises: Record<typeof where, readonly IMotionFeaturePromise[]> = {
       ankle: [],
-      // The injured knee stays straight and the other one folds as its foot swings.
-      knee: [{ type: "bend", bone: LOWER_LEG[injured], axis: "flexion", maximum: 15, during: CARRY }],
+      // The injured knee stays straight.
+      knee: [{ type: "bend", bone: LOWER_LEG[injured], axis: "flexion", maximum: Tolerance.FILM_SITE_ATTITUDE, during: CARRY }],
       hip: [actingMeets(sided("palm", injured), sided("hip", injured), CARRY)],
       ribs: [actingMeets(sided("palm", injured), sided("ribs", injured), CARRY), bows("chest", Gait.INJURIES.ribs.carriage.angles.chest[0])],
     };
@@ -303,7 +304,7 @@ function reaches(to: IAutoMovieVector3, event: string): IMotionFeaturePromise {
 /** The hips stand over a point of the floor. */
 function stands(to: IAutoMovieVector3, instant: IMotionFeatureCase.Instant): IMotionFeaturePromise {
   return {
-    type: "meet", a: { type: "joint", bone: "hips" }, b: { type: "world", point: to }, on: "floor", within: 0.02,
+    type: "meet", a: { type: "joint", bone: "hips" }, b: { type: "world", point: to }, on: "floor",
     during: { type: "at", instants: [instant] },
   };
 }
@@ -373,7 +374,7 @@ function walks(pace: "slow" | "normal" | "fast", along: IAutoMovieVector3 = AHEA
 function looks(way: IAutoMovieVector3, during: IMotionFeatureCase.Span): readonly IMotionFeaturePromise[] {
   const far: number = 1000 / Math.hypot(way.x, way.z);
   return EYES.map((bone) => ({
-    type: "aim", bone, at: { type: "world", point: { x: way.x * far, y: 1.6, z: way.z * far } }, during, maximum: 10,
+    type: "aim", bone, at: { type: "world", point: { x: way.x * far, y: 1.6, z: way.z * far } }, during, maximum: Tolerance.FILM_SITE_ATTITUDE,
   }));
 }
 

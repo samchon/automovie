@@ -114,6 +114,6 @@ The palms lie on the cheek regions, and the author may change the way out of the
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`emoteFeatures.ts` asks for both palms on the cheeks from `stroke`, the authored turns of the trunk to each side, eyes free of the fingers when the cheeks are held and behind them when the face is covered, and during the peek each eye between a middle and a ring finger that stand at least 0.35 breadths of the hand apart, with the palms still in place. Unproven: they are written, not run. Repair: run them when the engine is finished.
+`emoteFeatures.ts` asks for both palms on the cheeks from `stroke`, the authored lean of the trunk to each side, eyes free of the fingers when the cheeks are held and behind them when the face is covered, and during the peek each eye between a middle and a ring finger that stand at least 0.35 breadths of the hand apart, with the palms still in place. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false

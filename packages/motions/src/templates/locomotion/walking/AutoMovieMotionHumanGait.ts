@@ -426,7 +426,12 @@ export namespace AutoMovieMotionHumanGait {
      */
     share: number;
 
-    /** Whether the injured knee stays straight; it folds when absent. */
+    /**
+     * Whether the injured knee stays straight; it folds when absent.
+     *
+     * @todo The compiler passes over `gait.stiff`, a leg kept straight in its swing. The
+     *   knee then folds like the sound one.
+     */
     stiffKnee?: true;
 
     /**

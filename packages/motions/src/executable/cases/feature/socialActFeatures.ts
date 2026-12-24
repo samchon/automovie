@@ -337,7 +337,7 @@ export function socialActFeatures(): readonly IMotionFeatureCase[] {
       ...TIMING, side: "right", toward: FACE_OF_B, nodDegrees: 8,
     }), ["ready", "relax"], { performers: withPartner(-0.5, 0.87, 180), seen: [
       See.meets(["a", "palmRight"], ["a", "abdomen"], held),
-      { type: "aim", subject: "a", bone: "chest", at: See.joint("b", "chest"), during: middle, maximum: 15 },
+      { type: "aim", subject: "a", bone: "chest", at: See.joint("b", "chest"), during: middle, maximum: Tolerance.FILM_SITE_ATTITUDE },
       // Room for the guest's arm between the elbow and the ribs.
       See.apart(["a", "elbowRight"], ["a", "ribsRight"], held, { minimum: ARM_THICKNESS }),
       See.nods("a", "ready", "relax", 8),
@@ -437,7 +437,10 @@ export function socialActFeatures(): readonly IMotionFeatureCase[] {
       ...See.shuts("a", See.at("shut")),
       // The eyes are there while the hips still face ahead, and the hips follow.
       ...See.watches("a", ["b", "face"], See.at("turn")),
-      { type: "aim", subject: "a", bone: "hips", at: See.joint("b", "hips"), during: See.at("turn"), minimum: 45 },
+      {
+        type: "aim", subject: "a", bone: "hips", at: See.joint("b", "hips"), during: See.at("turn"),
+        minimum: Math.atan2(1.2, 0.2) * 180 / Math.PI - Tolerance.FILM_SITE_ATTITUDE,
+      },
       ...See.watches("a", ["b", "face"], See.during("held", "relax")),
       {
         type: "aim", subject: "a", bone: "hips", at: See.joint("b", "hips"), during: See.at("held"),
@@ -451,7 +454,7 @@ export function socialActFeatures(): readonly IMotionFeatureCase[] {
       attitude: Social.ATTITUDES.warm, speaker: FACE_OF_B,
     }), ["glance", "shut", "turn", "held", "relax"], { performers: withPartner(0.9, 0.9, -135), seen: [
       ...See.watches("a", ["b", "face"], See.during("held", "relax")),
-      { type: "aim", subject: "a", bone: "chest", at: See.joint("b", "chest"), during: See.at("held"), maximum: 15 },
+      { type: "aim", subject: "a", bone: "chest", at: See.joint("b", "chest"), during: See.at("held"), maximum: Tolerance.FILM_SITE_ATTITUDE },
       ...(["leftFoot", "rightFoot"] as const).map((part): IMotionFeaturePromise => ({
         type: "contact", part, open: true, during: See.during("start", "end"),
       })),

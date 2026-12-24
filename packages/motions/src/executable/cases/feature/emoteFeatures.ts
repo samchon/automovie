@@ -86,6 +86,7 @@ function joys(): readonly IMotionFeatureCase[] {
         actingPast(sided("wrist", side), side, sided("shoulder", side), actingAt("airborne"), { minimum: 1.15, per: HAND_BREADTHS }),
         // The hands are open.
         ...digitPromises(side, "count5", actingAt("airborne")),
+        // The leap states its height and not how deep the knees go, so a bend that shows is asked of them.
         See.bends("a", `${side}LowerLeg`, 20, actingAt("crouched"), actingEvent("start")),
         // The knees give after the touch.
         See.bends("a", `${side}LowerLeg`, 10, {
@@ -153,14 +154,17 @@ function welcomes(): readonly IMotionFeatureCase[] {
     }), [
       actingOrder("loaded", "stroke", ...(manner === "guest" ? [until] : [])),
       ...SIDES.flatMap((side): IMotionFeaturePromise[] => [
-        actingPast(sided("wrist", side), side, sided("shoulder", side), kept, manner === "guest" ? 0.1 : 0.25),
+        actingPast(sided("wrist", side), side, sided("shoulder", side), kept, {
+          minimum: manner === "guest" ? 1.15 : 2.8, per: HAND_BREADTHS,
+        }),
         actingPast(sided("palm", side), "ahead", "sternum", kept, { minimum: 0.6, per: HAND_BREADTHS }),
         // The palms are offered up, or face the guest.
         { type: "faces", point: See.point(["a", sided("palm", side)]), toward: manner === "guest" ? UP : AHEAD, during: kept, maximum: 45 },
       ]),
       {
         type: "travel", point: See.point(["a", "soleLeft"]), along: AHEAD, from: actingEvent("start"), to: actingEvent("stroke"),
-        minimum: welcome.feet.step.ahead - 0.05, maximum: welcome.feet.step.ahead + 0.05, per: { measures: ["shoulderHalfWidth"] },
+        // The tolerance of a site, counted in half the breadth of the shoulders.
+        minimum: welcome.feet.step.ahead - 0.025, maximum: welcome.feet.step.ahead + 0.025, per: { measures: ["shoulderHalfWidth"] },
       },
       actingMoves("soleRight", "start", "stroke", { maximum: SITE }),
       ...See.watches("a", ["b", "noseBridge"], kept),
@@ -190,7 +194,7 @@ function childWelcome(): IMotionFeatureCase {
 function coy(): IMotionFeatureCase {
   const { toe, body, swings } = Emote.BASHFULS.coy;
   const swayed = (share: number, degrees: number): IMotionFeaturePromise => ({
-    type: "bend", bone: "spine", axis: "abduction", since: actingEvent("stroke"),
+    type: "bend", bone: "spine", axis: "twist", since: actingEvent("stroke"),
     during: { type: "at", instants: [See.between("stroke", "strokeLeave", share)] },
     minimum: degrees - ANGLE, maximum: degrees + ANGLE,
   });
@@ -221,7 +225,7 @@ function tongueTied(): IMotionFeatureCase {
   const plucked = (side: AutoMovieHumanSide, share: number, degrees: number): IMotionFeaturePromise => ({
     type: "bend", bone: `${side}Hand`, axis: "flexion", since: actingEvent("stroke"),
     during: { type: "at", instants: [See.between("stroke", "strokeLeave", share)] },
-    ...(degrees > 0 ? { minimum: degrees - 2 } : { maximum: degrees + 2 }),
+    ...(degrees > 0 ? { minimum: degrees - ANGLE } : { maximum: degrees + ANGLE }),
   });
   return workCase({ name: "emote-bashful-tongue-tied", play: Emote.bashfulShy({
     ...Emote.BASHFULS.tongueTied, toe: { ...toe, side: "right" },
@@ -230,7 +234,7 @@ function tongueTied(): IMotionFeatureCase {
     ...SIDES.flatMap((side): IMotionFeaturePromise[] => [
       actingPast(sided("indexPad", side), "ahead", "abdomen", STANDS),
       actingPast("abdomen", "above", sided("indexPad", side), STANDS, { minimum: 0.6, per: HAND_BREADTHS }),
-      actingPast(sided("indexPad", side), "above", "groin", STANDS, -0.1),
+      actingPast(sided("indexPad", side), "above", "groin", STANDS, { minimum: -1.1, per: HAND_BREADTHS }),
       // Two fingertips hold the cloth.
       actingApart(sided("indexPad", side), sided("thumbPad", side), actingAt("stroke"), { maximum: 0.2, per: HAND_BREADTHS }),
       // One hand turns up as the other turns down.
@@ -242,13 +246,13 @@ function tongueTied(): IMotionFeatureCase {
   ] });
 }
 
-/** The palms hold the cheeks beside free eyes while the trunk turns to and fro. */
+/** The palms hold the cheeks beside free eyes while the trunk sways to and fro. */
 function blushing(): IMotionFeatureCase {
   const cover = Emote.EMBARRASSED_COVERS.blushing;
   return workCase({ name: "emote-embarrassed-blushing", play: Emote.embarrassedCover(cover), promises: [
     actingOrder("stroke", "strokeLeave"), ...covered("stroke", "strokeLeave"), ...swayedBy(cover.sway),
     // No finger is before an eye.
-    ...SIDES.map((side) => See.past(["a", sided("indexPad", side)], See.joint("a", `${side}Eye`), sideways(side), STANDS, 0.005)),
+    ...SIDES.map((side) => See.past(["a", sided("indexPad", side)], See.joint("a", `${side}Eye`), sideways(side), STANDS, { minimum: 0.06, per: HAND_BREADTHS })),
     ...hunched(cover.body.angles.head[0]),
   ] });
 }
@@ -270,7 +274,8 @@ function peeking(): IMotionFeatureCase {
         {
           type: "apart", a: See.point(finger("middlePad")), b: See.point(finger("ringPad")), during: peeps, minimum: 0.35, per: HAND_BREADTHS,
         },
-        See.past(finger("middlePad"), eye, sideways(side), peeps, 0.005), See.past(eye, finger("ringPad"), sideways(side), peeps, 0.005),
+        See.past(finger("middlePad"), eye, sideways(side), peeps, { minimum: 0.06, per: HAND_BREADTHS }),
+        See.past(eye, finger("ringPad"), sideways(side), peeps, { minimum: 0.06, per: HAND_BREADTHS }),
       ];
     }),
     ...hunched(cover.body.angles.head[0]),
@@ -285,12 +290,12 @@ function covered(from: string, to: string): readonly IMotionFeaturePromise[] {
   ]);
 }
 
-/** The trunk turns to one side and to the other in every count. */
+/** The trunk leans to one side and to the other in every count. */
 function swayedBy({ degrees, count }: { readonly degrees: number; readonly count: number }): readonly IMotionFeaturePromise[] {
-  return ([[1, degrees], [3, -degrees]] as const).map(([quarter, turn]): IMotionFeaturePromise => ({
-    type: "bend", bone: "spine", axis: "twist", since: actingEvent("stroke"),
+  return ([[1, degrees], [3, -degrees]] as const).map(([quarter, lean]): IMotionFeaturePromise => ({
+    type: "bend", bone: "spine", axis: "abduction", since: actingEvent("stroke"),
     during: { type: "at", instants: [See.between("stroke", "strokeLeave", quarter / (4 * count))] },
-    minimum: turn - ANGLE, maximum: turn + ANGLE,
+    minimum: lean - ANGLE, maximum: lean + ANGLE,
   }));
 }
 
@@ -302,7 +307,7 @@ function turnedIn(side: AutoMovieHumanSide, about: "ball" | "heel", degrees: num
   return [
     {
       type: "turned", point, to: actingEvent("stroke"), of: point, from: actingEvent("start"),
-      about: { point: axis, at: actingEvent("start") }, degrees: side === "left" ? -degrees : degrees, within: 0.015,
+      about: { point: axis, at: actingEvent("start") }, degrees: side === "left" ? -degrees : degrees,
     },
     { type: "travel", point: axis, from: actingEvent("start"), to: actingEvent("stroke"), maximum: SITE },
     actingMoves(sided("heel", side), "start", "end", { maximum: SITE }),
@@ -312,7 +317,7 @@ function turnedIn(side: AutoMovieHumanSide, about: "ball" | "heel", degrees: num
 /** The shoulders are up and the head is down. */
 function hunched(headDegrees: number): readonly IMotionFeaturePromise[] {
   return [
-    ...SIDES.map((side) => actingRises(sided("shoulder", side), "start", "stroke", { minimum: 0.01 })),
+    ...SIDES.map((side) => actingRises(sided("shoulder", side), "start", "stroke", { minimum: 0.12, per: HAND_BREADTHS })),
     actingBends("head", "flexion", "stroke", headDegrees),
   ];
 }
@@ -328,7 +333,10 @@ function shaken(count: number): readonly IMotionFeaturePromise[] {
 /** The body crouches, leaves the floor and rises as high as asked. */
 function leapt(apex: number): readonly IMotionFeaturePromise[] {
   return [
-    See.lifts(See.joint("a", "hips"), actingEvent("start"), actingEvent("crouched"), -0.03),
+    {
+      type: "travel", measure: "height", point: See.joint("a", "hips"), from: actingEvent("start"), to: actingEvent("crouched"),
+      maximum: -0.3, per: HAND_BREADTHS,
+    },
     See.flies("a", { type: "between", from: flown(0.1), to: flown(0.9) }),
     See.lands("a", actingAt("landed")),
     {

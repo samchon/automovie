@@ -14,7 +14,7 @@ Raise and tilt are authored clinical degrees. The template gives the tilt the si
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The four `gesture-shrug-*` cases ask for shoulders 1.5 cm or more higher, palms turned up and out past the shoulders for the forms with hands, and the head tilted by the stated degrees to either side. The form without hands asks for the exact shoulder angles and a palm that only rides along. The one-handed form asks the other shoulder and hand to stay. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The four `gesture-shrug-*` cases ask for shoulders 0.2 breadths of the hand or more higher, palms turned up and out past the shoulders for the forms with hands, and the head tilted by the stated degrees to either side. The form without hands asks for the exact shoulder angles and a palm that only rides along. The one-handed form asks the other shoulder and hand to stay. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -194,7 +194,7 @@ The width between the pads is the author's share of the head's radius, split to 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case for each side asks each pad to lie half the stated width from the middle of the bridge through the hold, within the compiler's site tolerance, with the thumb on the acting hand's own side of the index by 1 cm or more, closed eyes and a still other hand. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The case for each side asks each pad to lie half the stated width from the middle of the bridge through the hold, within the compiler's site tolerance, with the thumb on the acting hand's own side of the index by 0.12 breadths of the hand or more, closed eyes and a still other hand. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 

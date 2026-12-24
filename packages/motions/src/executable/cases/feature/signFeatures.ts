@@ -8,6 +8,8 @@ import {
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
+const { FILM_SITE_ATTITUDE: ATTITUDE } = AutoMovieGeometryFilmToleranceOperations;
+
 /** Palms that face each other in front of the chest. */
 const FACING: Sign.ISignPose = {
   handshape: "saluteFlat",
@@ -96,11 +98,11 @@ function seated(): IMotionFeatureCase {
     actingPast("crown", "left", "chin", actingAt("sign1", "sign1Leave"), { minimum: 0.25, per: HAND_BREADTHS }),
     // The palm turns up and back twice.
     ...[1, 3].map((quarter): IMotionFeaturePromise => ({
-      type: "faces", point: { type: "region", region: "palmLeft" }, toward: { x: 0, y: 1, z: 0 }, maximum: 25,
+      type: "faces", point: { type: "region", region: "palmLeft" }, toward: { x: 0, y: 1, z: 0 }, maximum: ATTITUDE,
       during: { type: "at", instants: [{ type: "share", from: actingEvent("sign1"), to: actingEvent("sign1End"), share: quarter / 4 }] },
     })),
     {
-      type: "faces", point: { type: "region", region: "palmLeft" }, toward: { x: 0, y: 1, z: 0 }, minimum: 60,
+      type: "faces", point: { type: "region", region: "palmLeft" }, toward: { x: 0, y: 1, z: 0 }, minimum: 90 - ATTITUDE,
       during: actingAt("sign1", "sign1End"),
     },
     { type: "end", base: "seated" },

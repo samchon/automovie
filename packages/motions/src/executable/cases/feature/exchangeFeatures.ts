@@ -46,7 +46,7 @@ export function exchangeFeatures(): readonly IMotionFeatureCase[] {
           { subject: "b", body: second, at: { x: 0, y: 0, z: 0.84 }, yaw: 180 },
         ],
         get composition() { return shaking(greeting(), "right", "right"); },
-        promises: [...handshaking(), ...pumping(greeting())],
+        promises: [...handshaking(greeting()), ...pumping(greeting())],
       }),
     ),
     {
@@ -410,7 +410,7 @@ function offered(): IMotionFeatureCase.IEvent {
  * The palms meet from the clasp to the release, and the partners stand in each
  * other's personal zone and shake with the upper arms low.
  */
-function handshaking(): readonly IMotionFeaturePromise[] {
+function handshaking({ hold }: Pick<IShaking, "hold">): readonly IMotionFeaturePromise[] {
   const clasp: IMotionFeatureCase.Instant = shake("clasp");
   const release: IMotionFeatureCase.Instant = shake("release");
   const shakingSpan: IMotionFeatureCase.Span = {
@@ -420,8 +420,11 @@ function handshaking(): readonly IMotionFeaturePromise[] {
   };
   return [
     { type: "order", instants: [clasp, release] },
-    // Two pumps fit the greeting, so the hands stay joined its 1.5 to 2.5 s.
-    { type: "last", from: clasp, to: release, minimum: 1.5, maximum: 2.5 },
+    // The pumps fit the greeting, so the hands stay joined its seconds.
+    {
+      type: "last", from: clasp, to: release, minimum: hold - AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
+      maximum: hold + AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
+    },
     {
       type: "meet",
       a: { type: "socket", subject: "a", socket: "palmRight" },
@@ -507,7 +510,7 @@ function handing(): readonly IMotionFeaturePromise[] {
       a: { type: "site", prop: "bottle", site: "high" },
       b: { type: "socket", subject: "b", socket: "gripRight" },
       during: { type: "between", from: release, to: end },
-      within: 0.001,
+      within: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
     },
     {
       type: "apart",

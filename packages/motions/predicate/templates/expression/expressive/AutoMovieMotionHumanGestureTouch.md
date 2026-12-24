@@ -34,7 +34,7 @@ The hand's place is measured from the live ear, so it turns with the head, and t
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `gesture-ear-cup` asks the palm to be within 1.1 breadths of the hand of the right ear and outside it, the head to have turned by the stated degrees, and that ear to lie 0.45 breadths of the hand or more ahead of the other. `gesture-ear-cup-source` turns the other way over a bow of the author's own, asks for the degrees of both and for both eyes to stay within 3 degrees of a point. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The case `gesture-ear-cup` asks the palm to be within 1.1 breadths of the hand of the right ear and outside it, the head to have turned by the stated degrees, and that ear to lie 0.45 breadths of the hand or more ahead of the other. `gesture-ear-cup-source` turns the other way over a bow of the author's own, asks for the degrees of both and for both eyes to stay within half a degree of a point. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 

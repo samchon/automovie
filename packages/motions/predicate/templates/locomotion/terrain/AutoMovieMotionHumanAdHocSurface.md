@@ -14,7 +14,7 @@ The route with its surfaces and leading shoulder, the arms and the lengths are p
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `surface-pass-tight-space` and `surface-pass-tight-space-arms-down` ask for `walk` before `release`, for the breastbone past the gap at `release` and for the right shoulder ahead of the left between the walls. The first asks for a palm on each side of the chest all the way, the second for both palms below the hips.
+The cases `surface-pass-tight-space` and `surface-pass-tight-space-arms-down` ask for `walk` before `release`, for a body at the end of the route at `release` and for the right shoulder ahead of the left between the walls. The first asks for a palm on each side of the chest all the way, the second for both palms below the hips.
 
 Broken: the compiler refuses `between` of the route (`unplayedField.ts`), so neither case plays. Repair: play a travel between two surfaces, as the `@todo` at the function says, then run them.
 

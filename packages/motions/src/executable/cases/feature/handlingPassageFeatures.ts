@@ -19,7 +19,7 @@ import { region, siteAt, UP, workCase, X } from "./workCase";
 
 const LOCATION = here();
 
-const { FILM_SITE: SITE } = AutoMovieGeometryFilmToleranceOperations;
+const { FILM_RIGID: RIGID, FILM_SITE: SITE } = AutoMovieGeometryFilmToleranceOperations;
 
 /**
  * A knife leaves its sheath along the opening and goes back into it, a rod goes
@@ -188,10 +188,10 @@ function pedalled(): IMotionFeatureCase {
         ...paced(), ...keyed(),
         ...[start, end].map((at): IMotionFeaturePromise => ({
           type: "travel", point: pedal, from: actingEvent("start"), to: second(at), measure: "height",
-          minimum: -depth - 0.002, maximum: -depth + 0.002,
+          minimum: -depth - RIGID, maximum: -depth + RIGID,
         })),
         {
-          type: "meet", a: { type: "socket", socket: "ballRight" }, b: pedal, within: 0.05,
+          type: "meet", a: { type: "socket", socket: "ballRight" }, b: pedal,
           during: { type: "between", from: second(attack), to: second(released) },
         },
         // The pedal is up again and the foot back on the floor.

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import { sided } from "../../../internal/social-act/sided";
@@ -74,7 +75,7 @@ function cheering(): readonly IMotionFeatureCase[] {
       actingRises("palmRight", "raised", "drop1", { maximum: -1.35, per: HAND_BREADTHS }),
       {
         type: "travel", measure: "height", point: { type: "joint", bone: "hips" }, from: actingEvent("raised"),
-        to: actingEvent("drop1"), minimum: -bouncing.dip - SLACK, maximum: -bouncing.dip + SLACK,
+        to: actingEvent("drop1"), minimum: -bouncing.dip - SITE, maximum: -bouncing.dip + SITE,
       },
       ...(["leftFoot", "rightFoot"] as const).map((part): IMotionFeaturePromise => ({
         type: "contact", part, kind: "plant", open: true, during: actingDuring("start", "end"),
@@ -91,13 +92,13 @@ function cheering(): readonly IMotionFeatureCase[] {
       {
         // The body falls freely from its peak, so it is up for twice the fall from the apex: 2 sqrt(2 h / g).
         type: "last", from: actingEvent("pump1"), to: actingEvent("landed"),
-        minimum: 2 * Math.sqrt((2 * hopping.hop.apex) / 9.80665) - 0.05,
-        maximum: 2 * Math.sqrt((2 * hopping.hop.apex) / 9.80665) + 0.05,
+        minimum: 2 * Math.sqrt((2 * hopping.hop.apex) / 9.80665) - CLOCK,
+        maximum: 2 * Math.sqrt((2 * hopping.hop.apex) / 9.80665) + CLOCK,
       },
       // Down again, the body dips with the second drop.
       {
         type: "travel", measure: "height", point: { type: "joint", bone: "hips" }, from: actingEvent("landedLeave"),
-        to: actingEvent("drop2"), minimum: -hopping.dip - SLACK, maximum: -hopping.dip + SLACK,
+        to: actingEvent("drop2"), minimum: -hopping.dip - SITE, maximum: -hopping.dip + SITE,
       },
       { type: "end", base: "standing" },
     ]),
@@ -107,7 +108,7 @@ function cheering(): readonly IMotionFeatureCase[] {
       actingOrder("raised", "drop1", "pump1", "drop2", "pump2", "cheered"),
       ...raised("raised", "pump1", "pump2", "cheered"),
       actingRises("palmLeft", "raised", "drop1", { maximum: -1.35, per: HAND_BREADTHS }),
-      { type: "travel", point: { type: "joint", bone: "hips" }, from: actingEvent("raised"), to: actingEvent("drop1"), maximum: SLACK },
+      { type: "travel", point: { type: "joint", bone: "hips" }, from: actingEvent("raised"), to: actingEvent("drop1"), maximum: SITE },
       { type: "end", base: "seated" },
     ]),
   ];
@@ -139,7 +140,7 @@ function pumped(): IMotionFeatureCase {
 function rubbing(): readonly IMotionFeatureCase[] {
   const { anticipation } = Applause.RUBS;
   const low = actingCase("gesture-rub-hands-low", Applause.rubHands({ ...anticipation, over: "left", approach: 0.4, at: { up: -0.6 } }), [
-    actingApart("palmLeft", "palmRight", actingDuring("stroke", "strokeEnd"), { maximum: anticipation.slide + SLACK }),
+    actingApart("palmLeft", "palmRight", actingDuring("stroke", "strokeEnd"), { maximum: anticipation.slide + SITE }),
     // The author has them rubbed before the belly.
     actingPast("chestLeft", "above", "palmLeft", actingDuring("stroke", "strokeEnd"), { minimum: 0.6, per: HAND_BREADTHS }),
   ]);
@@ -155,11 +156,11 @@ function rubbing(): readonly IMotionFeatureCase[] {
       // The palms are pressed together, never farther apart than the slide.
       {
         type: "apart", a: { type: "region", region: upper }, b: { type: "region", region: lower },
-        during: actingDuring("stroke", "strokeEnd"), maximum: slide + SLACK,
+        during: actingDuring("stroke", "strokeEnd"), maximum: slide + SITE,
       },
       {
         type: "apart", a: { type: "region", region: upper }, b: { type: "region", region: lower },
-        during: actingAt("stroke"), minimum: slide - SLACK,
+        during: actingAt("stroke"), minimum: slide - SITE,
       },
       {
         // At the far end of the first rub the upper hand has gone over to the fingers of the other.
@@ -181,7 +182,7 @@ function still(side: AutoMovieHumanSide): IMotionFeaturePromise {
   return actingMoves(sided("palm", AutoMovieMotionHumanSide.other(side)), "start", "stroke", { maximum: 0.65, per: HAND_BREADTHS });
 }
 
-const SLACK = 0.02;
+const { FILM_SITE: SITE } = AutoMovieGeometryFilmToleranceOperations;
 
 /** Seconds a clock reading may differ by. */
 const CLOCK: number = Math.sqrt(Number.EPSILON);

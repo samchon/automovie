@@ -4,6 +4,7 @@ import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface
 import { sided } from "../../../internal/social-act/sided";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 import { AutoMovieMotionHumanGestureRestless as Restless } from "../../../templates/expression/expressive/AutoMovieMotionHumanGestureRestless";
+import { actPromises as See } from "../internal/actPromises";
 import { HAND_BREADTHS, HANDS } from "../internal/bodyLengths";
 import { digitPromises } from "../internal/digitPromises";
 import { facePromises } from "../internal/facePromises";
@@ -80,8 +81,8 @@ function tapping(): readonly IMotionFeatureCase[] {
   return [
     actingCase("gesture-tap-foot-standing", Restless.tapFoot({ ...forefootTap, side: "right" }), [
       actingOrder("stroke", ...taps.flatMap((n) => [`up${n}`, `tap${n}`])),
-      { type: "height", bones: ["rightToes"], during: actingAt("up1", "up6"), minimum: 0.02 },
-      { type: "height", bones: ["rightToes"], during: actingAt("tap1", "tap6"), minimum: -0.01, maximum: 0.01 },
+      ...["up1", "up6"].map((up) => pitched("ballRight", forefootTap.liftDegrees, up)),
+      { type: "height", bones: ["rightToes"], during: actingAt("tap1", "tap6"), minimum: -SITE, maximum: SITE },
       // The heel stays where it stood, and the weight goes to the other foot.
       actingMoves("heelRight", "stroke", "tap6", { maximum: 0.2, per: HAND_BREADTHS }),
       { type: "travel", along: { x: 1, y: 0, z: 0 }, point: { type: "joint", bone: "hips" }, from: actingEvent("start"), to: actingEvent("stroke"), minimum: 0.25, per: HAND_BREADTHS },
@@ -89,15 +90,26 @@ function tapping(): readonly IMotionFeatureCase[] {
     ]),
     actingSeatedCase("gesture-tap-foot-seated", Restless.tapFoot({ ...seatedHeelBounce, side: "left" }), [
       actingOrder("stroke", "strokeEnd"),
-      {
-        type: "travel", measure: "height", point: { type: "region", region: "heelLeft" }, from: actingEvent("stroke"), minimum: 0.01,
-        to: { type: "share", from: actingEvent("stroke"), to: actingEvent("strokeEnd"), share: 1 / (2 * seatedHeelBounce.repeat.count) },
-      },
-      { type: "travel", measure: "height", point: { type: "region", region: "heelLeft" }, from: actingEvent("stroke"), to: actingEvent("strokeEnd"), minimum: -0.01, maximum: 0.01 },
+      pitched("heelLeft", seatedHeelBounce.liftDegrees, {
+        type: "share", from: actingEvent("stroke"), to: actingEvent("strokeEnd"), share: 1 / (2 * seatedHeelBounce.repeat.count),
+      }),
+      { type: "travel", measure: "height", point: { type: "region", region: "heelLeft" }, from: actingEvent("stroke"), to: actingEvent("strokeEnd"), minimum: -SITE, maximum: SITE },
       actingMoves("heelRight", "stroke", "strokeEnd", { maximum: 0.2, per: HAND_BREADTHS }),
       { type: "end", base: "seated" },
     ]),
   ];
+}
+
+/**
+ * One end of a foot is up while the foot turns by these degrees about its other end. The
+ * ball lies 0.67 of the foot's length ahead of the heel, and a site's tolerance is 0.019 of it.
+ */
+function pitched(end: "ballLeft" | "ballRight" | "heelLeft" | "heelRight", degrees: number, up: string | IMotionFeatureCase.IShare): IMotionFeaturePromise {
+  return {
+    type: "travel", measure: "height", point: { type: "socket", socket: end }, from: actingEvent("stroke"),
+    to: typeof up === "string" ? actingEvent(up) : up,
+    minimum: 0.67 * Math.sin((degrees * Math.PI) / 180) - 0.019, per: { measures: ["footLength"] },
+  };
 }
 
 function waiting(): readonly IMotionFeatureCase[] {
@@ -107,10 +119,9 @@ function waiting(): readonly IMotionFeatureCase[] {
       actingOrder("stroke", "up1", "tap1", "up4", "tap4", "glance", "glanceLeave", "resumed", "sighed"),
       actingMeets("palmLeft", "upperArmRight", actingAt("stroke", "resumed")),
       actingMeets("palmRight", "upperArmLeft", actingAt("stroke", "resumed")),
-      { type: "height", bones: ["rightToes"], during: actingAt("up1"), minimum: 0.02 },
+      pitched("ballRight", crossed.liftDegrees, "up1"),
       // The watch comes up with its face to the eyes, which are above it and behind, and the head turns to it.
-      looksUp({ x: 0, y: 0.9, z: -0.436 }),
-      { type: "aim", bone: "head", at: { type: "region", region: "wristLeft" }, during: actingAt("glance"), maximum: 40 },
+      looksUp({ x: 0, y: 0.9, z: -0.436 }), ...reads(),
       ...facePromises(crossed.body.face, actingAt("stroke", "sighed")),
     ]),
     // Read low before the belly, where the eyes are straight above it.
@@ -118,8 +129,7 @@ function waiting(): readonly IMotionFeatureCase[] {
       ...hips, side: "right", watch: { ...crossed.watch, at: { up: -0.5, ahead: 0.7 } },
     }), [
       actingOrder("stroke", "glance", "glanceLeave", "resumed", "sighed"),
-      looksUp({ x: 0, y: 1, z: 0 }),
-      { type: "aim", bone: "head", at: { type: "region", region: "wristLeft" }, during: actingAt("glance"), maximum: 40 },
+      looksUp({ x: 0, y: 1, z: 0 }), ...reads(),
       actingMeets("palmRight", "hipRight", actingDuring("stroke", "sighed")),
       actingMeets("palmLeft", "hipLeft", actingAt("stroke", "resumed")),
     ]),
@@ -127,7 +137,7 @@ function waiting(): readonly IMotionFeatureCase[] {
       actingOrder("stroke", "up1", "tap1", "up6", "tap6", "sighed"),
       actingMeets("palmLeft", "hipLeft", actingDuring("stroke", "sighed")),
       actingMeets("palmRight", "hipRight", actingDuring("stroke", "sighed")),
-      { type: "height", bones: ["leftToes"], during: actingAt("up1"), minimum: 0.02 },
+      pitched("ballLeft", hips.liftDegrees, "up1"),
       {
         type: "bend", bone: "chest", axis: "flexion", since: actingEvent("tap6"), minimum: -hips.sigh.degrees - ANGLE, maximum: -hips.sigh.degrees + ANGLE,
         during: { type: "at", instants: [{ type: "share", from: actingEvent("tap6"), to: actingEvent("sighed"), share: 0.5 }] },
@@ -136,7 +146,22 @@ function waiting(): readonly IMotionFeatureCase[] {
   ];
 }
 
-/** The back of the left wrist is turned to the eyes, which lie this way from it. */
+/**
+ * Both eyes are on the watch and the head has turned to it. From the joint of the head,
+ * under and behind the eyes, so near a thing lies about 20 degrees lower than the eyes
+ * see it, and the eyes take as much of the look themselves.
+ */
+function reads(): readonly IMotionFeaturePromise[] {
+  return [
+    ...See.watches("a", ["a", "wristLeft"], actingAt("glance")),
+    { type: "aim", bone: "head", at: { type: "region", region: "wristLeft" }, during: actingAt("glance"), maximum: 40 },
+  ];
+}
+
+/**
+ * The back of the left wrist is turned to the eyes, which lie this way from it on the
+ * average body. A sixth of a right angle is left for a face that lies elsewhere.
+ */
 function looksUp(toward: IAutoMovieVector3): IMotionFeaturePromise {
   return { type: "faces", point: { type: "region", region: "handBackLeft" }, toward, during: actingAt("glance"), maximum: 15 };
 }
@@ -154,7 +179,7 @@ function stretching(): readonly IMotionFeatureCase[] {
         actingOrder("open", "stroke", "strokeLeave"),
         actingApart("palmLeft", "palmRight", actingAt("open"), { maximum: 1.3, per: HAND_BREADTHS }),
         actingPast("palmLeft", "above", "crown", STANDS, { minimum: 0.8, per: HANDS }), actingPast("palmRight", "above", "crown", STANDS, { minimum: 0.8, per: HANDS }),
-        actingPast("palmLeft", "above", "handBackLeft", STANDS, 0.005),
+        actingPast("palmLeft", "above", "handBackLeft", STANDS, { minimum: 0.06, per: HAND_BREADTHS }),
         actingBends("chest", "flexion", "stroke", -stretch.archDegrees.chest),
         {
           type: "bend", bone: "spine", axis: "abduction", since: actingEvent("stroke"),
@@ -210,14 +235,14 @@ function cracking(): readonly IMotionFeatureCase[] {
     actingCase("gesture-crack-knuckles-push", Restless.crackKnuckles(interlacedPush), [
       actingOrder("open", "stroke", "strokeLeave"),
       actingApart("palmLeft", "palmRight", STANDS, { maximum: 1.3, per: HAND_BREADTHS }),
-      actingPast("palmLeft", "ahead", "handBackLeft", STANDS, 0.005),
+      actingPast("palmLeft", "ahead", "handBackLeft", STANDS, { minimum: 0.06, per: HAND_BREADTHS }),
       actingPast("palmLeft", "ahead", "shoulderLeft", STANDS, { minimum: 1.85, per: HANDS }),
     ]),
     actingCase("gesture-crack-knuckles-push-low", Restless.crackKnuckles({
       ...interlacedPush, to: { up: -0.6, ahead: 1.4, palm: { x: 0, y: -0.5, z: 1 } },
     }), [
       actingApart("palmLeft", "palmRight", STANDS, { maximum: 1.3, per: HAND_BREADTHS }),
-      actingPast("palmLeft", "ahead", "handBackLeft", STANDS, 0.005),
+      actingPast("palmLeft", "ahead", "handBackLeft", STANDS, { minimum: 0.06, per: HAND_BREADTHS }),
       // The author pushes them out below the chest.
       actingPast("chestLeft", "above", "palmLeft", STANDS, { minimum: 0.6, per: HAND_BREADTHS }),
     ]),
@@ -227,7 +252,7 @@ function cracking(): readonly IMotionFeatureCase[] {
       ...digitPromises("left", "fist", actingAt("stroke")),
       ...["crack1", "crack2", "crack3"].map((crack): IMotionFeaturePromise => ({
         type: "travel", measure: "height", point: { type: "region", region: "handBackLeft" }, from: actingEvent("stroke"), to: actingEvent(crack),
-        minimum: -singleHandPress.pressMetres - 0.005, maximum: -singleHandPress.pressMetres + 0.005,
+        minimum: -singleHandPress.pressMetres - SITE, maximum: -singleHandPress.pressMetres + SITE,
       })),
     ]),
   ];
@@ -239,4 +264,4 @@ function still(side: AutoMovieHumanSide, event: string): IMotionFeaturePromise {
 
 /** Seconds a clock reading may differ by. */
 const CLOCK: number = Math.sqrt(Number.EPSILON);
-const { FILM_REFINEMENT_ANGLE: ANGLE } = AutoMovieGeometryFilmToleranceOperations;
+const { FILM_REFINEMENT_ANGLE: ANGLE, FILM_SITE: SITE } = AutoMovieGeometryFilmToleranceOperations;
