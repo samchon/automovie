@@ -20,7 +20,7 @@ Derive each expectation independently of the code under test, by hand, from a cl
 
 Choose cases on both sides of each decision that can fail. Run code that reads a rig on rigs with contrasting proportions and joint hierarchies, such as a person, a horse and a machine. Use the smallest typed fixture that exposes a failure. Keep the assertion that catches each defect when reducing cost. Reserve host processes and GPU rendering for E2E tests, and full simulations for a separate in-package suite.
 
-For a [ported algorithm](../convention.md#algorithms), cover the cases in the upstream tests that its contract admits.
+For a [ported algorithm](../foreign-source.md#licenses), cover the cases in the upstream tests that its contract admits.
 
 Check the [domain conditions](../convention.md#inputs) at the operation that owns them, including refusals and the operation's own overflow.
 

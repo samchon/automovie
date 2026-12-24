@@ -13,5 +13,6 @@ The scaffold ships [Workflow](workflow.md) and [Repair](repair.md) to production
 | --- | --- |
 | [Workflow](workflow.md) | Research, develop and test a mission's whole scope |
 | [Conventions](convention.md) | Write and organize source or JSDoc |
+| [Foreign source](foreign-source.md) | Copy, port, learn from or cite an outside work |
 | [Repair](repair.md) | Change existing behavior |
 | [Testing](testing/SKILL.md) | Write or run tests and checks |
