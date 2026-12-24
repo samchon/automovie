@@ -21,6 +21,8 @@ import { readHumanMouthWall } from "./readHumanMouthWall";
  * comes down to that point. The points rest against the teeth, and a sampled
  * wall would otherwise reach over them.
  *
+ * A jaw without teeth has its lip and its palate alone.
+ *
  * @param input The mouth, the jaw, the plane's height in millimetres, the
  *   tongue's points at rest in metres, and the placement of a world point and of
  *   a world direction in the frame of the floor.
@@ -42,7 +44,7 @@ export function deriveHumanMouthRelief(input: {
   const teeth: readonly IAutoMovieHumanToothPlacement[] = mouth.teeth.filter(
     (tooth) => tooth.jaw === jaw,
   );
-  const necks: number = Math.max(...teeth.map(({ neck }) => neck[0]));
+  const necks: number = teeth.length === 0 ? mouth.ridge[0] : Math.max(...teeth.map(({ neck }) => neck[0]));
   const roof: readonly (readonly [x: number, y: number])[] = [
     mouth.ridge,
     ...mouth.cavity.map(({ x, y, up }) => [x, y + up] as const),
@@ -60,7 +62,7 @@ export function deriveHumanMouthRelief(input: {
     return Math.max(0, side * (stands - plane), side * (covers - plane));
   }
 
-  const back: number = jaw === "upper"
+  const back: number = jaw === "upper" || teeth.length === 0
     ? Math.min(...mouth.cavity.map(({ x }) => x))
     : Math.min(...teeth.map(({ neck, crown }) => neck[0] - crown.width)) - 2 * STEP;
   const half: number = Math.max(mouth.width, ...teeth.map(({ neck, crown }) => Math.abs(neck[2]) + crown.depth)) +
