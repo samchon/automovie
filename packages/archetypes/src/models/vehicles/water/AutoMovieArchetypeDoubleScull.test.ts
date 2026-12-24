@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { readRunningGear } from "../../../internal/test/archetypes/readRunningGear";
 import { AutoMovieArchetypeDoubleScull } from "./AutoMovieArchetypeDoubleScull";
 
 const compiler = new AutoMovieCompiler();
@@ -14,9 +15,7 @@ describe("AutoMovieArchetypeDoubleScull vehicle", (): void => {
       compiler.model.compile(AutoMovieArchetypeDoubleScull.create({ location: { file: "src/models/vehicles/water/AutoMovieArchetypeDoubleScull.test.ts", line: 14, column: 30 }, }, 1)),
     );
     const hull = publication.model;
-    const sheet = requireArchetypeFixture(
-      compiler.model.product(publication, { type: "runningGear" }),
-    );
+    const sheet = readRunningGear(compiler, publication);
     assert.equal(sheet.type, "hull");
     assert.deepEqual(
       sheet.samples.map((point) => [point.x, point.y, point.z]),

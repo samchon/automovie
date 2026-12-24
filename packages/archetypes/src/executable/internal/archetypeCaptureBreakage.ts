@@ -1,7 +1,6 @@
 import type { AutoMovieCompilerModel } from "@automovie/compiler";
 import type { IAutoMovieCompiledModel, IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeWall } from "../../models/architecture/building/AutoMovieArchetypeWall";
 import { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
 import { BREACHING } from "../cases/internal/BREACHING";
@@ -9,6 +8,7 @@ import { impactBottle } from "../cases/internal/impactBottle";
 import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureMember } from "./capture-subjects/IArchetypeCaptureMember";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
+import { takeDrawn } from "./capture-subjects/takeDrawn";
 
 /** Capture each intact model beside its remainder and released pieces. */
 export function archetypeCaptureBreakage(): Readonly<
@@ -34,18 +34,19 @@ function captureBreakage(
   declaration: IAutoMovieModelDeclaration,
   hit: IAutoMovieCompiledModel.IHit,
 ): IArchetypeCaptureSubject {
-  const publication = requireArchetypeFixture(compiler.compile(declaration));
-  const reader = requireArchetypeFixture(compiler.prepare(publication, {
+  const faults: string[] = [];
+  const publication = takeDrawn("intact", compiler.compile(declaration), faults);
+  const reader = takeDrawn("intact", compiler.prepare(publication, {
     tables: ["broken"], sites: [],
-  }));
-  const { split, scenes } = requireArchetypeFixture(reader.read({
+  }), faults);
+  const { split, scenes } = takeDrawn("broken", reader.read({
     type: "broken", state: {}, hit, scenes: true,
-  }));
+  }), faults);
   if (!split || !scenes)
     throw new RangeError(`${declaration.id} has no split scene at ${hit.energy} J`);
   const members: IArchetypeCaptureMember[] = [{
     name: "intact",
-    scene: requireArchetypeFixture(compiler.product(publication, { type: "scene" })),
+    scene: takeDrawn("intact", compiler.product(publication, { type: "scene" }), faults),
     publication,
     affordances: publication.model.affordances,
   }];
@@ -56,5 +57,5 @@ function captureBreakage(
     if (fragment?.id !== id) throw new RangeError(`Missing scene for fragment ${id}`);
     members.push({ name: `fragment-${id}`, scene: fragment.scene, affordances: model.affordances });
   }
-  return { members };
+  return { members, faults };
 }

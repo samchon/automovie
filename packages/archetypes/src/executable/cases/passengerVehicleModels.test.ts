@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { readRunningGear } from "../../internal/test/archetypes/readRunningGear";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
@@ -167,9 +168,7 @@ describe("a transit bus", (): void => {
   });
 
   test("steers both front wheels about one centre and turns within the maker's 44 ft", (): void => {
-    const sheet = requireArchetypeFixture(
-      compiler.model.product(bus.publication, { type: "runningGear" }),
-    );
+    const sheet = readRunningGear(compiler, bus.publication);
     assert.ok(sheet.type === "ackermann");
     near(sheet.wheelbase, 283.75 * INCH, "wheelbase");
     assert.deepEqual(

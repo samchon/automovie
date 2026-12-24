@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { readRunningGear } from "../../../internal/test/archetypes/readRunningGear";
 import { AutoMovieArchetypeWheelchair } from "./AutoMovieArchetypeWheelchair";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
@@ -38,9 +39,7 @@ describe("AutoMovieArchetypeWheelchair", (): void => {
       compiler.model.compile(AutoMovieArchetypeWheelchair.create({ location: { file: "src/models/vehicles/land/AutoMovieArchetypeWheelchair.test.ts", line: 32, column: 30 },  kind: "selfPropelled" }, 1)),
     );
     const chair = publication.model;
-    const sheet = requireArchetypeFixture(
-      compiler.model.product(publication, { type: "runningGear" }),
-    );
+    const sheet = readRunningGear(compiler, publication);
     const radius: number = chair.dimensions.wheelDiameter! / 2;
     assert.equal(sheet.type, "differential");
     assert.ok(

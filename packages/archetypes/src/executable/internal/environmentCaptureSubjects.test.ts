@@ -8,8 +8,9 @@ import { test } from "vitest";
 
 import { environmentCaptureSubjects } from "./environmentCaptureSubjects";
 
+const FAULTS: string[] = [];
 const SUBJECTS: Readonly<Record<string, IAutoMovieRenderDrawSubject>> =
-  environmentCaptureSubjects();
+  environmentCaptureSubjects((fault) => FAULTS.push(fault));
 
 for (const [name, rooms] of [
   ["environment-house", ["house", "living", "kitchen", "bedroom", "study"]],
@@ -17,8 +18,9 @@ for (const [name, rooms] of [
   ["environment-lift", ["lift/walls", "lift/cab", "lift/stops/roof/doors"]],
   ["environment-ride", ["ride/track", "ride/carrier", "ride/stops/entry"]],
 ] as const)
-  test(`${name} compiles and draws every one of its parts`, async () => {
+  test(`${name} compiles without a fault and draws every one of its parts`, async () => {
     const drawn: IAutoMovieRenderDrawScene = await SUBJECTS[name]!.create();
+    assert.deepEqual(FAULTS.filter((fault) => fault.startsWith(`${name}: `)), []);
     const nodes: string[] = drawn.scene
       .getObjectByName("set")!
       .children.map((child) => child.name);
@@ -33,6 +35,7 @@ for (const [name, rooms] of [
 test("the slope carries the visible pond mesh at its authored height and extent", async () => {
   const drawn = await SUBJECTS["environment-land"]!.create();
   try {
+    assert.deepEqual(FAULTS.filter((fault) => fault.startsWith("environment-land: ")), []);
     const set = drawn.scene.getObjectByName("set")!;
     const slope = set.children.find((node) => node.name === "slope/ground");
     assert.ok(slope?.visible);

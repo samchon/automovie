@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { readRunningGear } from "../../internal/test/archetypes/readRunningGear";
 import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { CART_INPUTS } from "./internal/CART_INPUTS";
 import { CART_SPECIMENS } from "./internal/CART_SPECIMENS";
@@ -39,7 +40,7 @@ function near(actual: number, expected: number, label: string): void {
 describe("a cart's running gear", (): void => {
   test("trails a two-wheeled cart from its coupling on one axle whose wheels roll on their radius", (): void => {
     const cart = requireArchetypeFixture(compiler.model.compile(cartOf("cart")));
-    const sheet = requireArchetypeFixture(compiler.model.product(cart, { type: "runningGear" }));
+    const sheet = readRunningGear(compiler, cart);
     assert.equal(sheet.type, "towed");
     assert.deepEqual(sheet.coupling, cart.model.affordances.find(({ id }) => id === "coupling")!.frame.translation);
     near(sheet.axle.x, 0, "axle across");
@@ -54,7 +55,7 @@ describe("a cart's running gear", (): void => {
 
   test("gives a wagon a front axle that turns within its lock, ahead of the rear one", (): void => {
     const wagon = requireArchetypeFixture(compiler.model.compile(cartOf("wagon")));
-    const sheet = requireArchetypeFixture(compiler.model.product(wagon, { type: "runningGear" }));
+    const sheet = readRunningGear(compiler, wagon);
     assert.equal(sheet.type, "towed");
     assert.deepEqual(
       sheet.wheels.map((wheel) => wheel.spin),

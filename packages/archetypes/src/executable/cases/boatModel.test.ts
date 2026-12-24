@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { readRunningGear } from "../../internal/test/archetypes/readRunningGear";
 import { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
 import { WATERCRAFT_INPUTS } from "./internal/WATERCRAFT_INPUTS";
@@ -161,9 +162,7 @@ describe("a boat's catalogue hulls", (): void => {
         publication.model.affordances.filter(({ id }) => id.startsWith("thwart")).length,
         thwarts,
       );
-      const gear = requireArchetypeFixture(
-        compiler.model.product(publication, { type: "runningGear" }),
-      );
+      const gear = readRunningGear(compiler, publication);
       assert.equal(gear.type, "hull");
       assert.equal(gear.rowers?.length, rowers);
       assert.ok(gear.rowers?.every((row) => row.oars.length === 1) ?? true);
@@ -257,9 +256,7 @@ describe("a boat's catalogue hulls", (): void => {
           ),
         ),
       );
-      return requireArchetypeFixture(
-        compiler.model.product(publication, { type: "runningGear" }),
-      );
+      return readRunningGear(compiler, publication);
     };
     const rowboat = sheet("rowboat");
     assert.equal(rowboat.type, "hull");

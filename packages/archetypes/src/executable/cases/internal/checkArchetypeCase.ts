@@ -32,10 +32,14 @@ export function checkArchetypeCase(one: IArchetypeCase): string[] {
         typeof value === "number" ? [value] : value,
       ]),
     );
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
+    const prepared = compiler.model.prepare(publication, {
       tables: requestedTables(one.promises ?? []),
       sites: publication.model.affordances.map(({ id }) => id),
-    }));
+    });
+    const reader =
+      one.faults === undefined ? requireArchetypeFixture(prepared) : prepared.value;
+    if (reader === null)
+      return [`nothing can be read: ${explainArchetypeFaults(prepared)}`];
     const posed = reader.read({ type: "pose", state });
     const observation = { compiler, publication, reader, state };
     if (one.faults === undefined) requireArchetypeFixture(posed);
@@ -46,7 +50,11 @@ export function checkArchetypeCase(one: IArchetypeCase): string[] {
         ? inspectArchetypeModel(compiler, publication)
         : compareFaults(
             one.faults,
-            [...listArchetypeFaults(built), ...listArchetypeFaults(posed)],
+            [
+              ...listArchetypeFaults(built),
+              ...listArchetypeFaults(prepared),
+              ...listArchetypeFaults(posed),
+            ],
             declaration,
           )),
       ...(one.promises ?? []).flatMap((promise) =>

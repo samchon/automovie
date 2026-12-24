@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { readRunningGear } from "../../internal/test/archetypes/readRunningGear";
 import { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoMovieArchetypeBicycle";
 import { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
 import { AutoMovieArchetypeMotorcycle } from "../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
@@ -123,7 +124,7 @@ describe("a car", (): void => {
   test("steers by Ackermann through its wheel and rolls four road wheels", (): void => {
     for (const kind of AutoMovieArchetypeCar.KINDS) {
       const car = build({ kind, drive: "left" }, 7);
-      const sheet = requireArchetypeFixture(compiler.model.product(car, { type: "runningGear" }));
+      const sheet = readRunningGear(compiler, car);
       const wheelbase: number = car.model.dimensions.wheelbase!;
       const radius: number = car.model.dimensions.wheelDiameter! / 2;
       assert.equal(sheet.type, "ackermann", kind);
@@ -259,7 +260,7 @@ describe("a bicycle's running gear", (): void => {
       AutoMovieArchetypeBicycle.create({ location: { file: "src/executable/cases/roadVehicleModels.test.ts", line: 235, column: 7 },  ...BICYCLE_INPUTS, stem: 0.105, gears }),
     ));
   const gear = (bicycle: ReturnType<typeof build>) => {
-    const sheet = requireArchetypeFixture(compiler.model.product(bicycle, { type: "runningGear" }));
+    const sheet = readRunningGear(compiler, bicycle);
     assert.equal(sheet.type, "two-wheel");
     return sheet;
   };
@@ -506,7 +507,7 @@ describe("a motorcycle's running gear", (): void => {
       const machine = requireArchetypeFixture(compiler.model.compile(
         AutoMovieArchetypeMotorcycle.create({ location: { file: "src/executable/cases/roadVehicleModels.test.ts", line: 432, column: 9 },  ...params }, 42),
       ));
-      const sheet = requireArchetypeFixture(compiler.model.product(machine, { type: "runningGear" }));
+      const sheet = readRunningGear(compiler, machine);
       assert.equal(sheet.type, "two-wheel");
       assert.equal(sheet.wheelbase, machine.model.dimensions.wheelbase);
       assert.equal(sheet.rear, machine.model.dimensions.wheelbase! / 2);

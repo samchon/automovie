@@ -10,7 +10,7 @@ import type {
 /** Evaluate an independent cut without retaining another case's inputs. */
 export function cutGarment(
   garment: IAutoMovieGarmentDeclaration,
-): IAutoMovieResult<IAutoMovieGarmentCut, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null> {
+): IAutoMovieResult<IAutoMovieGarmentCut, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, IAutoMovieGarmentCut | null> {
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
     return compiler.model.product(garment, { type: "cut" });
