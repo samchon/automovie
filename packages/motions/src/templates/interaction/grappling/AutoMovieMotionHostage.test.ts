@@ -77,7 +77,7 @@ describe("A thing that is fought over and a body that is led", (): void => {
   });
 
   test("a body that is held goes its steps and the hold goes along", (): void => {
-    const [height, stride, legs] = [0.52, 0.24, 4];
+    const [height, stride, legs] = [0.52, 0.18, 4];
     const { steps, seconds: last } = walkerSteps({ legs, height, stride, passes: 2 });
     const start: IAutoMovieVector3 = reacherTip(0.45, { turn: 0, lift: 40, bend: -80 });
     // The post stands 0.9 m beside the way and faces it, so its end is on the trunk from the begin on.

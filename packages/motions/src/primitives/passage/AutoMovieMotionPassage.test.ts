@@ -14,6 +14,7 @@ import { placeWalker } from "../../internal/test/staging/placeWalker";
 import { playActs } from "../../internal/test/staging/playActs";
 import { reacherTip } from "../../internal/test/staging/reacherTip";
 import { walkerHips } from "../../internal/test/staging/walkerHips";
+import { walkerSteps } from "../../internal/test/staging/walkerSteps";
 import { AutoMovieMotionContact } from "../contact/AutoMovieMotionContact";
 import { AutoMovieMotionPassage } from "./AutoMovieMotionPassage";
 
@@ -31,30 +32,13 @@ const footfall = (hip: IAutoMovieVector3, phase: number, pass: number): number =
 describe("A body that goes from place to place", (): void => {
   test.each([2, 4, 6])("%d ends take turns at their places while the body goes evenly", (legs): void => {
     const hips: readonly IAutoMovieVector3[] = walkerHips(legs);
-    const ends = hips.map((hip, leg) => ({
-      id: `leg${leg}`, phase: leg / legs, limb: null, hangs: leg > 0 && leg / legs + STANCE <= 1,
-      contacts: [{ a: spot(hip.x, footfall(hip, leg / legs, 0)), b: onPart("walker", `foot${leg}`), from: 0, to: STANCE, begin: { over: 0, clear: 0.03 }, end: { over: 0, clear: 0.03 } }] as const,
-    }));
-    const [first, ...others] = ends;
-    assert.ok(first);
-    // The passes end when the end with the latest phase leaves its last place.
-    const last: number = PASSES - 1 + (legs - 1) / legs + STANCE;
+    const { steps, seconds } = walkerSteps({ legs, height: HEIGHT, stride: STRIDE, passes: PASSES });
     const played = playActs({
-      seconds: last, bodies: [ground, placeWalker({ id: "walker", legs, height: HEIGHT, speed: STRIDE })],
-      statements: [AutoMovieMotionPassage.steps({
-        id: "goes", location, from: STAGE_START, ends: [first, ...others], period: { least: 1, most: 1 }, count: PASSES, balanced: [],
-        shift: { in: onPart("ground", "top"), by: { position: { x: 0, y: 0, z: STRIDE }, rotation: STILL } },
-        // Ends that land late in a pass still stand on the place of the pass before.
-        beside: hips.flatMap((hip, leg) => (leg / legs + STANCE <= 1 ? [] : [{
-          a: spot(hip.x, footfall(hip, leg / legs, -1)), b: onPart("walker", `foot${leg}`), from: STAGE_START, to: { ...STAGE_START, offset: leg / legs + STANCE - 1 },
-        }])),
-        carrier: {
-          pace: { type: "even", ramp: 0 },
-          course: { type: "points", frame: onPart("walker"), in: { type: "world" }, points: [{ place: { x: 0, y: HEIGHT, z: last * STRIDE } }], attitude: { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } } },
-        },
-      })],
+      seconds, bodies: [ground, placeWalker({ id: "walker", legs, height: HEIGHT, speed: STRIDE })],
+      statements: [AutoMovieMotionPassage.steps({ ...steps, id: "goes", location, from: STAGE_START })],
     });
-    assertNear(played.second("goes/end"), last, "end");
+    // Three passes, and the last end runs later than they do by its phase.
+    assertNear(played.second("goes/end"), 3 + (legs - 1) / legs, "end");
     for (const second of [0, 0.7, 1.4, 2.3]) assertNear(played.frame("walker", null, second).position.z, STRIDE * second, `trunk at ${second}`, 0.003);
     hips.forEach((hip, leg): void => {
       for (let pass = 0; pass < PASSES; pass++) {
