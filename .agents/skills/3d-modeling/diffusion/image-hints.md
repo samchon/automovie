@@ -8,16 +8,12 @@ Supply a reference image when appearance is decided.
 
 Each image given to the model shows:
 
-- one uncropped subject filling most of the frame, with a margin on every side
-- a plain contrasting background or real transparency
-  - Never use a gradient or reflective floor.
-- even diffuse light without glare or hard shadows
-  - A shadow becomes a dark patch in the texture.
-- a distant front or three-quarter view with a long lens
-  - Perspective distortion becomes geometry.
-- each small part the use needs, such as an eye, a finger or a lever, large enough to read and apart from its neighbours
-- the resolution in the model guide
-  - Disable enhancement that redraws input details.
+- one uncropped subject filling most of the frame, with a margin on every side;
+- a plain contrasting background or real transparency, never a gradient or reflective floor;
+- even diffuse light without glare or hard shadows, because a shadow becomes a dark patch in the texture;
+- a distant front or three-quarter view with a long lens, because perspective distortion becomes geometry;
+- each small part the use needs, such as an eye, a finger or a lever, large enough to read and apart from its neighbours;
+- the resolution in the model guide, without enhancement that redraws input details.
 
 If the model crops or removes backgrounds, provide a square image with a real alpha channel to protect the silhouette.
 

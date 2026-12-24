@@ -14,7 +14,7 @@ Keep a usable mesh and rig when conditioning meets the requirements. Recovery di
 
 ## Observation and fitting
 
-The recovery package's public types and JSDoc own its inputs, operations, saved formats and diagnostics. Call its public API from the project's own code, and save and publish its artifacts as the project publishes its other files.
+Read the recovery package's public types and JSDoc for its inputs, operations, saved formats and diagnostics. Call its public API from the project's own code, and save and publish its artifacts as the project publishes its other files.
 
 Use a frozen, normalized mesh segmented by part. Evaluate triangles under the package's unit, frame, pose and orientation contracts. Record source, components, pose and transform. Convert conventions once and keep registration fixed.
 
@@ -36,7 +36,7 @@ When the source is a reference for a new form, judge the result by its flow and 
 
 <!-- @reference AutoMovieRecoveryObservation.observeMetaballs, AutoMovieRecoveryObservation.metaballComponent, AutoMovieRecoveryReconstruction.reconstructMetaballs and AutoMovieRecoveryReconstruction.compareMetaballs. -->
 
-Fit [metaballs](construction.md#metaballs) when a closed form needs local volume edits. Supply one consistently oriented shell per component in the units and frame the recovery package declares. Treat the fitted balls as one possible decomposition. Their IDs do not identify functional controls.
+Fit [metaballs](construction.md#metaballs) when a closed form needs local volume edits. Supply one consistently oriented shell per component in the units and frame the recovery package declares. The fitted balls are one possible decomposition, and their IDs do not identify functional controls.
 
 Inspect the fit's termination and unresolved components before saving it. After each edit, regenerate the surface from the saved fit and compare it with the retained source. Report each refusal and each missing part.
 
@@ -52,4 +52,4 @@ Recovered coefficients reproduce one shape. To vary it, derive shared [dimension
 
 In the viewer, compare the reconstruction and its construction with the fixed source under matching conditions, deriving each mesh's normals from its own geometry.
 
-Compare by ID in both directions, checking component topology and uncovered area as well as distance. Source samples reveal a lost branch and replay samples a bridge across a gap. Trace deviations from preparation through display under [form inspection](../inspection.md) and [correction rounds](../../visual-debugging/correction-rounds.md). Check coverage, defects and diagnostics. Limit claims to observed shapes and views.
+Compare by ID in both directions, checking component topology and uncovered area as well as distance. Source samples reveal a lost branch and replay samples a bridge across a gap. Trace deviations from preparation through display under [form inspection](../inspection.md) and [correction rounds](../../visual-debugging/correction-rounds.md). Limit claims to observed shapes and views.

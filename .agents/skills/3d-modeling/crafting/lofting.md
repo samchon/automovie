@@ -24,11 +24,7 @@ Keep the smallest set of profiles and points that holds the form. Add a profile 
 
 Choose a curve representation that preserves continuity. Distinguish waypoints, control points and evaluated points.
 
-## Profile composition
-
-Compose shared 2D pieces in their declared plane and frame before lofting. Keep the controls, maps and profile correspondence. Preserve components, concavities, holes and topology changes.
-
-Verify exact conversions and the stated bounds of approximations against independent expectations.
+Compose shared 2D pieces in their declared plane and frame before lofting. Keep the controls, maps, profile correspondence, components, holes and topology changes. Verify exact conversions and the stated bounds of approximations against independent expectations.
 
 ## Closed ends
 
@@ -55,7 +51,7 @@ Apply C2 or G2 only where promised and report unavailable support.
 
 ## Sampling
 
-For physical spacing, place stations by arc length. Equal parameter steps need not cover equal distances.
+For physical spacing, place stations by arc length.
 
 Match profile spacing to the scale of the part's features. Closer profiles reproduce noise in the source as ripples.
 
@@ -65,7 +61,7 @@ Before fitting, construct each value geometry gives in closed form, such as a fr
 
 Fair all profiles of a part together: keep each point in its plane and let curvature change slowly around the section and along the path. Judge the flow of the surface in clay renders, beside the source with matched cameras where one exists.
 
-Fit named coefficients after registration under matched measurement conditions. Preserve independent dimensions. Check the loft against measured section dimensions. Hold out shapes, sections or views. Check for local regressions.
+Fit named coefficients after registration under matched measurement conditions. Preserve independent dimensions. Check the loft against measured section dimensions and against shapes, sections or views held out of the fit. Check for local regressions.
 
 Check every section at stored precision and keep a margin from the operator's admission limits.
 
@@ -76,6 +72,6 @@ When a fit misses, find what binds it before refitting:
 - a constraint that holds the fit off the data;
 - a weighting that favors another region.
 
-Keep every correction in the inputs of the fit, such as the split into parts, the planes, the point layout or a constraint, so that fitting again reproduces it. A number tuned by hand on the output is lost at the next fit. When a correct change moves the surface a feature or cutter meets, refit that feature or cutter on the new surface. Never revert the surface to keep a fitted part.
+Keep every correction in the inputs of the fit, such as the split into parts, the planes, the point layout or a constraint, so that fitting again reproduces it. When a correct change moves the surface a feature or cutter meets, refit that feature or cutter on the new surface. Never revert the surface to keep a fitted part.
 
 Trace the same observations through sampling, fitting and refinement to the displayed surface. Isolate any downstream loss instead of compensating with shape coefficients. Accept the result through [form inspection](../inspection.md).

@@ -5,7 +5,7 @@ description: Crafts, generates, conditions, rigs and inspects 3D assets.
 
 # 3D modeling
 
-Read the asset's required appearance and controls. Use the source the commission names. Otherwise choose one that meets them.
+Use the source the commission names. Otherwise choose one that meets the asset's required appearance and controls.
 
 The scaffold ships every page here except this portal and `diffusion/SKILL.md` to productions. Edit a shipped page under [scaffold prompting](../scaffold-prompting/SKILL.md).
 

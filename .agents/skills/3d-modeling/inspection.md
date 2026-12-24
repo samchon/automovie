@@ -15,9 +15,11 @@ Settle these by measurement before looking. Before measuring, write each one tha
 - open edges and edges that more than two triangles share;
 - reversed faces, triangles without area and a surface passing through itself.
 
-Request the compiler's form expectation check through the SDK. Use compiler measurements and certificates for the physical checks below. Check the form's box and convex hull as controls. When the expectation accepts either by mistake, add an `empty` point or a `genera` entry that tells the form from it. List the box or hull in `matches` when the form is meant to equal it.
+Request the compiler's form expectation check through the SDK, and use compiler measurements and certificates for the physical checks below. Check the form's box and convex hull as controls. When the expectation accepts either by mistake, add an `empty` point or a `genera` entry that tells the form from it. List the box or hull in `matches` when the form is meant to equal it.
 
-The check measures `pairs` on placed parts. Measure any other clearance or contact, such as one a placement solves for, on each part's transformed vertices. A rotated part's rest or axis-aligned bounds miss its tilted extremes.
+### Contact and clearance
+
+The form expectation check measures `pairs` on placed parts. Measure any other clearance or contact, such as one a placement solves for, on each part's transformed vertices. A rotated part's rest or axis-aligned bounds miss its tilted extremes.
 
 If parts should touch, inspect the contact and the space around it in the placed configuration. Check whether either surface crosses the other.
 
@@ -25,31 +27,29 @@ Bound how far each collider protrudes beyond or falls inside the surface it repr
 
 Check fit throughout approach, engagement, travel and release. Compare relative travel with the clearance remaining after both colliders' errors. Subdivide undecided intervals.
 
-For static support under gravity on a level plane, project the assembly's centre of mass onto that plane. Measure its signed margin inside the convex hull of the actual contact patches. A projection on the boundary leaves no margin against tipping.
+Test coverage, layer order and retention separately. A lid can clear the rim yet leave the opening exposed.
 
-This test decides nothing on a slope, against a wall or under a sideways load. There, the contacts must together balance gravity and every applied load, each pushing only outward and within its friction. Report support there as unverified until a check of those forces covers it.
+### Static support
 
-Test coverage, layer order and retention separately. A lid can clear the rim yet leave the opening exposed. Remove temporary supports before claiming that an item stays in place.
+For support under gravity on a level plane, project the assembly's centre of mass onto that plane. Measure its signed margin inside the convex hull of the actual contact patches. A projection on the boundary leaves no margin against tipping.
+
+On a slope, against a wall or under a sideways load, the contacts must together balance gravity and every applied load, each pushing only outward and within its friction. Report support there as unverified until a check of those forces covers it.
+
+Remove temporary supports before claiming that an item stays in place.
 
 ## Coverage
 
 <!-- @reference [Blender Agent Studio's modeling workflow](https://github.com/ifBars/blender-agent-studio/blob/18330d1556e43278c125a22c6496e7e841d980d8/plugins/blender-agent-studio/skills/blender-modeling-workflow/SKILL.md) aligns comparison views before judging shape. -->
 
-Inspect curves and parts against the reference under [subject coverage](../visual-debugging/capture.md#subject) and [views](../visual-debugging/capture.md#views), ending with the assembled form. Cut sections through obscured joins and cavities.
+Inspect curves and parts against the reference under [subject coverage](../visual-debugging/capture.md#subject) and [views](../visual-debugging/capture.md#views). Cut sections through obscured joins and cavities.
 
 Then inspect the assembled form in its final appearance at the distance it is used. Cover its motion states: rest, intermediate, supported extremes, return and shape-motion combinations.
 
 When several comparison landmarks shift together, match the camera and placement before changing the form.
 
-## Forms defined by 2D views
-
-Inspect original 2D definitions before accepting loft curves and the surface. Fix all affected definitions in one [correction round](../visual-debugging/correction-rounds.md).
-
-A part whose 2D definitions are accepted goes to the 3D passes with its neighbors, whether or not unrelated parts are complete.
-
 ## Construction
 
-Inspect the definitions that generate the surface:
+Inspect the definitions that generate the surface before accepting the surface, and fix all affected definitions in one [correction round](../visual-debugging/correction-rounds.md):
 
 - a loft's paths and sketch profiles, and each part before it is joined or cut;
 - code CAD's sketches, axes and boolean operands;
@@ -57,7 +57,9 @@ Inspect the definitions that generate the surface:
 - an implicit surface's primitives;
 - a field's defining curves.
 
-A mesh without a generating definition has no construction, so these passes take its place:
+A part whose definitions are accepted goes to the 3D passes with its neighbors, whether or not unrelated parts are complete.
+
+A mesh without a generating definition takes these passes instead:
 
 | Judging | Pass |
 | --- | --- |

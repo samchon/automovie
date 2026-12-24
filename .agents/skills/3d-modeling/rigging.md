@@ -2,7 +2,7 @@
 
 Declare the rig's rest state, joints, weights, attachments and limits, and verify them in the poses the asset uses. Use the compiler's binding, deformation and motion operations for runtime calculations.
 
-Read the required use, retained source and package contracts for import, model, skinning and viewing. Accept a generated rig only after its consumer passes [deformation proof](#deformation-proof).
+Accept a generated rig only after its consumer passes [deformation proof](#deformation-proof).
 
 ## Rig choice
 
@@ -23,7 +23,7 @@ Align added detail to the accepted skeleton's rest pose and joints. Change the b
 
 Freeze mesh, skeleton, textures, source pose and transforms. Record units, handedness, up and forward axes, local and world transforms, rest and bind poses, hierarchy, joint IDs, pivots and attachment owners. Verify what pose the importer displays at rest.
 
-Keep rest construction separate from deformation. Apply each pose to the accepted rest shape and rig without rewriting the rest data. Inspect the required bones and every used influence, rigid accessories included.
+Apply each pose to the accepted rest shape and rig without rewriting the rest data. Inspect the required bones and every used influence, rigid accessories included.
 
 ### Binding
 
@@ -49,7 +49,7 @@ Join loose deforming pieces or make them rigid attachments. Use the first applic
 
 ### Rig carried by the source
 
-Reuse a source rig when its joints map to the target. When a service rigs the mesh, request the target skeleton or one whose joints map to it. If it offers neither, use the next weight source. Check joint names, rest pose, extra joints and units.
+Reuse a source rig when its joints map to the target. When a service rigs the mesh, request the target skeleton or one whose joints map to it. Check joint names, rest pose, extra joints and units.
 
 ### Transfer from a rigged body
 
@@ -59,11 +59,11 @@ For bodies of different shapes, try [weight inpainting](https://github.com/rin-2
 
 ### Automatic weights
 
-Compute the weights from the skeleton and the surface when the surface is one closed piece. Watch for weights crossing between touching surfaces, and for failure on open or disconnected geometry.
+Compute the weights from the skeleton and the surface when the surface is one closed piece. Watch for weights crossing between touching surfaces.
 
 ### Learned rigging model
 
-Use learned rigging when no existing skeleton fits. Choose a model that supports the required anatomy under [3D models](diffusion/models.md#rigging-models). Check licenses for code, weights and data before adopting a model.
+Use learned rigging when no existing skeleton fits. Choose a model that supports the required anatomy under [3D models](diffusion/models.md#rigging-models). Check licenses for code, weights and data before adopting it.
 
 When the model predicts joints before binding, correct the joints before adopting the skin. Hand the joint map to the motion owner under [handoff](#handoff).
 
@@ -73,16 +73,14 @@ When the model predicts joints before binding, correct the joints before adoptin
 
 Check the rest result first, then each required control alone, then combined poses and the shot sequence, under [correction rounds](../visual-debugging/correction-rounds.md).
 
-Choose coverage from the asset's anatomy, promised use, silhouettes, junctions and screen scale. Coverage includes bending, and twisting where the joint allows it, at every joint the use moves, each region that deforms without a joint, attachments and returns to rest.
+Choose coverage from the asset's anatomy, promised use, silhouettes, junctions and screen scale. Include bending, and twisting where the joint allows it, at every joint the use moves, each region that deforms without a joint, attachments and returns to rest.
 
 | Seen | Common cause |
 | --- | --- |
 | Rest mesh displaced or scattered | Wrong bind or doubled unit or axis map |
 | A part moves with a joint that is not its own | Crossed bind weights |
-| Joint pinches when twisting or bending | Linear blending's limit |
+| Joint pinches when twisting or bending | Linear blending's limit; add a twist joint or compare the other skinning method |
 | A piece left behind or torn off | A loose piece with no weights |
-
-For a joint that pinches flat, add a twist joint or compare the other skinning method.
 
 Look also for attached or layered surfaces passing through what carries them, and for normals or materials that change with the pose.
 
@@ -110,7 +108,7 @@ Keep cubic-spline channels as splines where the ingest profile accepts them. Oth
 
 Reduce baked keys only within recorded error bounds. Set a tighter displacement limit for each active contact and attachment socket from its permitted slip and clearance. Measure the accumulated error through the joint chain at the actual contact or attached point, including its offset from the joint.
 
-Compare evaluated source and imported deformation at matched times and views. Cover required corrective or facial states, attachments and nonuniform scale where the asset uses them. Judge visible error at the promised scale and verify the retained channels.
+Compare evaluated source and imported deformation at matched times and views. Cover the corrective or facial states, attachments and nonuniform scale the asset uses. Judge visible error at the promised scale and verify the retained channels.
 
 ## Handoff
 

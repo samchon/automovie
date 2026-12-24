@@ -5,13 +5,11 @@ Ask for these settings where the model offers them:
 | Ask for | Otherwise expect |
 | --- | --- |
 | One subject per generation | Several subjects fused into one surface |
-| Rest pose | Fused limbs or failed automatic rigging |
-| Parts generated apart | Moving parts fused into one surface |
+| [Rest pose](image-hints.md#pose) for a body that deforms | Fused limbs or failed automatic rigging |
+| Parts generated apart, or a segmentation | Moving parts fused into one surface |
 | A triangle count near the [reduction](../conditioning.md#reduction) budget | Far more triangles than any view needs |
 | Separate material channels and unlit base color | Baked light or shadows |
 | A real-world size and an origin at the base | An arbitrary scale and origin |
-
-Set deforming bodies' [rest pose](image-hints.md#pose). Separate moving parts by generation or segmentation.
 
 No request prevents these, so expect them in every result:
 

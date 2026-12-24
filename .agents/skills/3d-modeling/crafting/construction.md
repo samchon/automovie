@@ -2,17 +2,15 @@
 
 ## Shared operations
 
-Declare dimensions, curves, parts, joints and densities through the modeling SDK, and leave their algorithms, physical calculations, optimization and checks to the compiler's shared operations. This page and the lofting and rigging pages state what to declare and what to verify on the results. If the SDK cannot express a requirement, report the missing operation to the owner of its SDK service.
-
-## Order of work
-
-Build from whole form to local detail, attaching details to the coarser form.
+Declare dimensions, curves, parts, joints and densities through the modeling SDK, and leave their algorithms, physical calculations, optimization and checks to the compiler's shared operations. If the SDK cannot express a requirement, report the missing operation to the owner of its SDK service.
 
 ## Representation
 
 <!-- @reference IAutoMovieRevolveProfile and IAutoMovieModelShapeRevolution. -->
 
-Craft a form in code when controlled dimensions, functional parts or a designed silhouette guide it. Choose the simplest representation that preserves each part's required dimensions, motion and silhouette exactly. Before adding a control, identify the required degree of freedom missing under the existing constraints.
+Craft a form in code when controlled dimensions, functional parts or a designed silhouette guide it. Build from whole form to local detail, attaching details to the coarser form.
+
+Choose the simplest representation that preserves each part's required dimensions, motion and silhouette exactly. Before adding a control, identify the required degree of freedom missing under the existing constraints.
 
 | Representation | The form |
 | --- | --- |
@@ -22,9 +20,9 @@ Craft a form in code when controlled dimensions, functional parts or a designed 
 | Implicit surfaces such as [metaballs](#metaballs) | Rounded masses that blend into one rigid part |
 | Formula fields, such as displacement | Fine detail over any of these |
 
-Build dimensioned primitives, extrusions and sweeps. For rotational symmetry, revolve a radius profile about its axis.
+In code CAD, build dimensioned primitives, extrusions and sweeps, and revolve a radius profile about its axis for rotational symmetry.
 
-Request Booleans and offsets from the shared operation. Display the construction alongside the result to trace defects.
+Display the construction alongside the result to trace defects. Identify which geometry supplies mass, collision and contact sites.
 
 ## Metaballs
 
@@ -34,17 +32,13 @@ Choose metaballs when moving a rounded mass should reshape its neighbours. Loft 
 
 Group only masses that may fuse in one field. Give a removable cap its own field. Use metres for local centres, support radii and grid spacing.
 
-After each edit, request the prepared field through the SDK. Overlapping supports add density. Sample the intended boundary points on the prepared field. The surface lies where density equals one.
+After each edit, request the prepared field through the SDK. Sample the intended boundary points on it. Overlapping supports add density, and the surface lies where density equals one.
 
-Extract each resolution from the same prepared field. Use a failed mesh only for diagnosis. Report the errors.
+Extract each resolution from the same prepared field. Use a failed mesh only for diagnosis, and report the errors.
 
-For missing gaps or branches, refine spacing within budget. Mark features undecided when the budget runs out.
+At each delivery resolution, compare the mesh with the field at the narrowest gaps, and check for missing branches and unintended bridges. For missing gaps or branches, refine spacing within budget. Mark features undecided when the budget runs out.
 
-Check for missing branches and unintended bridges at each delivery resolution. Compare the mesh with the field at the narrowest gaps. Apply [form inspection](../inspection.md#measures) to the assembled parts.
-
-## Mass properties
-
-Identify which geometry supplies mass, collision and contact sites.
+Apply [form inspection](../inspection.md#measures) to the assembled parts.
 
 ## Definition and dimensions
 
@@ -62,15 +56,15 @@ Derive positions in local frames from named dimensions and dimensionless ratios.
 
 Construct and check published measurements at their defined sites.
 
-Size a feature on a surface in physical units through the surface's metric. A feature sized in chart parameters changes size whenever the surface or its layout changes.
+Size a feature on a surface in physical units through the surface's metric, never in chart parameters.
 
 ## Resolution
 
-Keep dimensions and feature locations independent of tessellation. Allocate primitives by resolution, concentrating samples along silhouettes and high curvature.
+Keep dimensions and feature locations independent of tessellation. Concentrate samples along silhouettes and high curvature.
 
 When simplifying the generating law, compare at the same mesh resolution. Choose subdivision, cards, instances or detail levels according to the required views and contacts.
 
-On a subdivision surface, place extraordinary vertices where curvature is low. Where the layout allows, keep their valence within one of the scheme's regular valence, such as 3 or 5 around the 4 of Catmull-Clark. Higher valences and clustered poles leave visible pinches on the limit surface.
+On a subdivision surface, place extraordinary vertices where curvature is low. Where the layout allows, keep their valence within one of the scheme's regular valence, such as 3 or 5 around the 4 of Catmull-Clark, because higher valences and clustered poles leave visible pinches on the limit surface.
 
 ### Form tiers
 
@@ -80,9 +74,7 @@ Plan each part in one of three form tiers, together with the closest distance a 
 | --- | --- |
 | Primary | Overall size and proportions, as in a chair's seat, back and legs |
 | Secondary | Local shape or contact surfaces, such as a handle |
-| Tertiary | Relief inside a surface, such as seams, grooves or panel lines |
-
-Tertiary features leave each part's overall shape intact.
+| Tertiary | Relief that leaves the part's overall shape intact, such as seams, grooves or panel lines |
 
 Keep independently moving parts, pivots, supports, contact surfaces and required clearances at any projected size. A drawer needs its grip and running clearance even when the camera cannot resolve the gap.
 
@@ -109,9 +101,7 @@ State a count only in these cases:
 - One pixel footprint $1/p$ of the closest view, or a contact or clearance tolerance, is below a millimetre. A circle of radius $r$ with $n$ equal segments leaves its curve by $r(1-\cos(\pi/n))$.
 - Many copies seen only from afar would exceed the consumer's limits. The same error then stays below the pixel footprint.
 
-Before generating geometry, bound the triangle count from the selected resolution, repeats and vertex splits, and keep it within the consumer's limits.
-
-Measure cost at this resolution. Preserve the error budget and functional constraints when simplifying.
+Before generating geometry, bound the triangle count from the selected resolution, repeats and vertex splits, and keep it within the consumer's limits. Preserve the error budget and functional constraints when simplifying.
 
 ## Tests
 
