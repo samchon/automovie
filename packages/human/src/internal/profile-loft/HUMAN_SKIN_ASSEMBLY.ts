@@ -11,7 +11,7 @@ const digit = (name: string): IHumanSkinNode => union(1, name, `${name}Nail`);
  * left ones.
  *
  * Own: two skins pass into each other as widely as the fold between them does:
- * the armpit and the groin 20 mm, the foot under the ankle 18 mm, the fingers
+ * the armpit and the groin 20 mm, the foot under the ankle 40 mm, the fingers
  * and the toes at their webs 10 mm and the thumb 16 mm. A digit hardly passes
  * into the one beside it. The ear rises steeply from the head, and its root is a
  * groove 7 mm wide. The lids and the lips lie on the skin of the head, so
@@ -32,5 +32,5 @@ export const HUMAN_SKIN_ASSEMBLY: IHumanSkinNode = union(20,
     // Drawn from the size of the mouth where the surface is built.
     "mouth.sac"),
   pair(union(10, union(16, "arm", digit("thumb")), union(3, ...["index", "middle", "ring", "pinky"].map(digit)))),
-  pair(union(10, union(18, "leg", "foot"), union(3, ...["bigtoe", "indextoe", "middletoe", "ringtoe", "littletoe"].map(digit))), 5.6),
+  pair(union(10, union(40, "leg", "foot"), union(3, ...["bigtoe", "indextoe", "middletoe", "ringtoe", "littletoe"].map(digit))), 5.6),
 );

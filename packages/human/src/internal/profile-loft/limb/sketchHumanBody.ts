@@ -1,6 +1,7 @@
 import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 
+import { HUMAN_ANKLE_REACH } from "./HUMAN_ANKLE_REACH";
 import { HUMAN_ARM_FORM } from "./HUMAN_ARM_FORM";
 import { HUMAN_HEAD_REACH } from "./HUMAN_HEAD_REACH";
 import { HUMAN_LEG_FORM } from "./HUMAN_LEG_FORM";
@@ -86,11 +87,13 @@ export function sketchHumanBody(
   }));
   const arm: IHumanLimbTube = prepareHumanLimbTube(HUMAN_ARM_FORM,
     at(["leftShoulder", "leftUpperArm", "leftLowerArm", "leftHand"]), AHEAD, body);
-  const { palm, fingers, digits } = sketchHumanHand(joints, body);
+  const { palm, digits } = sketchHumanHand(joints, body);
+  const ankle: IHumanLimbTube = { ...leg, reach: HUMAN_ANKLE_REACH, girdle: body.ankleCircumference / (2 * Math.PI) };
+  const { sole, parts } = sketchHumanFoot(joints, body, ankle);
   return {
-    trunk: drawTrunk(trunk, [arm, leg]), arm: drawArm(arm, trunk, palm, fingers), leg: drawLimb(leg, trunk, ROUND),
+    trunk: drawTrunk(trunk, [arm, leg]), arm: drawArm(arm, trunk, palm), leg: drawLeg(leg, trunk, ankle, sole),
     head: seatHead(head, trunk, body.neckCircumference / (2 * Math.PI)),
-    ...digits, ...sketchHumanFoot(joints, body),
+    ...digits, ...parts,
   };
 }
 
@@ -108,11 +111,11 @@ function drawTrunk(trunk: IHumanLimbTube, limbs: readonly IHumanLimbTube[], rang
   return { detail: DETAIL, rows, start: dome(rows[0]!, rows[1]!), end: dome(rows.at(-1)!, rows.at(-2)!) };
 }
 
-/** Draw the arm, whose sketches go on into those of the palm. The palm passes onto the fingers. */
-function drawArm(arm: IHumanLimbTube, trunk: IHumanLimbTube, palm: IHumanLimbTube, fingers: readonly IHumanLimbTube[]): ISketch {
+/** Draw the arm, whose sketches go on into those of the palm. */
+function drawArm(arm: IHumanLimbTube, trunk: IHumanLimbTube, palm: IHumanLimbTube): ISketch {
   const { from, to } = palm.reach;
   const rest: AutoMovieVector3Tuple[][] = placeHumanSketches(palm, ROUND, PALM_STEP, [from, to - CLOSE])
-    .map((place) => ROUND.map((turn) => layHumanTrunkBesideLimbs(palm, fingers, place, turn)));
+    .map((place) => ROUND.map((turn) => palm.at(place, turn)));
   // The points go on in the directions of the first sketch of the palm.
   const { corners, rows, start } = drawLimb(arm, trunk, rest[0]!.map((point) => arm.bearing(point, arm.placeOf(point) ?? arm.reach.to).direction));
   return { detail: DETAIL, corners, start, rows: [...rows, ...rest], end: meanOf(ROUND.map((turn) => palm.at(to, turn))) };
@@ -127,6 +130,13 @@ function drawLimb(
 ): ISketch {
   const rows: AutoMovieVector3Tuple[][] = placeHumanSketches(limb, turns, STEP, range)
     .map((place) => turns.map((turn) => layHumanLimbOnTrunk(limb, trunk, place, turn)));
+  return { detail: DETAIL, rows, start: dome(rows[0]!, rows[1]!), end: dome(rows.at(-1)!, rows.at(-2)!) };
+}
+
+/** Draw the leg from the trunk to the foot. Its two bands lie a whole thigh and shank apart. */
+function drawLeg(leg: IHumanLimbTube, trunk: IHumanLimbTube, ankle: IHumanLimbTube, sole: IHumanLimbTube): ISketch {
+  const rows: AutoMovieVector3Tuple[][] = placeHumanSketches(leg, ROUND, STEP).map((place) => ROUND.map((turn) =>
+    (place < ankle.reach.from ? layHumanLimbOnTrunk(leg, trunk, place, turn) : layHumanLimbOnTrunk(ankle, sole, place, turn))));
   return { detail: DETAIL, rows, start: dome(rows[0]!, rows[1]!), end: dome(rows.at(-1)!, rows.at(-2)!) };
 }
 
