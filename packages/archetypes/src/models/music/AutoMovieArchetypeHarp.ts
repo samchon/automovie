@@ -4,16 +4,18 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { HARP_BUILD } from "../../internal/harp/HARP_BUILD";
 import { HARP_REFERENCE } from "../../internal/harp/HARP_REFERENCE";
 import { HARP_UNITS } from "../../internal/harp/HARP_UNITS";
 import { createHarpArchetype } from "../../internal/harp/createHarpArchetype";
 
-/** Declares a floor harp of twenty-two strings. */
+/** Declares a floor harp. */
 export namespace AutoMovieArchetypeHarp {
   /**
-   * Declare a small floor harp: a sound box leaning back toward the player, a
-   * pillar in front, a neck between them and twenty-two strings tuned to the
-   * white keys from C3 to C6.
+   * Declare a small floor harp: a hollow sound box leaning back toward the
+   * player, a pillar in front, a neck between them and strings from the
+   * soundboard to pins in the neck, twenty-two on the white keys from C3 to C6
+   * where the author states none.
    *
    * The origin lies on the floor under the sound box's top. The player sits
    * on the `-Z` side with the box against a shoulder, and the pillar stands
@@ -38,7 +40,7 @@ export namespace AutoMovieArchetypeHarp {
    * Places and controls:
    *
    * - `string48` to `string84`: the strings by the MIDI number of their open
-   *   pitch, white keys only.
+   *   pitch, white keys only; those of the build where the author states one.
    * - `shoulder`: the box's upper end, which leans on the player.
    */
   export type Affordance = `string${number}` | "shoulder";
@@ -55,7 +57,7 @@ export namespace AutoMovieArchetypeHarp {
    * - `boxThickness`: the sound box square to its board.
    * - `pillarDiameter`: the pillar.
    * - `neckWidth`: the neck's square section.
-   * - `stringDiameter`: a string.
+   * - `stringDiameter`: the lowest string; the others grow thinner evenly.
    * - `mass`: the whole harp, kilograms.
    */
   export type Dimension =
@@ -78,7 +80,43 @@ export namespace AutoMovieArchetypeHarp {
 
     /** Scene object ID, defaulting to `harp`. */
     id?: string;
+
+    /** What the harp is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
+
+  /** How a harp is made and strung. */
+  export interface IBuild {
+    /** The strings' open pitches as MIDI numbers, the longest string first. */
+    pitches: readonly number[];
+
+    /** Shares of the neck from the pillar between which the strings hang. */
+    row: Readonly<Record<"from" | "to", number>>;
+
+    /** Thickness of the sound box's boards, of `boxThickness`. */
+    board: number;
+
+    /** Diameter of the highest string, of the lowest one's. */
+    highest: number;
+
+    /** The tuning pins through the neck. */
+    pins: IPins;
+  }
+
+  /** The tuning pins, in widths of the neck. */
+  export interface IPins {
+    /** From the neck's side to the middle of the strings. */
+    aside: number;
+
+    /** Diameter of a pin. */
+    thick: number;
+
+    /** How far a pin stands out on the side away from the strings. */
+    out: number;
+  }
+
+  /** The build of a harp whose author states none; all of it is authored. */
+  export const BUILD: Readonly<IBuild> = HARP_BUILD;
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

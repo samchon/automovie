@@ -1,54 +1,116 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelAnchor,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeHarp } from "../../models/music/AutoMovieArchetypeHarp";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
-import { scaled } from "../authored-measures/scaled";
-import { sum } from "../authored-measures/sum";
+import { HARP_BUILD } from "./HARP_BUILD";
 import { HARP_UNITS } from "./HARP_UNITS";
 
 type Dimension = AutoMovieArchetypeHarp.Dimension;
-
-/** The white keys from C3 to C6 by MIDI number, the longest string first. */
-const PITCHES: readonly number[] = [
-  48, 50, 52, 53, 55, 57, 59, 60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79,
-  81, 83, 84,
-];
-
-/** Authored shares along both beams between which the strings stand. */
-const ROW = { from: 0.1, to: 0.9 } as const;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
 
 const WOOD: string = "#8a5a32";
+const SPRUCE: string = "#c99a5b";
 const NYLON: string = "#e9e4d4";
+const STEEL: string = "#b9bdc2";
 
-/** A foot, a leaning sound box, a pillar, a neck and its row of strings. */
+/**
+ * A foot, a leaning hollow sound box, a pillar, a neck and its row of strings,
+ * which stand on the soundboard and pass the neck at its side.
+ */
 export function createHarpArchetype(
   params: AutoMovieArchetypeHarp.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeHarp.Affordance, Dimension> {
-  const { location, id, ...fixed } = params;
-  const height = { dimension: "height" } as const;
-  const depth = { dimension: "depth" } as const;
-  const shoulderHeight = { dimension: "shoulderHeight" } as const;
-  const neckRise = { dimension: "neckRise" } as const;
-  const footHeight = { dimension: "footHeight" } as const;
-  const boxWidth = { dimension: "boxWidth" } as const;
-  const boxThickness = { dimension: "boxThickness" } as const;
-  const neckWidth = { dimension: "neckWidth" } as const;
-  const stringDiameter = { dimension: "stringDiameter" } as const;
-  const neckEnd = sum<Dimension>(shoulderHeight, neckRise);
-  const pin = (part: "soundBox" | "neck", index: number) => ({
-    part,
-    station: { at: ROW.from },
+  const { location, id, build: stated, ...fixed } = params;
+  const build: AutoMovieArchetypeHarp.IBuild = { ...HARP_BUILD, ...stated };
+  const { pitches, row, pins } = build;
+  const height = quantity<Dimension>("height");
+  const depth = quantity<Dimension>("depth");
+  const shoulderHeight = quantity<Dimension>("shoulderHeight");
+  const footHeight = quantity<Dimension>("footHeight");
+  const boxWidth = quantity<Dimension>("boxWidth");
+  const boxThickness = quantity<Dimension>("boxThickness");
+  const neckWidth = quantity<Dimension>("neckWidth");
+  const stringDiameter = quantity<Dimension>("stringDiameter");
+  const neckEnd = sum<Dimension>(shoulderHeight, quantity<Dimension>("neckRise"));
+  const board = scaled<Dimension>(build.board, boxThickness);
+  /** Middle of the soundboard and of the back from the box's, square to them. */
+  const face = scaled<Dimension>(0.5, difference(boxThickness, board));
+  const flank = scaled<Dimension>(0.5, difference(boxWidth, board));
+  const cavity = difference<Dimension>(boxThickness, scaled(2, board));
+  /** The strings hang in the harp's middle, and the neck stands beside them. */
+  const neckX = scaled<Dimension>(-0.5 - pins.aside, neckWidth);
+  const low = { y: footHeight, z: depth } as const;
+  const high = { y: shoulderHeight } as const;
+  /**
+   * A point of the box off the middle of one of its ends: out of the soundboard,
+   * toward `+X` and in from the end.
+   */
+  const corner = (end: "low" | "high", out: Bind, side: Bind, inward: Bind = 0): Anchor => ({
+    part: null,
+    offset: end === "low" ? low : high,
+    facing: {
+      out: { x: 0, y: 1, z: 1 },
+      along: { to: { part: null, offset: end === "low" ? high : low } },
+    },
+    reach: { x: inward, y: out, z: end === "low" ? side : scaled(-1, side) },
+  });
+  const plank = (
+    part: string,
+    width: Bind,
+    thick: Bind,
+    from: Anchor,
+    to: Anchor,
+    color: string,
+  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
+    id: part,
+    color,
+    shape: { type: "strut", section: { width, depth: thick }, from, to },
+  });
+  const along = (part: string, width: Bind, thick: Bind, out: Bind, side: Bind, color: string) =>
+    plank(part, width, thick, corner("low", out, side), corner("high", out, side), color);
+  const end = (part: string, which: "low" | "high") =>
+    plank(
+      part,
+      difference(boxWidth, scaled(2, board)),
+      cavity,
+      corner(which, 0, 0),
+      corner(which, 0, 0, board),
+      WOOD,
+    );
+  /** Where a string leaves its pin beside the neck. */
+  const pin = (index: number, aside: Bind = scaled(-1, neckX)): Anchor => ({
+    part: "neck",
+    align: { y: { share: row.from } },
     spread: {
       index,
-      count: PITCHES.length,
-      to: { part, station: { at: ROW.to } },
+      count: pitches.length,
+      to: { part: "neck", align: { y: { share: row.to } } },
     },
+    offset: { x: aside },
+    axes: "model",
   });
-  const neckSection = { width: neckWidth, depth: neckWidth } as const;
+  const strings = pitches.map((pitch, index) => ({
+    id: `string${pitch}` as const,
+    index,
+    diameter: scaled<Dimension>(
+      1 - (1 - build.highest) * (index / Math.max(1, pitches.length - 1)),
+      stringDiameter,
+    ),
+  }));
+  const ids = strings.map((string) => string.id);
   return {
     type: "model",
     location,
@@ -87,56 +149,62 @@ export function createHarpArchetype(
     },
     parts: [
       boxPart<Dimension>("foot", boxWidth, footHeight, depth, WOOD),
-      {
-        id: "soundBox",
-        color: WOOD,
-        // A hollow box of thin boards beside the solid neck and pillar.
-        density: 0.25,
-        shape: {
-          type: "strut",
-          section: { width: boxWidth, depth: boxThickness },
-          from: { part: null, offset: { y: footHeight, z: depth } },
-          to: { part: null, offset: { y: shoulderHeight } },
-        },
-      },
+      along("soundBoard", boxWidth, board, face, 0, SPRUCE),
+      along("boxBack", boxWidth, board, scaled(-1, face), 0, WOOD),
+      along("boxRight", board, cavity, 0, flank, WOOD),
+      along("boxLeft", board, cavity, 0, scaled(-1, flank), WOOD),
+      end("boxFoot", "low"),
+      end("boxTop", "high"),
       rodPart<Dimension>(
         "pillar",
-        scaled(0.5, { dimension: "pillarDiameter" }),
+        scaled(0.5, quantity<Dimension>("pillarDiameter")),
         { y: footHeight, z: depth },
         { y: height, z: depth },
         WOOD,
         false,
       ),
-      {
-        id: "neck",
-        color: WOOD,
-        shape: {
-          type: "strut",
-          section: neckSection,
-          from: { part: null, offset: { y: height, z: depth } },
-          to: { part: null, offset: { y: neckEnd } },
+      plank(
+        "neck",
+        neckWidth,
+        neckWidth,
+        { part: null, offset: { x: neckX, y: height, z: depth } },
+        { part: null, offset: { x: neckX, y: neckEnd } },
+        WOOD,
+      ),
+      plank(
+        "neckBlock",
+        neckWidth,
+        neckWidth,
+        { part: null, offset: { y: shoulderHeight } },
+        { part: null, offset: { y: neckEnd } },
+        WOOD,
+      ),
+      ...strings.flatMap((string): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>[] => [
+        {
+          id: string.id,
+          color: NYLON,
+          shape: {
+            type: "strut",
+            radius: scaled<Dimension>(0.5, string.diameter),
+            // Each string hangs plumb from its pin to the soundboard.
+            from: {
+              part: "soundBoard",
+              cast: { from: pin(string.index), toward: { x: 0, y: -1, z: 0 } },
+            },
+            to: pin(string.index),
+          },
         },
-      },
-      {
-        id: "neckBlock",
-        color: WOOD,
-        shape: {
-          type: "strut",
-          section: neckSection,
-          from: { part: null, offset: { y: shoulderHeight } },
-          to: { part: null, offset: { y: neckEnd } },
+        {
+          id: `${string.id}Pin`,
+          color: STEEL,
+          shape: {
+            type: "strut",
+            radius: scaled<Dimension>(pins.thick / 2, neckWidth),
+            from: pin(string.index, scaled(-0.5 - pins.out, neckWidth)),
+            to: pin(string.index, scaled(0.5 + 2 * pins.aside, neckWidth)),
+          },
         },
-      },
-      ...PITCHES.map((pitch, index) => ({
-        id: `string${pitch}`,
-        color: NYLON,
-        shape: {
-          type: "strut" as const,
-          radius: scaled<Dimension>(0.5, stringDiameter),
-          from: pin("soundBox", index),
-          to: pin("neck", index),
-        },
-      })),
+      ]),
     ],
     connections: [
       placeAt<Dimension>(
@@ -145,37 +213,41 @@ export function createHarpArchetype(
         { y: "min", z: "max" },
       ),
     ],
+    relations: [
+      { type: "apart", things: ids, from: ids },
+      { type: "apart", things: ids, from: ["neck", "neckBlock", "pillar"] },
+    ],
     sites: [
-      ...PITCHES.map(
-        (pitch) =>
+      ...strings.map(
+        (string) =>
           ({
-            id: `string${pitch}`,
+            id: string.id,
             kind: "bar",
             symmetry: "none",
             at: {
-              part: `string${pitch}`,
+              part: string.id,
               axes: "model",
               facing: { out: { x: 1, y: 0, z: 0 }, along: "y" },
             },
             grip: "precision",
-            aperture: scaled<Dimension>(2, stringDiameter),
-            length: { part: `string${pitch}` },
+            aperture: scaled<Dimension>(2, string.diameter),
+            length: { part: string.id },
           }) as const,
       ),
       {
         id: "shoulder",
         kind: "surface",
         direction: "normal",
+        materialPart: "boxTop",
         at: {
-          part: "soundBox",
-          align: { y: "max" },
-          axes: "model",
+          part: null,
+          offset: { y: shoulderHeight },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
         },
         width: boxWidth,
         depth: boxThickness,
       },
     ],
-    physics: { mass: { dimension: "mass" }, material: "wood" },
+    physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }
