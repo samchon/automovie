@@ -204,11 +204,14 @@ export namespace AutoMoviePhysicsInfluencePreparing {
   }
 
   /**
-   * The forces on one body as functions of its state.
+   * Write numbers for one second and one state of a body.
    *
    * A state is thirteen numbers of the root in the world: place, attitude, speed in
    * metres per second and turning speed in radians per second.
    */
+  export type Read = (second: number, state: Float64Array, out: Float64Array) => void;
+
+  /** The forces on one body as functions of its state. */
   export interface IReader {
     /** Seconds at which a force jumps, in rising order. */
     readonly jumps: readonly number[];
@@ -217,17 +220,17 @@ export namespace AutoMoviePhysicsInfluencePreparing {
     readonly even: boolean;
 
     /** Write newtons and newton metres about the origin of the root. */
-    readonly read: (second: number, state: Float64Array, out: Float64Array) => void;
+    readonly read: Read;
 
     /**
      * Write the 6 by 6 mass of the fluid that has to move along with the root, row
      * by row. All 0 without a fluid. It belongs to the mass and not to the forces: a
      * body that is lighter than its fluid would not settle otherwise.
      */
-    readonly carried: (second: number, state: Float64Array, out: Float64Array) => void;
+    readonly carried: Read;
 
     /** Write the six numbers of momentum that the links give this fluid. */
-    readonly driven: (second: number, state: Float64Array, out: Float64Array) => void;
+    readonly driven: Read;
   }
 
   /**
