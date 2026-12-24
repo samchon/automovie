@@ -4,7 +4,7 @@ import { checkSnapshotCamera } from "./checkSnapshotCamera";
 
 checkArchetypeAliases();
 console.log(
-  "Checked archetype aliases, seeded gaits and props in saved compositions.",
+  "Checked every archetype, every replaced producer and every scene's address and source.",
 );
 checkSnapshotCamera();
 console.log("Checked both camera contacts during both Snapshot photographs.");

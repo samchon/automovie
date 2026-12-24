@@ -27,7 +27,7 @@ import {
   type Request,
 } from "playwright-core";
 
-import { SCENES } from "@automovie/gallery";
+import { GALLERY_MOTION_EXAMPLES, SCENES } from "@automovie/gallery";
 import type { IScene } from "@automovie/gallery";
 import { MotionInventory } from "@automovie/gallery/compute";
 import { BakedClient } from "../src/baked/BakedClient";
@@ -123,32 +123,48 @@ const SAVED: string = compressToEncodedURIComponent(
 const MANIFEST: IBakedManifest = BakedManifest.read();
 
 /**
- * The scene the scene page cases open, which must play: the build must have
- * baked its first take, and it has a second take to compute on request.
+ * The scene the scene page cases open: the first one whose first take the
+ * build baked and that has a second take to compute on request.
  */
-const PLAYED: IScene = ((): IScene => {
-  const id: string = "farewell";
-  const scene: IScene | undefined = SCENES.find(
-    (each: IScene): boolean => each.id === id,
-  );
-  if (scene === undefined || MANIFEST.scenes[id] === undefined)
-    throw new Error(`The build did not bake the scene ${id}`);
-  if (scene.takes.length < 2)
-    throw new Error(`The scene ${id} has no second take`);
-  return scene;
-})();
+const PLAYED: IScene = required(
+  "The build baked no scene with a second take",
+  SCENES.find(
+    ({ id, takes }: IScene): boolean =>
+      MANIFEST.scenes[id] !== undefined && takes.length > 1,
+  ),
+);
 
 /**
- * The motion the motion cases open, which must play alone: the build must
- * have baked it, and its page links its template's API entry.
+ * The motion the motion cases open: the first one the build baked alone and
+ * whose page links its template's own API entry.
  */
-const MOTION: MotionIndex.IDetail = ((): MotionIndex.IDetail => {
-  const name: string = "rearUppercut";
-  const detail: MotionIndex.IDetail = MotionIndex.detail(name);
-  if (detail.play?.baked !== "motion" || detail.namespace === null)
-    throw new Error(`The build did not bake the motion ${name} alone`);
-  return detail;
-})();
+const MOTION: MotionIndex.IDetail = required(
+  "The build baked no motion alone",
+  MotionIndex.names()
+    .map(MotionIndex.detail)
+    .find(
+      ({ play, namespace }: MotionIndex.IDetail): boolean =>
+        play?.baked === "motion" && namespace !== null,
+    ),
+);
+
+/** The first family whose former page forwards to the catalogue. */
+const FAMILY: string = required(
+  "No family of motions has a former page",
+  MotionIndex.families()[0],
+);
+
+/** The first scene the packages cannot compose yet; undefined when none waits. */
+const WAITING: IScene | undefined = SCENES.find(
+  ({ composition, hidden }: IScene): boolean =>
+    composition === null && hidden !== true,
+);
+
+/** Take a subject the build must have, or say what it lacks. */
+function required<Value>(lack: string, value: Value | undefined): Value {
+  if (value === undefined) throw new Error(lack);
+  return value;
+}
 
 /** A drawn scene view: a canvas inside a view that finished loading. */
 const DRAWN: string = '.am-scene-view[aria-busy="false"] canvas';
@@ -175,8 +191,13 @@ const BACKEND: BrowserBackend = readBrowserBackend(
  */
 const COMPUTE_LIMIT: number = 180000;
 
-/** The baked example listed on both scene galleries. */
-const HOVER_SCENE: string = "waiting-room";
+/** The first baked example, which both scene galleries list. */
+const HOVER_SCENE: string = required(
+  "The build baked no motion example",
+  GALLERY_MOTION_EXAMPLES.find(
+    ({ id }: IScene): boolean => MANIFEST.scenes[id] !== undefined,
+  ),
+).id;
 
 const ENTITY_SCENES: readonly IScene[] = SCENES.filter(
   (scene: IScene): boolean => scene.composition?.entityMotion !== undefined,
@@ -190,8 +211,8 @@ function STILL(kind: "scenes" | "motions"): string {
 }
 
 /**
- * Pointing at the waiting-room card plays its baked take in place of its
- * still; the time from pointing to drawing is logged.
+ * Pointing at an example's card plays its baked take in place of its still;
+ * the time from pointing to drawing is logged.
  */
 async function hoverCard(page: Page, problems: string[]): Promise<void> {
   const card: Locator = page
@@ -289,15 +310,21 @@ const CASES: readonly ICase[] = [
           throw new Error(`The build did not bake ${scene.id}`);
       },
     })),
-  {
-    name: "a scene that waits shows what it waits on",
-    path: "scenes/line-volley/",
-    shows: [
-      ".am-scene-waiting",
-      'a[href^="https://github.com/samchon/automovie/issues/"]',
-    ],
-    lacks: [".am-scene-view"],
-  },
+  ...(WAITING === undefined
+    ? []
+    : [
+        {
+          name: "a scene that waits shows what it waits on",
+          path: `scenes/${WAITING.id}/`,
+          shows: [
+            ".am-scene-waiting",
+            ...WAITING.needs.map(
+              (issue: number): string => `.am-scene-waiting a[href$="/issues/${issue}"]`,
+            ),
+          ],
+          lacks: [".am-scene-view"],
+        },
+      ]),
   {
     name: "archetypes draw their cards",
     path: "archetypes/",
@@ -305,46 +332,7 @@ const CASES: readonly ICase[] = [
     lacks: [".am-alert"],
     contexts: 1,
   },
-  {
-    name: "the transit bus opens with its seeded dimensions",
-    path: "archetypes/?subject=createTransitBus&seed=7",
-    shows: [
-      '.am-viewport[aria-busy="false"] canvas',
-      'aside[aria-label="Details"] td:text-is("aisleWidth")',
-    ],
-    lacks: [".am-viewport-error"],
-    contexts: 1,
-  },
-  {
-    name: "a derived archetype dimension shows as a single value",
-    path: "archetypes/?subject=createStageWeaponProp&variant=mace",
-    shows: [
-      '.am-viewport[aria-busy="false"] canvas',
-      'aside[aria-label="Details"] tr:has(td:text-is("height")) .am-band-text:text-is("Single value")',
-    ],
-    lacks: [".am-viewport-error"],
-    contexts: 1,
-  },
-  {
-    name: "the oldest archetype address arrives at the opened door",
-    path: "gallery/?subject=createDoor&variant=hinged&seed=7&move.hinge=70",
-    arrives:
-      "archetypes/?subject=createDoor&variant=hinged&seed=7&move.hinge=70",
-    shows: [
-      '.am-viewport[aria-busy="false"] canvas',
-      ".am-viewport-tag",
-      'aside[aria-label="Details"] [role="group"][aria-label="Details view"]',
-    ],
-    lacks: [".am-viewport-error"],
-  },
-  {
-    name: "the former archetype address arrives with its query",
-    path: "objects/?subject=createSeat",
-    arrives: "archetypes/?subject=createSeat",
-    shows: ['.am-viewport[aria-busy="false"] canvas'],
-    lacks: [".am-viewport-error"],
-  },
-  ...archetypeSmokeCases,
+  ...archetypeSmokeCases(),
   {
     name: "the motion catalogue shows its stills and opens a motion's page",
     path: "motions/",
@@ -376,16 +364,16 @@ const CASES: readonly ICase[] = [
   },
   {
     name: "a motion named in the catalogue's fragment arrives at its page",
-    path: "motions/#jab",
-    arrives: "motions/jab/",
+    path: `motions/#${MOTION.name}`,
+    arrives: `motions/${MOTION.name}/`,
     shows: [".am-motion-name"],
     lacks: [],
   },
   {
     name: "a family's former page arrives at its section of the catalogue",
-    path: "motions/stageFight/",
-    arrives: "motions/#family-stageFight",
-    shows: ["#family-stageFight"],
+    path: `motions/${FAMILY}/`,
+    arrives: `motions/#family-${FAMILY}`,
+    shows: [`#family-${FAMILY}`],
     lacks: [],
   },
   {
