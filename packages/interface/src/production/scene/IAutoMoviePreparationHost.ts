@@ -1,5 +1,6 @@
 import type { IAutoMovieCompilerMotion } from "../../compiler/IAutoMovieCompilerMotion";
 import type { IAutoMovieMotionError } from "../../errors/IAutoMovieMotionError";
+import type { IAutoMovieStagingAddress } from "../../staging/report/IAutoMovieStagingAddress";
 
 /** Optional progress port installed by a preparation host for its own realm. */
 export interface IAutoMoviePreparationHost {
@@ -25,14 +26,37 @@ export namespace IAutoMoviePreparationHost {
    */
   export type Phase = string;
 
-  /** A preparation stage, a timed placement or the performance's findings. */
-  export type IEvent = IAction | IStage | IFindings;
+  /**
+   * A preparation stage, a timed placement, a part of the work on a staging or the
+   * performance's findings.
+   */
+  export type IEvent = IAction | IStage | IStatement | IFindings;
 
   /** The first message starts an action. Its completion carries elapsed time. */
   export interface IAction {
     readonly type: "action";
     readonly performer: string;
     readonly act: string;
+    readonly milliseconds?: number;
+  }
+
+  /**
+   * One part of the work on a staging. The first message starts it. Its completion
+   * carries elapsed time.
+   */
+  export interface IStatement {
+    readonly type: "statement";
+
+    /** Id of the staging. */
+    readonly staging: string;
+
+    /** Name of the part, given by whatever does the work. */
+    readonly part: string;
+
+    /** The statement that the part is for, or `null` for the whole staging. */
+    readonly address: IAutoMovieStagingAddress | null;
+
+    /** @minimum 0 */
     readonly milliseconds?: number;
   }
 
