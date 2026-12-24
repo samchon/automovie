@@ -127,6 +127,8 @@ describe("createConstructionComposedEnd", () => {
       [[0, -9, 0], 0],
       [[-7, 8, 0], Math.hypot(7, 8) - 9],
       [[0, 0, 0], 9],
+      // Half a metre from the middle of the round end at -14.
+      [[-14.4, 0.3, 0], 8.5],
     ];
     for (const [point, expected] of samples)
       assert.ok(Math.abs(requireGeometryValue(distance(point)) - expected) <= 1e-9);
