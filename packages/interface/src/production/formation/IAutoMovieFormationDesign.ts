@@ -60,13 +60,6 @@ export interface IAutoMovieFormationDesign {
    */
   seed: number;
 
-  /**
-   * What the author intends the unit to do, in the author's words, for whoever
-   * reviews the source. No program reads these notes: they permit nothing and
-   * prove nothing about the motion.
-   */
-  capabilities: string[];
-
   /** Slots promoted to named hero actors. */
   heroOverrides: Array<IAutoMovieFormationDesign.IHeroOverride>;
 }

@@ -17,7 +17,7 @@ import { prepareFluidSurfaceIndex } from "./prepareFluidSurfaceIndex";
  * Positions, normals, UVs, the per-vertex flow vector and triangle indices
  * come from the Engine surface. Each update copies their values into
  * compatible owned buffers when available. A supplied shader can read
- * `aFlow` and `flowing`.
+ * `aFlow`.
  *
  * Framing and culling use the supplied wet bounds at each update.
  */
@@ -83,7 +83,6 @@ export function buildFluidSurface(
     mesh.userData.step = surface.step;
   }
   upload(props.surface);
-  mesh.userData.flowing = props.mode === "flowing";
   return {
     object: mesh,
     update: upload,

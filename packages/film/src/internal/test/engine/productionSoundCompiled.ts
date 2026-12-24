@@ -63,7 +63,6 @@ export function productionSoundCompiled(): IAutoMovieCompiledShotSource {
       {
         id: "formation-advance",
         formation: "formation",
-        action: "advance",
         start: 0,
         end: 2,
         from: {
@@ -128,7 +127,6 @@ export function productionSoundCompiled(): IAutoMovieCompiledShotSource {
           anchor: { x: -4, y: 0, z: -6 },
           facingDeg: 0,
           seed: 1,
-          capabilities: ["advance"],
           heroOverrides: [],
         },
       }),

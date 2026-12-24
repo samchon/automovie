@@ -21,7 +21,6 @@ export function geometryFormationTestUnit(
     anchor: { x: 0, y: groundAt(0), z: 0 },
     facingDeg: 0,
     seed: 1,
-    capabilities: [],
     heroOverrides: [{ slot: 1, actor: "banner" }],
     ...overrides,
   };

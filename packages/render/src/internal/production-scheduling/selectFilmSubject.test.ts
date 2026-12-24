@@ -466,8 +466,7 @@ describe("selectFilmSubject", (): void => {
       environment: "house",
       space: "court",
       domain: "dam",
-      kind: "pond",
-      mode: "flowing",
+      mode: "simulated",
       boundaries: [],
       material: null,
     };

@@ -13,7 +13,6 @@ function unit(id: string, overrides: Partial<IAutoMovieFormationDesign> = {}): I
     anchor: { x: 0, y: 0, z: 0 },
     facingDeg: 0,
     seed: 1,
-    capabilities: [],
     heroOverrides: [],
     ...overrides,
   };

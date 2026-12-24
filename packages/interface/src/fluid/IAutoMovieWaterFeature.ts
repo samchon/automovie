@@ -50,20 +50,11 @@ export interface IAutoMovieWaterFeature {
   domain: string;
 
   /**
-   * What the author calls the feature, such as a pond or a mill race. No
-   * program reads it: the domain states how the water behaves.
-   */
-  kind: string;
-
-  /**
    * How the feature is evaluated over shot time by `lowerWaterFeature`.
    *
    * - `static`: always the authored step-0 state, for a mirror pool that must
    *   read identically in every frame of a cut.
-   * - `flowing`: the simulated state, plus a `flowing` hint the viewer stores for
-   *   a ripple shader to scroll along the solved velocity field; no shader in
-   *   this repository reads it yet.
-   * - `simulated`: the simulated state with no additional surface animation.
+   * - `simulated`: the solved state of each shot second.
    */
   mode: AutoMovieWaterFeatureMode;
 

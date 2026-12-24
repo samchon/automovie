@@ -16,7 +16,7 @@ const DOMAIN: IAutoMovieFluidDomain = {
 };
 
 function pool(id: string, domain: string, material: string | null): IAutoMovieWaterFeature {
-  return { id, environment: "house", space: "court", domain, kind: "pond", mode: "flowing", boundaries: [], material };
+  return { id, environment: "house", space: "court", domain, mode: "simulated", boundaries: [], material };
 }
 
 describe("buildSceneShotEffects", (): void => {

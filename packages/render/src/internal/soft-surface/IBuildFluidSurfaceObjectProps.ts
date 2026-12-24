@@ -1,7 +1,4 @@
-import type {
-  AutoMovieWaterFeatureMode,
-  IAutoMovieFluidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieFluidSurface } from "@automovie/interface";
 import * as THREE from "three";
 
 export interface IBuildFluidSurfaceObjectProps {
@@ -11,9 +8,4 @@ export interface IBuildFluidSurfaceObjectProps {
    * with the fault `material-missing`.
    */
   material?: THREE.Material;
-  /**
-   * Feature mode recorded as flowing metadata; a supplied shader may consume
-   * it.
-   */
-  mode?: AutoMovieWaterFeatureMode;
 }

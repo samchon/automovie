@@ -201,7 +201,6 @@ describe("AutoMovieGeometryPopulationFormation reform", (): void => {
     return {
       id: "close-ranks",
       formation: "block",
-      action: "hold",
       start: 1,
       end: 3,
       from: still,
@@ -777,7 +776,6 @@ describe("AutoMovieGeometryPopulationFormation.compileFormationStageMarks", (): 
     anchor: { x: 10, y: 2, z: 20 },
     facingDeg: 90,
     seed: 7,
-    capabilities: [],
     heroOverrides: [{ slot: 3, actor: "leader" }],
   };
 

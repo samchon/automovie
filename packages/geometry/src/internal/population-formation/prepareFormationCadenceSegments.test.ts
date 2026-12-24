@@ -10,7 +10,6 @@ const REST = { translation: { x: 0, y: 0, z: 0 }, facingOffsetDeg: 0, spacingSca
 const MARCH: IAutoMovieFormationMotion = {
   id: "march",
   formation: "unit",
-  action: "advance",
   gait: "walk",
   start: 1,
   end: 3,

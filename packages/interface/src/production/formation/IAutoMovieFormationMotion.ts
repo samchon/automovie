@@ -10,12 +10,6 @@ export interface IAutoMovieFormationMotion {
   formation: string;
 
   /**
-   * What the cue expresses, in the author's words, such as an advance. No
-   * program reads it; {@link gait} names what the members perform.
-   */
-  action: string;
-
-  /**
    * Profile-owned gait name the unit's members perform during this cue.
    *
    * Omitted, each figure's first declared gait performs. A name that a figure

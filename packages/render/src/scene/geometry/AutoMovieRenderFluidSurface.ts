@@ -1,5 +1,4 @@
 import type {
-  AutoMovieWaterFeatureMode,
   IAutoMovieFluidSpraySample,
   IAutoMovieFluidSurface,
 } from "@automovie/interface";
@@ -36,7 +35,7 @@ export namespace AutoMovieRenderFluidSurface {
    * Positions, normals, UVs, the per-vertex flow vector and triangle indices
    * come from the Engine surface. Each update copies their values into
    * compatible owned buffers when available. A supplied shader can read
-   * `aFlow` and `flowing`.
+   * `aFlow`.
    *
    * Each update puts the supplied wet bounds on the mesh for framing and
    * culling. A dry surface stays hidden.
@@ -61,10 +60,5 @@ export namespace AutoMovieRenderFluidSurface {
     surface: IAutoMovieFluidSurface;
     /** Liquid's material; without one the neutral default is drawn, with a fault. */
     material?: THREE.Material;
-    /**
-     * Feature mode recorded as flowing metadata; a supplied shader may consume
-     * it.
-     */
-    mode?: AutoMovieWaterFeatureMode;
   }
 }

@@ -277,7 +277,6 @@ describe("buildInstancedFormation sparse matrices", (): void => {
             anchor: { x: 0, y: 0, z: 0 },
             facingDeg: 0,
             seed: 13,
-            capabilities: [],
             heroOverrides: [{ slot: total - 1, actor: "hero-lead" }],
           },
           projectionRadii: new Map([["box", 0.25]]),
@@ -296,7 +295,6 @@ describe("buildInstancedFormation sparse matrices", (): void => {
         {
           id: "advance",
           formation: input.formation.id,
-          action: "advance",
           start: 0,
           end: 2,
           from: still,
@@ -306,7 +304,6 @@ describe("buildInstancedFormation sparse matrices", (): void => {
         {
           id: "reform",
           formation: input.formation.id,
-          action: "hold",
           layout: {
             kind: "column",
             files: 10,
@@ -447,7 +444,6 @@ function prepareFixture(): IFormationFixture {
         anchor: { x: 0, y: 0, z: 0 },
         facingDeg: 0,
         seed: 7,
-        capabilities: [],
         heroOverrides: [{ slot: 3, actor: "placed-hero" }],
       },
       projectionRadii: new Map([["box", 0.25]]),
@@ -467,7 +463,6 @@ function prepareFixture(): IFormationFixture {
     (depth, index): IAutoMovieFormationMotion => ({
       id: `column-${index}`,
       formation: input.formation.id,
-      action: "hold",
       layout: {
         kind: "column",
         files: 1,
@@ -596,7 +591,6 @@ describe("formation without a level of detail", (): void => {
           anchor: { x: 0, y: 0, z: 0 },
           facingDeg: 0,
           seed: 7,
-          capabilities: [],
           heroOverrides: [{ slot: 1, actor: "right" }],
         },
         projectionRadii: new Map([["box", 0.1]]),
@@ -657,7 +651,6 @@ describe("hero frustum", (): void => {
           anchor: { x: 0, y: 0, z: 0 },
           facingDeg: 0,
           seed: 7,
-          capabilities: [],
           heroOverrides: [
             { slot: 0, actor: "left" },
             { slot: 1, actor: "right" },

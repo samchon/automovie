@@ -33,7 +33,6 @@ export function createFormationShadowInputs(
       anchor: { x: 0, y: 0, z: 0 },
       facingDeg: 0,
       seed: 7,
-      capabilities: [],
       heroOverrides: [],
     },
     projectionRadii: new Map([["box", 3]]),
@@ -102,7 +101,6 @@ export function createFormationShadowInputs(
         {
           id: "bob-cue",
           formation: formation.id,
-          action: "hold",
           gait: "bob",
           start: 0,
           end: 1,
@@ -113,7 +111,6 @@ export function createFormationShadowInputs(
         {
           id: "high-cue",
           formation: formation.id,
-          action: "hold",
           gait: "high",
           start: 1,
           end: 3,

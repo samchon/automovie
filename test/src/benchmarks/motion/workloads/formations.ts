@@ -59,7 +59,6 @@ export const formations: IMotionWorkload<ISource> = {
       anchor: origin,
       facingDeg: 0,
       seed,
-      capabilities: [],
       heroOverrides: [],
     };
     const before = { present: true, offset: origin, facingOffsetDeg: 0 };

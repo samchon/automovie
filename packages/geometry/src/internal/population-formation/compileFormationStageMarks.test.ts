@@ -14,7 +14,6 @@ const DESIGN: IAutoMovieFormationDesign = {
   anchor: { x: 100, y: 0, z: -50 },
   facingDeg: 45,
   seed: 1,
-  capabilities: [],
   heroOverrides: [{ slot: 3, actor: "hero" }],
 };
 

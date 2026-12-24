@@ -71,7 +71,6 @@ export function mountWaterFeature(
   }
   const surface: IAutoMovieRenderFluidSurfaceObject = buildFluidSurface({
     surface: frame.surface,
-    mode: feature.mode,
     material,
   });
   retirements.push(surface.dispose);

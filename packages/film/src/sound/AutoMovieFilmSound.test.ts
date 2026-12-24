@@ -150,7 +150,6 @@ describe("AutoMovieFilmSound production density", (): void => {
         anchor: { x: 0, y: 0, z: -30 },
         facingDeg: 0,
         seed: 1,
-        capabilities: [],
         heroOverrides: [],
       },
     });
@@ -502,7 +501,6 @@ describe("AutoMovieFilmSound production spread", (): void => {
         anchor: { x: 0, y: 0, z: props.z },
         facingDeg: 0,
         seed: 1,
-        capabilities: [],
         heroOverrides: [],
       },
     });
@@ -520,7 +518,6 @@ describe("AutoMovieFilmSound production spread", (): void => {
     {
       id: "close-ranks",
       formation: "crowd",
-      action: "hold",
       start: 0,
       end: CUE_END,
       from: {

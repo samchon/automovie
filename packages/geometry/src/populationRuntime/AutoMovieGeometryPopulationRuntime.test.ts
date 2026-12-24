@@ -208,7 +208,6 @@ describe("AutoMovieGeometryPopulationRuntime.materializeCompiledFormation", (): 
       anchor: { x: 0, y: 0, z: 0 },
       facingDeg: 0,
       seed: 11,
-      capabilities: [],
       // Out of slot order on purpose: the compiled heroes are ordered by slot.
       heroOverrides: [
         { slot: AutoMovieGeometryFormationChunkSize, actor: "rear" },
@@ -673,7 +672,6 @@ describe("AutoMovieGeometryPopulationRuntime.compiledFormationSlot", (): void =>
       anchor: { x: 4, y: 1, z: 2 },
       facingDeg: 30,
       seed: 42,
-      capabilities: [],
       heroOverrides: [
         { slot: 7, actor: "captain" },
         { slot: 22, actor: "standard" },
@@ -1247,7 +1245,6 @@ describe("AutoMovieGeometryPopulationRuntime compiled inventories", (): void => 
       anchor: { x: 0, y: 0, z: 0 },
       facingDeg: 0,
       seed: 1,
-      capabilities: [],
       heroOverrides: [],
     };
   }
@@ -2669,7 +2666,6 @@ describe("AutoMovieGeometryPopulationRuntime source oracle", (): void => {
       anchor: { x: 0, y: 1, z: 1 },
       facingDeg: 0,
       seed: 5,
-      capabilities: [],
       heroOverrides: [{ slot: 2, actor: "leader" }],
     },
     surfaces: [slope],

@@ -53,17 +53,16 @@ function feature(mode: IAutoMovieWaterFeature["mode"], domain: string = "dam"): 
     environment: "house",
     space: "court",
     domain,
-    kind: "pond",
     mode,
     boundaries: [],
     material: null,
   };
 }
 
-test("solves a flowing feature at the step of its shot second", () => {
+test("solves a simulated feature at the step of its shot second", () => {
   // One step moves the 0.1 m³ upwind flux across the dam.
   const frame: IAutoMovieWaterFeatureFrame = lowerWaterFeature({
-    feature: feature("flowing"),
+    feature: feature("simulated"),
     domain: dam,
     time: 0.1,
   });
@@ -101,7 +100,7 @@ test("strides the spray by the camera distance", () => {
 });
 
 test("reads a prepared feature at seconds in any order as single lowerings", () => {
-  for (const mode of ["static", "flowing", "simulated"] as const) {
+  for (const mode of ["static", "simulated"] as const) {
     const read = prepareWater({ feature: feature(mode), domain: dam });
     const seconds: [time: number, cameraDistance: number][] = [[0.3, 2], [0.1, 0], [0.5, 1], [0.5, 1], [0, 3]];
     for (const [time, cameraDistance] of seconds)
@@ -113,7 +112,7 @@ test("reads a prepared feature at seconds in any order as single lowerings", () 
 });
 
 test("shares one step's state and surface without exposing mutable replay data", () => {
-  const read = prepareWater({ feature: feature("flowing"), domain: dam });
+  const read = prepareWater({ feature: feature("simulated"), domain: dam });
   const first: IAutoMovieWaterFeatureFrame = read(0.1);
   assert.throws(() => { first.state.depth[0] = 0; }, TypeError);
   assert.throws(() => { first.surface.mesh.positions[0] = 50; }, TypeError);

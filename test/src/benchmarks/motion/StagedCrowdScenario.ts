@@ -456,7 +456,6 @@ function formation(
     anchor: { x: 9 + 24 * (index % 2), y: 0, z: 24 * Math.floor(index / 2) },
     facingDeg: 0,
     seed: seed + index,
-    capabilities: ["advance", "hold"],
     heroOverrides: [],
     lod: [
       { tier: "near", minimumPixels: 33, deadband: 0.1, model: body },
@@ -488,7 +487,6 @@ function formation(
     {
       id: `${id}-advance`,
       formation: id,
-      action: "advance",
       gait: "walk",
       start: 0,
       end: 4,
@@ -499,7 +497,6 @@ function formation(
     {
       id: `${id}-reform`,
       formation: id,
-      action: "advance",
       gait: "walk",
       layout,
       start: 4,
@@ -511,7 +508,6 @@ function formation(
     {
       id: `${id}-hold`,
       formation: id,
-      action: "hold",
       gait: "stand",
       start: 8,
       end: 10,

@@ -25,7 +25,6 @@ function cue(
   return {
     id,
     formation: "unit",
-    action: "advance",
     start,
     end: start + 2,
     from,
