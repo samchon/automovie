@@ -1,0 +1,131 @@
+import type { IAutoMovieInstantReference, IAutoMovieRig, IAutoMovieStagedCurve, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { atMoment } from "../test/trial/atMoment";
+import { createBlockRig } from "../test/trial/createBlockRig";
+import { goalOnPlace } from "../test/trial/goalOnPlace";
+import { momentAt } from "../test/trial/momentAt";
+import { near } from "../test/trial/near";
+import { onBody } from "../test/trial/onBody";
+import { placeBody } from "../test/trial/placeBody";
+import { spanOf } from "../test/trial/spanOf";
+import { withTimed } from "../test/trial/withTimed";
+import type { IAskedDuration } from "./IAskedDuration";
+import { standCurve } from "./standCurve";
+import { timeFlights } from "./timeFlights";
+
+type Point = readonly [number, number, number];
+
+const G: number = -TRIAL_SETTING.gravity.y;
+const LIFE = { start: 0, end: 6 };
+const SITES = [{ id: "top", frame: TRIAL_ORIGIN }];
+const BALL: IAutoMovieRig = createBlockRig({ id: "ball", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 2, sites: SITES });
+const HAND: IAutoMovieRig = createBlockRig({ id: "hand", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 2, sites: SITES });
+
+/** Straight ways between some places at some seconds. */
+function way(...knots: readonly (readonly [second: number, place: Point])[]): IAutoMovieStagedCurve {
+  return {
+    kind: "place", width: 3, times: Float64Array.from(knots, ([second]) => second),
+    coefficients: Float64Array.from(knots.slice(1).flatMap(([second, place], piece) => {
+      const [start, from] = knots[piece]!;
+      return place.flatMap((value, axis) => [from[axis]!, (value - from[axis]!) / (second - start), 0, 0]);
+    })),
+  };
+}
+/** A moment that comes a tenth of a second behind another one, as long as nobody asks for more. */
+const later = (id: string, after: IAutoMovieInstantReference): IAutoMovieStagingStatement => ({ type: "instant", id, location: TRIAL_LOCATION, bounds: [{ after, least: 0.1 }] });
+const HELD: IAutoMovieStagingStatement = {
+  type: "relation", id: "holds", location: TRIAL_LOCATION, during: spanOf(atMoment("begin"), atMoment("lets")), a: onBody("hand", "top"), b: onBody("ball", "top"), meet: "frames",
+};
+const at = ([x, y, z]: Point): IAutoMovieVector3 => ({ x, y, z });
+
+/** The seconds that a ball asks for, by the names of the moments between them. */
+function ask(props: {
+  readonly statements: readonly IAutoMovieStagingStatement[];
+  readonly ball: IAutoMovieStagedCurve;
+  readonly hand?: IAutoMovieStagedCurve;
+  readonly velocity?: IAutoMovieVector3;
+}): { readonly bounds: readonly (readonly [names: string, bound: IAskedDuration["bound"]])[]; readonly kinds: readonly string[] } {
+  const { statements, ball, velocity, hand = standCurve("place", [0, 0, 0], LIFE) } = props;
+  const all: readonly IAutoMovieStagingStatement[] = [momentAt("begin", 0), momentAt("lets", 1), ...statements];
+  const start = velocity === undefined ? {} : { velocity: { linear: velocity } };
+  const staging = { ...TRIAL_SETTING, id: "throws", end: { ...atMoment("begin"), offset: 6 }, bodies: [placeBody("hand", HAND, {}, true), placeBody("ball", BALL, start)], statements: all };
+  return withTimed(staging, (timed) => {
+    const pieces = [hand, ball].map((place, body) => ({ body, interval: LIFE, holder: -1, place, attitude: standCurve("attitude", [0, 0, 0, 1], LIFE), coordinates: [], still: new Float64Array(0) }));
+    const { value, ...answer } = timeFlights(timed, pieces);
+    const nameOf = (moment: number): string => all.find((one, statement) => one.type === "instant" && timed.staging.statements[statement]!.from === moment)?.id ?? `${moment}`;
+    return {
+      bounds: value.map(({ bound }) => [`${nameOf(bound.from)}-${nameOf(bound.to)}`, bound]),
+      kinds: [...(answer.success ? [] : answer.errors), ...(answer.warnings ?? [])].map(({ kind }) => kind),
+    };
+  });
+}
+
+describe("The time of a flight that nobody states", (): void => {
+  const { time } = TRIAL_SETTING.tolerance;
+
+  test("a stated speed tells when it is at the wanted place", (): void => {
+    const { bounds, kinds } = ask({
+      statements: [later("lands", atMoment("begin")), goalOnPlace("there", atMoment("lands"), onBody("ball"), at([3, 0, 0]))],
+      ball: way([0, [0, 0, 0]], [0.1, [3, 0, 0]], [6, [3, 0, 0]]), velocity: at([3, G / 2, 0]),
+    });
+    assert.deepEqual([bounds.length, kinds], [1, []]);
+    near(bounds[0]![1].prefers as number, 1, time, "the seconds up and down again");
+  });
+
+  test("from the hand it leaves with the least speed that gets there", (): void => {
+    const { bounds } = ask({
+      statements: [HELD, later("lands", atMoment("lets")), goalOnPlace("there", atMoment("lands"), onBody("ball"), at([4, 0, 0]))],
+      ball: way([0, [0, 0, 0]], [1, [0, 0, 0]], [1.1, [4, 0, 0]], [6, [4, 0, 0]]),
+    });
+    assert.deepEqual(bounds.map(([names, { least, most }]) => [names, least, most]), [["lets-lands", 0, Infinity]]);
+    near(bounds[0]![1].prefers as number, Math.sqrt((2 * 4) / G), time, "at 45 degrees");
+  });
+
+  test("a speed that is stated where it is let go counts", (): void => {
+    const leaves: IAutoMovieStagingStatement = {
+      type: "goal", id: "leaves", location: TRIAL_LOCATION, when: { type: "moment", at: atMoment("lets") },
+      aim: { type: "frame", in: onBody("hand", "top"), frame: onBody("ball", "top"), velocity: { linear: at([8, G / 4, 0]) }, speedTolerance: 0.01 },
+    };
+    const { bounds } = ask({
+      statements: [HELD, leaves, later("lands", atMoment("lets")), goalOnPlace("there", atMoment("lands"), onBody("ball"), at([4, 0, 0]))],
+      ball: way([0, [0, 0, 0]], [1, [0, 0, 0]], [1.1, [4, 0, 0]], [6, [4, 0, 0]]),
+    });
+    near(bounds[0]![1].prefers as number, 0.5, time, "the way at this speed");
+  });
+
+  test("a place above both ends is the highest one and tells both times", (): void => {
+    const { bounds } = ask({
+      statements: [
+        HELD, later("tops", atMoment("lets")), later("lands", atMoment("tops")),
+        goalOnPlace("high", atMoment("tops"), onBody("ball"), at([1.5, G / 8, 0])), goalOnPlace("there", atMoment("lands"), onBody("ball"), at([3, 0, 0])),
+      ],
+      ball: way([0, [0, 0, 0]], [1, [0, 0, 0]], [1.1, [1.5, G / 8, 0]], [1.2, [3, 0, 0]], [6, [3, 0, 0]]),
+    });
+    assert.deepEqual(bounds.map(([names]) => names), ["lets-lands", "lets-tops"]);
+    const [[, whole], [, rise]] = bounds as [(typeof bounds)[number], (typeof bounds)[number]];
+    [whole.least, whole.most, whole.prefers as number].forEach((seconds) => near(seconds, 1, time, "the whole flight"));
+    near(rise.prefers as number, 0.5, time, "the rise");
+  });
+
+  test("a place that moves is met where it is by then", (): void => {
+    const goal = goalOnPlace("caught", atMoment("lands"), onBody("ball"), at([0, 0, 0]));
+    const { bounds } = ask({
+      statements: [later("lands", atMoment("begin")), { ...goal, aim: { ...goal.aim, in: onBody("hand") } as typeof goal.aim }],
+      hand: way([0, [4, 0, 0]], [6, [10, 0, 0]]), ball: way([0, [0, 0, 0]], [0.1, [4.1, 0, 0]], [6, [4.1, 0, 0]]), velocity: at([5, G / 2, 0]),
+    });
+    near(bounds[0]![1].prefers as number, 1, time, "the hand goes on by a metre in a second");
+  });
+
+  test("nothing is asked where the seconds are stated or nothing tells them", (): void => {
+    const there = goalOnPlace("there", atMoment("lands"), onBody("ball"), at([4, 0, 0]));
+    const ball = way([0, [0, 0, 0]], [1, [0, 0, 0]], [2, [4, 0, 0]], [6, [4, 0, 0]]);
+    assert.deepEqual(ask({ statements: [HELD, momentAt("lands", 2), there], ball }).bounds, []);
+    // Both places are still the same one as far as the movement is known.
+    assert.deepEqual(ask({ statements: [HELD, later("lands", atMoment("lets")), there], ball: standCurve("place", [0, 0, 0], LIFE) }).bounds, []);
+  });
+});

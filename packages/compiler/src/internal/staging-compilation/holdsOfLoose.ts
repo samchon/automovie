@@ -179,7 +179,7 @@ export function holdsOfLoose(props: {
     const gather = (frame: IAutoMovieResolvedFrame): IEnd | null => {
       if (frame.type !== "loose") return null;
       const { rig } = staging.bodies[frame.body]!;
-      const { on } = rig.rig.sites[frame.site]!;
+      const { on } = rig.rig.sites![frame.site]!;
       if (on.type !== "loose") return null;
       const { position } = frame.transform;
       if (position.x !== 0 || position.y !== 0 || position.z !== 0)
@@ -206,7 +206,7 @@ export function holdsOfLoose(props: {
     const back = AutoMovieGeometryQuaternion.inverse(looseA ? WORLD.at.rotation : within.rotation);
     const pulls: readonly number[] = [a, b].flatMap((frame) => {
       if (frame.type === "derived" || frame.body === -1 || frame.site === -1) return [];
-      const { pull } = staging.bodies[frame.body]!.rig.rig.sites[frame.site]!;
+      const { pull } = staging.bodies[frame.body]!.rig.rig.sites![frame.site]!;
       return pull === undefined ? [] : [pull];
     });
     holds.push({

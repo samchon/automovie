@@ -151,7 +151,8 @@ export function groupLoose(timed: ITimed, { pieces }: Pick<IMovement, "pieces">)
       !own.some(({ part, from: begin, to: end }) => part.body === body && part.loose === null && seconds[begin]! <= life.start && life.end <= seconds[end]!);
     const holding: readonly number[] = joinsOf(staging.statements, own).flatMap(({ frames }) => frames.slice(0, 2).flatMap(bodiesOfFrame));
     const carriers: readonly number[] = touching.flatMap(({ frames }) => frames.flatMap(bodiesOfFrame));
-    const waits: readonly number[] = [...new Set([...beside, ...own.map(({ part }) => part.body), ...holding, ...carriers])];
+    const cutting: readonly number[] = staging.statements.filter((statement) => cuts(statement, own)).flatMap(({ frames }) => frames.flatMap(bodiesOfFrame));
+    const waits: readonly number[] = [...new Set([...beside, ...own.map(({ part }) => part.body), ...holding, ...carriers, ...cutting])];
     return [
       {
         members: own,
@@ -173,6 +174,11 @@ export function groupLoose(timed: ITimed, { pieces }: Pick<IMovement, "pieces">)
       // What another body carries is reached with it, and a carrier may change. So any set that carries counts.
       return frames.some((frame) => bodiesOfFrame(frame).includes(body)) || sets.some(({ parts: named, carried }) => carried || named.some((part) => part.body === body));
     });
+  }
+
+  /** Whether a statement cuts one of some members. What carries its edge has to be finished first, whether it meets the part or not. */
+  function cuts({ statement, bodies }: IAutoMovieResolvedStatement, own: readonly ILooseRequest.IMember[]): boolean {
+    return statement.type === "cut" && own.some(({ part: { body, loose } }) => loose !== null && bodies[0] === body && staging.bodies[body]!.rig.rig.loose![loose]!.id === statement.loose);
   }
 
   /** Whether a statement moves something to one of some members, and so waits for it. */

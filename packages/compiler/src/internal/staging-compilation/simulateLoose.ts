@@ -6,7 +6,7 @@ import type {
   IAutoMovieStagedLoose,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import { AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
+import type { AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
 
 import type { ILooseRequest } from "./ILooseRequest";
 import type { ILooseRun } from "./ILooseRun";
@@ -166,8 +166,8 @@ export function simulateLoose(
     const last = (during: IAutoMovieMotionInterval): IAutoMovieMotionInterval => (isStill ? asked : during);
 
     // @todo A lone free body by its flight, as long as nothing but a plain touch comes.
-    // @todo Keep the answer in the session, so that the same run is asked for once.
-    const answer: ReturnType<typeof AutoMoviePhysicsLooseSimulation.simulate> = AutoMoviePhysicsLooseSimulation.simulate({
+    const unit: string = `${staging.staging.id}/${members.map(({ part: { body, loose } }) => `${staging.bodies[body]!.id}.${loose ?? ""}`).join("+")}/${index}`;
+    const answer: ReturnType<IPasses["simulateLoose"]> = heard.passes.simulateLoose(asked.start === stage.start ? unit : `${unit}/${asked.start}`, {
       bodies,
       led,
       holds: holds.map(({ hold }) => ({ ...hold, during: last(hold.during) })),

@@ -76,7 +76,7 @@ export function placeBegun(
       return link === null ? (ledAt(frame)?.at ?? null) : AutoMovieGeometryRigidTransform.prepareCompose(link)(frame.transform);
     }
     const { rig } = staging.bodies[frame.body]!;
-    const { on } = rig.rig.sites[frame.site]!;
+    const { on } = rig.rig.sites![frame.site]!;
     const { loose } = rig.sites[frame.site]!;
     const matter = rig.rig.loose?.[loose];
     const state: IState | undefined = stateOf(frame.body, loose);
