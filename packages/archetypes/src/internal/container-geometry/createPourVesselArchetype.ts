@@ -10,8 +10,8 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { sum } from "../authored-measures/sum";
-import { POUR_VESSEL_BANDS } from "./POUR_VESSEL_BANDS";
 import { POUR_VESSEL_BUILDS } from "./POUR_VESSEL_BUILDS";
+import { POUR_VESSEL_MODELS } from "./POUR_VESSEL_MODELS";
 import { POUR_VESSEL_UNITS } from "./POUR_VESSEL_UNITS";
 
 type Dimension = AutoMovieArchetypePourVessel.Dimension;
@@ -71,11 +71,20 @@ export function createPourVesselArchetype(
   const lipped: Quantity = difference(height, floor);
   const inside: Quantity = difference(rim, wall);
 
+  // A vessel's size and mass belong together, so a seed draws a read vessel
+  // whole, among those that a stated measurement leaves.
   const sized = (of: AutoMovieArchetypePourVessel.Kind) => ({
     sizes: specimenChoice<Dimension>(
       params.sizes,
-      POUR_VESSEL_BANDS[of],
+      {},
       POUR_VESSEL_UNITS,
+      undefined,
+      {
+        choices: {
+          model: { value: params.model, options: POUR_VESSEL_MODELS[of] },
+        },
+        fixes: ["height", "diameter", "mass"],
+      },
     ),
   });
   const foot = (

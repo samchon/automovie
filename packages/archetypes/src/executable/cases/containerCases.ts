@@ -454,6 +454,39 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "container-pitcher-model": {
+    create: () =>
+      AutoMovieArchetypePourVessel.create({
+        location: { file: "src/executable/cases/containerCases.ts", line: 459, column: 7 },
+        kind: "pitcher",
+        model: "alcoa",
+      }),
+    promises: [
+      {
+        name: "a named jug has its maker's height",
+        read: { type: "extent", along: "y" },
+        equals: 0.21,
+      },
+      {
+        name: "and that maker's mass",
+        read: { type: "mass" },
+        equals: 0.9,
+      },
+    ],
+  },
+  "container-pitcher-of-two-makers": {
+    create: () =>
+      AutoMovieArchetypePourVessel.create(
+        {
+          location: { file: "src/executable/cases/containerCases.ts", line: 480, column: 7 },
+          kind: "pitcher",
+          height: 0.17,
+          mass: 0.9,
+        },
+        1,
+      ),
+    refused: true,
+  },
   "container-cup-loop-on-the-table": {
     create: () =>
       AutoMovieArchetypePourVessel.create({
