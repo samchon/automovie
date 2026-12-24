@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { test } from "vitest";
 
-import { M_AVERAGE } from "../test/people/M_AVERAGE";
+import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { humanAnthropometry } from "./humanAnthropometry";
 import { humanFootSite } from "./humanFootSite";
 import { humanMotionMeasure } from "./humanMotionMeasure";
@@ -24,7 +24,7 @@ test("an unstated tape rests on every stated one without preparing a skeleton", 
     },
   });
   try {
-    const parameters = structuredClone(M_AVERAGE.params);
+    const parameters = structuredClone(HUMAN_TEST_PEOPLE.averageMan.params);
     delete parameters.body.anatomy.forearmCircumference;
     parameters.body.anatomy.calfCircumference = 360;
     const subject = { target: "human", id: "partial" } as const;
@@ -45,8 +45,9 @@ test("an unstated tape rests on every stated one without preparing a skeleton", 
   }
 });
 
-test("a generated skeleton shares its derived tapes and T stations with motion and drawing", () => {
-  const { body, head, extremities } = structuredClone(M_AVERAGE.params);
+test.each(["averageMan", "smallWoman", "unequalWoman"] as const)("a generated skeleton of the %s shares its derived tapes and T stations with motion and drawing", (name) => {
+  const { mass, params } = HUMAN_TEST_PEOPLE[name];
+  const { body, head, extremities } = structuredClone<typeof params>(params);
   assert.ok(extremities);
   delete body.anatomy.upperArmCircumference;
   delete body.anatomy.forearmCircumference;
@@ -69,14 +70,14 @@ test("a generated skeleton shares its derived tapes and T stations with motion a
   assert.equal(survey.value.chestBreadth.type, "missing");
   assert.equal(body.anatomy.chestBreadth, undefined);
   const motion = humanMotionMeasure(skeleton, survey.value, undefined, extremities,
-    head.circumference, M_AVERAGE.mass, measures);
+    head.circumference, mass, measures);
   assert.ok(motion.success, motion.success ? "" : JSON.stringify(motion.errors));
   const compiler = new AutoMovieCompiler();
   try {
     const subject = { target: "human", id: "generated" } as const;
     const added = compiler.add({
       type: "human", id: subject.id, location: { file: "generated.ts", line: 1, column: 1 },
-      parameters: { body, head, extremities }, massKg: M_AVERAGE.mass,
+      parameters: { body, head, extremities }, massKg: mass,
     });
     if (!added.success) assert.fail(JSON.stringify(added.errors));
     const full = compiler.model.product(subject, { type: "measure" });
@@ -147,7 +148,7 @@ test("a generated skeleton shares its derived tapes and T stations with motion a
   assert.ok(geometry.success, geometry.success ? "" : JSON.stringify(geometry.errors));
   const properties = humanSegmentProperties(geometry.value);
   assert.ok(properties.success, properties.success ? "" : JSON.stringify(properties.errors));
-  const distributed = humanSegments(properties.value, { total: M_AVERAGE.mass, parts: new Map() });
+  const distributed = humanSegments(properties.value, { total: mass, parts: new Map() });
   assert.ok(distributed.success, distributed.success ? "" : JSON.stringify(distributed.errors));
   assert.match(distributed.value.provenance, /Estimated carrier masses/);
   // The root of an arm lies in the trunk below the chest, and that of a thumb at the wrist.
@@ -160,8 +161,8 @@ test("a generated skeleton shares its derived tapes and T stations with motion a
     assert.ok(overlaps.has(`${a}/${b}`) || overlaps.has(`${b}/${a}`), pair);
   }
   assert.ok(distributed.value.collisionExclusions?.every(({ reason }) => reason.trim() !== ""));
-  const total = distributed.value.segments.reduce((mass, segment) => mass + segment.mass, 0);
-  assert.ok(Math.abs(total - M_AVERAGE.mass) < 1e-12);
+  const total = distributed.value.segments.reduce((sum, segment) => sum + segment.mass, 0);
+  assert.ok(Math.abs(total - mass) < 1e-12);
   // An explicit survey still needs its own complete calipers.
   assert.equal(humanPolygonBind(skeleton, observations.map((item) =>
     item.joint === "chest" ? { ...item, section: undefined } : item)).success, false);

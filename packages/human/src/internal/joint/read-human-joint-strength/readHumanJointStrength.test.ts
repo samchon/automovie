@@ -1,18 +1,19 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { HUMAN_BODY_ANATOMY_MEAN_AGE } from "../../body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_MEAN_AGE";
+import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { readHumanJointStrength } from "./readHumanJointStrength";
 import { readHumanLegStrength } from "./readHumanLegStrength";
 
 describe("readHumanJointStrength", () => {
   test("places shoulder torques on their clinical directions and sex branches", () => {
-    const sample = { male: true, height: 1.8, mass: 80 };
-    // Harbo's abduction and adduction regressions at 1.8 m, 80 kg and ANSUR
-    // 1988's mean ages, 27.2 years for men and 26.2 for women.
+    const sample = { male: true, height: 1.8, mass: 80, age: 30 };
+    // Harbo's abduction and adduction regressions at 1.8 m, 80 kg and 30 years.
     const male = readHumanJointStrength(sample, "leftUpperArm", "abduction");
     assert(male);
-    assert(Math.abs(male.toMaximum - 66.672) < 1e-12);
-    assert(Math.abs(male.toMinimum - 85.468) < 1e-12);
+    assert(Math.abs(male.toMaximum - 66) < 1e-12);
+    assert(Math.abs(male.toMinimum - 85.3) < 1e-12);
     assert.deepEqual(
       readHumanJointStrength(sample, "rightUpperArm", "abduction"),
       male,
@@ -23,8 +24,23 @@ describe("readHumanJointStrength", () => {
       "abduction",
     );
     assert(female);
-    assert(Math.abs(female.toMaximum - 52.498) < 1e-12);
-    assert(Math.abs(female.toMinimum - 57.97) < 1e-12);
+    assert(Math.abs(female.toMaximum - 51.7) < 1e-12);
+    assert(Math.abs(female.toMinimum - 57.4) < 1e-12);
+  });
+
+  test("gives every person of no stated age the strength of the survey's mean age, equal on both sides", () => {
+    for (const { mass, params: { body: { anatomy } } } of Object.values(HUMAN_TEST_PEOPLE)) {
+      const male: boolean = anatomy.sex === "male";
+      const person = { male, height: anatomy.stature! / 1000, mass };
+      for (const [bone, channel] of [["UpperArm", "abduction"], ["LowerArm", "flexion"], ["Hand", "flexion"], ["LowerLeg", "flexion"]] as const) {
+        const strength = readHumanJointStrength(person, `left${bone}`, channel);
+        assert(strength);
+        assert.deepEqual(readHumanJointStrength(person, `right${bone}`, channel), strength);
+        assert.deepEqual(readHumanJointStrength({ ...person, age: HUMAN_BODY_ANATOMY_MEAN_AGE[male ? 1 : 0] }, `left${bone}`, channel), strength);
+        const larger = readHumanJointStrength({ ...person, height: 1.1 * person.height, mass: 1.1 * mass }, `left${bone}`, channel);
+        assert(larger && larger.toMaximum >= strength.toMaximum && larger.toMinimum >= strength.toMinimum);
+      }
+    }
   });
 
   test("uses hip torque per kilogram and reports an unsupported channel", () => {
@@ -39,16 +55,16 @@ describe("readHumanJointStrength", () => {
   });
 
   test("clamps the negative side of a regression without changing its counterpart", () => {
-    // The wrist of a man of 27.2 years: -11.1 - 0.02 a + 12 h + 0.03 m is below
+    // The wrist of a man of 30 years: -11.1 - 0.02 a + 12 h + 0.03 m is below
     // 0, and -6.9 - 0.07 a + 10 h + 0.21 m is not.
     const result = readHumanJointStrength(
-      { male: true, height: 0.5, mass: 50 },
+      { male: true, height: 0.5, mass: 50, age: 30 },
       "leftHand",
       "flexion",
     );
     assert(result);
     assert.equal(result.toMaximum, 0);
-    assert(Math.abs(result.toMinimum - 6.696) < 1e-12);
+    assert(Math.abs(result.toMinimum - 6.5) < 1e-12);
   });
 
   test("takes the measured age group nearest to the person, and the stated age at the arm", () => {

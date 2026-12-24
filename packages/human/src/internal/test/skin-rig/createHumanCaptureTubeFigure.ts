@@ -12,10 +12,10 @@ import {
 import type { IHumanCaptureFigure } from "../../../executable/capture/IHumanCaptureFigure";
 import { prepareHumanCaptureTouch } from "../../../executable/capture/prepareHumanCaptureTouch";
 import { createHumanMatrixStage } from "../../../executable/createHumanMatrixStage";
-import { M_AVERAGE } from "../people/M_AVERAGE";
+import { HUMAN_TEST_PEOPLE } from "../people/HUMAN_TEST_PEOPLE";
 
 /** The tube has the joints of a person and none of the surface, so an average person gives its touches. */
-const touch: IHumanCaptureFigure["touch"] = prepareHumanCaptureTouch(M_AVERAGE.params);
+const touch: IHumanCaptureFigure["touch"] = prepareHumanCaptureTouch(HUMAN_TEST_PEOPLE.averageMan.params);
 
 /**
  * Stand a synthetic person on the stage of the captures.

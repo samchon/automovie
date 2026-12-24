@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import type { IAutoMovieHumanError, IAutoMovieHumanParameters } from "@automovie/interface";
 import { test } from "vitest";
 
-import { M_AVERAGE } from "../test/people/M_AVERAGE";
+import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { HUMAN_MEASURE_LAWS } from "./HUMAN_MEASURE_LAWS";
 import type { IHumanMeasureLaw } from "./IHumanMeasureLaw";
 import { predictHumanMeasures } from "./predictHumanMeasures";
@@ -22,14 +22,14 @@ function paths(findings: readonly IAutoMovieHumanError[]): string[] {
 }
 
 test("returns measures that agree as they came", (): void => {
-  const person: IAutoMovieHumanParameters = structuredClone(M_AVERAGE.params);
+  const person: IAutoMovieHumanParameters = structuredClone(HUMAN_TEST_PEOPLE.averageMan.params);
   const { measures, findings } = settle(person);
   assert.equal(measures, person);
   assert.deepEqual(findings, []);
 });
 
 test("moves the bridge of a nose to the nearest length that closes its triangle", (): void => {
-  const person: IAutoMovieHumanParameters = structuredClone(M_AVERAGE.params);
+  const person: IAutoMovieHumanParameters = structuredClone(HUMAN_TEST_PEOPLE.averageMan.params);
   const { height, protrusion } = person.head.face.nose;
   const least: number = Math.abs(height - protrusion);
   person.head.nasalBridgeLength = least - 5;
@@ -45,7 +45,7 @@ test("moves the bridge of a nose to the nearest length that closes its triangle"
 });
 
 test("ends contradictions of the head, the eye, the tape and one hand of the same person", (): void => {
-  const person: IAutoMovieHumanParameters = structuredClone(M_AVERAGE.params);
+  const person: IAutoMovieHumanParameters = structuredClone(HUMAN_TEST_PEOPLE.averageMan.params);
   person.body.anatomy.waistBreadth = 300;
   person.body.anatomy.waistDepth = 220;
   person.body.anatomy.waistCircumference = 600;

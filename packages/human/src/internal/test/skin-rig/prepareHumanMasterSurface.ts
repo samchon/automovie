@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 
 import { prepareHumanSkinSurface } from "../../model/prepareHumanSkinSurface";
 import type { IRegisteredHumanConstruction } from "../../skin-rig/IRegisteredHumanConstruction";
-import type { IMotionHumanPerson } from "../people/IMotionHumanPerson";
+import type { IHumanTestPerson } from "../people/IHumanTestPerson";
 import { createRegisteredHumanSurvey } from "../people/createRegisteredHumanSurvey";
 
 /** The neutral surface, frames and options that the package delivers for one person. */
 export function prepareHumanMasterSurface(
-  person: Pick<IMotionHumanPerson, "params">,
+  person: Pick<IHumanTestPerson, "params">,
 ): IRegisteredHumanConstruction {
   const result: ReturnType<typeof prepareHumanSkinSurface> =
     prepareHumanSkinSurface(createRegisteredHumanSurvey(person));

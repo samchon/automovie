@@ -2,7 +2,7 @@ import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, beforeAll, describe, test } from "vitest";
 
-import { F_AVERAGE } from "../../../internal/test/people/F_AVERAGE";
+import { HUMAN_TEST_PEOPLE } from "../../../internal/test/people/HUMAN_TEST_PEOPLE";
 import { prepareHumanMasterSurface } from "../../../internal/test/skin-rig/prepareHumanMasterSurface";
 import { AutoMovieHumanPreparedSkin } from "../../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import { HUMAN_CAPTURE_VISEMES } from "./HUMAN_CAPTURE_VISEMES";
@@ -14,7 +14,7 @@ describe("the sounds of a prepared person", (): void => {
 
   beforeAll((): void => {
     const { mesh, frames, options }: ReturnType<typeof prepareHumanMasterSurface> =
-      prepareHumanMasterSurface(F_AVERAGE);
+      prepareHumanMasterSurface(HUMAN_TEST_PEOPLE.averageWoman);
     inspection = prepareHumanVisemeInspection(AutoMovieHumanPreparedSkin.prepare(mesh, frames, options));
   }, 900_000);
 

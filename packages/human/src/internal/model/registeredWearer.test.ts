@@ -4,7 +4,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieDressing } from "@automovie/interface";
 import { test } from "vitest";
 
-import { M_AVERAGE } from "../test/people/M_AVERAGE";
+import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 
 test("an inline Human supplies one neutral surface without rigging for measurements and empty dressing", () => {
   const executions: string[] = [];
@@ -18,7 +18,7 @@ test("an inline Human supplies one neutral surface without rigging for measureme
   const location = { file: "wearer.ts", line: 1, column: 1 };
   const dressing = {
     type: "dressing", id: "fit", location, layers: [],
-    wearer: { type: "human", id: "body", location, parameters: M_AVERAGE.params },
+    wearer: { type: "human", id: "body", location, parameters: HUMAN_TEST_PEOPLE.averageMan.params },
   } satisfies IAutoMovieDressing;
   try {
     const taken = compiler.model.product(dressing, { type: "garmentMeasurements" });

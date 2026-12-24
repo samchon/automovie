@@ -11,10 +11,10 @@ import { F1_PARAMETERS } from "../../executable/F1_PARAMETERS";
 import { humanBodyAnatomyResolve } from "../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanCanonicalJointsOf } from "../canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { readHumanMouthRimSides } from "../skin-rig/readHumanMouthRimSides";
-import { F_AVERAGE } from "../test/people/F_AVERAGE";
-import { M_LARGE } from "../test/people/M_LARGE";
+import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
 import { readHumanSkinMeasures } from "../test/skin-rig/readHumanSkinMeasures";
+import { windHumanSurface } from "../test/skin-rig/windHumanSurface";
 import { prepareHumanSkinSurface } from "./prepareHumanSkinSurface";
 
 type IPreparation = IAutoMovieModelProducts.ISkinPreparation;
@@ -72,11 +72,10 @@ test("the measures of a person close one skin round the bind", (): void => {
 });
 
 test.each([
-  // No survey of children gives a head, so the child carries the average one.
-  ["a child", { ...F_AVERAGE.params, body: { ...F_AVERAGE.params.body, anatomy: { sex: "female", stature: 1000 } } }],
-  ["an average woman", F_AVERAGE.params],
-  ["a large man", M_LARGE.params],
-] satisfies [string, IAutoMovieHumanParameters][])("the skin of %s has the measures that were asked for", (_, person): void => {
+  ["the child", HUMAN_TEST_PEOPLE.child.params],
+  ["the average woman", HUMAN_TEST_PEOPLE.averageWoman.params],
+  ["the large man", HUMAN_TEST_PEOPLE.largeMan.params],
+] satisfies [string, IAutoMovieHumanParameters][])("the skin of %s has the measures that were asked for and holds every joint", (_, person): void => {
   // Every other measure is asked for a little beside the one that the others predict,
   // so a measure that the skin does not follow cannot hide behind the prediction.
   const usual: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(person);
@@ -88,8 +87,11 @@ test.each([
   const result: ReturnType<typeof prepareHumanSkinSurface> = prepareHumanSkinSurface(createRegisteredHumanSurvey({ params: parameters }));
   assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
   const { positions, indices } = result.value.mesh;
-  const read: ReturnType<typeof readHumanSkinMeasures> =
-    readHumanSkinMeasures({ positions, indices, joints: humanCanonicalJointsOf(parameters), stated });
+  const joints: ReturnType<typeof humanCanonicalJointsOf> = humanCanonicalJointsOf(parameters);
+  // An eyeball lies in its socket, before the skin.
+  for (const [name, [x, y, z]] of Object.entries(joints)) if (!name.endsWith("Eye"))
+    assert.ok(Math.abs(windHumanSurface(positions, indices, [x / 1000, y / 1000, z / 1000])) > 0.5, `${name} lies outside the skin`);
+  const read: ReturnType<typeof readHumanSkinMeasures> = readHumanSkinMeasures({ positions, indices, joints, stated });
   const wrong: string[] = [];
   for (const [name, value] of Object.entries(read)) {
     if (typeof value === "string") continue;

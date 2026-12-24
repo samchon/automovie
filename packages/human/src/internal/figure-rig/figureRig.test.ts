@@ -20,7 +20,7 @@ import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
 import { AutoMovieHumanDefaultHumanoidRom } from "../../rom/AutoMovieHumanDefaultHumanoidRom";
-import { M_AVERAGE } from "../test/people/M_AVERAGE";
+import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { FIGURE_REGIONS } from "./FIGURE_REGIONS";
 import { figurePalms } from "./figurePalms";
 import { figureWarnings } from "./figureWarnings";
@@ -30,7 +30,7 @@ type Rig = IAutoMovieModelProducts["rig"];
 const compiler: AutoMovieCompiler = new AutoMovieCompiler();
 const person: IAutoMovieHumanInput = {
   type: "human", id: "person", location: { file: "person.ts", line: 1, column: 1 },
-  parameters: M_AVERAGE.params, massKg: M_AVERAGE.mass,
+  parameters: HUMAN_TEST_PEOPLE.averageMan.params, massKg: HUMAN_TEST_PEOPLE.averageMan.mass,
 };
 
 function rigOf(input: IAutoMovieHumanInput): Rig {
@@ -76,7 +76,7 @@ describe("The rig of a person", (): void => {
 
   test("its parts weigh what the person weighs", (): void => {
     const total: number = rig.links.reduce((sum, { mass }) => sum + mass!.mass, 0);
-    assert.ok(nclose(total, M_AVERAGE.mass, 0.001));
+    assert.ok(nclose(total, HUMAN_TEST_PEOPLE.averageMan.mass, 0.001));
   });
 
   test("both arms raised to the side give the T-pose in which the person was measured", (): void => {
@@ -430,8 +430,8 @@ describe("The rig of a person", (): void => {
     const deeper: Rig = rigOf({
       ...person,
       parameters: {
-        ...M_AVERAGE.params,
-        body: { ...M_AVERAGE.params.body, anatomy: { ...M_AVERAGE.params.body!.anatomy!, chestDepth: 270 } },
+        ...HUMAN_TEST_PEOPLE.averageMan.params,
+        body: { ...HUMAN_TEST_PEOPLE.averageMan.params.body, anatomy: { ...HUMAN_TEST_PEOPLE.averageMan.params.body!.anatomy!, chestDepth: 270 } },
       },
     });
     assert.ok(pressed(deeper).range!.most! > range!.most!);

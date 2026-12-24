@@ -13,14 +13,14 @@ import { humanCanonicalBindOf } from "../../canonical-body/canonical-bind/humanC
 import { HUMAN_REFERENCE_SAMPLING } from "../../model/HUMAN_REFERENCE_SAMPLING";
 import { humanBindPaths } from "../../model/humanBindPaths";
 import { humanObservedSkeleton } from "../../model/humanObservedSkeleton";
-import type { IMotionHumanPerson } from "./IMotionHumanPerson";
-import { M_AVERAGE } from "./M_AVERAGE";
+import type { IHumanTestPerson } from "./IHumanTestPerson";
+import { HUMAN_TEST_PEOPLE } from "./HUMAN_TEST_PEOPLE";
 
 // Treat a generated survey mean as a synthetic scan. Supply a separate T
 // origin so using the display skeleton to seat the bind charts fails.
 // Publication tests compute the identity after applying their own edits.
 export function createRegisteredHumanSurvey(
-  person: Pick<IMotionHumanPerson, "params"> = M_AVERAGE,
+  person: Pick<IHumanTestPerson, "params"> = HUMAN_TEST_PEOPLE.averageMan,
 ): IAutoMovieModelProducts.ISkinPreparation {
   const parameters: IAutoMovieHumanParameters = structuredClone(person.params);
   parameters.body.anatomy = AutoMovieHumanBodyAnatomy.resolve(parameters);

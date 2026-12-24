@@ -3,20 +3,25 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieHumanLegBones } from "@automovie/interface";
 
-import { HUMAN_LEG_BONES_FORWARD } from "./HUMAN_LEG_BONES_FORWARD";
+import { humanBodyLawPrepareSources } from "../../body-anatomy/body-law/humanBodyLawPrepareSources";
+import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
+import { HUMAN_LEG_BONES_HARA_LATERAL_SLOPE } from "./HUMAN_LEG_BONES_HARA_LATERAL_SLOPE";
 import { humanLegBonesOf } from "./humanLegBonesOf";
 
 const TOLERANCE: number = 1e-9;
-const INPUT: IAutoMovieHumanLegBones.IInput = {
-  stature: 1700,
-  ankleHeight: 70,
-};
+const PEOPLE: readonly (readonly [string, IAutoMovieHumanLegBones.IInput])[] = Object.entries(HUMAN_TEST_PEOPLE)
+  .map(([name, { params }]) => {
+    const { stature, limbs: { feet } } = humanBodyLawPrepareSources(params);
+    return [name, { stature, ankleHeight: feet.left.ankle }] as const;
+  });
 
-describe("humanLegBonesOf", () => {
+describe.each(PEOPLE)("humanLegBonesOf of the %s", (_name, INPUT) => {
+  const estimated: IAutoMovieHumanLegBones.IBones = humanLegBonesOf(INPUT);
+
   test("two limb proportions at one stature recover their measured long-bone ratios", (): void => {
     const cases: readonly IAutoMovieHumanLegBones.IInput[] = [
-      { ...INPUT, hipHeight: 825, kneeHeight: 430, stanceBreadth: 170 },
-      { ...INPUT, hipHeight: 944, kneeHeight: 539, stanceBreadth: 116 },
+      { ...INPUT, hipHeight: 0.485 * INPUT.stature, kneeHeight: 0.253 * INPUT.stature, stanceBreadth: 0.1 * INPUT.stature },
+      { ...INPUT, hipHeight: 0.555 * INPUT.stature, kneeHeight: 0.317 * INPUT.stature, stanceBreadth: 0.068 * INPUT.stature },
     ];
     for (const input of cases) {
       const bones: IAutoMovieHumanLegBones.IBones = humanLegBonesOf(input);
@@ -31,38 +36,36 @@ describe("humanLegBonesOf", () => {
   });
 
   test("observations change the split without changing the neutral hip-to-ankle length", (): void => {
+    const [hipHeight, stanceBreadth]: [number, number] = [0.53 * INPUT.stature, 0.12 * INPUT.stature];
     const observed: IAutoMovieHumanLegBones.IInput = {
-      ...INPUT, hipHeight: 910, kneeHeight: 490, stanceBreadth: 200,
+      ...INPUT, hipHeight, kneeHeight: (hipHeight + INPUT.ankleHeight) / 2, stanceBreadth,
     };
     const a: IAutoMovieHumanLegBones.IBones = humanLegBonesOf(observed);
     const b: IAutoMovieHumanLegBones.IBones =
-      humanLegBonesOf({ ...observed, kneeHeight: 520 });
-    assert.equal(a.hip[1], 910);
-    assert.deepEqual(a.ankle, [0, 70, 100]);
-    assert.equal(b.knee[1], 520);
+      humanLegBonesOf({ ...observed, kneeHeight: 1.05 * observed.kneeHeight! });
+    assert.equal(a.hip[1], hipHeight);
+    assert.deepEqual(a.ankle, [0, INPUT.ankleHeight, stanceBreadth / 2]);
+    assert.equal(b.knee[1], 1.05 * observed.kneeHeight!);
     assert.deepEqual(a.hip, b.hip);
     assert.deepEqual(a.ankle, b.ankle);
     assert.ok(Math.abs(a.femur - a.tibia) <= TOLERANCE);
     assert.ok(b.femur < a.femur && b.tibia > a.tibia);
     assert.ok(Math.abs(b.femur + b.tibia - a.femur - a.tibia) <= TOLERANCE);
-    assert.throws(() => humanLegBonesOf({ ...observed, kneeHeight: 910 }));
+    assert.throws(() => humanLegBonesOf({ ...observed, kneeHeight: hipHeight }));
     assert.throws(() => humanLegBonesOf({ ...observed, stanceBreadth: 0 }));
   });
 
-  test("sets the hip and knee heights from stature, the hip's forward place too, and the ankle at its own height", () => {
-    // ANSUR II shares: hip 0.518 and knee 0.2865 of stature.
-    const bones: IAutoMovieHumanLegBones.IBones = humanLegBonesOf(INPUT);
-    assert.ok(Math.abs(bones.hip[1] - 880.6) <= TOLERANCE);
-    assert.ok(Math.abs(bones.knee[1] - 487.05) <= TOLERANCE);
-    assert.equal(bones.ankle[1], 70);
-    assert.equal(bones.hip[0], HUMAN_LEG_BONES_FORWARD * 1700);
-    assert.equal(bones.ankle[0], 0);
-    const taller: IAutoMovieHumanLegBones.IBones = humanLegBonesOf({ ...INPUT, stature: 1870 });
-    assert.ok(nclose(taller.hip[0] / bones.hip[0], 1.1, 1e-12));
+  test("sets the heights of the hip and the knee and the hip's forward place in proportion to the stature", () => {
+    assert.equal(estimated.ankle[1], INPUT.ankleHeight);
+    assert.equal(estimated.ankle[0], 0);
+    const taller: IAutoMovieHumanLegBones.IBones = humanLegBonesOf({ ...INPUT, stature: 1.1 * INPUT.stature });
+    assert.ok(nclose(taller.hip[0] / estimated.hip[0], 1.1, 1e-12));
+    assert.ok(nclose(taller.hip[1] / estimated.hip[1], 1.1, 1e-12));
+    assert.ok(nclose(taller.knee[1] / estimated.knee[1], 1.1, 1e-12));
+    assert.equal(taller.ankle[1], estimated.ankle[1]);
   });
 
   test("an observed hip place replaces only the forward estimate, the knee on the new chord", () => {
-    const estimated: IAutoMovieHumanLegBones.IBones = humanLegBonesOf(INPUT);
     const observed: IAutoMovieHumanLegBones.IBones = humanLegBonesOf({ ...INPUT, hipForward: 10 });
     assert.deepEqual(observed.hip, [10, estimated.hip[1], estimated.hip[2]]);
     assert.deepEqual(observed.ankle, estimated.ankle);
@@ -70,15 +73,19 @@ describe("humanLegBonesOf", () => {
     assert.ok(Math.abs(observed.knee[0] - 10 * (1 - share)) <= TOLERANCE);
   });
 
-  test("places the hip laterally by Hara's regression on the spine-to-malleolus length", () => {
-    // LL = (880.6 + 9 - 70) / (1 - 0.078); Y = 8 + 0.086 LL.
-    const length: number = (880.6 + 9 - 70) / 0.922;
-    const bones: IAutoMovieHumanLegBones.IBones = humanLegBonesOf(INPUT);
-    assert.ok(Math.abs(bones.hip[2] - (8 + 0.086 * length)) <= TOLERANCE);
+  test("a longer leg stands its hip further out by Hara's share of the length, whatever sets it", () => {
+    const at = (hipHeight: number): number => humanLegBonesOf({ ...INPUT, hipHeight }).hip[2];
+    const height: number = estimated.hip[1];
+    assert.ok(nclose(at(height), estimated.hip[2], TOLERANCE));
+    // The spines stand higher over the hip in a longer leg, so its length grows a little faster than the hip rises.
+    const share: number = (at(1.1 * height) - at(height)) / (0.1 * height);
+    assert.ok(share > HUMAN_LEG_BONES_HARA_LATERAL_SLOPE && share < 1.1 * HUMAN_LEG_BONES_HARA_LATERAL_SLOPE, `${share}`);
+    const low: number = humanLegBonesOf({ ...INPUT, ankleHeight: INPUT.ankleHeight / 2 }).hip[2];
+    assert.ok(nclose(low - estimated.hip[2], share * INPUT.ankleHeight / 2, TOLERANCE));
   });
 
   test("stands the leg out by one angle whatever its length", () => {
-    const slopes: number[] = [1500, 1700, 1900].map((stature: number): number => {
+    const slopes: number[] = [0.9, 1, 1.1].map((share) => share * INPUT.stature).map((stature: number): number => {
       const { hip, ankle } = humanLegBonesOf({ ...INPUT, stature });
       return (ankle[2] - hip[2]) / (hip[1] - ankle[1]);
     });
@@ -86,19 +93,14 @@ describe("humanLegBonesOf", () => {
   });
 
   test("puts the knee on the straight hip-to-ankle line, the femur and tibia summing to it", () => {
-    const bones: IAutoMovieHumanLegBones.IBones = humanLegBonesOf(INPUT);
-    const whole: number = Math.hypot(
-      bones.hip[0] - bones.ankle[0],
-      bones.hip[1] - bones.ankle[1],
-      bones.hip[2] - bones.ankle[2],
-    );
-    assert.ok(Math.abs(bones.femur + bones.tibia - whole) <= TOLERANCE);
+    const { hip, ankle, femur, tibia } = estimated;
+    const whole: number = Math.hypot(hip[0] - ankle[0], hip[1] - ankle[1], hip[2] - ankle[2]);
+    assert.ok(Math.abs(femur + tibia - whole) <= TOLERANCE);
   });
 
   test("refuses non-positive inputs and joints that do not stand one above the other", () => {
     assert.throws(() => humanLegBonesOf({ ...INPUT, stature: 0 }));
     assert.throws(() => humanLegBonesOf({ ...INPUT, ankleHeight: 0 }));
-    // An ankle above the knee (0.2865 x 1700 = 487.05 mm).
-    assert.throws(() => humanLegBonesOf({ ...INPUT, ankleHeight: 500 }));
+    assert.throws(() => humanLegBonesOf({ ...INPUT, ankleHeight: estimated.knee[1] + 1 }));
   });
 });

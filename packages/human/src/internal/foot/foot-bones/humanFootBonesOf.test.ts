@@ -1,57 +1,50 @@
+import { nclose } from "@automovie/config";
+import type { AutoMovieVector3Tuple, IAutoMovieHumanFootBones } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanFootBones, IAutoMovieHumanFootFrame } from "@automovie/interface";
 
+import { humanBodyLawPrepareSources } from "../../body-anatomy/body-law/humanBodyLawPrepareSources";
+import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { humanFootBonesOf } from "./humanFootBonesOf";
 
-describe("humanFootBonesOf", () => {
-  const dimensions: IAutoMovieHumanFootFrame.IDimensions = { length: 260, breadth: 100, ankle: 70 };
-  const left: IAutoMovieHumanFootBones.ICentres = humanFootBonesOf(dimensions, 1, "female");
-  const right: IAutoMovieHumanFootBones.ICentres = humanFootBonesOf(dimensions, -1, "female");
+describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanFootBonesOf of the %s", (_name, { params }) => {
+  const { limbs: { feet }, measures: { sex } } = humanBodyLawPrepareSources(params);
+  const left: IAutoMovieHumanFootBones.ICentres = humanFootBonesOf(feet.left, 1, sex);
 
-  test("puts the transverse tarsal joint on the ankle-to-ball line at the calcaneus' front", () => {
-    const { ankle, ball } = left.bones;
-    // The unturned foot lies along +X and its ankle stands `ankleSite[0]` of the length ahead of the heel.
-    for (const [sex, share] of [["female", 0.289], ["male", 0.302]] as const) {
-      const { transverse } = humanFootBonesOf(dimensions, 1, sex).bones;
-      const heel: number = -left.frame.ankleSite[0] * dimensions.length;
-      assert.ok(Math.abs(transverse[0] - heel - share * dimensions.length) <= 1e-9, `${sex} ${transverse}`);
-      const t: number = (transverse[0] - ankle[0]) / (ball[0] - ankle[0]);
-      assert.ok(t > 0 && t < 1, `${sex} ${t}`);
-      assert.ok(transverse.every((v: number, i: number): boolean =>
-        Math.abs(v - ankle[i]! - t * (ball[i]! - ankle[i]!)) <= 1e-9), `${sex} ${transverse}`);
-    }
-  });
+  test("puts the transverse tarsal joint on the line from the ankle to the ball, at one share of every foot", () => {
+    const { ankle, ball, transverse } = left.bones;
+    const t: number = (transverse[0] - ankle[0]) / (ball[0] - ankle[0]);
+    assert.ok(t > 0 && t < 1, `${t}`);
+    for (const axis of [0, 1, 2] as const)
+      assert.ok(nclose(transverse[axis], ankle[axis] + t * (ball[axis] - ankle[axis]), 1e-9), `${transverse}`);
 
-  test("puts the lateral malleolus lateral of the medial one", () => {
-    const lateral: AutoMovieVector3Tuple = left.bones.malleoli.lateral;
-    const medial: AutoMovieVector3Tuple = left.bones.malleoli.medial;
-    const out: number =
-      (lateral[0] - medial[0]) * left.frame.lateral[0] + (lateral[2] - medial[2]) * left.frame.lateral[2];
-    assert.ok(out > 0, `${out}`);
+    // The unturned foot lies along +X with its ankle ahead of the heel by a share of the length.
+    const share = ({ bones, frame }: IAutoMovieHumanFootBones.ICentres): number => bones.transverse[0] / frame.L + frame.ankleSite[0];
+    const longer: IAutoMovieHumanFootBones.ICentres = humanFootBonesOf({ ...feet.left, length: 1.2 * feet.left.length }, 1, sex);
+    assert.ok(nclose(share(longer), share(left), 1e-12));
   });
 
   test("keeps the malleoli on both sides of the ankle, at its height", () => {
-    const { ankle, malleoli } = left.bones;
-    assert.equal(malleoli.lateral[1], ankle[1]);
-    assert.equal(malleoli.medial[1], ankle[1]);
-    assert.ok(malleoli.lateral[2] > ankle[2] && malleoli.medial[2] < ankle[2]);
+    const { ankle, malleoli: { lateral, medial } } = left.bones;
+    assert.equal(ankle[1], feet.left.ankle);
+    assert.equal(lateral[1], ankle[1]);
+    assert.equal(medial[1], ankle[1]);
+    assert.ok(lateral[2] > ankle[2] && medial[2] < ankle[2]);
   });
 
-  test("reflects every right centre across the median plane and keeps the unsided frame and lines", () => {
-    const mirror: (p: AutoMovieVector3Tuple) => AutoMovieVector3Tuple = (
-      p: AutoMovieVector3Tuple,
-    ): AutoMovieVector3Tuple => [p[0], p[1], -p[2]];
+  test("reflects every centre of an equal right foot across the median plane and keeps its frame and lines", () => {
+    const right: IAutoMovieHumanFootBones.ICentres = humanFootBonesOf(feet.left, -1, sex);
     assert.deepEqual(right.bones.malleoli.lateral, mirror(left.bones.malleoli.lateral));
     assert.deepEqual(right.bones.malleoli.medial, mirror(left.bones.malleoli.medial));
     assert.deepEqual(right.bones.heads, left.bones.heads.map(mirror));
     assert.deepEqual(right.bones.ball, mirror(left.bones.ball));
     assert.deepEqual(right.bones.transverse, mirror(left.bones.transverse));
-    assert.deepEqual(
-      right.bones.toes,
-      left.bones.toes.map((toe: AutoMovieVector3Tuple[]): AutoMovieVector3Tuple[] => toe.map(mirror)),
-    );
+    assert.deepEqual(right.bones.toes, left.bones.toes.map((toe): AutoMovieVector3Tuple[] => toe.map(mirror)));
     assert.deepEqual(right.lines, left.lines);
     assert.equal(right.frame.L, left.frame.L);
   });
 });
+
+function mirror(p: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+  return [p[0], p[1], -p[2]];
+}

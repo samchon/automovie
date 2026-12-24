@@ -18,7 +18,7 @@ import type { IHumanLashDiagnostic } from "../../../internal/eyelashes/IHumanLas
 import type { IHumanLashOutcome } from "../../../internal/eyelashes/IHumanLashOutcome";
 import type { IHumanIrisPaint } from "../../../internal/skin-appearance/IHumanIrisPaint";
 import type { IHumanSkinPaint } from "../../../internal/skin-appearance/IHumanSkinPaint";
-import { M_AVERAGE } from "../../../internal/test/people/M_AVERAGE";
+import { HUMAN_TEST_PEOPLE } from "../../../internal/test/people/HUMAN_TEST_PEOPLE";
 import { prepareHumanGarmentTube } from "../../../internal/test/skin-rig/prepareHumanGarmentTube";
 import { prepareHumanSkinTube } from "../../../internal/test/skin-rig/prepareHumanSkinTube";
 import type { IHumanCaptureActionScene } from "../IHumanCaptureActionScene";
@@ -148,7 +148,7 @@ function scene(subject: IFigure, release: () => void): IHumanCaptureFigure {
     scene: new THREE.Scene().add(subject.root),
     camera: new THREE.PerspectiveCamera(35, 1, 0.05, 20),
     raster: 128, centre: subject.centre, size: subject.size,
-    touch: prepareHumanCaptureTouch(M_AVERAGE.params),
+    touch: prepareHumanCaptureTouch(HUMAN_TEST_PEOPLE.averageMan.params),
     dispose: release,
   };
 }

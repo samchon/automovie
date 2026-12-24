@@ -12,7 +12,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { M_AVERAGE } from "../../internal/test/people/M_AVERAGE";
+import { HUMAN_TEST_PEOPLE } from "../../internal/test/people/HUMAN_TEST_PEOPLE";
 import { AutoMovieHumanoidJointAxes } from "../../rom/AutoMovieHumanoidJointAxes";
 import { AutoMovieHumanoidRestFrame } from "../../rom/AutoMovieHumanoidRestFrame";
 import { HUMAN_CAPTURE_TOUCHES } from "./HUMAN_CAPTURE_TOUCHES";
@@ -22,7 +22,7 @@ import { prepareHumanCaptureTouch } from "./prepareHumanCaptureTouch";
 const NEAR: number = 0.0005;
 
 const person: IAutoMovieHumanInput = {
-  type: "human", id: "person", location: { file: "person.ts", line: 1, column: 1 }, parameters: M_AVERAGE.params,
+  type: "human", id: "person", location: { file: "person.ts", line: 1, column: 1 }, parameters: HUMAN_TEST_PEOPLE.averageMan.params,
 };
 const compiler: AutoMovieCompiler = new AutoMovieCompiler();
 const rig = compiler.model.product(person, { type: "rig" });
@@ -32,7 +32,7 @@ assert.ok(rig.success && humanoid.success);
 const { skeleton } = humanoid.value;
 const { sites } = rig.value;
 const resolve = AutoMovieGeometryKinematicsOperations.prepareResolvePose(skeleton, AutoMovieHumanoidJointAxes, AutoMovieHumanoidRestFrame);
-const touch = prepareHumanCaptureTouch(M_AVERAGE.params);
+const touch = prepareHumanCaptureTouch(HUMAN_TEST_PEOPLE.averageMan.params);
 
 /** A site on the shared skeleton, which knows nothing of the staging. */
 function siteOf(joints: readonly IAutoMovieJointPose[], id: string): { readonly point: IAutoMovieVector3; readonly normal: IAutoMovieVector3 } {

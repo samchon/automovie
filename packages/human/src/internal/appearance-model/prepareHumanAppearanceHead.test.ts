@@ -26,8 +26,7 @@ import type { IHumanHairCover } from "../scalp-hair/IHumanHairCover";
 import type { IHumanScalpHair } from "../scalp-hair/IHumanScalpHair";
 import { prepareHumanHeadHair } from "../scalp-hair/prepareHumanHeadHair";
 import { createHumanSkinInstance } from "../skin-rig/createHumanSkinInstance";
-import { F_AVERAGE } from "../test/people/F_AVERAGE";
-import { M_AVERAGE } from "../test/people/M_AVERAGE";
+import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { prepareHumanMasterSurface } from "../test/skin-rig/prepareHumanMasterSurface";
 import type { IHumanAppearanceModel } from "./IHumanAppearanceModel";
 import { prepareHumanAppearanceModel } from "./prepareHumanAppearanceModel";
@@ -52,7 +51,7 @@ const KEYED: readonly Record<string, number>[] = [
 ];
 
 /** The delivered master of one generated person, before and after its archive. */
-describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s", (name, person) => {
+describe.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman], ["averageMan", HUMAN_TEST_PEOPLE.averageMan]] as const)("%s", (name, person) => {
   let skin: IAutoMovieHumanPreparedSkin;
   let decoded: IAutoMovieHumanPreparedSkin;
 

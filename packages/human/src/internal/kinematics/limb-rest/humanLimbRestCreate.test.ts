@@ -2,30 +2,23 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodySources, IAutoMovieHumanLimbRest } from "@automovie/interface";
 
-import { humanBodyAnatomySexOf } from "../../body-anatomy/body-anatomy/humanBodyAnatomySexOf";
 import { humanBodyLawPrepareSources } from "../../body-anatomy/body-law/humanBodyLawPrepareSources";
 import { HUMAN_LEG_BONES_FORWARD } from "../../leg/leg-bones/HUMAN_LEG_BONES_FORWARD";
-import { M_AVERAGE } from "../../test/people/M_AVERAGE";
+import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { humanLimbRestCreate } from "./humanLimbRestCreate";
-
-const ORIGINAL: IAutoMovieHumanBodySources.IOriginal = humanBodyLawPrepareSources(M_AVERAGE.params);
-
-const INPUT: IAutoMovieHumanLimbRest.IInput = {
-  stature: ORIGINAL.stature,
-  arms: ORIGINAL.limbs.arms,
-  feet: ORIGINAL.limbs.feet,
-  sex: humanBodyAnatomySexOf(M_AVERAGE.params),
-  // The glenohumeral centre 40 mm below and 20 mm medial of the acromion.
-  shoulder: {
-    glenohumeral: [0, 1400, 170],
-    shoulder: [0, 1440, 190],
-  },
-};
 
 const mirrored = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): boolean =>
   a[0] === b[0] && a[1] === b[1] && a[2] === -b[2];
 
-describe("humanLimbRestCreate", () => {
+describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanLimbRestCreate of the %s", (_name, { params }) => {
+  const ORIGINAL: IAutoMovieHumanBodySources.IOriginal = humanBodyLawPrepareSources(params);
+  const INPUT: IAutoMovieHumanLimbRest.IInput = {
+    stature: ORIGINAL.stature,
+    arms: ORIGINAL.limbs.arms,
+    feet: ORIGINAL.limbs.feet,
+    sex: ORIGINAL.measures.sex,
+    shoulder: ORIGINAL.shoulder,
+  };
   const rest: IAutoMovieHumanLimbRest.IOutput = humanLimbRestCreate(INPUT);
 
   test("returns the same record for a side again", () => {
@@ -35,7 +28,7 @@ describe("humanLimbRestCreate", () => {
 
   test("hangs the arm from the given shoulder joint", () => {
     assert.deepEqual(rest.arm("left").bones.shoulder, INPUT.shoulder.glenohumeral);
-    assert.equal(rest.arm("left").projection, 40);
+    assert.equal(rest.arm("left").projection, INPUT.shoulder.shoulder[1] - INPUT.shoulder.glenohumeral[1]);
   });
 
   test("reflects the right side's joints across the median plane", () => {
@@ -43,7 +36,10 @@ describe("humanLimbRestCreate", () => {
     assert.ok(mirrored(left.bones.shoulder, right.bones.shoulder));
     assert.ok(mirrored(left.bones.elbow, right.bones.elbow));
     assert.ok(mirrored(left.bones.wrist, right.bones.wrist));
-    const [hip, other] = [rest.leg("left"), rest.leg("right")];
+    // The legs of a person with unequal ankles stand apart unequally.
+    const even: IAutoMovieHumanLimbRest.IOutput =
+      humanLimbRestCreate({ ...INPUT, feet: { ...INPUT.feet, right: INPUT.feet.left } });
+    const [hip, other] = [even.leg("left"), even.leg("right")];
     assert.ok(mirrored(hip.hip, other.hip));
     assert.ok(mirrored(hip.knee, other.knee));
     assert.ok(mirrored(hip.ankle, other.ankle));

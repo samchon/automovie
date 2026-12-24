@@ -14,8 +14,7 @@ import { beforeAll, describe, test } from "vitest";
 import { AutoMovieHumanPreparedSkin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import type { IHumanFaceLandmarks } from "../skin-relief/IHumanFaceLandmarks";
 import { locateHumanFaceLandmarks } from "../skin-relief/locateHumanFaceLandmarks";
-import { F_AVERAGE } from "../test/people/F_AVERAGE";
-import { M_AVERAGE } from "../test/people/M_AVERAGE";
+import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { prepareHumanMasterSurface } from "../test/skin-rig/prepareHumanMasterSurface";
 import { HUMAN_IRIS_PALETTE } from "./HUMAN_IRIS_PALETTE";
 import type { IHumanSkinSites } from "./IHumanSkinSites";
@@ -43,7 +42,7 @@ const AUTHOR: Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation"> = {
 };
 
 /** The delivered master of one generated person, dressed in its own skin. */
-describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s", (_name, person) => {
+describe.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman], ["averageMan", HUMAN_TEST_PEOPLE.averageMan]] as const)("%s", (_name, person) => {
   let skin: IAutoMovieHumanPreparedSkin;
   let drawn: IHumanTexturedSkin;
   let sites: IHumanSkinSites;

@@ -4,6 +4,7 @@ import type {
   IAutoMovieHumanLimbRest,
 } from "@automovie/interface";
 
+import { HUMAN_MEASURE_TABLE } from "../../measure-estimate/HUMAN_MEASURE_TABLE";
 import { humanShoulderJointOf } from "../shoulder-joint/humanShoulderJointOf";
 import { HUMAN_SHOULDER_DATUM_FORWARD } from "./HUMAN_SHOULDER_DATUM_FORWARD";
 
@@ -13,6 +14,9 @@ import { HUMAN_SHOULDER_DATUM_FORWARD } from "./HUMAN_SHOULDER_DATUM_FORWARD";
  * @param measures Resolved body measures, mm.
  * @param neck The neck's joint with the trunk, mm. The neck's side stands its
  * tape radius out from there and turns the joint's offset.
+ *
+ * ESTIMATE: the joint's offset was published for adults in millimetres. It grows with
+ * the breadth of the shoulders over the mean one, which a child does not have.
  */
 export function humanShoulderDatumCreate(
   measures: IAutoMovieHumanBodyMeasures,
@@ -28,7 +32,7 @@ export function humanShoulderDatumCreate(
     glenohumeral: humanShoulderJointOf(
       shoulder,
       [neck[0], neck[1], measures.neckCircumference / (2 * Math.PI)],
-      1,
+      measures.biacromialBreadth / HUMAN_MEASURE_TABLE[measures.sex].biacromialBreadth[0]!,
     ).centre,
   };
 }

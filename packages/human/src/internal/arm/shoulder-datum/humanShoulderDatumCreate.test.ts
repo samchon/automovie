@@ -1,0 +1,29 @@
+import { nclose } from "@automovie/config";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanLimbRest,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { humanBodyLawPrepareSources } from "../../body-anatomy/body-law/humanBodyLawPrepareSources";
+import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
+import { humanShoulderDatumCreate } from "./humanShoulderDatumCreate";
+
+test.each(Object.entries(HUMAN_TEST_PEOPLE))("the shoulder joint of the %s lies under the shoulder and grows with the body", (_name, { params }): void => {
+  const { measures, headJoints: { neck } } = humanBodyLawPrepareSources(params);
+  const { shoulder, glenohumeral }: IAutoMovieHumanLimbRest.IShoulder = humanShoulderDatumCreate(measures, neck);
+  assert.ok(nclose(2 * shoulder[2], measures.biacromialBreadth, 1e-9));
+  assert.ok(glenohumeral[1] < shoulder[1], "below the acromion");
+  assert.ok(0 < glenohumeral[2] && glenohumeral[2] < shoulder[2], "inside the acromion");
+
+  const doubled = Object.fromEntries(Object.entries(measures).map(([name, value]): [string, unknown] =>
+    [name, typeof value === "number" ? 2 * value : value])) as unknown as IAutoMovieHumanBodyMeasures;
+  const large: IAutoMovieHumanLimbRest.IShoulder =
+    humanShoulderDatumCreate(doubled, neck.map((v: number): number => 2 * v) as AutoMovieVector3Tuple);
+  for (const axis of [0, 1, 2] as const) {
+    assert.ok(nclose(large.shoulder[axis], 2 * shoulder[axis], 1e-9));
+    assert.ok(nclose(large.glenohumeral[axis], 2 * glenohumeral[axis], 1e-9));
+  }
+});

@@ -1,21 +1,28 @@
+import { nclose } from "@automovie/config";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { test } from "vitest";
+
+import { HUMAN_ARM_BONES_STYLION_WRIST } from "../../arm/arm-bones/HUMAN_ARM_BONES_STYLION_WRIST";
+import { humanBodyLawPrepareSources } from "../../body-anatomy/body-law/humanBodyLawPrepareSources";
+import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { humanHandBonesCrease } from "./humanHandBonesCrease";
+import { humanHandBonesOf } from "./humanHandBonesOf";
 
-const TOLERANCE: number = 1e-12;
-
-describe("humanHandBonesCrease", () => {
-  test("carries what the palm leaves past the wrist offset and the MCP reach onto the proximal phalanx", () => {
-    // Palm 100 mm, wrist offset 1.5 mm, MCP 80 mm from the wrist: 18.5 mm
-    // along the MCP-to-PIP direction, which is +y here.
-    const crease: number[] = humanHandBonesCrease([0, 0, 0], [80, 0, 0], [80, 40, 0], 100);
-    near(crease, [80, 18.5, 0]);
-  });
+test.each(Object.entries(HUMAN_TEST_PEOPLE))("the palm of the %s ends at its crease on the first phalanx", (_name, { params }): void => {
+  const { limbs: { arms }, measures: { sex } } = humanBodyLawPrepareSources(params);
+  const wrist: AutoMovieVector3Tuple = [0, 0, 0];
+  for (const side of ["left", "right"] as const) {
+    const [mcp, pip] = humanHandBonesOf(wrist, arms[side], sex).fingers.Middle.centres;
+    assert.ok(mcp && pip);
+    const crease: AutoMovieVector3Tuple = humanHandBonesCrease(wrist, mcp, pip, arms[side].palm);
+    // The palm is taken from stylion along the straightened path.
+    const path: number = HUMAN_ARM_BONES_STYLION_WRIST + distance(wrist, mcp) + distance(mcp, crease);
+    assert.ok(nclose(path, arms[side].palm, 1e-9), `${side}: ${path}`);
+    assert.ok(nclose(distance(mcp, crease) + distance(crease, pip), distance(mcp, pip), 1e-9), `${side} on the bone`);
+  }
 });
 
-function near(actual: readonly number[], expected: readonly number[]): void {
-  assert.equal(actual.length, expected.length);
-  actual.forEach((value: number, k: number): void =>
-    assert.ok(Math.abs(value - (expected[k] ?? Number.NaN)) <= TOLERANCE, `${actual} vs ${expected}`),
-  );
+function distance(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
+  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 }

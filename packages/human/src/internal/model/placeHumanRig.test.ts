@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from "node:util";
 
 import { test } from "vitest";
 
-import { M_AVERAGE } from "../test/people/M_AVERAGE";
+import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import type { IHumanParameterRig } from "./IHumanParameterRig";
 import { humanParameterRig } from "./humanParameterRig";
 import { placeHumanRig } from "./placeHumanRig";
@@ -28,7 +28,7 @@ function rigOf(placed: IPlaced): IHumanParameterRig | null {
  * changes exactly when the rig does, so no old rig is handed out and none is made twice.
  */
 test("the placement of a person changes with exactly those measures that change the rig", (): void => {
-  const { body, head, extremities } = M_AVERAGE.params;
+  const { body, head, extremities } = HUMAN_TEST_PEOPLE.averageMan.params;
   const person: placeHumanRig.IInput = { body, head, extremities };
   const placed: IPlaced = placeHumanRig(person);
   const rig: IHumanParameterRig | null = rigOf(placed);

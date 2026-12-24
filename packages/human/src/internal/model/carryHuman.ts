@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieBodyMeasure,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerModel,
   IAutoMovieCompilerModelProvider,
@@ -11,6 +10,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { HUMAN_MEASURES } from "./HUMAN_MEASURES";
 import { humanFinding } from "./humanFinding";
 import { readHumanScope } from "./readHumanScope";
 
@@ -29,17 +29,19 @@ export function carryHuman(
 ): ReturnType<Carry> {
   const errors: Finding[] = [];
   const heard: Set<string> = new Set();
-  const measured: Partial<IAutoMovieBodyMeasure> = {};
+  const measured: Record<string, IAutoMovieCompilerModelProvider.IMeasure> = {};
   const person: IAutoMovieCompilerSelection<"human"> | null = carrier.target === "skin"
     ? take(findPerson(request, { ...carrier, target: "skin" }))
     : { ...carrier, target: "human" };
   if (person === null)
     return answer({ measured, bones: null, site: null, unknown: false });
   for (const name of names) {
+    if (!isMeasure(name)) continue;
     const value: number | null = take(
       product(person, { type: "bodyMeasure", name }),
     );
-    if (value !== null) measured[name] = value;
+    if (value !== null)
+      measured[name] = { value, unit: HUMAN_MEASURES[name].type === "mass" ? "kg" : "m" };
   }
   const unknown: boolean = site !== null && !isOriented(site);
   const frame: IAutoMovieModelProducts.IHumanoidSite | null = site !== null && isOriented(site)
@@ -104,6 +106,10 @@ function findPerson(
         human ? `The Human ${human.id} of the skin ${skin.id} is missing.` : `Missing skin ${skin.id}.`, skin.id)],
     };
   });
+}
+
+function isMeasure(name: string): name is keyof typeof HUMAN_MEASURES {
+  return Object.hasOwn(HUMAN_MEASURES, name);
 }
 
 function isOriented(

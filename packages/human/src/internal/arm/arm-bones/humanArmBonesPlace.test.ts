@@ -1,51 +1,49 @@
+import { nclose } from "@automovie/config";
+import type { AutoMovieVector3Tuple, IAutoMovieHumanArmBones } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanArmBones } from "@automovie/interface";
 
+import { humanBodyLawPrepareSources } from "../../body-anatomy/body-law/humanBodyLawPrepareSources";
+import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { humanArmBonesPlace } from "./humanArmBonesPlace";
 
-const TOLERANCE: number = 1e-9;
+const UPPER: AutoMovieVector3Tuple = [0, -0.8, 0.6];
+const LOWER: AutoMovieVector3Tuple = [1, 0, 0];
 
-describe("humanArmBonesPlace", () => {
-  test("stacks the elbow, radiale, stylion and wrist along the bind's bone directions", () => {
-    // Acromion-radiale 300 mm with a 20 mm GH projection: the elbow centre
-    // sits 0.0432 x 300 = 12.96 mm proximal of radiale, so the humerus is
-    // 300 - 20 - 12.96 = 267.04 mm; the wrist is 1.5 mm past stylion.
-    const bones: IAutoMovieHumanArmBones.IBones = humanArmBonesPlace(
-      [10, 1400, 180],
-      [0, -1, 0],
-      [1, 0, 0],
-      300,
-      250,
-      20,
-    );
-    assert.ok(Math.abs(bones.humerus - 267.04) <= TOLERANCE);
-    near(bones.elbow, [10, 1400 - 267.04, 180]);
-    near(bones.radiale, [10 + 12.96, 1400 - 267.04, 180]);
-    near(bones.stylion, [10 + 262.96, 1400 - 267.04, 180]);
-    near(bones.wrist, [10 + 264.46, 1400 - 267.04, 180]);
-    assert.ok(Math.abs(bones.forearm - 264.46) <= TOLERANCE);
-    // The forearm length is the elbow-to-wrist distance it reports.
-    assert.ok(Math.abs(distance(bones.elbow, bones.wrist) - bones.forearm) <= TOLERANCE);
-    assert.equal(bones.acromionRadiale, 300);
-    assert.equal(bones.acromionProjection, 20);
+describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanArmBonesPlace of the %s", (_name, { params }) => {
+  const { limbs: { arms }, shoulder: { shoulder, glenohumeral } } = humanBodyLawPrepareSources(params);
+  const projection: number = shoulder[1] - glenohumeral[1];
+  const bones: IAutoMovieHumanArmBones.IBones =
+    humanArmBonesPlace(glenohumeral, UPPER, LOWER, arms.upper, arms.lower, projection);
+
+  test("a straightened arm has the lengths that were taken on it", (): void => {
+    // From the acromion down to the joint, along the upper arm, and on past the elbow to radiale.
+    const upper: number = projection + distance(glenohumeral, bones.elbow) + distance(bones.elbow, bones.radiale);
+    assert.ok(nclose(upper, arms.upper, 1e-9));
+    assert.ok(nclose(distance(bones.radiale, bones.stylion), arms.lower, 1e-9));
   });
 
-  test("refuses non-positive caliper lengths and a projection that leaves no humerus", () => {
-    assert.throws(() => humanArmBonesPlace([0, 0, 0], [0, -1, 0], [0, -1, 0], 0, 250, 0));
-    assert.throws(() => humanArmBonesPlace([0, 0, 0], [0, -1, 0], [0, -1, 0], 300, -1, 0));
-    // 300 - 290 - 12.96 < 0: no positive humerus.
-    assert.throws(() => humanArmBonesPlace([0, 0, 0], [0, -1, 0], [0, -1, 0], 300, 250, 290));
+  test("reports the distances between its own joints", (): void => {
+    assert.ok(nclose(distance(glenohumeral, bones.elbow), bones.humerus, 1e-9));
+    assert.ok(nclose(distance(bones.elbow, bones.wrist), bones.forearm, 1e-9));
+  });
+
+  test("stands the landmarks of the forearm in order on its line", (): void => {
+    const along: number[] = [bones.elbow, bones.radiale, bones.stylion, bones.wrist].map((p): number => {
+      for (const axis of [0, 1, 2] as const)
+        assert.ok(nclose(p[axis] - bones.elbow[axis], distance(p, bones.elbow) * LOWER[axis], 1e-9));
+      return distance(p, bones.elbow);
+    });
+    assert.deepEqual(along, [...along].sort((a, b): number => a - b));
+  });
+
+  test("refuses lengths of nothing and a joint that hangs lower than the arm is long", (): void => {
+    assert.throws((): unknown => humanArmBonesPlace(glenohumeral, UPPER, LOWER, 0, arms.lower, 0));
+    assert.throws((): unknown => humanArmBonesPlace(glenohumeral, UPPER, LOWER, arms.upper, -1, 0));
+    assert.throws((): unknown => humanArmBonesPlace(glenohumeral, UPPER, LOWER, arms.upper, arms.lower, arms.upper));
   });
 });
 
 function distance(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-}
-
-function near(actual: readonly number[], expected: readonly number[]): void {
-  assert.equal(actual.length, expected.length);
-  actual.forEach((value: number, k: number): void =>
-    assert.ok(Math.abs(value - (expected[k] ?? Number.NaN)) <= TOLERANCE, `${actual} vs ${expected}`),
-  );
 }

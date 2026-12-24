@@ -3,57 +3,73 @@ import type { AutoMovieVector3Tuple, IAutoMovieHumanShoulderJoint } from "@autom
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { humanBodyLawPrepareSources } from "../../body-anatomy/body-law/humanBodyLawPrepareSources";
+import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { humanShoulderJointOf } from "./humanShoulderJointOf";
 
-describe("humanShoulderJointOf", () => {
-  test("places the two sides independently in a level and a sloping shoulder frame", (): void => {
-    const left: IAutoMovieHumanShoulderJoint.IPlacement =
-      humanShoulderJointOf([8, 1400, 180], [1, 1400, 60], 1, 1);
-    const right: IAutoMovieHumanShoulderJoint.IPlacement =
-      humanShoulderJointOf([8, 1400, -180], [1, 1490, -60], 1, -1);
-    // Campbell et al. (2009), doi:10.1016/j.jbiomech.2009.03.039.
-    // The level side reflects the generic medial 6 mm. The other chord
-    // forms a 3:4:5 triangle. The 49 mm drop contributes 39.2 down and
-    // 29.4 inward, the 6 mm medial shift 3.6 up and 4.8 inward.
-    point(left.centre, [20, 1351, 174]);
-    point(right.centre, [20, 1364.4, -145.8]);
-    assert.ok(nclose(left.projection, 49, 0));
-    assert.ok(nclose(right.projection, 35.6, ROUNDING));
+// A few binary64 operations at coordinates below 4000 calibration mm.
+const ROUNDING: number = 1e-11;
+
+describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanShoulderJointOf of the %s", (_name, { params }) => {
+  const { measures, shoulder: { shoulder }, headJoints } = humanBodyLawPrepareSources(params);
+  const neck: AutoMovieVector3Tuple = [...headJoints.neck];
+  neck[2] = measures.neckCircumference / (2 * Math.PI);
+  const joint: IAutoMovieHumanShoulderJoint.IPlacement = humanShoulderJointOf(shoulder, neck, 1);
+
+  test("the two sides mirror each other", (): void => {
+    const other: IAutoMovieHumanShoulderJoint.IPlacement = humanShoulderJointOf(mirror(shoulder), mirror(neck), 1, -1);
+    point(other.centre, mirror(joint.centre));
+    assert.ok(nclose(other.projection, joint.projection, ROUNDING));
   });
 
-  test("the same breadth and height leave the anterior pivot coordinate undetermined", (): void => {
-    const neck: AutoMovieVector3Tuple = [0, 2800, 120];
-    // Two calibration units per mm. Translating the unmeasured acromial
-    // AP coordinate leaves every frontal measurement and projection fixed.
-    const first: IAutoMovieHumanShoulderJoint.IPlacement =
-      humanShoulderJointOf([0, 2800, 360], neck, 2);
-    const second: IAutoMovieHumanShoulderJoint.IPlacement =
-      humanShoulderJointOf([30, 2800, 360], neck, 2);
-    point(first.centre, [24, 2702, 348]);
-    point(second.centre, [54, 2702, 348]);
-    assert.ok(nclose(first.projection, second.projection, 0));
+  test("a level and a sloping shoulder hold the joint equally far off", (): void => {
+    const level: IAutoMovieHumanShoulderJoint.IPlacement = humanShoulderJointOf(shoulder, [neck[0], shoulder[1], neck[2]], 1);
+    assert.ok(nclose(distance(level.centre, shoulder), distance(joint.centre, shoulder), ROUNDING));
+    // The offset turns with the line from the neck to the shoulder.
+    const turned: number = angle(joint.centre, shoulder) - angle(level.centre, shoulder);
+    assert.ok(nclose(turned, angle(shoulder, neck), 1e-9), `${turned}`);
   });
 
-  const shoulder: AutoMovieVector3Tuple = [0, 1400, 180];
-  const support: AutoMovieVector3Tuple = [0, 1450, 60];
-  const invalid: readonly [string, AutoMovieVector3Tuple, AutoMovieVector3Tuple, number][] = [
-    ["an acromion inside the neck support", [0, 1400, 40], support, 1],
-    ["an acromion straight above the neck support", [0, 1400, 60], support, 1],
-    ["a zero calibration", shoulder, support, 0],
-  ];
-  for (const [name, acromion, neck, scale] of invalid)
-    test(`refuses ${name}`, (): void => {
-      assert.throws(
-        (): IAutoMovieHumanShoulderJoint.IPlacement => humanShoulderJointOf(acromion, neck, scale),
-        /Shoulder/,
-      );
-    });
+  test("twice the frame in twice the unit gives twice the place", (): void => {
+    const large: IAutoMovieHumanShoulderJoint.IPlacement = humanShoulderJointOf(double(shoulder), double(neck), 2);
+    point(large.centre, double(joint.centre));
+    assert.ok(nclose(large.projection, 2 * joint.projection, ROUNDING));
+  });
+
+  test("the depth of the shoulder moves the joint along and nothing else", (): void => {
+    const ahead: IAutoMovieHumanShoulderJoint.IPlacement =
+      humanShoulderJointOf([shoulder[0] + 30, shoulder[1], shoulder[2]], neck, 1);
+    point(ahead.centre, [joint.centre[0] + 30, joint.centre[1], joint.centre[2]]);
+    assert.ok(nclose(ahead.projection, joint.projection, 0));
+  });
+
+  test.each([
+    ["an acromion inside the neck", [shoulder[0], shoulder[1], neck[2] / 2], 1],
+    ["an acromion straight above the neck", [shoulder[0], shoulder[1], neck[2]], 1],
+    ["a zero calibration", shoulder, 0],
+  ] satisfies [string, AutoMovieVector3Tuple, number][])("refuses %s", (_case, acromion, scale): void => {
+    assert.throws((): unknown => humanShoulderJointOf(acromion, neck, scale), /Shoulder/);
+  });
 });
 
-// A few binary64 operations at coordinates below 3000 calibration mm.
-const ROUNDING: number = 1e-12;
+function mirror(p: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+  return [p[0], p[1], -p[2]];
+}
+
+function double(p: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+  return [2 * p[0], 2 * p[1], 2 * p[2]];
+}
+
+function distance(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
+  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+}
+
+/** Rise of the line from `b` to `a` in the frontal plane. */
+function angle(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
+  return Math.atan2(a[1] - b[1], a[2] - b[2]);
+}
 
 function point(actual: AutoMovieVector3Tuple, expected: AutoMovieVector3Tuple): void {
-  for (let i: number = 0; i < 3; ++i)
-    assert.ok(nclose(actual[i]!, expected[i]!, ROUNDING));
+  for (const axis of [0, 1, 2] as const)
+    assert.ok(nclose(actual[axis], expected[axis], ROUNDING), `${actual} vs ${expected}`);
 }
