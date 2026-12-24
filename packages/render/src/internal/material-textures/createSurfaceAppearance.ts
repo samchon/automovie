@@ -2,23 +2,17 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { AutoMovieRenderSurfaceAppearance } from "../../scene/material/AutoMovieRenderSurfaceAppearance";
-import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/material/IAutoMovieRenderMaterialShaderPatch";
+
 import type { ISurfaceVertexAdapter } from "../scene-assembly/ISurfaceVertexAdapter";
 import { createSurfaceVertexAdapter } from "../scene-assembly/createSurfaceVertexAdapter";
 import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
-import { DRAW_BINDINGS } from "../skeletal-pose/DRAW_BINDINGS";
-import type { DrawBinding } from "../skeletal-pose/DrawBinding";
-import type { ISparseMorphUniforms } from "../skeletal-pose/ISparseMorphUniforms";
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
-import { SPARSE_MORPH_UNIFORMS } from "../skeletal-pose/SPARSE_MORPH_UNIFORMS";
-import { readSparseMorphUniforms } from "../skeletal-pose/readSparseMorphUniforms";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isMaterial } from "../three-kinds/isMaterial";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import type { ISurfaceAppearanceRecord } from "./ISurfaceAppearanceRecord";
-import { MATERIAL_SHADER_PATCHES } from "./MATERIAL_SHADER_PATCHES";
+import { copyRenderMaterial } from "./copyRenderMaterial";
 import { exceedsF32 } from "./exceedsF32";
-import { readMaterialShaderPatches } from "./readMaterialShaderPatches";
 
 /**
  * Apply provider-local color and compression to actual vertices, with owned
@@ -79,26 +73,7 @@ export function createSurfaceAppearance(
       const materials: THREE.Material[] = source.map(
         (material: (typeof source)[number]): THREE.Material => {
           const copy: THREE.Material & { vertexColors?: boolean } =
-            material.clone();
-          // Three's clone omits compile and render hooks. Preserve the
-          // existing skin, morph, and detail patch bindings and their texture
-          // ownership.
-          copy.onBeforeCompile = material.onBeforeCompile;
-          copy.customProgramCacheKey = material.customProgramCacheKey;
-          const patches: readonly IAutoMovieRenderMaterialShaderPatch[] =
-            readMaterialShaderPatches(material);
-          if (patches.length !== 0)
-            MATERIAL_SHADER_PATCHES.set(copy, [...patches]);
-          const bindings: readonly DrawBinding[] | undefined =
-            DRAW_BINDINGS.get(material);
-          if (bindings !== undefined) {
-            copy.onBeforeRender = material.onBeforeRender;
-            DRAW_BINDINGS.set(copy, bindings);
-          }
-          const sparseUniforms: ISparseMorphUniforms | undefined =
-            readSparseMorphUniforms(material);
-          if (sparseUniforms !== undefined)
-            SPARSE_MORPH_UNIFORMS.set(copy, sparseUniforms);
+            copyRenderMaterial(material);
           copy.vertexColors = true;
           copy.needsUpdate = true;
           return copy;

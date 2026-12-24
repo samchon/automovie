@@ -6,6 +6,7 @@ import type {
   IAutoMovieMeshPartSkin,
   IAutoMovieMeshSkin,
   IAutoMovieModel,
+  IAutoMovieModelPart,
 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -24,6 +25,7 @@ import type { IModelTemplate } from "./IModelTemplate";
 import type { IMorphRegionTemplate } from "./IMorphRegionTemplate";
 import type { IOwnedResource } from "./IOwnedResource";
 import type { IUndrawnPartTemplate } from "./IUndrawnPartTemplate";
+import { addSkinScaleTargets } from "./addSkinScaleTargets";
 import { buildGeometry } from "./buildGeometry";
 import { listDrivenMorphTargets } from "./listDrivenMorphTargets";
 import { normalizeGeometrySkinWeights } from "./normalizeGeometrySkinWeights";
@@ -64,7 +66,11 @@ export function buildModelTemplate(
   const geometryFindings: Map<string, readonly IAutoMovieGeometryError[]> =
     new Map();
   let morphBytes: number = 0;
-  for (const part of model.parts) {
+  for (const declared of model.parts) {
+    const part: IAutoMovieModelPart = addSkinScaleTargets(
+      declared,
+      model.outputs ?? [],
+    );
     const skin: IAutoMovieMeshSkin | null =
       part.attachedBone === null && part.geometry.type === "mesh"
         ? part.geometry.mesh.skin

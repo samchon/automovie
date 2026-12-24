@@ -4,7 +4,10 @@ import type {
   AutoMovieSkinHelperBone,
   IAutoMovieExpressionJoint,
   IAutoMovieGeometryError,
+  IAutoMovieLight,
   IAutoMovieLookAt,
+  IAutoMovieMaterial,
+  IAutoMovieModelOutput,
   IAutoMovieVisemeJoint,
 } from "@automovie/interface";
 import type * as THREE from "three";
@@ -55,6 +58,15 @@ export interface IAutoMovieRenderModelObject {
   /** Original geometry findings by part. An omitted surface retains its placement group. */
   geometryFindings?: ReadonlyMap<string, readonly IAutoMovieGeometryError[]>;
 
+  /** What the channels of its rig move, {@link IAutoMovieModel.outputs}. */
+  outputs?: readonly IAutoMovieModelOutput[];
+
+  /** The materials of this copy whose numbers an output moves, by id. No other copy has them. */
+  materials?: ReadonlyMap<string, IAutoMovieRenderModelObject.IMaterial>;
+
+  /** The lights that it carries. */
+  lights?: readonly IAutoMovieRenderModelObject.ILight[];
+
   /** Optional expression sinks: morph managers, VRM expression managers, etc. */
   expressionTargets?: readonly IAutoMovieRenderExpressionTarget[];
 
@@ -100,4 +112,31 @@ export interface IAutoMovieRenderModelObject {
 
   /** Optional imported-runtime flush after pose and expression are written. */
   afterAutoMovieFrame?: (frame: IAutoMovieRenderViewerFrame) => void;
+}
+
+/** What a drawn copy of a model has alone. */
+export namespace IAutoMovieRenderModelObject {
+  /** A material with the ones of `three.js` that this copy draws it with. */
+  export interface IMaterial {
+    /** As the model states it. */
+    readonly stated: IAutoMovieMaterial;
+
+    /** One for each kind of surface that has it. */
+    readonly drawn: readonly THREE.MeshStandardMaterial[];
+  }
+
+  /** A light with the node that holds it in the frame of its link. */
+  export interface ILight {
+    /** Id of the link that carries it, or `null` for the frame of the model. */
+    readonly link: string | null;
+
+    /** As the model states it. */
+    readonly stated: IAutoMovieLight;
+
+    /** The frame of the link. */
+    readonly holder: THREE.Object3D;
+
+    /** The drawn light in that frame. */
+    readonly light: THREE.Light;
+  }
 }

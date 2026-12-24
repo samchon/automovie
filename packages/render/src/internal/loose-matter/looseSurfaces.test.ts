@@ -61,12 +61,24 @@ describe("surfaces of loose matter", (): void => {
 
   test("draws an open cord with two ends and a closed one with none", (): void => {
     const area: number = 6 * Math.sin(Math.PI / 6) * 0.01;
-    assert.ok(Math.abs(volumeOf(looseCord([0, 1, 1, 2], 0.1, [0, 0, 0, 0, 1, 0, 0, 2, 0]), [0, 0, 0, 0, 1, 0, 0, 2, 0]) - 2 * area) < 1e-6);
+    assert.ok(Math.abs(volumeOf(looseCord([0, 1, 1, 2], (): number => 0.1, [0, 0, 0, 0, 1, 0, 0, 2, 0]), [0, 0, 0, 0, 1, 0, 0, 2, 0]) - 2 * area) < 1e-6);
     // A ring that leaves its plane, so the last side of the tube does not meet the first by itself.
     const ring: readonly number[] = Array.from({ length: 16 }, (_, i): readonly number[] =>
       [Math.cos((Math.PI * i) / 8), Math.sin((Math.PI * i) / 8), 0.3 * Math.sin((Math.PI * i) / 4)]).flat();
     const cells: readonly number[] = Array.from({ length: 16 }, (_, i): readonly number[] => [i, (i + 1) % 16]).flat();
-    assert.ok(volumeOf(looseCord(cells, 0.05, ring), ring) > 0);
+    assert.ok(volumeOf(looseCord(cells, (): number => 0.05, ring), ring) > 0);
+  });
+
+  test("draws a cord of changing radius as cones, whose normals stand square to their sides", (): void => {
+    const places: readonly number[] = [0, 0, 0, 0, 1, 0, 0, 2, 0];
+    const surface: ILooseSurface = looseCord([0, 1, 1, 2], (point): number => 0.3 - 0.1 * point, places);
+    // A frustum over a polygon of twelve sides, whose area is 3 for each square of the radius.
+    const volume: number = [[0.3, 0.2], [0.2, 0.1]].reduce((sum, [a, b]): number => sum + (a! * a! + a! * b! + b! * b!), 0);
+    assert.ok(Math.abs(volumeOf(surface, places) - volume) < 1e-6);
+    const normals: Float32Array = new Float32Array(3 * surface.points.length);
+    surface.place(Float32Array.from(places), new Float32Array(normals.length), normals);
+    // The radius loses 0.1 in each metre, so the side leans back by that slope.
+    assert.ok(Math.abs(normals[1]! - 0.1 / Math.hypot(1, 0.1)) < 1e-6, `${normals[1]}`);
   });
 
   test("lays the pieces of a cut cord end to end, in whatever order and direction they come", (): void => {

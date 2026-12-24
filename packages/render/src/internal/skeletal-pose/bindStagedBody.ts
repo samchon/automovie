@@ -1,4 +1,7 @@
-import type { IAutoMovieStagedSampleBody } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieStagedSampleBody,
+} from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderBody } from "../../scene/mesh/IAutoMovieRenderBody";
@@ -23,6 +26,7 @@ import { prepareStagedOutputs } from "./prepareStagedOutputs";
 import { prepareStagedPose } from "./prepareStagedPose";
 import { prepareStagedRolls } from "./prepareStagedRolls";
 import { prepareStagedSkin } from "./prepareStagedSkin";
+import { stagedLinkFrames } from "./stagedLinkFrames";
 
 /**
  * Bind a drawn model to the rig of its body, so that each sample of a motion is
@@ -38,7 +42,7 @@ import { prepareStagedSkin } from "./prepareStagedSkin";
  * @param own Takes what is made here and has to be released with the model.
  */
 export function bindStagedBody(
-  target: Pick<IAutoMovieRenderModelObject, "object" | "bones" | "helpers" | "rollHelpers" | "parts" | "expressionTargets">,
+  target: Pick<IAutoMovieRenderModelObject, "object" | "bones" | "helpers" | "rollHelpers" | "parts" | "outputs" | "materials" | "lights" | "expressionTargets">,
   { rig, joints = [], rests = {}, skeleton }: IAutoMovieRenderBody,
   own?: (resource: IOwnedResource) => void,
 ): IAutoMovieRenderBodyBinding {
@@ -58,6 +62,11 @@ export function bindStagedBody(
       const node: THREE.Object3D | undefined = target.parts.get(part);
       return node ? [node] : [];
     }));
+  const root: THREE.Matrix4 = rootOf(
+    target.object,
+    nodes.get(rig.links[0]!.id)?.[0],
+  );
+  placeLights(target, rig, root, nodes);
   const place: ReturnType<typeof prepareStagedNodes> = prepareStagedNodes(
     target.object,
     nodes,
@@ -74,7 +83,7 @@ export function bindStagedBody(
   const matter: ILooseParts = prepareLooseParts(
     target,
     rig,
-    rootOf(target.object, nodes.get(rig.links[0]!.id)?.[0]),
+    root,
     own,
   );
 
@@ -143,6 +152,31 @@ export function bindStagedBody(
       ): void => player.draw(values, second, side)) };
     },
   };
+}
+
+/** Put each light of a model into the frame of its link at rest, and let it ride that link. */
+function placeLights(
+  { object, lights = [] }: Pick<IAutoMovieRenderModelObject, "object" | "lights">,
+  rig: IAutoMovieResolvedRig,
+  root: THREE.Matrix4,
+  nodes: Map<string, readonly THREE.Object3D[]>,
+): void {
+  if (!lights.some(({ link }): boolean => link !== null)) return;
+  const position: THREE.Vector3 = new THREE.Vector3();
+  const rotation: THREE.Quaternion = new THREE.Quaternion();
+  root.decompose(position, rotation, new THREE.Vector3());
+  const frames: Float64Array = stagedLinkFrames(rig, { position, rotation });
+  for (const { link, holder } of lights) {
+    const number: number = rig.links.findIndex(({ id }): boolean => id === link);
+    if (link === null || number === -1) continue;
+    clearDrawFaults(holder, "light-unplaced");
+    object.add(holder);
+    holder.position.fromArray(frames, 7 * number);
+    holder.quaternion.fromArray(frames, 7 * number + 3);
+    if (!holder.matrixAutoUpdate) holder.updateMatrix();
+    // The object itself carries what rides the root link.
+    if (number) nodes.set(link, [...(nodes.get(link) ?? []), holder]);
+  }
 }
 
 /** Where the root link stands in the object of its model at rest: at its bone, or at the object itself. */

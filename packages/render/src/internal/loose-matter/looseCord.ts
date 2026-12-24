@@ -8,14 +8,16 @@ import { cordChains } from "./cordChains";
  *
  * The first side of the tube is carried along the cord without a turn of its own. A
  * closed cord spreads over its length what is left between the last ring and the first.
- * Its texture runs along it in the scale of the circumference.
+ * Its texture runs along it in the scale of the circumference. Between two points of
+ * different radius the tube is a cone, and its normals lean with it.
  *
  * @param cells Two point numbers for each piece.
+ * @param radiusOf The radius at a point, metres.
  * @param places Places of the points without strain, for the length of the texture.
  */
 export function looseCord(
   cells: ArrayLike<number>,
-  radius: number,
+  radiusOf: (point: number) => number,
   places: ArrayLike<number>,
 ): ILooseSurface {
   const chains: ReturnType<typeof cordChains> = cordChains(cells);
@@ -28,13 +30,16 @@ export function looseCord(
     starts.push(start);
     let way: number = 0;
     for (const [i, point] of chain.entries()) {
-      if (i)
+      if (i) {
+        const before: number = chain[i - 1]!;
         way +=
-          Math.hypot(...[0, 1, 2].map((axis): number => places[3 * point + axis]! - places[3 * chain[i - 1]! + axis]!));
+          Math.hypot(...[0, 1, 2].map((axis): number => places[3 * point + axis]! - places[3 * before + axis]!)) /
+          (Math.PI * (radiusOf(before) + radiusOf(point)));
+      }
       // The ring closes with a second vertex at its first place, where the texture ends.
       for (let side: number = 0; side <= AROUND; ++side) {
         points.push(point);
-        coordinates.push(side / AROUND, way / (2 * Math.PI * radius));
+        coordinates.push(side / AROUND, way);
         if (i === chain.length - 1 || side === AROUND) continue;
         const at: number = start + i * (AROUND + 1) + side;
         triangles.push(
@@ -69,13 +74,27 @@ export function looseCord(
     place: (now, positions, normals): void => {
       for (const [number, { points: chain, closed }] of chains.entries()) {
         const at: readonly THREE.Vector3[] = chain.map((point): THREE.Vector3 => new THREE.Vector3().fromArray(now, 3 * point));
+        const radii: readonly number[] = chain.map(radiusOf);
+        /** The points before and after one, by their places in the chain. */
+        function beside(i: number): readonly [before: number, after: number] {
+          const last: number = at.length - 1;
+          return [
+            i > 0 ? i - 1 : closed ? last - 1 : i,
+            i < last ? i + 1 : closed ? 1 : i,
+          ];
+        }
         const tangents: readonly THREE.Vector3[] = at.map((
           _,
           i,
         ): THREE.Vector3 => {
-          const before: THREE.Vector3 = at[i - 1] ?? (closed ? at.at(-2)! : at[i]!);
-          const after: THREE.Vector3 = at[i + 1] ?? (closed ? at[1]! : at[i]!);
-          return after.clone().sub(before).normalize();
+          const [before, after]: readonly [number, number] = beside(i);
+          return at[after]!.clone().sub(at[before]!).normalize();
+        });
+        /** Growth of the radius for each metre along the cord. */
+        const slopes: readonly number[] = at.map((_, i): number => {
+          const [before, after]: readonly [number, number] = beside(i);
+          const length: number = at[after]!.distanceTo(at[before]!);
+          return length > 0 ? (radii[after]! - radii[before]!) / length : 0;
         });
         const first: THREE.Vector3 = squareTo(tangents[0]!);
         const sides: THREE.Vector3[] = [first];
@@ -88,11 +107,11 @@ export function looseCord(
         const turn: number = closed ? Math.atan2(tangents[0]!.dot(last.clone().cross(first)), last.dot(first)) : 0;
         let vertex: number = starts[number]!;
         function put(
-          place: THREE.Vector3,
+          i: number,
           out: THREE.Vector3,
           normal: THREE.Vector3,
         ): void {
-          place.clone().addScaledVector(out, radius).toArray(positions, 3 * vertex);
+          at[i]!.clone().addScaledVector(out, radii[i]!).toArray(positions, 3 * vertex);
           normal.toArray(normals, 3 * vertex);
           ++vertex;
         }
@@ -103,13 +122,13 @@ export function looseCord(
             // The last ring of a closed cord is the first one, without the rounding of the turn.
             const from: number = closed && i === at.length - 1 ? 0 : i;
             const out: THREE.Vector3 = ring(from, side);
-            put(at[from]!, out, out);
+            put(from, out, out.clone().addScaledVector(tangents[from]!, -slopes[from]!).normalize());
           }
         if (closed) continue;
         for (const end of [0, at.length - 1]) {
           const normal: THREE.Vector3 = tangents[end]!.clone().multiplyScalar(end ? 1 : -1);
           for (let side: number = 0; side < AROUND; ++side)
-            put(at[end]!, ring(end, side), normal);
+            put(end, ring(end, side), normal);
         }
       }
     },

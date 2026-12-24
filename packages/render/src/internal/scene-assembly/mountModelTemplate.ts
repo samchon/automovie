@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieSkinHelperBone,
   AutoMovieSkinJoint,
+  IAutoMovieMaterial,
   IAutoMovieMesh,
   IAutoMovieMeshPartSkin,
   IAutoMovieMeshSkin,
@@ -11,9 +12,12 @@ import type {
 import * as THREE from "three";
 
 import type { IAutoMovieRenderRollHelper } from "../../scene/animation/IAutoMovieRenderRollHelper";
+import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import { bindCollisionAssembly } from "../collision-inspection/bindCollisionAssembly";
 import { setDrawFault } from "../draw-faults/setDrawFault";
+import { buildLight } from "../environment-lighting/buildLight";
 import { INSPECTION_IDENTITY_KEY } from "../inspection-identity/INSPECTION_IDENTITY_KEY";
+import { copyRenderMaterial } from "../material-textures/copyRenderMaterial";
 import type { IPreparedRenderContact } from "../skeletal-pose/IPreparedRenderContact";
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { SKIN_POSE_TEMPLATE } from "../skeletal-pose/SKIN_POSE_TEMPLATE";
@@ -103,6 +107,57 @@ export function mountModelTemplate(
     }
   }
 
+  const lights: IAutoMovieRenderModelObject.ILight[] = (model.lights ?? []).map(
+    ({ link, light: stated }): IAutoMovieRenderModelObject.ILight => {
+      const holder: THREE.Group = new THREE.Group();
+      const light: THREE.Light = own(buildLight(stated));
+      light.name = stated.id;
+      const bone: THREE.Bone | undefined = bones.get(
+        link as AutoMovieHumanoidBone,
+      );
+      if (link !== null && bone === undefined) setDrawFault(holder, {
+        code: "light-unplaced",
+        message: `The light "${stated.id}" stands in the frame of its model, because the link "${link}" that carries it is known by no rig yet.`,
+      });
+      (bone ?? group).add(holder.add(light));
+      return { link, stated, holder, light };
+    },
+  );
+
+  // What a channel moves belongs to one copy, and the others keep the shared material.
+  const driven: ReadonlySet<string> = new Set(
+    (model.outputs ?? []).flatMap(({ to }): readonly string[] =>
+      to.type === "material" ? [to.material] : [],
+    ),
+  );
+  const materials: Map<
+    string,
+    {
+      readonly stated: IAutoMovieMaterial;
+      readonly drawn: THREE.MeshStandardMaterial[];
+    }
+  > = new Map(
+    model.materials
+      .filter(({ id }): boolean => driven.has(id))
+      .map((stated) => [stated.id, { stated, drawn: [] }]),
+  );
+  const copies: Map<THREE.Material, THREE.MeshStandardMaterial> = new Map();
+  function materialOf({
+    part,
+    material,
+  }: IModelPartTemplate): THREE.MeshStandardMaterial {
+    const mine: THREE.MeshStandardMaterial[] | undefined =
+      part.material === null ? undefined : materials.get(part.material)?.drawn;
+    if (mine === undefined) return material;
+    let copy: THREE.MeshStandardMaterial | undefined = copies.get(material);
+    if (copy === undefined) {
+      copy = own(copyRenderMaterial(material));
+      copies.set(material, copy);
+      mine.push(copy);
+    }
+    return copy;
+  }
+
   group.updateMatrixWorld(true);
   const skeletons: {
     readonly dualQuaternion: boolean;
@@ -128,19 +183,21 @@ export function mountModelTemplate(
       | IAutoMovieMeshSkin
       | IAutoMovieMeshPartSkin
       | undefined = tpl.skin ?? tpl.partSkin;
+    const material: THREE.MeshStandardMaterial = materialOf(tpl);
     const mesh: THREE.Mesh | PosedSkinnedMesh =
       deformation !== undefined
         ? new PosedSkinnedMesh(
             tpl.geometry,
-            tpl.material,
+            material,
             deformation.method ?? "linear",
           )
-        : new THREE.Mesh(tpl.geometry, tpl.material);
+        : new THREE.Mesh(tpl.geometry, material);
     if (tpl.joints !== undefined)
       Object.assign(mesh, { [SKIN_POSE_TEMPLATE]: tpl.joints });
     bindSparseMorphTargets(mesh);
     if (tpl.skin === null) bindSkinDeformations(mesh, tpl, own);
-    mesh.visible = tpl.material.visible;
+    // A material of this copy alone may come into sight, and says itself whether it is seen.
+    mesh.visible = material.visible || material !== tpl.material;
     mesh.name = tpl.part.name ?? tpl.part.id;
     if (mesh.name !== tpl.part.id)
       mesh.userData[INSPECTION_IDENTITY_KEY] = tpl.part.id;
@@ -258,6 +315,9 @@ export function mountModelTemplate(
       object: group,
       bones,
       parts,
+      ...(model.outputs === undefined ? {} : { outputs: model.outputs }),
+      ...(materials.size === 0 ? {} : { materials }),
+      ...(lights.length === 0 ? {} : { lights }),
       ...(skeletonHelpers.size === 0 ? {} : { helpers: skeletonHelpers }),
       ...(template.geometryFindings.size === 0
         ? {}

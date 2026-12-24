@@ -22,7 +22,11 @@ export namespace AutoMovieRenderBody {
    * part is hidden meanwhile. The surfaces hang on the object, so release their
    * geometries with it.
    *
-   * What is drawn otherwise than it should be is a fault on its object: a loose part that
+   * A channel moves what the model states in its `outputs`, or the morph targets of its
+   * own name. The lights of the model ride their links.
+   *
+   * What is drawn otherwise than it should be is a fault on its object: an output that
+   * nothing of the rig or the model takes, a loose part that
    * no part of the model shows, a node whose
    * uneven scale shears what turns below it, or a skin with contacts or correctives
    * that comes without its skeleton.

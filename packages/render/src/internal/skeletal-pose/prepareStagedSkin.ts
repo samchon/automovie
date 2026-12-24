@@ -58,13 +58,10 @@ interface IPart {
 }
 
 /**
- * Greatest seconds between the poses that choose the keys. The curves decide a
- * shorter step where they are quick.
- *
- * @todo Leave this limit out once the longer steps of slow motions were compared
- *   with the solved skins of a human.
+ * Greatest seconds between the poses that choose the keys: a frame of film. The curves
+ * decide a shorter step where they are quick.
  */
-const LONGEST_STEP: number = 0.02;
+const LONGEST_STEP: number = 1 / 24;
 
 /** How far the drawn skin may lie from the solved one between keys, metres. */
 const SURFACE_TOLERANCE: number = 0.005;
@@ -491,8 +488,8 @@ function channelReaches(
     for (let at: number = 0; at < positions.length; at += 3)
       most =
         Math.max(most, Math.hypot(positions[at]!, positions[at + 1]!, positions[at + 2]!));
-    for (const channel of channelsOf(name, names))
-      reaches.set(channel, (reaches.get(channel) ?? 0) + most);
+    for (const { channel, factor } of channelsOf(name, names))
+      reaches.set(channel, (reaches.get(channel) ?? 0) + Math.abs(factor) * most);
   }
   return reaches;
 }

@@ -70,8 +70,10 @@ export function occludeFilmIndirectStage(
         readVertexDeformations(mesh);
       function project(source: THREE.Material): THREE.Material {
         if (!source.visible) return source;
-        if (source.transparent && !source.depthWrite)
-          return omitted ??= new THREE.MeshNormalMaterial({ visible: false });
+        if (source.transparent && !source.depthWrite) {
+          omitted ??= new THREE.MeshNormalMaterial({ visible: false });
+          return omitted;
+        }
         const normal: THREE.MeshNormalMaterial = resolveFilmOcclusionMaterial(
           stage,
           deformations,

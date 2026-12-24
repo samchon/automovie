@@ -16,9 +16,19 @@ export interface IStagedOutputs {
    */
   readonly during: <T>(values: Float64Array, run: () => T) => T;
 
-  /** Numbers of the channels that weigh a target, by its name among the names of its mesh. */
+  /** What the channels add to the weight of a target, by its name among the names of its mesh. */
   readonly channelsOf: (
     name: string,
     names: ReadonlySet<string>,
-  ) => readonly number[];
+  ) => readonly IStagedOutputs.IShare[];
+}
+export namespace IStagedOutputs {
+  /** What one channel adds to an output. */
+  export interface IShare {
+    /** Number of the channel among the coordinates of the rig. */
+    readonly channel: number;
+
+    /** Units of the output for a unit of the channel. */
+    readonly factor: number;
+  }
 }

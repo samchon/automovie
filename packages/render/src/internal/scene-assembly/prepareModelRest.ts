@@ -21,11 +21,13 @@ export function prepareModelRest(
     node,
     position: node.position.clone(),
     rotation: node.quaternion.clone(),
+    scale: node.scale.clone(),
   }));
   return (skeleton): void => {
-    for (const { node, position, rotation } of still) {
+    for (const { node, position, rotation, scale } of still) {
       node.position.copy(position);
       node.quaternion.copy(rotation);
+      node.scale.copy(scale);
       compose(node);
     }
     for (const { bone, rest } of skeleton?.bones ??
