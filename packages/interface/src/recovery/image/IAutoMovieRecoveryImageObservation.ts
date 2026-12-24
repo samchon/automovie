@@ -15,9 +15,6 @@ export interface IAutoMovieRecoveryImageObservation {
    */
   frame: string;
 
-  /** Foreground rule applied to obtain these outlines and rows. */
-  method: "fixed-background-channel-distance-v1";
-
   /**
    * Measured views in the input order, with copied chart data and their owned
    * outlines and rows.

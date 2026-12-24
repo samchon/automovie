@@ -141,7 +141,6 @@ describe("prepareRecoveryImageSupports", (): void => {
     return {
       objectId: "common-support",
       frame: "registered-millimetres",
-      method: "fixed-background-channel-distance-v1",
       views: spans.map(([first, last, width], index: number): IAutoMovieRecoveryImageObservation["views"][number] => ({
         id: "view-" + index,
         sourceSha256: String(index).repeat(64),

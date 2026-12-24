@@ -7,9 +7,6 @@ import type {
 
 /** Source geometry and incidence witnessed within one registered physical slab. */
 export interface IAutoMovieRecoverySlabObservation {
-  /** Physical unit of scalar and Cartesian positions. Always mm. */
-  unit: "mm";
-
   /** Unit cutting normal used for physical source scalar heights. */
   axis: Readonly<AutoMovieVector3Tuple>;
 
@@ -127,12 +124,6 @@ export namespace IAutoMovieRecoverySlabObservation {
 
     /** Whether the source binding is unique, contact only, ambiguous or missing. */
     status: "unique-component" | "contact-only" | "ambiguous" | "missing";
-
-    /**
-     * Literal evidence level establishing contour identity without a fitted
-     * parameter correspondence.
-     */
-    parameterCorrespondence: "contour-identity-only";
   }
 
   /** The `events` of `IAutoMovieRecoverySlabObservation`. */
@@ -226,12 +217,6 @@ export namespace IAutoMovieRecoverySlabObservation {
      * vertex incidence.
      */
     incidence: "raw" | "canonical";
-
-    /** Literal address space for original input triangle ordinals. */
-    triangleOrdinalSpace: "input-triangles";
-
-    /** Literal address space for original input vertex ordinals. */
-    vertexOrdinalSpace: "input-vertices";
 
     /**
      * Raw clipping nodes with their join identities and source scalar

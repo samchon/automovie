@@ -53,7 +53,6 @@ export function observeRecoveryImages(
     return {
       objectId: capture.objectId,
       frame: capture.frame,
-      method: "fixed-background-channel-distance-v1",
       views,
     };
   }

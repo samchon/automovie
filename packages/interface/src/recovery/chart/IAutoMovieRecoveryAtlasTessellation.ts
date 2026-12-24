@@ -10,8 +10,8 @@ export interface IAutoMovieRecoveryAtlasTessellation {
   maxVertices: number;
 
   /**
-   * Explicit handling of cells unresolved within budget; omission delegates to
-   * the existing tessellator policy.
+   * What becomes of a cell that the budget leaves above the tolerance: its coarse
+   * triangles or a hole. Omission leaves the hole.
    */
   cellBudgetPolicy?: "retain-coarse" | "omit-unresolved";
 }

@@ -156,13 +156,10 @@ export function observeRecoverySourceSlabs(
       ),
     });
     const record: IAutoMovieRecoverySlabObservation = {
-      unit: "mm",
       axis: [...input.axis],
       boundsMm: [pair.beforeMm, pair.afterMm],
       sourceIncidence: {
         incidence: observed.incidence,
-        triangleOrdinalSpace: "input-triangles",
-        vertexOrdinalSpace: "input-vertices",
         nodes: observed.nodes.map(
           (
             node: (typeof observed.nodes)[number],
@@ -213,7 +210,6 @@ export function observeRecoverySourceSlabs(
         components: [...port.components],
         occurrences: [...port.occurrences],
         status: port.status,
-        parameterCorrespondence: "contour-identity-only",
       });
     }
     for (const component of observed.components)
