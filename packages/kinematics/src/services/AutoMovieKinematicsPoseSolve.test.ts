@@ -445,6 +445,51 @@ describe("The pose of one moment", (): void => {
     }
   });
 
+  test("a pose stays the easiest with its rates, also where it is not firm and where a speed is wanted", (): void => {
+    const lengths: readonly number[] = [0.3, 0.25, 0.2, 0.2, 0.15];
+    const base: readonly number[] = [20, 25, 30, 25, 20];
+    const start = endOf(base, lengths);
+    const speed: readonly [y: number, z: number] = [0.2, -0.3];
+    const bodyOf = (y: number, z: number) => ({ linear: { x: 0, y, z }, angular: { x: 0, y: 0, z: 0 } });
+    /** The part of the departure along the turns that leave the end of the chain where it is, radians. */
+    const openPart = (values: ArrayLike<number>): readonly number[] => {
+      const product = (a: readonly number[], b: readonly number[]): number => a.reduce((sum, one, index) => sum + one * b[index]!, 0);
+      const without = (from: readonly number[], other: readonly number[]): readonly number[] => from.map((one, index) => one - (product(from, other) / product(other, other)) * other[index]!);
+      const [y, z] = endOf(values, lengths);
+      const hinges = lengths.map((_, link) => endOf(values, lengths, link));
+      const up: readonly number[] = hinges.map(([, at]) => at - z);
+      const along: readonly number[] = without(hinges.map(([at]) => y - at), up);
+      return without(without(base.map((value, index) => (values[index]! - value) / DEGREE), up), along);
+    };
+    let soft: number = 0;
+    for (const direction of DIRECTIONS)
+      for (const far of [0.04, 0.12, 0.2])
+        for (const wanted of [false, true]) {
+          const [y, z] = beside(start, direction, far);
+          const stated = stateBodies({
+            bodies: [{ rig: plane(lengths), fixed: true, values: joints(base) }, { rig: GROUND_RIG, id: "mark", fixed: true, place: place(0, y, z) }],
+            statements: [wanted
+              ? wishFrame({ id: "asked", of: frame("plane", "tip"), hold: { y, z }, speed: { velocity: { linear: { x: 0, y: speed[0], z: speed[1] } }, speedTolerance: 0.001 } })
+              : wishFrame({ id: "asked", around: frame("mark"), of: frame("plane", "tip"), hold: { y: 0, z: 0 } })],
+          });
+          const solved = ask(stated, { rounds: 200, near: { bodies: stated.pose.bodies.map((one) => ({
+            ...one, velocity: one.body === 1 && !wanted ? bodyOf(...speed) : bodyOf(0, 0), rates: new Float64Array(one.values.length),
+          })) } });
+          if (!meets(solved) || !solved.eased) continue;
+          if (solved.firm !== null && solved.firm < 0.5) ++soft;
+          const { rates, values } = solved.pose.bodies[0]!;
+          assert.ok(rates !== null);
+          const step: number = 1e-4;
+          const [then, later] = [-step, step].map((seconds) => openPart(values.map((value, index) => value + seconds * rates[index]!)));
+          const greatest: number = Math.max(...rates.map(Math.abs)) / DEGREE;
+          // The pose itself is at rest within a thousandth of a range, as in the test above.
+          then!.forEach((one, index) => close((later![index]! - one) / (2 * step), 0, 0.02 * greatest, `${wanted}, ${direction}, ${far} m, ${index}`));
+          const [behind, ahead] = [-step, step].map((seconds) => endOf(values.map((value, index) => value + seconds * rates[index]!), lengths));
+          speed.forEach((one, axis) => close((ahead![axis]! - behind![axis]!) / (2 * step), one, 1e-4));
+        }
+    assert.ok(soft > 0, "no pose with a small bend of its cost was tried");
+  });
+
   test("a speed that a stretched chain cannot give is told and moves no pose", (): void => {
     const build = (speed: IAutoMovieVector3 | null): stateBodies.IStated => stateBodies({
       bodies: [{ rig: plane(LENGTHS), fixed: true }],

@@ -9,7 +9,7 @@ import { answerSpeeds } from "./answerSpeeds";
 import { driftPose } from "./driftPose";
 import { keyRows } from "./keyRows";
 import { prepareBalance } from "./prepareBalance";
-import { prepareSeries } from "./prepareSeries";
+import { prepareMixing } from "./prepareMixing";
 import { rankRates } from "./rankRates";
 import { ratePose } from "./ratePose";
 import { rateRows } from "./rateRows";
@@ -19,13 +19,16 @@ import { speedRows } from "./speedRows";
 /** Seconds before and after the moment at which the change of the rows is read. */
 const STEP: number = 1e-4;
 
-/** Greatest number of times that the rates are asked again. */
-const ROUNDS: number = 8;
+/**
+ * How often the rates are asked, for each unknown and once more. Once solves them as long as
+ * no bound comes in or goes out on the way, and each time that one does begins it anew.
+ */
+const BLOCKS: number = 3;
 
-/** Part of the greatest rate below which a change of the rates is none. */
-const SAME: number = 1e-3;
+/** Greatest error of a rate, as a part of the greatest rate. */
+const EXACT: number = 1e-3;
 
-/** Rate below which nothing goes outward, radians or metres per second. */
+/** Rate below which nothing moves, radians or metres per second. */
 const STILL: number = 1e-9;
 
 /** The pose with its rates. */
@@ -35,6 +38,9 @@ interface IRatedPose {
 
   /** One answer for each wanted speed, as long as there are rates. */
   readonly answers: readonly AutoMovieKinematicsPoseSolve.IAnswer[];
+
+  /** Whether the pose stays the easiest with these rates, as far as it was that. */
+  readonly settled: boolean;
 }
 
 /**
@@ -43,12 +49,16 @@ interface IRatedPose {
  * The rows stay at what is asked of them, and of all such rates those are taken that keep the
  * pose the easiest. For that the slope of the cost has to go on being balanced by the rows,
  * and the rows themselves turn with the pose. How fast they turn is read just before and just
- * after the moment, so the rates are asked a few times.
+ * after the moment and depends on the rates in turn, along a straight line. So the rates are
+ * solved as one block, from a few such readings, and what is left of the balance ends that and
+ * not the size of a step.
  *
  * @param rests Whether the pose meets all its rows and is at rest. Without that the loads of
  *   the rows have no size, and the rates are the nearest to those of `near`.
+ * @param firm How firm the pose is. What is left of the balance counts `1 / firm` times in the
+ *   rates.
  */
-export function rateOfPose(problem: IPoseProblem, state: IPoseState, hold: IPoseHold, rests: boolean): IAutoMovieStagingResult<IRatedPose> {
+export function rateOfPose(problem: IPoseProblem, state: IPoseState, hold: IPoseHold, rests: boolean, firm: number | null): IAutoMovieStagingResult<IRatedPose> {
   const { props, bodies, freedoms } = problem;
   const { bends } = state.ease;
   const moves: boolean = bodies.every(({ body }): boolean => {
@@ -57,7 +67,7 @@ export function rateOfPose(problem: IPoseProblem, state: IPoseState, hold: IPose
   });
   if (!moves) {
     const still = state.pose.bodies.map((one): IAutoMovieResolvedPose.IBody => (bodies.some(({ body }) => body === one.body) ? { ...one, velocity: null, rates: null } : one));
-    return { success: true, value: { pose: { bodies: still }, answers: [] } };
+    return { success: true, value: { pose: { bodies: still }, answers: [], settled: true } };
   }
 
   const near: Float64Array = Float64Array.from(freedoms, ({ body, kind, axis, coordinate, scale }): number => {
@@ -98,11 +108,12 @@ export function rateOfPose(problem: IPoseProblem, state: IPoseState, hold: IPose
   if (!first.success) return first;
   let rates: Float64Array = first.value;
   const loaded = kept.filter(({ row, load }) => row !== null && load !== 0);
-  if (rests && speeds.value.length === 0 && loaded.length > 0) {
+  let settled: boolean = true;
+  if (rests && loaded.length > 0) {
     const names: readonly string[] = keyRows(state.rows);
     const places: ReadonlyMap<string, number> = new Map(state.rows.flat().map((row, index: number) => [names[index]!, loaded.find((one) => one.row === row)?.load ?? 0] as const));
-    const pullAt = (seconds: number): IAutoMovieStagingResult<Float64Array> => {
-      const read: IAutoMovieStagingResult<IPoseState> = readState(problem, driftPose(ratePose(problem, state.pose, rates), seconds));
+    const pullAt = (going: Float64Array, seconds: number): IAutoMovieStagingResult<Float64Array> => {
+      const read: IAutoMovieStagingResult<IPoseState> = readState(problem, driftPose(ratePose(problem, state.pose, going), seconds));
       if (!read.success) return read;
       const pull: Float64Array = new Float64Array(freedoms.length);
       const keys: readonly string[] = keyRows(read.value.rows);
@@ -114,21 +125,23 @@ export function rateOfPose(problem: IPoseProblem, state: IPoseState, hold: IPose
       });
       return { success: true, value: pull };
     };
-    const series = prepareSeries(freedoms);
-    for (let round: number = 0; round < ROUNDS; ++round) {
-      const [before, after] = [pullAt(-STEP), pullAt(STEP)];
+    const greatest = (all: Float64Array): number => all.reduce((most: number, one: number): number => Math.max(most, Math.abs(one)), 0);
+    const exact: number = EXACT * Math.min(1, Math.max(0, firm ?? 1));
+    const mix = prepareMixing(bends);
+    let tried: Float64Array = rates;
+    settled = false;
+    for (let round: number = BLOCKS * (freedoms.length + 1); round > 0 && !settled; --round) {
+      const [before, after] = [pullAt(tried, -STEP), pullAt(tried, STEP)];
       if (!before.success) return before;
       if (!after.success) return after;
       const next = find(base.map((rate: number, unknown: number): number => rate + (after.value[unknown]! - before.value[unknown]!) / (2 * STEP * bends[unknown]!)));
       if (!next.success) return next;
-      const step: Float64Array = next.value.map((rate: number, unknown: number): number => rate - rates[unknown]!);
-      // Rates between two that keep the bounds keep them too, and rates beyond them may not.
-      const factor: number = Math.min(series(step), plain ? Infinity : 1);
-      rates = rates.map((rate: number, unknown: number): number => rate + factor * step[unknown]!);
-      const greatest = (all: Float64Array): number => all.reduce((most: number, one: number): number => Math.max(most, Math.abs(one)), 0);
-      if (greatest(step) <= SAME * greatest(rates)) break;
+      // What was found keeps the rows and the bounds, and what is tried next may not.
+      rates = next.value;
+      settled = greatest(rates.map((rate: number, unknown: number): number => rate - tried[unknown]!)) <= Math.max(STILL, exact * greatest(rates));
+      tried = mix(tried, rates);
     }
   }
   const answers = answerSpeeds(problem, asked, bends, rates);
-  return answers.success ? { success: true, value: { pose: ratePose(problem, state.pose, rates), answers: answers.value } } : answers;
+  return answers.success ? { success: true, value: { pose: ratePose(problem, state.pose, rates), answers: answers.value, settled } } : answers;
 }

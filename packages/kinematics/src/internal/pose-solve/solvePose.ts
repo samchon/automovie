@@ -34,14 +34,14 @@ export function solvePose(props: AutoMovieKinematicsPoseSolve.IProps): IAutoMovi
   const stopped: AutoMovieKinematicsPoseSolve.ISolved["stopped"] = wishes || settled ? "settled" : "rounds";
   const answers = answerPose(problem, state, settled);
   if (!answers.success) return answers;
-  const rated = rateOfPose(problem, state, hold, meets && eased);
+  const rated = rateOfPose(problem, state, hold, meets && eased, firm?.value ?? null);
   if (!rated.success) return rated;
   return {
     success: true,
     value: {
       pose: { bodies: rated.value.pose.bodies.filter(({ body }) => problem.bodies.some((one) => one.body === body)) },
       answers: [...answers.value, ...rated.value.answers],
-      limits: listLimits(state, hold, answers.value), rounds, stopped, eased, firm: firm?.value ?? null,
+      limits: listLimits(state, hold, answers.value), rounds, stopped, eased: eased && rated.value.settled, firm: firm?.value ?? null,
     },
   };
 }

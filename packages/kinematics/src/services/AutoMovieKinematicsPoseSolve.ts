@@ -194,7 +194,9 @@ export namespace AutoMovieKinematicsPoseSolve {
     /**
      * Whether it is also the easiest near where the solve started, among those that serve
      * the wishes equally. A separate pose may be easier. A pose can meet every wish and
-     * still not have come to rest in this.
+     * still not have come to rest in this. It is false too when no rates were found with
+     * which the pose stays the easiest. Those that it has then keep the statements true and
+     * no more.
      */
     readonly eased: boolean;
 
