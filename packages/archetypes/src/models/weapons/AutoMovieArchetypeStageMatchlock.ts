@@ -7,6 +7,7 @@ import type { IMatchlockSizes } from "../../internal/firearm-geometry/IMatchlock
 import { MATCHLOCK_SIZES } from "../../internal/firearm-geometry/MATCHLOCK_SIZES";
 import type { IStagePeriodGunBuild } from "../../internal/stage-prop-geometry/IStagePeriodGunBuild";
 import type { IStagePeriodGunSizes } from "../../internal/stage-prop-geometry/IStagePeriodGunSizes";
+import { STAGE_MATCHLOCK_COLORS } from "../../internal/stage-prop-geometry/STAGE_MATCHLOCK_COLORS";
 import { STAGE_MATCHLOCK_PROFILE } from "../../internal/stage-prop-geometry/STAGE_MATCHLOCK_PROFILE";
 import type { StagePeriodGunConstructionContact }from "../../internal/stage-prop-geometry/StagePeriodGunConstructionContact";
 import type { StagePeriodGunConstructionDimension } from "../../internal/stage-prop-geometry/StagePeriodGunConstructionDimension";
@@ -71,6 +72,23 @@ export namespace AutoMovieArchetypeStageMatchlock {
   /** The overall and barrel lengths and the mass. */
   export type Dimension = StagePeriodGunConstructionDimension;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `stock`: the stock, the wrist and the fore-stock.
+   * - `steel`: the barrel and the trigger.
+   * - `lock`: the pan and the serpentine.
+   * - `cord`: the match and its cord.
+   */
+  export type Colored =
+    | "stock"
+    | "steel"
+    | "lock"
+    | "cord";
+
+  /** The authored colors of a matchlock whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = STAGE_MATCHLOCK_COLORS;
+
   /** The sizes a record of one matchlock gives. */
   export type ISizes = IStagePeriodGunSizes;
 
@@ -102,6 +120,9 @@ export namespace AutoMovieArchetypeStageMatchlock {
 
     /** Measures of the build that differ from `BUILD`. */
     build?: Readonly<Partial<IBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** Sizes of the lock that differ from `LOCK`. */
     lock?: Readonly<Partial<ILock>>;

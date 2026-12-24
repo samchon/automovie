@@ -8,6 +8,7 @@ import { authoredLimit } from "../authored-measures/authoredLimit";
 import { modelChoice } from "../authored-measures/modelChoice";
 import { SWORD_MODELS } from "../blade-geometry/SWORD_MODELS";
 import { CREATE_SWORD_SHAPES_SHAPES } from "./CREATE_SWORD_SHAPES_SHAPES";
+import { SWORD_COLORS } from "./SWORD_COLORS";
 import { SWORD_UNITS } from "./SWORD_UNITS";
 import { declareSword } from "./declareSword";
 
@@ -47,7 +48,8 @@ export function createSwordArchetype(
     mass: authoredLimit("kg", `Author-supplied ${kind} mass`),
   });
 
-  return declareSword(params, shape, {
+  const colors = { ...SWORD_COLORS[params.kind], ...params.colors };
+  return declareSword(params, shape, colors, {
     family: "sword",
     units: SWORD_UNITS,
     seed,

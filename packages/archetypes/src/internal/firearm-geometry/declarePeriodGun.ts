@@ -30,6 +30,7 @@ export function declarePeriodGun<Id extends string>(
   name: string,
   sizes: Readonly<IStagePeriodGunSizes>,
   build: Readonly<IStagePeriodGunBuild>,
+  colors: Readonly<Record<"stock" | "steel", string>>,
   lock: IFirearmMechanism<Id, Dimension>,
   location: IAutoMovieCompilerLocation | undefined,
   id: string,
@@ -38,7 +39,7 @@ export function declarePeriodGun<Id extends string>(
   StagePeriodGunConstructionContact | Id,
   Dimension
 > {
-  const { woodColor: wood, steelColor: steel } = build;
+  const { stock: wood, steel } = colors;
   const { overall, barrel, depth, width, mass } = sizes;
   const breech: number = overall - barrel;
   const wrist: number = build.pull - build.handRoom;

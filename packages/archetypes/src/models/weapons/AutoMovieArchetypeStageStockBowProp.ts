@@ -70,6 +70,6 @@ export namespace AutoMovieArchetypeStageStockBowProp {
    */
   export type IParams = Pick<
     Extract<AutoMovieArchetypeBow.IParams, { kind: "crossbow" }>,
-    "location" | "sizes" | "build" | "triggerTravel" | "spanning" | "id" | "length" | "depth" | "brace" | "mass"
+    "location" | "sizes" | "build" | "colors" | "triggerTravel" | "spanning" | "id" | "length" | "depth" | "brace" | "mass"
   >;
 }

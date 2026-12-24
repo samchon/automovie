@@ -11,6 +11,7 @@ import type {
 
 import { ARMOUR_BANDS } from "../../internal/costume-fittings/ARMOUR_BANDS";
 import { ARMOUR_BUILD } from "../../internal/costume-fittings/ARMOUR_BUILD";
+import { ARMOUR_COLORS } from "../../internal/costume-fittings/ARMOUR_COLORS";
 import { ARMOUR_KINDS } from "../../internal/costume-fittings/ARMOUR_KINDS";
 import { ARMOUR_MODELS } from "../../internal/costume-fittings/ARMOUR_MODELS";
 import { ARMOUR_UNITS } from "../../internal/costume-fittings/ARMOUR_UNITS";
@@ -122,15 +123,6 @@ export namespace AutoMovieArchetypeArmour {
 
     /** How far `open` swings a cuirass's breast and a limb piece's back, degrees. */
     opening: Readonly<Record<"cuirass" | "limb", number>>;
-
-    /** Color of the plate, as `#rrggbb`. */
-    plateColor: string;
-
-    /** Color of a mail shirt. */
-    mailColor: string;
-
-    /** Color of a fitted helmet's lining. */
-    paddingColor: string;
   }
 
   /** What of the head a domed helmet covers below its bowl. */
@@ -242,6 +234,21 @@ export namespace AutoMovieArchetypeArmour {
     | "sheetWidth";
 
   /**
+   * The parts that have a color of their own:
+   *
+   * - `plate`: the plate of any piece.
+   * - `mail`: a mail shirt.
+   * - `padding`: a fitted helmet's lining.
+   */
+  export type Colored =
+    | "plate"
+    | "mail"
+    | "padding";
+
+  /** The authored colors of a piece whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = ARMOUR_COLORS;
+
+  /**
    * The read model names each kind selects from in `MODELS`, `never` for a kind
    * without read models.
    */
@@ -348,6 +355,9 @@ export namespace AutoMovieArchetypeArmour {
 
     /** What the piece is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** Scene model ID. Defaults to `armour`. */
     id?: string;

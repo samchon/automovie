@@ -31,10 +31,11 @@ export function declareFieldGun(
   location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
+  colors: Readonly<Record<AutoMovieArchetypeCannon.Colored, string>>,
   own?: Partial<AutoMovieArchetypeCannon.IFieldGunBuild>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCannon.Affordance, Dimension> {
   const shares = { ...FIELD_GUN_SHARES, ...own };
-  const { woodColor: wood, ironColor: iron } = shares;
+  const { wood, iron } = colors;
   const radius: number = 0.5 * FIELD_GUN_CARRIAGE.wheel;
   const breech: number = 0.5 * FIELD_GUN_TUBE.breech;
   const trunnion: number = 0.5 * FIELD_GUN_TUBE.trunnion;
@@ -99,7 +100,7 @@ export function declareFieldGun(
     parts: [
       {
         id: "tube",
-        shape: { type: "assembly", model: declareFieldGunTube(location, shares) },
+        shape: { type: "assembly", model: declareFieldGunTube(location, shares, colors.tube) },
       },
       {
         id: "stock",
@@ -188,7 +189,7 @@ export function declareFieldGun(
           id: side.wheel,
           shape: {
             type: "assembly",
-            model: declareFieldGunWheel(location, side.side, shares),
+            model: declareFieldGunWheel(location, side.side, shares, wood),
           },
         }),
       ),

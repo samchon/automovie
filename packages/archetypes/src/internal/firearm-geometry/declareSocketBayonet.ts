@@ -17,6 +17,7 @@ export function declareSocketBayonet(
   id: string | undefined,
   barrelRadius: number,
   build: Readonly<AutoMovieArchetypeStageBayonet.IBuild>,
+  colors: Readonly<Record<AutoMovieArchetypeStageBayonet.Colored, string>>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStageBayonet.Affordance,
   AutoMovieArchetypeStageBayonet.Dimension
@@ -25,7 +26,7 @@ export function declareSocketBayonet(
   const bore: number = barrelRadius + gap;
   const outer: number = 2 * bore + 2 * wall;
   const half: number = 0.5 * width;
-  const steel: string = build.socketColor;
+  const steel: string = colors.socket;
   // The crank's rear end, where the socket's mouth opens.
   const mouth = { part: "crank", align: { y: "max", z: "min" } } as const;
   return {
@@ -79,7 +80,7 @@ export function declareSocketBayonet(
       },
       {
         id: "blade",
-        color: build.bladeColor,
+        color: colors.blade,
         shape: {
           type: "convex",
           points: [

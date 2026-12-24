@@ -24,10 +24,6 @@ import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchet
  * Payne-Gallwey states only a siege crossbow's 1,200 lb (p. 14).
  */
 export const BOW_CROSSBOW: Readonly<AutoMovieArchetypeBow.ICrossbow> = {
-  stockColor: "#7a5230",
-  steelColor: "#55595f",
-  nockColor: "#c9a227",
-  stringColor: "#e8e1cf",
   stock: 36 * AutoMovieArchetypeUnits.INCH,
   fore: 3.25 * AutoMovieArchetypeUnits.INCH,
   nut: 14 * AutoMovieArchetypeUnits.INCH,

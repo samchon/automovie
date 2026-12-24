@@ -11,6 +11,7 @@ import { declareMortar } from "../firearm-geometry/declareMortar";
 import { declareNavalGun } from "../firearm-geometry/declareNavalGun";
 import { declareSwivelGun } from "../firearm-geometry/declareSwivelGun";
 import { CANNON_BANDS } from "./CANNON_BANDS";
+import { CANNON_COLORS } from "./CANNON_COLORS";
 import { CANNON_MODELS } from "./CANNON_MODELS";
 import { CANNON_UNITS } from "./CANNON_UNITS";
 
@@ -118,13 +119,14 @@ export function createCannonArchetype(
   };
 
   const { location, id } = params;
+  const colors = { ...CANNON_COLORS[params.kind], ...params.colors };
   if (params.kind === "fieldGun")
-    return declareFieldGun(location, id, draw, params.build);
+    return declareFieldGun(location, id, draw, colors, params.build);
   if (params.kind === "navalGun")
-    return declareNavalGun(location, id, draw, params.build);
+    return declareNavalGun(location, id, draw, colors, params.build);
   return params.kind === "mortar"
-    ? declareMortar(location, id, draw, params.build)
-    : declareSwivelGun(location, id, draw, params.build);
+    ? declareMortar(location, id, draw, colors, params.build)
+    : declareSwivelGun(location, id, draw, colors, params.build);
 }
 
 type Dimension = AutoMovieArchetypeCannon.Dimension;

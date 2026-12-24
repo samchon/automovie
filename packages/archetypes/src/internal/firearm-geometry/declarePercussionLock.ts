@@ -19,6 +19,7 @@ import { declareOpenBarrel } from "./declareOpenBarrel";
  *
  * @param breech The breech's place along the gun.
  * @param sizes Its sizes.
+ * @param colors The colors of its parts and of a cap.
  * @param rod The ramrod's length, from the muzzle back, and its line below the
  *   barrel's.
  * @param cap Whether a cap sits on the nipple.
@@ -27,11 +28,12 @@ import { declareOpenBarrel } from "./declareOpenBarrel";
 export function declarePercussionLock(
   breech: number,
   sizes: Readonly<IPercussionLockSizes>,
+  colors: Readonly<Record<"lock" | "cap", string>>,
   rod: Readonly<{ length: number; below: number }>,
   cap: boolean,
   freed: number,
 ): IFirearmMechanism<AutoMovieArchetypeStagePercussionRifle.Lock, Dimension> {
-  const steel: string = sizes.steelColor;
+  const steel: string = colors.lock;
   const pivot = {
     part: null,
     offset: {
@@ -61,7 +63,7 @@ export function declarePercussionLock(
     ? [
         {
           id: "cap",
-          color: sizes.capColor,
+          color: colors.cap,
           shape: {
             type: "tube",
             stations: [

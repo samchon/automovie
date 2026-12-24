@@ -50,7 +50,7 @@ export namespace AutoMovieArchetypeCostumeGreave {
   /** The model identity, dimensions and this form's catalogue choices. */
   export type IParams = Pick<
     AutoMovieArchetypeArmour.IParams,
-    "id" | "location" | "measure" | "frame" | "thickness" | "pad" | "depth" | "glance" | "build"
+    "id" | "location" | "measure" | "frame" | "thickness" | "pad" | "depth" | "glance" | "build" | "colors"
   > &
     AutoMovieArchetypeArmour.ILimbWear & {
       /** A model from this form's catalogue. */

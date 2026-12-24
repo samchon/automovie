@@ -14,11 +14,12 @@ export function declareLimbGuard(
   fitted: boolean,
   right: boolean,
   build: AutoMovieArchetypeArmour.IBuild,
+  color: string,
 ): IArmourShell {
   const height = { dimension: "height" } as const;
   const half = (id: string, from: number): IArmourShell.Part => ({
     id,
-    color: build.plateColor,
+    color,
     surface: "steel",
     shape: armourSleeve(
       height,

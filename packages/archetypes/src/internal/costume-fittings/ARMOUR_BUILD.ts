@@ -2,7 +2,7 @@ import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArc
 
 /**
  * The build of a piece of armour. All of it is authored except the palm's
- * share: the museum records give no opening, hinge, travel, lining or color.
+ * share: the museum records give no opening, hinge, travel or lining.
  *
  * `palm` is where the finger plates part from the back of the hand: a hand's
  * palm length, from the wrist crease to the middle finger's base crease, over
@@ -29,7 +29,4 @@ export const ARMOUR_BUILD: AutoMovieArchetypeArmour.IBuild = {
     thumbBend: 60,
   },
   opening: { cuirass: 100, limb: 120 },
-  plateColor: "#8f979e",
-  mailColor: "#6f757b",
-  paddingColor: "#8a7a62",
 };

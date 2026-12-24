@@ -7,6 +7,7 @@ import type { IPercussionLockSizes } from "../../internal/firearm-geometry/IPerc
 import { PERCUSSION_LOCK_SIZES } from "../../internal/firearm-geometry/PERCUSSION_LOCK_SIZES";
 import type { IStagePeriodGunBuild } from "../../internal/stage-prop-geometry/IStagePeriodGunBuild";
 import type { IStagePeriodGunSizes } from "../../internal/stage-prop-geometry/IStagePeriodGunSizes";
+import { STAGE_PERCUSSION_RIFLE_COLORS } from "../../internal/stage-prop-geometry/STAGE_PERCUSSION_RIFLE_COLORS";
 import { STAGE_PERCUSSION_RIFLE_PROFILE } from "../../internal/stage-prop-geometry/STAGE_PERCUSSION_RIFLE_PROFILE";
 import type { StagePeriodGunConstructionContact }from "../../internal/stage-prop-geometry/StagePeriodGunConstructionContact";
 import type { StagePeriodGunConstructionDimension } from "../../internal/stage-prop-geometry/StagePeriodGunConstructionDimension";
@@ -73,6 +74,23 @@ export namespace AutoMovieArchetypeStagePercussionRifle {
   /** The overall and barrel lengths and the mass. */
   export type Dimension = StagePeriodGunConstructionDimension;
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `stock`: the stock, the wrist and the fore-stock.
+   * - `steel`: the barrel and the trigger.
+   * - `lock`: the hammer, the nipple, the ramrod and its pipe.
+   * - `cap`: a cap on the nipple.
+   */
+  export type Colored =
+    | "stock"
+    | "steel"
+    | "lock"
+    | "cap";
+
+  /** The authored colors of a rifle whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = STAGE_PERCUSSION_RIFLE_COLORS;
+
   /** The sizes a record of one rifle gives. */
   export type ISizes = IStagePeriodGunSizes;
 
@@ -104,6 +122,9 @@ export namespace AutoMovieArchetypeStagePercussionRifle {
 
     /** Measures of the build that differ from `BUILD`. */
     build?: Readonly<Partial<IBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** Sizes of the lock that differ from `LOCK`. */
     lock?: Readonly<Partial<ILock>>;

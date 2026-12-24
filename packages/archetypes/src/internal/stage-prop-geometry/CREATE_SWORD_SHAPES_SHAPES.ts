@@ -1,13 +1,6 @@
 import type { CreateSwordShapesKind } from "./CreateSwordShapesKind";
 import type { ICreateSwordShapesShape } from "./ICreateSwordShapesShape";
 
-const STEEL = {
-  bladeColor: "#c9ccd1",
-  guardColor: "#8a8d91",
-  gripColor: "#4a3324",
-  pommelColor: "#8a8d91",
-} as const;
-
 /** A straight blade ground from its middle ridge to two edges. */
 const TWO_EDGED = {
   double: true,
@@ -38,7 +31,6 @@ const CROSS = {
  */
 export const CREATE_SWORD_SHAPES_SHAPES: Readonly<Record<CreateSwordShapesKind, ICreateSwordShapesShape>> = {
   longsword: {
-    ...STEEL,
     ...TWO_EDGED,
     ...CROSS,
     reverse: false,
@@ -51,7 +43,6 @@ export const CREATE_SWORD_SHAPES_SHAPES: Readonly<Record<CreateSwordShapesKind, 
     hilt: [0.3, 0.2, 0.5],
   },
   armingSword: {
-    ...STEEL,
     ...TWO_EDGED,
     ...CROSS,
     reverse: false,
@@ -64,7 +55,6 @@ export const CREATE_SWORD_SHAPES_SHAPES: Readonly<Record<CreateSwordShapesKind, 
     hilt: [0.3, 0.2, 0.5],
   },
   sabre: {
-    ...STEEL,
     ...CROSS,
     double: false,
     reverse: false,
@@ -84,7 +74,6 @@ export const CREATE_SWORD_SHAPES_SHAPES: Readonly<Record<CreateSwordShapesKind, 
     hilt: [0.3, 0.25, 0.25],
   },
   katana: {
-    ...STEEL,
     ...CROSS,
     double: false,
     reverse: false,
@@ -104,10 +93,8 @@ export const CREATE_SWORD_SHAPES_SHAPES: Readonly<Record<CreateSwordShapesKind, 
     pommel: 0.016,
     cap: 0.01,
     hilt: [0.35, 0.5, 0.15],
-    guardColor: "#3a3a3a",
   },
   rapier: {
-    ...STEEL,
     ...TWO_EDGED,
     ...CROSS,
     reverse: false,
@@ -124,7 +111,6 @@ export const CREATE_SWORD_SHAPES_SHAPES: Readonly<Record<CreateSwordShapesKind, 
     hilt: [0.5, 0.15, 0.35],
   },
   dagger: {
-    ...STEEL,
     ...TWO_EDGED,
     ...CROSS,
     reverse: true,
@@ -137,7 +123,6 @@ export const CREATE_SWORD_SHAPES_SHAPES: Readonly<Record<CreateSwordShapesKind, 
     hilt: [0.35, 0.35, 0.3],
   },
   knife: {
-    ...STEEL,
     ...CROSS,
     double: false,
     reverse: true,

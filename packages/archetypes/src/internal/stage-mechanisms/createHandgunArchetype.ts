@@ -15,6 +15,7 @@ import { declarePistol } from "../firearm-geometry/declarePistol";
 import { declareRevolver } from "../firearm-geometry/declareRevolver";
 import { HANDGUN_ACTIONS_SIZES } from "./HANDGUN_ACTIONS_SIZES";
 import { HANDGUN_AMMUNITION } from "./HANDGUN_AMMUNITION";
+import { HANDGUN_COLORS } from "./HANDGUN_COLORS";
 import { HANDGUN_SIGHTS } from "./HANDGUN_SIGHTS";
 import { HANDGUN_UNITS } from "./HANDGUN_UNITS";
 
@@ -249,15 +250,24 @@ export function createHandgunArchetype(
   const rounds: number =
     params.loaded === true ? HANDGUN_AMMUNITION[params.frame] : 0;
   const build = { ...HANDGUN_ACTIONS_SIZES, ...params.build };
+  const colors = { ...HANDGUN_COLORS, ...params.colors };
   return params.frame === "revolver"
-    ? declareRevolver(params.location, rounds, build, params.id, draw)
+    ? declareRevolver(params.location, rounds, build, colors, params.id, draw)
     : params.frame === "flintlock"
-      ? declareFlintlockPistol(params.location, rounds, build, params.id, draw)
+      ? declareFlintlockPistol(
+          params.location,
+          rounds,
+          build,
+          colors,
+          params.id,
+          draw,
+        )
       : declarePistol(
           params.location,
           params.frame,
           rounds,
           build,
+          colors,
           params.id,
           draw,
         );

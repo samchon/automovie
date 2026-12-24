@@ -42,10 +42,4 @@ export interface IPercussionLockSizes {
   pipe: number;
   pipeLength: number;
   pipeBack: number;
-
-  /** Color of the hammer, the nipple, the ramrod and its pipe, as `#rrggbb`. */
-  steelColor: string;
-
-  /** Color of a cap. */
-  capColor: string;
 }

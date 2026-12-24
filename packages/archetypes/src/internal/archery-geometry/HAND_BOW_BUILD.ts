@@ -2,13 +2,7 @@ import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchet
 import { BOW_DRAW_LENGTH } from "../stage-prop-geometry/BOW_DRAW_LENGTH";
 
 /** The string's radius is half the Mary Rose arrow nocks' median 3 mm width, the slot it fills. */
-const EVERY = {
-  riserColor: "#8a5a2b",
-  limbColor: "#a8743f",
-  nockColor: "#c9a227",
-  stringColor: "#e8e1cf",
-  string: 0.0015,
-} as const;
+const EVERY = { string: 0.0015 } as const;
 
 /** A bow whose limbs work from the ends of a rigid riser; its thickness is authored. */
 const RISER = { ...EVERY, riser: 1.1, brace: null, surface: null } as const;

@@ -20,6 +20,7 @@ import { placeAlongGun } from "./placeAlongGun";
  */
 export function declareLongGunForeEnd(
   build: AutoMovieArchetypeLongGun.IBuild,
+  color: string,
   back: IAutoMovieModelDeclaration.IBind<number, Dimension>,
   rod?: ILongGunLockSizesRod,
 ): {
@@ -30,7 +31,6 @@ export function declareLongGunForeEnd(
   >;
 } {
   const id: string = "fore-end";
-  const color: string = build.foreEndColor;
   const radius: number = 0.5 * build.foreEndDiameter;
   if (rod === undefined)
     return {

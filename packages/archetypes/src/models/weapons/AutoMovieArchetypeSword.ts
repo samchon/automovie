@@ -12,6 +12,7 @@ import { CREATE_SWORD_SHAPES_NAMES } from "../../internal/stage-prop-geometry/CR
 import { CREATE_SWORD_SHAPES_SHAPES } from "../../internal/stage-prop-geometry/CREATE_SWORD_SHAPES_SHAPES";
 import type { CreateSwordShapesKind } from "../../internal/stage-prop-geometry/CreateSwordShapesKind";
 import type { ICreateSwordShapesShape } from "../../internal/stage-prop-geometry/ICreateSwordShapesShape";
+import { SWORD_COLORS } from "../../internal/stage-prop-geometry/SWORD_COLORS";
 import { SWORD_UNITS } from "../../internal/stage-prop-geometry/SWORD_UNITS";
 import { createSwordArchetype } from "../../internal/stage-prop-geometry/createSwordArchetype";
 
@@ -63,8 +64,7 @@ export namespace AutoMovieArchetypeSword {
   export const NAMES: Readonly<Record<Kind, string>> = CREATE_SWORD_SHAPES_NAMES;
   /**
    * What a kind of blade is beyond its drawn dimensions: its hands, edges,
-   * curve, section, point, guard, bow, grip, pommel, hilt mass split and
-   * colours.
+   * curve, section, point, guard, bow, grip, pommel and hilt mass split.
    */
   export type IShape = ICreateSwordShapesShape;
   /**
@@ -112,6 +112,25 @@ export namespace AutoMovieArchetypeSword {
     | "hiltLength"
     | "balance"
     | "mass";
+
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `blade`: the blade.
+   * - `guard`: the guard and its bow.
+   * - `grip`: the grip.
+   * - `pommel`: the pommel.
+   */
+  export type Colored =
+    | "blade"
+    | "guard"
+    | "grip"
+    | "pommel";
+
+  /** The authored colors of each kind whose author states none. */
+  export const COLORS: Readonly<
+    Record<Kind, Readonly<Record<Colored, string>>>
+  > = SWORD_COLORS;
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -180,6 +199,9 @@ export namespace AutoMovieArchetypeSword {
 
     /** What this blade is made to, over its kind's row of {@link SHAPES}. */
     build?: Partial<IShape>;
+
+    /** What differs from the kind's row of {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** The model's id, unique in a scene; the kind when absent. */
     id?: string;

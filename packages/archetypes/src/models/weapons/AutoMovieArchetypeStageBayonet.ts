@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { STAGE_BAYONET_COLORS } from "../../internal/stage-prop-geometry/STAGE_BAYONET_COLORS";
 import { STAGE_BAYONET_SIZES } from "../../internal/stage-prop-geometry/STAGE_BAYONET_SIZES";
 import { createStageBayonetArchetype } from "../../internal/stage-prop-geometry/createStageBayonetArchetype";
 
@@ -50,6 +51,19 @@ export namespace AutoMovieArchetypeStageBayonet {
   /** The blade length, the socket length and the socket's bore diameter, metres. */
   export type Dimension = "blade" | "socket" | "bore";
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `socket`: the socket tube and the crank.
+   * - `blade`: the blade.
+   */
+  export type Colored =
+    | "socket"
+    | "blade";
+
+  /** The authored colors of a bayonet whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = STAGE_BAYONET_COLORS;
+
   /** The scene id and the barrel it goes over. */
   export interface IParams {
     /** Source position of the authored model declaration. */
@@ -63,6 +77,9 @@ export namespace AutoMovieArchetypeStageBayonet {
      * `AutoMovieArchetypeLongGun.BUILD.barrelRadius` when absent.
      */
     barrelRadius?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** Measures of the bayonet that differ from `BUILD`. */
     build?: Readonly<Partial<IBuild>>;
@@ -103,10 +120,6 @@ export namespace AutoMovieArchetypeStageBayonet {
 
     /** The whole bayonet's mass, that of a foam stand-in. */
     mass: number;
-
-    /** Color of the socket and the crank, and of the blade, as `#rrggbb`. */
-    socketColor: string;
-    bladeColor: string;
   }
 
   /** The bayonet's measures where its author gives none, authored. */

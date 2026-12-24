@@ -63,10 +63,4 @@ export interface IStagePeriodGunBuild {
 
   /** The share of the trigger's travel after which the sear lets the lock go. */
   release: number;
-
-  /** Color of the stock, the wrist and the fore-stock, as `#rrggbb`. */
-  woodColor: string;
-
-  /** Color of the barrel and the trigger. */
-  steelColor: string;
 }

@@ -25,9 +25,10 @@ export function declareMortar(
   location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
+  colors: Readonly<Record<AutoMovieArchetypeCannon.Colored, string>>,
   own?: Partial<AutoMovieArchetypeCannon.IMortarBuild>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCannon.Affordance, Dimension> {
-  const { tube, bottom, vent, mortar, bed, laid, tubeColor, woodColor } = {
+  const { tube, bottom, vent, mortar, bed, laid } = {
     ...CANNON_PIECES_SIZES,
     ...own,
   };
@@ -49,7 +50,7 @@ export function declareMortar(
     parts: [
       {
         id: "bed",
-        color: woodColor,
+        color: colors.wood,
         shape: {
           type: "box",
           width: bedWidth,
@@ -59,7 +60,7 @@ export function declareMortar(
       },
       declareBoredTube(
         "tube",
-        tubeColor,
+        colors.tube,
         outer,
         dim("bore"),
         scaled(bottom, dim("bore")),

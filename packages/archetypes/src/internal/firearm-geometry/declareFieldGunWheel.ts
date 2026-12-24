@@ -19,11 +19,11 @@ export function declareFieldGunWheel(
   location: IAutoMovieCompilerLocation | undefined,
   side: 1 | -1,
   shares: AutoMovieArchetypeCannon.IFieldGunBuild,
+  color: string,
 ): IAutoMovieModelDeclaration {
   const { wheel, tyre, arm, spokes, wheelMass } = FIELD_GUN_CARRIAGE;
   const spoke: number = shares.spoke * tyre;
   const nave: number = 0.5 * tyre * shares.naveLength;
-  const color: string = shares.woodColor;
   return {
     type: "model",
     location,

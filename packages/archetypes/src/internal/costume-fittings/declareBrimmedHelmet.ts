@@ -6,8 +6,9 @@ import { armourPadding } from "./armourPadding";
 export function declareBrimmedHelmet(
   fitted: boolean,
   build: AutoMovieArchetypeArmour.IBuild,
+  colors: Readonly<Record<AutoMovieArchetypeArmour.Colored, string>>,
 ): IArmourShell {
-  const plate = { color: build.plateColor, surface: "steel" } as const;
+  const plate = { color: colors.plate, surface: "steel" } as const;
   const thickness = { dimension: "thickness" } as const;
   const height = { dimension: "height" } as const;
   const width = { dimension: "width" } as const;
@@ -37,7 +38,7 @@ export function declareBrimmedHelmet(
           touch: fitted ? "face" : "vertex",
         },
       },
-      ...(fitted ? [armourPadding(build)] : []),
+      ...(fitted ? [armourPadding(build, colors.padding)] : []),
       {
         id: "brim",
         ...plate,

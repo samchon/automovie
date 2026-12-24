@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { BOW_BANDS } from "../../internal/archery-geometry/BOW_BANDS";
+import { BOW_COLORS } from "../../internal/archery-geometry/BOW_COLORS";
 import { createBowArchetype } from "../../internal/archery-geometry/createBowArchetype";
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { BOW_BRACES } from "../../internal/stage-prop-geometry/BOW_BRACES";
@@ -219,6 +220,25 @@ export namespace AutoMovieArchetypeBow {
     | "nockHeight"
     | "mass";
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `riser`, `limbs`: a hand bow's riser with its grip, and its limbs.
+   * - `stock`, `steel`: a crossbow's stock, and its bow with the ironwork.
+   * - `nock`: the string's nocking point.
+   * - `string`: the string.
+   */
+  export type Colored =
+    | "riser"
+    | "limbs"
+    | "stock"
+    | "steel"
+    | "nock"
+    | "string";
+
+  /** The authored colors of a bow whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = BOW_COLORS;
+
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
@@ -357,6 +377,9 @@ export namespace AutoMovieArchetypeBow {
      */
     weight?: Weight;
 
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** The model's id, unique in a scene; `bow` when absent. */
     id?: string;
   }
@@ -439,18 +462,6 @@ export namespace AutoMovieArchetypeBow {
 
     /** Radius of that grip, metres. */
     crankGripRadius: number;
-
-    /** Colour of the stock, as `#rrggbb`. */
-    stockColor: string;
-
-    /** Colour of the bow and the ironwork, as `#rrggbb`. */
-    steelColor: string;
-
-    /** Colour of the string's serving, as `#rrggbb`. */
-    nockColor: string;
-
-    /** Colour of the string, as `#rrggbb`. */
-    stringColor: string;
   }
 
   /** What a hand bow is built of, and its measures beside its dimensions. */
@@ -479,17 +490,5 @@ export namespace AutoMovieArchetypeBow {
 
     /** The string's radius, metres. */
     string: number;
-
-    /** Colour of the riser and the grip, as `#rrggbb`. */
-    riserColor: string;
-
-    /** Colour of the limbs, as `#rrggbb`. */
-    limbColor: string;
-
-    /** Colour of the string's nocking point, as `#rrggbb`. */
-    nockColor: string;
-
-    /** Colour of the string, as `#rrggbb`. */
-    stringColor: string;
   }
 }

@@ -10,7 +10,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
-import { SWIVEL_GUN_BUILD } from "../stage-mechanisms/SWIVEL_GUN_BUILD";
+import { CANNON_PIECES_SIZES } from "../stage-mechanisms/CANNON_PIECES_SIZES";
 import { declareBoredTube } from "./declareBoredTube";
 
 type Dimension = AutoMovieArchetypeCannon.Dimension;
@@ -30,10 +30,12 @@ export function declareSwivelGun(
   location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
+  colors: Readonly<Record<AutoMovieArchetypeCannon.Colored, string>>,
   own?: Partial<AutoMovieArchetypeCannon.ISwivelGunBuild>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCannon.Affordance, Dimension> {
-  const build = { ...SWIVEL_GUN_BUILD, ...own };
-  const { swivel, tube, bottom, vent, ironColor: iron } = build;
+  const build = { ...CANNON_PIECES_SIZES, ...own };
+  const { swivel, tube, bottom, vent } = build;
+  const { iron } = colors;
   const length: Quantity = dim("length");
   const outer: Quantity = scaled(0.5 * tube, dim("bore"));
   const top = { part: "pin", align: { y: "max" } } as const;
@@ -83,7 +85,7 @@ export function declareSwivelGun(
       ),
       declareBoredTube(
         "tube",
-        build.tubeColor,
+        colors.tube,
         outer,
         dim("bore"),
         scaled(bottom, dim("bore")),
@@ -91,7 +93,7 @@ export function declareSwivelGun(
       ),
       {
         id: "tiller",
-        color: build.woodColor,
+        color: colors.wood,
         shape: {
           type: "strut",
           radius: scaled(1 / 3, outer),

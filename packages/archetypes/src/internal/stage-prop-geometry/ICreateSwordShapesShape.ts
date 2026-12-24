@@ -77,18 +77,6 @@ export interface ICreateSwordShapesShape {
    * sum to 1 with the bow's.
    */
   hilt: readonly [guard: number, grip: number, pommel: number];
-
-  /** The blade's colour. */
-  bladeColor: string;
-
-  /** The colour of the guard and its bow. */
-  guardColor: string;
-
-  /** The grip's colour. */
-  gripColor: string;
-
-  /** The pommel's colour. */
-  pommelColor: string;
 }
 export namespace ICreateSwordShapesShape {
   /** A knuckle bow. */

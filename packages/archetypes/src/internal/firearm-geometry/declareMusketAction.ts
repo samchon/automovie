@@ -16,12 +16,13 @@ export function declareMusketAction(
   step: Quantity,
   { flint, rod, stud }: ILongGunLockSizes,
   build: AutoMovieArchetypeLongGun.IBuild,
+  colors: Readonly<Record<AutoMovieArchetypeLongGun.Colored, string>>,
 ): IFirearmMechanism<AutoMovieArchetypeLongGun.Affordance, Dimension> {
   const { radius, below, pipe, ring, band, play } = rod;
   const barrel: Quantity = { dimension: "barrel" };
   const lock = declareFlintlock<Dimension>(
     flint,
-    build.steelColor,
+    colors.steel,
     build.release * build.triggerTravel,
   );
   const muzzle = {
@@ -48,7 +49,7 @@ export function declareMusketAction(
       ...lock.parts,
       {
         id: "stud",
-        color: build.steelColor,
+        color: colors.steel,
         shape: {
           type: "box",
           width: stud.width,
@@ -58,7 +59,7 @@ export function declareMusketAction(
       },
       {
         id: "ramrod",
-        color: build.steelColor,
+        color: colors.steel,
         shape: {
           type: "strut",
           radius,
@@ -72,7 +73,7 @@ export function declareMusketAction(
       ...pipes.map((k) =>
         declareOpenBarrel<Dimension>(
           `pipe-${k + 1}`,
-          build.pipeColor,
+          colors.pipes,
           band,
           radius + play,
           2 * ring,

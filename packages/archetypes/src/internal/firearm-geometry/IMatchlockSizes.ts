@@ -33,10 +33,4 @@ export interface IMatchlockSizes {
 
   /** The serpentine's turn from the pan back to its cock, degrees. */
   cock: number;
-
-  /** Color of the pan and the serpentine, as `#rrggbb`. */
-  steelColor: string;
-
-  /** Color of the match cord. */
-  cordColor: string;
 }

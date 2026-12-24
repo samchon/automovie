@@ -64,7 +64,7 @@ export namespace AutoMovieArchetypeStageHandBowProp {
   /** The model identity, dimensions and this form's catalogue choices. */
   export interface IParams extends Pick<
     AutoMovieArchetypeBow.IParams,
-    "location" | "sizes" | "riserLength" | "id" | "length" | "depth" | "brace" | "nockHeight" | "mass" | "draw"
+    "location" | "sizes" | "colors" | "riserLength" | "id" | "length" | "depth" | "brace" | "nockHeight" | "mass" | "draw"
   > {
     /** Which build the bow starts from. */
     kind: Kind;

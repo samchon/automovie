@@ -11,7 +11,7 @@ import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArc
  * stand under the carriage's cheeks; a mortar's tube is fixed on its bed at 45
  * degrees.
  */
-/** Authored sizes and colors of the naval gun, the mortar and the swivel gun. */
+/** Authored sizes of the naval gun, the mortar and the swivel gun. */
 export const CANNON_PIECES_SIZES: Readonly<
   AutoMovieArchetypeCannon.INavalGunBuild &
     AutoMovieArchetypeCannon.IMortarBuild &
@@ -35,7 +35,4 @@ export const CANNON_PIECES_SIZES: Readonly<
   bed: 0.4,
   laid: 45,
   swivel: { pin: 0.15, arm: 0.12, spread: 0.12, tilt: 30, tiller: 0.4 },
-  tubeColor: "#3f4246",
-  woodColor: "#6b5a3e",
-  ironColor: "#3f4246",
 };

@@ -9,6 +9,7 @@ import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArc
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { touching } from "../contact-surfaces/touching";
 import { ARMOUR_BUILD } from "./ARMOUR_BUILD";
+import { ARMOUR_COLORS } from "./ARMOUR_COLORS";
 import { ARMOUR_UNITS } from "./ARMOUR_UNITS";
 import type { IArmourShell } from "./IArmourShell";
 import { armourBone } from "./armourBone";
@@ -22,6 +23,7 @@ import { declareTorsoArmour } from "./declareTorsoArmour";
 
 type Affordance = AutoMovieArchetypeArmour.Affordance;
 type Build = AutoMovieArchetypeArmour.IBuild;
+type Colors = Readonly<Record<AutoMovieArchetypeArmour.Colored, string>>;
 type Dimension = AutoMovieArchetypeArmour.Dimension;
 type Form = AutoMovieArchetypeArmour.IForm;
 type Limits = Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>;
@@ -52,6 +54,7 @@ export function declareWornArmour(
   // A piece whose author names no side is made for the left.
   const { location, wearer, measure, id, frame, side = "left", glance } = params;
   const build: Build = { ...ARMOUR_BUILD, ...params.build };
+  const colors: Colors = { ...ARMOUR_COLORS, ...params.colors };
   const fitted: boolean = wearer !== undefined || measure !== undefined;
   const names = fitted ? armourMeasures(form) : [];
   const laws = armourLaws(form, fitted, build);
@@ -121,7 +124,7 @@ export function declareWornArmour(
         },
       },
     }),
-    ...shell(form, fitted, build, side === "right", Object.keys(models ?? {})),
+    ...shell(form, fitted, build, colors, side === "right", Object.keys(models ?? {})),
     sites: touching([{ id: "wear", at: { part: null } }]),
     physics: {
       mass: { dimension: "mass" }, material: "steel", rests: "steel",
@@ -145,19 +148,25 @@ function shell(
   form: Form,
   fitted: boolean,
   build: Build,
+  colors: Colors,
   right: boolean,
   models: readonly string[],
 ): IArmourShell {
   switch (form.shell) {
     case "dome":
-      return declareHelmet(fitted, models, build);
+      return declareHelmet(fitted, models, build, colors);
     case "brimmed":
-      return declareBrimmedHelmet(fitted, build);
+      return declareBrimmedHelmet(fitted, build, colors);
     case "trunk":
-      return declareTorsoArmour(form.wall === "mail", fitted, build);
+      return declareTorsoArmour(
+        form.wall === "mail",
+        fitted,
+        build,
+        form.wall === "mail" ? colors.mail : colors.plate,
+      );
     case "limb":
       return form.segment === "hand"
-        ? declareGauntlet(fitted, right, build)
-        : declareLimbGuard(fitted, right, build);
+        ? declareGauntlet(fitted, right, build, colors.plate)
+        : declareLimbGuard(fitted, right, build, colors.plate);
   }
 }

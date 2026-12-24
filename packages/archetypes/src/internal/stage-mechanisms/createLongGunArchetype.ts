@@ -12,6 +12,7 @@ import type { IFirearmMechanism } from "../firearm-geometry/IFirearmMechanism";
 import { LONG_GUN_BANDS } from "../firearm-geometry/LONG_GUN_BANDS";
 import { LONG_GUN_BUILD } from "../firearm-geometry/LONG_GUN_BUILD";
 import { LONG_GUN_CALIBRES } from "../firearm-geometry/LONG_GUN_CALIBRES";
+import { LONG_GUN_COLORS } from "../firearm-geometry/LONG_GUN_COLORS";
 import { LONG_GUN_FORMS } from "../firearm-geometry/LONG_GUN_FORMS";
 import { LONG_GUN_MODELS } from "../firearm-geometry/LONG_GUN_MODELS";
 import { declareBoltAction } from "../firearm-geometry/declareBoltAction";
@@ -52,6 +53,7 @@ export function createLongGunArchetype(
     calibre: calibres[kind],
     ...params.build,
   };
+  const colors = { ...LONG_GUN_COLORS, ...params.colors };
   const fixed: Partial<Record<Dimension, number>> = {};
   for (const key of Object.keys(LONG_GUN_UNITS) as Dimension[])
     if (params[key] !== undefined) fixed[key] = params[key];
@@ -103,9 +105,10 @@ export function createLongGunArchetype(
   return declareLongGun(
     form,
     build,
+    colors,
     lock,
     hold,
-    mechanismOf(form.action, step, lock, build),
+    mechanismOf(form.action, step, lock, build, colors),
     params.location,
     params.id ?? kind,
     draw,
@@ -197,17 +200,18 @@ function mechanismOf(
   step: Quantity,
   lock: ILongGunLockSizes,
   build: AutoMovieArchetypeLongGun.IBuild,
+  colors: Readonly<Record<AutoMovieArchetypeLongGun.Colored, string>>,
 ): IFirearmMechanism<AutoMovieArchetypeLongGun.Affordance, Dimension> {
   switch (action) {
     case "flintlock":
-      return declareMusketAction(step, lock, build);
+      return declareMusketAction(step, lock, build, colors);
     case "bolt":
-      return declareBoltAction(lock.bolt, build);
+      return declareBoltAction(lock.bolt, colors.steel);
     case "lever":
-      return declareLeverAction(lock, build);
+      return declareLeverAction(lock, build, colors);
     case "pump":
     case "sliding-stock":
-      return declareSlidingAction(action, lock.breech, build);
+      return declareSlidingAction(action, lock.breech, colors.fittings);
   }
 }
 

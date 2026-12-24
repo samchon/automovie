@@ -14,6 +14,7 @@ import type { IFirearmMechanism } from "./IFirearmMechanism";
  *
  * @param height The grip's height.
  * @param color The grip's color.
+ * @param fitting The trigger's color.
  * @param build The gun's authored build.
  * @param well The wall round a magazine's well through the grip; a solid grip
  *   when absent.
@@ -21,10 +22,11 @@ import type { IFirearmMechanism } from "./IFirearmMechanism";
 export function declareHandgunHold(
   height: Quantity,
   color: string,
+  fitting: string,
   build: AutoMovieArchetypeHandgun.IBuild,
   well?: number,
 ): IFirearmMechanism<"grip" | "trigger", Dimension> {
-  const { grip, density, trigger, fittingColor } = build;
+  const { grip, density, trigger } = build;
   const gripDepth: Quantity = { dimension: "gripDepth" };
   return {
     parts: [
@@ -49,7 +51,7 @@ export function declareHandgunHold(
       },
       {
         id: "trigger",
-        color: fittingColor,
+        color: fitting,
         shape: {
           type: "box",
           width: trigger.width,

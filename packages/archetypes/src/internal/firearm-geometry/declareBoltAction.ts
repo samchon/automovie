@@ -10,13 +10,12 @@ import type { IFirearmMechanism } from "./IFirearmMechanism";
  */
 export function declareBoltAction(
   bolt: ILongGunLockSizesBolt,
-  build: AutoMovieArchetypeLongGun.IBuild,
+  color: string,
 ): IFirearmMechanism<
   AutoMovieArchetypeLongGun.Affordance,
   AutoMovieArchetypeLongGun.Dimension
 > {
   const { reach, stroke, lift, radius, handle, body, knob, well, floor } = bolt;
-  const color: string = build.steelColor;
   const breech = { part: "receiver", align: { z: "max" } } as const;
   const root: number = knob - stroke - body;
   return {

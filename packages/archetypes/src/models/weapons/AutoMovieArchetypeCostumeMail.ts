@@ -52,7 +52,7 @@ export namespace AutoMovieArchetypeCostumeMail {
   /** The model identity, dimensions and this form's catalogue choices. */
   export interface IParams extends Pick<
     AutoMovieArchetypeArmour.IParams,
-    "id" | "location" | "measure" | "wearer" | "frame" | "side" | "thickness" | "pad" | "depth" | "glance" | "build"
+    "id" | "location" | "measure" | "wearer" | "frame" | "side" | "thickness" | "pad" | "depth" | "glance" | "build" | "colors"
   > {
     /** A model from this form's catalogue. */
     model?: Model;

@@ -32,11 +32,12 @@ export function declareNavalGun(
   location: IAutoMovieCompilerLocation | undefined,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
+  colors: Readonly<Record<AutoMovieArchetypeCannon.Colored, string>>,
   own?: Partial<AutoMovieArchetypeCannon.INavalGunBuild>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCannon.Affordance, Dimension> {
   const build = { ...CANNON_PIECES_SIZES, ...own };
   const { carriage, tube, bottom, trunnion, vent, elevation, depression } = build;
-  const { woodColor: wood, tubeColor } = build;
+  const { wood } = colors;
   const length: Quantity = dim("length");
   const outer: Quantity = scaled(0.5 * tube, dim("bore"));
   const fore: Quantity = scaled(0.5, dim("frontWheelDiameter"));
@@ -126,7 +127,7 @@ export function declareNavalGun(
         > => ({
           // As thick as the bore, from the tube's wall to the cheek's middle.
           id: pin.id,
-          color: tubeColor,
+          color: colors.tube,
           shape: {
             type: "strut",
             radius: scaled(0.5, dim("bore")),
@@ -168,7 +169,7 @@ export function declareNavalGun(
       ),
       declareBoredTube(
         "tube",
-        tubeColor,
+        colors.tube,
         outer,
         dim("bore"),
         scaled(bottom, dim("bore")),

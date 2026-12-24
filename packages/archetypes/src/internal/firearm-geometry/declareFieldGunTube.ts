@@ -18,6 +18,7 @@ import { declareBoredTube } from "./declareBoredTube";
 export function declareFieldGunTube(
   location: IAutoMovieCompilerLocation | undefined,
   shares: AutoMovieArchetypeCannon.IFieldGunBuild,
+  color: string,
 ): IAutoMovieModelDeclaration {
   const front: number = FIELD_GUN_TUBE.trunnionToFace;
   const ring: number = FIELD_GUN_TUBE.baseRing - front;
@@ -25,7 +26,6 @@ export function declareFieldGunTube(
   const across: number =
     0.5 * FIELD_GUN_TUBE.rimbases + FIELD_GUN_TUBE.trunnionLength;
   const breech: number = 0.5 * FIELD_GUN_TUBE.breech;
-  const color: string = shares.tubeColor;
   const forward = {
     facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
   } as const;

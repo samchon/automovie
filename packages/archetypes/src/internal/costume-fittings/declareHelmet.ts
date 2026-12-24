@@ -16,9 +16,10 @@ export function declareHelmet(
   fitted: boolean,
   models: readonly string[],
   build: AutoMovieArchetypeArmour.IBuild,
+  colors: Readonly<Record<AutoMovieArchetypeArmour.Colored, string>>,
 ): IArmourShell {
   const { rim, brow, visor, cover: own } = build;
-  const plate = { color: build.plateColor, surface: "steel" } as const;
+  const plate = { color: colors.plate, surface: "steel" } as const;
   const ball = { dimension: "shellRadius" } as const;
   const halfDepth = scaled(0.5, { dimension: "depth" } as const);
   const wall = { dimension: "thickness" } as const;
@@ -88,7 +89,7 @@ export function declareHelmet(
         { ...course("upper", radii, { from: brow, to: 0 }, cover.upper), when },
         { ...course("lower", radii, { from: rim - 90, to: brow }, cover.lower), when },
       ]),
-      ...(fitted ? [armourPadding(build)] : []),
+      ...(fitted ? [armourPadding(build, colors.padding)] : []),
       ...visored.flatMap(({ across, front, band, when }): IArmourShell.Part[] => [
         {
           ...course(

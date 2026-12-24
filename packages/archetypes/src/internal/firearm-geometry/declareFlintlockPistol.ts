@@ -26,10 +26,11 @@ export function declareFlintlockPistol(
   location: IAutoMovieCompilerLocation | undefined,
   rounds: number,
   e: AutoMovieArchetypeHandgun.IBuild,
+  colors: Readonly<Record<AutoMovieArchetypeHandgun.Colored, string>>,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeHandgun.Affordance, Dimension> {
-  const wood: string = e.woodColor;
+  const wood: string = colors.stock;
   const length: Quantity = { dimension: "length" };
   const barrel: Quantity = { dimension: "barrel" };
   const bore: Quantity = {
@@ -47,11 +48,12 @@ export function declareFlintlockPistol(
   const hold = declareHandgunHold(
     { operator: "-", left: bore, right: e.bore },
     wood,
+    colors.fittings,
     e,
   );
   const lock = declareFlintlock<Dimension>(
     e.lock,
-    e.steelColor,
+    colors.steel,
     scaled(e.release, { dimension: "triggerTravel" }),
   );
   // Where the bore has its full width.
@@ -92,7 +94,7 @@ export function declareFlintlockPistol(
       },
       declareBoredTube<Dimension>(
         "barrel",
-        e.steelColor,
+        colors.steel,
         outer,
         calibre,
         e.plug,
@@ -104,7 +106,7 @@ export function declareFlintlockPistol(
             {
               // The ball on its charge at the bore's bottom.
               id: "rounds",
-              color: e.ballColor,
+              color: colors.ball,
               mass: rounds,
               shape: {
                 type: "strut" as const,

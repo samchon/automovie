@@ -37,6 +37,7 @@ import { placeAlongGun } from "./placeAlongGun";
 export function declareLongGun(
   form: AutoMovieArchetypeLongGun.IForm,
   build: AutoMovieArchetypeLongGun.IBuild,
+  colors: Readonly<Record<AutoMovieArchetypeLongGun.Colored, string>>,
   lock: ILongGunLockSizes,
   hold: Quantity,
   action: IFirearmMechanism<AutoMovieArchetypeLongGun.Affordance, Dimension>,
@@ -48,7 +49,7 @@ export function declareLongGun(
   const barrel: Quantity = { dimension: "barrel" };
   const pull: Quantity = { dimension: "lengthOfPull" };
   const sightHeight: Quantity = { dimension: "sightHeight" };
-  const steel: string = build.steelColor;
+  const { steel } = colors;
   const breech: Quantity = { operator: "-", left: length, right: barrel };
   const muzzleLoaded: boolean = form.action === "flintlock";
   const type = muzzleLoaded ? "solid" : form.action === "bolt" ? "bolt" : "block";
@@ -78,6 +79,7 @@ export function declareLongGun(
   );
   const foreEnd = declareLongGunForeEnd(
     build,
+    colors.foreEnd,
     difference(hold, 0.5 * build.foreEndLength),
     muzzleLoaded ? lock.rod : undefined,
   );
@@ -121,7 +123,7 @@ export function declareLongGun(
     parts: [
       {
         id: "stock",
-        color: build.stockColor,
+        color: colors.stock,
         density: build.stockDensity,
         // From the butt's middle at its own origin to the neck on the barrel's line.
         shape: {
@@ -147,7 +149,7 @@ export function declareLongGun(
       },
       {
         id: form.bar,
-        color: build.stockColor,
+        color: colors.stock,
         shape: {
           type: "strut",
           radius: build.wristRadius,
@@ -175,7 +177,7 @@ export function declareLongGun(
       foreEnd.part,
       {
         id: "grip",
-        color: build.stockColor,
+        color: colors.stock,
         shape: {
           type: "strut",
           radius: build.gripRadius,
@@ -188,7 +190,7 @@ export function declareLongGun(
       },
       {
         id: "trigger",
-        color: build.fittingColor,
+        color: colors.fittings,
         shape: { type: "box", ...build.trigger },
       },
       ...action.parts,

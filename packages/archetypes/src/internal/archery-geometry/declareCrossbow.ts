@@ -35,6 +35,7 @@ export function declareCrossbow(
   id: string | undefined,
   spanning: AutoMovieArchetypeBow.Spanning,
   build: AutoMovieArchetypeBow.ICrossbow,
+  colors: Readonly<Record<AutoMovieArchetypeBow.Colored, string>>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBow.Affordance,
   AutoMovieArchetypeBow.Dimension
@@ -53,8 +54,8 @@ export function declareCrossbow(
   const iron = build.thickness;
   const foot = build.stirrupWidth / 2;
   const tip = { operator: "*", left: 0.5, right: length } as const;
-  const steel = { color: build.steelColor, surface: "steel" } as const;
-  const stock = { color: build.stockColor, surface: "wood" } as const;
+  const steel = { color: colors.steel, surface: "steel" } as const;
+  const stock = { color: colors.stock, surface: "wood" } as const;
   // The nut stands where the butt-stock meets the fore-stock.
   const nut = { part: "stock", align: { y: "max", z: "max" } } as const;
   const cranked: boolean = spanning === "cranequin";
@@ -139,7 +140,7 @@ export function declareCrossbow(
       ),
       {
         id: "nockingPoint",
-        color: build.nockColor,
+        color: colors.nock,
         shape: { type: "sphere", radius: build.string },
       },
       {
@@ -332,7 +333,7 @@ export function declareCrossbow(
         limb,
       ): IAutoMovieModelDeclaration.INode<IAutoMovieModelLine, AutoMovieArchetypeBow.Dimension> => ({
         id: limb.line,
-        color: build.stringColor,
+        color: colors.string,
         radius: build.string,
         from: { part: limb.id, offset: place(limb.side, curve.braced.at(-1)!) },
         to: { part: "nockingPoint", contact: "nock" },

@@ -12,6 +12,7 @@ import { BOW_MODELS } from "../stage-prop-geometry/BOW_MODELS";
 import { BOW_UNITS } from "../stage-prop-geometry/BOW_UNITS";
 import { BOW_WEIGHTS } from "../stage-prop-geometry/BOW_WEIGHTS";
 import { BOW_BANDS } from "./BOW_BANDS";
+import { BOW_COLORS } from "./BOW_COLORS";
 import { HAND_BOW_BUILD } from "./HAND_BOW_BUILD";
 import { declareCrossbow } from "./declareCrossbow";
 import { declareHandBow } from "./declareHandBow";
@@ -174,10 +175,15 @@ export function createBowArchetype(
       },
     },
   };
+  const colors = { ...BOW_COLORS, ...params.colors };
   return params.kind === "crossbow"
-    ? declareCrossbow(draw, params.location, params.id, params.spanning, {
-        ...BOW_CROSSBOW,
-        ...params.build,
-      })
-    : declareHandBow(draw, params.location, params.id, build!, braced);
+    ? declareCrossbow(
+        draw,
+        params.location,
+        params.id,
+        params.spanning,
+        { ...BOW_CROSSBOW, ...params.build },
+        colors,
+      )
+    : declareHandBow(draw, params.location, params.id, build!, braced, colors);
 }

@@ -16,9 +16,10 @@ import { declareBreechBlock } from "./declareBreechBlock";
 export function declareLeverAction(
   { lever, breech: block }: ILongGunLockSizes,
   build: AutoMovieArchetypeLongGun.IBuild,
+  colors: Readonly<Record<AutoMovieArchetypeLongGun.Colored, string>>,
 ): IFirearmMechanism<AutoMovieArchetypeLongGun.Affordance, Dimension> {
-  const drawn = declareBreechBlock(block, build.fittingColor, "lever");
-  const color: string = build.steelColor;
+  const drawn = declareBreechBlock(block, colors.fittings, "lever");
+  const color: string = colors.steel;
   const breech = { part: "receiver", align: { z: "max" } } as const;
   const pull: Quantity = { dimension: "lengthOfPull" };
   const front: Quantity = { operator: "+", left: pull, right: lever.ahead };

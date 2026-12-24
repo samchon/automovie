@@ -9,6 +9,7 @@ import { HANDGUN_BANDS } from "../../internal/firearm-geometry/HANDGUN_BANDS";
 import { HANDGUN_MODELS } from "../../internal/firearm-geometry/HANDGUN_MODELS";
 import { HANDGUN_ACTIONS_SIZES } from "../../internal/stage-mechanisms/HANDGUN_ACTIONS_SIZES";
 import { HANDGUN_AMMUNITION } from "../../internal/stage-mechanisms/HANDGUN_AMMUNITION";
+import { HANDGUN_COLORS } from "../../internal/stage-mechanisms/HANDGUN_COLORS";
 import { HANDGUN_FRAMES } from "../../internal/stage-mechanisms/HANDGUN_FRAMES";
 import { HANDGUN_NAMES } from "../../internal/stage-mechanisms/HANDGUN_NAMES";
 import { HANDGUN_SIGHTS } from "../../internal/stage-mechanisms/HANDGUN_SIGHTS";
@@ -168,28 +169,6 @@ export namespace AutoMovieArchetypeHandgun {
 
     /** A flintlock's lock. */
     lock: Readonly<IFirearmFlintlock>;
-
-    /**
-     * Color of a pistol's frame and slide, of a revolver but its grip, and of a
-     * flintlock's barrel and lock, as `#rrggbb`.
-     */
-    steelColor: string;
-
-    /** Color of a pistol's or a revolver's grip. */
-    gripColor: string;
-
-    /** Color of a flintlock's stock and grip. */
-    woodColor: string;
-
-    /** Color of the trigger and of a pistol's barrel. */
-    fittingColor: string;
-
-    /** Color of a pistol's magazine. */
-    magazineColor: string;
-
-    /** Color of the cartridges, and of a flintlock's ball. */
-    roundColor: string;
-    ballColor: string;
   }
 
   /**
@@ -276,6 +255,29 @@ export namespace AutoMovieArchetypeHandgun {
     | "barrel"
     | "ball"
     | "mass";
+
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `steel`: a pistol's frame and slide, a revolver but its grip, and a
+   *   flintlock's barrel and lock.
+   * - `grip`: a pistol's or a revolver's grip.
+   * - `stock`: a flintlock's stock and grip.
+   * - `fittings`: the trigger, and a pistol's barrel.
+   * - `magazine`: a pistol's magazine.
+   * - `rounds`, `ball`: the cartridges, and a flintlock's ball.
+   */
+  export type Colored =
+    | "steel"
+    | "grip"
+    | "stock"
+    | "fittings"
+    | "magazine"
+    | "rounds"
+    | "ball";
+
+  /** The authored colors of a handgun whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = HANDGUN_COLORS;
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -403,6 +405,9 @@ export namespace AutoMovieArchetypeHandgun {
 
     /** Measures of the build that differ from `BUILD`. */
     build?: Readonly<Partial<IBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** The model's id, unique in a scene; `handgun` when absent. */
     id?: string;

@@ -12,17 +12,19 @@ import type { IMatchlockSizes } from "./IMatchlockSizes";
  *
  * @param breech The breech's place along the gun.
  * @param sizes Its sizes.
+ * @param colors The colors of its parts and of the match.
  * @param freed The last travel of `trigger` at which the sear holds, metres.
  */
 export function declareMatchlock(
   breech: number,
   sizes: Readonly<IMatchlockSizes>,
+  colors: Readonly<Record<"lock" | "cord", string>>,
   freed: number,
 ): IFirearmMechanism<
   AutoMovieArchetypeStageMatchlock.Lock,
   StagePeriodGunConstructionDimension
 > {
-  const steel: string = sizes.steelColor;
+  const steel: string = colors.lock;
   const pivot = {
     part: null,
     offset: { x: -sizes.side, z: breech - sizes.behind },
@@ -46,7 +48,7 @@ export function declareMatchlock(
       },
       {
         id: "match",
-        color: sizes.cordColor,
+        color: colors.cord,
         shape: {
           type: "strut",
           radius: sizes.cord,
@@ -58,7 +60,7 @@ export function declareMatchlock(
         // The match is a stiff cord that keeps this bend and turns with the
         // serpentine.
         id: "cord",
-        color: sizes.cordColor,
+        color: colors.cord,
         shape: {
           type: "strut",
           radius: sizes.cord,

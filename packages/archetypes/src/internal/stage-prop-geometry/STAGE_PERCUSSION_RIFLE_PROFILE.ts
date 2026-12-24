@@ -45,7 +45,5 @@ export const STAGE_PERCUSSION_RIFLE_PROFILE: Readonly<IStagePeriodGunConstructio
     trigger: { width: 0.008, height: 0.02, depth: 0.006 },
     triggerTravel: 0.006,
     release: 0.5,
-    woodColor: "#6b4a2f",
-    steelColor: "#55595f",
   },
 };

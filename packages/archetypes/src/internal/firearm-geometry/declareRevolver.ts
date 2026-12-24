@@ -35,10 +35,11 @@ export function declareRevolver(
   location: IAutoMovieCompilerLocation | undefined,
   rounds: number,
   e: AutoMovieArchetypeHandgun.IBuild,
+  colors: Readonly<Record<AutoMovieArchetypeHandgun.Colored, string>>,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeHandgun.Affordance, Dimension> {
-  const color: string = e.steelColor;
+  const color: string = colors.steel;
   const height: Quantity = { dimension: "height" };
   const width: Quantity = { dimension: "width" };
   const length: Quantity = { dimension: "length" };
@@ -74,7 +75,7 @@ export function declareRevolver(
       ? []
       : chambers.slice(1).map((k) => ({
           id: `round-${k}`,
-          color: e.roundColor,
+          color: colors.rounds,
           mass: rounds / (CHAMBERS.length - 1),
           shape: {
             type: "strut",
@@ -93,7 +94,8 @@ export function declareRevolver(
         }));
   const hold = declareHandgunHold(
     { operator: "-", left: bore, right: e.bore },
-    e.gripColor,
+    colors.grip,
+    colors.fittings,
     e,
   );
   return {

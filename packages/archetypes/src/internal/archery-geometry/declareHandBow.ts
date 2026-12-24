@@ -30,6 +30,7 @@ export function declareHandBow(
   id: string | undefined,
   build: AutoMovieArchetypeBow.IHandBow,
   braced: boolean,
+  colors: Readonly<Record<AutoMovieArchetypeBow.Colored, string>>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBow.Affordance,
   AutoMovieArchetypeBow.Dimension
@@ -92,7 +93,7 @@ export function declareHandBow(
         : ([
             {
               id: "riser",
-              color: build.riserColor,
+              color: colors.riser,
               shape: {
                 type: "strut",
                 radius: scaled(0.5 * build.riser, depth),
@@ -106,7 +107,7 @@ export function declareHandBow(
           limb,
         ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBow.Dimension> => ({
           id: limb.id,
-          color: build.limbColor,
+          color: colors.limbs,
           ...look,
           // From its hinge, in the model's axes.
           shape: bent(limb.side, curve.braced),
@@ -114,13 +115,13 @@ export function declareHandBow(
       ),
       {
         id: "grip",
-        color: build.riserColor,
+        color: colors.riser,
         ...look,
         shape: { type: "sphere", radius },
       },
       {
         id: "nockingPoint",
-        color: build.nockColor,
+        color: colors.nock,
         shape: { type: "sphere", radius: build.string },
       },
     ],
@@ -176,7 +177,7 @@ export function declareHandBow(
         limb,
       ): IAutoMovieModelDeclaration.INode<IAutoMovieModelLine, AutoMovieArchetypeBow.Dimension> => ({
         id: limb.line,
-        color: build.stringColor,
+        color: colors.string,
         radius: build.string,
         from: { part: limb.id, offset: place(limb.side, curve.braced.at(-1)!) },
         to: { part: "nockingPoint", contact: "nock" },

@@ -25,6 +25,7 @@ import { swordBladeSections } from "./swordBladeSections";
 export function declareSword(
   params: AutoMovieArchetypeSword.IParams,
   shape: AutoMovieArchetypeSword.IShape,
+  colors: Readonly<Record<AutoMovieArchetypeSword.Colored, string>>,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const bladeLength = quantity<Dimension>("bladeLength");
@@ -70,24 +71,24 @@ export function declareSword(
   const parts: Node<IAutoMovieModelElement>[] = [
     {
       id: "blade",
-      color: shape.bladeColor,
+      color: colors.blade,
       shape: { type: "loft", outer: swordBladeSections(shape) },
     },
     {
       id: "guard",
-      color: shape.guardColor,
+      color: colors.guard,
       share: shape.hilt[0],
       shape: guard(),
     },
     {
       id: "grip",
-      color: shape.gripColor,
+      color: colors.grip,
       share: shape.hilt[1],
       shape: { type: "cylinder", radius: 0.5 * shape.grip, height: grip },
     },
     {
       id: "pommel",
-      color: shape.pommelColor,
+      color: colors.pommel,
       share: shape.hilt[2],
       shape:
         shape.cap === null
@@ -104,7 +105,7 @@ export function declareSword(
     parts.push(
       {
         id: "bow",
-        color: shape.guardColor,
+        color: colors.guard,
         share: 0.5 * bow.share,
         shape: {
           type: "strut",
@@ -116,7 +117,7 @@ export function declareSword(
       },
       {
         id: "bowEnd",
-        color: shape.guardColor,
+        color: colors.guard,
         share: 0.5 * bow.share,
         shape: {
           type: "strut",

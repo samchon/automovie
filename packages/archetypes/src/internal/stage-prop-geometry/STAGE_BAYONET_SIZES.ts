@@ -18,6 +18,4 @@ export const STAGE_BAYONET_SIZES: Readonly<AutoMovieArchetypeStageBayonet.IBuild
   slot: 0.006,
   slotEnd: 0.026,
   mass: 0.12,
-  socketColor: "#8d9096",
-  bladeColor: "#c4c7cc",
 };

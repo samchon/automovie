@@ -4,6 +4,7 @@ import type { IArmourShell } from "./IArmourShell";
 /** A helmet's lining: the author's pad between the plate and the wearer's head. */
 export function armourPadding(
   build: AutoMovieArchetypeArmour.IBuild,
+  color: string,
 ): IArmourShell.Part {
   const inside: IArmourShell.Length = {
     operator: "-",
@@ -12,7 +13,7 @@ export function armourPadding(
   };
   return {
     id: "padding",
-    color: build.paddingColor,
+    color,
     surface: "felt",
     density: build.lining,
     shape: {

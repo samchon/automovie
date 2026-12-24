@@ -8,6 +8,7 @@ import type {
 import { LONG_GUN_BANDS } from "../../internal/firearm-geometry/LONG_GUN_BANDS";
 import { LONG_GUN_BUILD } from "../../internal/firearm-geometry/LONG_GUN_BUILD";
 import { LONG_GUN_CALIBRES } from "../../internal/firearm-geometry/LONG_GUN_CALIBRES";
+import { LONG_GUN_COLORS } from "../../internal/firearm-geometry/LONG_GUN_COLORS";
 import { LONG_GUN_FORMS } from "../../internal/firearm-geometry/LONG_GUN_FORMS";
 import { LONG_GUN_MODELS } from "../../internal/firearm-geometry/LONG_GUN_MODELS";
 import type { ILongGunLockSizes } from "../../internal/stage-mechanisms/ILongGunLockSizes";
@@ -190,21 +191,6 @@ export namespace AutoMovieArchetypeLongGun {
 
     /** The trigger's size. */
     trigger: { width: number; height: number; depth: number };
-
-    /** Color of the stock, of its wrist or tube and of the grip, as `#rrggbb`. */
-    stockColor: string;
-
-    /** Color of the fore-end. */
-    foreEndColor: string;
-
-    /** Color of the receiver, the barrel, the ramrod and the lock's outside. */
-    steelColor: string;
-
-    /** Color of the trigger and the breech block. */
-    fittingColor: string;
-
-    /** Color of the ramrod's pipes. */
-    pipeColor: string;
   }
 
   /**
@@ -298,6 +284,26 @@ export namespace AutoMovieArchetypeLongGun {
     | "ball"
     | "mass";
 
+  /**
+   * The parts that have a color of their own:
+   *
+   * - `stock`: the stock, its wrist or tube, and the grip.
+   * - `foreEnd`: the fore-end.
+   * - `steel`: the receiver, the barrel, the ramrod, and the lock, the bolt or the
+   *   lever.
+   * - `fittings`: the trigger and the breech block.
+   * - `pipes`: the ramrod's pipes.
+   */
+  export type Colored =
+    | "stock"
+    | "foreEnd"
+    | "steel"
+    | "fittings"
+    | "pipes";
+
+  /** The authored colors of a long gun whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = LONG_GUN_COLORS;
+
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
@@ -387,6 +393,9 @@ export namespace AutoMovieArchetypeLongGun {
 
     /** Sizes of the mechanisms that differ from `LOCK`. */
     lock?: { readonly [M in keyof ILock]?: Partial<ILock[M]> };
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** The model's id, unique in a scene; `longGun` when absent. */
     id?: string;

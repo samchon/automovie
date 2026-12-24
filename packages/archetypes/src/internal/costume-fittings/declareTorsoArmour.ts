@@ -12,6 +12,7 @@ export function declareTorsoArmour(
   mail: boolean,
   fitted: boolean,
   build: AutoMovieArchetypeArmour.IBuild,
+  color: string,
 ): IArmourShell {
   const { neck, shoulder, arm, spread } = build.torso;
   const share = (
@@ -33,7 +34,7 @@ export function declareTorsoArmour(
     depth: { operator: "-", left: depth, right: share(wall, 2) },
   } as const;
   const look = {
-    color: mail ? build.mailColor : build.plateColor,
+    color,
     surface: "steel",
   } as const;
   const reach = {
