@@ -9,7 +9,6 @@ export type * from "./IAutoMovieCanonicalBoundary64";
 export type * from "./IAutoMovieCanonicalBoundaryPhase64";
 export type * from "./IAutoMovieCreateBoneMotion";
 export type * from "./IAutoMovieCreateSupportSectionQuery";
-export type * from "./IAutoMovieEuler";
 export type * from "./IAutoMovieFeatureEdgeDistance";
 export type * from "./IAutoMovieFootprint";
 export type * from "./IAutoMovieFootprintInteriorPoint";

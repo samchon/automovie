@@ -18,8 +18,8 @@ import {
   inverse,
   multiply,
   prepareAxisAngle,
-  prepareFromEuler,
   rotateVector,
+  turnXYZ,
 } from "../rotation/quaternion";
 import {
   add,
@@ -283,7 +283,7 @@ export function modelAnchor(
   let rotation: IAutoMovieQuaternion = turned ? axes : frame.rotation;
   if (anchor.turn)
     rotation =
-      multiply(axes, prepareFromEuler()({ x: 0, y: 0, z: 0, ...anchor.turn, order: "XYZ" }));
+      multiply(axes, turnXYZ(anchor.turn));
   if ([anchor.turn, anchor.facing, anchor.until].filter(Boolean).length > 1)
     throw new RangeError("An anchor takes one turn");
   if (anchor.facing) {

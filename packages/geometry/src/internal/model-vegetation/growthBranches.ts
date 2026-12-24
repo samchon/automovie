@@ -7,7 +7,6 @@ import { identity, of } from "../rigid-transforms/transform";
 import {
   multiply,
   prepareAxisAngle,
-  prepareFromEuler,
   prepareSlerp,
   rotateVector,
   normalize as unit,
@@ -33,7 +32,7 @@ export function growthBranches({ seed, levels, pull }: IGrowthRule): {
   const yaw = prepareAxisAngle(up);
   const pitch = prepareAxisAngle({ x: 1, y: 0, z: 0 });
   const target = pull && normalize(pull.direction);
-  const euler = prepareFromEuler();
+  const roll = prepareAxisAngle({ x: 0, y: 0, z: 1 });
   const wood: ReturnType<typeof growthBranches> = [];
   let pending = [
     {
@@ -65,7 +64,7 @@ export function growthBranches({ seed, levels, pull }: IGrowthRule): {
         const x = (2 * random.float(draw++) - 1) * wander;
         const z = (2 * random.float(draw++) - 1) * wander;
         rotation =
-          unit(multiply(rotation, euler({ x, y: limb.twist, z, order: "XZY" })));
+          unit(multiply(rotation, multiply(multiply(pitch(x), roll(z)), yaw(limb.twist))));
         if (target && pull) {
           const direction = rotateVector(rotation, up);
           const axis = cross(direction, target);

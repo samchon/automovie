@@ -21,7 +21,7 @@ import { planarRingFailure } from "../planar-region/planarRingFailure";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose } from "../rigid-transforms/transform/compose";
 import { of } from "../rigid-transforms/transform/of";
-import { prepareFromEuler } from "../rotation/quaternion";
+import { turnXYZ } from "../rotation/quaternion";
 import { add, scale } from "../vectors/vector3";
 import type { IPatternFace } from "./IPatternFace";
 import { joinCells } from "./joinCells";
@@ -44,13 +44,7 @@ export function latticeForms(
   }
   if (loose && !solid)
     throw new RangeError("Copies that break off need a solid element");
-  const rotation: IAutoMovieQuaternion = prepareFromEuler()({
-    x: 0,
-    y: 0,
-    z: 0,
-    ...rule.turn,
-    order: "XYZ",
-  });
+  const rotation: IAutoMovieQuaternion = turnXYZ(rule.turn ?? {});
   const area: IAutoMoviePlanarRegion | undefined = "outline" in fill
     ? {
         outer: outlinePoints(fill.outline),
