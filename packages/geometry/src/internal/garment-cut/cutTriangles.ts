@@ -3,11 +3,9 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
-import { placeInRing } from "../planar-outline/placeInRing";
 import { refinePlanarMesh } from "../planar-refinement/refinePlanarMesh";
-import { earClip } from "../planar-region/earClip";
 import { planarRingFailure } from "../planar-region/planarRingFailure";
-import { solidMeshPlanTriangulate } from "../solid-mesh/solidMeshPlanTriangulate";
+import { triangulatePlanarGraph } from "../planar-triangulation/triangulatePlanarGraph";
 import { cutInnerEdges } from "./cutInnerEdges";
 
 /**
@@ -32,18 +30,12 @@ export function cutTriangles(
   lines: readonly (readonly IAutoMovieVector2[])[] = [],
 ): { edges: [number, number][][]; places: number[][] } {
   const ring: number[] = rings[0]!;
+  const panel: string = panels[ring[0]!]!;
   const failure: string | null = planarRingFailure(
     ring.map((i: number): IAutoMovieVector2 => flat[i]!),
-    panels[ring[0]!]!,
+    panel,
   );
   if (failure) throw new RangeError(failure);
-  if (!spacing && !lines.length && rings.length === 1) {
-    const triangles: number[] | null = earClip(flat, ring);
-    if (!triangles)
-      throw new RangeError(`The outline of ${panels[ring[0]!]!} crosses itself.`);
-    for (const index of triangles) indices.push(index);
-    return { edges: [], places: [] };
-  }
   const base: number[] = rings.flat();
   const loops = rings.map((loop) => loop.map((i) => flat[i]!));
   const inner = cutInnerEdges(loops, lines, near, spacing);
@@ -54,30 +46,33 @@ export function cutTriangles(
   const held: Map<string, [number, number]> = new Map();
   for (const [a, b] of inner.edges.flat())
     held.set(a < b ? `${a}:${b}` : `${b}:${a}`, [a, b]);
-  const plan = solidMeshPlanTriangulate(
-    new Map(points.entries()),
-    [
-      ...rings.flatMap((loop, k) => {
-        const start: number = rings.slice(0, k).reduce((count, { length }) => count + length, 0);
-        return loop.map((_, i) => ({ a: start + i, b: start + (i + 1) % loop.length, turn: 0 }));
-      }),
-      ...Array.from(held.values(), ([a, b]) => ({ a, b, turn: 0 })),
-    ],
-    (x, y) => loops.reduce((inside, loop) => inside !== placeInRing([x, y], loop) > 0, false),
+  // A seam names its own stations, so two of them cannot count as one.
+  if (new Set(points.map(String)).size < points.length)
+    throw new RangeError(`Two stations of ${panel} lie at one place.`);
+  let start: number = 0;
+  const plan = triangulatePlanarGraph(
+    points,
+    rings.flatMap((loop) => {
+      const from: number = start;
+      start += loop.length;
+      return loop.map((_, i) => [from + i, from + (i + 1) % loop.length] as const);
+    }),
+    [...held.values()],
   );
-  if (!plan.success)
-    throw new RangeError(plan.errors.map(({ reason }) => reason).join(" "));
-  const drawn = plan.value.triangles.map(({ vertices }) => vertices);
+  if (plan.crossing) {
+    const [one, other] = plan.crossing.map(([a, b]) => `(${points[a]!.join(", ")}) to (${points[b]!.join(", ")})`);
+    throw new RangeError(`A line of ${panel} from ${one} crosses the one from ${other} without a shared point.`);
+  }
   const faces = spacing
-    ? refinePlanarMesh(points, drawn, spacing, [...held.values()])
-    : drawn;
+    ? refinePlanarMesh(points, plan.triangles, spacing, plan.held)
+    : plan.triangles;
   const offset: number = flat.length - base.length;
   const draw = (vertex: number): number => vertex < base.length
     ? base[vertex]!
     : offset + vertex;
   for (const [x, y] of points.slice(base.length)) {
     flat.push({ x, y });
-    panels.push(panels[ring[0]!]!);
+    panels.push(panel);
   }
   for (const face of faces)
     for (const vertex of face) indices.push(draw(vertex));

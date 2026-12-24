@@ -40,6 +40,12 @@ describe("segmentsMeet", (): void => {
     assert.equal(segmentsMeet([0.5, beside], [0, 5], [24, 24], [0.25, 0.25], 2 ** -53), "touch");
   });
 
+  test("tells two that cross by less than the rounding", (): void => {
+    const h: number = 2 ** -54;
+    for (const rounding of [0, planarRounding([p(2, 0)], "x", "y")])
+      assert.notEqual(segmentsMeet(p(0, 0), p(2, h), p(0, h), p(2, 0), rounding), null);
+  });
+
   test("allows for rounding alone at any size", (): void => {
     for (const size of [1e-7, 1e7]) {
       const at = (x: number, y: number): IAutoMovieVector2 => p(size * x, size * y);

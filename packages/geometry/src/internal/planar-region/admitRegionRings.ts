@@ -7,8 +7,8 @@ import type {
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { planarRounding } from "../planar-area/planarRounding";
+import { findMeetingSides } from "../planar-outline/findMeetingSides";
 import { placeInRing } from "../planar-outline/placeInRing";
-import { segmentsMeet } from "../planar-outline/segmentsMeet";
 import type { IRegionCorner } from "./IRegionCorner";
 import { joinTouchingRings } from "./joinTouchingRings";
 import { planarRingFailure } from "./planarRingFailure";
@@ -66,28 +66,23 @@ export function admitRegionRings(
         }),
       ),
   );
-  const rounding: number = planarRounding(loops.flat(), "x", "y");
-  for (let left: number = 0; left + 1 < loops.length; ++left)
-    for (let right: number = left + 1; right < loops.length; ++right) {
-      const one: readonly IAutoMovieVector2[] = loops[left]!;
-      const other: readonly IAutoMovieVector2[] = loops[right]!;
-      for (let a: number = 0; a < one.length; ++a)
-        for (let b: number = 0; b < other.length; ++b)
-          if (
-            segmentsMeet(
-              one[a]!,
-              one[(a + 1) % one.length]!,
-              other[b]!,
-              other[(b + 1) % other.length]!,
-              rounding,
-            ) !== null
-          ) {
-            const joined: IRegionCorner[][] | null = joinTouchingRings(rings);
-            return joined === null
-              ? reject(right, `${labels[left]} and ${labels[right]} touch or cross at edge ${a} and edge ${b}, and not in one corner alone`)
-              : { success: true, value: joined };
-          }
-    }
+  const sides = loops.flatMap((loop, ring) =>
+    loop.map((from, edge) => ({ ring, edge, from, to: loop[(edge + 1) % loop.length]! })),
+  );
+  const met: readonly [number, number] | null = findMeetingSides(
+    sides,
+    planarRounding(loops.flat(), "x", "y"),
+    (one, other) => sides[one]!.ring !== sides[other]!.ring,
+  );
+  if (met !== null) {
+    const joined: IRegionCorner[][] | null = joinTouchingRings(rings);
+    if (joined !== null) return { success: true, value: joined };
+    const [one, other] = [sides[met[0]]!, sides[met[1]]!];
+    return reject(
+      other.ring,
+      `${labels[one.ring]} and ${labels[other.ring]} touch or cross at edge ${one.edge} and edge ${other.edge}, and not in one corner alone`,
+    );
+  }
   for (let hole: number = 1; hole < loops.length; ++hole) {
     const probe: IAutoMovieVector2 = loops[hole]![0]!;
     if (placeInRing(probe, loops[0]!) < 0)

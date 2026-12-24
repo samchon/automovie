@@ -111,17 +111,8 @@ export function prepareMeshSweep(
       [1, rings[rings.length - 1]!],
     ];
     for (const [outward, ring] of ends) {
-      const triangles: number[] | null = trianglesOf(
-        ring.plan.points,
-        ring.plan.rings,
-      );
-      if (!triangles) {
-        const row: number = outward < 0 ? 0 : rows.length - 1;
-        return refuseGeometry("mesh", `The loops of sweep mesh ring ${row} cross, so no cap closes it.`, {
-          path: `$input.rows[${row}]`, value: rows[row]!,
-        });
-      }
-      caps.push({ outward, ring, triangles });
+      const { points, rings: loops } = ring.plan;
+      caps.push({ outward, ring, triangles: trianglesOf(points, loops) });
     }
   }
   return { success: true, value: () => emitSweepMesh(rings, shading, caps) };

@@ -8,6 +8,7 @@ import type {
 import { prepareVertices } from "../convex-hull/planarHull/prepareVertices";
 import { canonicalRegion } from "../planar-region/canonicalRegion";
 import { trianglesOf } from "../planar-region/trianglesOf";
+import { joinConvexPieces } from "../planar-triangulation/joinConvexPieces";
 import type { ISurfaceGapBody } from "../surface-gap/ISurfaceGapBody";
 import { prepareSurfaceGap } from "../surface-gap/prepareSurfaceGap";
 import type { IServiceRing } from "./IServiceRing";
@@ -76,10 +77,7 @@ function convexParts(outline: readonly IAutoMovieVector2[]): number[][] {
   const region = canonicalRegion(outline, [], "service profile");
   if (!region.success || hull.length === outline.length) return [hull];
   const { points, rings, sourceIndices } = region.value;
-  const triangles: number[] | null = trianglesOf(points, rings);
-  if (!triangles) return [hull];
-  const corners: number[] = triangles.map((corner) => sourceIndices[corner]!);
-  return Array.from({ length: corners.length / 3 }, (_, i) =>
-    corners.slice(3 * i, 3 * i + 3),
+  return joinConvexPieces(points, trianglesOf(points, rings)).map((piece) =>
+    piece.map((corner) => sourceIndices[corner]!),
   );
 }

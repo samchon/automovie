@@ -11,13 +11,13 @@ import {
   type IAutoMoviePreparedSpace,
   type IAutoMoviePreparedSurface,
   type IAutoMovieSpace,
-  type IAutoMovieVector2,
 } from "@automovie/interface";
 
 import { placeWeldDistance } from "../internal/mesh-topology/placeWeldDistance";
-import { planarCross } from "../internal/planar-intersection/planarCross";
 import { placeInRing } from "../internal/planar-outline/placeInRing";
-import { planarRegionFailure } from "../internal/planar-region/planarRegionFailure";
+import { canonicalRegion } from "../internal/planar-region/canonicalRegion";
+import { trianglesOf } from "../internal/planar-region/trianglesOf";
+import { joinConvexPieces } from "../internal/planar-triangulation/joinConvexPieces";
 import { footprintRing as footprintRingOf } from "../internal/space-footprint/footprintRing";
 import { prepareGroundUnder } from "../internal/surface-ground/prepareGroundUnder";
 import { prepareSurfaceGround } from "../internal/surface-ground/prepareSurfaceGround";
@@ -50,29 +50,23 @@ export namespace AutoMovieGeometrySpace {
           hole(x, z) !== "inside",
       );
   }
-  /** Decompose a footprint into the existing ordered convex pieces. */
+  /**
+   * Cut a footprint into convex pieces that have its own corners alone, wound from x toward z.
+   * Two pieces that meet share whole sides. A footprint that bounds no region has none.
+   */
   export function footprintConvexPieces(
     footprint: IAutoMovieFootprint,
   ): IAutoMovieVector3[][] {
-    const failure = planarRegionFailure(
-      {
-        outer: footprint.outer.plan,
-        holes: footprint.holes.map(
-          (hole: IAutoMovieFootprintRing): readonly IAutoMovieVector2[] =>
-            hole.plan,
-        ),
-      },
+    const region = canonicalRegion(
+      footprint.outer.plan,
+      footprint.holes.map(({ plan }) => plan),
       "footprint",
     );
-    if (failure !== null) return [];
-    if (footprint.outer.doubleArea === 0) return [];
-    if (footprint.holes.length === 0 && isConvexRing(footprint.outer)) {
-      const hull: IAutoMovieVector3[] = AutoMovieGeometryMath.prepareConvexHull2D()(
-        footprint.outer.points,
-      );
-      return [hull];
-    }
-    return slabPieces(footprint);
+    if (!region.success) return [];
+    const { points, rings } = region.value;
+    return joinConvexPieces(points, trianglesOf(points, rings)).map((piece) =>
+      piece.map((corner): IAutoMovieVector3 => ({ x: points[corner]!.x, y: 0, z: points[corner]!.y })),
+    );
   }
   /** Choose an anchor from the widest convex piece. */
   export function footprintInteriorPoint(
@@ -383,177 +377,6 @@ function prepareTopmostSurface<Tag>(
     const hit = under({ x, z, ...(below === undefined ? {} : { below }) });
     return hit && { ...rows[hit.index]!, height: hit.height };
   };
-}
-
-/*
- * An admitted simple ring is convex when every nonzero turn follows its
- * winding.
- */
-function isConvexRing(ring: IAutoMovieFootprintRing): boolean {
-  for (let index: number = 0; index < ring.plan.length; ++index) {
-    const turn: number = planarCross(
-      ring.plan[index]!,
-      ring.plan[(index + 1) % ring.plan.length]!,
-      ring.plan[(index + 2) % ring.plan.length]!,
-    );
-    if (ring.doubleArea > 0 ? turn < 0 : turn > 0) return false;
-  }
-  return true;
-}
-
-/*
- * One ring edge crossing a slab, kept with the edge that produced it.
- */
-interface ISlabCrossing {
-  /*
-   * Plan `z` where the edge crosses the slab's own mid-abscissa.
-   */
-  z: number;
-
-  /*
-   * The crossing edge's start, in world XZ.
-   */
-  from: IAutoMovieVector3;
-
-  /*
-   * The crossing edge's end, in world XZ.
-   */
-  to: IAutoMovieVector3;
-}
-
-/*
- * Decompose a region into trapezoids by sweeping vertical slabs.
- *
- * No vertex falls strictly inside a slab, so every edge that crosses the slab's
- * midline spans the whole slab, and the band between two consecutive crossings
- * is bounded left and right by those two edges alone. Sorting the crossings by
- * `z` and taking them in pairs is the even-odd rule, which is why a hole needs
- * no separate treatment: its two rims are simply the crossings that close one
- * band and open the next.
- */
-function slabPieces(footprint: IAutoMovieFootprint): IAutoMovieVector3[][] {
-  const rings: IAutoMovieFootprintRing[] = [
-    footprint.outer,
-    ...footprint.holes,
-  ];
-  const cuts: number[] = rings
-    .flatMap((ring: IAutoMovieFootprintRing): number[] =>
-      ring.points.map((point: IAutoMovieVector3): number => point.x),
-    )
-    .sort((left: number, right: number): number => left - right)
-    .filter(
-      (x: number, at: number, sorted: readonly number[]): boolean =>
-        at === 0 || x !== sorted[at - 1],
-    );
-  const pieces: IAutoMovieVector3[][] = [];
-  for (let index: number = 0; index + 1 < cuts.length; ++index) {
-    const left: number = cuts[index]!;
-    const right: number = cuts[index + 1]!;
-    if (right <= left) continue;
-    const middle: number = left / 2 + right / 2;
-    const crossings: ISlabCrossing[] = [];
-    for (const ring of rings)
-      for (let edge: number = 0; edge < ring.points.length; ++edge) {
-        const from: IAutoMovieVector3 = ring.points[edge]!;
-        const to: IAutoMovieVector3 =
-          ring.points[(edge + 1) % ring.points.length]!;
-        if (Math.min(from.x, to.x) >= middle) continue;
-        if (Math.max(from.x, to.x) <= middle) continue;
-        crossings.push({ z: edgeZAt(from, to, middle), from, to });
-      }
-    crossings.sort((a: ISlabCrossing, b: ISlabCrossing): number => a.z - b.z);
-    for (let pair: number = 0; pair + 1 < crossings.length; pair += 2) {
-      const piece: IAutoMovieVector3[] = slabPiece(
-        crossings[pair]!,
-        crossings[pair + 1]!,
-        left,
-        right,
-      );
-      if (piece.length >= 3) pieces.push(piece);
-    }
-  }
-  return pieces;
-}
-
-/*
- * Plan z of the edge from its first point to its second at abscissa x, which it
- * spans.
- */
-function edgeZAt(
-  from: IAutoMovieVector3,
-  to: IAutoMovieVector3,
-  x: number,
-): number {
-  return x === from.x
-    ? from.z
-    : x === to.x
-      ? to.z
-      : from.z + ((x - from.x) / (to.x - from.x)) * (to.z - from.z);
-}
-
-/*
- * The trapezoid between two crossings over one slab, wound positively.
- *
- * Either vertical side collapses when the two edges meet at that abscissa (the
- * apex of a triangle), so the duplicated corner is dropped rather than emitted
- * as a zero-length edge no consumer could clip against. A band that collapses
- * at both ends encloses nothing and comes back as the two points it is, which
- * the sweep drops.
- */
-function slabPiece(
-  lower: ISlabCrossing,
-  upper: ISlabCrossing,
-  left: number,
-  right: number,
-): IAutoMovieVector3[] {
-  const lowerLeft: ISlabPieceLowerLeft = {
-    x: left,
-    y: 0,
-    z: edgeZAt(lower.from, lower.to, left),
-  };
-  const lowerRight: ISlabPieceLowerRight = {
-    x: right,
-    y: 0,
-    z: edgeZAt(lower.from, lower.to, right),
-  };
-  const upperRight: ISlabPieceUpperRight = {
-    x: right,
-    y: 0,
-    z: edgeZAt(upper.from, upper.to, right),
-  };
-  const upperLeft: ISlabPieceUpperLeft = {
-    x: left,
-    y: 0,
-    z: edgeZAt(upper.from, upper.to, left),
-  };
-  const piece: IAutoMovieVector3[] = [lowerLeft, lowerRight];
-  if (upperRight.z !== lowerRight.z) piece.push(upperRight);
-  if (upperLeft.z !== lowerLeft.z) piece.push(upperLeft);
-  return piece;
-}
-
-interface ISlabPieceLowerLeft {
-  x: number;
-  y: number;
-  z: number;
-}
-
-interface ISlabPieceLowerRight {
-  x: number;
-  y: number;
-  z: number;
-}
-
-interface ISlabPieceUpperRight {
-  x: number;
-  y: number;
-  z: number;
-}
-
-interface ISlabPieceUpperLeft {
-  x: number;
-  y: number;
-  z: number;
 }
 
 interface IFootprintInteriorPointSum {

@@ -83,7 +83,7 @@ describe("triangulateRegion", () => {
     const plan = triangulate({ outer: translated });
     assert.equal(plan.area, 1);
     assert.deepEqual(plan.sourceIndices, [3, 2, 1, 0]);
-    assert.deepEqual(plan.triangles, [3, 0, 1, 1, 2, 3]);
+    assert.deepEqual(plan.triangles, [0, 1, 3, 1, 2, 3]);
     checkCoveredArea(plan, 1);
   });
 

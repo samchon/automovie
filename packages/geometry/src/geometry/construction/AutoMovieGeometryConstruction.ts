@@ -1252,11 +1252,6 @@ export namespace AutoMovieGeometryConstruction {
    * remaining prepared occurrences and edge turns, without another source
    * query.
    *
-   * This is the same convex-ear principle used by the repository's trianglesOf,
-   * with a different admission boundary: native mixed-unit charts use exact
-   * represented-point signs, rather than the free-form region's absolute area
-   * tolerance. No free-form geometry predicate or caller is changed.
-   *
    * Every ear uses the shorter original occurrence arc, tip ID and lift as its
    * integer key. A periodic cut additionally stays within the maximum phase
    * travel of two adjacent primitives in the supplied original walk, including
