@@ -1,16 +1,12 @@
-import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
-import type { IAutoMovieMotionObstacleAperture } from "../../../schedule/IAutoMovieMotionObstacleAperture";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieMotionObstacleAperture } from "../motion/schedule/IAutoMovieMotionObstacleAperture";
 
 /**
- * A performance obstacle described by its footprint, vertical extent and
- * optional apertures and film-time motion. Human action planning queries this
- * common scene capability.
- *
- * @todo Waits for the engine to play constraints between frames of any bodies.
- *   Then a declaration written with those general types replaces this template.
+ * A solid in the way of what passes, described by its footprint, its vertical extent and
+ * its openings, and by its motion where it moves.
  */
-export interface IAutoMovieMotionHumanObstacle {
-  /** Its subject id, which a refusal names. */
+export interface IAutoMoviePassageObstacle {
+  /** Its subject id, which a block names. */
   subject: string;
 
   /**
@@ -35,24 +31,21 @@ export interface IAutoMovieMotionHumanObstacle {
    * Where a moving obstacle is at a film second; `footprint` is then in its own
    * frame, placed by the motion at that second. Still when absent.
    */
-  motion?: (t: number) => IAutoMovieMotionHumanObstacle.IMotionResult;
+  motion?: (t: number) => IAutoMoviePassageObstacle.IMotionResult;
 }
 
-/** Operation-local contracts supporting IAutoMovieMotionHumanObstacle. */
-export namespace IAutoMovieMotionHumanObstacle {
+/** Operation-local contracts supporting IAutoMoviePassageObstacle. */
+export namespace IAutoMoviePassageObstacle {
   /**
    * The breadth and height a body requires to pass through an opening, in
    * metres. Obstacle queries compare this input with candidate passage
    * clearance.
    */
   export interface INeed {
-    /**
-     * The width it takes, metres: the shoulders' breadth for a body that walks
-     * facing its way.
-     */
+    /** The width it takes square to its way, metres. */
     breadth: number;
 
-    /** The height it takes, metres: the stature for a body that stands. */
+    /** The height it takes above the floor, metres. */
     height: number;
   }
 
@@ -94,7 +87,7 @@ export namespace IAutoMovieMotionHumanObstacle {
     needs: number;
   }
 
-  /** The result of `motion` of `IAutoMovieMotionHumanObstacle`. */
+  /** The result of `motion` of `IAutoMoviePassageObstacle`. */
   export interface IMotionResult {
     /** Obstacle root position in world metres. */
     position: IAutoMovieVector3;

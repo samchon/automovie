@@ -30,7 +30,7 @@ import type { IAutoMovieMotionHumanPerformerReader } from "../templates/interact
 import type { IAutoMovieMotionHumanPlacedAction } from "../templates/interaction/IAutoMovieMotionHumanPlacedAction";
 import type { IAutoMovieMotionHumanPropReader } from "../templates/interaction/IAutoMovieMotionHumanPropReader";
 import type { IAutoMovieMotionHumanWork } from "../templates/interaction/IAutoMovieMotionHumanWork";
-import type { IAutoMovieMotionHumanObstacle } from "../templates/locomotion/IAutoMovieMotionHumanObstacle";
+import type { IAutoMoviePassageObstacle } from "../../../environment/IAutoMoviePassageObstacle";
 import type { IAutoMovieMotionHumanPlaying } from "../templates/performance/IAutoMovieMotionHumanPlaying";
 import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
 import type { IAutoMovieMotionHumanActionLaw } from "./IAutoMovieMotionHumanActionLaw";
@@ -261,7 +261,7 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    *
    * @returns The obstacles; none when the performance was given none.
    */
-  obstacles(): readonly IAutoMovieMotionHumanObstacle[];
+  obstacles(): readonly IAutoMoviePassageObstacle[];
 
   /** Bind the already placed peer prefixes that travel clearance may read. */
   prepareTravelPeers?(

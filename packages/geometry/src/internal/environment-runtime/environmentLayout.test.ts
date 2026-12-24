@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieCompilerEnvironment, IAutoMovieEnvironmentReader, IAutoMovieMotionHumanObstacle,
+  IAutoMovieCompilerEnvironment, IAutoMovieEnvironmentReader, IAutoMoviePassageObstacle,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -447,14 +447,14 @@ test("the world index keeps both touching solids in declaration order", (): void
   assert.throws(() => within({ min: point, max: { ...point, z: 0 } }));
 });
 
-test("transverse shoulder clearance keeps the first footfall and names a low aperture", (): void => {
+test("a passage stops where its breadth first meets a solid and names a low aperture", (): void => {
   const passage: IAutoMovieCompilerEnvironment.IPassage = {
     from: { x: 0, y: 0, z: 0 }, to: { x: 0, y: 0, z: 5 }, need: { breadth: 0.5, height: 1.7 },
     obstacles: [{ subject: "wall", bottom: 0, top: 3, footprint: [
       { x: -1, y: 0, z: 2 }, { x: 1, y: 0, z: 2 }, { x: 1, y: 0, z: 3 }, { x: -1, y: 0, z: 3 },
     ], apertures: [{ id: "gate", at: { x: 0, y: 0, z: 2.5 }, across: { x: 1, y: 0, z: 0 }, width: 1, height: 1.6 }] }],
   };
-  const hit: IAutoMovieMotionHumanObstacle.IBlock | null = firstBlock(passage);
+  const hit: IAutoMoviePassageObstacle.IBlock | null = firstBlock(passage);
   assert.equal(hit?.distance, 2);
   assert.equal(hit?.cause, "headroom");
   assert.equal(hit?.aperture, "gate");

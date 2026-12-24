@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieMotionHumanResponse } from "../../human/templates/interaction/IAutoMovieMotionHumanResponse";
-import type { IAutoMovieMotionHumanObstacle } from "../../human/templates/locomotion/IAutoMovieMotionHumanObstacle";
+import type { IAutoMoviePassageObstacle } from "../../../environment/IAutoMoviePassageObstacle";
 import type { IAutoMovieSteerCrowd } from "../../trajectory/IAutoMovieSteerCrowd";
 import type { IAutoMovieMotionSpacingPace } from "./IAutoMovieMotionSpacingPace";
 import type { IAutoMovieMotionSpacingWalker } from "./IAutoMovieMotionSpacingWalker";
@@ -59,7 +59,7 @@ export interface IAutoMovieMotionSpacingAvoiding {
 /** Named shapes of {@link IAutoMovieMotionSpacingAvoiding}. */
 export namespace IAutoMovieMotionSpacingAvoiding {
   /** Footprints use local metres on a moving obstacle and world metres otherwise. */
-  export interface IObstacle extends Omit<IAutoMovieMotionHumanObstacle, "motion"> {
+  export interface IObstacle extends Omit<IAutoMoviePassageObstacle, "motion"> {
     /** Film-clock root path or an existing placed movement. Omit for a fixed obstacle. */
     readonly motion?: IAutoMovieMotionCourse | IAutoMovieMotionMovementOccurrence;
   }

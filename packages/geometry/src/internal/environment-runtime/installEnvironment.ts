@@ -3,7 +3,7 @@ import type {
   IAutoMovieCompilerFinding, IAutoMovieCompilerRegistry, IAutoMovieCompilerRequest, IAutoMovieCompilerSelection,
   IAutoMovieEnvironmentAnchor, IAutoMovieEnvironmentCollisionShape, IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentReader, IAutoMovieEnvironmentWalkable, IAutoMovieModelPublication, IAutoMovieModelReader,
-  IAutoMovieMotionHumanObstacle, IAutoMovieOpeningClearance, IAutoMovieResult, IAutoMovieRouteError, IAutoMovieRoutePlan,
+  IAutoMoviePassageObstacle, IAutoMovieOpeningClearance, IAutoMovieResult, IAutoMovieRouteError, IAutoMovieRoutePlan,
   IAutoMovieSetPieceSupport,
 } from "@automovie/interface";
 
@@ -111,7 +111,7 @@ export function installEnvironment(
       return environmentAttempt("environment.terrain", () => terrainDrawing(input));
     },
   });
-  const passage = registry.register<IAutoMovieCompilerEnvironment.IPassage, IAutoMovieMotionHumanObstacle.IBlock | null,
+  const passage = registry.register<IAutoMovieCompilerEnvironment.IPassage, IAutoMoviePassageObstacle.IBlock | null,
     AutoMovieEnvironmentFindingKind, "content">({
     name: "environment.passage", keying: "content",
     execute(context, { input }) {

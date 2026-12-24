@@ -21,7 +21,7 @@ import type {
   IAutoMovieModel,
   IAutoMovieModelPublication,
   IAutoMovieModelReader,
-  IAutoMovieMotionHumanObstacle,
+  IAutoMoviePassageObstacle,
   IAutoMovieOpeningClearance,
   IAutoMoviePropSpec,
   IAutoMovieResult,
@@ -47,7 +47,7 @@ export interface IAutoMovieCompilerEnvironment {
   firstBlock(
     request: IAutoMovieCompilerEnvironment.IPassage,
   ): IAutoMovieResult<
-    IAutoMovieMotionHumanObstacle.IBlock | null,
+    IAutoMoviePassageObstacle.IBlock | null,
     IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">,
     null
   >;
@@ -213,12 +213,12 @@ export declare namespace IAutoMovieCompilerEnvironment {
   export interface IPassage {
     readonly from: IAutoMovieVector3;
     readonly to: IAutoMovieVector3;
-    readonly need: IAutoMovieMotionHumanObstacle.INeed;
+    readonly need: IAutoMoviePassageObstacle.INeed;
     readonly obstacles: readonly IAutoMovieCompilerEnvironment.IObstacle[];
   }
 
   /** A moving obstacle requires a resolved placement at the requested instant. */
-  export interface IObstacle extends Omit<IAutoMovieMotionHumanObstacle, "motion"> {
+  export interface IObstacle extends Omit<IAutoMoviePassageObstacle, "motion"> {
     readonly motion?: never;
   }
 

@@ -1,14 +1,14 @@
 import type {
-  IAutoMovieCompilerEnvironment, IAutoMovieMotionHumanObstacle, IAutoMovieVector3,
+  IAutoMovieCompilerEnvironment, IAutoMoviePassageObstacle, IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { add, scale, subtract } from "../vectors/vector3";
 
-// Clip the swept shoulder segment against the separating axes of the convex
+// Clip the segment as broad as the need against the separating axes of the convex
 // footprint and of the segment. Its length is transverse to the line of travel.
 export function firstBlock({
   from, to, need, obstacles,
-}: IAutoMovieCompilerEnvironment.IPassage): IAutoMovieMotionHumanObstacle.IBlock | null {
+}: IAutoMovieCompilerEnvironment.IPassage): IAutoMoviePassageObstacle.IBlock | null {
   const travel: IAutoMovieVector3 = subtract(to, from);
   const distance: number = Math.hypot(travel.x, travel.z);
   // Horizontal travel distance between distant endpoints can overflow to Infinity.
@@ -17,7 +17,7 @@ export function firstBlock({
   const forward: IAutoMovieVector3 = distance ? { x: travel.x / distance, y: 0, z: travel.z / distance }
     : { x: 0, y: 0, z: 1 };
   const right: IAutoMovieVector3 = { x: forward.z, y: 0, z: -forward.x };
-  let best: IAutoMovieMotionHumanObstacle.IBlock | null = null;
+  let best: IAutoMoviePassageObstacle.IBlock | null = null;
   for (const obstacle of obstacles) {
     const { footprint, bottom, top, subject } = obstacle;
     if (footprint.length < 3 || bottom >= top) throw new RangeError(`Invalid obstacle ${subject}`);
@@ -39,7 +39,7 @@ export function firstBlock({
     if (!winding) throw new RangeError(`Empty footprint ${subject}`);
     if (start > end || (best && best.distance <= start)) continue;
     const at: IAutoMovieVector3 = distance ? add(from, scale(travel, start / distance)) : { ...from };
-    let blocked: IAutoMovieMotionHumanObstacle.IBlock | null = { subject, at, distance: start, cause: "solid" };
+    let blocked: IAutoMoviePassageObstacle.IBlock | null = { subject, at, distance: start, cause: "solid" };
     for (const opening of obstacle.apertures ?? []) {
       const { across, width, height } = opening;
       if (width <= 0 || height <= 0 || across.y !== 0 ||
