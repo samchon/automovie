@@ -2,12 +2,14 @@ import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameFixed,
+  IAutoMovieResolvedFrameLoose,
   IAutoMovieResolvedStaging,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import {
   AutoMoviePhysicsMassAssuming,
   type AutoMoviePhysicsInfluencePreparing,
+  type AutoMoviePhysicsLooseSimulation,
 } from "@automovie/physics";
 
 import type { IRootCurves } from "./IRootCurves";
@@ -15,15 +17,17 @@ import { WORLD } from "./WORLD";
 import { linkFrame } from "./linkFrame";
 
 /**
- * Prepare the writing of the frames of an influence for physics.
+ * Prepare the writing of the frames of a statement for physics.
  *
- * A frame on a link of which physics knows the movement stays on that link. One that
+ * A frame on a link of which physics knows the movement stays on that link, and one
+ * on matter that physics moves on the points of it, with their weights. One that
  * a rule places from such frames is handed over with its rule and all that it is
  * placed from, so physics reads it in the state that it has just found and hands a
  * push on it to whoever bears it. Any other frame gets its finished movement, and
  * so does one that stays where it was or where a base has it.
  *
- * @param props.finds Whether physics finds the movement of a link only now.
+ * @param props.finds Whether physics itself knows how a link moves, or matter,
+ *   which is a loose part without a link.
  * @param props.carries Whether physics takes a push on a link.
  * @param props.groupOf Gives the bodies of a common mass with all that they
  *   carry, which are the same over the time for which the frames are written.
@@ -34,19 +38,46 @@ import { linkFrame } from "./linkFrame";
  */
 export function framesOfLaw(props: {
   readonly staging: Pick<IAutoMovieResolvedStaging, "bodies" | "staging">;
-  readonly finds: IOnLink;
+  readonly finds: (part: AutoMoviePhysicsLooseSimulation.IPart) => boolean;
   readonly carries: IOnLink;
   readonly groupOf: (bodies: Int32Array) => readonly number[];
   readonly track: (frame: IAutoMovieResolvedFrame) => IRootCurves | null;
   readonly undecided?: IFrameMade["undecided"];
 }): ILawFrames {
-  const { staging, finds, groupOf, track, undecided } = props;
+  const { staging, groupOf, track, undecided } = props;
   const { prepareCompose } = AutoMovieGeometryRigidTransform;
+  const finds: IOnLink = ({ body, link }) =>
+    props.finds({ body, link, loose: null });
 
-  /** Whether a link that stays one takes part in a frame. */
+  /** Write a frame on matter that physics moves, or `null` for any other. */
+  function gather(
+    { body, site, transform }: IAutoMovieResolvedFrameLoose,
+    inside: IAutoMovieRigidTransform | null,
+  ): AutoMoviePhysicsInfluencePreparing.IFramePoints | null {
+    const { rig } = staging.bodies[body]!;
+    const { on } = rig.rig.sites![site]!;
+    const { loose } = rig.sites[site]!;
+    if (on.type !== "loose" || !props.finds({ body, link: null, loose }))
+      return null;
+    // It has the axes that the matter tells, as a link has its own.
+    const own: IAutoMovieRigidTransform = prepareCompose({
+      position: WORLD.at.position,
+      rotation: on.rotation ?? WORLD.at.rotation,
+    })(transform);
+    return {
+      type: "points",
+      body,
+      part: loose,
+      points: Uint32Array.from(on.points, ({ index }) => index),
+      weights: Float64Array.from(on.points, ({ weight }) => weight),
+      at: inside === null ? own : prepareCompose(own)(inside),
+    };
+  }
+
+  /** Whether a link that stays one, or matter that physics moves, takes part in a frame. */
   function reaches(frame: IAutoMovieResolvedFrame, isLink: IOnLink): boolean {
     if (frame.type === "fixed") return isLink(frame);
-    if (frame.type === "loose") return false;
+    if (frame.type === "loose") return gather(frame, null) !== null;
     const { rule, of, bodies } = frame;
     const isOn = (body: number): boolean =>
       staging.bodies[body]!.rig.links.some((_, link) => isLink({ body, link }));
@@ -78,6 +109,9 @@ export function framesOfLaw(props: {
         at: inside === null ? transform : prepareCompose(transform)(inside),
       };
     }
+    const matter: IFrame | null =
+      frame.type === "loose" ? gather(frame, inside) : null;
+    if (matter !== null) return matter;
     const follow = (): IFrame | null => {
       const move: IRootCurves | null = track(frame);
       if (move === null) return null;
@@ -183,12 +217,8 @@ export function framesOfLaw(props: {
   }
   return {
     place: (frame) => write(frame, null, finds),
-    bear: (frame) =>
-      write(
-        frame,
-        null,
-        (link) => props.carries(link) || finds(link),
-      ),
+    bear: (frame, inside = null) =>
+      write(frame, inside, (link) => props.carries(link) || finds(link)),
   };
 }
 
@@ -212,6 +242,9 @@ interface ILawFrames {
   /** Write a frame that only gives axes or a place. */
   readonly place: (frame: IAutoMovieResolvedFrame) => IFrame | null;
 
-  /** Write a frame that takes a push. */
-  readonly bear: (frame: IAutoMovieResolvedFrame) => IFrame | null;
+  /** Write a frame that takes a push, or another one inside it. */
+  readonly bear: (
+    frame: IAutoMovieResolvedFrame,
+    inside?: IAutoMovieRigidTransform | null,
+  ) => IFrame | null;
 }

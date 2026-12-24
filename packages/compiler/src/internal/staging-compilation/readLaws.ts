@@ -5,43 +5,39 @@ import type {
   IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedPieces,
   IAutoMovieStagedCurve,
-  IAutoMovieStagingResult,
 } from "@automovie/interface";
 import type {
   AutoMoviePhysicsInfluencePreparing,
   AutoMoviePhysicsLooseSimulation,
 } from "@automovie/physics";
 
-import type { ILooseFollowed } from "./ILooseFollowed";
 import type { IMovement } from "./IMovement";
-import type { IMoving } from "./IMoving";
 import type { IPasses } from "./IPasses";
 import type { IRootCurves } from "./IRootCurves";
 import type { ITimed } from "./ITimed";
 import { bearersOfFrame } from "./bearersOfFrame";
 import { doubtFrame } from "./doubtFrame";
-import { followLoose } from "./followLoose";
-import { frameMotion } from "./frameMotion";
 import { framesOfLaw } from "./framesOfLaw";
+import { groupsOfMass } from "./groupsOfMass";
 import { isSameFrame } from "./isSameFrame";
 import { knownOfLoose } from "./knownOfLoose";
 import { lifeOfFrames } from "./lifeOfFrames";
-import { listMatter } from "./listMatter";
+import { massesOfFrame } from "./massesOfFrame";
 import { overlapInTime } from "./overlapInTime";
 import { placeFinding } from "./placeFinding";
 import { reachedSpans } from "./reachedSpans";
 import { secondsWithin } from "./secondsWithin";
 import { stagingFinding } from "./stagingFinding";
-import { standCurve } from "./standCurve";
 import { statementInterval } from "./statementInterval";
-import { trackFrames } from "./trackFrames";
+import { trackStated } from "./trackStated";
 import { writeSize } from "./writeSize";
 
 /**
  * Write the influences that reach some bodies as the services of physics take them.
  *
  * Every frame is handed over by its rule, whatever carries it. A push on it acts at its origin, on
- * whoever bears it, and physics shares it among several by their weights. Only frames that give axes or a
+ * whoever bears it, and physics shares it among several by their weights. One on matter that is found now
+ * is handed over as its points, which bear it by theirs. Only frames that give axes or a
  * place in a finished movement come with their curves. An influence that reaches none of the
  * bodies, or that acts at another time, is not in the answer.
  *
@@ -93,16 +89,9 @@ export function readLaws(props: {
     if (!(whole.start <= whole.end)) return [];
     const tell = (finding: IPasses.IFinding): void => props.tell(placeFinding(staging, statement, finding));
 
-    /** The bodies of a common mass with what they carry over some seconds, by the spans in which these stay the same. */
-    const groupsOf = (named: Int32Array, during: IAutoMovieMotionInterval): ReturnType<typeof reachedSpans> =>
-      reachedSpans(
-        timed,
-        { parts: Array.from(named, (body) => ({ body, links: new Int32Array(0), solids: new Int32Array(0) })), carried: true },
-        false,
-        during,
-      );
+    /** The bodies of a common mass with all that they carry in some seconds. */
     const groupIn = (during: IAutoMovieMotionInterval) => (named: Int32Array): readonly number[] => [
-      ...new Set([...named, ...groupsOf(named, during).flatMap(({ on }) => on)]),
+      ...new Set([...named, ...groupsOfMass(timed, named, during).flatMap(({ on }) => on)]),
     ];
     const bearers = (frame: IAutoMovieResolvedFrame): ReturnType<typeof bearersOfFrame> => bearersOfFrame(frame, groupIn(whole));
     /** Whether a push on a frame reaches one of the bodies. */
@@ -143,23 +132,6 @@ export function readLaws(props: {
       );
       return [];
     }
-    if (frames.some(isOnFound)) {
-      if ((law.type === "field" || law.type === "fluid") && reachedSpans(timed, sets[0]!, law.on.only !== undefined, exists).every(({ on }) => !on.some((body) => bodies.includes(body))))
-        return [];
-      // @todo It waits for a frame in the laws of physics that lies on the points of a loose part. Then
-      // the points with their weights are handed over, and physics reads them at each step.
-      tell(
-        stagingFinding({
-          kind: "uncalculated",
-          segments: ["law"],
-          value: law.type,
-          expected: "An influence that is calculated as it is stated",
-          reason: "One of its frames lies on a part that moves by itself, and the engine does not follow such a frame in a force yet. The motion is played without it.",
-          fix: "Name a frame on a link.",
-        }),
-      );
-      return [];
-    }
     const life: IAutoMovieMotionInterval | null = knownLife(frames, exists);
     if (life === null || life.end < exists.end)
       tell(
@@ -193,18 +165,11 @@ export function readLaws(props: {
     if ((law.type === "field" || law.type === "fluid") && reached.length === 0)
       return [];
 
-    /** Where its frames on loose parts are in the finished movement. */
-    const matter: ReturnType<typeof followLoose> = followLoose(timed, { pieces, masses: [], runs }, frames.flatMap(listMatter));
-    if (!matter.success) {
-      matter.errors.forEach((error) => tell({ ...error, segments: ["law"] }));
-      return [];
-    }
-    const loose: ILooseFollowed = matter.value;
     /** Doubts that are told already. Each is told once, where it comes first. */
     const doubts: Set<string> = new Set();
     const borders: readonly number[] = secondsWithin(
       acts,
-      frames.flatMap(massesOf).flatMap((named) => groupsOf(named, acts).map(({ during }) => during.start)),
+      frames.flatMap(massesOfFrame).flatMap((named) => groupsOfMass(timed, named, acts).map(({ during }) => during.start)),
     );
     const periods: readonly IAutoMovieMotionInterval[] = borders.length === 1
       ? [acts]
@@ -232,12 +197,23 @@ export function readLaws(props: {
       const { place, bear }: ReturnType<typeof framesOfLaw> = framesOfLaw({
         staging,
         carries,
-        finds: ({ body, link }) => finds({ body, link, loose: null }),
+        finds,
         groupOf: groupIn(during),
         track: (frame) => {
           const same = known.find((one) => isSameFrame(one.frame, frame));
           if (same !== undefined) return same.move;
-          const move: IRootCurves | null = track(frame, written);
+          const move: IRootCurves | null = trackStated({
+            timed,
+            pieces,
+            runs,
+            frame,
+            finds,
+            begin: interval.start,
+            interval: written,
+            name: "The frame of an influence",
+            segments: ["law"],
+            tell,
+          });
           known.push({ frame, move });
           return move;
         },
@@ -284,7 +260,7 @@ export function readLaws(props: {
           }));
         }
         case "tie": {
-          const [a, b, ...over] = frames.map(bear);
+          const [a, b, ...over] = frames.map((frame) => bear(frame));
           if (!a || !b || over.includes(null)) return [];
           return [
             {
@@ -312,54 +288,17 @@ export function readLaws(props: {
           : [],
       );
     }
-
-    /** The finished movement of a frame, or `null`, which is told. */
-    function track(frame: IAutoMovieResolvedFrame, over: IAutoMovieMotionInterval): IRootCurves | null {
-      const tellTrack = (finding: IPasses.IFinding): void => tell({ ...finding, segments: ["law"] });
-      // What stands at a second that is only being found now is read where the finding begins.
-      const [inner] = frame.type === "derived" && frame.rule.type === "held" && seconds[frame.moment]! > interval.start ? frame.of : [];
-      if (inner !== undefined && isFound(inner)) {
-        const placed: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, pieces, [inner], interval.start, "left", loose.placeAt);
-        if (!placed.success) {
-          placed.errors.forEach(tellTrack);
-          return null;
-        }
-        tell(
-          stagingFinding({
-            kind: "uncalculated",
-            severity: "warning",
-            segments: ["law"],
-            value: interval.start,
-            expected: "A place at a second that is known before",
-            reason: `One of its frames stays where something is later, and the movement of that is found with this influence. Its place at ${interval.start} s is taken.`,
-            fix: "Name an earlier moment, or a frame that something else leads.",
-          }),
-        );
-        const { position: { x, y, z }, rotation } = placed.value[0]!.at;
-        return { place: standCurve("place", [x, y, z], over), attitude: standCurve("attitude", [rotation.x, rotation.y, rotation.z, rotation.w], over) };
-      }
-      const tracks: IAutoMovieStagingResult<readonly IRootCurves[]> = trackFrames({
-        timed, pieces, frames: [frame], within: null, interval: over, loose, name: "The frame of an influence", tell,
-      });
-      if (tracks.success) return tracks.value[0]!;
-      tracks.errors.forEach(tellTrack);
-      return null;
-    }
   });
 
-  /** Whether something that is found now places a frame. */
-  function isFound(frame: IAutoMovieResolvedFrame): boolean {
-    if (frame.type === "loose") return isOnFound(frame);
-    if (frame.type === "fixed") return frame.body !== -1 && finds({ body: frame.body, link: frame.link, loose: null });
-    return frame.of.some(isFound) || Array.from(frame.bodies).some((body) => finds({ body, link: null, loose: null }));
-  }
-
-  /** The part of a time in which the movement of all matter is known that some frames lie on, or `null`. */
+  /**
+   * The part of a time in which the movement of all matter is known that some frames lie on, or `null`. Physics
+   * knows that of the matter that it finds now.
+   */
   function knownLife(frames: readonly IAutoMovieResolvedFrame[], life: IAutoMovieMotionInterval): IAutoMovieMotionInterval | null {
     let { start, end } = life;
     const cut = (frame: IAutoMovieResolvedFrame): void => {
       if (frame.type === "derived" && !stays(frame)) frame.of.forEach(cut);
-      if (frame.type !== "loose") return;
+      if (frame.type !== "loose" || isOnFound(frame)) return;
       const known: IAutoMovieMotionInterval | null = knownOfLoose(timed, { runs }, frame);
       start = Math.max(start, known?.start ?? Infinity);
       end = Math.min(end, known?.end ?? -Infinity);
@@ -377,10 +316,4 @@ type IOnLink = Pick<IAutoMovieResolvedFrameFixed, "body" | "link">;
 /** Whether a frame is told by a movement of its own, whatever its inner frame does now. */
 function stays({ rule }: IAutoMovieResolvedFrameDerived): boolean {
   return rule.type === "held" || rule.type === "base";
-}
-
-/** The bodies of each common mass on which a frame hangs. */
-function massesOf(frame: IAutoMovieResolvedFrame): readonly Int32Array[] {
-  if (frame.type !== "derived" || stays(frame)) return [];
-  return [...(frame.rule.type === "mass" ? [frame.bodies] : []), ...frame.of.flatMap(massesOf)];
 }

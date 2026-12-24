@@ -1,7 +1,6 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
-  IAutoMovieResolvedFrame,
   IAutoMovieResolvedPieces,
   IAutoMovieStagedCurve,
   IAutoMovieStagedLoose,
@@ -9,7 +8,6 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMoviePhysicsLooseHanding,
-  type AutoMoviePhysicsInfluenceMeasuring,
   type AutoMoviePhysicsLooseSimulation,
 } from "@automovie/physics";
 
@@ -23,23 +21,22 @@ import { answerWith } from "./answerWith";
 import { beginStates } from "./beginStates";
 import { changesOfLoose } from "./changesOfLoose";
 import { contactsOfLoose } from "./contactsOfLoose";
-import { divideLoad } from "./divideLoad";
 import { endsOfLoose } from "./endsOfLoose";
 import { findingsOf } from "./findingsOf";
+import { groupsOfMass } from "./groupsOfMass";
 import { handedState } from "./handedState";
 import { holdOf } from "./holdOf";
 import { holdsOfLoose } from "./holdsOfLoose";
 import { joinCoordinates } from "./joinCoordinates";
 import { joinKnots } from "./joinKnots";
 import { ledOfLoose } from "./ledOfLoose";
-import { linkFrame } from "./linkFrame";
 import { locksOfLoose } from "./locksOfLoose";
 import { looseLinks } from "./looseLinks";
+import { massesOfFrame } from "./massesOfFrame";
 import { movesFrame } from "./movesFrame";
 import { movesIn } from "./movesIn";
 import { movesOfLoose } from "./movesOfLoose";
 import { placeBegun } from "./placeBegun";
-import { placeFinding } from "./placeFinding";
 import { readLaws } from "./readLaws";
 import { secondsWithin } from "./secondsWithin";
 import { stagingFinding } from "./stagingFinding";
@@ -58,9 +55,10 @@ const FRAME_LENGTH: number = 1 / 60;
 /**
  * Run the loose things of one request up to a second.
  *
- * It is cut only where something comes free, where something is led again, and where a relation
- * begins that keeps a place. These follow from the whole life of the request and never from the
- * asked seconds, so a run in several parts gives what one gives.
+ * It is cut only where something comes free, where something is led again, where a
+ * relation begins that keeps a place, and where a common mass that holds something
+ * gets other bodies. These follow from the whole life of the request and never from
+ * the asked seconds, so a run in several parts gives what one gives.
  *
  * Everything settles before the first second, unless something is on its way then: a free body, a
  * loose joint that its body starts beside its rest, or a loose part that goes on from an earlier motion.
@@ -205,8 +203,12 @@ export function simulateLoose(
     const ends: ReturnType<typeof endsOfLoose> = endsOfLoose({
       timed: heard,
       pieces,
+      runs,
       interval: stage,
+      begin: asked.start,
       moves,
+      leads: (body, link) =>
+        leading.led.some((one) => one.body === body && one.link === link),
       tell,
     });
     const held: ReturnType<typeof holdsOfLoose> = holdsOfLoose({
@@ -229,10 +231,12 @@ export function simulateLoose(
       ({ key }) => key,
     );
     const led: IProps["led"] = [...leading.led, ...ends.led];
+    /** Whether a number belongs to no body outside of the simulation. */
+    const isMade = (body: number): boolean => body >= staging.bodies.length;
     const names = {
       parts: members.map(({ part: { body, loose } }) => `${body}/${loose}`),
       // A made frame is named by its place among them, whatever the staging counts.
-      solids: led.map(({ body, link, solid }) => `${ends.made.has(body) ? `made ${body - staging.bodies.length}` : body}/${link}/${solid?.id ?? ""}`),
+      solids: led.map(({ body, link, solid }) => `${isMade(body) ? `made ${body - staging.bodies.length}` : body}/${link}/${solid?.id ?? ""}`),
     };
     const fitsOf = (holds: readonly string[]): string => JSON.stringify(
       { ...names, holds } satisfies IFits,
@@ -344,44 +348,9 @@ export function simulateLoose(
           : [];
       },
     );
-    const loads = (isStill ? [] : value.loads).flatMap(
-      (load): readonly AutoMoviePhysicsInfluenceMeasuring.IApplied[] => {
-        const frame: IAutoMovieResolvedFrame | undefined = ends.made.get(
-          load.body,
-        );
-        if (frame === undefined) return [load];
-        const { statement, force, moment } = load;
-        const here = (finding: IPasses.IFinding): void =>
-          tell(placeFinding(staging, statement, { ...finding, segments: [] }));
-        const divided: ReturnType<typeof divideLoad> = divideLoad({
-          timed: heard,
-          pieces,
-          frame,
-          axes: linkFrame(-1, -1),
-          tell: here,
-          name: "A pull that several links share",
-          interval: { start: force.times[0]!, end: force.times.at(-1)! },
-          bends: [...force.times, ...moment.times],
-          wrenchOf: (second, side) =>
-            [force, moment].flatMap((curve) => {
-              const values: Float64Array = new Float64Array(3);
-              AutoMovieGeometryCubicPieceOperations.readStagedCurve(
-                curve,
-                second,
-                side,
-                values,
-              );
-              return Array.from(values);
-            }),
-        });
-        if (!divided.success) divided.errors.forEach(here);
-        return divided.success
-          ? divided.value.map((one) => ({ statement, ...one }))
-          : [];
-      },
-    );
-    // What stands for a made frame is no body outside of the simulation.
-    const nameOf = (part: IPart): IPart => (ends.made.has(part.body)
+    // The simulation shares a pull among all that bears it. What stands for a finished movement bears nothing.
+    const loads = isStill ? [] : value.loads.filter(({ body }) => !isMade(body));
+    const nameOf = (part: IPart): IPart => (isMade(part.body)
       ? { ...part, body: -1 }
       : part);
     run = {
@@ -416,22 +385,34 @@ interface IFits {
   readonly solids: readonly string[];
 }
 
-/** Seconds at which the things that move by themselves change, and at which a relation that keeps a place takes it. */
+/**
+ * Seconds at which the things that move by themselves change, at which a relation that keeps a place takes it, and
+ * at which a common mass that holds something takes up a body or lets one go.
+ */
 function bordersOf(
-  { staging, schedule: { seconds } }: ITimed,
+  timed: ITimed,
   { members }: ILooseRequest,
 ): readonly number[] {
+  const { staging, schedule: { seconds } } = timed;
   const moves: (part: IPart) => boolean = movesIn(staging, members);
   return [
     ...members.flatMap(({ from, to }) => [seconds[from]!, seconds[to]!]),
     ...staging.statements.flatMap(({ statement, frames }, number) => {
-      if (statement.type !== "relation" || statement.meet !== "frames")
+      const isHold: boolean = statement.type === "relation" && statement.meet === "frames";
+      const isWay: boolean = statement.type === "influence" && statement.law.type === "tie" && statement.law.stretch === null;
+      if (!isHold && !isWay) return [];
+      const ends = isWay ? frames : frames.slice(0, 2);
+      const during: IAutoMovieMotionInterval = statementInterval(staging, seconds, number);
+      if (!(during.start <= during.end) || !ends.some((frame) => movesFrame(staging, frame, moves)))
         return [];
-      const keeps: boolean = Object.values(holdOf(staging, number)).some((
+      const keeps: boolean = isHold && Object.values(holdOf(staging, number)).some((
         direction,
       ) => direction?.type === "kept" || direction?.type === "rested");
-      const isLoose: boolean = frames.slice(0, 2).some((frame) => movesFrame(staging, frame, moves));
-      return keeps && isLoose ? [statementInterval(staging, seconds, number).start] : [];
+      return [
+        ...(keeps ? [during.start] : []),
+        ...ends.flatMap(massesOfFrame).flatMap((named) =>
+          groupsOfMass(timed, named, during).slice(1).map((group) => group.during.start)),
+      ];
     }),
   ];
 }
