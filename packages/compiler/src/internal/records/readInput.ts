@@ -33,7 +33,8 @@ function versionOf(store: IStore, value: unknown): string {
       return kept ? `kept:${kept.digest}`
         : `data:${AutoMovieGeometryPicture.digestAutoMovieBytes(encode(value, store.handles, store.kept).bytes)}`;
     }
-    // A function or a symbol.
+    case "function":
+    case "symbol":
     default:
       throw new TypeError("A compiler value cannot retain a function or symbol");
   }

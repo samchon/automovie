@@ -104,7 +104,7 @@ export function snapshotRoot(
       if (copy && typeof copy === "object" && "id" in copy && typeof copy.id === "string"
           && scopes.has(copy) && !("type" in copy && declarationType(copy.type))) {
         ids ??= new Map();
-        const location: IAutoMovieCompilerLocation = locations.get(copy) ?? sources[sources.length - 1]!;
+        const location: IAutoMovieCompilerLocation = locations.has(copy) ? locations.get(copy)! : sources[sources.length - 1]!;
         const known: IAutoMovieCompilerLocation | undefined = ids.get(copy.id);
         let first: IAutoMovieCompilerLocation | undefined = known;
         if (field === "parts" && scope.at(-1)?.type === "model" && "when" in copy

@@ -102,7 +102,11 @@ export function readSources(
       for (const set of sets) addSetEnds(staging, sources.carried, sources.compared[0] ?? openSource(sources.compared), set);
       sources.lets = "all";
       break;
-    default:
+    case "cut":
+    case "instant":
+    case "manner":
+    case "replace":
+    case "shape":
       break;
   }
   return sources;

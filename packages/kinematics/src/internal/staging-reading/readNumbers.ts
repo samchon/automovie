@@ -34,7 +34,24 @@ export function readNumbers(reading: IReading, entry: IReadingEntry): PlainState
           ...rest, value: readNumber(reading, entry, [...segments, index, "value"], number, {}),
           ...(rate === undefined ? {} : { rate: readNumber(reading, entry, [...segments, index, "rate"], rate, {}) }),
         }));
-      default:
+      case "body":
+      case "bounds":
+      case "coordinate":
+      case "directions":
+      case "duration":
+      case "interval":
+      case "list":
+      case "measure":
+      case "moment":
+      case "part":
+      case "predicate":
+      case "record":
+      case "scalar":
+      case "set":
+      case "statement":
+      case "union":
+      case "value":
+      case "window":
         return value;
     }
   }, (segments: ReadingPath): void => addFinding(report, {

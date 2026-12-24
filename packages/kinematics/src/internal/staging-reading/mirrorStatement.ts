@@ -93,7 +93,18 @@ export function mirrorStatement(reading: IReading, mirror: IMirror, segments: Re
         if (field.sided && mirror.hand < 0 && ("on" in owners[1]! ? (owners[1]!["on"] as IAutoMovieFrameBody).body === mirror.id : turns("in", owners)))
           refuse(atom.segments, "The way turns to one side, and its image is not written yet.", "State the way of each side.");
         return value;
-      default:
+      case "body":
+      case "duration":
+      case "interval":
+      case "list":
+      case "measure":
+      case "moment":
+      case "predicate":
+      case "record":
+      case "scalar":
+      case "statement":
+      case "union":
+      case "window":
         return value;
     }
   });
