@@ -244,7 +244,7 @@ export function declareSeat(
           ...(office
             ? {
                 color: METAL,
-                surface: "polypropylene",
+                surface: "plastic",
                 density: MATERIAL_DENSITIES.polypropylene,
               }
             : cloth),
