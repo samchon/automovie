@@ -1,47 +1,46 @@
 import type {
+  IAutoMovieGarmentCut,
   IAutoMovieGarmentTopology,
-  IAutoMovieModelProducts,
   IAutoMovieRigLooseSheet,
   IAutoMovieVector2,
 } from "@automovie/interface";
 
+import type { IGarmentCloth } from "./IGarmentCloth";
+
 /**
- * Lay the sewn cloth of a layer out as a sheet.
+ * Make a sheet of a sewn cloth.
  *
- * It begins where it was fitted, and its flat pieces are its shape without strain. So what
- * the fitting stretched and bent pulls back. Its mass is that of the garment, spread evenly
+ * It begins where it was put, and its flat pieces are its shape without strain. So what
+ * was stretched and bent there pulls back. Its mass is that of the garment, spread evenly
  * over the pieces. The first thread of a triangle is the warp of its piece.
  *
  * Plies share a stretch, so they are as many times as heavy, as thick and as hard to stretch as one
  * cloth. Loose ones would bend as so many cloths and one solid cloth as the cube of them. A sewn or
  * interlined stack lies between, at the square.
  *
- * @param points The point of each particle. Particles of one point begin in their middle.
+ * @param positions Where each draw vertex begins, as `XYZ` triples.
+ * @param points The point of each particle. All that one point joins begins in the middle.
  * @param over Ids of the sheets inside of it.
  */
 export function garmentSheet(
-  { cut, support: { fabric }, surface }: IAutoMovieModelProducts.ILayer,
+  { pattern }: Pick<IAutoMovieGarmentCut, "pattern">,
   { flat, particles, indices, masses, panels, plies }: IAutoMovieGarmentTopology,
+  fabric: IGarmentCloth,
+  positions: ArrayLike<number>,
   id: string,
   points: readonly number[],
   over: readonly string[],
 ): IAutoMovieRigLooseSheet {
-  const { positions } = surface.mesh;
   const counts: number[] = [];
-  for (const point of points) counts[point] = (counts[point] ?? 0) + 1;
+  for (const particle of particles) counts[points[particle]!] = (counts[points[particle]!] ?? 0) + 1;
   const rest: Float64Array = new Float64Array(3 * counts.length);
-  // Several draw vertices show one particle, all in its place.
-  for (
-    const [particle, row] of
-    new Map(particles.map((particle, row) => [particle, row]))
-  )
+  for (const [row, particle] of particles.entries()) {
+    const point: number = points[particle]!;
     for (let axis: number = 0; axis < 3; ++axis)
-      rest[3 * points[particle]! +
-        axis]! +=
-        positions[3 * row +
-        axis]! / counts[points[particle]!]!;
+      rest[3 * point + axis]! += positions[3 * row + axis]! / counts[point]!;
+  }
   const grains: ReadonlyMap<string, IAutoMovieVector2> = new Map(
-    cut.pattern.panels.map((panel) => [panel.id, panel.grain]),
+    pattern.panels.map((panel) => [panel.id, panel.grain]),
   );
   const pieces: number[] = [];
   const threads: number[] = [];
@@ -82,9 +81,9 @@ export function garmentSheet(
       count,
       thickness: stack * fabric.thickness,
       density: stack * density,
-      stretch: stack * fabric.warp,
-      across: stack * fabric.weft,
-      shear: stack * fabric.shear,
+      stretch: fabric.warp && stack * fabric.warp,
+      across: fabric.weft && stack * fabric.weft,
+      shear: fabric.shear && stack * fabric.shear,
       bend: stack ** 2 * fabric.bending,
     }),
   );
@@ -94,7 +93,7 @@ export function garmentSheet(
     rest,
     fixed: [],
     material: fabric.id,
-    retardation: fabric.damping,
+    ...(fabric.damping === undefined ? {} : { retardation: fabric.damping }),
     triangles: Uint32Array.from(indices, (row) => points[particles[row]!]!),
     flat: Float64Array.from(pieces),
     thickness: fabric.thickness,

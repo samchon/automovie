@@ -57,8 +57,10 @@ export function dressingRig(
       losses.push([layer.id, "A closure that is shut stays shut, because both of its sides are one point there."]);
     const points: readonly number[] = sewnPoints(topology, shut);
     const sheet: IAutoMovieRigLooseSheet = garmentSheet(
-      layer,
+      layer.cut,
       topology,
+      layer.support.fabric,
+      layer.surface.mesh.positions,
       looseId(layer.id, taken),
       points,
       loose.map((one) => one.id),

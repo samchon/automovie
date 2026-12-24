@@ -11,6 +11,7 @@ import { admitMade } from "./admitMade";
 import { dressingRig } from "./dressingRig";
 import { environmentRig } from "./environmentRig";
 import { errorsOf } from "./errorsOf";
+import { garmentRig } from "./garmentRig";
 import { isKeyOf } from "./isKeyOf";
 import { modelRig } from "./modelRig";
 import { queryErrors } from "./queryErrors";
@@ -25,9 +26,6 @@ import { rigFinding } from "./rigFinding";
  *
  * A rig with a fault is handed on with all its findings. There is none only where the
  * declaration gives no body.
- *
- * @todo A garment without a wearer waits for a way to lay its panels on each other, so that its seams meet
- *   without one. Then it is a loose sheet that lies flat, and has a rig as any other declaration.
  */
 export function readRig(
   context: IAutoMovieCompilerQueryContext,
@@ -58,18 +56,14 @@ export function readRig(
     if (isKeyOf(key, "rig"))
       return { success: true, value: readDeclaredRig(context.member("rig", key.id, key.scope)!) };
     if (!isKeyOf(key, "model") && !isKeyOf(key, "supplied-model") && !isKeyOf(key, "environment") &&
-        !isKeyOf(key, "human") && !isKeyOf(key, "skin") && !isKeyOf(key, "dressing"))
+        !isKeyOf(key, "human") && !isKeyOf(key, "skin") && !isKeyOf(key, "dressing") && !isKeyOf(key, "garment"))
       return refuse(rigFinding({
-        kind: key.target === "garment" ? "uncalculated" : "unsupported",
+        kind: "unsupported",
         segments: [],
         value: key.target,
-        expected: "A model, a supplied model, a figure, its skin, a dressing, an environment or a rig",
-        reason: key.target === "garment"
-          ? `The garment "${key.id}" is cut and sewn for a wearer, so it has no shape by itself.`
-          : `The ${key.target} "${key.id}" gives no rig.`,
-        fix: key.target === "garment"
-          ? "Name the dressing that wears it."
-          : "Name a declaration that has a rig, or state the rig itself.",
+        expected: "A model, a supplied model, a figure, its skin, a dressing, a garment, an environment or a rig",
+        reason: `The ${key.target} "${key.id}" gives no rig.`,
+        fix: "Name a declaration that has a rig, or state the rig itself.",
       }));
     const { request } = context;
     if (request === undefined)
@@ -94,6 +88,13 @@ export function readRig(
         [...errors, ...errorsOf(rig)],
         rig.warnings ?? [],
       );
+    }
+    if (isKeyOf(key, "garment")) {
+      const cut = request.model.product(key, { type: "cut" });
+      const errors: readonly IRigFinding[] = queryErrors([cut]);
+      if (cut.value === null) return { success: false, value: null, errors };
+      const rig = garmentRig(key.id, cut.value);
+      return rigAnswer<IMadeRig | null>(rig.value, [...errors, ...errorsOf(rig)], rig.warnings ?? []) as IAutoMovieStagingResult<IMadeRig, IMadeRig | null>;
     }
     const source = readModelSource(request, key);
     if (source.value === null)

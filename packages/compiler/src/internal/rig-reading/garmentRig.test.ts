@@ -1,0 +1,106 @@
+import { nclose } from "@automovie/config";
+import type { IAutoMovieGarmentCut, IAutoMovieGarmentDeclaration, IAutoMovieGarmentTopology } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { beforeAll, describe, test } from "vitest";
+
+import { AutoMovieCompiler } from "../../AutoMovieCompiler";
+import { garmentRig } from "./garmentRig";
+import { layPieces } from "./layPieces";
+
+/** A bag 0.3 m wide and 0.2 m deep, open at one side, sewn from two alike panels. */
+const bag: IAutoMovieGarmentDeclaration = {
+  type: "garment", id: "bag", location: { file: "garmentRig.test.ts", line: 1, column: 1 }, name: "bag", density: 0.3, spacing: 0.06,
+  pieces: (["front", "back"] as const).map((id) => ({
+    id,
+    grain: { x: 0, y: 1 },
+    placement: { translation: { x: 0, y: 0, z: 0 }, turn: { y: 0 } },
+    runs: [
+      { id: "mouth", from: { x: 0.15, y: 0 }, allowance: 0, opening: "mouth" },
+      { id: "left", from: { x: -0.15, y: 0 }, allowance: 0 },
+      { id: "floor", from: { x: -0.15, y: -0.2 }, allowance: 0 },
+      { id: "right", from: { x: 0.15, y: -0.2 }, allowance: 0 },
+    ],
+  })),
+  seams: [["left", "right"], ["floor", "floor"], ["right", "left"]].map(([a, b]) => ({
+    id: a!,
+    a: [{ panel: "front", edge: a!, from: 0, to: 1 }],
+    b: [{ panel: "back", edge: b!, from: 1, to: 0 }],
+  })),
+};
+
+/** Unit squares side by side in their own charts, in the rows 4 k to 4 k + 3, counterclockwise from the corner at the origin. */
+function squares(count: number, sewn: Partial<Record<number, number>>, overlays?: IAutoMovieGarmentTopology["overlays"]): Parameters<typeof layPieces>[0] {
+  const rows: readonly number[] = Array.from({ length: 4 * count }, (_, row) => row);
+  return {
+    flat: rows.map((row) => ({ x: Number(row % 4 === 1 || row % 4 === 2), y: Number(row % 4 > 1) })),
+    panels: rows.map((row) => `piece ${Math.floor(row / 4)}`),
+    particles: rows.map((row) => sewn[row] ?? row),
+    ...(overlays && { overlays }),
+  };
+}
+
+describe("The rig of a garment that nobody wears", (): void => {
+  let cut: IAutoMovieGarmentCut;
+  beforeAll((): void => {
+    const compiler = new AutoMovieCompiler();
+    try {
+      const made = compiler.model.product(bag, { type: "cut" });
+      if (!made.success) assert.fail(JSON.stringify(made.errors));
+      cut = made.value;
+    } finally {
+      compiler.close();
+    }
+  });
+
+  test("is one sheet that lies folded over its seams with all of them shut, and keeps its flat cloth and its mass", (): void => {
+    const { success, value: rig, warnings } = garmentRig("bag", cut);
+    assert.ok(success && rig);
+    const [sheet] = rig.loose!;
+    assert.ok(sheet?.type === "sheet");
+    // One point for each particle, so nothing has to hold a seam.
+    assert.equal(sheet.rest.length, 3 * cut.topology!.masses.length);
+    const along = (axis: number): readonly number[] => Array.from({ length: sheet.rest.length / 3 }, (_, point) => sheet.rest[3 * point + axis]!);
+    const span = (axis: number): number => Math.max(...along(axis)) - Math.min(...along(axis));
+    assert.ok(nclose(span(0), 0.3, 1e-9) && nclose(span(2), 0.2, 1e-9) && span(1) <= sheet.thickness + 1e-12);
+    assert.ok(nclose(sheet.density, 0.3, 0.000001));
+    // Only the cloth is assumed. No seam is open.
+    assert.deepEqual(warnings!.map(({ kind }) => kind), ["missing"]);
+  });
+
+  test("is refused where its pieces are not sewn", (): void => {
+    const { success, value } = garmentRig("bag", { ...cut, density: null, topology: null });
+    assert.deepEqual([success, value], [false, null]);
+  });
+});
+
+describe("Pieces that are laid on each other", (): void => {
+  const at = (positions: ArrayLike<number>, row: number): readonly number[] => [0, 1, 2].map((axis) => positions[3 * row + axis]!);
+
+  test("fold over the seam, so that both lie on the same side of it with their inner sides together", (): void => {
+    // The right side of the first is sewn to the left side of the second, corner to corner.
+    const { positions, gap } = layPieces(squares(2, { 4: 1, 7: 2 }), 0.01);
+    assert.ok(nclose(gap.distance, 0, 1e-12));
+    // The far side of the second comes to lie under the far side of the first.
+    for (const [far, near] of [[5, 0], [6, 3]] as const) {
+      const [a, b] = [at(positions, far), at(positions, near)];
+      assert.ok(nclose(a[0]!, b[0]!, 1e-12) && nclose(a[2]!, b[2]!, 1e-12) && nclose(b[1]! - a[1]!, 0.01, 1e-12));
+    }
+  });
+
+  test("lie on the face onto which they are sewn, and are not turned over", (): void => {
+    for (const [side, height] of [["outer", 0.005], ["inner", -0.005]] as const) {
+      const { positions } = layPieces(squares(2, {}, [{ id: "patch", side, above: [4, 5], below: [0, 1] }]), 0.01);
+      assert.ok(at(positions, 6).every((value, axis) => nclose(value, at(positions, 2)[axis]! + (axis === 1 ? height : 0), 1e-12)));
+    }
+  });
+
+  test("lie beside each other where nothing joins them", (): void => {
+    const { positions } = layPieces(squares(2, {}), 0.01);
+    assert.ok(at(positions, 4)[0]! > at(positions, 1)[0]!);
+  });
+
+  test("tell how far a seam is open that rigid pieces cannot close", (): void => {
+    // A piece whose left side is sewn to its own right side, as in a sleeve.
+    assert.deepEqual(layPieces(squares(1, { 1: 0, 2: 3 }), 0.01).gap, { distance: 1, piece: "piece 0" });
+  });
+});
