@@ -16,11 +16,11 @@ After changing the runner, run one suite before and after a change to a workspac
 
 ## Shared checks
 
-- Add a comparison helper here only when it is pure, used by several packages and independent of any package's code.
+- Add a comparison helper here only when it is pure, used by more than one package and independent of any package's code.
 - Inspect the public surface with the same entry contracts from sources before emission and from emitted declarations after it. Refuse a public name whose declaration is not published.
 
 ## Predicate policy
 
-Change a contract clause only on the user's order. Correct a statement to match the source as the [contracts](../../../../packages/motions/.agents/skills/contracts/SKILL.md#state-the-verdict) say, and never weaken it to pass.
+Change a contract clause only on the user's order. Correct a statement to match the source as the [contracts](../../../../packages/compiler/.agents/skills/contracts/SKILL.md#statements) say, and never weaken it to pass.
 
 Write each statement in a `predicate/` document from the function's own implementation. Copy or generate none, add no `@evidenceExclude`, and move or delete it with its function. After changing a function or helper, review the statement of every public function that reaches it.
