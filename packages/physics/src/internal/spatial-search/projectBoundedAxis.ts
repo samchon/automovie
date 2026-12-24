@@ -3,8 +3,7 @@ import type { ISweptProjectedItem } from "./ISweptProjectedItem";
 
 /**
  * Choose the axis whose conservative lower bounds spread widest (keeping `x`
- * on a tie), matching FCL `SSaPCollisionManager::selectOptimalAxis` and
- * `prepareSweepAndPrune`, and project one or two collections onto that axis
+ * on a tie), matching FCL `SSaPCollisionManager::selectOptimalAxis`, and project one or two collections onto that axis
  * sorted deterministically by `(low, key)`.
  */
 export function projectBoundedAxis<T extends ISweptBoundedItem>(
