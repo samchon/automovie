@@ -1,10 +1,10 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMark,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameFixed,
   IAutoMovieStagedRelation,
   IAutoMovieStagedSampleBody,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -16,20 +16,20 @@ import type { IStagedMarkProps } from "./IStagedMarkProps";
 /**
  * Mark the joints, links, contacts and forces of a placed staging.
  *
- * Everything is read from the sample and from the curves of the relations that hold, in
- * the same way for every rig, so a body without a drawn model has its marks too. The
- * place of a relation is its point of touch, or else its second or first frame, where
- * that one is rigid in a link or in the world. One between two frames that a rule makes
- * and without a point has no place of its own and no mark.
+ * Everything is read from the sample and the relations that hold, in the same way for
+ * every rig, so a body without a drawn model has its marks too. The place of a relation
+ * is its second or first frame, where that one is rigid in a link or in the world. One
+ * between two frames that a rule makes has no place of its own and no mark.
  *
- * An arrow for the greatest force of the play is a quarter of the picture high at its
- * place, and the others are in proportion, so no scale has to be stated.
+ * An arrow for the greatest force of the picture is a quarter of the picture high at its
+ * place, and the others are in proportion, so no scale has to be stated. A force that
+ * nobody can tell is a flagged point with what is missing.
  */
 export function listStagedMarks({
   motion,
   sample,
   kinds,
-  full,
+  loads,
   objectOf,
   scene,
   camera,
@@ -72,16 +72,6 @@ export function listStagedMarks({
       ),
     );
   }
-  function read(curve: number): THREE.Vector3 {
-    const values: Float64Array = new Float64Array(3);
-    AutoMovieGeometryCubicPieceOperations.readStagedCurve(
-      motion.curves[curve]!,
-      sample.second,
-      sample.side,
-      values,
-    );
-    return new THREE.Vector3().fromArray(values);
-  }
   /** How high the picture is at a place, in metres. */
   function heightAt(place: THREE.Vector3): number {
     return isPerspectiveCamera(camera)
@@ -114,41 +104,66 @@ export function listStagedMarks({
             [...stands[from]!.toArray(), ...stands[link + 1]!.toArray()]),
         }));
     }
-  if (kinds.has("contact") || kinds.has("force"))
+  /** The body that a relation is marked on, with its second frame first. */
+  function ownerOf({ a, b }: IAutoMovieStagedRelation): number {
+    return bodyOf(b) < 0 ? bodyOf(a) : bodyOf(b);
+  }
+  /** Where a relation is, in the world of the scene. */
+  function standOf(relation: IAutoMovieStagedRelation): number[] | null {
+    const place: THREE.Matrix4 | null = placeOf(relation.b) ?? placeOf(relation.a);
+    return place && new THREE.Vector3()
+      .setFromMatrixPosition(place.premultiply(parentOf(ownerOf(relation))))
+      .toArray();
+  }
+  if (kinds.has("contact"))
     for (const number of sample.relations) {
-      const { a, b, point, force }: IAutoMovieStagedRelation = motion.relations[number]!;
-      const first: THREE.Matrix4 | null = placeOf(a);
-      const local: THREE.Vector3 | null = point >= 0
-        ? read(point)
-        : ((matrix) => matrix && new THREE.Vector3().setFromMatrixPosition(matrix))(placeOf(b) ?? first);
-      if (!local) continue;
-      const body: number = bodyOf(b) < 0 ? bodyOf(a) : bodyOf(b);
-      const parent: THREE.Matrix4 = parentOf(body);
-      const at: THREE.Vector3 = local.applyMatrix4(parent);
-      const path: string = pathOf(body);
-      if (kinds.has("contact"))
-        marks.push(mark("contact", path, "contact", 0x00c2a8, {
-          type: "points",
-          points: at.toArray(),
-        }));
-      if (!kinds.has("force") || force < 0 || !first || !full) continue;
-      const pull: THREE.Vector3 = read(force);
-      const length: number = (pull.length() / full) * (heightAt(at) / 4);
-      if (length)
-        marks.push(mark("force", path, `force, longest arrow ${full.toPrecision(3)} N`, 0xff8c00, {
-          type: "arrows",
-          origins: at.toArray(),
-          vectors: pull
-            .transformDirection(first)
-            .transformDirection(parent)
-            .multiplyScalar(length)
-            .toArray(),
-        }));
+      const relation: IAutoMovieStagedRelation = motion.relations[number]!;
+      const points: number[] | null = standOf(relation);
+      if (points)
+        marks.push(mark("contact", pathOf(ownerOf(relation)), "contact", 0x00c2a8, { type: "points", points }));
     }
+  if (kinds.has("force")) {
+    const borne: ReturnType<typeof loads> = loads();
+    const full: number = Math.max(
+      0,
+      ...borne.map((load): number => load?.type === "loaded" ? sizeOf(load.force) : 0),
+    );
+    for (const [number, load] of borne.entries()) {
+      if (!load) continue;
+      const relation: IAutoMovieStagedRelation = motion.relations[number]!;
+      const body: number = ownerOf(relation);
+      if (load.type === "unknown") {
+        const points: number[] | null = standOf(relation);
+        if (points)
+          marks.push({
+            ...mark("force", pathOf(body), `force unknown, missing ${load.missing}`, 0xff8c00, { type: "points", points }),
+            flagged: true,
+          });
+        continue;
+      }
+      const size: number = sizeOf(load.force);
+      if (!size) continue;
+      const parent: THREE.Matrix4 = parentOf(body);
+      const at: THREE.Vector3 = new THREE.Vector3().copy(load.point).applyMatrix4(parent);
+      marks.push(mark("force", pathOf(body), `force, longest arrow ${full.toPrecision(3)} N`, 0xff8c00, {
+        type: "arrows",
+        origins: at.toArray(),
+        vectors: new THREE.Vector3()
+          .copy(load.force)
+          .transformDirection(parent)
+          .multiplyScalar((size / full) * (heightAt(at) / 4))
+          .toArray(),
+      }));
+    }
+  }
   return marks;
 }
 
 const ONE: THREE.Vector3 = new THREE.Vector3(1, 1, 1);
+
+function sizeOf({ x, y, z }: IAutoMovieVector3): number {
+  return Math.hypot(x, y, z);
+}
 
 /** The body that a frame belongs to, -1 for the world. */
 function bodyOf(frame: IAutoMovieResolvedFrame): number {

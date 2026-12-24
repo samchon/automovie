@@ -1,4 +1,4 @@
-import type { IAutoMovieFilmView } from "@automovie/interface";
+import type { IAutoMovieFilmView, IAutoMovieStagedLoad } from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { STAGED_MARKS } from "./STAGED_MARKS";
@@ -8,8 +8,11 @@ export interface IStagedMarkProps extends Pick<IAutoMovieFilmView.IStaged, "moti
   /** The kinds that are asked for. */
   readonly kinds: ReadonlySet<(typeof STAGED_MARKS)[number]>;
 
-  /** The force that the longest arrow stands for, newtons. */
-  readonly full: number;
+  /**
+   * What the relations of the motion bear at the second of the sample, in their order. It
+   * is asked only for the kind `force`.
+   */
+  readonly loads: () => readonly (IAutoMovieStagedLoad | null)[];
 
   /** The drawn model of a body, `undefined` for one that nothing shows. */
   readonly objectOf: (body: string) => THREE.Object3D | undefined;

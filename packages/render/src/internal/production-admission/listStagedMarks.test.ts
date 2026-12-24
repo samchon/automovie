@@ -10,7 +10,6 @@ import * as THREE from "three";
 import { describe, test } from "vitest";
 
 import type { IStagedMarkProps } from "./IStagedMarkProps";
-import { greatestStagedForce } from "./greatestStagedForce";
 import { listStagedMarks } from "./listStagedMarks";
 
 const NONE = { x: 0, y: 0, z: 0, w: 1 };
@@ -20,11 +19,11 @@ function fixed(body: number, link: number, x: number, rotation: typeof NONE = NO
   return { type: "fixed", body, link, site: -1, transform: { position: { x, y: 0, z: 0 }, rotation } };
 }
 
-/** A relation from the hook of the crane, whose curve 0 is a force of 5 N and then 10 N. */
+/** A relation from the hook of the crane. */
 function relation(props: Partial<IAutoMovieStagedRelation>): IAutoMovieStagedRelation {
   return {
     statement: { statement: "hold", pass: 0 }, interval: { start: 0, end: 2 },
-    a: fixed(0, 1, 0), b: fixed(-1, -1, 7), lead: -1, point: -1, force: -1, moment: -1, ...props,
+    a: fixed(0, 1, 0), b: fixed(-1, -1, 7), lead: -1, ...props,
   } as unknown as IAutoMovieStagedRelation;
 }
 
@@ -33,12 +32,6 @@ function staged(relations: readonly IAutoMovieStagedRelation[]): IAutoMovieFilmV
   return {
     motion: {
       relations,
-      curves: [
-        { kind: "place", width: 3, times: Float64Array.of(0, 1, 2), coefficients: Float64Array.of(
-          5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-          10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) },
-        { kind: "place", width: 3, times: Float64Array.of(0, 2), coefficients: Float64Array.of(1, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0) },
-      ],
       bodies: [
         { id: "crane", rig: { links: [{ id: "foot", parent: -1 }, { id: "arm", parent: 0 }] } },
         { id: "stone", rig: { links: [{ id: "stone", parent: -1 }] } },
@@ -62,7 +55,7 @@ function list(
   camera.position.z = 10;
   camera.updateMatrixWorld();
   return listStagedMarks({
-    ...state, kinds, full: greatestStagedForce(state.motion), objectOf: () => undefined,
+    ...state, kinds, loads: () => [], objectOf: () => undefined,
     scene: new THREE.Scene(), camera, ...props,
   });
 }
@@ -85,32 +78,39 @@ describe("listStagedMarks", (): void => {
     ]);
   });
 
-  test("marks a relation at its point of touch, or else at the frame that something rigid carries", (): void => {
+  test("marks a relation at the frame that something rigid carries", (): void => {
     const loose: IAutoMovieResolvedFrame = { type: "loose", body: 1, site: 0, transform: { position: { x: 0, y: 0, z: 0 }, rotation: NONE } };
     const marks: IAutoMovieMark[] = list(
-      staged([relation({ point: 1 }), relation({}), relation({ b: loose }), relation({ a: loose, b: loose })]),
+      staged([relation({}), relation({ b: loose }), relation({ a: loose, b: loose })]),
       new Set(["contact"]),
     );
     assert.deepEqual(marks.map(({ path, shape }) => [path, shape]), [
-      ["crane/contact", { type: "points", points: [1, 2, 3] }],
       ["crane/contact", { type: "points", points: [7, 0, 0] }],
       ["stone/contact", { type: "points", points: [0, 2, 0] }],
     ]);
   });
 
-  test("draws a force in the axes of the first frame, a quarter of the picture high for the greatest", (): void => {
-    // The hook is turned by 90 degrees about z, so its x axis is the y axis of the world.
-    const turned: IAutoMovieResolvedFrame = fixed(0, 1, 0, { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 });
-    const state: IAutoMovieFilmView.IStaged = staged([relation({ a: turned, force: 0 }), relation({})]);
-    assert.equal(greatestStagedForce(state.motion), 10);
-    const marks: IAutoMovieMark[] = list(state, new Set(["force"]));
-    assert.equal(marks.length, 1);
-    const { label, shape } = marks[0]!;
-    assert.equal(label, "force, longest arrow 10.0 N");
-    assert.ok(shape.type === "arrows");
-    assert.deepEqual(shape.origins, [7, 0, 0]);
+  test("draws each force that is told, a quarter of the picture high for the greatest, and names the unknown one", (): void => {
+    const state: IAutoMovieFilmView.IStaged = staged([relation({}), relation({}), relation({}), relation({})]);
+    const none = { x: 0, y: 0, z: 0 };
+    const loads: IStagedMarkProps["loads"] = () => [
+      { type: "loaded", moment: none, force: { x: 0, y: 5, z: 0 }, point: { x: 7, y: 0, z: 0 } },
+      { type: "loaded", moment: none, force: { x: 10, y: 0, z: 0 }, point: none },
+      { type: "unknown", missing: "the mass of the stone" },
+      null,
+    ];
+    const marks: IAutoMovieMark[] = list(state, new Set(["force"]), { loads });
     // At 10 m the picture of 90 degrees is 20 m high, and 5 N are half of the greatest force.
-    [0, 2.5, 0].forEach((value, i) => assert.ok(Math.abs(shape.vectors[i]! - value) < 1e-9));
-    assert.equal(greatestStagedForce(staged([relation({})]).motion), 0);
+    for (const [i, [origin, vector]] of ([[[7, 0, 0], [0, 2.5, 0]], [[0, 0, 0], [5, 0, 0]]] as const).entries()) {
+      const { label, shape } = marks[i]!;
+      assert.equal(label, "force, longest arrow 10.0 N");
+      assert.ok(shape.type === "arrows");
+      assert.deepEqual(shape.origins, origin);
+      vector.forEach((value, k) => assert.ok(Math.abs(shape.vectors[k]! - value) < 1e-9));
+    }
+    assert.equal(marks.length, 3);
+    assert.equal(marks[2]!.label, "force unknown, missing the mass of the stone");
+    assert.equal(marks[2]!.flagged, true);
+    list(state, new Set(["contact"]), { loads: () => assert.fail("no force is asked") });
   });
 });

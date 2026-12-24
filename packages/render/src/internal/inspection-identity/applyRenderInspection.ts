@@ -635,28 +635,23 @@ export function applyRenderInspection(
     }
     function describe(): void {
       const marks: IAutoMovieMark[] = [...current.marks, ...ownMarks, ...cut];
-      legend.splice(
-        0,
-        legend.length,
-        ...mergeInspectionLegends([
-          legendInspectionMarks(marks, kinds),
-          request.grid !== null && floor !== null && wholeGrid
-            ? legendInspectionGrid(request.grid, floor.marks, kinds.get("grid"))
-            : [],
-          surfaces,
-          underlayLegend(request, underlayPlacement),
-          legendUndrawn("marks not drawn", countUndrawn()),
-          legendUndrawn(`surfaces that keep the ${request.shade} shade`, uncoloured),
-        ]),
-      );
-      selected.splice(
-        0,
-        selected.length,
-        ...objectPaths,
-        ...new Set<string>(
-          marks.map((mark: IAutoMovieMark): string => mark.path),
-        ),
-      );
+      // One by one: a large model has more marks than a call takes arguments.
+      legend.length = 0;
+      for (const entry of mergeInspectionLegends([
+        legendInspectionMarks(marks, kinds),
+        request.grid !== null && floor !== null && wholeGrid
+          ? legendInspectionGrid(request.grid, floor.marks, kinds.get("grid"))
+          : [],
+        surfaces,
+        underlayLegend(request, underlayPlacement),
+        legendUndrawn("marks not drawn", countUndrawn()),
+        legendUndrawn(`surfaces that keep the ${request.shade} shade`, uncoloured),
+      ])) legend.push(entry);
+      selected.length = 0;
+      for (const path of objectPaths) selected.push(path);
+      for (const path of new Set<string>(
+        marks.map((mark: IAutoMovieMark): string => mark.path),
+      )) selected.push(path);
     }
     describe();
 

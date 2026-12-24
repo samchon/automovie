@@ -20,7 +20,7 @@ Owners supply [marks](../../../.agents/skills/visual-debugging/capture.md#passes
 
 The instrument measures mesh edges, defects and trails. Flag failed bounds.
 
-A film marks the bodies of a staged play from its compiled motion, in the same way for every rig. `joint` draws a point at each joint, `bone` a line along each link, `contact` a point at each relation that holds at that second and `force` an arrow for the force that passes there, where one was computed. The longest arrow is a quarter of the picture high, and the legend tells its newtons. A limb drawn away from its contact point has missed it.
+A film marks the bodies of a staged play from its compiled motion, in the same way for every rig. `joint` draws a point at each joint, `bone` a line along each link, `contact` a point at each relation that holds at that second and `force` an arrow for the force that passes there, computed for that second alone. The longest arrow of the picture is a quarter of it high, and the legend tells its newtons. Where the force cannot be told, a flagged point names what is missing. A limb drawn away from its contact point has missed it.
 
 `--section` with `--layers` cuts any drawn meshes by any plane at the captured second, such as clothes over a body, a wall with its insulation or a motor. Each path pattern of `layers` is one layer with a line color of its own, and a flagged point stands where the lines of two layers cross. The marks need no entry in `marks`. A layer that selects no drawn mesh is refused. A subject can pass surfaces that it does not draw to `AutoMovieRenderInspection.markSectionLayers` and return the marks.
 

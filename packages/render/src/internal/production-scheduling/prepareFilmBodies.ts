@@ -4,6 +4,7 @@ import type {
   IAutoMovieMark,
   IAutoMovieProductionReader,
   IAutoMovieSceneCollision,
+  IAutoMovieStagedLoad,
   IAutoMovieStagedSampleBody,
 } from "@automovie/interface";
 import type { Object3D } from "three";
@@ -13,7 +14,6 @@ import { preparePlacedPlay } from "../draw-session/preparePlacedPlay";
 import type { IStagedContact } from "../production-admission/IStagedContact";
 import { STAGED_MARKS } from "../production-admission/STAGED_MARKS";
 import { collectStagedAllowances } from "../production-admission/collectStagedAllowances";
-import { greatestStagedForce } from "../production-admission/greatestStagedForce";
 import { listStagedContacts } from "../production-admission/listStagedContacts";
 import { listStagedMarks } from "../production-admission/listStagedMarks";
 import { projectInspectionResult } from "../production-admission/projectInspectionResult";
@@ -39,7 +39,6 @@ export function prepareFilmBodies(
   );
   const plays: Map<string, Readonly<Record<string, IAutoMovieRenderFilmProduction.IStagedBody>>> = new Map();
   const touches: Map<string, readonly IStagedContact[]> = new Map();
-  const forces: Map<string, number> = new Map();
   let shown: string | null = null;
   let staging: IAutoMovieFilmView.IStaged | null = null;
   let diagnostics: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> = {
@@ -67,14 +66,20 @@ export function prepareFilmBodies(
     }
     return contacts;
   }
-  function forceOf(
+  /** What the relations bear at the shown second. Why it cannot be told goes with the picture. */
+  function loadsOf(
     entryId: string,
-    { motion }: IAutoMovieFilmView.IStaged,
-  ): number {
-    let greatest: number | undefined = forces.get(entryId);
-    if (greatest === undefined)
-      forces.set(entryId, greatest = greatestStagedForce(motion));
-    return greatest;
+    { second, side }: IAutoMovieFilmView.IStaged["sample"],
+  ): readonly (IAutoMovieStagedLoad | null)[] {
+    const read: ReturnType<IAutoMovieProductionReader["stagingLoads"]> = production.stagingLoads(entryId, second, side);
+    const told: ReturnType<typeof projectInspectionResult> = projectInspectionResult(LOADS, read);
+    const others = ({ check }: { readonly check: string }): boolean => check !== LOADS;
+    // The marks of one second may be asked for several times.
+    diagnostics = {
+      findings: [...diagnostics.findings.filter(others), ...told.findings],
+      coverage: [...diagnostics.coverage.filter(others), ...told.coverage],
+    };
+    return read.value ?? [];
   }
   function objectOf(entryId: string, body: string): Object3D | undefined {
     const models: Readonly<Record<string, IAutoMovieRenderFilmProduction.IStagedBody>> = modelsOf(entryId);
@@ -172,9 +177,10 @@ export function prepareFilmBodies(
       return (scene, camera): readonly IAutoMovieMark[] => {
         if (shown === null || !staging || !kinds.size) return [];
         const entryId: string = shown;
+        const { sample }: IAutoMovieFilmView.IStaged = staging;
         return listStagedMarks({
           ...staging, kinds, scene, camera,
-          full: kinds.has("force") ? forceOf(entryId, staging) : 0,
+          loads: (): readonly (IAutoMovieStagedLoad | null)[] => loadsOf(entryId, sample),
           objectOf: (id): Object3D | undefined => objectOf(entryId, id),
         });
       };
@@ -183,3 +189,4 @@ export function prepareFilmBodies(
 }
 
 const CHECK: string = "staged-body";
+const LOADS: string = "staged-loads";
