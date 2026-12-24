@@ -282,7 +282,7 @@ describe("PlaygroundObjects", (): void => {
       performers: [],
       mutuals: [],
       objects: [{
-        ...SceneBuild.car("car", "sedan", 0, 0),
+        ...SceneBuild.stock("car", "sedan", 0, 0),
         trajectory: { cruise: 1, legs: [{ kind: "straight", length: 4 }] },
         joints: { driverDoor: [
           { seconds: 0, value: 0 },

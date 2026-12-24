@@ -2,6 +2,7 @@ import type { AutoMovieHumanSide } from "@automovie/interface";
 import { AutoMovieMotionHumanFrame, AutoMovieMotionHumanPace } from "@automovie/motions";
 
 import type { IScene } from "../structures/IScene";
+import { prepareTabletop } from "./prepareTabletop";
 import { SceneBuild } from "./SceneBuild";
 import { TAKE_OFF } from "./TAKE_OFF";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
@@ -45,12 +46,6 @@ const CONTROL = {
   faceDepth: 0.006, plateDepth: 0.004, margin: 0.015,
   mass: 0.075,
 } as const;
-
-/**
- * A standing reception desk's top, metres: the bar counter's 42 in, which
- * brings a standing typist's home row to the elbows (ANSI/HFES 100-2007).
- */
-const RECEPTION_TOP: number = 1.067;
 
 /**
  * A world point, as a look's or a touch's target.
@@ -113,7 +108,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
     ],
     [{ ...object("table", "createTable", "coffee", 0, 0.65, 180, 0, { height: 0.425, mass: 14 }), fixed: true }],
   ),
-  scene(
+  SceneBuild.lazyScene(
     {
       id: "typing-at-the-counter",
       title: "Typing at the counter",
@@ -123,38 +118,37 @@ export const SCENES_HANDLING: readonly IScene[] = [
       roles: { rec: "receptionist" },
       needs: [],
     },
-    "typing-at-the-counter",
-    [
-      person("rec", "f1", 0, 0, 0, [
-        act("typeText", { keyboard: "keyboard", text: "good morning" }),
-        act("look", lookAt(0.3, 1.6, 1.6, 0.4)),
-        act("nod", { ...SCENE_GESTURES.nod, count: 1 }),
-        act("typeText", { keyboard: "keyboard", text: "checking in mr lee" }),
-        act("look", lookAt(0.3, 1.6, 1.6, 0.25)),
-        act("nod", { ...SCENE_GESTURES.nod, count: 1 }),
-        act("typeText", { keyboard: "keyboard", text: "room twelve" }),
-        act("gestureOkSign", SCENE_GESTURES.sign),
-      ]),
-    ],
-    [
-      // A bar counter's top is about 0.3 m deeper than a kitchen counter's, so
-      // its centre stands half that further off to keep its front edge
-      // where it was before the receptionist.
-      object("counter", "createTable", "bar", 0, 0.68, 180, 0, { length: 1.8, mass: 79 }),
+    (compiler, about) => {
+      // The top of a bar counter, 42 in high, brings a standing typist's home row
+      // to the elbows (ANSI/HFES 100-2007). It is about 0.3 m deeper than a kitchen
+      // counter's, so its centre stands half that further off.
+      const counter = object("counter", "createTable", "bar", 0, 0.68, 180, 0, { length: 1.8, mass: 79 });
+      return scene(
+        about,
+        "typing-at-the-counter",
+        [
+          person("rec", "f1", 0, 0, 0, [
+            act("typeText", { keyboard: "keyboard", text: "good morning" }),
+            act("look", lookAt(0.3, 1.6, 1.6, 0.4)),
+            act("nod", { ...SCENE_GESTURES.nod, count: 1 }),
+            act("typeText", { keyboard: "keyboard", text: "checking in mr lee" }),
+            act("look", lookAt(0.3, 1.6, 1.6, 0.25)),
+            act("nod", { ...SCENE_GESTURES.nod, count: 1 }),
+            act("typeText", { keyboard: "keyboard", text: "room twelve" }),
+            act("gestureOkSign", SCENE_GESTURES.sign),
+          ]),
+        ],
+        [
+          counter,
 
-      // The keyboard's front faces local +Z; turning it toward the
-      // receptionist makes its home-row layout face the approaching hands.
-      object(
-        "keyboard",
-        "createDesktopKeyboard",
-        undefined,
-        0,
-        0.36,
-        180,
-        RECEPTION_TOP,
-        { margin: 0.01 },
-      ),
-    ],
+          // The keyboard's front faces local +Z; turning it toward the
+          // receptionist makes its home-row layout face the approaching hands.
+          prepareTabletop(counter, compiler).lay({
+            subject: "keyboard", producer: "createDesktopKeyboard", yaw: 180, params: { margin: 0.01 },
+          }, 0, 0.15),
+        ],
+      );
+    },
   ),
   staged(
     {

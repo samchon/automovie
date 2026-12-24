@@ -207,11 +207,11 @@ test("an unavailable vehicle cue holds its prop and dependent action while other
     mutuals: [],
     objects: [
       {
-        ...SceneBuild.car("released", "sedan", 4, 0),
+        ...SceneBuild.stock("released", "sedan", 4, 0),
         trajectory: { ...CUE_VEHICLE_ROUTE, at: [{ of: "ready", event: "end" }] },
       },
       {
-        ...SceneBuild.car("held", "sedan", 7, 0),
+        ...SceneBuild.stock("held", "sedan", 7, 0),
         trajectory: { ...CUE_VEHICLE_ROUTE, at: [{ of: "ready", event: "unplayed" }] },
       },
     ],
@@ -263,7 +263,7 @@ test("an unavailable overlay cue retains its base and the following action", ():
     ])],
     mutuals: [],
     objects: [{
-      ...SceneBuild.car("car", "sedan", 4, 0),
+      ...SceneBuild.stock("car", "sedan", 4, 0),
       trajectory: { ...CUE_VEHICLE_ROUTE, at: [{ of: "missing", event: "end" }] },
     }],
   });
@@ -292,7 +292,7 @@ test("an unavailable joint key retains the same vehicle's drive and earlier join
     ],
     mutuals: [],
     objects: [{
-      ...SceneBuild.car("car", "sedan", 4, 0),
+      ...SceneBuild.stock("car", "sedan", 4, 0),
       trajectory: { ...CUE_VEHICLE_ROUTE, at: [{ of: "ready", event: "end" }] },
       joints: { driverDoor: [
         { seconds: 0, value: 0 },
@@ -329,7 +329,7 @@ test("two vehicles cannot create each other's departure cues", (): void => {
     ])),
     mutuals: [],
     objects: links.map(({ car }, index) => ({
-      ...SceneBuild.car(car, "sedan", index * 3 + 4, 0),
+      ...SceneBuild.stock(car, "sedan", index * 3 + 4, 0),
       trajectory: {
         ...CUE_VEHICLE_ROUTE,
         at: [{ of: `${car}-ready`, event: "end" }],

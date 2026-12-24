@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
-import { GALLERY_ANIMALS } from "../../scenes/data/GALLERY_ANIMALS";
+import { SceneBuild } from "../../scenes/data/SceneBuild";
 import { GALLERY_GAITS } from "../data/GALLERY_GAITS";
 import { SCENES } from "../../scenes/SCENES";
 import { SceneArchetype } from "../../scenes/package/SceneArchetype";
@@ -92,9 +92,8 @@ describe("playgroundVehicleTrajectory", (): void => {
     if (!benchRide.success) assert.equal(benchRide.errors[0]?.path, "trajectory.producer");
 
     const horseWithJoints: IPlaygroundComposition.IObject = {
-      subject: "horse",
-      producer: "createHorse", params: GALLERY_ANIMALS.saddledHorse(), gait: GALLERY_GAITS.equine,
-      x: 0, z: 0, yaw: 0,
+      ...SceneBuild.stock("horse", "saddledHorse", 0, 0),
+      gait: GALLERY_GAITS.equine,
       trajectory: straight,
       joints: { neck: [{ seconds: 0, value: 0 }, { seconds: 1, value: 10 }] },
     };
@@ -114,9 +113,8 @@ describe("playgroundVehicleTrajectory", (): void => {
     if (!rowingOnChariot.success) assert.equal(rowingOnChariot.errors[0]?.path, "trajectory");
 
     const horseLeader: IPlaygroundComposition.IObject = {
-      subject: "leader",
-      producer: "createHorse", params: GALLERY_ANIMALS.saddledHorse(), gait: GALLERY_GAITS.equine,
-      x: 0, z: 0, yaw: 0,
+      ...SceneBuild.stock("leader", "saddledHorse", 0, 0),
+      gait: GALLERY_GAITS.equine,
       trajectory: straight,
     };
     const leaderRide = playgroundVehicleTrajectory(horseLeader, SceneArchetype.model(horseLeader));

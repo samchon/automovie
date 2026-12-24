@@ -20,8 +20,7 @@ import type { IPlaygroundComposition } from "../../playground/structures/IPlaygr
 import { SceneArchetype } from "../package/SceneArchetype";
 import type { IScene } from "../structures/IScene";
 import type { SceneBuildTypes } from "./SceneBuildTypes";
-import { GALLERY_ANIMALS } from "./GALLERY_ANIMALS";
-import { GALLERY_CARS } from "./GALLERY_CARS";
+import { GALLERY_STOCK } from "./GALLERY_STOCK";
 import { SceneTakes } from "./SceneTakes";
 
 /** A region of another performer, as a motion target. */
@@ -319,46 +318,27 @@ export namespace SceneBuild {
     };
   }
 
-  /** Place a measured gallery car with its installed controls. */
-  export function car(
+  /**
+   * Place a car or an animal of the gallery's stock.
+   *
+   * @param subject Its id.
+   * @param design Its name in the stock.
+   * @param x Floor point, metres.
+   * @param z Floor point, metres.
+   * @param yaw Heading, degrees.
+   * @param params Parameters of its producer that differ from the stock's.
+   * @returns The object.
+   */
+  export function stock(
     subject: string,
-    kind: keyof typeof GALLERY_CARS,
+    design: keyof typeof GALLERY_STOCK,
     x: number,
     z: number,
-  ): IPlaygroundComposition.IObject {
-    return object(subject, "createCar", kind, x, z, 0, 0, { ...GALLERY_CARS[kind] });
-  }
-
-  /** Place a saddled gallery horse with the authored riding tack and body measurements. */
-  export function horse(
-    subject: string,
-    x: number,
-    z: number,
-    yaw: number,
+    yaw: number = 0,
     params?: IPlaygroundComposition.IObjectParameters,
   ): IPlaygroundComposition.IObject {
-    return object(subject, "createHorse", undefined, x, z, yaw, 0, GALLERY_ANIMALS.saddledHorse(params));
-  }
-
-  /** Place a harnessed gallery horse with the authored draft tack and body measurements. */
-  export function harnessedHorse(
-    subject: string,
-    x: number,
-    z: number,
-    yaw: number,
-    params?: IPlaygroundComposition.IObjectParameters,
-  ): IPlaygroundComposition.IObject {
-    return object(subject, "createHorse", undefined, x, z, yaw, 0, GALLERY_ANIMALS.harnessedHorse(params));
-  }
-
-  /** Place a gallery ox with its reference measurements and equipment. */
-  export function ox(
-    subject: string,
-    x: number,
-    z: number,
-    params: IPlaygroundComposition.IObjectParameters,
-  ): IPlaygroundComposition.IObject {
-    return object(subject, "createOx", undefined, x, z, 0, 0, GALLERY_ANIMALS.ox(params));
+    const { producer, kind, params: own }: { producer: string; kind?: string; params: object } = GALLERY_STOCK[design];
+    return object(subject, producer, kind, x, z, yaw, 0, { ...own, ...params });
   }
 
   /** Keep the mug upright and admit the grip with its lip at the mouth. */
@@ -377,12 +357,6 @@ export namespace SceneBuild {
     tip: "point",
     line: "oblique",
   };
-
-  /**
-   * A counter's top above the floor, metres: the middle of its band, where an
-   * object waits to be taken up.
-   */
-  export const COUNTER_TOP: number = 0.914;
 
   /** Someone who stands at a counter. */
   export interface IStanding extends IFloorPoint {

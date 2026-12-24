@@ -15,7 +15,7 @@ function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
 }
 
 test("a tailgate lowers its grip a quarter turn about its horizontal hinge", (): void => {
-  const car = preparePlacedObject(SceneBuild.car("truck", "pickup", 1.5, 0));
+  const car = preparePlacedObject(SceneBuild.stock("truck", "pickup", 1.5, 0));
   const closed = car.at();
   const hinge: IAutoMovieVector3 = closed("tailgate").position;
   const start: IAutoMovieVector3 = closed("tailgateGrip").position;
@@ -25,7 +25,7 @@ test("a tailgate lowers its grip a quarter turn about its horizontal hinge", ():
 });
 
 test("a turned and moved object turns and moves its sites with it, open or shut", (): void => {
-  const placed = SceneBuild.car("truck", "van", 0, 0);
+  const placed = SceneBuild.stock("truck", "van", 0, 0);
   const plain = preparePlacedObject(placed);
   const turned = preparePlacedObject({ ...placed, x: 2, y: 0.3, z: -5, yaw: 90 });
   const open = { cargoLeftDoor: 45 };
@@ -45,7 +45,7 @@ test("a turned and moved object turns and moves its sites with it, open or shut"
 });
 
 test("a site without a travel and an unknown site are refused by name", (): void => {
-  const car = preparePlacedObject(SceneBuild.car("truck", "van", 0, 0));
+  const car = preparePlacedObject(SceneBuild.stock("truck", "van", 0, 0));
   assert.throws(() => car.travel("cargo"), /cargo of truck/);
   assert.throws(() => car.at()("wing"));
 });

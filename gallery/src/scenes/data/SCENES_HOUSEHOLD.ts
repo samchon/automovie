@@ -9,27 +9,11 @@ import { AutoMovieMotionHumanPace } from "@automovie/motions";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import { SceneArchetype } from "../package/SceneArchetype";
 import type { IScene } from "../structures/IScene";
+import { prepareTabletop } from "./prepareTabletop";
 import { SceneBuild } from "./SceneBuild";
 import { sceneFrame } from "./sceneFrame";
 
 const { act, object, person, scene, staged, to }: typeof SceneBuild = SceneBuild;
-
-/** Height of the fixed kitchen and laundry worktops, metres. */
-const TOP: number = SceneBuild.COUNTER_TOP;
-
-// The pan stands on the stirring right hand's side, as the useTool law's
-// own stir case stages it: stirred at the body's midline, the right
-// forearm would cross the belly.
-const KITCHEN_PAN: IPlaygroundComposition.IObject = fixture(
-  "pan",
-  "createVessel",
-  "saucepan",
-  -0.18,
-  0.39,
-  0,
-  TOP,
-  { mass: 1.2 },
-);
 
 /** The world frame the mop's stroke poses are authored in. */
 const MOP_FRAME: IAutoMovieMotionFrameTargetWorld = {
@@ -111,7 +95,13 @@ const KITCHEN_PREP_ABOUT: SceneBuild.IAbout = {
 const KITCHEN_PREP_AND_CLEAR: IScene = SceneBuild.lazyScene(
   KITCHEN_PREP_ABOUT,
   (compiler) => {
-    const panModel: SceneArchetype.Model = SceneArchetype.model(KITCHEN_PAN, undefined, compiler);
+    const counter = fixture("counter", "createTable", "counter", 0, 0.6, 180, 0, { length: 1.8, mass: 65 });
+    const top = prepareTabletop(counter, compiler);
+    // The pan stands on the stirring right hand's side, as the useTool law's
+    // own stir case stages it: stirred at the body's midline, the right
+    // forearm would cross the belly.
+    const pan = top.lay({ subject: "pan", producer: "createVessel", kind: "saucepan", params: { mass: 1.2 }, fixed: true }, -0.18, 0.1075);
+    const panModel: SceneArchetype.Model = SceneArchetype.model(pan, undefined, compiler);
     const panInside = panModel.affordance("inside");
     const panRim = panModel.affordance("rim");
     const stirCentre: IAutoMovieMotionFrameTarget = {
@@ -168,7 +158,7 @@ const KITCHEN_PREP_AND_CLEAR: IScene = SceneBuild.lazyScene(
           type: "world",
           prop: "spoon",
           hand: "right",
-          to: { x: -0.43, y: TOP + 0.017, z: 0.345 },
+          to: top.at(-0.43, 0.0625, 0.017),
           rotation: SPOON_TRANSVERSE,
           carry: 0.45,
           releaseSeconds: 0.2,
@@ -178,13 +168,7 @@ const KITCHEN_PREP_AND_CLEAR: IScene = SceneBuild.lazyScene(
         }),
         act("wipe", {
           hand: "left",
-          on: {
-            type: "world",
-            transform: {
-              position: { x: 0.28, y: TOP, z: 0.35 },
-              rotation: { x: 0, y: 0, z: 0, w: 1 },
-            },
-          },
+          on: top.target(0.28, 0.0675),
           count: 1,
           radius: 0.09,
           speed: 0.45,
@@ -195,18 +179,14 @@ const KITCHEN_PREP_AND_CLEAR: IScene = SceneBuild.lazyScene(
       ]),
     ],
     [
-      fixture("counter", "createTable", "counter", 0, 0.6, 180, 0, { length: 1.8, mass: 65 }),
-      KITCHEN_PAN,
-      fixture("tray", "createTray", "tray", -0.43, 0.42, 0, TOP, { mass: 0.4, wall: 0.004 }),
-      {
-        ...object("spoon", "createTool", "spoon", -0.28, 0.32, 0, TOP + 0.005, {
-          length: 0.15,
-          bowl: 0.04,
-          gripDiameter: 0.01,
-          mass: 0.04,
-        }),
+      counter,
+      pan,
+      top.lay({ subject: "tray", producer: "createTray", kind: "tray", params: { mass: 0.4, wall: 0.004 }, fixed: true }, -0.43, 0.1375),
+      top.lay({
+        subject: "spoon", producer: "createTool", kind: "spoon",
+        params: { length: 0.15, bowl: 0.04, gripDiameter: 0.01, mass: 0.04 },
         rotation: SPOON_TRANSVERSE,
-      },
+      }, -0.28, 0.0375, 0.005),
     ],
   );
   },
@@ -214,7 +194,7 @@ const KITCHEN_PREP_AND_CLEAR: IScene = SceneBuild.lazyScene(
 
 export const SCENES_HOUSEHOLD: readonly IScene[] = [
   KITCHEN_PREP_AND_CLEAR,
-  scene(
+  SceneBuild.lazyScene(
     {
       id: "load-the-washer",
       title: "Load the washer",
@@ -224,69 +204,71 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
       roles: { resident: "resident" },
       needs: [],
     },
-    "load-the-washer",
-    [
-      // Stand between the laundry basket and the shut handle. The left
-      // forearm can open the door without crossing the chest, and the right
-      // hand takes the bundle on its own side before stepping to the drum.
-      person("resident", "f1", -0.26, -0.065, 0, [
-        washerDoor("left", WASHER_SWING),
-        act("pickUp", {
-          prop: "cloth",
-          handle: "grip",
-          hand: "right",
-          lift: 0.29,
-          reach: 0.45,
-          gripClosed: 0.12,
-          liftOff: 0.25,
-          lifted: 0.35,
-          carry: SceneBuild.carryTarget("right"),
-        }),
-        // Far enough back that the cloth's crossing to the port clears every
-        // stock body's chest; a shorter arm stoops to the drum floor.
-        act("walk", {
-          to: to(0.02, -0.08),
-          facing: { type: "yaw", yaw: 0 },
-          pace: AutoMovieMotionHumanPace.SLOW,
-        }),
-        act("stand", { hold: 0.2 }),
-        // An unhurried resident: about half a second into the drum, a moment
-        // to let the cloth go, and as long out again.
-        act("loadLaundry", {
-          bundle: "cloth",
-          side: "right",
-          baseSite: "face",
-          receiving: { type: "site", entity: "washer", site: "drumSeat" },
-          setback: 0.12,
-          retreat: 0.12,
-          approachSeconds: 0.55,
-          dwellSeconds: 0.2,
-          retractSeconds: 0.55,
-        }),
-        act("walk", {
-          to: to(0.12, -0.13),
-          facing: { type: "yaw", yaw: 0 },
-          pace: AutoMovieMotionHumanPace.SLOW,
-        }),
-        act("stand", { hold: 0.2 }),
-        washerDoor("right", -WASHER_SWING),
-        act("stand", { hold: 0.3 }),
-      ]),
-    ],
-    [
-      fixture("stand", "createTable", "counter", -0.04, 0.56, 180, 0, { length: 1.8, mass: 65 }),
-      fixture("washer", "createAppliance", "washingMachine", 0, 0.77, 180, TOP),
-      {
-        ...fixture("basket", "createTray", "basket", -0.54, 0.38, 90, TOP, {
-          mass: 0.8,
-          wall: 0.006,
-          grip: 0.02,
-          clearance: 0.06,
-        }),
-        seed: 1,
-      },
-      object("cloth", "createCleaning", "cloth", -0.535, 0.28, 90, TOP + 0.012),
-    ],
+    (compiler, about) => {
+      const stand = fixture("stand", "createTable", "counter", -0.04, 0.56, 180, 0, { length: 1.8, mass: 65 });
+      const top = prepareTabletop(stand, compiler);
+      return scene(
+        about,
+        "load-the-washer",
+        [
+          // Stand between the laundry basket and the shut handle. The left
+          // forearm can open the door without crossing the chest, and the right
+          // hand takes the bundle on its own side before stepping to the drum.
+          person("resident", "f1", -0.26, -0.065, 0, [
+            washerDoor("left", WASHER_SWING),
+            act("pickUp", {
+              prop: "cloth",
+              handle: "grip",
+              hand: "right",
+              lift: 0.29,
+              reach: 0.45,
+              gripClosed: 0.12,
+              liftOff: 0.25,
+              lifted: 0.35,
+              carry: SceneBuild.carryTarget("right"),
+            }),
+            // Far enough back that the cloth's crossing to the port clears every
+            // stock body's chest; a shorter arm stoops to the drum floor.
+            act("walk", {
+              to: to(0.02, -0.08),
+              facing: { type: "yaw", yaw: 0 },
+              pace: AutoMovieMotionHumanPace.SLOW,
+            }),
+            act("stand", { hold: 0.2 }),
+            // An unhurried resident: about half a second into the drum, a moment
+            // to let the cloth go, and as long out again.
+            act("loadLaundry", {
+              bundle: "cloth",
+              side: "right",
+              baseSite: "face",
+              receiving: { type: "site", entity: "washer", site: "drumSeat" },
+              setback: 0.12,
+              retreat: 0.12,
+              approachSeconds: 0.55,
+              dwellSeconds: 0.2,
+              retractSeconds: 0.55,
+            }),
+            act("walk", {
+              to: to(0.12, -0.13),
+              facing: { type: "yaw", yaw: 0 },
+              pace: AutoMovieMotionHumanPace.SLOW,
+            }),
+            act("stand", { hold: 0.2 }),
+            washerDoor("right", -WASHER_SWING),
+            act("stand", { hold: 0.3 }),
+          ]),
+        ],
+        [
+          stand,
+          top.lay({ subject: "washer", producer: "createAppliance", kind: "washingMachine", yaw: 180, fixed: true }, 0.04, 0.5275),
+          top.lay({
+            subject: "basket", producer: "createTray", kind: "basket", yaw: 90, seed: 1, fixed: true,
+            params: { mass: 0.8, wall: 0.006, grip: 0.02, clearance: 0.06 },
+          }, -0.5, 0.1375),
+          top.lay({ subject: "cloth", producer: "createCleaning", kind: "cloth", yaw: 90 }, -0.495, 0.0375, 0.012),
+        ],
+      );
+    },
   ),
   staged(
     {

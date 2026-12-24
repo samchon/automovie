@@ -1,29 +1,14 @@
 import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 
-import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import { SceneArchetype } from "../package/SceneArchetype";
 import type { IScene } from "../structures/IScene";
+import { prepareTabletop } from "./prepareTabletop";
 import { SceneBuild } from "./SceneBuild";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
-const { act, object, person, scene, to, world }: typeof SceneBuild = SceneBuild;
+const { act, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
-
-/** The stove counter's saucepan, whose inside depth sets the stirring plane. */
-const PAN_OBJECT: IPlaygroundComposition.IObject = {
-  ...object(
-    "pan",
-    "createCookingPot",
-    "saucepan",
-    -2.18,
-    0.39,
-    0,
-    SceneBuild.COUNTER_TOP,
-    { mass: 1.2 },
-  ),
-  fixed: true,
-};
 
 const KITCHEN_AND_YARD_ABOUT: SceneBuild.IAbout = {
   id: "kitchen-and-yard",
@@ -39,7 +24,18 @@ const KITCHEN_AND_YARD_ABOUT: SceneBuild.IAbout = {
 const KITCHEN_AND_YARD: IScene = SceneBuild.lazyScene(
   KITCHEN_AND_YARD_ABOUT,
   (compiler) => {
-    const panModel: SceneArchetype.Model = SceneArchetype.model(PAN_OBJECT, undefined, compiler);
+    const stove = object("stove", "createTable", "counter", -2, 0.6, 180, 0, { length: 1.8, mass: 65 });
+    const stoveTop = prepareTabletop(stove, compiler);
+    const bar = object("bar", "createTable", "counter", 0, 0.65, 180, 0, { length: 1.8, mass: 65 });
+    const barTop = prepareTabletop(bar, compiler);
+    // The stable hand's counter, turned to face her.
+    const yardCounter = object("yard-counter", "createTable", "counter", 2, 5.47, 0, 0, { length: 1.8, mass: 65 });
+    // The stove's saucepan, whose inside depth sets the stirring plane.
+    const saucepan = {
+      ...stoveTop.lay({ subject: "pan", producer: "createCookingPot", kind: "saucepan", params: { mass: 1.2 } }, -0.18, 0.1075),
+      fixed: true,
+    };
+    const panModel: SceneArchetype.Model = SceneArchetype.model(saucepan, undefined, compiler);
     const panInside = panModel.affordance("inside");
     const panRim = panModel.affordance("rim");
     const pan: IAutoMovieMotionFrameTarget = {
@@ -119,7 +115,7 @@ const KITCHEN_AND_YARD: IScene = SceneBuild.lazyScene(
       person("lev", "m2", 0, 0, 0, [
         act("wipe", {
           hand: "right",
-          on: world(0, SceneBuild.COUNTER_TOP, 0.45),
+          on: barTop.target(0, 0.1175),
           count: 6,
           radius: 0.09,
           speed: 0.45,
@@ -129,7 +125,7 @@ const KITCHEN_AND_YARD: IScene = SceneBuild.lazyScene(
         act("gesture", SCENE_GESTURES.touchFace),
         act("wipe", {
           hand: "right",
-          on: world(-0.1, SceneBuild.COUNTER_TOP, 0.42),
+          on: barTop.target(-0.1, 0.0875),
           count: 3,
           radius: 0.09,
           speed: 0.45,
@@ -139,7 +135,7 @@ const KITCHEN_AND_YARD: IScene = SceneBuild.lazyScene(
         act("squareShoulders", SCENE_GESTURES.squareShoulders),
         act("wipe", {
           hand: "right",
-          on: world(-0.2, SceneBuild.COUNTER_TOP, 0.4),
+          on: barTop.target(-0.2, 0.0675),
           count: 1,
           radius: 0.09,
           speed: 0.45,
@@ -209,24 +205,16 @@ const KITCHEN_AND_YARD: IScene = SceneBuild.lazyScene(
       ]),
     ],
     [
-      object("stove", "createTable", "counter", -2, 0.6, 180, 0, { length: 1.8, mass: 65 }),
-      PAN_OBJECT,
+      stove,
+      saucepan,
       // The spoon lies flat and transverse (+X) on the counter beside the pan,
       // bowl facing up, so a palm-down right hand grips the handle naturally.
-      {
-        ...object(
-          "spoon",
-          "createSpoon",
-          undefined,
-          -2.28,
-          0.32,
-          0,
-          SceneBuild.COUNTER_TOP + 0.005,
-          { length: 0.15, bowl: 0.04, gripDiameter: 0.0095, mass: 0.04 },
-        ),
+      stoveTop.lay({
+        subject: "spoon", producer: "createSpoon",
+        params: { length: 0.15, bowl: 0.04, gripDiameter: 0.0095, mass: 0.04 },
         rotation: { x: -0.5, y: -0.5, z: -0.5, w: 0.5 },
-      },
-      object("bar", "createTable", "counter", 0, 0.65, 180, 0, { length: 1.8, mass: 65 }),
+      }, -0.28, 0.0375, 0.005),
+      bar,
       // The guest's two cases stand on end beside the porter's feet, clear
       // of them, their handles along his heading as a hanging hand holds one.
       object("caseL", "createBag", "briefcase", 2.26, -0.65, 90, 0, {
@@ -235,19 +223,9 @@ const KITCHEN_AND_YARD: IScene = SceneBuild.lazyScene(
       object("caseR", "createBag", "briefcase", 1.74, -0.65, 90, 0, {
         width: 0.42, height: 0.31, depth: 0.1, handleDiameter: 0.02, mass: 1.4,
       }),
-      // The stable hand's counter stands before her as `SceneBuild.counter`
-      // lays one out, turned to face her, the apple near its front edge in
-      // line with her right shoulder.
-      object("yard-counter", "createTable", "counter", 2, 5.47, 0, 0, { length: 1.8, mass: 65 }),
-      object(
-        "apple",
-        "createFood",
-        "apple",
-        2.18,
-        5.7,
-        0,
-        SceneBuild.COUNTER_TOP,
-      ),
+      yardCounter,
+      // Near the front edge, in line with her right shoulder.
+      prepareTabletop(yardCounter, compiler).lay({ subject: "apple", producer: "createFood", kind: "apple" }, -0.18, 0.0875),
     ],
   );
   },

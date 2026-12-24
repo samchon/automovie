@@ -1,6 +1,7 @@
 import type { IAutoMovieBodyMeasure, IAutoMovieMotionFrameTarget, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IScene } from "../structures/IScene";
+import { prepareTabletop } from "./prepareTabletop";
 import { SceneBuild } from "./SceneBuild";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
@@ -17,17 +18,6 @@ const PHONE_TARGET: IAutoMovieMotionFrameTarget = {
     z: { x: 0, y: 1, z: 0 },
   },
 };
-
-/**
- * A point on a counter top in front of a person facing +Z, just behind its
- * front edge.
- *
- * @param x Along the counter, metres.
- * @returns The target.
- */
-function work(x: number): IAutoMovieMotionFrameTarget {
-  return world(x, SceneBuild.COUNTER_TOP, 0.37);
-}
 
 /**
  * A knock's place on the doorway scene's door, on the face toward the host at
@@ -88,7 +78,7 @@ const LADDER_SECONDS: number = LADDER_REACH + (LADDER.rungs * 60) / LADDER_CADEN
  * stairs, each placed object sized by the same record its action reads.
  */
 export const SCENES_PLACES: readonly IScene[] = [
-  scene(
+  SceneBuild.lazyScene(
     {
       id: "left-luggage",
       title: "Left luggage",
@@ -98,100 +88,101 @@ export const SCENES_PLACES: readonly IScene[] = [
       roles: { att: "attendant", trv: "traveller" },
       needs: [],
     },
-    "left-luggage",
-    [
-      person("att", "m2", 0, 0, 0, [
-        act("rubEyes", {
-          approach: 0.35,
-          hold: 0.2,
-          recover: 0.35,
-          hand: "right",
-          strokes: 2,
-          strokeSeconds: 0.5,
-        }),
-        act("look", {
-          target: site("trv", "face"),
-          rise: 0.35,
-          hold: 0.8,
-          fall: 0.35,
-        }),
-        act("nod", SCENE_GESTURES.nod),
-        // The tote crosses the counter as left luggage is returned: the
-        // attendant sets it down on the traveller's side of the top, and the
-        // traveller takes it up by its strap once it is let go.
-        act("pickUp", { prop: "bag", handle: "handle", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
-        act(
-          "putDown",
-          {
-            type: "world",
-            prop: "bag",
-            hand: "right",
-            to: { x: -0.36, y: SceneBuild.COUNTER_TOP, z: 0.42 },
-            carry: 0.45,
-            releaseSeconds: 0.2,
-            release: 0.35,
-            setback: 0.05,
-            retreat: 0.05,
-          },
-          { anchor: "ll-set" },
-        ),
-        act("wave", { ...SCENE_GESTURES.wave, repeat: { ...SCENE_GESTURES.wave.repeat, count: 2 } }),
-        act("wipe", {
-          hand: "right",
-          on: work(-0.15),
-          count: 3,
-          radius: 0.09,
-          speed: 0.45,
-          approachSeconds: 0.45,
-          recoverSeconds: 0.45,
-        }),
-      ]),
-      // Near enough to take up the tote from the counter's corner by him and inside the attendant's opening gaze field.
-      person("trv", "m2", -0.42, 0.3, 65, [
-        act("checkWatch", SCENE_GESTURES.watch),
-        act("raiseHand", { ...SCENE_GESTURES.raiseHand, side: "left" }),
-        // His grip closes a beat (the scene's 0.6 s) after the attendant's
-        // fingers have opened.
-        act(
-          "pickUp",
-          {
-            prop: "bag",
-            handle: "handle",
-            hand: "right",
-            lift: 0.1,
-            reach: 0.45,
-            gripClosed: 0.12,
-            liftOff: 0.2,
-            lifted: 0.35,
-            carry: SceneBuild.carryTarget("right"),
-          },
-          {
-            sync: {
-              of: "ll-set",
-              event: "release",
-              align: "gripClosed",
-              offset: 0.6,
-            },
-          },
-        ),
-        act("nod", SCENE_GESTURES.nod),
-        act("wave", { ...SCENE_GESTURES.wave, sides: ["left"], repeat: { ...SCENE_GESTURES.wave.repeat, count: 2 } }),
-        act("hurry", { to: to(-2.2, -0.5), stride: 0.78, armSwing: 1.1 }),
-      ]),
-    ],
-    [
-      object("counter", "createTable", "counter", 0, 0.65, 180, 0, { length: 1.8, mass: 65 }),
-      object(
-        "bag",
-        "createBag",
-        "tote",
-        -0.18,
-        0.42,
-        90,
-        SceneBuild.COUNTER_TOP,
-        { width: 0.36, height: 0.34, depth: 0.12, handleDiameter: 0.016, handleDrop: 0.12, strapDrop: 0.28, mass: 0.45 },
-      ),
-    ],
+    (compiler, about) => {
+      const counter = object("counter", "createTable", "counter", 0, 0.65, 180, 0, { length: 1.8, mass: 65 });
+      const top = prepareTabletop(counter, compiler);
+      return scene(
+        about,
+        "left-luggage",
+        [
+          person("att", "m2", 0, 0, 0, [
+            act("rubEyes", {
+              approach: 0.35,
+              hold: 0.2,
+              recover: 0.35,
+              hand: "right",
+              strokes: 2,
+              strokeSeconds: 0.5,
+            }),
+            act("look", {
+              target: site("trv", "face"),
+              rise: 0.35,
+              hold: 0.8,
+              fall: 0.35,
+            }),
+            act("nod", SCENE_GESTURES.nod),
+            // The tote crosses the counter as left luggage is returned: the
+            // attendant sets it down on the traveller's side of the top, and the
+            // traveller takes it up by its strap once it is let go.
+            act("pickUp", { prop: "bag", handle: "handle", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
+            act(
+              "putDown",
+              {
+                type: "world",
+                prop: "bag",
+                hand: "right",
+                to: top.at(-0.36, 0.0875),
+                carry: 0.45,
+                releaseSeconds: 0.2,
+                release: 0.35,
+                setback: 0.05,
+                retreat: 0.05,
+              },
+              { anchor: "ll-set" },
+            ),
+            act("wave", { ...SCENE_GESTURES.wave, repeat: { ...SCENE_GESTURES.wave.repeat, count: 2 } }),
+            act("wipe", {
+              hand: "right",
+              on: top.target(-0.15, 0.0375),
+              count: 3,
+              radius: 0.09,
+              speed: 0.45,
+              approachSeconds: 0.45,
+              recoverSeconds: 0.45,
+            }),
+          ]),
+          // Near enough to take up the tote from the counter's corner by him and inside the attendant's opening gaze field.
+          person("trv", "m2", -0.42, 0.3, 65, [
+            act("checkWatch", SCENE_GESTURES.watch),
+            act("raiseHand", { ...SCENE_GESTURES.raiseHand, side: "left" }),
+            // His grip closes a beat (the scene's 0.6 s) after the attendant's
+            // fingers have opened.
+            act(
+              "pickUp",
+              {
+                prop: "bag",
+                handle: "handle",
+                hand: "right",
+                lift: 0.1,
+                reach: 0.45,
+                gripClosed: 0.12,
+                liftOff: 0.2,
+                lifted: 0.35,
+                carry: SceneBuild.carryTarget("right"),
+              },
+              {
+                sync: {
+                  of: "ll-set",
+                  event: "release",
+                  align: "gripClosed",
+                  offset: 0.6,
+                },
+              },
+            ),
+            act("nod", SCENE_GESTURES.nod),
+            act("wave", { ...SCENE_GESTURES.wave, sides: ["left"], repeat: { ...SCENE_GESTURES.wave.repeat, count: 2 } }),
+            act("hurry", { to: to(-2.2, -0.5), stride: 0.78, armSwing: 1.1 }),
+          ]),
+        ],
+        [
+          counter,
+          top.lay({
+            subject: "bag", producer: "createBag", kind: "tote", yaw: 90,
+            params: { width: 0.36, height: 0.34, depth: 0.12, handleDiameter: 0.016, handleDrop: 0.12, strapDrop: 0.28, mass: 0.45 },
+          }, -0.18, 0.0875),
+        ],
+      );
+    },
   ),
   scene(
     {
@@ -280,7 +271,7 @@ export const SCENES_PLACES: readonly IScene[] = [
     ],
     [object("door", "createDoor", "hinged", 0, 1, 0, 0, { hinge: "right", hardware: "lever" })],
   ),
-  scene(
+  SceneBuild.lazyScene(
     {
       id: "dressing-room",
       title: "Dressing room",
@@ -290,100 +281,100 @@ export const SCENES_PLACES: readonly IScene[] = [
       roles: { cyd: "actor" },
       needs: [],
     },
-    "dressing",
-    [
-      person("cyd", "f2", 0, 0, 0, [
-        act("crouch", {
-          depth: { type: "knee", degrees: 110 },
-          pitch: 22,
-          descend: 0.5,
-          hold: 0.4,
-          ascend: 0.5,
-        }),
-        act("pickUp", {
-          prop: "hat",
-          handle: "hold",
-          hand: "left",
-          lift: 0.08,
-          reach: 0.45,
-          gripClosed: 0.12,
-          liftOff: 0.2,
-          lifted: 0.35,
-          carry: SceneBuild.carryTarget("left"),
-          use: {
-            tip: "wear",
-            line: "worn",
-            at: { type: "region", region: "crown" },
-            round: true,
-          },
-        }),
-        act("dress", {
-          item: "hat",
-          prop: "hat",
-          hand: "left",
-          setback: 0.08,
-          retreat: 0.08,
-          approach: 0.5,
-          stroke: 0.45,
-          hold: 0.2,
-          recover: 0.45,
-          ready: {
-            type: "proportional",
-            of: { type: "site", site: "crown" },
-            axes: "of",
-            y: { shares: { handBreadth: 1.75 } },
-            z: { shares: { handBreadth: 0.5 } },
-          },
-        }),
-        act("look", {
-          target: {
-            // A mirror ahead and to the left, looked into at eye height.
-            type: "proportional",
-            of: { type: "root" },
-            axes: "of",
-            x: { metres: 0.3 },
-            y: { shares: { eyeHeight: 1 } },
-            z: { metres: 1.5 },
-          },
-          rise: 0.3,
-          hold: 0.4,
-          fall: 0.3,
-        }),
-        act("kneel", {
-          kind: "one",
-          knee: "right",
-          step: 0.45,
-          lower: 0.5,
-          settle: 0.35,
-          hands: 0.5,
-          hold: 0.6,
-          rise: true,
-          posture: {},
-        }),
-        act("casualStretch", SCENE_GESTURES.shoulderRoll),
-        act("rest", { left: "hip", right: "hip", hold: 1, approach: 0.35 }),
-        act("squareShoulders", SCENE_GESTURES.squareShoulders),
-      ]),
-    ],
-    [
-      object("bag", "createBag", "tote", -0.3, 0.55, 0, 0, {
-        width: 0.36, height: 0.34, depth: 0.12, handleDiameter: 0.016, handleDrop: 0.12, strapDrop: 0.28, mass: 0.45,
-      }),
-      // A counter to the left of the bag and the hat near its front edge in
-      // line with the left shoulder, the mirror of `SceneBuild.counter`'s
-      // place for the right hand, so the left hand takes it standing.
-      object("counter", "createTable", "counter", 0.6, 0.53, 180, 0, { length: 1.8, mass: 65 }),
-      object(
-        "hat",
-        "createHat",
-        undefined,
-        0.18,
-        0.3,
-        0,
-        SceneBuild.COUNTER_TOP,
-        { style: "brimHat", width: 0.333, depth: 0.188, height: 0.105, thickness: 0.004, mass: 0.12 },
-      ),
-    ],
+    (compiler, about) => {
+      const counter = object("counter", "createTable", "counter", 0.6, 0.53, 180, 0, { length: 1.8, mass: 65 });
+      return scene(
+        about,
+        "dressing",
+        [
+          person("cyd", "f2", 0, 0, 0, [
+            act("crouch", {
+              depth: { type: "knee", degrees: 110 },
+              pitch: 22,
+              descend: 0.5,
+              hold: 0.4,
+              ascend: 0.5,
+            }),
+            act("pickUp", {
+              prop: "hat",
+              handle: "hold",
+              hand: "left",
+              lift: 0.08,
+              reach: 0.45,
+              gripClosed: 0.12,
+              liftOff: 0.2,
+              lifted: 0.35,
+              carry: SceneBuild.carryTarget("left"),
+              use: {
+                tip: "wear",
+                line: "worn",
+                at: { type: "region", region: "crown" },
+                round: true,
+              },
+            }),
+            act("dress", {
+              item: "hat",
+              prop: "hat",
+              hand: "left",
+              setback: 0.08,
+              retreat: 0.08,
+              approach: 0.5,
+              stroke: 0.45,
+              hold: 0.2,
+              recover: 0.45,
+              ready: {
+                type: "proportional",
+                of: { type: "site", site: "crown" },
+                axes: "of",
+                y: { shares: { handBreadth: 1.75 } },
+                z: { shares: { handBreadth: 0.5 } },
+              },
+            }),
+            act("look", {
+              target: {
+                // A mirror ahead and to the left, looked into at eye height.
+                type: "proportional",
+                of: { type: "root" },
+                axes: "of",
+                x: { metres: 0.3 },
+                y: { shares: { eyeHeight: 1 } },
+                z: { metres: 1.5 },
+              },
+              rise: 0.3,
+              hold: 0.4,
+              fall: 0.3,
+            }),
+            act("kneel", {
+              kind: "one",
+              knee: "right",
+              step: 0.45,
+              lower: 0.5,
+              settle: 0.35,
+              hands: 0.5,
+              hold: 0.6,
+              rise: true,
+              posture: {},
+            }),
+            act("casualStretch", SCENE_GESTURES.shoulderRoll),
+            act("rest", { left: "hip", right: "hip", hold: 1, approach: 0.35 }),
+            act("squareShoulders", SCENE_GESTURES.squareShoulders),
+          ]),
+        ],
+        [
+          object("bag", "createBag", "tote", -0.3, 0.55, 0, 0, {
+            width: 0.36, height: 0.34, depth: 0.12, handleDiameter: 0.016, handleDrop: 0.12, strapDrop: 0.28, mass: 0.45,
+          }),
+          // A counter to the left of the bag and the hat near its front edge in
+          // line with the left shoulder, the mirror of `SceneBuild.counter`'s
+          // place for the right hand, so the left hand takes it standing.
+          counter,
+          prepareTabletop(counter, compiler).lay({
+            subject: "hat", producer: "createHat",
+            params: { style: "brimHat", width: 0.333, depth: 0.188, height: 0.105, thickness: 0.004, mass: 0.12 },
+          }, -0.42, 0.0875),
+        ],
+      );
+    },
   ),
   SceneBuild.staged(
     {

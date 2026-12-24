@@ -102,7 +102,7 @@ test("baked moving vehicle parts record intermediate-only joint travel", (): voi
       actions: [{ name: "stand", params: { hold: 1 } }],
     }],
     objects: [{
-      ...SceneBuild.car("car", "sedan", 0, 0),
+      ...SceneBuild.stock("car", "sedan", 0, 0),
       trajectory: {
         at: 2,
         cruise: 1,

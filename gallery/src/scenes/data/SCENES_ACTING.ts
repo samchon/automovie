@@ -1,6 +1,7 @@
 import type { AutoMovieMotionHumanCarrying } from "@automovie/motions";
 
 import type { IScene } from "../structures/IScene";
+import { prepareTabletop } from "./prepareTabletop";
 import { SceneBuild } from "./SceneBuild";
 
 const { act, carrier, drawn, object, person, scene, seat, seated, to, world }: typeof SceneBuild = SceneBuild;
@@ -15,9 +16,15 @@ const tray: AutoMovieMotionHumanCarrying.ITabletop = {
   hold: 0.25,
 };
 
+/**
+ * Where the tray is set down, left of the counter's middle and behind its front
+ * edge, metres: the edge still carries the tray's half depth of 0.175 m.
+ */
+const DOWN = [0, 0.18] as const;
+
 /** Short performances for checking contact, posture and continuing custody. */
 export const SCENES_ACTING: readonly IScene[] = [
-  scene(
+  SceneBuild.lazyScene(
     {
       id: "tray-service",
       title: "Tray service",
@@ -27,29 +34,36 @@ export const SCENES_ACTING: readonly IScene[] = [
       needs: [],
       view: "three-quarter",
     },
-    "tray-service",
-    [
-      person("ana", "m2", 0, 0, 0, [
-        act("pickUp", { prop: "tray", hand: "left", handle: tray.leftSite, lift: 0, reach: 0.4 }),
-        act("pickUp", { prop: "tray", hand: "right", handle: tray.rightSite, lift: 0, reach: 0.4 }),
-        // Draw the tray in before lifting it clear of its 30 mm rim height.
-        act("slideOnSurface", { ...tray, to: { x: 0, z: 0.3 } }),
-        act("liftTwoHand", { ...tray, height: SceneBuild.COUNTER_TOP + 0.06 }),
-        act("setDownTwoHand", {
-          ...tray,
-          on: world(0, SceneBuild.COUNTER_TOP, 0.3),
-          setback: 0.05,
-          retreat: 0.05,
-        }),
-      ]),
-    ],
-    [
-      // The near edge at 0.12 m supports the tray's 0.175 m half-depth.
-      { ...object("counter", "createTable", "counter", 0, 0.42, 180, 0, { depth: 0.6, length: 1.8, mass: 65 }), fixed: true },
-      object("tray", "createTray", "tray", 0.06, 0.36, 0, SceneBuild.COUNTER_TOP, { mass: 0.4, wall: 0.004 }),
-    ],
+    (compiler, about) => {
+      const counter = { ...object("counter", "createTable", "counter", 0, 0.42, 180, 0, { depth: 0.6, length: 1.8, mass: 65 }), fixed: true };
+      const top = prepareTabletop(counter, compiler);
+      const down = top.at(...DOWN);
+      return scene(
+        about,
+        "tray-service",
+        [
+          person("ana", "m2", 0, 0, 0, [
+            act("pickUp", { prop: "tray", hand: "left", handle: tray.leftSite, lift: 0, reach: 0.4 }),
+            act("pickUp", { prop: "tray", hand: "right", handle: tray.rightSite, lift: 0, reach: 0.4 }),
+            // Draw the tray in before lifting it clear of its 30 mm rim height.
+            act("slideOnSurface", { ...tray, to: { x: down.x, z: down.z } }),
+            act("liftTwoHand", { ...tray, height: down.y + 0.06 }),
+            act("setDownTwoHand", {
+              ...tray,
+              on: top.target(...DOWN),
+              setback: 0.05,
+              retreat: 0.05,
+            }),
+          ]),
+        ],
+        [
+          counter,
+          top.lay({ subject: "tray", producer: "createTray", kind: "tray", params: { mass: 0.4, wall: 0.004 } }, 0.06, 0.24),
+        ],
+      );
+    },
   ),
-  scene(
+  SceneBuild.lazyScene(
     {
       id: "waiting-at-a-desk",
       title: "Waiting at a desk",
@@ -59,34 +73,41 @@ export const SCENES_ACTING: readonly IScene[] = [
       needs: [],
       view: "three-quarter",
     },
-    "waiting-at-a-desk",
-    [
-      person("sol", "m2", 0, 0.3, 0, [
-        act("everydaySit", { seat: seat("chair"), descent: 0.55, forward: 0.35, settle: 0.4, hold: 0.4 }),
-        act("seatedHold", {
-          rise: 0.45, hold: 0.8, fall: 0.45, yaw: 12, tilt: 6,
-          gaze: world(0.6, 1.45, 1.6),
-        }),
-        act("patSurface", {
-          hand: "right",
-          count: 2,
-          cycleSeconds: 0.4,
-          hold: 0.2,
-          above: world(-0.2, 0.736 + 0.08, 0.46),
-          target: world(-0.2, 0.736, 0.46),
-        }),
-        act("overShoulderGlance", {
-          target: world(1.5, 1.4, -0.2),
-          rise: 0.4,
-          hold: 0.7,
-          fall: 0.4,
-        }),
-      ]),
-    ],
-    [
-      { ...object("chair", "createSeat", "office", 0, 0, 0, 0, { mass: 14, seatWidth: 0.48 }), fixed: true },
-      { ...object("desk", "createTable", "dining", 0, 0.86, 180, 0, { height: 0.736, mass: 34 }), fixed: true },
-    ],
+    (compiler, about) => {
+      const desk = { ...object("desk", "createTable", "dining", 0, 0.86, 180, 0, { height: 0.736, mass: 34 }), fixed: true };
+      const top = prepareTabletop(desk, compiler);
+      return scene(
+        about,
+        "waiting-at-a-desk",
+        [
+          person("sol", "m2", 0, 0.3, 0, [
+            act("everydaySit", { seat: seat("chair"), descent: 0.55, forward: 0.35, settle: 0.4, hold: 0.4 }),
+            act("seatedHold", {
+              rise: 0.45, hold: 0.8, fall: 0.45, yaw: 12, tilt: 6,
+              gaze: world(0.6, 1.45, 1.6),
+            }),
+            act("patSurface", {
+              hand: "right",
+              count: 2,
+              cycleSeconds: 0.4,
+              hold: 0.2,
+              above: top.target(-0.2, 0, 0.08),
+              target: top.target(-0.2, 0),
+            }),
+            act("overShoulderGlance", {
+              target: world(1.5, 1.4, -0.2),
+              rise: 0.4,
+              hold: 0.7,
+              fall: 0.4,
+            }),
+          ]),
+        ],
+        [
+          { ...object("chair", "createSeat", "office", 0, 0, 0, 0, { mass: 14, seatWidth: 0.48 }), fixed: true },
+          desk,
+        ],
+      );
+    },
   ),
   SceneBuild.lazyScene(
     {

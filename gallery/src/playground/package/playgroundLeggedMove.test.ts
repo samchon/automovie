@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
-import { GALLERY_ANIMALS } from "../../scenes/data/GALLERY_ANIMALS";
+import { SceneBuild } from "../../scenes/data/SceneBuild";
 import { GALLERY_GAITS } from "../data/GALLERY_GAITS";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import { playgroundLeggedMove } from "./playgroundLeggedMove";
@@ -23,9 +23,9 @@ import { slowestPace } from "./slowestPace";
 type Walker = [string, IPlaygroundComposition.IObjectParameters, AutoMovieMotionQuadrupedGait.ITable, number];
 
 const WALKERS: readonly Walker[] = [
-  ["createHorse", GALLERY_ANIMALS.saddledHorse(), GALLERY_GAITS.equine, 3.5],
+  ["createHorse", SceneBuild.stock("horse", "saddledHorse", 0, 0).params!, GALLERY_GAITS.equine, 3.5],
   ["createDog", { mass: 22 }, GALLERY_GAITS.dog, slowestPace(GALLERY_GAITS.dog)],
-  ["createOx", GALLERY_ANIMALS.ox({ mass: 300 }), GALLERY_GAITS.ox, slowestPace(GALLERY_GAITS.ox)],
+  ["createOx", SceneBuild.stock("ox", "ox", 0, 0, 0, { mass: 300 }).params!, GALLERY_GAITS.ox, slowestPace(GALLERY_GAITS.ox)],
 ];
 
 for (const [producer, params, gait, speed] of WALKERS)

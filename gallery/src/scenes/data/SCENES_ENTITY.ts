@@ -12,7 +12,7 @@ import type { IPlaygroundEntityGroupLaw } from "../../playground/structures/IPla
 import type { IPlaygroundEntityLaw } from "../../playground/structures/IPlaygroundEntityLaw";
 import type { IPlaygroundWaterLaw } from "../../playground/structures/IPlaygroundWaterLaw";
 import type { IScene } from "../structures/IScene";
-import { GALLERY_CARS } from "./GALLERY_CARS";
+import { GALLERY_STOCK } from "./GALLERY_STOCK";
 import { SceneBuild } from "./SceneBuild";
 
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -56,6 +56,7 @@ const STEM = { length: 0.36, radius: 0.003, tip: 0.003, stiffness: 1e7, density:
 const ORBIT = { semiMajor: 20, eccentricity: 0, inclination: 0, node: 0, periapsis: 0, anomaly: 0 };
 const MU: number = 160;
 const DOG = { mass: 22 };
+const SEDAN = { kind: GALLERY_STOCK.sedan.kind, params: GALLERY_STOCK.sedan.params };
 /** The one speed in m/s at which the walk of the oxen was measured. */
 const OX_WALK: number = slowestPace(GALLERY_GAITS.ox);
 const RAIL_LENGTH: number = 75 * 0.3048;
@@ -324,7 +325,7 @@ export const SCENES_ENTITY: readonly IScene[] = [
       performers: [],
       mutuals: [],
       objects: [
-        SceneBuild.ox("ox", 0, 0, {
+        SceneBuild.stock("ox", "ox", 0, 0, 0, {
           mass: 300,
           equipment: { yoke: {
             width: 0.8, radius: 0.04, neckAt: 0.28, clearance: 0.01,
@@ -371,7 +372,7 @@ export const SCENES_ENTITY: readonly IScene[] = [
       performers: [],
       mutuals: [],
       objects: [
-        SceneBuild.harnessedHorse("horse", 0, 0, 0),
+        SceneBuild.stock("horse", "harnessedHorse", 0, 0),
         SceneBuild.object("cart", "createCart", "cart", 0, 0, 0, 0, {
           mass: 98, seatHeight: 1.2954, girth: 1.9, withersHeight: 1.6,
           saddleBehind: 0.45, terretX: 0.08, terretHeight: 1.54, tugHeight: 1.12,
@@ -558,16 +559,16 @@ export const SCENES_ENTITY: readonly IScene[] = [
         { id: "rear", lane: "through", distance: 3, speed: 3, start: 0, length: 4.4, width: 1.75 },
       ], start: 0, end: 2.5,
     },
-  }, 2.5, { kind: "sedan", params: GALLERY_CARS.sedan }),
+  }, 2.5, SEDAN),
   study("vehicle-drift", "Car countersteers through a slide", "The chassis yaws across the route while the wheels keep rolling.", "createCar", {
     name: "AutoMovieMotionVehicle.drift", params: { trajectory: ROAD, slide: { ...SLIP, angle: 15 } },
-  }, 8, { kind: "sedan", params: GALLERY_CARS.sedan }),
+  }, 8, SEDAN),
   study("vehicle-skid", "Car skids in a straight line", "The rear wheels lock over a named stretch of road without yawing the chassis.", "createCar", {
     name: "AutoMovieMotionVehicle.skid", params: { trajectory: ROAD, slide: SLIP },
-  }, 8, { kind: "sedan", params: GALLERY_CARS.sedan }),
+  }, 8, SEDAN),
   study("vehicle-handbrake", "Car turns under the handbrake", "The rear wheels lock while the chassis turns through the slide.", "createCar", {
     name: "AutoMovieMotionVehicle.handbrakeTurn", params: { trajectory: ROAD, slide: { ...SLIP, angle: 20 } },
-  }, 8, { kind: "sedan", params: GALLERY_CARS.sedan }),
+  }, 8, SEDAN),
   study("spacecraft-slew", "Spacecraft attitude change", "The spacecraft turns between two still orientations without changing its position.", "createSpacecraft", {
     name: "AutoMovieMotionSpacecraft.slew", params: { position: ZERO, turn: {
       from: IDENTITY, to: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },

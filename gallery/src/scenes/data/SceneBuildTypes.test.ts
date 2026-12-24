@@ -33,7 +33,7 @@ test("a placed object stands for a seat or an opening at any depth and under any
   assert.ok(wrong && crossed);
 
   const resolved = PlaygroundObjects.resolve({ ...move }, [
-    SceneBuild.car("car", "sedan", 0, 0),
+    SceneBuild.stock("car", "sedan", 0, 0),
     SceneBuild.object("washer", "createAppliance", "washingMachine", 3, 0),
   ]);
   assert.deepEqual(resolved.value, {

@@ -13,6 +13,7 @@ const ROWS: number = 31;
 const DIAMETER: number = 0.02;
 // Support the full radius of the two endpoint particles.
 const BENCH_LENGTH: number = (LENGTH + DIAMETER) / 2;
+/** The height of the benches, metres. */
 const BENCH: number = 1.067;
 const BENCH_DEPTH: number = 0.813;
 const DEPTH: number = 0.06;
@@ -105,8 +106,8 @@ export const SCENE_TUG_OF_WAR: IScene = scene(
   ],
   [
     CORD,
-    object("tug-bench-west", "createTable", "bar", -BENCH_LENGTH / 2, DEPTH, 0, 0, { length: BENCH_LENGTH, depth: BENCH_DEPTH, mass: 79 }),
-    object("tug-bench-east", "createTable", "bar", BENCH_LENGTH / 2, DEPTH, 0, 0, { length: BENCH_LENGTH, depth: BENCH_DEPTH, mass: 79 }),
+    object("tug-bench-west", "createTable", "bar", -BENCH_LENGTH / 2, DEPTH, 0, 0, { height: BENCH, length: BENCH_LENGTH, depth: BENCH_DEPTH, mass: 79 }),
+    object("tug-bench-east", "createTable", "bar", BENCH_LENGTH / 2, DEPTH, 0, 0, { height: BENCH, length: BENCH_LENGTH, depth: BENCH_DEPTH, mass: 79 }),
   ],
   [],
   [],

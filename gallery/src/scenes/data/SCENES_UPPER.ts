@@ -1,6 +1,5 @@
-import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
-
 import type { IScene } from "../structures/IScene";
+import { prepareTabletop } from "./prepareTabletop";
 import { SceneBuild } from "./SceneBuild";
 import { AutoMovieMotionHumanFrame } from "@automovie/motions";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
@@ -13,8 +12,8 @@ const TAP_SWING: number = 10;
 /** Degrees the hammer is lifted for a blow that drives the nail, higher than for a tap. */
 const DRIVE_SWING: number = 17;
 
-/** The nail the carpenter drives, on the bench top ahead of the right hand. */
-const NAIL: IAutoMovieMotionFrameTarget = world(-0.1, SceneBuild.COUNTER_TOP, 0.4);
+/** Where the hammer lies and is laid back, left of the bench's middle and behind its front edge, metres. */
+const HAMMER = [-0.18, 0.0875] as const;
 
 /**
  * Upper-body gestures, rests, touches and tool use in four everyday sequences:
@@ -49,7 +48,7 @@ export const SCENES_UPPER: readonly IScene[] = [
       ]),
     ],
   ),
-  scene(
+  SceneBuild.lazyScene(
     {
       id: "upper-bench-break",
       title: "A pause at the bench",
@@ -59,58 +58,65 @@ export const SCENES_UPPER: readonly IScene[] = [
       roles: { lee: "worker" },
       needs: [],
     },
-    "upper-bench-break",
-    [
-      person("lee", "f1", 0, 0, 0, [
-        act("wipe", {
-          on: world(-0.18, SceneBuild.COUNTER_TOP, 0.35),
-          hand: "right",
-          count: 1,
-          radius: 0.09,
-          speed: 0.45,
-          approachSeconds: 0.45,
-          recoverSeconds: 0.45,
-        }),
-        act("touch", {
-          approach: 0.35,
-          hold: 0.2,
-          withdraw: 0.35,
-          hands: [
-            {
-              side: "right",
-              surface: "palm",
-              target: world(-0.18, SceneBuild.COUNTER_TOP, 0.3),
-            },
-          ],
-        }),
-        act("handToFace", {
-          approach: 0.35,
-          recover: 0.35,
-          region: "mouth",
-          contact: "wipe",
-          arrival: "atMouth",
-          strokeSeconds: 0.6,
-          hold: 0,
-          hand: "right",
-        }),
-        act("casualStretch", { ...SCENE_GESTURES.neckRoll, repeat: { ...SCENE_GESTURES.neckRoll.repeat, count: 2 } }),
-        act("casualStretch", { ...SCENE_GESTURES.shoulderRoll, repeat: { ...SCENE_GESTURES.shoulderRoll.repeat, count: 2 } }),
-        act("rest", { left: "hip", hold: 0.8, approach: 0.35 }),
-        act("touch", {
-          approach: 0.35,
-          hold: 0.25,
-          withdraw: 0.35,
-          hands: [
-            {
-              side: "right",
-              surface: "palm",
-              target: world(-0.18, SceneBuild.COUNTER_TOP, 0.3),
-            },
-          ],
-        }),
-      ]),
-    ],
-    [object("bench", "createTable", "counter", 0, 0.53, 180, 0, { length: 1.8, mass: 65 })],
+    (compiler, about) => {
+      const bench = object("bench", "createTable", "counter", 0, 0.53, 180, 0, { length: 1.8, mass: 65 });
+      const top = prepareTabletop(bench, compiler);
+      return scene(
+        about,
+        "upper-bench-break",
+        [
+          person("lee", "f1", 0, 0, 0, [
+            act("wipe", {
+              on: top.target(-0.18, 0.1375),
+              hand: "right",
+              count: 1,
+              radius: 0.09,
+              speed: 0.45,
+              approachSeconds: 0.45,
+              recoverSeconds: 0.45,
+            }),
+            act("touch", {
+              approach: 0.35,
+              hold: 0.2,
+              withdraw: 0.35,
+              hands: [
+                {
+                  side: "right",
+                  surface: "palm",
+                  target: top.target(-0.18, 0.0875),
+                },
+              ],
+            }),
+            act("handToFace", {
+              approach: 0.35,
+              recover: 0.35,
+              region: "mouth",
+              contact: "wipe",
+              arrival: "atMouth",
+              strokeSeconds: 0.6,
+              hold: 0,
+              hand: "right",
+            }),
+            act("casualStretch", { ...SCENE_GESTURES.neckRoll, repeat: { ...SCENE_GESTURES.neckRoll.repeat, count: 2 } }),
+            act("casualStretch", { ...SCENE_GESTURES.shoulderRoll, repeat: { ...SCENE_GESTURES.shoulderRoll.repeat, count: 2 } }),
+            act("rest", { left: "hip", hold: 0.8, approach: 0.35 }),
+            act("touch", {
+              approach: 0.35,
+              hold: 0.25,
+              withdraw: 0.35,
+              hands: [
+                {
+                  side: "right",
+                  surface: "palm",
+                  target: top.target(-0.18, 0.0875),
+                },
+              ],
+            }),
+          ]),
+        ],
+        [bench],
+      );
+    },
   ),
   staged(
     {
@@ -178,7 +184,7 @@ export const SCENES_UPPER: readonly IScene[] = [
       params: { style: "brimHat", width: 0.333, depth: 0.188, height: 0.105, thickness: 0.004, mass: 0.12 },
     }], compiler) }),
   ),
-  scene(
+  SceneBuild.lazyScene(
     {
       id: "upper-hammer",
       title: "Driving a nail",
@@ -188,95 +194,95 @@ export const SCENES_UPPER: readonly IScene[] = [
       roles: { pat: "carpenter" },
       needs: [],
     },
-    "upper-hammer",
-    [
-      person("pat", "f1", 0, 0, 0, [
-        act("pickUp", {
-          prop: "hammer",
-          handle: "grip",
-          hand: "right",
-          lift: 0.08,
-          reach: 0.45,
-          gripClosed: 0.12,
-          liftOff: 0.2,
-          lifted: 0.35,
-          carry: SceneBuild.carryTarget("right"),
-          use: { tip: "face", line: "square" },
-        }),
-        act("useTool", {
-          prop: "hammer",
-          side: "right",
-          on: NAIL,
-          count: 2,
-          cycleSeconds: 0.45,
-          approach: 0.45,
-          recover: 0.45,
-          stroke: { type: "pivot", angle: TAP_SWING },
-        }),
-        act("look", { target: NAIL, rise: 0.25, hold: 0.3, fall: 0.25 }),
-        act("useTool", {
-          prop: "hammer",
-          side: "right",
-          on: NAIL,
-          count: 7,
-          cycleSeconds: 0.4,
-          approach: 0.45,
-          recover: 0.45,
-          stroke: { type: "pivot", angle: DRIVE_SWING },
-        }),
-        act("touch", {
-          approach: 0.35,
-          hold: 0.3,
-          withdraw: 0.35,
-          hands: [
-            {
-              side: "left",
-              surface: "palm",
-              target: world(-0.1, SceneBuild.COUNTER_TOP, 0.4),
-            },
-          ],
-        }),
-        act("useTool", {
-          prop: "hammer",
-          side: "right",
-          on: NAIL,
-          count: 2,
-          cycleSeconds: 0.45,
-          approach: 0.45,
-          recover: 0.45,
-          stroke: { type: "pivot", angle: TAP_SWING },
-        }),
-        act("putDown", {
-          type: "world",
-          prop: "hammer",
-          hand: "right",
-          to: { x: -0.18, y: SceneBuild.COUNTER_TOP, z: 0.42 },
-          carry: 0.45,
-          releaseSeconds: 0.2,
-          release: 0.35,
-          setback: 0.05,
-          retreat: 0.05,
-        }),
-        act("rubHands", SCENE_GESTURES.rubHands),
-      ]),
-    ],
-    [
-      object("bench", "createTable", "counter", 0, 0.65, 180, 0, { length: 1.8, mass: 65 }),
-
-      // The hammer's +Y working line lies forward on the bench.
-      {
-        ...object(
-          "hammer",
-          "createHammer",
-          undefined,
-          -0.18,
-          0.42,
-          0,
-          SceneBuild.COUNTER_TOP,
-          { length: 0.32, gripDiameter: 0.028, mass: 0.6, headMass: 0.45 },
-        ),
-        rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
-      },
-    ],
+    (compiler, about) => {
+      const bench = object("bench", "createTable", "counter", 0, 0.65, 180, 0, { length: 1.8, mass: 65 });
+      const top = prepareTabletop(bench, compiler);
+      // The nail stands on the bench top ahead of the right hand.
+      const nail = top.target(-0.1, 0.0675);
+      return scene(
+        about,
+        "upper-hammer",
+        [
+          person("pat", "f1", 0, 0, 0, [
+            act("pickUp", {
+              prop: "hammer",
+              handle: "grip",
+              hand: "right",
+              lift: 0.08,
+              reach: 0.45,
+              gripClosed: 0.12,
+              liftOff: 0.2,
+              lifted: 0.35,
+              carry: SceneBuild.carryTarget("right"),
+              use: { tip: "face", line: "square" },
+            }),
+            act("useTool", {
+              prop: "hammer",
+              side: "right",
+              on: nail,
+              count: 2,
+              cycleSeconds: 0.45,
+              approach: 0.45,
+              recover: 0.45,
+              stroke: { type: "pivot", angle: TAP_SWING },
+            }),
+            act("look", { target: nail, rise: 0.25, hold: 0.3, fall: 0.25 }),
+            act("useTool", {
+              prop: "hammer",
+              side: "right",
+              on: nail,
+              count: 7,
+              cycleSeconds: 0.4,
+              approach: 0.45,
+              recover: 0.45,
+              stroke: { type: "pivot", angle: DRIVE_SWING },
+            }),
+            act("touch", {
+              approach: 0.35,
+              hold: 0.3,
+              withdraw: 0.35,
+              hands: [
+                {
+                  side: "left",
+                  surface: "palm",
+                  target: nail,
+                },
+              ],
+            }),
+            act("useTool", {
+              prop: "hammer",
+              side: "right",
+              on: nail,
+              count: 2,
+              cycleSeconds: 0.45,
+              approach: 0.45,
+              recover: 0.45,
+              stroke: { type: "pivot", angle: TAP_SWING },
+            }),
+            act("putDown", {
+              type: "world",
+              prop: "hammer",
+              hand: "right",
+              to: top.at(...HAMMER),
+              carry: 0.45,
+              releaseSeconds: 0.2,
+              release: 0.35,
+              setback: 0.05,
+              retreat: 0.05,
+            }),
+            act("rubHands", SCENE_GESTURES.rubHands),
+          ]),
+        ],
+        [
+          bench,
+          // The hammer's +Y working line lies forward on the bench.
+          top.lay({
+            subject: "hammer", producer: "createHammer",
+            params: { length: 0.32, gripDiameter: 0.028, mass: 0.6, headMass: 0.45 },
+            rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+          }, ...HAMMER),
+        ],
+      );
+    },
   ),
 ];

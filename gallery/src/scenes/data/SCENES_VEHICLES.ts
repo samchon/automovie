@@ -121,7 +121,7 @@ function carRide(): IScene {
     ];
   }
   const car: IPlaygroundComposition.IObject = {
-    ...SceneBuild.car("car", "sedan", 0, 0),
+    ...SceneBuild.stock("car", "sedan", 0, 0),
     joints: {
       driverDoor: door("drv"),
       passengerDoor: door("pas"),

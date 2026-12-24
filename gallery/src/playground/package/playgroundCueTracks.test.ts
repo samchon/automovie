@@ -29,7 +29,7 @@ test("a performance answers authored cues and an animal's gait changes, and refu
     mutuals: [],
     objects: [
       {
-        ...SceneBuild.horse("h0", 0, 0, 0),
+        ...SceneBuild.stock("h0", "saddledHorse", 0, 0),
         gait: GALLERY_GAITS.equine,
         trajectory: {
           at: DEPART,

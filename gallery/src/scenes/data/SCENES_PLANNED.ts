@@ -479,8 +479,8 @@ export const SCENES_PLANNED: readonly IScene[] = [
         }),
         trajectory: CARRIAGE_ROUTE,
       },
-      { ...SceneBuild.harnessedHorse("near-horse", 0.6, -12.6, 0), gait: GALLERY_GAITS.equine, trajectory: CARRIAGE_ROUTE },
-      { ...SceneBuild.harnessedHorse("off-horse", -0.6, -12.6, 0), gait: GALLERY_GAITS.equine, trajectory: CARRIAGE_ROUTE },
+      { ...SceneBuild.stock("near-horse", "harnessedHorse", 0.6, -12.6), gait: GALLERY_GAITS.equine, trajectory: CARRIAGE_ROUTE },
+      { ...SceneBuild.stock("off-horse", "harnessedHorse", -0.6, -12.6), gait: GALLERY_GAITS.equine, trajectory: CARRIAGE_ROUTE },
     ],
   ),
   scene(
@@ -717,7 +717,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
         },
       },
       {
-        ...SceneBuild.ox("ox", 2.4, -0.5, {
+        ...SceneBuild.stock("ox", "ox", 2.4, -0.5, 0, {
           mass: 300,
           equipment: { yoke: {
             width: 0.8, radius: 0.04, neckAt: 0.28, clearance: 0.01,
@@ -752,8 +752,8 @@ export const SCENES_PLANNED: readonly IScene[] = [
       needs: [],
     },
     (compiler, about) => {
-      const vanObject: IPlaygroundComposition.IObject = SceneBuild.car("van", "van", PARKED.van, 0);
-      const pickupObject: IPlaygroundComposition.IObject = SceneBuild.car("pickup", "pickup", PARKED.pickup, 0);
+      const vanObject: IPlaygroundComposition.IObject = SceneBuild.stock("van", "van", PARKED.van, 0);
+      const pickupObject: IPlaygroundComposition.IObject = SceneBuild.stock("pickup", "pickup", PARKED.pickup, 0);
       const van = preparePlacedObject(vanObject, compiler);
       const pickup = preparePlacedObject(pickupObject, compiler);
       const vanAt = van.at();

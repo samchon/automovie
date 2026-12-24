@@ -7,6 +7,7 @@ import { HUSH } from "./HUSH";
 import { SceneBuild } from "./SceneBuild";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 import { preparePlacedObject } from "./preparePlacedObject";
+import { prepareTabletop } from "./prepareTabletop";
 
 const { act, counter, mutual, object, person, scene, seat, staged, to, world }: typeof SceneBuild =
   SceneBuild;
@@ -477,7 +478,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
       }),
     ],
   ),
-  scene(
+  SceneBuild.lazyScene(
     {
       id: "wine-toast",
       title: "Wine toast",
@@ -487,68 +488,76 @@ export const SCENES_GESTURES: readonly IScene[] = [
       roles: { val: "host", wes: "guest", xio: "friend", yeo: "friend" },
       needs: [],
     },
-    "wine-toast",
-    [
-      // Each takes the glass by its bowl: a precision pinch on the thin stem
-      // closes the thumb inside it.
-      person("val", "f1", 0, -0.62, 0, [
-        act("pickUp", { prop: "g1", handle: "body", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
-      ]),
-      person("wes", "m1", 0, 0.62, 180, [
-        act("pickUp", { prop: "g2", handle: "body", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
-      ]),
-      person("xio", "m2", -0.62, 0, 90, [
-        act("pickUp", { prop: "g3", handle: "body", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
-      ]),
-      person("yeo", "f2", 0.62, 0, 270, [
-        act("pickUp", { prop: "g4", handle: "body", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
-      ]),
-    ],
-    [
-      // One place per side. Each bowl sits in front of its owner's right
-      // shoulder, with a shared destination over the centre of the table.
-      { ...object("table", "createTable", "dining", 0, 0, 0, 0, { length: 0.8, height: 0.736, mass: 34 }), fixed: true },
-      object("g1", "createDrinkware", "wineGlass", -0.15, -0.31, 0, 0.736, { mass: 0.18, wall: 0.002 }),
-      object("g2", "createDrinkware", "wineGlass", 0.15, 0.31, 180, 0.736, { mass: 0.18, wall: 0.002 }),
-      object("g3", "createDrinkware", "wineGlass", -0.31, 0.15, 90, 0.736, { mass: 0.18, wall: 0.002 }),
-      object("g4", "createDrinkware", "wineGlass", 0.31, -0.15, 270, 0.736, { mass: 0.18, wall: 0.002 }),
-    ],
-    [
-      mutual({
-        name: "toast",
-        cast: { host: "val", guest: "wes" },
-        params: {
-          approach: 0.45,
-          hold: 0.4,
-          withdraw: 0.4,
-          width: 0.07,
-          at: world(0, 1.15, 0),
-          sides: { host: "right", guest: "right" },
-          glasses: {
-            host: { prop: "g1", rim: "lip" },
-            guest: { prop: "g2", rim: "lip" },
-          },
-        },
-      }),
-      mutual({
-        name: "toastOfFour",
-        cast: { host: "val", guest: "wes", third: "xio", fourth: "yeo" },
-        params: {
-          approach: 0.45,
-          hold: 0.4,
-          withdraw: 0.4,
-          sides: { host: "right", guest: "right", third: "right", fourth: "right" },
-          glasses: {
-            host: { prop: "g1", rim: "lip" },
-            guest: { prop: "g2", rim: "lip" },
-            third: { prop: "g3", rim: "lip" },
-            fourth: { prop: "g4", rim: "lip" },
-          },
-          first: { width: 0.07, at: world(0, 1.15, 0) },
-          second: { width: 0.07, at: world(0, 1.15, 0) },
-        },
-      }),
-    ],
+    (compiler, about) => {
+      const table = { ...object("table", "createTable", "dining", 0, 0, 0, 0, { length: 0.8, height: 0.736, mass: 34 }), fixed: true };
+      const top = prepareTabletop(table, compiler);
+      const GLASS = { producer: "createDrinkware", kind: "wineGlass", params: { mass: 0.18, wall: 0.002 } } as const;
+      return scene(
+        about,
+        "wine-toast",
+        [
+          // Each takes the glass by its bowl: a precision pinch on the thin stem
+          // closes the thumb inside it.
+          person("val", "f1", 0, -0.62, 0, [
+            act("pickUp", { prop: "g1", handle: "body", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
+          ]),
+          person("wes", "m1", 0, 0.62, 180, [
+            act("pickUp", { prop: "g2", handle: "body", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
+          ]),
+          person("xio", "m2", -0.62, 0, 90, [
+            act("pickUp", { prop: "g3", handle: "body", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
+          ]),
+          person("yeo", "f2", 0.62, 0, 270, [
+            act("pickUp", { prop: "g4", handle: "body", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
+          ]),
+        ],
+        [
+          table,
+          // One place per side. Each bowl sits in front of its owner's right
+          // shoulder, with a shared destination over the centre of the table.
+          top.lay({ subject: "g1", ...GLASS, yaw: 180 }, 0.15, 0.71),
+          top.lay({ subject: "g2", ...GLASS, yaw: 0 }, -0.15, 0.09),
+          top.lay({ subject: "g3", ...GLASS, yaw: 270 }, 0.31, 0.25),
+          top.lay({ subject: "g4", ...GLASS, yaw: 90 }, -0.31, 0.55),
+        ],
+        [
+          mutual({
+            name: "toast",
+            cast: { host: "val", guest: "wes" },
+            params: {
+              approach: 0.45,
+              hold: 0.4,
+              withdraw: 0.4,
+              width: 0.07,
+              at: world(0, 1.15, 0),
+              sides: { host: "right", guest: "right" },
+              glasses: {
+                host: { prop: "g1", rim: "lip" },
+                guest: { prop: "g2", rim: "lip" },
+              },
+            },
+          }),
+          mutual({
+            name: "toastOfFour",
+            cast: { host: "val", guest: "wes", third: "xio", fourth: "yeo" },
+            params: {
+              approach: 0.45,
+              hold: 0.4,
+              withdraw: 0.4,
+              sides: { host: "right", guest: "right", third: "right", fourth: "right" },
+              glasses: {
+                host: { prop: "g1", rim: "lip" },
+                guest: { prop: "g2", rim: "lip" },
+                third: { prop: "g3", rim: "lip" },
+                fourth: { prop: "g4", rim: "lip" },
+              },
+              first: { width: 0.07, at: world(0, 1.15, 0) },
+              second: { width: 0.07, at: world(0, 1.15, 0) },
+            },
+          }),
+        ],
+      );
+    },
   ),
   SceneBuild.lazyScene(
     {

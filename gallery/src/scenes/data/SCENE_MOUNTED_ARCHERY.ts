@@ -127,7 +127,7 @@ export const SCENE_MOUNTED_ARCHERY: IScene = staged(
     ]),
   ], objects: [
     {
-      ...SceneBuild.horse("horse", 0, 0, 0, {
+      ...SceneBuild.stock("horse", "saddledHorse", 0, 0, 0, {
         seatSize: 0.4572,
         stirrupDrop: SceneBuild.stirrupDrop(archer.measure),
       }),
