@@ -282,8 +282,10 @@ export function assembleModel(
   const drag = physics?.drag;
   const acoustic = physics?.acoustic ?? made(physics?.material)?.acoustic;
   const contact = physics?.rests ? { rests: physics.rests } : {};
-  // An unknown material is told where the model names it.
-  const [rests, ground] = [made(physics?.rests), made(physics?.ground)];
+  // An unknown material is told where the model names it. A common one goes on by its
+  // name, which no stated record may carry.
+  const [rests, ground] = [physics?.rests, physics?.ground]
+    .map((material) => typeof material === "string" ? made(material) && material : made(material));
   const pair = rests && ground ? modelFriction(rests, ground) : null;
   const impact = physics?.restitution;
   let restitution: number | null = null;
