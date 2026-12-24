@@ -1,10 +1,10 @@
 # Regions
 
-Apply [3D modeling](../../../../../.agents/skills/3d-modeling/SKILL.md), and split the figure into anatomical [parts](../../../../../.agents/skills/3d-modeling/lofting.md#parts) that are lofted, joined and cut into one closed skin. Keep modelled skin free of genitals and nipples.
+Apply [3D modeling](../../../../../.agents/skills/3d-modeling/SKILL.md), and split the figure into anatomical [parts](../../../../../.agents/skills/3d-modeling/crafting/lofting.md#parts) that are lofted, joined and cut into one closed skin. Keep modelled skin free of genitals and nipples.
 
 ## Connections
 
-Choose each [join or cut](../../../../../.agents/skills/3d-modeling/lofting.md#joins-and-cuts) by anatomy:
+Choose each [join or cut](../../../../../.agents/skills/3d-modeling/crafting/lofting.md#joins-and-cuts) by anatomy:
 
 | Connection | Operation |
 | --- | --- |

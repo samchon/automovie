@@ -15,7 +15,7 @@ Supply a reference image when appearance is decided. It shows:
 
 If the model crops or removes backgrounds, provide a square image with a real alpha channel to protect the silhouette.
 
-A transparent or mirroring surface and a part thinner than the model resolves, such as glass or hair, reconstruct poorly. Give such a subject an opaque reference or build those parts in code.
+A transparent or mirroring surface and a part thinner than the model resolves, such as glass or hair, reconstruct poorly. Give such a subject an opaque reference or [build](../crafting/SKILL.md) those parts in code.
 
 ### Pose
 

@@ -35,7 +35,7 @@ Two spans whose endpoints err by at most e pixels separate only when their proje
 
 ## Compare in both directions
 
-Follow the rules of [recovery from a mesh](../../../../../.agents/skills/3d-modeling/lofting.md#recovery-from-a-mesh). Regenerate accepted parameters through the public path and measure them again independently.
+Follow the rules of [recovery from a mesh](../../../../../.agents/skills/3d-modeling/crafting/lofting.md#recovery-from-a-mesh). Regenerate accepted parameters through the public path and measure them again independently.
 
 Fix the observed sites, scale and camera pose before comparing candidates against photos. Score every candidate on all observed sites and never prefer one that loses a required site. Cut the regenerated surface at each marked height, because a correct width can occur at the wrong level.
 

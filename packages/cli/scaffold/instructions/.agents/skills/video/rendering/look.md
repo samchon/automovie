@@ -2,15 +2,13 @@
 
 <!-- @reference [EL4CTEO's Blender asset QA](https://github.com/EL4CTEO/blender-skills/blob/e21818b3bc3a27aba73f516722ddc95d82f18854/skills/blender-asset-qa/SKILL.md) checks assets against their intended use. -->
 
-Finish the scene after coarse-form [approval](../../development/entities.md#detail), and verify the look in the decisive passage before detailing the rest. Choose forms for the nearest required view, [build, source or generate](../../3d-modeling/SKILL.md) the detail it needs, and finish [materials](../../3d-modeling/construction.md#materials) under scene lighting.
+Finish the scene after coarse-form [approval](../../development/entities.md#detail), and verify the look in the decisive passage before detailing the rest. Choose forms for the nearest required view, [source, generate or build](../../3d-modeling/SKILL.md) the detail it needs, and finish [materials](../../3d-modeling/parts.md#materials) under scene lighting.
 
 ## Moving parts
 
-<!-- @reference `IAutoMovieModel.imported` in `@automovie/interface` and `AutoMovieRenderImportedModel.create` in `@automovie/render` distinguish imported appearance from proxy controls and native parts. -->
-
 Keep the performer's accepted rig and proportions. Use the detail its model offers, such as Human detail for a person, or [bind](../../3d-modeling/rigging.md#binding) the new skin to the commissioned controls. After a change of skin or build, recheck the grips, gaze and support contacts on the deformed skin at the poses the film uses.
 
-Measure imported models and locate affordances on their registered proxy. Imported appearance supplies no native part handles, so use a supported attachment or native part for a moving panel or wheel, and play its drive channel to verify pivot and contact.
+Give an adopted model its contact surfaces and moving nodes under [import](../../3d-modeling/conditioning.md#import), and play each moving part to check its pivot and contact.
 
 ## Clothing and hair
 

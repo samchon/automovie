@@ -1,56 +1,58 @@
 # Conditioning
 
-Clean or reduce an asset only when a measured defect or cost warrants it, and add only the work its use requires: [rigging](rigging.md) for a form that deforms and [variation](#variation) for one that varies.
+Clean or reduce an asset only when a measured defect or cost warrants it.
 
 ## Frozen source
 
-1. Freeze the file, sidecars and hashes locally before any tool reads them.
-2. Record its origin, usage terms, the date they were checked and a texture's physical size beside it. For a generated mesh, add the model, version, seed, prompt, inputs by digest, settings, job identifier and the plan whose terms cover the output.
-3. Keep the original apart from converted, reduced or rigged derivatives, and keep the source and the settings of each derivative.
+1. Save the original under [media records](../production/media-records.md) before any tool reads it. They say where a restricted file goes and what to record about its origin and terms.
+2. Record a texture's physical size too.
+3. Keep each converted, reduced or rigged derivative apart from the original, with the settings that made it.
 
-## Conditioning steps
+## Import
 
-### Normalization
+<!-- @reference `AutoMovieIngestGltf` in `@automovie/exchange`, `AutoMovieRenderImportedModel` in `@automovie/render` and `IAutoMovieExternalModelProvenance` in `@automovie/interface`. -->
 
-Finish service-side remeshing or rigging in the service's required orientation, and check the returned one. Then convert units, axes and handedness in one named step and verify a known dimension. Place the origin in the consumer's reference frame, preserving the pivot and attachments of a hinged or mounted part.
+1. Convert another format, such as FBX, to GLB. Record the converter and what was lost.
+2. Read the file with `AutoMovieIngestGltf.inspect` from `@automovie/exchange`, and settle its findings.
+3. Convert it in one step to metres and right-handed axes, with +Y up and the front toward +Z. Check a dimension you know. Put the origin at the base, or at the pivot of a hinged or mounted part.
+4. Load it with the glTF loader of Three.js, and wrap the loaded object with `AutoMovieRenderImportedModel.create` from `@automovie/render`.
+5. Register a collision proxy and a measurement proxy, and place the contact sites on them. The engine infers neither from the mesh.
+6. Move a door or wheel by its node, named by its path in the file. Where it is fused, [separate](parts.md#parts) it first.
 
-### Cleanup
+The ingest profiles cover static models and human rigs. Before you adopt another rigged body, prove that its skin follows a staged action. [Rigging](rigging.md) says how to bind a new skin.
+
+## Cleanup
 
 <!-- @reference [matty/agent-skills local 3D intake](https://github.com/matty/agent-skills/blob/41d0dac43697b27236e24f9ac735c1c4c34dab92/skills/local-3d-generation/SKILL.md#5-intake-in-blender) distinguishes seam splits and unwanted shells. -->
 
-Choose the place of a repair by what it removes, and preserve the accepted shape and the parts the consumer uses.
-
-| Place | Removes |
+| Repair | Where |
 | --- | --- |
-| New generation request | A shape or surface error that needs a new source |
-| Generation service, such as a [generator](diffusion/models.md) that remeshes, converts or segments | Excess triangles, wrong format or size, fused parts |
-| Mesh script, such as [glTF Transform](https://gltf-transform.dev/functions) with [meshoptimizer](https://github.com/zeux/meshoptimizer) | Duplicate vertices, tiny pieces, excess triangles, unused data |
-| A repair tool the project's tooling allows | Holes, inner surfaces and irregular triangles |
+| A wrong shape or surface | A new generation request |
+| Too many triangles, a wrong format or fused parts | The [generation service](diffusion/models.md), if it remeshes, converts or segments |
+| Duplicate vertices, tiny pieces or unused data | A script with [glTF Transform](https://gltf-transform.dev/functions) and [meshoptimizer](https://github.com/zeux/meshoptimizer) |
+| Holes, inner surfaces or irregular triangles | A repair tool the project allows |
 
-Distinguish splits at texture seams from open geometry, and intended separate sheets from surfaces to weld. Correct a texture's baked light or shadow where it conflicts with the adopted lighting.
+- Never weld a split at a texture seam, or sheets that are meant to be apart.
+- Remove light and shadow baked into a texture where they fight the scene's light.
+- After remeshing a textured asset, make new UVs and bake from the frozen source.
 
-Retopologize only if the required deformation, subdivision or visible finish depends on it. After remeshing a textured asset, make new UVs and bake from the frozen source.
+## Reduction
 
-### Reduction
-
-If mesh density limits the consumer, reduce it for the closest required view, keeping the seams and the [detail](construction.md#level-of-detail) that view resolves. Reduce before binding a new skin.
-
-Reduce any other cost only when [measurement](../visual-debugging/rendering-cost.md) shows it limits the render. Give a flat card only to distant views that need neither depth nor contact, and reduce joints or influences only under [rigging](rigging.md#binding).
+- Reduce triangles for the closest view, keeping the seams and the [detail](parts.md#level-of-detail) that view shows. Reduce before you bind a skin.
+- Reduce any other cost only when a [measurement](../visual-debugging/rendering-cost.md) shows that it limits the render. Reduce joints and influences under [rigging](rigging.md#binding).
+- Use a flat card only in distant views without depth or contact.
 
 ## Variation
 
-What the parameter changes decides whether the mesh can stay:
-
-| The parameter changes | Do |
+| What varies | Do |
 | --- | --- |
-| The size or placement of the whole or of one part | Transform that part |
-| Rigged proportions | Change bone lengths under [rigging](rigging.md) and let the skin follow |
-| Smooth bulk or bend | Deform with a coarse lattice driven by the parameter |
-| Count, structure or one independent dimension | Write a generating definition by [construction](construction.md), or [recover](lofting.md#recovery-from-a-mesh) one from the mesh |
-| A property an installed generator takes as a parameter, such as a body's build or a chair's seat height | Use that generator |
-
-A few fixed variants need no parameter: generate or fetch each as its own frozen source, accepting that their shared features will not match exactly. Test a form that varies under [construction tests](construction.md#tests).
+| Something an installed generator takes as a parameter, such as a body's build | Use that generator |
+| The size or place of the whole or of one part | Transform it |
+| The proportions of a rigged body | Change the bone lengths under [rigging](rigging.md) |
+| A smooth bulk or bend | Deform it with a coarse lattice |
+| A few fixed variants | Find or generate each as its own source |
+| The number of parts, or one dimension apart from the rest | [Craft](crafting/SKILL.md) the form, or [recover](crafting/lofting.md#recovery-from-a-mesh) it from the mesh |
 
 ## Final check
 
-Load the derivative through its consumer and judge it under [form inspection](inspection.md) beside the frozen source, at the views and motion it is used for.
+[Inspect](inspection.md) the derivative beside the frozen source, in the scene, views and motion it is used for.

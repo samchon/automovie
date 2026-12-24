@@ -3,7 +3,7 @@
 Test the production logic the change adds or affects, in real code and on small typed inputs. Derive expectations from the intended behavior or a reference independent of the implementation.
 
 - Check scripted outcomes across seeds, and state hashes across repeated runs.
-- Test a custom model's finished form and its dimensions under [construction](../3d-modeling/construction.md#tests).
+- Test a custom model's finished form and its dimensions under [construction](../3d-modeling/crafting/construction.md#tests).
 - Check authored data with the installed validators.
 
 ## Motion checks

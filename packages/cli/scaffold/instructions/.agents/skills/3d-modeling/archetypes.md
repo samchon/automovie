@@ -17,7 +17,7 @@ Fix known dimensions, load and options, and seed only permitted variation. Prese
 Write a model only when no installed variant supplies the geometry, controls or contact sites the production needs. Read the model guide at `node_modules/@automovie/archetypes/AGENTS.md` in the production's resolved installation and follow its construction or garment instructions.
 
 1. List the dimensions, the required views and what the model must fit or bear from the subject's record, and the contact sites, moving parts and their travel from the actions that use it.
-2. Choose which parts to keep under [coarse forms](coarse-forms.md), and each part's [representation](construction.md#representation) for commissioned detail.
+2. Choose which parts to keep under [coarse forms](coarse-forms.md), and each part's [representation](crafting/construction.md#representation) for commissioned detail.
 3. Declare dimensions, parts, connections, joints, materials, physical inputs and contact sites. Leave the calculations to the compiler.
 4. Vary a dimension or placement, and verify form, fit, support and contacts in the intended environment. Then [test](../development/testing.md) and [inspect](inspection.md) it.
 

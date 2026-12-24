@@ -1,6 +1,6 @@
 # Environments
 
-- Take a piece defined by numbers or a rule from an installed declaration, such as an archetype, room kit or terrain. Build one defined by its looks under [construction](construction.md).
+- Take a piece defined by numbers or a rule from an installed declaration, such as an archetype, room kit or terrain. For one defined by its looks, adopt an asset before you [build](crafting/SKILL.md) one.
 - Place each piece by a relation, such as resting on another. Type a coordinate only when no relation states the intent.
 - Finish one room, stand or group first. Then repeat it through a declaration that repeats pieces.
 - Settle the support and clearance findings first. When none of their corrections keeps the intent, change the heading, the count or the size of the space.
