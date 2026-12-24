@@ -26,9 +26,10 @@ function report(parts: Partial<IAutoMovieStagingReport>): IAutoMovieStagingRepor
   };
 }
 
-function print(parts: Partial<IAutoMovieStagingReport>): readonly [boolean, string[]] {
+function print(parts: Partial<IAutoMovieStagingReport>): string[] {
   const lines: string[] = [];
-  return [reportStagingFindings(report(parts), (line) => { lines.push(line); }), lines];
+  reportStagingFindings(report(parts), (line) => { lines.push(line); });
+  return lines;
 }
 
 const REACH: IAutoMovieStagingOpponent =
@@ -44,38 +45,47 @@ test("answers that gave way to one limit stand in one group, and an answer that 
       })]),
       statement("reached", [answer({ type: "met", remains: { value: 0, unit: "m" }, by: "proof" })]),
     ],
-  }), [false, [
+  }), [
     "staging yard limit crane boom range 80 deg",
-    "  warning nearest statement round/lift#2 y from 1 to 2 s, worst at 1.5 s: misses 0.2 m (scene.ts:4:3)",
-    "  error impossible statement round/turn#2 from 1 to 2 s, worst at 1.5 s: misses 5 deg: The boom ends there. (scene.ts:4:3)",
+    "  nearest statement round/lift#2 y from 1 to 2 s, worst at 1.5 s: misses 0.2 m (scene.ts:4:3)",
+    "  impossible statement round/turn#2 from 1 to 2 s, worst at 1.5 s: misses 5 deg: The boom ends there. (scene.ts:4:3)",
     "staging yard statement round/alone#2",
-    "  error untested statement round/alone#2 from 1 to 2 s: needs a mass (scene.ts:4:3)",
-  ]]);
+    "  untested statement round/alone#2 from 1 to 2 s: needs a mass (scene.ts:4:3)",
+  ]);
 });
 
-test("a field that nobody read and an untested pair are errors", (): void => {
-  assert.equal(print({ statements: [statement("push", [], { unread: ["pace"] })] })[0], false);
-  assert.equal(print({
+test("a field that nobody read, an untested pair and a missed wish are told", (): void => {
+  assert.deepEqual(print({
+    statements: [
+      statement("push", [], { unread: ["pace"] }),
+      statement("glance", [answer({ type: "nearest", remains: { value: 3, unit: "deg" }, against: [] })], { wish: true }),
+    ],
     pairs: [{ a: "crane", b: "wall", meeting: null, least: null, answer: answer({ type: "untested", missing: "clearance" }) }],
-  })[0], false);
+  }), [
+    "staging yard statement round/push#2",
+    "  unread pace (scene.ts:4:3)",
+    "staging yard wish, statement round/glance#2",
+    "  nearest wish, statement round/glance#2 from 1 to 2 s, worst at 1.5 s: misses 3 deg (scene.ts:4:3)",
+    "staging yard pair crane wall",
+    "  untested pair crane wall from 1 to 2 s: needs clearance",
+  ]);
 });
 
-test("open questions, assumptions, shortened additions and unsettled work are warnings, and success is silent", (): void => {
-  assert.deepEqual(print({}), [true, []]);
-  const [success, lines] = print({
+test("open questions, assumptions, shortened additions and unsettled work are told, and success is silent", (): void => {
+  assert.deepEqual(print({}), []);
+  const lines: string[] = print({
     statements: [statement("nod", [answer({ type: "undecided", reason: "The budget ended." })],
       { assumed: [{ type: "duration" }], removed: 0.25 })],
     rounds: [{
       work: "load", bodies: ["crane", "wall"], interval: { start: 0, end: 3 }, rounds: 8, remains: { value: 0.01, unit: "m" },
     }],
   });
-  assert.equal(success, true);
   assert.deepEqual(lines, [
     "staging yard statement round/nod#2",
-    "  warning undecided statement round/nod#2 from 1 to 2 s, worst at 1.5 s: The budget ended. (scene.ts:4:3)",
-    "  warning removed the share 0.25 of the addition (scene.ts:4:3)",
-    '  warning assumed {"type":"duration"} (scene.ts:4:3)',
+    "  undecided statement round/nod#2 from 1 to 2 s, worst at 1.5 s: The budget ended. (scene.ts:4:3)",
+    "  removed the share 0.25 of the addition (scene.ts:4:3)",
+    '  assumed {"type":"duration"} (scene.ts:4:3)',
     "staging yard work load",
-    "  warning unsettled crane, wall from 0 to 3 s: 0.01 m still changed after 8 rounds",
+    "  unsettled crane, wall from 0 to 3 s: 0.01 m still changed after 8 rounds",
   ]);
 });
