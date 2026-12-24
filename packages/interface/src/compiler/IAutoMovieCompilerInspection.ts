@@ -10,7 +10,6 @@ import type {
   IAutoMoviePhysicalRecoveryState,
   IAutoMoviePhysicalSimulation,
   IAutoMoviePhysicalSimulationInput,
-  IAutoMoviePlacedContact,
   IAutoMoviePlacedContinuity,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
@@ -47,11 +46,6 @@ export interface IAutoMovieCompilerInspection {
     parent: IAutoMovieRigidTransform,
     child: IAutoMovieRigidTransform,
   ): IAutoMovieResult<IAutoMovieMeasurePhysicalJointLimits.IResult, IAutoMovieConstraintError, null>;
-
-  /** Measure a declared grip or support against the observed frame. */
-  contact(
-    request: IAutoMoviePlacedContact.IProps,
-  ): IAutoMoviePlacedContact.IResult;
 
   /** Compare successive transforms, steps or custody observations. */
   continuity(

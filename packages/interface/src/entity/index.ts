@@ -1,5 +1,4 @@
 export type * from "./AutoMovieEffectorKind";
-export type * from "./AutoMovieQuadrupedLink";
 export type * from "./IAutoMovieEffector";
 export type * from "./IAutoMovieEntity";
 export type * from "./IAutoMovieJoint";
