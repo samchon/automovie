@@ -21,6 +21,7 @@ export const MODEL_LINE_FIELD: ModelField.IRecord<IAutoMovieModelLine> = {
     },
     length: MODEL_PLACE.metres,
     color: MODEL_PLACE.word,
+    roughness: MODEL_PLACE.ratio,
     density: MODEL_PLACE.ratio,
     share: MODEL_PLACE.ratio,
     matter: {

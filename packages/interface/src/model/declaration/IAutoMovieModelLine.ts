@@ -42,6 +42,15 @@ export interface IAutoMovieModelLine {
   color?: string;
 
   /**
+   * Microfacet roughness, from 0 for a mirror to 1 for a matte line; 0.8 with a
+   * warning when absent.
+   *
+   * @minimum 0
+   * @maximum 1
+   */
+  roughness?: number;
+
+  /**
    * Density relative to the parts; 1 when absent.
    *
    * @exclusiveMinimum 0

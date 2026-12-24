@@ -42,6 +42,15 @@ test("a look that nobody states is warned of once for each field and material", 
   assert.match(warnings[2]!.reason, /^No color is stated by foot\. Drawn with #808080/);
 });
 
+test("a line is asked for its colour and its roughness", () => {
+  const line = { from: { part: null }, to: { part: null, offset: { x: 1, y: 0, z: 0 } }, radius: 0.01 } as const;
+  const warnings = warn({ lines: [
+    { id: "stated", ...line, color: "#ffffff", roughness: 0.3 }, { id: "bare", ...line }, { id: "coloured", ...line, color: "#ffffff" },
+  ] });
+  assert.deepEqual(warnings.map(({ segments }) => segments), [["lines", 1, "color"], ["lines", 1, "roughness"]]);
+  assert.match(warnings[1]!.reason, /^No roughness is stated by bare, coloured\. Drawn with 0\.8/);
+});
+
 test("a look stated by the material, the model's own material or an image is no matter of warning", () => {
   assert.deepEqual(warn({ parts: [{ id: "tile", shape: cube, surface: slate }] }), []);
   assert.deepEqual(warn({ parts: [{ id: "tile", shape: cube }], physics: { mass: 1, material: slate } }), []);

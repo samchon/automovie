@@ -33,16 +33,16 @@ export function checkModelLooks(
     if (part.color === undefined && !part.texture && look?.color === undefined) add("color", material, at, part.id);
     if (part.roughness === undefined && look?.roughness === undefined) add("roughness", material, at, part.id);
   }
-  // A line has no field for its roughness, so there is nothing to ask for.
   for (const [i, line] of input.lines.entries())
-    if (line.color === undefined) add("color", null, ["lines", i], line.id);
+    for (const field of ["color", "roughness"] as const)
+      if (line[field] === undefined) add(field, null, ["lines", i], line.id);
   for (const { field, material, segments, names } of rows) {
     const value: string | number = UNSTATED_LOOK[field];
     issues.warnings.push({
       ...familyFinding("model.material", "unsupported" as const, segments, material,
         `No ${field} is stated ${material === null ? "" : `by the material ${material} or `}by ${names.join(", ")}. ` +
           `Drawn with ${value}, which is no measurement.`,
-        `State the ${field} on the part${material === null ? "" : `, or in the appearance of its material`}.`),
+        `State the ${field} on the part or the line${material === null ? "" : `, or in the appearance of its material`}.`),
       severity: "warning",
     });
   }
