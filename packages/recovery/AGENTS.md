@@ -11,7 +11,7 @@
 
 ## Code
 
-Return recovered geometry and editable parameters as data. Callers pass them to the [compiler SDK](../../.agents/skills/project/SKILL.md#compiler-ownership) for model admission, physical properties, Human generation and reuse. Depend at runtime only on `interface` and `geometry`. Use the compiler SDK only in tests.
+Return recovered geometry and editable parameters as data. Callers pass them to the compiler SDK for model admission, physical properties, Human generation and reuse. When the compiler lacks something, add it there in general form or report it to its owner. Never make a substitute, a copy or a workaround here, not even for a time. Depend at runtime only on `interface` and `geometry`, with no `node:` module or `three`. Use the compiler SDK only in tests.
 
 ## Photos
 
