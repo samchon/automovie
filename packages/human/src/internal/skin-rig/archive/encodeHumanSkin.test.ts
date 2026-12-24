@@ -183,8 +183,6 @@ describe("prepared skin archive", (): void => {
     assert.deepEqual(b.partPositions("mouth.tongue"), a.partPositions("mouth.tongue"));
     assert.deepEqual(b.skinPoint(point), a.skinPoint(point));
     assert.deepEqual(b.skinPoint(offset), a.skinPoint(offset));
-    assert.equal(b.stats.bindPreparations, 0);
-    assert.equal(b.stats.anatomyGenerations, 0);
     a.dispose();
     b.dispose();
     assert.deepEqual(Skin.encode(copy, identity, bytes.length), bytes);

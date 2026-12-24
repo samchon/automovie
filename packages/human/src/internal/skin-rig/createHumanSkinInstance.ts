@@ -10,7 +10,6 @@ import type {
   IAutoMovieHumanSkinInstance,
   IAutoMovieHumanSkinInstancePatch,
   IAutoMovieHumanSkinInstanceSnapshot,
-  IAutoMovieHumanSkinInstanceStats,
   IAutoMovieHumanSkinInstanceUpdateResult,
   IAutoMovieHumanSkinPoint,
   IAutoMovieMesh,
@@ -52,7 +51,6 @@ export function createHumanSkinInstance(
   let contact: AutoMovieGeometryImplicitSkinning.IMeshPlacement | undefined;
   let disposed: boolean = false;
   let poseRevision: number = 0;
-  let poseUpdates: number = 0;
   let currentPose: IAutoMovieRigPose = STILL;
   let drawnPose: IAutoMovieRigPose = STILL;
 
@@ -172,7 +170,6 @@ export function createHumanSkinInstance(
     currentPose = clonePose(pose);
     drawnPose = clonePose(drawn);
     poseRevision += 1;
-    poseUpdates += 1;
     return {
       success: true,
       value: { revision: poseRevision },
@@ -189,13 +186,6 @@ export function createHumanSkinInstance(
     },
     get disposed(): boolean {
       return disposed;
-    },
-    get stats(): IAutoMovieHumanSkinInstanceStats {
-      return {
-        poseUpdates,
-        anatomyGenerations: 0,
-        bindPreparations: 0,
-      };
     },
     snapshot(): IAutoMovieHumanSkinInstanceSnapshot {
       assertAlive();

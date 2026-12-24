@@ -8,15 +8,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { clinicalOrder } from "../figure-rig/clinicalOrder";
 import type { ClinicalAxis } from "../humanoid-rom/ClinicalAxis";
 import { DEFAULT_JOINT_AXES } from "../humanoid-rom/DEFAULT_JOINT_AXES";
 import { HUMANOID_JOINT_AXES } from "../humanoid-rom/HUMANOID_JOINT_AXES";
 import { HUMANOID_REST_FRAMES } from "../humanoid-rom/HUMANOID_REST_FRAMES";
 import type { IHumanJointAxes } from "../humanoid-rom/IHumanJointAxes";
 import type { IHumanRestAngles } from "../humanoid-rom/IHumanRestAngles";
+import { HUMAN_SKIN_FACE_AXES } from "./HUMAN_SKIN_FACE_AXES";
 import type { IHumanBone } from "./IHumanBone";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import type { IRegisteredHumanSkinRig } from "./IRegisteredHumanSkinRig";
+import { swapSkinJointSide } from "./swapSkinJointSide";
 
 /**
  * Read a registered skin's joints at the clinical angles of the performance.
@@ -72,7 +75,7 @@ export function alignHumanSkinJoints(
     const axes: IHumanJointAxes =
       place.axes ?? HUMANOID_JOINT_AXES[bone] ?? DEFAULT_JOINT_AXES;
     const frame: IHumanRestAngles = HUMANOID_REST_FRAMES[bone] ?? {};
-    const [first, middle, last]: IOrder = orderOf(axes);
+    const [first, middle, last] = clinicalOrder(axes) as readonly [ClinicalAxis, ClinicalAxis, ClinicalAxis];
     const [u, v, w]: IAutoMovieVector3[] = [first, middle, last].map((name) =>
       V.scale(V.normalize(axes[name]), frame[name]?.sign ?? 1));
     const own: IAutoMovieQuaternion = frameOf(bone);
@@ -102,14 +105,14 @@ export function alignHumanSkinJoints(
 
     const aligned: IHumanJointAxes = { ...axes };
     const neutral: IHumanRestAngles = {};
-    const paired: string | null = pairOf(bone);
-    const other: IHumanJointAxes | undefined = paired === null ? undefined : jointAxes[paired];
+    const paired: string = swapSkinJointSide(bone);
+    const other: IHumanJointAxes | undefined = jointAxes[paired];
     [first, middle, last].forEach((name, i): void => {
       let axis: IAutoMovieVector3 = own3[i]!;
       let angle: number = (angles[i]! * 180) / Math.PI + (frame[name]?.neutral ?? 0);
-      if (other !== undefined && done.has(paired!)) {
+      if (other !== undefined && done.has(paired)) {
         const mirrored: IAutoMovieVector3 = { x: -other[name].x, y: -other[name].y, z: other[name].z };
-        const level: number = restFrames[paired!]![name]!.neutral;
+        const level: number = restFrames[paired]![name]!.neutral;
         if (
           V.distance(mirrored, axis) < MIRROR && Math.abs(level - angle) < MIRROR
         ) {
@@ -133,34 +136,11 @@ export function alignHumanSkinJoints(
   };
 }
 
-const FACE: ReadonlySet<string> = new Set([
-  "jaw",
-  "leftEye",
-  "rightEye",
-]);
+/** The joints that keep the axes measured on the face. */
+const FACE: ReadonlySet<string> = new Set(Object.keys(HUMAN_SKIN_FACE_AXES));
 
 /** Rounding apart, in axis length and degrees, below which a pair is a reflection. */
 const MIRROR: number = 1e-9;
-
-/** The bone on the body's other side. */
-function pairOf(bone: string): string | null {
-  if (bone.startsWith("left"))
-    return `right${bone.slice(4)}`;
-  if (bone.startsWith("right"))
-    return `left${bone.slice(5)}`;
-  return null;
-}
-
-type IOrder = readonly [ClinicalAxis, ClinicalAxis, ClinicalAxis];
-
-/** The axes in the order their turns are multiplied. */
-function orderOf(axes: IHumanJointAxes): IOrder {
-  if (axes.rotationOrder === "flexion-abduction-twist")
-    return ["flexion", "abduction", "twist"];
-  return axes.twistPlacement === "distal"
-    ? ["abduction", "flexion", "twist"]
-    : ["twist", "abduction", "flexion"];
-}
 
 function turnOf(axis: IAutoMovieVector3, angle: number): IAutoMovieQuaternion {
   const s: number = Math.sin(angle / 2);

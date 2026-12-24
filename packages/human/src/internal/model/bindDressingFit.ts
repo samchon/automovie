@@ -201,12 +201,18 @@ export function bindDressingFit(
   function update(
     skin: ArrayLike<number>, buffers: readonly Float32Array[], touching: boolean = false,
   ): IAutoMovieGarmentStretchFit.IReport {
-    const failure: IAutoMovieGarmentStretchFit.IReport = {
-      success: false,
-      regions: [],
-    };
-    if (skin.length !== rest.length || buffers.length !== charts.length)
-      return failure;
+    const findings: string[] = [];
+    /** Give up on this pose, with what was found before. */
+    function refuse(...reasons: readonly string[]): IAutoMovieGarmentStretchFit.IReport {
+      return { success: false, regions: [], findings: [...findings, ...reasons] };
+    }
+    function tear(index: number): IAutoMovieGarmentStretchFit.IReport {
+      return refuse(topology[index]!.name + ": a drawn vertex is not finite, or the copies of one along a seam lie apart.");
+    }
+    if (skin.length !== rest.length)
+      return refuse(`The posed skin has ${skin.length} numbers, and the neutral one ${rest.length}.`);
+    if (buffers.length !== charts.length)
+      return refuse(`${charts.length} garments need a buffer each, and ${buffers.length} were given.`);
     const delta: number[] = [
       skin[0]! - rest[0]!,
       skin[1]! - rest[1]!,
@@ -218,7 +224,7 @@ export function bindDressingFit(
       Math.abs(delta[1]!) === Infinity ||
       Math.abs(delta[2]!) === Infinity
     )
-      return failure;
+      return refuse("The skin has moved too far for a number.");
     let translation: boolean = true;
     let repeated = posed !== undefined;
     for (let i: number = 0; i < skin.length; ++i) {
@@ -235,8 +241,10 @@ export function bindDressingFit(
     const used: Set<ArrayBufferLike> = new Set();
     if (ArrayBuffer.isView(skin)) used.add(skin.buffer);
     for (const [index, buffer] of buffers.entries()) {
-      if (used.has(buffer.buffer) || buffer.length !== charts[index]!.length)
-        return failure;
+      if (used.has(buffer.buffer))
+        return refuse(topology[index]!.name + ": its buffer shares its memory with another one.");
+      if (buffer.length !== charts[index]!.length)
+        return refuse(`${topology[index]!.name}: its buffer has ${buffer.length} numbers in place of ${charts[index]!.length}.`);
       used.add(buffer.buffer);
     }
     if (repeated && posed && (!touching || posed.report.contacts)) {
@@ -262,7 +270,6 @@ export function bindDressingFit(
       bearer?.pose(skin);
     }
     const body: IAutoMovieSoftBounds = bounds(skin);
-    const findings: string[] = [];
     const boxes: IAutoMovieSoftBounds[] = [];
     const poses: Float64Array[] = [];
     function welded(i: number): Float64Array | null {
@@ -314,19 +321,18 @@ export function bindDressingFit(
           // The surfaces below settled before this layer, which rests on them.
           for (let i: number = 0; i < index; ++i) {
             const positions: Float64Array | null = welded(i);
-            if (!positions) return failure;
+            if (!positions) return tear(i);
             surfaces[i]!.pose(positions);
           }
         }
-        if (!binding?.(skin, buffer)) return {
-          ...failure, findings: bindingErrors[index] ?? [topology[index]!.name + ": cannot follow the skin."],
-        };
+        if (!binding?.(skin, buffer))
+          return refuse(...bindingErrors[index] ?? [topology[index]!.name + ": cannot follow the skin."]);
       }
       const limit = limits[index]!;
       if (!garmentStretchAdmitted(limit.flat, buffer, limit.stretch)) {
         // Detects float32 conversion overflow in the draw positions.
         for (let i: number = 0; i < buffer.length; ++i)
-          if (Math.abs(buffer[i]!) === Infinity) return failure;
+          if (Math.abs(buffer[i]!) === Infinity) return tear(index);
         findings.push(
           topology[index]!.name + ": collapsed or overstretched draw triangle.",
         );
@@ -337,17 +343,15 @@ export function bindDressingFit(
           !separated(box, other, (limits[i]!.thickness + limit.thickness) / 2),
       );
       if (overlap || (solver && (!translation || limit.sewn))) {
-        if (!solver) return {
-          ...failure, findings: [...findings, "Overlapping bounds require a clearance solver."],
-        };
+        if (!solver) return refuse("Overlapping bounds require a clearance solver.");
         const pose = welded(index);
-        if (!pose) return failure;
+        if (!pose) return tear(index);
         const under: IAutoMovieGarmentSolver.IObstacle[] = [];
         for (let i = 0; i < index; ++i) {
           const clearance = (limits[i]!.thickness + limit.thickness) / 2;
           if (separated(box, boxes[i]!, clearance)) continue;
           const positions = welded(i);
-          if (!positions) return failure;
+          if (!positions) return tear(i);
           under.push({ positions, indices: indices[i]!, clearance });
         }
         const clear = solver.prepareClearance({
@@ -384,7 +388,7 @@ export function bindDressingFit(
       ];
       for (const [i, { thickness }] of limits.entries()) {
         const positions = welded(i);
-        if (!positions) return failure;
+        if (!positions) return tear(i);
         const surface: IAutoMovieGarmentSolver.ISurface = {
           positions,
           indices: indices[i]!,

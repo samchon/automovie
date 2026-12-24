@@ -210,6 +210,11 @@ test("fit verifies the drawn rigid translation and rejects deformation or roundi
   assert.equal(collapsed.success, false);
   assert.match(collapsed.findings![0]!, /collapsed/);
   assert.equal(fit.value.update(surface.positions, []).success, false);
+  // Whatever is not drawn says why.
+  const long = fit.value.update([...Array.from(surface.positions), 0], [draw]);
+  assert.deepEqual([long.success, long.findings], [false, ["The posed skin has 10 numbers, and the neutral one 9."]]);
+  const short = fit.value.update(surface.positions, [new Float32Array(3)]);
+  assert.match(short.findings!.join(), /: its buffer has 3 numbers in place of 9\.$/u);
 });
 
 test("only distinct rounded poses need separate narrow phase checks", () => {

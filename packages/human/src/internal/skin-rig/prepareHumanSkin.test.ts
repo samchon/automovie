@@ -478,12 +478,6 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       assert.ok(a.applyPose(bent).success);
     }
 
-    // Zero warm anatomy generations or bind preparations across all updates.
-    assert.equal(a.stats.anatomyGenerations, 0);
-    assert.equal(a.stats.bindPreparations, 0);
-    assert.equal(b.stats.anatomyGenerations, 0);
-    assert.equal(b.stats.bindPreparations, 0);
-
     // Restore snapshot brings A back to neutral.
     assert.equal(a.restore(snapA0).success, true);
     const restoredA = a.positions();

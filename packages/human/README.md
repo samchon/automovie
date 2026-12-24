@@ -38,6 +38,7 @@ Eleven things change on a realistic skin that an older production already descri
 - The lips pass into the skin around them over a millimetre or two, without the pale specks that could show inside their edge.
 - A nail ends in a narrow light edge that follows its own border. A blunt white patch stood at its tip before.
 - `piecesChord` of a skin's construction is gone. State `accuracy` in metres instead, the greatest error of a point of the drawn skin. It now decides the detail of the whole skin and of the mouth. Without it the skin is exact to a tenth of a millimetre.
+- `stats` of a skin instance is gone. Read `poseRevision` for the number of poses that it took. The other two counters were always zero.
 - A bent knee turns the shin about the shin's own length. The turn swung the shin sideways before.
 - Each toe takes the skin around its own bones. The skin between the toes and at the ball of the foot follows them a little differently.
 

@@ -6,7 +6,6 @@ import type { IAutoMovieRigPose } from "../../rig/IAutoMovieRigPose";
 import type { IAutoMovieHumanPreparedSkin } from "./IAutoMovieHumanPreparedSkin";
 import type { IAutoMovieHumanSkinInstancePatch } from "./IAutoMovieHumanSkinInstancePatch";
 import type { IAutoMovieHumanSkinInstanceSnapshot } from "./IAutoMovieHumanSkinInstanceSnapshot";
-import type { IAutoMovieHumanSkinInstanceStats } from "./IAutoMovieHumanSkinInstanceStats";
 import type { IAutoMovieHumanSkinInstanceUpdateResult } from "./IAutoMovieHumanSkinInstanceUpdateResult";
 import type { IAutoMovieHumanSkinPoint } from "./IAutoMovieHumanSkinPoint";
 
@@ -22,14 +21,11 @@ export interface IAutoMovieHumanSkinInstance {
   /** Immutable prepared shape shared by every instance derived from it. */
   readonly prepared: IAutoMovieHumanPreparedSkin;
 
-  /** Current monotonic pose revision (starts at zero for neutral). */
+  /** How many poses, patches and restored snapshots this instance has taken. Zero is the neutral pose. */
   readonly poseRevision: number;
 
   /** Whether this instance has been disposed. */
   readonly disposed: boolean;
-
-  /** Live runtime counters confirming zero warm generation or rebind calls. */
-  readonly stats: IAutoMovieHumanSkinInstanceStats;
 
   /** Capture an immutable snapshot of this instance's current mutable state. */
   snapshot(): IAutoMovieHumanSkinInstanceSnapshot;

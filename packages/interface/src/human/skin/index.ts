@@ -30,7 +30,6 @@ export type * from "./IAutoMovieHumanSkinAppearance";
 export type * from "./IAutoMovieHumanSkinInstance";
 export type * from "./IAutoMovieHumanSkinInstancePatch";
 export type * from "./IAutoMovieHumanSkinInstanceSnapshot";
-export type * from "./IAutoMovieHumanSkinInstanceStats";
 export type * from "./IAutoMovieHumanSkinInstanceUpdateResult";
 export type * from "./IAutoMovieHumanSkinMark";
 export type * from "./IAutoMovieHumanSkinMarks";

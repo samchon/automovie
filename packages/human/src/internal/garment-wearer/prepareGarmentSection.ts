@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryResultOperations,
   AutoMovieGeometryPlanarGeometry as Planar,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
@@ -14,11 +13,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_SKIN_PLANE } from "./HUMAN_SKIN_PLANE";
+import type { IHumanSkinPlane } from "./IHumanSkinPlane";
 import { garmentLeftAxis } from "./garmentLeftAxis";
 import { garmentWearerRows } from "./garmentWearerRows";
 import { prepareGarmentSectionRanges } from "./prepareGarmentSectionRanges";
-
-const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+import { refuseGarmentWearer } from "./refuseGarmentWearer";
 
 /**
  * Own one pose's physical rows and its selected triangles. A cut stands across
@@ -51,7 +51,7 @@ export function prepareGarmentSection(
   /** The axes of a cut at a centre. */
   function frameAt(
     center: IAutoMovieVector3,
-  ): IAutoMovieResult<IFrame, IAutoMovieGeometryError, null> {
+  ): IAutoMovieResult<IHumanSkinPlane, IAutoMovieGeometryError, null> {
     let found: ISegment | undefined;
     let least: number = Infinity;
     for (const segment of segments) {
@@ -121,37 +121,18 @@ export function prepareGarmentSection(
   };
 }
 
-interface IFrame {
-  readonly left: IAutoMovieVector3;
-  readonly up: IAutoMovieVector3;
-  readonly front: IAutoMovieVector3;
-}
-
 interface ISegment {
   readonly joint: IAutoMovieVector3 | undefined;
-  readonly frame: IFrame;
+  readonly frame: IHumanSkinPlane;
 }
 
 /** The native axes of the skin, turned. */
-function turn(rotation: IAutoMovieQuaternion): IFrame {
+function turn(rotation: IAutoMovieQuaternion): IHumanSkinPlane {
   return {
-    left: Q.rotateVector(rotation, { x: 0, y: 0, z: -1 }),
-    up: Q.rotateVector(rotation, { x: 0, y: 1, z: 0 }),
-    front: Q.rotateVector(rotation, { x: 1, y: 0, z: 0 }),
+    left: Q.rotateVector(rotation, HUMAN_SKIN_PLANE.left),
+    up: Q.rotateVector(rotation, HUMAN_SKIN_PLANE.up),
+    front: Q.rotateVector(rotation, HUMAN_SKIN_PLANE.front),
   };
-}
-
-function refuseGarmentWearer(
-  path: string,
-  value: unknown,
-  reason: string,
-): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> {
-  return refuseGeometry("measurement", reason, {
-    path,
-    value,
-    expected: "A single indexed wearer generation with an identifiable torso section.",
-    fix: "Check the skin generation, pose revision, selected region and measurement level.",
-  });
 }
 
 interface ISection extends IAutoMovieGarmentSection {

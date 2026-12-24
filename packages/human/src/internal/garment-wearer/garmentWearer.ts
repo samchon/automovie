@@ -10,14 +10,14 @@ import type {
 
 import type { AutoMovieHumanGarmentWearer as Wearer } from "../../generation/body/measurement/AutoMovieHumanGarmentWearer";
 import { HUMAN_GARMENT_PAIRS } from "./HUMAN_GARMENT_PAIRS";
+import { HUMAN_SKIN_PLANE } from "./HUMAN_SKIN_PLANE";
 import { garmentWearerOwners } from "./garmentWearerOwners";
 import { garmentWearerSection } from "./garmentWearerSection";
 import { measureGarmentWearer } from "./measureGarmentWearer";
 import { refuseGarmentWearer } from "./refuseGarmentWearer";
 import { stateGarmentRings } from "./stateGarmentRings";
 
-/** The way the native neutral skin looks. */
-const FRONT: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
+const { front: FRONT } = HUMAN_SKIN_PLANE;
 
 export function garmentWearer(
   skin: IAutoMovieHumanPreparedSkin,

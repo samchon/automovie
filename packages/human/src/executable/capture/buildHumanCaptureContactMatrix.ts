@@ -262,7 +262,6 @@ export function buildHumanCaptureContactMatrix(figure: IHumanCaptureFigure, { re
       if (verifyReadback && sample.auditRaster !== undefined)
         compareSkin(sample.auditRaster.renderer);
       const { measurement, verdicts, placement, parity, model } = measure();
-      const stats: IAutoMovieHumanSkinInstance["stats"] = probe.stats;
       const findings: IAutoMovieInspectionDiagnostics.IFinding[] = verdicts.map(
         (
           verdict: IMeasured["verdicts"][number],
@@ -320,17 +319,7 @@ export function buildHumanCaptureContactMatrix(figure: IHumanCaptureFigure, { re
         message: `${pose.name}: self-contact preparation and measurement time`,
         witness: {
           measurements: [
-            {
-              name: "bindPreparations",
-              value: stats.bindPreparations,
-              unit: "calls",
-            },
-            {
-              name: "anatomyGenerations",
-              value: stats.anatomyGenerations,
-              unit: "calls",
-            },
-            { name: "poseUpdates", value: stats.poseUpdates, unit: "calls" },
+            { name: "poseUpdates", value: probe.poseRevision, unit: "calls" },
             { name: "contact preparation", value: bake, unit: "ms" },
             { name: "instance placement", value: placement, unit: "ms" },
             { name: "draw placement", value: drawing, unit: "ms" },

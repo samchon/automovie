@@ -12,19 +12,13 @@ import type {
 
 import type { AutoMovieHumanGarmentWearer as Wearer } from "../../generation/body/measurement/AutoMovieHumanGarmentWearer";
 import { HUMAN_LUMBAR_SHARE } from "../kinematics/skeleton-law/HUMAN_LUMBAR_SHARE";
+import { HUMAN_SKIN_PLANE } from "./HUMAN_SKIN_PLANE";
 import type { IHumanSkinContour } from "./IHumanSkinContour";
 import type { IHumanSkinPlane } from "./IHumanSkinPlane";
 import type { IHumanSkinTape } from "./IHumanSkinTape";
 import { findHumanSkinTape } from "./findHumanSkinTape";
 import { prepareHumanSkinContours } from "./prepareHumanSkinContours";
 import { refuseGarmentWearer } from "./refuseGarmentWearer";
-
-/** The prepared skin looks along `+X` with its right at `+Z`. */
-const LEVEL: IHumanSkinPlane = {
-  left: { x: 0, y: 0, z: -1 },
-  front: { x: 1, y: 0, z: 0 },
-  up: { x: 0, y: 1, z: 0 },
-};
 
 /**
  * clad-body's steps of a sweep, of a trace and of the shoulder arc, and half the
@@ -114,8 +108,8 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
     y: number,
     ...axes: readonly ((y: number) => IAutoMovieVector3)[]
   ): IHumanSkinTape[] => {
-    const contours: IHumanSkinContour[] = cut({ x: 0, y, z: 0 }, LEVEL.up);
-    return axes.map((axis) => nearest(contours, axis(y), LEVEL));
+    const contours: IHumanSkinContour[] = cut({ x: 0, y, z: 0 }, HUMAN_SKIN_PLANE.up);
+    return axes.map((axis) => nearest(contours, axis(y), HUMAN_SKIN_PLANE));
   };
 
   /**
@@ -265,7 +259,7 @@ function measureShoulders(
   // `_circumferences.py` `_measure_neck_perpendicular`, at the middle of the neck.
   const up: IAutoMovieVector3 = V.normalize(V.subtract(head, base));
   const left: IAutoMovieVector3 =
-    V.normalize(V.addScaled(LEVEL.left, up, -V.dot(LEVEL.left, up)));
+    V.normalize(V.addScaled(HUMAN_SKIN_PLANE.left, up, -V.dot(HUMAN_SKIN_PLANE.left, up)));
   const plane: IHumanSkinPlane = { up, left, front: V.cross(left, up) };
   const middle: IAutoMovieVector3 = V.scale(V.add(base, head), 0.5);
   const neck: number = nearest(cut(middle, up), middle, plane).girth;
@@ -336,7 +330,7 @@ function acromion(
   radius: number,
 ): IAutoMovieVector3 {
   const arm: IAutoMovieVector3 = V.normalize(V.subtract(elbow, ball));
-  const out: IAutoMovieVector3 = V.scale(LEVEL.left, side);
+  const out: IAutoMovieVector3 = V.scale(HUMAN_SKIN_PLANE.left, side);
   const ray: IAutoMovieVector3 = V.normalize(
     V.addScaled(out, arm, -V.dot(out, arm)),
   );
