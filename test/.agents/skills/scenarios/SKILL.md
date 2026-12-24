@@ -26,7 +26,7 @@ Derive expected bytes and values as [unit tests](../../../../.agents/skills/deve
 
 Assert the observable contract, including findings and partial results, rather than an internal intermediate the boundary does not publish.
 
-Loading a [declaration](../../../../.agents/skills/project/SKILL.md#compiler-ownership) through an installed SDK verifies only its packaging. Verify its compiled result as compiler ownership directs.
+Loading a declaration through an installed SDK verifies only its packaging. Verify the compiled result against the intended behavior.
 
 ## Leave nothing behind
 
