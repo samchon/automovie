@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { STYLUS_BANDS } from "../../../internal/digital-stylus/STYLUS_BANDS";
+import { STYLUS_COLORS } from "../../../internal/digital-stylus/STYLUS_COLORS";
 import { STYLUS_MODELS } from "../../../internal/digital-stylus/STYLUS_MODELS";
 import { STYLUS_REFERENCE } from "../../../internal/digital-stylus/STYLUS_REFERENCE";
 import { STYLUS_UNITS } from "../../../internal/digital-stylus/STYLUS_UNITS";
@@ -117,7 +118,16 @@ export namespace AutoMovieArchetypeStylus {
 
     /** The read pen, drawn from the seed when absent. A specimen has none. */
     model?: Model;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** The parts that have a color of their own. */
+  export type Colored = "eraser" | "nose" | "barrel" | "button";
+
+  /** A stylus's authored colors. */
+  export const COLORS: Readonly<Record<Colored, string>> = STYLUS_COLORS;
 
   /** The published length, diameter and mass of each read pen. */
   export const MODELS: Readonly<

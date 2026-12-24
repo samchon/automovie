@@ -69,7 +69,7 @@ export function createRubberStamp(
       {
         id: "die",
         shape: { type: "box", width, height: scaled(build.die, base), depth },
-        color: "#a34a3c",
+        color: build.dieColor,
         surface: "rubber",
       },
       {
@@ -80,7 +80,7 @@ export function createRubberStamp(
           height: scaled(1 - build.die, base),
           depth,
         },
-        color: "#8a5a33",
+        color: build.mountColor,
         surface: "wood",
       },
       {
@@ -93,7 +93,7 @@ export function createRubberStamp(
             outer: scaled(row.radius, radius),
           })),
         },
-        color: "#24272c",
+        color: build.handleColor,
         surface: "wood",
       },
     ],

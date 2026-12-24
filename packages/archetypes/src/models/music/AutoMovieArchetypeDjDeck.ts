@@ -91,6 +91,42 @@ export namespace AutoMovieArchetypeDjDeck {
 
     /** The caps of the faders, in button sizes. */
     cap: ICap;
+
+    /** Color of the feet, as `#rrggbb`. */
+    footColor: string;
+
+    /** Color of the housing under the deck plate. */
+    consoleColor: string;
+
+    /** Color of the deck plate. */
+    deckColor: string;
+
+    /** Color of the shafts under the platters and the knobs. */
+    spindleColor: string;
+
+    /** Color of the platters. */
+    platterColor: string;
+
+    /** Color of the platters' rims. */
+    rimColor: string;
+
+    /** Color of the marks on the platters and the knobs. */
+    markColor: string;
+
+    /** Color of the knobs. */
+    knobColor: string;
+
+    /** Color of the faders' stems. */
+    stemColor: string;
+
+    /** Color of the faders' caps. */
+    faderColor: string;
+
+    /** Color of the lines on those caps. */
+    faderMarkColor: string;
+
+    /** Color of the cue buttons. */
+    cueColor: string;
   }
 
   /**

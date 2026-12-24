@@ -123,6 +123,12 @@ export namespace AutoMovieArchetypeEarbuds {
 
     /** The soft ear tip. */
     tip: ITip;
+
+    /** Color of the head and the stem, as `#rrggbb`. */
+    shellColor: string;
+
+    /** Color of the ear tip. */
+    tipColor: string;
   }
 
   /** An ear tip. */
@@ -147,6 +153,12 @@ export namespace AutoMovieArchetypeEarbuds {
 
     /** The bevelled corners, of the depth. */
     corner: number;
+
+    /** Color of the case and its lid, as `#rrggbb`. */
+    shellColor: string;
+
+    /** Color of the plate with the two pockets. */
+    deckColor: string;
   }
 
   /** The build of each kind. */

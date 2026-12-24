@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeStylus } from "../../models/props/instrument/AutoMovieArchetypeStylus";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { STYLUS_BANDS } from "./STYLUS_BANDS";
+import { STYLUS_COLORS } from "./STYLUS_COLORS";
 import { STYLUS_MODELS } from "./STYLUS_MODELS";
 import { STYLUS_UNITS } from "./STYLUS_UNITS";
 
@@ -14,7 +15,8 @@ export function createStylusArchetype(
   AutoMovieArchetypeStylus.Affordance,
   AutoMovieArchetypeStylus.Dimension
 > {
-  const { location, id, sizes, model, ...fixed } = params;
+  const { location, id, sizes, model, colors, ...fixed } = params;
+  const paint = { ...STYLUS_COLORS, ...colors };
   const length = { dimension: "length" } as const;
   const diameter = { dimension: "diameter" } as const;
   const noseLength = { dimension: "noseLength" } as const;
@@ -117,12 +119,12 @@ export function createStylusArchetype(
           from: { part: null },
           to: { part: null, offset: { z: eraserLength } },
         },
-        color: "#b9bcc2",
+        color: paint.eraser,
       },
       {
         id: "nose",
         shape: { type: "cone", radius, height: noseLength },
-        color: "#3a3d42",
+        color: paint.nose,
       },
       {
         id: "barrel",
@@ -132,7 +134,7 @@ export function createStylusArchetype(
           from: { part: "eraser", align: { y: "max" } },
           to: { part: "nose", align: { y: "max" } },
         },
-        color: "#2c2f33",
+        color: paint.barrel,
       },
       {
         id: "button",
@@ -146,7 +148,7 @@ export function createStylusArchetype(
           },
           depth: { dimension: "buttonLength" },
         },
-        color: "#6b6f76",
+        color: paint.button,
       },
     ],
     connections: [

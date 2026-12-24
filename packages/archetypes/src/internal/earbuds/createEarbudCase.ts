@@ -18,8 +18,6 @@ type Affordance = AutoMovieArchetypeEarbuds.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-const SHELL = { color: "#eceeee", surface: "plastic" } as const;
-
 /** The two bud pockets, the left one toward `+X`. */
 const POCKETS = [
   { id: "leftSlot", x: 1 },
@@ -32,6 +30,7 @@ export function createEarbudCase(
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const build = { ...EARBUDS_BUILDS.chargingCase, ...params.build };
+  const shell = { color: build.shellColor, surface: "plastic" } as const;
   const caseWidth = quantity("caseWidth");
   const caseHeight = quantity("caseHeight");
   const caseDepth = quantity("caseDepth");
@@ -87,7 +86,7 @@ export function createEarbudCase(
       {
         id: "floor",
         shape: { type: "loft", outer: [inside(0), outside(wall)] },
-        ...SHELL,
+        ...shell,
       },
       {
         id: "baseWall",
@@ -97,7 +96,7 @@ export function createEarbudCase(
           outer: [outside(wall), outside(seam)],
           inner: [inside(wall), inside(seam)],
         },
-        ...SHELL,
+        ...shell,
       },
       {
         id: "deck",
@@ -124,7 +123,7 @@ export function createEarbudCase(
           ]),
           depth: wall,
         },
-        color: "#d9dbdc",
+        color: build.deckColor,
         surface: "plastic",
       },
       {
@@ -135,12 +134,12 @@ export function createEarbudCase(
           outer: [outside(seam), outside(roof)],
           inner: [inside(seam), inside(roof)],
         },
-        ...SHELL,
+        ...shell,
       },
       {
         id: "lidTop",
         shape: { type: "loft", outer: [outside(roof), inside(caseHeight)] },
-        ...SHELL,
+        ...shell,
       },
     ],
     connections: [

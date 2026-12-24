@@ -54,7 +54,7 @@ export function createEarbud(
           from: { part: null },
           to: { part: null, offset: { y: stemLength } },
         },
-        color: "#f2f2f0",
+        color: build.shellColor,
         surface: "plastic",
       },
       {
@@ -65,7 +65,7 @@ export function createEarbud(
           latitudes: 12,
           longitudes: 24,
         },
-        color: "#f2f2f0",
+        color: build.shellColor,
         surface: "plastic",
       },
       {
@@ -76,7 +76,7 @@ export function createEarbud(
           latitudes: 8,
           longitudes: 24,
         },
-        color: "#c9cbce",
+        color: build.tipColor,
         surface: "rubber",
         density: build.tip.density,
       },

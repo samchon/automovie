@@ -18,9 +18,6 @@ import { DJ_UNITS } from "./DJ_UNITS";
 type Dimension = AutoMovieArchetypeDjDeck.Dimension;
 type Size = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-const CAP = "#c9ccd0";
-const MARK = "#f4f4f2";
-
 const UP = {
   out: { x: 0, y: 1, z: 0 },
   along: { x: 1, y: 0, z: 0 },
@@ -42,7 +39,7 @@ export function createDjDeckArchetype(
   params: AutoMovieArchetypeDjDeck.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeDjDeck.Affordance, Dimension> {
-  const { layout, deck, rim, fingers, cap: grip } = {
+  const { layout, deck, rim, fingers, cap: grip, ...paint } = {
     ...DJ_BUILD,
     ...params.build,
   };
@@ -183,13 +180,13 @@ export function createDjDeckArchetype(
     ],
     parts: [
       ...feet.map(({ id }) =>
-        roundPart<Dimension>(id, scaled(0.02, width), foot, "#0f0f11"),
+        roundPart<Dimension>(id, scaled(0.02, width), foot, paint.footColor),
       ),
       bevelledBlock(
         "console",
         { x: width, y: difference(deckBottom, foot), z: depth },
         scaled(0.1, height),
-        "#1c1d21",
+        paint.consoleColor,
       ),
       extrudedPart(
         "deck",
@@ -199,7 +196,7 @@ export function createDjDeckArchetype(
           scaled(0.02, width),
         ),
         deckThickness,
-        "#26282d",
+        paint.deckColor,
         [
           ...faders.map(slot),
           ...cues.map(({ x }) =>
@@ -217,19 +214,19 @@ export function createDjDeckArchetype(
           `spindle${side}`,
           scaled(0.1, platterDiameter),
           scaled(0.12, platterHeight),
-          "#55595f",
+          paint.spindleColor,
         ),
         roundPart<Dimension>(
           `platter${side}`,
           scaled(0.5, platterDiameter),
           platterHeight,
-          "#2e3036",
+          paint.platterColor,
         ),
         roundPart<Dimension>(
           `platterRim${side}`,
           scaled(rim / 2, platterDiameter),
           scaled(0.6, platterHeight),
-          "#8a8f96",
+          paint.rimColor,
           scaled(0.5, platterDiameter),
         ),
         boxPart<Dimension>(
@@ -237,7 +234,7 @@ export function createDjDeckArchetype(
           scaled(0.02, platterDiameter),
           scaled(0.05, platterHeight),
           scaled(0.2, platterDiameter),
-          MARK,
+          paint.markColor,
         ),
       ]),
       ...knobs.flatMap(({ id }) => [
@@ -245,7 +242,7 @@ export function createDjDeckArchetype(
           `${id}Shaft`,
           scaled(0.2, knobDiameter),
           scaled(0.06, knobDiameter),
-          "#55595f",
+          paint.spindleColor,
         ),
         {
           id: `${id}Knob`,
@@ -264,14 +261,14 @@ export function createDjDeckArchetype(
               },
             ],
           },
-          color: "#3a3d44",
+          color: paint.knobColor,
         },
         boxPart<Dimension>(
           `${id}Mark`,
           scaled(0.08, knobDiameter),
           scaled(0.04, knobDiameter),
           scaled(0.3, knobDiameter),
-          MARK,
+          paint.markColor,
         ),
       ]),
       ...faders.flatMap(({ id, sideways }) => {
@@ -292,20 +289,20 @@ export function createDjDeckArchetype(
             stem.x,
             sum(scaled(0.06, buttonSize), scaled(0.5, deckThickness)),
             stem.z,
-            "#8a8f96",
+            paint.stemColor,
           ),
           bevelledBlock<Dimension>(
             `${id}Cap`,
             { x: cap.x, y: capHeight, z: cap.z },
             scaled(0.08, buttonSize),
-            CAP,
+            paint.faderColor,
           ),
           boxPart<Dimension>(
             `${id}Mark`,
             scaled(0.8, mark.x),
             scaled(0.02, buttonSize),
             scaled(0.8, mark.z),
-            "#111114",
+            paint.faderMarkColor,
           ),
         ];
       }),
@@ -318,7 +315,7 @@ export function createDjDeckArchetype(
             z: buttonSize,
           },
           scaled(0.4, buttonTravel),
-          "#e27a2c",
+          paint.cueColor,
         ),
       ),
     ],

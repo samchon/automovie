@@ -16,8 +16,6 @@ type Dimension = AutoMovieArchetypeDeskTools.Dimension;
 type Affordance = AutoMovieArchetypeDeskTools.Affordance;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-const CASE: string = "#2f3742";
-
 /**
  * A shut ink pad: a felt block in an open tray, standing proud of its rim,
  * under a hollow lid that rests on the rim and turns about its back edge.
@@ -64,7 +62,7 @@ export function createInkPad(
       ],
       depth: height,
     },
-    color: CASE,
+    color: build.caseColor,
     surface: "plastic",
   });
   return {
@@ -120,7 +118,7 @@ export function createInkPad(
       {
         id: "trayFloor",
         shape: { type: "box", width, height: floor, depth },
-        color: CASE,
+        color: build.caseColor,
         surface: "plastic",
       },
       rim("trayRim", difference(tray, floor)),
@@ -132,14 +130,14 @@ export function createInkPad(
           height: difference(face, floor),
           depth: reach,
         },
-        color: "#3a3f8f",
+        color: build.padColor,
         surface: "felt",
       },
       rim("lidRim", lip),
       {
         id: "lidTop",
         shape: { type: "box", width, height: difference(lid, lip), depth },
-        color: CASE,
+        color: build.caseColor,
         surface: "plastic",
       },
     ],

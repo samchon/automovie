@@ -15,9 +15,6 @@ import { DESK_TOOLS_UNITS } from "./DESK_TOOLS_UNITS";
 type Dimension = AutoMovieArchetypeDeskTools.Dimension;
 type Affordance = AutoMovieArchetypeDeskTools.Affordance;
 
-const BLACK: string = "#24272c";
-const STEEL: string = "#b9bdc3";
-
 /**
  * A stapler on its base, its mouth toward `+Z`: a cap over a staple magazine
  * that turns down about the post at the back until it meets the anvil. The cap
@@ -111,7 +108,7 @@ export function createStapler(
       ],
     },
     parts: [
-      strip("base", base, BLACK),
+      strip("base", base, build.bodyColor),
       {
         id: "pedestal",
         shape: {
@@ -120,7 +117,7 @@ export function createStapler(
           height: throat,
           depth: post,
         },
-        color: BLACK,
+        color: build.bodyColor,
         surface: "steel",
       },
       {
@@ -131,7 +128,7 @@ export function createStapler(
           height: anvil,
           depth: scaled(0.1, length),
         },
-        color: STEEL,
+        color: build.steelColor,
         surface: "steel",
       },
       {
@@ -151,7 +148,7 @@ export function createStapler(
           ],
           depth: scaled(0.98, length),
         },
-        color: STEEL,
+        color: build.steelColor,
         surface: "steel",
       },
       {
@@ -164,10 +161,10 @@ export function createStapler(
           height: scaled(0.8, difference<Dimension>(deep, wall)),
           depth: scaled(build.staples, length),
         },
-        color: STEEL,
+        color: build.steelColor,
         surface: "steel",
       },
-      strip("cap", scaled(1 - magazine.height, arm), "#2b5c8a"),
+      strip("cap", scaled(1 - magazine.height, arm), build.capColor),
     ],
     connections: [
       {
