@@ -779,20 +779,24 @@ test("a station on a circumscribed arc reaches the built corner or edge", (): vo
   assert.ok(nclose(edge!.frame.translation.y, Math.SQRT1_2, 1e-12));
 });
 
-test("a posed solid gap follows the carrying joint and rejects a missing part", (): void => {
+test("a posed solid gap follows the carrying joint and is measured without a missing part", (): void => {
   const record = compile({ ...panel, parts: [...panel.parts,
     { id: "wall", shape: { type: "box", width: 1, height: 1, depth: 1 } }],
     connections: [...panel.connections, { parent: { part: null, offset: { x: 4 } }, child: { part: "wall" } }],
   });
   const reader = modelReader(record, { tables: ["gap"], sites: [] });
-  const [rest, moved, bad] = reader.batch([
+  const [rest, moved, bad, some] = reader.batch([
     { type: "gap", state: {}, from: ["leaf"], to: ["wall"] },
     { type: "gap", state: { hinge: [90] }, from: ["leaf"], to: ["wall"] },
     { type: "gap", state: {}, from: ["missing"], to: ["wall"] },
+    { type: "gap", state: {}, from: ["leaf", "missing"], to: ["wall"] },
   ]);
   assert.ok(rest.success && Math.abs(rest.value.metres - 1.5) < 1e-9);
   assert.ok(moved.success && Math.abs(moved.value.metres - 3) < 1e-9);
-  assert.ok(!bad.success);
+  // Nothing is left to measure from.
+  assert.ok(!bad.success && bad.value === null);
+  assert.ok(!some.success && Math.abs(some.value!.metres - 1.5) < 1e-9);
+  assert.deepEqual(some.errors.map((item) => item.segments), [["from", 1]]);
 });
 
 test("a posed fragment keeps its handle, mass and spin after an impossible intervening impact", (): void => {
@@ -1091,6 +1095,10 @@ test("a transfer tests the full convex path, even when both endpoints miss a clo
   assert.ok(fits.success && !blocked.success && clear.success && !wide.success);
   assert.deepEqual(fits.value.room, { width: 0.25, depth: 0.25, height: 1.5 });
   assert.deepEqual(wide.errors.map((item) => item.segments.at(-1)), ["width", "depth"]);
+  // The room is told beside what does not fit, and a way that is barred changes none of it.
+  assert.deepEqual(wide.value!.room, { width: -0.75, depth: -0.75, height: 1.5 });
+  assert.deepEqual(blocked.value!.room, fits.value.room);
+  assert.deepEqual(blocked.errors.map((item) => item.kind), ["contact"]);
 });
 
 test("physical extent excludes decorative geometry and names a missing collider", (): void => {
@@ -1100,13 +1108,17 @@ test("physical extent excludes decorative geometry and names a missing collider"
   assert.equal(record.sites.find((site) => site.id === "pull")!.link, "hinge");
   const reader = modelReader(record, { tables: ["extent"], sites: [] });
   const request = { type: "extent", state: {}, parts: null, along: { x: 1, y: 0, z: 0 } } as const;
-  const [mixed, solid, missing] = reader.batch([
+  const [mixed, solid, missing, long] = reader.batch([
     request, { ...request, geometry: "solids" }, { ...request, geometry: "solids", parts: ["leaf", "mark"] },
+    { ...request, along: { x: 3, y: 0, z: 0 } },
   ]);
   assert.ok(mixed.success && solid.success && !missing.success);
   assert.equal(mixed.value.max, 4);
   assert.equal(solid.value.max, 2);
   assert.match(missing.errors[0]!.reason, /mark/);
+  assert.equal(missing.value!.max, 2);
+  assert.ok(!long.success);
+  assert.deepEqual(long.value, mixed.value);
 });
 
 test("drop and rise supply one normal speed ratio to the assembly and its moving link", (): void => {

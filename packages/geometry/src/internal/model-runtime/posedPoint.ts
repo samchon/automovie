@@ -12,9 +12,15 @@ import { posedParts } from "./posedParts";
 import { restExtent } from "./restExtent";
 import { siteFrame } from "./siteFrame";
 
+/**
+ * Read one place of the posed model.
+ *
+ * @param tell Hears of each part that is missing, and the place is that of the others.
+ *   Without it the first one throws.
+ */
 export function posedPoint(
   record: IModelRecord, posed: ReturnType<ReturnType<typeof poseModel>>, sites: ReadonlySet<string>,
-  value: IAutoMovieModelDirectionRequest.Point,
+  value: IAutoMovieModelDirectionRequest.Point, tell?: (reason: string, id: string) => void,
 ): IAutoMovieVector3 {
   if ("at" in value) return { x: 0, y: 0, z: 0, ...value.at };
   if ("site" in value) {
@@ -47,7 +53,7 @@ export function posedPoint(
   }
   const ids = "parts" in value ? value.parts : [value.center];
   const align = "parts" in value ? value.align : undefined;
-  const { min, max } = restExtent(posedParts(record, posed.parts, ids));
+  const { min, max } = restExtent(posedParts(record, posed.parts, ids, tell));
   const point: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   for (const key of ["x", "y", "z"] as const)
     point[key] = align?.[key] === "min" ? min[key] : align?.[key] === "max" ? max[key] : min[key] / 2 + max[key] / 2;

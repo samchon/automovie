@@ -3,15 +3,18 @@ import type {
   IAutoMovieTransform, IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import { axis, identity } from "../rigid-transforms/transform";
 import { cross, dot, length, normalize, subtract } from "../vectors/vector3";
 import type { IModelRecord } from "./IModelRecord";
 import type { poseModel } from "./poseModel";
 import { posedPoint } from "./posedPoint";
 
+/** Read a direction of the posed model, and its angle to a second one. `tell` is that of `posedPoint`. */
 export function modelDirection(
   record: IModelRecord,
   posed: ReturnType<ReturnType<typeof poseModel>>, sites: ReadonlySet<string>, input: IAutoMovieModelDirectionRequest,
+  tell?: (reason: string, id: string) => void,
 ): IAutoMovieModelDirectionSample {
   const unit: IAutoMovieVector3 = direction(input.from);
   if (!input.to) {
@@ -24,15 +27,16 @@ export function modelDirection(
     const normal: IAutoMovieVector3 = direction(input.around);
     const a = checked(cross(normal, unit));
     const b = checked(cross(normal, to));
-    angle = Math.atan2(dot(normal, cross(a, b)), dot(a, b));
-  } else angle = Math.atan2(length(cross(unit, to)), dot(unit, to));
+    angle = atan2Binary64(dot(normal, cross(a, b)), dot(a, b));
+  } else angle = atan2Binary64(length(cross(unit, to)), dot(unit, to));
   const degrees: number = angle * (180 / Math.PI);
   return { type: "direction", unit, angleDegrees: degrees < 0 ? (degrees + 360) % 360 : degrees || 0 };
 
   function direction(value: IAutoMovieModelDirectionRequest.Direction): IAutoMovieVector3 {
     if (typeof value === "string") return axis(identity(), value);
     if ("site" in value) return axis(site(value.site), value.axis);
-    return checked(subtract(posedPoint(record, posed, sites, value.to), posedPoint(record, posed, sites, value.from)));
+    return checked(subtract(posedPoint(record, posed, sites, value.to, tell),
+      posedPoint(record, posed, sites, value.from, tell)));
   }
 
   function site(id: string): IAutoMovieTransform {

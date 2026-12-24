@@ -1,6 +1,6 @@
 import type {
   IAutoMovieCompilerFinding, IAutoMovieMesh, IAutoMovieModelPart, IAutoMovieModelProducts, IAutoMovieModelReader,
-  IAutoMovieResult, IAutoMovieTransform,
+  IAutoMovieResult, IAutoMovieTransform, IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { admitRigidTransform } from "../articulated-rig/admitRigidTransform";
@@ -15,7 +15,7 @@ import { preparePhysicalShapeSpan } from "../physical-shape-reads/preparePhysica
 import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
 import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
-import { dot, length, subtract } from "../vectors/vector3";
+import { dot, length, normalize, subtract } from "../vectors/vector3";
 import type { IModelRecord } from "./IModelRecord";
 import type { ModelIssues } from "./ModelIssues";
 import { invertFrame } from "./invertFrame";
@@ -119,6 +119,8 @@ export function modelReader(
     function sample(request: Request, told: ModelIssues): Sample {
       const tell = (segments: readonly (string | number)[], reason: string, value: string | number | null): void =>
         told.tell("model.reader", "range", segments, reason, value);
+      const lost = (field: string) => (reason: string, id: string): void =>
+        told.tell("model.reader", "reference", [field], reason, id);
       if (request.type === "entityPose") return entity!(request.pose);
       if (request.type === "sweep") return modelSweep(record, request, state, pose, told);
       if (request.type === "repose") {
@@ -154,7 +156,8 @@ export function modelReader(
           if (!part) throw new RangeError(`Missing part ${request.part}`);
           return { type: "mesh", mesh: posedMesh(part, mesh(part)) };
         }
-        case "solids": return { type: "solids", solids: posedSolids(record, posed.parts, request.parts) };
+        case "solids": return { type: "solids",
+          solids: posedSolids(record, posed.parts, request.parts, false, lost("parts")) };
         case "siteExtent": {
           if (!sites.has(request.site)) throw new RangeError(`Unprepared site ${request.site}`);
           const site = posed.affordances.find((item) => item.id === request.site)!;
@@ -176,17 +179,17 @@ export function modelReader(
           if (Math.abs(min) === Infinity || Math.abs(max) === Infinity) throw new RangeError("Nonfinite support projection");
           return { type: "siteExtent", min, max };
         }
-        case "direction": return modelDirection(record, posed, sites, request);
-        case "gap": return { type: "gap", metres: modelGap(record, posed, request) };
+        case "direction": return modelDirection(record, posed, sites, request, lost("from"));
+        case "gap": return { type: "gap", metres: modelGap(record, posed, request, told) };
         case "distance":
         case "crossings": {
-          const from = posedPoint(record, posed, sites, request.from);
-          const to = posedPoint(record, posed, sites, request.to);
+          const from = posedPoint(record, posed, sites, request.from, lost("from"));
+          const to = posedPoint(record, posed, sites, request.to, lost("to"));
           if (request.type === "crossings") return { type: "crossings",
-            count: modelCrossings(posedParts(record, posed.parts, request.parts), mesh, from, to) };
+            count: modelCrossings(posedParts(record, posed.parts, request.parts, lost("parts")), mesh, from, to) };
           const delta = subtract(to, from);
           const metres: number = request.along ? dot(delta, modelDirection(record, posed, sites,
-            { type: "direction", state: resolved, from: request.along }).unit) : length(delta);
+            { type: "direction", state: resolved, from: request.along }, lost("along")).unit) : length(delta);
           // Difference or projection of distant points can overflow to Infinity.
           if (Math.abs(metres) === Infinity) throw new RangeError("Distance is not representable");
           return { type: "distance", metres };
@@ -203,9 +206,14 @@ export function modelReader(
           return { type: "site", frame };
         }
         case "extent": {
-          if (Math.abs(length(request.along) - 1) > 8 * Number.EPSILON)
-            throw new RangeError("Directional support requires a unit axis");
-          const names = new Set(posedParts(record, posed.parts, request.parts).map((part) => part.id));
+          let along: IAutoMovieVector3 = request.along;
+          if (Math.abs(length(along) - 1) > 8 * Number.EPSILON) {
+            along = normalize(along);
+            if (!length(along)) throw new RangeError("A support needs a direction");
+            tell(["along"], "Directional support requires a unit axis, so the direction is taken at length one",
+              length(request.along));
+          }
+          const names = new Set(posedParts(record, posed.parts, request.parts, lost("parts")).map((part) => part.id));
           let min: number = Infinity;
           let max: number = -Infinity;
           for (const [i, part] of posed.parts.entries()) {
@@ -218,23 +226,23 @@ export function modelReader(
             }
             if (!row.spans.length) {
               if (request.geometry === "solids") {
-                if (request.parts !== null) throw new RangeError(`Missing collider on ${part.id}`);
+                if (request.parts !== null) lost("parts")(`Missing collider on ${part.id}`, part.id);
                 continue;
               }
-              const [a, b] = partSpan(part.geometry, frame, request.along);
+              const [a, b] = partSpan(part.geometry, frame, along);
               min = Math.min(min, a);
               max = Math.max(max, b);
             } else {
               const delta: IAutoMovieTransform = compose(frame, row.inverse);
               for (const project of row.spans) {
-                const [a, b] = project({ position: delta.translation, rotation: delta.rotation }, request.along);
+                const [a, b] = project({ position: delta.translation, rotation: delta.rotation }, along);
                 min = Math.min(min, a);
                 max = Math.max(max, b);
               }
             }
           }
           // Sentinel Infinity remains if no parts were projected, or projections overflowed.
-          if (names?.size || Math.abs(min) === Infinity || Math.abs(max) === Infinity)
+          if (Math.abs(min) === Infinity || Math.abs(max) === Infinity)
             throw new RangeError("Missing or empty part selection");
           return { type: "extent", min, max };
         }
@@ -246,7 +254,7 @@ export function modelReader(
         case "broken": return splitModel(record, posed, request.hit, request.scenes);
         case "cavity":
           if (!sites.has(request.id)) throw new RangeError(`Unprepared site ${request.id}`);
-          return modelCavity(record, posed, resolved, request);
+          return modelCavity(record, posed, resolved, request, told);
       }
     }
   }
