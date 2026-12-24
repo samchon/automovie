@@ -5,6 +5,7 @@ import type {
   IAutoMovieResult,
   IAutoMovieSurfaceGraphicLayerText,
 } from "@automovie/interface";
+import * as THREE from "three";
 
 import { fontSourceFinding } from "../font-decoding/fontSourceFinding";
 import type { IBuildSurfaceGraphicKeyProps } from "./IBuildSurfaceGraphicKeyProps";
@@ -12,12 +13,14 @@ import type { ISurfaceGraphicMesh } from "./ISurfaceGraphicMesh";
 import { createSurfaceGraphicMaterial } from "./createSurfaceGraphicMaterial";
 import { createSurfaceGraphicQuad } from "./createSurfaceGraphicQuad";
 import { createSurfaceGraphicText } from "./createSurfaceGraphicText";
-import { createSystemTextTexture } from "./createSystemTextTexture";
+import { createSystemText } from "./createSystemText";
+import { readTextRasterEdge } from "./readTextRasterEdge";
 import { surfaceGraphicMesh } from "./surfaceGraphicMesh";
 
 /**
- * Build the text mesh with the explicit font or a system-font coverage map, which
- * also stands in, with a finding, for a font that the shot does not have.
+ * Build the text mesh with the explicit font or a picture in the system font, which
+ * also stands in, with a finding, for a font that the shot does not have. Before
+ * each draw the picture is taken that is sharp at the size the view shows.
  */
 export function surfaceGraphicTextMesh(
   layer: IAutoMovieSurfaceGraphicLayerText,
@@ -48,21 +51,41 @@ export function surfaceGraphicTextMesh(
       : { ...lettering, value: mesh };
   }
 
-  const texture: ReturnType<typeof createSystemTextTexture> = createSystemTextTexture(
+  const text: ReturnType<typeof createSystemText> = createSystemText(
     width,
     depth,
     layer,
     path,
   );
-  if (!texture.success) errors.push(...texture.errors);
-  if (texture.value === null) return { success: false, value: null, errors };
-  owned.push(texture.value);
-  const mesh: ISurfaceGraphicMesh = surfaceGraphicMesh(
-    createSurfaceGraphicQuad(width, depth, layer),
-    createSurfaceGraphicMaterial(graphic.emission, layer.color, texture.value),
-    owned,
+  if (!text.success) errors.push(...text.errors);
+  if (text.value === null) return { success: false, value: null, errors };
+  const { at }: typeof text.value = text.value;
+  owned.push(text.value);
+  const quad: THREE.BufferGeometry = createSurfaceGraphicQuad(width, depth, layer);
+  const corners: readonly THREE.Vector3[] = [0, 1, 2, 3].map((index: number): THREE.Vector3 =>
+    new THREE.Vector3().fromBufferAttribute(quad.getAttribute("position"), index));
+  // The ink is in the picture, whose coloured glyphs keep their own.
+  const material: ISurfaceGraphicMesh["material"] = createSurfaceGraphicMaterial(
+    graphic.emission,
+    { r: 1, g: 1, b: 1, a: layer.color.a },
+    at(FIRST_EDGE),
   );
+  const mesh: ISurfaceGraphicMesh = surfaceGraphicMesh(quad, material, owned);
+  const viewport: THREE.Vector4 = new THREE.Vector4();
+  mesh.onBeforeRender = (renderer: THREE.WebGLRenderer, _scene: THREE.Scene, camera: THREE.Camera): void => {
+    renderer.getCurrentViewport(viewport);
+    material.map = at(readTextRasterEdge(
+      corners,
+      mesh.matrixWorld,
+      camera,
+      { width: viewport.z, height: viewport.w },
+      renderer.capabilities.maxTextureSize,
+    ));
+  };
   return errors.length === 0
     ? { success: true, value: mesh }
     : { success: false, value: mesh, errors };
 }
+
+/** Texels of the picture a text has until a view asks for one. */
+const FIRST_EDGE: number = 64;

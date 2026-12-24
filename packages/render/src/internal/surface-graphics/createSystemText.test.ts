@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieSurfaceGraphicLayerText } from "@automovie/interface";
 
-import { createSystemTextTexture } from "./createSystemTextTexture";
+import { createSystemText } from "./createSystemText";
 
 /*
  * The canvas drawing path needs a browser OffscreenCanvas with a 2D context;
@@ -20,30 +20,20 @@ const layer: IAutoMovieSurfaceGraphicLayerText = {
   color: { r: 1, g: 1, b: 1, a: null, hex: null },
 };
 
-describe("createSystemTextTexture", (): void => {
+describe("createSystemText", (): void => {
   test("refuses an empty box or line height before touching a canvas", (): void => {
     for (const [field, value] of [["width", 0], ["height", -1], ["lineHeight", 0]] as const) {
-      const result: ReturnType<typeof createSystemTextTexture> =
-        createSystemTextTexture(2, 1, { ...layer, [field]: value }, "$input.layer");
+      const result: ReturnType<typeof createSystemText> =
+        createSystemText(2, 1, { ...layer, [field]: value }, "$input.layer");
       assert.equal(result.success, false);
       assert.equal(result.value, null);
       assert.equal(result.errors[0]?.path, `$input.layer.${field}`);
-      assert.match(result.errors[0]!.reason, /positive, bounded box and font sizes/u);
+      assert.match(result.errors[0]!.reason, /positive box and font sizes/u);
     }
   });
 
-  test("refuses a box past the bounded raster", (): void => {
-    // 96 px per em of 0.125 m: a 2^20-pixel edge is 2^20 · 0.125 / 96 m.
-    const result: ReturnType<typeof createSystemTextTexture> =
-      createSystemTextTexture(2 ** 20, 1, { ...layer, width: 1 }, "$input.layer");
-    assert.equal(result.success, false);
-    assert.equal(result.value, null);
-    assert.equal(result.errors[0]?.path, "$input.layer.width");
-    assert.match(result.errors[0]!.reason, /positive, bounded/u);
-  });
-
   test("names the text that a host without a canvas leaves out", { skip: typeof OffscreenCanvas !== "undefined" }, (): void => {
-    const result: ReturnType<typeof createSystemTextTexture> = createSystemTextTexture(2, 1, layer, "$input.layer");
+    const result: ReturnType<typeof createSystemText> = createSystemText(2, 1, layer, "$input.layer");
     assert.ok(!result.success);
     assert.equal(result.value, null);
     assert.match(result.errors[0]!.reason, /no canvas to draw it on/u);
