@@ -4,7 +4,6 @@ export type * from "./AutoMovieQuaternionTuple";
 export type * from "./AutoMovieVector2Tuple";
 export type * from "./AutoMovieVector3Tuple";
 export type * from "./IAutoMovieAffineBoxBound";
-export type * from "./IAutoMovieAffordanceSupportContacts";
 export type * from "./IAutoMovieBoneBuffer";
 export type * from "./IAutoMovieCanonicalBoundary64";
 export type * from "./IAutoMovieCanonicalBoundaryPhase64";

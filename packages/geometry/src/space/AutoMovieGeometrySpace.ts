@@ -2,7 +2,6 @@ import {
   IAutoMovieSurface,
   IAutoMovieVector3,
   type AutoMovieRingPlacement,
-  type IAutoMovieAffordanceSupportContacts,
   type IAutoMovieFootprint,
   type IAutoMovieFootprintInteriorPoint,
   type IAutoMovieFootprintRing,
@@ -16,11 +15,9 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryPlanarGeometry } from "../architecture/AutoMovieGeometryPlanarGeometry";
-import { supportArea } from "../internal/environment-runtime/supportArea";
 import { placeWeldDistance } from "../internal/mesh-topology/placeWeldDistance";
 import { planarCross } from "../internal/planar-intersection/planarCross";
 import { planarRegionFailure } from "../internal/planar-region/planarRegionFailure";
-import { preparePoint } from "../internal/rigid-transforms/rigidTransform/preparePoint";
 import { footprintRing as footprintRingOf } from "../internal/space-footprint/footprintRing";
 import { prepareGroundUnder } from "../internal/surface-ground/prepareGroundUnder";
 import { prepareSurfaceGround } from "../internal/surface-ground/prepareSurfaceGround";
@@ -203,36 +200,6 @@ export namespace AutoMovieGeometrySpace {
           footprintRing(hole),
       ),
     };
-  }
-
-  /**
-   * The world-space support contacts of a site with an area: the corners of its surface
-   * carried through the frame of the site and the parent's world transform, in exactly the
-   * shape {@link detectSupportToppling} and {@link prepareSupportContacts} consume.
-   *
-   * A placed crate is stable when its center of mass projects inside these contacts' hull
-   * and topples when it overhangs. The object supplies its own support face for the same
-   * judgment as a floor or table surface.
-   *
-   * The scale of the parent is applied. The site states its own surface in metres of the
-   * parent, so the scale of its frame is not read.
-   *
-   * A site that touches at a point or along a line supports nothing alone and gives no
-   * contacts.
-   */
-  export function affordanceSupportContacts({
-    affordance,
-    parentWorld,
-  }: IAutoMovieAffordanceSupportContacts.IProps): IAutoMovieVector3[] {
-    const area = supportArea(affordance);
-    if (area === null) return [];
-    const { translation: position, rotation, scale } = parentWorld;
-    const own = preparePoint(area.frame);
-    const world = preparePoint({ position, rotation });
-    return area.outline.map((corner) => {
-      const { x, y, z } = own(corner);
-      return world({ x: x * scale.x, y: y * scale.y, z: z * scale.z });
-    });
   }
 
   /** Adapt a scalar ground height or preserve a supplied ground callback. */
