@@ -543,7 +543,8 @@ export function prepareRollSection(
           served.flatMap((one: number) => slips[one]!),
           reach,
         );
-      let { shift, turn }: IRootMove = driven;
+      const { shift }: IRootMove = driven;
+      let { turn }: IRootMove = driven;
       if (trailing.length > 0) turn = scale(normal, turns[0]! - yaws[0]!);
       apply((one: number): Vector => byRoot(one, { shift, turn }), 1);
       const base: number = headings.length - steered.length;

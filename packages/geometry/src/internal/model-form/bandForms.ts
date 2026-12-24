@@ -34,7 +34,9 @@ export function bandForms(
   for (let i: number = closed ? 0 : 1; i < count; ++i) {
     const last: number = (i + count - 1) % count;
     const shared: readonly IAutoMovieVector3[] | null = mitre(bars[last]!, bars[i]!);
-    if (shared) starts[i] = ends[last] = shared;
+    if (!shared) continue;
+    starts[i] = shared;
+    ends[last] = shared;
   }
   return bars.map((_, i): IModelForm => convexForm([...starts[i]!, ...ends[i]!]));
 }

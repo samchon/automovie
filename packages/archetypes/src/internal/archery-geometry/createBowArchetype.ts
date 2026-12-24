@@ -47,8 +47,8 @@ export function createBowArchetype(
     params.kind === "crossbow"
       ? null
       : { ...HAND_BOW_BUILD[params.kind], ...params.build };
-  const rigid = build?.riser == null ? {} : { riserLength: riser };
-  const braced: boolean = params.brace !== undefined || build?.brace == null;
+  const rigid = (build?.riser ?? null) === null ? {} : { riserLength: riser };
+  const braced: boolean = params.brace !== undefined || (build?.brace ?? null) === null;
   const draw: IAutoMovieModelDraw<AutoMovieArchetypeBow.Dimension> = {
     family: "bow",
     units: BOW_UNITS,

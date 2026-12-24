@@ -75,8 +75,8 @@ export function buildInstancedEffect(
     capacity,
   );
   // Particles of a material are matter, and those of plain colour take no light.
-  mesh.castShadow = mesh.receiveShadow =
-    effect.recipe.particle.material !== undefined;
+  mesh.castShadow = effect.recipe.particle.material !== undefined;
+  mesh.receiveShadow = mesh.castShadow;
   mesh.name =
     AutoMovieFilmRenderNode.autoMovieEffectNodeName(effect.zone, effect.id);
   bindVertexDeformations(mesh, [createParticleCoverage(profile)]);

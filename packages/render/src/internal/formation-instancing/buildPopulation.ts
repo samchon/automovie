@@ -315,7 +315,8 @@ export function buildPopulation(
             throw error;
           }
         },
-        update(camera, viewportHeight, t = 0, heroSources): void {
+        update(camera, viewportHeight, second, heroSources): void {
+          const t: number = second ?? 0;
           if (disposed) throw new Error(`Population "${id}" is disposed.`);
           const { motion, arrangement } = sampleMotion.sample(t);
           for (const apply of applyCadence) apply(t);

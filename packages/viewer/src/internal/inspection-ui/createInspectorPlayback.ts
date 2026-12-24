@@ -75,7 +75,7 @@ async function waitFirstFrame(
 ): Promise<void> {
   const held: (() => void)[] = [];
   try {
-    await new Promise<void>(
+    const shown: Promise<void> = new Promise(
       (resolve: () => void, reject: (error: Error) => void): void => {
         function look(): void {
           const error: string | null = reports.read(INSPECTOR_REPORTS.error);
@@ -89,6 +89,7 @@ async function waitFirstFrame(
         look();
       },
     );
+    await shown;
   } finally {
     for (const release of held) release();
   }

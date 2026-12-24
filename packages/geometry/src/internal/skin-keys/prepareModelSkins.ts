@@ -84,13 +84,13 @@ function makeSkins({ rig, parts, outputs = [] }: Model): IModelSkins {
     );
     const reach: Int32Array = listSkinReach(mesh);
     let solver: ISkinKeySolver | undefined;
-    const solverOf = (): ISkinKeySolver => solver ??= prepareSkinKeySolver({
+    const solverOf = (): ISkinKeySolver => (solver ??= prepareSkinKeySolver({
       mesh,
       rest,
       reach,
       shading: mesh.normals ?? deriveAreaWeightedNormals32(mesh.positions, mesh.indices),
       portable: true,
-    });
+    }));
     const requestOf = (posed: IPosedRig): ISkinKeyRequest => {
       const weights: readonly number[] = weigh(posed);
       return {

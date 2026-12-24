@@ -1,6 +1,8 @@
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
-import { AutoMoviePhysicsClearanceReading } from "@automovie/physics";
-import type { AutoMoviePhysicsClearanceProof } from "@automovie/physics";
+import {
+  type AutoMoviePhysicsClearanceProof,
+  AutoMoviePhysicsClearanceReading,
+} from "@automovie/physics";
 
 import { seenSeconds } from "../motion-measuring/seenSeconds";
 import type { IAskedPair } from "../staging-reporting/IAskedPair";

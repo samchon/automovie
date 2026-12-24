@@ -19,15 +19,20 @@ export function defineFamily<Name extends keyof IAutoMovieCompilerFamilies>(
       props: AutoMovieCompiler.IProps | AutoMovieCompiler = {},
     ) {
       super(props);
-      return new Proxy(this, {
-        get: (module, member): unknown =>
-          member in module
-            ? Reflect.get(module, member)
-            : Reflect.get(module.services[name], member),
-      });
+    }
+
+    public static read(module: Family, member: string | symbol): unknown {
+      return member in module
+        ? Reflect.get(module, member)
+        : Reflect.get(module.services[name], member);
     }
   }
-  return Family as unknown as new (
+  return new Proxy(Family, {
+    construct: (family, props, target): Family =>
+      new Proxy(Reflect.construct(family, props, target) as Family, {
+        get: Family.read,
+      }),
+  }) as unknown as new (
     props?: AutoMovieCompiler.IProps | AutoMovieCompiler,
   ) => AutoMovieCompilerModule & IAutoMovieCompilerFamilies[Name];
 }

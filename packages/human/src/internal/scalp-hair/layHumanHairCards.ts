@@ -201,10 +201,11 @@ function frame(
       // A hair keeps its order along the strip, at most four stations off.
       const from: number = begin + (end - begin) * along[Math.max(0, j - 4)]!;
       const to: number = begin + (end - begin) * along[Math.min(last, j + 4)]!;
-      place = paths[at + 2] = Math.min(
+      place = Math.min(
         end - (last - j) * 1e-5,
         Math.max(place + 1e-5, Math.min(to, Math.max(from, (paths[at + 2]! - head) / length))),
       );
+      paths[at + 2] = place;
     }
   }
   return {

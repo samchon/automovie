@@ -16,7 +16,10 @@ export function prepareFormationCadenceSegment<Take extends { strideMeters: numb
   return ({ advance, turn, take: last }, segment) => {
     const take: Take =
       segment.motion === null ? fallback : (takes.get(segment.motion) ?? fallback);
-    if (take.once && take !== last) advance = turn = 0;
+    if (take.once && take !== last) {
+      advance = 0;
+      turn = 0;
+    }
     if (take.strideMeters > 0) {
       advance += segment.distance / take.strideMeters;
       turn += segment.turn / take.strideMeters;

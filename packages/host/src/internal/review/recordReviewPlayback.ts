@@ -174,9 +174,10 @@ async function playFrames(
     },
   );
   await playback.play();
-  await new Promise<void>((resolve: () => void): void => {
+  const played: Promise<void> = new Promise((resolve: () => void): void => {
     setTimeout(resolve, seconds * 1000);
   });
+  await played;
   stop();
   playback.pause();
   return frames;

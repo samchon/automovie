@@ -19,7 +19,10 @@ export function startGraphicsTimer(
     gl.flush();
     // A result appears only after the page has returned to its event loop.
     do {
-      await new Promise<void>((resolve): void => void setTimeout(resolve, 0));
+      const next: Promise<void> = new Promise((resolve): void => {
+        setTimeout(resolve, 0);
+      });
+      await next;
       if (gl.isContextLost()) return null;
     } while (gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE) !== true);
     const nanoseconds: number = gl.getQueryParameter(query, gl.QUERY_RESULT) as number;

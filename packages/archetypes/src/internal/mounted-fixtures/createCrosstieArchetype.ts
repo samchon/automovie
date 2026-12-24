@@ -27,9 +27,10 @@ export function createCrosstieArchetype(
   if (
     params.section === undefined &&
     (params.height !== undefined || params.width !== undefined)
-  )
-    limits.height = limits.width = MEASURED;
-  else choices.section = read(params.section, TIE_SIZES.section);
+  ) {
+    limits.height = MEASURED;
+    limits.width = MEASURED;
+  } else choices.section = read(params.section, TIE_SIZES.section);
   if (params.tieLength === undefined && params.length !== undefined)
     limits.length = MEASURED;
   else choices.tieLength = read(params.tieLength, TIE_SIZES.length);

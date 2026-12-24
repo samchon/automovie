@@ -72,7 +72,7 @@ export async function precheckFilmCamera(
           filmTime: number,
         ): Promise<AutoMovieRenderInspectionCamera.IPrecheckSample> => {
           await placeDrawLayer(name, placement, reader ? entry : null, filmTime);
-          const entryId: string | null = layout?.entries[entry.entry]!.entryId ?? null;
+          const entryId: string | null = layout ? layout.entries[entry.entry]!.entryId : null;
           const local: number = reader && entryId !== null ? readLayerTime(reader, entryId, filmTime) : filmTime;
           bodies?.place(filmTime, { shot: entry.shot, time: local });
           // A focus reader may inspect world matrices or supply world bounds.

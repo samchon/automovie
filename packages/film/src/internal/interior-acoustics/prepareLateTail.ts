@@ -77,8 +77,10 @@ export function prepareLateTail(
       const state: Float64Array = new Float64Array(count);
       const end: number = Math.min(last + frames, output.length / channels - 1);
       for (let frame: number = first; frame <= end; ++frame) {
-        for (let i: number = 0; i < count; ++i)
-          state[i] = passed[i] = lines[i]![places[i]!]! * gains[i]! + passed[i]! * poles[i]!;
+        for (let i: number = 0; i < count; ++i) {
+          passed[i] = lines[i]![places[i]!]! * gains[i]! + passed[i]! * poles[i]!;
+          state[i] = passed[i]!;
+        }
         for (let c: number = 0; c < channels; ++c) {
           const exit: Float64Array = exits[c]!;
           let sum: number = 0;
