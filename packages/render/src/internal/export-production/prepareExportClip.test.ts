@@ -1,12 +1,10 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieCopyDriver,
   IAutoMovieExportError,
   IAutoMovieExportSource,
-  IAutoMovieNode,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { onTestFinished, test } from "vitest";
+import { test } from "vitest";
 
 import { AutoMovieRenderExport } from "../../delivery";
 
@@ -79,37 +77,23 @@ test("expresses a handoff in its fixed exported parent and reads one final frame
 });
 
 test("uses the final driver result and refuses the same pose if a driver is unresolved", (): void => {
-  function node(id: string, parent: string | null, x: number): IAutoMovieNode {
-    return {
-      id, name: null, parent, mesh: null, camera: null, light: null, skin: null,
-      transform: {
-        translation: { x, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 },
-      },
-    };
-  }
   const copy: IAutoMovieCopyDriver = {
     type: "copy", source: "handle", owner: "token", influence: 0.5,
     translation: true, rotation: false, scale: false,
   };
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-  onTestFinished((): void => compiler.close());
-  const prepared: ReturnType<typeof compiler.motion.query.prepareScene> =
-    compiler.motion.query.prepareScene({
-      nodes: [node("van", null, 8), node("handle", "van", 6), node("token", "van", 2)],
-      clip: null, limits: [], drivers: [copy],
-    });
-  assert.ok(prepared.success);
-  const reader = prepared.value;
-  const read = (time: number): Frame => {
-    const result: ReturnType<typeof reader.read> = reader.read(time);
-    assert.ok(result.success);
-    return result.value;
-  };
+  function at(x: number): number[] {
+    return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, 0, 0, 1];
+  }
+  // The token stands at its driven place, not at the 2 m that it states.
+  const read = (): Frame => ({
+    world: new Map([["van", at(8)], ["handle", at(14)], ["token", at(12)]]),
+    weights: new Map(), deferredDrivers: [],
+  });
   const props: AutoMovieRenderExport.IClip = { id: "carry", duration: 1, channels: [prop], read };
-  // Half the local distance from 2 to 6 gives 4 exactly, while world x is 12.
+  // World x 12 under a van at 8 is 4 in the van.
   assert.deepEqual(prepare(props)(0, "at"), [[4, 0, 0]]);
   const deferred: Sample = prepare({
-    ...props, read: (time: number): Frame => ({ ...read(time), deferredDrivers: [copy] }),
+    ...props, read: (): Frame => ({ ...read(), deferredDrivers: [copy] }),
   });
   const error: ReturnType<Sample> = deferred(0, "at");
   assert.ok("domain" in error);

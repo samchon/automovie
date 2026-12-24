@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
-import { describe, onTestFinished, test } from "vitest";
+import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
-import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieClassifyPlaybackBoundary,
   IAutoMovieCompiledEffect,
@@ -26,7 +25,7 @@ import type { IAutoMovieRenderSurfaces } from "../../film/IAutoMovieRenderSurfac
 import { mixFilmSound } from "../dialogue-audio/mixFilmSound";
 import { requireVideoValue } from "../test/requireVideoValue";
 import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
-import { filmEffectWorld } from "../test/engine/filmEffectWorld";
+import { filmEffectRecipe } from "../test/engine/filmEffectRecipe";
 import { createTestProduction } from "../test/engine/createTestProduction";
 import { stageTestProduction } from "../test/engine/stageTestProduction";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
@@ -381,28 +380,20 @@ describe("selectFilmSubject", (): void => {
   });
 
   test("draws each declared shot's effects and water at its shot second, bit-exactly again at that second", async (): Promise<void> => {
-    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-    onTestFinished((): void => compiler.close());
-    const result: ReturnType<typeof compiler.motion.physics.effects> = compiler.motion.physics.effects({
-      type: "shot",
-      contract: {
-        id: "pond",
-        beat: "beat",
-        source: { module: "test", export: "pond" },
-        durationSeconds: 2,
-        participants: [],
-        opening: [],
-        closing: [],
-        camera: { intent: "frame", requiredSubjects: [], maxOcclusionRatio: 1 },
-        events: [],
-        reviewFrames: [],
-      },
-      world: filmEffectWorld(),
-      fixedStepSeconds: 1 / 24,
-      cues: [{ id: "mist", zone: "yard", start: 0, end: 2, intensity: { from: 1, to: 1 } }],
-    });
-    assert.ok(result.success);
-    const effects: readonly IAutoMovieCompiledEffect[] = result.value;
+    const effects: readonly IAutoMovieCompiledEffect[] = [{
+      version: 1,
+      id: "mist",
+      zone: "yard",
+      kind: "fog",
+      bounds: { min: { x: -1, y: 0, z: -1 }, max: { x: 1, y: 1, z: 1 } },
+      seed: 3,
+      recipe: filmEffectRecipe(),
+      start: 0,
+      end: 2,
+      intensity: { from: 1, to: 1 },
+      fixedStepDuration: 1 / 24,
+      digest: "mist",
+    }];
     // A walled two-cell dam with one upward jet, flowing from step zero.
     const dam: IAutoMovieFluidDomain = {
       version: 1,
