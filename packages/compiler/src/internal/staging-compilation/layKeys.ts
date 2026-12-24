@@ -144,6 +144,6 @@ export function layKeys(
   const eased: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> =
     pace.type === "fastest" ? lay({ type: "eased" }, "/eased") : laid;
   if (!eased.success) return { ...laid, errors };
-  errors.forEach(passes.tell);
+  errors.forEach((finding) => passes.tell(finding));
   return { success: true, value: eased.value[0]! };
 }

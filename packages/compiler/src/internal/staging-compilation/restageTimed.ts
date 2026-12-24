@@ -28,7 +28,7 @@ export function restageTimed(timed: ITimed, staging: IAutoMovieResolvedStaging):
   const holders: IAutoMovieStagingResult<readonly AutoMovieKinematicsHolderReading.IHeld[]> = passes.readHolders({ staging, schedule });
   if (!holders.success) return holders;
   const steps: IAutoMovieStagingResult<readonly AutoMovieKinematicsStretchOrder.IStep[]> = passes.orderStretches({
-    staging, schedule, reads: reads.value, open: [],
+    staging, schedule, reads: reads.value, open: [], ...(timed.begin === 0 ? {} : { begin: timed.begin }),
   });
   if (!steps.success) return steps;
   const ways: readonly IPlayedWay[] = timed.ways.flatMap((played): readonly IPlayedWay[] => {
@@ -40,7 +40,7 @@ export function restageTimed(timed: ITimed, staging: IAutoMovieResolvedStaging):
     return [{ ...played, way: { ...way, frame, in: within } }];
   });
   const still: ITimed = {
-    passes, staging, reads: reads.value, schedule, ways, cut: timed.cut, curved: timed.curved, opened: timed.opened,
+    passes, staging, reads: reads.value, schedule, ways, begin: timed.begin, cut: timed.cut, curved: timed.curved, opened: timed.opened,
     rates: timed.rates.filter(({ statement }) => staging.statements[statement]!.statement.type === "path"),
     holders: holders.value, steps: steps.value,
     // Every second is known here, so no contact is looked for.

@@ -16,9 +16,9 @@ interface IHeld {
  * A round that is done again would else leave findings about a movement that nobody sees.
  */
 export function holdFindings(timed: ITimed): IHeld {
-  const told: IPasses.IFinding[] = [];
+  const told: Parameters<IPasses["tell"]>[] = [];
   return {
-    timed: { ...timed, passes: { ...timed.passes, tell: (finding) => told.push(finding) } },
-    release: () => told.splice(0).forEach(timed.passes.tell),
+    timed: { ...timed, passes: { ...timed.passes, tell: (...one) => told.push(one) } },
+    release: () => told.splice(0).forEach((one) => timed.passes.tell(...one)),
   };
 }

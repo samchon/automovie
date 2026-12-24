@@ -32,6 +32,12 @@ export interface ITimed {
   readonly schedule: IAutoMovieResolvedSchedule;
 
   /**
+   * Number of the moment at which its steps begin, 0 for a whole staging. Everything before it is
+   * finished.
+   */
+  readonly begin: number;
+
+  /**
    * Number of the moment that calls off the first statement in force, or `null` when none does. The
    * seconds are those that hold as if it did not come, because nothing before it may know of it.
    */

@@ -50,7 +50,7 @@ export function runRounds<Lists, Round extends IRound<Lists>>(props: {
     const played: IAutoMovieStagingResult<Round | IRetimed> = props.play(best, lists);
     if (!played.success) {
       if (best === null) return played;
-      played.errors.forEach(props.tell);
+      played.errors.forEach((finding) => props.tell(finding));
       return settled(best, []);
     }
     if (isRetimed(played.value)) return { success: true, value: played.value };

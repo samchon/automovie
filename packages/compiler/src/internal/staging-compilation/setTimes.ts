@@ -87,6 +87,7 @@ export function setTimes(props: {
   const passes: IPasses = { ...props.passes, tell: (finding) => told.push(finding) };
   const open = { ...openMoments(staging), ...(leg === undefined ? {} : passedTimes(staging, leg)) };
   const declared: number = staging.durations.length;
+  const begin: number = leg === undefined || leg.by === null ? 0 : momentKeys(staging).indexOf(leg.by);
   const found: readonly IAskedDuration[] = listFound(state);
   // A leg is named by what began it, never by its second, so an event that comes a little later keeps its records.
   const unit: string = leg === undefined || leg.by === null ? staging.staging.id : `${staging.staging.id}/${leg.by}`;
@@ -146,6 +147,7 @@ export function setTimes(props: {
     staging: settled,
     reads: reads.value,
     schedule,
+    begin,
     cut: leg === undefined ? null : (times.value.before?.moment ?? null),
     curved: plan.curved,
     opened: leg === undefined ? new Map() : openedLocks(staging, leg.locks),
@@ -171,7 +173,7 @@ export function setTimes(props: {
     schedule,
     reads: reads.value,
     open: contacts.filter((one) => !isFound(one)).map((one) => one.open),
-    ...(leg === undefined || leg.by === null ? {} : { begin: momentKeys(staging).indexOf(leg.by) }),
+    ...(begin === 0 ? {} : { begin }),
   });
   if (!steps.success) return steps;
   const ordered: ITimed = { ...still, steps: steps.value, open: contacts };
@@ -207,9 +209,9 @@ export function setTimes(props: {
     const stated: readonly IPasses.IFinding[] = rest.success ? [] : rest.errors;
     const known: ReadonlySet<string> = new Set(stated.map(({ reason }) => reason));
     const isNew = ({ reason }: IPasses.IFinding): boolean => !known.has(reason);
-    stated.forEach(passes.tell);
+    stated.forEach((finding) => passes.tell(finding));
     // A search that found no rest has no ring that another solve could name.
-    answer.errors.filter((error) => error.kind !== "conflict" && isNew(error)).forEach(passes.tell);
+    answer.errors.filter((error) => error.kind !== "conflict" && isNew(error)).forEach((finding) => passes.tell(finding));
     for (const [index, one] of short.entries()) {
       const alone: Times = solve(`/short/${index}`, [...held, one]);
       if (alone.success) continue;

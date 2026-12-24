@@ -52,7 +52,7 @@ export function meetContacts(
     const [a, b] = sidesOf(staging, resolved);
     if (a === undefined || b === undefined || bodyOfBoth(a, b) !== null) continue;
     const answer: ReturnType<typeof meetTarget> = meetTarget(timed, movement, step, contact, found);
-    if (!answer.success) answer.errors.forEach(timed.passes.tell);
+    if (!answer.success) answer.errors.forEach((finding) => timed.passes.tell(finding));
     if (answer.value === null) continue;
     met.push(statement);
     const { from, to, least } = answer.value.bound;

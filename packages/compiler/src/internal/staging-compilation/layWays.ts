@@ -110,7 +110,7 @@ function layWay(
   });
   const laid: AutoMovieKinematicsPathLaying.ILaid | null = answer.value;
   if (laid === null) return { success: false, value: null, errors: [...findingsOf(answer)] };
-  findingsOf(answer).forEach(passes.tell);
+  findingsOf(answer).forEach((finding) => passes.tell(finding));
   const along: IAutoMovieStagingResult<readonly AutoMovieKinematicsPathTiming.ITrack[]> = limitWay({
     passes,
     staging,
@@ -118,7 +118,7 @@ function layWay(
     way: open,
     laid,
   });
-  findingsOf(along).forEach(passes.tell);
+  findingsOf(along).forEach((finding) => passes.tell(finding));
   const way: IWay = { ...open, laid, along: along.value ?? [limitTrack(laid.place, {}, null)] };
   const time = (duration: number | null): IAutoMovieStagingResult<AutoMovieKinematicsPathTiming.ITiming> =>
     timeWay({ passes, staging, way, laid, duration, marks: [] });
@@ -136,7 +136,7 @@ function layWay(
     return { success: true, value: { ...way, shortest: bounded.success ? bounded.value : null } };
   }
   const shortest: IAutoMovieStagingResult<AutoMovieKinematicsPathTiming.ITiming> = time(null);
-  findingsOf(shortest).forEach(passes.tell);
+  findingsOf(shortest).forEach((finding) => passes.tell(finding));
   return { success: true, value: shortest.success ? { ...way, shortest: shortest.value } : freeWay(way) };
 }
 

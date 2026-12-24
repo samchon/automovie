@@ -45,7 +45,7 @@ export function turnGoals(
             side: second === schedule.seconds[0] ? "right" : "left",
           });
     if (!from.success) {
-      findingsOf(from).forEach(passes.tell);
+      findingsOf(from).forEach((finding) => passes.tell(finding));
       continue;
     }
     const open: ITarget["open"] = target.open.map((one) => {
@@ -55,7 +55,7 @@ export function turnGoals(
     const answer: ReturnType<typeof turnsOfTarget> = turnsOfTarget(
       timed, movement, { second: target.second, statements: [number], open }, from.value, turned,
     );
-    findingsOf(answer).forEach(passes.tell);
+    findingsOf(answer).forEach((finding) => passes.tell(finding));
     turned = answer.value;
   }
   return turned;

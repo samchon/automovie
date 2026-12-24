@@ -53,7 +53,7 @@ export function cutSchedule(
     }
     open = open.filter((error) => !gone.includes(error));
   }
-  open.forEach(passes.tell);
+  open.forEach((finding) => passes.tell(finding));
   if (muted.size === 0) return { staging, schedule: whole.value };
   const playable: IAutoMovieResolvedStaging = without(muted);
   return { staging: playable, schedule: cut(playable).value };

@@ -96,7 +96,7 @@ export function moveMasses(
     if (groups[members[0]!]!.phases.length === 0) continue;
     const moved: ReturnType<typeof moveTogether> = moveTogether(members);
     if (!moved.success) {
-      moved.errors.forEach(passes.tell);
+      moved.errors.forEach((finding) => passes.tell(finding));
       continue;
     }
     for (const { group, own, root, held: against } of moved.value) {
@@ -134,7 +134,7 @@ export function moveMasses(
       `${staging.staging.id}/${names}/${first.phases[0]!.phase}${part}`,
       { gravity, groups: inputs, holds: joined, tolerance: tolerance.distance },
     );
-    findingsOf(moved).forEach(told.passes.tell);
+    findingsOf(moved).forEach((finding) => told.passes.tell(finding));
 
     const answer: IMovedGroup[] = [];
     for (const [at, index] of members.entries()) {

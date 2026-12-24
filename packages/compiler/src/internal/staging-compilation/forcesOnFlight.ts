@@ -76,7 +76,7 @@ export function forcesOnFlight(props: {
     timed, pieces, interval, tell, frames: rig.links.map((_, link) => linkFrame(body, link)), within: base, name: `A link of ${id}`,
   });
   if (!links.success) {
-    links.errors.forEach(tell);
+    links.errors.forEach((finding) => tell(finding));
     return null;
   }
   const prepared: IAutoMovieStagingResult<IReader, IReader> = AutoMoviePhysicsInfluencePreparing.prepare({

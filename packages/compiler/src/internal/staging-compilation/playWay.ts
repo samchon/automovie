@@ -63,7 +63,7 @@ export function playWay(props: {
       tolerance: staging.staging.tolerance,
     });
     if (shape.value === null) return { success: false, value: null, errors: [...findingsOf(shape)] };
-    findingsOf(shape).forEach(passes.tell);
+    findingsOf(shape).forEach((finding) => passes.tell(finding));
     laid = shape.value;
     progress = lineCurve("scalar", 0, duration, [0], [1]);
   } else {
@@ -88,7 +88,7 @@ export function playWay(props: {
   });
   const played: AutoMovieKinematicsPathPlaying.IPlayed | null = answer.value;
   if (played === null) return { success: false, value: null, errors: [...findingsOf(answer)] };
-  findingsOf(answer).forEach(passes.tell);
+  findingsOf(answer).forEach((finding) => passes.tell(finding));
   const limit: IAutoMovieStagingOpponentLimit | null = rollLimit(staging, way);
   // A lean that balances the turning falls with the square of the time, and its rate with the third power.
   const power: 1 | 3 = turns.bank !== null && "type" in turns.bank ? 3 : 1;

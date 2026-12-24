@@ -151,10 +151,13 @@ export function planApproaches(
     const common: number = from === null ? free : seconds[from]!;
     const origin: number = mine === undefined || mine.from === null ? common : seconds[mine.from]!;
     const own: IApproach.IPace = mine?.pace ?? pace;
+    // A way that has set off before this leg goes on from where it is at the begin of the leg.
+    const now: number = seconds[timed.begin]!;
+    const begin: number = origin + (mine?.later ?? 0);
     return {
       target: index,
       statement,
-      time: { begin: origin + (mine?.later ?? 0), peak: own.peak, share: own.passes, stop: null },
+      time: { begin: timed.begin === 0 ? begin : Math.max(begin, Math.min(now, start)), peak: own.peak, share: own.passes, stop: null },
       isBeginStated: from !== null || (mine !== undefined && (mine.from !== null || mine.later !== 0)),
       beside: (mine?.beside ?? []).map((one) => ({
         begin: seconds[one.from]!,

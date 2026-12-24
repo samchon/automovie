@@ -39,7 +39,7 @@ export function layBase(timed: ITimed): IAutoMovieStagingResult<ILaidBase> {
     ways = carryBases(timed, overlayAdded(below.value.stated, below.value.added));
   }
   // What an earlier answer has missed may be there in the last one.
-  findingsOf(ways).forEach(timed.passes.tell);
+  findingsOf(ways).forEach((finding) => timed.passes.tell(finding));
   const laid: IAutoMovieStagingResult<IStatedLayer> = layStated(timed, id, ways.value.carried);
   if (!laid.success) return laid;
   const { stated, added } = laid.value;
