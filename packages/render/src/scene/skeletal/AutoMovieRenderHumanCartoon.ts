@@ -133,7 +133,7 @@ export namespace AutoMovieRenderHumanCartoon {
    * draws.
    *
    * The weights are what a face finally shows, with every preset, override and
-   * viseme already resolved by `compiler.motion.author.expression`. The brows,
+   * viseme already resolved. The brows,
    * lids, lip corners, pressed lips and jaw have marks. Every other channel with
    * a weight, such as a pucker or an eye's gaze, is returned as unsupported.
    *

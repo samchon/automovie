@@ -4,7 +4,6 @@ import { nclose } from "@automovie/config";
 import { describe, test } from "vitest";
 import type { IAutoMovieHelperPose, IAutoMoviePose } from "@automovie/interface";
 
-import { bindExpressionPose } from "../test/helper-joints/bindExpressionPose";
 import { HELPER_DRIVER_TEST_SKELETON } from "../test/helper-joints/HELPER_DRIVER_TEST_SKELETON";
 import { HELPER_TEST_SKELETON } from "../test/helper-joints/HELPER_TEST_SKELETON";
 
@@ -39,22 +38,6 @@ describe("Rig.prepareResolveHelperFollow", (): void => {
     assert.ok(nclose(lid(follow(pose(20, 30))), 40, 1e-12));
     // 30 + 60 * 0.5 = 60 holds at 50.
     assert.ok(nclose(lid(follow(pose(60, 30))), 50, 1e-12));
-  });
-
-  test("follows a source angle a channel gave as it follows a posed one", (): void => {
-    const express = bindExpressionPose(HELPER_TEST_SKELETON, [
-      { channel: "eyeLookDownLeft", joint: "leftEye", flexion: 40, abduction: 0, twist: 0 },
-    ]);
-    const channeled: IAutoMoviePose = express({
-      pose: pose(null),
-      expression: {
-        preset: "neutral",
-        intensity: 0,
-        blendshapes: [{ channel: "eyeLookDownLeft", weight: 0.5 }],
-      },
-    }).pose;
-    assert.ok(nclose(lid(follow(channeled)), lid(follow(pose(20))), 1e-12));
-    assert.ok(nclose(lid(follow(channeled)), 10, 1e-12));
   });
 
   test("returns the pose itself when no source angle moves a follower", (): void => {

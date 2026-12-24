@@ -4,18 +4,18 @@ import {
   AutoMovieGeometryRigOperations as Rig,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerMotion,
   IAutoMovieHumanVisemeWeights,
+  IAutoMovieModel,
   IAutoMovieMotionSample,
   IAutoMoviePose,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-// Human has dedicated viseme shapes. Match the motion reader's order while
-// leaving helper follow and forward kinematics to the consumers that need them.
+// Human has dedicated viseme shapes. Leave helper follow and forward
+// kinematics to the consumers that need them.
 export function prepareHumanExpression(
   skeleton: IAutoMovieSkeleton,
-  model: Pick<IAutoMovieCompilerMotion.IRig, "expressionJoints" | "visemeJoints" | "lookAt">,
+  model: Pick<IAutoMovieModel, "expressionJoints" | "visemeJoints" | "lookAt">,
 ): (
   sample: IAutoMovieMotionSample,
   speech?: IAutoMovieHumanVisemeWeights,

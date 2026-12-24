@@ -21,7 +21,6 @@ export type * from "./IAutoMovieCompilerModel";
 export type * from "./IAutoMovieCompilerModelProvider";
 export type * from "./IAutoMovieCompilerMotion";
 export type * from "./IAutoMovieCompilerMotionAudit";
-export type * from "./IAutoMovieCompilerMotionAuthor";
 export type * from "./IAutoMovieCompilerMotionPhysics";
 export type * from "./IAutoMovieCompilerMotionQuery";
 export type * from "./IAutoMovieCompilerNode";

@@ -9,7 +9,6 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import { bindExpressionPose } from "../test/helper-joints/bindExpressionPose";
 import { HELPER_TEST_SKELETON } from "../test/helper-joints/HELPER_TEST_SKELETON";
 
 const CONTACT: number = 40;
@@ -77,40 +76,6 @@ describe("prepareCloseHelpers through Rig.prepareResolveHelperFollow", (): void 
         if (upper > 0 && lower < 0)
           assert.ok(nclose(u * -lower, -l * upper, 1e-9), `${upper}, ${lower}: shares`);
       }
-  });
-
-  test("stops a closing sum that channels and a follow gave", (): void => {
-    const express = bindExpressionPose(SKELETON, [
-      { channel: "eyeBlinkLeft", joint: "leftUpperLid", flexion: 36, abduction: 0, twist: 0 },
-      { channel: "eyeBlinkLeft", joint: "leftLowerLid", flexion: -6, abduction: 0, twist: 0 },
-      { channel: "eyeSquintLeft", joint: "leftLowerLid", flexion: -20, abduction: 0, twist: 0 },
-      { channel: "eyeLookDownLeft", joint: "leftEye", flexion: 40, abduction: 0, twist: 0 },
-    ]);
-    for (const blink of [0, 0.25, 0.5, 0.75, 1])
-      for (const squint of [0, 0.5, 1])
-        for (const down of [0, 0.5, 1]) {
-          const pose: IAutoMoviePose = express({
-            pose: { skeleton: SKELETON.id, root: null, joints: [] },
-            expression: {
-              preset: "neutral",
-              intensity: 0,
-              blendshapes: [
-                { channel: "eyeBlinkLeft", weight: blink },
-                { channel: "eyeSquintLeft", weight: squint },
-                { channel: "eyeLookDownLeft", weight: down },
-              ],
-            },
-          }).pose;
-          const closed: IAutoMoviePose = resolve(pose);
-          const u: number = angle(closed, "leftUpperLid");
-          const l: number = angle(closed, "leftLowerLid");
-          // The upper lid follows half the eye's flexion, which the eye's own
-          // range may have clamped.
-          const eye: number = pose.joints.find((j) => j.bone === "leftEye")?.flexion ?? 0;
-          const open: number = Math.min(50, 36 * blink + 0.5 * eye) - (-6 * blink - 20 * squint);
-          assert.ok(u - l <= CONTACT + 1e-12, `${blink}, ${squint}, ${down}: ${u - l}`);
-          assert.ok(nclose(u - l, Math.min(open, CONTACT), 1e-12), `${blink}, ${squint}, ${down}: ${u}, ${l}`);
-        }
   });
 
   test("returns the pose itself when no pair passes its contact", (): void => {

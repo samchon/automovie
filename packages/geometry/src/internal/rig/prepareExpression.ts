@@ -3,7 +3,8 @@ import type {
   IAutoMovieBlendshapeChannel,
   IAutoMovieExpression,
   IAutoMovieHumanVisemeWeights,
-  IAutoMovieCompilerMotion as Motion,
+  IAutoMovieExpressionJoint,
+  IAutoMovieVisemeJoint,
 } from "@automovie/interface";
 
 import { VISEMES } from "../dialogue-visemes/VISEMES";
@@ -13,6 +14,18 @@ import { projectFacialChannels } from "../expression-channels/projectFacialChann
 import type { IExpressionChannels } from "./IExpressionChannels";
 import { visemeChannels } from "./visemeChannels";
 
+/** What a face has to show an expression and speech with. */
+interface IFace {
+  readonly expressionJoints?: readonly IAutoMovieExpressionJoint[];
+  readonly visemeJoints?: readonly IAutoMovieVisemeJoint[];
+
+  /** Whether the face has a shape of its own for every sound. */
+  readonly visemeTargets?: boolean;
+
+  /** The channels past ARKit's 52 that this face has shapes of its own for. Absent: none. */
+  readonly facialChannels?: readonly AutoMovieFacialControlChannel[];
+}
+
 /**
  * Prepare the reading of an expression and of speech as weights and joint turns.
  *
@@ -20,7 +33,7 @@ import { visemeChannels } from "./visemeChannels";
  */
 export function prepareExpression({
   expressionJoints = [], visemeJoints = [], visemeTargets, facialChannels = [],
-}: Pick<Motion.IRig, "expressionJoints" | "visemeJoints" | "visemeTargets" | "facialChannels">, shapes: IFaceShapes): (
+}: IFace, shapes: IFaceShapes): (
   expression: IAutoMovieExpression | null,
   visemes?: IAutoMovieHumanVisemeWeights,
   effort?: number,

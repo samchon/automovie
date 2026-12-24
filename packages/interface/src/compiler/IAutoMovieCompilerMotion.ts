@@ -1,15 +1,9 @@
 import type {
-  AutoMovieFacialControlChannel,
   IAutoMovieCompilerReader,
   IAutoMovieConstraintError,
-  IAutoMovieExpression,
-  IAutoMovieExpressionJoint,
   IAutoMovieGarmentHistory,
   IAutoMovieGarmentTopology,
-  IAutoMovieHumanVisemeWeights,
   IAutoMovieJointAxes,
-  IAutoMovieLookAt,
-  IAutoMovieMotionSample,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieRestFrame,
@@ -17,21 +11,16 @@ import type {
   IAutoMovieSkeleton,
   IAutoMovieSkeletonTopology,
   IAutoMovieTransform,
-  IAutoMovieVisemeJoint,
 } from "..";
 import type { IAutoMovieCompilerMotionAudit } from "./IAutoMovieCompilerMotionAudit";
-import type { IAutoMovieCompilerMotionAuthor } from "./IAutoMovieCompilerMotionAuthor";
 import type { IAutoMovieCompilerMotionPhysics } from "./IAutoMovieCompilerMotionPhysics";
 import type { IAutoMovieCompilerMotionQuery } from "./IAutoMovieCompilerMotionQuery";
 
 /**
- * What a picture needs beside the played motion of a staging: faces, rigs, water, effects, cloth
- * and measurements of what is displayed.
+ * What a picture needs beside the played motion of a staging: rigs, water, effects, cloth and
+ * measurements of what is displayed.
  */
 export interface IAutoMovieCompilerMotion {
-  /** Turn an expression and speech into the weights of a face. */
-  readonly author: IAutoMovieCompilerMotionAuthor;
-
   /** Read what a rig shows in a pose. */
   readonly query: IAutoMovieCompilerMotionQuery;
 
@@ -81,58 +70,20 @@ export declare namespace IAutoMovieCompilerMotion {
     readonly jointAxes?: Partial<Record<string, IAutoMovieJointAxes>>;
     /** Clinical neutral relative to rig rest. Omit for rig-space angles. */
     readonly restFrames?: Partial<Record<string, IAutoMovieRestFrame>>;
-    /**
-     * Apply declared limits after expression and gaze when requested. A joint
-     * that states no range stays free, and the rig is prepared with one warning
-     * that names all such.
-     */
-    readonly clampToRom?: boolean;
-    readonly expressionJoints?: readonly IAutoMovieExpressionJoint[];
-    readonly visemeJoints?: readonly IAutoMovieVisemeJoint[];
-    readonly lookAt?: IAutoMovieLookAt;
-    /** Route speech through the model's dedicated viseme targets. */
-    readonly visemeTargets?: boolean;
-    /**
-     * The channels past ARKit's 52 that this face has shapes of its own for.
-     * Absent: none. A channel without a shape plays on its neighbours, as
-     * `AutoMovieFacialControlChannel` states for each.
-     */
-    readonly facialChannels?: readonly AutoMovieFacialControlChannel[];
-  }
-
-  /** Expand a preset and channel overrides, then apply the requested speech routing. */
-  export interface IExpression extends Pick<
-    IAutoMovieCompilerMotion.IRig,
-    "expressionJoints" | "visemeJoints" | "visemeTargets" | "facialChannels"
-  > {
-    /** Null leaves the expression neutral before speech. */
-    readonly expression: IAutoMovieExpression | null;
-    readonly visemes?: IAutoMovieHumanVisemeWeights;
-
-    /** How far the jaw opens in the visemes, against conversation level. Absent: 1. */
-    readonly voiceEffort?: number;
   }
 
   /** One independent read. Unspecified bones start at the bound rest pose. */
   export interface IRigPose {
     readonly pose: IAutoMoviePose;
-    readonly expression?: IAutoMovieExpression | null;
-    readonly visemes?: IAutoMovieHumanVisemeWeights;
-
-    /** How far the jaw opens in the visemes, against conversation level. Absent: 1. */
-    readonly voiceEffort?: number;
   }
 
-  /** The applied pose and its matching geometry and facial outputs. */
-  export interface IRigSample extends IAutoMovieMotionSample {
+  /** The applied pose, with every helper that follows it, and its matching geometry. */
+  export interface IRigSample {
+    readonly pose: IAutoMoviePose;
     /** Parent-first, in the reader's reachable bone order. */
     readonly bones: readonly IAutoMovieResolvedBone[];
     /** Helper-local frames in skeleton helper order after driver evaluation. */
     readonly helpers: readonly IAutoMovieTransform[];
-    /** Final expression and speech weights by display channel. */
-    readonly weights: ReadonlyMap<string, number>;
-    /** The expression's channels that this face can show in no way. */
-    readonly unmapped: readonly AutoMovieFacialControlChannel[];
   }
 
   /** Retain the topology across reads. */
