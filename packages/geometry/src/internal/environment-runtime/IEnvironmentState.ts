@@ -67,6 +67,8 @@ export namespace IEnvironmentState {
     readonly walkable: boolean;
     readonly finish: boolean;
     readonly headroom?: number;
+    /** Metres that it is solid below its face; absent for the earth, which has no end. */
+    readonly depth?: number;
     /** The one way over it in world XZ, of any length; absent where both are open. */
     readonly onward?: IAutoMovieEnvironmentPlanPoint;
   }

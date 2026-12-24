@@ -367,6 +367,7 @@ export function environmentCarrier(
           builder.space(spaceId, key, floors.map(([name, from, to, across]) => ({
             ...environmentPatch(spaceId, spaceId, { id: name, kind: "floor", height: { kind: "constant", value: 0 }, material: finish.material,
               polygon: environmentOutline({ type: "rectangle", x: -across / 2, z: from, width: across, depth: to - from }, environmentFrame()).boundary }, level, true),
+            depth: thickness,
             ...(name === "sill" && height !== null ? { headroom: height } : {}),
           })));
         });

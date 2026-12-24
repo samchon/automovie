@@ -11,7 +11,7 @@ import { environmentFrame } from "./environmentFrame";
 
 /** A ground patch as a fixed collider, naming its material by identifier. */
 export function groundShape(
-  { support, rule, onward }: IEnvironmentState.IPatch, digest: (
+  { support, rule, onward, depth }: IEnvironmentState.IPatch, digest: (
     value: unknown,
   ) => string,
 ): IAutoMovieEnvironmentCollisionShape {
@@ -39,9 +39,15 @@ export function groundShape(
       for (const p of bed.polygon)
         include(bed.height.originHeight + p.x * bed.height.slopeX + p.z * bed.height.slopeZ);
   }
+  bounds.min.y -= depth ?? 0;
   const plan = ({ x, z }: IAutoMovieVector3) => ({ x, z });
-  const boundary = support.boundary.map(plan);
-  const holes = support.holes.map((ring) => ring.map(plan));
+  const form = {
+    rule,
+    boundary: support.boundary.map(plan),
+    holes: support.holes.map((ring) => ring.map(plan)),
+    ...(depth === undefined ? {} : { depth }),
+    ...(onward ? { onward } : {}),
+  };
   return {
     id: JSON.stringify([entryId, spaceId, surfaceId, "ground"]),
     entryId,
@@ -54,11 +60,8 @@ export function groundShape(
       kind: "ground",
       spaceId,
       surfaceId,
-      boundary,
-      holes,
-      rule,
-      ...(onward ? { onward } : {}),
-      key: digest({ rule, boundary, holes, ...(onward ? { onward } : {}) }),
+      ...form,
+      key: digest(form),
     },
   };
 

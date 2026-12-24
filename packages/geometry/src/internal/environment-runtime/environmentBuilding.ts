@@ -140,7 +140,7 @@ export function environmentBuilding(
       const floor = body.floor ?? body.finish;
       const support = environmentPatch(owner, roomId, { id: local + "/floor", kind: "floor", height: { kind: "constant", value: center.y },
         polygon: inside[0]!, holes, material: floor.material }, frame, true);
-      const rows: IEnvironmentState.IPatch[] = [{ ...support, headroom: level.height }];
+      const rows: IEnvironmentState.IPatch[] = [{ ...support, headroom: level.height, depth: slab }];
       patches.set(room, rows);
       if (level === levels[0]!.level)
         footprint.push(plan.inset(room, rings[0]!, -1).map(point));
@@ -364,7 +364,7 @@ export function environmentBuilding(
         const ring = rect(passage.z - passage.x / 2, passage.z + passage.x / 2, -half, half)
           .map((p) => ({ x: p.x, y: 0, z: p.y }));
         patches.get(opening.wall.from)?.push({ ...environmentPatch(owner, spaceId, { id: name + "/threshold",
-          kind: "floor", polygon: ring, height: { kind: "constant", value: 0 }, material: floor.material }, base, true), headroom: clear.y });
+          kind: "floor", polygon: ring, height: { kind: "constant", value: 0 }, material: floor.material }, base, true), headroom: clear.y, depth: slab });
       }
       const other = opening.wall.to;
       if (!other) {

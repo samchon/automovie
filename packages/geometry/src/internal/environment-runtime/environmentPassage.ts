@@ -270,6 +270,8 @@ export function environmentPassage(
         : { x: -dx, z: -dz };
     patches.push({
       ...patch,
+      // Down to a level base a slope is less deep at its lower end, and its solid has the rest.
+      depth: Math.max(0, Math.min(near.y - under(near.y), far.y - under(far.y))),
       ...(headroom === undefined ? {} : { headroom }),
       ...(onward ? { onward } : {}),
     });

@@ -80,7 +80,7 @@ export function prepareGroundLine(
     );
   }
 
-  /** The triangles of the face, without the walls below the rim, which stand straight. */
+  /** The triangles of the face, which alone look up. The walls stand straight and an underside looks down. */
   function draw(): { readonly line: ISurfaceLineBody; readonly spread: number } | null {
     // What is wrong with the ground is told by whoever prepares it as a solid.
     const all: ReturnType<typeof listGroundCorners> = listGroundCorners(
@@ -100,7 +100,7 @@ export function prepareGroundLine(
         5]! -
         az) * (corners[at +
         6]! -
-        ax) !==
+        ax) >
         (corners[at +
         3]! -
         ax) * (corners[at +

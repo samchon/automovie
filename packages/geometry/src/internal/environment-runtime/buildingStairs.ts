@@ -256,7 +256,7 @@ export function buildingStairs(
           if (clear > 0) height = Math.min(height, clear);
           else buried = true;
         }
-        rows.push({ ...patch, headroom: height });
+        rows.push({ ...patch, headroom: height, depth: y - low });
         const [a, b] = [near, far].map(({ left, right }) => ({ x: (left.x + right.x) / 2, z: (left.z + right.z) / 2 })) as [P, P];
         sections.push({
           kind: tread === null ? "level" : "tread",

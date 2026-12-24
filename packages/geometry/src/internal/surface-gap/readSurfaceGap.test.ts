@@ -183,6 +183,19 @@ describe("readSurfaceGap", () => {
     nearPoint(deep.normal, at(-1, 0, 0), 1e-6);
   });
 
+  it("ends a ground of a stated depth, so that a solid stands free below it", () => {
+    const { ground: earth, ...rest } = ground({ kind: "constant", value: 3 });
+    const deck = (depth: number): IAutoMovieRigSolidGround => ({ ...rest, ground: { ...earth, depth } });
+    for (const depth of [0, 0.2]) {
+      const below = gap(box(0.1, 0.1, 0.1), place(at(0.3, 1, 0.2)), deck(depth), place())!;
+      near(below.distance, 1.9 - depth);
+      nearPoint(below.normal, at(0, 1, 0), 1e-6);
+    }
+    near(gap(box(0.1, 0.1, 0.1), place(at(0.3, 3.05, 0.2)), deck(0.2), place())!.distance, -0.05, 1e-7);
+    // A crumb in the middle of a thick deck is in it.
+    assert.ok(gap(box(0.01, 0.01, 0.01), place(at(0.3, 2.5, 0.2)), deck(1), place())!.distance < 0);
+  });
+
   it("tells how far the triangles of a bent ground may be off", () => {
     const rule: IAutoMovieHeightRule = { kind: "heightfield", originX: -2, originZ: -2, spacingX: 4, spacingZ: 4, columns: 2, rows: 2, samples: [0, 0, 0, 0.4] };
     const read = gap(sphere(0.1), place(at(0, 2, 0)), ground(rule), place())!;

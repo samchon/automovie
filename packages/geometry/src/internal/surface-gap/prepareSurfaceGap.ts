@@ -54,7 +54,7 @@ export function prepareSurfaceGap(
     if (source.kind === "terrain") {
       const drawn = listGroundCorners(source.ground, tell);
       return drawn &&
-        packSurfaceGapTriangles(drawn.corners, { holds: "ground", seeds: new Float64Array(0), floor: drawn.floor, spread: drawn.spread });
+        packSurfaceGapTriangles(drawn.corners, drawn);
     }
     if (source.kind !== "mesh")
       return packSurfaceGapParts([prepareSeparationCore(source)]);

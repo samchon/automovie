@@ -244,7 +244,9 @@ export function environmentLayout(
           if (walkable.some((key) => !surfaces.some((s) => s.id === key)))
             report(new EnvironmentFault([...at, "walkable"], "Unresolved walkable surface"));
           const patches = surfaces.flatMap((surface) => attempt([...at, "surfaces", surface.id], () =>
-            [environmentPatch(owner, spaceId, surface, frame, walkable.includes(surface.id))]) ?? []);
+            // The parts of the object are its body below the face.
+            [{ ...environmentPatch(owner, spaceId, surface, frame, walkable.includes(surface.id)),
+              ...(model.scene.parts.length ? { depth: 0 } : {}) }]) ?? []);
           space(spaceId, [id, body.space.id], patches);
         }
         break;

@@ -11,13 +11,15 @@ import { missGeometry } from "../geometry-result/missGeometry";
 import type { IGroundDrawing } from "../graded-ground/IGroundDrawing";
 import { prepareGroundTriangles } from "../graded-ground/prepareGroundTriangles";
 import { tessellateSurface } from "../primitive-meshing/tessellateSurface";
+import type { ISurfaceGapBody } from "./ISurfaceGapBody";
 
 /**
  * Draw a ground in triangles, in world metres.
  *
  * Below each edge of the rim a wall falls straight down. A side of a triangle may go on beyond the end
  * of an edge, and then only the part along the edge has a wall. The walls end below the lowest place of
- * the face by the width of the ground.
+ * the face by the width of the ground. A ground of a stated depth ends there in an underside like its
+ * face, and one of depth 0 is its face alone.
  *
  * Between the triangles and the rule there is a height that is told. In a cell of a height grid the rule
  * less the triangles has no greatest value inside, because it bends up along one diagonal and down along
@@ -29,7 +31,7 @@ import { tessellateSurface } from "../primitive-meshing/tessellateSurface";
  * @returns `null` when the rule gives no face at all.
  */
 export function listGroundCorners(
-  { rule, boundary, holes }: IAutoMovieEnvironmentGroundGeometry, tell: (
+  { rule, boundary, holes, depth }: IAutoMovieEnvironmentGroundGeometry, tell: (
     finding: IAutoMovieGeometryError,
   ) => void,
 ): IGroundCorners | null {
@@ -98,7 +100,12 @@ export function listGroundCorners(
       path: "$input.ground.boundary", value: missing, expected: "A height rule that covers the whole boundary", fix: "Give a boundary that lies within the extent of the rule.",
     }));
 
+  const spread: number = riseOf(rule);
+  const seeds: Float64Array = Float64Array.from(corners.slice(0, 3));
+  if (depth !== undefined && depth <= 0)
+    return { corners: Float64Array.from(corners), holds: "nothing", seeds, floor: null, spread };
   const floor: number = low - Math.max(most[0] - least[0], most[1] - least[1]);
+  const foot = (y: number): number => depth === undefined ? floor : y - depth;
   const rims: readonly (readonly [IAutoMovieEnvironmentPlanPoint, IAutoMovieEnvironmentPlanPoint])[] =
     [boundary, ...holes].flatMap((ring) =>
       ring.map(
@@ -131,7 +138,7 @@ export function listGroundCorners(
           py,
           pz,
           px,
-          floor,
+          foot(py),
           pz,
           qx,
           qy,
@@ -140,15 +147,20 @@ export function listGroundCorners(
           qy,
           qz,
           px,
-          floor,
+          foot(py),
           pz,
           qx,
-          floor,
+          foot(qy),
           qz,
         );
       }
     }
-  return { corners: Float64Array.from(corners), floor, spread: riseOf(rule) };
+  if (depth === undefined)
+    return { corners: Float64Array.from(corners), holds: "ground", seeds: new Float64Array(0), floor, spread };
+  for (let at: number = 0; at < face; at += 9)
+    for (const corner of [at, at + 6, at + 3])
+      corners.push(corners[corner]!, foot(corners[corner + 1]!), corners[corner + 2]!);
+  return { corners: Float64Array.from(corners), holds: "volume", seeds, floor: null, spread };
 
   function lay(
     ring: readonly IAutoMovieEnvironmentPlanPoint[],
@@ -230,11 +242,9 @@ export function listGroundCorners(
 const RIM: number = 1e-9;
 
 /** A ground in triangles. */
-interface IGroundCorners {
-  /** Nine numbers for each triangle, those of the walls included. */
+interface IGroundCorners extends Pick<ISurfaceGapBody, "holds" | "seeds" | "floor"> {
+  /** Nine numbers for each triangle, those of the face first. */
   readonly corners: Float64Array;
-  /** Height at which the walls end. */
-  readonly floor: number;
   /** Metres between the triangles and the height rule at most. */
   readonly spread: number;
 }
