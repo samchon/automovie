@@ -10,24 +10,16 @@ Ship no machinery, tests of AutoMovie's own code or unused fixtures. Nothing in 
 
 ## Keep what a user wrote
 
-Never delete or overwrite what a user wrote. Record the digest of every instruction an installation writes. On the next one, replace or remove an instruction only while its text still matches the record, as package managers treat configuration files. Keep a changed one and list it in the output. Never touch a file no installation recorded. Write any other path only when it is missing.
+Never delete or overwrite what a user wrote. Record the digest of every instruction an installation writes. On the next one, replace or remove an instruction only while its text still matches the record. Keep a changed one and list it in the output. Never touch a file no installation recorded. Write any other path only when it is missing.
 
 <!-- @reference Debian Policy Manual, section 10.7.3: local changes must be preserved during an upgrade, and obsolete files without local changes removed. dpkg(1), --force-confold: a modified file stays when the shipped version changed. -->
 
-Ignore line endings when comparing, because Git can change them on checkout. Remove before writing. On a case-insensitive file system, a page renamed only in letter case would otherwise be written and then deleted under its old name.
+Ignore line endings when comparing, because Git can change them on checkout. Remove before writing, because a page renamed only in letter case would otherwise be deleted under its old name on a case-insensitive file system.
 
-A workspace member's reinstall removes nothing.
+Refuse a nonempty target without the force flag before writing anything. After a write failure, stop with the written files in place. A workspace member's reinstall removes nothing.
 
-Refuse a nonempty target without the force flag before writing anything. A refusal that leaves files behind makes the next run see a nonempty folder of its own making. A write failure after the first file stops the installation with the written files in place. List written, kept and removed files.
+## Members and the workspace file
 
-## Members
+Take a member's folder from the user, and list it in the workspace file only when no pattern there covers it. When a folder name yields no free package name, ask for one instead of inventing it.
 
-Take a member's folder from the user. List it in the workspace file only when no pattern there covers it, and read no folder name as a choice about the film.
-
-Derive a package name that no other member holds. When a folder name yields none, ask for one instead of inventing it.
-
-## Complete a workspace file
-
-Add only missing catalog entries and keep every other setting. Before editing a mapping that an anchor shares, give the edited path its own copy, so each alias keeps its old value. Complete the default catalog where the file keeps it, because pnpm refuses a file with both a top-level `catalog` and `catalogs.default`. Return the original bytes when nothing is missing.
-
-Resolve links first, so a linked workspace file is replaced at its target. Write the completed text beside the target. Rename it over the target only while the target still holds the text that was read. Otherwise refuse and ask for a rerun, because renaming would discard another writer's change. Delete the pending file on every path that does not rename it.
+Add only missing catalog entries and keep every other setting, also where an anchor shares a mapping. Complete the default catalog where the file keeps it, because pnpm refuses a file with both a top-level `catalog` and `catalogs.default`. Replace the file at the target of its links, and only while it still holds the text that was read.

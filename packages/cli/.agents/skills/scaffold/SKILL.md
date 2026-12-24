@@ -1,34 +1,35 @@
 ---
 name: scaffold
-description: Assembles installed production trees from scaffold sources and decides their dependencies. Links the rules for installing them without disturbing production files.
+description: Assembles installed production trees from scaffold sources, decides their dependencies and verifies them.
 ---
 
 # Scaffold
 
-An installation is a function of the packaged scaffold sources, the installation kind, the admitted name, the package version and the target's existing files. Keep the clock, locale, path separator and installing machine out of it, so two installations of one version into the same target give the same bytes.
-
 Write into a new or existing folder, or reinstall, under [Installation](installation.md).
 
-## Generation
+Two installations of one version into the same target give the same bytes. Keep the clock, locale, path separator and installing machine out of them, and list files in UTF-16 code-unit order.
 
-- Refuse two sources that claim one path. Letting a later layer win would hide the collision and ship whichever source loaded last.
+- Refuse two sources that claim one path. A placeholder that names no skill fails the build.
 - A workspace member reads instructions and catalogs from the workspace root, so it ships neither.
-- A path token is spelled from the production root, so use one only in a file at the production root. Compute it from the member's own folder.
-- Use the package name only where npm reads it, and admit it by npm's own rule. Write the folder's name, in its own script, where people read it.
-- Rebuild the generated folder whole on each run, so an item no [placeholder](../../../../../.agents/skills/scaffold-prompting/SKILL.md#shared-skills) names any longer cannot ship. A placeholder that names no skill fails the build.
-- Remove source notes from instruction Markdown only outside fenced code. A fence closes only on a marker of the same character that is at least as long, as in CommonMark.
-- Ship exactly the files Git tracks, so a local tool's output never ships. Add a new file to Git before preparing the package.
+- Ship exactly the files Git tracks. Add a new file to Git before preparing the package.
 - Name a shipped root ignore file `_gitignore`. The installer writes it as `.gitignore`.
-- List files in UTF-16 code-unit order, never by locale collation.
 
 ## Dependencies
 
-In a new installation, give every published SDK package one catalog whose ranges all equal `^` followed by the installing CLI's version, so a production cannot mix SDK releases whose contracts differ. Read the version when installing, not when building, and the packages from the repository's manifests.
+Give every published SDK package one catalog whose ranges all equal `^` followed by the installing CLI's version, so a production cannot mix SDK releases whose contracts differ. Give a missing SDK entry in an existing catalog the same version.
 
-Give a missing SDK entry in an existing catalog the installing version. Keep the starter READMEs' update steps in that order: raise the whole SDK catalog, install, then reinstall the scaffold.
+Take the range of a third-party package from the single repository catalog entry that names it, and fail the build when none or several distinct ranges do.
 
-Offer in the default catalog each third-party package a starter depends on or an SDK package takes as a peer. Give it the range of the single repository catalog entry that names it. Fail the build when no entry or several distinct ranges name it, rather than choose one. Copy the repository's build permissions only for packages the catalogs offer.
+Declare in the production starter everything its files and commands use, so a new production works after one install.
 
-Declare in the production starter what its own files and the launcher import, the SDK packages films use, and the browser and tools the production commands run, so a new production works after one install.
+When a workspace takes SDK packages from local folders, fill a missing SDK entry with the sibling folder whose manifest carries that exact package name, unless an override owns the name. Decide which names are the SDK's by the published list, never by their spelling.
 
-When a workspace takes SDK packages from local folders, fill a missing SDK entry with the sibling folder whose manifest carries that exact package name, under the same protocol, unless an override owns the name. Otherwise use the catalog range. Decide which names are the SDK's by the published list, never by their spelling.
+## Verify
+
+Judge the files a production receives, not the scaffold sources, and rebuild the generated inputs first.
+
+- Create a standalone production, a workspace root and a member. Resolve each tree's links and heading anchors with an independent port of a Markdown host's checker, never with the generator's own path logic.
+- Search the installed text for unexpanded tokens, source notes and repository paths, and resolve every cited SDK name against the public declarations.
+- Install twice and require byte-identical files. Then reinstall over each kind of change and require what [Installation](installation.md) promises.
+
+The [CI host job](../../../../../.github/workflows/e2e.yml) never installs the workspace layout, so report its installation as unverified.
