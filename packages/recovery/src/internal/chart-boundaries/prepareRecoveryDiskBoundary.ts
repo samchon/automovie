@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector,
   AutoMovieGeometryText,
 } from "@automovie/geometry";
 import type {
@@ -12,57 +13,44 @@ import type {
 
 /**
  * Choose a stable starting occurrence on an oriented private disk boundary
- * and measure its four physical perimeter quarters.
+ * and measure its physical length exactly.
  */
 export function prepareRecoveryDiskBoundary(
   input: IAutoMovieRecoveryDiskChart.IInput,
   fail: (reason: string, code: AutoMovieRecoveryRefusalCode) => never,
 ): IAutoMovieRecoveryDiskBoundaryPreparation.IResult {
-  const turns: number[] = input.boundaryCycle.map(
-    (id: number, i: number): number => {
-      const previous: Readonly<AutoMovieVector3Tuple> =
-          input.verticesMm[
-            input.boundaryCycle[
-              (i + input.boundaryCycle.length - 1) % input.boundaryCycle.length
-            ]!
-          ]!,
-        p: Readonly<AutoMovieVector3Tuple> = input.verticesMm[id]!,
-        next: Readonly<AutoMovieVector3Tuple> =
-          input.verticesMm[
-            input.boundaryCycle[(i + 1) % input.boundaryCycle.length]!
-          ]!;
-      const a: number[] = p.map(
-          (x: number, k: number): number => x - previous[k]!,
+  // How far the border turns within the surface: a half turn less the angles that
+  // the triangles fill there. Folding the surface does not change it. In single
+  // precision, equal corners stay equal whatever the order of the triangles.
+  const filled: Map<number, number> = new Map(
+    input.boundaryCycle.map((id: number): [number, number] => [id, 0]),
+  );
+  for (const triangle of input.triangles)
+    for (let k: number = 0; k < 3; k++) {
+      const before: number | undefined = filled.get(triangle[k]!);
+      if (before === undefined) continue;
+      const p: Readonly<AutoMovieVector3Tuple> = input.verticesMm[triangle[k]!]!,
+        a: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
+          input.verticesMm[triangle[(k + 1) % 3]!]!,
+          p,
         ),
-        b: number[] = next.map((x: number, k: number): number => x - p[k]!);
-      const la: number = Math.hypot(...a),
-        lb: number = Math.hypot(...b);
-      if (la <= 0 || lb <= 0)
-        fail(
-          "a physical boundary edge is collapsed or unrepresentable",
-          "collapsed",
+        b: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
+          input.verticesMm[triangle[(k + 2) % 3]!]!,
+          p,
         );
-      for (let k: number = 0; k < 3; k++) {
-        a[k] = a[k]! / la;
-        b[k] = b[k]! / lb;
-      }
-      const cross: number = Math.hypot(
-        a[1]! * b[2]! - a[2]! * b[1]!,
-        a[2]! * b[0]! - a[0]! * b[2]!,
-        a[0]! * b[1]! - a[1]! * b[0]!,
-      );
-      return (
-        (Math.atan2(
-          cross,
-          a.reduce(
-            (sum: number, x: number, k: number): number => sum + x * b[k]!,
-            0,
+      filled.set(
+        triangle[k]!,
+        before +
+          Math.atan2(
+            AutoMovieGeometrySolidVector.norm(
+              AutoMovieGeometrySolidVector.cross(a, b),
+            ),
+            AutoMovieGeometrySolidVector.dot(a, b),
           ),
-        ) *
-          180) /
-        Math.PI
       );
-    },
+    }
+  const turns: number[] = input.boundaryCycle.map((id: number): number =>
+    Math.fround(180 - (filled.get(id)! * 180) / Math.PI),
   );
   const features: number[] = turns
     .map((turn: number, i: number): number =>
@@ -134,7 +122,12 @@ export function prepareRecoveryDiskBoundary(
       ),
     ),
   );
-  // Exact dyadic addition keeps the quarter targets and canonical edge fractions
+  if (lengths.some((length: number): boolean => length <= 0))
+    fail(
+      "a physical boundary edge is collapsed or unrepresentable",
+      "collapsed",
+    );
+  // Exact dyadic addition keeps the side lengths and canonical edge fractions
   // independent of floating-point summation order and source-array numbering.
   // Edge lengths are nonnegative, so the shared signed decoder's significands
   // are the unsigned ones.
@@ -162,9 +155,8 @@ export function prepareRecoveryDiskBoundary(
   const perimeterParts: IPrepareRecoveryDiskBoundaryScaledResult =
       scaled(total),
     perimeterMm: number =
-      perimeterParts.mantissa * 2 ** (exponent + perimeterParts.shift),
-    quarterMm: number = perimeterMm / 4;
-  if (perimeterMm <= 0 || quarterMm <= 0)
+      perimeterParts.mantissa * 2 ** (exponent + perimeterParts.shift);
+  if (perimeterMm <= 0)
     fail("physical boundary perimeter is unrepresentable", "collapsed");
   return {
     turns,
@@ -175,7 +167,6 @@ export function prepareRecoveryDiskBoundary(
     total,
     scaled,
     perimeterMm,
-    quarterMm,
   };
 }
 

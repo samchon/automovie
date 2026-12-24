@@ -9,7 +9,6 @@ import type {
 
 import { classifyRecoveryVertexLink } from "../mesh-topology/classifyRecoveryVertexLink";
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
-import type { IRecoveryEventRegionCell } from "./IRecoveryEventRegionCell";
 import type { IRecoveryEventRegionNode } from "./IRecoveryEventRegionNode";
 
 const createDisjointSet = AutoMovieGeometryDisjointSetOperations.createDisjointSet;

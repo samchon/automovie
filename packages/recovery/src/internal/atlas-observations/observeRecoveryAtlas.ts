@@ -110,14 +110,7 @@ export function observeRecoveryAtlas(
         ],
       ),
     );
-    const nodes: Map<string, (typeof observed.nodes)[number]> = new Map(),
-      occurrences: Map<string, (typeof observed.occurrences)[number]> = new Map(
-        observed.occurrences.map(
-          (
-            row: (typeof observed.occurrences)[number],
-          ): [string, (typeof observed.occurrences)[number]] => [row.id, row],
-        ),
-      );
+    const nodes: Map<string, (typeof observed.nodes)[number]> = new Map();
     for (const node of observed.nodes)
       if (!nodes.has(node.incidenceId)) nodes.set(node.incidenceId, node);
     for (const cell of observed.cells) encounteredFaces.add(cell.face);
@@ -155,27 +148,6 @@ export function observeRecoveryAtlas(
           (cycle: (typeof component.cycles)[number]): boolean =>
             cycle.orientation === "coherent",
         );
-      const cycleSides: string[] = component.cycles.map(
-        (cycle: (typeof component.cycles)[number]): string => {
-          const labels: Set<string> = new Set(
-            cycle.occurrences.map(
-              (row: (typeof cycle.occurrences)[number]): string =>
-                occurrences.get(row.id)!.side,
-            ),
-          );
-          return labels.size === 1 ? [...labels][0]! : "mixed";
-        },
-      );
-      const annular: boolean =
-        supportedTopology &&
-        component.topology.euler === 0 &&
-        component.cycles.length === 2 &&
-        cycleSides.includes("before") &&
-        cycleSides.includes("after");
-      let generalDisk: boolean =
-        supportedTopology &&
-        !annular &&
-        (component.cycles.length !== 1 || component.topology.euler !== 1);
       if (pending.length >= input.maxCharts)
         mark("chart-work-prefix-exhausted", "limit");
       else if (!supportedTopology)
@@ -203,66 +175,8 @@ export function observeRecoveryAtlas(
           mark,
           reason,
         });
-      const cycle: (typeof component.cycles)[number] | undefined =
-        component.cycles[0];
-      type Run = { side: "before" | "after" | "physical"; nodes: string[] };
-      const runs: Run[] = [];
-      if (!reason && cycle && !annular && component.cycles.length === 1) {
-        const sides: ("before" | "after" | "physical")[] =
-          cycle.occurrences.map(
-            (
-              item: (typeof cycle.occurrences)[number],
-            ): "before" | "after" | "physical" =>
-              occurrences.get(item.id)!.side,
-          );
-        const start: number = sides.findIndex(
-          (side: string, i: number): boolean =>
-            side !== sides[(i + sides.length - 1) % sides.length],
-        );
-        if (start < 0) generalDisk = true;
-        else
-          for (let k: number = 0; k < sides.length; k++) {
-            const i: number = (start + k) % sides.length,
-              side: Run["side"] = sides[i]!,
-              a: string = cycle.nodes[i]!,
-              b: string = cycle.nodes[(i + 1) % sides.length]!;
-            if (!runs.length || runs.at(-1)!.side !== side)
-              runs.push({ side, nodes: [a, b] });
-            else runs.at(-1)!.nodes.push(b);
-            if (
-              side === "physical" &&
-              !occurrences.get(cycle.occurrences[i]!.id)!.physicalBoundary
-            )
-              mark(
-                "boundary-path-lacks-physical-source-incidence",
-                "topology",
-              );
-          }
-        if (
-          runs.length !== 4 ||
-          runs.filter((run: Run): boolean => run.side === "before").length !==
-            1 ||
-          runs.filter((run: Run): boolean => run.side === "after").length !==
-            1 ||
-          runs.filter((run: Run): boolean => run.side === "physical").length !==
-            2
-        )
-          generalDisk = true;
-      }
       if (!reason)
         try {
-          const start: number = runs.findIndex(
-            (run: Run): boolean => run.side === "before",
-          ),
-            ordered: Run[] =
-              annular || generalDisk
-                ? []
-                : Array.from(
-                    { length: 4 },
-                    (_: unknown, i: number): Run => runs[(start + i) % 4]!,
-                  );
-          if (!annular && !generalDisk && ordered[2]!.side !== "after")
-            generalDisk = true;
           const vertexIds: string[] = [
             ...new Set(
               component.cells.flatMap((id: number): string[] =>
@@ -333,7 +247,6 @@ export function observeRecoveryAtlas(
           }
           const prepared: ReturnType<typeof observeRecoveryAtlasChart> = observeRecoveryAtlasChart(
             {
-              occurrences,
               input,
               name,
               positions,
@@ -347,9 +260,6 @@ export function observeRecoveryAtlas(
               pending,
               inventory,
               outcomes,
-              annular,
-              generalDisk,
-              ordered,
             },
           );
           if (prepared.success) continue;

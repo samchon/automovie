@@ -2,14 +2,16 @@ import type { AutoMovieVector3Tuple } from "../..";
 
 /**
  * Divide the border of one coherent private triangle disk into four sides.
+ * A turn is measured within the surface, so a fold of the surface is no corner.
  * A maximum boundary turn meeting cornerDegrees anchors the chart, with stable
  * physical-key ties followed by the complete coherent cyclic key-word context;
  * indistinguishable contexts fail. Without a feature the smallest key anchors
  * it. Repeated physical keys require exactly equal coordinates; private
  * occurrences retain distinct ordinals, including paired cut edges and their
- * observations. The other corners lie a quarter of the perimeter apart, at the
- * largest qualified turn within an eighth of it, or else at the quarter itself.
- * Quarter observations subdivide only the unique incident
+ * observations. The other corners are the next sharpest qualified turns; turns
+ * that differ by less than cornerDegrees count alike, and the farthest one from
+ * the chosen corners comes first. The longest side is halved until there are
+ * four corners, which subdivides only the unique incident
  * boundary triangles. Coordinates remain millimetres in the input frame, and
  * input arrays are immutable. Sides are bottom/right/top/left, with top and
  * left reversed for increasing UV. Invalid incidence, links, orientation or
@@ -42,7 +44,7 @@ export namespace IAutoMovieRecoveryDiskChart {
     /** Coherently oriented complete disk boundary in vertex addresses. */
     boundaryCycle: readonly number[];
 
-    /** Minimum physical turn angle in degrees eligible for anchor selection. */
+    /** Least physical turn in degrees that makes a corner. */
     cornerDegrees: number;
   }
 
@@ -66,18 +68,17 @@ export namespace IAutoMovieRecoveryDiskChart {
     vertexKeys: string[];
 
     /**
-     * Four oriented chart-side observation chains after exact quarter
-     * insertions.
+     * Four oriented chart-side observation chains with every inserted corner.
      */
     sides: [number[], number[], number[], number[]];
 
     /**
-     * Actual stable-key anchor choice, turn threshold and physical quarter
+     * Actual stable-key anchor choice, turn threshold and physical side
      * lengths.
      */
     cornerRule: IResultCornerRule;
 
-    /** Private quarter-cut ancestry and measured millimetre insertion positions. */
+    /** Ancestry and measured millimetre positions of the inserted corners. */
     insertedBoundaryVertices: IResultInsertedBoundaryVertice[];
   }
 
@@ -104,10 +105,9 @@ export namespace IAutoMovieRecoveryDiskChart {
       | "minimum-key-without-qualified-turn";
 
     /**
-     * Four successive boundary-side lengths in millimetres under the chosen
-     * quarter partition.
+     * Lengths of the four successive sides in millimetres.
      */
-    quarterLengthsMm: [number, number, number, number];
+    sideLengthsMm: [number, number, number, number];
 
     /** Measured closed physical boundary length in millimetres. */
     perimeterMm: number;

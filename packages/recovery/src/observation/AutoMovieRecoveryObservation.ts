@@ -692,8 +692,8 @@ export namespace AutoMovieRecoveryObservation {
    *
    * Supply physical vertex keys and the complete boundary. The greatest
    * qualified turn anchors the chart, or the least key if no turn qualifies.
-   * The other corners lie a quarter of the perimeter apart, at a qualified turn
-   * nearby where there is one; else a quarter position may split a face. Top and left sides reverse for
+   * The other corners are the next sharpest turns that qualify; where fewer than
+   * four do, the longest side is halved, which may split a face. Top and left sides reverse for
    * increasing chart parameter. Invalid topology, ambiguous anchors or
    * unrepresentable geometry throw.
    */

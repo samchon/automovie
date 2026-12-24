@@ -188,7 +188,7 @@ export function augmentRecoveryChartBoundaryNetwork(
             if (!rows || rows.size !== 1)
               return refuse(
                 `${path}.sides[${sideIndex}][${at}]`, { a, b, faces: rows === undefined ? [] : [...rows] },
-                "A quarter-cut bank lacks one unique boundary triangle",
+                "A corner-cut bank lacks one unique boundary triangle",
               );
             const face: number = [...rows][0]!,
               old: [number, number, number] = chart.triangles[face]!,

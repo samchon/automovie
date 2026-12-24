@@ -33,6 +33,18 @@ describe("prepareRecoveryDiskChart", (): void => {
     assert.ok(nclose(valid.cornerRule.perimeterMm, 16, 1e-6), "sixteen-millimetre perimeter");
   });
 
+  test("takes the ends of a long strip as corners, not places in the middle of its long sides", (): void => {
+    const strip: IAutoMovieRecoveryDiskChart.IResult = prepareRecoveryDiskChart({
+      ...disk,
+      verticesMm: [[0, 0, 0], [10, 0, 0], [20, 0, 0], [20, 1, 0], [10, 1, 0], [0, 1, 0]],
+      triangles: [[0, 1, 4], [0, 4, 5], [1, 2, 3], [1, 3, 4]],
+      vertexKeys: ["a", "b", "c", "d", "e", "f"],
+      boundaryCycle: [0, 1, 2, 3, 4, 5],
+    });
+    assert.deepStrictEqual(strip.sides, [[0, 1, 2], [2, 3], [5, 4, 3], [0, 5]]);
+    assert.deepStrictEqual(strip.insertedBoundaryVertices, []);
+  });
+
   test("refuses a degenerate private triangle and an invalid private address", (): void => {
     assert.throws(
       () =>

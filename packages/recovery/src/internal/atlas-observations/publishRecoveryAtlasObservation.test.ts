@@ -127,8 +127,8 @@ describe("publishRecoveryAtlasObservation", (): void => {
       afterMm: 1,
       component: 3,
       sourceFaces: [10, 11, 12, 13],
-      sourceChart: "four-natural-side-disk",
-      diskConstruction: { seam: null },
+      sourceChart: "opened-four-sided-disk",
+      diskConstruction: null,
       outcomes,
     };
     const records: object[] = [];
@@ -155,8 +155,8 @@ describe("publishRecoveryAtlasObservation", (): void => {
     assert.equal(fitting.unsupported(), 0);
   });
 
-  test("accepts a cut disk by the same rule as a natural rectangle", (): void => {
-    for (const sourceChart of ["four-natural-side-disk", "physical-arclength-four-arc-disk"]) {
+  test("accepts any kind of chart by the same rule", (): void => {
+    for (const sourceChart of ["opened-four-sided-disk", "feature-cut-four-arc-collar"]) {
       const result = publishRecoveryAtlasObservation(context([
         {
           chart: {

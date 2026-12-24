@@ -16,10 +16,9 @@ describe("prepareRecoveryDiskBoundary", (): void => {
     throw new Error(reason);
   }
 
-  test("measures the square's perimeter in four equal quarters with four right-angle features", (): void => {
+  test("measures the square's perimeter with four right-angle features", (): void => {
     const boundary = prepareRecoveryDiskBoundary(disk, fail);
     assert.equal(boundary.perimeterMm, 16);
-    assert.equal(boundary.quarterMm, 4);
     assert.equal(boundary.features.length, 4);
     assert.deepEqual([...boundary.cycle].sort(), [0, 1, 2, 3]);
     // Exact integer edge units partition the total.

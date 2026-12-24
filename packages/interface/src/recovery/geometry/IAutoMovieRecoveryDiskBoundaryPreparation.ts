@@ -1,14 +1,15 @@
-/** Choose a private disk boundary anchor and exact physical quarter measures. */
+/** Choose a private disk boundary anchor and its exact physical length. */
 
 export namespace IAutoMovieRecoveryDiskBoundaryPreparation {
   /**
    * Result of the operation: Choose a private disk boundary anchor and exact
-   * physical quarter measures.
+   * its physical length.
    */
   export interface IResult {
     /**
-     * Observed physical boundary turning angles in degrees, aligned with the
-     * boundary cycle.
+     * How far the border turns within the surface, in degrees, aligned with the
+     * boundary cycle: 180 less the angles that its triangles fill at the vertex.
+     * Negative where the surface reaches around the vertex.
      */
     turns: number[];
 
@@ -44,9 +45,6 @@ export namespace IAutoMovieRecoveryDiskBoundaryPreparation {
 
     /** Measured closed physical boundary length in millimetres. */
     perimeterMm: number;
-
-    /** One quarter of the measured physical boundary perimeter, in millimetres. */
-    quarterMm: number;
   }
 
   /** The result of `scaled` of `IResult`. */

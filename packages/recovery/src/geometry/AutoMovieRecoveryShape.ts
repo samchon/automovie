@@ -270,10 +270,10 @@ export namespace AutoMovieRecoveryShape {
 
   /**
    * Choose a stable starting occurrence on an oriented private disk boundary
-   * and measure its four physical perimeter quarters. Positions and measured
+   * and measure its physical length exactly. Positions and measured
    * offsets use millimetres. Use the supplied corner threshold in degrees and
-   * preserve the boundary's coherent direction. A boundary without such
-   * quarters calls the failure handler with the reason and its code.
+   * preserve the boundary's coherent direction. A collapsed or ambiguous
+   * boundary calls the failure handler with the reason and its code.
    */
   export function prepareDiskBoundary(
     input: IAutoMovieRecoveryDiskChart.IInput,

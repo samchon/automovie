@@ -4,7 +4,7 @@ import type {
 } from "../..";
 
 /**
- * Reconcile private quarter cuts before fitting shared maximal boundary arcs.
+ * Reconcile private corner cuts before fitting shared maximal boundary arcs.
  * Physical keys, base-edge ancestry and exact numeric fractions declare
  * sharing; equal positions alone never identify a bank. Inputs remain
  * immutable. Missing base-edge banks are diagnosed without fabricated
@@ -12,7 +12,7 @@ import type {
  * nonrepresentable phases throw. Canonical insertions can change existing
  * binary64 points slightly; diagnostics retain maximum point displacement and
  * actual per-chart source-area changes. This is observation subdivision, not
- * engine geometry or a PL equality proof. Original quarter corners, graph
+ * engine geometry or a PL equality proof. Original corners, graph
  * branches and changes of incident chart sets split the physical boundary graph
  * into open arcs. Closed and junction-return chains receive stable-key anchors
  * at existing observations, preserving every edge and introducing no point or
@@ -25,11 +25,11 @@ import type {
 
 export namespace IAutoMovieRecoveryChartBoundaryNetwork {
   /**
-   * Input `input` of the operation: Reconcile private quarter cuts before
+   * Input `input` of the operation: Reconcile private corner cuts before
    * fitting shared maximal boundary arcs.
    */
   export interface IInput {
-    /** Private chart occurrences with original quarter insertion provenance. */
+    /** Private chart occurrences with the provenance of their inserted corners. */
     charts: readonly IInputChart[];
 
     /** Shared curve owner under one fixed fitting policy. */
@@ -37,7 +37,7 @@ export namespace IAutoMovieRecoveryChartBoundaryNetwork {
   }
 
   /**
-   * Result of the operation: Reconcile private quarter cuts before fitting
+   * Result of the operation: Reconcile private corner cuts before fitting
    * shared maximal boundary arcs.
    */
   export interface IResult {
