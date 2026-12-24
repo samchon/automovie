@@ -13,7 +13,7 @@ export namespace AutoMovieHostReview {
     seconds: number;
     /** The output directory, or null to use the default. */
     out: string | null;
-    /** Milliseconds to wait for the page and its controls, when given. */
+    /** Longest silence while waiting for the page and its controls, milliseconds. */
     timeout?: number;
   }
 
@@ -183,7 +183,8 @@ export namespace AutoMovieHostReview {
     seconds: number;
 
     /**
-     * Milliseconds to wait for the page to load, and then for each control.
+     * Milliseconds the page may be silent while it loads, and then before each
+     * control appears. Each progress report of the page starts them again.
      *
      * @default 600_000
      */

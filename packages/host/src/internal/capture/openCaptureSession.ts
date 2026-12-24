@@ -35,7 +35,13 @@ export async function openCaptureSession(
     text: "nothing",
     at: performance.now(),
   };
+  // Every report of the page starts the budget of the pending call again.
+  const listeners: Set<() => void> = new Set();
+  const hear = (): void => {
+    for (const listener of listeners) listener();
+  };
   const report = (text: string): void => {
+    hear();
     reported = { text: `"${text}"`, at: performance.now() };
     console.error(text);
   };
@@ -56,6 +62,7 @@ export async function openCaptureSession(
       (event.count === undefined || event.count.done < event.count.total) &&
       at < nextStep
     ) {
+      hear();
       reported = { text: `"${text}"`, at };
       return;
     }
@@ -104,8 +111,11 @@ export async function openCaptureSession(
             reportStage(event);
           else if (event.type === "action" && event.milliseconds === undefined)
             report(`mount: ${event.performer} ${event.act}`);
-          else if (event.type === "findings")
-            reportMotionFindings(event.errors, console.error);
+          else {
+            hear();
+            if (event.type === "findings")
+              reportMotionFindings(event.errors, console.error);
+          }
         },
       )]);
     return await Promise.race([
@@ -119,6 +129,10 @@ export async function openCaptureSession(
         },
         backend: host.backend,
         timeout: host.timeout,
+        progress: (listener: () => void): (() => void) => {
+          listeners.add(listener);
+          return (): void => void listeners.delete(listener);
+        },
         ...(observe === undefined ? {} : { observe }),
         ...(host.page.frameTransport === undefined
           ? {}
@@ -128,7 +142,7 @@ export async function openCaptureSession(
     ]);
   } catch (error) {
     console.error(
-      `The draw page at ${host.page.url} last reported ${reported.text}, ${((performance.now() - reported.at) / 1000).toFixed(1)} s before it failed. One call to it may take ${host.timeout / 1000} s; --timeout-ms sets another budget.`,
+      `The draw page at ${host.page.url} last reported ${reported.text}, ${((performance.now() - reported.at) / 1000).toFixed(1)} s before it failed. It may be silent for ${host.timeout / 1000} s; --timeout-ms sets another budget.`,
     );
     await page.close();
     throw error;

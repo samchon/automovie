@@ -223,8 +223,18 @@ export namespace AutoMovieRenderDrawSession {
     /** The host's selected backend and browser description. */
     backend: string;
 
-    /** Per-call budget in milliseconds. */
+    /**
+     * Budget of each page call in milliseconds. With `progress` it is the
+     * longest silence of the page inside a call, and no call has a total.
+     */
     timeout: number;
+
+    /**
+     * Listens to the page's reports, such as the events of its
+     * `__automovieMotionProgress`: calls the listener at each one until the
+     * returned function is called.
+     */
+    progress?: (listener: () => void) => () => void;
 
     /** Receive requests and acknowledged completions during the session. */
     observe?: (activity: IAutoMovieRenderDrawActivity) => void;

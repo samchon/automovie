@@ -71,7 +71,9 @@ describe("openCaptureSession", () => {
     console.error = (text: string): void => void lines.push(text);
     try {
       let tell: ((event: object) => void) | undefined;
-      const fixture: IFixture = createFixture(async (): Promise<never> => {
+      let heard: number = 0;
+      const fixture: IFixture = createFixture(async (props): Promise<never> => {
+        const leave: () => void = props.progress!((): void => void ++heard);
         for (const done of [2, 3, 4, 5])
           tell!({
             type: "stage",
@@ -81,6 +83,11 @@ describe("openCaptureSession", () => {
             count: { done, total: 5 },
           });
         tell!({ type: "stage", subject: "s01", stage: "bake" });
+        // A step that is not printed is heard as well.
+        assert.equal(heard, 5);
+        leave();
+        tell!({ type: "action", performer: "s01", act: "walk", milliseconds: 1 });
+        assert.equal(heard, 5);
         throw new Error("draw timeout");
       });
       fixture.page.exposeFunction = async (

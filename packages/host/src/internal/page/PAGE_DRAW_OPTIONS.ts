@@ -13,7 +13,7 @@ export const PAGE_DRAW_OPTIONS: readonly IHostOption[] = [
   {
     name: "timeout-ms",
     value: "<ms>",
-    text: "Budget of each browser navigation, subject preparation or draw call.",
+    text: "Longest silence of the page in one navigation, subject preparation or draw call. Each progress report starts it again.",
     default: String(PAGE_TIMEOUT_DEFAULT),
   },
   {

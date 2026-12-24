@@ -52,7 +52,7 @@ export namespace AutoMovieHostRender {
     /** The graphics backend Chromium draws with. */
     backend: AutoMovieHostCaptureBackend;
 
-    /** Milliseconds per readiness, subject or draw operation. */
+    /** Longest silence of the page in one operation, milliseconds. */
     timeout: number;
 
     /** Beauty samples per side of a pixel, a whole number; two when absent. */

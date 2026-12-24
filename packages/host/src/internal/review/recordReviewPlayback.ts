@@ -3,14 +3,16 @@ import * as fs from "node:fs/promises";
 import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
 import type { AutoMovieHostReview } from "../../review/AutoMovieHostReview";
 import { planCaptureChromiumLaunch } from "../capture/planCaptureChromiumLaunch";
+import type { ISilenceLimit } from "./ISilenceLimit";
 import { REVIEW_PREPARE_MS } from "./REVIEW_PREPARE_MS";
+import { createSilenceLimit } from "./createSilenceLimit";
 
 /** Record an inspector playback through a browser context. */
 export async function recordReviewPlayback(
   props: AutoMovieHostReview.IPlaybackProps,
 ): Promise<AutoMovieHostReview.IPlaybackRecord> {
   const chromium: IRecordingChromium = props.chromium as IRecordingChromium;
-  const timeout: number = props.timeout ?? REVIEW_PREPARE_MS;
+  const silence: ISilenceLimit = createSilenceLimit(props.timeout ?? REVIEW_PREPARE_MS);
   const plan: AutoMovieHostCapture.IChromiumLaunchPlan =
     planCaptureChromiumLaunch("gpu", props.env);
   await fs.mkdir(props.out, { recursive: true });
@@ -36,6 +38,7 @@ export async function recordReviewPlayback(
     });
     const page: IRecordingPage = await context.newPage();
     const errors: string[] = [];
+    await page.exposeFunction("__automovieMotionProgress", silence.hear);
     const failed: Promise<never> = new Promise((_resolve, reject): void => {
       page.on("pageerror", (error: Error): void => {
         errors.push(error.message);
@@ -56,12 +59,13 @@ export async function recordReviewPlayback(
       .first();
     await Promise.race([
       (async (): Promise<void> => {
-        await page.goto(props.url, {
-          waitUntil: "domcontentloaded",
-          timeout,
-        });
-        await play.waitFor({ timeout });
-        await readout.waitFor({ timeout });
+        // Playwright's own limits cannot be restarted; zero turns them off.
+        await silence.wait(
+          "Loading the inspector",
+          page.goto(props.url, { waitUntil: "domcontentloaded", timeout: 0 }),
+        );
+        await silence.wait("Showing the Play button", play.waitFor({ timeout: 0 }));
+        await silence.wait("Showing the time", readout.waitFor({ timeout: 0 }));
       })(),
       failed,
     ]);
@@ -157,6 +161,7 @@ interface IRecordingContext {
  */
 interface IRecordingPage {
   on(event: "pageerror", listener: (error: Error) => void): unknown;
+  exposeFunction(name: string, callback: () => void): Promise<unknown>;
   goto(url: string, options: IRecordingPageGotoOptions): Promise<unknown>;
   getByRole(
     role: "button",

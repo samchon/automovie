@@ -1,5 +1,6 @@
 import type { IAutoMovieCaptureSubject } from "@automovie/interface";
 
+import type { AutoMovieRenderDrawSession } from "../../draw/AutoMovieRenderDrawSession";
 import type { IAutoMovieRenderDrawActivity } from "../../draw/IAutoMovieRenderDrawActivity";
 import type { IAutoMovieRenderDrawFrameTransport } from "../../draw/IAutoMovieRenderDrawFrameTransport";
 import type { IAutoMovieRenderDrawPage } from "../../draw/IAutoMovieRenderDrawPage";
@@ -13,8 +14,12 @@ export interface IDrawSession {
   /** The page, owned until {@link closeDrawSession}. */
   readonly page: IAutoMovieRenderDrawPage;
 
+  /** Calls a listener at each report of the page; see `IOpenProps.progress`. */
+  readonly progress?: AutoMovieRenderDrawSession.IOpenProps["progress"];
+
   /**
-   * Milliseconds any one page call may take.
+   * Milliseconds any one page call may take, or with {@link progress} may stay
+   * silent.
    *
    * A draw call's time counts from {@link answered}, not from its ask.
    */

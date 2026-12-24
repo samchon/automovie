@@ -69,6 +69,7 @@ function recordingBrowser(props: { ready: boolean; failOn: "goto" | "click"; err
     on: (_event: "pageerror", listener: (error: Error) => void): void => {
       listeners.push(listener);
     },
+    exposeFunction: async (): Promise<void> => {},
     goto: async (): Promise<void> => {
       if (props.failOn === "goto") emit();
     },

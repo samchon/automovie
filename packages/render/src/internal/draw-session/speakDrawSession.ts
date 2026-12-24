@@ -27,6 +27,7 @@ export async function speakDrawSession(
             globalThis[arg.name]!.speak(arg.track),
           { kind: "speak", name: DRAW_GLOBALS.draw, track },
         ),
+        session.progress,
       ),
   );
 }

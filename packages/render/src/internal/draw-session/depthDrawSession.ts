@@ -45,6 +45,7 @@ export async function depthDrawSession(
           },
           { kind: "depth", name: DRAW_GLOBALS.draw, call },
         ),
+        session.progress,
       );
     },
   );

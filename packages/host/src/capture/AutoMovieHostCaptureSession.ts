@@ -156,7 +156,8 @@ export namespace AutoMovieHostCaptureSession {
     env: Readonly<Record<string, string | undefined>>;
 
     /**
-     * The time each page or draw operation may take, in milliseconds.
+     * How long the page may be silent in one page or draw operation, in
+     * milliseconds. Each progress report of the page starts it again.
      *
      * Defaults to 120,000.
      */

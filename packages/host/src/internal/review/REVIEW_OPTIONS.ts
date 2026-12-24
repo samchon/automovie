@@ -23,7 +23,7 @@ export const REVIEW_OPTIONS: readonly IHostOption[] = [
     name: "timeout-ms",
     modes: [REVIEW_MODES.inspector],
     value: "<ms>",
-    text: "Longest wait for the page to load, and for each of its controls to appear.",
+    text: "Longest silence of the page while it loads, and before each of its controls appears. Each progress report starts it again.",
     default: String(REVIEW_PREPARE_MS),
   },
   {

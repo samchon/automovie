@@ -1,12 +1,12 @@
 import { PAGE_TIMEOUT_DEFAULT } from "./PAGE_TIMEOUT_DEFAULT";
 
 /**
- * Read the per-call budget for draw-function readiness, subject
- * description/creation and drawing, in milliseconds: a number as given, or
- * command text decoded as a whole number from 1 to Node's setTimeout limit,
- * over which a delay becomes 1 ms instead of the requested wait
- * (https://nodejs.org/download/release/v22.23.0/docs/api/timers.html). It is
- * not a total build or render deadline.
+ * Read the longest silence of a page in one call, in milliseconds: a number as
+ * given, or command text decoded as a whole number from 1 to Node's setTimeout
+ * limit, over which a delay becomes 1 ms instead of the requested wait
+ * (https://nodejs.org/download/release/v22.23.0/docs/api/timers.html). A call is
+ * the readiness of the draw function, the description or creation of a subject,
+ * or one drawing. It is no deadline of a whole build or render.
  *
  * @param value The budget as a number or command text, or absent.
  * @param host The command a refusal names.
