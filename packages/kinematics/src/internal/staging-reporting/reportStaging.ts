@@ -56,7 +56,7 @@ export function reportStaging(props: AutoMovieKinematicsStagingReporting.IProps)
   const context: IMeasureContext = createContext({ staging, schedule, motion, tracks }, laid);
   const basis: IReportBasis = { context, masses, held };
   const corrections: readonly IAutoMovieStagingReportCorrection[] = reportCorrections(basis, reads);
-  const removed: ReturnType<typeof reportRemoved> = reportRemoved(context);
+  const removed: ReturnType<typeof reportRemoved> = reportRemoved(context, props);
   const statements: readonly IAutoMovieStagingReportStatement[] = staging.statements.map(({ address, location }, number) => {
     const found: readonly IAutoMovieStagingAnswer[] = reportHeld(basis, number, reads.statements[number]!.unknowns, reportStatement(basis, number));
     const missing: string | null = removed.get(number)?.missing ?? null;

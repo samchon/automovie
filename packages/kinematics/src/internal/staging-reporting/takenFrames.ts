@@ -11,46 +11,50 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedFrame,
   IAutoMovieStagedCurve,
-  IAutoMovieStagedMotion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { trackKnots } from "../frame-reading/trackKnots";
 import type { IFramePlayer } from "../motion-measuring/IFramePlayer";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { curveKnots } from "../motion-measuring/curveKnots";
 import { cutFrames } from "../motion-measuring/cutFrames";
-import { laidFrame } from "../motion-measuring/laidFrame";
 import { prepareFramePlayer } from "../motion-measuring/prepareFramePlayer";
+import { curveEnd } from "../staged-motion/curveEnd";
 import type { IAddedFrame } from "./IAddedFrame";
 import type { ITaken } from "./ITaken";
 
 /**
  * Find what the played motion lacks of the additions on one frame, or name what is missing.
  *
- * An addition on a frame is laid by the solves, so the motion before the corrections does not hold
- * it. The frame has to stand off from there by the sum of its additions. What it lacks along one
- * of them was taken from it, shared by their sizes. Lengths and turns are read at the knots of
+ * An addition on a frame is laid by the solves, which lead the frame to its wanted place. That
+ * place holds every correction below the additions. So what the frame lacks of it along one of
+ * them was taken from that one, shared by their sizes. Lengths and turns are read at the knots of
  * the motion and in the middle between them.
  *
- * @param parts Every addition on this frame in the same axes.
- * @param interval Seconds in which one of them lasts, inside the motion.
+ * @param wanted Where the additions led the frame.
+ * @param parts Every addition on this frame, each in axes of its own.
+ * @param during Seconds in which one of them lasts.
  */
 export function takenFrames(
   context: IMeasureContext,
-  laid: IAutoMovieStagedMotion,
+  { place, attitude }: Pick<AutoMovieKinematicsBaseChecking.IWanted, "place" | "attitude">,
   parts: readonly IAddedFrame[],
-  interval: IAutoMovieMotionInterval,
+  during: IAutoMovieMotionInterval,
 ): readonly ITaken[] | string {
-  const { frame, seen } = parts[0]!;
-  const asked: readonly IAutoMovieResolvedFrame[] = [seen, frame, laidFrame(frame)];
+  const { frame } = parts[0]!;
+  const curves: readonly IAutoMovieStagedCurve[] = [place, attitude].filter((curve) => curve !== null);
+  const start: number = Math.max(during.start, ...curves.map(({ times }) => times[0]!));
+  const end: number = Math.min(during.end, ...curves.map(curveEnd));
+  if (start > end) return [];
+  const interval: IAutoMovieMotionInterval = { start, end };
+  const asked: readonly IAutoMovieResolvedFrame[] = [frame, ...parts.map(({ seen }) => seen)];
   const player: IFramePlayer = prepareFramePlayer(context, asked);
-  const { start, end } = interval;
   const knots: readonly number[] = [
-    ...cutFrames(context.motion, seen, frame, interval),
-    ...cutFrames(laid, seen, frame, interval),
-    ...trackKnots(context.tracks, [seen, frame]),
-    ...parts.flatMap(({ move, turn }) => [...curveKnots(move, interval), ...curveKnots(turn, interval)]),
+    ...parts.flatMap(({ seen }) => cutFrames(context.motion, seen, frame, interval)),
+    ...trackKnots(context.tracks, asked),
+    ...[...curves, ...parts.flatMap(({ move, turn }) => [move, turn])].flatMap((curve) => curveKnots(curve, interval)),
   ].filter((one) => one > start && one < end);
   const cuts: readonly number[] = [start, ...[...new Set(knots)].sort((a, b) => a - b), end];
   const seconds: readonly number[] = cuts.flatMap((one, index) => (index === 0 ? [one] : [(cuts[index - 1]! + one) / 2, one]));
@@ -62,23 +66,22 @@ export function takenFrames(
     const side: AutoMovieCompilerSide = second === start ? "right" : "left";
     const placed = player.place(asked, second, side);
     if ("type" in placed) return placed.missing;
-    const [axes, now, then] = placed.map(({ at }) => at);
-    const back: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse(axes!.rotation);
-    const apart: Record<"move" | "turn", IAutoMovieVector3> = {
-      move: AutoMovieGeometryQuaternion.rotateVector(back, AutoMovieGeometryVector3.subtract(now!.position, then!.position)),
-      turn: AutoMovieGeometryQuaternion.rotateVector(back, turnBetween(then!.rotation, now!.rotation)),
+    const [now, ...axes] = placed.map(({ at }) => at);
+    const lacks: Record<"move" | "turn", IAutoMovieVector3 | null> = {
+      move: place && AutoMovieGeometryVector3.subtract(readVector(place, second, side), now!.position),
+      turn: attitude && turnBetween(now!.rotation, readAttitude(attitude, second, side)),
     };
     for (const kind of ["move", "turn"] as const) {
-      const wanted: readonly IAutoMovieVector3[] = parts.map((one) => readVector(one[kind], second, side));
-      const sum: IAutoMovieVector3 = wanted.reduce(AutoMovieGeometryVector3.add, { x: 0, y: 0, z: 0 });
-      const lacks: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(sum, apart[kind]);
-      const whole: number = wanted.reduce((total, one) => total + AutoMovieGeometryVector3.length(one), 0);
-      for (const [number, one] of wanted.entries()) {
+      const lack: IAutoMovieVector3 | null = lacks[kind];
+      const added: readonly IAutoMovieVector3[] = parts.map((one, number) =>
+        AutoMovieGeometryQuaternion.rotateVector(axes[number]!.rotation, readVector(one[kind], second, side)));
+      const whole: number = added.reduce((total, one) => total + AutoMovieGeometryVector3.length(one), 0);
+      for (const [number, one] of added.entries()) {
         const size: number = AutoMovieGeometryVector3.length(one);
         if (size === 0) continue;
         const most = found[number]![kind];
         most.size = Math.max(most.size, size);
-        most.taken = Math.max(most.taken, Math.min(size, Math.max(0, AutoMovieGeometryVector3.dot(lacks, one)) / whole));
+        if (lack !== null) most.taken = Math.max(most.taken, Math.min(size, Math.max(0, AutoMovieGeometryVector3.dot(lack, one)) / whole));
       }
     }
   }
@@ -97,4 +100,10 @@ function readVector(curve: IAutoMovieStagedCurve, second: number, side: AutoMovi
   const values: Float64Array = new Float64Array(3);
   AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, side, values);
   return { x: values[0]!, y: values[1]!, z: values[2]! };
+}
+
+function readAttitude(curve: IAutoMovieStagedCurve, second: number, side: AutoMovieCompilerSide): IAutoMovieQuaternion {
+  const values: Float64Array = new Float64Array(4);
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, side, values);
+  return AutoMovieGeometryQuaternion.normalize({ x: values[0]!, y: values[1]!, z: values[2]!, w: values[3]! });
 }

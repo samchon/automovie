@@ -1,50 +1,55 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieMotionInterval, IAutoMovieStagedMotion } from "@automovie/interface";
 
+import type { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovieKinematicsMotionAddition";
 import { coordinateCubic } from "../motion-measuring/coordinateCubic";
 import { coordinateKnots } from "../motion-measuring/coordinateKnots";
 import { cubicCrossings } from "../motion-measuring/cubicCrossings";
 import { curveKnots } from "../motion-measuring/curveKnots";
 import { cutCurve } from "../motion-measuring/cutCurve";
-import type { IAddedCurve } from "./IAddedCurve";
+import { curveEnd } from "../staged-motion/curveEnd";
 import type { ITaken } from "./ITaken";
 
 /**
- * Find what the corrections of one coordinate took from the additions on it.
+ * Find what the corrections of one coordinate took from the additions and draws on it.
  *
  * It is the part of the correction against the sign of an addition, at most its size. For one
  * addition that is one cubic or the other between two crossings, so its greatest value lies at an
  * end, a turn or a crossing. Several additions share the correction by their sizes at each
  * second. The middle of every span is read as well then.
  *
- * @param parts Every addition on this coordinate, over parts of its movement.
+ * @param laid The motion before its corrections. It holds the additions.
+ * @param parts What each of them adds to this coordinate, over its own seconds alone.
  */
 export function takenValues(
   played: IAutoMovieStagedMotion,
   laid: IAutoMovieStagedMotion,
-  parts: readonly IAddedCurve[],
+  parts: readonly AutoMovieKinematicsMotionAddition.IPart[],
 ): readonly ITaken[] {
   const { cubicTurns, cubicValue } = AutoMovieGeometryCubicPieceOperations;
   const { body, coordinate } = parts[0]!;
   const [own, before] = [played.bodies[body]!, laid.bodies[body]!];
-  const found: Map<number, ITaken> = new Map(parts.map(({ addition }) => [addition, { addition, taken: 0, size: 0 }]));
-  const intervals: ReadonlySet<IAutoMovieMotionInterval> = new Set(parts.map(({ interval }) => interval));
-  for (const interval of intervals) {
-    const { start, end } = interval;
-    const over: readonly IAddedCurve[] = parts.filter((one) => one.interval === interval);
+  const found: Map<number, ITaken> = new Map(parts.map(({ statement }) => [statement, { addition: statement, taken: 0, size: 0 }]));
+  const spans: readonly IAutoMovieMotionInterval[] = parts.map(({ curve }) => ({ start: curve.times[0]!, end: curveEnd(curve) }));
+  for (const { interval: placed } of before.placements) {
+    const start: number = Math.max(placed.start, Math.min(...spans.map((span) => span.start)));
+    const end: number = Math.min(placed.end, Math.max(...spans.map((span) => span.end)));
+    if (start >= end) continue;
+    const interval: IAutoMovieMotionInterval = { start, end };
     const knots: readonly number[] = [
       ...coordinateKnots(played, own, [coordinate], interval),
       ...coordinateKnots(laid, before, [coordinate], interval),
-      ...over.flatMap(({ curve }) => curveKnots(curve, interval)),
+      ...parts.flatMap(({ curve }) => curveKnots(curve, interval)),
     ];
     const cuts: readonly number[] = [start, ...[...new Set(knots)].sort((a, b) => a - b), end];
     for (const [index, to] of cuts.slice(1).entries()) {
       const from: number = cuts[index]!;
       const seconds: number = to - from;
+      const over: readonly number[] = [...parts.keys()].filter((number) => spans[number]!.start <= from && to <= spans[number]!.end);
+      if (over.length === 0) continue;
       const below: Float64Array = coordinateCubic(laid, before, coordinate, from);
-      const less = (cubic: Float64Array): Float64Array => cubic.map((one, power) => one - below[power]!);
-      const correction: Float64Array = less(coordinateCubic(played, own, coordinate, from));
-      const additions: readonly Float64Array[] = over.map(({ curve }) => less(cutCurve(curve, 0, from)));
+      const correction: Float64Array = coordinateCubic(played, own, coordinate, from).map((one, power) => one - below[power]!);
+      const additions: readonly Float64Array[] = over.map((number) => cutCurve(parts[number]!.curve, 0, from));
       const shares: readonly Float64Array[] = additions.map((one) => one.map((value, power) => value + correction[power]!));
       const places: readonly number[] = [
         0, seconds / 2, seconds,
@@ -59,7 +64,7 @@ export function takenValues(
           if (value === 0) continue;
           const size: number = Math.abs(value);
           const taken: number = Math.min(size, (Math.max(0, -c * Math.sign(value)) * size) / whole);
-          const { addition } = over[number]!;
+          const addition: number = parts[over[number]!]!.statement;
           const most: ITaken = found.get(addition)!;
           found.set(addition, { addition, taken: Math.max(most.taken, taken), size: Math.max(most.size, size) });
         }
