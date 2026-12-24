@@ -11,7 +11,7 @@ export interface IModelMount {
 
 export namespace IModelMount {
   export interface IPlan extends Omit<IAutoMovieModelDeclaration.IAttachment, "wearer"> {
-    readonly wearer: IAutoMovieCompilerSelection<"human"> | IAutoMovieCompilerSelection<"model" | "supplied-model">;
+    readonly wearer: IAutoMovieCompilerSelection<IAutoMovieModelDeclaration.IAttachment["wearer"]["target"]>;
     readonly names: readonly (keyof IAutoMovieBodyMeasure)[];
   }
 }

@@ -24,20 +24,10 @@ export function createSession(props: AutoMovieCompiler.IProps, services: IServic
   const database: IDatabase = createDatabase(props);
   const registry: IAutoMovieCompilerRegistry = { register: database.register };
   let geometry: ReturnType<IServices["model"]> | undefined;
-  let human: ReturnType<IServices["human"]> | undefined;
   let environment: ReturnType<IServices["environment"]> | undefined;
   let motion: ReturnType<IServices["motion"]> | undefined;
   let staging: ReturnType<IServices["staging"]> | undefined;
   let film: ReturnType<IServices["film"]> | undefined;
-  const anatomyViews: WeakMap<IAutoMovieCompilerRequest, ReturnType<typeof anatomy>> = new WeakMap();
-  function anatomy(request: IAutoMovieCompilerRequest): ReturnType<ReturnType<IServices["human"]>> {
-    let bound: ReturnType<typeof anatomy> | undefined = anatomyViews.get(request);
-    if (!bound) {
-      bound = (human ??= services.human(registry))(request);
-      anatomyViews.set(request, bound);
-    }
-    return bound;
-  }
   function bind(run: IBinding): IView {
     let modelView: IAutoMovieCompilerModel | undefined;
     let environmentView: IAutoMovieCompilerEnvironment | undefined;
@@ -46,7 +36,7 @@ export function createSession(props: AutoMovieCompiler.IProps, services: IServic
     let filmView: IAutoMovieCompilerFilm | undefined;
     const view: IView = {
       get model(): IAutoMovieCompilerModel {
-        modelView ??= (geometry ??= services.model(registry, anatomy))(view);
+        modelView ??= (geometry ??= services.model(registry))(view);
         return modelView;
       },
       get environment(): IAutoMovieCompilerEnvironment {

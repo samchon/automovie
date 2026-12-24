@@ -99,3 +99,16 @@ test("a model whose carrier nobody declared stands in its own frame", (): void =
     compiler.close();
   }
 });
+
+test("a declaration without a drawing says what can be asked of it, whatever is asked", (): void => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const drawn = compiler.model.compile({ target: "garment", id: "coat" } as unknown as string);
+    assert.ok(!drawn.success);
+    assert.equal(drawn.value, null);
+    assert.deepEqual(drawn.errors.map(({ kind, reason, fix }) => [kind, reason, fix]),
+      [["unsupported", "A garment has no drawing of its own.", "Ask it for cut."]]);
+  } finally {
+    compiler.close();
+  }
+});

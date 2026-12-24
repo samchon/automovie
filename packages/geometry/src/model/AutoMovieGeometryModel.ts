@@ -1,4 +1,4 @@
-import type { IAutoMovieCompilerRegistry } from "@automovie/interface";
+import type { IAutoMovieCompilerModelProvider, IAutoMovieCompilerRegistry } from "@automovie/interface";
 
 import { modelMovementRig } from "../internal/model-runtime/modelMovementRig";
 import { modelReshape } from "../internal/model-runtime/modelReshape";
@@ -12,10 +12,15 @@ export namespace AutoMovieGeometryModel {
   /** Pass one thing through its declared shapes, vertices and sites together. */
   export const reshape = modelReshape;
 
-  /** Share the installed Human service without importing its implementation. */
+  /**
+   * Register the reads of models in one session.
+   *
+   * @param providers Who calculates the products of declarations that this package does not
+   *   know. Absent, only models and garments are read.
+   */
   export function install(
-    registry: IAutoMovieCompilerRegistry, human: Parameters<typeof installModel>[1],
+    registry: IAutoMovieCompilerRegistry, providers: readonly IAutoMovieCompilerModelProvider[] = [],
   ): ReturnType<typeof installModel> {
-    return installModel(registry, human);
+    return installModel(registry, providers);
   }
 }

@@ -84,34 +84,8 @@ export function modelProduct(
     case "restitution": return model.restitution;
     case "drag": return model.drag;
     case "outcome": return model.contact;
-    case "anthropometry":
-    case "tailorMeasurements":
-    case "bodySections":
-    case "appearance":
-    case "bodyMeasure":
-    case "control":
-    case "cut":
-    case "dressed":
-    case "fit":
-    case "garmentMeasurements":
-    case "humanSegments":
-    case "humanoid":
-    case "humanoidSite":
-    case "jointTable":
-    case "kinematics":
-    case "layers":
-    case "measure":
-    case "polygon":
-    case "polygonBind":
-    case "polygonModules":
-    case "profile":
-    case "rig":
-    case "section":
-    case "skeleton":
-    case "skin":
-    case "skinPreparation":
-    case "wearer":
-    case "wearerSkin": throw new RangeError(`No evidence for ${demand.type} on ${model.id}`);
+    // Every other product belongs to a provider, and a drawing holds nothing of it.
+    default: throw new RangeError(`No evidence for ${demand.type} on ${model.id}`);
   }
 
   // A material the model states itself reads as its record, a common one by name.

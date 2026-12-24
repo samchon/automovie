@@ -25,8 +25,8 @@ export class AutoMovieCompilerModel extends AutoMovieCompilerModule implements I
     return this.services.model.tangents;
   }
 
-  public get encodeSkin(): IAutoMovieCompilerModel["encodeSkin"] {
-    return this.services.model.encodeSkin;
+  public get archive(): IAutoMovieCompilerModel["archive"] {
+    return this.services.model.archive;
   }
 
   public get prepare(): IAutoMovieCompilerModel["prepare"] {

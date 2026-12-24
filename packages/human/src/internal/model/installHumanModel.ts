@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerContentKey,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerModel,
+  IAutoMovieCompilerModelProvider,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
@@ -31,6 +32,7 @@ import { AutoMovieHumanBodyAnatomy } from "../../generation/anatomy/AutoMovieHum
 import { TAPES } from "./TAPES";
 import { humanStandingPositions } from "./humanStandingPositions";
 import { bindDressingFit } from "./bindDressingFit";
+import { carryHuman } from "./carryHuman";
 import { dressingCuts } from "./dressingCuts";
 import { dressingScene } from "./dressingScene";
 import { humanAnthropometry } from "./humanAnthropometry";
@@ -88,7 +90,7 @@ import { withHumanWarnings } from "./withHumanWarnings";
 export function installHumanModel(
   registry: IAutoMovieCompilerRegistry,
   solver?: IAutoMovieGarmentSolver,
-): (request: IAutoMovieCompilerRequest) => Pick<IAutoMovieCompilerModel, "product" | "encodeSkin"> {
+): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerModelProvider.IView {
   const cut: ReturnType<typeof AutoMovieGeometryGarment.install> = AutoMovieGeometryGarment.install(registry);
   const registered: ReturnType<typeof installModelSkin> = installModelSkin(registry);
   const body: IQuery<IBody, "anthropometry"> = registry.register<IBody, IAutoMovieModelProducts.IAnthropometry, IAutoMovieModelReader.Finding, "content">({
@@ -348,7 +350,7 @@ export function installHumanModel(
       return humanResult("human.kinematics", humanKinematics(rig, joints, demand));
     },
   });
-  return (request: IAutoMovieCompilerRequest): Pick<IAutoMovieCompilerModel, "product" | "encodeSkin"> => {
+  return (request: IAutoMovieCompilerRequest): IAutoMovieCompilerModelProvider.IView => {
     function product<const Request extends IAutoMovieCompilerModel.IProduct>(
       ...args: Request
     ): IAutoMovieResult<IAutoMovieModelProducts[Request[1]["type"]], IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null> {
@@ -933,7 +935,8 @@ export function installHumanModel(
     }
     return {
       product,
-      encodeSkin: (preparation: IAutoMovieModelProducts.ISkinPreparation) =>
+      carry: (carrier, asked) => carryHuman(request, product, carrier, asked),
+      archive: (_kind, preparation) =>
         request.run<IAutoMovieModelProducts.ISkinArchive, IAutoMovieModelReader.Finding>(
           {}, (context: IAutoMovieCompilerQueryContext) => registered.encode(context, preparation),
         ),

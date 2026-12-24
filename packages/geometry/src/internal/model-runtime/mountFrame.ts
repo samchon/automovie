@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieAffordance, IAutoMovieModelProducts, IAutoMovieTransform,
+  IAutoMovieAffordance, IAutoMovieCompilerModelProvider, IAutoMovieTransform,
 } from "@automovie/interface";
 
 import { admitRigidTransform } from "../articulated-rig/admitRigidTransform";
@@ -15,7 +15,7 @@ export function mountFrame(
     parent: string | null; rest: IAutoMovieTransform;
   })[],
   sites: readonly IAutoMovieAffordance[],
-  surface?: IAutoMovieModelProducts.IHumanoidSite,
+  surface?: IAutoMovieCompilerModelProvider.ISite,
 ): IAutoMovieTransform {
   const local = rigid(frame);
   if (target === "site" && !surface) {

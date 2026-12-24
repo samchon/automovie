@@ -11,6 +11,7 @@ import type {
   IAutoMovieFormCheck,
   IAutoMovieFormExpectation,
   IAutoMovieHumanInput,
+  IAutoMovieModelArchives,
   IAutoMovieModelProducts,
   IAutoMovieModelPublication,
   IAutoMovieModelReader,
@@ -78,10 +79,11 @@ export interface IAutoMovieCompilerModel {
     request: IAutoMovieCompilerModel.ITangents,
   ): IAutoMovieResult<Float32Array, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
 
-  /** Verify the preparation identity and encode the skin with its supplied skeleton. */
-  encodeSkin(
-    preparation: IAutoMovieModelProducts.ISkinPreparation,
-  ): IAutoMovieResult<IAutoMovieModelProducts.ISkinArchive, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
+  /** Verify the identity of a preparation and write its archive. */
+  archive<Kind extends keyof IAutoMovieModelArchives>(
+    kind: Kind,
+    preparation: IAutoMovieModelArchives[Kind]["preparation"],
+  ): IAutoMovieResult<IAutoMovieModelArchives[Kind]["archive"], IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
 
   /** Bind the named sites and tables to this immutable model occurrence. */
   prepare(

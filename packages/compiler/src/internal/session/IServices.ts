@@ -1,4 +1,3 @@
-import type { AutoMovieHumanModel } from "@automovie/human";
 import type {
   IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerFilm,
@@ -13,10 +12,7 @@ import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import type { IDatabase } from "../records/IDatabase";
 
 export interface IServices {
-  model(
-    registry: IAutoMovieCompilerRegistry,
-    human: ReturnType<IServices["human"]>,
-  ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerModel;
+  model(registry: IAutoMovieCompilerRegistry): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerModel;
   environment(registry: IAutoMovieCompilerRegistry): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerEnvironment;
   motion(registry: IAutoMovieCompilerRegistry): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerMotion;
   staging(
@@ -27,5 +23,4 @@ export interface IServices {
     },
   ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerStaging;
   film(registry: IAutoMovieCompilerRegistry): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerFilm;
-  readonly human: typeof AutoMovieHumanModel.install;
 }

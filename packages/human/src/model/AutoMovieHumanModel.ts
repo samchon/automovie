@@ -3,8 +3,8 @@ import { prepareHumanDisplay } from "../internal/canonical-body/canonical-body/p
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerModel,
+  IAutoMovieCompilerModelProvider,
   IAutoMovieCompilerRegistry,
-  IAutoMovieCompilerRequest,
   IAutoMovieGarmentSolver,
   IAutoMovieHumanBindBone,
   IAutoMovieModelProducts,
@@ -12,6 +12,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { HUMAN_PRODUCTS } from "../internal/model/HUMAN_PRODUCTS";
 import type { IHumanParameterRig } from "../internal/model/IHumanParameterRig";
 import type { IHumanPlacedSite } from "../internal/model/IHumanPlacedSite";
 import type { IHumanPolygonContactProfile } from "../internal/model/IHumanPolygonContactProfile";
@@ -176,10 +177,16 @@ export namespace AutoMovieHumanModel {
     return prepareHumanDisplay(humanoid, bind, (bone) => AutoMovieGeometryBoneIndex[bone]);
   }
 
-  export function install(
-    registry: IAutoMovieCompilerRegistry,
-    solver?: IAutoMovieGarmentSolver,
-  ): (request: IAutoMovieCompilerRequest) => Pick<IAutoMovieCompilerModel, "product" | "encodeSkin"> {
-    return installHumanModel(registry, solver);
+  /**
+   * Calculate persons, their skins and what they wear for the model service.
+   *
+   * @param solver Lays cloth that has no closed form. Absent, only stated fits are laid.
+   */
+  export function provider(solver?: IAutoMovieGarmentSolver): IAutoMovieCompilerModelProvider {
+    return {
+      products: { human: [...HUMAN_PRODUCTS, "solids"], skin: HUMAN_PRODUCTS, dressing: HUMAN_PRODUCTS },
+      archives: ["skin"],
+      install: (registry) => installHumanModel(registry, solver),
+    };
   }
 }
