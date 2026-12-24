@@ -1,3 +1,4 @@
+import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import type { IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -10,7 +11,6 @@ import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotio
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionGesture } from "../../../templates/expression/expressive/AutoMovieMotionGesture";
 import type { IStagedCase } from "./IStagedCase";
-import { eyesOn } from "./eyesOn";
 import { promised } from "./promised";
 import { standingCase } from "./standingCase";
 
@@ -90,7 +90,7 @@ function shows(id: string, values: readonly [IAutoMovieStagingValue, ...IAutoMov
 
 /** Both eyes stay on a partner's face until a moment of the gesture. */
 function watches(until: string): readonly IAutoMovieStagingGroup[] {
-  return eyesOn({ person: "a", id: "eyes", location: here(), from: STAGE_START, toward: worldAt({ x: 0, y: 1.6, z: 2 }), arrives: 0.2, lasts: at(`gesture/${until}`) });
+  return [AutoMovieMotionAttention.eyes({ body: "a", id: "eyes", location: here(), from: STAGE_START, toward: worldAt({ x: 0, y: 1.6, z: 2 }), arrives: 0.2, lasts: at(`gesture/${until}`) })];
 }
 
 /** The face looks down by at least 7 degrees at a stroke. */

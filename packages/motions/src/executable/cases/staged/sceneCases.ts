@@ -1,3 +1,4 @@
+import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import { AutoMovieArchetypeDog, AutoMovieArchetypePlyoBox, AutoMovieArchetypePourVessel } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
@@ -20,7 +21,6 @@ import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
-import { eyesOn } from "./eyesOn";
 import { goesAlong } from "./goesAlong";
 import { handHangs } from "./handHangs";
 import { playRows } from "./playRows";
@@ -29,7 +29,7 @@ import { propAct } from "./propAct";
 import { runWay } from "./runWay";
 import { standsUntil } from "./standsUntil";
 import { stepsTo } from "./stepsTo";
-import { still } from "./still";
+import { still } from "../../../internal/expression/still";
 import { tableAt } from "./tableAt";
 import { turnCase } from "./turnCase";
 
@@ -67,7 +67,7 @@ function answered(answer: "look" | "still" | "acknowledge"): IStagedCase {
       ...(answer === "still" ? [seen.moved("head", STAGE_START.id, [STAGE_START.id, "talks/end"], { most: 0.001 })] : [
         // The head turns to the speaker, so that nods stay free, and the eyes stay on them.
         AutoMovieMotionPosture.show({ id: "turns", location: here(), from: at(STAGE_START.id, cue), bends: [{ coordinate: { body: "a", of: "head", axis: "twist" }, value: 16, spread: 3 }, { coordinate: { body: "a", of: "neck", axis: "twist" }, value: 9, spread: 3 }], arrives: 0.35, lasts: answer === "look" ? 0.6 : null }),
-        ...eyesOn({ person: "a", id: "sees", location: here(), from: at(STAGE_START.id, cue), toward: face, arrives: 0.35, lasts: answer === "look" ? 0.6 : null }),
+        AutoMovieMotionAttention.eyes({ body: "a", id: "sees", location: here(), from: at(STAGE_START.id, cue), toward: face, arrives: 0.35, lasts: answer === "look" ? 0.6 : null }),
         seen.turned("head", "chest", "turns/arrival", { least: 15, most: 35 }),
       ]),
       ...(answer === "acknowledge" ? [
@@ -121,7 +121,7 @@ function clearedOnto(): IStagedCase {
 function glances(from: number, toward: IAutoMovieFrameReference, twist: playRows.IShown, lasts: number): readonly IAutoMovieStagingStatement[] {
   const glance = { location: here(), from: at(STAGE_START.id, from), toward, arrives: 0.35, lasts } as const;
   return [
-    playRows("trunk turns", from, [[0, still(twist)], [0.35, twist], [lasts, twist], [0.35, still(twist)]]), AutoMovieMotionReach.look({ ...glance, id: "head turns", frame: onPart("a", "head"), axis: AXES.ahead, within: 25 }), ...eyesOn({ ...glance, person: "a", id: "sees" }),
+    playRows("trunk turns", from, [[0, still(twist)], [0.35, twist], [lasts, twist], [0.35, still(twist)]]), AutoMovieMotionReach.look({ ...glance, id: "head turns", frame: onPart("a", "head"), axis: AXES.ahead, within: 25 }), AutoMovieMotionAttention.eyes({ ...glance, body: "a", id: "sees" }),
     // The head comes back with the trunk.
     propAct.passes("head comes back", at("head turns/end"), [propAct.comes(onPart("a", "head"), shifted(onPart("a", "chest"), { y: 0.27 }), 0.4, { x: { type: "open" }, y: { type: "open" }, z: { type: "open" }, turnX: ABOUT, turnY: ABOUT, turnZ: ABOUT })]),
     seen.turned("head", "hips", "head turns/arrival", { least: -130, most: -40 }),
@@ -157,7 +157,7 @@ function turnedBack(): IStagedCase {
   return turnCase("scene-look-back-turn", {
     back: null, steps: [["right", -75, 0.5], ["left", -100, 0.5], ["right", -180, 0.5], ["left", -180, 0.5]],
     also: [
-      AutoMovieMotionReach.look({ id: "head turns", location: here(), from: STAGE_START, frame: onPart("a", "head"), axis: AXES.ahead, toward: place, within: 30, arrives: 0.45, lasts: null }), ...eyesOn({ person: "a", id: "sees", location: here(), from: STAGE_START, toward: place, arrives: 0.45, lasts: null }),
+      AutoMovieMotionReach.look({ id: "head turns", location: here(), from: STAGE_START, frame: onPart("a", "head"), axis: AXES.ahead, toward: place, within: 30, arrives: 0.45, lasts: null }), AutoMovieMotionAttention.eyes({ body: "a", id: "sees", location: here(), from: STAGE_START, toward: place, arrives: 0.45, lasts: null }),
       seen.past("rightUpperArm", "leftUpperArm", AXES.left, "turns/closed", { least: 0.25 }), seen.turned("chest", worldAt({ x: 0, y: 0, z: 0 }), "turns/loaded", { least: -45, most: 10 }),
     ],
   });

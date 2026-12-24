@@ -1,3 +1,4 @@
+import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import { AutoMovieArchetypeBasketballHoop } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
@@ -16,7 +17,6 @@ import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionCourt } from "../../../templates/activity/sport/AutoMovieMotionCourt";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
-import { attendsTo } from "./attendsTo";
 import { ballAct } from "./ballAct";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -165,7 +165,7 @@ function guard(): IStagedCase {
       AutoMovieMotionCourt.guard({
         // A metre of the 4.9 m to the basket.
         id: "guards", location: here(), from: at(STAGE_START.id, 0.6), end: onPart("a"), between: [{ frame: onPart("b"), weight: 0.796 }, { frame: worldAt(v(0, bodyWish.HIPS, -3)), weight: 0.204 }], hold: ON_THE_WAY,
-        arrives: lasts, lasts: null, steps: null, looks: attendsTo("a", onPart("b", "sternum")), stance: UNSTATED,
+        arrives: lasts, lasts: null, steps: null, looks: AutoMovieMotionAttention.parts("a", onPart("b", "sternum")), stance: UNSTATED,
         raises: [propAct.comes(onPart("a", "leftPalm"), bodyWish.spot("b", v(-0.45, 1.25, 0.6)), 0.5)],
       }),
       seen.apart(onPart("a"), onPart("b"), "guards/arrival", { least: 0.9, most: 1.1 }), seen.moved(onPart("a"), STAGE_START.id, "guards/arrival", { least: 0.6 }, seen.LEFT),

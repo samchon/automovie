@@ -14,7 +14,7 @@ import { handAt } from "./handAt";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { standingCase } from "./standingCase";
-import { still } from "./still";
+import { still } from "../../../internal/expression/still";
 
 /**
  * The person `a` stands, shows strokes of the hands one after another in the act `gesture`, and

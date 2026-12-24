@@ -1,3 +1,4 @@
+import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import { AutoMovieArchetypeMotorcycle, AutoMovieArchetypePourVessel, AutoMovieArchetypeVaultingPole, AutoMovieArchetypeWheelchair } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
 
@@ -24,7 +25,6 @@ import { barGrip } from "./barGrip";
 import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
-import { eyesOn } from "./eyesOn";
 import { floorWay } from "./floorWay";
 import { inHand } from "./inHand";
 import { placeOnSeat } from "./placeOnSeat";
@@ -34,7 +34,7 @@ import { setCase } from "./setCase";
 import { standsStill } from "./standsStill";
 import { standsUntil } from "./standsUntil";
 import { stepsTo } from "./stepsTo";
-import { still } from "./still";
+import { still } from "../../../internal/expression/still";
 
 /**
  * A cup that somebody holds up to show it, to whom another one answers at that moment, or from the
@@ -106,7 +106,7 @@ function startled(): IStagedCase {
   const latency: number = 0.15;
   const from: IAutoMovieInstantReference = at("shows/brought", latency);
   return shown("scene-prop-cue-react", SHOWN + 2.6, () => [
-    standsStill("a", here()), playRows("starts", SHOWN + latency, [[0, still(start)], [0.2, start], [0.6, start], [0.7, still(start)]]), ...eyesOn({ person: "a", id: "sees", location: here(), from, toward: onPart("cup", "handle"), arrives: 0.2, lasts: 1 }),
+    standsStill("a", here()), playRows("starts", SHOWN + latency, [[0, still(start)], [0.2, start], [0.6, start], [0.7, still(start)]]), AutoMovieMotionAttention.eyes({ body: "a", id: "sees", location: here(), from, toward: onPart("cup", "handle"), arrives: 0.2, lasts: 1 }),
     AutoMovieMotionReach.look({ id: "head follows", location: here(), from, frame: onPart("a", "head"), axis: AXES.ahead, toward: cup, within: 20, arrives: 0.25, lasts: 1 }), seen.past("sternum", "hips", AXES.back, "starts/key1", { least: -0.09 }),
   ]);
 }

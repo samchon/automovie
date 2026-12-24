@@ -1,3 +1,4 @@
+import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import {
   AutoMovieArchetypeCleaning, AutoMovieArchetypeComb, AutoMovieArchetypeCompactMirror, AutoMovieArchetypeMakeupItem, AutoMovieArchetypeMirror, AutoMovieArchetypeShavingRazor, AutoMovieArchetypeShower, AutoMovieArchetypeToothbrush,
   AutoMovieArchetypeWashbasin,
@@ -19,7 +20,6 @@ import type { IStagedCase } from "./IStagedCase";
 import { asPerson } from "./asPerson";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
-import { eyesOn } from "./eyesOn";
 import { gripOf } from "./gripOf";
 import { handCase } from "./handCase";
 import { inHand } from "./inHand";
@@ -28,7 +28,7 @@ import { outAt } from "./outAt";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { skinWay } from "./skinWay";
-import { still } from "./still";
+import { still } from "../../../internal/expression/still";
 import { tableAt } from "./tableAt";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { workBench } from "./workBench";
@@ -107,7 +107,7 @@ function mirror(): IPlacedModel {
 }
 
 function looks(toward: IAutoMovieFrameReference, lasts: number, arrives: number = 0.4): readonly IAutoMovieStagingGroup[] {
-  return eyesOn({ person: "a", id: "looks", location: here(), from: BEGIN, toward, arrives, lasts });
+  return [AutoMovieMotionAttention.eyes({ body: "a", id: "looks", location: here(), from: BEGIN, toward, arrives, lasts })];
 }
 
 /** The face goes down over the bowl by some metres above its edge, stays there and comes up again. */

@@ -9,7 +9,7 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
-import { FACES } from "./FACES";
+import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "../../../internal/whole-body/beat";
@@ -20,7 +20,7 @@ import { onSides } from "./onSides";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { standingCase } from "./standingCase";
-import { still } from "./still";
+import { still } from "../../../internal/expression/still";
 
 /**
  * Snapped fingers, a tapping foot, stretches, a head that rolls round and knuckles that crack.

@@ -1,3 +1,4 @@
+import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import { AutoMovieArchetypeProjectile, AutoMovieArchetypeStageStockBowProp } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingBody, IAutoMovieStagingStatement, IAutoMovieStagingValue, IAutoMovieVector3 } from "@automovie/interface";
 
@@ -21,7 +22,6 @@ import { AutoMovieMotionHandling } from "../../../templates/interaction/handling
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
-import { attendsTo } from "./attendsTo";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
@@ -150,7 +150,7 @@ function aims(lasts: AutoMovieMotionWhen): IAutoMovieStagingStatement {
   return AutoMovieMotionFace.present({
     id: "aims", location: here(), from: BEGIN, shows: { type: "placed", end: BUTT, target: atShoulder(), hold: propAct.within(3) }, arrives: 0.9,
     helps: [{ ...barGrip.join("left", { on: shifted(FORE_END, undefined, turnedBy("x", -90)), radius: 0.0413, turn: 180 }), lead: 1 }],
-    aims: attendsTo("a", MARK).map((look) => ({ ...look, arrives: 0.6 })), works: [], lasts, returns: [], stance: UNSTATED,
+    aims: AutoMovieMotionAttention.parts("a", MARK).map((look) => ({ ...look, arrives: 0.6 })), works: [], lasts, returns: [], stance: UNSTATED,
   });
 }
 

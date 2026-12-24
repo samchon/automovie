@@ -16,7 +16,7 @@ import { companyCase } from "./companyCase";
 import { digitBends } from "./digitBends";
 import type { laidOn } from "./laidOn";
 import { playRows } from "./playRows";
-import { still } from "./still";
+import { still } from "../../../internal/expression/still";
 import { tilted } from "../../../internal/whole-body/tilted";
 
 /**

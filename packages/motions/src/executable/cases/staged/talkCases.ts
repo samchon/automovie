@@ -1,3 +1,4 @@
+import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
@@ -8,20 +9,19 @@ import { onPart } from "../../../internal/statement/onPart";
 import { placePerson } from "../../../internal/test/staging/placePerson";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
-import { FACES } from "./FACES";
+import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
-import { eyesOn } from "./eyesOn";
 import type { handAt } from "./handAt";
 import { handCase } from "./handCase";
 import { limbs } from "./limbs";
-import { pair } from "./pair";
+import { pair } from "../../../internal/expression/pair";
 import { playRows } from "./playRows";
 import { pulsed } from "./pulsed";
 import { standingCase } from "./standingCase";
 import { standsStill } from "./standsStill";
-import { still } from "./still";
+import { still } from "../../../internal/expression/still";
 import { touchCase } from "./touchCase";
 
 /**
@@ -85,7 +85,7 @@ interface IAttitude {
 function attitude(name: string, how: IAttitude, from: number = 0.3): IStagedCase {
   const { ease, lasts = 3, hand } = how;
   const acts = (): readonly IAutoMovieStagingGroup[] => [
-    ...moves(how, from), ...eyesOn({ person: "a", id: "eyes", location: here(), from: at(STAGE_START.id, from), toward: worldAt(PARTNER), arrives: 0.3, lasts: ease + lasts }),
+    ...moves(how, from), AutoMovieMotionAttention.eyes({ body: "a", id: "eyes", location: here(), from: at(STAGE_START.id, from), toward: worldAt(PARTNER), arrives: 0.3, lasts: ease + lasts }),
   ];
   return hand === undefined ? standingCase(`talk-${name}`, from + 2 * ease + lasts + 0.3, acts)
     : handCase(`talk-${name}`, { back: ease, strokes: [{ arrives: ease, lasts, hands: { [hand]: { fingers: FINGERS.flat, at: SHIELD } } }], also: acts() });
@@ -155,7 +155,7 @@ function watches(person: string, id: string, toward: IAutoMovieFrameReference, s
       ...look, id: `${person} ${id} head`, frame: onPart(person, "head"), axis: { x: 0, y: 0, z: 1 }, within: 20,
       by: ["neck", "head"].flatMap((of) => ["twist", "flexion"].map((axis) => ({ body: person, of, axis }))),
     }),
-    ...eyesOn({ ...look, person, id: `${person} ${id} ` }),
+    AutoMovieMotionAttention.eyes({ ...look, body: person, id: `${person} ${id} ` }),
   ];
 }
 

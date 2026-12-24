@@ -1,5 +1,7 @@
+import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import type { AutoMovieHumanSide, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { valuesOf } from "../../../internal/expression/valuesOf";
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
@@ -7,16 +9,15 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
-import { FACES } from "./FACES";
+import { FACES } from "../../../internal/expression/FACES";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
 import { companyCase } from "./companyCase";
 import { digitBends } from "./digitBends";
-import { eyesOn } from "./eyesOn";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
-import { still } from "./still";
+import { still } from "../../../internal/expression/still";
 
 /**
  * Four persons watch one place, and each answers the same moment in an own way and after an own
@@ -87,10 +88,10 @@ function answers(person: IPerson, { waits, arrives, lasts, shows, palms, turnsAw
     ];
   };
   return [
-    ...eyesOn({ person, id: `${person} sees`, location: here(), from: STAGE_START, toward: worldAt(WATCHED), arrives: 0.2, lasts: turnsAway ? from : null }),
+    AutoMovieMotionAttention.eyes({ body: person, id: `${person} sees`, location: here(), from: STAGE_START, toward: worldAt(WATCHED), arrives: 0.2, lasts: turnsAway ? from : null }),
     AutoMovieMotionPosture.play({
       id: moved, location: here(), from, body: person, pace: { type: "keyed" },
-      keys: [{ when: 0, values: playRows.valuesOf(still(shows)) }, { when: arrives, values: playRows.valuesOf(shows) }, { when: lasts, values: playRows.valuesOf(shows) }],
+      keys: [{ when: 0, values: valuesOf("a", still(shows)) }, { when: arrives, values: valuesOf("a", shows) }, { when: lasts, values: valuesOf("a", shows) }],
     }),
     ...(palms === null ? [] : [...hand("left", palms), ...hand("right", palms)]),
     // Nobody moves before the own time has come.

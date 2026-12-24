@@ -12,7 +12,7 @@ import { placeModel } from "../../../internal/test/staging/placeModel";
 import { placePerson } from "../../../internal/test/staging/placePerson";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { BREATH_FACES } from "./BREATH_FACES";
-import { FACES } from "./FACES";
+import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import type { fingerBends } from "./fingerBends";
@@ -29,7 +29,7 @@ import { pulsed } from "./pulsed";
 import { seated } from "./seated";
 import { setCase } from "./setCase";
 import { standsStill } from "./standsStill";
-import { still } from "./still";
+import { still } from "../../../internal/expression/still";
 import { tilted } from "../../../internal/whole-body/tilted";
 
 /** Where a site of the person `a` lies, and what it holds there. */

@@ -12,7 +12,7 @@ import { fingerBends } from "./fingerBends";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { standingCase } from "./standingCase";
-import { still } from "./still";
+import { still } from "../../../internal/expression/still";
 import { tilted } from "../../../internal/whole-body/tilted";
 
 /**

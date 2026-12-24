@@ -17,7 +17,7 @@ import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMot
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AXES } from "./AXES";
-import { FACES } from "./FACES";
+import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
@@ -32,7 +32,7 @@ import { inHand } from "./inHand";
 import { liesOnBack } from "./liesOnBack";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
-import { pair } from "./pair";
+import { pair } from "../../../internal/expression/pair";
 import { placeOnSeat } from "./placeOnSeat";
 import type { playRows } from "./playRows";
 import { propAct } from "./propAct";

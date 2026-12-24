@@ -1,3 +1,4 @@
+import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import { AutoMovieArchetypeCookingPot, AutoMovieArchetypePullUpBar, AutoMovieArchetypeTable, AutoMovieArchetypeWall } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieFrameOffset, IAutoMovieVector3 } from "@automovie/interface";
 
@@ -26,7 +27,6 @@ import { AutoMovieMotionCollaboration } from "../../../templates/interaction/soc
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
-import { attendsTo } from "./attendsTo";
 import { barGrip } from "./barGrip";
 import { beat } from "../../../internal/whole-body/beat";
 import { comesTo } from "./comesTo";
@@ -252,7 +252,7 @@ function shielded(crouch: number): IStagedCase {
       AutoMovieMotionCollaboration.blockAndShieldPartner({
         id: "shields", location: here(), from: at(STAGE_START.id, 0.3), steps: [gaitOf(gait)], arrives: 0.6, loads: 0.1, lasts: 2,
         holds: [keeps("left"), keeps("right"), { grip: laidOn(["b", "rightPalm"], ["a", "rightShoulderTop"], { tilt: 60 }), closes: null }],
-        looks: ["a", "b"].flatMap((person) => attendsTo(person, worldAt(threat))),
+        looks: ["a", "b"].flatMap((person) => AutoMovieMotionAttention.parts(person, worldAt(threat))),
         stance: crouch === 0 ? UNSTATED : { ...UNSTATED, named: [{ frame: onPart("a"), in: held(onPart("a"), STAGE_START), place: { y: -0.12 }, spread: { distance: 0.04, angle: 20 } }] },
         returns: [goesHome({ side: "left", arrives: 0.6 }), goesHome({ arrives: 0.6 }), goesHome({ person: "b", arrives: 0.6 })],
       }),

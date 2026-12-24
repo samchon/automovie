@@ -1,3 +1,4 @@
+import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import { AutoMovieArchetypeClinicalMedical } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement } from "@automovie/interface";
 
@@ -15,12 +16,11 @@ import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMot
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AXES } from "./AXES";
 import { CHEST_START } from "./CHEST_START";
-import { FACES } from "./FACES";
+import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
-import { eyesOn } from "./eyesOn";
 import { floorWay } from "./floorWay";
 import { footing } from "./footing";
 import { goesAlong } from "./goesAlong";
@@ -28,13 +28,13 @@ import { goesHome } from "./goesHome";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { outAt } from "./outAt";
-import { pair } from "./pair";
+import { pair } from "../../../internal/expression/pair";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { seated } from "./seated";
 import { setCase } from "./setCase";
 import { standsUntil } from "./standsUntil";
-import { still } from "./still";
+import { still } from "../../../internal/expression/still";
 import { tilted } from "../../../internal/whole-body/tilted";
 
 /**
@@ -71,7 +71,7 @@ function examined(name: string, { seconds, things, does }: IExamined): IStagedCa
 }
 
 function looks(id: string, from: IAutoMovieInstantReference, toward: IAutoMovieFrameReference, lasts: IAutoMovieInstantReference): readonly IAutoMovieStagingStatement[] {
-  return eyesOn({ person: "a", id, location: here(), from, toward, arrives: 0.4, lasts });
+  return [AutoMovieMotionAttention.eyes({ body: "a", id, location: here(), from, toward, arrives: 0.4, lasts })];
 }
 
 /** Two fingers on an artery, or the back of the hand on a brow. A wrist is held out for it. */

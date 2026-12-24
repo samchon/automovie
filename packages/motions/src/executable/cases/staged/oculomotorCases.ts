@@ -1,3 +1,4 @@
+import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import type { IAutoMovieStagingCondition, IAutoMovieStagingGroup, IAutoMovieStagingValue } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
@@ -10,7 +11,6 @@ import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import type { IStagedCase } from "./IStagedCase";
-import { eyesOn } from "./eyesOn";
 import { promised } from "./promised";
 import { standingCase } from "./standingCase";
 
@@ -68,8 +68,8 @@ export function oculomotorCases(): readonly IStagedCase[] {
       });
       return [
         ...jumps(1.5), blink(NATURAL), shows("eyeBlinkLeft", 1, { least: 0.9 }),
-        AutoMovieMotionReach.look({ ...turns("head"), from: at(STAGE_START.id, 0.45), toward: worldAt(PLACE), within: 12, arrives: 0.5, lasts: at("eyesLeft/end") }),
-        AutoMovieMotionReach.look({ ...turns("headBack"), from: at("eyesLeft/end"), toward: worldAt(STRAIGHT), within: 3, arrives: 0.6, lasts: 0 }),
+        AutoMovieMotionReach.look({ ...turns("head"), from: at(STAGE_START.id, 0.45), toward: worldAt(PLACE), within: 12, arrives: 0.5, lasts: at("eyes/end") }),
+        AutoMovieMotionReach.look({ ...turns("headBack"), from: at("eyes/end"), toward: worldAt(STRAIGHT), within: 3, arrives: 0.6, lasts: 0 }),
       ];
     }),
     standingCase("oculomotor-saccade-glimpse", 2.1, () => jumps(0.6)),
@@ -120,8 +120,8 @@ function shows(channel: string, key: number, within: { readonly least?: number; 
 function jumps(hold: number): readonly IAutoMovieStagingGroup[] {
   return [
     // About 30 degrees by the main sequence of the eyes: 2.2 ms for each degree and 21 ms.
-    ...eyesOn({ person: "a", id: "eyes", location: here(), from: at(STAGE_START.id, 0.3), toward: worldAt(PLACE), arrives: 0.09, lasts: hold }),
-    ...eyesOn({ person: "a", id: "eyesBack", location: here(), from: at("eyesLeft/end"), toward: worldAt(STRAIGHT), arrives: 0.4, lasts: 0 }),
+    AutoMovieMotionAttention.eyes({ body: "a", id: "eyes", location: here(), from: at(STAGE_START.id, 0.3), toward: worldAt(PLACE), arrives: 0.09, lasts: hold }),
+    AutoMovieMotionAttention.eyes({ body: "a", id: "eyesBack", location: here(), from: at("eyes/end"), toward: worldAt(STRAIGHT), arrives: 0.4, lasts: 0 }),
   ];
 }
 

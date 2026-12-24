@@ -18,12 +18,12 @@ import { feltCase } from "./feltCase";
 import { handCase } from "./handCase";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
-import { pair } from "./pair";
+import { pair } from "../../../internal/expression/pair";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { pulsed } from "./pulsed";
 import { standingCase } from "./standingCase";
-import { still } from "./still";
+import { still } from "../../../internal/expression/still";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { touchCase } from "./touchCase";
 

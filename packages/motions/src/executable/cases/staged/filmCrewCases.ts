@@ -1,3 +1,4 @@
+import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import { AutoMovieArchetypeProductionGear as Gear } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieFrameOffset, IAutoMovieVector3 } from "@automovie/interface";
 
@@ -21,7 +22,6 @@ import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
 import { comesTo } from "./comesTo";
 import { companyCase } from "./companyCase";
-import { eyesOn } from "./eyesOn";
 import { goesAlong } from "./goesAlong";
 import { graspOf } from "./graspOf";
 import { handShown } from "./handShown";
@@ -67,7 +67,7 @@ function clapped(): IStagedCase {
     does: () => [
       standsUntil("a", at("goes out/begin")), inHand.round("right", "slate", "slateGrip", 0.004), handShown({ shape: "pinched", from: STAGE_START, lasts: null }),
       propAct.brings("shows", BEGIN, [comesTo(onPart("slate"), worldAt({ x: 0, y: 1.2, z: 0.42 }), 0.8)], at("claps/end")),
-      ...eyesOn({ person: "a", id: "looks", location: here(), from: BEGIN, toward: stickOf, arrives: 0.8, lasts: at("claps/end") }),
+      AutoMovieMotionAttention.eyes({ body: "a", id: "looks", location: here(), from: BEGIN, toward: stickOf, arrives: 0.8, lasts: at("claps/end") }),
       jointKept("slate", "hinge", 0, { until: at("claps/contact") }),
       propAct.shapes("pinches", at("shows/brought"), "left", { Thumb: [20, 25, 25], Index: [40, 50, 30] }, 0.4, at("claps/end")),
       propAct.drives({ id: "claps", from: at("shows/brought"), join: barGrip.join("left", { on: stickOf, radius: 0.004 }), joint: ["slate", "hinge"], arrives: 0.5, values: [[45, 0.35], [45, 0.8], [0, 0.12]], lasts: 0.3 }),

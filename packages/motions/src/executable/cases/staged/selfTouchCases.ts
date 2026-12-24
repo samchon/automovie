@@ -1,3 +1,4 @@
+import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import type { AutoMovieHumanSide, IAutoMovieFrameOffset, IAutoMovieQuaternion, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -11,17 +12,16 @@ import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionTouch } from "../../../templates/interaction/touch/AutoMovieMotionTouch";
-import { FACES } from "./FACES";
+import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
-import { eyesOn } from "./eyesOn";
 import { fingerBends } from "./fingerBends";
 import { handAt } from "./handAt";
 import { handCase } from "./handCase";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { standingCase } from "./standingCase";
-import { still } from "./still";
+import { still } from "../../../internal/expression/still";
 import { swung } from "./swung";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { touchCase } from "./touchCase";
@@ -86,7 +86,7 @@ function listens(): readonly IStagedCase[] {
   return [
     cup("", "right", 0),
     // The eyes stay on who speaks.
-    cup("-source", "left", 8, eyesOn({ person: "a", id: "eyes", location: here(), from: at(STAGE_START.id, 0.3), toward: worldAt({ x: 0, y: 1.6, z: 2 }), arrives: 0.5, lasts: 1.5 })),
+    cup("-source", "left", 8, [AutoMovieMotionAttention.eyes({ body: "a", id: "eyes", location: here(), from: at(STAGE_START.id, 0.3), toward: worldAt({ x: 0, y: 1.6, z: 2 }), arrives: 0.5, lasts: 1.5 })]),
   ];
 }
 

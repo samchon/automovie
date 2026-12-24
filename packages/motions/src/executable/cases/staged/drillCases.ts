@@ -23,7 +23,7 @@ import { promised } from "./promised";
 import { setCase } from "./setCase";
 import { standingCase } from "./standingCase";
 import { standsStill } from "./standsStill";
-import { still } from "./still";
+import { still } from "../../../internal/expression/still";
 import { tilted } from "../../../internal/whole-body/tilted";
 
 /**

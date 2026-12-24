@@ -2,11 +2,11 @@ import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
 import type { IStagedCase } from "./IStagedCase";
 import { gulpRows } from "./gulpRows";
-import { pair } from "./pair";
+import { pair } from "../../../internal/expression/pair";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { standingCase } from "./standingCase";
-import { still } from "./still";
+import { still } from "../../../internal/expression/still";
 
 /**
  * A bite tucks the lower lip and lets it go, a purse pushes the lips out, a lick sweeps the

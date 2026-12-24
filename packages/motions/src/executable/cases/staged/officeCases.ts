@@ -1,3 +1,4 @@
+import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import {
   AutoMovieArchetypeBag, AutoMovieArchetypeBoard, AutoMovieArchetypeBook, AutoMovieArchetypeComputerMouse, AutoMovieArchetypeDeskTools, AutoMovieArchetypeDrawerUnit, AutoMovieArchetypeLaptop, AutoMovieArchetypePaper,
   AutoMovieArchetypePen, AutoMovieArchetypePresentationTools, AutoMovieArchetypeStylus,
@@ -24,7 +25,6 @@ import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
 import { comesTo } from "./comesTo";
 import { companyCase } from "./companyCase";
-import { eyesOn } from "./eyesOn";
 import { goesAlong } from "./goesAlong";
 import { gripOf } from "./gripOf";
 import { inHand } from "./inHand";
@@ -32,7 +32,7 @@ import { outAt } from "./outAt";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { standsUntil } from "./standsUntil";
-import { still } from "./still";
+import { still } from "../../../internal/expression/still";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { workBench } from "./workBench";
 
@@ -72,7 +72,7 @@ function lids(): readonly IStagedCase[] {
       }),
       propAct.home(at("turns/end")),
       ...steadies("steadies", "left", BEGIN, { a: onPart("laptop", "palmRestSteady"), b: facing(onPart("a", "leftPalm")), hold: propAct.nearly(20) }, 0.6, "turns/end"),
-      ...(way === "open" ? eyesOn({ person: "a", id: "looks", location: here(), from: at("turns/contact"), toward: onPart("laptop", "screen"), arrives: turns, lasts: 0.8 }) : []),
+      ...(way === "open" ? [AutoMovieMotionAttention.eyes({ body: "a", id: "looks", location: here(), from: at("turns/contact"), toward: onPart("laptop", "screen"), arrives: turns, lasts: 0.8 })] : []),
       seen.moved(onPart("laptop", "lidGrip"), "turns/contact", "turns/value0", way === "open" ? { least: 0.1 } : { most: -0.1 }, seen.UP),
     ],
   }));

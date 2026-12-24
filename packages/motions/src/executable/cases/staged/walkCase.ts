@@ -15,7 +15,7 @@ import { footing } from "./footing";
 import { handCase } from "./handCase";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
-import { still } from "./still";
+import { still } from "../../../internal/expression/still";
 
 /**
  * The person `a` stands, walks some steps in a style and stands again, the last foot beside the

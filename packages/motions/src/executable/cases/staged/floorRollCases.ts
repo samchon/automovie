@@ -16,7 +16,7 @@ import { liesOnBack } from "./liesOnBack";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { rollWay } from "./rollWay";
-import { still } from "./still";
+import { still } from "../../../internal/expression/still";
 import { tumbleWay } from "./tumbleWay";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;

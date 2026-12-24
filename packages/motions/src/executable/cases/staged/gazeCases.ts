@@ -1,3 +1,4 @@
+import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieFrameOffset, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
@@ -15,7 +16,6 @@ import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
-import { eyesOn } from "./eyesOn";
 import { promised } from "./promised";
 import { standsStill } from "./standsStill";
 
@@ -50,7 +50,7 @@ export function gazeCases(): readonly IStagedCase[] {
           seconds: 3.2, bodies: [GROUND, ...people.map(({ body }) => body)], declarations: people.map(({ declaration }) => declaration),
           statements: [
             ...aims("novice", novice, QUIET_EYE.novice), ...aims("elite", elite, QUIET_EYE.elite),
-            promised("the novice still looks ahead", here(), at("eliteEyesLeft/arrival"),
+            promised("the novice still looks ahead", here(), at("eliteEyes/arrival"),
               { type: "coordinate", coordinate: { body: "novice", of: "leftEye", axis: "twist" } }, { least: 0, most: 0 }),
           ],
         };
@@ -96,8 +96,8 @@ function look(name: string, { degrees, waits, head, trunk }: ILook): IStagedCase
         seconds: waits + 2.5, bodies: [GROUND, placed.body], declarations: [placed.declaration],
         statements: [
           standsStill("a", here()),
-          ...eyesOn({ person: "a", id: "eyes", location: here(), from, toward: target, arrives: trunk === null && head === null ? 0.1 : 0.45, lasts: leaves }),
-          ...eyesOn({ person: "a", id: "eyesBack", location: here(), from: leaves, toward: aside(ORIGIN, 0), arrives: 0.4, lasts: 0 }),
+          AutoMovieMotionAttention.eyes({ body: "a", id: "eyes", location: here(), from, toward: target, arrives: trunk === null && head === null ? 0.1 : 0.45, lasts: leaves }),
+          AutoMovieMotionAttention.eyes({ body: "a", id: "eyesBack", location: here(), from: leaves, toward: aside(ORIGIN, 0), arrives: 0.4, lasts: 0 }),
           ...(head === null
             ? [promised("the head keeps still", here(), during(from, leaves), {
               type: "angle", a: held(onPart("a", "head"), STAGE_START), axisA: AHEAD, b: onPart("a", "head"), axisB: AHEAD,
@@ -112,7 +112,7 @@ function look(name: string, { degrees, waits, head, trunk }: ILook): IStagedCase
           ]),
           ...(waits === 0 ? [] : [promised("the eyes wait for the cue", here(), during(STAGE_START, from),
             { type: "coordinate", coordinate: { body: "a", of: "leftEye", axis: "twist" } }, { least: 0, most: 0 })]),
-          promised("it ends standing", here(), at("eyesBackLeft/end"), stands, { least: 0.97 * placed.height }),
+          promised("it ends standing", here(), at("eyesBack/end"), stands, { least: 0.97 * placed.height }),
         ],
       };
     },
@@ -127,7 +127,7 @@ function aims(person: string, place: IAutoMovieVector3, lead: number): readonly 
   const target: IAutoMovieFrameOffset = worldAt({ x: place.x - 0.15, y: 1.35, z: place.z + 0.45 });
   return [
     standsStill(person, here()),
-    ...eyesOn({ person, id: `${person}Eyes`, location: here(), from: at(STAGE_START.id, 1.5 - lead - 0.1), toward: target, arrives: 0.1, lasts: at(`${person}Reaches/end`) }),
+    AutoMovieMotionAttention.eyes({ body: person, id: `${person}Eyes`, location: here(), from: at(STAGE_START.id, 1.5 - lead - 0.1), toward: target, arrives: 0.1, lasts: at(`${person}Reaches/end`) }),
     AutoMovieMotionReach.bring({ ...reaches, id: `${person}Reaches`, from: approach, target, arrives: 0.8, stays: 0.3 }),
     AutoMovieMotionReach.bring({ ...reaches, id: `${person}Releases`, from: at(`${person}Reaches/end`), target: held(palm, STAGE_START), arrives: 0.4 }),
   ];

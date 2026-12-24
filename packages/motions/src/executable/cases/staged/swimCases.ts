@@ -13,7 +13,7 @@ import { handAt } from "./handAt";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
-import { still } from "./still";
+import { still } from "../../../internal/expression/still";
 import { swimWay } from "./swimWay";
 
 /**

@@ -3,12 +3,12 @@ import type { AutoMovieHumanSide } from "@automovie/interface";
 import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { kneelWays } from "../../../internal/whole-body/kneelWays";
-import { FACES } from "./FACES";
+import { FACES } from "../../../internal/expression/FACES";
 import type { IStagedCase } from "./IStagedCase";
 import { legSeen } from "./legSeen";
 import { playRows } from "./playRows";
 import { setCase } from "./setCase";
-import { still } from "./still";
+import { still } from "../../../internal/expression/still";
 
 /** Crouches, and kneels on one knee or on both. All shares, degrees and seconds are chosen. */
 export function kneelCases(): readonly IStagedCase[] {

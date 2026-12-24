@@ -1,3 +1,4 @@
+import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import { AutoMovieArchetypeStageBallProp, AutoMovieArchetypeStagePercussionRifle } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
@@ -19,7 +20,6 @@ import { AutoMovieMotionShooting } from "../../../templates/archery/AutoMovieMot
 import { AutoMovieMotionFace } from "../../../templates/everyday/tasks/AutoMovieMotionFace";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
-import { attendsTo } from "./attendsTo";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
@@ -104,7 +104,7 @@ function laidIn(): IStagedCase {
       AutoMovieMotionFace.present({
         id: "raises", location: here(), from: BEGIN, shows: { type: "laid", touch: { a: pocket, b: onPart("rifle", "butt"), hold: propAct.nearly(35) } }, arrives: 0.8, helps: [supports(ALONE)],
         aims: [
-          { frame: onPart("rifle", "muzzle"), axis: AXES.up, toward: markOf(ALONE), within: 2, arrives: 0.8 }, ...attendsTo("a", markOf(ALONE)).map((look) => ({ ...look, arrives: 0.7 })),
+          { frame: onPart("rifle", "muzzle"), axis: AXES.up, toward: markOf(ALONE), within: 2, arrives: 0.8 }, ...AutoMovieMotionAttention.parts("a", markOf(ALONE)).map((look) => ({ ...look, arrives: 0.7 })),
         ],
         works: [], lasts: 1.2, returns: [], stance: UNSTATED,
       }),
@@ -189,7 +189,7 @@ function supports({ person, rifle: thing, side }: ISoldier): AutoMovieMotionFace
 function brought(soldier: ISoldier, carriage: ICarriage, id: string, from: IAutoMovieInstantReference, lasts: AutoMovieMotionWhen): IAutoMovieStagingGroup {
   return AutoMovieMotionFace.present({
     id, location: here(), from, shows: { type: "placed", end: onPart(soldier.rifle, "grip"), target: carried(soldier, carriage), hold: propAct.within(2) }, arrives: 0.8, helps: [supports(soldier)],
-    aims: attendsTo(soldier.person, markOf(soldier)).map((look) => ({ ...look, arrives: 0.7 })), works: [], lasts, returns: [], stance: UNSTATED,
+    aims: AutoMovieMotionAttention.parts(soldier.person, markOf(soldier)).map((look) => ({ ...look, arrives: 0.7 })), works: [], lasts, returns: [], stance: UNSTATED,
   });
 }
 

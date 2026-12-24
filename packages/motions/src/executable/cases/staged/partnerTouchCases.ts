@@ -9,7 +9,7 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AXES } from "./AXES";
-import { FACES } from "./FACES";
+import { FACES } from "../../../internal/expression/FACES";
 import type { IStagedCase } from "./IStagedCase";
 import { partnerCase } from "./partnerCase";
 import { promised } from "./promised";

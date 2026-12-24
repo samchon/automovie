@@ -18,7 +18,7 @@ import { limbs } from "./limbs";
 import { playRows } from "./playRows";
 import { setCase } from "./setCase";
 import { stanceWay } from "./stanceWay";
-import { still } from "./still";
+import { still } from "../../../internal/expression/still";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { walkWay } from "./walkWay";
 

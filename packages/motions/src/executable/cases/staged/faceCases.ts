@@ -1,3 +1,4 @@
+import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import {
   AutoMovieArchetypeAshtray, AutoMovieArchetypeCamera, AutoMovieArchetypeCigarette, AutoMovieArchetypeHandFan, AutoMovieArchetypeLighter, AutoMovieArchetypeMakeupItem, AutoMovieArchetypePhone,
   AutoMovieArchetypeTabletopSocialProps, AutoMovieArchetypeTissue,
@@ -19,13 +20,12 @@ import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionFace } from "../../../templates/everyday/tasks/AutoMovieMotionFace";
 import { AXES } from "./AXES";
 import { BREATH_FACES } from "./BREATH_FACES";
-import { FACES } from "./FACES";
+import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { comesTo } from "./comesTo";
 import { companyCase } from "./companyCase";
-import { eyesOn } from "./eyesOn";
 import type { fingerBends } from "./fingerBends";
 import { goesAlong } from "./goesAlong";
 import { goesHome } from "./goesHome";
@@ -37,7 +37,7 @@ import { limbs } from "./limbs";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { skinWay } from "./skinWay";
-import { still } from "./still";
+import { still } from "../../../internal/expression/still";
 import { tableAt } from "./tableAt";
 import { tilted } from "../../../internal/whole-body/tilted";
 
@@ -161,7 +161,7 @@ function watches(): readonly IStagedCase[] {
       // The other hand first pushes the sleeve to the elbow.
       strokes: shows === null ? [cuff(0.03, 0.5), { ...cuff(0.075, 0.35), lasts: hold }] : [arm], back: 0.5,
       also: [
-        ...eyesOn({ person: "a", id: "reads", location: here(), from: BEGIN, toward: onPart("a", `${wears}Wrist`), arrives: 0.5, lasts: at(last) }), playRows("bows", 0.3, [[0, { "head.flexion": 0 }], [0.5, { "head.flexion": 18 }], [hold, { "head.flexion": 18 }], [0.35, { "head.flexion": shows === null ? 0 : -6 }]]),
+        AutoMovieMotionAttention.eyes({ body: "a", id: "reads", location: here(), from: BEGIN, toward: onPart("a", `${wears}Wrist`), arrives: 0.5, lasts: at(last) }), playRows("bows", 0.3, [[0, { "head.flexion": 0 }], [0.5, { "head.flexion": 18 }], [hold, { "head.flexion": 18 }], [0.35, { "head.flexion": shows === null ? 0 : -6 }]]),
         ...(shows === null ? [] : [playRows("reacts", 0.8 + hold, [[0, still(shows[2])], [shows[0], shows[2]], [shows[1], shows[2]], [0.5, still(shows[2])]])]),
         seen.moved(`${wears}Wrist`, "bows/begin", "gesture/stroke0", { least: limbs.arm(0.26) }, seen.UP), seen.past(`${wears}Wrist`, "sternum", seen.AHEAD, "gesture/stroke0", { least: limbs.arm(0.21) }),
       ],
@@ -184,7 +184,7 @@ function onGlass(up: number, over: number): IAutoMovieFrameOffset {
 
 /** The eyes on something from the begin until an act of the face leaves. */
 function watched(toward: IAutoMovieFrameReference, until: string): readonly IAutoMovieStagingStatement[] {
-  return eyesOn({ person: "a", id: "looks", location: here(), from: BEGIN, toward, arrives: 0.5, lasts: at(until) });
+  return [AutoMovieMotionAttention.eyes({ body: "a", id: "looks", location: here(), from: BEGIN, toward, arrives: 0.5, lasts: at(until) })];
 }
 
 /** The phone before the breast, read, worked with the thumb and put away. */

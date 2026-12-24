@@ -21,7 +21,7 @@ import { companyCase } from "./companyCase";
 import { graspOf } from "./graspOf";
 import { handShown } from "./handShown";
 import { inHand } from "./inHand";
-import { pair } from "./pair";
+import { pair } from "../../../internal/expression/pair";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { propAct } from "./propAct";

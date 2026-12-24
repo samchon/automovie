@@ -34,7 +34,7 @@ import type { sized } from "../../../internal/whole-body/sized";
 import { stanceWay } from "./stanceWay";
 import { standingCase } from "./standingCase";
 import { standsStill } from "./standsStill";
-import { still } from "./still";
+import { still } from "../../../internal/expression/still";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { tumbleWay } from "./tumbleWay";
 

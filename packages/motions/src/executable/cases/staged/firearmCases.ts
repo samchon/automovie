@@ -1,3 +1,4 @@
+import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import { AutoMovieArchetypeHandgun, AutoMovieArchetypeStageBallProp, AutoMovieArchetypeStageCartridgeProp, AutoMovieArchetypeStageHolster } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
@@ -20,7 +21,6 @@ import { AutoMovieMotionHandling } from "../../../templates/interaction/handling
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
-import { attendsTo } from "./attendsTo";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
@@ -168,7 +168,7 @@ function givesUp(name: string, place: IAutoMovieVector3, palm: IAutoMovieVector3
 function brought({ at: place, rise }: ICarriage, lasts: AutoMovieMotionWhen): IAutoMovieStagingGroup {
   return AutoMovieMotionFace.present({
     id: "raises", location: here(), from: BEGIN, shows: { type: "placed", end: SIGHT, target: sighted(place, rise), hold: propAct.within(2) }, arrives: 0.6,
-    helps: [{ ...held("left"), lead: 1 }], aims: attendsTo("a", MARK).map((look) => ({ ...look, arrives: 0.5 })), works: [], lasts, returns: [], stance: UNSTATED,
+    helps: [{ ...held("left"), lead: 1 }], aims: AutoMovieMotionAttention.parts("a", MARK).map((look) => ({ ...look, arrives: 0.5 })), works: [], lasts, returns: [], stance: UNSTATED,
   });
 }
 

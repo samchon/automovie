@@ -1,3 +1,4 @@
+import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import { AutoMovieArchetypeGardenTool, AutoMovieArchetypeShovel, AutoMovieArchetypeSpinningRod } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
@@ -18,7 +19,6 @@ import { barGrip } from "./barGrip";
 import { bendCase } from "./bendCase";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
-import { eyesOn } from "./eyesOn";
 import { footing } from "./footing";
 import { goesOn } from "./goesOn";
 import { gripOf } from "./gripOf";
@@ -176,7 +176,7 @@ function casts(style: keyof typeof SWINGS): IStagedCase {
       // The index keeps the line until the rod comes over.
       ...wields({ ...FINGERS.gripped, Index: hooked }, at("casts/arrival1")), propAct.shapes("lets go", at("casts/arrival1"), "right", { ...FINGERS.gripped, Index: open }, 0.05, null),
       propAct.leads("casts", BEGIN, GRIP, [[loaded, 0.7], [loaded, 0.15], [released, 0.25], [followed, 0.3], [followed, 1]], within(15)),
-      playRows("turns", 0.3, [[0, { "chest.twist": 0 }], [0.7, { "chest.twist": -20 }], [0.15, { "chest.twist": -20 }], [0.55, { "chest.twist": 0 }]]), ...eyesOn({ person: "a", id: "looks", location: here(), from: BEGIN, toward: water, arrives: 0.5, lasts: null }),
+      playRows("turns", 0.3, [[0, { "chest.twist": 0 }], [0.7, { "chest.twist": -20 }], [0.15, { "chest.twist": -20 }], [0.55, { "chest.twist": 0 }]]), AutoMovieMotionAttention.eyes({ body: "a", id: "looks", location: here(), from: BEGIN, toward: water, arrives: 0.5, lasts: null }),
       seen.past(TIP, GRIP, seen.AHEAD, "casts/arrival0", { most: -0.8 }), seen.past(TIP, GRIP, seen.AHEAD, "casts/arrival2", { least: 0.8 }), seen.past(TIP, GRIP, seen.AHEAD, "casts/arrival3", { least: 1.6 }),
       ...["casts/arrival0", "casts/arrival2"].map((when) => (style === "overhead" ? seen.past(TIP, GRIP, seen.UP, when, { least: 0.8 }) : seen.past(TIP, GRIP, side, when, { least: 0.8 }))),
       seen.apart(GRIP, "rightTemple", ["casts/arrival0", "casts/arrival3"], { least: 0.15 }),

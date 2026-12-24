@@ -1,3 +1,4 @@
+import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import { AutoMovieArchetypeBox, AutoMovieArchetypeFloorHazardPatch, AutoMovieArchetypePhone } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
@@ -21,7 +22,6 @@ import { barGrip } from "./barGrip";
 import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
-import { eyesOn } from "./eyesOn";
 import { handAt } from "./handAt";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
@@ -31,7 +31,7 @@ import { propAct } from "./propAct";
 import { slipCases } from "./slipCases";
 import { stairWay } from "./stairWay";
 import { stanceWay } from "./stanceWay";
-import { still } from "./still";
+import { still } from "../../../internal/expression/still";
 import { walkWay } from "./walkWay";
 import { wayCase } from "./wayCase";
 
@@ -53,7 +53,7 @@ export function hazardCases(): readonly IStagedCase[] {
 /** The eyes go to a place first and the head follows. */
 function looks(id: string, from: IAutoMovieInstantReference, toward: IAutoMovieFrameReference, arrives: number, lasts: number | null): readonly IAutoMovieStagingGroup[] {
   return [
-    ...eyesOn({ person: "a", id: `${id} eyes`, location: here(), from, toward, arrives: 0.6 * arrives, lasts: lasts === null ? null : lasts + 0.4 * arrives }),
+    AutoMovieMotionAttention.eyes({ body: "a", id: `${id} eyes`, location: here(), from, toward, arrives: 0.6 * arrives, lasts: lasts === null ? null : lasts + 0.4 * arrives }),
     AutoMovieMotionReach.look({ id: `${id} head`, location: here(), from, toward, arrives, lasts, frame: onPart("a", "head"), axis: AXES.ahead, within: 18, by: ["neck", "head"].flatMap((of) => ["twist", "flexion"].map((axis) => ({ body: "a", of, axis }))) }),
   ];
 }

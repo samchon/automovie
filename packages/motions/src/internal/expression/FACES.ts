@@ -1,5 +1,5 @@
+import type { IShown } from "./IShown";
 import { pair } from "./pair";
-import type { playRows } from "./playRows";
 
 /** Faces that go with a gesture, at its fullest. All weights are chosen. */
 export const FACES = {
@@ -49,4 +49,4 @@ export const FACES = {
 
   /** A breath blown on cold hands. */
   blowing: { mouthFunnel: 0.5, mouthPucker: 0.3, cheekPuff: 0.3 },
-} as const satisfies Record<string, playRows.IShown>;
+} as const satisfies Record<string, IShown>;

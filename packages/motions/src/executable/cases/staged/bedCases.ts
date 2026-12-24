@@ -23,11 +23,11 @@ import { knelt } from "./knelt";
 import { liesOnBack } from "./liesOnBack";
 import { limbs } from "./limbs";
 import { outAt } from "./outAt";
-import { pair } from "./pair";
+import { pair } from "../../../internal/expression/pair";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
-import { still } from "./still";
+import { still } from "../../../internal/expression/still";
 import { tilted } from "../../../internal/whole-body/tilted";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;

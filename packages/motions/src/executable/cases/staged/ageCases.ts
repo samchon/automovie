@@ -1,3 +1,4 @@
+import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import type { AutoMovieHumanSide, IAutoMovieInstantReference } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
@@ -8,14 +9,13 @@ import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
-import { FACES } from "./FACES";
+import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { asPerson } from "./asPerson";
 import { bodySeen as seen } from "./bodySeen";
 import { chairArms } from "./chairArms";
 import { companyCase } from "./companyCase";
-import { eyesOn } from "./eyesOn";
 import { floorWay } from "./floorWay";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
@@ -29,7 +29,7 @@ import { pulsed } from "./pulsed";
 import { seatWay } from "./seatWay";
 import { seated } from "./seated";
 import { setCase } from "./setCase";
-import { still } from "./still";
+import { still } from "../../../internal/expression/still";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { turnCase } from "./turnCase";
 import { walkCase } from "./walkCase";
@@ -141,7 +141,7 @@ function tugs(): IStagedCase {
     does: () => [
       propAct.shapes("pinches", BEGIN, "right", FINGERS.pinched, 0.6, count * cycle + 0.3),
       propAct.brings("takes", BEGIN, [propAct.comes(onPart("a", "rightIndexPad"), facing(cuff), 0.7, tilted(60))], count * cycle),
-      ...eyesOn({ person: "a", id: "looks", location: here(), from: BEGIN, toward: onPart("b", "noseBridge"), arrives: 0.6, lasts: null }),
+      AutoMovieMotionAttention.eyes({ body: "a", id: "looks", location: here(), from: BEGIN, toward: onPart("b", "noseBridge"), arrives: 0.6, lasts: null }),
       // The arm goes down with each pull and comes back with it.
       AutoMovieMotionReach.repeat({
         id: "gives", location: here(), from: taken, touches: [], period: { least: cycle, most: cycle }, count,

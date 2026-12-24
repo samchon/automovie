@@ -14,7 +14,7 @@ import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
 import type { sized } from "../../../internal/whole-body/sized";
-import { still } from "./still";
+import { still } from "../../../internal/expression/still";
 import { tilted } from "../../../internal/whole-body/tilted";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;

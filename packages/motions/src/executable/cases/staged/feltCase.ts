@@ -4,7 +4,7 @@ import type { IStagedCase } from "./IStagedCase";
 import type { fingerBends } from "./fingerBends";
 import { playRows } from "./playRows";
 import { standingCase } from "./standingCase";
-import { still } from "./still";
+import { still } from "../../../internal/expression/still";
 import { touchCase } from "./touchCase";
 
 /**

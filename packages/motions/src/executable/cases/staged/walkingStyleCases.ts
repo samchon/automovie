@@ -1,3 +1,4 @@
+import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import type { AutoMovieHumanSide, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
@@ -7,11 +8,10 @@ import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { worldAt } from "../../../internal/test/staging/worldAt";
-import { FACES } from "./FACES";
+import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
 import { armAt } from "./armAt";
-import { eyesOn } from "./eyesOn";
 import type { fingerBends } from "./fingerBends";
 import type { handAt } from "./handAt";
 import type { handCase } from "./handCase";
@@ -57,7 +57,7 @@ function quiet(): readonly IStagedCase[] {
         const turned: playRows.IShown = { "neck.twist": 12 * sign, "head.twist": 18 * sign };
         return [
           playRows(`turns ${side}`, begins, [[0, LEVEL], [0.2, turned], [0.25, turned], [0.25, LEVEL]]),
-          ...eyesOn({ person: "a", id: `looks ${side} `, location: here(), from: at(STAGE_START.id, begins), toward: worldAt({ x: 1000 * sign, y: 1.6, z: 1000 }), arrives: 0.2, lasts: 0.25 }),
+          AutoMovieMotionAttention.eyes({ body: "a", id: `looks ${side} `, location: here(), from: at(STAGE_START.id, begins), toward: worldAt({ x: 1000 * sign, y: 1.6, z: 1000 }), arrives: 0.2, lasts: 0.25 }),
         ];
       }),
     }),
@@ -75,7 +75,7 @@ function quiet(): readonly IStagedCase[] {
     // Backward, with the eyes on what stands ahead and the open hands between.
     walkCase("retreat", {
       ...retreat, way: "back", wide: 0.03, hands: () => ({ fingers: FINGERS.eased, at: { out: 0.2, up: 0.03, ahead: 0.29, fingers: { x: 0.1, y: 1, z: 0.2 }, palm: { x: 0, y: 0, z: 1 } } }),
-      wears: { ...FACES.worried, "chest.flexion": 4 }, also: eyesOn({ person: "a", id: "watches", location: here(), from: at(STAGE_START.id, 0.3), toward: worldAt({ x: 0, y: 1.5, z: 3 }), arrives: 0.3, lasts: 5 * retreat.seconds }),
+      wears: { ...FACES.worried, "chest.flexion": 4 }, also: [AutoMovieMotionAttention.eyes({ body: "a", id: "watches", location: here(), from: at(STAGE_START.id, 0.3), toward: worldAt({ x: 0, y: 1.5, z: 3 }), arrives: 0.3, lasts: 5 * retreat.seconds })],
     }),
   ];
 }

@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeHighJump, AutoMovieArchetypeLandingMat } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { valuesOf } from "../../../internal/expression/valuesOf";
 import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
 import { shifted } from "../../../internal/statement/shifted";
@@ -142,7 +143,7 @@ function arms(up: number, ahead: number): readonly IAutoMovieMotionPlacing[] {
 /** Degrees of the trunk, and of both legs alike, that a beat of some seconds comes to. */
 function bent(seconds: number, trunk: playRows.IShown, legs: playRows.IShown): AutoMovieMotionPassage.ICourse.IBeat["joints"] {
   const both: playRows.IShown = Object.fromEntries(SIDES.flatMap((side) => Object.entries(legs).map(([joint, degrees]) => [`${side}${joint}`, degrees])));
-  return [{ body: "a", pace: { type: "keyed" }, ramp: seconds, keys: [{ before: 0, values: playRows.valuesOf({ ...trunk, ...both }) }] }];
+  return [{ body: "a", pace: { type: "keyed" }, ramp: seconds, keys: [{ before: 0, values: valuesOf("a", { ...trunk, ...both }) }] }];
 }
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
