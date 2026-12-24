@@ -67,7 +67,7 @@ export function createFormationRepresentations(
         flattenInstancedModel(
           model,
           `Formation "${input.formation.id}" LOD "${lod.tier}"`,
-          {},
+          { motions: input.cycles?.get(lod.runtimeModel) },
           `$input.formation.lod[${index}].runtimeModel.parts`,
         );
       if (!flattened.success) errors.push(...flattened.errors);

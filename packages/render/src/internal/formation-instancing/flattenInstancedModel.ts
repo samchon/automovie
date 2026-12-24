@@ -36,8 +36,8 @@ import { flattenRigidParts } from "./flattenRigidParts";
  * per member; actual submission counts belong to renderer observation.
  *
  * Passing `bake` additionally bakes the model's whole repertoire
- * (bakeFormationCycle); a model that declares no gait, or carries no
- * skeleton to move, returns a null cycle and renders exactly as before. The
+ * (bakeFormationCycle); a model without a motion, and without a skeleton
+ * and a gait, returns a null cycle and renders exactly as before. The
  * generated model's original geometries/skeletons are temporary extraction
  * inputs and retire after successful merge/bake; materials and emitted tables
  * transfer to the returned representation. Refusal independently rolls back all
@@ -49,7 +49,7 @@ import { flattenRigidParts } from "./flattenRigidParts";
 export function flattenInstancedModel(
   model: IAutoMovieModel,
   owner: string = `Instanced runtime model "${model.id}"`,
-  bake?: Pick<IAutoMovieRenderBakeFormationCycleProps, "samples" | "takes">,
+  bake?: Pick<IAutoMovieRenderBakeFormationCycleProps, "samples" | "takes" | "motions">,
   path?: string,
   resolveTexture?: AutoMovieRenderTextureResolver,
 ): IAutoMovieResult<IInstancedModelRepresentation, IAutoMovieConstraintError, IInstancedModelRepresentation | null> {
@@ -104,6 +104,7 @@ export function flattenInstancedModel(
         parts,
         samples: bake.samples,
         ...(bake.takes === undefined ? {} : { takes: bake.takes }),
+        ...(bake.motions === undefined ? {} : { motions: bake.motions }),
       });
       cycle = baked.value;
       if (!baked.success) bakeErrors = baked.errors;

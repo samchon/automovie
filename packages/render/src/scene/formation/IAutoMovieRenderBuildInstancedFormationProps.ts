@@ -6,6 +6,8 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
+import type { IAutoMovieRenderFormationMotion } from "./IAutoMovieRenderFormationMotion";
+
 /**
  * Compiled formation, prototype models and sparse scene participants. Model and
  * scene-object maps stay caller-owned; construction binds compact membership
@@ -21,6 +23,13 @@ export interface IAutoMovieRenderBuildInstancedFormationProps {
    * Actual runtime models keyed by the identities referenced by those tiers.
    */
   models: ReadonlyMap<string, IAutoMovieModel>;
+
+  /**
+   * Compiled motions that the members repeat, by the id of the runtime model. A cue
+   * selects one by its name, and without a cue the first is played. A model that is
+   * not listed repeats the gaits it declares.
+   */
+  cycles?: ReadonlyMap<string, readonly IAutoMovieRenderFormationMotion[]>;
 
   /**
    * Authored group cues sampled for placement and shared gait cadence.
