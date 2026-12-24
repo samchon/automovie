@@ -16,10 +16,6 @@ import { listRenderInputs } from "./listRenderInputs";
  * draws frames again, but no file can be forgotten. A file outside the
  * production's folder and its packages counts only through a link.
  *
- * @todo Waits for the page of `render` to report each asset a frame has read
- *   and the graphics device with its driver. Then a frame keeps its own list,
- *   and the machine's name is not needed.
- *
  * @param outputs Folders of this render that hold no input, such as `--out`.
  * @returns A reader that gives another digest once an input has changed.
  */

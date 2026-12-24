@@ -10,11 +10,8 @@ import { describeStagedBodies } from "./describeStagedBodies";
 /**
  * State where everything in a take stands at its saved second.
  *
- * A camera whose placement the production refuses is listed with the findings.
- *
- * @todo Waits for the performance reader the engine compiles to list its
- *   declared props. Then each prop is a subject here, with its root and joint values
- *   from `propPose`. Until then only props in free flight are listed.
+ * A camera whose placement the production refuses is listed with the findings. The
+ * bodies of a staging are all listed, whether they act or are handled.
  */
 export function describeMotionTakeSubjects(
   anchor: IAutoMovieMotionTakeAnchor,

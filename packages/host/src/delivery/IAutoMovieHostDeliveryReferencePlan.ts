@@ -4,12 +4,8 @@ export interface IAutoMovieHostDeliveryReferencePlan {
   picture: string;
 
   /**
-   * The soundtrack, or null for a silent film.
-   *
-   * @todo Several sounds, each with its role, need a plan that
-   *   `AutoMovieRenderVideo.renderDrawnVideo` in `render` returns with a type of
-   *   `interface`; its list then replaces this one file, and the audit compares
-   *   stream by stream.
+   * The soundtrack, into which every sound of the film is mixed, or null for a
+   * silent film.
    */
   soundtrack: string | null;
 

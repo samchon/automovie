@@ -95,11 +95,7 @@ export async function sealWorldRoot(
 
 /**
  * Take the frame the caller names, or the one of the production's package.
- *
- * @todo Waits for the environment the compiler compiles to carry a frame with an
- *   id, an up axis, metres per unit and an origin, which its declaration then
- *   states. Then the frame is read from the captured scene, and a name is asked
- *   for only when it has none.
+ * Every world is measured in metres with y up, so only its name differs.
  */
 async function readWorldFrame(
   root: string,

@@ -63,6 +63,31 @@ test("attributes nested work once, marks only own time over the given budget and
   assert.match(lines[7]!, /cascade error actor hold/u);
 });
 
+test("names the work on a staging by its statement and by the part of the work", (): void => {
+  const lines: string[] = [];
+  const report: IPreparationReport = observeDoctorPreparation(
+    (line: string): void => {
+      lines.push(line);
+    },
+  );
+  const [whole, step] = [
+    { type: "statement", staging: "yard", part: "rounds", address: null },
+    { type: "statement", staging: "yard", part: "pose", address: { path: ["dig", "swing"], passes: [2] } },
+  ] as const;
+  report.observe(whole);
+  report.observe(step);
+  report.observe({ ...step, milliseconds: 30 });
+  report.observe({ ...whole, milliseconds: 40 });
+  assert.equal(report.finish(), true);
+  assert.deepEqual(lines, [
+    "prepared yard dig/swing#2 pose 30.0 ms",
+    "prepared yard rounds 40.0 ms",
+    "own time of each preparation, 40.0 ms in all",
+    "  30.0 ms 75.0% yard dig/swing#2 pose",
+    "  10.0 ms 25.0% yard rounds",
+  ]);
+});
+
 test("marks nothing without a budget and refuses an end without its beginning", (): void => {
   const lines: string[] = [];
   const report: IPreparationReport = observeDoctorPreparation(
