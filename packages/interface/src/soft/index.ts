@@ -30,7 +30,6 @@ export type * from "./IAutoMoviePlantingSupport";
 export type * from "./IAutoMoviePlantingSupportBoundary";
 export type * from "./IAutoMoviePlantingSupportElement";
 export type * from "./IAutoMoviePlantingSupportSurface";
-export type * from "./IAutoMovieProjectSoftClothSelfContact";
 export type * from "./IAutoMoviePruningEnvelope";
 export type * from "./IAutoMoviePruningEnvelopeBox";
 export type * from "./IAutoMoviePruningEnvelopeNone";
