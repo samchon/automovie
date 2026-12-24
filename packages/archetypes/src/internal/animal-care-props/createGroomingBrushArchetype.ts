@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGroomingBrush } from "../../models/animals/equine/AutoMovieArchetypeGroomingBrush";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { GROOMING_BRUSH_MODELS } from "./GROOMING_BRUSH_MODELS";
 import { GROOMING_BRUSH_SOURCE } from "./GROOMING_BRUSH_SOURCE";
 import { GROOMING_BRUSH_UNITS } from "./GROOMING_BRUSH_UNITS";
@@ -20,6 +21,13 @@ function row({
     },
   };
 }
+
+/** What the author's own brush states of itself. */
+const SPECIMEN = {
+  length: authoredLimit("m", "The specimen has a length."),
+  width: authoredLimit("m", "The specimen has a width."),
+  bristle: authoredLimit("m", "The specimen has a bristle depth."),
+} as const;
 
 /** Lay the bristle tips on the ground and seat the back on their roots. */
 export function createGroomingBrushArchetype(
@@ -54,12 +62,14 @@ export function createGroomingBrushArchetype(
           unit: "m", source: "Measure the wooden back." },
       },
       choices: {
-        model: {
-          options: {
-            covalliero: row(GROOMING_BRUSH_MODELS.covalliero),
-            eziGroom: row(GROOMING_BRUSH_MODELS.eziGroom),
-          },
-        },
+        model: params.sizes === "specimen"
+          ? { value: "specimen", options: { specimen: { limits: SPECIMEN } } }
+          : {
+              options: {
+                covalliero: row(GROOMING_BRUSH_MODELS.covalliero),
+                eziGroom: row(GROOMING_BRUSH_MODELS.eziGroom),
+              },
+            },
       },
     },
     parts: [

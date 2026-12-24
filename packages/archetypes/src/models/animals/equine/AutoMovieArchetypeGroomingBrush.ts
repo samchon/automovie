@@ -17,7 +17,8 @@ export namespace AutoMovieArchetypeGroomingBrush {
    * `+Z`. The hand holds it over its back, the palm facing down onto it, so the
    * bristles face the way the palm does: `grip` is the back's top, facing up,
    * and `face` is the bristles' working face, facing down. Length, width and bristle depth stay
-   * together in one product row. Supply the back thickness and mass.
+   * together in one product row, unless the brush is a specimen of the author's
+   * own. Supply the back thickness and mass.
    *
    * @param params Any dimension the author fixes, and the model's id.
    * @param seed The seed for selecting a brush row.
@@ -41,8 +42,17 @@ export namespace AutoMovieArchetypeGroomingBrush {
    */
   export type Dimension = "length" | "width" | "bristle";
 
-  /** The parameters: any dimension fixed inside its band, and the model's id. */
+  /**
+   * The parameters: any dimension fixed inside its band, or all three of the
+   * author's own brush, and the model's id.
+   */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /**
+     * Whether the brush is one of the two makers' or a specimen, whose
+     * dimensions the author states all; published when absent.
+     */
+    sizes?: "published" | "specimen";
+
     /** Thickness of the wooden back in metres. */
     backThickness: number;
     location: IAutoMovieCompilerLocation;
