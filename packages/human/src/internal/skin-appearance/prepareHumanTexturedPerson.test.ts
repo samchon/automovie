@@ -16,7 +16,6 @@ import type { IHumanFaceLandmarks } from "../skin-relief/IHumanFaceLandmarks";
 import { locateHumanFaceLandmarks } from "../skin-relief/locateHumanFaceLandmarks";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { prepareHumanMasterSurface } from "../test/skin-rig/prepareHumanMasterSurface";
-import { HUMAN_IRIS_PALETTE } from "./HUMAN_IRIS_PALETTE";
 import type { IHumanSkinSites } from "./IHumanSkinSites";
 import type { IHumanTexturedSkin } from "./IHumanTexturedSkin";
 import { findHumanConjunctiva } from "./findHumanConjunctiva";
@@ -24,6 +23,7 @@ import { paintHumanIris } from "./paintHumanIris";
 import { prepareHumanLipTexels } from "./prepareHumanLipTexels";
 import { prepareHumanSkinRegions } from "./prepareHumanSkinRegions";
 import { prepareHumanTexturedSkin } from "./prepareHumanTexturedSkin";
+import { resolveHumanEye } from "./resolveHumanEye";
 import { weighHumanSkinSites } from "./weighHumanSkinSites";
 
 const SIZE: number = 4096;
@@ -149,7 +149,7 @@ describe.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman], ["averageMan", 
     assert.equal(skin.eyeMeshes.length, 2);
     for (const { name, mesh } of skin.eyeMeshes) {
       const at: ArrayLike<number> = mesh.positions;
-      const factors: Float32Array = paintHumanIris(at, HUMAN_IRIS_PALETTE.brown);
+      const factors: Float32Array = paintHumanIris(at, resolveHumanEye({ iris: "brown" }, "right", 0));
       let axis: number = 0;
       let nearest: number = Infinity;
       for (let v: number = 0; v < at.length; v += 3) {

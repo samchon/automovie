@@ -20,7 +20,7 @@ import { prepareHumanAppearanceModel } from "./prepareHumanAppearanceModel";
  *
  * @param prepared Immutable prepared skin, before or after its archive.
  * @param author Authored pigmentation and appearance, and the head whose eyeballs were measured.
- * @param size Edge of the skin images in pixels.
+ * @param size Edge of the skin images in pixels. Omitted, it follows from the size of the person.
  * @returns The person as near to the authored one as can be drawn, and a finding
  *   for every departure.
  */

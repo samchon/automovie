@@ -7,7 +7,6 @@ import type { IHumanFaceLandmarks } from "../skin-relief/IHumanFaceLandmarks";
 import { smoothHumanRelief } from "../skin-relief/smoothHumanRelief";
 import { unwrapHumanFacePoint } from "../skin-relief/unwrapHumanFacePoint";
 import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
-import type { IHumanSkinRegions } from "./IHumanSkinRegions";
 import type { IHumanSkinSites } from "./IHumanSkinSites";
 
 /**
@@ -21,7 +20,6 @@ import type { IHumanSkinSites } from "./IHumanSkinSites";
  * Own: the widths of the passages. They only keep a density from ending in a line.
  *
  * @param skin The prepared rest generation.
- * @param regions Its nails.
  * @param sites Its bare skin and its face.
  * @param face Its facial landmarks, or null without a face.
  * @returns A reader that weighs every vertex by the shares of the places, zero
@@ -29,7 +27,6 @@ import type { IHumanSkinSites } from "./IHumanSkinSites";
  */
 export function weighHumanSkinPlaces(
   skin: Pick<IHumanSkinAppearanceSkin, "bodyMesh">,
-  regions: Pick<IHumanSkinRegions, "edge" | "nail">,
   sites: Pick<IHumanSkinSites, "bare" | "face">,
   face: IHumanFaceLandmarks | null,
 ): (shares: IAutoMovieHumanSkinSites) => Float32Array {
@@ -109,10 +106,6 @@ export function weighHumanSkinPlaces(
     for (let p: number = 0; p < PLACES.length; ++p)
       columns[p * count + v] = values[PLACES[p]!];
   }
-  const free: Float32Array = Float32Array.from(sites.bare);
-  for (const { vertices, weights } of [regions.nail, regions.edge])
-    for (let i: number = 0; i < vertices.length; ++i)
-      free[vertices[i]!] = Math.max(0, free[vertices[i]!]! - weights[i]!);
 
   return (shares: IAutoMovieHumanSkinSites): Float32Array => {
     const out: Float32Array = new Float32Array(count);
@@ -124,7 +117,7 @@ export function weighHumanSkinPlaces(
         v]!;
     }
     for (let v: number = 0; v < count; ++v)
-      out[v] = Math.min(1, out[v]! * free[v]!);
+      out[v] = Math.min(1, out[v]! * sites.bare[v]!);
     return out;
   };
 }

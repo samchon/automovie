@@ -11,8 +11,8 @@ import { HUMAN_FACE_GLOSS } from "./HUMAN_FACE_GLOSS";
 import { HUMAN_SKIN_REGIONS } from "./HUMAN_SKIN_REGIONS";
 import type { HumanSkinPigments } from "./HumanSkinPigments";
 import type { IHumanEyeGlobe } from "./IHumanEyeGlobe";
+import type { IHumanEyeLook } from "./IHumanEyeLook";
 import type { IHumanIrisPaint } from "./IHumanIrisPaint";
-import type { IHumanIrisPalette } from "./IHumanIrisPalette";
 import type { IHumanSkinAppearanceProfile } from "./IHumanSkinAppearanceProfile";
 import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
 import type { IHumanSkinPaint } from "./IHumanSkinPaint";
@@ -21,7 +21,7 @@ import type { IHumanSkinRegion } from "./IHumanSkinRegion";
 import type { IHumanSkinTone } from "./IHumanSkinTone";
 import { paintHumanIris } from "./paintHumanIris";
 import { prepareHumanSkinTone } from "./prepareHumanSkinTone";
-import { resolveHumanIris } from "./resolveHumanIris";
+import { resolveHumanEye } from "./resolveHumanEye";
 import { spreadHumanSkinMask } from "./spreadHumanSkinMask";
 import { weighHumanSkinRegions } from "./weighHumanSkinRegions";
 
@@ -112,7 +112,7 @@ export function prepareHumanSkinAppearance(
       return last;
     }
     const {
-      melanin, eumelaninShare, haemoglobin, epidermisMm, oxygenation, iris, eyes: sides,
+      melanin, eumelaninShare, haemoglobin, epidermisMm, oxygenation,
     }: IAutoMovieHumanPigmentation = pigmentation;
     if (melanin < 0 || melanin > 0.5)
       throw new RangeError("Melanin outside the pigmentation contract");
@@ -122,10 +122,6 @@ export function prepareHumanSkinAppearance(
       haemoglobin <= 0.32;
     if (!validHaemoglobin)
       throw new RangeError("Haemoglobin outside the pigmentation contract");
-    const colors: Record<"left" | "right", typeof iris> = { left: sides?.left?.iris ?? iris, right: sides?.right?.iris ?? iris };
-    const palettes: Record<"left" | "right", IHumanIrisPalette> = {
-      left: resolveHumanIris(colors.left), right: resolveHumanIris(colors.right),
-    };
     const input: HumanSkinPigments = {
       melanin,
       eumelaninShare,
@@ -134,6 +130,10 @@ export function prepareHumanSkinAppearance(
       ...(oxygenation === undefined ? {} : { oxygenation }),
     };
     const pattern: number = appearance?.seed ?? 0;
+    const looks: Record<"left" | "right", IHumanEyeLook> = {
+      left: resolveHumanEye(pigmentation, "left", pattern),
+      right: resolveHumanEye(pigmentation, "right", pattern),
+    };
     const redness: number = appearance?.flush ?? USUAL;
     const darkness: number = appearance?.eyeShade ?? USUAL;
     const validComplexion: boolean = redness >= 0 &&
@@ -183,14 +183,14 @@ export function prepareHumanSkinAppearance(
       pigment = input;
       if (profile) ++profile.tones;
     }
-    const drawn: string = JSON.stringify(colors);
+    const drawn: string = JSON.stringify(looks);
     if (irises !== drawn) {
       eyes = skin.eyeMeshes.map((
         eye: IAutoMovieHumanPreparedSkinEye,
       ): IHumanIrisPaint => ({
         name: eye.name,
         factors: paintHumanIris(
-          eye.mesh.positions, palettes[eye.bone === "leftEye" ? "left" : "right"], globe,
+          eye.mesh.positions, looks[eye.bone === "leftEye" ? "left" : "right"], globe,
         ),
       }));
       irises = drawn;

@@ -1,13 +1,13 @@
-import type { IAutoMovieBlendshapeChannel, IAutoMovieExpression } from "@automovie/interface";
+import type { IAutoMovieExpression } from "@automovie/interface";
 
 const preset = (name: IAutoMovieExpression["preset"]): IAutoMovieExpression =>
   ({ preset: name, intensity: 1, blendshapes: null });
 
-const channels = (weights: Readonly<Partial<Record<IAutoMovieBlendshapeChannel["channel"], number>>>): IAutoMovieExpression => ({
+const channels = (weights: Readonly<Record<string, number>>): IAutoMovieExpression => ({
   preset: "neutral",
   intensity: 1,
   blendshapes: Object.entries(weights).map(([channel, weight]) =>
-    ({ channel: channel as IAutoMovieBlendshapeChannel["channel"], weight })),
+    ({ channel, weight })),
 });
 
 /** The faces of the report. The weights are chosen, and left and right are the person's own. */

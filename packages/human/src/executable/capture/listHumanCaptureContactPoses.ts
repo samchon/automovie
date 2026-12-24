@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieBlendshapeChannel,
   AutoMovieHumanoidBone,
   AutoMovieViseme,
 } from "@automovie/interface";
@@ -67,7 +66,7 @@ export function listHumanCaptureContactPoses(
   const lower: IHumanCaptureRegion = region("legs", "hips", "leftUpperLeg", "rightUpperLeg", "leftLowerLeg", "rightLowerLeg");
   const face = (
     name: string,
-    channels: Readonly<Partial<Record<IAutoMovieBlendshapeChannel["channel"], number>>>,
+    channels: Readonly<Record<string, number>>,
     declarations: readonly IHumanSelfContactDeclaration[] = [],
   ): IHumanCaptureContactPose => ({
     action: {
@@ -76,7 +75,7 @@ export function listHumanCaptureContactPoses(
         ...pose("neutral").sample,
         expression: {
           preset: "neutral", intensity: 1,
-          blendshapes: Object.entries(channels).map(([channel, weight]) => ({ channel: channel as IAutoMovieBlendshapeChannel["channel"], weight })),
+          blendshapes: Object.entries(channels).map(([channel, weight]) => ({ channel, weight })),
         },
       },
     },

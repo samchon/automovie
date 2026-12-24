@@ -33,6 +33,9 @@ export interface IHumanSkinRegion {
   /** Whether the region covers the lower layers by its weight, as a nail does the skin under it. */
   readonly hides: boolean;
 
+  /** Whether no mark and no pore lies in the region. Omitted, they do. */
+  readonly clear?: boolean;
+
   /**
    * Region whose colour the vertices keep where an image over the skin draws this one, or
    * null for the ordinary skin. Omitted, the vertices draw it.

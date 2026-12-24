@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieBlendshapeChannel,
   IAutoMovieHumanPreparedSkin,
   IAutoMoviePose,
 } from "@automovie/interface";
@@ -25,14 +24,14 @@ export function listHumanCaptureMouthActions(
   const face = (
     name: string,
     pose: IAutoMoviePose,
-    channels: Readonly<Partial<Record<IAutoMovieBlendshapeChannel["channel"], number>>>,
+    channels: Readonly<Record<string, number>>,
   ): IHumanCaptureAction => ({
     name,
     sample: {
       pose,
       expression: {
         preset: "neutral", intensity: 1,
-        blendshapes: Object.entries(channels).map(([channel, weight]) => ({ channel: channel as IAutoMovieBlendshapeChannel["channel"], weight })),
+        blendshapes: Object.entries(channels).map(([channel, weight]) => ({ channel, weight })),
       },
     },
   });

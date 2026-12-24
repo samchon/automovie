@@ -34,6 +34,7 @@ export const HUMAN_SKIN_REGIONS: readonly IHumanSkinRegion[] = [
     pigment: pigmentHumanLips,
     layer: 2,
     hides: true,
+    clear: true,
     imaged: null,
     weigh: ({ parts, positions }: IHumanSkinSurface): Float32Array => spreadHumanSkinMask(parts.lip, positions.length / 3),
   },
@@ -42,6 +43,7 @@ export const HUMAN_SKIN_REGIONS: readonly IHumanSkinRegion[] = [
     pigment: { melanin: 0.2, haemoglobin: 1 },
     layer: 1,
     hides: true,
+    clear: true,
     weigh: ({ parts, positions }: IHumanSkinSurface): Float32Array => spreadHumanSkinMask(parts.palm, positions.length / 3),
   },
   {
@@ -73,6 +75,7 @@ export const HUMAN_SKIN_REGIONS: readonly IHumanSkinRegion[] = [
     pigment: { melanin: 0.15, haemoglobin: 1.5 },
     layer: 3,
     hides: true,
+    clear: true,
     imaged: "edge",
     weigh: ({ parts, positions }: IHumanSkinSurface): Float32Array => spreadHumanSkinMask(parts.nail, positions.length / 3),
   },
@@ -81,6 +84,7 @@ export const HUMAN_SKIN_REGIONS: readonly IHumanSkinRegion[] = [
     pigment: { melanin: 0.1, haemoglobin: 0.3 },
     layer: 3,
     hides: true,
+    clear: true,
     weigh: ({ parts, positions }: IHumanSkinSurface): Float32Array => spreadHumanSkinMask(parts.edge, positions.length / 3),
   },
 ];

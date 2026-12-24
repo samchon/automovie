@@ -1,7 +1,6 @@
 import { resolveHumanEyeGlobe } from "../head/eye-globe/resolveHumanEyeGlobe";
-import { HUMAN_EYE_PATTERN } from "./HUMAN_EYE_PATTERN";
 import type { IHumanEyeGlobe } from "./IHumanEyeGlobe";
-import type { IHumanIrisPalette } from "./IHumanIrisPalette";
+import type { IHumanEyeLook } from "./IHumanEyeLook";
 import { sampleHumanIris } from "./sampleHumanIris";
 
 /**
@@ -17,13 +16,13 @@ import { sampleHumanIris } from "./sampleHumanIris";
  * rigidly. Geometry and gaze are not changed.
  *
  * @param positions The globe's vertices about its centre, local frame, metres.
- * @param palette Linear albedo of one iris category.
+ * @param look Colour, pattern and seed of this eye, the ones that `bakeHumanIris` draws.
  * @param globe Eyeball of the person. Without it the mean of adults holds.
  * @returns Three factors per vertex.
  */
 export function paintHumanIris(
   positions: ArrayLike<number>,
-  palette: IHumanIrisPalette,
+  { palette, pattern, seed }: IHumanEyeLook,
   globe: IHumanEyeGlobe.IDimensions = resolveHumanEyeGlobe(),
 ): Float32Array {
   let equator: number = 0;
@@ -57,8 +56,8 @@ export function paintHumanIris(
       pixel,
       pupil,
       palette,
-      HUMAN_EYE_PATTERN,
-      SEED,
+      pattern,
+      seed,
       sample,
     );
     for (let k: number = 0; k < 3; ++k)
@@ -66,6 +65,3 @@ export function paintHumanIris(
   }
   return factors;
 }
-
-/** Seed of the pattern. The vertices lie wider apart than the fibres, so no person is told by it. */
-const SEED: number = 1731;

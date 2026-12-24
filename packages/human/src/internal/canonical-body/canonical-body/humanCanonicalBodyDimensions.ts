@@ -4,6 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_EYE_GLOBE_MEAN } from "../../head/eye-globe/HUMAN_EYE_GLOBE_MEAN";
 import type { IHumanRigPlacement } from "../../model/IHumanRigPlacement";
 import { humanCanonicalBodyDigitRadii } from "./humanCanonicalBodyDigitRadii";
 import { humanCanonicalBodyVector } from "./humanCanonicalBodyVector";
@@ -49,9 +50,8 @@ export function humanCanonicalBodyDimensions(
     // ESTIMATE without a source: about a mandibular ramus' half breadth. The
     // figure draws no jaw part and no collider reads it.
     if (bone === "jaw") return 0.12 * headRadius;
-    // The adult globe is 24 mm across in either sex (Bekerman, Gottlieb and
-    // Vaiman 2014, J. Ophthalmol. 503645).
-    if (part === "Eye") return 0.012;
+    // The rig is the same for every eyeball, and the drawn globe is the person's own.
+    if (part === "Eye") return HUMAN_EYE_GLOBE_MEAN.radial / 1000;
     if (part === "Shoulder" || part === "Scapula" || part === "UpperArm")
       return girth(measures.axillaryArmCircumference);
     if (part === "LowerArm") return girth(measures.forearmCircumference);
