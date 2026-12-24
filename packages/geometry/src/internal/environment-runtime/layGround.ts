@@ -1,5 +1,6 @@
 import type { IAutoMovieAffordance, IAutoMovieRigidTransform } from "@automovie/interface";
 
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { prepareCompose } from "../rigid-transforms/rigidTransform";
 import { rotateVector } from "../rotation/quaternion";
 import type { IEnvironmentState } from "./IEnvironmentState";
@@ -24,10 +25,8 @@ export function layGround(
     const area = found ? supportArea(found) : null;
     if (area === null) return null;
     laid = prepareCompose(frame)(area.frame);
-    if (rotateVector(laid.rotation, { x: 0, y: 1, z: 0 }).y <= UPRIGHT) return null;
+    // The rounding of the turns alone can leave the normal of an upright site a little rise.
+    if (rotateVector(laid.rotation, { x: 0, y: 1, z: 0 }).y <= weldDistance(1)) return null;
   }
   return { ...environmentPatch(entryId, spaceId, surface, laid, walkable), ...(depth === undefined ? {} : { depth }) };
 }
-
-/** Rise of the normal of a site, as a share of its length, that the rounding of its turns alone can leave. */
-const UPRIGHT: number = 1e-12;

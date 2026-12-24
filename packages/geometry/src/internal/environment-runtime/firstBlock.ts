@@ -6,6 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { weldDistance } from "../mesh-topology/weldDistance";
+import { UNIT_TOLERANCE } from "../rig-reading/UNIT_TOLERANCE";
 import { add, scale, subtract } from "../vectors/vector3";
 import { EnvironmentFault } from "./EnvironmentFault";
 import { passageStretch } from "./passageStretch";
@@ -139,8 +141,8 @@ export function firstBlock(
         return [];
       }
       const level: number = hypotBinary64(across.x, across.z);
-      if (across.y === 0 && Math.abs(level - 1) <= 8 * Number.EPSILON)
-        return [opening];
+      const off: number = Math.max(Math.abs(across.y), Math.abs(level - 1));
+      if (off <= weldDistance(1)) return [opening];
       if (level === 0 || level === Infinity) {
         wrong(
           "across",
@@ -148,10 +150,11 @@ export function firstBlock(
         );
         return [];
       }
-      wrong(
-        "across",
-        `Opening ${id} is read along the level direction of length one.`,
-      );
+      if (!(off <= UNIT_TOLERANCE))
+        wrong(
+          "across",
+          `Opening ${id} is read along the level direction of length one.`,
+        );
       return [
         {
           ...opening,

@@ -18,11 +18,13 @@ import type {
 import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { placedExtent } from "../family/placedExtent";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { detachModelData } from "../model-runtime/detachModelData";
 import { restExtent } from "../model-runtime/restExtent";
 import type { IPathTree } from "../path-tree/IPathTree";
 import { pathNode } from "../path-tree/pathNode";
 import { pathValue } from "../path-tree/pathValue";
+import { UNIT_TOLERANCE } from "../rig-reading/UNIT_TOLERANCE";
 import { inverse, prepareCompose } from "../rigid-transforms/rigidTransform";
 import { of } from "../rigid-transforms/transform/of";
 import { EnvironmentFault } from "./EnvironmentFault";
@@ -227,12 +229,17 @@ export function environmentLayout(
     );
   }
 
-  /** The same turn of unit length, and none where there is none to take. */
+  /**
+   * The same turn of unit length, and none where there is none to take. A turn that its
+   * contract admits is brought to length one without a word.
+   */
   function unit(frame: Frame, segments: readonly (string | number)[]): Frame {
     const { x, y, z, w } = frame.rotation;
     const length: number = hypotBinary64(x, y, z, w);
-    if (Math.abs(length - 1) <= 32 * Number.EPSILON) return frame;
-    report(new EnvironmentFault(segments, "Expected a unit rotation"));
+    const off: number = Math.abs(length - 1);
+    if (off <= weldDistance(1)) return frame;
+    if (!(off <= UNIT_TOLERANCE))
+      report(new EnvironmentFault(segments, "Expected a unit rotation"));
     return {
       position: frame.position,
       rotation: length > 0 && length < Infinity
