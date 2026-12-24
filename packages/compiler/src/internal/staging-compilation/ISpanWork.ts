@@ -36,4 +36,10 @@ export interface ISpanWork {
    * first solve. While they are the same, every solved second stands.
    */
   readonly under: readonly IAutoMovieResolvedPieces[] | null;
+
+  /**
+   * Whether its corrections are those of another span that asks the same. Its knots then tell
+   * their seconds alone, because every one of them was met there. Absent, it was solved.
+   */
+  readonly copied?: boolean;
 }

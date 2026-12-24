@@ -138,11 +138,11 @@ function aroundOf(one: IHalved, all: readonly IHalved[]): readonly IHalved[] {
 }
 
 /** Whether a solve between two seconds could take a miss away that both of them do not have. */
-function isMended({ knots }: ISpanWork, violation: IAutoMovieResolvedViolation, gap: readonly [number, number]): boolean {
+function isMended({ knots, copied }: ISpanWork, violation: IAutoMovieResolvedViolation, gap: readonly [number, number]): boolean {
   if (needsTime(violation)) return false;
   const isOfMass: boolean = isUnborne(violation);
-  // Without a place of the mass no solve can bring the body back over what bears it.
-  if (isOfMass && !knots.some(({ parts }) => parts.some(({ answers }) => answers.some(isEdge)))) return false;
+  // Without a place of the mass no solve can bring the body back over what bears it. A copy has not asked for one yet.
+  if (isOfMass && !copied && !knots.some(({ parts }) => parts.some(({ answers }) => answers.some(isEdge)))) return false;
   const isMissed = (second: number): boolean =>
     knots.some(
       (knot) =>

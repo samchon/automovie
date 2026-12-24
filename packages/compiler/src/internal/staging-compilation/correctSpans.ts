@@ -17,6 +17,7 @@ import { cutSpans } from "./cutSpans";
 import { holdLocks } from "./holdLocks";
 import { planSpans } from "./planSpans";
 import { playMovement } from "./playMovement";
+import { sharedSolves } from "./sharedSolves";
 import { solveSpan } from "./solveSpan";
 import { spansOfRaised } from "./spansOfRaised";
 import { tellAt } from "./tellAt";
@@ -43,7 +44,7 @@ interface IFrom {
  * Each round tests the movement as it would be played, chooses what is solved and lays the
  * difference on the movement. Within the step a correction never lies on another one of the
  * same joints: the spans are united first and are solved again from what was there before
- * the step.
+ * the step. Spans that ask the same of the same movement are solved once.
  *
  * It ends by itself, because each time between two solved seconds is divided a counted number
  * of times, and spans grow a counted number of times. What is then left is told. When a solve
@@ -94,14 +95,21 @@ export function correctSpans(
     };
 
     const next: ISpanWork[] = [...plan.works];
+    // What frames ask for beside a finished movement is not among what is compared.
+    const shared: ReturnType<typeof sharedSolves> = settled === undefined ? sharedSolves(timed, start, plan.works, found) : () => null;
     for (const [index, work] of plan.works.entries()) {
       if (works.includes(work)) continue;
+      const taken: ISpanWork | null = shared(index, next);
+      if (taken !== null) {
+        next[index] = taken;
+        continue;
+      }
       const below: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
         ...start,
         [layer]: [...start[layer], ...correctionsOf(next.filter((one) => one !== work))],
       });
       if (!below.success) return stop(below, work);
-      const solved: IAutoMovieStagingResult<ISpanWork> = solveSpan(timed, below.value, work, targets, layer);
+      const solved: IAutoMovieStagingResult<ISpanWork> = solveSpan(timed, below.value, { ...work, copied: false }, targets, layer);
       if (!solved.success) return stop(solved, work);
       next[index] = solved.value;
     }

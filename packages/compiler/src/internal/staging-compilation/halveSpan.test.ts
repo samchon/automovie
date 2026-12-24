@@ -68,6 +68,15 @@ describe("Dividing the time between solved seconds", (): void => {
     assert.equal(halveSpan(both, [violation], IDS).work, both);
   });
 
+  test("a balance that a copy misses is solved, and one that no solve could place is not", (): void => {
+    const unborne: IAutoMovieResolvedViolation = {
+      ...missOf(0, 1, 1), statement: -1, of: { type: "limit", body: "b", part: "mass", field: "support", limit: { value: 0, unit: "m" } },
+    };
+    const work: ISpanWork = spanOf([0, 1]);
+    assert.equal(halveSpan(work, [unborne], IDS).work, work);
+    assert.deepEqual(halveSpan({ ...work, copied: true }, [unborne], IDS).work.between, [0.5]);
+  });
+
   test("a miss at a solved second and a speed that is too great add nothing", (): void => {
     const work: ISpanWork = spanOf([0, 0.5, 1]);
     const limit: IAutoMovieResolvedViolation = {
