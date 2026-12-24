@@ -8,6 +8,7 @@ import type {
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { BEAN_BAG_SLUMP } from "../../internal/floor-cushion/BEAN_BAG_SLUMP";
+import { FLOOR_CUSHION_BUILD } from "../../internal/floor-cushion/FLOOR_CUSHION_BUILD";
 import { FLOOR_CUSHION_COLORS } from "../../internal/floor-cushion/FLOOR_CUSHION_COLORS";
 import { FLOOR_CUSHION_REFERENCE } from "../../internal/floor-cushion/FLOOR_CUSHION_REFERENCE";
 import { FLOOR_CUSHION_UNITS } from "../../internal/floor-cushion/FLOOR_CUSHION_UNITS";
@@ -91,6 +92,21 @@ export namespace AutoMovieArchetypeFloorCushion {
   /** The cover, and the carry handle that a zabuton has not. */
   export type Colored = "cover" | "handle";
 
+  /** Proportions of a cushion and the places where it is taken. */
+  export interface IBuild {
+    /** Straight length of a pouf's or a bean bag's carry handle, a share of its span. */
+    handleFree: number;
+
+    /** Where fingers pinch the side of a zabuton, a share of its width from the middle. */
+    pinch: number;
+
+    /** Height of a bean bag's `backBolster` over the seat, a share of the bolster's height. */
+    back: number;
+  }
+
+  /** The proportions of a cushion whose author states none; all of them are authored. */
+  export const BUILD: Readonly<IBuild> = FLOOR_CUSHION_BUILD;
+
   /** What every kind states. */
   export interface ICommonParams {
     /** Source position of the authored model declaration. */
@@ -107,6 +123,9 @@ export namespace AutoMovieArchetypeFloorCushion {
      * cushion is rigid. A bean bag's bolster and the carry handles stay rigid.
      */
     squeeze?: IAutoMovieModelYieldSqueeze;
+
+    /** What differs from {@link BUILD}. */
+    build?: Readonly<Partial<IBuild>>;
 
     /** What differs from the kind's {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;

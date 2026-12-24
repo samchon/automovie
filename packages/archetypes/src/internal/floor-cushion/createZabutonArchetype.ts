@@ -5,6 +5,7 @@ import { scaled as mul } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { createCushionSections } from "../soft-cushion/createCushionSections";
 import { thicknessAt } from "../soft-cushion/thicknessAt";
+import { FLOOR_CUSHION_BUILD } from "./FLOOR_CUSHION_BUILD";
 import { FLOOR_CUSHION_COLORS } from "./FLOOR_CUSHION_COLORS";
 import { drawFloorCushion } from "./drawFloorCushion";
 import { sitting } from "../contact-surfaces/sitting";
@@ -19,7 +20,8 @@ export function createZabutonArchetype(
 > {
   const width = { dimension: "width" } as const;
   const length = { dimension: "length" } as const;
-  const edgeX = mul<Dimension>(EDGE, width);
+  const { pinch } = { ...FLOOR_CUSHION_BUILD, ...params.build };
+  const edgeX = mul<Dimension>(pinch, width);
   return {
     type: "model",
     location: params.location,
@@ -76,6 +78,3 @@ export function createZabutonArchetype(
 }
 
 type Dimension = AutoMovieArchetypeFloorCushion.Dimension;
-
-/** Where fingers pinch the side, as a share of the width. */
-const EDGE = 0.46;

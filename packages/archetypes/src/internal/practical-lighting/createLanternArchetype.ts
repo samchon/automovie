@@ -39,6 +39,7 @@ export function createLanternArchetype(
     ...LIGHT_COLORS.lantern,
     ...params.colors,
   };
+  const { opacity = OPACITY, ...sizes } = params;
   const wire: Bind = quantity("wire");
   const wireRadius: Bind = scaled(0.5, wire);
   const tube: Bind = quantity("tube");
@@ -130,7 +131,7 @@ export function createLanternArchetype(
       units: LIGHT_UNITS,
       seed,
       fixed: {
-        ...params,
+        ...sizes,
         tube: params.tube ?? TUBE,
         lift: params.lift ?? LIFT,
       },
@@ -205,7 +206,7 @@ export function createLanternArchetype(
         ),
         color: colors.glass,
         // Blended glass swatch so a staged emitter stays visible inside the globe.
-        opacity: 0.15,
+        opacity,
       },
       {
         id: "cap",
@@ -355,6 +356,9 @@ type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 /** Authored diameter of the air tubes of a lantern whose author states none, metres. */
 const TUBE: number = 0.012;
+
+/** Authored opacity of the globe of a lantern whose author states none. */
+const OPACITY: number = 0.15;
 
 /** Authored lift of the globe of a lantern whose author states none, metres. */
 const LIFT: number = 0.015;

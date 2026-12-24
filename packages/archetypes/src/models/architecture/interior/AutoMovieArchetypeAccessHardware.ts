@@ -110,8 +110,15 @@ export namespace AutoMovieArchetypeAccessHardware {
     /** Height of a keypad's keys over the plate, a share of the key. */
     keyHeight: number;
 
+    /** Bevel of a keypad's keys, a share of the key. */
+    keyBevel: number;
+
     /** Width of a keypad's card reader, a share of the plate's. */
     readerWidth: number;
+
+    /** Height of the reader over the plate and its bevel, shares of a key. */
+    readerHeight: number;
+    readerBevel: number;
 
     /** Bevel of a keypad's housing, a share of its depth. */
     housingBevel: number;

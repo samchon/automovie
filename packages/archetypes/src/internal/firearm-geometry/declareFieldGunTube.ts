@@ -26,6 +26,9 @@ export function declareFieldGunTube(
   const across: number =
     0.5 * FIELD_GUN_TUBE.rimbases + FIELD_GUN_TUBE.trunnionLength;
   const breech: number = 0.5 * FIELD_GUN_TUBE.breech;
+  // Where a trunnion's round end meets the round wall above and below its axis.
+  const wall: number =
+    0.5 * Math.sqrt(FIELD_GUN_TUBE.swell ** 2 - FIELD_GUN_TUBE.trunnion ** 2);
   const forward = {
     facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
   } as const;
@@ -76,7 +79,7 @@ export function declareFieldGunTube(
         shape: {
           type: "strut",
           radius: 0.5 * FIELD_GUN_TUBE.trunnion,
-          from: { part: null, offset: { x: (side * FIELD_GUN_TUBE.swell) / 2.2 } },
+          from: { part: null, offset: { x: side * wall } },
           to: { part: null, offset: { x: side * across } },
         },
       })),

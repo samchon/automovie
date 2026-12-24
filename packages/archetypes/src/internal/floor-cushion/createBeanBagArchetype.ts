@@ -6,6 +6,7 @@ import { scaled as mul } from "../authored-measures/scaled";
 import { sum as add } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { BEAN_BAG_SLUMP } from "./BEAN_BAG_SLUMP";
+import { FLOOR_CUSHION_BUILD } from "./FLOOR_CUSHION_BUILD";
 import { FLOOR_CUSHION_COLORS } from "./FLOOR_CUSHION_COLORS";
 import { carryHandle } from "./carryHandle";
 import { drawFloorCushion } from "./drawFloorCushion";
@@ -31,7 +32,8 @@ export function createBeanBagArchetype(
   const top = mul<Dimension>(slump.at(-1)!.out, radius);
   const halfDepth = mul<Dimension>(0.5, bolsterDepth);
   const colors = { ...FLOOR_CUSHION_COLORS.beanBag, ...params.colors };
-  const handle = carryHandle(colors.handle);
+  const { handleFree, back } = { ...FLOOR_CUSHION_BUILD, ...params.build };
+  const handle = carryHandle(colors.handle, handleFree);
   const bag = (outline: readonly AutoMovieArchetypeFloorCushion.ISlump[]) =>
     ({
       type: "tube",
@@ -156,7 +158,7 @@ export function createBeanBagArchetype(
             from: {
               part: null,
               offset: {
-                y: add<Dimension>(height, mul(BACK, bolsterHeight)),
+                y: add<Dimension>(height, mul(back, bolsterHeight)),
                 z: radius,
               },
             },
@@ -166,7 +168,7 @@ export function createBeanBagArchetype(
           turn: { y: -90 },
         },
         width: top,
-        depth: mul(BACK, bolsterHeight),
+        depth: mul(back, bolsterHeight),
       },
       handle.site,
     ]),
@@ -175,6 +177,3 @@ export function createBeanBagArchetype(
 }
 
 type Dimension = AutoMovieArchetypeFloorCushion.Dimension;
-
-/** Place of the back's contact, as a share of the bolster above the seat. */
-const BACK = 0.25;

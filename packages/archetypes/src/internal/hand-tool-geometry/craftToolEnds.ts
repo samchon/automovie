@@ -77,7 +77,7 @@ export function craftToolEnds(
         ],
       },
       ...(hairs
-        ? { density: HAIRS * MATERIAL_DENSITIES.nylon, color: colors.hairs }
+        ? { density: (form.packing ?? HAIRS) * MATERIAL_DENSITIES.nylon, color: colors.hairs }
         : matter),
     });
     connections.push(along(id, point));
@@ -160,5 +160,5 @@ const along = (id: string, z: Bind): Connection =>
 /** Flat sides of a loop's wire. A multiple of four keeps its thickness both ways. */
 const WIRE_SIDES: number = 12;
 
-/** A brush hair's share of the room the tuft takes. */
+/** The hairs' share of the room that a tuft takes where its author states none. */
 const HAIRS: number = 0.5;

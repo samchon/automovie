@@ -16,9 +16,6 @@ import { sitting } from "../contact-surfaces/sitting";
 
 type Dimension = AutoMovieArchetypeCableCar.Dimension;
 
-/** Authored opacity of the windows. */
-const CLEAR: number = 0.35;
-
 const CORNERS = [
   ["post1", 1, 1],
   ["post2", 1, -1],
@@ -37,7 +34,7 @@ export function createCableCarArchetype(
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCableCar.Affordance, Dimension> {
   const { location, id, build, colors: stated, ...fixed } = params;
   const colors = { ...CABLE_CAR_COLORS, ...stated };
-  const { swing, grip, bench } = { ...CABLE_CAR_BUILD, ...build };
+  const { swing, grip, glazing: opacity, bench } = { ...CABLE_CAR_BUILD, ...build };
   const hangerLength = { dimension: "hangerLength" } as const;
   const hangerDiameter = { dimension: "hangerDiameter" } as const;
   const cabinLength = { dimension: "cabinLength" } as const;
@@ -146,24 +143,24 @@ export function createCableCarArchetype(
         boxPart<Dimension>(`${end}Panel`, across, sill, wall, colors.paint),
         {
           ...boxPart<Dimension>(`${end}Pane`, across, pane, wall, colors.glass),
-          opacity: CLEAR,
+          opacity,
         },
       ]),
       boxPart<Dimension>("blindPanel", wall, sill, inside, colors.paint),
       {
         ...boxPart<Dimension>("blindPane", wall, pane, inside, colors.glass),
-        opacity: CLEAR,
+        opacity,
       },
       ...(["besideFront", "besideRear"] as const).flatMap((panel) => [
         boxPart<Dimension>(`${panel}Panel`, wall, sill, beside, colors.paint),
         {
           ...boxPart<Dimension>(`${panel}Pane`, wall, pane, beside, colors.glass),
-          opacity: CLEAR,
+          opacity,
         },
       ]),
       ...ENDS.map(([end]) => ({
         ...boxPart<Dimension>(`${end}Leaf`, wall, room, leaf, colors.glass),
-        opacity: CLEAR,
+        opacity,
       })),
       ...ENDS.map(([end]) => ({
         ...boxPart<Dimension>(

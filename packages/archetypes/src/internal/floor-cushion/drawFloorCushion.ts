@@ -67,6 +67,7 @@ export function drawFloorCushion(
     id: _id,
     squeeze: _squeeze,
     colors: _colors,
+    build: _build,
     kind,
     ...stated
   } = params;

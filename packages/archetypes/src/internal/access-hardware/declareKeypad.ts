@@ -67,15 +67,15 @@ export function declareKeypad(
       ),
       bevelledBlock(
         "cardReader",
-        { x: readerWidth, y: keySize, z: scaled(0.1, keySize) },
-        scaled(0.02, keySize),
+        { x: readerWidth, y: keySize, z: scaled(build.readerHeight, keySize) },
+        scaled(build.readerBevel, keySize),
         colors.reader,
       ),
       ...KEYS.map(({ id }) =>
         bevelledBlock<Dimension>(
           `${id}Cap`,
           { x: keySize, y: keySize, z: scaled(build.keyHeight, keySize) },
-          scaled(0.04, keySize),
+          scaled(build.keyBevel, keySize),
           id === "enterKey" ? colors.enter : colors.key,
         ),
       ),

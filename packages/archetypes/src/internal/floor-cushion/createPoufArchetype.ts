@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeFloorCushion } from "../../models/furniture/Auto
 import { difference as sub } from "../authored-measures/difference";
 import { scaled as mul } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { FLOOR_CUSHION_BUILD } from "./FLOOR_CUSHION_BUILD";
 import { FLOOR_CUSHION_COLORS } from "./FLOOR_CUSHION_COLORS";
 import { carryHandle } from "./carryHandle";
 import { drawFloorCushion } from "./drawFloorCushion";
@@ -23,7 +24,8 @@ export function createPoufArchetype(
   const flat = sub<Dimension>(radius, edgeRadius);
   const round = { radius: edgeRadius, segments: 6 } as const;
   const colors = { ...FLOOR_CUSHION_COLORS.pouf, ...params.colors };
-  const handle = carryHandle(colors.handle);
+  const { handleFree } = { ...FLOOR_CUSHION_BUILD, ...params.build };
+  const handle = carryHandle(colors.handle, handleFree);
   return {
     type: "model",
     location: params.location,

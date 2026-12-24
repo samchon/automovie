@@ -83,6 +83,9 @@ export namespace AutoMovieArchetypeCableCar {
     /** The grip on the cable, in hanger diameters. */
     grip: IGrip;
 
+    /** Opacity of the windows and the leaves of the door. */
+    glazing: number;
+
     /** Weight of a bench by volume beside the walls: a hollow box of seats. */
     bench: number;
   }

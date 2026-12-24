@@ -97,6 +97,9 @@ export namespace AutoMovieArchetypeLantern {
     /** How far the globe and its cap rise in metres; 0.015 when absent. */
     lift?: number;
 
+    /** Opacity of the globe's glass; 0.15 when absent. */
+    opacity?: number;
+
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
   }

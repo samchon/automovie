@@ -71,6 +71,9 @@ export namespace AutoMovieArchetypeCraftTool {
 
     /** Whether a stitch sits on the shaft just behind the point. */
     stitch: boolean;
+
+    /** Never present: a point has no hairs. */
+    packing?: never;
   }
 
   /**
@@ -84,6 +87,9 @@ export namespace AutoMovieArchetypeCraftTool {
 
     /** Never present: a stitch sits behind a point. */
     stitch?: never;
+
+    /** Share of a tuft's room that its hairs fill, which gives its mass; an authored 0.5 when absent. */
+    packing?: number;
   }
 
   /** What every craft tool has. */

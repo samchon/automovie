@@ -26,7 +26,8 @@ type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
 
 /**
- * Half the arc the body's wall leaves open behind the spout, degrees.
+ * Half the arc the body's wall leaves open behind the spout, degrees. The spout's
+ * root hides the opening.
  */
 const OUTLET: number = 8;
 

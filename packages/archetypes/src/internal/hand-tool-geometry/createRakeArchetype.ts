@@ -210,5 +210,5 @@ const TINES: number = 14;
 
 const GAP: number = 3;
 
-/** How deep the tines' common root sits in the head bar, a share of the bar. */
+/** How deep the tines' common root sits in the head bar, a share of the bar, which hides it. */
 const ROOT: number = 0.25;
