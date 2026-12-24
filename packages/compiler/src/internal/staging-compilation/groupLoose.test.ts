@@ -67,6 +67,21 @@ describe("Loose things that are run together", (): void => {
     assert.deepEqual([bodies, answer.value.map(({ leaders }) => leaders.length)], [[[0]], [0]]);
   });
 
+  test("what a tie or a place between bodies joins is run together, however far apart it lies", (): void => {
+    const stones: readonly IAutoMovieStagingBody[] = ["one", "other", "third"].map((id, index) =>
+      placeBody(id, BLOCK, { place: { position: { x: 10 * index, y: 0, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }));
+    const during = spanOf(atMoment("begin"));
+    const tie: IAutoMovieStagingStatement = {
+      type: "influence", id: "ties", location: TRIAL_LOCATION, when: during, law: { type: "tie", a: onBody("one"), b: onBody("other"), length: 12, stretch: null },
+    };
+    assert.deepEqual(group(stones.slice(0, 2), [tie]).bodies, [[0, 1]]);
+    const holds: IAutoMovieStagingStatement = {
+      type: "relation", id: "holds", location: TRIAL_LOCATION, during, meet: "frames",
+      a: { type: "between", members: [{ frame: onBody("one"), weight: 1 }, { frame: onBody("other"), weight: 1 }] }, b: onBody("third"),
+    };
+    assert.deepEqual(group(stones, [holds]).bodies, [[0, 1, 2]]);
+  });
+
   test("a part that is cut waits for what carries the edge, however far away that lies", (): void => {
     const blade: IAutoMovieRig = createBlockRig({
       id: "blade", half: { x: 0.01, y: 0.1, z: 0.1 }, mass: 1,

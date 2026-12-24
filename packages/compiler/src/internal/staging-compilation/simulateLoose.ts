@@ -20,6 +20,7 @@ import { beginStates } from "./beginStates";
 import { changesOfLoose } from "./changesOfLoose";
 import { contactsOfLoose } from "./contactsOfLoose";
 import { divideLoad } from "./divideLoad";
+import { endsOfLoose } from "./endsOfLoose";
 import { findingsOf } from "./findingsOf";
 import { handedState } from "./handedState";
 import { holdOf } from "./holdOf";
@@ -30,6 +31,7 @@ import { ledOfLoose } from "./ledOfLoose";
 import { linkFrame } from "./linkFrame";
 import { locksOfLoose } from "./locksOfLoose";
 import { looseLinks } from "./looseLinks";
+import { movesFrame } from "./movesFrame";
 import { movesIn } from "./movesIn";
 import { movesOfLoose } from "./movesOfLoose";
 import { placeBegun } from "./placeBegun";
@@ -39,6 +41,7 @@ import { secondsWithin } from "./secondsWithin";
 import { stagingFinding } from "./stagingFinding";
 import { standCurve } from "./standCurve";
 import { statementInterval } from "./statementInterval";
+import { strandsOfLoose } from "./strandsOfLoose";
 
 type IContact = AutoMoviePhysicsLooseSimulation.IContact;
 type IPart = AutoMoviePhysicsLooseSimulation.IPart;
@@ -152,21 +155,25 @@ export function simulateLoose(
             }),
           );
 
+    const ends: ReturnType<typeof endsOfLoose> = endsOfLoose({ timed: heard, pieces, interval: stage, moves, tell });
     const held: ReturnType<typeof holdsOfLoose> = holdsOfLoose({
-      timed: heard, pieces, interval: stage, moves, place: placeBegun(heard, pieces, begun, asked.start), kept: run.kept, tell,
+      timed: heard, interval: stage, moves, place: placeBegun(heard, pieces, begun, asked.start), kept: run.kept, ends,
     });
-    const led: IProps["led"] = [...leading.led, ...held.led];
+    const strands: ReturnType<typeof strandsOfLoose> = strandsOfLoose({ timed: heard, interval: stage, moves, ends, tell });
+    /** Everything that holds, in the order in which the simulation numbers it. */
+    const holding: readonly string[] = [...held.holds, ...strands].map(({ key }) => key);
+    const led: IProps["led"] = [...leading.led, ...ends.led];
     const names = {
       parts: members.map(({ part: { body, loose } }) => `${body}/${loose}`),
       // A made frame is named by its place among them, whatever the staging counts.
-      solids: led.map(({ body, link, solid }) => `${held.made.has(body) ? `made ${body - staging.bodies.length}` : body}/${link}/${solid?.id ?? ""}`),
+      solids: led.map(({ body, link, solid }) => `${ends.made.has(body) ? `made ${body - staging.bodies.length}` : body}/${link}/${solid?.id ?? ""}`),
     };
-    const fitsOf = (holds: typeof held.holds): string => JSON.stringify({ ...names, holds: holds.map(({ key }) => key) } satisfies IFits);
+    const fitsOf = (holds: readonly string[]): string => JSON.stringify({ ...names, holds } satisfies IFits);
     // A memory knows itself which of its holds have let go. Without it they are left out.
     const knows: readonly string[] = run.fits === "" ? [] : (JSON.parse(run.fits) as IFits).holds;
-    const same: typeof held.holds = held.holds.filter(({ key }) => !run.parted.includes(key) || knows.includes(key));
+    const same: readonly string[] = holding.filter((key) => !run.parted.includes(key) || knows.includes(key));
     const goesOn: boolean = known.length === members.length && fitsOf(same) === run.fits;
-    const holds: typeof held.holds = goesOn ? same : held.holds.filter(({ key }) => !run.parted.includes(key));
+    const holds: readonly string[] = goesOn ? same : holding.filter((key) => !run.parted.includes(key));
 
     const changes: ReturnType<typeof changesOfLoose> = changesOfLoose(heard, pieces, bodies);
     changes.findings.forEach(tell);
@@ -184,14 +191,12 @@ export function simulateLoose(
     // In a staging without a length everything that holds at its second holds as long as it is run.
     const last = (during: IAutoMovieMotionInterval): IAutoMovieMotionInterval => (isStill ? asked : during);
 
-    // @todo A lone free body by its flight, as long as nothing but a plain touch comes. This waits for a
-    // run that a flight can end and small steps can go on from. Until then the steps keep the tolerance
-    // for each second, and only a body that turns too fast for the finest of them misses it, which is told.
     const unit: string = `${staging.staging.id}/${members.map(({ part: { body, loose } }) => `${staging.bodies[body]!.id}.${loose ?? ""}`).join("+")}/${index}`;
     const answer: ReturnType<IPasses["simulateLoose"]> = heard.passes.simulateLoose(asked.start === stage.start ? unit : `${unit}/on/${behind}`, {
       bodies,
       led,
-      holds: holds.map(({ hold }) => ({ ...hold, during: last(hold.during) })),
+      holds: held.holds.flatMap(({ key, hold }) => (holds.includes(key) ? [{ ...hold, during: last(hold.during) }] : [])),
+      strands: strands.flatMap(({ key, strand }) => (holds.includes(key) ? [{ ...strand, during: last(strand.during) }] : [])),
       contacts: contacts.map((one) => ({ ...one, during: last(one.during) })),
       changes: changes.changes.map((one) => (one.type === "edge" ? { ...one, move: joinKnots(one.move) } : one)),
       locks: locksOfLoose(timed, members).map((one) => ({ ...one, during: last(one.during) })),
@@ -216,10 +221,12 @@ export function simulateLoose(
     );
     const parted: readonly string[] = value.events.flatMap(({ kind, statement }) => {
       const resolved = statement === -1 ? undefined : staging.statements[statement];
-      return kind === "parted" && resolved?.statement.type === "relation" ? [addressKey(resolved.address)] : [];
+      if (kind !== "parted" || resolved === undefined) return [];
+      const { address, statement: { type } } = resolved;
+      return type === "relation" || strands.some(({ strand }) => strand.statement === statement) ? [addressKey(address)] : [];
     });
     const loads = (isStill ? [] : value.loads).flatMap((load): readonly AutoMoviePhysicsInfluenceMeasuring.IApplied[] => {
-      const frame: IAutoMovieResolvedFrame | undefined = held.made.get(load.body);
+      const frame: IAutoMovieResolvedFrame | undefined = ends.made.get(load.body);
       if (frame === undefined) return [load];
       const { statement, force, moment } = load;
       const here = (finding: IPasses.IFinding): void => tell(placeFinding(staging, statement, { ...finding, segments: [] }));
@@ -238,7 +245,7 @@ export function simulateLoose(
       return divided.success ? divided.value.map((one) => ({ statement, ...one })) : [];
     });
     // What stands for a made frame is no body outside of the simulation.
-    const nameOf = (part: IPart): IPart => (held.made.has(part.body) ? { ...part, body: -1 } : part);
+    const nameOf = (part: IPart): IPart => (ends.made.has(part.body) ? { ...part, body: -1 } : part);
     run = {
       ...run,
       loads: [...run.loads, ...loads],
@@ -260,7 +267,7 @@ function bordersOf({ staging, schedule: { seconds } }: ITimed, { members }: ILoo
     ...staging.statements.flatMap(({ statement, frames }, number) => {
       if (statement.type !== "relation" || statement.meet !== "frames") return [];
       const keeps: boolean = Object.values(holdOf(staging, number)).some((direction) => direction?.type === "kept" || direction?.type === "rested");
-      const isLoose: boolean = frames.slice(0, 2).some((frame) => frame.type === "loose" || (frame.type === "fixed" && frame.body !== -1 && moves({ body: frame.body, link: frame.link, loose: null })));
+      const isLoose: boolean = frames.slice(0, 2).some((frame) => movesFrame(staging, frame, moves));
       return keeps && isLoose ? [statementInterval(staging, seconds, number).start] : [];
     }),
   ];

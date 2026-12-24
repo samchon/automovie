@@ -10,7 +10,6 @@ import type {
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieKinematicsNumberWriting } from "@automovie/kinematics";
 import type { AutoMoviePhysicsInfluencePreparing } from "@automovie/physics";
 
 import type { IPasses } from "./IPasses";
@@ -22,6 +21,8 @@ import { divideLoad } from "./divideLoad";
 import { divideWrench } from "./divideWrench";
 import { isOnLoose } from "./isOnLoose";
 import { lifeOfFrames } from "./lifeOfFrames";
+import { movesFrame } from "./movesFrame";
+import { movesIn } from "./movesIn";
 import { overlapInTime } from "./overlapInTime";
 import { placeFinding } from "./placeFinding";
 import { reachedSpans } from "./reachedSpans";
@@ -30,6 +31,7 @@ import { stagingFinding } from "./stagingFinding";
 import { standCurve } from "./standCurve";
 import { statementInterval } from "./statementInterval";
 import { trackFrames } from "./trackFrames";
+import { writeSize } from "./writeSize";
 
 type ILaw = AutoMoviePhysicsInfluencePreparing.ILaw;
 type IFrame = AutoMoviePhysicsInfluencePreparing.IFrame;
@@ -66,7 +68,7 @@ export function readLaws(props: {
   const { timed, pieces, bodies, owns, interval } = props;
   const { staging, schedule: { seconds } } = timed;
   return staging.statements.flatMap((resolved, statement): readonly ILaw[] => {
-    const { statement: influence, frames, sets, moments } = resolved;
+    const { statement: influence, frames, sets } = resolved;
     if (influence.type !== "influence") return [];
     const { law } = influence;
     const whole: IAutoMovieMotionInterval = statementInterval(staging, seconds, statement);
@@ -105,14 +107,20 @@ export function readLaws(props: {
     } else if (law.type === "tie") {
       if (carriers.every((carrier) => carrier === null) && !frames.some((frame) => isOnLoose(frame) && bodiesOfFrame(frame).some((body) => bodies.includes(body))))
         return [];
-      // @todo It waits for a bound on the way between two ends in the simulation of loose things and in
-      // the solve of the mass. Then it is handed to these as that bound, and is no force here.
-      if (law.stretch === null)
+      if (law.stretch === null) {
+        // A run of loose things keeps the way as short as it is stated, as long as something on it moves by itself.
+        const within: IAutoMovieMotionInterval | null = lifeOfFrames(staging, seconds, frames, whole);
+        const spans: readonly IAutoMovieMotionInterval[] = timed.requests.flatMap(({ members }) =>
+          members.filter((member) => frames.some((frame) => movesFrame(staging, frame, movesIn(staging, [member])))).map(({ from, to }) => ({ start: seconds[from]!, end: seconds[to]! })));
+        if (within !== null && isCovered(within, spans)) return [];
+        // @todo It waits for a bound on the way between two frames in the solve of the mass. Then what leads
+        // is kept within it as well, and its pull is one of the loads that this solve finds.
         return omit(
           law.type,
-          "It cannot be stretched, so it is a bound on the way between its ends and no force, and the engine does not solve that bound yet. The motion is played without it.",
+          "It cannot be stretched, so it is a bound on the way between its ends and no force. The engine keeps that bound only while something on it moves by itself, and here each of its ends is led for a time. The motion is played without it then.",
           "State how much it stretches, or hold the two ends to each other by a relation.",
         );
+      }
     }
     if (frames.some((frame) => rigidFrame(frame) === null && !isOnLoose(frame) && bodiesOfFrame(frame).some((body) => bodies.includes(body) && props.finds?.(body)))) {
       if ((law.type === "field" || law.type === "fluid") && !sets[0]!.parts.some(({ body }) => bodies.includes(body))) return [];
@@ -181,12 +189,7 @@ export function readLaws(props: {
     };
 
     const scalar = law.type === "tie" ? law.length : law.type === "impulse" ? 1 : (law.size ?? 1);
-    const curve: IAutoMovieStagedCurve | null = AutoMovieKinematicsNumberWriting.write({
-      scalar,
-      // Both moments of its time stand before those of the keys.
-      seconds: typeof scalar === "number" ? [] : Array.from(moments.subarray(2, 2 + scalar.keys.length), (moment) => seconds[moment]!),
-      interval: written.start < written.end ? written : { start: written.start, end: written.start + 1 },
-    });
+    const curve: IAutoMovieStagedCurve | null = writeSize(seconds, resolved, scalar, written);
     if (curve === null) {
       tell(
         stagingFinding({
@@ -291,4 +294,11 @@ export function readLaws(props: {
 /** One component of a curve as a curve of its own. */
 function columnOf({ width, times, coefficients }: IAutoMovieStagedCurve, component: number): IAutoMovieStagedCurve {
   return { kind: "scalar", width: 1, times, coefficients: coefficients.filter((_, index) => Math.floor(index / 4) % width === component) };
+}
+
+/** Whether some spans leave no time of an interval out. */
+function isCovered({ start, end }: IAutoMovieMotionInterval, spans: readonly IAutoMovieMotionInterval[]): boolean {
+  let reached: number = start;
+  for (const span of [...spans].sort((a, b) => a.start - b.start)) if (span.start <= reached) reached = Math.max(reached, span.end);
+  return spans.some((span) => span.start <= start) && reached >= end;
 }

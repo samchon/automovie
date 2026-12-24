@@ -20,6 +20,7 @@ import { drawnReach } from "./drawnReach";
 import { findingsOf } from "./findingsOf";
 import { freeSpans } from "./freeSpans";
 import { linksBehind } from "./linksBehind";
+import { movesFrame } from "./movesFrame";
 import { movesIn } from "./movesIn";
 import { overlapInTime } from "./overlapInTime";
 import { reachOf } from "./reachOf";
@@ -115,9 +116,16 @@ export function groupLoose(timed: ITimed, { pieces }: Pick<IMovement, "pieces">)
     if (loose.type === "joints" || loose.fixed.some(({ points }) => points.length > 0))
       join([{ during, to: { type: "member", member } }], sidesOfBody(part.body, during));
   }
-  for (const [statement, { statement: { type }, frames }] of staging.statements.entries()) {
+  /** Members that one statement joins although none of them stays near another one for that. */
+  const together: (readonly number[])[] = [];
+  for (const [statement, { statement: stated, frames }] of staging.statements.entries()) {
     const during: IAutoMovieMotionInterval = statementInterval(staging, seconds, statement);
-    if (type !== "relation" || !(during.start <= during.end)) continue;
+    if (!(during.start <= during.end)) continue;
+    // A tie moves what is on its way together. A place that several things give joins these to what it holds.
+    if (stated.type === "influence" ? stated.law.type === "tie" : stated.type === "relation" && frames.slice(0, 2).some(({ type }) => type === "derived"))
+      together.push([...members.entries()].flatMap(([member, one]) =>
+        (overlapInTime(lifeOf(one), during) && (stated.type === "influence" ? frames : frames.slice(0, 2)).some((frame) => movesFrame(staging, frame, movesIn(staging, [one]))) ? [member] : [])));
+    if (stated.type !== "relation") continue;
     const [a, b] = frames as readonly [IAutoMovieResolvedFrame, IAutoMovieResolvedFrame];
     join(sidesOf(a, during), sidesOf(b, during));
   }
@@ -133,6 +141,7 @@ export function groupLoose(timed: ITimed, { pieces }: Pick<IMovement, "pieces">)
     })),
     leaders,
     joins,
+    together,
     contacts: contactsOfLoose(timed, movesIn(staging, members)),
   });
 

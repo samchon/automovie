@@ -6,6 +6,7 @@ import { describe, test } from "vitest";
 import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { momentAt } from "../test/trial/momentAt";
@@ -77,6 +78,29 @@ describe("Loose things over a time", (): void => {
       assert.deepEqual([first.interval, second.interval], [{ start: 0, end: 0.5 }, { start: 0.5, end: 1 }]);
       for (const [one, seconds] of [[whole, 0.5], [first, 0.5], [whole, 1], [second, 1]] as const)
         near(heightAt(one, seconds), 5 - (G * seconds * seconds) / 2, distance, `the height at ${seconds} s`);
+    });
+  });
+
+  test("a tie that cannot be stretched is slack until its length and then holds", (): void => {
+    const length: number = 0.2;
+    const staging = {
+      ...TRIAL_SETTING, id: "tied", end: atMoment("end"), bodies: [placeBody("stone", BLOCK)],
+      statements: [
+        momentAt("begin", 0), momentAt("end", 1),
+        {
+          type: "influence", id: "ties", location: TRIAL_LOCATION, when: spanOf(atMoment("begin"), atMoment("end")),
+          law: { type: "tie", a: TRIAL_WORLD, b: onBody("stone"), length, stretch: null },
+        } as const,
+      ],
+    };
+    withTimed(staging, (timed) => {
+      const { from, to } = timed.staging.bodies[0]!;
+      const request: ILooseRequest = { members: [{ part: { body: 0, link: null, loose: null }, from, to }], leaders: new Int32Array(0), readers: new Int32Array(0), from, to };
+      const answer: ILooseRun = valueOf(simulateLoose(timed, { pieces: [] }, request, 1, null));
+      // It falls this far in a tenth of a second, and its whole length in two.
+      near(heightAt(answer, 0.1), -(G * 0.1 * 0.1) / 2, distance, "the height while it is slack");
+      // A step that ends with the way too long gives back what the way is pulled apart by.
+      near(heightAt(answer, 1), -length, 2 * distance, "the height while it is taut");
     });
   });
 
