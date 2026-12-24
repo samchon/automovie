@@ -6,7 +6,6 @@ import {
   MeshBasicMaterial,
   OrthographicCamera,
   PerspectiveCamera,
-  type Vector3,
 } from "three";
 
 import type { ICameraWorldVertexCache } from "./ICameraWorldVertexCache";
