@@ -1,11 +1,11 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieHelperBone,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IHumanDerivedSkinRig } from "../skin-rig/IHumanDerivedSkinRig";
+import type { IHumanHelper } from "../skin-rig/IHumanHelper";
 
 /** Everything that decides the binding of the body's skin. */
 export interface IHumanBodySkinInput extends Pick<
@@ -34,7 +34,7 @@ export interface IHumanBodySkinInput extends Pick<
   readonly restBones: readonly IAutoMovieResolvedBone[];
 
   /** The helpers in the palette, which share the twist of their segments. */
-  readonly helpers: readonly IAutoMovieHelperBone[];
+  readonly helpers: readonly IHumanHelper[];
 
   /**
    * Bones whose skin moves by a law of its own, such as the jaw and the eyes, each with

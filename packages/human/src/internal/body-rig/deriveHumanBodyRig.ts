@@ -4,13 +4,12 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieHelperBone,
-  IAutoMovieHelperSegmentTwist,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHumanHelper } from "../skin-rig/IHumanHelper";
 import { HUMAN_TWIST_SEGMENTS } from "./HUMAN_TWIST_SEGMENTS";
 import type { IHumanTwistSegment } from "./IHumanTwistSegment";
 
@@ -21,7 +20,7 @@ const Q = AutoMovieGeometryQuaternion;
  *
  * Each helper stands on the line between its segment's two joints at its
  * fraction, and its rest X axis runs along that line
- * (`IAutoMovieHelperSegmentTwist`). The helpers depend on the joints alone, so
+ * (`IHumanHelper.ISegmentTwist`). The helpers depend on the joints alone, so
  * they scale with the body.
  *
  * Source: NVIDIA SOMA-X (01ab5b5, Apache-2.0), `soma/procedural_transforms.py`
@@ -42,7 +41,7 @@ const Q = AutoMovieGeometryQuaternion;
 export function deriveHumanBodyRig(
   restBones: readonly IAutoMovieResolvedBone[],
   segments: readonly IHumanTwistSegment[] = HUMAN_TWIST_SEGMENTS,
-): IAutoMovieHelperBone[] {
+): IHumanHelper[] {
   const rest: Map<string, IAutoMovieResolvedBone> = new Map(
     restBones.map(
       (
@@ -56,7 +55,7 @@ export function deriveHumanBodyRig(
       throw new Error(`deriveHumanBodyRig: the rest pose lacks "${bone}"`);
     return found;
   }
-  return segments.flatMap((segment: IHumanTwistSegment): IAutoMovieHelperBone[] => {
+  return segments.flatMap((segment: IHumanTwistSegment): IHumanHelper[] => {
     const { start: bone, tip }: IHumanTwistSegment = segment;
     const start: IAutoMovieResolvedBone = restOf(bone);
     const end: IAutoMovieResolvedBone = restOf(tip);
@@ -80,13 +79,13 @@ export function deriveHumanBodyRig(
       reach.y,
       reach.z,
     ]);
-    const twist: Omit<IAutoMovieHelperSegmentTwist, "fraction"> = {
+    const twist: Omit<IHumanHelper.ISegmentTwist, "fraction"> = {
       parent: segment.parent,
       end: segment.spreadsEnd ? tip : null,
       ...(segment.carriesEnd ? { carriesEnd: true } : {}),
     };
     return segment.fractions.map(
-      (fraction: number, i: number): IAutoMovieHelperBone => ({
+      (fraction: number, i: number): IHumanHelper => ({
         bone: `${bone}Twist${i + 1}`,
         parent: bone,
         rest: {

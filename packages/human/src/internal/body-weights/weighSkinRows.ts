@@ -2,12 +2,9 @@ import {
   AutoMovieGeometryMeshRayQueryOperations,
   AutoMovieGeometrySkinning,
 } from "@automovie/geometry";
-import type {
-  IAutoMovieHelperBone,
-  IAutoMovieResolvedBone,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
 
+import type { IHumanHelper } from "../skin-rig/IHumanHelper";
 import type { IHumanBodyWeightDenseRows } from "./IHumanBodyWeightDenseRows";
 import { appendHumanBodyWeightDenseRow } from "./appendHumanBodyWeightDenseRow";
 import { createHumanBodyWeightDenseRows } from "./createHumanBodyWeightDenseRows";
@@ -159,7 +156,7 @@ interface IInput {
   readonly parents: ReadonlyMap<string, string | null>;
 
   /** The skeleton's helpers in the palette. */
-  readonly helpers: readonly IAutoMovieHelperBone[];
+  readonly helpers: readonly IHumanHelper[];
 
   /** Bones whose skin moves by a law of its own, each with the bone that takes their heat. */
   readonly given: ReadonlyMap<string, string>;

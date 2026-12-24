@@ -2,11 +2,9 @@ import {
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
-import type {
-  IAutoMovieHelperBone,
-  IAutoMovieResolvedBone,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+
+import type { IHumanHelper } from "../skin-rig/IHumanHelper";
 
 /**
  * Prepare how the twist helpers of each segment share the skin of its bone.
@@ -22,7 +20,7 @@ import type {
  */
 export function prepareTwistShares(
   rest: readonly IAutoMovieResolvedBone[],
-  helpers: readonly IAutoMovieHelperBone[],
+  helpers: readonly IHumanHelper[],
 ): ReadonlyMap<string, (place: IAutoMovieVector3) => readonly ITwistShare[]> {
   const segments: Map<string, IStation[]> = new Map();
   for (const { bone, parent, rest: { translation }, segmentTwist } of helpers) {

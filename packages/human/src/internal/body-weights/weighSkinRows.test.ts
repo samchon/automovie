@@ -1,8 +1,9 @@
 import { AutoMovieGeometrySkinning } from "@automovie/geometry";
-import type { IAutoMovieHelperBone, IAutoMovieResolvedBone } from "@automovie/interface";
+import type { IAutoMovieResolvedBone } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { IHumanHelper } from "../skin-rig/IHumanHelper";
 import { prepareTwistShares } from "./prepareTwistShares";
 import { weighSkinRows } from "./weighSkinRows";
 
@@ -36,7 +37,7 @@ const REST: readonly IAutoMovieResolvedBone[] = [["post", 0.05], ["boom", 1]].ma
 }));
 
 /** A helper of the boom at a fraction of the metre that it is long. */
-function twist(bone: string, fraction: number): IAutoMovieHelperBone {
+function twist(bone: string, fraction: number): IHumanHelper {
   return {
     bone, parent: "boom",
     rest: { translation: { x: fraction, y: 0, z: 0 }, rotation: still, scale: { x: 1, y: 1, z: 1 } },
