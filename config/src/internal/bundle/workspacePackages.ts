@@ -11,8 +11,9 @@ import type { IWorkspacePackage } from "./IWorkspacePackage";
  * workspace. A declared package that is not installed is passed over.
  *
  * @param root The folder of the package whose dependencies are followed.
+ * @param tools Whether the packages that tests and tools need are followed too.
  */
-export function workspacePackages(root: string): IWorkspacePackage[] {
+export function workspacePackages(root: string, tools: boolean = true): IWorkspacePackage[] {
   const found: Map<string, IWorkspacePackage> = new Map();
   function visit(folder: string): void {
     if (found.has(folder)) return;
@@ -21,7 +22,11 @@ export function workspacePackages(root: string): IWorkspacePackage[] {
     );
     const installed: string[] = [];
     found.set(folder, { folder, manifest, installed });
-    for (const name of Object.keys({ ...manifest.dependencies, ...manifest.devDependencies })) {
+    const needed: Record<string, string> = {
+      ...manifest.dependencies,
+      ...(tools ? manifest.devDependencies : {}),
+    };
+    for (const name of Object.keys(needed)) {
       const link: string = path.join(folder, "node_modules", name);
       if (!fs.existsSync(link)) continue;
       const real: string = fs.realpathSync(link);

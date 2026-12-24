@@ -1,6 +1,7 @@
 import * as path from "node:path";
 
 import type { IWorkspacePackage } from "./IWorkspacePackage";
+import { exportedSources } from "./exportedSources.ts";
 import { workspacePackages } from "./workspacePackages.ts";
 
 /**
@@ -13,9 +14,7 @@ import { workspacePackages } from "./workspacePackages.ts";
 export function workspaceEntries(root: string): string[] {
   const entries: string[] = workspacePackages(root).flatMap(
     ({ folder, manifest }: IWorkspacePackage): string[] =>
-      Object.values(manifest.exports ?? { ".": manifest.main ?? "" })
-        .filter((target: string): boolean => /\.[cm]?tsx?$/u.test(target))
-        .map((target: string): string => path.join(folder, target)),
+      [...exportedSources(manifest).values()].map((target: string): string => path.join(folder, target)),
   );
   return [...new Set(entries)];
 }

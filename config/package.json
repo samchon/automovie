@@ -26,6 +26,7 @@
     "./sdk": "./src/sdk/checkSdk.ts",
     "./sdk-archive": "./src/sdk/sdkArchiveErrors.ts",
     "./source": "./src/vitest/runProgram.ts",
-    "./unused": "./src/unused/findUnusedFiles.ts"
+    "./unused": "./src/unused/findUnusedFiles.ts",
+    "./workspace-modules": "./src/bundle/workspaceModules.ts"
   }
 }
