@@ -5,6 +5,7 @@ export const EMPTY_LAYER: IAddedLayer = {
   statements: [],
   seconds: new Float64Array(0),
   below: [],
+  follows: [],
   pieces: [],
   parts: [],
   tolerances: [],

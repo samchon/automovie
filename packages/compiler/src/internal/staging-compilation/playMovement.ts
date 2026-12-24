@@ -30,7 +30,7 @@ export function playMovement(
 ): IAutoMovieStagingResult<IMovement> {
   const { passes, staging } = timed;
   const { tolerance } = staging.staging;
-  const added: IAddedLayer = layAdded(timed, movement.stated, movement.added);
+  const added: IAddedLayer = layAdded(timed, movement.stated, movement.added, movement);
   const solved: readonly IAutoMovieResolvedPieces[] = [...movement.corrections, ...movement.raised];
   const joints: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = foldAll(
     passes,

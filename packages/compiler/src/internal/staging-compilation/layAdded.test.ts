@@ -1,5 +1,5 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
-import type { IAutoMovieResolvedPieces, IAutoMovieStagedCurve, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { IAutoMovieResolvedPieces, IAutoMovieStagedCurve, IAutoMovieStagingMeasure, IAutoMovieStagingStatement } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -88,6 +88,26 @@ describe("The layer of the additions", (): void => {
     const next = layAdded(timed, state(80, 40), first);
     assert.notEqual(next, first);
     near(readAt(overlayAdded(state(80, 40), next)[1]!.coordinates[0], 3), 10, 2 * angle, "behind the second way");
+  });
+
+  test("the size of an addition follows a measure of the movement below", (): void => {
+    const lowOf = (body: string) => ({ body, of: "low", axis: "turn" });
+    const factors = [{ at: 0, factor: 0 }, { at: 40, factor: 1 }];
+    const following = (measure: IAutoMovieStagingMeasure): IAutoMovieStagingStatement => ({ ...addOver("sways", "flag", "low", whole, WAVE), follows: { measure, factors } });
+    const timed = time([following({ type: "coordinate", coordinate: lowOf("mast") })]);
+    const stated = state(40, 20);
+    const layer = layAdded(timed, stated, null);
+    assert.deepEqual([layer.findings, layer.follows.map(({ addition }) => addition)], [[], [NEXT]]);
+    for (const second of [0.25, 1.75, 3.25])
+      near(readAt(overlayAdded(stated, layer)[1]!.coordinates[0], second), 5 * second + 5 * Math.sin(2 * Math.PI * second) * (second / 4), 2 * angle, `flag at ${second} s`);
+    // It is read again when any way is another one, and else it stays.
+    assert.equal(layAdded(timed, state(40, 20).map((one, body) => ({ ...one, place: stated[body]!.place, coordinates: stated[body]!.coordinates })), layer), layer);
+    assert.notEqual(layAdded(timed, state(80, 20), layer), layer);
+
+    // Nothing states how strong the mast is, so the flag sways by its whole size and that is told.
+    const unknown = layAdded(time([following({ type: "effort", coordinate: lowOf("mast") })]), stated, null);
+    assert.deepEqual([unknown.follows, unknown.parts.length], [[], 1]);
+    assert.ok(unknown.findings.some(({ kind, segments }) => kind === "missing" && segments[1] === NEXT));
   });
 
   test("other seconds need another layer", (): void => {

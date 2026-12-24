@@ -11,8 +11,11 @@ export interface IAddedLayer {
   /** The seconds of all moments, for which it was laid. */
   readonly seconds: Float64Array;
 
-  /** The entries of the stated movement that they change or read. */
+  /** The entries of the stated movement that they change or read, and all where one follows a measure. */
   readonly below: readonly IAutoMovieResolvedPieces[];
+
+  /** The measures that additions follow, read from the movement below them. */
+  readonly follows: readonly AutoMovieKinematicsMotionAddition.IFollowed[];
 
   /** The stated movement of each body that they change, with everything that they add. */
   readonly pieces: readonly IAutoMovieResolvedPieces[];
