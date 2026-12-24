@@ -60,8 +60,23 @@ describe("admitFollows", (): void => {
     );
   });
 
+  test("each term of a sum is checked at its own place, and the sum may ask for more than the follower's range", (): void => {
+    const lid = affordance({ id: "lid", kind: "hinge", travel: 90 });
+    const sum = (...terms: object[]): string[] => paths({ type: "sum", terms }, {}, [door, lid]);
+    assert.deepEqual(sum({ type: "ratio", id: "door", ratio: 0.5 }, { type: "ratio", id: "lid", ratio: 1 }), []);
+    assert.deepEqual(
+      sum({ type: "ratio", id: "gone", ratio: 1 }, { type: "table", id: "lid", table: [{ leader: 0, follower: 0 }, { leader: 60, follower: 1 }] }),
+      ["$f.terms[0].id", "$f.terms[1].table"],
+    );
+    assert.deepEqual(sum(), ["$f.terms"]);
+  });
+
   test("a follows chain that returns to the follower is refused", (): void => {
     const loop = affordance({ id: "door", kind: "hinge", travel: 90, follows: { id: "latch", type: "ratio", ratio: 1 } });
     assert.deepEqual(paths({ id: "door", type: "ratio", ratio: 0.5 }, {}, [loop]), ["$f.id"]);
+    const out = new AutoMovieGeometryViolationCollector();
+    const latch = affordance({ id: "latch", kind: "knob", travel: 45, follows: { id: "door", type: "ratio", ratio: 0.5 } });
+    admitFollows(latch as IAutoMovieAffordanceJoint, new Map([["door", loop], ["latch", latch]]), "$f", out);
+    assert.match(JSON.stringify(out.items), /latch.*returns to itself through .*door/);
   });
 });

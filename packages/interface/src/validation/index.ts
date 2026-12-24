@@ -1,6 +1,5 @@
 export type * from "./AutoMovieTextureMediaType";
 export type * from "./AutoMovieViolationKind";
-export type * from "./IAutoMovieAffordanceArticulation";
 export type * from "./IAutoMovieAffordanceTravelRange";
 export type * from "./IAutoMovieAppendGraphCycles";
 export type * from "./IAutoMovieCameraInspection";

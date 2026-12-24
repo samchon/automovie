@@ -12,6 +12,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import { renameLeaders } from "../articulated-rig/renameLeaders";
 import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompose";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose, of } from "../rigid-transforms/transform";
@@ -199,12 +200,12 @@ export function placeAssembly(
       if (own.kind === undefined) rig.affordances.push({ ...own, ...placed });
       else {
         const { follows: followed, parts: driven, ...joint } = own;
-        const leader = followed && contactId(followed.id);
+        const follows = followed && renameLeaders(followed, contactId);
         rig.affordances.push({
           ...joint,
           ...placed,
           ...(driven && { parts: driven.flatMap(partId) }),
-          ...(followed && leader && { follows: { ...followed, id: leader } }),
+          ...(follows && { follows }),
         });
       }
     }

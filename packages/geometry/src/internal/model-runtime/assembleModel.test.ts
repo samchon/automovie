@@ -182,7 +182,8 @@ test("a drawn crown attaches a single mesh of leaves and weighs just its physica
           vary: { size: 0.2, tone: 0.4 } } } },
       { id: "wood", drawn: true, shape: { type: "pattern", rule: { type: "growth", seed: 11,
         fit: { height: 2, radius: 0.1 },
-        levels: [{ length: 1, radius: 0.05, taper: 1, gnarl: 0, twist: 0, sections: 2, sides: 5 }] } } },
+        first: "stem", radius: 0.05, rounds: 1,
+        limbs: { stem: { length: 1, taper: 1, gnarl: 0, twist: 0, sections: 2, sides: 5 } } } } },
     ],
     connections: [...panel.connections,
       { parent: { part: "leaf", align: { y: "max" } }, child: { part: "wood" } }],
@@ -1551,6 +1552,57 @@ test("a joint ends the other way where a point it moves meets a plane", (): void
   // The same turn back, measured along the way its tip goes.
   assert.ok(Math.abs(range({ kind: "hinge", travel: 10, reverse: { arc: Math.PI / 2, radius: 2 } })[0] + 45) < 1e-12);
   assert.throws(() => range({ kind: "slider", travel: 1, reverse: { point: { part: null }, plane: wall(-1) } }), /must move the point/);
+});
+
+test("a joint that several others lead goes by the sum of what each gives it", (): void => {
+  const degrees = 180 / Math.PI;
+  const joint = (id: string, own: object): IModelInput["joints"][number] =>
+    ({ id, kind: "hinge", at: { part: null }, carries: [], ...own }) as IModelInput["joints"][number];
+  const finger = (follows: object, own: object = {}): IModelInput => ({ ...panel, joints: [
+    joint("tip", { carries: ["leaf"], follows, ...own }), joint("a", { travel: 90 }), joint("b", { travel: 90, reverse: 10 }),
+  ] });
+  const terms = [{ type: "ratio", id: "a", ratio: 0.5 }, { type: "ratio", id: "b", ratio: 0.25 }];
+  const record = compile(finger({ type: "sum", terms }));
+  const reader = modelReader(record, { tables: ["state"], sites: [] });
+  const bent = reader.read({ type: "state", state: { a: [0.6 * degrees], b: [0.8 * degrees] } });
+  assert.ok(bent.success);
+  assert.ok(Math.abs(bent.value.state.tip![0]! / degrees - 0.5) < 1e-12);
+  // All that both can give together, and no state may name it in their place.
+  assert.deepEqual(reader.joints[0]!.axes[0]!.range, [-2.5, 67.5]);
+  const led = reader.read({ type: "state", state: { tip: [10] } });
+  assert.ok(!led.success);
+  assert.deepEqual(led.errors.map(({ reason }) => reason), ["Drive a and b instead of tip"]);
+  // A stop within the sum is told where a state goes past it.
+  const short = modelReader(compile(finger({ type: "sum", terms }, { travel: 40, reverse: 40 })), { tables: ["state"], sites: [] });
+  assert.ok(short.read({ type: "state", state: { a: [60] } }).success);
+  assert.ok(!short.read({ type: "state", state: { a: [90], b: [90] } }).success);
+  // One term may be read from a table, which gives its leader the range.
+  const table = [{ leader: 0, follower: 0 }, { leader: 20, follower: 5 }, { leader: 40, follower: 30 }];
+  const mixed = modelReader(compile({ ...panel, joints: [
+    joint("tip", { carries: ["leaf"], follows: { type: "sum", terms: [terms[0], { type: "table", id: "b", table }] } }), joint("a", { travel: 90 }), joint("b", {}),
+  ] }), { tables: ["state"], sites: [] });
+  assert.deepEqual(mixed.joints[2]!.axes[0]!.range, [0, 40]);
+  const both = mixed.read({ type: "state", state: { a: [10], b: [30] } });
+  assert.ok(both.success);
+  assert.equal(both.value.state.tip![0], 5 + 17.5);
+  assert.throws(() => compile(finger({ type: "sum", terms: [] })), /Missing leaders of tip/);
+  assert.throws(() => compile(finger({ type: "sum", terms: [{ type: "ratio", id: "gone", ratio: 1 }] })), /Missing leader gone of tip/);
+});
+
+test("a rack goes by its pinion and back, and joints that follow in a ring are told by their names", (): void => {
+  const gear = compile({ ...panel, joints: [
+    { id: "pinion", kind: "knob", at: { part: null }, carries: [], travel: 360 },
+    { id: "rack", kind: "slider", at: { part: null }, carries: ["leaf"], follows: { type: "ratio", id: "pinion", ratio: 0.02 * Math.PI / 180, reversible: true } },
+  ] });
+  const reader = modelReader(gear, { tables: ["state"], sites: [] });
+  const forth = reader.read({ type: "state", state: { pinion: [180] } });
+  assert.ok(forth.success);
+  assert.ok(Math.abs(forth.value.state.rack![0]! - 0.02 * Math.PI) < 1e-15);
+  const back = reader.read({ type: "state", state: { rack: [0.02 * Math.PI] } });
+  assert.ok(back.success);
+  assert.ok(Math.abs(back.value.state.pinion![0]! - 180) < 1e-10);
+  assert.throws(() => compile({ ...panel, joints: ([["left", "right"], ["right", "left"]] as const).map(([id, leader]) => (
+    { id, kind: "hinge", at: { part: null }, carries: [], travel: 90, follows: { type: "ratio", id: leader, ratio: 1 } })) }), /Cyclic transmission through left, right/);
 });
 
 test("a screw inherits its range from the arm resting on the rising head", (): void => {

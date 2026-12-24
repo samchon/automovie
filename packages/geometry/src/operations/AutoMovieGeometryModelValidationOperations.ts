@@ -3,7 +3,6 @@
  *
  * @module
  */
-export { affordanceLeadingTravel } from "../internal/affordance-admission/affordanceLeadingTravel";
 export { validateAffordance } from "../internal/affordance-admission/validateAffordance";
 export { isMaterialExtension } from "../internal/model-validation/isMaterialExtension";
 export { materialTextureSlots } from "../internal/model-validation/materialTextureSlots";

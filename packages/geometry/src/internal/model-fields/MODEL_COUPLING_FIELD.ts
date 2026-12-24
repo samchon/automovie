@@ -24,6 +24,23 @@ export const MODEL_COUPLING_FIELD: ModelField.IUnion<IAutoMovieModelCoupling> = 
         list: { fields: { leader: MODEL_PLACE.own, follower: MODEL_PLACE.own } },
       },
     },
+    sum: {
+      type: MODEL_PLACE.fixed,
+      terms: {
+        list: {
+          types: {
+            ratio: { type: MODEL_PLACE.fixed, id: MODEL_PLACE.contact, ratio: MODEL_PLACE.own },
+            table: {
+              type: MODEL_PLACE.fixed,
+              id: MODEL_PLACE.contact,
+              table: {
+                list: { fields: { leader: MODEL_PLACE.own, follower: MODEL_PLACE.own } },
+              },
+            },
+          },
+        },
+      },
+    },
     loop: {
       ...COUPLING,
       point: MODEL_ANCHOR_FIELD,

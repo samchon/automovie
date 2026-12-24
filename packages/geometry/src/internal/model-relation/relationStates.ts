@@ -1,5 +1,6 @@
 import type { IAutoMovieModelReader } from "@automovie/interface";
 
+import { couplingTerms } from "../articulated-rig/couplingTerms";
 import type { IModelRecord } from "../model-runtime/IModelRecord";
 import type { IRelationThing } from "./IRelationThing";
 
@@ -15,7 +16,7 @@ const CIRCLE: readonly [number, number] = [0, 360];
  * inner places of each coordinate alone.
  *
  * A joint that carries both moves them as one, so it is left at rest. A joint
- * that follows another is reached through its leader. A turn without a range is
+ * that follows others is reached through its leaders. A turn without a range is
  * read around the whole circle.
  *
  * @param second Null for the model's own frame.
@@ -32,7 +33,7 @@ export function relationStates(
     if (
     !chains.every((chain) => chain.includes(id))
   )
-    drivers.add(leader(id));
+    for (const leader of leaders(id)) drivers.add(leader);
   const inner: Record<string, readonly number[]>[] = [];
   let states: Record<string, readonly number[]>[] = [{}];
   for (const id of drivers) {
@@ -54,10 +55,11 @@ export function relationStates(
   }
   return [...states, ...inner];
 
-  function leader(id: string): string {
+  /** The joints that move a joint and follow none. */
+  function leaders(id: string): readonly string[] {
     const follows = record.model.affordances.find(
       (site) => site.id === id,
     )?.follows;
-    return follows ? leader(follows.id) : id;
+    return follows ? couplingTerms(follows).flatMap((term) => leaders(term.id)) : [id];
   }
 }

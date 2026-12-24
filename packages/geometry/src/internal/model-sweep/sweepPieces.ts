@@ -1,5 +1,6 @@
 import type { IAutoMovieModelReader } from "@automovie/interface";
 
+import { couplingTerms } from "../articulated-rig/couplingTerms";
 import type { IModelRecord } from "../model-runtime/IModelRecord";
 import type { modelState } from "../model-runtime/modelState";
 import type { ISweepMoment } from "./ISweepMoment";
@@ -16,25 +17,25 @@ export function sweepPieces(
   record: IModelRecord, start: IAutoMovieModelReader.IState, end: IAutoMovieModelReader.IState,
   state: ReturnType<typeof modelState>,
 ): readonly ISweepMoment[] {
-  const followers = record.model.affordances.flatMap(({ id, follows }) =>
-    follows ? [{ id, follows }] : [],
+  const { affordances } = record.model;
+  const driven: Set<string> = new Set(affordances.flatMap(({ id, follows }) => (follows ? [id] : [])));
+  const tables = affordances.flatMap(({ follows }) =>
+    follows ? couplingTerms(follows).flatMap((term) => (term.type === "table" ? [term] : [])) : [],
   );
-  const driven: Set<string> = new Set(followers.map(({ id }) => id));
   const moments: ISweepMoment[] = [
     { phase: 0, state: start },
     { phase: 1, state: end },
   ];
   for (let divided: boolean = true; divided;) {
     divided = false;
-    for (const { follows } of followers) {
-      if (follows.type !== "table") continue;
+    for (const { id, table } of tables) {
       for (let i: number = moments.length - 1; i > 0; --i) {
         const a: ISweepMoment = moments[i - 1]!;
         const b: ISweepMoment = moments[i]!;
-        const from: number = a.state[follows.id]![0]!;
-        const way: number = b.state[follows.id]![0]! - from;
+        const from: number = a.state[id]![0]!;
+        const way: number = b.state[id]![0]! - from;
         if (!way) continue;
-        const inside: number[] = follows.table.map(({ leader }) => (leader - from) / way)
+        const inside: number[] = table.map(({ leader }) => (leader - from) / way)
           .filter((share) => share > EDGE && share < 1 - EDGE)
           .map((share) => a.phase + (b.phase - a.phase) * share)
           .filter((phase) => phase > a.phase && phase < b.phase)

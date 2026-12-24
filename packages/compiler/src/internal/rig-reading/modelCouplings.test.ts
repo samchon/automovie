@@ -55,6 +55,19 @@ describe("The couplings of a model", (): void => {
     ]);
   });
 
+  test("a joint with several leaders keeps one sum with a term for each", (): void => {
+    const table = [{ leader: 0, follower: 0 }, { leader: 1, follower: 0.2 }];
+    const { couplings, report } = read({ type: "sum", terms: [{ type: "ratio", id: "key", ratio: 0.5 }, { type: "table", id: "key", table }] });
+    assert.deepEqual(couplings, [{
+      type: "sum", id: "bolt#follows", range: { least: 0, most: 0 },
+      terms: [
+        { coordinate: { of: "bolt" }, factor: 1 }, { coordinate: { of: "key" }, factor: -0.5 },
+        { coordinate: { of: "key" }, factor: -1, table: { rows: [{ at: 0, value: 0 }, { at: 1, value: 0.2 }] } },
+      ],
+    }]);
+    assert.deepEqual(report, []);
+  });
+
   test("a joint that is held at 0 still binds the one that it is coupled with", (): void => {
     const law: IAutoMovieAffordanceCoupling = { type: "ratio", id: "key", ratio: -0.4 };
     for (const held of ["key", "bolt"] as const) {

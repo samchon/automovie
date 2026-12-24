@@ -9,6 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { couplingTerms } from "../articulated-rig/couplingTerms";
 import { preparePhysicalInertiaTensor } from "../physical-inertia/preparePhysicalInertiaTensor";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose } from "../rigid-transforms/transform/compose";
@@ -52,7 +53,7 @@ export function splitModel(
       groups[index]!.sites.push({
         ...joint,
         ...carried,
-        ...(follows && (sites.get(follows.id) ?? 0) === index ? { follows } : {}),
+        ...(follows && couplingTerms(follows).every(({ id }) => (sites.get(id) ?? 0) === index) ? { follows } : {}),
         ...(driven ? { parts: driven.filter((id) => (parts.get(id) ?? 0) === index) } : {}),
       });
     }

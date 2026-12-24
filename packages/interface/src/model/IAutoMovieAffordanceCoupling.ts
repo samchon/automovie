@@ -2,9 +2,9 @@ import type { IAutoMovieAffordanceCouplingRatio } from "./IAutoMovieAffordanceCo
 import type { IAutoMovieAffordanceCouplingTable } from "./IAutoMovieAffordanceCouplingTable";
 
 /**
- * How a follower's travel is set from its leader's: a ratio, or a table of
- * leader against follower travel. Each field uses its articulation kind's
- * travel unit.
+ * How a follower's travel is set from other joints' travel: a ratio or a table
+ * over one leader, or a sum of such terms over several leaders. Each field uses
+ * its articulation kind's travel unit.
  *
  * `id` names another articulation of the same model. `follows` and `rides`
  * chains are each acyclic, checked separately. Travels resolve before spatial
@@ -19,9 +19,10 @@ import type { IAutoMovieAffordanceCouplingTable } from "./IAutoMovieAffordanceCo
  */
 export type IAutoMovieAffordanceCoupling =
   | IAutoMovieAffordanceCouplingRatio
-  | IAutoMovieAffordanceCouplingTable;
+  | IAutoMovieAffordanceCouplingTable
+  | IAutoMovieAffordanceCoupling.ISum;
 
-/** Travel points of an affordance coupling. */
+/** Travel points and sums of an affordance coupling. */
 export namespace IAutoMovieAffordanceCoupling {
   /** One leader and follower travel point in their respective kind units. */
   export interface IPoint {
@@ -31,4 +32,34 @@ export namespace IAutoMovieAffordanceCoupling {
     /** Travel of the follower articulation, in its kind's unit. */
     follower: number;
   }
+
+  /**
+   * A follower whose travel is the sum of what several leaders give it, such as the
+   * cage of a differential between two wheels, or a tail surface that a pitch and a
+   * yaw control move together.
+   *
+   * Its leaders may together ask for more than its own range. A state that does is
+   * told, and one leader alone need not reach that far. Without a stated `travel`
+   * its range is all that its leaders can give. No state can name it in place of its
+   * leaders, since many of their travels give the same sum.
+   */
+  export interface ISum {
+    /** Discriminant of the sum. */
+    type: "sum";
+
+    /**
+     * What each leader adds. At rest every term is zero.
+     *
+     * @minItems 1
+     */
+    terms: ITerm[];
+
+    /** A sum has no single leader to derive. */
+    reversible?: never;
+  }
+
+  /** What one leader gives: its travel times a ratio, or the reading of a table. */
+  export type ITerm =
+    | Omit<IAutoMovieAffordanceCouplingRatio, "reversible">
+    | Omit<IAutoMovieAffordanceCouplingTable, "reversible">;
 }

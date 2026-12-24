@@ -6,8 +6,8 @@ import type { IAutoMovieModelCouplingPickup } from "./IAutoMovieModelCouplingPic
 import type { IAutoMovieModelCouplingStroke } from "./IAutoMovieModelCouplingStroke";
 
 /**
- * How a declared joint's travel is set from another's: by a ratio or a table, or
- * by the mechanism between them, which the compiled model publishes as a table,
+ * How a declared joint's travel is set from another's: by a ratio or a table, by a
+ * sum of those over several joints, or by the mechanism between them, which the compiled model publishes as a table,
  * or for a `stroke` as a ratio.
  *
  * Of a joint and its leader, the one that states no `travel` takes the range the

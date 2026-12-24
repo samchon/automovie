@@ -1,5 +1,6 @@
 import type { IAutoMovieModelProducts } from "@automovie/interface";
 
+import { couplingTerms } from "../articulated-rig/couplingTerms";
 import type { IModelContents } from "./IModelContents";
 
 export function modelDrivers(
@@ -11,8 +12,10 @@ export function modelDrivers(
     if (joint.parent) edges.get(joint.parent)!.add(joint.id);
   for (const { id, follows } of record.affordances) {
     if (!follows) continue;
-    edges.get(follows.id)?.add(id);
-    if (follows.reversible) edges.get(id)?.add(follows.id);
+    for (const leader of couplingTerms(follows)) {
+      edges.get(leader.id)?.add(id);
+      if (follows.reversible) edges.get(id)?.add(leader.id);
+    }
   }
   return Object.fromEntries(
     record.joints.map((joint) => {

@@ -1,20 +1,18 @@
-import {
+import type {
   IAutoMovieAffordance,
-  type IAutoMovieAffordanceCoupling,
-  type IAutoMovieAffordanceJoint,
-  type IAutoMovieViolationAppendSink,
+  IAutoMovieAffordanceCoupling,
+  IAutoMovieAffordanceJoint,
+  IAutoMovieAffordanceTravelRange,
+  IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import * as AutoMovieGeometryAffordanceAdmissionOperations from "../../operations/AutoMovieGeometryAffordanceAdmissionOperations";
-import { affordanceLeadingTravel } from "../affordance-admission/affordanceLeadingTravel";
-
-type IEndpointDomain = AutoMovieGeometryAffordanceAdmissionOperations.IEndpointDomain;
-const affordanceFollowedTravel = AutoMovieGeometryAffordanceAdmissionOperations.affordanceFollowedTravel;
-const affordanceTravelRange = AutoMovieGeometryAffordanceAdmissionOperations.affordanceTravelRange;
+import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
+import { couplingTerms } from "../articulated-rig/couplingTerms";
+import { prepareInterpolateCoupling } from "../articulated-rig/prepareInterpolateCoupling";
 
 /**
  * Admit one follower's coupling, its invertibility when requested, and its
- * acyclic follows chain.
+ * acyclic follows chains.
  * Parameter follower: The joint that declares `follows`.
  * Parameter byId: The model's affordances by id.
  * Parameter fp: The path of its `follows`.
@@ -27,86 +25,100 @@ export function admitFollows(
   collector: IAutoMovieViolationAppendSink,
 ): void {
   const follows: IAutoMovieAffordanceCoupling = follower.follows!;
-  const leader: IAutoMovieAffordance | undefined = byId.get(follows.id);
-  if (
-    leader?.kind === undefined ||
-    follows.id === follower.id
-  ) {
-    collector.push(
-      "type",
-      `${fp}.id`,
-      `follows "${follows.id}" does not resolve to another articulation of the model`,
-      follows.id,
-    );
-    return;
+  const summed: boolean = follows.type === "sum";
+  const terms = couplingTerms(follows);
+  if (terms.length === 0)
+    collector.push("type", `${fp}.terms`, `the sum that "${follower.id}" follows names no joint`, terms);
+  for (const [index, term] of terms.entries()) {
+    const path: string = summed ? `${fp}.terms[${index}]` : fp;
+    const leader: IAutoMovieAffordance | undefined = byId.get(term.id);
+    if (leader?.kind === undefined || term.id === follower.id) {
+      collector.push(
+        "type",
+        `${path}.id`,
+        `follows "${term.id}" does not resolve to another articulation of the model`,
+        term.id,
+      );
+      continue;
+    }
+    if (follows.reversible === true && !invertible(term))
+      collector.push(
+        "range",
+        `${fp}.reversible`,
+        "a reversible coupling needs a nonzero ratio or strictly monotone table outputs",
+        follows,
+      );
+    // Several leaders may together ask for more than the follower's range, which a state tells.
+    admitTerm(term, leader, summed ? null : follower, follower.id, path, collector);
+    admitChain(leader, follower.id, byId, `${path}.id`, collector);
   }
+}
 
-  // One rule, with a table's leader travels rising over the leader's whole range.
-  const lead: IEndpointDomain = affordanceTravelRange(leader);
-  const own: IEndpointDomain = affordanceTravelRange(follower);
-  if (
-    follows.reversible === true &&
-    affordanceLeadingTravel(follows, follows.table?.[0]?.follower ?? 0) === null
-  )
-    collector.push(
-      "range",
-      `${fp}.reversible`,
-      "a reversible coupling needs a nonzero ratio or strictly monotone table outputs",
-      follows,
-    );
+/** Whether each travel of a follower comes from one travel of its leader. */
+function invertible(term: IAutoMovieAffordanceCoupling.ITerm): boolean {
+  if (term.type === "ratio") return term.ratio !== 0;
+  const steps: readonly number[] = term.table.slice(1).map((row, k) => Math.sign(row.follower - term.table[k]!.follower));
+  return steps.length > 0 && steps[0] !== 0 && steps.every((step) => step === steps[0]);
+}
+
+/**
+ * Check what one leader gives over its whole range.
+ *
+ * @param bound The follower, whose range has to hold it all. `null`, its range is not asked.
+ */
+function admitTerm(
+  term: IAutoMovieAffordanceCoupling.ITerm, leader: IAutoMovieAffordanceJoint, bound: IAutoMovieAffordanceJoint | null,
+  follower: string, path: string, collector: IAutoMovieViolationAppendSink,
+): void {
+  const lead: IAutoMovieAffordanceTravelRange.IResult = affordanceTravelRange(leader);
+  const own: IAutoMovieAffordanceTravelRange.IResult = bound === null ? { minimum: null, maximum: null } : affordanceTravelRange(bound);
   const outputs: number[] = [];
-  if (follows.type === "ratio") {
+  if (term.type === "ratio") {
     // A ratio on an endless leader gives an endless travel unless it is zero.
     if (lead.minimum === null || lead.maximum === null) {
-      if (follows.ratio !== 0 && (own.minimum !== null || own.maximum !== null))
+      if (term.ratio !== 0 && (own.minimum !== null || own.maximum !== null))
         collector.push(
           "range",
-          `${fp}.ratio`,
-          `"${leader.id}" turns without limit, so a ratio of ${follows.ratio} drives "${follower.id}" past its range`,
-          follows.ratio,
+          `${path}.ratio`,
+          `"${leader.id}" turns without limit, so a ratio of ${term.ratio} drives "${follower}" past its range`,
+          term.ratio,
         );
-      if (follows.ratio === 0) outputs.push(0);
+      if (term.ratio === 0) outputs.push(0);
     } else {
-      const first: number = follows.ratio * lead.minimum;
-      const last: number = follows.ratio * lead.maximum;
+      const first: number = term.ratio * lead.minimum;
+      const last: number = term.ratio * lead.maximum;
       if (Math.abs(first) === Infinity || Math.abs(last) === Infinity)
         collector.push(
           "range",
-          `${fp}.ratio`,
-          `a ratio of ${follows.ratio} cannot drive "${follower.id}" across "${leader.id}"'s range without overflowing binary64`,
-          follows.ratio,
+          `${path}.ratio`,
+          `a ratio of ${term.ratio} cannot drive "${follower}" across "${leader.id}"'s range without overflowing binary64`,
+          term.ratio,
         );
       else outputs.push(first, last);
     }
   } else {
-    const table: IAutoMovieAffordanceCoupling.IPoint[] = follows.table;
-    let ordered: boolean = table.length >= 2;
-    table.forEach(
-      (
-        { leader: input }: IAutoMovieAffordanceCoupling.IPoint,
-        k: number,
-      ): void => {
-        if (k > 0 && input <= table[k - 1]!.leader) {
-          ordered = false;
-          collector.push(
-            "range",
-            `${fp}.table[${k}].leader`,
-            `a follows table's leader travels must strictly increase, but ${input} follows ${table[k - 1]!.leader}`,
-            input,
-          );
-        }
-      },
-    );
-    if (!ordered) {
-      if (table.length < 2)
-        collector.push(
-          "range",
-          `${fp}.table`,
-          `a follows table needs at least two rows, but had ${table.length}`,
-          table.length,
-        );
+    const { table } = term;
+    if (table.length < 2) {
+      collector.push(
+        "range",
+        `${path}.table`,
+        `a follows table needs at least two rows, but had ${table.length}`,
+        table.length,
+      );
       return;
     }
+    let ordered: boolean = true;
+    for (const [k, { leader: input }] of table.entries()) {
+      if (k === 0 || input > table[k - 1]!.leader) continue;
+      ordered = false;
+      collector.push(
+        "range",
+        `${path}.table[${k}].leader`,
+        `a follows table's leader travels must strictly increase, but ${input} follows ${table[k - 1]!.leader}`,
+        input,
+      );
+    }
+    if (!ordered) return;
     if (
       lead.minimum === null ||
       lead.maximum === null ||
@@ -115,7 +127,7 @@ export function admitFollows(
     ) {
       collector.push(
         "range",
-        `${fp}.table`,
+        `${path}.table`,
         `a follows table runs from ${table[0]!.leader} to ${table[table.length - 1]!.leader}, short of "${leader.id}"'s range ${lead.minimum ?? "unbounded"} to ${lead.maximum ?? "unbounded"}`,
         table,
       );
@@ -123,10 +135,8 @@ export function admitFollows(
     }
 
     // Linear between rows, so the travels it gives are extreme at rows inside the leader's range or at the range's ends.
-    outputs.push(
-      affordanceFollowedTravel(follows, lead.minimum),
-      affordanceFollowedTravel(follows, lead.maximum),
-    );
+    const read = prepareInterpolateCoupling(table.map((row) => row.leader), table.map((row) => row.follower));
+    outputs.push(read(lead.minimum), read(lead.maximum));
     for (const { leader: input, follower: output } of table)
       if (input > lead.minimum && input < lead.maximum) outputs.push(output);
   }
@@ -137,33 +147,40 @@ export function admitFollows(
     ) {
       collector.push(
         "range",
-        fp,
-        `follows "${leader.id}" drives "${follower.id}" to ${output}, outside its range ${own.minimum ?? "unbounded"} to ${own.maximum ?? "unbounded"}`,
+        path,
+        `follows "${leader.id}" drives "${follower}" to ${output}, outside its range ${own.minimum ?? "unbounded"} to ${own.maximum ?? "unbounded"}`,
         output,
       );
       break;
     }
+}
 
-  // Travel dependencies form their own DAG; spatial parentage is checked above.
-  const seen: Set<string> = new Set();
+/** Tell a follower that its own leader follows in turn, with every joint of the ring. */
+function admitChain(
+  leader: IAutoMovieAffordanceJoint, follower: string, byId: ReadonlyMap<string, IAutoMovieAffordance>, path: string,
+  collector: IAutoMovieViolationAppendSink,
+): void {
+  /** Each joint of the chain with the one that follows it. */
+  const behind: Map<string, string> = new Map([[leader.id, follower]]);
   const stack: IAutoMovieAffordance[] = [leader];
   while (stack.length > 0) {
     const at: IAutoMovieAffordance = stack.pop()!;
-    if (at.id === follower.id) {
-      collector.push(
-        "type",
-        `${fp}.id`,
-        `the follows chain from "${follower.id}" returns to itself`,
-        follows.id,
-      );
-      return;
-    }
-    if (seen.has(at.id)) continue;
-    seen.add(at.id);
-    for (const next of [at.follows?.id]) {
-      const found: IAutoMovieAffordance | undefined =
-        next === undefined ? undefined : byId.get(next);
-      if (found !== undefined) stack.push(found);
+    for (const { id } of at.follows === undefined ? [] : couplingTerms(at.follows)) {
+      if (id === follower) {
+        const ring: string[] = [];
+        for (let member: string = at.id; member !== follower; member = behind.get(member)!) ring.unshift(member);
+        collector.push(
+          "type",
+          path,
+          `the follows chain from "${follower}" returns to itself through ${ring.map((member) => `"${member}"`).join(", ")}`,
+          leader.id,
+        );
+        return;
+      }
+      const next: IAutoMovieAffordance | undefined = byId.get(id);
+      if (next === undefined || behind.has(id)) continue;
+      behind.set(id, at.id);
+      stack.push(next);
     }
   }
 }
