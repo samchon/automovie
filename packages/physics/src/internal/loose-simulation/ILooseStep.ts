@@ -1,4 +1,6 @@
+import type { ILooseCross } from "./ILooseCross";
 import type { ILooseHit } from "./ILooseHit";
+import type { ILooseLapTouch } from "./ILooseLapTouch";
 import type { ILooseLoad } from "./ILooseLoad";
 import type { ILooseMeet } from "./ILooseMeet";
 import type { ILooseState } from "./ILooseState";
@@ -18,6 +20,9 @@ export interface ILooseStep {
 
   /** What cords touch at its end. */
   readonly touches: readonly ILooseTouch[];
+
+  /** What cords do to each other at its end. */
+  readonly laps: readonly ILooseLapTouch[];
 
   /** What solids of rigid bodies touch at its end. */
   readonly hits: readonly ILooseHit[];
@@ -54,6 +59,9 @@ export interface ILooseStep {
 
   /** Pairs of a cord and a solid that stuck and let go, with their statement. */
   readonly loosened: readonly { readonly cord: number; readonly solid: number; readonly statement: number }[];
+
+  /** Cords that stuck to each other and let go, with the place where they did. */
+  readonly unlapped: readonly { readonly cross: ILooseCross; readonly place: readonly [number, number, number] }[];
 
   /** Pairs of solids that stuck and let go. */
   readonly freed: readonly ILooseMeet[];

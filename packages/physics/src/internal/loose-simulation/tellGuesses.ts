@@ -26,7 +26,7 @@ interface ISide {
  * Both frictions count in every touch. The share of the speed that is left counts only in an impact,
  * and in matter that gives way and does not tell in which time its compression runs out.
  */
-export function tellGuesses({ cords, solids, report }: ILooseCase, { touches, hits, strikes, second }: ILooseStep): void {
+export function tellGuesses({ cords, solids, report }: ILooseCase, { touches, laps, hits, strikes, second }: ILooseStep): void {
   function sideOf(solid: number): ISide {
     const { part, material, solid: { material: name } } = solids[solid];
     return { part, material: material?.id ?? name };
@@ -43,12 +43,19 @@ export function tellGuesses({ cords, solids, report }: ILooseCase, { touches, hi
         report.tell("missing", [second, value], `the ${field} of both materials, or a stated one`, `${pair}, and their ${field} is not known. ${value} is assumed.`, `State the ${field} of both materials, or what the pair does.`);
     }
   }
-  for (const { pair: { cord, solid, rule } } of touches) {
-    if (rule.kind !== "meets") continue;
+  function sideOfCord(cord: number): ISide {
     const { part, material, cord: { material: name } } = cords[cord];
-    tell({ part, material: material?.id ?? name }, sideOf(solid), rule, "friction");
-    if (rule.stated && rule.restitution > 0 && !isSoft(rule) && report.once(`rebound/${rule.statement}`))
-      report.tell("uncalculated", [rule.statement, rule.restitution], "a restitution of 0 for a cord on something firm", `Statement ${rule.statement} lets ${namePart(part)} rebound from ${namePart(solids[solid].part)} with ${rule.restitution} of its speed. A cord does not rebound here yet, so it stays there.`, "State a restitution of 0, or a compliance.");
+    return { part, material: material?.id ?? name };
+  }
+  for (const { pair: { cord, solid, rule }, strikes: jumps } of touches) {
+    if (rule.kind !== "meets") continue;
+    tell(sideOfCord(cord), sideOf(solid), rule, "friction");
+    if (jumps) tell(sideOfCord(cord), sideOf(solid), rule, "restitution");
+  }
+  for (const { pair: { cross: { first, second: other, rule } }, strikes: jumps } of laps) {
+    if (rule.kind !== "meets") continue;
+    tell(sideOfCord(first), sideOfCord(other), rule, "friction");
+    if (jumps) tell(sideOfCord(first), sideOfCord(other), rule, "restitution");
   }
   for (const { meet: { a, b, rule }, first, sinks } of hits) {
     if (rule.kind !== "meets") continue;

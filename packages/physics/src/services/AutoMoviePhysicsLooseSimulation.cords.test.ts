@@ -153,11 +153,14 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
       });
     }
     const met = fall(0, null);
-    assert.ok(!met.success);
-    assert.equal(met.errors[0].kind, "uncalculated");
-    assert.match(met.errors[0].reason, /meets/);
-    assert.deepEqual(met.value.end, fall(0, "passes").value.end, "they go through each other");
-    assert.ok(fall(0, "passes").success, "stated to pass");
+    assert.ok(met.success);
+    assert.equal(met.value.events.filter(({ kind }) => kind === "impact").length, 1);
+    /** How far the middle of the falling cord is above that of the other one. */
+    function above({ value: { end } }: ReturnType<typeof ask>): number {
+      return end[1].places[16] - end[0].places[16];
+    }
+    assert.ok(above(met) > 0, "one lies on the other");
+    assert.ok(fall(0, "passes").success && above(fall(0, "passes")) < -0.04, "stated to pass");
     assert.ok(fall(0.6, null).success, "beside the end of the other");
   });
 

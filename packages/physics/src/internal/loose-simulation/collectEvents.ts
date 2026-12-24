@@ -5,6 +5,7 @@ import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseFrame } from "./ILooseFrame";
 import type { ILooseMeet } from "./ILooseMeet";
 import type { ILooseRule } from "./ILooseRule";
+import { collectLaps } from "./collectLaps";
 import { readEnd } from "./readEnd";
 
 /** A push of one second, summed over the points of a pair of parts. */
@@ -97,8 +98,7 @@ export function collectEvents(
         const sum: IPush = createPush();
         for (const { pair, load, ...own } of touches) if (pair.cord === cord && keyOf(a, solids[pair.solid].part) === key) add(sum, load.force, { ...own, place: load.point }, length);
         tell(second, rule.statement, a, b, sum, { place: point, normal, approach });
-        // A cord does not rebound.
-        assume(a, b, { ...rule, restitution: 0 });
+        assume(a, b, rule);
       }
 
       const struck: Map<string, { readonly meet: ILooseMeet; readonly first: IPoint; readonly sum: IPush }> = new Map();
@@ -141,7 +141,8 @@ export function collectEvents(
         events.push({ second, statement: meet.rule.statement, kind: "parted", a: solids[meet.a].part, b: solids[meet.b].part, point: { x, y, z }, ...none });
       }
     }
-  return { events, assumed };
+  const laps = collectLaps(one, frames);
+  return { events: [...events, ...laps.events].sort((a, b) => a.second - b.second), assumed: [...assumed, ...laps.assumed] };
 }
 
 /** A direction as a unit vector, or `null` for none. */

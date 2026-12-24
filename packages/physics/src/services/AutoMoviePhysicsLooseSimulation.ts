@@ -454,8 +454,7 @@ export namespace AutoMoviePhysicsLooseSimulation {
    *
    * Cords, free bodies and loose joints are moved so far. The rest is `uncalculated`: a sheet and
    * a volume go with the root of their body in their rest shape, a cut leaves its part whole, and
-   * cords neither part nor push each other. A cord does not rebound, so the restitution of its pairs
-   * is taken as 0. A free body without a state at the begin stands at the origin of the world, also
+   * cords do not part. A free body without a state at the begin stands at the origin of the world, also
    * when everything else settles first.
    *
    * A begin whose places are not as far apart as firm lengths, holds and joints ask is brought to

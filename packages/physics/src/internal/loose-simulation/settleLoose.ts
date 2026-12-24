@@ -15,6 +15,7 @@ import { readMomenta } from "./readMomenta";
 import { restoreLengths } from "./restoreLengths";
 import { standStill } from "./standStill";
 import { tellFaults } from "./tellFaults";
+import { turnLaps } from "./turnLaps";
 import { turnMarks } from "./turnMarks";
 
 /** Seconds after which nothing has settled. A part of 10 metres falls to its lowest place six times in them. */
@@ -37,14 +38,14 @@ export function settleLoose(moving: ILooseCase, budget: { left: number }): ILoos
   const laid: ILooseState = createState(one, layStart(one, start), start, readBase(moving, bases, start));
   const span: ILooseSpan = prepareSpan(one, start, start + LONGEST, laid);
   const wide: Float64Array = fitReach(one, span, laid, [start]);
-  const begin: ILooseState = { ...laid, lengths: wide, ...turnMarks(one, span, laid, start, true) };
+  const begin: ILooseState = { ...laid, lengths: wide, ...turnMarks(one, span, laid, start, true), laps: turnLaps(one, span, laid, start, true) };
 
   const { state: found, span: holds, moves, frames } = comeToRest(one, span, begin, start, LONGEST, budget);
   tellFaults(one, frames, " on the way to the rest");
   if (moves !== null)
     report.tell("undecided", moves, `everything at rest within ${LONGEST} seconds`, `At second ${start} the loose parts do not come to rest${budget.left < 0 ? " before the operations are used up" : ""}: something still moves with ${moves} metres per second. They begin where they were laid.`, "Give the state at the begin, or something on which they can rest.");
   const state: ILooseState = moves === null ? found : begin;
-  checkCords(one, state.places, state, start, start);
+  checkCords(one, state, start);
   if (moves === null) checkStability(one, holds, state, start, LONGEST, budget);
 
   const { speeds, rigids } = carrySpeeds(moving, state, start);

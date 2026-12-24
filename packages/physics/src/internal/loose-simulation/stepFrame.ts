@@ -11,6 +11,7 @@ import { findStrike } from "./findStrike";
 import { halveStep } from "./halveStep";
 import { prepareSpan } from "./prepareSpan";
 import { readEnergy } from "./readEnergy";
+import { reboundCords } from "./reboundCords";
 import { sampleState } from "./sampleState";
 import { standStep } from "./standStep";
 import { stepLoose } from "./stepLoose";
@@ -52,7 +53,7 @@ const SPARE: number = 1 / 8;
  * firmer spring is tried first, and shorter steps only when it does not halve them.
  *
  * Where two solids strike each other the step ends, all speeds change at once, and another
- * step goes on from there.
+ * step goes on from there. A cord that met something firm in a step gets the speed of its rebound behind it.
  *
  * @param settles Whether only the place of rest is wanted. All speeds are then set to 0
  *   whenever the energy of motion has passed its greatest value, and nothing rebounds.
@@ -115,6 +116,11 @@ export function stepFrame(
       if (strikes) {
         states.push(sampleState(one, step.state, step.second, "left"));
         step = { ...step, ...strikeRigids(one, span.system, step.state, step.hits, step.second) };
+      }
+      const rebound = settles ? null : reboundCords(one, span, step);
+      if (rebound) {
+        states.push(sampleState(one, step.state, step.second, "left"));
+        step = { ...step, ...rebound, pushes: [...step.pushes, ...rebound.pushes] };
       }
       ({ state } = step);
       if (settles) {

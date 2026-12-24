@@ -9,7 +9,7 @@ export function standStep(one: ILooseCase, from: ILooseState, second: number, en
   const places: Float64Array = from.places.slice();
   readTies(one, end, "left", places, null);
   return {
-    second: end, length: end - second, state: stopState(one, { ...from, places }, end), touches: [], hits: [], strikes: [], loads: [], pushes: [],
+    second: end, length: end - second, state: stopState(one, { ...from, places }, end), touches: [], laps: [], unlapped: [], hits: [], strikes: [], loads: [], pushes: [],
     changed: true, error: 0, way: 0, depth: 0, parted: [], snapped: [], loosened: [], freed: [],
   };
 }

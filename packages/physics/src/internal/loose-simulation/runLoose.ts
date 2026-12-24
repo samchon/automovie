@@ -21,6 +21,7 @@ import { standFrame } from "./standFrame";
 import { stepFrame } from "./stepFrame";
 import { stopState } from "./stopState";
 import { tellFaults } from "./tellFaults";
+import { turnLaps } from "./turnLaps";
 import { turnMarks } from "./turnMarks";
 import { watchRest } from "./watchRest";
 
@@ -60,7 +61,7 @@ export function runLoose(
       // that begins to move along gets its momentum here and takes none from the body.
       const rigids: Float64Array = begins && number === 0 ? state.rigids : keepTurning(one, state, start);
       const momenta: Float64Array = readMomenta(one.rigids, rigids, start);
-      state = { ...state, ...marks, rigids, momenta, momentaBefore: momenta, step: 0, rest: state.places, rigidsRest: rigids, since: start };
+      state = { ...state, ...marks, laps: turnLaps(one, span, state, start, begins && number === 0), rigids, momenta, momentaBefore: momenta, step: 0, rest: state.places, rigidsRest: rigids, since: start };
     }
 
     const frames: ILooseFrame[] = [];
@@ -80,7 +81,6 @@ export function runLoose(
         frames.push({ ...kept, start: from, end: to, states: [{ ...still, second: from }, { ...still, second: to }], fault: null });
         continue;
       }
-      let { places } = state;
       const own: Float64Array = state.lengths;
       const wide: Float64Array = fitReach(one, span, state, [from, to]);
       const read: ILooseFrame | null = stepFrame(one, span, { ...state, lengths: wide }, from, to, false, budget);
@@ -103,10 +103,7 @@ export function runLoose(
       frames.push(read);
       ({ span } = read);
       ({ state } = watchRest(one, { ...read.state, lengths: restoreLengths(read.state.lengths, own, wide) }, to));
-      for (const step of read.steps) {
-        checkCords(one, places, step.state, step.second - step.length, step.second);
-        ({ places } = step.state);
-      }
+      for (const step of read.steps) checkCords(one, step.state, step.second);
     }
     spans.push(frames);
     state = { ...state, bases: endBase(one, state.bases, end) };

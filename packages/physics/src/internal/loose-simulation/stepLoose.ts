@@ -20,9 +20,12 @@ import { SETTLED } from "./SETTLED";
 import { dampPoints } from "./dampPoints";
 import { eliminateBlocks } from "./eliminateBlocks";
 import { isPoint } from "./isPoint";
+import { keepLaps } from "./keepLaps";
 import { listCouplings } from "./listCouplings";
 import { listLatched } from "./listLatched";
+import { listNearLaps } from "./listNearLaps";
 import { listNearPairs } from "./listNearPairs";
+import { measureLaps } from "./measureLaps";
 import { measurePieces } from "./measurePieces";
 import { measureStep } from "./measureStep";
 import { measureWay } from "./measureWay";
@@ -41,6 +44,7 @@ import { writeBends } from "./writeBends";
 import { writeCurls } from "./writeCurls";
 import { writeHolds } from "./writeHolds";
 import { writeJoints } from "./writeJoints";
+import { writeLaps } from "./writeLaps";
 import { writeMeets } from "./writeMeets";
 import { writePulls } from "./writePulls";
 import { writeRigidSpeeds } from "./writeRigidSpeeds";
@@ -134,7 +138,8 @@ export function stepLoose(
   const listed = listNearPairs(one, span, from, frames.map(([begin]) => begin), second, length);
   const pairs = listed.pairs.map(({ pair }) => pair);
   const meets: readonly ILooseMeet[] = listed.meets.map(({ meet }) => meet);
-  const system = span.arrange(listCouplings(one, pairs, listed.meets));
+  const laps = listNearLaps(one, span.weave, from, length);
+  const system = span.arrange(listCouplings(one, pairs, listed.meets, laps));
   const { elimination, points } = system;
   const wetted = readWetting(one, from.places, second);
 
@@ -155,6 +160,8 @@ export function stepLoose(
   const held: Map<number, [number, number, number]> = new Map();
   const stuck: Map<string, readonly ILooseSpot[]> = new Map();
   let touches: readonly ILooseTouch[] = [];
+  const glued: Parameters<typeof writeLaps>[9] = new Map();
+  let lapped: ReturnType<typeof writeLaps> = { touches: [], sunk: new Map() };
   let hits: readonly ILooseHit[] = [];
   let lying: readonly ILooseSpot[] = [];
   let rolls: readonly ILooseRoll[] = [];
@@ -179,7 +186,7 @@ export function stepLoose(
   follow();
   /** Operations of the next round. The first one has listed the pairs too. */
   let cost: number = 100 * (span.pairs.length + span.meets.length);
-  const each: number = elimination.work + 100 * masses.length + 2000 * rigids.length + 400 * pairs.length + 4000 * meets.length + 2000 * one.relations.length;
+  const each: number = elimination.work + 100 * masses.length + 2000 * rigids.length + 400 * (pairs.length + laps.length) + 4000 * meets.length + 2000 * one.relations.length;
   while (change > SETTLED * distance) {
     if (round === lasts) break;
     if (lasts === null && (round === ROUNDS || grown === 3)) return change;
@@ -205,6 +212,7 @@ export function stepLoose(
     holding = [...kept.loads, ...turned];
     depth = Math.max(kept.depth, joined.depth);
     touches = writeTouches(one, system, pairs, places, states, from, frames, readPairs(one, pairs, places, states, end), length, old, reach, held, left);
+    lapped = writeLaps(one, span.weave, system, laps, places, from, length, old, reach, glued);
     nears = readMeets(one, meets, places, states, end, from.spots);
     ({ hits, lying, rolls } = writeMeets(one, system, nears, states, from, frames, length, stop, reach, opens, stuck));
     for (const [point, node] of points.entries())
@@ -245,7 +253,8 @@ export function stepLoose(
     follow();
   }
 
-  const jumps: boolean = touches.some(({ strikes }) => strikes);
+  const woven = keepLaps(one, laps, lapped, from, places);
+  const jumps: boolean = woven.strikes || touches.some(({ strikes }) => strikes);
   if (jumps && ratio > 0) return stepLoose(one, span, { ...from, step: 0 }, second, end, opens, budget, lasts);
 
   const led: readonly boolean[] = points.map((node) => node < 0);
@@ -271,6 +280,7 @@ export function stepLoose(
     depth = Math.max(depth, sinks(pair.rule, own));
   }
   for (const { meet: { rule }, depth: own } of hits) depth = Math.max(depth, sinks(rule, own));
+  depth = Math.max(depth, woven.depth);
 
   const parted: readonly number[] = holds.flatMap(({ breaks, directions, turns: whole, rows }, hold) => {
     if (system.holds[hold] < 0 || breaks === null) return [];
@@ -316,14 +326,14 @@ export function stepLoose(
     return [...new Set(all.filter((spot) => spot.kind !== "lies" && isPoint(spot)).map(({ a, b }) => a * solids.length + b))].sort((a, b) => a - b).join();
   }
 
-  const changed: boolean = switched || parted.length > 0 || snapped.length > 0 || loosened.length > 0 || freed.length > 0 || pairsOf(spots) !== pairsOf(from.spots)
+  const changed: boolean = switched || woven.changed || parted.length > 0 || snapped.length > 0 || loosened.length > 0 || freed.length > 0 || pairsOf(spots) !== pairsOf(from.spots)
     || marks.some((mark, slot) => (mark % 2 > 0) !== (from.marks[slot] % 2 > 0));
   /** Whether the friction of a touch jumps behind this step. The force there is another one, and the parts that touch are the same. */
-  const turned: boolean = [touches, hits, rolls].some((all: readonly { readonly turns: boolean }[]) => all.some(({ turns: other }) => other));
+  const turned: boolean = woven.turns || [touches, hits, rolls].some((all: readonly { readonly turns: boolean }[]) => all.some(({ turns: other }) => other));
   // A step that looks back over one place has no jump behind it, only a lower order.
   const calm: number = jumps || kicked ? -1 : changed || turned || from.calm < 0 ? 0 : ratio === 0 ? CALM - 2 : Math.min(CALM, from.calm + 1);
   // A point that is caught gets the speed of what holds it at once, and nothing before that counts.
-  const caught: boolean = jumps || kicked || turned || from.calm < 0 || marks.some((mark, slot) => mark === 3 && from.marks[slot] !== 3);
+  const caught: boolean = jumps || woven.caught || kicked || turned || from.calm < 0 || marks.some((mark, slot) => mark === 3 && from.marks[slot] !== 3);
   const rates: Float64Array = speeds.map((value, k) => (value - from.speeds[k]) / length);
   const gains: Float64Array = Float64Array.from({ length: 6 * rigids.length }, (_, k) => {
     const at: number = STATE * Math.floor(k / 6) + 7 + (k % 6);
@@ -362,10 +372,10 @@ export function stepLoose(
   const gone: Uint8Array = from.parted.slice();
   for (const hold of parted) gone[hold] = 1;
   return {
-    second: end, length, touches, hits, strikes: [], loads, pushes: [], changed, error, depth, parted, snapped, loosened, freed,
-    way: measureWay(one, listed, from, { places, rigids: states }, frames),
+    second: end, length, touches, laps: lapped.touches, unlapped: woven.unlapped, hits, strikes: [], loads, pushes: [], changed, error, depth, parted, snapped, loosened, freed,
+    way: Math.max(measureWay(one, listed, from, { places, rigids: states }, frames), measureLaps(one, span.weave, laps, from.places, places)),
     state: {
-      ...from, places, speeds, lengths: lasting, attitudes, attitudesBefore: from.attitudes, pulls, marks, anchors, sunk, rates, calm, step: caught ? 0 : length, parted: gone, gone: [...from.gone, ...snapped.map(({ statement }) => statement)],
+      ...from, places, speeds, lengths: lasting, attitudes, attitudesBefore: from.attitudes, pulls, marks, anchors, sunk, laps: woven.laps, rates, calm, step: caught ? 0 : length, parted: gone, gone: [...from.gone, ...snapped.map(({ statement }) => statement)],
       before: from.places, past: from.speeds, rigids: states, rigidsBefore: from.rigids, gains, turns, turnsBefore: from.turns, grips, spots, loosed,
       momenta: readMomenta(rigids, states, stop), momentaBefore: from.momenta,
     },
