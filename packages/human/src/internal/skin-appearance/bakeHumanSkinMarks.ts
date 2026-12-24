@@ -5,6 +5,7 @@ import type { IHumanNailTexels } from "./IHumanNailTexels";
 import type { IHumanPoreTexels } from "./IHumanPoreTexels";
 import type { IHumanSkinHeadroom } from "./IHumanSkinHeadroom";
 import type { IHumanSkinMarkTint } from "./IHumanSkinMarkTint";
+import { HUMAN_LIP_FOLD } from "./HUMAN_LIP_FOLD";
 import { HUMAN_LIP_REFLECTANCE } from "./HUMAN_LIP_REFLECTANCE";
 import { HUMAN_SKIN_HOLLOW_EXTINCTION } from "./HUMAN_SKIN_HOLLOW_EXTINCTION";
 import { encodeHumanSrgb } from "./encodeHumanSrgb";
@@ -15,7 +16,7 @@ import { encodeHumanSrgb } from "./encodeHumanSrgb";
  *
  * Bare skin is white. A mark lerps from white to its ratio by its filtered
  * coverage in linear light, the vermilion by its share, and overlapping fields
- * multiply. Pores darken it by their depth, and skin between them that would
+ * multiply. The fold between the lips takes light from it. Pores darken it by their depth, and skin between them that would
  * turn lighter than its own colour keeps it. Bytes are sRGB. Marks that lighten
  * the skin need a headroom, and the whole image is divided by it.
  *
@@ -134,18 +135,19 @@ export function bakeHumanSkinMarks(
         blue0 *= local[2];
       }
       const red: number = lastLipped ? lip!.weigh(t, weights) : 0;
+      const fold: number = lastLipped ? lip!.fold(t, weights) : 0;
       const deep: number = lastPored ? pores!.depth(t, weights, red) : 0;
-      if (!touched && red === 0 && deep <= 0) continue;
+      if (!touched && red === 0 && fold === 0 && deep <= 0) continue;
       if (headroom !== null) headroom.read(t, weights, rise);
       const base: number = 3 * i;
       pixels[base] = encodeHumanSrgb(
-        red0 * (1 - red * lip0!) * Math.exp(-deep * hollow0!) / rise[0],
+        red0 * (1 - red * lip0!) * (1 - fold * HUMAN_LIP_FOLD[0]) * Math.exp(-deep * hollow0!) / rise[0],
       );
       pixels[base + 1] = encodeHumanSrgb(
-        green0 * (1 - red * lip1!) * Math.exp(-deep * hollow1!) / rise[1],
+        green0 * (1 - red * lip1!) * (1 - fold * HUMAN_LIP_FOLD[1]) * Math.exp(-deep * hollow1!) / rise[1],
       );
       pixels[base + 2] = encodeHumanSrgb(
-        blue0 * (1 - red * lip2!) * Math.exp(-deep * hollow2!) / rise[2],
+        blue0 * (1 - red * lip2!) * (1 - fold * HUMAN_LIP_FOLD[2]) * Math.exp(-deep * hollow2!) / rise[2],
       );
     }
   }

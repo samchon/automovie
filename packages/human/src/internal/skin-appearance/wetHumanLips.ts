@@ -1,3 +1,5 @@
+import { listHumanLipRim } from "./listHumanLipRim";
+
 /**
  * Share of the lip's own colour that every vertex of the oral lining keeps by its
  * distance from the rim where the lips end.
@@ -24,12 +26,7 @@ export function wetHumanLips(
   function lined(vertex: number): boolean {
     return inLining[coordinates[3 * vertex]!] === 1;
   }
-  const rim: Set<number> = new Set();
-  for (let i: number = 0; i < indices.length; i += 3) {
-    const corners: number[] = [indices[i]!, indices[i + 1]!, indices[i + 2]!];
-    if (!corners.some(lined)) continue;
-    for (const v of corners) if (!lined(v)) rim.add(v);
-  }
+  const rim: readonly number[] = listHumanLipRim(coordinates, indices, inLining);
   const wet: Float32Array = new Float32Array(positions.length / 3);
   for (let v: number = 0; v < wet.length; ++v) {
     if (!lined(v)) continue;

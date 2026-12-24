@@ -16,9 +16,12 @@ import type { IHumanSkinRegions } from "./IHumanSkinRegions";
 import { mottleHumanSkin } from "./mottleHumanSkin";
 import { placeHumanNails } from "./placeHumanNails";
 import { prepareHumanLipWeight } from "./prepareHumanLipWeight";
+import { traceHumanLidEdges } from "./traceHumanLidEdges";
 import { weighHumanEars } from "./weighHumanEars";
 import { weighHumanFaceTone } from "./weighHumanFaceTone";
+import { weighHumanLidMargins } from "./weighHumanLidMargins";
 import { weighHumanNailBed } from "./weighHumanNailBed";
+import { weighHumanNailFold } from "./weighHumanNailFold";
 
 /**
  * Locate the oral lining, the vermilion, the glabrous skin, the tones of the
@@ -84,7 +87,8 @@ export function prepareHumanSkinRegions(
 /**
  * Blood and melanin over the ordinary skin and the shade under the eyes.
  *
- * The blood gathers in the face, the ears and over the joints of the fingers.
+ * The blood gathers in the face, the ears, the wet edges of the lids, over the joints of
+ * the fingers and in the folds around the nails.
  * Both pigments vary over the whole skin by patterns of their own
  * (`mottleHumanSkin`), the blood more where there is more of it.
  */
@@ -125,6 +129,12 @@ function complexion(
   const tan: [number[], number[]] = [[], []];
   const shade: [number[], number[]] = [[], []];
   const weights: [number, number] = [0, 0];
+  const lids: Float32Array = weighHumanLidMargins(
+    positions, [...traceHumanLidEdges(skin, positions, indices).values()].flat(2),
+  );
+  const plates: readonly (readonly [number, number, number])[] = Array.from(lids, (_: number, v: number): number => v)
+    .filter((v: number): boolean => skin.owners[skin.coordinates[3 * v]!]!.endsWith(".nail"))
+    .map((v: number): readonly [number, number, number] => [positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!]);
   for (let v: number = 0; v < positions.length / 3; ++v) {
     const v3: number = 3 * v;
     const owner: number = skin.coordinates[v3]!;
@@ -133,7 +143,13 @@ function complexion(
       face, positions[v3]!, positions[v3 + 1]!, positions[v3 + 2]!, normals[v3]!, weights,
     );
     const at: [number, number, number] = [positions[v3]!, positions[v3 + 1]!, positions[v3 + 2]!];
-    const red: number = Math.max(weights[0] + free[v]! * (EAR - weights[0]), JOINT * nearJoint(joints, at));
+    const joint: number = nearJoint(joints, at);
+    const red: number = Math.max(
+      weights[0] + free[v]! * (EAR - weights[0]), JOINT * joint, LID * lids[v]!,
+      // The last joint of a finger lies within three of its reaches from the nail.
+      joint > 1e-4 ? FOLD * weighHumanNailFold(Math.sqrt(plates.reduce((least: number, [x, y, z]: readonly [number, number, number]): number =>
+        Math.min(least, (at[0] - x) ** 2 + (at[1] - y) ** 2 + (at[2] - z) ** 2), Infinity))) : 0,
+    );
     flush[0].push(v);
     flush[1].push(Math.min(1, red + BLOOD * (0.5 + red) * mottleHumanSkin(...at, seed)));
     tan[0].push(v);
@@ -182,6 +198,12 @@ function nails(
 
 /** ESTIMATE: share of the full flush that an ear takes. */
 const EAR: number = 0.9;
+
+/** ESTIMATE: share of the full flush on the wet edge of a lid. */
+const LID: number = 1;
+
+/** ESTIMATE: share of the full flush in the fold around a nail. */
+const FOLD: number = 0.8;
 
 /** ESTIMATE: share of the full flush over the joint of a finger. */
 const JOINT: number = 0.55;

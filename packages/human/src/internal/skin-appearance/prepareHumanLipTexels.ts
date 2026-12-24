@@ -41,5 +41,10 @@ export function prepareHumanLipTexels(
       }
       return own === 0 ? 0 : (own / whole) * reader.weigh(...point);
     },
+    fold(triangle, weights): number {
+      const share: number = weights.reduce((sum: number, weight: number, k: number): number =>
+        sum + weight * reader.fold[corners[3 * triangle + k]!]!, 0);
+      return Math.max(0, Math.min(1, share));
+    },
   };
 }

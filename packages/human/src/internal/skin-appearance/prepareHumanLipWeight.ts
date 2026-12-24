@@ -3,6 +3,8 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { readHumanMouthRimSides } from "../skin-rig/readHumanMouthRimSides";
 import type { IHumanLipWeight } from "./IHumanLipWeight";
 import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
+import { foldHumanLips } from "./foldHumanLips";
+import { listHumanLipRim } from "./listHumanLipRim";
 import { wetHumanLips } from "./wetHumanLips";
 
 /**
@@ -38,18 +40,22 @@ export function prepareHumanLipWeight(
   indices: ArrayLike<number>,
   inLining: Uint8Array,
 ): IHumanLipWeight | null {
-  if (skin.mouth.vermilion !== undefined)
+  const lay = (owners: Uint8Array, weigh: IHumanLipWeight["weigh"]): IHumanLipWeight => {
+    const wet: Float32Array = wetHumanLips(skin.coordinates, positions, indices, inLining);
     return {
-      owners: Uint8Array.from(skin.owners, (name: string): number => Number(name === "lips")),
-      wet: wetHumanLips(skin.coordinates, positions, indices, inLining),
-      weigh: weighBorder(skin.mouth.vermilion),
+      owners, wet, weigh,
+      fold: foldHumanLips(
+        skin.coordinates, positions, listHumanLipRim(skin.coordinates, indices, inLining), wet, owners,
+        [skin.mouth.upper / 1000, skin.mouth.lower / 1000],
+      ),
     };
-  const weigh: IHumanLipWeight["weigh"] | null = weighRim(skin, positions, indices);
-  return weigh && {
-    owners: inLining.map((lined: number): number => 1 - lined),
-    wet: wetHumanLips(skin.coordinates, positions, indices, inLining),
-    weigh,
   };
+  if (skin.mouth.vermilion !== undefined)
+    return lay(
+      Uint8Array.from(skin.owners, (name: string): number => Number(name === "lips")), weighBorder(skin.mouth.vermilion),
+    );
+  const weigh: IHumanLipWeight["weigh"] | null = weighRim(skin, positions, indices);
+  return weigh && lay(inLining.map((lined: number): number => 1 - lined), weigh);
 }
 
 /**

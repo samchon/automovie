@@ -9,4 +9,7 @@ export interface IHumanLipTexels {
    * @param weights Barycentric weights. A gutter texel's may be negative.
    */
   weigh(triangle: number, weights: readonly [number, number, number]): number;
+
+  /** Depth of the fold between the lips at such a place, by the same weights. */
+  fold(triangle: number, weights: readonly [number, number, number]): number;
 }
