@@ -128,7 +128,7 @@ describe("locatePhotoCamera with a known orientation", (): void => {
     assert.ok(distance(doubted.pose.translation, TRUE.translation) < distance(plain.pose.translation, TRUE.translation) / 100);
   });
 
-  test("finds no camera from coincident or weak rays, negative depths and unusable limits", (): void => {
+  test("finds no camera from coincident or weak rays and negative depths", (): void => {
     for (const [trial, expected] of [
       [{ ...head, pixel: foot.pixel }, /rank-degenerate/u],
       [{ ...head, pixel: [500, 499] }, /rank-degenerate/u],
@@ -139,9 +139,18 @@ describe("locatePhotoCamera with a known orientation", (): void => {
       assert.match(reason(standing({ anchors: [trial, foot], validation: [] })), expected);
     assert.match(reason(standing({ rotation: [2, ...rotation.slice(1)] })), /orthonormal/u);
     assert.match(reason(standing({ rotation: [-1, ...rotation.slice(1)] })), /orientation/u);
-    assert.match(reason(standing({ minimumRatio: 0 })), /conditioning/u);
-    assert.match(reason(standing({ budget: { maxSingularSweeps: 0 } })), /limits/u);
     assert.match(reason(standing({ anchors: [head] })), /at least 2/u);
+  });
+
+  test("places the camera with an assumed limit where the stated one has no meaning", (): void => {
+    const sound: Calibration.ISeed = requireRecoveryValue(Calibration.locate(standing()));
+    for (const [patch, path] of [
+      [{ minimumRatio: 0 }, /^\$input\.minimumRatio /u],
+      [{ budget: { maxSingularSweeps: 0 } }, /^\$input\.budget\.maxSingularSweeps /u],
+      [{ budget: { maxSingularSweeps: 64, maxRefinementIterations: 0 } }, /^\$input\.budget\.maxRefinementIterations /u],
+      [{ tolerancePx: -1 }, /^\$input\.tolerancePx /u],
+    ] as const)
+      assert.deepEqual(located(standing(patch), path).pose, sound.pose);
   });
 
   test("returns the closest camera with the name of what speaks against it", (): void => {

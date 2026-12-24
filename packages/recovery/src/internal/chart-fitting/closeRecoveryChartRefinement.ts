@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
+import { settleRecoveryInput } from "../operation-settings/settleRecoveryInput";
 import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";
 
 /**
@@ -13,6 +14,12 @@ import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";
  * endpoints until every shared interval is nested or disjoint.
  */
 export function closeRecoveryChartRefinement(
+  input: IAutoMovieRecoveryChartRefinementClosure.IInput,
+): IAutoMovieResult<IAutoMovieRecoveryChartRefinementClosure.IResult, IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryChartRefinementClosure.IResult | null> {
+  return settleRecoveryInput(input, ["maxLeaves"], close);
+}
+
+function close(
   input: IAutoMovieRecoveryChartRefinementClosure.IInput,
 ): IAutoMovieResult<IAutoMovieRecoveryChartRefinementClosure.IResult, IAutoMovieRecoveryError.IAdmission, null> {
   type Leaf =
@@ -41,11 +48,8 @@ export function closeRecoveryChartRefinement(
   }
   if (input.leaves.length === 0)
     return refuse("$input.leaves", input.leaves, "A covering private partition is required");
-  if (
-    !Number.isSafeInteger(input.maxLeaves) ||
-    input.maxLeaves < input.leaves.length
-  )
-    return refuse("$input.maxLeaves", input.maxLeaves, "The private partition requires a safe leaf budget");
+  if (input.maxLeaves < input.leaves.length)
+    return refuse("$input.maxLeaves", input.maxLeaves, "The private partition already exceeds its leaf limit");
   const leaves: Map<string, Leaf> = new Map(),
     names: Set<string> = new Set(),
     splits: Split[] = [];

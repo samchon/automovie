@@ -58,6 +58,10 @@ describe("compareMetaballs", () => {
       assert.ok(apart.success);
       for (const row of apart.value) assert.deepEqual(row.topology, []);
       assert.equal(reads, count);
+      // A tolerance without a meaning is taken as one millimetre and named.
+      const assumed: ReturnType<typeof compareMetaballs> = compareMetaballs(source, replay, 0);
+      assert.deepEqual(assumed.value, apart.value);
+      assert.ok(assumed.warnings?.some(({ reason }): boolean => reason.startsWith("$input.toleranceMm is 0.")));
       for (let i: number = 0; i < count; ++i)
         for (let j: number = 0; j < 12; ++j)
           buffers[i]![j] = buffers[i]![j]! - (j % 3 === 0 ? 2 * i : 0) + i / 32;

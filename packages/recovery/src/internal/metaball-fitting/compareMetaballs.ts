@@ -2,12 +2,15 @@ import { AutoMovieGeometryMeshCrossingQuery } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryMetaball as Artifact,
   IAutoMovieMesh,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryRegistration,
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
 
 import { completeRecovery } from "../operation-results/completeRecovery";
 import { terminateRecovery } from "../operation-results/terminateRecovery";
+import { describeRecoverySettings } from "../operation-settings/describeRecoverySettings";
+import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
 import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
 import type { IMetaballRegistration } from "./IMetaballRegistration";
 import type { IMetaballSurface } from "./IMetaballSurface";
@@ -16,15 +19,25 @@ import { measureMetaballDeviation } from "./measureMetaballDeviation";
 import { metaballTriples } from "./metaballTriples";
 import { prepareMetaballSurface } from "./prepareMetaballSurface";
 
-/** Match by component ID so a nearby surface cannot cover a missing part. */
+/**
+ * Match by component ID so a nearby surface cannot cover a missing part. A
+ * tolerance without a meaning is assumed and told in the diagnostics.
+ */
 export function compareMetaballs(
   source: Artifact.ISource,
   replay: Artifact.IReplay,
-  toleranceMm: number,
+  given: number,
 ): IAutoMovieRecoveryResult<Artifact.IComparison[]> {
   const operator: IAutoMovieRecoveryResult<never>["operator"] = "metaball-comparison-v1";
   const rows: Artifact.IComparison[] = [];
-  const diagnostics: string[] = [];
+  const found: IAutoMovieRecoveryError.IAdmission[] = [];
+  const { toleranceMm } = settleRecoverySettings(
+    { toleranceMm: given },
+    "$input",
+    ["toleranceMm"],
+    found,
+  );
+  const diagnostics: string[] = describeRecoverySettings(found);
   const { artifact } = replay;
   const { exactCoordinateAliases, sourceOrientationSign } = artifact.policy;
 
@@ -46,8 +59,8 @@ export function compareMetaballs(
       );
     if (registration.source !== expected.source ||
         !sameRegistration(registration.registration, expected.registration) ||
-        toleranceMm <= 0 || outputs.size !== replay.parts.length)
-      return terminateRecovery(operator, "refused", ["Registration, tolerance or output IDs disagree."]);
+        outputs.size !== replay.parts.length)
+      return terminateRecovery(operator, "refused", ["Registration or output IDs disagree."]);
     diagnostics.push(...registration.diagnostics, ...expected.diagnostics);
     const components: Map<string, Artifact.IComponent> = new Map(
       source.components.map((c, index) => [registration.ids[index]!, c]),

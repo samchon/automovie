@@ -12,8 +12,8 @@ import { parseMetaballPart } from "./parseMetaballPart";
  * Decode the version-one JSON grammar before extracting any component.
  * Project only declared properties. Core admits the field domain on prepare. A
  * document of another version, unit, registration or policy cannot be read; a
- * malformed part only loses what is wrong with it. Lines about missing names go
- * to the given list.
+ * malformed part only loses what is wrong with it. Lines about missing names and
+ * replaced limits go to the given list.
  */
 export function parseMetaballArtifact(
   json: string,
@@ -47,7 +47,7 @@ export function parseMetaballArtifact(
     throw new RangeError("Expected a version-one metre artifact.");
   if (!registration(data.registration) || !fitPolicy(data.policy))
     throw new RangeError("Malformed registration or fit policy.");
-  const policy: Artifact.IPolicy = admitMetaballPolicy(data.policy);
+  const policy: Artifact.IPolicy = admitMetaballPolicy(data.policy, diagnostics);
   const parts: Artifact.IPart[] = data.parts.map(
     (part: unknown): Artifact.IPart =>
       parseMetaballPart(part, policy.maxIterations),

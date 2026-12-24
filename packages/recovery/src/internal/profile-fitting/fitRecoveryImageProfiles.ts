@@ -4,6 +4,7 @@ import type {
   IAutoMovieRecoveryScalarProfilesFitting,
 } from "@automovie/interface";
 
+import { noteRecoverySettings } from "../operation-settings/noteRecoverySettings";
 import { MILLIMETRES_PER_METRE } from "../units/MILLIMETRES_PER_METRE";
 import { RecoveryExtentRefusal } from "./RecoveryExtentRefusal";
 import { fitRecoveryScalarProfiles } from "./fitRecoveryScalarProfiles";
@@ -57,5 +58,5 @@ export function fitRecoveryImageProfiles(
       centreZ: span.profiles[3]!,
     };
   }
-  return { loft: { spans: outSpans }, rankRatio: fitted.rankRatio };
+  return noteRecoverySettings({ loft: { spans: outSpans }, rankRatio: fitted.rankRatio }, fitted.findings ?? []);
 }

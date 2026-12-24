@@ -218,12 +218,23 @@ describe("reconstructMetaballs", () => {
         { sourceToRegistered: ["1", ...matrix.slice(1)] },
       ].map(change => ({ ...artifact, registration: { ...artifact.registration, ...change } })),
       ...[
-        { toleranceMm: "4" }, { toleranceMm: Number.MIN_VALUE }, { sourceOrientationSign: 0 },
-        { maxElements: 1.5 }, { maxSamples: 0 }, { maxIterations: null }, { exactCoordinateAliases: 1 },
+        { toleranceMm: "4" }, { sourceOrientationSign: 0 },
+        { maxIterations: null }, { exactCoordinateAliases: 1 },
       ].map(change => ({ ...artifact, policy: { ...artifact.policy, ...change } })),
       { ...artifact, parts: [] },
     ])
       assert.equal(Reconstruction.reconstructMetaballs(JSON.stringify(bad), { spacing: 0.01 }).type, "refused");
+    // A limit without a meaning concerns the fit, which the replay does not repeat.
+    const sound: Artifact.IReplay = read(json, 0.01);
+    for (const [name, value] of [["toleranceMm", Number.MIN_VALUE], ["maxElements", -1], ["maxSamples", 0]] as const) {
+      const unsettled = Reconstruction.reconstructMetaballs(
+        JSON.stringify({ ...artifact, policy: { ...artifact.policy, [name]: value } }),
+        { spacing: 0.01 },
+      );
+      assert.ok(unsettled.success && unsettled.type === "partial", name);
+      assert.ok(unsettled.warnings?.some(({ reason }): boolean => reason.startsWith(`policy.${name} is ${value}.`)), name);
+      assert.deepEqual(unsettled.value.parts, sound.parts, name);
+    }
     // The entire document must be admitted before the first cancellation poll.
     const malformed: string = JSON.stringify({ ...artifact, units: "mm" });
     assert.equal(Reconstruction.reconstructMetaballs(malformed, {

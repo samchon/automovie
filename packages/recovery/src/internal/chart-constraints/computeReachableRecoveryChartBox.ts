@@ -2,7 +2,11 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieAffineBoxBound,
   IAutoMovieBinary64Dyadic,
+  IAutoMovieRecoveryError,
 } from "@automovie/interface";
+
+import { noteRecoverySettings } from "../operation-settings/noteRecoverySettings";
+import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
 
 /**
  * Bounds positions reachable by one affine chart row in millimetres.
@@ -11,18 +15,25 @@ import type {
  * `minimumDistanceMm` is approximate and infeasibility uses an exact strict
  * comparison. Joint feasibility requires a separate fit.
  *
- * @throws On unordered bounds, negative IDs or nonpositive tolerance.
+ * @throws On unordered bounds or negative IDs.
  */
 export function computeReachableRecoveryChartBox(
-  input: IAutoMovieAffineBoxBound.IInput,
+  given: IAutoMovieAffineBoxBound.IInput,
 ): IAutoMovieAffineBoxBound.IResult {
+  const found: IAutoMovieRecoveryError.IAdmission[] = [];
+  const input: IAutoMovieAffineBoxBound.IInput = settleRecoverySettings(
+    given,
+    "$input",
+    ["toleranceMm"],
+    found,
+    { toleranceMm: { above: 0, below: Infinity, assumed: 1 } },
+  );
   if (
     input.lowerMm.some(
       (x: number, k: number): boolean => x > input.upperMm[k]!,
-    ) ||
-    input.toleranceMm <= 0
+    )
   )
-    throw new Error("An ordered box and positive tolerance are required");
+    throw new Error("An ordered box is required");
   type Dyadic = { n: bigint; e: number };
   function exact(x: number): Dyadic {
     const value: IAutoMovieBinary64Dyadic =
@@ -93,7 +104,7 @@ export function computeReachableRecoveryChartBox(
   }
   const tolerance: Dyadic = exact(input.toleranceMm),
     minimumDistanceMm: number = Math.hypot(...gaps);
-  return {
+  return noteRecoverySettings({
     lowerMm: [
       outward(lows[0]!, -1),
       outward(lows[1]!, -1),
@@ -112,5 +123,5 @@ export function computeReachableRecoveryChartBox(
     terms: combined.size,
     diagnostic:
       "Exact dyadic single-row predicate after binary64 duplicate combination; outward endpoint views and approximate distance do not certify joint fit, source support or closest-surface distance.",
-  };
+  }, found);
 }

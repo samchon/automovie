@@ -84,9 +84,14 @@ describe("fitRecoveryImageSupportLoft", (): void => {
     assert.ok(Math.abs(result.value.maximumResidualPx - 36 / 70) < 1e-9, String(result.value.maximumResidualPx));
   });
 
-  test("refuses invalid shared counts, residual and rank limits", (): void => {
-    for (const key of ["maxViews", "maxRows", "maxSpans", "maximumResidualPx", "minimumSplineRatio"] as const)
-      assertRefusal(fitRecoveryImageSupportLoft(measuredSections(), { ...support, [key]: 0 }), /invalid-support-fit:/u, key);
+  test("fits with an assumed count, residual or threshold where the stated one has no meaning", (): void => {
+    const { value } = fitRecoveryImageSupportLoft(measuredSections(), support);
+    for (const key of ["maxViews", "maxRows", "maxSpans", "maximumResidualPx", "minimumSplineRatio"] as const) {
+      const result = fitRecoveryImageSupportLoft(measuredSections(), { ...support, [key]: 0 });
+      assert.ok(!result.success && result.type === "partial", key);
+      assert.deepEqual(result.errors.map(({ path }) => path), [`$input.policy.${key}`]);
+      assert.deepEqual(result.value, value, key);
+    }
   });
 
   test("returns the original pixel chart finding with the fit of the other rows", (): void => {
@@ -101,7 +106,8 @@ describe("fitRecoveryImageSupportLoft", (): void => {
     assert.equal(result.errors[0]?.value, row);
   });
 
-  test("refuses invalid generation controls at support admission", (): void => {
+  test("generates with an assumed control where the stated one has no meaning", (): void => {
+    const { value } = fitRecoveryImageSupportLoft(measuredSections(), support);
     const invalid: readonly [keyof IAutoMovieRecoverySupportFitPolicy["generation"], number][] = [
       ["tolerance", 0],
       ["tolerance", -1],
@@ -115,26 +121,29 @@ describe("fitRecoveryImageSupportLoft", (): void => {
       ["maxVertices", -1],
       ["maxEvents", -1],
     ];
-    for (const [key, value] of invalid)
-      assertRefusal(
-        fitRecoveryImageSupportLoft(measuredSections(), { ...support, generation: { ...support.generation, [key]: value } }),
-        /invalid-support-fit:/u,
-        key,
+    for (const [key, stated] of invalid) {
+      const result = fitRecoveryImageSupportLoft(
+        measuredSections(),
+        { ...support, generation: { ...support.generation, [key]: stated } },
       );
+      assert.ok(!result.success && result.type === "partial", key);
+      assert.deepEqual(result.errors.map(({ path }) => path), [`$input.policy.generation.${key}`]);
+      assert.deepEqual(result.value.recipe, value?.recipe, key);
+    }
   });
 
   test("preserves Engine vertex exhaustion and transfers no recovered value", (): void => {
-    const result = fitRecoveryImageSupportLoft(measuredSections(), { ...support, generation: { ...support.generation, maxVertices: 1 } });
+    const result = fitRecoveryImageSupportLoft(measuredSections(), { ...support, generation: { ...support.generation, maxVertices: 3 } });
     assertRefusal(
       result,
       /support-vertex-budget-exhausted: the next interval exceeds the maximum number of render vertices/u,
-      "one vertex cannot encode the supported section",
+      "three vertices cannot encode the supported section",
     );
     const finding = result.success ? undefined : result.errors[0];
     assert.ok(finding?.kind === "geometry");
     assert.deepEqual(
       [finding.source.kind, finding.source.path, finding.source.value],
-      ["surface", "$input.maxVertices", 1],
+      ["surface", "$input.maxVertices", 3],
     );
   });
 

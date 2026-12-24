@@ -94,12 +94,22 @@ test("preserves unseen feasible warm coordinates and an empty system", (): void 
   );
 });
 
-test("refuses malformed dimensions, limits, bounds and Gram addresses", (): void => {
+test("solves under an assumed cap or tolerance where the given one has no meaning", (): void => {
+  for (const [edit, path] of [
+    [{ maxIterations: 0 }, "$input.maxIterations"],
+    [{ gradientTolerance: -1 }, "$input.gradientTolerance"],
+  ] as const) {
+    const result = solveRecoveryChartBox({ ...box, ...edit });
+    assert.ok(!result.success && result.value !== null);
+    assert.deepEqual([...result.value.values], [1, 0, 0]);
+    assert.deepEqual(result.errors.map((finding) => finding.path), [path]);
+  }
+});
+
+test("refuses malformed dimensions, bounds and Gram addresses", (): void => {
   const boxRefusals: [string, Partial<Box>, string][] = [
-    ["zero cap", { maxIterations: 0 }, "budgets"],
-    ["negative gradient tolerance", { gradientTolerance: -1 }, "budgets"],
     ["reversed endpoints", { lower: [3, -1, -1] }, "endpoints"],
-    ["short RHS", { rhs: [1, 0] }, "budgets"],
+    ["short RHS", { rhs: [1, 0] }, "three RHS entries"],
     [
       "infeasible warm start",
       { initialValues: [3, 0, 0] },

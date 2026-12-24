@@ -6,6 +6,7 @@ import type {
   IAutoMovieRecoveryChartEndpoint,
   IAutoMovieRecoveryChartPatchBudgetFailure,
   IAutoMovieRecoveryChartSourcePiece,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryEventChartInput,
   IAutoMovieRecoveryEventCompilationPolicy,
   IAutoMovieRecoveryEventCurveArc,
@@ -25,6 +26,9 @@ import {
 } from "../event-curves/restrictRecoveryEventCurvePiece";
 import { sameRecoveryCurvePoint } from "../event-curves/sameRecoveryCurvePoint";
 import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
+import { noteRecoverySettings } from "../operation-settings/noteRecoverySettings";
+import { RECOVERY_METRE_TOLERANCE } from "../operation-settings/RECOVERY_METRE_TOLERANCE";
+import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
 import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";
 import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
 
@@ -37,25 +41,22 @@ import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
  */
 export function compileRecoveryEventDomain(
   input: IAutoMovieRecoveryEventChartInput,
-  policy: IAutoMovieRecoveryEventCompilationPolicy,
+  given: IAutoMovieRecoveryEventCompilationPolicy,
 ):
   | IAutoMovieRecoveryChartPatchBudgetFailure
   | IAutoMovieRecoveryEventDomainCompilation {
-  for (const size of [policy.maxPatches, policy.maxCells, policy.maxVertices])
-    if (size < 1)
-      throw new RecoveryRefusal(
-        "invalid-input",
-        "Positive chart compilation budgets are required",
-      );
-  if (
-    !input.id.trim() ||
-    (input.winding !== 1 && input.winding !== -1) ||
-    policy.toleranceMm <= 0 ||
-    policy.toleranceMm * METRES_PER_MILLIMETRE <= 0
-  )
+  const found: IAutoMovieRecoveryError.IAdmission[] = [];
+  const policy: IAutoMovieRecoveryEventCompilationPolicy = settleRecoverySettings(
+    given,
+    "$policy",
+    ["maxPatches", "maxCells", "maxVertices", "toleranceMm"],
+    found,
+    RECOVERY_METRE_TOLERANCE,
+  );
+  if (!input.id.trim() || (input.winding !== 1 && input.winding !== -1))
     throw new RecoveryRefusal(
       "invalid-input",
-      "A named oriented chart and positive physical tolerance are required",
+      "A named oriented chart is required",
     );
   const {
     bottom,
@@ -98,7 +99,7 @@ export function compileRecoveryEventDomain(
       );
   const requiredPatches: number = (u.length - 1) * (v.length - 1);
   if (requiredPatches > policy.maxPatches)
-    return { complete: false, reason: "chart-patch-budget", requiredPatches };
+    return noteRecoverySettings({ complete: false, reason: "chart-patch-budget", requiredPatches }, found);
   const recipe: IAutoMovieBicubicAtlasGeometry = {
     type: "bicubic-atlas",
     topologyDomain: input.id,
@@ -404,12 +405,12 @@ export function compileRecoveryEventDomain(
         }),
       );
   }
-  return {
+  return noteRecoverySettings({
     complete: true,
     recipe,
     sourcePieces,
     u,
     v,
     maximumConstructedSharedEndpointDifferenceMm,
-  };
+  }, found);
 }

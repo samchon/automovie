@@ -4,6 +4,7 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieBicubicAtlasGeometry,
   IAutoMovieRecoveryChartPatchBudgetFailure,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryEventChartInput,
   IAutoMovieRecoveryFieldComplex,
   IAutoMovieRecoveryFieldComplexInput,
@@ -19,6 +20,9 @@ import {
 } from "../event-curves/readRecoveryFullParentControls";
 import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
 import { readRecoveryRefusal } from "../operation-results/readRecoveryRefusal";
+import { noteRecoverySettings } from "../operation-settings/noteRecoverySettings";
+import { RECOVERY_METRE_TOLERANCE } from "../operation-settings/RECOVERY_METRE_TOLERANCE";
+import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
 import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
 import { compileRecoveryNativeNamedChart } from "./compileRecoveryNativeNamedChart";
 
@@ -33,21 +37,17 @@ const joinDisjointSet = AutoMovieGeometryDisjointSetOperations.joinDisjointSet;
  */
 export function assembleRecoveryFieldComplex(
   input: IAutoMovieRecoveryFieldComplexInput,
-  policy: IAutoMovieRecoveryFieldComplexPolicy,
+  given: IAutoMovieRecoveryFieldComplexPolicy,
 ): IAutoMovieRecoveryFieldComplex {
-  for (const size of [
-    policy.maxCharts,
-    policy.maxNativeOwners,
-    policy.maxTotalPatches,
-    policy.maxPatches,
-    policy.maxCells,
-    policy.maxVertices,
-  ])
-    if (size < 1) throw new Error("Chart assembly budgets are required");
-  if (!input.id.trim() || policy.toleranceMm <= 0)
-    throw new Error(
-      "A named complex and positive physical tolerance are required",
-    );
+  const found: IAutoMovieRecoveryError.IAdmission[] = [];
+  const policy: IAutoMovieRecoveryFieldComplexPolicy = settleRecoverySettings(
+    given,
+    "$policy",
+    ["maxCharts", "maxNativeOwners", "maxTotalPatches", "maxPatches", "maxCells", "maxVertices", "toleranceMm"],
+    found,
+    RECOVERY_METRE_TOLERANCE,
+  );
+  if (!input.id.trim()) throw new Error("A named complex is required");
   type Point = IAutoMovieBicubicAtlasGeometry["controls"][number];
   type Candidate = {
     chart: IAutoMovieRecoveryEventChartInput;
@@ -410,7 +410,7 @@ export function assembleRecoveryFieldComplex(
     cellBudgetPolicy: "retain-coarse",
     maxVertices: policy.maxVertices,
   };
-  return {
+  return noteRecoverySettings({
     recipe,
     sourcePieces,
     unsupported,
@@ -423,7 +423,7 @@ export function assembleRecoveryFieldComplex(
     },
     coverageComplete: unsupported.length === 0 && input.observationComplete,
     observationComplete: input.observationComplete,
-  };
+  }, found);
 }
 
 interface IAssembleRecoveryFieldComplexOwnerOccurrence {

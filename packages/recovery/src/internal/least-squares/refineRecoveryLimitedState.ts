@@ -20,9 +20,6 @@ export function refineRecoveryLimitedState<State>(
   maxIterations: number,
   checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
 ): IAutoMovieResult<IAutoMovieRecoveryLimitedFit<State>, IAutoMovieRecoveryError.ICancelled, null> {
-  if (!(indifference >
-    0))
-    throw new Error("limited-fit: a positive indifference required");
   type Interruption = Extract<ReturnType<typeof checkpoint>, { success: false }>;
   const count: number = problem.limits(problem.initial).length;
   const fit: IRecoveryLimitedOutcome<State, IEvaluation, Interruption> | null = refineRecoveryWithinLimits(

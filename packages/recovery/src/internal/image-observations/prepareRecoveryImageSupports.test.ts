@@ -129,6 +129,12 @@ describe("prepareRecoveryImageSupports", (): void => {
       assert.equal(refused.value, null);
       assert.match(refused.errors[0]!.reason, reason);
     }
+    const unlimited = prepareRecoveryImageSupports(valid, { maxViews: 0, maxRows: -1 });
+    assert.ok(!unlimited.success);
+    assert.deepEqual(unlimited.errors.map(({ path }) => path), ["$input.limits.maxViews", "$input.limits.maxRows"]);
+    const limited = prepareRecoveryImageSupports(valid, limits);
+    assert.ok(limited.success);
+    assert.deepEqual(unlimited.value, limited.value);
   });
 
   /**

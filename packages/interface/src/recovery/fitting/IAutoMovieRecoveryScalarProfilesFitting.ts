@@ -1,3 +1,5 @@
+import type { IAutoMovieRecoveryError } from "../../errors/IAutoMovieRecoveryError";
+
 /**
  * Callable fitting of co-charted physical scalar observations into cubic span
  * controls.
@@ -20,6 +22,9 @@ export namespace IAutoMovieRecoveryScalarProfilesFitting {
 
     /** Smallest-to-largest magnitude of the spline QR diagonal. */
     rankRatio: number;
+
+    /** Settings that had no meaning, each with the value assumed for it. Absent when all had one. */
+    findings?: readonly IAutoMovieRecoveryError.IAdmission[];
   }
 
   /** One element of `ISamples`. */

@@ -17,8 +17,8 @@ export namespace AutoMovieRecoveryChartMap {
    * Parameterizes a chart with a positive Laplacian and fixed unit-square
    * anchors.
    *
-   * Anchor every connected component and supply a positive tolerance and
-   * iteration cap per axis. An exhausted cap can return
+   * Anchor every connected component. A tolerance or iteration cap without a
+   * meaning is assumed and named. An exhausted cap can return
    * unqualified coordinates with residual and triangle diagnostics.
    */
   export function parameterize(

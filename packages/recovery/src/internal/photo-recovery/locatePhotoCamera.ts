@@ -16,6 +16,7 @@ import type { RecoverySolverRefusal } from "../operation-results/RecoverySolverR
 import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
 import { undecidedRecoveryFinding } from "../operation-results/undecidedRecoveryFinding";
+import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
 import type { IRecoveryPhotoPoseFit } from "./IRecoveryPhotoPoseFit";
 import type { IRecoveryPhotoPoseProblem } from "./IRecoveryPhotoPoseProblem";
 import { checkPhotoRotation } from "./checkPhotoRotation";
@@ -36,12 +37,27 @@ import { startRecoveryPhotoTranslation } from "./startRecoveryPhotoTranslation";
  *
  * The fit runs in units of the spread of the sites about their middle, so sites
  * in any unit and at any distance from the origin are placed alike.
+ *
+ * A setting without a meaning is assumed and named. A tolerance of zero has one:
+ * no camera meets it, so the closest comes back.
  */
 export function locatePhotoCamera(
   input: Calibration.ILocation,
 ): IAutoMovieResult<Calibration.ISeed, IAutoMovieRecoveryError, Calibration.ISeed | null> {
   const errors: IAutoMovieRecoveryError[] = [];
-  const { view, anchors, minimumRatio, tolerancePx, budget } = input;
+  const { view, anchors, minimumRatio, tolerancePx } = settleRecoverySettings(
+    input,
+    "$input",
+    ["minimumRatio", "tolerancePx"],
+    errors,
+    { tolerancePx: { least: 0, assumed: 1 } },
+  );
+  const budget: Calibration.ILocation["budget"] = settleRecoverySettings(
+    input.budget,
+    "$input.budget",
+    ["maxSingularSweeps", "maxRefinementIterations"],
+    errors,
+  );
   let rotation: readonly number[] | null = input.rotation ?? null;
   let looseness: number | null = input.rotationUncertaintyRadians ?? null;
   const validation: readonly Calibration.IAnchor[] = input.validation ?? [];
@@ -62,11 +78,6 @@ export function locatePhotoCamera(
   if (!prepared.success) errors.push(...prepared.errors);
   const chart: IAutoMovieRecoveryCameraChartCreation.IResult | null = prepared.value;
   if (chart === null) return { success: false, value: null, errors };
-  if (
-    minimumRatio <= 0 || minimumRatio > 1 || tolerancePx < 0 || maxIterations < 1 ||
-    !Number.isSafeInteger(budget.maxSingularSweeps) || budget.maxSingularSweeps < 1
-  )
-    return refuse("$input", "Check conditioning, pixel tolerance and the iteration limits.");
   if (looseness !== null && (looseness <= 0 || rotation === null)) {
     tell(
       "$input.rotationUncertaintyRadians",

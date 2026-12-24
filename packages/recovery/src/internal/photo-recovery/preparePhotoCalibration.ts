@@ -6,15 +6,24 @@ import type {
 
 import type { AutoMovieRecoveryPhotoCalibration as Calibration } from "../../photo/AutoMovieRecoveryPhotoCalibration";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
+import type { IRecoverySettingRule } from "../operation-settings/IRecoverySettingRule";
+import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
 import { calibrateRecoveryPhotoBoards } from "./calibrateRecoveryPhotoBoards";
 import { prepareRecoveryPhotoCorrection } from "./prepareRecoveryPhotoCorrection";
 import { sampleRecoveryPhotoLens } from "./sampleRecoveryPhotoLens";
+
+/** The error of an inverse stays a hundred times below the pixel that a site is marked in. */
+const INVERSE = {
+  tolerancePx: { above: 0, below: Infinity, assumed: 0.01 },
+  maxIterations: { whole: true, least: 1, assumed: 128 },
+} as const satisfies Readonly<Record<string, IRecoverySettingRule>>;
 
 /**
  * Fit the lens and prepare its inverse.
  *
  * A lens whose inverse is not certified still comes back with that finding. It
- * then corrects no site, and its mask excludes every pixel.
+ * then corrects no site, and its mask excludes every pixel. A tolerance or
+ * iteration limit without a meaning is assumed and named.
  */
 export function preparePhotoCalibration(
   input: Calibration.IInput,
@@ -30,16 +39,17 @@ export function preparePhotoCalibration(
       errors: [recoveryFinding(path, "refused", reason)],
     };
   }
-  const { mode, width, height, boards, policy, budget, tolerancePx, maxIterations } = input;
+  const { mode, width, height, boards, policy, budget, tolerancePx, maxIterations } = settleRecoverySettings(
+    input,
+    "$input",
+    ["tolerancePx", "maxIterations"],
+    errors,
+    INVERSE,
+  );
   if (!Number.isSafeInteger(width * height))
     return refuse("$input.width", "Use a representable pixel grid.");
   if (!mode.trim())
     errors.push(...refuse("$input.mode", "Identify the capture mode.").errors);
-  const invertible: boolean = tolerancePx > 0 &&
-    Number.isSafeInteger(maxIterations) &&
-    maxIterations > 0;
-  if (!invertible)
-    errors.push(...refuse("$input", "Specify a positive finite inversion tolerance and a positive integer iteration limit.").errors);
   const result: ReturnType<typeof calibrateRecoveryPhotoBoards> =
     calibrateRecoveryPhotoBoards(boards, width, height, policy, budget);
   if (!result.success) errors.push(...result.errors);
@@ -53,10 +63,8 @@ export function preparePhotoCalibration(
     distortion: fitted.distortion === null ? null : [...fitted.distortion],
   };
   const invert: ReturnType<typeof prepareRecoveryPhotoCorrection> =
-    invertible
-      ? prepareRecoveryPhotoCorrection(lens, radius, tolerancePx, maxIterations)
-      : null;
-  if (invertible && !invert)
+    prepareRecoveryPhotoCorrection(lens, radius, tolerancePx, maxIterations);
+  if (!invert)
     errors.push(...refuse("$input.boards", "The fitted lens has no certified inverse on the observed disk.").errors);
   const k: readonly number[] = lens.matrix;
   function inside([x, y]: Readonly<AutoMovieVector2Tuple>): boolean {

@@ -6,31 +6,39 @@ import type {
 } from "@automovie/interface";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
+import { tellRecoverySettings } from "../operation-settings/tellRecoverySettings";
 import type { IRecoveryCameraViewSet } from "./IRecoveryCameraViewSet";
-import { assertRecoveryCameraSeedControls } from "./assertRecoveryCameraSeedControls";
 import { prepareRecoveryCameraViewSet } from "./prepareRecoveryCameraViewSet";
+import { settleRecoveryCameraSeedControls } from "./settleRecoveryCameraSeedControls";
 
 /**
  * Admit exactly two fixed RGB8 views with unique identities under one
- * asserted scene.
+ * asserted scene. A setting without a meaning is named beside the charts.
  */
 export function admitRecoveryCameraPair(
   input: IAutoMovieRecoveryCameraPairInput,
-): IAutoMovieResult<IAutoMovieRecoveryCameraPairAdmission.IResult, IAutoMovieRecoveryError.IAdmission, null> {
+): IAutoMovieResult<IAutoMovieRecoveryCameraPairAdmission.IResult, IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryCameraPairAdmission.IResult | null> {
   if (input.views.length !== 2)
     return refuseRecoveryAdmission(
       "$input.views", input.views.length, "Exactly two views.",
       "invalid-camera-input: a two-view pair is required", "Supply two calibrated views of the same scene.",
     );
-  const seed: ReturnType<typeof assertRecoveryCameraSeedControls> =
-    assertRecoveryCameraSeedControls(input.policy, input.budget);
-  if (!seed.success) return seed;
+  const found: IAutoMovieRecoveryError.IAdmission[] = [];
+  const { budget } = settleRecoveryCameraSeedControls(
+    input.policy,
+    input.budget,
+    found,
+  );
   const prepared: ReturnType<typeof prepareRecoveryCameraViewSet> = prepareRecoveryCameraViewSet(
     input,
-    input.budget.maxPixels,
-    input.budget.maxPixels,
+    budget.maxPixels,
+    budget.maxPixels,
   );
-  if (!prepared.success) return prepared;
+  if (!prepared.success) return tellRecoverySettings(prepared, found);
   const { charts, pixels }: IRecoveryCameraViewSet = prepared.value;
-  return { success: true, value: { charts: [charts[0]!, charts[1]!], pixels } };
+  const value: IAutoMovieRecoveryCameraPairAdmission.IResult = {
+    charts: [charts[0]!, charts[1]!],
+    pixels,
+  };
+  return tellRecoverySettings({ success: true, value }, found);
 }

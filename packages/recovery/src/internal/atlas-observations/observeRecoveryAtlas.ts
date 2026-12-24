@@ -8,6 +8,7 @@ import type {
   IAutoMovieRecoveryAtlasObservationSource,
   IAutoMovieRecoveryChartAssembly,
   IAutoMovieRecoveryChartBoundary,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryEventRegion,
   IAutoMovieRecoveryPendingChartObservation,
   IAutoMovieRecoveryRefusal,
@@ -17,6 +18,7 @@ import {
   createRecoveryChartBoundary,
 } from "../chart-boundaries/createRecoveryChartBoundary";
 import { readRecoveryRefusal } from "../operation-results/readRecoveryRefusal";
+import { noteRecoverySettings } from "../operation-settings/noteRecoverySettings";
 import {
   computeRecoveryAtlasObservationNormals,
 } from "./computeRecoveryAtlasObservationNormals";
@@ -27,15 +29,18 @@ import {
   prepareRecoveryAtlasObservationSource,
 } from "./prepareRecoveryAtlasObservationSource";
 import { publishRecoveryAtlasObservation } from "./publishRecoveryAtlasObservation";
+import { settleRecoveryAtlasInput } from "./settleRecoveryAtlasInput";
 
 /**
  * Fit the selected registered source interval domain as private charts with
  * shared physical boundaries.
  */
 export function observeRecoveryAtlas(
-  input: IAutoMovieRecoveryAtlasObservationInput,
+  given: IAutoMovieRecoveryAtlasObservationInput,
   observe?: ((record: object) => void) | undefined,
 ): IAutoMovieRecoveryAtlasObservation {
+  const found: IAutoMovieRecoveryError.IAdmission[] = [];
+  const input: IAutoMovieRecoveryAtlasObservationInput = settleRecoveryAtlasInput(given, found);
   const {
     order,
     selection,
@@ -338,7 +343,7 @@ export function observeRecoveryAtlas(
       unsupportedComponents,
     });
   }
-  return publishRecoveryAtlasObservation({
+  return noteRecoverySettings(publishRecoveryAtlasObservation({
     input,
     pending,
     boundaryOwner,
@@ -362,7 +367,7 @@ export function observeRecoveryAtlas(
     },
     unsupportedCount: (): number => unsupportedComponents,
     observe,
-  });
+  }), found);
 }
 
 interface IObserveRecoveryAtlasInventoryItem {

@@ -178,12 +178,13 @@ export namespace AutoMovieRecoveryCameraMap {
    * calibration.
    *
    * Returns charts in input order. Any two views have a seed cap within the
-   * total pixel cap. Invalid inputs or unrepresentable chart arithmetic
-   * return an admission finding before extraction.
+   * total pixel cap. Invalid views or unrepresentable chart arithmetic
+   * return an admission finding before extraction. A setting without a meaning
+   * is assumed and named beside the charts.
    */
   export function admitCameraMap(
     input: IAutoMovieRecoveryCameraMapInput,
-  ): IAutoMovieResult<IAutoMovieRecoveryCameraChartCreation.IResult[], IAutoMovieRecoveryError.IAdmission, null> {
+  ): IAutoMovieResult<IAutoMovieRecoveryCameraChartCreation.IResult[], IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryCameraChartCreation.IResult[] | null> {
     return admitRecoveryCameraMap(input);
   }
 
@@ -191,11 +192,12 @@ export namespace AutoMovieRecoveryCameraMap {
    * Admit exactly two fixed RGB8 views with unique identities under one
    * asserted scene. Return their row-major pinhole matrices and analytic
    * inverses in source order, with the total pixel count. Invalid provenance,
-   * raster size, policy, budgets or chart arithmetic prevent extraction and return an admission finding.
+   * raster size or chart arithmetic prevent extraction and return an admission
+   * finding. A setting without a meaning is assumed and named beside the charts.
    */
   export function admitCameraPair(
     input: IAutoMovieRecoveryCameraPairInput,
-  ): IAutoMovieResult<IAutoMovieRecoveryCameraPairAdmission.IResult, IAutoMovieRecoveryError.IAdmission, null> {
+  ): IAutoMovieResult<IAutoMovieRecoveryCameraPairAdmission.IResult, IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryCameraPairAdmission.IResult | null> {
     return admitRecoveryCameraPair(input);
   }
 
@@ -203,11 +205,13 @@ export namespace AutoMovieRecoveryCameraMap {
    * Admit at least two fixed RGB8 views within the scene's view cap, and return
    * supplied corrected pinhole charts in source order. The named seed pair, or
    * any two views, have a separate pixel cap. Invalid view metadata,
-   * controls, aggregate pixels or chart arithmetic prevent extraction and return an admission finding.
+   * aggregate pixels or chart arithmetic prevent extraction and return an
+   * admission finding. A setting without a meaning is assumed and named beside
+   * the charts.
    */
   export function admitCameraScene(
     input: IAutoMovieRecoveryCameraSceneInput,
-  ): IAutoMovieResult<IAutoMovieRecoveryCameraChartCreation.IResult[], IAutoMovieRecoveryError.IAdmission, null> {
+  ): IAutoMovieResult<IAutoMovieRecoveryCameraChartCreation.IResult[], IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryCameraChartCreation.IResult[] | null> {
     return admitRecoveryCameraScene(input);
   }
 
@@ -824,7 +828,8 @@ export namespace AutoMovieRecoveryCameraMap {
    * Refines a caller's own state by its residuals while its limits hold.
    *
    * The start must lie strictly within every limit, and so does every accepted
-   * state. `indifference` is a gain of the objective that does not matter. The
+   * state. `indifference` is a gain of the objective that does not matter. Zero
+   * leaves only the relative tolerance of the objective. The
    * checkpoint is asked before every model and trial and can cancel the fit.
    */
   export function refineWithinLimits<State>(

@@ -1,3 +1,4 @@
+import type { IAutoMovieRecoveryError } from "../../errors/IAutoMovieRecoveryError";
 import type { IAutoMovieRecoveryEventRegion } from "../reconstruction/IAutoMovieRecoveryEventRegion";
 import type { IAutoMovieRecoveryScalarIndex } from "../reconstruction/IAutoMovieRecoveryScalarIndex";
 import type { IAutoMovieRecoveryScalarIntervalsSelection } from "../reconstruction/IAutoMovieRecoveryScalarIntervalsSelection";
@@ -41,5 +42,8 @@ export namespace IAutoMovieRecoveryAtlasObservationSource {
      * plane or slab queries.
      */
     index: IAutoMovieRecoveryScalarIndex.ICreateResult;
+
+    /** Settings that had no meaning, each with the value assumed for it. Absent when all had one. */
+    findings?: readonly IAutoMovieRecoveryError.IAdmission[];
   }
 }

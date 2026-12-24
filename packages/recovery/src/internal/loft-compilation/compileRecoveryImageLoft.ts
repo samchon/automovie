@@ -4,6 +4,7 @@ import type {
   IAutoMovieCreateEllipticLoftAtlas,
   IAutoMovieEllipticLoft,
   IAutoMoviePhysicalYInterval,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryImageLoft,
   IAutoMovieRecoveryImageLoftBudget,
   IAutoMovieRecoveryImageRealization,
@@ -18,15 +19,17 @@ import { nameRecoveryCapture } from "../operation-results/nameRecoveryCapture";
 import { recoveryGeometryFinding } from "../operation-results/recoveryGeometryFinding";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { terminateRecovery } from "../operation-results/terminateRecovery";
+import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
 import { scaleRecoveryLoftIntervals } from "./scaleRecoveryLoftIntervals";
 
 /**
  * Compiles saved aligned-ellipse coefficients into a bicubic model and its
- * construction curves, in metres. A blank name gets a stand-in and is named.
+ * construction curves, in metres. A blank name gets a stand-in and is named, and
+ * so is a tolerance or cap without a meaning.
  */
 export function compileRecoveryImageLoft(
   recipe: IAutoMovieRecoveryImageLoft,
-  budget: IAutoMovieRecoveryImageLoftBudget,
+  given: IAutoMovieRecoveryImageLoftBudget,
 ): IAutoMovieRecoveryResult<IAutoMovieRecoveryImageRealization> {
   const operator: IAutoMovieRecoveryResult<unknown>["operator"] =
     "image-elliptic-loft-v1";
@@ -43,16 +46,19 @@ export function compileRecoveryImageLoft(
         "Support spans and a positive finite scale of each independent dimension.",
         "invalid-image-recipe: aligned-section spans and admissible independent dimensions required",
         "Supply a registered image recipe with admissible metric scales."));
-    if (budget.tolerance <= 0 || budget.maxCells < 1 || budget.maxVertices < 3)
-      return interruptedRecovery(operator, refuseRecoveryAdmission("$input.budget", budget,
-        "A positive tolerance, at least one cell and at least three vertices.",
-        "invalid-image-loft-budget: positive tolerance, a cell cap and at least three vertices required",
-        "Declare enough generation capacity and a positive tolerance."));
+    const findings: IAutoMovieRecoveryError.IAdmission[] = [];
+    const budget: IAutoMovieRecoveryImageLoftBudget = settleRecoverySettings(
+      given,
+      "$input.budget",
+      ["tolerance", "maxCells", "maxVertices"],
+      findings,
+    );
     const named: IRecoveryCaptureName = nameRecoveryCapture(
       recipe.objectId,
       recipe.frame,
       "$input.recipe",
     );
+    findings.push(...named.findings);
     const intervals: IAutoMoviePhysicalYInterval[] = scaleRecoveryLoftIntervals(
       recipe.loft.spans,
       recipe.dimensions.heightScale,
@@ -81,7 +87,7 @@ export function compileRecoveryImageLoft(
       });
     if (!realization.success)
       return interruptedRecovery(operator, { ...realization, value: null,
-        errors: [...named.findings, ...realization.errors.map(recoveryGeometryFinding)],
+        errors: [...findings, ...realization.errors.map(recoveryGeometryFinding)],
         warnings: realization.warnings?.map(recoveryGeometryFinding) ?? [] });
     const atlas: IAutoMovieCreateEllipticLoftAtlas.IResult = realization.value;
     const geometry: IAutoMovieBicubicAtlasGeometry = atlas.geometry;
@@ -191,7 +197,7 @@ export function compileRecoveryImageLoft(
       [
         "Open lateral surface inferred under an aligned-ellipse prior; end caps and interior remain unobserved",
       ],
-      named.findings,
+      findings,
     );
     return {
       ...completed,

@@ -45,6 +45,12 @@ describe("prepareRecoveryDiskChart", (): void => {
     assert.deepStrictEqual(strip.insertedBoundaryVertices, []);
   });
 
+  test("takes corners from 45 degrees on where the threshold has no meaning", (): void => {
+    const { findings, ...rest } = prepareRecoveryDiskChart({ ...disk, cornerDegrees: 180 });
+    assert.deepStrictEqual(rest, prepareRecoveryDiskChart(disk));
+    assert.deepStrictEqual(findings?.map((finding) => [finding.path, finding.value]), [["$input.cornerDegrees", 180]]);
+  });
+
   test("refuses a degenerate private triangle and an invalid private address", (): void => {
     assert.throws(
       () =>

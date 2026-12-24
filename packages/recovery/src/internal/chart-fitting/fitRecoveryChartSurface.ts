@@ -11,6 +11,7 @@ import { fitRecoveryChartPath } from "../chart-boundaries/fitRecoveryChartPath";
 import { parameterizeRecoveryChart } from "../chart-topology/parameterizeRecoveryChart";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { relocateRecoveryPath } from "../operation-results/relocateRecoveryPath";
+import { settleRecoveryInput } from "../operation-settings/settleRecoveryInput";
 import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";
 import { deriveRecoveryMapTolerance } from "./deriveRecoveryMapTolerance";
 import { fitRecoveryChartLeaf } from "./fitRecoveryChartLeaf";
@@ -26,6 +27,21 @@ import { fitRecoveryChartLeaf } from "./fitRecoveryChartLeaf";
 export function fitRecoveryChartSurface(
   input: IAutoMovieRecoveryChartSurface.IFitInput,
 ): IAutoMovieResult<IAutoMovieRecoveryChartSurface.IFitResult, IAutoMovieRecoveryError, IAutoMovieRecoveryChartSurface.IFitResult | null> {
+  return settleRecoveryInput(input, [
+    "toleranceMm",
+    "maxSpans",
+    "cornerDegrees",
+    "maxPatches",
+    "maxIterations",
+    "maxObservationRows",
+    "maxRefinements",
+    "physicalGradientLengthMm",
+  ], fit);
+}
+
+function fit(
+  input: IAutoMovieRecoveryChartSurface.IFitInput,
+): IAutoMovieResult<IAutoMovieRecoveryChartSurface.IFitResult, IAutoMovieRecoveryError, IAutoMovieRecoveryChartSurface.IFitResult | null> {
   function refuse(
     path: string,
     value: unknown,
@@ -34,9 +50,9 @@ export function fitRecoveryChartSurface(
     return refuseRecoveryAdmission(
       path,
       value,
-      "A four-sided chart with complete boundary registration and representable fit budgets.",
+      "A four-sided chart with complete boundary registration.",
       reason,
-      "Correct the named boundary registration or fit policy.",
+      "Correct the named boundary registration.",
     );
   }
   const curves: IAutoMoviePolylineFit[] = [],
@@ -118,14 +134,6 @@ export function fitRecoveryChartSurface(
   );
   if (!mapped.success) return { ...mapped, value: null };
   const map: IAutoMovieRecoveryChartMap.IResult = mapped.value;
-  const maximumRows: number = input.maxObservationRows ?? Infinity,
-    maximumRefinements: number = input.maxRefinements ?? Infinity;
-  if (maximumRows < 49 || maximumRefinements < 0)
-    return refuse(
-      maximumRows < 49 ? "$input.maxObservationRows" : "$input.maxRefinements",
-      maximumRows < 49 ? maximumRows : maximumRefinements,
-      "Area-observation and refinement budgets are required",
-    );
   const fitted: ReturnType<typeof fitRecoveryChartLeaf> = fitRecoveryChartLeaf({
     name: input.name,
     verticesMm: input.verticesMm,

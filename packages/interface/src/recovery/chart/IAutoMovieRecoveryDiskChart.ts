@@ -1,4 +1,5 @@
 import type { AutoMovieVector3Tuple } from "../..";
+import type { IAutoMovieRecoveryError } from "../../errors/IAutoMovieRecoveryError";
 
 /**
  * Divide the border of one coherent private triangle disk into four sides.
@@ -80,6 +81,9 @@ export namespace IAutoMovieRecoveryDiskChart {
 
     /** Ancestry and measured millimetre positions of the inserted corners. */
     insertedBoundaryVertices: IResultInsertedBoundaryVertice[];
+
+    /** Settings that had no meaning, each with the value assumed for it. Absent when all had one. */
+    findings?: readonly IAutoMovieRecoveryError.IAdmission[];
   }
 
   /** The `cornerRule` of `Result`. */

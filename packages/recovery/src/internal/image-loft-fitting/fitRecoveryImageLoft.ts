@@ -29,6 +29,7 @@ import { completeRecovery } from "../operation-results/completeRecovery";
 import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 import { recoveryAdmissionFinding } from "../operation-results/recoveryAdmissionFinding";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
+import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
 import { RecoveryExtentRefusal } from "../profile-fitting/RecoveryExtentRefusal";
 import { fitRecoveryImageProfiles } from "../profile-fitting/fitRecoveryImageProfiles";
 import { raiseRecoveryProfileSamples } from "../profile-fitting/raiseRecoveryProfileSamples";
@@ -49,11 +50,12 @@ import { MILLIMETRES_PER_METRE } from "../units/MILLIMETRES_PER_METRE";
  * Increasing uniform cubic spline spaces are tried in order until every compared
  * support meets the pixel budget or maxSpans is exhausted. Then the closest one
  * is returned with its residual as a finding. Views, rows and heights that
- * cannot be used are left out and named.
+ * cannot be used are left out and named. A setting without a meaning is assumed
+ * and named.
  */
 export function fitRecoveryImageLoft(
   given: IAutoMovieRecoveryImageObservation,
-  policy: IAutoMovieRecoveryImageFitPolicy,
+  asked: IAutoMovieRecoveryImageFitPolicy,
   options: IAutoMovieRecoveryOptions = {},
 ): IAutoMovieRecoveryResult<IAutoMovieRecoveryImageFit> {
   type Values = [number, number, number, number];
@@ -82,19 +84,12 @@ export function fitRecoveryImageLoft(
     if (pollRecoveryCancellation(cancellation))
       return stop("cancelled", [recoveryFinding(operator, "cancelled", "Cancelled before image fitting")]);
 
-    if (
-      policy.maxViews < 1 ||
-      policy.maxRows < 1 ||
-      policy.maxSpans < 1 ||
-      policy.maximumResidualPx <= 0 ||
-      policy.minimumDirectionRatio <= 0 ||
-      policy.minimumDirectionRatio >= 1 ||
-      policy.minimumSplineRatio <= 0 ||
-      policy.minimumSplineRatio >= 1
-    )
-      throw new Error(
-        "invalid-image-fit: residual and rank thresholds and positive budgets required",
-      );
+    const policy: IAutoMovieRecoveryImageFitPolicy = settleRecoverySettings(
+      asked,
+      "$input.policy",
+      ["maxViews", "maxRows", "maxSpans", "maximumResidualPx", "minimumDirectionRatio", "minimumSplineRatio"],
+      findings,
+    );
     const selected: IRecoveryImageViewSelection = selectRecoveryImageViews(
       given,
     );

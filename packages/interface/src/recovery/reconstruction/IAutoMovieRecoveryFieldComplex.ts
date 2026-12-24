@@ -4,6 +4,7 @@ import type {
   IAutoMovieRecoveryFieldComplexPiece,
   IAutoMovieRecoveryUnsupportedDomain,
 } from "../..";
+import type { IAutoMovieRecoveryError } from "../../errors/IAutoMovieRecoveryError";
 
 /**
  * Assembled coefficient authority with explicit coverage. It contains no
@@ -29,4 +30,7 @@ export interface IAutoMovieRecoveryFieldComplex {
 
   /** Original producer observation completion. */
   observationComplete: boolean;
+
+  /** Settings that had no meaning, each with the value assumed for it. Absent when all had one. */
+  findings?: readonly IAutoMovieRecoveryError.IAdmission[];
 }

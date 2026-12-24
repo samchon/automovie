@@ -17,10 +17,10 @@ describe("scoreRecoveryCameraResiduals", (): void => {
     assert.ok(Math.abs(score.p90Px! - 2.7) <= 1e-15);
   });
 
-  test("reports no support and refuses a nonpositive threshold", (): void => {
+  test("reports no support, and keeps exact residuals alone at a threshold of zero", (): void => {
     assert.deepEqual(scoreRecoveryCameraResiduals([null, -2], 1), { indices: [], medianPx: null, p90Px: null });
     assert.deepEqual(scoreRecoveryCameraResiduals([5, null], 3), { indices: [], medianPx: null, p90Px: null });
-    assert.throws(() => scoreRecoveryCameraResiduals([], 0), /positive pixel threshold/u);
-    assert.throws(() => scoreRecoveryCameraResiduals([1], 0), /positive pixel threshold/u);
+    assert.deepEqual(scoreRecoveryCameraResiduals([1, 0], 0), { indices: [1], medianPx: 0, p90Px: 0 });
+    assert.deepEqual(scoreRecoveryCameraResiduals([1, 0], -1), { indices: [], medianPx: null, p90Px: null });
   });
 });

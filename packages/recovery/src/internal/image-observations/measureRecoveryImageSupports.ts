@@ -29,15 +29,10 @@ export function measureRecoveryImageSupports(
     );
   }
   const { views }: IAutoMovieRecoveryImageObservation = observation;
-  if (
-    limits.maxViews < 1 ||
-    limits.maxRows < 1 ||
-    views.length < 2 ||
-    views.length > limits.maxViews
-  )
+  if (views.length < 2 || views.length > limits.maxViews)
     return refuse(
       "$input", { viewCount: views.length, limits },
-      "invalid-image-support: two to maxViews usable views and positive budgets required",
+      "invalid-image-support: two to maxViews usable views required",
     );
   const rowCount: number = views.reduce(
     (sum: number, view: (typeof views)[number]): number => sum + view.rows.length,

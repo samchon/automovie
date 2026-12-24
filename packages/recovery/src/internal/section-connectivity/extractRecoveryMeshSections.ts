@@ -44,6 +44,8 @@ import {
 import { selectRecoveryTriangles } from "../mesh-observations/selectRecoveryTriangles";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { undecidedRecoveryFinding } from "../operation-results/undecidedRecoveryFinding";
+import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
+import { tellRecoverySettings } from "../operation-settings/tellRecoverySettings";
 import { createRecoveryScalarIndex } from "../scalar-intervals/createRecoveryScalarIndex";
 import { observeRecoverySection } from "./observeRecoverySection";
 import { prepareRecoverySlabGraph } from "./prepareRecoverySlabGraph";
@@ -58,9 +60,40 @@ import { prepareRecoverySlabGraph } from "./prepareRecoverySlabGraph";
  * open mesh is cut in open curves as well, which the reports hold, and the
  * levels hold its border where that lies in their planes.
  *
- * A triangle that names a missing vertex is left out with a finding.
+ * A triangle that names a missing vertex is left out with a finding. A limit
+ * without a meaning is assumed and named.
  */
 export function extractRecoveryMeshSections(
+  given: IAutoMovieRecoveryInput,
+  progress?: AutoMovieRecoveryBudgetCallback.Progress,
+  sectionLimit?: number,
+  onSourceLineage?: (
+    observation: IAutoMovieRecoverySourceLineage,
+  ) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus,
+): ReturnType<typeof extract> {
+  const found: IAutoMovieRecoveryError.IAdmission[] = [];
+  const input: IAutoMovieRecoveryInput = settleRecoverySettings(
+    given,
+    "$input",
+    ["stepMm", "toleranceMm", "chordToleranceMm", "maxSections", "maxSpans", "cornerDegrees"],
+    found,
+  );
+  // A checkpoint holds two stations, since one spans no body.
+  const limit: { sectionLimit?: number } = settleRecoverySettings(
+    { sectionLimit },
+    "$input",
+    ["sectionLimit"],
+    found,
+    { sectionLimit: { least: 2, assumed: null } },
+  );
+  return tellRecoverySettings(
+    extract(input, progress, limit.sectionLimit, onSourceLineage),
+    found,
+  );
+}
+
+/** Extract under limits that all have a meaning. */
+function extract(
   input: IAutoMovieRecoveryInput,
   progress?: AutoMovieRecoveryBudgetCallback.Progress,
   sectionLimit?: number,
@@ -74,22 +107,6 @@ export function extractRecoveryMeshSections(
   | IAutoMovieRecoveryError.IUndecided,
   IAutoMovieRecoveryMeshSections | null
 > {
-  if (sectionLimit !== undefined && sectionLimit < 2)
-    return refuseRecoveryAdmission("$input.sectionLimit", sectionLimit,
-      "At least two retained automatic stations.", "A checkpoint needs at least two automatic stations",
-      "Set sectionLimit to at least two or omit it.");
-  if (input.stepMm <= 0)
-    return refuseRecoveryAdmission("$input.stepMm", input.stepMm,
-      "A positive station step in millimetres.", "Invalid automatic section policy",
-      "Provide a positive station step.");
-  if (input.cornerDegrees <= 0 || input.cornerDegrees >= 180)
-    return refuseRecoveryAdmission("$input.cornerDegrees", input.cornerDegrees,
-      "A corner angle strictly between zero and 180 degrees.", "Invalid automatic section policy",
-      "Set the corner angle inside the open interval (0, 180).");
-  if (input.maxSections < 2)
-    return refuseRecoveryAdmission("$input.maxSections", input.maxSections,
-      "Capacity for at least two automatic stations.", "Invalid automatic section policy",
-      "Allow at least two sections.");
   const registered: ReturnType<typeof createRecoveryPlaneFrame> = createRecoveryPlaneFrame(
     [0, 0, 0],
     input.axis,

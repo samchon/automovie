@@ -33,6 +33,7 @@ import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolv
 import { recoveryAdmissionFinding } from "../operation-results/recoveryAdmissionFinding";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
 import { recoveryGeometryFinding } from "../operation-results/recoveryGeometryFinding";
+import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
 import { fitRecoveryScalarProfiles } from "../profile-fitting/fitRecoveryScalarProfiles";
 import { raiseRecoveryProfileSamples } from "../profile-fitting/raiseRecoveryProfileSamples";
 import { measureRecoverySupportCandidate } from "./measureRecoverySupportCandidate";
@@ -46,11 +47,12 @@ import { measureRecoverySupportCandidate } from "./measureRecoverySupportCandida
  * Engine admission qualifies feasible active-boundary changes before transfer.
  * The finite-view section hull cannot identify hidden concavity or interior.
  * Segmentation/calibration uncertainty prevents a certified true enclosure.
- * Views and rows that cannot be used are left out and named.
+ * Views and rows that cannot be used are left out and named. A setting without a
+ * meaning is assumed and named.
  */
 export function fitRecoveryImageSupportLoft(
   given: IAutoMovieRecoveryImageObservation,
-  policy: IAutoMovieRecoverySupportFitPolicy,
+  asked: IAutoMovieRecoverySupportFitPolicy,
   options: IAutoMovieRecoveryOptions = {},
 ): IAutoMovieRecoveryResult<IAutoMovieRecoverySupportFit> {
   const operator: IAutoMovieRecoveryResult<unknown>["operator"] =
@@ -78,18 +80,20 @@ export function fitRecoveryImageSupportLoft(
     if (pollRecoveryCancellation(cancellation))
       return stop("cancelled", [recoveryFinding(operator, "cancelled", "Cancelled before support fitting")]);
 
-    if (
-      policy.maxViews < 1 ||
-      policy.maxRows < 1 ||
-      policy.maxSpans < 1 ||
-      policy.maximumResidualPx <= 0 ||
-      policy.minimumSplineRatio <= 0 ||
-      policy.minimumSplineRatio >= 1 ||
-      !AutoMovieGeometryConvexSupportLoft.isValidControls(policy.generation)
-    )
-      throw new Error(
-        "invalid-support-fit: explicit family, residual/rank and generation budgets required",
-      );
+    const policy: IAutoMovieRecoverySupportFitPolicy = {
+      ...settleRecoverySettings(
+        asked,
+        "$input.policy",
+        ["maxViews", "maxRows", "maxSpans", "maximumResidualPx", "minimumSplineRatio"],
+        findings,
+      ),
+      generation: settleRecoverySettings(
+        asked.generation,
+        "$input.policy.generation",
+        ["tolerance", "minimumDirectionSine", "maxPlanes", "maxEvents", "maxCells", "maxVertices"],
+        findings,
+      ),
+    };
     const selected: IRecoveryImageViewSelection = selectRecoveryImageViews(
       given,
     );

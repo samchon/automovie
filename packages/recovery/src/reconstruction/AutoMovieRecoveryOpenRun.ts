@@ -78,8 +78,8 @@ export namespace AutoMovieRecoveryOpenRun {
   /**
    * Prepares bidirectional incidence for ordinary saved open runs.
    *
-   * Use a complete sidecar and positive physical tolerance. Retains section and
-   * arc identity, pair order and reversal. Invalid admission throws.
+   * Use a complete sidecar. Retains section and arc identity, pair order and
+   * reversal. Invalid incidence throws.
    */
   export function prepareOpenRuns(
     bundle: IAutoMovieRecoveryMeshSections,

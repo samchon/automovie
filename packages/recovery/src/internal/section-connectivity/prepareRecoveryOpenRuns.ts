@@ -10,15 +10,13 @@ import { prepareRecoveryLocalContinuation } from "./prepareRecoveryLocalContinua
 /**
  * Prepares bidirectional incidence for ordinary saved open runs.
  *
- * Use a complete sidecar and positive physical tolerance. Keeps source section
- * and arc identity, pair order and reversal. Invalid admission throws.
+ * Use a complete sidecar. Keeps source section and arc identity, pair order and
+ * reversal. Invalid incidence throws.
  */
 export function prepareRecoveryOpenRuns(
   bundle: IAutoMovieRecoveryMeshSections,
   graph: IAutoMovieRecoveryOpenContinuation,
 ): IRecoveryOpenRuns {
-  if (bundle.policy.toleranceMm <= 0)
-    throw new Error("A positive physical approximation budget is required");
   const {
     outgoing,
     incoming,

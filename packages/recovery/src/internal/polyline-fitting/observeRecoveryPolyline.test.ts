@@ -72,7 +72,7 @@ describe("observeRecoveryPolyline", (): void => {
     ]);
   });
 
-  test("refuses an unnamed polyline and preserves an invalid fitting budget", (): void => {
+  test("refuses an unnamed polyline and fits past a span limit without a meaning", (): void => {
     const refused = observeRecoveryPolyline(path(line, { name: "  " }), { curveFormat: "bezier" });
     assert.deepEqual(
       [refused.operator, refused.success, refused.type, refused.value, recoveryReasons(refused)],
@@ -86,13 +86,10 @@ describe("observeRecoveryPolyline", (): void => {
         ],
       ],
     );
-    const failed = observeRecoveryPolyline(path(line, { maxSpans: 0 }), { curveFormat: "bezier" });
-    assert.deepEqual(
-      [failed.operator, failed.success, failed.type, failed.value, recoveryReasons(failed)],
-      ["ordered-polyline-v1", false, "refused", null, ["Fitting needs a positive tolerance and a span budget of at least one"]],
-    );
-    assert.ok(!failed.success);
-    assert.equal(failed.errors[0]?.path, "$input.maxSpans");
+    const told = observeRecoveryPolyline(path(line, { maxSpans: 0 }), { curveFormat: "bezier" });
+    assert.ok(!told.success);
+    assert.deepEqual(told.value, observeRecoveryPolyline(path(line), { curveFormat: "bezier" }).value);
+    assert.deepEqual(told.errors.map((finding) => finding.path), ["$input.maxSpans"]);
   });
 
   test("names the stage a cancellation stopped", (): void => {

@@ -40,7 +40,7 @@ describe("prepareRecoveryChartFit", (): void => {
       [{ controls: [[9, 2, 3]] }, "$input.controls[0]", /lie in the declared enclosure/u],
       [{ patches: [{ ...sample.patches[0], controlIds: [0, 0, 0] }] }, "$input.patches[0].controlIds", /sixteen valid control identities/u],
       [{ patches: [{ ...sample.patches[0], parameterBounds: [0.6, 0.2, 0.3, 0.9] }] }, "$input.patches[0].parameterBounds", /ordered normalized U and V intervals/u],
-      [{ observations: [] }, "$input.observations", /positive fit budgets are required/u],
+      [{ observations: [] }, "$input.observations", /patches and observations are required/u],
       [{ observations: [{ ...observation, pointMm: [9, 2, 3] }] }, "$input.observations[0]", /point correspondences are required/u],
     ];
     for (const [changes, path, reason] of cases) {

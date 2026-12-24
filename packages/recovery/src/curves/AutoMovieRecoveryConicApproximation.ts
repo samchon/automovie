@@ -154,8 +154,9 @@ export namespace AutoMovieRecoveryConicApproximation {
    *
    * Provide deterministic callbacks and both endpoint jets at breaks. May use a
    * line for a qualifying near-flat chart. Complete covers the sampled
-   * criterion, while exhaustion records omitted intervals. Invalid admission or
-   * callback failure returns no arcs.
+   * criterion, while exhaustion records omitted intervals. An invalid chart or
+   * callback failure returns no arcs, and an option without a meaning is assumed
+   * and named in a warning.
    */
   export function approximateAhn(
     curve: IAutoMoviePlanarCurveSource,
@@ -170,7 +171,8 @@ export namespace AutoMovieRecoveryConicApproximation {
    * Use deterministic observations with explicit smooth-chart boundaries.
    * Qualifies held-out samples and may use a line on a collinear chart.
    * Qualified arcs survive undecided intervals in a `partial` result. Callback
-   * failure returns no arcs.
+   * failure returns no arcs, and an option without a meaning is assumed and named
+   * in a warning.
    */
   export function approximateGhosh(
     curve: IAutoMoviePlanarCurveSource,

@@ -60,11 +60,15 @@ describe("approximateRecoveryConicsGhosh", (): void => {
     );
     assert.deepEqual(exponential.breaks, [0.3], "break list unchanged");
     const unbudgeted: IAutoMovieConicApproximation.IResult = approximateRecoveryConicsGhosh(exponential, { ...options, maximumArcs: 0 });
-    assert.ok(!unbudgeted.success, "zero arc budget refused");
-    assert.equal(unbudgeted.value.coverage, "unavailable");
-    assert.deepEqual(unbudgeted.value.arcs, []);
-    assert.equal(unbudgeted.value.maximumSampleErrorMm, null);
-    assert.ok(unbudgeted.errors.length > 0, "invalid budget explained");
+    assert.ok(unbudgeted.success, "a budget without a meaning limits nothing here");
+    assert.deepEqual(unbudgeted.value.arcs, fit.value.arcs);
+    assert.ok(unbudgeted.warnings?.some(({ reason }): boolean => reason.startsWith("$options.maximumArcs is 0.")), "assumed budget named");
+    const reversed: IAutoMovieConicApproximation.IResult = approximateRecoveryConicsGhosh({ ...exponential, breaks: [0.8] }, options);
+    assert.ok(!reversed.success, "a break outside the domain refused");
+    assert.equal(reversed.value.coverage, "unavailable");
+    assert.deepEqual(reversed.value.arcs, []);
+    assert.equal(reversed.value.maximumSampleErrorMm, null);
+    assert.ok(reversed.errors.length > 0, "invalid break explained");
   });
 
   test("qualifies a nearly parallel tangent pair only within the observed chord error", (): void => {

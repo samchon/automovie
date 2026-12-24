@@ -64,6 +64,9 @@ export namespace IAutoMovieRecoveryChartBoundary {
      * observation state.
      */
     size: () => number;
+
+    /** Settings that had no meaning, each with the value assumed for it. Absent when all had one. */
+    findings?: readonly IAutoMovieRecoveryError.IAdmission[];
   }
 
   /** The result of `get` of `IResult`. */

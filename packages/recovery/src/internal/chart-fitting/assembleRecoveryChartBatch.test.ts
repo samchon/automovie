@@ -49,7 +49,7 @@ describe("assembleRecoveryChartBatch", (): void => {
       ];
     }
     const [valid] = run([square]);
-    const [fitRefused] = run([square], { ...policy, maxPatches: 0 });
+    const [fitRefused] = run([square], { ...policy, maxPatches: 1 });
     const [networkRefused, independent] = run([
       { ...square, name: "missing-keys", physicalKeys: ["a", "b"] },
       square,
@@ -80,7 +80,7 @@ describe("assembleRecoveryChartBatch", (): void => {
         fitRefused.value.sharedBoundaryQualified &&
         fitRefused.errors[0]?.kind === "admission" &&
         fitRefused.errors[0].path === "$input.maxPatches" &&
-        fitRefused.errors[0].reason === "Four side knot arrays and a positive safe leaf budget are required",
+        fitRefused.errors[0].reason === "Boundary collar exceeds maxLeaves before leaf allocation",
       true,
       "local fit refusal keeps the network's chart and its independent qualification",
     );

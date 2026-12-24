@@ -26,8 +26,8 @@ export namespace AutoMovieRecoveryProfileFitting {
    *
    * Each millimetre sample lists two radii followed by two centres. The first
    * and last stations set the chart. The minimum QR diagonal ratio is in (0,
-   * 1). Returns metre controls. Invalid input, insufficient rank or nonpositive
-   * radii throw.
+   * 1). Returns metre controls. Invalid samples, insufficient rank or
+   * nonpositive radii throw.
    */
   export function fitImageProfiles(
     samples: IAutoMovieRecoveryImageProfilesFitting.ISamples,
@@ -42,8 +42,8 @@ export namespace AutoMovieRecoveryProfileFitting {
    *
    * Use equal-width millimetre rows in increasing station order, with at least
    * three more rows than spans. The minimum QR diagonal ratio is in (0, 1).
-   * Returns metre intervals and controls. Invalid input or an undecided fit
-   * throws.
+   * Returns metre intervals and controls. Invalid samples or an undecided fit
+   * throw.
    */
   export function fitScalarProfiles(
     samples: IAutoMovieRecoveryScalarProfilesFitting.ISamples,

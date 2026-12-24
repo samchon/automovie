@@ -1,23 +1,29 @@
 import type {
   IAutoMovieQrDesignReduction,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryScalarProfilesFitting,
 } from "@automovie/interface";
 
 import { reduceRecoveryDesign } from "../least-squares/reduceRecoveryDesign";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
+import { noteRecoverySettings } from "../operation-settings/noteRecoverySettings";
+import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
 import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
 import { MILLIMETRES_PER_METRE } from "../units/MILLIMETRES_PER_METRE";
 
 /** Fits co-charted scalar profiles in a clamped uniform cubic spline space. */
 export function fitRecoveryScalarProfiles(
   samples: IAutoMovieRecoveryScalarProfilesFitting.ISamples,
-  spans: number,
-  minimumRankRatio: number,
+  givenSpans: number,
+  givenRankRatio: number,
 ): IAutoMovieRecoveryScalarProfilesFitting.IResult {
-  if (spans < 1 || minimumRankRatio <= 0 || minimumRankRatio >= 1)
-    throw new Error(
-      "invalid-fit-policy: at least one span and a rank ratio in (0, 1) required",
-    );
+  const found: IAutoMovieRecoveryError.IAdmission[] = [];
+  const { spans, minimumRankRatio } = settleRecoverySettings(
+    { spans: givenSpans, minimumRankRatio: givenRankRatio },
+    "$policy",
+    ["spans", "minimumRankRatio"],
+    found,
+  );
   const sampleCount: number = samples.length;
   const fields: number = samples[0]?.values.length ?? 0;
   if (!fields) throw new Error("Complete scalar profile rows required");
@@ -184,7 +190,7 @@ export function fitRecoveryScalarProfiles(
       profiles: controls,
     };
   }
-  return { spans: result, rankRatio };
+  return noteRecoverySettings({ spans: result, rankRatio }, found);
 }
 
 interface IFitRecoveryScalarProfilesResultItem {

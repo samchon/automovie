@@ -3,7 +3,7 @@ import type { IAutoMovieRecoveryError, IAutoMovieResult } from "@automovie/inter
 
 /** Check an input refusal before recovery could produce any usable value. */
 export function assertRecoveryAdmissionFailure(
-  result: IAutoMovieResult<unknown, IAutoMovieRecoveryError.IAdmission, null>,
+  result: IAutoMovieResult<unknown, IAutoMovieRecoveryError.IAdmission, unknown>,
   reason: RegExp,
   label?: string,
 ): void {

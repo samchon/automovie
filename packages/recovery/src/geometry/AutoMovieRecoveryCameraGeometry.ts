@@ -146,9 +146,9 @@ export namespace AutoMovieRecoveryCameraGeometry {
   }
 
   /**
-   * Keep finite residuals whose magnitude is at most the supplied positive
-   * finite pixel threshold. Return their original indices, median and 90th
-   * percentile. Empty support has null quantiles. An invalid threshold throws.
+   * Keep finite residuals whose magnitude is at most the supplied pixel
+   * threshold. Return their original indices, median and 90th percentile. Empty
+   * support has null quantiles. A negative threshold keeps none.
    */
   export function scoreCameraResiduals(
     residuals: readonly (number | null)[],
@@ -159,9 +159,9 @@ export namespace AutoMovieRecoveryCameraGeometry {
 
   /**
    * Return the conditional RANSAC trial count for a uniform unique-index sample
-   * at confidence strictly between zero and one. Supply safe integer
-   * population, inlier and sample counts. A full-inlier population may need one
-   * trial. Impossible support or an unrepresentable count returns infinity.
+   * at the stated confidence. A full-inlier population needs one trial, and so
+   * does a confidence of zero. Certainty, impossible support or an
+   * unrepresentable count returns infinity.
    */
   export function requiredCameraTrials(
     population: number,
@@ -423,7 +423,8 @@ export namespace AutoMovieRecoveryCameraGeometry {
    * Refine one calibrated relative pose on an unchanged paired pixel subset.
    * The soft-L1 scale uses pixels, rotation increments use radians, and
    * translation stays on the unit sphere. Return the accepted local pose and
-   * termination. Undecided original rank or invalid chart data throws.
+   * termination. A setting without a meaning is assumed and named in `findings`.
+   * Undecided original rank or invalid chart data throws.
    */
   export function refineCameraPose(
     initial: IAutoMovieRecoveryCameraPoseRefinement.IInitial,

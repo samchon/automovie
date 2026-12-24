@@ -73,9 +73,16 @@ describe("observeRecoveryAtlas", (): void => {
     assert.equal(result.privateLedger.length, 1);
   });
 
-  test("refuses an open corner threshold and a priority outside the source", (): void => {
-    for (const cornerDegrees of [0, 180])
-      assert.throws(() => observeRecoveryAtlas({ ...input, cornerDegrees }), /^Error: Boundary corner policy must lie strictly between zero and 180 degrees$/u);
+  test("assumes a corner threshold of 45 degrees for one that has no meaning, and tells it", (): void => {
+    const plain = observeRecoveryAtlas({ ...input, inventoryOnly: true });
+    for (const cornerDegrees of [0, 180]) {
+      const { findings, ...rest } = observeRecoveryAtlas({ ...input, cornerDegrees, inventoryOnly: true });
+      assert.deepEqual(rest, plain);
+      assert.deepEqual(findings?.map((finding) => [finding.path, finding.value]), [["$input.cornerDegrees", cornerDegrees]]);
+    }
+  });
+
+  test("refuses a priority outside the source", (): void => {
     assert.throws(() => observeRecoveryAtlas({ ...input, priorityFaces: [4] }), /^Error: Private work priorities must address original source faces$/u);
   });
 });

@@ -15,6 +15,7 @@ import type {
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { undecidedRecoveryFinding } from "../operation-results/undecidedRecoveryFinding";
+import { settleRecoveryInput } from "../operation-settings/settleRecoveryInput";
 
 /**
  * Fits a millimetre polyline within tolerance and a span budget.
@@ -44,6 +45,21 @@ export function fitRecoveryBezierPolyline(
   IAutoMovieRecoveryError.IAdmission | IAutoMovieRecoveryError.IUndecided,
   IAutoMoviePolylineFit | null
 > {
+  return settleRecoveryInput(
+    input,
+    ["toleranceMm", "maxSpans"],
+    (settled: IAutoMoviePolylineFitInput): ReturnType<typeof fit> => fit(settled, observeCorrespondence),
+  );
+}
+
+function fit(
+  input: IAutoMoviePolylineFitInput,
+  observeCorrespondence: Parameters<typeof fitRecoveryBezierPolyline>[1],
+): IAutoMovieResult<
+  IAutoMoviePolylineFit,
+  IAutoMovieRecoveryError.IAdmission | IAutoMovieRecoveryError.IUndecided,
+  IAutoMoviePolylineFit | null
+> {
   function refuse(
     path: string,
     value: unknown,
@@ -60,12 +76,6 @@ export function fitRecoveryBezierPolyline(
   const n: number = input.pointsMm.length;
   if (n < (input.closed ? 3 : 2))
     return refuse("$input.pointsMm", n, "Fitting needs ordered physical observations");
-  if (input.toleranceMm <= 0 || input.maxSpans < 1)
-    return refuse(
-      input.toleranceMm <= 0 ? "$input.toleranceMm" : "$input.maxSpans",
-      input.toleranceMm <= 0 ? input.toleranceMm : input.maxSpans,
-      "Fitting needs a positive tolerance and a span budget of at least one",
-    );
   for (const [index, corner] of input.corners.entries())
     if (corner < 0 || corner >= n)
       return refuse(`$input.corners[${index}]`, corner, "Corner index does not address an observation");

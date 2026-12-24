@@ -16,6 +16,7 @@ import {
 } from "../chart-boundaries/prepareRecoveryChartLeafBoundary";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { relocateRecoveryPath } from "../operation-results/relocateRecoveryPath";
+import { settleRecoveryInput } from "../operation-settings/settleRecoveryInput";
 import {
   collectRecoveryChartAreaObservations,
 } from "./collectRecoveryChartAreaObservations";
@@ -40,6 +41,19 @@ const LEAF_PLACES: Readonly<Record<string, string>> = {
  * tolerance and why.
  */
 export function fitRecoveryChartLeaf(
+  input: IAutoMovieRecoveryChartLeafFit.IInput,
+): IAutoMovieResult<IAutoMovieRecoveryChartLeafFit.IResult, IAutoMovieRecoveryError, IAutoMovieRecoveryChartLeafFit.IResult | null> {
+  return settleRecoveryInput(input, [
+    "toleranceMm",
+    "maxPatches",
+    "maxIterations",
+    "maxObservationRows",
+    "maxRefinements",
+    "physicalGradientLengthMm",
+  ], fit);
+}
+
+function fit(
   input: IAutoMovieRecoveryChartLeafFit.IInput,
 ): IAutoMovieResult<IAutoMovieRecoveryChartLeafFit.IResult, IAutoMovieRecoveryError, IAutoMovieRecoveryChartLeafFit.IResult | null> {
   const splits: NonNullable<

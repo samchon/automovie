@@ -1,3 +1,5 @@
+import type { IAutoMovieRecoveryError } from "../../errors/IAutoMovieRecoveryError";
+
 /**
  * Refused chart compilation when its local tensor partition needs more patches
  * than the configured limit.
@@ -15,4 +17,7 @@ export interface IAutoMovieRecoveryChartPatchBudgetFailure {
    * counts.
    */
   requiredPatches: number;
+
+  /** Settings that had no meaning, each with the value assumed for it. Absent when all had one. */
+  findings?: readonly IAutoMovieRecoveryError.IAdmission[];
 }

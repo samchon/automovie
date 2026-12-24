@@ -17,10 +17,10 @@ export namespace AutoMovieRecoveryChartFit {
    * Fits a registered bicubic chart to weighted position and gradient
    * observations.
    *
-   * Controls use millimetres. Supply an ordered enclosure, valid UV and patch
-   * addresses, and positive tolerances with a safe iteration cap. A refused
-   * fit retains residual, rank and projected-gradient diagnostics when a
-   * usable candidate exists.
+   * Controls use millimetres. Supply an ordered enclosure and valid UV and patch
+   * addresses. A tolerance or iteration cap without a meaning is assumed and
+   * named. A refused fit retains residual, rank and projected-gradient
+   * diagnostics when a usable candidate exists.
    */
   export function fit(
     input: IAutoMovieRecoveryChartFit.IInput,

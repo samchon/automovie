@@ -104,6 +104,17 @@ describe("carveRecoveryHull", (): void => {
     const result = carveRecoveryHull(input([left, right]));
     assert.equal(result.type, "partial");
     assert.deepEqual(hull(result).triangles, []);
-    assert.equal(carveRecoveryHull({ ...input([left]), spacingMm: 0 }).type, "refused");
+  });
+
+  test("carves with assumed settings where the stated ones have no meaning", (): void => {
+    const disk = view("front", 0, 1, (u: number, v: number): boolean => Math.hypot(u, v) < 8);
+    const result = carveRecoveryHull({ ...input([disk]), spacingMm: 0, toleranceMm: -1, maxSamples: 0 });
+    assert.ok(!result.success && result.type === "partial");
+    assert.deepEqual(
+      result.errors.slice(0, 3).map(({ path }): string => path),
+      ["$input.spacingMm", "$input.maxSamples", "$input.toleranceMm"],
+    );
+    assert.deepEqual(hull(result).spacingMm, [30 / 64, 30 / 64, 30 / 64]);
+    assert.equal(characteristic(hull(result)), 2);
   });
 });

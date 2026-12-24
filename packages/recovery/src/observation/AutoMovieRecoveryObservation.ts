@@ -599,8 +599,8 @@ export namespace AutoMovieRecoveryObservation {
   /**
    * Prepare the scalar frame and interval index for an immutable registered
    * millimetre mesh. Omit interval order to use source order. A supplied scalar
-   * window selects intersecting saved intervals. Invalid levels, sweep axis or
-   * observation and realization budgets throw before chart work.
+   * window selects intersecting saved intervals. Invalid levels or an invalid
+   * sweep axis throw before chart work.
    */
   export function prepareAtlasObservationSource(
     input: IAutoMovieRecoveryAtlasObservationInput,
@@ -737,7 +737,8 @@ export namespace AutoMovieRecoveryObservation {
    * over a bounded, nonoverlapping unit-chart partition. Supply millimetre
    * positions, UV triangles and tensor knots or explicit leaves. Optional
    * physical-gradient observations carry the supplied exchange length in
-   * millimetres. Invalid coverage or unresolved observation limits throw.
+   * millimetres. Invalid coverage returns no rows, and a limit without a meaning
+   * is assumed and named.
    */
   export function collectChartAreaObservations(
     input: IAutoMovieRecoveryChartAreaObservations.IInput,
@@ -959,7 +960,7 @@ export namespace AutoMovieRecoveryObservation {
    */
   export function createChartLeafControls(
     input: IAutoMovieRecoveryChartLeafControls.IInput,
-  ): IAutoMovieResult<IAutoMovieRecoveryChartLeafControls.IResult, IAutoMovieRecoveryError.IAdmission, null> {
+  ): IAutoMovieResult<IAutoMovieRecoveryChartLeafControls.IResult, IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryChartLeafControls.IResult | null> {
     return createRecoveryChartLeafControls(input);
   }
 
@@ -999,7 +1000,7 @@ export namespace AutoMovieRecoveryObservation {
    */
   export function closeChartRefinement(
     input: IAutoMovieRecoveryChartRefinementClosure.IInput,
-  ): IAutoMovieResult<IAutoMovieRecoveryChartRefinementClosure.IResult, IAutoMovieRecoveryError.IAdmission, null> {
+  ): IAutoMovieResult<IAutoMovieRecoveryChartRefinementClosure.IResult, IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryChartRefinementClosure.IResult | null> {
     return closeRecoveryChartRefinement(input);
   }
 
@@ -1218,7 +1219,7 @@ export namespace AutoMovieRecoveryObservation {
    * outward. `minimumDistanceMm` is approximate, while `infeasibleAtTolerance`
    * uses an exact strict comparison. Joint feasibility requires a separate fit.
    *
-   * @throws On unordered bounds, negative IDs or nonpositive tolerance.
+   * @throws On unordered bounds or negative IDs.
    */
   export function computeReachableChartBox(
     input: IAutoMovieAffineBoxBound.IInput,

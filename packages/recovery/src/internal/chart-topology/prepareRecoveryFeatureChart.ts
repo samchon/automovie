@@ -1,6 +1,6 @@
 import type {
-
   IAutoMovieRecoveryDiskChart,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryFeatureChartCuts,
   IAutoMovieRecoveryFeatureChartPreparation,
   IAutoMovieRecoveryMultiBoundaryChart,
@@ -8,6 +8,8 @@ import type {
 
 import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
 import { readRecoveryRefusal } from "../operation-results/readRecoveryRefusal";
+import { noteRecoverySettings } from "../operation-settings/noteRecoverySettings";
+import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
 import { analyzeRecoveryMultiBoundaryChart } from "./analyzeRecoveryMultiBoundaryChart";
 import { createRecoveryFeatureChartCuts } from "./createRecoveryFeatureChartCuts";
 import { prepareRecoveryDiskChart } from "./prepareRecoveryDiskChart";
@@ -25,16 +27,13 @@ import { prepareRecoveryDiskChart } from "./prepareRecoveryDiskChart";
  * @returns The prepared charts, with unqualified components, failed
  *   topology or disk admissions and an exhausted chart budget as explicit
  *   unsupported records.
- * @throws When the remaining chart budget is negative.
  */
 export function prepareRecoveryFeatureChart(
-  input: IAutoMovieRecoveryFeatureChartPreparation.IInput,
+  given: IAutoMovieRecoveryFeatureChartPreparation.IInput,
 ): IAutoMovieRecoveryFeatureChartPreparation.IResult {
-  if (input.maxCharts < 0)
-    throw new RecoveryRefusal(
-      "invalid-input",
-      "Feature preparation needs an explicit remaining chart budget",
-    );
+  const found: IAutoMovieRecoveryError.IAdmission[] = [];
+  const input: IAutoMovieRecoveryFeatureChartPreparation.IInput =
+    settleRecoverySettings(given, "$input", ["cornerDegrees"], found);
   const cut: IAutoMovieRecoveryFeatureChartCuts.IResult = createRecoveryFeatureChartCuts(
     input,
   ),
@@ -63,7 +62,8 @@ export function prepareRecoveryFeatureChart(
           triangles: chart.triangles,
           vertexKeys: chart.occurrenceKeys,
           cycles: chart.cycles,
-        });      const disk: IAutoMovieRecoveryDiskChart.IResult = prepareRecoveryDiskChart(
+        });
+      const disk: IAutoMovieRecoveryDiskChart.IResult = prepareRecoveryDiskChart(
         {
           verticesMm: opened.verticesMm,
           triangles: opened.triangles,
@@ -91,7 +91,7 @@ export function prepareRecoveryFeatureChart(
       });
     }
   }
-  return {
+  return noteRecoverySettings({
     charts,
     unsupported,
     featureArcs: cut.seams.length,
@@ -100,5 +100,5 @@ export function prepareRecoveryFeatureChart(
       ...cut.diagnostics,
       "Feature arc count refers to the validated pre-quarter cut charts; original bank ordinal paths are not final boundary-network witnesses.",
     ],
-  };
+  }, found);
 }

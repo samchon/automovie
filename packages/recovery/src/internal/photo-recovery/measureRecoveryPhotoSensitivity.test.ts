@@ -113,19 +113,23 @@ describe("measureRecoveryPhotoSensitivity", (): void => {
     assert.equal(measure(rows, [0.01], 0.5).decision, "separated");
   });
 
-  test("terminates on a degenerate face and refuses invalid work or numeric inputs", (): void => {
+  test("terminates on a degenerate face, assumes a work limit and reads a nonpositive scale as unknown", (): void => {
     const row: IRecoveryPhotoRow = { source: "measurement", target: 1.5, nuisance: [1, 1, 1] };
     const radii: number[] = [0.2, 1, 1];
     const result: IRecoveryPhotoSensitivity = measure([row], radii, 0.5);
     assert.equal(result.decision, "within-threshold");
     assert.ok(result.faceSolves <= 2);
-    for (const invalid of [0, 1.5, Number.MAX_SAFE_INTEGER + 1])
-      assert.throws(
-        () => measureRecoveryPhotoSensitivity([row], radii, 1, { ...budget, maxFaceSolves: invalid }),
-        /work limits/u,
-      );
     for (const invalid of [0, -1]) {
-      assert.throws(() => measure([row], radii, invalid), /threshold/u);
+      const cases: readonly [ReturnType<typeof measureRecoveryPhotoSensitivity>, string, IRecoveryPhotoSensitivity][] = [
+        [measureRecoveryPhotoSensitivity([row], radii, 0.5, { ...budget, maxFaceSolves: invalid }), "$input.budget.maxFaceSolves", result],
+        [measureRecoveryPhotoSensitivity([row], radii, invalid, budget), "$input.threshold", measure([row], radii, null)],
+        [measureRecoveryPhotoSensitivity([row], [0.2, invalid, 1], 0.5, budget), "$input.radii.1", measure([row], [0.2, null, 1], 0.5)],
+      ];
+      for (const [settled, path, meant] of cases) {
+        assert.ok(!settled.success, path);
+        assert.deepEqual(settled.errors.map((finding) => finding.path), [path]);
+        assert.deepEqual(settled.value, meant, path);
+      }
     }
   });
 

@@ -70,14 +70,22 @@ describe("fitRecoveryBezierPolyline", (): void => {
     assert.equal(fit.observationsPerSpan, 2);
   });
 
-  test("refuses invalid options and observations before reporting correspondence", (): void => {
+  test("fits with an assumed tolerance or without a span limit where the given one has no meaning", (): void => {
+    for (const [patch, name] of [[{ toleranceMm: 0 }, "$input.toleranceMm"], [{ maxSpans: 0 }, "$input.maxSpans"]] as const) {
+      const result = fitRecoveryBezierPolyline(path([[0, 0, 0], [3, 0, 0]], patch));
+      assert.ok(!result.success && result.value !== null);
+      assert.equal(result.value.toleranceMet, true);
+      assert.equal(result.value.curve.spans.length, 1);
+      assert.deepEqual(result.errors.map((finding) => finding.path), [name]);
+    }
+  });
+
+  test("refuses invalid observations before reporting correspondence", (): void => {
     const line: AutoMovieVector3Tuple[] = [
       [0, 0, 0],
       [3, 0, 0],
     ];
     const refusals: readonly [IAutoMoviePolylineFitInput, RegExp][] = [
-      [path(line, { toleranceMm: 0 }), /positive tolerance/u],
-      [path(line, { maxSpans: 0 }), /span budget of at least one/u],
       [path(line, { corners: [2] }), /Corner index does not address an observation/u],
       [path(line, { corners: [-1] }), /Corner index does not address an observation/u],
       [path([[0, 0, 0]]), /ordered physical observations/u],

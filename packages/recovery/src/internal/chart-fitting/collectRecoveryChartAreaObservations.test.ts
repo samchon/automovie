@@ -59,6 +59,14 @@ test("keeps every rounded row inside the bounds of its triangle", (): void => {
   }
 });
 
+test("integrates without a limit or a slope where these have no meaning", (): void => {
+  const plain = requireRecoveryValue(collectRecoveryChartAreaObservations({ ...triangle, maxObservations: undefined }));
+  const told = collectRecoveryChartAreaObservations({ ...triangle, maxObservations: 48, physicalGradientLengthMm: -1 });
+  assert.ok(!told.success);
+  assert.deepEqual(told.value, plain);
+  assert.deepEqual(told.errors.map((finding) => finding.path), ["$input.maxObservations", "$input.physicalGradientLengthMm"]);
+});
+
 test("refuses the first child that would exceed the row budget and rejects reversed UV winding", (): void => {
   const limited = collectRecoveryChartAreaObservations({ ...triangle, maxObservations: 146 });
   assert.equal(limited.success, false);

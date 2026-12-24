@@ -74,16 +74,17 @@ describe("compileRecoveryImageLoft", (): void => {
     }
   });
 
-  test("refuses invalid elliptic atlas controls without returning geometry", (): void => {
-    for (const invalid of [{ tolerance: 0 }, { maxCells: 0 }, { maxVertices: 2 }]) {
-      const refusal = compileRecoveryImageLoft(imageLoft(), { ...budget, ...invalid });
-      assert.equal(refusal.value, null);
-      assert.equal(refusal.type, "refused");
-      assert.equal(refusal.success, false);
-      assert.ok(
-        recoveryReasons(refusal).some((line: string): boolean => line.startsWith("invalid-image-loft-budget")),
-        JSON.stringify(invalid),
-      );
+  test("compiles with an assumed elliptic atlas control where the stated one has no meaning", (): void => {
+    const sound = compileRecoveryImageLoft(imageLoft(), budget);
+    assert.ok(sound.success, recoveryReasons(sound).join(" "));
+    for (const [name, stated] of [["tolerance", 0], ["maxCells", 0], ["maxVertices", 2]] as const) {
+      const outcome = compileRecoveryImageLoft(imageLoft(), { ...budget, [name]: stated });
+      assert.ok(!outcome.success && outcome.type === "partial", name);
+      assert.deepEqual(outcome.errors.map(({ path }) => path), [`$input.budget.${name}`]);
+      const atlas = outcome.value.model.source.model.parts[0]?.geometry;
+      assert.ok(atlas?.type === "bicubic-atlas");
+      assert.equal(atlas[name], { tolerance: 0.001, maxCells: 0x7fffffff, maxVertices: 0x7fffffff }[name]);
+      if (name !== "tolerance") assert.deepEqual(outcome.value.construction, sound.value.construction);
     }
   });
 

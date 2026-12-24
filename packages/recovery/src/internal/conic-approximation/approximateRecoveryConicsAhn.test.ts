@@ -288,29 +288,33 @@ describe("approximateRecoveryConicsAhn", (): void => {
     );
   });
 
+  test("fits with an assumed option where the stated one has no meaning", (): void => {
+    const options: IAutoMovieConicApproximation.IOptions = recoveryConicOptions();
+    const convex: IAutoMoviePlanarCurveSource = createRecoveryConicConvex();
+    for (const [name, stated, assumed] of [
+      ["maximumArcs", 0, 1024],
+      ["maximumDepth", 0, 20],
+      ["maximumDepth", 53, 20],
+      ["toleranceMm", 0, 1],
+    ] as const) {
+      const settled: IAutoMovieConicApproximation.IResult = approximateRecoveryConicsAhn(convex, { ...options, [name]: stated });
+      assert.ok(settled.success, name);
+      assert.ok(settled.warnings?.some(({ reason }): boolean => reason.startsWith(`$options.${name} is ${stated}.`)), name);
+      assert.deepEqual(settled.value, approximateRecoveryConicsAhn(convex, { ...options, [name]: assumed }).value, name);
+    }
+  });
+
   test("reports refusals before sampling and on callback failure or budget exhaustion", (): void => {
     const options: IAutoMovieConicApproximation.IOptions = recoveryConicOptions();
     const convex: IAutoMoviePlanarCurveSource = createRecoveryConicConvex();
-    // Invalid contracts and inadequate budgets must not return default geometry.
-    for (const invalid of [
-      { ...options, maximumArcs: 0 },
-      { ...options, maximumDepth: 0 },
-      { ...options, maximumDepth: 53 },
-      { ...options, toleranceMm: 0 },
-    ]) {
-      const refusal: IAutoMovieConicApproximation.IResult = approximateRecoveryConicsAhn(convex, invalid);
-      assert.ok(!refusal.success, "invalid admission");
-      assert.equal(refusal.value.coverage, "unavailable");
-      assert.deepEqual(refusal.value.arcs, []);
-      assert.equal(refusal.value.maximumSampleErrorMm, null);
-      assert.ok(refusal.errors.length > 0, "invalid admission explained");
-      assert.equal(refusal.value.queries, 0, "admission invokes no callbacks");
-    }
     const outsideBreak: IAutoMovieConicApproximation.IResult = approximateRecoveryConicsAhn(
       { ...convex, breaks: [convex.domain.end] },
       options,
     );
     assert.ok(!outsideBreak.success && outsideBreak.value.queries === 0, "a break outside the source domain refuses before sampling");
+    assert.equal(outsideBreak.value.coverage, "unavailable");
+    assert.deepEqual(outsideBreak.value.arcs, []);
+    assert.equal(outsideBreak.value.maximumSampleErrorMm, null);
     const throwing: IAutoMovieConicApproximation.IResult = approximateRecoveryConicsAhn(
       {
         ...convex,

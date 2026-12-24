@@ -10,6 +10,8 @@ import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolv
 import { recoveryFinding } from "../operation-results/recoveryFinding";
 import { refuseRecoveryCameraBudget } from "../operation-results/refuseRecoveryCameraBudget";
 import { undecidedRecoveryFinding } from "../operation-results/undecidedRecoveryFinding";
+import type { IRecoverySettingRule } from "../operation-settings/IRecoverySettingRule";
+import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
 import type { IRecoveryPhotoBoard } from "./IRecoveryPhotoBoard";
 import type { IRecoveryPhotoBoardBudget } from "./IRecoveryPhotoBoardBudget";
 import type { IRecoveryPhotoBoardFit } from "./IRecoveryPhotoBoardFit";
@@ -29,6 +31,9 @@ import { seedRecoveryBoardPose } from "./seedRecoveryBoardPose";
 import { seedRecoveryPhotoFocal } from "./seedRecoveryPhotoFocal";
 import { seedRecoveryPhotoLens } from "./seedRecoveryPhotoLens";
 
+/** The loss is measured on squares, so the square of its scale stays among the numbers too. */
+const LOSS: IRecoverySettingRule = { least: 2 ** -537, below: 2 ** 512, assumed: 1 };
+
 /**
  * Fit one shared lens from a compact, independently split board sequence.
  *
@@ -37,7 +42,8 @@ import { seedRecoveryPhotoLens } from "./seedRecoveryPhotoLens";
  * Never discard held-out errors. A passing result covers only the measured
  * corners and carries no Human scale or full-frame accuracy claim.
  *
- * An unusable corner or board is named and left out. A lens that misses the
+ * An unusable corner or board is named and left out, and a setting without a
+ * meaning is named and assumed. A lens that misses the
  * tolerance, or that no validation capture checks, comes back with that
  * finding.
  *
@@ -53,8 +59,8 @@ export function calibrateRecoveryPhotoBoards(
   boards: readonly IRecoveryPhotoBoard[],
   width: number,
   height: number,
-  policy: IRecoveryPhotoCalibrationPolicy,
-  budget: IRecoveryPhotoBoardBudget,
+  asked: IRecoveryPhotoCalibrationPolicy,
+  allowed: IRecoveryPhotoBoardBudget,
 ): IAutoMovieResult<IRecoveryPhotoCalibration, IAutoMovieRecoveryError, IRecoveryPhotoCalibration | null> {
   const errors: IAutoMovieRecoveryError[] = [];
   function tell(path: string, reason: string): void {
@@ -86,27 +92,21 @@ export function calibrateRecoveryPhotoBoards(
       return null;
     }
   }
-  if (![width, height, budget.maxObservations,
-    budget.maxResectionTrials, budget.maxRefinementIterations, budget.maxSingularSweeps]
-    .every((v: number): boolean => Number.isSafeInteger(v) && v > 0))
-    return refuse("$input.budget", "Calibration needs positive safe integer dimensions and work limits.");
-  if (
-    policy.supportPx <= 0 ||
-    policy.lossPx <= 0 ||
-    policy.tolerancePx <= 0 ||
-    policy.gradientPx <= 0 ||
-    policy.minimumRatio <= 0 ||
-    policy.minimumRatio >= 1 ||
-    policy.maximumNullRatio < 0 ||
-    policy.maximumNullRatio >= 1 ||
-    policy.minimumSupport <= 0 ||
-    policy.minimumSupport > 1 ||
-    !Number.isInteger(policy.seed) || policy.seed < 0 || policy.seed > 0xffffffff ||
-    // Detects overflow or underflow of this operation's squared loss scale.
-    policy.lossPx * policy.lossPx <= 0 ||
-    policy.lossPx * policy.lossPx === Infinity
-  )
-    return refuse("$input.policy", "Invalid calibration precision, sampling or loss policy.");
+  if (![width, height].every((v: number): boolean => Number.isSafeInteger(v) && v > 0))
+    return refuse("$input", "Calibration needs positive safe integer dimensions.");
+  const budget: IRecoveryPhotoBoardBudget = settleRecoverySettings(
+    allowed,
+    "$input.budget",
+    ["maxObservations", "maxResectionTrials", "maxRefinementIterations", "maxSingularSweeps"],
+    errors,
+  );
+  const policy: IRecoveryPhotoCalibrationPolicy = settleRecoverySettings(
+    asked,
+    "$input.policy",
+    ["supportPx", "minimumSupport", "lossPx", "tolerancePx", "minimumRatio", "maximumNullRatio", "gradientPx", "seed"],
+    errors,
+    { lossPx: LOSS },
+  );
   const model: IRecoveryPhotoLensModel = resolveRecoveryPhotoLensModel(
     policy.model,
   );

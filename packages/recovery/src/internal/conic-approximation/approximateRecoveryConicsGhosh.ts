@@ -10,6 +10,7 @@ import { crossRecoveryConicDirections } from "./crossRecoveryConicDirections";
 import { displaceRecoveryGhoshApproximation } from "./displaceRecoveryGhoshApproximation";
 import { measureRecoveryConicDistance } from "./measureRecoveryConicDistance";
 import { recoveryConicResult } from "./recoveryConicResult";
+import { settleRecoveryConicOptions } from "./settleRecoveryConicOptions";
 import { snapshotRecoveryPlanarPoint } from "./snapshotRecoveryPlanarPoint";
 import { validateRecoveryConicApproximation } from "./validateRecoveryConicApproximation";
 
@@ -39,8 +40,8 @@ import { validateRecoveryConicApproximation } from "./validateRecoveryConicAppro
  * that does not prove the paper's theorem admits that endpoint.
  *
  * @param curve The planar source; its callbacks are borrowed.
- * @param options The tolerance in millimetres and the arc, depth and query
- *   budgets.
+ * @param given The tolerance in millimetres and the arc, depth and query
+ *   budgets. One without a meaning is assumed and named.
  * @returns The arcs, or partial coverage where sampled admission failed. A
  *   failing source callback refuses the whole call and discards every
  *   coefficient.
@@ -48,8 +49,9 @@ import { validateRecoveryConicApproximation } from "./validateRecoveryConicAppro
  */
 export function approximateRecoveryConicsGhosh(
   curve: IAutoMoviePlanarCurveSource,
-  options: IAutoMovieConicApproximation.IOptions,
+  given: IAutoMovieConicApproximation.IOptions,
 ): IAutoMovieConicApproximation.IResult {
+  const { options, assumed } = settleRecoveryConicOptions(given);
   /**
    * A source point and its Euclidean unit normal, in the caller's frame.
    */
@@ -75,7 +77,7 @@ export function approximateRecoveryConicsGhosh(
     depth: number;
   }
   const errors: string[] = validateRecoveryConicApproximation(curve, options);
-  const diagnostics: Set<string> = new Set(errors);
+  const diagnostics: Set<string> = new Set([...errors, ...assumed]);
   let arcs: IAutoMovieRegisteredConicArc[] | undefined;
   let queries: number = 0;
   let omitted: number = 0;

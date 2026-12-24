@@ -87,15 +87,26 @@ test("records a truncated solve and original reversed-triangle addresses", (): v
   );
 });
 
-test("refuses invalid anchors, source incidence and equation budgets", (): void => {
+test("solves with an assumed tolerance or cap where the given one has no meaning", (): void => {
+  const cases: readonly [Partial<IAutoMovieRecoveryChartMap.IInput>, string][] = [
+    [{ tolerance: 0 }, "$input.tolerance"],
+    [{ maxIterations: 0 }, "$input.maxIterations"],
+  ];
+  for (const [edit, path] of cases) {
+    const result = parameterizeRecoveryChart({ ...square, ...edit });
+    assert.ok(!result.success && result.value !== null);
+    assert.ok(result.value.qualified);
+    assert.deepEqual(result.errors.map((finding) => finding.path), [path]);
+  }
+});
+
+test("refuses invalid anchors and source incidence", (): void => {
   const mapRefusals: [
     string,
     Partial<IAutoMovieRecoveryChartMap.IInput>,
     string,
   ][] = [
-    ["two vertices", { vertices: 2 }, "parameterization budgets"],
-    ["zero map cap", { maxIterations: 0 }, "parameterization budgets"],
-    ["zero map tolerance", { tolerance: 0 }, "parameterization budgets"],
+    ["two vertices", { vertices: 2 }, "nonempty private chart"],
     [
       "outside triangle address",
       { triangles: [[0, 1, 6]] },

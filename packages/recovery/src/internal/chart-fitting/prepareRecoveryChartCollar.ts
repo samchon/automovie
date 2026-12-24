@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
+import { settleRecoveryInput } from "../operation-settings/settleRecoveryInput";
 import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";
 
 /**
@@ -13,6 +14,12 @@ import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";
  * follows the boundary data and not a share of the chart.
  */
 export function prepareRecoveryChartCollar(
+  input: IAutoMovieRecoveryChartCollar.IInput,
+): IAutoMovieResult<IAutoMovieRecoveryChartCollar.IResult, IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryChartCollar.IResult | null> {
+  return settleRecoveryInput(input, ["maxLeaves"], partition);
+}
+
+function partition(
   input: IAutoMovieRecoveryChartCollar.IInput,
 ): IAutoMovieResult<IAutoMovieRecoveryChartCollar.IResult, IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryChartCollar.IResult | null> {
   function refuse(
@@ -29,15 +36,7 @@ export function prepareRecoveryChartCollar(
     );
   }
   if (input.knots.length !== 4)
-    return refuse(
-      "$input.knots", input.knots.length,
-      "Four side knot arrays and a positive safe leaf budget are required",
-    );
-  if (input.maxLeaves < 1)
-    return refuse(
-      "$input.maxLeaves", input.maxLeaves,
-      "Four side knot arrays and a positive safe leaf budget are required",
-    );
+    return refuse("$input.knots", input.knots.length, "Four side knot arrays are required");
   for (let side: number = 0; side < 4; side++) {
     const knots: readonly number[] = input.knots[side]!;
     if (knots.length < 2 || knots[0] !== 0 || knots.at(-1) !== 1)

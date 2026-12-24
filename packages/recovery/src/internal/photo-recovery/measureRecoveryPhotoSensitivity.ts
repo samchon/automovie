@@ -7,10 +7,16 @@ import type { RecoverySolverRefusal } from "../operation-results/RecoverySolverR
 import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 import { refuseRecoveryCameraBudget } from "../operation-results/refuseRecoveryCameraBudget";
 import { undecidedRecoveryFinding } from "../operation-results/undecidedRecoveryFinding";
+import type { IRecoverySettingRule } from "../operation-settings/IRecoverySettingRule";
+import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
+import { tellRecoverySettings } from "../operation-settings/tellRecoverySettings";
 import type { IRecoveryPhotoBudget } from "./IRecoveryPhotoBudget";
 import type { IRecoveryPhotoRow } from "./IRecoveryPhotoRow";
 import type { IRecoveryPhotoSensitivity } from "./IRecoveryPhotoSensitivity";
 import { fitRecoveryPhotoBox } from "./fitRecoveryPhotoBox";
+
+/** Without a meaning the value counts as unknown, which null states. */
+const UNKNOWN: IRecoverySettingRule = { above: 0, assumed: null };
 
 /**
  * Screen a physical target increment against competing camera, pose and shape changes.
@@ -30,24 +36,49 @@ import { fitRecoveryPhotoBox } from "./fitRecoveryPhotoBox";
  *   units, or null without a calibrated precision requirement.
  * @param budget Dense storage, Jacobi sweeps and active faces.
  * @returns A local screen or a work or arithmetic refusal. A positive
- *   result applies only to these linearized rows and nuisance bounds.
- * @throws For inconsistent local coordinates or nonpositive scales.
+ *   result applies only to these linearized rows and nuisance bounds. A range
+ *   or threshold that is not positive is read as unknown and a limit without a
+ *   meaning is assumed, each with a finding beside the screen.
+ * @throws For inconsistent local coordinates.
  */
 export function measureRecoveryPhotoSensitivity(
   design: readonly IRecoveryPhotoRow[],
   radii: readonly (number | null)[],
   threshold: number | null,
   budget: IRecoveryPhotoBudget,
+): IAutoMovieResult<IRecoveryPhotoSensitivity, IAutoMovieRecoveryError, IRecoveryPhotoSensitivity | null> {
+  const found: IAutoMovieRecoveryError.IAdmission[] = [];
+  /** The positive value, or null where it is unknown or has no meaning. */
+  function known(value: number | null, path: string, name: string): number | null {
+    if (value === null) return null;
+    return settleRecoverySettings({ [name]: value }, path, [name], found, { [name]: UNKNOWN })[name] ??
+      null;
+  }
+  return tellRecoverySettings(
+    screen(
+      design,
+      radii.map((radius: number | null, i: number): number | null =>
+        known(radius, "$input.radii", String(i))),
+      known(threshold, "$input", "threshold"),
+      settleRecoverySettings(
+        budget,
+        "$input.budget",
+        ["maxFaceSolves", "maxSweeps", "maxEntries"],
+        found,
+      ),
+    ),
+    found,
+  );
+}
+
+/** Screen under settings that all have a meaning. */
+function screen(
+  design: readonly IRecoveryPhotoRow[],
+  radii: readonly (number | null)[],
+  threshold: number | null,
+  budget: IRecoveryPhotoBudget,
 ): IAutoMovieResult<IRecoveryPhotoSensitivity, IAutoMovieRecoveryError, null> {
   const width: number = radii.length;
-  if (
-    ![budget.maxFaceSolves, budget.maxSweeps, budget.maxEntries].every(
-      (count: number): boolean => Number.isSafeInteger(count) && count > 0,
-    ) ||
-    (threshold !== null && threshold <= 0) ||
-    radii.some((radius: number | null): boolean => radius !== null && radius <= 0)
-  )
-    throw new Error("photo-recovery: invalid work limits, trial bounds or detection threshold");
   let height: number = 0;
   for (const row of design)
     if (row.source === "measurement") {

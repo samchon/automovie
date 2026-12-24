@@ -13,6 +13,7 @@ import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellati
 import { completeRecovery } from "../operation-results/completeRecovery";
 import { recoveryAdmissionFinding } from "../operation-results/recoveryAdmissionFinding";
 import { terminateRecovery } from "../operation-results/terminateRecovery";
+import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
 import { cutRecoveryCell } from "./cutRecoveryCell";
 import { readRecoveryCoverage } from "./readRecoveryCoverage";
 
@@ -26,15 +27,19 @@ import { readRecoveryCoverage } from "./readRecoveryCoverage";
  * way. An edge of the object between two grid points is cut off by less than one
  * spacing.
  *
+ * A spacing without a meaning is taken as 1/64 of the longest side of the box,
+ * a tolerance as 1/100 of the spacing and a sample cap as 2^21 points, which
+ * hold a grid of 128 along each side. Each is named.
+ *
  * @reference [Laurentini 1994](https://doi.org/10.1109/34.273735): the hull that silhouettes determine
  */
 export function carveRecoveryHull(
-  input: IAutoMovieRecoveryHullInput,
+  given: IAutoMovieRecoveryHullInput,
   options: IAutoMovieRecoveryOptions = {},
 ): IAutoMovieRecoveryResult<IAutoMovieRecoveryHull> {
   const operator: string = "silhouette-hull";
   const { minimumMm: low, maximumMm: high }: IAutoMovieRecoveryHullInput =
-    input;
+    given;
   const extent: number[] = high.map(
     (end: number, axis: number): number => end - low[axis]!,
   );
@@ -47,12 +52,25 @@ export function carveRecoveryHull(
   }
   if (!extent.every((size: number): boolean => size > 0))
     record("$input.maximumMm", high, "A corner above the lower one on every axis.", "The box holds no space.");
-  if (!(input.spacingMm > 0))
-    record("$input.spacingMm", input.spacingMm, "A positive length.", "No grid can be laid.");
-  if (!(input.toleranceMm > 0))
-    record("$input.toleranceMm", input.toleranceMm, "A positive length.", "No edge can be approached.");
   if (errors.length > 0)
     return { success: false, value: null, operator, type: "refused", errors };
+  const spaced: IAutoMovieRecoveryHullInput = settleRecoverySettings(
+    given,
+    "$input",
+    ["spacingMm", "maxSamples"],
+    errors,
+    {
+      spacingMm: { above: 0, below: Infinity, assumed: Math.max(...extent) / 64 },
+      maxSamples: { least: 1, assumed: 2 ** 21 },
+    },
+  );
+  const input: IAutoMovieRecoveryHullInput = settleRecoverySettings(
+    spaced,
+    "$input",
+    ["toleranceMm"],
+    errors,
+    { toleranceMm: { above: 0, assumed: spaced.spacingMm / 100 } },
+  );
   const views: IAutoMovieRecoveryHullView[] = input.views.filter(
     (view: IAutoMovieRecoveryHullView, index: number): boolean => {
       const usable: boolean =

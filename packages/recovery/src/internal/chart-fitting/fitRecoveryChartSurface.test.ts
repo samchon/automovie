@@ -82,6 +82,24 @@ test("divides the cells above the tolerance until none is left, at any scale", (
   }
 });
 
+test("fits under an assumed limit, or none, where the given one has no meaning", (): void => {
+  const plain = requireRecoveryValue(fitRecoveryChartSurface(square));
+  const cases: readonly [Partial<Input>, string][] = [
+    [{ maxSpans: 0 }, "$input.maxSpans"],
+    [{ cornerDegrees: 180 }, "$input.cornerDegrees"],
+    [{ maxPatches: 0 }, "$input.maxPatches"],
+    [{ maxIterations: 0 }, "$input.maxIterations"],
+    [{ maxObservationRows: 48 }, "$input.maxObservationRows"],
+    [{ maxRefinements: -1 }, "$input.maxRefinements"],
+  ];
+  for (const [changes, path] of cases) {
+    const result = fitRecoveryChartSurface({ ...square, ...changes });
+    assert.ok(!result.success && result.value !== null, path);
+    assert.deepEqual(result.value.patches, plain.patches, path);
+    assert.deepEqual(result.errors.map((finding) => finding.path), [path]);
+  }
+});
+
 test("refuses incomplete and inconsistent boundary registration before fitting", (): void => {
   const cases: readonly [Partial<Input>, RegExp][] = [
     [{ sides: [[0], square.sides[1], square.sides[2], square.sides[3]] }, /Four nonempty/],
@@ -90,7 +108,6 @@ test("refuses incomplete and inconsistent boundary registration before fitting",
     [{ sides: [square.sides[0], square.sides[1], [2, 3], square.sides[3]] }, /disagree at a private chart corner/],
     [{ boundaries: [] }, /supply all four chart boundaries/],
     [{ maxPatches: 3 }, /Boundary collar exceeds maxLeaves/],
-    [{ maxObservationRows: 48 }, /Area-observation and refinement budgets/],
   ];
   for (const [changes, error] of cases) {
     const result = fitRecoveryChartSurface({ ...square, ...changes });

@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompactCurveApproximation,
   IAutoMovieConicApproximation,
   IAutoMoviePiecewisePlanarCurveSource,
+  IAutoMovieRecoveryError,
   IAutoMovieRegisteredPlanarCurvePiece,
   IAutoMovieRegisteredPlanarCurvePieceConic,
   IAutoMovieRegisteredPlanarCurvePiecePolynomial,
@@ -15,6 +16,8 @@ import { snapshotRecoveryPlanarPoint } from "../conic-approximation/snapshotReco
 import {
   validateRecoveryConicApproximation,
 } from "../conic-approximation/validateRecoveryConicApproximation";
+import { describeRecoverySettings } from "../operation-settings/describeRecoverySettings";
+import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
 import type { IRecoveryCurveSpan } from "./IRecoveryCurveSpan";
 import type { IRecoveryCurveSpans } from "./IRecoveryCurveSpans";
 import type { IRecoveryErrorVerdict } from "./IRecoveryErrorVerdict";
@@ -42,26 +45,28 @@ import { fitRecoveryTangentPiece } from "./fitRecoveryTangentPiece";
  * Topology and likeness are not judged.
  *
  * @param curve The piecewise planar source.
- * @param options The tolerance in millimetres and the piece, depth and query
- *   budgets.
+ * @param given The tolerance in millimetres and the piece, depth and query
+ *   budgets. One without a meaning is assumed and named in the diagnostics.
  * @returns The fitted pieces with their witnesses and diagnostics; no source
  *   observation is kept.
  * @see https://github.com/erich666/GraphicsGems/blob/master/gems/FitCurves.c
  */
 export function approximateRecoveryCompactCurve(
   curve: IAutoMoviePiecewisePlanarCurveSource,
-  options: IAutoMovieCompactCurveApproximation.IOptions,
+  given: IAutoMovieCompactCurveApproximation.IOptions,
 ): IAutoMovieCompactCurveApproximation.IResult {
+  const found: IAutoMovieRecoveryError.IAdmission[] = [];
+  const options: IAutoMovieCompactCurveApproximation.IOptions = settleRecoverySettings(
+    given,
+    "$options",
+    ["toleranceMm", "maximumPieces", "maximumDepth", "maximumQueries"],
+    found,
+  );
   const diagnostics: string[] = validateRecoveryConicApproximation(curve, {
     toleranceMm: options.toleranceMm,
     maximumArcs: options.maximumPieces,
     maximumDepth: options.maximumDepth,
   });
-  if (
-    !Number.isSafeInteger(options.maximumQueries) ||
-    options.maximumQueries < 1
-  )
-    diagnostics.push("A query budget of at least one is required.");
   if (
     curve.knots.some(
       (t: number): boolean =>
@@ -128,6 +133,7 @@ export function approximateRecoveryCompactCurve(
   }
   if (diagnostics.length !== 0) return result(true);
   diagnostics.push(
+    ...describeRecoverySettings(found),
     curve.degree === undefined
       ? "The source declares no polynomial degree: its interpolation error is measured, not bounded."
       : "The error is bounded on every retained interval; topology and least storage are not certified.",

@@ -8,6 +8,7 @@ import type {
 import { crossRecoveryConicDirections } from "./crossRecoveryConicDirections";
 import { measureRecoveryConicDistance } from "./measureRecoveryConicDistance";
 import { recoveryConicResult } from "./recoveryConicResult";
+import { settleRecoveryConicOptions } from "./settleRecoveryConicOptions";
 import { snapshotRecoveryPlanarPoint } from "./snapshotRecoveryPlanarPoint";
 import { validateRecoveryConicApproximation } from "./validateRecoveryConicApproximation";
 
@@ -42,8 +43,8 @@ import { validateRecoveryConicApproximation } from "./validateRecoveryConicAppro
  *
  * @param curve The planar source; its callbacks are borrowed and must be
  *   deterministic.
- * @param options The tolerance in millimetres and the arc, depth and query
- *   budgets.
+ * @param given The tolerance in millimetres and the arc, depth and query
+ *   budgets. One without a meaning is assumed and named.
  * @returns The arcs with their sampled discrepancies, or a partial result
  *   that omits the intervals an exhausted budget left unresolved. A failing
  *   source callback refuses the whole call.
@@ -51,8 +52,9 @@ import { validateRecoveryConicApproximation } from "./validateRecoveryConicAppro
  */
 export function approximateRecoveryConicsAhn(
   curve: IAutoMoviePlanarCurveSource,
-  options: IAutoMovieConicApproximation.IOptions,
+  given: IAutoMovieConicApproximation.IOptions,
 ): IAutoMovieConicApproximation.IResult {
+  const { options, assumed } = settleRecoveryConicOptions(given);
   const method: string =
     "Ahn 2001 triangle construction / sampled radial-minimax adaptation";
   const diagnostics: string[] = validateRecoveryConicApproximation(
@@ -74,6 +76,7 @@ export function approximateRecoveryConicsAhn(
   }
   if (diagnostics.length !== 0) return result("refused");
   diagnostics.push(
+    ...assumed,
     "Numerical adaptation: Ahn's full characterization theorem/error function was unavailable; radial-correspondence samples do not certify Hausdorff distance or global minimality.",
   );
 

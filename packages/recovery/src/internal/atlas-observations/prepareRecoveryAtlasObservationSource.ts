@@ -2,29 +2,31 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryAtlasObservationInput,
   IAutoMovieRecoveryAtlasObservationSource,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryEventRegion,
   IAutoMovieRecoveryScalarIndex,
   IAutoMovieRecoveryScalarIntervalsSelection,
 } from "@automovie/interface";
 
 import { createRecoveryEventRegion } from "../event-regions/createRecoveryEventRegion";
+import { noteRecoverySettings } from "../operation-settings/noteRecoverySettings";
 import {
   selectRecoveryScalarIntervals,
 } from "../profile-fitting/selectRecoveryScalarIntervals";
 import { createRecoveryScalarIndex } from "../scalar-intervals/createRecoveryScalarIndex";
-import { METRES_PER_MILLIMETRE } from "../units/METRES_PER_MILLIMETRE";
+import { settleRecoveryAtlasInput } from "./settleRecoveryAtlasInput";
 
 /**
  * Prepare the scalar frame and interval index for an immutable registered
  * millimetre mesh.
  */
 export function prepareRecoveryAtlasObservationSource(
-  input: IAutoMovieRecoveryAtlasObservationInput,
+  given: IAutoMovieRecoveryAtlasObservationInput,
 ): IAutoMovieRecoveryAtlasObservationSource.IResult {
+  const found: IAutoMovieRecoveryError.IAdmission[] = [];
+  const input: IAutoMovieRecoveryAtlasObservationInput = settleRecoveryAtlasInput(given, found);
   if (
     !input.topologyDomain ||
-    input.maxIntervals < 1 ||
-    input.maxCharts < 1 ||
     input.levelsMm.length < 2 ||
     input.levelsMm.some(
       (level: number, i: number): boolean =>
@@ -32,21 +34,7 @@ export function prepareRecoveryAtlasObservationSource(
     )
   )
     throw new Error(
-      "Increasing automatic levels and positive observation budgets are required",
-    );
-  if (
-    ![
-      input.maxSpans,
-      input.maxPatchesPerChart,
-      input.maxIterations,
-      input.tessellation.maxCells,
-    ].every((value: number): boolean => value > 0) ||
-    input.tessellation.maxVertices < 3 ||
-    input.toleranceMm <= 0 ||
-    input.tessellation.toleranceMm * METRES_PER_MILLIMETRE <= 0
-  )
-    throw new Error(
-      "Positive fit and realization budgets are required before source observation",
+      "Increasing automatic levels and a named domain are required",
     );
   const order: readonly number[] =
     input.intervalOrder ??
@@ -93,5 +81,5 @@ export function prepareRecoveryAtlasObservationSource(
     heights,
   );
 
-  return { order, selection, heights, region, index };
+  return noteRecoverySettings({ order, selection, heights, region, index }, found);
 }

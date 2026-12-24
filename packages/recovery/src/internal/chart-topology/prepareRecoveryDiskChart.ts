@@ -4,6 +4,7 @@ import type {
   IAutoMovieRecoveryDirectedEdgeIncidence,
   IAutoMovieRecoveryDiskBoundaryPreparation,
   IAutoMovieRecoveryDiskChart,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryObservedMeshTopology,
 } from "@automovie/interface";
 
@@ -12,6 +13,8 @@ import {
 } from "../chart-boundaries/prepareRecoveryDiskBoundary";
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
+import { noteRecoverySettings } from "../operation-settings/noteRecoverySettings";
+import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
 import type { IRecoveryChartFaceMeasurement } from "./IRecoveryChartFaceMeasurement";
 import { inspectRecoveryFeatureChartTopology } from "./inspectRecoveryFeatureChartTopology";
 import { measureRecoveryChartFace } from "./measureRecoveryChartFace";
@@ -42,12 +45,15 @@ import { measureRecoveryChartFace } from "./measureRecoveryChartFace";
  * @returns The four sides and the subdivided observations, in millimetres in
  *   the input frame.
  * @throws A refusal with its code for fewer than three vertices, no
- *   triangles, a missing key, a threshold outside (0, 180), invalid incidence,
- *   links or orientation, and a subdivision that is not representable.
+ *   triangles, a missing key, invalid incidence, links or orientation, and a
+ *   subdivision that is not representable.
  */
 export function prepareRecoveryDiskChart(
-  input: IAutoMovieRecoveryDiskChart.IInput,
+  given: IAutoMovieRecoveryDiskChart.IInput,
 ): IAutoMovieRecoveryDiskChart.IResult {
+  const found: IAutoMovieRecoveryError.IAdmission[] = [];
+  const input: IAutoMovieRecoveryDiskChart.IInput =
+    settleRecoverySettings(given, "$input", ["cornerDegrees"], found);
   function fail(reason: string, code: AutoMovieRecoveryRefusalCode): never {
     throw new RecoveryRefusal(code, `Unsupported disk chart: ${reason}`);
   }
@@ -56,14 +62,9 @@ export function prepareRecoveryDiskChart(
     count < 3 ||
     !input.triangles.length ||
     input.vertexKeys.length !== count ||
-    input.vertexKeys.some((key: string): boolean => !key.length) ||
-    input.cornerDegrees <= 0 ||
-    input.cornerDegrees >= 180
+    input.vertexKeys.some((key: string): boolean => !key.length)
   )
-    fail(
-      "positions, physical keys and a corner threshold in (0,180) are required",
-      "invalid-input",
-    );
+    fail("positions and physical keys are required", "invalid-input");
   const physicalPositions: Map<
     string,
     Readonly<AutoMovieVector3Tuple>
@@ -366,7 +367,7 @@ export function prepareRecoveryDiskChart(
       ratio(gap(side), around)
     );
   }
-  return {
+  return noteRecoverySettings({
     verticesMm,
     triangles,
     vertexKeys,
@@ -382,7 +383,7 @@ export function prepareRecoveryDiskChart(
       sideLengthsMm: [lengthMm(0), lengthMm(1), lengthMm(2), lengthMm(3)],
       perimeterMm,
     },
-  };
+  }, found);
 }
 
 interface IRecoveryDiskChartCutsEntryItem {
