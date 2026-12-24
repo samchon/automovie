@@ -10,7 +10,7 @@ type IWanted = AutoMovieKinematicsBaseChecking.IWanted;
  * first of them. Every other one is met by the same place.
  */
 export function wantedPlace(
-  { staging: { statements }, wanted }: AutoMovieKinematicsBaseChecking.IProps,
+  { staging: { statements }, wanted }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "wanted">,
   number: number,
   target: number,
 ): IWanted | null {

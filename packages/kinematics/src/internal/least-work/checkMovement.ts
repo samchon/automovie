@@ -5,6 +5,7 @@ import type { IFinding } from "./IFinding";
 import type { IFindings } from "./IFindings";
 import { chooseSpans } from "./chooseSpans";
 import { findRequirements } from "./findRequirements";
+import { keepAnswers } from "./keepAnswers";
 import { readClearances } from "./readClearances";
 import { readSupports } from "./readSupports";
 
@@ -12,9 +13,11 @@ import { readSupports } from "./readSupports";
 export function checkMovement(
   props: AutoMovieKinematicsBaseChecking.IProps,
 ): IAutoMovieStagingResult<AutoMovieKinematicsBaseChecking.IChecked> {
-  const supports: IAutoMovieStagingResult<IFindings> = readSupports(props);
+  const keep = keepAnswers(props);
+  const supports: IAutoMovieStagingResult<readonly IFindings[]> = readSupports(props, keep);
   if (!supports.success) return supports;
-  const found: readonly IFindings[] = [readClearances(props), findRequirements(props), supports.value];
+  const requirements: readonly IFindings[] = findRequirements(props, keep);
+  const found: readonly IFindings[] = [readClearances(props), ...requirements, ...supports.value];
   const violations: readonly IFinding[] = found
     .flatMap((one: IFindings): readonly IFinding[] => one.violations)
     .sort((a: IFinding, b: IFinding): number => a.interval.start - b.interval.start || a.statement - b.statement);
@@ -29,6 +32,7 @@ export function checkMovement(
       holds: found.flatMap((one: IFindings): readonly AutoMovieKinematicsBaseChecking.IHold[] => one.holds),
       untested: found.flatMap((one: IFindings): readonly AutoMovieKinematicsBaseChecking.IUntested[] => one.untested),
       spans: spans.value,
+      answers: { requirements, supports: supports.value },
     },
   };
 }

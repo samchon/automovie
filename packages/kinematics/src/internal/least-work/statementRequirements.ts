@@ -49,14 +49,17 @@ export function statementRequirements(
   const list: IRequirement[] = [];
   const bodies: readonly number[] = [...new Set(reads.statements[number]!.unknowns.map(({ body }): number => body))].sort((a: number, b: number): number => a - b);
   const kept: readonly IAutoMovieMotionInterval[] = statementMoments(one, reads.statements[number]!).map((moment: number): IAutoMovieMotionInterval => at(schedule.seconds[moment]!));
-  const add = (test: IRequirement["test"], interval: IAutoMovieMotionInterval = whole, anchors: readonly IAutoMovieMotionInterval[] = kept): void => {
-    list.push({ of: { type: "statement", statement: one.address }, statement: number, bodies, reads: heldReads(props, reads.statements[number]!.unknowns), interval, anchors, test });
+  const add = (
+    test: IRequirement["test"], interval: IAutoMovieMotionInterval = whole, anchors: readonly IAutoMovieMotionInterval[] = kept,
+    more: Pick<IRequirement, "target" | "flights"> = {},
+  ): void => {
+    list.push({ of: { type: "statement", statement: one.address }, statement: number, bodies, reads: heldReads(props, reads.statements[number]!.unknowns), interval, anchors, test, ...more });
   };
   const exact = (read: (interval: IAutoMovieMotionInterval) => IFault[], interval: IAutoMovieMotionInterval = whole, anchors: readonly IAutoMovieMotionInterval[] = []): void => {
     add((asked): IFaults => ({ faults: read(asked), missing: null }), interval, anchors);
   };
-  const open = (missing: string): void => {
-    add((): IFaults => ({ faults: [], missing }));
+  const open = (missing: string, more: Pick<IRequirement, "target" | "flights"> = {}): void => {
+    add((): IFaults => ({ faults: [], missing }), whole, kept, more);
   };
 
   switch (statement.type) {
@@ -80,8 +83,8 @@ export function statementRequirements(
       const { course, pace } = statement;
       if (course.type !== "rate") {
         const wanted: AutoMovieKinematicsBaseChecking.IWanted | null = wantedPlace(props, number, 0);
-        if (wanted === null) open("The place to which the way leads its frame is not given.");
-        else add((asked) => statementFaults(props, number, wanted, asked));
+        if (wanted === null) open("The place to which the way leads its frame is not given.", { target: 0 });
+        else add((asked) => statementFaults(props, number, wanted, asked), whole, kept, { target: 0 });
         break;
       }
       if (pace.type !== "even") {
@@ -100,8 +103,8 @@ export function statementRequirements(
       for (const [target, { type }] of statement.on.entries()) {
         if (type !== "frame") continue;
         const wanted: AutoMovieKinematicsBaseChecking.IWanted | null = wantedPlace(props, number, target);
-        if (wanted === null) open("The place that this addition gives its frame is not given.");
-        else add((asked) => statementFaults(props, number, wanted, asked));
+        if (wanted === null) open("The place that this addition gives its frame is not given.", { target });
+        else add((asked) => statementFaults(props, number, wanted, asked), whole, kept, { target });
       }
       break;
     case "lock":
@@ -136,14 +139,14 @@ export function statementRequirements(
       const wanted = velocity?.[part];
       if (wanted === undefined) continue;
       if (tolerance === undefined) open("The greatest error of the wanted speed is not stated.");
-      else add((asked) => velocityFaults(props, number, part, wanted, tolerance, asked));
+      else add((asked) => velocityFaults(props, number, part, wanted, tolerance, asked), whole, kept, { flights: true });
     }
     if (turns === undefined) return;
     const frame = one.frames[1]!;
     const since: number | null = frame.type === "fixed" ? freeSince(masses, frame.body, whole.start) : null;
-    if (since === null) open("Since when nothing holds this frame is not known, and its turns count from there.");
+    if (since === null) open("Since when nothing holds this frame is not known, and its turns count from there.", { flights: true });
     // The turns are a sum over all of their time, so a change of any second of it asks for them again.
-    else add(() => turnCountFaults(props, number, turns, since, whole.start), at(whole.start), [{ start: since, end: whole.start }]);
+    else add(() => turnCountFaults(props, number, turns, since, whole.start), at(whole.start), [...kept, { start: since, end: whole.start }], { flights: true });
   }
 
   function askMeasure({ measure, tolerance }: AutoMovieResolvedNumbers<IAutoMovieStagingAimMeasure>): void {

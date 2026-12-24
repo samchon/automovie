@@ -24,6 +24,6 @@ export function checkMovement(
     clearances: [],
     wanted: wanted.value,
     interval: { start: schedule.seconds[0]!, end: schedule.seconds[1]! },
-    changed: null,
+    last: null,
   });
 }

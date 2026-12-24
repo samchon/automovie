@@ -52,7 +52,7 @@ function lay(rigs: readonly IAutoMovieRig[], bases: readonly IPlainBase[], wishe
 function find(rigs: readonly IAutoMovieRig[], bases: readonly IPlainBase[], wishes: readonly IPlainWish[]): IProps {
   const laid: IProps = lay(rigs, bases, wishes);
   const { violations, spans } = acceptStaged(AutoMovieKinematicsBaseChecking.check({
-    ...laid, masses: [], clearances: [], wanted: [], interval: { start: 0, end: 60 }, changed: null,
+    ...laid, masses: [], clearances: [], wanted: [], interval: { start: 0, end: 60 }, last: null,
   }));
   return { ...laid, violations, spans };
 }

@@ -26,6 +26,12 @@ export interface IRequirement {
   /** Times whose state every answer reads, such as the second from which a value is kept. */
   readonly anchors: readonly IAutoMovieMotionInterval[];
 
+  /** Number of the frame of the statement whose wanted place it reads. Absent, none. */
+  readonly target?: number;
+
+  /** Whether it reads when nothing bears the bodies. */
+  readonly flights?: boolean;
+
   /** Test it over a part of that time. */
   readonly test: (interval: IAutoMovieMotionInterval) => IFaults;
 }

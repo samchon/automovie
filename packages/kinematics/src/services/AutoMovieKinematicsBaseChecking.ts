@@ -54,10 +54,17 @@ export namespace AutoMovieKinematicsBaseChecking {
     readonly interval: IAutoMovieMotionInterval;
 
     /**
-     * What has changed since the last look, or `null` for the first one. Only what
-     * reads it is tested again.
+     * The last look, or `null` for the first one. What reads nothing that moved since
+     * then keeps its answer, so the result is the same as with `null`. The staging, the
+     * schedule, the reads and the seconds that are looked at have to be those of that look.
      */
-    readonly changed: readonly IChange[] | null;
+    readonly last: ILast | null;
+  }
+
+  /** What was handed at a look, with what it found. */
+  export interface ILast extends Pick<IProps, "pieces" | "masses" | "wanted"> {
+    /** Its answer. */
+    readonly checked: IChecked;
   }
 
   /** Where one frame has to be. */
@@ -73,15 +80,6 @@ export namespace AutoMovieKinematicsBaseChecking {
 
     /** Its attitude in the world, or `null` when it is open. */
     readonly attitude: IAutoMovieStagedCurve | null;
-  }
-
-  /** Something that moved otherwise than before. */
-  export interface IChange {
-    /** The roots and coordinates of one body. */
-    readonly unknown: IAutoMovieResolvedPart.IUnknown;
-
-    /** Seconds in which they differ. */
-    readonly interval: IAutoMovieMotionInterval;
   }
 
   /** What was found. */
@@ -100,6 +98,42 @@ export namespace AutoMovieKinematicsBaseChecking {
      * when nothing is violated.
      */
     readonly spans: readonly IAutoMovieResolvedSpan[];
+
+    /** The answer to each requirement by itself, for the next look. */
+    readonly answers: IAnswers;
+  }
+
+  /** The answers of a look, in an order that follows from the staging, the schedule and the reads alone. */
+  export interface IAnswers {
+    /** Those to the limits of the rigs and to the statements. */
+    readonly requirements: readonly IAnswer[];
+
+    /** Those to the balance of each group in each phase. */
+    readonly supports: readonly IAnswer[];
+  }
+
+  /** What was found for one requirement. */
+  export interface IAnswer {
+    /** Where it is not met. */
+    readonly violations: readonly IMiss[];
+
+    /** Where it is met. */
+    readonly holds: readonly IHold[];
+
+    /** Where it could not be tested. */
+    readonly untested: readonly IUntested[];
+  }
+
+  /** A violation with what the choice of a solve reads beside it. */
+  export interface IMiss extends IAutoMovieResolvedViolation {
+    /** What is missing as a count of tolerances. */
+    readonly weight: number;
+
+    /**
+     * The roots and coordinates that may mend it when no statement says so: all whose
+     * movement changes it, and for a balance those of the bodies that are borne.
+     */
+    readonly reads: readonly IAutoMovieResolvedPart.IUnknown[];
   }
 
   /** A requirement that is met over an interval. */
@@ -148,7 +182,9 @@ export namespace AutoMovieKinematicsBaseChecking {
    * of work serves a movement from a base and one from relations alone.
    *
    * It moves nothing. The same call on a corrected movement tells whether anything
-   * is left, and what a correction has broken is found like anything else. The
+   * is left, and what a correction has broken is found like anything else. With the last
+   * look it compares the curves itself, and tests over all its time each requirement of
+   * which something moved. The
    * choice depends on the joints and on counts of operations, never on a clock or
    * a machine. The cost grows with the pieces of the curves times the statements
    * that read them.

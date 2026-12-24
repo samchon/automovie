@@ -38,6 +38,7 @@ import { AutoMovieKinematicsStatementReads } from "./AutoMovieKinematicsStatemen
 
 type IChecked = AutoMovieKinematicsBaseChecking.IChecked;
 type IProps = AutoMovieKinematicsBaseChecking.IProps;
+type ILast = AutoMovieKinematicsBaseChecking.ILast;
 type Name = Pick<IAutoMovieStagingValue, "of" | "axis">;
 
 describe("What a movement does not meet", (): void => {
@@ -101,11 +102,12 @@ describe("What a movement does not meet", (): void => {
     assert.equal(check(45.00001).violations.length, 1);
   });
 
-  test("what did not change is not looked at again", (): void => {
-    const other = { unknown: { body: 1, root: false, coordinates: Int32Array.of(2) }, interval: { start: 0, end: 1 } };
-    assert.equal(check(60, { changed: [other] }).violations.length, 0);
-    const same = { ...other, unknown: { ...other.unknown, coordinates: Int32Array.of(1) }, interval: { start: 2, end: 4 } };
-    assert.equal(check(60, { changed: [same] }).violations.length, 1);
+  test("behind another look the answer is that of a first one, and what did not move is not tested again", (): void => {
+    const look = (highest: number, checked: IChecked): ILast => ({ pieces: raiseBoom(highest).pieces, masses: [], wanted: [], checked });
+    for (const [before, now] of [[15, 60], [60, 15], [60, 50]] as const)
+      assert.deepEqual(check(now, { last: look(before, check(before)) }), check(now));
+    // The answer of another movement is handed beside the curves of this one, so whoever keeps it shows that it did not test.
+    assert.equal(check(60, { last: look(60, check(15)) }).violations.length, 0);
   });
 });
 
@@ -130,7 +132,7 @@ describe("What is solved for a movement of 60 seconds", (): void => {
   ): IChecked & Pick<IProps, "pieces"> => {
     const staged = stageBases([rig], [[]], bases, 60, wishes);
     const pieces = acceptStaged(AutoMovieKinematicsBaseLaying.lay({ ...staged, carried: [] }));
-    const props: IProps = { ...staged, pieces, masses: [], clearances: [], wanted: [], interval: { start: 0, end: 60 }, changed: null, ...more };
+    const props: IProps = { ...staged, pieces, masses: [], clearances: [], wanted: [], interval: { start: 0, end: 60 }, last: null, ...more };
     return { ...acceptStaged(AutoMovieKinematicsBaseChecking.check(props)), pieces };
   };
   const set = ({ unknowns, statements }: IAutoMovieResolvedSpan): unknown =>
@@ -298,7 +300,7 @@ interface IStood {
   /** Id of the instant at which nothing bears the foot any more. */
   readonly leaves?: string;
   readonly statements?: readonly IAutoMovieStagingStatement[];
-  readonly changed?: IProps["changed"];
+  readonly last?: ILast;
 
   /** Where the frames of some statements have to be, by the id of the statement. */
   readonly wanted?: readonly (Pick<AutoMovieKinematicsBaseChecking.IWanted, "place"> & { readonly id: string })[];
@@ -338,8 +340,13 @@ function turning(turns: number): IAutoMovieStagedCurve {
   };
 }
 
+/** What a check of a rack found, with what a next look needs. */
+interface IStand extends IChecked, Pick<IProps, "staging"> {
+  readonly look: ILast;
+}
+
 /** Stand a rack on the ground for 60 seconds and check it. */
-function stand({ out, rig = rack(1), load, rises = 0, leaves, statements = [], changed = null, wanted = [], turns = 0 }: IStood): IChecked & Pick<IProps, "staging"> {
+function stand({ out, rig = rack(1), load, rises = 0, leaves, statements = [], last = null, wanted = [], turns = 0 }: Omit<IStood, "last"> & Partial<Pick<IProps, "last">>): IStand {
   const start = { in: { type: "world" as const }, place: HERE };
   const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged({
     type: "staging", id: "stands", location, tolerance: { distance: 0.005, angle: 0.5, time: 0.001 }, gravity: { x: 0, y: -9.81, z: 0 }, clearance: null, end: instant("s60"),
@@ -374,13 +381,10 @@ function stand({ out, rig = rack(1), load, rises = 0, leaves, statements = [], c
   const masses: readonly IAutoMovieResolvedMass[] = turns === 0 ? [] : [{
     bodies: Int32Array.of(1), phase: 0, interval: { start: 0, end: 6 }, mass: 20, rate: 0, centre: new Float64Array(18), turning: null, loads: [],
   }];
-  return {
-    ...acceptStaged(AutoMovieKinematicsBaseChecking.check({
-      staging, schedule, reads, pieces, masses, clearances: [], interval, changed,
-      wanted: wanted.map(({ id, place }) => ({ statement: numberOf(id), target: 0, place, attitude: null })),
-    })),
-    staging,
-  };
+  const asked: Pick<IProps, "pieces" | "masses" | "wanted"> =
+    { pieces, masses, wanted: wanted.map(({ id, place }) => ({ statement: numberOf(id), target: 0, place, attitude: null })) };
+  const checked: IChecked = acceptStaged(AutoMovieKinematicsBaseChecking.check({ staging, schedule, reads, clearances: [], interval, last, ...asked }));
+  return { ...checked, staging, look: { ...asked, checked } };
 }
 
 describe("Whether bodies stay on what bears them", (): void => {
@@ -448,12 +452,12 @@ describe("Whether bodies stay on what bears them", (): void => {
     assert.ok(pushed.holds.filter(balance).every(({ interval }) => interval.end <= 40 || interval.start >= 50));
   });
 
-  test("only a change that moves the mass is looked at", (): void => {
-    const change = (start: number, end: number, body: number = 1): IAutoMovieResolvedViolation | undefined =>
-      fault({ out: 0.4, load: 1, changed: [{ unknown: { body, root: false, coordinates: Int32Array.of(0) }, interval: { start, end } }] });
-    assert.equal(change(0, 3), undefined);
-    assert.equal(change(20, 25, 0), undefined);
-    assert.deepEqual(change(20, 25)!.interval, { start: 20, end: 25 });
+  test("a mass that moves otherwise is looked at again, and one that does not keeps its answer", (): void => {
+    const [still, falls] = [stand({ out: 0.15, load: 1 }), stand({ out: 0.4, load: 1 })];
+    assert.deepEqual([still.violations.filter(balance).length, falls.violations.filter(balance).length], [0, 1]);
+    assert.deepEqual(stand({ out: 0.4, load: 1, last: still.look }).look.checked, falls.look.checked);
+    assert.deepEqual(stand({ out: 0.15, load: 1, last: falls.look }).look.checked, still.look.checked);
+    assert.equal(fault({ out: 0.4, load: 1, last: { ...falls.look, checked: still.look.checked } }), undefined);
   });
 });
 
@@ -578,18 +582,15 @@ describe("What is asked between two frames", (): void => {
     assert.deepEqual([keyed.violations.length, keyed.holds.length, keyed.untested.length], [0, 0, 1]);
   });
 
-  test("a lock keeps the value of its begin, and a change of that value asks for all of it", (): void => {
-    const lock = (changed: IProps["changed"], more: Partial<Extract<IAutoMovieStagingStatement, { readonly type: "lock" }>> = {}): IOwn =>
-      only({ type: "lock", id: "stays", location, during: during(20, 40), coordinates: [{ body: "rack", of: "slide-0" }], ...more }, { changed });
-    const { violations: [found, ...others] } = lock(null);
+  test("a lock keeps the value of its begin", (): void => {
+    const lock = (more: Partial<Extract<IAutoMovieStagingStatement, { readonly type: "lock" }>> = {}): IOwn =>
+      only({ type: "lock", id: "stays", location, during: during(20, 40), coordinates: [{ body: "rack", of: "slide-0" }], ...more });
+    const { violations: [found, ...others] } = lock();
     assert.ok(found !== undefined && others.length === 0);
     near(found.worst, 30, 1e-6);
     near(found.remains.value, 0.4 / 9, 1e-9);
     near(found.interval.start, passes(0.4 * (8 / 9) + 0.005), 1e-6);
-    const change = (start: number, end: number): IProps["changed"] => [{ unknown: { body: 1, root: false, coordinates: Int32Array.of(0) }, interval: { start, end } }];
-    assert.deepEqual(lock(change(10, 20)).violations[0]!.interval, found.interval);
-    assert.equal(lock(change(45, 50)).violations.length, 0);
-    const some = lock(null, { while: { type: "within", measure: { type: "coordinate", coordinate: { body: "rack", of: "slide-0" } }, within: { least: 0 } } });
+    const some = lock({ while: { type: "within", measure: { type: "coordinate", coordinate: { body: "rack", of: "slide-0" } }, within: { least: 0 } } });
     assert.deepEqual([some.violations.length, some.untested.length], [0, 1]);
   });
 
@@ -666,7 +667,7 @@ describe("What is asked between two frames", (): void => {
       const none: readonly number[] = [0, 0, 0, 0];
       const upright: IAutoMovieStagedCurve = curve("attitude", [none, none, none, [1, 0, 0, 0]]);
       return acceptStaged(AutoMovieKinematicsBaseChecking.check({
-        staging, schedule: cutStaged(staging, 60), reads: acceptStaged(AutoMovieKinematicsStatementReads.find({ staging })), masses: [], clearances: [], interval, changed: null, wanted: [],
+        staging, schedule: cutStaged(staging, 60), reads: acceptStaged(AutoMovieKinematicsStatementReads.find({ staging })), masses: [], clearances: [], interval, last: null, wanted: [],
         pieces: [
           { body: 0, interval, holder: -1, place: curve("place", [none, none, none]), attitude: upright, still: new Float64Array(0), coordinates: [] },
           {
@@ -749,7 +750,7 @@ describe("A base that knows only the flat ground", (): void => {
     const pieces = acceptStaged(AutoMovieKinematicsBaseLaying.lay({ staging, schedule, carried: [] }));
     return {
       ...acceptStaged(AutoMovieKinematicsBaseChecking.check({
-        staging, schedule, reads, pieces, masses: [], clearances: [], wanted: [], interval: { start: 0, end: 60 }, changed: null,
+        staging, schedule, reads, pieces, masses: [], clearances: [], wanted: [], interval: { start: 0, end: 60 }, last: null,
       })),
       staging,
     };
@@ -782,7 +783,7 @@ describe("What a ball bounds together", (): void => {
     const keys = [[20, 0], [30, 1], [40, 0]].map(([second, share]) => [second!, values.map(([name, value]) => ({ ...name, value: share! * value, rate: 0 }))] as const);
     const staged = stageBases([rig], [[]], [{ from: 0, to: 60, keys }], 60);
     const pieces = acceptStaged(AutoMovieKinematicsBaseLaying.lay({ ...staged, carried: [] }));
-    return acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...staged, pieces, masses: [], clearances: [], wanted: [], interval: { start: 0, end: 60 }, changed: null }));
+    return acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...staged, pieces, masses: [], clearances: [], wanted: [], interval: { start: 0, end: 60 }, last: null }));
   };
   const field = ({ of }: { readonly of: IAutoMovieStagingOpponent }): string | null => (of.type === "limit" ? of.field : null);
 

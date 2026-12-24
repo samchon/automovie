@@ -4,7 +4,7 @@
 
 The curves, the statements with their seconds, the unknowns that each statement reads and may move, the masses, and the ranges, limits and couplings of the rigs decide the result. Given distances and pushes come with the request. The path begins in `checkMovement` in `src/internal/least-work`.
 
-- `findRequirements` lists what is asked, through `limitRequirements`, `ballRequirements`, `couplingRequirements` and `statementRequirements`. `readClearances` and `readSupports` add the distances and the balance. `changedWindows` leaves out what did not move.
+- `findRequirements` lists what is asked, through `limitRequirements`, `ballRequirements`, `couplingRequirements` and `statementRequirements`. `readClearances` and `readSupports` add the distances and the balance. `keepAnswers` gives the answers of the last look to all that reads nothing that moved since then, by `findChanges`, `curveChanges` and `readsChange`.
 - `cubicFaults`, `tableFaults`, `latchFaults`, `keyFaults`, `valueFaults`, `coordinateFaults`, `lockFaults`, `swingFaults` and `twistFaults` test numbers of coordinates.
 - `statementFaults` tests what frames are asked, and with it `ringFaults`, `velocityFaults`, `rateFaults`, `touchFaults`, `turnCountFaults`, `wantedPlace` and `freeSince`. They read a frame through `seeFrame`, `sampleStatement`, `poseStatement`, `poseBody` and `wayCurves`, bound it through `statementBounds`, `rowBounds`, `turnVectorRate`, `surfaceReach` and `encloseRows`, and search with `searchFaults`.
 - `readSupports` groups the bodies through `bearingGroups`, `movingBodies`, `pushedBodies`, `pushedIntervals` and `wholeBody`.
@@ -57,7 +57,7 @@ Missing: a balance while a force from outside acts, a coordinate at a stated rat
 - Two wishes are one solve only when they share a coordinate at one time.
 - A sum, a table and a latch are found violated at the second and by the amount known by hand, and open both of their coordinates.
 
-Six cases raise the first hinge of the machine along a parabola with roots known by hand. They check a miss of 0.00001 degrees and that only what changed is looked at again.
+Six cases raise the first hinge of the machine along a parabola with roots known by hand. They check a miss of 0.00001 degrees and that a look behind another one answers as a first one does. Two cases compare curves piece by piece.
 
 Seven cases let bodies stand on what bears them. A mass over the foot is proven, one beyond the edge is found from the second at which it passes it and by its amount, and a load that is carried counts. A flight asks nothing. An unknown mass and an unknown push leave the balance untested.
 
