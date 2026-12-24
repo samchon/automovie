@@ -47,9 +47,12 @@ const HEIGHT: number = 0.66;
  * Only a hoof whose stance is cut has a stated place, because the middle of what is
  * left is not the middle of its stance.
  *
- * @reference The rise of the trunk by 33.4 mm at 1.655 m and the nod of the head by
- *   4.5 degrees to either side are those that `AutoMovieMotionEquineGait` in the
- *   motions package holds with their sources. Their phase is test data.
+ * The phase of the trunk and of the head is test data.
+ *
+ * @reference Rhodin et al. 2022, Animals 12:3053: the rise of the trunk by 33.4 mm at
+ *   withers of 1.655 m.
+ * @reference Dunbar et al. 2008, J Exp Biol 211:3889: the nod of the head by 9 degrees in
+ *   all, so 4.5 to either side.
  */
 export function createHorseWalk(withers: number, variant: TrialVariant): IAutoMovieStaging {
   const w: number = withers;
