@@ -11,7 +11,8 @@ import { statementBodyIds } from "./statementBodyIds";
 /**
  * Write the bounds that follow from the staging as a whole: every moment lies between its
  * begin and its end, every statement in the time in which its bodies exist, and what a
- * choice causes between the choice and its end.
+ * choice causes between the choice and its end. A wish that names no begin of its approach
+ * is met later than its bodies begin, else its movement would take no time.
  *
  * A later pass of a cycle until a moment may never run. So nothing asks for its place before
  * an end.
@@ -35,6 +36,7 @@ export function boundMoments(reading: IReading, bodies: readonly IAutoMovieResol
   for (const entry of entries) {
     const { node, number, address } = entry;
     if (node.type === "choice") boundChoice(entry);
+    if (node.type === "goal" && node.approach?.from === undefined) boundArrival(entry);
     if (number < 0 || limited.length === 0 || node.type === "replace" || node.type === "manner") continue;
     const { from, to } = statements[number]!;
     const ids: ReadonlySet<string> = statementBodyIds(entry);
@@ -43,6 +45,26 @@ export function boundMoments(reading: IReading, bodies: readonly IAutoMovieResol
       if (body.from !== 0) addDuration(reading, null, body.from, from, 0);
       if (body.to !== 1 && isUnsurePass(open, address) === false) addDuration(reading, null, to, body.to, 0);
     }
+  }
+
+  function boundArrival(entry: IReadingEntry): void {
+    const { from }: IAutoMovieResolvedStatement = statements[entry.number]!;
+    const ids: ReadonlySet<string> = statementBodyIds(entry);
+    const begins: ReadonlySet<number> = new Set(present.flatMap((body): readonly number[] => (ids.has(body.id) ? [body.from] : [])));
+    // What is there from the begin of the staging has moved to a body that comes later.
+    for (const begin of begins.has(0) ? [0] : begins)
+      if (isOneMoment(begin, from) === false) addDuration(reading, entry.address, begin, from, reading.staging.tolerance.time);
+  }
+
+  /** Whether two moments are one by their names or by their stated seconds. */
+  function isOneMoment(first: number, other: number): boolean {
+    const [one, two] = [reading.named.get(first) ?? first, reading.named.get(other) ?? other];
+    const second: number | null = secondOf(one);
+    return one === two || (second !== null && second === secondOf(two));
+  }
+
+  function secondOf(moment: number): number | null {
+    return moment === 0 ? 0 : moments[moment]!.second;
   }
 
   function boundChoice(choice: IReadingEntry): void {

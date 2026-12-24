@@ -410,6 +410,19 @@ describe("Reading of a staging", (): void => {
     assert.deepEqual(refuseStaged(reach({ ...twice, own: [...twice.own!, ...twice.own!] })).map(({ kind }) => kind), ["duplicate"]);
   });
 
+  test("a wish that names no begin of its approach takes time, unless it is wanted at the begin", (): void => {
+    const read = (when: IAutoMovieInstantReference): IAutoMovieResolvedStaging => acceptStaged(readStaged(stageSixLegged([
+      START, { type: "instant", id: "free", location }, {
+        type: "goal", id: "reaches", location, when: { type: "moment", at: when },
+        aim: { type: "frame", frame: { type: "body", body: "walker", frame: "tip-0" }, in: { type: "world" } },
+      },
+    ])));
+    const bounded = ({ durations, statements }: IAutoMovieResolvedStaging): boolean =>
+      durations.some(({ from, to, least }) => from === 0 && to === statements.at(-1)!.to && least === 0.001);
+    assert.ok(bounded(read(at("free"))));
+    assert.equal(bounded(read(at("start"))), false);
+  });
+
   test("a staging that ends where it begins is one pose", (): void => {
     const read: IAutoMovieResolvedStaging = acceptStaged(readStaged({
       ...PERSON_LIFTS_STAGING, end: at("start"),
