@@ -34,7 +34,7 @@ function computed(): ITake {
     props: ["pole"],
     textiles: [{
       subject: "flag",
-      part: "panel",
+      replaces: [{ subject: "flag", part: "panel" }],
       topology: { indices: [0, 1, 2], uvs: null, physicalVertices: [0, 1, 2] },
       status: "complete",
       frames: [

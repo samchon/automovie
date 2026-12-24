@@ -25,6 +25,7 @@ import type {
   ITake,
   IScene,
 } from "@automovie/gallery";
+import { NamedView } from "../../stage/NamedView";
 import { ViewReach } from "../../stage/ViewReach";
 import type { TakeClient } from "../../takes/TakeClient";
 import { computeSceneTake } from "../computeSceneTake";
@@ -33,6 +34,7 @@ import type { IScenePlaybackFigure } from "../internal/scene-playback/IScenePlay
 import type { IScenePlaybackProp } from "../internal/scene-playback/IScenePlaybackProp";
 import { bindScenePropTargets } from "../internal/scene-playback/bindScenePropTargets";
 import { bindSceneWater } from "../internal/scene-playback/bindSceneWater";
+import { hideReplacedParts } from "../internal/scene-playback/hideReplacedParts";
 import { poseSceneFigures } from "../internal/scene-playback/poseSceneFigures";
 import { poseSceneProps } from "../internal/scene-playback/poseSceneProps";
 import { withSceneFractureParts } from "../internal/scene-playback/withSceneFractureParts";
@@ -45,14 +47,6 @@ import type { IScenePlayer } from "../structures/IScenePlayer";
  * motion and imports neither the motion nor the Human package.
  */
 export namespace ScenePlayer {
-  /** The directions, from the action's middle, each named view looks from. */
-  const VIEWS: Readonly<Record<IScene.ICamera["view"], THREE.Vector3>> = {
-    "three-quarter": new THREE.Vector3(0.62, 0.42, 0.66).normalize(),
-    front: new THREE.Vector3(0, 0.28, 1).normalize(),
-    side: new THREE.Vector3(1, 0.28, 0).normalize(),
-    top: new THREE.Vector3(0, 1, 0.02).normalize(),
-  };
-
   /**
    * Compute one take of a scene and build its player.
    *
@@ -209,11 +203,6 @@ export namespace ScenePlayer {
     const objects: readonly IPlaygroundComposition.IObject[] =
       record.composition?.objects ?? [];
     const waterSubjects: ReadonlySet<string> = new Set(take.water?.map(({ subject }) => subject));
-    const hiddenParts = new Map<string, string>();
-    for (const textile of textiles) {
-      hiddenParts.set(textile.subject, textile.part);
-      if (textile.staff !== undefined) hiddenParts.set(textile.staff, "panel");
-    }
     const clothDrape = softTracks.length === 0
       ? undefined
       : AutoMovieRenderSceneLayout.buildSoftProps(scene);
@@ -276,11 +265,7 @@ export namespace ScenePlayer {
               for (const part of shards) part.visible = broken;
             });
           }
-          const hidden = hiddenParts.get(subject);
-          if (hidden !== undefined) {
-            const rest = model.parts.get(hidden);
-            if (rest !== undefined) rest.visible = false;
-          }
+          hideReplacedParts(take, subject, model.parts);
           group.add(model.object);
           bindings = bindScenePropTargets(order, offset, group, model.parts);
           for (const light of lightsByProp.get(subject) ?? []) {
@@ -415,8 +400,9 @@ export namespace ScenePlayer {
     }
     const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(fieldOfView, aspect);
     function frame(view: IScene.ICamera["view"]): void {
-      const away: number = fit(VIEWS[view], camera.aspect);
-      camera.position.copy(centre).addScaledVector(VIEWS[view], away);
+      const toward: THREE.Vector3 = new THREE.Vector3(...NamedView.toward(view));
+      const away: number = fit(toward, camera.aspect);
+      camera.position.copy(centre).addScaledVector(toward, away);
       camera.lookAt(centre);
       ViewReach.fitDepth(camera, radius, away);
     }

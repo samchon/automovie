@@ -23,6 +23,7 @@ import type { IPlaygroundComposition } from "@automovie/gallery";
 import type { SceneClock } from "../scenes/SceneClock";
 import { SceneFacts } from "../scenes/SceneFacts";
 import type { IScenePlayer } from "../scenes/structures/IScenePlayer";
+import { NamedView } from "../stage/NamedView";
 
 /** The panels under the player. */
 type Panel = "code" | "timeline" | "takes";
@@ -201,9 +202,7 @@ export default function SceneMovie(props: {
                       player.redraw();
                     }}
                   >
-                    {view === "three-quarter"
-                      ? "Three-quarter"
-                      : view[0]!.toUpperCase() + view.slice(1)}
+                    {NamedView.label(view)}
                   </button>
                 ),
               )}

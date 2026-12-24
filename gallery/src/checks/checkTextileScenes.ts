@@ -22,7 +22,7 @@ export const checkTextileScenes: checkSceneTakes.IReader = {
       ["banner", "bearer", "walkWithLoad", "arrive", "panel"],
     ] as const) {
       const track = textiles.find((textile) => textile.subject === subject);
-      assert(track && track.part === part);
+      assert(track && track.replaces.some((replaced) => replaced.subject === subject && replaced.part === part));
       assert.equal(track.frames.length, baked.track.frames);
       if (part === "panel")
         assert(track.topology.indices !== null && track.topology.indices.length > 0,
@@ -48,6 +48,9 @@ export const checkTextileScenes: checkSceneTakes.IReader = {
         Math.abs(value - start[index]!) > AutoMovieGeometryFilmToleranceOperations.FILM_SITE),
       `${subject} has displayed material displacement at ${cue}`);
     }
-    assert.equal(textiles.find(({ subject }) => subject === "flag")?.staff, "staff");
+    assert.deepEqual(
+      textiles.find(({ subject }) => subject === "flag")?.replaces.map(({ subject }) => subject),
+      ["flag", "staff"],
+    );
   },
 };

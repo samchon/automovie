@@ -77,14 +77,19 @@ describe("prepareTakeTextiles", () => {
       },
     };
 
-    const prepared = prepareTakeTextiles(built, [], []);
+    const prepared = prepareTakeTextiles(built, [
+      { subject: "flag", soft: { staff: "pole" } },
+    ], []);
     assert.equal(prepared.success, true);
     assert.equal(readCalls, 1, "one shared opening probe across all textiles");
 
     const recorder = prepared.value.record();
     assert.equal(recorder.tracks.length, 2);
-    assert.equal(recorder.tracks[0]!.part, "panel");
-    assert.equal(recorder.tracks[1]!.part, "line");
+    assert.deepEqual(recorder.tracks[0]!.replaces, [
+      { subject: "flag", part: "panel" },
+      { subject: "pole", part: "panel" },
+    ]);
+    assert.deepEqual(recorder.tracks[1]!.replaces, [{ subject: "rope", part: "line" }]);
     assert.deepEqual(recorder.tracks[1]!.shape, { type: "line", radius: 0.01 });
 
     recorder.sample(0, openingEffects);
@@ -130,11 +135,11 @@ describe("prepareTakeTextiles", () => {
 
     const recorder = prepared.value.record();
     assert.equal(recorder.tracks.length, 3);
-    assert.equal(recorder.tracks[0]!.part, "panel");
+    assert.deepEqual(recorder.tracks[0]!.replaces, [{ subject: "towel", part: "panel" }]);
     assert.equal(recorder.tracks[0]!.shape, undefined);
-    assert.equal(recorder.tracks[1]!.part, "line");
+    assert.deepEqual(recorder.tracks[1]!.replaces, [{ subject: "tug-rope", part: "line" }]);
     assert.deepEqual(recorder.tracks[1]!.shape, { type: "line", radius: 0.01 });
-    assert.equal(recorder.tracks[2]!.part, "panel");
+    assert.deepEqual(recorder.tracks[2]!.replaces, [{ subject: "trousers", part: "panel" }]);
     assert.deepEqual(recorder.tracks[2]!.material, playgroundTrousers.MATERIAL);
   });
 

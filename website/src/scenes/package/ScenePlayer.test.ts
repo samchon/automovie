@@ -24,7 +24,7 @@ function driftingSheet(travel: number): ITake {
     track: { fps: 1, frames: 2, duration: 1, orders: [], values: new Int16Array(0) },
     textiles: [{
       subject: "sheet",
-      part: "panel",
+      replaces: [{ subject: "sheet", part: "panel" }],
       status: "solved",
       topology: { indices: [0, 1, 2], uvs: null },
       frames: xs.map((x: number, step: number): ITake.ITextile["frames"][number] => ({

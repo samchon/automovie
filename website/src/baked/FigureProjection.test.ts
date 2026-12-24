@@ -89,7 +89,7 @@ describe("FigureProjection", () => {
       textiles: [
         {
           subject: "rope",
-          part: "line",
+          replaces: [{ subject: "rope", part: "line" }],
           topology: { indices: [], uvs: [] },
           status: "solved",
           frames: [

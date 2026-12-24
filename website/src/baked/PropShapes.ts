@@ -4,6 +4,7 @@ import * as THREE from "three";
 
 import { SceneArchetype, SceneTrack } from "@automovie/gallery";
 import type { IPlaygroundComposition, ITake } from "@automovie/gallery";
+import { hideReplacedParts } from "../scenes/internal/scene-playback/hideReplacedParts";
 import { withSceneFractureParts } from "../scenes/internal/scene-playback/withSceneFractureParts";
 
 /**
@@ -77,11 +78,6 @@ export namespace PropShapes {
     }
     const water: ReadonlySet<string> = new Set(take.water?.map(({ subject }) => subject));
     const fractures = new Map(take.fractures?.map((fracture) => [fracture.subject, fracture]));
-    const hiddenParts = new Map<string, string>();
-    for (const textile of take.textiles ?? []) {
-      hiddenParts.set(textile.subject, textile.part);
-      if (textile.staff !== undefined) hiddenParts.set(textile.staff, "panel");
-    }
     const owned: boolean = compiler === undefined;
     const session: AutoMovieCompiler = compiler ?? new AutoMovieCompiler();
     const point: THREE.Vector3 = new THREE.Vector3();
@@ -107,9 +103,7 @@ export namespace PropShapes {
             { cause: error },
           );
         }
-        const hidden = hiddenParts.get(subject);
-        if (hidden !== undefined)
-          model.parts.get(hidden)?.traverse((node) => { node.visible = false; });
+        hideReplacedParts(take, subject, model.parts);
         const driven: Map<THREE.Object3D, number> = new Map();
         const shardParts = new Set(fracture?.parts.map(({ id }) => model.parts.get(id)));
         const order: readonly string[] = take.track.orders[take.figures.length + index]!;

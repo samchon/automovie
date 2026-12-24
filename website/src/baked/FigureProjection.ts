@@ -3,6 +3,8 @@ import type { IScene, ITake } from "@automovie/gallery";
 import type { IAutoMovieFluidSprayParticle } from "@automovie/interface";
 import type { AutoMovieRenderFrameGrid } from "@automovie/render";
 
+import { NamedView } from "../stage/NamedView";
+
 /**
  * A take's figures seen orthographically from a named view, as flat capsules:
  * the trunk, the limbs, the hands, the feet and the head of the polygon man,
@@ -116,16 +118,6 @@ export namespace FigureProjection {
   /** Radius of the head, metres. */
   const HEAD: number = 0.1;
 
-  /** The direction each named view looks from, as the 3D player's views do. */
-  const VIEWS: Readonly<
-    Record<IScene.ICamera["view"], [number, number, number]>
-  > = {
-    "three-quarter": [0.62, 0.42, 0.66],
-    front: [0, 0.28, 1],
-    side: [1, 0.28, 0],
-    top: [0, 1, 0.02],
-  };
-
   /**
    * The camera of a named view.
    *
@@ -133,7 +125,7 @@ export namespace FigureProjection {
    * @returns Its screen axes.
    */
   export function camera(view: IScene.ICamera["view"]): ICamera {
-    const toward: [number, number, number] = normalize(VIEWS[view]);
+    const toward: [number, number, number] = NamedView.toward(view);
 
     // A view from straight above keeps world -Z as its up.
     const worldUp: [number, number, number] =

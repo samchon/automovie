@@ -6,6 +6,7 @@ import {
 } from "@automovie/render";
 import * as THREE from "three";
 
+import { NamedView } from "../../stage/NamedView";
 import { ViewReach } from "../../stage/ViewReach";
 import type { IGalleryCard } from "../structures/IGalleryCard";
 import { GalleryArchetype } from "./GalleryArchetype";
@@ -66,8 +67,7 @@ export namespace GalleryCard {
     camera.position
       .copy(target)
       .add(
-        new THREE.Vector3(0.62, 0.45, 0.66)
-          .normalize()
+        new THREE.Vector3(...NamedView.toward("three-quarter"))
           .multiplyScalar(size * 1.9),
       );
     camera.lookAt(target);

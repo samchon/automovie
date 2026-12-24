@@ -21,7 +21,7 @@ export const checkTugOfWar: checkSceneTakes.IReader = {
   takes: [0, 2],
   read({ composition, baked, performance, compiler }): void {
     const rope = baked.textiles?.find(({ subject }) => subject === "tug-rope");
-    assert(rope?.part === "line" && rope.status === "solved");
+    assert(rope && rope.replaces.some(({ part }) => part === "line") && rope.status === "solved");
     const routes = ["ari", "bez"].map((subject) => {
       const action = readPerformance.actions(performance, subject, false).find(
         ({ program }) => program === "pullRope",

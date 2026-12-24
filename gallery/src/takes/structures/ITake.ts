@@ -88,11 +88,20 @@ export namespace ITake {
     frames: (Omit<IAutoMovieSoftBodySurface, "mesh"> & IFramedMesh)[];
   }
 
-  /** One soft object replacing a rigid model part, and its separate staff if any. */
+  /** One soft object drawn in place of rigid model parts. */
   export interface ITextile extends ICloth {
-    part: "panel" | "line";
-    staff?: string;
+    /** Every rigid part this surface is drawn in place of. */
+    replaces: readonly IReplacedPart[];
     shape?: IAutoMovieRenderSoftPropFrame["shape"];
+  }
+
+  /** One part of a placed model that a simulated surface stands for. */
+  export interface IReplacedPart {
+    /** The model's subject. */
+    subject: string;
+
+    /** The part's id. */
+    part: string;
   }
 
   /** The visible pieces from a planned breakaway or its available preview. */

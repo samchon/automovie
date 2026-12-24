@@ -215,7 +215,7 @@ function drift(pace: number): ITake {
     track: { fps, frames, duration, orders: [], values: new Int16Array(0) },
     textiles: [{
       subject: "sheet",
-      part: "panel",
+      replaces: [{ subject: "sheet", part: "panel" }],
       status: "solved",
       topology: { indices: [0, 1, 2, 0, 2, 3], uvs: null },
       frames: Array.from({ length: frames }, (_, step: number): ITake.ITextile["frames"][number] => {

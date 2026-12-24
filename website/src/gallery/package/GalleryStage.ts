@@ -15,6 +15,7 @@ import * as THREE from "three";
 import type { IGalleryAdapter } from "../IGalleryAdapter";
 import type { IGalleryRequest } from "../structures/IGalleryRequest";
 import type { IGalleryView } from "../structures/IGalleryView";
+import { NamedView } from "../../stage/NamedView";
 import { ViewReach } from "../../stage/ViewReach";
 import { GalleryArchetype } from "./GalleryArchetype";
 
@@ -49,21 +50,6 @@ export namespace GalleryStage {
 
   /** Pixels from one line of affordance ids to the next. */
   const TAG_LINE: number = 19;
-
-  /**
-   * The direction each named view looks from, as azimuth and elevation in
-   * degrees.
-   */
-  const VIEWS: Readonly<
-    Record<IGalleryAdapter.View, readonly [number, number]>
-  > = {
-    front: [0, 5],
-    back: [180, 5],
-    left: [90, 5],
-    right: [-90, 5],
-    top: [0, 89],
-    quarter: [35, 22],
-  };
 
   /** What is drawn now, and how to release it. */
   interface IContent {
@@ -132,8 +118,7 @@ export namespace GalleryStage {
     // subject drawn sets the target, its radius and the distance.
     const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(35, 1);
     const target: THREE.Vector3 = new THREE.Vector3();
-    let azimuth: number = VIEWS.quarter[0];
-    let elevation: number = VIEWS.quarter[1];
+    let { azimuth, elevation }: NamedView.IAngles = NamedView.ANGLES["three-quarter"];
     let radius: number = 1;
     let distance: number = 2 * DISTANCE;
 
@@ -243,8 +228,8 @@ export namespace GalleryStage {
     }
 
     /** Put the camera where the whole subject fits the view. */
-    function whole(view: IGalleryAdapter.View): void {
-      [azimuth, elevation] = VIEWS[view];
+    function whole(view: NamedView.Name): void {
+      ({ azimuth, elevation } = NamedView.ANGLES[view]);
       distance = 2 * radius * DISTANCE;
       ViewReach.fitDepth(camera, radius, distance);
     }
@@ -256,7 +241,7 @@ export namespace GalleryStage {
       // A model without a drawn part still has a size to frame.
       radius = Math.max(1e-3, box.getSize(new THREE.Vector3()).length() / 2);
       box.getCenter(target);
-      whole("quarter");
+      whole("three-quarter");
 
       gridCell = ViewReach.cell(radius);
       const lines: number[] = ViewReach.floor(box, gridCell);
