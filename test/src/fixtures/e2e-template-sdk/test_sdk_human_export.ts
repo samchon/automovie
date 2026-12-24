@@ -190,24 +190,6 @@ export async function test_sdk_human_export(): Promise<void> {
       AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
     "The walk ends away from its goal",
   );
-  const path: ReturnType<typeof compiler.motion.query.prepareClip> = compiler.motion.query.prepareClip(
-    {
-      id: "walk",
-      name: "walk",
-      duration,
-      loop: "none",
-      tracks: [
-        {
-          channel: { kind: "node", node: subject, path: "translation" },
-          times,
-          values,
-          interpolation: "linear",
-        },
-      ],
-    },
-  );
-
-  if (!path.success) assert.fail(JSON.stringify(path.errors));
   const asset: Omit<IAutoMovieModel, "id"> = {
     name: null,
     origin: "generated",
@@ -304,11 +286,8 @@ export async function test_sdk_human_export(): Promise<void> {
         ],
         sample(seconds: number): readonly number[][] {
           ++samples;
-          const row: ReturnType<typeof path.value.read> = path.value.read(
-            seconds,
-          );
-          if (!row.success) assert.fail(JSON.stringify(row.errors));
-          return [row.value[0]!.value];
+          const { x, y, z } = played.place(subject, null, seconds).position;
+          return [[x, y, z]];
         },
       },
     ],
