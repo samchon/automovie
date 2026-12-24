@@ -8,6 +8,7 @@ The compiler, in the rules of every package, is this package together with the i
 | --- | --- |
 | Write or change a service or public function, or its evidence statement | [Contracts](.agents/skills/contracts/SKILL.md) |
 | Define a query's result or reader, track its reads or keep its result across edits | [Incremental queries](.agents/skills/incremental/SKILL.md) |
+| Write or change a pass that compiles a staging, or add a kind of state | [Passes of a staging](.agents/skills/incremental/staging.md) |
 | Check loading, results across edits or cost | [Verification](.agents/skills/verification/SKILL.md) |
 
 ## General services only
