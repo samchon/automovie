@@ -8,12 +8,20 @@ import { listStagedCases } from "./listStagedCases";
 
 const CASES: readonly IStagedCase[] = listStagedCases();
 
+/** The share of the cases that this run plays, as `1/8` in `MOTION_CASE_SHARD`. Absent, all of them. */
+const [SHARD = 1, SHARDS = 1]: readonly number[] = (process.env.MOTION_CASE_SHARD ?? "1/1").split("/").map(Number);
+const PLAYED: readonly IStagedCase[] = CASES.filter((_, index) => index % SHARDS === SHARD - 1);
+
 describe("Uses of the acts", (): void => {
   test("each has a name of its own", (): void => {
     assert.deepEqual(CASES.map(({ name }) => name).filter((name, index, all) => all.indexOf(name) !== index), []);
   });
 
-  test.each(CASES.map((one) => [one.name, one] as const))("%s reaches what it states with unlike people", (_, one): void => {
+  test("the shard names a share of them", (): void => {
+    assert.ok(Number.isInteger(SHARD) && Number.isInteger(SHARDS) && SHARD >= 1 && SHARD <= SHARDS, process.env.MOTION_CASE_SHARD);
+  });
+
+  test.each(PLAYED.map((one) => [one.name, one] as const))("%s reaches what it states with unlike people", (_, one): void => {
     // A case that names everybody in it is the same for both.
     const stages: ReadonlyMap<string, readonly [person: string, stage: IStagedCase.IStage]> = new Map(UNLIKE_PEOPLE.map((person) => {
       const stage: IStagedCase.IStage = one.stage(person);

@@ -4,11 +4,14 @@ import { activityCases } from "./activityCases";
 import { aerialCases } from "./aerialCases";
 import { affordanceCases } from "./affordanceCases";
 import { ageCases } from "./ageCases";
+import { airCases } from "./airCases";
 import { animalCareCases } from "./animalCareCases";
 import { applauseCases } from "./applauseCases";
 import { archeryCases } from "./archeryCases";
 import { armWrestleCases } from "./armWrestleCases";
 import { balletCases } from "./balletCases";
+import { beastActCases } from "./beastActCases";
+import { beastGaitCases } from "./beastGaitCases";
 import { bedCases } from "./bedCases";
 import { bedRestCases } from "./bedRestCases";
 import { besideVehicleCases } from "./besideVehicleCases";
@@ -23,6 +26,7 @@ import { carryingCases } from "./carryingCases";
 import { collaborationCases } from "./collaborationCases";
 import { companyWayCases } from "./companyWayCases";
 import { climbCases } from "./climbCases";
+import { conveyanceCases } from "./conveyanceCases";
 import { coSpeechCases } from "./coSpeechCases";
 import { coupleDanceCases } from "./coupleDanceCases";
 import { craftCases } from "./craftCases";
@@ -46,6 +50,7 @@ import { firearmCases } from "./firearmCases";
 import { floorCases } from "./floorCases";
 import { floorGaitCases } from "./floorGaitCases";
 import { floorRollCases } from "./floorRollCases";
+import { flungCases } from "./flungCases";
 import { footholdCases } from "./footholdCases";
 import { gameCases } from "./gameCases";
 import { gazeCases } from "./gazeCases";
@@ -115,10 +120,12 @@ import { tumblingCases } from "./tumblingCases";
 import { turntableCases } from "./turntableCases";
 import { utensilCases } from "./utensilCases";
 import { variationCases } from "./variationCases";
+import { vehicleCases } from "./vehicleCases";
 import { voiceCases } from "./voiceCases";
 import { walkingStyleCases } from "./walkingStyleCases";
 import { walkTogetherCases } from "./walkTogetherCases";
 import { wardrobeCases } from "./wardrobeCases";
+import { waterCases } from "./waterCases";
 import { weaponCases } from "./weaponCases";
 import { weatherCases } from "./weatherCases";
 import { wheelchairCases } from "./wheelchairCases";
@@ -147,5 +154,6 @@ export function listStagedCases(): readonly IStagedCase[] {
     ...armWrestleCases(), ...borneCases(), ...bowCases(), ...collaborationCases(), ...embraceCases(), ...exchangeCases(), ...grapplingCases(),
     ...greetingGameCases(), ...meetingCases(), ...partnerTouchCases(), ...talkCases(),
     ...balletCases(), ...coupleDanceCases(), ...danceCases(), ...drumCases(), ...filmCrewCases(), ...guitarCases(), ...keyboardCases(), ...showcaseCases(), ...songCases(),
+    ...airCases(), ...beastActCases(), ...beastGaitCases(), ...conveyanceCases(), ...flungCases(), ...vehicleCases(), ...waterCases(),
   ];
 }

@@ -1,0 +1,124 @@
+import { AutoMovieArchetypeAircraft, AutoMovieArchetypeHelicopter, AutoMovieArchetypeSpacecraft } from "@automovie/archetypes";
+
+import { STAGE_LOCATION } from "../../../internal/test/staging/STAGE_LOCATION";
+import { placeModel } from "../../../internal/test/staging/placeModel";
+import { AIRCRAFT_FORM, HELICOPTER_FORM } from "./AIRFRAMES";
+import type { IStagedCase } from "./IStagedCase";
+import { beastCase } from "./beastCase";
+import { movedCase } from "./movedCase";
+import { placeBeast } from "./placeBeast";
+import { thingMoves } from "./thingMoves";
+
+/**
+ * Birds, insects, aircraft and spacecraft fly.
+ *
+ * The way is declared, as in animation: no lift and no thrust is computed. Bank and pitch follow
+ * from the way, and wings, rotors and propellers are timed to it. Ways of animals are shares of
+ * their own length, and those of machines are metres. All of them are chosen.
+ */
+export function airCases(): readonly IStagedCase[] {
+  return [
+    ...Object.entries(WINGED).map(([name, { kind, beats, ...move }]) => winged(`air-${name}`, kind, move, beats)),
+    ...Object.entries(CRAFT).map(([name, { craft, ...move }]) => movedCase(`air-${name}`, [{ make: CRAFTS[craft], ...move }])),
+    flock("air-flock", 5),
+  ];
+}
+
+type IMove = Omit<thingMoves.IMove, "thing">;
+type Winged = IMove & { readonly kind: placeBeast.Kind };
+
+/** An animal whose way is counted in its own lengths. */
+function winged(name: string, kind: placeBeast.Kind, move: IMove, beats: IMove["beats"]): IStagedCase {
+  return beastCase(name, {
+    beasts: () => ({ flyer: placeBeast(kind) }),
+    does: ({ flyer: { animal, size } }) => ({
+      seconds: (move.lasts ?? move.marks.at(-1)!.at) + 0.2,
+      statements: thingMoves({ thing: animal, ...move, ...(beats === undefined ? {} : { beats }), marks: move.marks.map((mark) => scaled(mark, size)) }),
+    }),
+  });
+}
+
+function scaled({ x = 0, y = 0, z = 0, ...mark }: thingMoves.IMark, size: number): thingMoves.IMark {
+  return { ...mark, x: x * size, y: y * size, z: z * size };
+}
+
+/** Birds keep their places beside one that leads, each with a beat of its own and a little later. */
+function flock(name: string, count: number): IStagedCase {
+  const row = Array.from({ length: count }, (_, index) => ({ id: `bird${index}`, side: index % 2 === 0 ? 1 : -1, rank: Math.ceil(index / 2) }));
+  return beastCase(name, {
+    beasts: () => Object.fromEntries(row.map(({ id, side, rank }) => [id, placeBeast("bird", { id, at: { x: side * rank * 0.8, y: 0, z: -rank * 0.7 } })])),
+    does: (birds) => ({
+      seconds: 5.2,
+      statements: row.flatMap(({ id }, index) => {
+        const { animal, size } = birds[id]!;
+        // The way of the leader reaches each one after it by a tenth of a second for a rank.
+        const late: number = row[index]!.rank * 0.1;
+        return thingMoves({
+          thing: animal, faces: "leans", lasts: 5,
+          marks: [{ at: 0 }, { at: 1 + late, y: 3, z: 6 }, { at: 3 + late, x: 3, y: 7, z: 22 }, { at: 5, x: 8, y: 7, z: 36 }].map((mark) => scaled(mark, size)),
+          beats: [{ joints: FLAP, period: 0.24 + 0.01 * index, ahead: index * 0.37 }],
+        });
+      }),
+    }),
+  });
+}
+
+/** Both wings go up and down together, and the hand of the wing trails its arm. */
+const FLAP: Readonly<Record<string, number>> = { leftShoulder: 38, rightShoulder: 38 };
+
+const WINGED: Readonly<Record<string, Winged>> = {
+  "take-off": { kind: "bird", faces: "leans", marks: [{ at: 0 }, { at: 0.4, y: 0.8, z: 0.6 }, { at: 1.6, y: 4, z: 7 }], beats: [{ joints: FLAP, period: 0.14, ramp: 0.05 }] },
+  flap: { kind: "bird", faces: "leans", marks: [{ at: 0, y: 0 }, { at: 1, y: 3, z: 8 }, { at: 2.5, x: 4, y: 4, z: 22 }, { at: 4, x: 14, y: 4, z: 34 }], beats: [{ joints: FLAP, period: 0.22 }] },
+  // The wings rest level between two bouts of beats.
+  glide: { kind: "bird", faces: "leans", marks: [{ at: 0 }, { at: 1, y: 4, z: 8 }, { at: 3, x: 3, y: 3, z: 26 }, { at: 4.5, x: 8, y: 2, z: 38 }], beats: [{ joints: FLAP, period: 0.2, stops: 1.2 }, { joints: { leftShoulder: 2, rightShoulder: 2 }, period: 1.4, from: 1.2, ramp: 0.3 }] },
+  landing: { kind: "bird", marks: [{ at: 0 }, { at: 0.6, y: 3, z: 4, pitch: 10 }, { at: 1.8, y: 2, z: 12, pitch: 25 }, { at: 2.5, y: 0, z: 14, pitch: 0 }], beats: [{ joints: FLAP, period: 0.16, stops: 2.4 }] },
+  hover: { kind: "insect", marks: [{ at: 0 }, { at: 0.5, y: 6 }, { at: 1.5, x: 0.6, y: 6.4 }, { at: 2.5, x: -0.4, y: 5.8, z: 0.4 }, { at: 3.5, y: 6 }], beats: [{ joints: { leftWing: 40, rightWing: 40 }, period: 0.01, ramp: 0.1 }] },
+  dart: { kind: "insect", faces: "along", marks: [{ at: 0 }, { at: 0.5, y: 4, z: 8 }, { at: 1.2, x: 14, y: 8, z: 30 }, { at: 2, x: -4, y: 5, z: 48 }], beats: [{ joints: { leftWing: 40, rightWing: 40 }, period: 0.01, ramp: 0.1 }] },
+};
+
+const CRAFTS = {
+  aircraft: () => placeModel({ declaration: AutoMovieArchetypeAircraft.create({ location: STAGE_LOCATION, id: "craft", ...AIRCRAFT_FORM }, 1), at: { x: 0, y: 0, z: 0 } }),
+  helicopter: () => placeModel({ declaration: AutoMovieArchetypeHelicopter.create({ location: STAGE_LOCATION, id: "craft", ...HELICOPTER_FORM }, 1), at: { x: 0, y: 0, z: 0 } }),
+  spacecraft: () => placeModel({ declaration: AutoMovieArchetypeSpacecraft.create({ location: STAGE_LOCATION, id: "craft", length: 8, width: 4, cabinHeight: 2.75, hatchWidth: 1.4, hatchHeight: 2.1, walkwayLength: 3, walkway: false }, 18), at: { x: 0, y: 0, z: 0 } }),
+} as const;
+
+/** Turns of a part in a minute, in degrees per second. */
+function rpm(turns: number): number {
+  return turns * 6;
+}
+
+/** Places on a circle, one every so many degrees, with the ground speed that belongs to it. */
+function circled(radius: number, degrees: number, seconds: number, count: number, rises: number = 0): readonly thingMoves.IMark[] {
+  return Array.from({ length: count + 1 }, (_, index) => {
+    const share: number = index / count, angle: number = (degrees * share * Math.PI) / 180, speed: number = (radius * degrees * Math.PI) / 180 / seconds;
+    return {
+      at: seconds * share, x: radius * (1 - Math.cos(angle)), y: rises * share, z: radius * Math.sin(angle), yaw: degrees * share,
+      velocity: { x: speed * Math.sin(angle), y: rises / seconds, z: speed * Math.cos(angle) },
+    };
+  });
+}
+
+const CRAFT: Readonly<Record<string, IMove & { readonly craft: keyof typeof CRAFTS }>> = {
+  "aircraft-pass": { craft: "aircraft", faces: "leans", marks: circled(300, 60, 6, 6), turns: { propeller: rpm(2400) } },
+  "aircraft-take-off": {
+    craft: "aircraft", turns: { propeller: rpm(2700) },
+    marks: [{ at: 0 }, { at: 6, z: 80 }, { at: 9, z: 165, pitch: 8 }, { at: 12, y: 9, z: 255, pitch: 10 }],
+  },
+  "aircraft-landing": {
+    craft: "aircraft", turns: { propeller: rpm(1200) },
+    marks: [{ at: 0, pitch: -3 }, { at: 3, y: -8, z: 100, pitch: -3 }, { at: 5, y: -12, z: 162, pitch: 5 }, { at: 6.5, y: -12.5, z: 200, pitch: 4 }, { at: 8, y: -12.5, z: 232 }],
+  },
+  "helicopter-hover": { craft: "helicopter", turns: { mainRotor: rpm(400) }, marks: [{ at: 0 }, { at: 3, y: 3 }, { at: 5, y: 3, x: 0.15 }, { at: 7, y: 3.1, x: -0.1, z: 0.1 }] },
+  "helicopter-pass": { craft: "helicopter", faces: "leans", turns: { mainRotor: rpm(400) }, marks: circled(120, 70, 7, 7) },
+  "helicopter-landing": { craft: "helicopter", turns: { mainRotor: rpm(400) }, marks: [{ at: 0, pitch: -4 }, { at: 3, y: -6, z: 26, pitch: 8 }, { at: 6, y: -11, z: 40, pitch: 3 }, { at: 9, y: -12, z: 41 }] },
+  // Without power it sinks fast, the nose comes up before the ground and it settles.
+  "helicopter-autorotation": {
+    craft: "helicopter", turns: { mainRotor: rpm(390) },
+    marks: [{ at: 0, pitch: -3 }, { at: 3, y: -26, z: 60, pitch: 0 }, { at: 5, y: -38, z: 92, pitch: 16 }, { at: 6.2, y: -41, z: 101, pitch: 4 }, { at: 7, y: -41.5, z: 103 }],
+  },
+  "spacecraft-launch": { craft: "spacecraft", marks: [{ at: 0 }, { at: 2, y: 4 }, { at: 5, y: 38, z: 1, pitch: 4 }, { at: 8, y: 120, z: 14, pitch: 14 }] },
+  "spacecraft-orbit": { craft: "spacecraft", faces: "along", marks: circled(2000, 20, 8, 5) },
+  "spacecraft-slew": { craft: "spacecraft", marks: [{ at: 0 }, { at: 4, yaw: 60, pitch: 20 }, { at: 5, yaw: 60, pitch: 20 }] },
+  // The last metres go straight and slowly along the axis of the port.
+  "spacecraft-dock": { craft: "spacecraft", marks: [{ at: 0, yaw: -20 }, { at: 4, x: 3, y: 1, z: 14, yaw: -5 }, { at: 7, x: 4, y: 1, z: 18 }, { at: 12, x: 4, y: 1, z: 20, velocity: { x: 0, y: 0, z: 0.1 } }] },
+};
