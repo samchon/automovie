@@ -8,7 +8,7 @@ Sitting on the hind hooves while the fores steer is stated for a window. The sli
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The two hind feet are what this figure is about.
+It calls `slide` with the two hind hooves, which this figure is about.
 
 - satisfied: true
 
@@ -22,9 +22,9 @@ On level ground the trunk has to sit back by 20 degrees, both hind hooves stay o
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Breath at rest and at each effort is given, and the canter and gallop tie it to the left fore. The instants come from the footfalls.
+Breath at rest and at each effort is given, and the canter and gallop tie it to the left fore. The instants come from the footfalls. The compiler spreads a tied breath over sixty strides; the `@todo` at `breathe` waits for one that fills and empties once a stride.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
@@ -34,7 +34,7 @@ The names of ribcage and nostrils are the rig's.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The breath has to reach the skin and stay within its stated millimetres, while a sound horse without it has none. The coupling to the left fore at the canter and gallop is not played.
+At the walk the breath has to reach the skin and stay within its stated millimetres, while a horse without it has none. At the canter of two horses the chest has to be filled by the whole of two depths whenever the left fore lands and empty between two landings, and a negative depth is refused. This case is red until a tied breath takes one stride.
 
 - satisfied: false
 
@@ -42,7 +42,7 @@ The breath has to reach the skin and stay within its stated millimetres, while a
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-The horse stays beside a cow with a delay and turns on its haunches; the path is found from the cow's own. It watches a target with neck and head, and what the head's range cannot take of that aim is lost in the engine, as the `@todo` at `cut` says.
+The horse stays beside a cow with a delay and turns on its haunches; the path is found from the cow's own. It watches a target with neck and head, and what the head's range cannot take of that aim is lost in the engine. A cow that turns is refused, and the `reversal` stated here is read by nothing. The `@todo` at `cut` names both.
 
 - satisfied: false
 
@@ -54,7 +54,7 @@ The offset is not adapted to the cow's speed.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-At three seconds the horse has to be at its offset from where the cow was 0.2 s before, and its face has to point at the target. The aim fails until the engine shares it, and a quick reversal of the cow is not tested.
+At three seconds the horse has to be at its offset from where the cow was 0.2 s before, and its face has to point at the target; the aim fails until the engine shares it. As the cow turns back, the horse has to face the other way with each hind hoof going less than half the way of a fore. This case is red until the engine takes a leader that turns.
 
 - satisfied: false
 
@@ -94,9 +94,9 @@ The side gives the sign of the offset, and behind is negative.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The foal has to be 0.8 m to the left and 1.5 m behind within the contact limit, and to step at its own, quicker cadence. The right side is not played.
+On either side and at two distances the foal has to be at its place beside and behind the mare within the contact limit at two seconds, and to step at its own, quicker cadence.
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquineRide.ts#AutoMovieMotionEquineRide.jump
 
@@ -134,9 +134,9 @@ For a hind limb the excursion belongs to the pelvis, for a fore limb to the head
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The head stands 12 mm higher than a sound horse's at the middle of the lame foreleg's stance and 12 mm lower at the sound one's, 24 mm in all as authored. A lame hind limb and its pelvis are not played.
+The head stands 12 mm higher than a sound horse's at the middle of the lame foreleg's stance and 12 mm lower at the sound one's, 24 mm in all as authored. For a hind limb of either side of two horses the croup does the same by its own excursion, the withers against it by their share, and the head by its nod or not at all. A negative excursion is refused.
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquineRide.ts#AutoMovieMotionEquineRide.pirouette
 
@@ -218,6 +218,26 @@ The inside hind and the outside fore have to be on one track, with the forehand 
 
 - satisfied: true
 
+# src/primitives/legged/quadruped/AutoMovieMotionEquineRide.ts#AutoMovieMotionEquineRide.slide
+
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
+
+The hooves that slide are named for a window. Where they lie under the body and how the others step around them is the compiler's.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+It says of the figure what it is and fills in nothing.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+On two horses a hind and a fore slide alone, on the ground and at one place under the body, and the three others step as in the plain walk.
+
+- satisfied: true
+
 # src/primitives/legged/quadruped/AutoMovieMotionEquineRide.ts#AutoMovieMotionEquineRide.slideStop
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
@@ -228,7 +248,7 @@ The hind hooves slide to a halt over a window. Speed and friction decide the res
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The two feet are filled in.
+It calls `slide` with the two hind hooves.
 
 - satisfied: true
 

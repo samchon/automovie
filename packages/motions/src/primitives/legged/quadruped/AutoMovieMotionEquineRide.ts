@@ -144,15 +144,23 @@ export namespace AutoMovieMotionEquineRide {
     };
   }
 
+  /**
+   * Slide on the chosen hooves while the others go on stepping.
+   *
+   * One hoof that loses its hold, or both fores on a wet bank, slide by it.
+   * {@link slideStop} and {@link bankSlide} are its cases of the two hinds.
+   */
+  export function slide(
+    props: Omit<IAutoMovieMotionLeggedFigure.ISlide, "type">,
+  ): IAutoMovieMotionLeggedFigure.ISlide {
+    return { type: "slide", ...props };
+  }
+
   /** Sliding stop: both hind hooves slide under the body to the halt. */
   export function slideStop(
     props: IAutoMovieMotionEquine.ISlideStop,
   ): IAutoMovieMotionLeggedFigure.ISlide {
-    return {
-      type: "slide",
-      ...props,
-      effectors: ["leftHind", "rightHind"],
-    };
+    return slide({ ...props, effectors: ["leftHind", "rightHind"] });
   }
 
   /**
@@ -168,11 +176,7 @@ export namespace AutoMovieMotionEquineRide {
     props: IAutoMovieMotionLeggedFigure.IWindow & Pick<IAutoMovieMotionLeggedFigure.ISlide,
       "advance" | "fold" | "pitch" | "lift">,
   ): IAutoMovieMotionLeggedFigure.ISlide {
-    return {
-      type: "slide",
-      ...props,
-      effectors: ["leftHind", "rightHind"],
-    };
+    return slide({ ...props, effectors: ["leftHind", "rightHind"] });
   }
 
   /**
@@ -259,7 +263,13 @@ export namespace AutoMovieMotionEquineRide {
     return { ...angles, flexion: angles.flexion - 180, extension: angles.extension - 180 };
   }
 
-  /** Couple canter and gallop breathing to left fore contact (Lafortuna et al. 1996). */
+  /**
+   * Couple canter and gallop breathing to left fore contact (Lafortuna et al. 1996).
+   *
+   * @todo Waits for a coupled breath that fills and empties once a stride. Then this
+   *   declaration plays as it stands; today the compiler spreads one breath over
+   *   sixty strides.
+   */
   export function breathe(
     props: Pick<IAutoMovieMotionLeggedBreath, "rest" | "flare" | "efforts"> & { depth: number },
   ): IAutoMovieMotionLeggedBreath {
@@ -301,6 +311,9 @@ export namespace AutoMovieMotionEquineRide {
    *
    * @todo Waits for an aim shared over a chain that hands on what one joint's
    *   range cannot take. Then the head faces the cow and not half way to it.
+   *   It waits as well for a companion of a leader that turns, whose `reversal` the
+   *   compiler reads. Then the horse turns on its haunches; today such a course is
+   *   refused.
    */
   export function cut(
     props: Omit<IAutoMovieMotionMovementGait, "type" | "trajectory" | "attention"> &

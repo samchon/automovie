@@ -34,9 +34,9 @@ The movement is referred to and not sampled.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The clip has to publish a surface. Place, depth and outline of a print are not compared with the footfalls.
+On two horses two chosen stances press the ground where the hoof stood, to the depth that the load over the outline gives, from the touchdown on and to the end, and the ground beside stays. Stances out of order are refused.
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/legged/quadruped/AutoMovieMotionLegged.ts#AutoMovieMotionLegged.keyed
 

@@ -776,6 +776,9 @@ export namespace AutoMovieMotionEquine {
    *
    * The handler supplies seconds per pass. A handler's hands follow the rope by
    * operations of their own.
+   *
+   * @todo Waits for a cord laid through any list of crossings. Then every knot plays
+   *   as it stands; today the compiler lays the halter hitch and refuses the others.
    */
   export function tie(
     props: Omit<IAutoMovieMotionEquine.ITie, "pass" | "locked"> & IAutoMovieMotionMovementHitch.IPaced,

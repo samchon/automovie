@@ -54,9 +54,9 @@ A roll adds four keys and nothing else.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It lies on the chest and then on its right side at the authored instants. The supine roll is not played.
+It lies on the chest and then, in one play, on its right side and, in another, on its back with the legs up, at the authored instants, and stands again. Two horses play it.
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/legged/quadruped/AutoMovieMotionQuadruped.ts#AutoMovieMotionQuadruped.shake
 

@@ -205,6 +205,16 @@ describe.each([
     ["spin right", () => AutoMovieMotionEquine.spin({ ...phases(), round: 15, degrees: -15, about: "haunches", order: TURNING }), (plan) => ({
       turn: readRig.near(readRig.yaw(plan, plan.end), -15, EXACT),
     })],
+    // About the middle the haunches swing out as far as the forehand.
+    ["spin about the middle", () => AutoMovieMotionEquine.spin({ ...phases(), round: 15, degrees: 30, about: "centre", order: TURNING }), (plan) => {
+      const ways = HOOVES.map((hoof) => readRig.moved(plan, hoof, plan.end));
+      return {
+        turn: readRig.near(readRig.yaw(plan, plan.end), 30, EXACT),
+        centre: Math.hypot(...(["x", "y", "z"] as const).map((axis) => ways.reduce((sum, way) => sum + way[axis], 0) / 4)) <= SITE,
+        haunches: AutoMovieGeometryVector3.length(middle(plan, plan.end)) > 0.1,
+        order: TURNING.every((hoof, i) => lifted(plan, (i + 0.5) / 8 * 0.5) === hoof),
+      };
+    }],
     ["strike", () => AutoMovieMotionEquine.strike({ ...sided(), pitch: 30, point: { x: 0, y: 1, z: 1 } }), (plan) => ({
       hoof: readRig.meets(readRig.effector(plan, "leftFore", HOLD), { x: 0, y: 1, z: 1 }, SITE),
       pitch: readRig.near(readRig.pitch(plan, HOLD), 30, EXACT),
@@ -443,6 +453,53 @@ describe.each([
     assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   });
 
+  /** The played lead runs through the ring once tied, never grows, and comes away when its end is pulled. */
+  test("equine act tie lays the lead through its ring and lets it go", (): void => {
+    const from = { x: 0, y: 1.3, z: 0.5 };
+    const frame = (position: IAutoMovieVector3): IAutoMovieMotionFrameTargetWorld => ({
+      type: "world", transform: { position, rotation: TARGET.transform.rotation },
+    });
+    const tied = (hitch: "slipped" | "locked", ring: IAutoMovieVector3, radius: number, between: number = 0.7) =>
+      playMovement(AutoMovieMotionEquine.tie({
+        id: "lead", radius, length: 4, from: frame(from), to: frame(ring), between, start: 0,
+        crossings: AutoMovieMotionEquine.HALTER_HITCH[hitch], pass: 0.8, release: { start: 6, end: 7 },
+      }));
+    const played = (...props: Parameters<typeof tied>) => {
+      const moved = tied(...props);
+      if (!moved.success) assert.fail(JSON.stringify(moved.errors));
+      return (time: number): readonly IAutoMovieVector3[] => moved.value.line!.points(time)!;
+    };
+    for (const [ring, radius] of [[{ x: 0.1, y: 1.3, z: 0 }, 0.008], [{ x: -0.2, y: 1.5, z: 0.1 }, 0.006]] as const) {
+      const [slipped, locked] = [played("slipped", ring, radius), played("locked", ring, radius)];
+      for (const points of [slipped, locked]) {
+        const off = (time: number): number => Math.min(...points(time).map((point) => AutoMovieGeometryVector3.distance(point, ring)));
+        assert.ok(off(0) > 0.1, "the lead begins at the ring");
+        assert.ok(off(5) <= 2 * radius, `the tied lead passes ${off(5)} m from the ring`);
+        for (const time of [0, 0.5, 2.2, 5, 6.4, 7]) {
+          const way = points(time).slice(1).reduce((sum, point, i) => sum + AutoMovieGeometryVector3.distance(point, points(time)[i]!), 0);
+          assert.ok(Math.abs(way - 4) <= 1e-6, `the lead is ${way} m long at ${time} s`);
+        }
+        assert.deepEqual(points(7), points(0));
+      }
+      // The locked end goes on through the bight, which takes more of the lead.
+      const loose = (points: typeof slipped): number => points(5).at(-2)!.y - points(5).at(-1)!.y;
+      assert.ok(loose(locked) < loose(slipped) - 4 * radius, `${loose(locked)} and ${loose(slipped)} m hang free`);
+      assert.deepEqual(played("locked", ring, radius)(3.3), locked(3.3));
+    }
+    assert.equal(tied("locked", { x: 0.1, y: 1.3, z: 0 }, 0.008, 5).success, false);
+  });
+
+  /** A half hitch carries its end, not a bight, through the loop. */
+  test("equine act tie lays another knot by its own crossings", (): void => {
+    const [through, across, behind] = AutoMovieMotionEquine.HALTER_HITCH.slipped;
+    const moved = playMovement(AutoMovieMotionEquine.tie({
+      id: "lead", radius: 0.008, length: 4, from: TARGET, to: TARGET, between: 0.7, start: 0, pass: 1,
+      crossings: [through!, across!, behind!, { carry: "end", past: "loop", way: "through" }],
+    }));
+    if (!moved.success) assert.fail(JSON.stringify(moved.errors));
+    assert.ok(moved.value.line!.points(4)!.length > 2, "no crossing is laid");
+  });
+
   /** The direction of an ear's axis, read in the head's frame. */
   const ear = (plan: readRig.IPlan, id: string): IAutoMovieVector3 =>
     AutoMovieGeometryQuaternion.rotateVector(
@@ -521,6 +578,15 @@ describe.each([
     }), (plan) => ({
       chest: [1, 1.5, 3, 3.5].every((time) => Math.abs(readRig.leftSide(plan, time)) < 0.01 && shifted(plan, time).y < -LOWERED),
       side: [2, 2.25, 2.5].every((time) => readRig.leftSide(plan, time) > 0.99),
+      up: stands(plan, HOOVES, 4),
+    })],
+    ["lie on the back", () => AutoMovieMotionQuadruped.lie({
+      ...horseSubject(), start: 0, down: 1,
+      roll: { posture: "supine", start: 1.5, reached: 2, leave: 2.5, end: 3 }, up: 3.5, end: 4,
+    }), (plan) => ({
+      chest: [1, 1.5, 3, 3.5].every((time) => readRig.axis(plan, { x: 0, y: 1, z: 0 }, time).y > 0.99),
+      back: [2, 2.25, 2.5].every((time) => readRig.axis(plan, { x: 0, y: 1, z: 0 }, time).y < -0.99),
+      legs: HOOVES.every((hoof) => readRig.effector(plan, hoof, 2.25).y > readRig.link(plan, hoof + (hoof.endsWith("Fore") ? "Humerus" : "Femur"), 2.25).position.y),
       up: stands(plan, HOOVES, 4),
     })],
     ["attend", () => AutoMovieMotionQuadruped.attend({
@@ -642,5 +708,38 @@ describe.each([
     // One of the first stances is printed and stays; the ground beside it is level.
     assert.ok(depth(plan.end) < -0.001, `the print is ${depth(plan.end)} m deep`);
     assert.ok(depth(plan.end, 1) > -1e-6, "the ground is pressed beside the horse");
+  });
+
+  /** A print lies where its hoof stood, as deep as its load presses, from the touchdown on. */
+  test("legged imprint presses each chosen stance at its place, in its depth and from its touchdown", (): void => {
+    const horse = horseSubject();
+    const source = AutoMovieMotionLegged.move({ ...horse, trajectory: horseRoute(6) });
+    const plan = playMovementRig(source, HORSE);
+    const stride = plan.cycles.find(({ name }) => name === "stride") as unknown as
+      { stances: readonly { start: number; end: number; effector: string }[] };
+    const spacing: number = 0.05;
+    const compliance: number = 4e-7;
+    const outline = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => ({ x: x! * spacing, y: 0, z: z! * spacing }));
+    const printed = (presses: readonly (readonly [stance: number, load: number])[]) => playMovement(AutoMovieMotionLegged.imprint({
+      source,
+      material: { compliance, depth: 0.03, compression: 0.5, repose: 30, spacing },
+      contacts: presses.map(([stance, load]) => ({ stance, load, outline })),
+    }), HORSE);
+    const moved = printed([[5, 350], [8, 175]]);
+    if (!moved.success) assert.fail(JSON.stringify(moved.errors));
+    const { surface } = moved.value;
+    for (const [stance, load] of [[5, 350], [8, 175]] as const) {
+      const { start, end, effector } = stride.stances[stance]!;
+      const { x, z } = readRig.effector(plan, effector, start);
+      // The press stands on the ground's own grid.
+      const [i, k] = [Math.round(x / spacing) * spacing, Math.round(z / spacing) * spacing];
+      const height = (time: number, aside: number = 0): number => surface!.at(time)(i + aside, k).height;
+      const pressed: number = compliance * load / (4 * spacing * spacing);
+      assert.ok(Math.abs(height(start - 0.01)) <= 1e-9, `${effector} prints before it lands`);
+      for (const time of [(start + end) / 2, plan.end])
+        assert.ok(Math.abs(height(time) + pressed) <= 1e-6, `${effector} is ${height(time)} m deep and not ${pressed}`);
+      assert.ok(Math.abs(height(plan.end, 0.3)) <= 1e-9, "the ground beside the print is changed");
+    }
+    assert.equal(printed([[8, 175], [5, 350]]).success, false);
   });
 });

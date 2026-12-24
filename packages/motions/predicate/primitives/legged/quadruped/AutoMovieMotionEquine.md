@@ -474,9 +474,9 @@ The sequence of hooves is the author's. Turning about the haunches or the middle
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Headings of 30 and −15 degrees, the order of the hooves and the kept place of the haunches are read. The turn about the middle is not played in the test.
+Headings of 30 and −15 degrees and the order of the hooves are read on two horses. About the haunches these keep their place; about the middle the four hooves turn round one point and the haunches swing out.
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquine.ts#AutoMovieMotionEquine.stamp
 
@@ -582,9 +582,9 @@ Raised and clamped are read as plus and minus 30 degrees. The swish has to reach
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-A halter hitch is a list of crossings of the rope with a time per pass. The rope's shape is simulated.
+A knot is a list of crossings of the rope with a time per pass. The rope's shape is laid by the compiler. It knows the crossings of the halter hitch and refuses every other list, as the `@todo` at `tie` says.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
@@ -594,7 +594,7 @@ The crossings are the knot itself, as the cited books draw it.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Order and clock of the crossings of the locked hitch are compared on the declaration, and the film compiles. The shape of the played rope is not read, so nothing shows that the hitch holds or that the slipped form comes loose.
+Both hitches are played on two ropes and rings: the lead runs through the ring once tied, keeps its four metres at every second, hangs less free when locked, and is as before when it is let go. A span longer than the lead is refused. A half hitch by its own crossings is red until the engine lays any list.
 
 - satisfied: false
 

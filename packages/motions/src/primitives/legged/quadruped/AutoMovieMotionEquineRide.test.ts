@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { here } from "../../../internal/test/here";
-import { movementModel, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
+import { movementModel, playMovement, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
 import { HORSE_INPUTS } from "../../../internal/test/motions/horseInputs";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { walkingTable } from "../../../internal/test/motions/walkingTable";
@@ -130,13 +130,16 @@ function beside(plan: readRig.IPlan, hoof: string, time: number): IAutoMovieVect
   );
 }
 
-/** The same animal in a left-lead canter at the measured 5 m/s. */
-function cantering(animal: typeof BODIES[number], figure: IAutoMovieMotionLeggedFigure): readRig.IPlan {
+/** The same animal in a left-lead canter at the measured 5 m/s, and its model. */
+function canter(
+  animal: typeof BODIES[number],
+  more: Partial<Pick<ReturnType<typeof AutoMovieMotionLegged.move>, "figures" | "breath">>,
+) {
   const horse = walkingHorse("horse", animal);
   const { table } = horse.walk;
   const { lift, fold, bob, nod } = table.gaits.walk!;
   const speed: number = AutoMovieMotionEquineGait.CANTER[1]!.speed;
-  return playMovementRig({
+  const movement = {
     ...AutoMovieMotionLegged.move({
       ...horse.walk,
       table: {
@@ -148,8 +151,15 @@ function cantering(animal: typeof BODIES[number], figure: IAutoMovieMotionLegged
       },
       trajectory: { ...horse.route, cruise: speed, startSpeed: speed, endSpeed: speed },
     }),
-    figures: [figure],
-  }, horse.model);
+    ...more,
+  };
+  return { movement, model: horse.model };
+}
+
+/** The canter with one figure in it, played. */
+function cantering(animal: typeof BODIES[number], figure: IAutoMovieMotionLeggedFigure): readRig.IPlan {
+  const { movement, model } = canter(animal, { figures: [figure] });
+  return playMovementRig(movement, model);
 }
 
 /** Leg-yield and shoulder-in turn the body on its two tracks while walking. */
@@ -292,6 +302,19 @@ test.each(BODIES)("equine ride slideStop compiles the hind hoof slide on a %s", 
   assert.ok(readRig.near(under(plan, "leftHind", 2).z - under(further, "leftHind", 2).z, 0.2, SITE), "the way under the body");
 });
 
+/** One hoof that loses its hold slides, and the others keep the walk's footfalls. */
+test.each(BODIES)("equine ride slide slips the chosen hoof alone on a %s", (animal): void => {
+  const plain = ridden(animal);
+  for (const [hoof, advance] of [["leftHind", 0.2], ["rightFore", 0.15]] as const) {
+    const plan = ridden(animal, AutoMovieMotionEquineRide.slide({ start: 1, end: 3, entry: 0.2, advance, effectors: [hoof] }));
+    const times = readRig.times(1.3, 2.9, 33);
+    assert.ok(times.every((time) => Math.abs(readRig.effector(plan, hoof, time).y) <= SITE), `${hoof} leaves the ground`);
+    assert.ok(times.every((time) => readRig.near(under(plan, hoof, time).z, under(plan, hoof, 1.3).z, SITE)), `${hoof} does not slide along`);
+    for (const other of HOOVES.filter((name) => name !== hoof))
+      assert.ok(times.every((time) => readRig.meets(under(plan, other, time), under(plain, other, time), SITE)), `${other} steps otherwise`);
+  }
+});
+
 /** A bank slide sits back and folds the hocks down the steep bank. */
 test.each(BODIES)("equine ride bankSlide compiles the folded hind slide on a %s", (animal): void => {
   const plan = ridden(animal, AutoMovieMotionEquineRide.bankSlide({ ...WINDOW, advance: { share: 0.25 }, fold: 40, pitch: 20, lift: 1 }));
@@ -379,6 +402,25 @@ test("equine ride breathe compiles breathing on the horse's skin", (): void => {
   assert.ok(new Set(samples.map((b) => b!.expansion)).size > 1, "breathing expansion did not vary over time");
 });
 
+/** In the canter a horse fills its chest once a stride, fullest as the left fore lands. */
+test.each(BODIES)("equine ride breathe fills the chest once a stride at the canter on a %s", (animal): void => {
+  for (const depth of [0.012, 0.02]) {
+    const breath = AutoMovieMotionEquineRide.breathe({ rest: { rate: 12, depth: 0.004 }, depth, flare: { rate: 90, widen: 0.6 } });
+    const { movement, model } = canter(animal, { breath });
+    const plan = playMovementRig(movement, model);
+    const lands = plan.instants.filter(({ name }) => name.startsWith("leftForeOn")).map(({ time }) => time);
+    assert.ok(lands.length >= 3, `${lands.length} landings`);
+    const expansion = (time: number): number => plan.skin!(time).breath!.expansion;
+    for (const [i, time] of lands.slice(1).entries()) {
+      assert.ok(readRig.near(expansion(time), depth, depth / 100), `${expansion(time)} m at the landing ${time}`);
+      const middle: number = (time + lands[i]!) / 2;
+      assert.ok(readRig.near(expansion(middle), 0, depth / 100), `${expansion(middle)} m between the landings at ${middle}`);
+    }
+  }
+  const { movement, model } = canter(animal, { breath: AutoMovieMotionEquineRide.breathe({ rest: { rate: 12, depth: 0.004 }, depth: -0.01 }) });
+  assert.equal(playMovement(movement, model).success, false);
+});
+
 /** A foal keeps its place beside the mare while walking her route. */
 test("equine ride follow keeps a foal beside its mare's route", (): void => {
   const mareWalk = walkingHorse("mare", "mare");
@@ -386,27 +428,21 @@ test("equine ride follow keeps a foal beside its mare's route", (): void => {
   const foalWalk = walkingHorse("foal", "foal");
   // Without the absolute reading, the rows scale to the foal's height.
   const { scaling: _absolute, ...table } = foalWalk.walk.table;
-  const foal = AutoMovieMotionEquineRide.follow({
-    ...foalWalk.walk,
-    table,
-    mare,
-    side: "left",
-    out: 0.8,
-    back: 1.5,
-  });
   const marePlan = playMovementRig(mare, mareWalk.model);
-  const foalPlan = playMovementRig(foal, mareWalk.model, foalWalk.model);
-  const at = (t: number) => {
-    const m = marePlan.pose(t).root.position;
-    const f = foalPlan.pose(t).root.position;
-    return { x: f.x - m.x, z: f.z - m.z };
-  };
-  const offset = at(1);
-  assert.ok(Math.abs(offset.x - 0.8) <= SITE, `side offset ${offset.x}`);
-  assert.ok(Math.abs(offset.z + 1.5) <= SITE, `back offset ${offset.z}`);
-  // The foal steps at its own cadence.
-  const steps = (plan: typeof marePlan): number => plan.instants.filter(({ name }) => name.startsWith("leftForeOn")).length;
-  assert.ok(steps(foalPlan) > steps(marePlan), "the foal keeps the mare's step");
+  for (const [side, out, back] of [["left", 0.8, 1.5], ["right", 1.1, 0.4]] as const) {
+    const foal = AutoMovieMotionEquineRide.follow({ ...foalWalk.walk, table, mare, side, out, back });
+    const foalPlan = playMovementRig(foal, mareWalk.model, foalWalk.model);
+    for (const time of [1, 3]) {
+      const m = marePlan.pose(time).root.position;
+      const f = foalPlan.pose(time).root.position;
+      // The mare walks along +Z, so her left is +X.
+      assert.ok(Math.abs(f.x - m.x - (side === "left" ? out : -out)) <= SITE, `${side} offset ${f.x - m.x}`);
+      assert.ok(Math.abs(f.z - m.z + back) <= SITE, `back offset ${f.z - m.z}`);
+    }
+    // The foal steps at its own cadence.
+    const steps = (plan: typeof marePlan): number => plan.instants.filter(({ name }) => name.startsWith("leftForeOn")).length;
+    assert.ok(steps(foalPlan) > steps(marePlan), "the foal keeps the mare's step");
+  }
 });
 
 /** A cutting horse stays beside its cow, watching it through the whole work. */
@@ -445,6 +481,41 @@ test("equine ride cut follows the cow at the authored offset", (): void => {
     assert.ok(Math.abs(h.z - c.z - 0.2) <= SITE, `offset z ${h.z - c.z}`);
   }
   assert.ok(readRig.aside(cutterPlan, "head", { x: 0, y: 1, z: 4 }, 1) <= 5, "it does not watch");
+});
+
+/** When the cow turns back, the horse turns with it on its own hind hooves. */
+test("equine ride cut turns back on the haunches as the cow does", (): void => {
+  const cowWalk = walkingAnimal(movementModel(AutoMovieArchetypeOx.create({
+    ...AutoMovieArchetypeOx.REFERENCE, id: "cow", location: here(),
+  })), "ox");
+  const horseWalk = walkingHorse("cutter");
+  const cutter = AutoMovieMotionEquineRide.cut({
+    ...horseWalk.walk,
+    cow: AutoMovieMotionLegged.move({
+      ...cowWalk.walk,
+      // The cow goes away from the horse's side and comes back.
+      trajectory: { ...cowWalk.route, legs: [
+        { kind: "straight", length: 3 }, { kind: "turn", radius: 1, angle: -180 }, { kind: "straight", length: 3 },
+      ] },
+    }),
+    offset: { x: 1.2, z: 0 },
+    delay: 0.2,
+    watch: {
+      target: { type: "world", transform: { position: { x: 0, y: 1, z: 4 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+      start: 0, end: 1, ease: 0.2,
+    },
+  });
+  const plan = playMovementRig(cutter, cowWalk.model, horseWalk.model);
+  assert.ok(Math.abs(readRig.yaw(plan, 1)) < EXACT && Math.abs(readRig.yaw(plan, plan.end)) > 180 - EXACT, "it does not turn back");
+  const turning = readRig.times(0, plan.end, 961).filter((time) => {
+    const yaw: number = Math.abs(readRig.yaw(plan, time));
+    return yaw > 10 && yaw < 170;
+  });
+  const way = (hoof: string): number => turning.reduce((sum, time, i) =>
+    sum + (i ? AutoMovieGeometryVector3.distance(readRig.effector(plan, hoof, time), readRig.effector(plan, hoof, turning[i - 1]!)) : 0), 0);
+  for (const hind of ["leftHind", "rightHind"])
+    for (const fore of ["leftFore", "rightFore"])
+      assert.ok(way(hind) < way(fore) / 2, `${hind} goes ${way(hind)} m and ${fore} ${way(fore)} m`);
 });
 
 /** Drawing leans the horse into the collar for the authored force. */
@@ -503,6 +574,38 @@ test("equine ride lame compiles a lame movement that differs from a sound walk",
   };
   assert.ok(readRig.near(raised("leftFore"), 0.012, 0.001), `lame side ${raised("leftFore")}`);
   assert.ok(readRig.near(raised("rightFore"), -0.012, 0.001), `sound side ${raised("rightFore")}`);
+});
+
+/** A lame hind raises the croup over itself, the withers go the other way, and the head may nod. */
+test.each(BODIES)("equine ride lame spares a hind limb of a %s", (animal): void => {
+  const horse = walkingHorse("lame", animal);
+  const walk = AutoMovieMotionLegged.move({ ...horse.walk, trajectory: horse.route });
+  const sound = playMovementRig(walk, horse.model);
+  for (const [side, other, excursion, nod] of [["left", "right", 0.02, 0.01], ["right", "left", 0.012, undefined]] as const) {
+    const lame = playMovementRig({
+      ...walk,
+      lameness: AutoMovieMotionEquineRide.lame({
+        limb: `${side}Hind`, excursion, withers: AutoMovieMotionEquineRide.WITHERS_COMPENSATION, ...(nod === undefined ? {} : { nod }),
+      }),
+    }, horse.model);
+    /** How much higher a link stands than the sound horse's at the middle of a hoof's stance. */
+    const raised = (link: string, hoof: string): number => {
+      const after = (event: string, from: number): number =>
+        sound.instants.find((instant) => instant.name.startsWith(hoof + event) && instant.time > from)!.time;
+      const on: number = after("On", 1);
+      const middle: number = (on + after("Off", on)) / 2;
+      return readRig.link(lame, link, middle).position.y - readRig.link(sound, link, middle).position.y;
+    };
+    const half: number = excursion / 2;
+    for (const [hoof, sign] of [[side, 1], [other, -1]] as const) {
+      assert.ok(readRig.near(raised(`${side}HindFemur`, `${hoof}Hind`), sign * half, 0.001), `the croup over ${hoof}: ${raised(`${side}HindFemur`, `${hoof}Hind`)}`);
+      const withers: number = raised(`${side}ForeHumerus`, `${hoof}Hind`);
+      assert.ok(readRig.near(withers, sign * half * AutoMovieMotionEquineRide.WITHERS_COMPENSATION, 0.001), `the withers over ${hoof}: ${withers}`);
+      assert.ok(readRig.near(raised("head", `${hoof}Fore`), sign * (nod ?? 0) / 2, 0.001), `the head over ${hoof}: ${raised("head", `${hoof}Fore`)}`);
+    }
+  }
+  const less = AutoMovieMotionEquineRide.lame({ limb: "leftHind", excursion: -0.01, withers: 0 });
+  assert.equal(playMovement({ ...walk, lameness: less }, horse.model).success, false);
 });
 
 /** A plough's share cuts the authored furrow at depth and rides out of it on its share and handle. */
