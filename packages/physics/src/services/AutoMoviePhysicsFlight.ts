@@ -176,7 +176,13 @@ export namespace AutoMoviePhysicsFlight {
     readonly above: number;
   }
 
-  /** It meets a solid on the way before it gets to its last place. */
+  /**
+   * It meets a solid on the way before it gets to its last place.
+   *
+   * A ball that bounces off something that keeps its movement is sent so that it gets there. The flight
+   * of any other body ends at the touch, and it is sent there as such a ball would be. To what it
+   * sticks it is sent when the touch is stated before the place.
+   */
   export interface IWishTouch {
     /** The variant. */
     readonly type: "touch";

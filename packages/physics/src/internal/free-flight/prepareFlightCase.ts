@@ -92,14 +92,13 @@ export function prepareFlightCase(
   };
 }
 
-/** Prepare the distances between the body and each solid. A solid of which none can be read is left out. */
+/** Prepare the distances between the body and each solid. A solid without a face is left out. */
 function prepareLinks(
   report: IFindingReport,
   { body, solids: own }: AutoMoviePhysicsFlight.IBody,
   solids: readonly AutoMoviePhysicsFlight.ISolid[],
 ): { readonly links: IFlightCase["links"]; readonly read: readonly boolean[] } {
-  const none: readonly boolean[] = solids.map(() => false);
-  if (own.length === 0 || solids.length === 0) return { links: null, read: none };
+  if (own.length === 0 || solids.length === 0) return { links: null, read: solids.map(() => false) };
   const links: AutoMoviePhysicsClearancePreparing.IPrepared = report.take(
     AutoMoviePhysicsClearancePreparing.prepare({ links: [own, ...solids.map(({ solid }) => [solid])].map((one) => ({ parent: -1, line: null, solids: one })) }),
   );
@@ -107,6 +106,6 @@ function prepareLinks(
   const read: readonly boolean[] = others.map((other) => moved.solids.length > 0 && other.solids.length > 0);
   const lost: readonly number[] = [...solids.keys()].filter((solid) => !read[solid]);
   if (lost.length > 0)
-    report.tell("uncalculated", [body, ...lost], "solids whose distance can be read", `The distance between body ${body} and solid ${lost.join(", ")} cannot be read, so the body goes through.`, "Give both a shape that can be read.");
+    report.tell("missing", [body, ...lost], "solids with a face", `Between body ${body} and solid ${lost.join(", ")} one side has no triangle with an area, so there is nothing that could be met. The body is assumed to go through.`, "Give both sides a surface.");
   return { links, read };
 }

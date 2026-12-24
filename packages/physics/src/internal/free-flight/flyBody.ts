@@ -45,7 +45,7 @@ export function flyBody(props: AutoMoviePhysicsFlight.IProps): IAutoMovieStaging
 
   const touch = wishes.find((wish) => wish.type === "touch");
   if (touch && last && arrival !== null && start.velocity === null) {
-    const bounced = aimBounce(given, state, begins, touch, last, arrival);
+    const bounced = aimBounce(given, state, begins, touch, last, arrival, wishes.indexOf(touch) < wishes.indexOf(last));
     if (bounced) {
       ({ state } = bounced);
       decides = { ...decides, speed: [...decides.speed, touch.statement] };
