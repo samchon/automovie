@@ -1,5 +1,6 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
+import { FINEST } from "./FINEST";
 import type { IUnitStep } from "./IUnitStep";
 import { readTerm } from "./readTerm";
 
@@ -47,7 +48,7 @@ export function meetTurn(
   };
   if (coming(most) <= leaving(least))
     return {
-      share: AutoMovieGeometryMath.bracketedBisection((share) => leaving(share) > coming(most), least, 1, 1e-13),
+      share: AutoMovieGeometryMath.bracketedBisection((share) => leaving(share) > coming(most), least, 1, FINEST),
       lead: most,
     };
   return {
@@ -56,7 +57,7 @@ export function meetTurn(
       (lead) => coming(lead) < leaving(least),
       0,
       most,
-      1e-13 * after.seconds,
+      FINEST * after.seconds,
     ),
   };
 }

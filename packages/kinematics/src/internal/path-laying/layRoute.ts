@@ -186,7 +186,7 @@ export function layRoute(
         (value) => value * whole,
       );
     const end: number = spots.length - 1;
-    const share = (one: IRouteSpot): number => (one.ground >= whole * (1 - 1e-15)
+    const share = (one: IRouteSpot): number => (one.ground >= whole * (1 - LAST_ROUNDING)
       ? 1
       : one.ground / whole);
     const part = fitSpline(
@@ -273,3 +273,6 @@ export function layRoute(
 
 /** Least share of a direction that lies over the ground. */
 const LEVEL = 1e-6;
+
+/** Share of the whole length by which the sum of its pieces may miss it: a few roundings. */
+const LAST_ROUNDING = 1e-15;

@@ -54,7 +54,7 @@ export function turnAlong(
   const Q = AutoMovieGeometryQuaternion;
   const forward: IAutoMovieVector3 = V.normalize(axis);
   const stated: IAutoMovieVector3 = V.cross(upright, forward);
-  const lies: boolean = V.length(stated) <= 1e-6;
+  const lies: boolean = V.length(stated) <= ALONG;
   if (lies)
     findings.push(tellWay({
       kind: "conflict",
@@ -245,3 +245,6 @@ export function turnAlong(
 
 /** Greatest angle between the way and its up direction at which it counts as steep, degrees. */
 const STEEPEST = 45;
+
+/** Sine of the angle between two axes up to which they lie along each other. */
+const ALONG = 1e-6;

@@ -1,5 +1,6 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
+import { FINEST } from "./FINEST";
 import type { IUnitStep } from "./IUnitStep";
 import { stepProduct } from "./stepProduct";
 
@@ -19,7 +20,7 @@ export function shareForRate(step: IUnitStep, rate: number): number {
     (share) => stepProduct(step, share) > rate,
     step.low,
     1,
-    1e-13,
+    FINEST,
   );
 }
 

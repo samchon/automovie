@@ -199,12 +199,11 @@ export function layPoints(
     );
     if (
       list(ahead).reduce((sum, value, c) => sum + value * chord[c]!, 0) >
-      -(1 -
-      1e-12) * size(chord)
+      -(1 - OPPOSITE) * size(chord)
     )
       return;
     const left: IAutoMovieVector3 = V.cross({ x: 0, y: 1, z: 0 }, ahead);
-    const aside: IAutoMovieVector3 = V.length(left) > 1e-6
+    const aside: IAutoMovieVector3 = V.length(left) > UPRIGHT
       ? V.normalize(left)
       : { x: 1, y: 0, z: 0 };
     stops.splice(1, 0, {
@@ -221,6 +220,15 @@ export function layPoints(
 
 /** Share of the extent of a course below which two places are one. */
 const ROUNDING = 1e-9;
+
+/**
+ * How far the cosine between two directions may lie above -1 for them to be opposite. It
+ * is an angle of about a millionth.
+ */
+const OPPOSITE = 1e-12;
+
+/** Sine of the angle to the vertical up to which a direction has no left of its own. */
+const UPRIGHT = 1e-6;
 
 /** A place that the way passes. */
 interface IStop {

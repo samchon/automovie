@@ -1,5 +1,6 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
+import { FINEST } from "./FINEST";
 import type { IUnitStep } from "./IUnitStep";
 import { readTerm } from "./readTerm";
 
@@ -31,7 +32,7 @@ export function earlyLead(
         fits,
         0,
         stated,
-        1e-13 * gap,
+        FINEST * gap,
         "lower",
       );
 }

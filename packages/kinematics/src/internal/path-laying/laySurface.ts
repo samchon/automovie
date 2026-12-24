@@ -29,6 +29,15 @@ import { tellWay } from "./tellWay";
 /** Share of the coordinates below which two places are one. */
 const ROUNDING = 1e-9;
 
+/** Share of the whole length up to which two knots are one, so that no piece is empty. */
+const ONE_KNOT = 1e-12;
+
+/**
+ * How far the distance between the ends of two directions of length 1 may lie below 2 for
+ * them to be opposite. It is an angle of less than a hundredth of a degree.
+ */
+const OPPOSITE = 1e-9;
+
 /** Shares of the tolerance: the bends of a line, the joins, and the knots of the spline. */
 const [LINE_SHARE, JOIN_SHARE, KNOT_SHARE] = [1 / 4, 1 / 4, 1 / 2] as const;
 
@@ -224,7 +233,7 @@ export function laySurface(
     );
     knots.push(...crossBreaks(from, to));
     const spots: readonly number[] = [from, ...knots.sort((a, b) => a - b), to]
-      .filter((at, index, all) => index === 0 || at - all[index - 1]! > 1e-12 * whole);
+      .filter((at, index, all) => index === 0 || at - all[index - 1]! > ONE_KNOT * whole);
     const { part, missed } = fitPlaces(
       (at) => list(lift(at)[0]),
       spots,
@@ -319,7 +328,7 @@ export function laySurface(
     const length: number = apart(first, begin);
     if (
       ahead === null ||
-      apart(ahead, first.map((value, c) => (value - begin[c]!) / length)) < 2 - 1e-9
+      apart(ahead, first.map((value, c) => (value - begin[c]!) / length)) < 2 - OPPOSITE
     )
       return ahead;
     const [a, b, c]: readonly number[] = ahead;

@@ -4,6 +4,7 @@ import {
 } from "@automovie/geometry";
 
 import { AutoMovieKinematicsEasedStep } from "../../services/AutoMovieKinematicsEasedStep";
+import { FINEST } from "./FINEST";
 import type { IUnitStep } from "./IUnitStep";
 
 /**
@@ -31,7 +32,7 @@ export function prepareUnitStep(peak: number): IUnitStep {
     : 1;
   const low: number = times[piece]! + AutoMovieGeometryMath.bracketedBisection(
     (u) => AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, 4 * piece, u) < LEAST_DONE,
-    0, times[piece + 1]! - times[piece]!, 1e-12,
+    0, times[piece + 1]! - times[piece]!, FINEST,
   );
   return { peak, times, coefficients, low };
 }

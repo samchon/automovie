@@ -105,7 +105,7 @@ export function keyTurns(
       before &&
       !rated &&
       !before.slope &&
-      turnBetween(before.value, list(key.rotation)) >= 180 - 1e-6
+      turnBetween(before.value, list(key.rotation)) >= 180 - EITHER_WAY
     ) {
       const [x, y, z, w]: readonly number[] = before.value;
       const turn: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
@@ -113,7 +113,7 @@ export function keyTurns(
         AutoMovieGeometryQuaternion.inverse({ x: x!, y: y!, z: z!, w: w! }),
       );
       side =
-        [turn.y, turn.x, turn.z].find((one) => Math.abs(one) > 1e-6)! < 0 ? -1 : 1;
+        [turn.y, turn.x, turn.z].find((one) => Math.abs(one) > NO_PART)! < 0 ? -1 : 1;
       findings.push(tellWay({
         kind: "missing", value: 180, expected: "Two attitudes less than half a turn apart",
         reason: `Key ${index} of the attitude is half a turn away from the one before it, so neither way round is shorter. The positive one is taken.`,
@@ -140,7 +140,7 @@ export function keyTurns(
   const last: IWayPoint = way.at(-1)!;
   if (last.at < 1) way.push({ ...last, at: 1, slope: null });
   const same = (a: readonly number[], b: readonly number[]): boolean => a.every(
-    (value, c) => Math.abs(value - b[c]!) <= 1e-12,
+    (value, c) => Math.abs(value - b[c]!) <= ONE_ATTITUDE,
   );
   const joined: IWayPart = way.length === 1
     ? {
@@ -155,6 +155,18 @@ export function keyTurns(
     coefficients: Float64Array.from(joined.coefficients),
   };
 }
+
+/**
+ * Degrees short of half a turn from which neither way round is the shorter one. It is far
+ * above the rounding of two attitudes and far below a turn that anyone sees.
+ */
+const EITHER_WAY = 1e-6;
+
+/** Part of an axis of length 1 below which it has none in a direction, by rounding. */
+const NO_PART = 1e-6;
+
+/** Difference between the numbers of two attitudes of length 1 up to which they are one. */
+const ONE_ATTITUDE = 1e-12;
 
 /** Where the moments of a way lie on its parameter. */
 interface IMoments {
