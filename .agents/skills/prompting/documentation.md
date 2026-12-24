@@ -53,8 +53,6 @@ Lead each paragraph with its point. Start a new paragraph whenever the topic cha
 
 Use a list for points that make sense on their own or for steps the reader must follow in order.
 
-Use a sublist to show a hierarchy or separate conditions under an item.
-
 ### Tables
 
-Use a table when the reader needs to compare the same details across items. Put an explanation that does not fit its cell in prose after the table.
+Use a table when the reader needs to compare the same details across items.

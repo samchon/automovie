@@ -20,19 +20,17 @@ Open a folder's `AGENTS.md` with a brief definition of its module: what it is, w
 
 Put a rule that holds only inside one folder, such as a package, in that folder's `AGENTS.md`. When the folder's practice outgrows its `AGENTS.md`, put it in the folder's own `.agents/skills/`, routed from that `AGENTS.md`. Keep root skills for practice that holds across folders.
 
-Keep rules for agents out of READMEs, which introduce the project to people. Cite a README only for the commands it documents.
+Keep rules for agents out of READMEs, which introduce the project to people.
 
 ## Skill files
 
-<!-- @reference [Agent Skills specification](https://agentskills.io/specification) defines the name field. -->
-
-Give each distinct skill a top-level `.agents/skills/<name>/SKILL.md`. Match `name` to its directory using at most 64 lowercase letters, digits and hyphens, with no hyphen at either end. Give the skill a short, specific third-person description.
+Give each distinct skill a top-level `.agents/skills/<name>/SKILL.md`. Match `name` to its directory. Give the skill a short, specific third-person description.
 
 ## Headings
 
 Use short, distinct sentence-case headings. Group related topics under an H2 and use H3s for its subsections.
 
-Use heading slugs as link targets. Add an explicit anchor only when a link must survive a rename and the renderer supports it.
+Use heading slugs as link targets.
 
 ## Reading skills
 
@@ -40,12 +38,12 @@ Start at the root `AGENTS.md` and follow the `SKILL.md` and task links that matc
 
 ## Portals and resources
 
-When a skill covers several substantial topics that can be read independently, make `SKILL.md` a portal. Keep the scope, shared rules and task-specific links there, and put each topic in its own document in the skill folder. Nest folders and portals when they help a reader reach the right topic.
+When a skill covers several substantial topics that can be read independently, make `SKILL.md` a portal. Keep the scope, shared rules and task-specific links there, and put each topic in its own document in the skill folder.
 
 Give each resource one task and a name that describes it. Name a nested portal's skill `<parent>-<folder>`.
 
 ## Link direction
 
-Link from a portal to its children and from a consumer to the rule it uses. A folder's `AGENTS.md` links to the skills it applies, and a skill never links to a folder's `AGENTS.md`.
+Link from a portal to its children and from a consumer to the rule it uses. A folder's `AGENTS.md` links to the skills it applies, and a skill never links to a folder's `AGENTS.md`. A child never links to an ancestor, and a rule never links to its consumers.
 
 Keep the link graph acyclic: no page links, directly or through other pages, back to a page that leads to it. Keep every skill page reachable from its entry `AGENTS.md`.
