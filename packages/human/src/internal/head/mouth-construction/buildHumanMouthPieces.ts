@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanMouthAccuracy } from "../mouth/humanMouthAccuracy";
+import type { IHumanSkinPiece } from "../../skin-rig/IHumanSkinPiece";
 import { reflectHumanTooth } from "./reflectHumanTooth";
 import { sketchHumanGum } from "./sketchHumanGum";
 import { sketchHumanTongue } from "./sketchHumanTongue";
@@ -18,6 +19,8 @@ import { sketchHumanTooth } from "./sketchHumanTooth";
  * mesh cell. A left tooth is meshed as its reflection, so the two of a pair that
  * reflect each other share one mesh.
  *
+ * The skull carries the upper teeth and gum, and the jaw the lower ones and the tongue.
+ *
  * @param mouth The teeth, the gums and the tongue.
  * @param accuracy Greatest error of a point of the drawn skin that is allowed, metres.
  */
@@ -29,8 +32,11 @@ export function buildHumanMouthPieces(
   const jaw = (name: "upper" | "lower"): IHumanMouthPiece[] => {
     const row: IAutoMovieHumanToothPlacement[] = teeth.filter((tooth): boolean => tooth.jaw === name);
     const meshes: Map<string, AutoMovieGeometryLoftAssembly.IMesh> = new Map();
+    const joint: string = name === "upper" ? "head" : "jaw";
     const crowns: IHumanMouthPiece = {
       name: `mouth.teeth.${name}`,
+      joint,
+      material: "human.enamel",
       positions: [],
       indices: [],
     };
@@ -45,31 +51,36 @@ export function buildHumanMouthPieces(
       meshes.set(key, mesh);
       append(crowns, mesh, left);
     }
-    return [crowns, loft(`mouth.gum.${name}`, sketchHumanGum(row, gum, share))];
+    return [
+      crowns,
+      loft({ name: `mouth.gum.${name}`, joint, material: "human.gingiva" }, sketchHumanGum(row, gum, share)),
+    ];
   };
   return [
     ...jaw("upper"),
     ...jaw("lower"),
-    loft("mouth.tongue", sketchHumanTongue(tongue, share)),
+    loft(
+      { name: "mouth.tongue", joint: "jaw", material: "human.tongue", chain: "tongue" },
+      sketchHumanTongue(tongue, share),
+    ),
   ];
 }
 
-interface IHumanMouthPiece {
-  name: string;
+interface IHumanMouthPiece extends IHumanSkinPiece {
   positions: number[];
   indices: number[];
 }
 
 function loft(
-  name: string,
+  carried: Omit<IHumanSkinPiece, "positions" | "indices">,
   sketch: AutoMovieGeometryLoftAssembly.ISketch,
 ): IHumanMouthPiece {
-  const piece: IHumanMouthPiece = { name, positions: [], indices: [] };
+  const piece: IHumanMouthPiece = { ...carried, positions: [], indices: [] };
   append(
     piece,
     AutoMovieGeometryLoftAssembly.mesh({
       type: "part",
-      name,
+      name: carried.name,
       sketch,
       mirrored: false,
     }),

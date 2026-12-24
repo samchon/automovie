@@ -6,7 +6,7 @@ import type { AutoMovieQuaternionTuple, AutoMovieVector3Tuple } from "@automovie
 
 import { HUMAN_SKIN_ACCURACY } from "./HUMAN_SKIN_ACCURACY";
 import type { IHumanJawRig } from "./IHumanJawRig";
-import { deriveHumanTongueSlides } from "./deriveHumanTongueSlides";
+import { deriveHumanJawSlides } from "./deriveHumanJawSlides";
 
 function motion(channel: string, degrees: number, residual: AutoMovieVector3Tuple): IHumanJawRig.IMotion {
   return {
@@ -15,20 +15,20 @@ function motion(channel: string, degrees: number, residual: AutoMovieVector3Tupl
   };
 }
 
-describe("deriveHumanTongueSlides", (): void => {
+describe("deriveHumanJawSlides", (): void => {
   const jaws: IHumanJawRig.IMotion[] = [
     motion("jawOpen", 20, [0.019, -0.008, 0]), motion("jawLeft", 0, [0.004, 0, -0.007]),
     motion("jawRight", 0, [0.004, 0, 0.007]), motion("jawForward", 5, [0, 0, 0]),
   ];
 
   test("carries the residual slide under the turned jaw, whatever the bone's rest turn", (): void => {
-    for (const rest of [0, 35]) {
+    for (const [rest, link] of [[0, "tongueBase"], [35, "beard"]] as const) {
       const frame: AutoMovieQuaternionTuple = Q.fromAxisAngle([0, 0, 1], rest);
-      const { motions } = deriveHumanTongueSlides(jaws, frame, HUMAN_SKIN_ACCURACY);
+      const { motions } = deriveHumanJawSlides(jaws, frame, link, HUMAN_SKIN_ACCURACY);
       assert.deepEqual([...motions.keys()], ["jawOpen", "jawLeft", "jawRight"]);
       for (const { channel, flexion, residual } of jaws.slice(0, 3)) {
         const { joint, translation } = motions.get(channel)!;
-        assert.equal(joint, "tongueBase");
+        assert.equal(joint, link);
         // Both turns are about +Z, so their angles add.
         const world = Q.rotate(
           Q.fromAxisAngle([0, 0, 1], rest - flexion),
@@ -39,8 +39,8 @@ describe("deriveHumanTongueSlides", (): void => {
     }
   });
 
-  test("ranges the base over every sum of the slides", (): void => {
-    const { motions, range } = deriveHumanTongueSlides(jaws, [0, 0, 0, 1], HUMAN_SKIN_ACCURACY);
+  test("ranges the link over every sum of the slides", (): void => {
+    const { motions, range } = deriveHumanJawSlides(jaws, [0, 0, 0, 1], "tongueBase", HUMAN_SKIN_ACCURACY);
     const slides = [...motions.values()].map(({ translation }) => translation!);
     for (let mask = 0; mask < 8; ++mask)
       for (const axis of ["x", "y", "z"] as const) {

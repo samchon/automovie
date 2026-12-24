@@ -29,7 +29,7 @@ import { readHumanGain } from "./readHumanGain";
  * tongue.
  *
  * The base lies on the jaw's joint and slides with the jaw
- * (`deriveHumanTongueSlides`). The rest of the tongue rides on it.
+ * (`deriveHumanJawSlides`). The rest of the tongue rides on it.
  *
  * A long tongue has more joints than a short one (`divideHumanTongue`).
  * Each further helper sits in the tongue's rest sections (`humanTongueSections`) at

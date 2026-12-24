@@ -6,7 +6,7 @@ import type {
 import type { IHumanChannelMotion } from "./IHumanChannelMotion";
 import type { IHumanHelper } from "./IHumanHelper";
 
-/** A Human's tongue helpers, their motions, their floor and their weights. */
+/** The chain of a tongue, by the anatomy of its mouth: its helpers, their motions, their floor and their weights. */
 export interface IHumanTongueRig {
   /** The tongue helpers under `jaw`, each after its parent, `tongueBase` first. */
   helpers: IHumanHelper[];

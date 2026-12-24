@@ -34,11 +34,15 @@ import { prepareAdmitHumanSkinPose } from "./prepareAdmitHumanSkinPose";
  * values, places the links and weighs the shapes, and these drive the body and
  * its parts. What of a pose is drawn, `prepareAdmitHumanSkinPose` tells. The
  * snapshot keeps the pose as asked.
+ *
+ * @param prepared The skin.
+ * @param body The projection of the body. Without it the body is skinned alone.
+ * @param strained The projection of each part whose strain is met, by its name.
  */
 export function createHumanSkinInstance(
   prepared: IAutoMovieHumanPreparedSkin,
   body: (() => AutoMovieGeometryImplicitSkinning.IMeshPlacement) | undefined,
-  tongue?: () => AutoMovieGeometryImplicitSkinning.IMeshPlacement,
+  strained?: ReadonlyMap<string, () => AutoMovieGeometryImplicitSkinning.IMeshPlacement>,
 ): IAutoMovieHumanSkinInstance {
   const { bodyMesh, restBones } = prepared;
   const poser: RigPose.IRigPoser = RigPose.prepareRigPoser(prepared.model.rig!);
@@ -61,7 +65,7 @@ export function createHumanSkinInstance(
   let bodyMiss: AutoMovieGeometryImplicitSkinning.IMiss | undefined;
   let cachedMorphs: IShapeWeights = { driven: [], all: [] };
   let positionBuffer: Float64Array | null = null;
-  // A bone-only caller needs no part buffers or copies of mouth weights.
+  // A bone-only caller needs no part buffers or copies of the weights of a part.
   // Allocate the reader on first use, as Three.js r187 does for the bone
   // texture in WebGLRenderer (src/renderers/WebGLRenderer.js, line 2707).
   const parts: Map<string, IPosedPart> = new Map();
@@ -99,7 +103,7 @@ export function createHumanSkinInstance(
         `IAutoMovieHumanSkinInstance.partPositions: no eye or mouth part "${name}"`,
       );
     const placement: AutoMovieGeometryImplicitSkinning.IMeshPlacement | undefined =
-      mesh.skin?.strain ? tongue?.() : undefined;
+      strained?.get(name)?.();
     const skin: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> | undefined =
       placement ? undefined : AutoMovieGeometrySkinning.prepareSkinMeshInto(mesh, restBones);
     const weigh: IWeighShapes = prepareWeighShapes(mesh.targets ?? [], poser);

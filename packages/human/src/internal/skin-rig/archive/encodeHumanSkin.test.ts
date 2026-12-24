@@ -44,11 +44,15 @@ describe("prepared skin archive", (): void => {
     eyePieces: [
       {
         name: "eye.globe",
+        joint: "rightEye",
+        iris: { side: "right" },
         positions: [0.092, 1.58, 0.032, 0.08, 1.592, 0.032, 0.068, 1.58, 0.032],
         indices: [0, 1, 2],
       },
       {
         name: "eye.globe.mirror",
+        joint: "leftEye",
+        iris: { side: "left" },
         positions: [0.092, 1.58, -0.032, 0.08, 1.592, -0.032, 0.068, 1.58, -0.032],
         indices: [0, 1, 2],
       },
@@ -56,11 +60,16 @@ describe("prepared skin archive", (): void => {
     mouthPieces: [
       {
         name: "mouth.teeth.lower",
+        joint: "jaw",
+        material: "human.enamel",
         positions: [0.09, 1.52, 0.01, 0.1, 1.52, 0, 0.09, 1.53, -0.01],
         indices: [0, 1, 2],
       },
       {
         name: "mouth.tongue",
+        joint: "jaw",
+        material: "human.tongue",
+        chain: "tongue",
         positions: [
           tip / 1000, tipTop / 1000, 0,
           molars / 1000, dorsum / 1000, -0.002,
@@ -224,6 +233,16 @@ describe("prepared skin archive", (): void => {
     }
   });
 
+  test("stores the same bytes whether or not the work is watched", (): void => {
+    const seen: Skin.ISubStageProfile[] = [];
+    const onSubStage = (entry: Skin.ISubStageProfile): void => { seen.push(entry); };
+    const watched: IAutoMovieHumanPreparedSkin = Skin.prepare({ ...construction, options: { ...options, onSubStage } });
+    assert.deepEqual(Skin.encode(watched, identity, maximumBytes, { onSubStage }), bytes);
+    assert.ok(seen.length > 0);
+    for (const { stage, subStage, milliseconds } of seen)
+      assert.ok(Number.isFinite(milliseconds) && milliseconds >= 0, `${stage}.${subStage}`);
+  });
+
   test("keys the skeleton, the bind, the mesh, the frames and the options by content", (): void => {
     const { skeleton, bind, mesh, frames, leftFrames }: Skin.IConstruction = construction;
     const nameOf = (change: Partial<Skin.IConstruction>): string => Skin.identity({ ...construction, ...change });
@@ -239,6 +258,7 @@ describe("prepared skin archive", (): void => {
         pieceDiagnostics: options.pieceDiagnostics,
         onStage: (): void => assert.fail("Hashing must not prepare the skin"),
         onContactProgress: (): void => assert.fail("Hashing must not bake contact"),
+        onSubStage: (): void => assert.fail("Hashing must not bind the skin"),
       },
     }), identity);
     assert.notEqual(nameOf({ skeleton: { ...skeleton, bones: skeleton.bones.slice(1) } }), identity);
@@ -269,6 +289,7 @@ describe("prepared skin archive", (): void => {
       },
       { faceLandmarks: createHumanSkinTubeFace(2).faceLandmarks },
       { mouthPieces: [] },
+      { mouthPieces: [options.mouthPieces![0]!, { ...options.mouthPieces![1]!, joint: "head" }] },
       { eyePieces: [] },
       {
         mouthPieces: [

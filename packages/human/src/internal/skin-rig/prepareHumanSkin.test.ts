@@ -148,7 +148,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
   test("prepares a single right globe without a left piece", (): void => {
     const positions: number[] = [0.08, 1.58, 0.032, 0.09, 1.58, 0.032, 0.08, 1.59, 0.032];
     const prepared: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(synthetic({
-      eyePieces: [{ name: "eye.globe", positions, indices: [0, 1, 2] }],
+      eyePieces: [{ name: "eye.globe", joint: "rightEye", positions, indices: [0, 1, 2] }],
     }));
     assert.equal(prepared.eyeMeshes.length, 1);
     assert.equal(prepared.eyeMeshes[0]!.bone, "rightEye");
@@ -169,23 +169,25 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       eyePieces: [
         {
           name: "eye.globe",
+          joint: "rightEye",
           positions: [0.08, 1.58, 0.032, 0.09, 1.58, 0.032, 0.08, 1.59, 0.032],
           indices: [0, 1, 2],
         },
         {
           name: "eye.globe.mirror",
+          joint: "leftEye",
           positions: [0.08, 1.58, -0.032, 0.09, 1.58, -0.032, 0.08, 1.59, -0.032],
           indices: [0, 1, 2],
         },
       ],
       mouthPieces: [
-        "mouth.teeth.upper",
-        "mouth.teeth.lower",
-        "mouth.gum.upper",
-        "mouth.gum.lower",
-        "mouth.tongue",
-      ].map((name: string) => ({
-        name,
+        { name: "mouth.teeth.upper", joint: "head", material: "human.enamel" },
+        { name: "mouth.teeth.lower", joint: "jaw", material: "human.enamel" },
+        { name: "mouth.gum.upper", joint: "head", material: "human.gingiva" },
+        { name: "mouth.gum.lower", joint: "jaw", material: "human.gingiva" },
+        { name: "mouth.tongue", joint: "jaw", material: "human.tongue", chain: "tongue" },
+      ].map((carried) => ({
+        ...carried,
         positions: [0.09, 1.52, 0.01, 0.1, 1.52, 0.0, 0.09, 1.53, -0.01],
         indices: [0, 1, 2],
       })),

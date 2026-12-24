@@ -25,7 +25,7 @@ let jawSkin: IAutoMovieHumanPreparedSkin | undefined;
 function prepareJawSkin(): IAutoMovieHumanPreparedSkin {
   return jawSkin ??= Skin.prepare(createHumanTubeConstruction(1, {
     mouthPieces: [{
-      name: "mouth.teeth.lower", indices: [0, 1, 2],
+      name: "mouth.teeth.lower", joint: "jaw", material: "human.enamel", indices: [0, 1, 2],
       positions: [0.08, 1.5, 0, 0.09, 1.5, 0, 0.08, 1.51, 0],
     }],
   }));
@@ -37,10 +37,13 @@ function prepareFaceSkin(): IAutoMovieHumanPreparedSkin {
   return faceSkin ??= Skin.prepare(createHumanTubeConstruction(1, {
     contact: false,
     eyePieces: [{
-      name: "eye.globe", indices: [0, 1, 2],
+      name: "eye.globe", joint: "rightEye", indices: [0, 1, 2],
       positions: [0.08, 1.58, 0.032, 0.09, 1.58, 0.032, 0.08, 1.59, 0.032],
     }],
-    mouthPieces: [{ name: "mouth.teeth.lower", indices: [0, 1, 2], positions: teethPositions.slice() }],
+    mouthPieces: [{
+      name: "mouth.teeth.lower", joint: "jaw", material: "human.enamel",
+      indices: [0, 1, 2], positions: teethPositions.slice(),
+    }],
   }));
 }
 
@@ -103,7 +106,7 @@ test("what a skin does not meet is named for the pose and the parts that were re
   const instance: IAutoMovieHumanSkinInstance = createHumanSkinInstance(
     prepared,
     missing({ load: 0.25, stretched: false, leaned: false, flat: 0 }),
-    missing({ load: 0, stretched: true, leaned: true, flat: 3 }),
+    new Map([["mouth.tongue", missing({ load: 0, stretched: true, leaned: true, flat: 3 })]]),
   );
   const told = (): string[] => instance.missed().map(({ severity, reason }) => `${severity}: ${reason}`);
   try {

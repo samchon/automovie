@@ -106,7 +106,9 @@ test("a finished surface keeps its geometry and seats one globe in each pocket",
   assert.deepEqual([...built.mesh.coordinates.subarray(1, 3)], [0.25, Math.PI / 2]);
   const { eyePieces, faceLandmarks, revision, contact } = built.options;
   assert.deepEqual([revision, contact], ["synthetic", false]);
-  assert.deepEqual(eyePieces!.map(({ name }) => name), ["eye.globe.mirror", "eye.globe"]);
+  assert.deepEqual(eyePieces!.map(({ name, joint, iris }) => [name, joint, iris?.side]), [
+    ["eye.globe.mirror", "leftEye", "left"], ["eye.globe", "rightEye", "right"],
+  ]);
   for (const [i, name] of ["leftEye", "rightEye"].entries()) {
     const [x, y, z] = joints[name]!;
     const lateral: number[] = eyePieces![i]!.positions.filter((_, k) => k % 3 === 2);
@@ -118,7 +120,11 @@ test("a finished surface keeps its geometry and seats one globe in each pocket",
   }
   // The teeth, the gums and the tongue lie in the head behind the lips: ahead of the ears,
   // between the root of the nose and the chin, and between both angles of the jaw.
-  assert.equal(built.options.mouthPieces!.length, 5);
+  assert.deepEqual(built.options.mouthPieces!.map(({ name, joint, chain }) => [name, joint, chain]), [
+    ["mouth.teeth.upper", "head", undefined], ["mouth.gum.upper", "head", undefined],
+    ["mouth.teeth.lower", "jaw", undefined], ["mouth.gum.lower", "jaw", undefined],
+    ["mouth.tongue", "jaw", "tongue"],
+  ]);
   const { labraleSuperius, tragion, nasion, menton, gonion } = landmarks;
   for (const { name, positions: places } of built.options.mouthPieces!)
     for (let i = 0; i < places.length; i += 3) {

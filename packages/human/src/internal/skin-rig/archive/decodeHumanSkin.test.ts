@@ -23,6 +23,8 @@ describe("decodeHumanSkin", (): void => {
     eyePieces: [
       {
         name: "eye.globe",
+        joint: "rightEye",
+        iris: { side: "right" },
         positions: [
           0.092, 1.58, 0.032, 0.08, 1.592, 0.032, 0.068, 1.58, 0.032,
         ],
@@ -32,11 +34,16 @@ describe("decodeHumanSkin", (): void => {
     mouthPieces: [
       {
         name: "mouth.teeth.lower",
+        joint: "jaw",
+        material: "human.enamel",
         positions: [0.09, 1.52, 0.01, 0.1, 1.52, 0, 0.09, 1.53, -0.01],
         indices: [0, 1, 2],
       },
       {
         name: "mouth.tongue",
+        joint: "jaw",
+        material: "human.tongue",
+        chain: "tongue",
         positions: [
           tip / 1000,
           tipTop / 1000,

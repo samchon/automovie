@@ -2,14 +2,16 @@ import type {
   IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanFace,
   IAutoMovieHumanOralAnatomy,
-  IAutoMovieHumanPair,
   IAutoMovieHumanSkinPreparationStage,
+  IAutoMovieModel,
 } from "@automovie/interface";
 
 import type { IHumanFaceStations } from "../face-motion/IHumanFaceStations";
 import type { IHumanWorkDivision } from "../self-contact/IHumanWorkDivision";
-import type { IHumanEyeGlobe } from "../skin-appearance/IHumanEyeGlobe";
+import type { IHumanEyePiece } from "./IHumanEyePiece";
 import type { IHumanJawLimits } from "./IHumanJawLimits";
+import type { IHumanSkinChain } from "./IHumanSkinChain";
+import type { IHumanSkinPiece } from "./IHumanSkinPiece";
 import type { IHumanSkinSubStageProfile } from "./IHumanSkinSubStageProfile";
 import type { IHumanStageKeeper } from "./IHumanStageKeeper";
 
@@ -62,30 +64,25 @@ export interface IPrepareHumanSkinOptions {
   keep?: IHumanStageKeeper;
 
   /**
-   * Independent globes in metres. A name ending in `.mirror` binds to
-   * `leftEye`, the other to `rightEye`. Either side may be omitted. Only
+   * The globes of the eyes. Either side may be omitted. Only
    * a supplied globe with lid bindings replaces that side's carried shapes.
    */
-  eyePieces?: readonly {
-    name: string;
-    positions: readonly number[];
-    indices: readonly number[];
-  }[];
-
-  /** Measures of the globes, which place the iris and the pupil. Without them the mean of adults holds. */
-  eyeGlobe?: IAutoMovieHumanPair<IHumanEyeGlobe.IDimensions>;
+  eyePieces?: readonly IHumanEyePiece[];
 
   /**
-   * Optional mouth pieces (metres): `mouth.teeth.upper` and `mouth.gum.upper`
-   * follow `head`. The lower teeth and gum follow `jaw`. The tongue blends
-   * the jaw with tongue helpers. Its rest thickness sets the half-amplitude
-   * wavelength of the strain correction.
+   * The teeth, the gums and the tongue. The tongue bends with the chain
+   * `tongue`, which follows from `mouth`.
    */
-  mouthPieces?: readonly {
-    name: string;
-    positions: readonly number[];
-    indices: readonly number[];
-  }[];
+  mouthPieces?: readonly IHumanSkinPiece[];
+
+  /** Further parts, such as a beard, a trunk or a wing. The skin gives them after those of the mouth. */
+  pieces?: readonly IHumanSkinPiece[];
+
+  /** The chains of links that these parts bend with. Each name is its own and none is `tongue`. */
+  chains?: readonly IHumanSkinChain[];
+
+  /** Materials of these parts beside those that every skin has. */
+  materials?: IAutoMovieModel["materials"];
 
   /**
    * The mouth whose fissure the skin opens (millimetres): its teeth place the

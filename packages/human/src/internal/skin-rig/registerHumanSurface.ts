@@ -12,6 +12,7 @@ import type { IHumanEyeGlobe } from "../skin-appearance/IHumanEyeGlobe";
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
 import { HUMAN_SKIN_ACCURACY } from "./HUMAN_SKIN_ACCURACY";
 import { HUMAN_SURFACE_PARTS } from "./HUMAN_SURFACE_PARTS";
+import type { IHumanEyePiece } from "./IHumanEyePiece";
 import type { IPrepareHumanSkinOptions } from "./IPrepareHumanSkinOptions";
 import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
 import { humanMalleolarLine } from "./humanMalleolarLine";
@@ -39,7 +40,7 @@ export function registerHumanSurface(input: {
   readonly eyeGlobe?: IAutoMovieHumanPair<IHumanEyeGlobe.IDimensions>;
   /** Measured feet. Without them the survey's proportions for the sex hold. */
   readonly feet?: IAutoMovieHumanExtremityDimensions["feet"];
-  readonly options: Pick<IPrepareHumanSkinOptions, "revision" | "contact" | "accuracy" | "jaw" | "eyeTurn" | "gains">;
+  readonly options: Pick<IPrepareHumanSkinOptions, "revision" | "contact" | "accuracy" | "jaw" | "eyeTurn" | "gains" | "pieces" | "chains" | "materials">;
 }): IRegisteredHumanConstruction.IPacked {
   const { surface, face, skeleton, bind, sex, eyeGlobe, feet, options } = input;
   const accuracy: number = options.accuracy ?? HUMAN_SKIN_ACCURACY;
@@ -59,7 +60,7 @@ export function registerHumanSurface(input: {
     coordinates: settleHumanOpenings(
       { positions, indices, owners, coordinates: drawn },
       [
-        ...[...POCKETS.keys()].map((pocket) => [pocket]),
+        ...POCKETS.map(({ pocket }) => [pocket]),
         [...HUMAN_MOUTH_LINING_OWNERS],
       ],
       notes,
@@ -70,17 +71,19 @@ export function registerHumanSurface(input: {
     left: humanMalleolarLine(feet?.left, sex),
     right: humanMalleolarLine(feet?.right, sex),
   });
-  const eyePieces: NonNullable<IPrepareHumanSkinOptions["eyePieces"]> = [...POCKETS].map((
-    [pocket, name],
-  ) => {
-    const side: "left" | "right" = name.endsWith(".mirror") ? "left" : "right";
+  const eyePieces: readonly IHumanEyePiece[] = POCKETS.map(({ pocket, name, side }): IHumanEyePiece => {
     const [x, y, z] = (side === "left" ? leftFrames : frames).get("eye")!.origin;
     const owner: number = owners.indexOf(pocket);
     const points: AutoMovieVector3Tuple[] = [];
     for (let i = 0; i < positions.length; i += 3)
       if (mesh.coordinates[i] === owner)
         points.push([positions[i]!, positions[i + 1]!, positions[i + 2]!]);
-    return { name, ...registerHumanEye([x / 1000, y / 1000, z / 1000], points, accuracy, eyeGlobe?.[side], notes) };
+    return {
+      name,
+      joint: `${side}Eye`,
+      iris: { side, ...(eyeGlobe && { globe: eyeGlobe[side] }) },
+      ...registerHumanEye([x / 1000, y / 1000, z / 1000], points, accuracy, eyeGlobe?.[side], notes),
+    };
   });
 
   return {
@@ -93,7 +96,6 @@ export function registerHumanSurface(input: {
       ...options,
       ...face,
       eyePieces,
-      ...(eyeGlobe && { eyeGlobe }),
       diagnostics: notes,
       mouthPieces: buildHumanMouthPieces(face.mouth, accuracy),
     },
@@ -101,6 +103,7 @@ export function registerHumanSurface(input: {
 }
 
 /** The globe that each eye pocket holds, left and right. */
-const POCKETS: ReadonlyMap<string, string> = new Map(
-  ["eye.globe.mirror", "eye.globe"].map((globe, side) => [HUMAN_SURFACE_PARTS.globe!.owners[side]!, globe]),
-);
+const POCKETS: readonly { readonly pocket: string; readonly name: string; readonly side: "left" | "right" }[] =
+  ([["eye.globe.mirror", "left"], ["eye.globe", "right"]] as const).map(([name, side], i) => ({
+    pocket: HUMAN_SURFACE_PARTS.globe!.owners[i]!, name, side,
+  }));

@@ -48,11 +48,11 @@ import type { IHumanFaceSkin } from "./IHumanFaceSkin";
 import type { IHumanFaceSkinInput } from "./IHumanFaceSkinInput";
 import type { IHumanHelper } from "./IHumanHelper";
 import type { IHumanJawRig } from "./IHumanJawRig";
+import type { IHumanSkinChainRig } from "./IHumanSkinChainRig";
+import type { IHumanSkinPiece } from "./IHumanSkinPiece";
 import type { IHumanSkinStageObserver } from "./IHumanSkinStageObserver";
 import type { IHumanSkinSubStageProfile } from "./IHumanSkinSubStageProfile";
 import type { IHumanStageKeeper } from "./IHumanStageKeeper";
-import type { IHumanTongueBinding } from "./IHumanTongueBinding";
-import type { IHumanTongueRig } from "./IHumanTongueRig";
 import type { IPrepareHumanSkinOptions } from "./IPrepareHumanSkinOptions";
 import type { IRegisteredHumanSkinRig } from "./IRegisteredHumanSkinRig";
 import { holdHumanSkinRows } from "./holdHumanSkinRows";
@@ -60,19 +60,22 @@ import { quantizeSkinWeightsU16 } from "./archive/quantizeSkinWeightsU16";
 import { compactHumanSkin } from "./compactHumanSkin";
 import { deriveHumanJawRig } from "./deriveHumanJawRig";
 import { deriveHumanSkinSkeleton } from "./deriveHumanSkinSkeleton";
-import { deriveHumanTongueRig } from "./deriveHumanTongueRig";
 import { leastHumanShift } from "./leastHumanShift";
 import { placeHumanBones } from "./placeHumanBones";
 import { prepareHumanFaceSkin } from "./prepareHumanFaceSkin";
 import { prepareHumanSkinPoser } from "./prepareHumanSkinPoser";
 import { restoreHumanSkin } from "./restoreHumanSkin";
 import { splitHumanMouthLining } from "./splitHumanMouthLining";
+import { stateHumanSkinChains } from "./stateHumanSkinChains";
 import { truncateAndNormalizeWeights } from "./truncateAndNormalizeWeights";
 import { trimHumanSkin } from "./trimHumanSkin";
 
 /**
  * Prepare an immutable skinned realistic Human from a registered neutral skin
  * and the rig of its skeleton.
+ *
+ * Every part beside the skin of the body is a record of its surface, the link that carries it, its
+ * material and the chain it bends with, and one loop binds them all.
  *
  * Every per-vertex table is a flat typed or number array indexed by vertex,
  * owner or palette joint; objects are built only where an API returns one.
@@ -123,11 +126,10 @@ export function prepareHumanSkin(
     deriveHumanSkinSkeleton(registered, construction, jaw, options.eyeTurn), registered,
   );
   const restBones: readonly IAutoMovieResolvedBone[] = placeHumanBones(rig.skeleton.bones);
-  // The tongue's helpers ride the jaw, on which its base lies.
   const jawRest: IAutoMovieResolvedBone = restBones.find(
     (b: IAutoMovieResolvedBone): boolean => b.bone === "jaw",
   )!;
-  const jawFrame: Parameters<typeof deriveHumanTongueRig>[1] = {
+  const jawFrame: IHumanFaceSkinInput["jawFrame"] = {
     position: [
       jawRest.worldPosition.x,
       jawRest.worldPosition.y,
@@ -140,17 +142,20 @@ export function prepareHumanSkin(
       jawRest.worldRotation.w,
     ],
   };
-  const tongue: IHumanTongueRig = deriveHumanTongueRig(
-    mouth.tongue,
-    jawFrame,
-    undefined,
+  const pieceNotes: IAutoMovieConstructionDiagnostic[] = [];
+  const chains: ReadonlyMap<string, IHumanSkinChainRig> = stateHumanSkinChains({
     mouth,
-    options.gains,
-  );
+    gains: options.gains,
+    chains: options.chains,
+    jaw: jawFrame,
+    bones: rig.skeleton.bones,
+    notes: pieceNotes,
+  });
+  const chainRigs: readonly IHumanSkinChainRig[] = [...chains.values()];
   const gaze: readonly IHumanChannelMotion[] = humanGazeJoints(options.eyeTurn);
   const body: IHumanHelper[] = deriveHumanBodyRig(restBones);
   // The lids' helpers join once the skin shows where the lids meet.
-  const helpers: IHumanHelper[] = [...tongue.helpers, ...body];
+  const helpers: IHumanHelper[] = [...chainRigs.flatMap((chain) => chain.helpers), ...body];
   lap("skeleton");
 
   // All following fields address the vertices of the surviving surface.
@@ -245,16 +250,15 @@ export function prepareHumanSkin(
   // Share the globe in the bone's rest frame between the lids and the model.
   const eyeMeshes: IAutoMovieHumanPreparedSkinEye[] = (
     options.eyePieces ?? []
-  ).map((
-    piece: NonNullable<IPrepareHumanSkinOptions["eyePieces"]>[number],
-  ): IAutoMovieHumanPreparedSkinEye => {
-    const side: "left" | "right" = piece.name.endsWith(".mirror") ? "left" : "right";
-    const bone: "leftEye" | "rightEye" = `${side}Eye`;
-    const mesh: IAutoMovieMesh = rigidMesh(piece, rig.jointPositions.get(bone)!);
+  ).map((piece): IAutoMovieHumanPreparedSkinEye => {
+    const { name, joint, iris } = piece;
+    const mesh: IAutoMovieMesh = rigidMesh(piece, rig.jointPositions.get(joint)!);
     return {
-      bone,
-      name: piece.name,
-      mesh: { ...mesh, colors: Array.from(paintHumanIris(mesh.positions, resolveHumanEye({ iris: "brown" }, side, 0), options.eyeGlobe?.[side])) },
+      bone: joint,
+      name,
+      mesh: iris
+        ? { ...mesh, colors: Array.from(paintHumanIris(mesh.positions, resolveHumanEye({ iris: "brown" }, iris.side, 0), iris.globe)) }
+        : mesh,
     };
   });
   lap("eyes");
@@ -283,6 +287,7 @@ export function prepareHumanSkin(
       faceLandmarks: options.faceLandmarks,
       gains: options.gains,
       gaze,
+      chains: chainRigs.map(({ expressionJoints, floor, motions }) => ({ expressionJoints, floor, motions })),
     },
   );
   const boundMesh: IAutoMovieMesh = {
@@ -345,19 +350,17 @@ export function prepareHumanSkin(
   ];
   lap("faceUnits");
 
-  // The upper teeth and gum follow the skull. The lower arch follows the
-  // jaw, and the tongue blends its base with its other helpers. A jaw channel
-  // slides the lower arch by the motion left after the joint turn, and the
-  // tongue's base by the same.
+  // A jaw channel slides what the jaw carries by the motion left after the joint
+  // turn. A rigid piece takes that as a target, and a chain by its first link.
   const tMouthPieces: number =
     emitSubStage === undefined ? 0 : performance.now();
-  const shifts: IMouthSlide[] = jaw.channels
+  const shifts: IJointSlide[] = jaw.channels
     .filter(
       (channel: IHumanJawRig.IMotion): boolean =>
         Math.hypot(...channel.residual) > leastHumanShift(accuracy),
     )
     .map(
-      (channel: IHumanJawRig.IMotion): IMouthSlide => {
+      (channel: IHumanJawRig.IMotion): IJointSlide => {
         // The target shifts the rest place by R^-1 r, which the joint's turn
         // R carries to the residual slide r.
         const [x, y, z, w]: AutoMovieQuaternionTuple = channel.rotation;
@@ -370,46 +373,34 @@ export function prepareHumanSkin(
         };
       },
     );
-  const mouthMeshes: IAutoMovieHumanPreparedSkinMouthPart[] = (
-    options.mouthPieces ?? []
-  ).map((
-    piece: NonNullable<IPrepareHumanSkinOptions["mouthPieces"]>[number],
-  ): IAutoMovieHumanPreparedSkinMouthPart => {
-    const bone: "head" | "jaw" = piece.name.endsWith(".upper") ? "head" : "jaw";
-    let binding: IHumanTongueBinding | null = null;
-    if (piece.name === "mouth.tongue") {
-      // A wave one thickness long keeps half its amplitude, as on the body:
-      // the Helmholtz response is 1 / (1 + (k r)^2).
-      binding = {
-        weigh: tongue.weigh,
-        radius: (mouth.tongue.dorsum - mouth.tongue.floor) / 1000 / (2 * Math.PI),
-      };
-    }
+  const slides: ReadonlyMap<string, readonly IJointSlide[]> = new Map([["jaw", shifts]]);
+  const mouthMeshes: IAutoMovieHumanPreparedSkinMouthPart[] = [
+    ...options.mouthPieces ?? [],
+    ...options.pieces ?? [],
+  ].map((piece: IHumanSkinPiece): IAutoMovieHumanPreparedSkinMouthPart => {
+    const { name, joint, material, chain } = piece;
+    const bends: IHumanSkinChainRig | undefined = chain === undefined ? undefined : chains.get(chain);
+    if (chain !== undefined && !bends) pieceNotes.push({
+      node: name,
+      contract: "a piece bends with a chain that is stated",
+      detail: `No chain ${chain} is stated, so ${name} is rigid on ${joint}.`,
+    });
     return {
-      bone,
-      name: piece.name,
-      material: piece.name.startsWith("mouth.teeth.")
-        ? "human.enamel"
-        : piece.name.startsWith("mouth.gum.")
-          ? "human.gingiva"
-          : "human.tongue",
-      mesh: skinnedMesh(
-        piece,
-        bone,
-        bone === "jaw" && binding === null ? shifts : [],
-        binding,
-      ),
+      bone: joint,
+      name,
+      material,
+      mesh: skinnedMesh(piece, slides.get(joint) ?? [], bends),
     };
   });
   // The lining (`HUMAN_MOUTH_LINING_OWNERS`) is mucosa: its vertices tint the
   // skin material and every other vertex stays white.
   if (emitSubStage !== undefined) {
     let mouthVertices: number = 0;
-    let tongueVertices: number = 0;
+    let bentVertices: number = 0;
     for (const part of mouthMeshes) {
       const count: number = part.mesh.positions.length / 3;
       mouthVertices += count;
-      if (part.name === "mouth.tongue") tongueVertices += count;
+      if (part.mesh.skin?.strain) bentVertices += count;
     }
     emitSubStage({
       stage: "mouth",
@@ -418,7 +409,7 @@ export function prepareHumanSkin(
       counts: {
         pieces: mouthMeshes.length,
         vertices: mouthVertices,
-        tongueVertices,
+        bentVertices,
         slides: shifts.length,
       },
     });
@@ -536,12 +527,14 @@ export function prepareHumanSkin(
         doubleSided: false,
       },
       ...(mouthMeshes.length === 0 ? [] : HUMAN_MOUTH_MATERIALS),
+      ...options.materials ?? [],
     ],
   };
 
   const notes: IAutoMovieConstructionDiagnostic[] = [
     ...options.diagnostics ?? [],
     ...jawNotes,
+    ...pieceNotes,
     ...faceNotes,
     ...borrowed.length === 0 ? [] : [{
       node: "skin",
@@ -563,7 +556,7 @@ export function prepareHumanSkin(
     coordinates,
     owners: mesh.owners,
     jaw: jaw.metric,
-    tongueMotions: tongue.motions,
+    tongueMotions: chainRigs.flatMap(({ motions }) => motions),
     mouth,
     constructionDiagnostics: notes,
     pieceDiagnostics: options.pieceDiagnostics ?? {},
@@ -633,8 +626,8 @@ const GUM: IAutoMovieColor = HUMAN_MOUTH_MATERIALS.find(
 const MUCOSA_TINT: readonly [number, number, number] =
   [GUM.r / SKIN_BASE.r, GUM.g / SKIN_BASE.g, GUM.b / SKIN_BASE.b];
 
-/** A jaw channel's slide of the lower mouth parts. */
-interface IMouthSlide {
+/** A channel's slide of what a joint carries, beyond the joint's turn. */
+interface IJointSlide {
   /** The channel, which names the target. */
   name: string;
 
@@ -643,35 +636,30 @@ interface IMouthSlide {
 }
 
 /**
- * A mouth piece's rest mesh skinned to its bone, or to the joints `tongue.weigh`
- * gives each vertex, with smooth normals and a target per slide that shifts
- * every vertex alike.
+ * A piece's rest mesh with smooth normals, skinned to its joint, with a target per
+ * slide that shifts every vertex alike, or to the links of its chain, whose first one slides.
  */
 function skinnedMesh(
-  piece: NonNullable<IPrepareHumanSkinOptions["mouthPieces"]>[number],
-  bone: "head" | "jaw",
-  slides: readonly IMouthSlide[],
-  tongue: IHumanTongueBinding | null,
+  piece: IHumanSkinPiece,
+  shifts: readonly IJointSlide[],
+  chain: IHumanSkinChainRig | undefined,
 ): IAutoMovieMesh {
   const positions: number[] = Array.from(piece.positions);
   const indices: number[] = Array.from(piece.indices);
   const count: number = positions.length / 3;
-  const seat: string = tongue === null ? bone : "tongueBase";
+  const slides: readonly IJointSlide[] = chain ? [] : shifts;
+  const seat: string = chain ? chain.helpers[0]!.bone : piece.joint;
+  const weigh: ReturnType<IHumanSkinChainRig["weigh"]> | undefined = chain?.weigh(piece);
   const joints: string[] = [seat];
   const jointIndex: Map<string, number> = new Map([[seat, 0]]);
   const boneIndices: number[] = new Array<number>(4 * count).fill(0);
   const weights: number[] = new Array<number>(4 * count).fill(0);
-  const point: AutoMovieVector3Tuple = [0, 0, 0];
   for (let v: number = 0; v < count; ++v) {
-    if (tongue === null) {
+    if (!weigh) {
       weights[4 * v] = 1;
       continue;
     }
-    point[0] = positions[3 * v]!;
-    point[1] = positions[3 * v + 1]!;
-    point[2] = positions[3 * v + 2]!;
-    const binding: IHumanSkinWeightBinding =
-      truncateAndNormalizeWeights(tongue.weigh(point));
+    const binding: IHumanSkinWeightBinding = truncateAndNormalizeWeights(weigh(v));
     for (let k: number = 0; k < 4; ++k) {
       const joint: string = binding.joints[k];
       let index: number | undefined = jointIndex.get(joint);
@@ -685,7 +673,7 @@ function skinnedMesh(
     }
   }
   const compactWeights: number[] | Float32Array =
-    tongue === null ? weights : quantizeSkinWeightsU16(weights, 4);
+    chain ? quantizeSkinWeightsU16(weights, 4) : weights;
   return {
     positions,
     normals: smoothNormals(positions, indices),
@@ -693,16 +681,18 @@ function skinnedMesh(
     indices,
     skin: {
       joints, boneIndices, weights: compactWeights, method: "dual-quaternion",
-      // One screening length across the tongue, including the share of its base.
-      ...(tongue === null ? {} : {
-        strain: { maximum: 2, radii: new Array<number>(joints.length).fill(tongue.radius) },
+      // One screening length across the part, including the share of its first link. A wave one
+      // thickness long keeps half its amplitude, as on the body: the Helmholtz response is
+      // 1 / (1 + (k r)^2).
+      ...(chain && {
+        strain: { maximum: 2, radii: new Array<number>(joints.length).fill(chain.thickness / (2 * Math.PI)) },
       }),
     },
     ...(slides.length === 0
       ? {}
       : {
           targets: slides.map(
-            (slide: IMouthSlide): IAutoMovieMeshMorphTarget => ({
+            (slide: IJointSlide): IAutoMovieMeshMorphTarget => ({
               name: slide.name,
               positions: Array.from(
                 { length: 3 * count },
@@ -717,7 +707,7 @@ function skinnedMesh(
 
 /** A rigid piece's mesh about its bone's rest origin, with smooth normals. */
 function rigidMesh(
-  piece: NonNullable<IPrepareHumanSkinOptions["eyePieces"]>[number],
+  piece: Pick<IHumanSkinPiece, "positions" | "indices">,
   origin: AutoMovieVector3Tuple,
 ): IAutoMovieMesh {
   const local: number[] = new Array<number>(piece.positions.length);

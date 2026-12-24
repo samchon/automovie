@@ -9,6 +9,7 @@ import type { IHumanChannelMotion } from "./IHumanChannelMotion";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import type { IHumanHelper } from "./IHumanHelper";
 import type { IHumanJawRig } from "./IHumanJawRig";
+import type { IHumanSkinChainRig } from "./IHumanSkinChainRig";
 import type { IPrepareHumanSkinOptions } from "./IPrepareHumanSkinOptions";
 
 /** Everything that decides the binding of the face. */
@@ -40,8 +41,11 @@ export interface IHumanFaceSkinInput extends Pick<
   /** The skeleton of the body with its axes and rest frames. */
   readonly rig: IHumanDerivedSkinRig;
 
-  /** The helpers of the skeleton, the tongue and the body. */
+  /** The helpers of the body and those of the chains. */
   readonly helpers: readonly IHumanHelper[];
+
+  /** What moves and stops the chains, the tongue among them. */
+  readonly chains: readonly Pick<IHumanSkinChainRig, "expressionJoints" | "floor" | "motions">[];
 
   /** The correctives of the body's poses. */
   readonly correctives: IAutoMovieMeshSkinCorrectives | undefined;

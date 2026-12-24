@@ -2,7 +2,6 @@ import { AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
 import type {
   IAutoMovieHumanMaterialCoordinate,
   IAutoMovieHumanPreparedSkin,
-  IAutoMovieHumanPreparedSkinMouthPart,
   IAutoMovieHumanSkinInstance,
   IAutoMovieMesh,
 } from "@automovie/interface";
@@ -41,13 +40,10 @@ export function restoreHumanSkin(
     bodyMesh.contact === undefined && bodyMesh.skin?.strain === undefined
       ? undefined
       : lazyProjection(bodyMesh);
-  const tongue: IAutoMovieMesh | undefined = data.mouthMeshes.find(
-    (part: IAutoMovieHumanPreparedSkinMouthPart): boolean => part.name === "mouth.tongue",
-  )?.mesh;
-  const strain: ReturnType<typeof lazyProjection> | undefined =
-    tongue?.skin?.strain === undefined
-      ? undefined
-      : lazyProjection(tongue);
+  const strained: ReadonlyMap<string, ReturnType<typeof lazyProjection>> = new Map(
+    data.mouthMeshes.flatMap(({ name, mesh }): [string, ReturnType<typeof lazyProjection>][] =>
+      mesh.skin?.strain === undefined ? [] : [[name, lazyProjection(mesh)]]),
+  );
   const prepared: IAutoMovieHumanPreparedSkin = {
     ...data,
     coordinate(vertex: number): IAutoMovieHumanMaterialCoordinate {
@@ -72,7 +68,7 @@ export function restoreHumanSkin(
             indices: bodyIndices,
           }),
     instantiate(): IAutoMovieHumanSkinInstance {
-      return createHumanSkinInstance(prepared, contact, strain);
+      return createHumanSkinInstance(prepared, contact, strained);
     },
   };
   return prepared;

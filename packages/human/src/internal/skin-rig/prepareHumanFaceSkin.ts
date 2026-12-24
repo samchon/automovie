@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMeshInspectionOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanPreparedSkinEye,
@@ -32,10 +35,8 @@ import type { IHumanMouthLiningField } from "./IHumanMouthLiningField";
 import type { IHumanSkeleton } from "./IHumanSkeleton";
 import type { IHumanSkinPoser } from "./IHumanSkinPoser";
 import type { IHumanSkinStageObserver } from "./IHumanSkinStageObserver";
-import type { IHumanTongueRig } from "./IHumanTongueRig";
 import { quantizeSkinWeightRowU16 } from "./archive/quantizeSkinWeightRowU16";
-import { deriveHumanTongueRig } from "./deriveHumanTongueRig";
-import { deriveHumanTongueSlides } from "./deriveHumanTongueSlides";
+import { deriveHumanJawSlides } from "./deriveHumanJawSlides";
 import { fillHumanMouthLining } from "./fillHumanMouthLining";
 import { prepareHumanJawPose } from "./prepareHumanJawPose";
 import { prepareHumanJawRedistribution } from "./prepareHumanJawRedistribution";
@@ -63,7 +64,7 @@ export function prepareHumanFaceSkin(
 ): IHumanFaceSkin {
   const {
     accuracy, mesh, normals, coincident, rig, helpers, correctives, eyeMeshes,
-    jaw, jawFrame, mouth, faceLandmarks, gains, gaze,
+    jaw, jawFrame, mouth, faceLandmarks, gains, gaze, chains,
   } = input;
   const { positions, indices } = mesh;
   const vertexCount: number = positions.length / 3;
@@ -79,13 +80,6 @@ export function prepareHumanFaceSkin(
   const boneIndices: number[] = input.boneIndices.slice();
   const weights: number[] = input.weights.slice();
   const stride = 8 as const;
-  const tongue: IHumanTongueRig = deriveHumanTongueRig(
-    mouth.tongue,
-    jawFrame,
-    undefined,
-    mouth,
-    gains,
-  );
 
   // The skin of the head, and what of it the jaw moves.
   const tRim: number = emitSubStage === undefined ? 0 : performance.now();
@@ -253,19 +247,27 @@ export function prepareHumanFaceSkin(
       quantUsed,
     );
 
-  // The base of the tongue slides with every one of these jaw motions.
-  const slides: ReturnType<typeof deriveHumanTongueSlides> =
-    deriveHumanTongueSlides(jaw.channels, jawFrame.rotation, accuracy);
+  // What hangs from the jaw slides with every one of these jaw motions, as the base of the tongue.
+  const slides: ReadonlyMap<string, ReturnType<typeof deriveHumanJawSlides>> = new Map(
+    helpers.filter(({ parent }) => parent === "jaw").map(({ bone }) =>
+      [bone, deriveHumanJawSlides(jaw.channels, jawFrame.rotation, bone, accuracy)]),
+  );
 
   const skeleton: IHumanSkeleton = {
     ...rig.skeleton,
     helpers: skeletonHelpers.map(
-      (helper: IHumanHelper): IHumanHelper =>
-        helper.bone === "tongueBase"
-          ? { ...helper, slide: slides.range }
-          : helper,
+      (helper: IHumanHelper): IHumanHelper => {
+        const range: IHumanHelper.ISlide | undefined = slides.get(helper.bone)?.range;
+        return range === undefined ? helper : {
+          ...helper,
+          slide: helper.slide === undefined ? range : {
+            min: AutoMovieGeometryVector3.add(helper.slide.min, range.min),
+            max: AutoMovieGeometryVector3.add(helper.slide.max, range.max),
+          },
+        };
+      },
     ),
-    floors: [tongue.floor],
+    floors: chains.flatMap(({ floor }) => floor === null ? [] : [floor]),
   };
 
   const physicalVertices: IAutoMovieMeshPhysicalVertices | undefined =
@@ -308,7 +310,7 @@ export function prepareHumanFaceSkin(
   const moving: ReadonlySet<string> = new Set([
     ...carried.map(({ name }): string => name),
     ...Object.keys(HUMAN_LID_LAW.channels).flatMap((name: string): string[] => [`${name}Left`, `${name}Right`]),
-    ...tongue.motions.map(({ field }): string => field),
+    ...chains.flatMap(({ motions }) => motions.map(({ field }): string => field)),
   ]);
   for (const name of Object.keys(gains ?? {}))
     if (!moving.has(name)) notes.push({
@@ -327,8 +329,8 @@ export function prepareHumanFaceSkin(
         ({ channel, flexion, abduction, twist }: IHumanJawRig.IChannel): IHumanChannelMotion =>
           ({ channel, joint: "jaw", flexion, abduction, twist }),
       ),
-      ...slides.motions.values(),
-      ...tongue.expressionJoints,
+      ...[...slides.values()].flatMap(({ motions }) => [...motions.values()]),
+      ...chains.flatMap(({ expressionJoints }) => expressionJoints),
       ...(lids?.expressionJoints ?? []),
       ...gaze,
     ],
