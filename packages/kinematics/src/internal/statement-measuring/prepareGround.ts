@@ -1,3 +1,4 @@
+import type { AutoMovieGeometryFrameRuleOperations as Rule } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameDerived,
@@ -5,7 +6,6 @@ import type {
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
-import type { IFramePlace } from "../frame-reading/IFramePlace";
 import type { IFrameScene } from "../frame-reading/IFrameScene";
 import { placeFrame } from "../frame-reading/placeFrame";
 import { readTracks } from "../frame-reading/readTracks";
@@ -102,7 +102,7 @@ export function prepareGround(
       stays.some((one) => sameContent(one.frame, frame))
     )
       continue;
-    const placed: IFramePlace | null = takeStaged(
+    const placed: Rule.IFramePlace | null = takeStaged(
       placeFrame(there.placing, frame.of[0]!),
       findings,
     );

@@ -1,3 +1,4 @@
+import type { AutoMovieGeometryFrameRuleOperations as Rule } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedFrame,
@@ -6,7 +7,6 @@ import type {
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
-import type { IFramePlace } from "./IFramePlace";
 import { moveFrame } from "./moveFrame";
 import { placeFrame } from "./placeFrame";
 
@@ -25,7 +25,7 @@ export function placeFrames(
       placed.push(before);
       continue;
     }
-    const found: IAutoMovieStagingResult<IFramePlace> = placeFrame(
+    const found: IAutoMovieStagingResult<Rule.IFramePlace> = placeFrame(
       props,
       frame,
     );

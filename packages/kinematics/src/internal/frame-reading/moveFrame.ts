@@ -1,11 +1,13 @@
-import { AutoMovieGeometryRotationVectorOperations } from "@automovie/geometry";
+import {
+  type AutoMovieGeometryFrameRuleOperations as Rule,
+  AutoMovieGeometryRotationVectorOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieRigMass,
   IAutoMovieStagingVelocity,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
-import type { IFramePlace } from "./IFramePlace";
 import type { IFrameScene } from "./IFrameScene";
 
 const RADIAN: number = Math.PI / 180;
@@ -18,7 +20,7 @@ const RADIAN: number = Math.PI / 180;
 export function moveFrame(
   bodies: IFrameScene["bodies"],
   links: IFrameScene["links"],
-  { sources, given }: Pick<IFramePlace, "sources" | "given">,
+  { sources, given }: Pick<Rule.IFramePlace, "sources" | "given">,
 ): Required<IAutoMovieStagingVelocity> | null {
   if (given === null) return null;
   const moved: Float64Array = given.slice();

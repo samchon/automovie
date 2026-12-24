@@ -1,10 +1,10 @@
+import type { AutoMovieGeometryFrameRuleOperations as Rule } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedPose,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
-import type { IFramePlace } from "../frame-reading/IFramePlace";
 import { placeFrame } from "../frame-reading/placeFrame";
 import type { IMeasuringScene } from "./IMeasuringScene";
 import type { IMovedFrame } from "./IMovedFrame";
@@ -22,7 +22,7 @@ export function moveFrameColumns(
   scene: IMeasuringScene,
   frame: IAutoMovieResolvedFrame,
 ): IAutoMovieStagingResult<IMovedFrame> {
-  const placed: IAutoMovieStagingResult<IFramePlace> = placeFrame(
+  const placed: IAutoMovieStagingResult<Rule.IFramePlace> = placeFrame(
     scene.placing,
     frame,
   );
