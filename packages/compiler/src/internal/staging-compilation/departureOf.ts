@@ -15,14 +15,15 @@ import { answerWith } from "./answerWith";
 import { findingsOf } from "./findingsOf";
 import { flightsOf } from "./flightsOf";
 import { forcesOnFlight } from "./forcesOnFlight";
+import { inertiaOf } from "./inertiaOf";
 import { leavingSpeed } from "./leavingSpeed";
 import { massAt } from "./massAt";
 import { placeFinding } from "./placeFinding";
 import { readPose } from "./readPose";
 import { rootSections } from "./rootSections";
-import { shapeOver } from "./shapeOver";
 import { stagingFinding } from "./stagingFinding";
 import { standCurve } from "./standCurve";
+import { stiffShape } from "./stiffShape";
 import { turnsOfFlight } from "./turnsOfFlight";
 
 /**
@@ -68,7 +69,7 @@ export function departureOf(
   );
   if (!begun.success) return begun;
   if (begun.value === null) return { success: true, value: null };
-  const { root, turning, mass: before } = begun.value;
+  const { pose, root, turning, mass: before } = begun.value;
   const stated: ReturnType<typeof leavingSpeed> = leavingSpeed(
     heard,
     pieces,
@@ -149,21 +150,26 @@ export function departureOf(
   }
   if (wishes.length === 0) return answerWith(null, findings);
 
-  const shape: ReturnType<typeof shapeOver> = shapeOver({
+  const outside: ReturnType<typeof forcesOnFlight> = forcesOnFlight({
     timed: heard,
     pieces,
-    body,
-    bodies: [body],
-    seconds: [second, second],
+    flight,
+    root,
+    centre: before.centre,
+    carried: [],
+    tell,
   });
-  if (!shape.success) return shape;
+  const inertia: IAutoMovieStagingResult<Float64Array | null> = outside === null
+    ? { success: true, value: null }
+    : inertiaOf(passes, staging, pose, body);
+  findingsOf(inertia).forEach(tell);
   const flown: ReturnType<IPasses["fly"]> = passes.fly(
     `${staging.staging.id}/${staging.bodies[body]!.id}/${second}/leaves`,
     {
       body: {
         body,
         mass: before.mass,
-        shape: [{ ...shape.value[0], centre: { x: 0, y: 0, z: 0 } }],
+        shape: [stiffShape(second, inertia.value)],
         solids: [],
       },
       gravity,
@@ -176,15 +182,7 @@ export function departureOf(
         turning: stated.value.angular,
       },
       wishes,
-      outside: forcesOnFlight({
-        timed: heard,
-        pieces,
-        flight,
-        root,
-        centre: before.centre,
-        carried: [],
-        tell,
-      }),
+      outside,
       solids: [],
     },
   );
@@ -226,6 +224,7 @@ export function departureOf(
       ? {
           success: true,
           value: {
+            pose: pose.value,
             root: own.root,
             turning: own.velocity!.angular,
             mass: mass.value,
@@ -297,6 +296,7 @@ interface IDeparture {
 
 /** A body at one second. */
 interface IReached {
+  readonly pose: IAutoMovieResolvedPose;
   readonly root: IAutoMovieResolvedPose.IBody["root"];
   readonly turning: IAutoMovieVector3;
   readonly mass: IMassState;

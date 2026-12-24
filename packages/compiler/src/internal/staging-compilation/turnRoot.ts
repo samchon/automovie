@@ -15,14 +15,12 @@ import type {
 
 import type { IMassGroup } from "./IMassGroup";
 import type { ITimed } from "./ITimed";
-import { bendsOf } from "./bendsOf";
 import { findingsOf } from "./findingsOf";
 import { placeStarts } from "./placeStarts";
 import { readFrameCurves } from "./readFrameCurves";
 import { readPose } from "./readPose";
-import { secondsWithin } from "./secondsWithin";
-import { shapeOver } from "./shapeOver";
 import { standCurve } from "./standCurve";
+import { stiffShape } from "./stiffShape";
 import { struckTurnings } from "./struckTurnings";
 import { turnsOfFlight } from "./turnsOfFlight";
 
@@ -30,7 +28,7 @@ import { turnsOfFlight } from "./turnsOfFlight";
  * Tell how the root of a body turns while its mass is moved.
  *
  * Over contacts it turns as in the movement so far, because the contacts can turn it. In the
- * air nothing can: the momentum with which it leaves stays, whatever its parts do. So it
+ * air nothing can: it turns evenly, whatever its parts do. So it
  * leaves in the way that brings it to where it is turned when the next contact begins, with as
  * many whole turns as a goal in the air states, or else as the movement so far makes on the way there. When it is let go, its
  * momentum is given, and it goes on from the attitude at which it arrives. A flight that misses
@@ -135,14 +133,6 @@ export function turnRoot(
       turning =
         AutoMovieGeometryQuaternion.rotateVector(by, leaves.value.angular);
 
-    const shape: ReturnType<typeof shapeOver> = shapeOver({
-      timed,
-      pieces,
-      body,
-      bodies: first.bodies,
-      seconds: secondsWithin(interval, bendsOf(staging, pieces, first.bodies)),
-    });
-    if (!shape.success) return shape;
     const wanted: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
       by,
       lands.value.rotation,
@@ -164,7 +154,7 @@ export function turnRoot(
       `${staging.staging.id}/${id}/${first.phase}`,
       {
         // Only the attitude is asked here. The place of the mass is known, and no speed turns a body.
-        body: { body, mass: null, shape: shape.value, solids: [] },
+        body: { body, mass: null, shape: [stiffShape(interval.start, null)], solids: [] },
         gravity,
         tolerance,
         interval,

@@ -30,6 +30,7 @@ import { findingsOf } from "./findingsOf";
 import { flightsOf } from "./flightsOf";
 import { forcesOnFlight } from "./forcesOnFlight";
 import { frameMotion } from "./frameMotion";
+import { inertiaOf } from "./inertiaOf";
 import { leavingSpeed } from "./leavingSpeed";
 import { lineCurve } from "./lineCurve";
 import { listFree } from "./listFree";
@@ -37,8 +38,8 @@ import { massAt } from "./massAt";
 import { ownersOfFrame } from "./ownersOfFrame";
 import { readPose } from "./readPose";
 import { rootSections } from "./rootSections";
-import { shapeOver } from "./shapeOver";
 import { statementInterval } from "./statementInterval";
+import { stiffShape } from "./stiffShape";
 import { tellAt } from "./tellAt";
 
 /**
@@ -125,7 +126,7 @@ export function timeFlights(
       );
       return mass === null
         ? null
-        : { root: pose.bodies.find((one) => one.body === body)!.root, mass };
+        : { pose, root: pose.bodies.find((one) => one.body === body)!.root, mass };
     };
     const sides: readonly [AutoMovieCompilerSide, AutoMovieCompilerSide] = [
       seconds[born] === start ? "right" : "left",
@@ -162,16 +163,6 @@ export function timeFlights(
     )
       return [];
 
-    const shape = take(
-      shapeOver({
-        timed: heard,
-        pieces,
-        body,
-        bodies: own,
-        seconds: [start, start],
-      }),
-    );
-    if (shape === null) return [];
     const speed: IAutoMovieVector3 | null = arrives.in === null
       ? WORLD.velocity.linear
       : take(speedAt(heard, arrives.in, end, sides[1], last));
@@ -200,13 +191,25 @@ export function timeFlights(
         ),
       },
     ];
+    const outside: ReturnType<typeof forcesOnFlight> = forcesOnFlight({
+      timed: heard,
+      pieces,
+      flight,
+      root: begun.root,
+      centre: first,
+      carried: own.slice(1),
+      tell,
+    });
+    const inertia: Float64Array | null = outside === null
+      ? null
+      : take(inertiaOf(passes, staging, begun.pose, body));
     const timing = AutoMoviePhysicsFlightTiming.time({
-      body: { body, mass: begun.mass.mass, shape: [{ ...shape[0], centre: { x: 0, y: 0, z: 0 } }], solids: [] },
+      body: { body, mass: begun.mass.mass, shape: [stiffShape(start, inertia)], solids: [] },
       gravity,
       tolerance,
       start: { place: first, attitude: begun.root.rotation, velocity: leaving.linear, turning: leaving.angular },
       wishes,
-      outside: forcesOnFlight({ timed: heard, pieces, flight, root: begun.root, centre: first, carried: own.slice(1), tell }),
+      outside,
       begins: start,
     });
     for (const finding of findingsOf(timing))
@@ -364,6 +367,7 @@ interface IArrived {
 
 /** The mass of what flies at one second. */
 interface IReached {
+  readonly pose: IAutoMovieResolvedPose;
   readonly root: IAutoMovieResolvedPose.IBody["root"];
   readonly mass: IMassState;
 }

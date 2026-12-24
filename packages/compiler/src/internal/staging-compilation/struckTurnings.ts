@@ -13,10 +13,10 @@ import type {
 import type { IStop } from "./IStop";
 import type { ITimed } from "./ITimed";
 import { impactsAt } from "./impactsAt";
+import { inertiaOf } from "./inertiaOf";
 import { massAt } from "./massAt";
 import { pushesOfStop } from "./pushesOfStop";
 import { readPose } from "./readPose";
-import { shapeOver } from "./shapeOver";
 import { strikesAt } from "./strikesAt";
 
 /**
@@ -56,14 +56,13 @@ export function struckTurnings(
       pose.value,
       [body],
     );
-    const shape: ReturnType<typeof shapeOver> = shapeOver({
-      timed: { passes: { ...passes, tell: () => undefined }, staging },
-      pieces,
+    const inertia: ReturnType<typeof inertiaOf> = inertiaOf(
+      passes,
+      staging,
+      pose.value,
       body,
-      bodies: [body],
-      seconds: [second, second],
-    });
-    if (!mass.success || !shape.success) continue;
+    );
+    if (!mass.success || !inertia.success) continue;
     const moment: IAutoMovieVector3 = pushesOfStop(gain).reduce(
       (sum, { impulse, at }) =>
         addScaled(sum, cross(subtract(at, mass.value.centre), impulse), 1),
@@ -74,7 +73,7 @@ export function struckTurnings(
       AutoMovieGeometryQuaternion.inverse(rotation),
       moment,
     );
-    const [xx, yy, zz, yz, zx, xy] = shape.value[0].inertia as unknown as readonly [number, number, number, number, number, number];
+    const [xx, yy, zz, yz, zx, xy] = inertia.value as unknown as readonly [number, number, number, number, number, number];
     const [x, y, z]: readonly [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3] = [
       { x: xx, y: xy, z: zx },
       { x: xy, y: yy, z: yz },
