@@ -83,7 +83,7 @@ function aSkip(lead: AutoMovieBodySide): IStagedCase {
 
 /** Both feet on the pedals of a bike that stands, which turn twice in two seconds. */
 function cycling(): IStagedCase {
-  const pose: IPose = { hips: {}, chest: { z: 0.155 }, arms: LOOSE, hands: GRIPPED };
+  const pose: IPose = { hips: {}, chest: limbs.metres({ z: 0.155 }), arms: LOOSE, hands: GRIPPED };
   const ride = ["set/drive1", "set/pedalled"] as const;
   return satCase("machine-cycling", { on: { x: 0, y: 0.8, z: -0.2 }, sole: 0.32 }, {
     positions: [{ ...pose, name: "ready", arrives: 1.4 }, { ...pose, name: "drive1", arrives: 0.3 }, { ...pose, name: "half1", arrives: 0.5 }, { ...pose, name: "drive2", arrives: 0.5 }, { ...pose, name: "pedalled", arrives: 1 }],

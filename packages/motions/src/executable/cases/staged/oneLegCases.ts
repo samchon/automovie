@@ -186,23 +186,25 @@ function splitSquat(name: string, side: AutoMovieBodySide, bench: number = BENCH
 
 /** One foot goes on a box and lifts the body there, and the other foot goes down first. */
 function stepUp(name: string, sides: readonly AutoMovieBodySide[]): IStagedCase {
-  const landed: footing.IShift = { y: -0.04, z: 0.18 };
+  const landed: footing.IShift = limbs.metres({ y: -0.04, z: 0.18 });
+  /** Standing on the box. */
+  const over = { y: BOX, z: ON } as const;
   return setCase(`one-leg-${name}`, {
     positions: [
       ...sides.flatMap((lead, index): readonly setCase.IPosition[] => {
         const [n, out, trail] = [index + 1, outOf(lead), otherOf(lead)];
         const clears = (foot: AutoMovieBodySide, z: number) => [footRaised(foot, { y: BOX + 0.1, z })];
         return [
-          { name: `load${n}`, arrives: n === 1 ? LOAD : PAUSE, hips: { x: -0.07 * out }, arms: HANGING },
-          { name: `lift${n}`, arrives: STEP / 2, hips: { x: -0.06 * out, z: 0.05 }, arms: HANGING, feet: clears(lead, 0.2) },
+          { name: `load${n}`, arrives: n === 1 ? LOAD : PAUSE, hips: limbs.metres({ x: -0.07 * out }), arms: HANGING },
+          { name: `lift${n}`, arrives: STEP / 2, hips: limbs.metres({ x: -0.06 * out, z: 0.05 }), arms: HANGING, feet: clears(lead, 0.2) },
           { name: `on${n}`, arrives: STEP / 2, hips: landed, arms: HANGING },
-          { name: `drives${n}`, arrives: 0.3 * UP, hips: { x: 0.04 * out, y: 0.06, z: 0.33 }, arms: HANGING },
-          { name: `follows${n}`, arrives: 0.35 * UP, hips: { x: 0.06 * out, y: 0.22, z: 0.42 }, arms: HANGING, feet: clears(trail, 0.28) },
-          { name: `high${n}`, arrives: 0.35 * UP, hips: { y: BOX, z: ON }, arms: HANGING },
-          { name: `turns${n}`, arrives: REST, hips: { x: 0.07 * out, y: BOX, z: ON }, arms: HANGING },
-          { name: `lowers${n}`, arrives: 0.4 * DOWN, hips: { x: 0.06 * out, y: 0.24, z: 0.36 }, arms: HANGING, feet: clears(trail, 0.22) },
+          { name: `drives${n}`, arrives: 0.3 * UP, over, hips: limbs.metres({ x: 0.04 * out, y: -0.29, z: -0.1 }), arms: HANGING },
+          { name: `follows${n}`, arrives: 0.35 * UP, over, hips: limbs.metres({ x: 0.06 * out, y: -0.13, z: -0.01 }), arms: HANGING, feet: clears(trail, 0.28) },
+          { name: `high${n}`, arrives: 0.35 * UP, over, hips: {}, arms: HANGING },
+          { name: `turns${n}`, arrives: REST, over, hips: limbs.metres({ x: 0.07 * out }), arms: HANGING },
+          { name: `lowers${n}`, arrives: 0.4 * DOWN, over, hips: limbs.metres({ x: 0.06 * out, y: -0.11, z: -0.07 }), arms: HANGING, feet: clears(trail, 0.22) },
           { name: `down${n}`, arrives: 0.6 * DOWN, hips: landed, arms: HANGING },
-          { name: `leaves${n}`, arrives: STEP / 2, hips: { x: -0.05 * out, z: 0.06 }, arms: HANGING, feet: clears(lead, 0.2) },
+          { name: `leaves${n}`, arrives: STEP / 2, hips: limbs.metres({ x: -0.05 * out, z: 0.06 }), arms: HANGING, feet: clears(lead, 0.2) },
           { name: `home${n}`, arrives: STEP / 2, hips: {}, arms: HANGING },
         ];
       }),

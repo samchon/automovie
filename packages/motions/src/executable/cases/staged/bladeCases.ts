@@ -30,7 +30,7 @@ import { stanceWay } from "./stanceWay";
  * A sword, a knife and a club that one hand holds: guards, cuts from every side, thrusts with and
  * without a step, parries and a riposte.
  *
- * Every number is stated for the right hand of the average man and mirrored for the left one.
+ * Every number is stated for the right hand and mirrored for the left one. Those of the body grow with whoever acts.
  */
 export function bladeCases(): readonly IStagedCase[] {
   return [

@@ -36,7 +36,7 @@ import { strideWay } from "./strideWay";
  * Volleyball, handball, football and basketball: a serve, a spike, a block, a dig, a set, a throw
  * at a goal, throw-ins, a bounce pass, a set shot and a dribble.
  *
- * The numbers are stated for the right hand of the average man and mirrored for the left one.
+ * The numbers are stated for the right hand and mirrored for the left one. Those of the body grow with whoever acts.
  */
 export function teamBallCases(): readonly IStagedCase[] {
   return [

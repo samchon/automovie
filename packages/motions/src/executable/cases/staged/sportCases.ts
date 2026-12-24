@@ -1,7 +1,8 @@
 import { AutoMovieArchetypeBench, AutoMovieArchetypeStartingBlock } from "@automovie/archetypes";
-import type { AutoMovieBodySide, IAutoMovieDirections } from "@automovie/interface";
+import type { AutoMovieBodySide } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
+import { ZERO } from "../../../internal/statement/ZERO";
 import { facing } from "../../../internal/statement/facing";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
@@ -37,7 +38,8 @@ type IContact = AutoMovieMotionPassage.ICourse.IContact;
  * Dives of a keeper, a sliding tackle, a crouched start, two stances of fielders, a vault over a
  * bench and the turns of a hammer thrower.
  *
- * All places, degrees and seconds are chosen for the average man.
+ * All places, degrees and seconds are chosen. Those of the body grow with whoever acts, and those
+ * of what stands there do not.
  */
 export function sportCases(): readonly IStagedCase[] {
   return [...SIDES.map(dives), starts(), tackles(), crouches(), scoops(), vaults()];
@@ -99,7 +101,8 @@ function tackles(): IStagedCase {
  */
 function starts(): IStagedCase {
   const LINE: number = 0.22;
-  const set = { hips: { y: -0.1, z: -0.24 }, chest: { z: 0.06 }, arms: LOOSE, hands: FREE };
+  const set = { hips: limbs.metres({ y: -0.1, z: -0.24 }), chest: limbs.metres({ z: 0.06 }), arms: LOOSE, hands: FREE };
+  const handOf = (out: number, up: number, ahead: number) => ({ out: limbs.metre(out), up: limbs.metre(up), ahead: limbs.metre(ahead) });
   const tips = (side: AutoMovieBodySide): readonly IContact[] => ["ThumbTip", "IndexTip"].map((tip, index) => ({
     a: shifted(onPart("ground", "top"), { x: outOf(side) * (0.17 + 0.09 * index), z: LINE }), b: onPart("a", `${side}${tip}`), hold: { ...tilted(180), x: ZERO, y: ZERO, z: ZERO }, from: "folds", to: "gun", sets: "still",
   }));
@@ -108,18 +111,18 @@ function starts(): IStagedCase {
     ({ a: shifted(facing(onPart("blocks", plate)), { z: 0.05 }), b: onPart("a", `${side}ToePads`), hold: foothold.WALKED, ...span });
   return setCase("sport-sprint-start", {
     positions: [
-      { name: "folds", arrives: 0.9, hips: { y: -0.52, z: -0.16 }, chest: { z: 0.16 }, arms: LOOSE, hands: FREE },
-      { name: "leftUp", arrives: 0.25, hips: { y: -0.46, z: -0.16 }, chest: { z: 0.14 }, arms: LOOSE, hands: FREE, feet: [footRaised("left", { y: 0.14, z: -0.18 })] }, { name: "leftIn", arrives: 0.25, hips: { y: -0.42, z: -0.2 }, chest: { z: 0.1 }, arms: LOOSE, hands: FREE },
-      { name: "rightUp", arrives: 0.25, hips: { y: -0.4, z: -0.25 }, chest: { z: 0.04 }, arms: LOOSE, hands: FREE, feet: [footRaised("right", { y: 0.14, z: -0.34 })] }, { name: "rightIn", arrives: 0.25, hips: { y: -0.4, z: -0.3 }, chest: { z: 0 }, arms: LOOSE, hands: FREE },
-      { name: "marks", arrives: 0.5, hips: { y: -0.45, z: -0.26 }, chest: { z: 0.03 }, arms: LOOSE, hands: FREE }, { name: "waits", arrives: 0.6, hips: { y: -0.45, z: -0.26 }, chest: { z: 0.03 }, arms: LOOSE, hands: FREE },
+      { name: "folds", arrives: 0.9, hips: limbs.metres({ y: -0.52, z: -0.16 }), chest: limbs.metres({ z: 0.16 }), arms: LOOSE, hands: FREE },
+      { name: "leftUp", arrives: 0.25, hips: limbs.metres({ y: -0.46, z: -0.16 }), chest: limbs.metres({ z: 0.14 }), arms: LOOSE, hands: FREE, feet: [footRaised("left", limbs.metres({ y: 0.14, z: -0.18 }))] }, { name: "leftIn", arrives: 0.25, hips: limbs.metres({ y: -0.42, z: -0.2 }), chest: limbs.metres({ z: 0.1 }), arms: LOOSE, hands: FREE },
+      { name: "rightUp", arrives: 0.25, hips: limbs.metres({ y: -0.4, z: -0.25 }), chest: limbs.metres({ z: 0.04 }), arms: LOOSE, hands: FREE, feet: [footRaised("right", limbs.metres({ y: 0.14, z: -0.34 }))] }, { name: "rightIn", arrives: 0.25, hips: limbs.metres({ y: -0.4, z: -0.3 }), chest: limbs.metres({ z: 0 }), arms: LOOSE, hands: FREE },
+      { name: "marks", arrives: 0.5, hips: limbs.metres({ y: -0.45, z: -0.26 }), chest: limbs.metres({ z: 0.03 }), arms: LOOSE, hands: FREE }, { name: "waits", arrives: 0.6, hips: limbs.metres({ y: -0.45, z: -0.26 }), chest: limbs.metres({ z: 0.03 }), arms: LOOSE, hands: FREE },
       { ...set, name: "ready", arrives: 0.5 }, { ...set, name: "gun", arrives: 1 },
-      { name: "rearOff", arrives: 0.17, hips: { y: -0.11, z: -0.06 }, chest: { z: 0.24 }, arms: [100, 60], hands: { right: { at: { out: 0.24, up: -0.1, ahead: -0.25, fingers: AXES.down, palm: AXES.right } } } },
-      { name: "exit", arrives: 0.18, hips: { y: -0.13, z: 0.32 }, chest: { z: 0.58 }, arms: [120, 70], hands: { right: { at: { out: 0.26, up: 0, ahead: -0.3, fingers: AXES.down, palm: AXES.right } } }, feet: [footRaised("right", { y: 0.32, z: 0.3 })] },
-      { name: "lands", arrives: 0.09, hips: null, chest: { z: 0.9 }, arms: [60, 80] }, { name: "bears", arrives: 0.2, hips: { y: -0.16, z: 0.8 }, chest: { z: 0.98 }, arms: [0, 80] },
+      { name: "rearOff", arrives: 0.17, hips: limbs.metres({ y: -0.11, z: -0.06 }), chest: limbs.metres({ z: 0.24 }), arms: [100, 60], hands: { right: { at: { ...handOf(0.24, -0.1, -0.25), fingers: AXES.down, palm: AXES.right } } } },
+      { name: "exit", arrives: 0.18, hips: limbs.metres({ y: -0.13, z: 0.32 }), chest: limbs.metres({ z: 0.58 }), arms: [120, 70], hands: { right: { at: { ...handOf(0.26, 0, -0.3), fingers: AXES.down, palm: AXES.right } } }, feet: [footRaised("right", limbs.metres({ y: 0.32, z: 0.3 }))] },
+      { name: "lands", arrives: 0.09, hips: null, chest: limbs.metres({ z: 0.9 }), arms: [60, 80] }, { name: "bears", arrives: 0.2, hips: limbs.metres({ y: -0.16, z: 0.8 }), chest: limbs.metres({ z: 0.98 }), arms: [0, 80] },
     ],
     contacts: [
       ...([["left", "folds"], ["right", "leftIn"]] as const).flatMap(([side, to]) => [footing(`${side}Heel`, {}, { from: "begin", to: "still", sets: null }), footing(`${side}ToePads`, {}, { from: "begin", to, sets: null })]),
-      footing("rightToePads", { z: 0.72 }, { from: "lands", to: null, sets: "exit" }),
+      footing("rightToePads", limbs.metres({ z: 0.72 }), { from: "lands", to: null, sets: "exit" }),
     ].map(loosened).concat(
       presses("left", "front", { from: "leftIn", to: "exit", sets: "leftUp" }), presses("right", "rear", { from: "rightIn", to: "rearOff", sets: "rightUp" }),
       floorWay.knee("right", -0.24, { from: "marks", to: "waits", sets: "rightIn" }), SIDES.flatMap(tips),
@@ -216,4 +219,3 @@ const LOOSE = [0, 5] as const;
 
 /** The hands go to what they touch. */
 const FREE: NonNullable<setCase.IPosition["hands"]> = { left: {}, right: {} };
-const ZERO: NonNullable<IAutoMovieDirections["x"]> = { type: "held", value: 0 };

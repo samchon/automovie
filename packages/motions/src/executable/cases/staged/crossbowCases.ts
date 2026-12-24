@@ -1,6 +1,6 @@
 import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
-import { AutoMovieArchetypeProjectile, AutoMovieArchetypeStageStockBowProp } from "@automovie/archetypes";
-import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingBody, IAutoMovieStagingStatement, IAutoMovieStagingValue, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieArchetypePlyoBox, AutoMovieArchetypeProjectile, AutoMovieArchetypeStageStockBowProp } from "@automovie/archetypes";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieStagingValue, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { after } from "../../../internal/statement/after";
@@ -11,7 +11,7 @@ import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
-import { placeBox } from "../../../internal/test/staging/placeBox";
+import { placeModel } from "../../../internal/test/staging/placeModel";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
@@ -110,7 +110,7 @@ function spannedByHand(name: string, both: boolean): IStagedCase {
 function cranked(): IStagedCase {
   const string = { type: "coordinate", coordinate: { body: "crossbow", of: "string" } } as const;
   return companyCase("crossbow-span-cranequin", {
-    seconds: 3.2, things: () => [crossbow("cranequin", [{ of: "crank", value: TURNS - 360 }, { of: "string", value: (DRAWN * (TURNS - 360)) / TURNS }])], boxes: trestle(),
+    seconds: 3.2, things: () => [crossbow("cranequin", [{ of: "crank", value: TURNS - 360 }, { of: "string", value: (DRAWN * (TURNS - 360)) / TURNS }]), ...trestle()],
     does: () => [
       liesReady(), jointKept("crossbow", "trigger", 0), jointKept("crossbow", "crank", TURNS - 360, { until: at("winds/contact") }), jointKept("crossbow", "crank", TURNS, { from: at("winds/value0") }),
       ...propAct.steadies("left steadies", "left", BEGIN, barGrip.join("left", { on: GRIP, radius: 0.019, turn: 180 }), 0.5, "winds/end"),
@@ -126,7 +126,7 @@ function loaded(): IStagedCase {
   const nock = onPart("bolt", "nock");
   const { a, b } = gripOf({ on: nock, at: { x: 0, y: -0.03, z: 0 }, out: { x: -1, y: 0, z: 0 }, fingers: { x: 0, y: -1, z: 0 } });
   return companyCase("crossbow-load-bolt", {
-    seconds: 2.6, things: () => [crossbow("stirrup", [SPANNED]), bolt()], boxes: trestle(),
+    seconds: 2.6, things: () => [crossbow("stirrup", [SPANNED]), bolt(), ...trestle()],
     does: () => [
       liesReady(), jointKept("crossbow", "string", DRAWN), jointKept("crossbow", "trigger", 0), inHand.holds("bolt", { a: b, b: a }, at("loads/leaves")),
       propAct.shapes("right holds", STAGE_START, "right", FINGERS.pinched, 0.2, at("loads/contact")), propAct.shapes("right opens", at("loads/contact"), "right", FINGERS.eased, at("loads/leaves"), null),
@@ -173,9 +173,11 @@ function atShoulder(): IAutoMovieFrameReference {
   return bodyWish.aimed("a", SHOULDER, AXES.back, AXES.right);
 }
 
-/** Two rests that bear the stock beside the person, and the crossbow on them. */
-function trestle(): readonly IAutoMovieStagingBody[] {
-  return [0.12, 0.72].map((z, index) => placeBox({ id: `rest${index}`, half: { x: 0.08, y: 0.44, z: 0.03 }, mass: null, at: { x: RESTS.x, y: 0.44, z: RESTS.z + z } }));
+/** Two narrow boxes that bear the stock beside the person, and the crossbow on them. */
+function trestle(): readonly IPlacedModel[] {
+  return [0.12, 0.72].map((z, index) => placeModel({
+    declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: `rest${index}`, height: 0.88, width: 0.16, depth: 0.06, mass: 4 }), at: { x: RESTS.x, y: 0, z: RESTS.z + z }, fixed: true,
+  }));
 }
 function liesReady(): IAutoMovieStagingStatement {
   return inHand.holds("crossbow", { a: BUTT, b: bodyWish.aimed("a", { ...RESTS, by: "scene" }, AXES.back, AXES.right) });

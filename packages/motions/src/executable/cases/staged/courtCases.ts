@@ -43,7 +43,7 @@ import { standsUntil } from "./standsUntil";
  * against a shot, a body that keeps another one away, a stand of defence, hands on the ring, and a
  * defender who stays between an attacker and the basket.
  *
- * All metres and seconds are chosen for the average man.
+ * All lengths and seconds are chosen. Those of the body grow with whoever acts.
  */
 export function courtCases(): readonly IStagedCase[] {
   return [

@@ -91,7 +91,8 @@ interface IPerch {
 
 /** Down onto the wall behind the person, two seconds there, and up again. */
 function perched(name: string, { meets, ahead = 0.02, aside = 0, leans, crosses, stays = false }: IPerch): IStagedCase {
-  const sits = { hips: { y: -0.03, z: PERCH }, chest: { x: aside, z: PERCH + ahead }, arms: LOOSE, hands: FREE, meets } as const;
+  const seat = { y: -0.03, z: PERCH } as const;
+  const sits = { over: seat, hips: {}, chest: limbs.metres({ x: aside, z: ahead }), arms: LOOSE, hands: FREE, meets } as const;
   const far: number = crosses === "right" ? 1 : -1;
   const place = { x: crosses === undefined ? 0 : far * 0.22 - (crosses === "left" ? 0.09 : -0.09), z: 0.1 } as const;
   const feet = (side: AutoMovieBodySide): readonly AutoMovieMotionPassage.ICourse.IContact[] => side !== crosses
@@ -101,11 +102,11 @@ function perched(name: string, { meets, ahead = 0.02, aside = 0, leans, crosses,
       stanceWay.placed(side, place, { from: "rested", to: stays ? null : "rise", sets: "seated" }), ...(stays ? [] : [stanceWay.placed(side, {}, { from: "gathered", to: null, sets: "rise" })]),
     ];
   const positions: readonly IPosition[] = [
-    { name: "lowers", arrives: 0.4, hips: { y: -0.07, z: PERCH * 0.6 }, chest: { z: 0.03 }, arms: [20, 10] },
+    { name: "lowers", arrives: 0.4, hips: { y: limbs.metre(-0.07), z: PERCH * 0.6 }, chest: limbs.metres({ z: 0.03 }), arms: [20, 10] },
     { ...sits, name: "contact", arrives: 0.3, meets: [], arms: [20, 10], hands: undefined }, { ...sits, name: "seated", arrives: 0.4 },
     { ...sits, name: "rested", arrives: 0.4 }, { ...sits, name: "rise", arrives: 1.4 },
     ...(stays ? [] : [
-      { ...sits, name: "gathered", arrives: 0.3, chest: { z: 0.04 }, meets: [], arms: [25, 10], hands: undefined } as const, { name: "up", arrives: 0.5, hips: {}, arms: LOOSE }, { name: "stood", arrives: 0.4, hips: {}, arms: LOOSE },
+      { ...sits, name: "gathered", arrives: 0.3, over: undefined, hips: seat, chest: limbs.metres({ z: 0.04 }), meets: [], arms: [25, 10], hands: undefined } as const, { name: "up", arrives: 0.5, hips: {}, arms: LOOSE }, { name: "stood", arrives: 0.4, hips: {}, arms: LOOSE },
     ]),
   ];
   return setCase(`surface-perch-${name}`, {

@@ -31,8 +31,8 @@ type IPlace = readonly [y: number, z: number];
  * the ground first. Moment `effort<n>` is the effort of repetition `n`, counted from 1, and
  * `back<n>` the end of the way back.
  *
- * All metres, degrees and seconds are chosen for the grown person of the cases. A bar is stated by
- * its height and its distance ahead of where the feet stand.
+ * All metres, degrees and seconds are chosen. Those of the body grow with whoever acts. A bar is
+ * stated by its height and its distance ahead of where the feet stand.
  */
 export function barSetCases(): readonly IStagedCase[] {
   return [

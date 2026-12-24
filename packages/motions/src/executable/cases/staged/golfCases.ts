@@ -28,9 +28,9 @@ import { strideWay } from "./strideWay";
  * A right-handed golfer drives and putts to the left, and stands ready to do so. Both hands keep
  * the club from the first second on, and the ball waits on its tee or on the grass.
  *
- * All metres and seconds are chosen for the average man. The feet are 0.44 m apart, and the club
- * swings in a plane that leans by 37 degrees, about a middle that is 0.13 m to the left of where
- * he stood.
+ * All lengths and seconds are chosen for hips that stand 0.93 m high, and grow with whoever plays.
+ * There the feet are 0.44 m apart, and the club swings in a plane that leans by 37 degrees, about a
+ * middle that is 0.13 m to the left of where the player stood.
  */
 export function golfCases(): readonly IStagedCase[] {
   return [drive(), putt(), address()];

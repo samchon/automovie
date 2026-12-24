@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeClimbingRope, AutoMovieArchetypeDoubleScull, AutoMovieArchetypePullUpBar } from "@automovie/archetypes";
+import { AutoMovieArchetypeClimbingRope, AutoMovieArchetypeDoubleScull, AutoMovieArchetypePlyoBox, AutoMovieArchetypePullUpBar } from "@automovie/archetypes";
 import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { ZERO } from "../../../internal/statement/ZERO";
@@ -46,8 +46,7 @@ type IPose = Omit<setCase.IPosition, "name" | "arrives">;
  * Bodies on what gives, swings or slides under them: jumps on a trampoline, a swing on a rope, a
  * way hand over hand along a bar, and two rowers in a double scull.
  *
- * All lengths, degrees and seconds are chosen, whose hips stand
- * 0.93 m high.
+ * All lengths, degrees and seconds are chosen.
  */
 export function apparatusCases(): readonly IStagedCase[] {
   return [trampoline(), ropeSwing(), handOverHand(), doubleScull()];
@@ -127,7 +126,7 @@ function ropeSwing(): IStagedCase {
   }), [{ of: "swing", value: first }]);
   return companyCase("rope-swing-and-land", {
     seconds: 4.4, persons: [{ id: "a", at: { x: 0, y: high, z: stands }, moves: true }],
-    things: () => [placed()], boxes: [placeBox({ id: "platform", half: { x: 0.6, y: high / 2, z: 0.5 }, mass: null, at: { x: 0, y: high / 2, z: stands - 0.3 } })],
+    things: () => [placed(), placeModel({ declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: "platform", height: high, width: 1.2, depth: 1, mass: 90 }), at: { x: 0, y: 0, z: stands - 0.3 }, fixed: true })],
     does: () => [
       // A pendulum that long takes about a second from its turn to its middle.
       ...thingMoves({ thing: placed(), marks: [{ at: 0 }], lasts: 4.4, keys: { swing: [[0, first], [1.1, first], [2.05, 0], [2.53, last], [3, first * -0.95], [3.95, 0], [4.4, 24]] } }),
@@ -162,7 +161,7 @@ function handOverHand(): IStagedCase {
   /** The hand that takes each place in turn. */
   const takes = [0, 1, 2, 3, 4].map((index) => ({ side: index % 2 === 0 ? "right" as const : "left" as const, z: index * apart }));
   const hung = (z: number): IPose => ({ hips: { y: hangs, z }, arms: [175, 5], hands: onSides({ fingers: FINGERS.gripped }), feet: SIDES.map((side) => footRaised(side, { y: hangs, z })) });
-  const reached: IPose = { hips: { y: 0.05, z: 0.08 }, arms: [175, 5] };
+  const reached: IPose = { hips: limbs.metres({ y: 0.05, z: 0.08 }), arms: [175, 5] };
   const steps: readonly setCase.IPosition[] = [2, 3, 4].flatMap((index) => {
     const holds: number = (index - 1) * apart;
     return [{ ...hung(holds - 0.06), name: `frees${index}`, arrives: 0.3 }, { ...hung(holds + 0.08), name: `takes${index}`, arrives: 0.45 }];

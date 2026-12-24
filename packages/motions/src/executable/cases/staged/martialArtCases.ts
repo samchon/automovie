@@ -26,8 +26,8 @@ type IHands = NonNullable<IPosition["hands"]>;
  * and hands, hips and feet work in it. The act is `set`, whose moments are the names of the
  * positions, and `stance` is the first one in which both feet stand.
  *
- * Metres are chosen for the average man, whose thigh is 0.43 m long and whose palm reaches 0.58 m
- * from the shoulder.
+ * Lengths are chosen for a thigh of 0.43 m and a palm that reaches 0.58 m from the shoulder, and
+ * grow with whoever acts.
  */
 export function martialArtCases(): readonly IStagedCase[] {
   return [

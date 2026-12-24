@@ -27,7 +27,7 @@ import { strideWay } from "./strideWay";
  * Strokes with a racket, a bat and a paddle by either hand. The ball waits in the air where it is
  * met, and the server tosses it there.
  *
- * Every number is stated for the right hand of the average man and mirrored for the left one.
+ * Every number is stated for the right hand and mirrored for the left one. Those of the body grow with whoever acts.
  */
 export function racketCases(): readonly IStagedCase[] {
   return [

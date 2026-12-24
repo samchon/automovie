@@ -197,15 +197,17 @@ function hauledUp(): IStagedCase {
   const HANGING = [150, 10] as const;
   const bar = (side: AutoMovieBodySide) => ({ on: onPart(BAR, "bar"), radius: 0.0155, x: side === "left" ? 0.3 : -0.3 });
   const hung = { arms: HANGING, hands: { left: {}, right: {} } } as const;
+  /** Drawn up, so far under where the hips stand on top. */
+  const up = { ...hung, over: { y: EDGE } } as const;
   const onTop = (part: string, x: number, z: number, from: string, sets: string) => ({
     a: shifted(worldAt({ x, y: EDGE, z }), undefined, turnedBy("y", 180)), b: onPart("a", part), hold: { turnX: { type: "open" }, turnY: { type: "bounded", least: -30, most: 30 } }, from, to: null, sets,
   } as const);
   return setCase("collaboration-haul-up", {
     fingers: FINGERS.cupped,
     positions: [
-      { ...hung, name: "reaches", arrives: 0.8, hips: { y: 0.06, z: 0 }, hands: onSides({ fingers: FINGERS.eased }) }, { ...hung, name: "grips", arrives: 0.3, hips: { y: 0.06 } }, { ...hung, name: "hangs", arrives: 0.5, hips: { y: 0.05, z: -0.02 } },
-      { ...hung, name: "offered", arrives: 0.6, hips: { y: 0.06, z: -0.03 } }, { ...hung, name: "heave1", arrives: 0.8, hips: { y: 0.45, z: -0.08 } }, { ...hung, name: "heave2", arrives: 0.8, hips: { y: 1, z: -0.05 }, chest: { z: 0.14 } },
-      { ...hung, name: "kneeUp", arrives: 0.7, hips: { y: 1.45, z: 0.08 }, chest: { z: 0.32 } }, { ...hung, name: "footUp", arrives: 0.8, hips: { y: 1.65, z: 0.24 }, chest: { z: 0.4 }, hands: { left: {} } },
+      { ...hung, name: "reaches", arrives: 0.8, hips: limbs.metres({ y: 0.06, z: 0 }), hands: onSides({ fingers: FINGERS.eased }) }, { ...hung, name: "grips", arrives: 0.3, hips: limbs.metres({ y: 0.06 }) }, { ...hung, name: "hangs", arrives: 0.5, hips: limbs.metres({ y: 0.05, z: -0.02 }) },
+      { ...hung, name: "offered", arrives: 0.6, hips: limbs.metres({ y: 0.06, z: -0.03 }) }, { ...up, name: "heave1", arrives: 0.8, hips: limbs.metres({ y: -1.62, z: -0.08 }) }, { ...up, name: "heave2", arrives: 0.8, hips: limbs.metres({ y: -1.07, z: -0.05 }), chest: limbs.metres({ z: 0.14 }) },
+      { ...up, name: "kneeUp", arrives: 0.7, hips: limbs.metres({ y: -0.62, z: 0.08 }), chest: limbs.metres({ z: 0.32 }) }, { ...up, name: "footUp", arrives: 0.8, hips: limbs.metres({ y: -0.42, z: 0.24 }), chest: limbs.metres({ z: 0.4 }), hands: { left: {} } },
       { name: "stood", arrives: 0.8, hips: { y: EDGE, z: 0.35 }, arms: [0, 5], hands: { left: {} } }, { name: "stands", arrives: 0.8, hips: { y: EDGE, z: 0.35 }, arms: [0, 5] },
     ],
     contacts: [

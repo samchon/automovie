@@ -39,7 +39,7 @@ type IPlace = readonly [y: number, z: number];
  * Sets of two on machines that lift a stack by a cable or by a lever, and on a leg press. Moment
  * `top<n>` is the effort of repetition `n`, counted from 1, and `bottom<n>` the end of the way back.
  *
- * All metres, degrees and seconds are chosen. A machine has its size and is set for the grown person of the cases. How far
+ * All metres, degrees and seconds are chosen. A machine has its size. How far
  * hands, feet, elbows and chest go from its seat or from the ground grows with whoever works on it, so its joints end
  * elsewhere for somebody else: a small and a tall person work on three of them. Who works on a seat sits on it at the begin.
  */
@@ -79,7 +79,7 @@ function seatedRow(): IStagedCase {
   const at = (place: IPlace, elbow?: IPlace): IPose => ({ hips: {}, arms: LOOSE, hands: GRIPPED, feet: [handleAt(HANDS, place, { y: 0.4 }), ...(elbow === undefined ? [] : both((side) => [overSeat(0.4, `${side}LowerArm`, { y: elbow[0] - 0.4, z: elbow[1] })]))] });
   return satCase("machine-set-seated-row", { on: { x: 0, y: 0.4, z: 0 } }, {
     // The handle hangs at the pulley beyond the knees, so the trunk goes to it first.
-    positions: [{ hips: {}, chest: { z: 0.26 }, arms: LOOSE, hands: GRIPPED, name: "grips", arrives: 1.1 }, ...repeated(at([0.75, 0.48]), at([0.7, 0.17], [0.79, -0.13]))],
+    positions: [{ hips: {}, chest: limbs.metres({ z: 0.26 }), arms: LOOSE, hands: GRIPPED, name: "grips", arrives: 1.1 }, ...repeated(at([0.75, 0.48]), at([0.7, 0.17], [0.79, -0.13]))],
     contacts: [...sits(), ...gripped("grips", "still")], balanced: [], fingers: FINGERS.eased,
     beside: () => [cableMachine({
       height: 1.8, width: 0.7, depth: 0.75, mass: 170, selected: 40, ratio: 1, low: 0.65, high: 0.65, reach: 0.45, hang: 0.1, draw: 0.95, handleLength: 0.5, handleDiameter: SHAFT, hands: HANDS, hand: 0.1,
@@ -141,7 +141,7 @@ function legPress(): IStagedCase {
   const lain: IPose = { hips: {}, chest: leant(40), arms: LOOSE, hands: GRIPPED, feet: [overSeat(0.35, "chest", { y: 0.35 })] };
   // The plate goes along rails that rise by 45 degrees, on a line through the joints of the hips. So its way is how far the legs reach.
   const pressed = (metres: number): IPose => ({ ...lain, feet: [...lain.feet!, { frame: onPart("machine", "leftFoot"), in: shifted({ type: "world" }, { y: 0.426 }), place: limbs.metres({ y: metres * Math.SQRT1_2, z: metres * Math.SQRT1_2 }), spread: { distance: 0.03, angle: 10 } }] });
-  const raised = (side: AutoMovieBodySide): IPose => ({ ...lain, feet: [...lain.feet!, floorWay.raised(`${side}Foot`, { y: 0.493, z: 0.273 })] });
+  const raised = (side: AutoMovieBodySide): IPose => ({ ...lain, feet: [...lain.feet!, overSeat(0.35, `${side}Foot`, { y: 0.143, z: 0.273 })] });
   const plated = (side: AutoMovieBodySide, from: string): IContact => ({ a: onPart("machine", `${side}Foot`), b: onPart("a", `${side}Sole`), from, to: null, sets: null });
   return satCase("machine-set-leg-press", { on: { x: 0, y: 0.35, z: 0 } }, {
     positions: [
@@ -168,13 +168,19 @@ function legPress(): IStagedCase {
 function proneCurl(): IStagedCase {
   // The pad runs ahead of the person, so the machine is turned to them.
   const pad = shifted(onPart("machine", "seat"), undefined, turnedBy("y", 180));
-  const lain: IPose = { hips: { y: -0.32, z: 0.55 }, chest: { z: 0.86 }, arms: LOOSE, hands: FREE };
+  const height: number = 0.5;
+  /** Where the knees lie at the axis of the lever: height and metres ahead. */
+  const knee: IPlace = [height + 0.1, 0.12];
+  /** On the pad, with the hips and the chest so far ahead of the knees. */
+  const along = (hips: number, chest: number): IPose =>
+    ({ over: { y: height, z: knee[1] }, hips: limbs.metres({ y: 0.11 - limbs.HIPS, z: hips }), chest: limbs.metres({ z: chest }), arms: LOOSE, hands: FREE, feet: [overSeat(height, "chest", { y: 0.11 })] });
+  const lain: IPose = along(0.43, 0.74);
   const on = (part: string, from: string, sets: string): IContact => ({ ...floorWay.lain(part, { from, to: null, sets }), a: pad });
   return setCase("machine-set-leg-curl-prone", {
     positions: [
-      { hips: { y: -0.17, z: 0.1 }, chest: { z: 0.4 }, arms: LOOSE, hands: FREE, feet: [floorWay.chestUp(0.83)], name: "folds", arrives: 1 }, { ...lain, hips: { y: -0.32, z: 0.5 }, chest: { z: 0.81 }, feet: [floorWay.chestUp(0.61)], name: "slides", arrives: 0.9 },
-      { ...lain, feet: [floorWay.chestUp(0.61), ...both((side) => [floorWay.raised(`${side}Foot`, { y: 0.35, z: -0.25 })])], name: "lies", arrives: 0.7 },
-      ...repeated(...curl([0.6, 0.12], 1, [5, 110], { ...lain, feet: [floorWay.chestUp(0.61)] })),
+      { hips: limbs.metres({ y: -0.17, z: 0.1 }), chest: limbs.metres({ z: 0.4 }), arms: LOOSE, hands: FREE, feet: [overSeat(height, "chest", { y: 0.33 })], name: "folds", arrives: 1 }, { ...along(0.38, 0.69), name: "slides", arrives: 0.9 },
+      { ...lain, feet: [...lain.feet!, ...both((side) => [overSeat(height, `${side}Foot`, { y: -0.15, z: -0.25 })])], name: "lies", arrives: 0.7 },
+      ...repeated(...curl(knee, 1, [5, 110], lain)),
     ],
     contacts: [
       ...both((side) => [footing(`${side}Heel`, {}, { from: "begin", to: "still", sets: null }), footing(`${side}ToePads`, {}, { from: "begin", to: "slides", sets: null }), floorWay.palm(side, { x: 0.16, z: 0.65 }, { from: "folds", to: null, sets: "still" }, pad), rolled(side, false)]),
@@ -182,7 +188,7 @@ function proneCurl(): IStagedCase {
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "folds" }], fingers: FINGERS.eased,
     beside: () => [lever({
-      seat: { height: 0.5, width: 0.43, depth: 1.3, thickness: 0.05 }, pivot: { height: 0.56, ahead: 0.03 }, lever: { arm: 0.38, spacing: 0.52, start: 95, travel: 130, way: "raise" }, stack: { ...STACK, behind: 1.6 },
+      seat: { height, width: 0.43, depth: 1.3, thickness: 0.05 }, pivot: { height: 0.56, ahead: 0.03 }, lever: { arm: 0.38, spacing: 0.52, start: 95, travel: 130, way: "raise" }, stack: { ...STACK, behind: 1.6 },
     }, 0.15, 180)],
     also: [
       ...curled(5, 110), ...[...LOWS, ...TOPS].map((when) => seen.leans("hips", "neck", seen.UP, when, { least: 75, most: 105 })),
@@ -287,7 +293,7 @@ function gripOf(side: AutoMovieBodySide): ReturnType<typeof onPart> {
 }
 
 /**
- * The middle of the handle at a height, some metres ahead, as the grown person of the cases has it.
+ * The middle of the handle at a height, some metres ahead, as `limbs.metres` counts them.
  *
  * @param from What bears the person, metres of the scene. From there the place grows with them.
  */
@@ -343,7 +349,7 @@ const TEMPO = { up: 1.1, pause: 0.5, down: 1.6, stop: 0.3 } as const;
 const LOWS: readonly string[] = ["set/ready", "set/bottom1", "set/bottom2"];
 const TOPS: readonly string[] = ["set/top1", "set/held1", "set/top2"];
 
-/** Metres from the hips to the chest, and from the knee to the ankle, of the grown person of the cases. */
+/** Metres from the hips to the chest, and from the knee to the ankle, as `limbs.metres` counts them. */
 const LINK: number = 0.31;
 const SHANK: number = 0.43;
 

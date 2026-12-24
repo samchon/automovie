@@ -24,7 +24,7 @@ import { strideWay } from "./strideWay";
  * A ball is thrown overarm, underarm, with a toss, round a windmill, with a step and from the
  * chest, and caught with one hand, with two and near the ground.
  *
- * Places are metres for the average man, chosen inside the reach of the arms.
+ * Places are chosen inside the reach of the arms. Those of the body grow with whoever acts.
  */
 export function throwCases(): readonly IStagedCase[] {
   return [
