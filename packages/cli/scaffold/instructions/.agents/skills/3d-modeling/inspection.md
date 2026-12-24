@@ -37,7 +37,7 @@ Remove temporary supports before claiming that an item stays in place.
 
 <!-- @reference [Blender Agent Studio's modeling workflow](https://github.com/ifBars/blender-agent-studio/blob/18330d1556e43278c125a22c6496e7e841d980d8/plugins/blender-agent-studio/skills/blender-modeling-workflow/SKILL.md) aligns comparison views before judging shape. -->
 
-Inspect curves and parts against the reference under [subject coverage](../visual-debugging/capture.md#subject) and [views](../visual-debugging/capture.md#views). Cut sections through obscured joins and cavities. When several comparison landmarks shift together, match the camera and placement before changing the form.
+Inspect and correct the form in [correction rounds](../visual-debugging/correction-rounds.md). Look along every silhouette, join, edge and opening for gaps, dents, ridges, steps, jagged edges and thin parts that vanished or merged. Compare curves and parts with the reference, and cut sections through obscured joins and cavities. When several comparison landmarks shift together, match the camera and placement before changing the form.
 
 Then inspect the assembled form in its final appearance at the distance it is used, in its rest, intermediate, supported extreme and return states and combinations of shape and motion.
 

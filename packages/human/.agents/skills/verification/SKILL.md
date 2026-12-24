@@ -15,9 +15,15 @@ The `capture`, `capture:polygon`, `inspect` and `inspect:polygon` scripts skip t
 
 ## Capture
 
-Under [visual debugging](../../../../../.agents/skills/visual-debugging/SKILL.md), inspect the part, its neighbours, both sides of each changed connection and the assembled figure, at nominal inputs and near each boundary of the supported range. Capture only the affected regions with `--at` selectors in between, and the full affected pose or expression matrix before merge.
+Inspect and correct the figure in [correction rounds](../../../../../.agents/skills/visual-debugging/correction-rounds.md), and judge every form and pose by human anatomy.
 
-To locate a defect, measure the same sections on the profiles, lofted parts, combined surface, bound neutral and posed mesh, and find the first stage that changes them. At each delivered resolution, check the assembled skin for unused vertices, reversed winding, open edges and self-intersections. When the cause stays open, draw the same skin with half the cell size, then each part alone, then without the suspected term of a law.
+When the work covers the whole figure, draw it from the front, the back and both sides. Then draw close up the eyes, nose, mouth, ears, hands, feet, joints and skin folds, each from every side that shows it. Include the nostrils and the soles from below.
+
+When the work covers a part, inspect that part, its neighbours, both sides of each changed connection and the assembled figure.
+
+Capture at nominal inputs and near each boundary of the supported range, and the full affected pose or expression matrix before merge. At each delivered resolution, check the assembled skin for unused vertices, reversed winding, open edges and self-intersections.
+
+To locate a defect, measure the same sections on the profiles, lofted parts, combined surface, bound neutral and posed mesh, and find the first stage that changes them. Then narrow its cause in three trials: the skin with half the cell size, the part drawn alone, and the law without the suspected term. For a trial, capture only the affected region with `--at` selectors.
 
 ## Cost
 

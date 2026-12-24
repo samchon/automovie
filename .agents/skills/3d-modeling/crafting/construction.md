@@ -47,3 +47,5 @@ Test the finished form, not the construction's formulas: closed and continuous s
 A band is the range a seeded form draws one free dimension from. Accept every banded dimension as a parameter that sets it exactly. Test the centre and both ends of each band, one dimension at a time, and verify that each control changes its intended feature.
 
 Check that supported objects still rest on their surfaces with detail off and on.
+
+Then inspect and correct the form in [correction rounds](../../visual-debugging/correction-rounds.md).

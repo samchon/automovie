@@ -14,7 +14,7 @@ Before a costly full render, inspect a short beauty passage at delivery size wit
 
 <!-- @reference `IAutoMovieFilmOptics.samples` distinguishes delivery and plain beauty capture from single-sample diagnostics. `IAutoMovieRenderFilmProduction.inspectionCamera` documents the exact pixel audit's scope. -->
 
-Check the rendered picture in delivery views before assembly. Judge shutter and lens sampling only in delivery rendering or plain beauty capture. Guide passes and the interactive viewer are diagnostic views. Compare consecutive frames and the played cut where an effect depends on time.
+Before assembly, inspect and correct the rendered picture of each delivery view in [correction rounds](../../visual-debugging/correction-rounds.md). Judge shutter and lens sampling only in delivery rendering or plain beauty capture. Guide passes and the interactive viewer are diagnostic views. Compare consecutive frames and the played cut where an effect depends on time.
 
 - Check that the finished silhouette serves the adopted look.
 - Follow contacts and moving edges for intersections, hidden cues and flicker.

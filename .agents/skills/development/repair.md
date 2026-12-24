@@ -2,9 +2,9 @@
 
 ## Before editing
 
-Reproduce a failure at its owning entry point. Locate the first stage that violates its contract, and check an observation that could disprove the suspected cause before changing anything. Keep the inputs and acceptance criteria fixed when comparing causes.
+Reproduce a failure at its owning entry point. Locate the first stage that violates its contract, and check an observation that could disprove the suspected cause before correcting anything. Keep the inputs and acceptance criteria fixed when comparing causes.
 
-When a round returns a cause to research, check the design of the stage that holds it, and simplify or revert that design before another fix.
+When a fix fails its round, check the design of the stage that holds the cause, and simplify or revert that design before another fix.
 
 Trace each cause and its fix through consumers, failure and recovery paths, stores, determinism and supported platforms.
 

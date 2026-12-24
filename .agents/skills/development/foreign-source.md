@@ -2,7 +2,7 @@
 
 ## Method
 
-Use an established method and its published values where they exist. Never invent a law or a placeholder value. Study open-source implementations and their tests before writing your own, and check what you take against our rules and tests.
+Use an established method and its published values where they exist. Never invent a law or a placeholder value. When [researching](workflow.md#research) a method, study open-source implementations and their tests. Check what you take against our rules and tests.
 
 ## Licenses
 
@@ -22,4 +22,4 @@ Name each outside work, papers, standards and datasets included, with its link a
 
 Put the tag at the code in `src/internal/` that uses the work, never on a public declaration or a caller. If a public declaration holds that code, move the code to `src/internal/`.
 
-Open the source itself before you port or cite it, and never rely on memory. Delete a reference when its code goes.
+Open the source itself before you cite it. Delete a reference when its code goes.

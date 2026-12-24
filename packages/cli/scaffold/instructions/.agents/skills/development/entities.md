@@ -50,4 +50,4 @@ Author motion, accept catalog cases and review passages on coarse forms. For dir
 
 ## Inspection
 
-Inspect the entity against its cited facts, in its required states with the scene's cameras, neighbors and motion, or in the views and controls commissioned for an asset or declared for a catalog case.
+Inspect and correct the entity in [correction rounds](../visual-debugging/correction-rounds.md) against its cited facts, in its required states with the scene's cameras, neighbors and motion, or in the views and controls commissioned for an asset or declared for a catalog case.

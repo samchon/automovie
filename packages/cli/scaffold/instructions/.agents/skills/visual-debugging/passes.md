@@ -1,6 +1,6 @@
 # Passes and pairs
 
-Inspect each entity in its commissioned use. The inspector and capture share one request, whose keys `AutoMovieRenderInspectionKeys` in `@automovie/render` lists.
+Inspect each entity in its commissioned use. The inspector page of `pnpm run dev` and the stills of `pnpm run capture` share one request, whose keys `AutoMovieRenderInspectionKeys` in `@automovie/render` lists.
 
 ## Choosing a pass
 
@@ -27,3 +27,5 @@ Compare a pair under [comparison](comparison.md). Where `pnpm run check` is conf
 | Conditioning input and generated result | What stayed, moved or appeared |
 | Coarse form and its detail option | Added detail at its intended size |
 | Sequence against seek or restart | State depends on how time was reached |
+
+To test a factor that lies in an installed package, change it through the inputs the package declares.

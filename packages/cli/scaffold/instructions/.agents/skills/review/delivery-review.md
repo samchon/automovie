@@ -78,7 +78,7 @@ When the commission asks for a measure of the first candidate, open its record a
 
 <!-- @reference The `automovie review` command help. -->
 
-Send the repair owner the exact passage, time or frame, the failed criterion and the observed loss. Faults in blocking, performance, camera, editing or sound go to the film owner, a story decision that faithful staging shows missing or faulty to [its owner](../story/repair.md#where-a-decision-belongs).
+Finish the review, then group its findings by cause under the [workflow](../development/workflow.md#rounds). Send each repair owner the exact passage, time or frame, the failed criterion and the observed loss. Faults in blocking, performance, camera, editing or sound go to the film owner, a story decision that faithful staging shows missing or faulty to [its owner](../story/repair.md#where-a-decision-belongs).
 
 Mark the time on a video with a [verified render report](../production/media-records.md#render-reports) through `pnpm run review --file <video>`. For a cut without that report, record its SHA-256 and the decoded frame or timestamp in the acceptance record.
 

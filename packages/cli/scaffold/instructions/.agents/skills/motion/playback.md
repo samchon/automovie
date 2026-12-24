@@ -24,7 +24,7 @@ When a page is slow because it computes a long performance, prepare that perform
 
 Seek to the outcome first. Scrub back through contact and replay at delivery speed. Compare the same instant after each seek. Check slip at each support, grip drift and penetration throughout contact, and each object's hold events against the holder carrying it.
 
-Watch the cut without overlays. Check that the viewer can tell what caused the change and who reacted. Compare anticipation, effort and recovery with the studied performance. Recheck the lead-in and aftermath after adding the ensemble.
+Watch the cut without overlays. Check that the viewer can tell what caused the change and who reacted. Compare anticipation, effort and recovery with the studied performance. Correct what the passage shows in [correction rounds](../visual-debugging/correction-rounds.md). Recheck the lead-in and aftermath after adding the ensemble.
 
 ## Separate cases
 

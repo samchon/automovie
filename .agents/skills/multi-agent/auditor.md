@@ -36,7 +36,7 @@ Pause each subagent, the coordinator included, that has three or more queued mes
 
 ## Warnings
 
-Warn the responsible agent at once, once per cause, with the rule, evidence and correction.
+Warn the responsible agent at once, once per cause, with the rule, evidence and correction. When development began before its [research](../development/workflow.md#research) was finished, the correction is to stop it until the research is finished.
 
 ## Reports
 

@@ -20,3 +20,4 @@ description: Selects, builds and verifies models for a production.
 | [Rigging](rigging.md) | Add or change a skeleton, skin, attachment or deformation control |
 | [Materials](materials.md) | Author surfaces, generated finishes and wear |
 | [Inspecting a form](inspection.md) | Inspect a form's measures, coverage, construction or export |
+| [Correction rounds](../visual-debugging/correction-rounds.md) | Inspect and correct every form you made or changed |

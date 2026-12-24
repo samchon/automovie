@@ -12,7 +12,7 @@ Require a [one-actor check](../motion/passage.md#stage-the-beat) before the ense
 
 ## Repair owners
 
-Trace a played failure to the first decision or mechanism that needs to change, and send its owner the beat, the observed failure and the smallest case that reproduces it.
+Trace a played failure to the first decision or mechanism that needs to change, and send its owner the beat, the observed failure, the smallest case that reproduces it and, for a defect in a picture, the captures that prove its cause.
 
 | Cause | Repair owner |
 | --- | --- |

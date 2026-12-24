@@ -1,6 +1,6 @@
 # Research
 
-Study the facts and practices that a decision depends on, before the layer that takes the decision: world facts for the brief or settings, and a practice's limits for the first treatment, script or screenplay that uses it. For direct writing, fixed text or a standalone asset, study the choices left open. Reuse a study that covers the depicted conditions, and cite it where it informs the work.
+Study the facts and practices that a decision depends on, before the layer that takes the decision: world facts for the brief or settings, and a practice's limits for the first treatment, script or screenplay that uses it. Each layer is a scope of its own under the [workflow](../development/workflow.md#research). For direct writing, fixed text or a standalone asset, study the choices left open. Reuse a study that covers the depicted conditions, and cite it where it informs the work.
 
 ## Performance study
 
