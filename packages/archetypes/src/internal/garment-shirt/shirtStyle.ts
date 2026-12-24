@@ -17,7 +17,8 @@ export function shirtStyle(params: Shirt.IParams): IShirtStyle {
   const { collar, breastPocket } = params;
   return {
     name: "shirt",
-    // Cuffs of two cloths and an interlining, a facing folded twice and a hem turned twice.
+    // `freesewing.eu/docs/designs/simon/instructions`, steps 1, 9 and 20: cuffs of two cloths
+    // and an interlining, a button placket folded twice and a hem turned twice.
     plies: { cuff: 3, placket: 3, hem: 3, ...params.plies },
     lapped: "stand",
     ...(collar === undefined ? {} : { neck: shirtCollar(params, collar, params.placket) }),

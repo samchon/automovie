@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeCoat as Coat } from "../../models/garment/AutoMo
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import type { IShirtStyle } from "../garment-shirt/IShirtStyle";
 import { cuffSites } from "../garment-shirt/cuffSites";
+import { sideLevels } from "../garment-shirt/sideLevels";
 import { wearSite } from "../garment-shirt/wearSite";
 import { zipLimit } from "../garment-shirt/zipLimit";
 import { zipSite } from "../garment-shirt/zipSite";
@@ -29,7 +30,9 @@ export function coatStyle(params: Coat.IParams): IShirtStyle {
   const [left, right] = [coatPocket(params, "left"), coatPocket(params, "right")];
   return {
     name: "coat",
-    // The facing and its interlining lie behind the front's edge, and sleeve and hem are turned once.
+    // `freesewing.eu/docs/designs/jaeger/instructions`: a canvas lies behind the front, here
+    // with a facing over it. An estimate: sleeve and hem are turned once, which changes how
+    // thick and stiff these edges hang.
     plies: { cuff: 2, placket: 3, hem: 2, ...params.plies },
     neck: coatCollar(params),
     ...(zip ? {} : { lapped: neck.type === "stand" ? "stand" : "lapel" } as const),
@@ -88,7 +91,7 @@ export function coatStyle(params: Coat.IParams): IShirtStyle {
         reason: "the pocket lies outside the facing",
       },
       ...SIDES.flatMap(([side]) =>
-        (params.levels.length ? ["hem", "waist"] : ["hem"]).map(
+        ["hem", ...sideLevels(params).map(({ id }) => id)].map(
           (level): IAutoMovieGarmentLimit => ({
             path: "pocket.centre",
             value: outer,

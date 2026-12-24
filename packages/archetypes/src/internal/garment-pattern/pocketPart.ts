@@ -40,7 +40,7 @@ export function pocketPart(
         onto: { piece: panel.id, points: [to, ...sewn, from] },
       },
     ],
-    // The lip is turned once.
+    // An estimate: the lip is turned once. It changes how stiff the mouth is.
     finishes: [{ opening: id, plies: 2 }],
     sites: [
       {

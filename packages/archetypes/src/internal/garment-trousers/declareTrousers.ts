@@ -204,7 +204,8 @@ export function declareTrousers(
         return { id, left: { panel: "leftFront", point }, right: { panel: "rightFront", point } };
       }),
     }),
-    // The top is faced on its inner side, as a fly is, and each hem is turned twice.
+    // `freesewing.eu/docs/designs/charlie/instructions`, steps 10, 12 and 14: a fly with a
+    // facing, a waistband folded over and hems turned twice.
     finishes: [
       { opening: "waist", plies: plies.waist },
       ...(params.fly ? [{ opening: "fly", plies: plies.fly }] : []),

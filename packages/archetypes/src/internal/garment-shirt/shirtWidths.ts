@@ -2,6 +2,7 @@ import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
 import { sectionArc } from "../garment-pattern/sectionArc";
+import { sideLevels } from "./sideLevels";
 
 type Formula = IAutoMovieGarmentDeclaration.Formula;
 type Figure = IAutoMovieGarmentDeclaration.IFigure;
@@ -14,24 +15,22 @@ const FACES = ["front", "back"] as const;
  * side seams are equal:
  *
  * - `<side>.chest.<face>` and `<side>.hem.<face>`: the finished widths.
- * - With levels, `<side>.waist.<face>`, `<side>.waist.height` and
- *   `<side>.waist.out`: the narrowest level between the chest and the hem, its
- *   height and how far it runs out from the chest. Equally narrow levels at unlike
- *   heights are reported.
- * - `<side>.level<i>.height`, `.apart` and `.width`: each level's height, how
- *   far that is from the narrowest one's, and its two eased arcs together with
- *   what the front laps past its centre.
+ * - `<side>.level<i>.height` and `<side>.level<i>.<face>`: the height of each stated level
+ *   and the finished widths there, so that each has its own ease.
+ * - `<side>.level<i>.lean`: how far the side seam runs out there per metre down. It is the
+ *   lesser of the slopes to both neighbours, and none where the side turns back, so the
+ *   curve never leaves the widths between which it runs.
  *
- * The hem is never narrower than the waist. The figures read `underarm`, which
- * `declareShirt` states before them.
+ * The cloth hangs from the lowest level over what lies below it, so the hem is never
+ * narrower than that level. The figures read `underarm`, which `declareShirt` states
+ * before them.
  *
  * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/simon/src/front.mjs`
- *   64-69: the hem no narrower than the waist.
+ *   64-69: the hem no narrower than the waist, its one level.
  */
 export function shirtWidths(
   params: Shirt.IParams,
   side: "left" | "right",
-  lap: number = 0,
 ): readonly Figure[] {
   const quarter = {
     front: side === "left" ? "frontLeft" : "frontRight",
@@ -59,24 +58,16 @@ export function shirtWidths(
       },
     ],
   });
-  const levels = params.levels.map(({ drop, arcs, ease }, i) => ({
-    id: `${side}.level${i}`,
-    drop,
-    arcs,
-    ease,
+  const widths = (level: string): Figure[] => FACES.map((face) => ({
+    id: `${side}.${level}.${face}`,
+    value: { type: "sum", values: [`${side}.chest.${face}`, `${side}.${level}.out`] },
   }));
-  // The side is drawn through the level that runs out least from the chest, which may
-  // still be wider than it.
-  const narrowest = (value: "out" | "height"): Formula => ({
-    type: "leastBy",
-    values: levels.map(({ id }) => ({
-      by: `${id}.out`,
-      value: `${id}.${value}`,
-    })),
-  });
-  const widened = (out: string, face: "front" | "back"): Formula => ({
-    type: "sum",
-    values: [`${side}.chest.${face}`, out],
+  const levels = sideLevels(params);
+  const outs: readonly Formula[] = [0, ...levels.map(({ id }) => `${side}.${id}.out`), `${side}.hem.out`];
+  // How far the side runs out per metre from one place of `outs` down to the next.
+  const slope = (from: number, height: number): Formula => ({
+    type: "product",
+    values: [1 / height, { type: "sum", values: [outs[from + 1]!, { type: "product", values: [-1, outs[from]!] }] }],
   });
   return [
     ...FACES.map((face) => ({
@@ -84,46 +75,33 @@ export function shirtWidths(
       value: eased(params.chest, params.chestEase, face),
     })),
     { id: `${side}.hip.out`, value: run(params.hip, params.hipEase) },
-    ...levels.flatMap(({ id, drop, arcs, ease }): Figure[] => [
-      { id: `${id}.height`, value: { type: "sum", values: ["underarm", { type: "product", values: [-1, drop] }] } },
-      { id: `${id}.out`, value: run(arcs, ease) },
+    ...params.levels.flatMap(({ drop, arcs, ease }, i): Figure[] => [
       {
-        id: `${id}.width`,
-        value: { type: "sum", values: [lap, ...FACES.map((face) => eased(arcs, ease, face))] },
+        id: `${side}.level${i}.height`,
+        value: { type: "sum", values: ["underarm", { type: "product", values: [-1, drop] }] },
       },
+      { id: `${side}.level${i}.out`, value: run(arcs, ease) },
+      ...widths(`level${i}`),
     ]),
-    ...(levels.length
-      ? [
-          { id: `${side}.waist.out`, value: narrowest("out") },
-          { id: `${side}.waist.height`, value: narrowest("height") },
-          ...FACES.map((face) => ({
-            id: `${side}.waist.${face}`,
-            value: widened(`${side}.waist.out`, face),
-          })),
-          ...levels.map(({ id }): Figure => ({
-            id: `${id}.apart`,
-            value: {
-              type: "most", values: [
-                {
-                  type: "sum", values: [`${id}.height`, { type: "product", values: [-1, `${side}.waist.height`] }],
-                },
-                {
-                  type: "sum", values: [`${side}.waist.height`, { type: "product", values: [-1, `${id}.height`] }],
-                },
-              ],
-            },
-          })),
-        ]
-      : []),
     {
       id: `${side}.hem.out`,
       value: levels.length
-        ? { type: "most", values: [`${side}.hip.out`, `${side}.waist.out`] }
+        ? { type: "most", values: [`${side}.hip.out`, `${side}.${levels.at(-1)!.id}.out`] }
         : `${side}.hip.out`,
     },
-    ...FACES.map((face) => ({
-      id: `${side}.hem.${face}`,
-      value: widened(`${side}.hem.out`, face),
-    })),
+    ...widths("hem"),
+    ...levels.map(({ id, above, below }, i): Figure => {
+      const values: readonly Formula[] = [slope(i, above), slope(i + 1, below)];
+      return {
+        id: `${side}.${id}.lean`,
+        value: {
+          type: "sum",
+          values: [
+            { type: "most", values: [0, { type: "least", values }] },
+            { type: "least", values: [0, { type: "most", values }] },
+          ],
+        },
+      };
+    }),
   ];
 }

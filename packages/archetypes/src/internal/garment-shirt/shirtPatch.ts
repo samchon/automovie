@@ -15,7 +15,8 @@ export function shirtPatch(params: Shirt.IParams): IGarmentPart {
   const { depth, left } = params;
   const { seam, hem } = params.allowance;
   const pocket: Shirt.IPocket = chestPocket(params);
-  // The sewn edges are turned once, and the mouth twice.
+  // An estimate: the sewn edges are turned once, and the mouth twice. It changes how thick
+  // and stiff the rim of the pocket is.
   const { pocket: sewn = 2, pocketMouth: mouth = 3 } = params.plies ?? {};
   return {
     pieces: [

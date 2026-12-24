@@ -2,7 +2,11 @@ import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { IGarmentPocket } from "./IGarmentPocket";
 
-/** Width of the slit in the middle, of its length. A lip needs only to lie apart from the other. */
+/**
+ * Width of the slit in the middle, of its length. An estimate: a cut has no width, but both
+ * lips need places of their own. It shows as a gap of 3 mm in a mouth of 15 cm while the
+ * cloth lies flat.
+ */
 const GAP: number = 0.02;
 
 /**

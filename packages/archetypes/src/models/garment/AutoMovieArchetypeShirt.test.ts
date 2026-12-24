@@ -87,8 +87,29 @@ describe("AutoMovieArchetypeShirt", (): void => {
   it("cuts a waist that is wider than the chest, with a hem as wide", (): void => {
     const { solution } = cutShirt({ levels: [{ drop: 0.3, arcs: quarters(0.28), ease: quarters(0.02) }] });
     for (const side of ["left", "right"]) {
-      assert.ok(Math.abs(solution[`${side}.waist.front`]! - 0.3) < 1e-12);
-      assert.equal(solution[`${side}.hem.front`], solution[`${side}.waist.front`]);
+      assert.ok(Math.abs(solution[`${side}.level0.front`]! - 0.3) < 1e-12);
+      assert.equal(solution[`${side}.hem.front`], solution[`${side}.level0.front`]);
+    }
+  });
+
+  it("gives every level its own ease, and bulges nowhere between them", (): void => {
+    const stated = [[0.1, 0.24], [0.25, 0.3], [0.35, 0.28]] as const;
+    const { pattern: { panels }, solution } = cutShirt({
+      levels: stated.map(([drop, arc]) => ({ drop, arcs: quarters(arc), ease: quarters(0.02) })),
+    });
+    for (const id of ["left.front", "left.back", "right.front", "right.back"]) {
+      const { edges } = panels.find((panel) => panel.id === id)!;
+      const points = edges.filter((edge) => edge.id.startsWith("side")).flatMap((edge) => edge.points);
+      // From the underarm down, where 0.27 m is the eased chest and the hem as wide as the last level.
+      const places = [[0, 0.27], ...stated.map(([drop, arc]) => [drop, arc + 0.02]), [0.5, 0.3]] as const;
+      const down = (y: number): number => solution.underarm! - y;
+      for (const [drop, width] of places)
+        assert.ok(points.some(({ x, y }) => Math.hypot(Math.abs(x) - width!, down(y) - drop!) < 1e-9), `${id} ${drop}`);
+      for (const { x, y } of points) {
+        const next = places.findIndex(([drop], i) => i > 0 && down(y) <= drop! + 1e-9);
+        const [a, b] = [places[next - 1]![1]!, places[next]![1]!];
+        assert.ok(Math.abs(x) > Math.min(a, b) - 1e-9 && Math.abs(x) < Math.max(a, b) + 1e-9, `${id} ${x} ${y}`);
+      }
     }
   });
 

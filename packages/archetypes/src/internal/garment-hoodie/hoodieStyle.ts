@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeHoodie as Hoodie } from "../../models/garment/Au
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import type { IShirtStyle } from "../garment-shirt/IShirtStyle";
 import { cuffSites } from "../garment-shirt/cuffSites";
+import { sideLevels } from "../garment-shirt/sideLevels";
 import { wearSite } from "../garment-shirt/wearSite";
 import { zipLimit } from "../garment-shirt/zipLimit";
 import { zipSite } from "../garment-shirt/zipSite";
@@ -24,7 +25,9 @@ export function hoodieStyle(params: Hoodie.IParams): IShirtStyle {
   const top: number = pocket.level + pocket.height;
   return {
     name: "hoodie",
-    // A ribbed cuff is folded double. The facing of a closed front is only its middle.
+    // `freesewing.eu/docs/designs/hugo/instructions`, step 9: ribbed cuffs and a waistband
+    // folded double. The facing of a closed front is only its middle. An estimate: a front that
+    // opens is turned once, which changes how stiff its edge hangs.
     plies: { cuff: 2, placket: stations === undefined ? 1 : 2, hem: 2, ...params.plies },
     neck: hoodieHood(params),
     parts: [hoodiePocket(params)],
@@ -76,7 +79,7 @@ export function hoodieStyle(params: Hoodie.IParams): IShirtStyle {
         reason: "the pocket lies between the hem and the armhole",
       },
       ...SIDES.flatMap(([side]) =>
-        (params.levels.length ? ["hem", "waist"] : ["hem"]).map(
+        ["hem", ...sideLevels(params).map(({ id }) => id)].map(
           (level): IAutoMovieGarmentLimit => ({
             path: "pocket.width",
             value: pocket.width / 2,
