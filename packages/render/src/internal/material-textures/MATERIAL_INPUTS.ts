@@ -107,6 +107,11 @@ export const MATERIAL_INPUTS: {
       target.clearcoat = clearcoat;
     },
   },
+  clearcoatRoughness: {
+    write: (target, roughness) => {
+      target.clearcoatRoughness = roughness;
+    },
+  },
   specularIntensity: {
     write: (target, intensity) => {
       target.specularIntensity = intensity;

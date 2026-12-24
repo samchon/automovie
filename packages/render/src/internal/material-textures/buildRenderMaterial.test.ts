@@ -152,6 +152,19 @@ describe("buildRenderMaterial", (): void => {
     }
   });
 
+  test("gives a clear coat a roughness of its own", (): void => {
+    const bare: IAutoMovieMaterial = { ...material, baseColorTexture: null, normalTexture: null, emissiveTexture: null };
+    const satin: THREE.MeshPhysicalMaterial = buildRenderMaterial({ ...bare, clearcoat: 1, clearcoatRoughness: 0.25 });
+    const lacquer: THREE.MeshPhysicalMaterial = buildRenderMaterial({ ...bare, clearcoat: 1 });
+    try {
+      assert.deepEqual([satin.clearcoat, satin.clearcoatRoughness, satin.roughness], [1, 0.25, 1]);
+      assert.equal(lacquer.clearcoatRoughness, 0);
+    } finally {
+      satin.dispose();
+      lacquer.dispose();
+    }
+  });
+
   test("binds no texture map without a resolver", (): void => {
     const rendered: THREE.MeshPhysicalMaterial = buildRenderMaterial(material);
     try {

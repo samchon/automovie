@@ -168,9 +168,15 @@ export function prepareGltfMaterial(
       lobes.KHR_materials_ior = { ior: material.ior };
     if (
       material?.clearcoat &&
-      carries(["KHR_materials_clearcoat"], ["clearcoat"])
+      carries(
+        ["KHR_materials_clearcoat"],
+        ["clearcoat", "clearcoatRoughness"],
+      )
     )
-      lobes.KHR_materials_clearcoat = { clearcoatFactor: material.clearcoat };
+      lobes.KHR_materials_clearcoat = {
+        clearcoatFactor: material.clearcoat,
+        clearcoatRoughnessFactor: material.clearcoatRoughness,
+      };
     const specularFactor: number = material?.specularIntensity ?? 1;
     const shine: AutoMovieTextureBinding | null | undefined =
       specularFactor === 0 ? undefined : material?.specularIntensityTexture;

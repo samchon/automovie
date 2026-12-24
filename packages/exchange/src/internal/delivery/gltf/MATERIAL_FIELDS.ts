@@ -44,6 +44,8 @@ export const MATERIAL_FIELDS: ExportFieldRules<IAutoMovieMaterial> = {
   volumeAttenuation: null,
   thicknessTexture: null,
   clearcoat: null,
+  // It is the roughness of the coat, and the coat says whether there is one.
+  clearcoatRoughness: null,
   anisotropy: null,
   fibre: {
     feature: "material",

@@ -163,6 +163,16 @@ export interface IAutoMovieMaterial {
   clearcoat?: number;
 
   /**
+   * PBR microfacet roughness of the clear coat, `[0, 1]`: 0 for fresh lacquer, more for a
+   * satin varnish or a coat that is worn. It blurs the reflection of the coat alone and
+   * leaves that of the surface below. Omitted, 0; without {@link clearcoat} it does nothing.
+   *
+   * @minimum 0
+   * @maximum 1
+   */
+  clearcoatRoughness?: number;
+
+  /**
    * Anisotropic specular lobe, which stretches highlights along one surface
    * direction. The direction lies in the tangent frame of texture coordinates
    * UV0. Every part citing the material must therefore be a mesh with UV0,

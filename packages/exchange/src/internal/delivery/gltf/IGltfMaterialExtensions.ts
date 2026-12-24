@@ -1,4 +1,5 @@
 import type { IGltfAnisotropy } from "./IGltfAnisotropy";
+import type { IGltfClearcoat } from "./IGltfClearcoat";
 import type { IGltfSheen } from "./IGltfSheen";
 import type { IGltfSpecular } from "./IGltfSpecular";
 import type { IGltfVolume } from "./IGltfVolume";
@@ -9,8 +10,8 @@ export interface IGltfMaterialExtensions {
   KHR_materials_transmission?: Record<"transmissionFactor", number>;
   /** Dielectric index of refraction. */
   KHR_materials_ior?: Record<"ior", number>;
-  /** Coat strength with the default smooth interface. */
-  KHR_materials_clearcoat?: Record<"clearcoatFactor", number>;
+  /** Transparent layer over the surface. */
+  KHR_materials_clearcoat?: IGltfClearcoat;
   /** Specular intensity with neutral white color. */
   KHR_materials_specular?: IGltfSpecular;
   /** Microfiber lobe. */

@@ -342,6 +342,17 @@ test("leaves out what needs UVs of each visible lobe and drops those the recipie
   await validate(asset);
 });
 
+test("writes a clear coat with its own roughness and drops both for a lesser recipient", async (): Promise<void> => {
+  const model: IAutoMovieModel = tiled();
+  Object.assign(model.materials[0]!, { clearcoat: 0.75, clearcoatRoughness: 0.25 } satisfies Partial<IAutoMovieMaterial>);
+  const { asset, bind }: ISurface = surface([model], ["KHR_materials_clearcoat"]);
+  const material: IGltfMaterial = asset.materials[bind(model, "mat-1", FIRST).index]!;
+  assert.deepEqual(material.extensions!.KHR_materials_clearcoat, { clearcoatFactor: 0.75, clearcoatRoughnessFactor: 0.25 });
+  await validate(asset);
+  const lesser: ISurface = surface([model]);
+  assert.deepEqual(changes(lesser.bind(model, "mat-1", FIRST)), [["clearcoat", "unsupported"], ["clearcoatRoughness", "unsupported"]]);
+});
+
 test("writes the highlight of fibres across them", (): void => {
   const model: IAutoMovieModel = tiled();
   Object.assign(model.materials[0]!, {

@@ -45,6 +45,18 @@ describe("validateModel", (): void => {
     assert.deepEqual(validateModel({ model: VALID_MODEL }), { success: true, value: null });
   });
 
+  test("bounds a clear coat and its roughness to [0, 1]", (): void => {
+    const coated = (clearcoat: number, clearcoatRoughness: number): readonly string[] => {
+      const answer = validateModel({ model: { ...VALID_MODEL, materials: [{ ...MAT, clearcoat, clearcoatRoughness }] } });
+      return answer.success ? [] : answer.errors.map(({ path }) => path);
+    };
+    assert.deepEqual([coated(0, 0), coated(1, 1)], [[], []]);
+    for (const [coat, rough, field] of [[-0.5, 0, "clearcoat"], [1, 1.5, "clearcoatRoughness"], [1, -0.5, "clearcoatRoughness"]] as const) {
+      const paths: readonly string[] = coated(coat, rough);
+      assert.ok(paths.length === 1 && paths[0]!.endsWith(`.${field}`), paths.join());
+    }
+  });
+
   test("refuses empty parts, unresolved part materials/bones, duplicate ids, and opaque materials with opacity < 1", (): void => {
     const emptyParts = validateModel({ model: { ...VALID_MODEL, parts: [] } });
     assert.equal(emptyParts.success, false);
