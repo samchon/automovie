@@ -9,6 +9,7 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieBone,
   IAutoMovieColor,
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieConstructionRealization,
   IAutoMovieHelperBone,
   IAutoMovieHumanPreparedSkin,
@@ -277,7 +278,7 @@ export function prepareHumanSkin(
 
   const keep: IHumanStageKeeper = options.keep ?? (<I, O>(_: string, run: (input: I) => O, input: I): O => run(input));
   const observer: IHumanSkinStageObserver = { lap, onSubStage: emitSubStage };
-  const { boneIndices: bodySlots, weights: bodyWeights, correctives }: IHumanBodySkin = keep(
+  const { boneIndices: bodySlots, weights: bodyWeights, unbound, correctives }: IHumanBodySkin = keep(
     "body",
     (input: IHumanBodySkinInput): IHumanBodySkin => bindHumanBodySkin(input, observer),
     {
@@ -662,7 +663,14 @@ export function prepareHumanSkin(
     },
     tongueMotions: tongue.motions,
     mouth,
-    constructionDiagnostics: options.diagnostics ?? [],
+    constructionDiagnostics: [
+      ...options.diagnostics ?? [],
+      ...unbound.map((vertex: number): IAutoMovieConstructionDiagnostic => ({
+        node: "skin",
+        contract: "a vertex follows a joint",
+        detail: `Vertex ${vertex} of the body has no weight of any joint. It is drawn with the hips, so the skin tears where a limb moves away from it.`,
+      })),
+    ],
     pieceDiagnostics: options.pieceDiagnostics ?? {},
   };
   // Quantize base mesh attributes before baking consonant tongue contacts so

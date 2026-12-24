@@ -40,7 +40,7 @@ export function bindHumanBodySkin(
   const stride = 8 as const;
   const boneIndices: number[] = new Array<number>(vertexCount * stride);
   const weights: number[] = new Array<number>(vertexCount * stride);
-  packHumanBodySkinWeights({
+  const unbound: readonly number[] = packHumanBodySkinWeights({
     ...binding,
     boneIndices: input.boneIndices,
     weights: input.weights,
@@ -81,5 +81,5 @@ export function bindHumanBodySkin(
             folds: deriveHumanSkinFolds(binding, restBones),
           }
         : bindHumanBodyCorrectives(binding, restBones, registration);
-  return { boneIndices, weights, correctives };
+  return { boneIndices, weights, unbound, correctives };
 }

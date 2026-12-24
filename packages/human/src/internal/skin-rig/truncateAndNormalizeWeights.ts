@@ -14,12 +14,12 @@ import type {
  * symmetry keeps symmetric weights: kept alone, the side the name order
  * prefers pulled the midline toward it (Own).
  *
- * @param fallback The joint that holds a row without weight. Such a row is an error where
- *   none is named, because a guessed joint tears the skin only when that joint moves.
+ * @param fallback The joint that holds a row without weight. The caller names it, because a
+ *   guessed one tears the skin when that joint moves.
  */
 export function truncateAndNormalizeWeights(
   accumulated: Iterable<readonly [AutoMovieSkinJoint, number]>,
-  fallback?: AutoMovieSkinJoint,
+  fallback: AutoMovieSkinJoint,
   mirror?: (joint: AutoMovieSkinJoint) => AutoMovieSkinJoint,
 ): IAutoMovieHumanSkinWeightBinding {
   const entries: [AutoMovieSkinJoint, number][] = [];
@@ -31,7 +31,6 @@ export function truncateAndNormalizeWeights(
     }
   }
   if (entries.length === 0 || totalAll <= 1e-12) {
-    if (fallback === undefined) throw new Error("A row of skin weights follows no joint.");
     return {
       joints: [fallback, fallback, fallback, fallback],
       weights: [1, 0, 0, 0],

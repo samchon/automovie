@@ -41,7 +41,7 @@ for (const slots of [4, 8] as const)
     weights[0] = 1;
     boneIndices[2 * stride] = 1;
     const palette: AutoMovieSkinJoint[] = ["hips", "spine"];
-    packHumanBodySkinWeights({
+    const unbound: readonly number[] = packHumanBodySkinWeights({
       coincident: Int32Array.of(0, 0, 2),
       palette,
       paletteIndex: indexOf(palette),
@@ -49,6 +49,7 @@ for (const slots of [4, 8] as const)
       weights,
       slots,
     });
+    assert.deepEqual(unbound, []);
     assert.equal(boneIndices.length, slots * 3);
     assert.equal(weights.length, slots * 3);
     for (let v: number = 0; v < 3; ++v) {
@@ -124,18 +125,27 @@ test("a symmetric pair tied across the fourth slot leaves the midline symmetric"
   assert.ok(boneIndices.every((index: number): boolean => index < 3));
 });
 
-test("a vertex that follows no joint is refused by its number", (): void => {
-  const palette: AutoMovieSkinJoint[] = ["spine", "chest", "leftHand"];
+test("a vertex that follows no joint is named by its number and tied to the hips", (): void => {
+  const palette: AutoMovieSkinJoint[] = ["spine", "hips", "chest", "leftHand"];
   const empty: readonly (readonly (readonly [AutoMovieSkinJoint, number])[])[] = [
     [], [["chest", 0]], [["chest", 1e-10]], [["chest", 1e-10], ["leftHand", 1e-10]],
   ];
-  const pack = (rows: IHumanBodyWeightDenseRows | undefined, weights: number[]) => (): void => packHumanBodySkinWeights({
-    coincident: Int32Array.of(0, 1), palette, paletteIndex: indexOf(palette),
-    boneIndices: [2, 0, 0, 0, 2, 0, 0, 0], weights, ...(rows && { rows }),
-  });
-  for (const row of empty)
-    assert.throws(pack(rowsOf(palette, [[["spine", 1]], row]), [1, 0, 0, 0, 1, 0, 0, 0]), /vertex 1 follows no joint/u);
-  assert.throws(pack(undefined, [1, 0, 0, 0, 0, 0, 0, 0]), /vertex 1 follows no joint/u);
+  const check = (rows: IHumanBodyWeightDenseRows | undefined, second: number): void => {
+    // The third vertex is a seam copy of the second and stays with it.
+    const boneIndices: number[] = [3, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0, 0];
+    const weights: number[] = [1, 0, 0, 0, second, 0, 0, 0, second, 0, 0, 0];
+    const unbound: readonly number[] = packHumanBodySkinWeights({
+      coincident: Int32Array.of(0, 1, 1), palette, paletteIndex: indexOf(palette),
+      boneIndices, weights, ...(rows && { rows }),
+    });
+    assert.deepEqual(unbound, [1]);
+    for (const v of [1, 2]) {
+      assert.equal(boneIndices[4 * v], palette.indexOf("hips"));
+      assert.deepEqual(weights.slice(4 * v, 4 * v + 4), [1, 0, 0, 0]);
+    }
+  };
+  for (const row of empty) check(rowsOf(palette, [[["spine", 1]], row, row]), 1);
+  check(undefined, 0);
 });
 
 test("a weight left on a joint outside the palette is refused", (): void => {

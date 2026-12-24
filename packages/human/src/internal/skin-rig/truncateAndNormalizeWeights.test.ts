@@ -64,11 +64,10 @@ describe("truncateAndNormalizeWeights", (): void => {
     assert.equal(lone.joints[3], "leftTongueBladeMargin");
   });
 
-  test("gives a row without weight to the named joint and refuses it without one", (): void => {
+  test("gives a row without weight to the named joint", (): void => {
     for (const row of [[], [["tongueTip", 0]]] as const) {
       const { joints, weights } = truncateAndNormalizeWeights(row, "jaw");
       assert.deepEqual([joints[0], weights], ["jaw", [1, 0, 0, 0]]);
-      assert.throws(() => truncateAndNormalizeWeights(row), /follows no joint/u);
     }
   });
 
