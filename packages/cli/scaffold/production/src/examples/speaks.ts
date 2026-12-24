@@ -28,7 +28,7 @@ export function speaks(
       endFrame: words[words.length - 1]!.endSample,
     },
     bindings: [{ speaker, actor: speaker }],
-    visemes: AutoMovieFilmSound.phonemesToVisemes({ chunks: words }),
+    visemes: AutoMovieFilmSound.phonemesToVisemes({ chunks: words }).value,
     sourceSampleRate: SAMPLE_RATE,
     // The line keeps the clock of its samples.
     fps: SAMPLE_RATE,

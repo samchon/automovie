@@ -29,7 +29,7 @@ export interface IAutoMovieShotEventContract {
    */
   predicates: IAutoMovieShotPredicate[];
 
-  /** How the event sounds. Omitted: the sound of its `kind`. */
+  /** How the event sounds. Omitted: a `contact` sounds from its materials, any other event is silent. */
   sound?: IAutoMovieEventSound;
 }
 

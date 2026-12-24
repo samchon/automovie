@@ -28,7 +28,7 @@ export function prepareHumanCapturePhrase(): IHumanCapturePhrase {
       { phonemes: "blu", startSample: 30, endSample: 38 },
       { phonemes: "sɔks", startSample: 38, endSample: frames },
     ],
-  });
+  }).value;
   /** How much of a change around `instant` is done at `frame`. */
   function done(frame: number, instant: number): number {
     return Math.min(1, Math.max(0, (frame - instant) / change + 0.5));

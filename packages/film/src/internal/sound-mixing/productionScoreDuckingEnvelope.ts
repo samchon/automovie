@@ -5,7 +5,6 @@ import type {
 
 import { roundProductionGridTick } from "../production-clock/roundProductionGridTick";
 import type { ISoundSampleClock } from "../sound-rendering/ISoundSampleClock";
-import { assertProductionScoreDucking } from "./assertProductionScoreDucking";
 
 /**
  * Build a music-only sample gain curve for adopted dialogue on the film clock.
@@ -17,7 +16,6 @@ export function productionScoreDuckingEnvelope(
   sampleFrames: number,
   clock: ISoundSampleClock,
 ): Float32Array | undefined {
-  assertProductionScoreDucking(policy);
   if (
     policy === undefined ||
     policy.gain === 1 ||

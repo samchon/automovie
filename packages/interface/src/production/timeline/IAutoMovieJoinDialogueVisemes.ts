@@ -10,12 +10,12 @@ export namespace IAutoMovieJoinDialogueVisemes {
    * Engine's `joinDialogueVisemes` places each viseme on the emission
    * clock: frame = `line.startFrame + sample × fps / sourceSampleRate`, without
    * propagation delay. A missing speaker, absent binding or several matching
-   * bindings returns a not-run outcome with no timeline. A selected binding
-   * needs a nonblank actor; the line needs a positive whole-frame span, the
-   * visemes increasing, nonoverlapping sample intervals within the line's
-   * samples, and the rates positive. Empty timing and every violation throw.
-   * Pauses between visemes become explicit `sil` ranges. The result owns new
-   * range records.
+   * bindings returns a not-run outcome with no timeline. A viseme that overlaps
+   * the one before it or leaves the line keeps its free part, or is left out
+   * when none is free, and a line without a span or without visemes has no
+   * range; a warning names each. A rate that is not positive throws. Pauses
+   * between visemes become explicit `sil` ranges. The result owns new range
+   * records.
    */
   export interface IProps {
     /** Borrowed dialogue line, placed from its start frame. */

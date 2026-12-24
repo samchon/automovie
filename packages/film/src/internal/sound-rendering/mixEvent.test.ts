@@ -155,11 +155,13 @@ const event: IAutoMovieProductionSoundEvent = {
   seed: 7,
 };
 
-test("adds a panned arrival impulse to the existing mix at the last stereo tick", (): void => {
+test("adds a panned impulse to the existing mix at the last stereo tick, and nothing for an event that states no sound", (): void => {
   const pcm: Float32Array = Float32Array.of(1, -1, 0.25, 0.125);
-  // The sine starts at zero. Four uncorrelated sources double the
-  // half-scale impulse before the quarter-gain distance loss.
   mixEvent(pcm, 48_000, event, (): number => 1);
+  assert.deepEqual([...pcm], [1, -1, 0.25, 0.125]);
+  // Four uncorrelated sources double the half-scale impulse before the
+  // quarter-gain distance loss.
+  mixEvent(pcm, 48_000, event, (): number => 1, undefined, Float64Array.of(0.5));
   assert.deepEqual([...pcm], [1, -1, 0.25, 0.375]);
 });
 
@@ -172,8 +174,9 @@ test("uses the propagated arrival and gains and skips trimmed events before read
     highFrequencyGain: 0.5,
     boundary: "carried-across-cut",
   };
+  const signal: Float64Array = Float64Array.from({ length: 200 }, (_: unknown, index: number): number => 0.5 * Math.cos(index));
   const pcm: Float32Array = new Float32Array(4);
-  mixEvent(pcm, 48_000, { ...event, pan: -1, propagation }, (frame: number): number => frame);
+  mixEvent(pcm, 48_000, { ...event, pan: -1, propagation }, (frame: number): number => frame, undefined, signal);
   // The onset passes the filter by one minus its pole. Propagation replaces
   // the dry gain.
   const onset: number = Math.fround(0.125 * (1 - highFrequencyPole(0.5, 48_000)));
@@ -182,8 +185,9 @@ test("uses the propagated arrival and gains and skips trimmed events before read
   // Bands that all lose half keep every sample of the dry sound at half its level.
   const [banded, dry]: [Float32Array, Float32Array] = [new Float32Array(400), new Float32Array(400)];
   const even: IAutoMovieProductionSoundEvent.IPropagation = { ...propagation, highFrequencyGain: null };
-  mixEvent(dry, 48_000, { ...event, propagation: even }, (frame: number): number => frame);
-  mixEvent(banded, 48_000, { ...event, propagation: { ...even, bandGains: [{ hz: 500, gain: 0.5 }, { hz: 8000, gain: 0.5 }] } }, (frame: number): number => frame);
+  mixEvent(dry, 48_000, { ...event, propagation: even }, (frame: number): number => frame, undefined, signal);
+  mixEvent(banded, 48_000, { ...event, propagation: { ...even, bandGains: [{ hz: 500, gain: 0.5 }, { hz: 8000, gain: 0.5 }] } }, (frame: number): number => frame,
+    undefined, signal);
   assert.ok(dry.some((value): boolean => value !== 0));
   assert.ok(banded.every((value, i): boolean => Math.abs(value - dry[i]! / 2) < 1e-7));
   const heard: number[] = [...pcm];

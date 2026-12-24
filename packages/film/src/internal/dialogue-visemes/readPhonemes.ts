@@ -1,8 +1,10 @@
 import type {
   AutoMovieViseme,
+  IAutoMovieConstraintError,
   IAutoMovieProductionViseme,
 } from "@automovie/interface";
 
+import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
 import { IPA_FEATURES } from "./IPA_FEATURES";
 import { IPA_FEATURE_NAMES } from "./IPA_FEATURE_NAMES";
 
@@ -41,11 +43,13 @@ const LONGEST: number = Math.max(
  * that follow it. They name a second articulation, such as breath, voice or a
  * nasal opening, and leave the class of the mouth shape.
  *
- * @throws When a letter is no sound of the alphabet.
+ * @param errors Takes a finding for each letter that is no sound of the alphabet. It is
+ *   passed over, and its neighbours share its time.
  */
 export function readPhonemes(
   phonemes: string,
   chunk: number,
+  errors: IAutoMovieConstraintError[],
 ): Pick<IAutoMovieProductionViseme, "phoneme" | "viseme">[] {
   const points: string[] = Array.from(phonemes.normalize("NFD"));
   const output: Pick<IAutoMovieProductionViseme, "phoneme" | "viseme">[] = [];
@@ -64,10 +68,15 @@ export function readPhonemes(
       features = SOUNDS.get(SPELLINGS.get(symbol) ?? symbol);
       if (features) break;
     }
-    if (!features)
-      throw new Error(
-        `Phoneme chunk ${chunk} contains "${points[at]!}" (U+${points[at]!.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")}), which is no sound of the International Phonetic Alphabet.`,
-      );
+    if (!features) {
+      errors.push(productionSoundFinding(
+        "range", `$input.chunks[${chunk}].phonemes`, points[at]!, "A sound of the International Phonetic Alphabet",
+        `Phoneme chunk ${chunk} contains "${points[at]!}" (U+${points[at]!.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")}), which is no sound of the International Phonetic Alphabet, so the mouth passes over it.`,
+        "Spell the sound with a letter of the alphabet.",
+      ));
+      ++at;
+      continue;
+    }
     while (end < points.length && DIACRITIC.test(points[end]!)) ++end;
     output.push({
       phoneme: points.slice(at, end).join("").normalize("NFC"),

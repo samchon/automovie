@@ -46,9 +46,7 @@ describe("sampleDialogueVisemeWeights", (): void => {
       samples: number,
     ): IAutoMovieDialogueVisemeTimeline {
       const visemes: IAutoMovieProductionViseme[] =
-        phonemesToVisemes({
-          chunks,
-        });
+        phonemesToVisemes({ chunks }).value;
       const joined: ReturnType<typeof joinDialogueVisemes> =
         joinDialogueVisemes({
           line: {
@@ -78,11 +76,11 @@ describe("sampleDialogueVisemeWeights", (): void => {
     const plain: IAutoMovieProductionViseme[] =
       phonemesToVisemes({
         chunks: [{ phonemes: "ama", startSample: 0, endSample: 24_000 }],
-      });
+      }).value;
     const stressed: IAutoMovieProductionViseme[] =
       phonemesToVisemes({
         chunks: [{ phonemes: "ˈama", startSample: 0, endSample: 24_000 }],
-      });
+      }).value;
     function shares(visemes: IAutoMovieProductionViseme[]): number[][] {
       return visemes.map((v: IAutoMovieProductionViseme): number[] => [
         v.startSample,

@@ -4,14 +4,11 @@ import type {
   IAutoMovieRandom,
 } from "@automovie/interface";
 
-import { EVENT_TONES } from "../contact-foley/EVENT_TONES";
-import type { IEventTone } from "../contact-foley/IEventTone";
 import type { IProductionContactVoice } from "../contact-foley/IProductionContactVoice";
 import { productionContactVoice } from "../contact-foley/productionContactVoice";
 import { strikePulse } from "../contact-foley/strikePulse";
 import { noiseStream } from "./noiseStream";
 import { prepareContactSampler } from "./prepareContactSampler";
-import { prepareToneSampler } from "./prepareToneSampler";
 import { renderSoundGraph } from "./renderSoundGraph";
 
 /**
@@ -21,8 +18,8 @@ import { renderSoundGraph } from "./renderSoundGraph";
  * A declared source is played as it is. A contact without one plays its modal
  * voice (`productionContactVoice`): the modes carry their own decay, the voice
  * lasts until it has fallen by 60 dB, and the impulse or the impact speed scales
- * all of it, since an impact's radiated pressure is linear in it. Every other
- * kind plays its fixed tone under the shared envelope.
+ * all of it, since an impact's radiated pressure is linear in it. Any other event
+ * without a source is silent.
  *
  * @param recording The adopted samples of a declared recording. An event whose
  *   recording is absent sounds as one without a source.
@@ -43,22 +40,8 @@ export function renderEventSignal(
       (value: number): number => value * gain,
     );
   }
+  if (event.kind !== "contact") return new Float64Array();
   const stream: IAutoMovieRandom = noiseStream(event.seed);
-  if (event.kind !== "contact") {
-    const tone: IEventTone = EVENT_TONES[event.kind];
-    const length: number = Math.round(tone.seconds * sampleRate);
-    const sample: ReturnType<typeof prepareToneSampler> = prepareToneSampler(
-      tone,
-      length,
-      sampleRate,
-      stream,
-    );
-    return Float64Array.from({ length: Math.min(length, limit) }, (
-      _: unknown,
-      index: number,
-    ): number =>
-      sample(index) * 0.28 + (index === 0 ? 0.5 : 0));
-  }
   const voice: IProductionContactVoice = productionContactVoice(
     event.contact,
     sampleRate / 2,

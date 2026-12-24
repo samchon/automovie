@@ -11,6 +11,7 @@ import { measureIntegratedLoudness } from "../loudness-metering/measureIntegrate
 import { peakDecibels } from "../loudness-metering/peakDecibels";
 import { prepareSoundSampleClock } from "../sound-rendering/prepareSoundSampleClock";
 import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
+import { settleSoundPlan } from "../sound-rendering/settleSoundPlan";
 import { TRUE_PEAK_LIMITER } from "./TRUE_PEAK_LIMITER";
 import { analyzeProductionSound } from "./analyzeProductionSound";
 import { completeTruePeakMeasurement } from "./completeTruePeakMeasurement";
@@ -31,7 +32,9 @@ export function masterProductionSound(
 ): IAutoMovieResult<IAutoMovieRenderedProductionSound, IAutoMovieConstraintError> {
   const { loudness }: IAutoMovieRenderedProductionSound = props.rendered;
   const mix: Float32Array = props.rendered.pcm;
-  const { channels, layout, sampleRate }: typeof props.plan = props.plan;
+  // The mix has told what of the plan it left out.
+  const plan: typeof props.plan = settleSoundPlan(props.plan, []);
+  const { channels, layout, sampleRate }: typeof props.plan = plan;
   const speakers: Parameters<typeof measureIntegratedLoudness>[2] = layout?.speakers ??
     channels;
   const mixLufs: number | null = measureIntegratedLoudness(
@@ -94,9 +97,9 @@ export function masterProductionSound(
   }
 
   const analysis: IAutoMovieProductionSoundAnalysis = analyzeProductionSound(
-    props.plan,
+    plan,
     pcm,
-    prepareSoundSampleClock(props.plan),
+    prepareSoundSampleClock(plan),
     measured,
   );
   const value: IAutoMovieRenderedProductionSound = {

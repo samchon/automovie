@@ -22,7 +22,6 @@ import {
   type IAutoMovieSoundLayout,
 } from "@automovie/interface";
 
-import { soundEventTone as soundEventToneInternal } from "../internal/contact-foley/soundEventTone";
 import { joinDialogueVisemes as joinDialogueVisemesInternal } from "../internal/dialogue-visemes/joinDialogueVisemes";
 import { phonemesToVisemes as phonemesToVisemesInternal } from "../internal/dialogue-visemes/phonemesToVisemes";
 import { sampleDialogueVisemeWeights as sampleDialogueVisemeWeightsInternal } from "../internal/dialogue-visemes/sampleDialogueVisemeWeights";
@@ -169,28 +168,14 @@ export namespace AutoMovieFilmSound {
     return dialogueFrameLevelsInternal(clock, line, samples);
   }
 
-  /** Maps admitted IPA phoneme chunks to timed production visemes. */
+  /**
+   * Maps IPA phoneme chunks to timed production visemes. A letter outside the alphabet and
+   * a chunk without a span are passed over and named by a finding.
+   */
   export function phonemesToVisemes(
     props: IAutoMovieProductionPhonemesToVisemes.IProps,
-  ): IAutoMovieProductionViseme[] {
+  ): IAutoMovieResult<IAutoMovieProductionViseme[], IAutoMovieConstraintError> {
     return phonemesToVisemesInternal(props);
-  }
-
-  /**
-   * Returns the deterministic tone assigned to one production sound event.
-   *
-   * Every kind but `contact` is a fixed tone the mixer shapes with its shared
-   * envelope. `contact` returns the default contact, one `"soft"` participant
-   * of 0.3 m struck at 1 m/s, whose modes already carry their own decay; the
-   * mixer plays each contact event's own planned `contact` quantities.
-   */
-  export function soundEventTone(
-    kind: IAutoMovieProductionSoundEvent["kind"],
-    t: number,
-    normalized: number,
-    noise: number,
-  ): number {
-    return soundEventToneInternal(kind, t, normalized, noise);
   }
 
   /** Produces a spectrogram raster of the mean of all channels, two by default. */
@@ -225,7 +210,14 @@ export namespace AutoMovieFilmSound {
     return speechEndFrameInternal(clock, startFrame, samples);
   }
 
-  /** Renders an admitted production sound plan into fresh interleaved PCM. */
+  /**
+   * Renders a production sound plan into fresh interleaved PCM.
+   *
+   * What cannot be mixed, such as a value outside its range or a line that is longer than
+   * its span, is left out or replaced and named by a finding, and all the rest is heard.
+   * An event that is no contact and states no `sound.source` is silent, which one warning
+   * for each kind of event tells with its seconds.
+   */
   export function renderProductionSound(
     props: IAutoMovieRenderProductionSound.IProps,
   ): IAutoMovieResult<

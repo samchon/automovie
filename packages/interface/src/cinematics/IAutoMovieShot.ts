@@ -77,7 +77,7 @@ export namespace IAutoMovieShot {
     readonly kind: IAutoMovieShotEventContract["kind"];
     readonly subjects: readonly [string, ...string[]];
     readonly predicates?: IAutoMovieShotEventContract["predicates"];
-    /** How the event sounds. Omitted: the sound of its `kind`. */
+    /** How the event sounds. Omitted: a `contact` sounds from its materials, any other event is silent. */
     readonly sound?: IAutoMovieEventSound;
   }
 

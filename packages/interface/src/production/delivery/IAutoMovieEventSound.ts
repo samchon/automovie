@@ -4,8 +4,7 @@ import type { AutoMovieEventSoundSource } from "./AutoMovieEventSoundSource";
  * How one authored event sounds. Where it happens and what takes part in it
  * come from the event itself.
  *
- * Film's sound lowering copies it to the event of the mix. Each field that is
- * left out keeps the sound of the event's `kind`.
+ * Film's sound lowering copies it to the event of the mix.
  */
 export interface IAutoMovieEventSound {
   /**
@@ -27,8 +26,8 @@ export interface IAutoMovieEventSound {
    * event places it, so it starts at the event's moment, comes from its subjects
    * and fades with their distance, once for each member of a crowd.
    *
-   * Omitted: a `contact` sounds from its materials, and every other event has
-   * the tone of its `kind`.
+   * Omitted: a `contact` sounds from its materials, and every other event is
+   * silent, with one warning for each kind of event that tells the seconds.
    */
   readonly source?: AutoMovieEventSoundSource;
 
