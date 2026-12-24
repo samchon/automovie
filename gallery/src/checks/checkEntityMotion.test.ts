@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { SCENE_FPS } from "../scenes/SCENE_FPS";
 import { checkEntityMotion } from "./checkEntityMotion";
 
 const still = { x: 0, y: 0, z: 0, w: 1 } as const;
@@ -12,7 +13,11 @@ describe("checkEntityMotion.search", () => {
     const { moved, jumps } = checkEntityMotion.search((seconds) => at(3 * seconds + (seconds < 0.51 ? 0 : 0.004)), 1);
     assert.equal(moved, true);
     assert.deepEqual(jumps.map(({ name }) => name), ["[root].position"]);
-    assert.ok(Math.abs(jumps[0]!.seconds - 0.51) < 1e-3 && Math.abs(jumps[0]!.step - 0.004) < 2e-4);
+    const { seconds, step } = jumps[0]!;
+    assert.ok(Math.abs(seconds - 0.51) < 1e-3, String(seconds));
+    // The last of ten halvings of a stored interval holds the jump and the motion at 3 m/s beside it.
+    const beside: number = 3 / SCENE_FPS / 2 ** 10;
+    assert.ok(Math.abs(step - (0.004 + beside)) < 1e-9, String(step));
   });
 
   test("a start from rest at full speed and a beat faster than the frames are no jumps", () => {

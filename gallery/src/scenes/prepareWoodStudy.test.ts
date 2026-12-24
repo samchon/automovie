@@ -49,9 +49,9 @@ describe("prepareWoodStudy", (): void => {
   });
 
   test("keeps the review cameras at eye height, ten metres from the trunk, and above the wood", (): void => {
-    const edge: IAutoMovieVector3 = WOOD_STUDY.views["wood/edge"]!.position;
-    const inside: IAutoMovieVector3 = WOOD_STUDY.views["wood/inside"]!.position;
-    const whole: IAutoMovieVector3 = WOOD_STUDY.views["wood/whole"]!.position;
+    const edge: IAutoMovieVector3 = placed.views["wood/edge"]!.position;
+    const inside: IAutoMovieVector3 = placed.views["wood/inside"]!.position;
+    const whole: IAutoMovieVector3 = placed.views["wood/whole"]!.position;
     assert.closeTo(edge.y - placed.heightAt(edge.x, edge.z), 1.6, 0.02, "edge");
     assert.closeTo(inside.y - placed.heightAt(inside.x, inside.z), 1.6, 0.02, "inside");
     assert.closeTo(Math.min(...trunks.map((trunk: ITrunk): number => distance(trunk, edge))), 10, 0.05);
@@ -67,6 +67,7 @@ function read(placed: prepareWoodStudy.IPlaced): unknown {
     objects: [...placed.plants, ...placed.rocks].map(({ id, transform, model }) => ({ id, transform, parts: model.parts })),
     trees: [...placed.models.values()].map(({ id, parts }: IAutoMovieModel) => ({ id, parts })),
     figure: placed.figure,
+    views: placed.views,
   };
 }
 

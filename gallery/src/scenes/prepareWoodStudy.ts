@@ -19,7 +19,7 @@ const LOCATION: IAutoMovieCompilerLocation = {
   column: 1,
 };
 
-/** Place a wood study's trees, plants, rocks and figure on its ground. */
+/** Place a wood study's trees, plants, rocks, figure and cameras on its ground. */
 export function prepareWoodStudy(
   study: IWoodStudy,
   compiler?: AutoMovieCompiler,
@@ -151,6 +151,12 @@ export function prepareWoodStudy(
       y: heightAt(study.figure.x, study.figure.z),
       z: study.figure.z,
     },
+    views: Object.fromEntries(Object.entries(study.views).map(
+      ([name, { position, target }]): [string, IWoodStudy.IView] => [name, {
+        position: "distance" in position ? approach(instanceSets, heightAt, position) : position,
+        target,
+      }],
+    )),
   };
 }
 export namespace prepareWoodStudy {
@@ -173,6 +179,9 @@ export namespace prepareWoodStudy {
 
     /** Where the adult stands. */
     figure: IAutoMovieVector3;
+
+    /** The cameras by view name. */
+    views: Readonly<Record<string, IWoodStudy.IView>>;
   }
 
   /** One placed model. */
@@ -186,6 +195,28 @@ export namespace prepareWoodStudy {
     /** Its root's world placement. */
     transform: IAutoMovieTransform;
   }
+}
+
+/**
+ * Where an eye that comes along `-Z` first has a trunk at its distance: the
+ * farthest `+Z` crossing of its line with the circles of that radius about the
+ * trunks.
+ */
+function approach(
+  sets: readonly IAutoMovieInstanceSetDesign[],
+  heightAt: (x: number, z: number) => number,
+  { x, height, distance }: IWoodStudy.IApproach,
+): IAutoMovieVector3 {
+  let z: number = -Infinity;
+  for (const { anchor, layout } of sets) {
+    if (layout.kind !== "explicit") continue;
+    for (const { translation } of layout.transforms) {
+      const aside: number = anchor.x + translation.x - x;
+      if (Math.abs(aside) > distance) continue;
+      z = Math.max(z, anchor.z + translation.z + Math.sqrt(distance ** 2 - aside ** 2));
+    }
+  }
+  return { x, y: heightAt(x, z) + height, z };
 }
 
 /**

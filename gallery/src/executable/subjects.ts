@@ -83,7 +83,7 @@ function buildWood(study: IWoodStudy): IAutoMovieRenderDrawScene {
 
   addLights(scene, study);
   AutoMovieRenderSceneShadow.applyParticipation(scene);
-  const whole: IWoodStudy.IView = study.views["wood/whole"]!;
+  const whole: IWoodStudy.IView = placed.views["wood/whole"]!;
   const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(FOV, WIDTH / HEIGHT, NEAR, FAR);
   camera.position.set(whole.position.x, whole.position.y, whole.position.z);
   camera.lookAt(whole.target.x, whole.target.y, whole.target.z);
@@ -96,7 +96,7 @@ function buildWood(study: IWoodStudy): IAutoMovieRenderDrawScene {
     width: WIDTH,
     height: HEIGHT,
     views: Object.fromEntries(
-      Object.entries(study.views).map(
+      Object.entries(placed.views).map(
         ([name, view]: [string, IWoodStudy.IView]): [string, () => IAutoMovieRenderDrawView] => [
           name,
           (): IAutoMovieRenderDrawView => view,
