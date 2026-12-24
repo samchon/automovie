@@ -1,0 +1,56 @@
+import type { IAutoMovieMotionInterval, IAutoMovieResolvedFrame } from "@automovie/interface";
+
+import type { IBaseRead } from "./IBaseRead";
+import type { ITimed } from "./ITimed";
+import { isSameFrame } from "./isSameFrame";
+import { locateStatement } from "./locateStatement";
+import { statementInterval } from "./statementInterval";
+
+/**
+ * List every frame that is read from another movement than the played one, each once, with the
+ * seconds from the first reading to the last one.
+ *
+ * It may stand inside another frame. One that stays where it was at another moment is read there.
+ */
+export function listBaseReads({ staging, schedule: { seconds } }: Pick<ITimed, "staging" | "schedule">): readonly IBaseRead[] {
+  const reads: IBaseRead[] = [];
+  const walk = (frame: IAutoMovieResolvedFrame, interval: IAutoMovieMotionInterval, segments: IBaseRead["segments"]): void => {
+    if (frame.type !== "derived") return;
+    if (frame.rule.type !== "base") {
+      const { moment } = frame;
+      // A moment that never comes leaves nothing to read.
+      if (moment !== -1 && Number.isNaN(seconds[moment]!)) return;
+      const time: IAutoMovieMotionInterval = moment === -1 ? interval : { start: seconds[moment]!, end: seconds[moment]! };
+      frame.of.forEach((one) => walk(one, time, segments));
+      return;
+    }
+    const index: number = reads.findIndex((one) => isSameFrame(one.frame, frame));
+    if (index === -1) {
+      reads.push({ frame, interval, segments });
+      return;
+    }
+    const { interval: before }: IBaseRead = reads[index]!;
+    reads[index] = {
+      ...reads[index]!,
+      interval: { start: Math.min(before.start, interval.start), end: Math.max(before.end, interval.end) },
+    };
+  };
+  const at = (moment: number): IAutoMovieMotionInterval => ({ start: seconds[moment]!, end: seconds[moment]! });
+
+  staging.bodies.forEach(({ start, from }, body) => {
+    if (start !== null) walk(start.in, at(from), ["bodies", body]);
+  });
+  for (const { from, to, prefers, statement } of staging.durations) {
+    if (prefers === null || typeof prefers === "number" || prefers.type !== "reach") continue;
+    if (Number.isNaN(seconds[from]!) || Number.isNaN(seconds[to]!)) continue;
+    const segments: IBaseRead["segments"] = statement === null ? [] : locateStatement(staging.staging.statements, statement);
+    walk(prefers.frame, at(from), segments);
+    walk(prefers.to, at(to), segments);
+  }
+  for (const [number, { address, frames }] of staging.statements.entries()) {
+    if (frames.length === 0) continue;
+    const segments: IBaseRead["segments"] = locateStatement(staging.staging.statements, address);
+    frames.forEach((frame) => walk(frame, statementInterval(staging, seconds, number), segments));
+  }
+  return reads;
+}
