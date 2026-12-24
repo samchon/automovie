@@ -1,12 +1,12 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieCompilerLocation,
-  IAutoMovieMotionPerformance,
   IAutoMovieProductionReader,
   IAutoMovieRigidTransform,
   IAutoMovieSequence,
   IAutoMovieSequenceShot,
   IAutoMovieShot,
+  IAutoMovieStaging,
 } from "@automovie/interface";
 import type {
   AutoMovieRenderDrawFilm,
@@ -126,7 +126,7 @@ const REST: IAutoMovieRigidTransform = {
 
 /** Compile the edit, so its layout is the film clock's own. */
 function prepareCut(transition: ITransition | null): IAutoMovieProductionReader {
-  const performance: IAutoMovieMotionPerformance = holdBall(8);
+  const staging: IAutoMovieStaging = restBall(8);
   function play(
     id: string,
     start: number,
@@ -138,7 +138,7 @@ function prepareCut(transition: ITransition | null): IAutoMovieProductionReader 
       id,
       location: LOCATION,
       name: null,
-      scene: { type: "scene", id: "studio", name: null, location: LOCATION, performance },
+      scene: { type: "scene", id: "studio", name: null, location: LOCATION, staging, environment: null },
       source: {
         start: { type: "second", seconds: 0, location: LOCATION },
         end: { type: "second", seconds: 8, location: LOCATION },
@@ -198,50 +198,27 @@ function prepareCut(transition: ITransition | null): IAutoMovieProductionReader 
 }
 
 /** A ball at rest, the least a shot can film. */
-function holdBall(seconds: number): IAutoMovieMotionPerformance {
+function restBall(seconds: number): IAutoMovieStaging {
   return {
-    type: "performance",
+    type: "staging",
     id: "rest",
     location: LOCATION,
-    performers: [{
+    tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+    gravity: { x: 0, y: -9.80665, z: 0 },
+    clearance: null,
+    end: { type: "instant", id: "stop" },
+    bodies: [{
       id: "ball",
       location: LOCATION,
-      source: {
-        type: "spawn",
-        frame: REST,
-        subject: {
-          type: "model", id: "sphere", name: "Ball", location: LOCATION,
-          draw: { family: "ball", units: {} },
-          parts: [{ id: "root", shape: { type: "sphere", radius: 0.1 } }],
-          physics: { mass: 1, material: "rubber" },
-        },
+      fixed: true,
+      start: { in: { type: "world" }, place: REST },
+      rig: {
+        type: "rig", id: "sphere", location: LOCATION,
+        links: [{ id: "ball", mass: null, solids: [] }],
       },
-      actions: [{
-        id: "rest",
-        location: LOCATION,
-        bindings: [],
-        program: {
-          type: "program",
-          id: "hold",
-          location: LOCATION,
-          parameters: [
-            { type: "seconds", name: "start", clock: "film", default: 0 },
-            { type: "seconds", name: "end", clock: "film", default: seconds },
-          ],
-          commands: [{
-            id: "pose", location: LOCATION, type: "hold", start: "start", end: "end",
-            constant: {
-              type: "transform",
-              value: REST,
-              channel: {
-                type: "transform", entity: "ball", name: "root",
-                fromFrame: "ball", toFrame: "world",
-              },
-            },
-          }],
-          outputs: ["pose"],
-        },
-      }],
+    }],
+    statements: [{
+      type: "instant", id: "stop", location: LOCATION, at: { type: "second", second: seconds },
     }],
   };
 }

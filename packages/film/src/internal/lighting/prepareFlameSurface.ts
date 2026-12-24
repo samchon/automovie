@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryGravity,
   AutoMovieGeometryMath,
   AutoMovieGeometryRandom,
 } from "@automovie/geometry";
@@ -81,7 +82,7 @@ export function prepareFlameSurface(
       uvs: null,
       skin: null,
     };
-    const gain: number = 0.6 * 9.80665 * gravity * (1500 / 300 - 1);
+    const gain: number = 0.6 * AutoMovieGeometryGravity.STANDARD * gravity * (1500 / 300 - 1);
     revolve(
       mesh,
       { x: 0, y: 0, z: 0, radius: 0 },

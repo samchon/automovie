@@ -331,7 +331,7 @@ describe("selectFilmSubject", (): void => {
       },
     ).create();
     try {
-      assert.deepEqual(seen.map(({ id, interaction }) => [id, interaction]), [["thunder", null]]);
+      assert.deepEqual(seen.map(({ id }) => id), ["thunder"]);
       assert.deepEqual(mounted.events, [
         own,
         { id: "thunder", seconds: 0.5, source: `${seen[0]!.entryId}/yard`, label: "thunder" },
@@ -491,12 +491,12 @@ describe("selectFilmSubject", (): void => {
     mounted.dispose();
   });
 
-  test("lowers the contact its played shot realizes onto the film's frames, and the mix plays it with no cue", async (): Promise<void> => {
+  test("lowers the event its played shot realizes onto the film's frames, and the mix plays it with no cue", async (): Promise<void> => {
     const source = {
-      shot: "shot:fixture", wooden: true,
+      shot: "shot:fixture",
       events: [
-        { id: "early", kind: "contact", seconds: 0.5 },
-        { id: "knock", kind: "contact", seconds: 2 },
+        { id: "early", seconds: 0.5 },
+        { id: "knock", seconds: 2 },
       ],
     } as const;
     const subject: IAutoMovieRenderDrawScene = await selectFilmSubject(
@@ -519,21 +519,12 @@ describe("selectFilmSubject", (): void => {
     // The trimmed entry plays shot second 1 onward at twice the rate from
     // film second zero, so shot second 2 sounds at film second 0.5: frame 12.
     assert.deepEqual(lowered.events.map(
-        (event: IAutoMovieProductionSoundEvent): [
-          string, number, IAutoMovieProductionSoundEvent.IContactParticipant["material"][],
-        ] => [
-          event.id,
-          event.frame,
-          event.contact!.participants.map(
-            (
-              participant: IAutoMovieProductionSoundEvent.IContactParticipant,
-            ): IAutoMovieProductionSoundEvent.IContactParticipant["material"] => participant.material,
-          ),
-        ],
-      ), [["0:shot:fixture:knock", 12, ["wood"]]]);
-    assert.ok(nclose(lowered.events[0]!.distanceMeters, 3, 1e-12));
+        (event: IAutoMovieProductionSoundEvent): [string, number] => [event.id, event.frame],
+      ), [["0:shot:fixture:knock", 12]]);
+    // The camera stands 4 m from the ball.
+    assert.ok(nclose(lowered.events[0]!.distanceMeters, 4, 1e-12));
 
-    // The untrimmed occurrence includes both contacts.
+    // The untrimmed occurrence includes both events.
     const whole: IAutoMovieRenderDrawScene = await selectFilmSubject(
       "film",
       film({

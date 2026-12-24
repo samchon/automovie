@@ -6,7 +6,7 @@ import { inspectionFindings } from "./inspectionFindings";
 
 const request: IAutoMovieCompilerFilm.ICheck = {
   check: "visibility", subject: { type: "shot-key", shotId: "stage" }, target: "lead",
-  interval: [1, 2], representation: "proxy", grid: { origin: 0, rate: { numerator: 24, denominator: 1 } },
+  interval: [1, 2], grid: { origin: 0, rate: { numerator: 24, denominator: 1 } },
 };
 
 test("retains sample locations and skips scoped exceptions without changing the verdict", (): void => {

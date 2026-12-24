@@ -1,8 +1,6 @@
 import type {
   IAutoMovieCompilerQueryContext,
-  IAutoMovieShotBound,
-  IAutoMovieShotFrame,
-  IAutoMovieShotSecond,
+  IAutoMovieShotMoment,
   IAutoMovieStagingCompilation,
 } from "@automovie/interface";
 
@@ -13,11 +11,8 @@ import { stagedInstant } from "./stagedInstant";
 /** The second of an endpoint that a staging declares, with its offset. */
 export function stagedBound(
   { motion, report }: Pick<IAutoMovieStagingCompilation, "motion" | "report">,
-  bound: IAutoMovieCompilerQueryContext.IData<Exclude<IAutoMovieShotBound, IAutoMovieShotSecond | IAutoMovieShotFrame>>,
+  bound: IAutoMovieCompilerQueryContext.IData<IAutoMovieShotMoment>,
 ): IFilmResult<number> {
-  if (bound.type !== "moment") return refuse("film.bind", "edit", [], bound, "A moment, a second or a frame",
-    "A staging has moments, and no instants or cues.",
-    "Name the statement by its ids and passes, and the side of it that counts.");
   const found: IFilmResult<number> = stagedInstant(motion, report, bound);
   if (!found.success) return found;
   const second: number = found.value + bound.offset;

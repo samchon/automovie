@@ -188,11 +188,11 @@ describe("mixFilmSound", (): void => {
     assert.deepEqual(reads.filter((path: string): boolean => path === "cue.wav"), ["cue.wav"]);
   });
 
-  test("places a retained contact only on the incoming side at 30000/1001 fps", (): void => {
+  test("places a retained event only on the incoming side at 30000/1001 fps", (): void => {
     const cut: number = 7 / (30_000 / 1001);
     const source = {
-      shot: "knock", wooden: true,
-      events: [{ id: "tap", kind: "contact", seconds: cut }],
+      shot: "knock",
+      events: [{ id: "tap", seconds: cut }],
     } as const;
     const prepared = lowerFilmEventSound(createTestProduction([
       { ...source, duration: cut },

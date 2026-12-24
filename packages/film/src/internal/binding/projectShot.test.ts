@@ -39,12 +39,10 @@ test("every body of a staging is a subject, and one with a pictured declaration 
 });
 
 test("a scene without its staging has nothing to show, and one without its environment is read without it", (): void => {
-  for (const [scene, value] of [[staged, "work"], [{ type: "scene", id: "yard" }, "yard"]] as const) {
-    const alone = project([shot, scene]);
-    assert.ok(!alone.success);
-    assert.equal(alone.value, null);
-    assert.deepEqual(alone.errors.map((error) => [error.segments, error.value]), [[["scene", "staging"], value]]);
-  }
+  const alone = project([shot, staged]);
+  assert.ok(!alone.success);
+  assert.equal(alone.value, null);
+  assert.deepEqual(alone.errors.map(({ segments, value }) => [segments, value]), [[["scene", "staging"], "work"]]);
   const bare = project([shot, staged, staging]);
   assert.ok(!bare.success && bare.value);
   assert.deepEqual(bare.errors.map(({ segments, value }) => [segments, value]), [[["scene", "environment"], "court"]]);

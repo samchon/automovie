@@ -42,7 +42,7 @@ test("planning preserves checked picture sides, shutter limits and refusals", ()
       assert.deepEqual(reader.layerTime(id, second), layer.success
         ? { success: true, value: layer.value.view.shotSecond } : layer);
       assert.deepEqual(reader.layerClock(id, second), layer.success ? { success: true, value: {
-        filmSecond: layer.value.view.performance.filmSecond, shotSecond: layer.value.view.shotSecond,
+        filmSecond: layer.value.view.staged.sample.second, shotSecond: layer.value.view.shotSecond,
       } } : layer);
       assert.deepEqual(reader.layerCamera(id, second), layer.success ? { success: true, value: {
         camera: layer.value.view.camera, projection: layer.value.view.projection,

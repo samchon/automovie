@@ -94,13 +94,6 @@ export class ProductionReader implements IAutoMovieProductionReader {
       : undefined;
   }
 
-  public performance(
-    entryId: string,
-  ): ReturnType<IAutoMovieProductionReader["performance"]> {
-    return refuse("film.performance", "edit", ["entryId"], entryId, "The staging of a play",
-      "A scene names a staging, which has no performance.", "Read the motion of the staging.");
-  }
-
   public staging(
     entryId: string,
   ): ReturnType<IAutoMovieProductionReader["staging"]> {

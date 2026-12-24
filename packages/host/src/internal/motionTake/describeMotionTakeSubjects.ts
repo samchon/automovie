@@ -17,23 +17,14 @@ export function describeMotionTakeSubjects(
   anchor: IAutoMovieMotionTakeAnchor,
   replay: AutoMovieHostMotionTake.IReplay,
 ): IMotionTakeSubjects {
-  const { production, sample, staged }: AutoMovieHostMotionTake.IReplay = replay;
+  const { production, staged }: AutoMovieHostMotionTake.IReplay = replay;
   const camera: ReturnType<IAutoMovieProductionReader["layerCamera"]> =
     production.layerCamera(
       production.layout.entries[anchor.entry]!.entryId,
       anchor.outputSeconds,
     );
   return {
-    subjects: Object.fromEntries(
-      sample.performers.map(({ id, root, motion }) => [
-        id,
-        { root, pose: motion?.pose ?? null },
-      ]),
-    ),
-    bodies: staged === null ? {} : describeStagedBodies(staged),
-    flights: Object.fromEntries(
-      sample.flights.map(({ prop, state }) => [prop, state]),
-    ),
+    bodies: describeStagedBodies(staged),
     camera: camera.success ? camera.value : { errors: camera.errors },
   };
 }

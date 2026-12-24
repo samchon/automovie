@@ -9,7 +9,6 @@ import { measureStagedAttention } from "../attention/measureStagedAttention";
 import { prepareBuildup } from "../buildup/prepareBuildup";
 import { deliveryOperations } from "../delivery/deliveryOperations";
 import { publish } from "../diagnostics/publish";
-import { refuse } from "../diagnostics/refuse";
 import { crop } from "../inspection/crop";
 import { inspectFilm } from "../inspection/inspectFilm";
 import { keypoints } from "../inspection/keypoints";
@@ -63,11 +62,7 @@ export function installFilm(
       lighting: resolveShotLighting,
       buildup: prepareBuildup,
       inventory: measureRenderInventory,
-      attention: (input) =>
-        "motion" in input
-          ? measureStagedAttention(input)
-          : refuse("film.attention", "service", ["motion"], null, "A compiled motion of a staging",
-              "Only the bodies of a staging can be judged.", "Give the motion of the staging."),
+      attention: measureStagedAttention,
       sound(production): ReturnType<IAutoMovieCompilerFilm["sound"]> {
         if (production instanceof ProductionReader) return production.sound();
         return {

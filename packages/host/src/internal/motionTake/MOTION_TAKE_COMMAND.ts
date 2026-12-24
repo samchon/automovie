@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieCompilerMotion,
+  IAutoMovieCompilerFinding,
   IAutoMovieConstraintError,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -19,7 +19,7 @@ export const MOTION_TAKE_COMMAND: IHostCommand = {
     const { runMotionTakeCommand } = await import("./runMotionTakeCommand");
     const result: IAutoMovieResult<
       string,
-      IAutoMovieConstraintError | IAutoMovieCompilerMotion.IFinding,
+      IAutoMovieConstraintError | IAutoMovieCompilerFinding,
       AutoMovieHostMotionTake.IOpenFallback | null
     > = await runMotionTakeCommand({ root, args });
     for (const warning of result.warnings ?? [])

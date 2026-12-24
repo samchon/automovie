@@ -4,7 +4,6 @@ import type {
   IAutoMovieCompilerSelection,
   IAutoMovieResult,
   IAutoMovieScene,
-  IAutoMovieSceneStaged,
   IAutoMovieShot,
   IAutoMovieStaging,
 } from "@automovie/interface";
@@ -79,14 +78,10 @@ export function projectShot(
   const stage: IAutoMovieCompilerQueryContext.IMember<IAutoMovieScene> | undefined =
     context.member("scene", scene.id, scene.scope);
   if (!stage) return nothing(missing(scene, ["scene"]));
-  const played: IAutoMovieCompilerQueryContext.IData<IAutoMovieSceneStaged["staging"]> | undefined =
-    stage.field("staging")?.value;
-  if (!played) return nothing({ ...missing(scene, ["scene", "staging"]), expected: "A scene that names a staging",
-    reason: "The scene names no staging, so nothing plays in it.", fix: "Name the staging of the scene." });
   const staging: IAutoMovieCompilerSelection<"staging"> = findScope(
     context,
     "staging",
-    played,
+    stage.field("staging")!.value,
     eachOwner(scene),
   );
   const source: IAutoMovieCompilerQueryContext.IMember<IAutoMovieStaging> | undefined =

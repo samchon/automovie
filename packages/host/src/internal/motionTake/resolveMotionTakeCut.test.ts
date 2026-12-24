@@ -28,7 +28,7 @@ test("retains both sides of a cut and reads the selected layer after closing", (
     });
     const replay: ReturnType<typeof replayMotionTake> = replayMotionTake(selected.value);
     assert(replay.success);
-    assert.equal(replay.value.sample.filmSecond, before ? 2 : 0);
+    assert.equal(replay.value.staged.sample.second, before ? 2 : 0);
   }
 });
 

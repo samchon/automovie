@@ -53,7 +53,7 @@ export function inspectSample(
     (item): boolean => item.id === check.target,
   );
   const { staged } = reader;
-  const bodies: IAutoMovieStagedSample = view.staged!.sample;
+  const bodies: IAutoMovieStagedSample = view.staged.sample;
   const points: IAutoMovieVector3[] | null = check.check === "clearance"
     ? [view.camera.position]
     : region

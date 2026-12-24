@@ -14,7 +14,7 @@ const HIT: IAutoMovieStagedEvent = {
 function event(staged: IAutoMovieStagedEvent | null): IAutoMovieCompilerFilm.IEvent {
   return {
     id: "swing:impact", entryId: "play-1", shotId: "b", shotSecond: 0.5, filmSecond: 1.5, productionSecond: 1.5, frame: 6,
-    action: null, cue: null, footfall: null, interaction: null, staged,
+    staged,
   };
 }
 

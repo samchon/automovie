@@ -34,7 +34,7 @@ const PERIOD: number = 1 / 24;
  * of the picture.
  */
 export function measureStagedAttention(
-  input: IAutoMovieCompilerFilm.IStagedAttention,
+  input: IAutoMovieCompilerFilm.IAttention,
 ): IFilmResult<IAutoMovieCompilerFilm.IAttentionSpan[]> {
   const { motion, subjects, interval, holds = [], shortest = 1.5, relativeSpeed = 24 /
     1080 } = input;

@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieCompilerMotion,
+  IAutoMovieCompilerFinding,
   IAutoMovieConstraintError,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -23,27 +23,26 @@ export async function openMotionTake(
 ): Promise<
   IAutoMovieResult<
     AutoMovieHostMotionTake.IOpenResult,
-    IAutoMovieConstraintError | IAutoMovieCompilerMotion.IFinding,
+    IAutoMovieConstraintError | IAutoMovieCompilerFinding,
     AutoMovieHostMotionTake.IOpenFallback | null
   >
 > {
   const prepared: IAutoMovieResult<
     IPreparedMotionTake,
-    IAutoMovieConstraintError | IAutoMovieCompilerMotion.IFinding,
+    IAutoMovieConstraintError | IAutoMovieCompilerFinding,
     AutoMovieHostMotionTake.IOpenFallback | null
   > = await prepareMotionTake(props);
   if (!prepared.success) return prepared;
   const { root, take, cut }: IPreparedMotionTake = prepared.value;
   const compiled: ReturnType<typeof replayMotionTake> = replayMotionTake(cut);
-  const warnings: (IAutoMovieConstraintError | IAutoMovieCompilerMotion.IFinding)[] = [
+  const warnings: (IAutoMovieConstraintError | IAutoMovieCompilerFinding)[] = [
     ...(prepared.warnings ?? []),
     ...(compiled.warnings ?? []),
   ];
   if (!compiled.success) return { ...compiled, value: { cut }, warnings };
-  const { continuation, restaged }: IPreparedMotionTake = prepared.value;
+  const { restaged }: IPreparedMotionTake = prepared.value;
   const replay: AutoMovieHostMotionTake.IReplay = {
     ...compiled.value,
-    ...(continuation && { continuation }),
     ...(restaged && { restaged }),
   };
   if (props.create)

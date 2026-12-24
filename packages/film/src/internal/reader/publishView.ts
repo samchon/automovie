@@ -6,11 +6,6 @@ export function publishView(
   view: IAutoMovieFilmView,
   shotSecond: number = view.shotSecond,
 ): IAutoMovieFilmView {
-  const { performance, staged, ...shot } = view;
-  return {
-    ...structuredClone(shot),
-    performance,
-    ...(staged ? { staged } : {}),
-    shotSecond,
-  };
+  const { staged, ...shot } = view;
+  return { ...structuredClone(shot), staged, shotSecond };
 }

@@ -40,7 +40,7 @@ export async function inspectDoctorScene(
       render.AutoMovieRenderDraw.observeAutoMoviePlacedInspection(
         scene,
         seconds,
-        "viewer",
+        "capture",
       );
     if (diagnostics === undefined) {
       write(

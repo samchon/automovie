@@ -38,7 +38,7 @@ export function stageTestProduction(
         velocities: null, rates: null, loose: [], looseSpeeds: null, cells: [],
       });
     return {
-      ...view, performance: { ...view.performance, performers: [] },
+      ...view,
       staged: { motion: motionOf(entryId), sample: { second: view.shotSecond, side: "right", bodies, relations: new Int32Array(0) } },
     };
   }

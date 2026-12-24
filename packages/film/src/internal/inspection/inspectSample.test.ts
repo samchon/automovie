@@ -22,7 +22,7 @@ function inspect(wall: IAutoMovieVector3, check: Partial<IAutoMovieCompilerFilm.
   const shot = { subjects, clearance: { type: "refuse", radius: 0.1 }, focus: { type: "distance", metres: 4 },
     placement: { type: "fixed" } };
   const { result, blocker } = inspectSample(...([{}, {},
-    { target: "hero", representation: "proxy", ...check },
+    { target: "hero", ...check },
     { binding: { shot }, inputs: frameInputs(shot as unknown as Parameters<typeof frameInputs>[0]), obstacles: [], pushes: [], staged: staged.value,
       read: () => ({ success: true, value: {
         camera: { position: ORIGIN, rotation: { ...ORIGIN, w: 1 } }, projection: { left: -1, right: 1, bottom: -1, top: 1, near: 1, far: 10 },

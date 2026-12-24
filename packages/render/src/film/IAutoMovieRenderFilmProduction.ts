@@ -132,7 +132,7 @@ export interface IAutoMovieRenderFilmProduction {
    *
    * What a staging did not reach is shown for every staged play without this request.
    */
-  inspectionAttention?: Omit<IAutoMovieCompilerFilm.IStagedAttention, "motion"> & {
+  inspectionAttention?: Omit<IAutoMovieCompilerFilm.IAttention, "motion"> & {
     readonly entryId: string;
     readonly paths: Readonly<Record<string, string>>;
   };

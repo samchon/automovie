@@ -1,10 +1,9 @@
 import type {
-  IAutoMovieCompilerMotion,
+  IAutoMovieCompilerFinding,
   IAutoMovieConstraintError,
   IAutoMovieFilmView,
   IAutoMovieMotionTake,
   IAutoMovieMotionTakeAnchor,
-  IAutoMoviePerformanceReader,
   IAutoMovieProductionReader,
   IAutoMovieResult,
   IAutoMovieStagingCompilation,
@@ -40,20 +39,13 @@ export namespace AutoMovieHostMotionTake {
   export interface IReplay {
     readonly production: IAutoMovieProductionReader;
     /**
-     * A separate editable continuation on the verified parent clock. Absent
-     * when the branch asks for none, or when a warning tells why it was not made.
-     */
-    readonly continuation?: IAutoMovieCompilerMotion.IBranch;
-    /**
      * The staging of the branch, compiled from the state at the saved second of the
      * original. Absent when the branch states none, or when a warning tells why
      * nothing of it can be drawn.
      */
     readonly restaged?: IAutoMovieStagingCompilation;
-    /** The performers and props of a scene that names a performance, else none. */
-    readonly sample: IAutoMoviePerformanceReader.ISample;
-    /** The bodies of a scene that names a staging, else `null`. */
-    readonly staged: IAutoMovieFilmView.IStaged | null;
+    /** The bodies of the scene. */
+    readonly staged: IAutoMovieFilmView.IStaged;
   }
 
   /** An admitted artifact and the prepared runtime selected by its anchor. */
@@ -84,7 +76,7 @@ export namespace AutoMovieHostMotionTake {
    * code.
    *
    * @param props Production root, source and artifact paths, and creation mode.
-   * @returns The admitted take and the prepared performance reader.
+   * @returns The admitted take and the prepared production.
    * @throws On inputs or an artifact that cannot be read.
    */
   export async function open(
@@ -92,7 +84,7 @@ export namespace AutoMovieHostMotionTake {
   ): Promise<
     IAutoMovieResult<
       IOpenResult,
-      IAutoMovieConstraintError | IAutoMovieCompilerMotion.IFinding,
+      IAutoMovieConstraintError | IAutoMovieCompilerFinding,
       IOpenFallback | null
     >
   > {

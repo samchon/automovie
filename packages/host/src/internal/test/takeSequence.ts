@@ -5,7 +5,7 @@ import type {
   IAutoMovieShot,
 } from "@automovie/interface";
 
-import { takePerformance } from "./takePerformance";
+import { takeStaging } from "./takeStaging";
 
 /** Two uninterrupted establishing shots with independent occurrences. */
 export function takeSequence(
@@ -21,7 +21,7 @@ export function takeSequence(
         type: "shot", id, location, name: null,
         scene: {
           type: "scene", id: "studio", name: null, location,
-          performance: takePerformance(seconds),
+          staging: takeStaging(seconds), environment: null,
         },
         source: {
           start: { type: "second", seconds: 0, location },

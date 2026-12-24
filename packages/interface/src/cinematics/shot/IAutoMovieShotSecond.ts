@@ -4,6 +4,6 @@ import type { IAutoMovieCompilerLocation } from "../../compiler";
 export interface IAutoMovieShotSecond {
   readonly type: "second";
   readonly location?: IAutoMovieCompilerLocation;
-  /** Seconds on the performance's film clock. */
+  /** Seconds on the clock of the staging. */
   readonly seconds: number;
 }

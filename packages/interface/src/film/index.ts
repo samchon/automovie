@@ -5,7 +5,6 @@ export type * from "./IAutoMovieFilmDeliveryGeneration";
 export type * from "./IAutoMovieFilmDeliveryMeshes";
 export type * from "./IAutoMovieFilmDeliveryModel";
 export type * from "./IAutoMovieFilmDeliveryNode";
-export type * from "./IAutoMovieFilmDeliveryPerformance";
 export type * from "./IAutoMovieFilmDeliveryPlan";
 export type * from "./IAutoMovieFilmDeliveryPointer";
 export type * from "./IAutoMovieFilmDeliveryProduction";

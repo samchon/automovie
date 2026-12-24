@@ -157,7 +157,6 @@ export function inspectFilm(
         request: check,
         verdict: samples.length ? { type: "sampled" } : { type: "empty" },
         samples,
-        evidence: [],
         findings: inspectionFindings(check, samples),
       },
       found,

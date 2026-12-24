@@ -34,7 +34,6 @@ export function stagedScene(
           [{ placement: { path, iterations }, root: linkFrame(body, 0) }] : [];
       }),
       view: (): ReturnType<ISceneReader.ISample["view"]> => ({
-        performance: { filmSecond: second, performers: [], shapes: [], flights: [], inHand: [], groupContacts: [], effects: [] },
         staged: { motion, sample: staged },
       }),
       sweep: (

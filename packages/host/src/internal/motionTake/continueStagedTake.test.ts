@@ -77,17 +77,3 @@ test("a staging goes on from the place and the speed at the saved second", (): v
   }
 });
 
-test("a play without a staging says why nothing goes on", (): void => {
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-  try {
-    const cut = resolveMotionTakeCut(compiler, { declarations: [takeSequence(["A"])], sequence: "film" }, { outputSeconds: 1 });
-    assert(cut.success);
-    const { value, findings }: ReturnType<typeof continueStagedTake> = continueStagedTake(
-      compiler, falls("goes-on", 1, BALL), cut.value,
-    );
-    assert.equal(value, null);
-    assert.equal(findings[0]?.severity, "error");
-  } finally {
-    compiler.close();
-  }
-});

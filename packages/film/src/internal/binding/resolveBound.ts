@@ -1,8 +1,7 @@
 import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieShotBound,
-  IAutoMovieShotFrame,
-  IAutoMovieShotSecond,
+  IAutoMovieShotMoment,
 } from "@automovie/interface";
 
 import type { IFilmFinding } from "../diagnostics/IFilmFinding";
@@ -19,7 +18,7 @@ import type { IFilmResult } from "./IFilmResult";
  */
 export function resolveBound(
   bound: IAutoMovieCompilerQueryContext.IData<IAutoMovieShotBound>,
-  declared: (bound: IDeclared) => IFilmResult<number>,
+  declared: (bound: IAutoMovieCompilerQueryContext.IData<IAutoMovieShotMoment>) => IFilmResult<number>,
   reject: (errors: readonly IFilmFinding[]) => void,
 ): IRatio | null {
   if (bound.type === "frame")
@@ -34,6 +33,3 @@ export function resolveBound(
   }
   return exactSeconds(result.value);
 }
-
-type IDeclared = IAutoMovieCompilerQueryContext.IData<
-  Exclude<IAutoMovieShotBound, IAutoMovieShotFrame | IAutoMovieShotSecond>>;

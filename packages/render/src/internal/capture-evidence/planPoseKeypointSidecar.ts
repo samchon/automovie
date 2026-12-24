@@ -58,15 +58,9 @@ export function planPoseKeypointSidecar(
       if (layer === undefined)
         throw new Error("Missing play " + source.entryId);
       const actors: IAutoMoviePoseKeypointActor[] = [];
-      const { performance, staged }: IAutoMovieFilmLayer["view"] = layer.view;
-      const nodes: readonly string[] = staged
-        ? staged.motion.bodies.filter((_body, i): boolean => staged.sample.bodies[i]!.type === "present").map((
-          { id },
-        ): string => id)
-        : performance.performers.filter(({ motion }): boolean => motion !== null).map((
-          { id },
-        ): string => id);
-      for (const node of nodes) {
+      const { motion, sample: state }: IAutoMovieFilmLayer["view"]["staged"] = layer.view.staged;
+      for (const [body, { id: node }] of motion.bodies.entries()) {
+        if (state.bodies[body]!.type === "absent") continue;
         const result: ReturnType<IAutoMovieCompilerFilm["keypoints"]> = keypoints(layer.view, node, props.crop);
         if (result.success) actors.push({ node, keypoints: result.value });
         else miss(node, frame, result.errors);

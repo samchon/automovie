@@ -7,7 +7,6 @@ import type {
   IAutoMovieClassifyPlaybackBoundary,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerLocated,
-  IAutoMovieCompilerVerdict,
   IAutoMovieConstraintError,
   IAutoMovieDeliveryCrop,
   IAutoMovieExportError,
@@ -31,7 +30,6 @@ import type {
   IAutoMovieMotionTake,
   IAutoMovieMotionTakeAnchor,
   IAutoMovieMotionTakeProvenance,
-  IAutoMoviePerformanceReader,
   IAutoMoviePictureExposure,
   IAutoMoviePinholeCamera,
   IAutoMoviePlaybackEditorialMarker,
@@ -69,17 +67,14 @@ import type { IAutoMovieCompilerSampled } from "./IAutoMovieCompilerSampled";
 export interface IAutoMovieCompilerFilm {
   /**
    * Find the spans in which a body of any kind stays still outside its declared
-   * holds, on the film clock.
+   * holds, on the clock of its staging.
    *
-   * A body is still while its joints move slower than a share of its own size
-   * per second. Whether a still span looks wrong is left to the editor. A body
-   * whose joints were not sampled is refused and never reported as moving.
-   *
-   * The bounds of a staged motion hold between two seconds too, so nothing that moves in
-   * it is missed.
+   * A body is still while its mass and its loose parts move slower than a share of its
+   * own size per second. The speeds are sampled at the frames of a film. Whether a still
+   * span looks wrong is left to the editor.
    */
   attention(
-    input: IAutoMovieCompilerFilm.IAttention | IAutoMovieCompilerFilm.IStagedAttention,
+    input: IAutoMovieCompilerFilm.IAttention,
   ): IAutoMovieResult<readonly IAutoMovieCompilerFilm.IAttentionSpan[], IAutoMovieCompilerFinding, null>;
 
   /**
@@ -117,7 +112,7 @@ export interface IAutoMovieCompilerFilm {
     projection: IAutoMovieInspectionCamera.IProjectionIdentity,
   ): IAutoMovieResult<IAutoMoviePinholeCamera, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 
-  /** Project the performer's named joints through this view's actual shifted window. */
+  /** Project the links of a body through this view's actual shifted window. */
   keypoints(
     view: IAutoMovieFilmView,
     performer: string,
@@ -162,7 +157,7 @@ export interface IAutoMovieCompilerFilm {
     sequence: IAutoMovieCompilerFilm.ISequence,
   ): IAutoMovieResult<IAutoMovieCompilerFilm.ISchedule, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 
-  /** Resolve source cues, contacts and footfalls per play, including both blend sides. */
+  /** Resolve the declared events and those of the motion per play, including both blend sides. */
   events(
     sequence: IAutoMovieCompilerFilm.ISequence,
   ): IAutoMovieResult<readonly IAutoMovieCompilerFilm.IEvent[], IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
@@ -203,7 +198,7 @@ export interface IAutoMovieCompilerFilm {
     null
   >;
 
-  /** Grade a shot or a particular play. Preserve sampled and continuous evidence. */
+  /** Grade a shot or a particular play at sampled frames. */
   inspect(
     request: IAutoMovieCompilerFilm.ICheck,
   ): IAutoMovieResult<IAutoMovieCompilerFilm.IReport, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
@@ -286,21 +281,14 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly end: number;
   }
 
-  /** A retained performance with the requested performers' keypoints. */
+  /** A compiled motion with the bodies to judge. */
   export interface IAttention {
-    readonly performance: IAutoMoviePerformanceReader;
+    readonly motion: IAutoMovieStagedMotion;
     readonly subjects: readonly string[];
     /** Film seconds to judge. Nothing in one shorter than `shortest` can be judged. */
     readonly interval: IAutoMovieMotionInterval;
     /** Intentional holds in the same film seconds. */
     readonly holds?: readonly IAutoMovieCompilerFilm.ISpan[];
-
-    /**
-     * Seconds between two observations, above zero. A motion that repeats
-     * exactly in this time reads as still, so give the period of the output
-     * frame where that matters. Omitted, 0.25.
-     */
-    readonly period?: number;
 
     /** Seconds of the shortest still span to report, above zero. Omitted, 1.5. */
     readonly shortest?: number;
@@ -312,14 +300,6 @@ export declare namespace IAutoMovieCompilerFilm {
      * second.
      */
     readonly relativeSpeed?: number;
-  }
-
-  /** A compiled motion with the bodies to judge. */
-  export interface IStagedAttention extends Omit<
-    IAutoMovieCompilerFilm.IAttention,
-    "performance" | "period"
-  > {
-    readonly motion: IAutoMovieStagedMotion;
   }
 
   /** A still span of one body, which blocks nothing. */
@@ -517,16 +497,9 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly productionSecond: number;
     /** Null for a subframe occurrence outside the encoded frame range. */
     readonly frame: number | null;
-    readonly action: IAutoMoviePerformanceReader.IEvent | null;
-    /** The originating track event, independent of any performer or action. */
-    readonly cue: IAutoMoviePerformanceReader.ICue | null;
-    /** Original touchdown, distinct from a shot event with the same id. */
-    readonly footfall: IAutoMoviePerformanceReader.IFootfall | null;
-    /** Physical occurrence before editing. Use shotSecond for shot-local windows. */
-    readonly interaction: IAutoMoviePerformanceReader.IInteraction | null;
-    /** The event of a compiled staging behind it. Null or absent for any other. */
+    /** The event of the motion behind it. Null or absent for any other. */
     readonly staged?: IAutoMovieStagedEvent | null;
-    /** The group of a compiled staging that begins or ends. Null or absent for any other. */
+    /** The group of the staging that begins or ends. Null or absent for any other. */
     readonly act?: IAutoMovieStagedGroup | null;
   }
 
@@ -554,13 +527,10 @@ export declare namespace IAutoMovieCompilerFilm {
     /** Film seconds for an unedited shot, production seconds for a play. */
     readonly interval: readonly [start: number, end: number];
     /**
-     * Null requires continuous evidence.
-     *
-     * Otherwise both origin and interval use the subject's clock, including the
-     * phase of the selected play.
+     * The frames to judge, on the subject's clock with the phase of the selected play.
+     * Null takes those of the edit, or 24 a second for a shot alone.
      */
     readonly grid: IAutoMovieCompilerFilm.IGrid | null;
-    readonly representation: "proxy" | "display";
     /** Scoped visibility exceptions use the same clock as the half-open interval. */
     readonly occlusions?: readonly IAutoMovieCompilerFilm.IOcclusion[];
     /** Separately include the exact closing pose, without adding an encoded frame. */
@@ -583,15 +553,13 @@ export declare namespace IAutoMovieCompilerFilm {
 
   export interface IReport {
     readonly request: IAutoMovieCompilerFilm.ICheck;
-    readonly verdict: IAutoMovieCompilerVerdict | IAutoMovieCompilerSampled | IAutoMovieCompilerEmpty;
+    readonly verdict: IAutoMovieCompilerSampled | IAutoMovieCompilerEmpty;
     /**
      * Intersect play frames with actual encoded indices.
      *
      * Retain a required off-grid start even if the span has no encoded frame.
      */
     readonly samples: readonly IAutoMovieCompilerFilm.ISample[];
-    /** Time domains on the film clock, with actual shapes and limit sides. */
-    readonly evidence: readonly IAutoMoviePerformanceReader.IEvidence[];
     readonly findings: readonly (
       | IAutoMovieCompilerLocated<IAutoMovieCameraError>
       | IAutoMovieCompilerFinding

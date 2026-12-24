@@ -5,10 +5,7 @@ import type {
 } from "../compiler";
 import type { IAutoMovieNodeChannel } from "../core/IAutoMovieNodeChannel";
 import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "../errors";
-import type {
-  IAutoMovieMotionInterval,
-  IAutoMoviePerformanceReader,
-} from "../motion";
+import type { IAutoMovieMotionInterval } from "../motion";
 import type { IAutoMovieProductionFrameRate } from "../production";
 import type { IAutoMovieStagedLoad } from "../staging/compiled/IAutoMovieStagedLoad";
 import type { IAutoMovieStagingCompilation } from "../staging/report/IAutoMovieStagingCompilation";
@@ -51,19 +48,9 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
    */
   readonly continuity: readonly IAutoMovieProductionReader.IContinuity[];
   /**
-   * Select the retained performance of a particular play before trimming.
-   *
-   * Preserve its original film clock and scope across edits. Refuse gaps,
-   * unbound plays and unknown entry ids without looking up another source.
-   */
-  performance(
-    entryId: string,
-  ): IAutoMovieResult<IAutoMoviePerformanceReader, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
-  /**
    * Select the compiled staging of a particular play before trimming, on its own clock.
    *
-   * Refuse gaps, unbound plays, unknown entry ids and a play whose scene names a
-   * performance.
+   * Refuse gaps, unbound plays and unknown entry ids.
    */
   staging(
     entryId: string,
@@ -82,7 +69,7 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
     side: AutoMovieCompilerSide,
   ): IAutoMovieResult<readonly (IAutoMovieStagedLoad | null)[], IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
   /**
-   * Map a performance interval to this play's visible production seconds.
+   * Map an interval of the staging to this play's visible production seconds.
    *
    * Include transition handles, the source origin, trim and playback rate.
    * An empty intersection yields null. Refuse gaps and unknown plays.
@@ -120,7 +107,7 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
   /**
    * Place the camera of layer without its picture.
    *
-   * The performance is read only when the camera frames a performer. A refusal
+   * The motion is read only when the camera frames a body. A refusal
    * of the focus or of an unread pose is left to layer.
    */
   layerCamera(
@@ -158,13 +145,12 @@ export namespace IAutoMovieProductionReader {
     readonly node: string;
     readonly component: IAutoMovieNodeChannel["path"];
     /**
-     * What the comparison covers. `root` is the place of the body as a whole:
-     * its joints were not compared, so the pose may differ across the cut.
-     * `links` are the places of its links in the world, and `values` its coordinates.
+     * What the comparison covers: `links` are the places of the links of the body in the
+     * world, and `values` its coordinates.
      */
-    readonly compared: "root" | "links" | "values";
-    /** The link or the coordinate that `change` belongs to. Absent for `root`. */
-    readonly part?: string;
+    readonly compared: "links" | "values";
+    /** The link or the coordinate that `change` belongs to. */
+    readonly part: string;
     /** Measured change, in metres for translation and radians for rotation. */
     readonly change: number;
     /** The declared inclusive maximum, in the unit of `change`. */
@@ -178,7 +164,7 @@ export namespace IAutoMovieProductionReader {
     /** Closing second, excluded unless endInclusive is true. */
     readonly end: number;
     /**
-     * Corresponding interval on the original performance clock.
+     * Corresponding interval on the clock of the staging.
      *
      * Preserve uncut endpoints exactly. A smaller end than the input end
      * means the play cut away the observation's closing witness.
@@ -195,7 +181,7 @@ export namespace IAutoMovieProductionReader {
   export interface ILayerClock {
     /** Seconds on the shot's own clock. */
     readonly shotSecond: number;
-    /** Seconds on the clock of the play's performance. */
+    /** Seconds on the clock of the play's staging. */
     readonly filmSecond: number;
   }
 

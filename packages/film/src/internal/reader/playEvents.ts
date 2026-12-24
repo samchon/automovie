@@ -86,10 +86,6 @@ export function playEvents(
     const filmSecond: number = displayTime(addTime(span.origin, local));
     events.push({
       id,
-      action: null,
-      cue: null,
-      interaction: null,
-      footfall: null,
       ...origin,
       productionSecond: displayTime(time),
       frame,

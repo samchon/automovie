@@ -11,7 +11,6 @@ import type { IAutoMovieFilmDeliveryGeneration } from "./IAutoMovieFilmDeliveryG
 import type { IAutoMovieFilmDeliveryMeshes } from "./IAutoMovieFilmDeliveryMeshes";
 import type { IAutoMovieFilmDeliveryModel } from "./IAutoMovieFilmDeliveryModel";
 import type { IAutoMovieFilmDeliveryNode } from "./IAutoMovieFilmDeliveryNode";
-import type { IAutoMovieFilmDeliveryPerformance } from "./IAutoMovieFilmDeliveryPerformance";
 import type { IAutoMovieFilmDeliveryPointer } from "./IAutoMovieFilmDeliveryPointer";
 import type { IAutoMovieFilmDeliveryProduction } from "./IAutoMovieFilmDeliveryProduction";
 import type { IAutoMovieFilmDeliveryScene } from "./IAutoMovieFilmDeliveryScene";
@@ -56,7 +55,6 @@ export namespace IAutoMovieFilmDeliveryPlan {
         | IAutoMovieFilmDeliveryMeshes
         | IAutoMovieFilmDeliveryModel
         | IAutoMovieFilmDeliveryGarment
-        | IAutoMovieFilmDeliveryPerformance
       ));
 
   /** The writer identifies the destination. The compiler supplies the reference curve. */

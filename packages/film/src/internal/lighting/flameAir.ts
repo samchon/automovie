@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryGravity,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -16,7 +17,7 @@ export function flameAir(
 ): IFlameAir {
   const pull: number = gravity
     ? AutoMovieGeometryVector3.length(gravity)
-    : STANDARD;
+    : AutoMovieGeometryGravity.STANDARD;
   const up: IAutoMovieVector3 = gravity
     ? AutoMovieGeometryVector3.scale(gravity, -1 / pull)
     : { x: 0, y: 1, z: 0 };
@@ -34,8 +35,5 @@ export function flameAir(
         wind,
       )
     : { x: 0, y: 0, z: 0 };
-  return { gravity: pull / STANDARD, rotation, east, south };
+  return { gravity: pull / AutoMovieGeometryGravity.STANDARD, rotation, east, south };
 }
-
-/** Standard gravity, m/s², ISO 80000-3. */
-const STANDARD: number = 9.80665;
