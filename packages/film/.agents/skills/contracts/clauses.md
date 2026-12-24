@@ -10,7 +10,7 @@ Delete a part that breaks this clause whole and write it new, whatever its size,
 
 ## Named method
 
-Name the published method and the [work](../../../../../.agents/skills/development/foreign-source.md) it comes from. For each constant, tolerance and limit, state its origin, its unit and the sizes it holds for. State what the function returns when a limit ends its work.
+Name the published method and the [work](../../../../../.agents/skills/development/foreign-source.md#method) it comes from. For each constant, tolerance and limit, state its origin, its unit and the sizes it holds for. State what the function returns when a limit ends its work.
 
 ## Promise on unrelated rigs
 
