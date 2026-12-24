@@ -11,7 +11,7 @@ import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeom
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { bracketedMinimum } from "../numeric-search/bracketedSearch/bracketedMinimum";
 import { bracketedRootSearch } from "../numeric-search/bracketedSearch/bracketedRootSearch";
-import { pointInTupleRing } from "../planar-intersection/pointInTupleRing";
+import { placeInRing } from "../planar-outline/placeInRing";
 import { constructionPhase } from "../scalar-arithmetic/scalarArithmetic/constructionPhase";
 import type { CreateConstructionComposedEndV2 } from "./CreateConstructionComposedEndV2";
 import type { ICreateConstructionComposedEndCut } from "./ICreateConstructionComposedEndCut";
@@ -171,8 +171,8 @@ export function createConstructionComposedEnd(
       const met = crossing.value;
       if (
         met.length !== 0 ||
-        pointInTupleRing(polygons[k]!, ...centres[i]!) ||
-        pointInTupleRing(polygons[i]!, ...centres[k]!)
+        placeInRing(centres[i]!, polygons[k]!) > 0 ||
+        placeInRing(centres[k]!, polygons[i]!) > 0
       )
         return refuseGeometry("construction", `the sections of ${sections[i]!.name} and ${sections[k]!.name}, which are not neighbours, overlap in the end plane`);
     }
@@ -304,9 +304,9 @@ export function createConstructionComposedEnd(
       if (!sampled.success) return sampled;
       const middle = flat(sampled.value.point);
       const covered: boolean =
-            (i > 0 && pointInTupleRing(polygons[i - 1]!, ...middle)) ||
+            (i > 0 && placeInRing(middle, polygons[i - 1]!) > 0) ||
             (i + 1 < sections.length &&
-              pointInTupleRing(polygons[i + 1]!, ...middle));
+              placeInRing(middle, polygons[i + 1]!) > 0);
       if (!covered)
             out.push({
               from: from.phase,

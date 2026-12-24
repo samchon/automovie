@@ -274,16 +274,17 @@ function cut(
     } while (!walked[current]);
     if (loop.length < 3 || !Planar.polygonIsSimple(loop))
       return refuseGarmentWearer("section", center, "A loop of the skin section crosses itself.");
-    if (Planar.pointInPolygon(origin, loop)) around.push({ loop, edges });
+    if (Planar.placeInRing(origin, loop, Planar.planarRounding(loop)) >= 0) around.push({ loop, edges });
   }
   if (around.length !== 1)
     return refuseGarmentWearer("section", center, "Expected one loop enclosing the anatomical centre.");
   const { loop, edges } = around[0]!;
   let area: number = 0;
   const arcs: number[] = [0,0,0,0];
+  const rounding: number = Planar.planarRounding(loop);
   for (const [i,p] of loop.entries()) {
     const q: IAutoMovieVector2 = loop[(i + 1) % loop.length]!;
-    if (Planar.pointOnSegment(origin, p, q))
+    if (Planar.pointOnSegment(origin, p, q, rounding))
       return refuseGarmentWearer("center", center, "Centre lies on the cut.");
     area += p.x * q.y - p.y * q.x;
     const dx: number = q.x - p.x;

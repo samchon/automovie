@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
-import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
+import { placeInRing } from "../planar-outline/placeInRing";
 import { cutCross } from "./cutCross";
 import { cutLength } from "./cutLength";
 import { cutNearest } from "./cutNearest";
@@ -70,7 +70,7 @@ export function cutMarks(
         y: a.y + (b.y - a.y) * t,
       };
       if (
-        !pointInPlanarRing(middle, loop) &&
+        placeInRing(middle, loop) < 0 &&
         cutNearest(panel, middle, near).gap > 2 * near
       )
         throw new RangeError(`${owner} leaves piece ${panel.id}`);

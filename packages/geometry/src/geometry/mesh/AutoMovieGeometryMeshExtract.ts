@@ -16,7 +16,7 @@ import type {
 import { cubicHermiteBasis } from "../../internal/interpolation/interpolation/cubicHermiteBasis";
 import { meshWeldDistance } from "../../internal/mesh-topology/meshWeldDistance";
 import { measureTuplePlanarArea } from "../../internal/planar-area/measureTuplePlanarArea";
-import { pointInTupleRing } from "../../internal/planar-intersection/pointInTupleRing";
+import { placeRingInRing } from "../../internal/planar-outline/placeRingInRing";
 import { roundingBound } from "../../internal/scalar-arithmetic/roundingBound";
 import { positiveModulo } from "../../internal/scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { locateSpan } from "../../internal/sorted-search/locateSpan";
@@ -1045,13 +1045,12 @@ export namespace AutoMovieGeometryMeshExtract {
     );
     const outer: IAutoMovieMeshSectionChain[] = [];
     for (let k: number = 0; k < loops.length; ++k) {
-      const probe: [number, number] = loops[k]!.points[0]!;
       let inside: boolean = false;
       for (let m: number = 0; m < loops.length && !inside; ++m)
         if (
           m !== k &&
           loops[m]!.area >= loops[k]!.area &&
-          pointInTupleRing(loops[m]!.points, probe[0], probe[1])
+          placeRingInRing(loops[k]!.points, loops[m]!.points) > 0
         )
           inside = true;
       if (!inside) outer.push({ points: loops[k]!.points, closed: true });

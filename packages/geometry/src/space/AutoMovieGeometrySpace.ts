@@ -14,9 +14,9 @@ import {
   type IAutoMovieVector2,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryPlanarGeometry } from "../architecture/AutoMovieGeometryPlanarGeometry";
 import { placeWeldDistance } from "../internal/mesh-topology/placeWeldDistance";
 import { planarCross } from "../internal/planar-intersection/planarCross";
+import { placeInRing } from "../internal/planar-outline/placeInRing";
 import { planarRegionFailure } from "../internal/planar-region/planarRegionFailure";
 import { footprintRing as footprintRingOf } from "../internal/space-footprint/footprintRing";
 import { prepareGroundUnder } from "../internal/surface-ground/prepareGroundUnder";
@@ -181,10 +181,7 @@ export namespace AutoMovieGeometrySpace {
           if (Math.hypot(x - foot.x, z - foot.z) <= near) return "boundary";
         }
       }
-      return AutoMovieGeometryPlanarGeometry.pointInPolygon(
-        { x, y: z },
-        ring.plan,
-      )
+      return placeInRing({ x, y: z }, ring.plan) >= 0
         ? "inside"
         : "outside";
     };

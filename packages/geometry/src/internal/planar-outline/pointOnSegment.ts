@@ -1,19 +1,18 @@
-import type { IAutoMovieVector2 } from "@automovie/interface";
-
-import { planarRounding } from "../planar-area/planarRounding";
+import type { PlanarPoint } from "./PlanarPoint";
+import { planarCoordinate } from "./planarCoordinate";
 import { planarSide } from "./planarSide";
 
+/**
+ * Whether a point lies on a closed segment.
+ *
+ * @param rounding How far each coordinate may be off.
+ */
 export function pointOnSegment(
-  point: IAutoMovieVector2,
-  from: IAutoMovieVector2,
-  to: IAutoMovieVector2,
+  point: PlanarPoint, from: PlanarPoint, to: PlanarPoint, rounding: number = 0,
 ): boolean {
-  const rounding: number = 2 * planarRounding([point, from, to], "x", "y");
-  return (
-    point.x >= Math.min(from.x, to.x) - rounding &&
-    point.x <= Math.max(from.x, to.x) + rounding &&
-    point.y >= Math.min(from.y, to.y) - rounding &&
-    point.y <= Math.max(from.y, to.y) + rounding &&
-    planarSide(from, to, point) === 0
-  );
+  for (const axis of [0, 1] as const) {
+    const [a, b, at] = [planarCoordinate(from, axis), planarCoordinate(to, axis), planarCoordinate(point, axis)];
+    if (at < Math.min(a, b) - 2 * rounding || at > Math.max(a, b) + 2 * rounding) return false;
+  }
+  return planarSide(from, to, point, rounding) === 0;
 }

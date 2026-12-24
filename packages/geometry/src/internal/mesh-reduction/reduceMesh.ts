@@ -1,5 +1,6 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
+import { planarRounding } from "../planar-area/planarRounding";
 import { isEar } from "../planar-region/isEar";
 import type { IIndexMinHeap } from "../priority-queue/IIndexMinHeap";
 import { createIndexMinHeap } from "../priority-queue/createIndexMinHeap";
@@ -172,12 +173,13 @@ export function reduceMesh(
       x: positions[3 * v + across]!,
       y: positions[3 * v + along]!,
     }));
+    const rounding: number = planarRounding(flat, "x", "y");
     const left: number[] = ring.map((_, i) => i);
     const fresh: number[] = [];
     while (left.length > 2) {
       const at: number = left.findIndex((_, i) => {
         const [one, two]: [number, number] = [ring[left[(i + left.length - 1) % left.length]!]!, ring[left[(i + 1) % left.length]!]!];
-        return isEar(flat, left, i) && !turns(sum, normal(one, ring[left[i]!]!, two)) &&
+        return isEar(flat, left, i, rounding) && !turns(sum, normal(one, ring[left[i]!]!, two)) &&
           // The last face closes on edges that stand, and any other opens a new one.
           (left.length === 3 ? !stars[one]!.some((f) => !star.includes(f) && [ring[left[i]!]!, two].every((
             v,

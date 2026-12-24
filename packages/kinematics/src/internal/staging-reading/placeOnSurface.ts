@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPlanarIntersectionOperations as Planar } from "@automovie/geometry";
+import { AutoMovieGeometryPlanarGeometry as Planar } from "@automovie/geometry";
 import type {
   IAutoMovieRigSite,
   IAutoMovieRigidTransform,
@@ -34,9 +34,9 @@ export function placeOnSurface(
     return placeOnLine(report, [...segments, "along"], surface, along);
   if (surface.type === "patch") {
     if (
-      Planar.pointInPlanarRing({ x: along, y: across }, surface.outline.map((
+      Planar.placeInRing({ x: along, y: across }, surface.outline.map((
       { x, z },
-    ) => ({ x, y: z })))
+    ) => ({ x, y: z }))) >= 0
     )
       return { position: { x: along, y: 0, z: across }, rotation: IDENTITY.rotation };
     addFinding(report, {

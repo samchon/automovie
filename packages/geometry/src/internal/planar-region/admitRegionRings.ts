@@ -6,8 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
-import { segmentsTouch } from "../planar-outline/segmentsTouch";
+import { planarRounding } from "../planar-area/planarRounding";
+import { placeInRing } from "../planar-outline/placeInRing";
+import { segmentsMeet } from "../planar-outline/segmentsMeet";
 import type { IRegionCorner } from "./IRegionCorner";
 import { joinTouchingRings } from "./joinTouchingRings";
 import { planarRingFailure } from "./planarRingFailure";
@@ -65,6 +66,7 @@ export function admitRegionRings(
         }),
       ),
   );
+  const rounding: number = planarRounding(loops.flat(), "x", "y");
   for (let left: number = 0; left + 1 < loops.length; ++left)
     for (let right: number = left + 1; right < loops.length; ++right) {
       const one: readonly IAutoMovieVector2[] = loops[left]!;
@@ -72,12 +74,13 @@ export function admitRegionRings(
       for (let a: number = 0; a < one.length; ++a)
         for (let b: number = 0; b < other.length; ++b)
           if (
-            segmentsTouch(
+            segmentsMeet(
               one[a]!,
               one[(a + 1) % one.length]!,
               other[b]!,
               other[(b + 1) % other.length]!,
-            )
+              rounding,
+            ) !== null
           ) {
             const joined: IRegionCorner[][] | null = joinTouchingRings(rings);
             return joined === null
@@ -87,10 +90,10 @@ export function admitRegionRings(
     }
   for (let hole: number = 1; hole < loops.length; ++hole) {
     const probe: IAutoMovieVector2 = loops[hole]![0]!;
-    if (pointInPlanarRing(probe, loops[0]!) === false)
+    if (placeInRing(probe, loops[0]!) < 0)
       return reject(hole, `${labels[hole]} must lie inside ${labels[0]}`);
     for (let other: number = 1; other < loops.length; ++other)
-      if (other !== hole && pointInPlanarRing(probe, loops[other]!))
+      if (other !== hole && placeInRing(probe, loops[other]!) > 0)
         return reject(hole, `${labels[hole]} must lie outside ${labels[other]}`);
   }
   return { success: true, value: rings };

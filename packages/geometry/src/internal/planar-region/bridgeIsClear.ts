@@ -1,7 +1,8 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
-import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
-import { segmentsTouch } from "../planar-outline/segmentsTouch";
+import { planarRounding } from "../planar-area/planarRounding";
+import { placeInRing } from "../planar-outline/placeInRing";
+import { segmentsMeet } from "../planar-outline/segmentsMeet";
 
 /**
  * Does one candidate bridge stay inside the region and meet nothing?
@@ -19,16 +20,18 @@ export function bridgeIsClear(
   const start: IAutoMovieVector2 = points[ring[at]!]!;
   const end: IAutoMovieVector2 = points[loops[hole]![from]!]!;
   const size: number = ring.length;
+  const rounding: number = planarRounding(points, "x", "y");
   for (let edge: number = 0; edge < size; ++edge)
     if (
       edge !== at &&
       edge !== (at + size - 1) % size &&
-      segmentsTouch(
+      segmentsMeet(
         start,
         end,
         points[ring[edge]!]!,
         points[ring[(edge + 1) % size]!]!,
-      )
+        rounding,
+      ) !== null
     )
       return false;
   for (const other of pending) {
@@ -37,12 +40,13 @@ export function bridgeIsClear(
       if (
         (other !== hole ||
           (edge !== from && edge !== (from + loop.length - 1) % loop.length)) &&
-        segmentsTouch(
+        segmentsMeet(
           start,
           end,
           points[loop[edge]!]!,
           points[loop[(edge + 1) % loop.length]!]!,
-        )
+          rounding,
+        ) !== null
       )
         return false;
   }
@@ -51,10 +55,10 @@ export function bridgeIsClear(
     y: (start.y + end.y) / 2,
   };
   return (
-    pointInPlanarRing(middle, shapes[0]!) &&
+    placeInRing(middle, shapes[0]!) > 0 &&
     shapes.every(
       (shape: readonly IAutoMovieVector2[], index: number): boolean =>
-        index === 0 || pointInPlanarRing(middle, shape) === false,
+        index === 0 || placeInRing(middle, shape) < 0,
     )
   );
 }

@@ -8,13 +8,13 @@ import type {
 } from "@automovie/interface";
 
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
-import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
+import { placeInRing } from "../planar-outline/placeInRing";
+import { ringsMeet } from "../planar-outline/ringsMeet";
 import { boundCoveredRegions } from "../planar-region/boundCoveredRegions";
 import { planarRingCrossingFailure } from "../planar-region/planarRingCrossingFailure";
 import type { IRegionsOfGlyphRegionsEntry } from "./IRegionsOfGlyphRegionsEntry";
 import { codePointName } from "./codePointName";
 import { flattenQuadratic } from "./flattenQuadratic";
-import { ringsMeet } from "./ringsMeet";
 
 /**
  * Flatten the contours of a glyph and bound its ink, which is every place that
@@ -101,7 +101,7 @@ export function regionsOfGlyph(
   for (const [index, ring] of rings.entries()) {
     const outside: number = rings.reduce(
       (sum: number, other: IAutoMovieVector2[], at: number): number =>
-        at !== index && pointInPlanarRing(ring[0]!, other)
+        at !== index && placeInRing(ring[0]!, other) > 0
           ? sum + Math.sign(areas[at]!)
           : sum,
       0,
@@ -119,7 +119,7 @@ export function regionsOfGlyph(
   );
   for (const hole of holes)
     bySize
-      .find(({ region }): boolean => pointInPlanarRing(hole[0]!, region.outer))!
+      .find(({ region }): boolean => placeInRing(hole[0]!, region.outer) > 0)!
       .region.holes.push(hole);
   return {
     success: true,

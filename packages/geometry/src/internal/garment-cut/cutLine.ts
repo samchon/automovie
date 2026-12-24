@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
-import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
+import { placeInRing } from "../planar-outline/placeInRing";
 import type { ICutChart } from "./ICutChart";
 import { cutCoordinates } from "./cutCoordinates";
 import { cutLength } from "./cutLength";
@@ -28,7 +28,7 @@ export function cutLine(
     edge.points.slice(1),
   );
   for (const point of placed)
-    if (!pointInPlanarRing(point, ring) && !cutTouch(panel, point, near))
+    if (placeInRing(point, ring) < 0 && !cutTouch(panel, point, near))
       throw new RangeError(`${owner} has a point outside piece ${panel.id}`);
   if (cutLength(placed) === 0) throw new RangeError(`${owner} has no extent`);
   return placed;

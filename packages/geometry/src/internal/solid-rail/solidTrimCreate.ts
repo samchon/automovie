@@ -11,10 +11,10 @@ import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeom
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 import type { IAutoMovieSolidTrim } from "../../geometry/solid/IAutoMovieSolidTrim";
 import * as AutoMovieGeometryPlanarAreaOperations from "../../operations/AutoMovieGeometryPlanarAreaOperations";
-import * as AutoMovieGeometryPlanarIntersectionOperations from "../../operations/AutoMovieGeometryPlanarIntersectionOperations";
 import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 import * as AutoMovieGeometrySolidJoinOperations from "../../operations/AutoMovieGeometrySolidJoinOperations";
 import * as AutoMovieGeometrySolidTraceOperations from "../../operations/AutoMovieGeometrySolidTraceOperations";
+import { placeInRing } from "../planar-outline/placeInRing";
 import { solidRibbonFromJet } from "../solid-join/solidRibbonFromJet";
 import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 import { solidIntersectionTraceBeyond } from "../solid-trace/solidIntersectionTraceBeyond";
@@ -23,7 +23,6 @@ import { solidTrimSelfCrossing } from "./solidTrimSelfCrossing";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 const measureTuplePlanarArea = AutoMovieGeometryPlanarAreaOperations.measureTuplePlanarArea;
-const pointInTupleRing = AutoMovieGeometryPlanarIntersectionOperations.pointInTupleRing;
 const solidFootOf = AutoMovieGeometrySolidJoinOperations.solidFootOf;
 const solidDomainContains = AutoMovieGeometrySolidTraceOperations.solidDomainContains;
 
@@ -131,7 +130,7 @@ export function solidTrimCreate(
       surface.period === undefined
         ? v
         : v + surface.period * Math.round((mean - v) / surface.period);
-    return pointInTupleRing(polygon, u, w);
+    return placeInRing([u, w], polygon) > 0;
   }
 
   // Square to the loop in the first fundamental form, of unit world speed,

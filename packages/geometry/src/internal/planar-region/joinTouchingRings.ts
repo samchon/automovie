@@ -1,5 +1,6 @@
-import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
-import { segmentsTouch } from "../planar-outline/segmentsTouch";
+import { planarRounding } from "../planar-area/planarRounding";
+import { placeInRing } from "../planar-outline/placeInRing";
+import { segmentsMeet } from "../planar-outline/segmentsMeet";
 import type { IRegionCorner } from "./IRegionCorner";
 import { joinCloseCorners } from "./joinCloseCorners";
 
@@ -16,6 +17,7 @@ export function joinTouchingRings(
   const joined: IRegionCorner[][] = joinCloseCorners(rings);
   const end = (ring: readonly IRegionCorner[], at: number): IRegionCorner =>
     ring[(at + 1) % ring.length]!;
+  const rounding: number = planarRounding(joined.flat(), "x", "y");
   for (const [index, ring] of joined.entries())
     for (const [a, from] of ring.entries()) {
       const to: IRegionCorner = end(ring, a);
@@ -27,7 +29,7 @@ export function joinTouchingRings(
             Number(to === start || to === stop);
           if (
             shared === 2 ||
-            (shared === 0 && segmentsTouch(from, to, start, stop))
+            (shared === 0 && segmentsMeet(from, to, start, stop, rounding) !== null)
           )
             return null;
         }
@@ -37,7 +39,7 @@ export function joinTouchingRings(
       if (
         joined.some(
           (other: IRegionCorner[], at: number): boolean =>
-            at !== index && pointInPlanarRing(middle, other) !== (at === 0),
+            at !== index && placeInRing(middle, other) !== (at === 0 ? 1 : -1),
         )
       )
         return null;

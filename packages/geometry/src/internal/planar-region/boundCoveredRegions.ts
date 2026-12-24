@@ -12,7 +12,7 @@ import {
 import { flatDoubledArea } from "../planar-area/flatDoubledArea";
 import { measureDoubledPlanarArea } from "../planar-area/measureDoubledPlanarArea";
 import { planarRounding } from "../planar-area/planarRounding";
-import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
+import { placeInRing } from "../planar-outline/placeInRing";
 import type { IRegionEdge } from "./IRegionEdge";
 import type { IRegionPoint } from "./IRegionPoint";
 import { joinCloseCorners } from "./joinCloseCorners";
@@ -100,7 +100,7 @@ export function boundCoveredRegions(
       y: (a!.y + b!.y) / 2,
     };
     const owner: number = outers.findIndex(({ ring }): boolean =>
-      pointInPlanarRing(inside, ring),
+      placeInRing(inside, ring) > 0,
     );
     if (owner !== -1) parts[owner]!.push(hole);
   }

@@ -6,16 +6,15 @@ import type {
 
 import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
 import type { IAutoMovieSolidMeshIncidence } from "../../geometry/solid/IAutoMovieSolidMeshIncidence";
-import * as AutoMovieGeometryPlanarIntersectionOperations from "../../operations/AutoMovieGeometryPlanarIntersectionOperations";
 import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 import * as AutoMovieGeometrySolidChartMeshOperations from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
+import { placeInRing } from "../planar-outline/placeInRing";
 import type { ISolidMeshProbeIndex } from "../solid-chart-mesh/ISolidMeshProbeIndex";
 import { probeSolidMesh } from "../solid-chart-mesh/probeSolidMesh";
 import type { ISolidMeshPlanComponent } from "./ISolidMeshPlanComponent";
 import { solidMeshPlanCentroid } from "./solidMeshPlanCentroid";
 
 const mapGeometryFailureReason = AutoMovieGeometryResultOperations.mapGeometryFailureReason;
-const pointInTupleRing = AutoMovieGeometryPlanarIntersectionOperations.pointInTupleRing;
 const orientSolidChart = AutoMovieGeometrySolidChartMeshOperations.orientSolidChart;
 
 /**
@@ -61,7 +60,7 @@ export function solidMeshPlanClassify(
     result.push({
       walk,
       outer:
-        walk.winding === 0 && pointInTupleRing(points, probe[0], probe[1]),
+        walk.winding === 0 && placeInRing(probe, points) > 0,
     });
   }
   return { success: true, value: result };

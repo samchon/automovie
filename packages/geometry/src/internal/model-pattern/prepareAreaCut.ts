@@ -8,8 +8,8 @@ import type {
 import { FormFailure } from "../model-form/FormFailure";
 import { measureDoubledPlanarArea } from "../planar-area/measureDoubledPlanarArea";
 import { planarRounding } from "../planar-area/planarRounding";
-import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
-import { segmentsTouch } from "../planar-outline/segmentsTouch";
+import { placeInRing } from "../planar-outline/placeInRing";
+import { ringsMeet } from "../planar-outline/ringsMeet";
 import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
 import { inPlanarRegion } from "../planar-region/inPlanarRegion";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
@@ -61,9 +61,9 @@ export function prepareAreaCut(
       const outer: IAutoMovieVector2[] = laid(area.outer);
       const holes: IAutoMovieVector2[][] = (area.holes ?? []).map(laid);
       if (![outer, ...holes].some((edge: Ring): boolean =>
-        pointInPlanarRing(edge[0]!, face.outer) || own.some((
+        placeInRing(edge[0]!, face.outer) > 0 || own.some((
           ring: Ring,
-        ): boolean => meet(ring, edge))))
+        ): boolean => ringsMeet(ring, edge))))
         return inPlanarRegion(face.outer[0]!, { outer, holes }) ? null : [];
       const cut: ReturnType<typeof combinePlanarRegions> =
         combinePlanarRegions([face], [{ outer, holes }], "intersection");
@@ -83,13 +83,5 @@ export function prepareAreaCut(
   function doubledArea({ outer, holes }: IAutoMoviePlanarRegion): number {
     return (holes ?? []).reduce((rest: number, hole: Ring): number =>
       rest - Math.abs(measureDoubledPlanarArea(hole)), Math.abs(measureDoubledPlanarArea(outer)));
-  }
-
-  function meet(a: Ring, b: Ring): boolean {
-    return a.some((p: IAutoMovieVector2, i: number): boolean =>
-      b.some((q: IAutoMovieVector2, j: number): boolean =>
-        segmentsTouch(p, a[(i + 1) % a.length]!, q, b[(j + 1) % b.length]!),
-      ),
-    );
   }
 }

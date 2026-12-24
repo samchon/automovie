@@ -1,14 +1,14 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
-import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
+import { placeInRing } from "../planar-outline/placeInRing";
 
 /** How far a point of a wall's plane lies outside of the wall's face; 0 inside. */
 export function faceExcess(
   face: readonly IAutoMovieVector2[],
   point: IAutoMovieVector2,
 ): number {
-  if (pointInPlanarRing(point, face)) return 0;
+  if (placeInRing(point, face) >= 0) return 0;
   return face.reduce((least: number, a, i): number => {
     const b: IAutoMovieVector2 = face[(i + 1) % face.length]!;
     const [x, y] = [b.x - a.x, b.y - a.y];

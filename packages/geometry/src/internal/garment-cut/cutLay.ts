@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
-import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
+import { placeInRing } from "../planar-outline/placeInRing";
 import type { ICutRun } from "./ICutRun";
 import type { ICutStitch } from "./ICutStitch";
 import { cutCross } from "./cutCross";
@@ -64,7 +64,7 @@ export function cutLay(
       const from: number = stops[j - 1]!;
       const to: number = stops[j]!;
       if ((to - from) * Math.hypot(b.x - a.x, b.y - a.y) <= 2 * near) continue;
-      if (mouths.some((ring) => pointInPlanarRing(at((from + to) / 2), ring))) {
+      if (mouths.some((ring) => placeInRing(at((from + to) / 2), ring) > 0)) {
         open = null;
         continue;
       }

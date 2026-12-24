@@ -9,7 +9,7 @@ import type {
 import { AutoMovieGeometryPlanarArea } from "../../geometry/primitive/AutoMovieGeometryPlanarArea";
 import { MOTION_KEY_ZERO } from "../exact-polynomials/motionKeyFraction";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
+import { placeRingInRing } from "../planar-outline/placeRingInRing";
 import { triangulateRegion } from "../planar-region/triangulateRegion";
 import type { ISolidSplitBoundaryEdge } from "./ISolidSplitBoundaryEdge";
 import type { ISolidSplitContour } from "./ISolidSplitContour";
@@ -66,10 +66,7 @@ export function solidSplitWriteCaps(
         Math.abs(candidate.area) > Math.abs(contour.area) &&
         (contour.parent === undefined ||
           Math.abs(candidate.area) < Math.abs(contour.parent.area)) &&
-        pointInPlanarRing(
-          contour.points[0]!,
-          candidate.points,
-        )
+        placeRingInRing(contour.points, candidate.points) >= 0
       )
         contour.parent = candidate;
     const outer: boolean = contour.parent === undefined ||

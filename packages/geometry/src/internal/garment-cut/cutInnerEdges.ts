@@ -1,6 +1,6 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
-import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
+import { placeInRing } from "../planar-outline/placeInRing";
 import { cutCross } from "./cutCross";
 
 /**
@@ -99,7 +99,7 @@ export function cutInnerEdges(
   /** Whether a point lies inside the outline and outside every hole. */
   function cloth(p: IAutoMovieVector2): boolean {
     return rings.reduce(
-      (inside, ring) => inside !== pointInPlanarRing(p, ring),
+      (inside, ring) => inside !== placeInRing(p, ring) > 0,
       false,
     );
   }

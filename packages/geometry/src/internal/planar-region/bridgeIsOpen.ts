@@ -1,6 +1,6 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
-import { tupleSegmentsMeet } from "../planar-intersection/tupleSegmentsMeet";
+import { segmentsMeet } from "../planar-outline/segmentsMeet";
 import { cornerFaces } from "./cornerFaces";
 
 /**
@@ -28,11 +28,7 @@ export function bridgeIsOpen(
         const two: number = loop[(edge + 1) % loop.length]!;
         if (one === first || two === first || one === last || two === last)
           return true;
-        const [a, b]: [IAutoMovieVector2, IAutoMovieVector2] = [
-          points[one]!,
-          points[two]!,
-        ];
-        return !tupleSegmentsMeet([start.x, start.y], [end.x, end.y], [a.x, a.y], [b.x, b.y]);
+        return segmentsMeet(start, end, points[one]!, points[two]!) === null;
       }),
   );
 }

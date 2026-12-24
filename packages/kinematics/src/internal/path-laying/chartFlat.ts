@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPlanarIntersectionOperations } from "@automovie/geometry";
+import { AutoMovieGeometryPlanarGeometry } from "@automovie/geometry";
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import type { ISurfaceChart } from "./ISurfaceChart";
@@ -15,7 +15,7 @@ export function chartFlat(
     ? null
     : border.map(({ x, z }) => ({ x, y: z }));
   const inside = (x: number, y: number): boolean => ring === null ||
-    AutoMovieGeometryPlanarIntersectionOperations.pointInPlanarRing({ x, y }, ring);
+    AutoMovieGeometryPlanarGeometry.placeInRing({ x, y }, ring) >= 0;
   /** Metres from a place in the plane to the surface. */
   const beyond = (x: number, y: number): number => {
     if (border === null) return 0;

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { planarRounding } from "../planar-area/planarRounding";
 import { earClip } from "./earClip";
 import { isEar } from "./isEar";
 
@@ -30,7 +31,7 @@ describe("earClip", () => {
   test("cuts a ring that is thinner than the rounding of its corners", () => {
     const h: number = 2 ** -54;
     const sliver = [{ x: 0, y: 0 }, { x: 1, y: -h }, { x: 2, y: 0 }, { x: 1, y: h }];
-    assert.deepEqual([0, 1, 2, 3].map((at) => isEar(sliver, [0, 1, 2, 3], at)), [false, false, false, false]);
+    assert.deepEqual([0, 1, 2, 3].map((at) => isEar(sliver, [0, 1, 2, 3], at, planarRounding(sliver, "x", "y"))), [false, false, false, false]);
     assert.deepEqual(earClip(sliver, [0, 1, 2, 3]), [3, 0, 1, 1, 2, 3]);
   });
 

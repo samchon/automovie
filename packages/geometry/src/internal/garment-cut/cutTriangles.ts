@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
-import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
+import { placeInRing } from "../planar-outline/placeInRing";
 import { refinePlanarMesh } from "../planar-refinement/refinePlanarMesh";
 import { earClip } from "../planar-region/earClip";
 import { planarRingFailure } from "../planar-region/planarRingFailure";
@@ -63,7 +63,7 @@ export function cutTriangles(
       }),
       ...Array.from(held.values(), ([a, b]) => ({ a, b, turn: 0 })),
     ],
-    (x, y) => loops.reduce((inside, loop) => inside !== pointInPlanarRing({ x, y }, loop), false),
+    (x, y) => loops.reduce((inside, loop) => inside !== placeInRing([x, y], loop) > 0, false),
   );
   if (!plan.success)
     throw new RangeError(plan.errors.map(({ reason }) => reason).join(" "));

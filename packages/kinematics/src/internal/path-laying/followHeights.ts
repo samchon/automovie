@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryCubicPieceOperations,
-  AutoMovieGeometryPlanarIntersectionOperations,
+  AutoMovieGeometryPlanarGeometry,
   AutoMovieGeometrySurfaceGroundOperations,
 } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
@@ -65,13 +65,13 @@ export function followHeights(
       ),
     );
     const under = fields.find(({ rings }): boolean => {
-      const [outer, ...inner]: readonly boolean[] = rings.map((ring) =>
-        AutoMovieGeometryPlanarIntersectionOperations.pointInPlanarRing(
+      const [outer, ...inner]: readonly number[] = rings.map((ring) =>
+        AutoMovieGeometryPlanarGeometry.placeInRing(
           { x: x!, y: z! },
           ring,
         ),
       );
-      return outer! && !inner.some((one) => one);
+      return outer! >= 0 && !inner.some((one) => one > 0);
     });
     if (!under) left ??= at;
     spots.push({ at, height: (under ?? fields[0]!).read(x!, z!) });

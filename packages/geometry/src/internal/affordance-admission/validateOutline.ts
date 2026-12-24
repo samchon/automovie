@@ -6,11 +6,10 @@ import {
 } from "@automovie/interface";
 
 import * as AutoMovieGeometryPlanarAreaOperations from "../../operations/AutoMovieGeometryPlanarAreaOperations";
-import * as AutoMovieGeometryPlanarIntersectionOperations from "../../operations/AutoMovieGeometryPlanarIntersectionOperations";
 import { weldDistance } from "../mesh-topology/weldDistance";
+import { segmentsMeet } from "../planar-outline/segmentsMeet";
 
 const measureTuplePlanarArea = AutoMovieGeometryPlanarAreaOperations.measureTuplePlanarArea;
-const tupleSegmentsMeet = AutoMovieGeometryPlanarIntersectionOperations.tupleSegmentsMeet;
 
 /**
  * Admit the drawable outline of a site: at least three XZ points, inside the
@@ -63,7 +62,7 @@ export function validateOutline(
     for (let j: number = i + 2; j < n; ++j) {
       if (i === 0 && j === n - 1) continue;
       if (
-        tupleSegmentsMeet(plan[i]!, plan[i + 1]!, plan[j]!, plan[(j + 1) % n]!)
+        segmentsMeet(plan[i]!, plan[i + 1]!, plan[j]!, plan[(j + 1) % n]!) !== null
       ) {
         collector.push(
           "type",

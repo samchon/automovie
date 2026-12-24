@@ -14,7 +14,7 @@ import type { IModelForm } from "../model-form/IModelForm";
 import { drawnForm } from "../model-form/drawnForm";
 import { formsMesh } from "../model-form/formsMesh";
 import { outlinePoints } from "../model-form/outlinePoints";
-import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
+import { placeInRing } from "../planar-outline/placeInRing";
 import { inPlanarRegion } from "../planar-region/inPlanarRegion";
 import { planarRegionFailure } from "../planar-region/planarRegionFailure";
 import { planarRingFailure } from "../planar-region/planarRingFailure";
@@ -71,7 +71,7 @@ export function latticeForms(
     const frame: IAutoMovieTransform = of(place, rotation);
     const laid: IModelForm[] = pieces.map((piece: IModelForm): IModelForm =>
       ({ ...piece, frame: compose(frame, piece.frame) }));
-    if (!laid.length || !loose?.some((ring) => pointInPlanarRing(middle(laid), ring))) {
+    if (!laid.length || !loose?.some((ring) => placeInRing(middle(laid), ring) > 0)) {
       copies.push(...laid);
       continue;
     }

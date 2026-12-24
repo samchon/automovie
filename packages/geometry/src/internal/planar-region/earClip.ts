@@ -1,6 +1,6 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
-import { exactPlanarSide } from "../planar-outline/exactPlanarSide";
+import { planarRounding } from "../planar-area/planarRounding";
 import { isEar } from "./isEar";
 
 /**
@@ -20,15 +20,16 @@ export function earClip(
 ): number[] | null {
   const working: number[] = [...ring];
   const triangles: number[] = [];
+  const rounding: number = planarRounding(ring.map((corner) => points[corner]!), "x", "y");
   for (let remaining: number = working.length; remaining > 3; --remaining) {
     const size: number = working.length;
     let at: number = working.findIndex(
       (_corner: number, index: number): boolean =>
-        isEar(points, working, index),
+        isEar(points, working, index, rounding),
     );
     if (at === -1)
       at = working.findIndex((_corner: number, index: number): boolean =>
-        isEar(points, working, index, exactPlanarSide),
+        isEar(points, working, index),
       );
     if (at === -1) return null;
     triangles.push(

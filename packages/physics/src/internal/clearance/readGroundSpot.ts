@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPlanarIntersectionOperations } from "@automovie/geometry";
+import { AutoMovieGeometryPlanarGeometry } from "@automovie/geometry";
 import type { IAutoMovieEnvironmentPlanPoint } from "@automovie/interface";
 
 import type { IClearanceGround } from "./IClearanceGround";
@@ -78,9 +78,9 @@ export function readGroundSpot(
     return height + slopeX * px + slopeZ * pz;
   }
   function holds(px: number, pz: number): boolean {
-    return within(boundary) && !holes.some(within);
-    function within(ring: readonly IAutoMovieEnvironmentPlanPoint[]): boolean {
-      return AutoMovieGeometryPlanarIntersectionOperations.pointInPlanarRing(
+    return place(boundary) >= 0 && !holes.some((hole) => place(hole) > 0);
+    function place(ring: readonly IAutoMovieEnvironmentPlanPoint[]): number {
+      return AutoMovieGeometryPlanarGeometry.placeInRing(
         { x: px, y: pz },
         ring.map((point) => ({ x: point.x, y: point.z })),
       );

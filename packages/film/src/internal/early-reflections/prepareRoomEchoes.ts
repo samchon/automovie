@@ -1,5 +1,5 @@
 import {
-  AutoMovieGeometryPlanarIntersectionOperations,
+  AutoMovieGeometryPlanarGeometry,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
@@ -15,7 +15,10 @@ import { facePlane } from "./facePlane";
 import { prepareReflectionLoss } from "./prepareReflectionLoss";
 
 const { addScaled } = AutoMovieGeometryVector3;
-const { pointInPlanarRing } = AutoMovieGeometryPlanarIntersectionOperations;
+
+/** Whether a place lies in an outline, whose edge belongs to it. */
+const holds = (outline: readonly IAutoMovieVector2[], place: IAutoMovieVector2): boolean =>
+  AutoMovieGeometryPlanarGeometry.placeInRing(place, outline) >= 0;
 
 /**
  * Prepare the first reflections in a room from its faces.
@@ -72,7 +75,7 @@ export function prepareRoomEchoes(
       const a: number = face.depth(from);
       const b: number = face.depth(to);
       return Math.min(a, b) < -FLAT && Math.max(a, b) > FLAT &&
-        pointInPlanarRing(face.flatten(between(from, to, a / (a - b))), face.outline);
+        holds(face.outline, face.flatten(between(from, to, a / (a - b))));
     });
   }
 
@@ -90,9 +93,9 @@ export function prepareRoomEchoes(
       if (a <= FLAT || b >= -FLAT) return null;
       const met: IAutoMovieVector3 = between(from, image, a / (a - b));
       const place: IAutoMovieVector2 = face.flatten(met);
-      if (!pointInPlanarRing(place, face.outline)) return null;
+      if (!holds(face.outline, place)) return null;
       const { loss }: Pick<IReflector, "loss"> =
-        face.patches.find((patch): boolean => pointInPlanarRing(place, patch.outline)) ??
+        face.patches.find((patch): boolean => holds(patch.outline, place)) ??
           face;
       if (loss === null || blocked(from, met, [left, face])) return null;
       losses.push(loss);
@@ -111,7 +114,7 @@ export function prepareRoomEchoes(
       face,
     ): IAutoMovieVector3 => {
       const depth: number = face.depth(point);
-      return depth < 0 && depth > -TOUCH && pointInPlanarRing(face.flatten(point), face.outline)
+      return depth < 0 && depth > -TOUCH && holds(face.outline, face.flatten(point))
         ? addScaled(point, face.normal, -depth)
         : point;
     }, emitter);

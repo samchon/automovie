@@ -404,11 +404,6 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "intersectConvexPolygons",
     "planarCross",
     "planarRingFailure",
-    "planarSegmentsMeet",
-    "pointInPlanarRing",
-    "pointInTupleRing",
-    "segmentsCrossProperly2D",
-    "tupleSegmentsMeet",
   ],
   AutoMovieGeometryPlantingGrowthOperations: [
     "arrangePlantingCluster",

@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { measureTuplePlanarArea } from "../../internal/planar-area/measureTuplePlanarArea";
-import { pointInTupleRing } from "../../internal/planar-intersection/pointInTupleRing";
+import { placeInRing } from "../../internal/planar-outline/placeInRing";
 import { AutoMovieGeometrySolidVector } from "../solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieMeshPath } from "../surface/IAutoMovieMeshPath";
 import { AutoMovieGeometryMeshExtract } from "./AutoMovieGeometryMeshExtract";
@@ -66,7 +66,7 @@ export namespace AutoMovieGeometryMeshPath {
           )[0]!;
         const held: IAutoMovieMeshSectionChain | undefined = cut.outer.find(
           (l: IAutoMovieMeshSectionChain): boolean =>
-            pointInTupleRing(l.points, 0, 0),
+            placeInRing([0, 0], l.points) > 0,
         );
         if (held === undefined)
           return {

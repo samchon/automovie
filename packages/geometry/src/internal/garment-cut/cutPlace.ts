@@ -7,7 +7,7 @@ import type {
 
 import { planarCentroid } from "../planar-area/planarCentroid";
 import { planarCross } from "../planar-intersection/planarCross";
-import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
+import { placeInRing } from "../planar-outline/placeInRing";
 import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
 import { cutChain } from "./cutChain";
 import { cutHoles } from "./cutHoles";
@@ -85,17 +85,13 @@ export function cutPlace(
     const panel: IAutoMovieGarmentPanel = pieces.find(
       (piece) => piece.id === place.panel,
     )!;
-    const inside = (ring: readonly IAutoMovieVector2[]): boolean => pointInPlanarRing(
-      point,
-      ring,
-    );
     if (
-      !inside(panel.edges.flatMap((edge) => edge.points.slice(1))) &&
+      placeInRing(point, panel.edges.flatMap((edge) => edge.points.slice(1))) < 0 &&
       !cutTouch(panel, point, near)
     )
       return false;
     // A point on a leg of a dart lies on the cloth beside it.
-    return cutHoles(panel).every((ring) => !inside(ring) ||
+    return cutHoles(panel).every((ring) => placeInRing(point, ring) <= 0 ||
       cutNearest({ edges: [{ id: "", allowance: 0, points: [...ring, ring[0]!] }] }, point, near).gap <= 2 * near);
   };
   let held: (typeof found)[number] | null = null;

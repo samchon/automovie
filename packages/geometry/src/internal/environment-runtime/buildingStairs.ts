@@ -13,7 +13,7 @@ import type {
 import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
-import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
+import { placeInRing } from "../planar-outline/placeInRing";
 import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
 import {
   prepareCompose,
@@ -246,7 +246,7 @@ export function buildingStairs(
         // A flight that winds over itself is its own ceiling.
         let height: number = (done <= first ? lower!.height : rise + upper!.height) - y;
         if (legs.length > 1) for (const other of parts) {
-          if (other.y <= y || !(pointInPlanarRing(middle(ring), other.ring) || pointInPlanarRing(middle(other.ring), ring))) continue;
+          if (other.y <= y || !(placeInRing(middle(ring), other.ring) > 0 || placeInRing(middle(other.ring), ring) > 0)) continue;
           const clear: number = bottom(other.y) - y;
           if (clear > 0) height = Math.min(height, clear);
           else buried = true;
