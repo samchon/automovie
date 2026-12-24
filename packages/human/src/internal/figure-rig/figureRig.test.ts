@@ -408,6 +408,14 @@ describe("The rig of a person", (): void => {
     assert.deepEqual(tie.rows, [{ leader: 0, follower: 0 }, { leader: 1, follower: range.most }]);
   });
 
+  test("each sound of speech moves channels of the face within their ranges", (): void => {
+    const known: ReadonlySet<string> = new Set(rig.channels!.map(({ id }) => id));
+    for (const { id, values } of rig.sounds!)
+      for (const { of, value } of values)
+        assert.ok(known.has(of) && value > 0 && value <= 1, `${id} ${of}`);
+    assert.deepEqual(rig.sounds!.find(({ id }) => id === "sil"), { id: "sil", values: [] });
+  });
+
   test("a keypoint picture draws every point that it has and no other", (): void => {
     for (const { points, layers } of rig.landmarks!) {
       const drawn: ReadonlySet<string> = new Set(layers.flat().flatMap((shape) => shape.type === "disc" ? [shape.at] : [shape.from, shape.to]));

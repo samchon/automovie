@@ -76,6 +76,7 @@ const LISTS: Readonly<Record<string, ReadonlySet<string>>> = {
   materials: new Set(["pairs"]),
   relations: new Set(["a", "b", "group", "volume"]),
   landmarks: new Set(["points"]),
+  sounds: new Set(["values"]),
 };
 
 /** Fields whose nearest admitted number would say something else than nothing: no mass is not a mass of 0. */

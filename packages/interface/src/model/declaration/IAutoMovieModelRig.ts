@@ -25,6 +25,7 @@ export interface IAutoMovieModelRig
     | "loose"
     | "relations"
     | "landmarks"
+    | "sounds"
   > {
   /**
    * Members that replace those of a made coordinate, such as the stiffness, damping,

@@ -17,6 +17,7 @@ import { checkRigLinks } from "./checkRigLinks";
 import { checkRigLoose } from "./checkRigLoose";
 import { checkRigMaterials } from "./checkRigMaterials";
 import { checkRigRelations } from "./checkRigRelations";
+import { checkRigSounds } from "./checkRigSounds";
 import { digestRig } from "./digestRig";
 import { layRigOut } from "./layRigOut";
 import { listRigRemedies } from "./listRigRemedies";
@@ -47,6 +48,7 @@ const PARTS: readonly string[] = [
   "materials",
   "relations",
   "landmarks",
+  "sounds",
   "habits",
 ];
 
@@ -109,6 +111,7 @@ function readRig(rig: IAutoMovieRig): IRead {
   checkRigMaterials(layout, report);
   checkRigRelations(layout, report);
   checkRigLandmarks(layout, report);
+  checkRigSounds(layout, report);
   const refused: boolean = report.errors.length > 0;
   const masses: readonly (number | null)[] = rig.links.map(
     ({ mass }): number | null => mass && mass.mass,

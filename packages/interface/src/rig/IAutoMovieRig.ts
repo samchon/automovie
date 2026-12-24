@@ -12,6 +12,7 @@ import type { IAutoMovieRigMaterial } from "./IAutoMovieRigMaterial";
 import type { IAutoMovieRigRelation } from "./IAutoMovieRigRelation";
 import type { IAutoMovieRigShare } from "./IAutoMovieRigShare";
 import type { IAutoMovieRigSite } from "./IAutoMovieRigSite";
+import type { IAutoMovieRigSound } from "./IAutoMovieRigSound";
 import type { IAutoMovieRigSymmetry } from "./IAutoMovieRigSymmetry";
 
 /**
@@ -88,6 +89,12 @@ export interface IAutoMovieRig extends IAutoMovieCompilerNode {
    * site.
    */
   readonly landmarks?: readonly IAutoMovieLandmarkSet[];
+
+  /**
+   * What it does to make each of its sounds. Whoever writes a staging lets the
+   * body show them at the times of a recording. No solve reads them.
+   */
+  readonly sounds?: readonly IAutoMovieRigSound[];
 
   /** Rest rhythms and amplitudes, for whoever writes additions for this rig. */
   readonly habits?: readonly IAutoMovieRigHabit[];

@@ -52,6 +52,8 @@ export type * from "./IAutoMovieRigSolid";
 export type * from "./IAutoMovieRigSolidCylinder";
 export type * from "./IAutoMovieRigSolidGround";
 export type * from "./IAutoMovieRigSolidMesh";
+export type * from "./IAutoMovieRigSound";
+export type * from "./IAutoMovieRigSoundValue";
 export type * from "./IAutoMovieRigStrength";
 export type * from "./IAutoMovieRigSurface";
 export type * from "./IAutoMovieRigSurfaceLine";

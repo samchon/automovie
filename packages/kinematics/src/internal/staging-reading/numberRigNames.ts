@@ -61,6 +61,7 @@ export function numberRigNames(
   rig.landmarks?.forEach(({ points }, index: number): void =>
     addAll(points, ["landmarks", index, "points"]),
   );
+  addAll(rig.sounds, ["sounds"]);
   addAll(rig.habits, ["habits"]);
   return { frames, coordinates, ends, materials, solids };
 

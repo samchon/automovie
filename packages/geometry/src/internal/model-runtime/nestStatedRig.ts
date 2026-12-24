@@ -26,8 +26,8 @@ type Stated = IAutoMovieModelProducts.IStatedRig;
  *
  * Its names become those that its parts and joints have there. Its root link is no link
  * there, so what stands in the frame of that link moves to the one that carries it, and what
- * stands in the frame of the root moves to the root of the outer model. Its materials and
- * its sets of landmarks keep their names, by which others ask for them.
+ * stands in the frame of the root moves to the root of the outer model. Its materials,
+ * its sets of landmarks and its sounds keep their names, by which others ask for them.
  *
  * @param nested What it states and its place.
  * @param carrier The link of the outer model that carries it.
@@ -57,6 +57,7 @@ export function nestStatedRig(
     loose,
     relations,
     landmarks,
+    sounds,
     coordinates,
     sites,
     ends,
@@ -126,6 +127,12 @@ export function nestStatedRig(
                 },
           ),
         })),
+      })),
+    }),
+    ...(sounds && {
+      sounds: sounds.map((sound) => ({
+        ...sound,
+        values: sound.values.map((value) => ({ ...value, ...at(value) })),
       })),
     }),
     ...(coordinates && { coordinates: coordinates.map(coordinate) }),

@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanRigIds } from "../../skeleton/rig/AutoMovieHumanRigIds";
+import { AutoMovieHumanSounds } from "../../skeleton/rig/AutoMovieHumanSounds";
 import { FIGURE_SIDES } from "./FIGURE_SIDES";
 import type { IFigureGirdle } from "./IFigureGirdle";
 import type { IHumanFigure } from "./IHumanFigure";
@@ -28,8 +29,8 @@ import { regionSites } from "./regionSites";
 
 /**
  * Write the rig of a person: the rigid parts of the polygon figure, the clinical ranges
- * of their joints, the shoulder girdles, the eyes, the jaw, the weights of the drawn face
- * and the surfaces that touch.
+ * of their joints, the shoulder girdles, the eyes, the jaw, the weights of the drawn face,
+ * the mouths of speech and the surfaces that touch.
  *
  * Nobody measured a comfort, a speed or a stiffness of these joints, so none is stated.
  */
@@ -96,6 +97,7 @@ export function figureRig(
     ],
     materials: [{ id: SKIN, friction: SKIN_FRICTION }],
     landmarks: figureLandmarks(figure),
+    sounds: Object.entries(AutoMovieHumanSounds).map(([id, values]) => ({ id, values })),
   };
 }
 
