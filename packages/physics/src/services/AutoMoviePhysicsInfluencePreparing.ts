@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieRigFlow,
@@ -9,6 +8,8 @@ import type {
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { prepareInfluence } from "../internal/influence/prepareInfluence";
 
 /** Turn stated forces into one function of the state of a free body. */
 export namespace AutoMoviePhysicsInfluencePreparing {
@@ -242,8 +243,6 @@ export namespace AutoMoviePhysicsInfluencePreparing {
    * walk over the faces, a reading costs one over the faces that are wetted.
    */
   export function prepare(props: IProps): IAutoMovieStagingResult<IReader> {
-    // @todo Write each law as a force and a moment about the root, and the fluid
-    // that moves along as a mass. Flights with drag and floating things need it.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMoviePhysicsInfluencePreparing.prepare", props);
+    return prepareInfluence(props);
   }
 }

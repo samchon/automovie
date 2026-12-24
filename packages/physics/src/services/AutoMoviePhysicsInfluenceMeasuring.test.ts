@@ -1,9 +1,10 @@
+import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMoviePhysicsInfluenceMeasuring } from "./AutoMoviePhysicsInfluenceMeasuring";
-import type { AutoMoviePhysicsInfluencePreparing } from "./AutoMoviePhysicsInfluencePreparing";
+import { AutoMoviePhysicsInfluencePreparing } from "./AutoMoviePhysicsInfluencePreparing";
 
 describe("Forces along a known movement", (): void => {
   const still = { x: 0, y: 0, z: 0, w: 1 }, zero = { x: 0, y: 0, z: 0 };
@@ -40,6 +41,80 @@ describe("Forces along a known movement", (): void => {
     }, 1);
     assert.equal(parted.length, 1);
     assert.ok(Math.abs((parted[0]?.second ?? 0) - 1.5) < 1e-3);
+  });
+
+  test("the curves stay within the tolerance along a dive", (): void => {
+    // A ball is thrown, falls into water and turns. The same law is read at 500 seconds.
+    const fall: AutoMoviePhysicsInfluencePreparing.IMove = {
+      place: { kind: "place", width: 3, times: Float64Array.of(0, 2), coefficients: Float64Array.of(0, 3, 0, 0, 1, 1, -4.9, 1.5, 0, 0, 0, 0) },
+      attitude,
+    };
+    const water: AutoMoviePhysicsInfluencePreparing.ILaw = { ...base, type: "fluid", on: [0], surface: world, bounded: true, density: 1000, viscosity: 0.001, flow: zero };
+    const link: AutoMoviePhysicsInfluencePreparing.ILink = {
+      mass: 4, centre: zero, flow: null, moves: null, solids: [{ kind: "sphere", id: "ball", material: "wood", radius: 0.1, transform: { position: zero, rotation: still } }],
+    };
+    const given = { laws: [water], gravity: { x: 0, y: -9.81, z: 0 }, interval };
+    for (const tolerance of [0.01, 0.0001]) {
+      const measured = AutoMoviePhysicsInfluenceMeasuring.measure({ ...given, bodies: [{ body: 0, links: [link] }], roots: [fall], tolerance });
+      const reader = AutoMoviePhysicsInfluencePreparing.prepare({ ...given, body: { body: 0, links: [link] } });
+      assert.ok(measured.success && reader.success);
+      const { applied: [{ force }], entered, assumed } = measured.value;
+      for (let k: number = 0; k < 500; ++k) {
+        const second = (k + 0.5) / 250;
+        const [value, rate, actual, written] = [new Float64Array(3), new Float64Array(3), new Float64Array(6), new Float64Array(3)];
+        Cubic.readStagedCurve(fall.place, second, "right", value, rate);
+        reader.value.read(second, Float64Array.of(...value, 0, 0, 0, 1, ...rate, 0, 0, 0), actual);
+        // While the ball rises out of the water the reader also lets go what moved along.
+        if (rate[1] > 0 && Math.abs(value[1]) < 0.1) continue;
+        Cubic.readStagedCurve(force, second, "right", written);
+        const error = Math.sqrt(written.reduce((sum, one, axis) => sum + (one - actual[axis]) ** 2, 0));
+        assert.ok(error <= tolerance * 4 * 9.80665, `${error} at ${second}`);
+      }
+      // The first touch: the middle of the ball is one radius above the water.
+      assert.equal(entered.length, 1);
+      const height = new Float64Array(3);
+      Cubic.readStagedCurve(fall.place, entered[0].second, "right", height);
+      assert.ok(Math.abs(height[1] - 0.1) < 1e-12);
+      // Its rig states nothing about a stream, so the coefficients are named as assumed.
+      assert.equal(assumed[0].error, 0.1);
+    }
+  });
+
+  test("a force outside its time is 0, and a jump stands at a knot", (): void => {
+    const { applied: [{ force }] } = measure({ ...base, during: { start: 0.5, end: 1.25 }, type: "force", at: end, in: world, force: { x: 0, y: 10, z: 0 }, moment: null }, 0);
+    assert.deepEqual([...force.times], [0, 0.5, 1.25, 2]);
+    assert.deepEqual([0, 1, 2].map((piece) => force.coefficients[12 * piece + 4]), [0, 10, 0]);
+  });
+
+  test("a tie between two bodies pulls both alike and names its parting once", (): void => {
+    const other: AutoMoviePhysicsInfluencePreparing.IFrame = { ...end, body: 4 };
+    const measured = AutoMoviePhysicsInfluenceMeasuring.measure({
+      bodies: [0, 4].map((body) => ({ body, links: [{ mass: 2, centre: zero, solids: [], flow: null, moves: null }] })),
+      roots: [0, 1].map((speed) => ({ place: curve("place", [0, 0, 0], [speed, 0, 0]), attitude })),
+      laws: [{ ...base, type: "tie", a: end, over: [], b: other, length: curve("scalar", [1]), stretch: 100, damping: 0, breaks: 50 }],
+      gravity: zero, interval, tolerance: 0.001,
+    });
+    assert.ok(measured.success);
+    const { applied, parted } = measured.value;
+    assert.equal(parted.length, 1);
+    assert.ok(Math.abs(parted[0].second - 1.5) < 1e-9);
+    assert.deepEqual(applied.map(({ body }) => body), [0, 4]);
+    const [one, two] = applied.map(({ force }) => { const out = new Float64Array(3); Cubic.readStagedCurve(force, 1.25, "right", out); return out[0]; });
+    assert.ok(Math.abs(one - 25) < 0.02 && Math.abs(one + two) < 1e-9);
+  });
+
+  test("a centre inside a link and a mass that nobody knows are refused", (): void => {
+    const ball = { kind: "sphere", id: "ball", material: "wood", radius: 0.1, transform: { position: zero, rotation: still } } as const;
+    const ask = (mass: number | null, law: AutoMoviePhysicsInfluencePreparing.ILaw): string => {
+      const measured = AutoMoviePhysicsInfluenceMeasuring.measure({
+        bodies: [{ body: 0, links: [{ mass, centre: zero, solids: [ball], flow: null, moves: null }] }],
+        roots: [{ place: curve("place", [-1, 0.05, 0], [1, 0, 0]), attitude }], laws: [law], gravity: zero, interval, tolerance: 0.001,
+      });
+      assert.ok(!measured.success);
+      return measured.errors[0].kind;
+    };
+    assert.equal(ask(1, { ...base, type: "field", on: [0], in: world, even: null, central: 1 }), "range");
+    assert.equal(ask(null, { ...base, type: "force", at: end, in: world, force: zero, moment: null }), "missing");
   });
 
   test("a push stands at its second and in no curve", (): void => {

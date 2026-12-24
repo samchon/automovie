@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedCurve,
@@ -6,6 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { measureInfluence } from "../internal/influence/measureInfluence";
 import type { AutoMoviePhysicsImpact } from "./AutoMoviePhysicsImpact";
 import type { AutoMoviePhysicsInfluencePreparing } from "./AutoMoviePhysicsInfluencePreparing";
 
@@ -136,8 +136,6 @@ export namespace AutoMoviePhysicsInfluenceMeasuring {
    * grows with the faces, with the pieces of the movements and with the tolerance.
    */
   export function measure(props: IProps): IAutoMovieStagingResult<IMeasured> {
-    // @todo Read each law along the movements and write its force as curves. The
-    // movement of the mass, the effort of the joints and loads all take it over.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMoviePhysicsInfluenceMeasuring.measure", props);
+    return measureInfluence(props);
   }
 }
