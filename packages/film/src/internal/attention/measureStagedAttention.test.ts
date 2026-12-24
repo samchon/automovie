@@ -1,7 +1,8 @@
-import type { IAutoMovieRigMass, IAutoMovieStagedMotion, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieRigLoose, IAutoMovieRigMass, IAutoMovieStagedMotion, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { existsFrom } from "../test/staged/existsFrom";
 import { postMotion } from "../test/staged/postMotion";
 import { measureStagedAttention } from "./measureStagedAttention";
 
@@ -40,10 +41,7 @@ test("a declared hold is left out, and both thresholds count", (): void => {
 });
 
 test("a body is judged only while it exists", (): void => {
-  const motion: IAutoMovieStagedMotion = post(0);
-  const interval = { start: 2, end: 4 };
-  const late: IAutoMovieStagedMotion = { ...motion, bodies: motion.bodies.map((body) =>
-    ({ ...body, exists: [interval], placements: [{ type: "free", interval, place: 0, attitude: 1 }] })) };
+  const late: IAutoMovieStagedMotion = existsFrom(post(0), 2);
   const found: ReturnType<typeof observe> = observe(late);
   assert.ok(found.success);
   assert.deepEqual(found.value.map(({ start, end }) => [start, end]), [[2, 4]]);
@@ -51,10 +49,16 @@ test("a body is judged only while it exists", (): void => {
   assert.ok(!gone.success && gone.errors[0]!.reason.includes("does not exist"));
 });
 
+/** A loose part of one point, which is enough to move beside a body. */
+const CLOTH: IAutoMovieRigLoose = {
+  type: "cord", id: "cloth", rest: new Float64Array(3), fixed: [], material: "wood", closed: false,
+  radius: 0.001, density: 0.01, stretch: null, bend: 0, twist: 0,
+};
+
 test("cloth that moves on a still body is not still", (): void => {
   const motion: IAutoMovieStagedMotion = post(0);
   function draped(speed: number): IAutoMovieStagedMotion {
-    return { ...motion, bodies: motion.bodies.map((body) => ({ ...body, loose: [{
+    return { ...motion, bodies: motion.bodies.map((body) => ({ ...body, rig: { ...body.rig, rig: { ...body.rig.rig, loose: [CLOTH] } }, loose: [{
       part: 0, interval: { start: 0, end: 4 }, step: 4, points: 1, link: 0, error: 0, depth: null,
       places: Float32Array.of(0, 0, 0, 4 * speed, 0, 0), speeds: Float32Array.of(speed, 0, 0, speed, 0, 0) }] })) };
   }

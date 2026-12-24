@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IStagedScene } from "../staged/IStagedScene";
+import { existsFrom } from "../test/staged/existsFrom";
 import { postMotion } from "../test/staged/postMotion";
 import { prepareTestScene } from "../test/staged/prepareTestScene";
 import { eventFact } from "./eventFact";
@@ -29,8 +30,7 @@ function changed(motion: IAutoMovieStagedMotion, fields: Partial<IAutoMovieStage
 
 /** A post that begins to exist at 2 s. */
 function late(): IAutoMovieStagedMotion {
-  const interval = { start: 2, end: 4 };
-  return changed(postMotion(ORIGIN, ORIGIN), { exists: [interval], placements: [{ type: "free", interval, place: 0, attitude: 1 }] });
+  return existsFrom(postMotion(ORIGIN, ORIGIN), 2);
 }
 
 test("a fact of a staging is measured at any joint and any place of any body", (): void => {
