@@ -52,16 +52,6 @@ describe("The wheels of a model", (): void => {
     }
   });
 
-  test("the wheels in one belt pass equal lengths of it", (): void => {
-    const { couplings } = modelWheels({ affordances: [], gear }, tree, links(true), []);
-    assert.deepEqual(couplings.map((row) => row.id), ["rearLeft#belt", "rearRight#belt"]);
-    for (const row of couplings) {
-      assert.ok(row.type === "sum");
-      const sum: number = row.terms.reduce((all, { coordinate, factor }) => all + factor * 90 / radii[coordinate.of as keyof typeof radii], 0);
-      assert.ok(nclose(sum, 0, 1e-12));
-    }
-  });
-
   test("one without a solid is named and has no tread", (): void => {
     const report: IRigFinding[] = [];
     assert.deepEqual(modelWheels({ affordances: [], gear }, tree, links(false), report).sites, []);
@@ -77,13 +67,5 @@ describe("The wheels of a model", (): void => {
     assert.deepEqual(treadsOf(null), [["frontLeft#tread", 0.25]]);
     assert.deepEqual(new Map(treadsOf(gear)).get("frontLeft#tread"), 0.25);
     assert.equal(treadsOf(gear).length, 4);
-  });
-
-  test("wheels that state what they follow are not coupled a second time", (): void => {
-    const frame = { translation: { x: 1, y: 0.5, z: -1 }, rotation: upright, scale: { x: 1, y: 1, z: 1 } };
-    const affordances: readonly IAutoMovieAffordance[] = [{
-      id: "rearLeft", kind: "wheel", frame, extent: null, follows: { type: "ratio", id: "frontLeft", ratio: 0.6 },
-    }];
-    assert.deepEqual(modelWheels({ affordances, gear }, tree, links(true), []).couplings.map((row) => row.id), ["rearRight#belt"]);
   });
 });

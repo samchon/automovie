@@ -62,7 +62,7 @@ export function modelRig(products: IModelSource): IAutoMovieStagingResult<IMadeR
       id: source.id,
       links: wheels.links,
       joints: springs.joints,
-      couplings: [...tree.couplings, ...modelCouplings(source, tree, report), ...wheels.couplings],
+      couplings: modelCouplings(source, tree, report),
       sites,
       ends: reach.ends,
       materials: modelMaterials(source, wheels.links, loose, sites, report),

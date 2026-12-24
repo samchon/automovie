@@ -6,7 +6,7 @@ import type { IModelSource } from "./IModelSource";
  * Such a joint keeps its coordinate where it is held at 0. Its law then still binds the
  * other one, whose value would be free without it.
  */
-export function coupledJoints({ affordances, entity, joints }: Pick<IModelSource, "affordances" | "entity" | "joints">): ReadonlySet<string> {
+export function coupledJoints({ affordances, entity }: Pick<IModelSource, "affordances" | "entity">): ReadonlySet<string> {
   const coupled: Set<string> = new Set();
   if (entity === null)
     for (const { id, follows } of affordances)
@@ -16,7 +16,5 @@ export function coupledJoints({ affordances, entity, joints }: Pick<IModelSource
     if (joint.coupling !== undefined) coupled.add(bone).add(joint.coupling.leader);
     if (joint.interlock !== undefined) coupled.add(bone).add(joint.interlock.by);
   }
-  // The level link of a pedal cancels the turn of its crank.
-  for (const { kind, parent } of joints) if (kind === "pedal" && parent !== null) coupled.add(parent);
   return coupled;
 }

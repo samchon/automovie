@@ -39,7 +39,7 @@ export function modelLosses(
   const { gear } = source;
   const drive: readonly string[] = gear === null
     ? []
-    : (["chain", "resistance", "suspension"] as const).filter((name) => Object.hasOwn(gear, name));
+    : (["belts", "chain", "resistance", "suspension"] as const).filter((name) => Object.hasOwn(gear, name));
   return [
     rigLoss([...oneWay], "A follower that cannot drive its leader is coupled in both directions."),
     rigLoss(
@@ -59,6 +59,6 @@ export function modelLosses(
       "The measured drag belongs to one side of the body, and the model does not say to which.",
     ),
     rigLoss(struck, "What an impact does to the body is stated by the staging and not by the rig."),
-    rigLoss(drive, "How the wheels are driven, slowed and sprung is no part of the rig."),
+    rigLoss(drive, "How the wheels are driven, slowed and sprung is no part of the rig. Wheels that turn together state at their joints what they follow."),
   ].filter((finding) => finding !== null);
 }

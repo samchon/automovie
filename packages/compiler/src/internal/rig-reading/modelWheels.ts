@@ -1,7 +1,6 @@
 import { AutoMovieGeometryPhysics, AutoMovieGeometryRotationOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
-  IAutoMovieRigCoupling,
   IAutoMovieRigLink,
   IAutoMovieRigSite,
   IAutoMovieRigSolidCylinder,
@@ -31,19 +30,16 @@ interface IRolling {
 interface IWheels {
   readonly links: readonly IAutoMovieRigLink[];
   readonly sites: readonly IAutoMovieRigSite[];
-  readonly couplings: readonly IAutoMovieRigCoupling[];
 }
 
 /**
- * Give each joint that rolls its round tread and couple the wheels that one belt turns.
+ * Give each joint that rolls its round tread.
  *
  * The tread is a cylinder about the axis of the joint with the rolling radius that its
  * contact states, or else the running gear. The solids that the joint carries give its
  * width. The site `<wheel>#tread` rolls about that axis.
  *
- * All wheels in one belt pass equal lengths, so `r₁ · turn₁ − rₙ · turnₙ = 0`. A wheel
- * belongs to the belt whose plane lies nearest to it. Where one of the wheels of a belt
- * states what it follows, the model couples them itself and nothing is added.
+ * Wheels that one belt or chain turns state what they follow at their joints.
  */
 export function modelWheels(
   source: Pick<IModelSource, "affordances" | "gear">,
@@ -58,9 +54,6 @@ export function modelWheels(
   const rolling: readonly IRolling[] = source.affordances.flatMap(({ id, rollingRadius }): readonly IRolling[] =>
     rollingRadius === undefined ? [] : [{ spin: id, radius: rollingRadius, segments: [] }]);
   const known: ReadonlySet<string> = new Set(rolling.map((one) => one.spin));
-  const following: ReadonlySet<string> = new Set(
-    source.affordances.filter((contact) => contact.follows !== undefined).map((contact) => contact.id),
-  );
   const treads: Map<string, IAutoMovieRigSolidCylinder> = new Map();
   const sites: IAutoMovieRigSite[] = [];
   for (const { spin, radius, segments } of [
@@ -111,28 +104,7 @@ export function modelWheels(
       return tread === undefined ? link : { ...link, solids: [...link.solids, tread] };
     }),
     sites,
-    couplings: gear?.type === "tracked" ? beltsOf(gear.belts.map((belt) => belt.path[0]!)) : [],
   };
-
-  function beltsOf(paths: readonly IAutoMovieVector3[]): readonly IAutoMovieRigCoupling[] {
-    const sides: IAutoMovieVehicle.IWheel[][] = paths.map(() => []);
-    for (const wheel of wheels) {
-      const place: IAutoMovieVector3 | undefined = tree.frames.get(wheel.spin)?.position;
-      if (place === undefined) continue;
-      const far: readonly number[] = paths.map((path) => Math.abs(path.x - place.x));
-      sides[far.indexOf(Math.min(...far))]!.push(wheel);
-    }
-    const open: readonly IAutoMovieVehicle.IWheel[][] = sides.filter((side) => side.every((wheel) => !following.has(wheel.spin)));
-    return open.flatMap(([first, ...others]): readonly IAutoMovieRigCoupling[] => others.map((wheel) => ({
-      type: "sum",
-      id: `${wheel.spin}#belt`,
-      terms: [
-        { coordinate: { of: wheel.spin }, factor: wheel.radius },
-        { coordinate: { of: first!.spin }, factor: 0 - first!.radius },
-      ],
-      range: { least: 0, most: 0 },
-    })));
-  }
 }
 
 /** Least and greatest place of the solids of a link along an axis through its origin. */
