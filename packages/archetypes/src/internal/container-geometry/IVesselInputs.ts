@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeVessel } from "../../models/props/container/Auto
 export interface IVesselInputs extends Partial<
   Record<AutoMovieArchetypeVessel.Dimension, number>
 > {
-  location: AutoMovieArchetypeVessel.IParams["location"];
+  location?: AutoMovieArchetypeVessel.IParams["location"];
   id?: string;
   sizes?: "published" | "specimen";
   model?: AutoMovieArchetypeVessel.Model;
