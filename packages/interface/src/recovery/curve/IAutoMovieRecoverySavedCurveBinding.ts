@@ -2,7 +2,8 @@ import type { AutoMovieVector3Tuple, IAutoMoviePolylineFit } from "../..";
 
 /**
  * Replay qualification and optional precise sample correspondence for one saved
- * cubic publication.
+ * cubic publication. The parameters come from a new fit that gives the saved
+ * coefficients again; those of the original fit were not saved.
  */
 export interface IAutoMovieRecoverySavedCurveBinding {
   /** Target's original signed section coordinate in millimetres. */
@@ -30,9 +31,6 @@ export interface IAutoMovieRecoverySavedCurveBinding {
 
   /** Quality reported by the newly run fitter when available. */
   replayFitQualification?: Omit<IAutoMoviePolylineFit, "curve">;
-
-  /** Explicit false when the outcome addresses historical replay provenance. */
-  historicalAcceptedTraceVerified?: false;
 
   /** Whether fitting used the raw contour's points in reverse order. */
   reversed?: boolean;

@@ -14,9 +14,6 @@ export interface IAutoMovieRecoverySourceComponent {
   /** Original source triangle IDs supplying the component's cells. */
   faces: number[];
 
-  /** Literal unclassified reconstruction status for this source component. */
-  classification: "unclassified";
-
   /**
    * Combinatorial counts, orientation, manifold links, boundary cycles and
    * possible genus.

@@ -91,7 +91,6 @@ export function createRecoveryEventRegionTopology(
           id: result.components.length,
           cells: [],
           faces: [],
-          classification: "unclassified",
           topology: {
             vertices: 0,
             edges: 0,

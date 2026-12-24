@@ -180,7 +180,6 @@ export function publishRecoveryAtlasObservation(
         residual: fit.map.residual,
         failedTriangles: fit.map.failedTriangles.length,
       },
-      continuity: fit.continuity,
       partition: fit.partition,
       leafBounds: fit.leafLayout.leaves.map(
         (leaf: (typeof fit.leafLayout.leaves)[number]): number[] => leaf.bounds,
@@ -203,7 +202,6 @@ export function publishRecoveryAtlasObservation(
       sourceChart: prepared.sourceChart,
       diskConstruction: prepared.diskConstruction,
       commonBoundaryNetwork: {
-        scope: "entire-selected-chart-domain",
         succeeded: sharedBoundaryQualified,
         networkMeasuredPointChangeMm: result.value.networkMaximumPointChangeMm,
         diagnostics: result.value.diagnostics,
@@ -397,7 +395,6 @@ export function publishRecoveryAtlasObservation(
       visitedComponents,
       representedCharts: charts.length,
       preparedCharts: pending.length,
-      commonBoundaryScope: "entire-selected-chart-domain",
       physicalGradientLengthMm: input.physicalGradientLengthMm ?? 0,
       unsupportedComponents: unsupportedCount(),
       encounteredSourceFaces: encounteredFaces.size,

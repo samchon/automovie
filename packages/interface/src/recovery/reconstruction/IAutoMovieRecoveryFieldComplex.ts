@@ -6,8 +6,10 @@ import type {
 } from "../..";
 
 /**
- * Assembled coefficient authority with explicit coverage and qualification
- * limits. It contains no topology of the original skin.
+ * Assembled coefficient authority with explicit coverage. It contains no
+ * topology of the original skin. The insides of the charts follow from their
+ * named curves, so they are neither compared with a source surface nor checked
+ * for self-intersection.
  */
 export interface IAutoMovieRecoveryFieldComplex {
   /** Final shared coefficient atlas in model metres. */
@@ -27,10 +29,4 @@ export interface IAutoMovieRecoveryFieldComplex {
 
   /** Original producer observation completion. */
   observationComplete: boolean;
-
-  /** Assembly does not qualify source-interior fidelity. */
-  sourceFitQualified: false;
-
-  /** Assembly does not qualify geometric embedding. */
-  embeddingQualified: false;
 }

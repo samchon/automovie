@@ -161,12 +161,6 @@ export namespace IAutoMovieRecoveryChartSurface {
     partition: IFitResultPartition;
 
     /**
-     * C0-only certifies positional boundary sharing without promising matching
-     * transverse derivatives.
-     */
-    continuity: "C0-only";
-
-    /**
      * Conforming refined leaf rectangles with shared-edge/control bindings;
      * omission means the tensor partition is used.
      */

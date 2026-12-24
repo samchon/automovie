@@ -117,7 +117,6 @@ export function compileRecoverySupportLoft(
         vertices: generated.mesh.positions.length / 3,
         maximumBoundaryDefectMeters: generated.maximumBoundaryDefectMeters,
         faceChordBoundMeters: generated.faceChordBoundMeters,
-        eventQualification: generated.eventQualification,
       },
     };
     if (!realized.success)

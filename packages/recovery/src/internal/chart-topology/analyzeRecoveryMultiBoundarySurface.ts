@@ -1,4 +1,5 @@
 import type {
+  AutoMovieRecoveryRefusalCode,
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryDirectedEdgeIncidence,
   IAutoMovieRecoveryMultiBoundarySurfaceAnalysis,
@@ -11,11 +12,12 @@ import { inspectRecoveryFeatureChartTopology } from "./inspectRecoveryFeatureCha
 export function analyzeRecoveryMultiBoundarySurface(
   vertices: readonly Readonly<AutoMovieVector3Tuple>[],
   triangles: readonly (readonly [number, number, number])[],
-  fail: (reason: string) => never,
+  fail: (reason: string, code: AutoMovieRecoveryRefusalCode) => never,
 ): IAutoMovieRecoveryMultiBoundarySurfaceAnalysis.IResult {
   const { edges, incident, cycles, components, areas }: IAutoMovieRecoveryObservedMeshTopology =
     inspectRecoveryFeatureChartTopology(fail)(vertices, triangles);
-  if (components.length !== 1) fail("faces are not one edge-connected surface");
+  if (components.length !== 1)
+    fail("faces are not one edge-connected surface", "not-connected");
   const adjacency: Map<number, number>[] = Array.from(
     vertices,
     (): Map<number, number> => new Map(),

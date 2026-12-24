@@ -91,6 +91,7 @@ export function observeRecoveryAtlasFeatures(
       chart: null,
       proposedChart: failed.chart,
       sourceFaces: failed.sourceFaces,
+      code: failed.code,
       reason: `feature-preparation: ${failed.reason}`,
     });
   if (input.inventoryOnly) {

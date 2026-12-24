@@ -3,6 +3,7 @@ import type {
   AutoMovieRecoveryBudgetCallback,
   AutoMovieRecoveryCurveData,
   AutoMovieRecoveryCurveFormat,
+  AutoMovieRecoveryRefusalCode,
   AutoMovieVector3Tuple,
   IAutoMovieAffineBoxBound,
   IAutoMoviePolylineFit,
@@ -1087,11 +1088,12 @@ export namespace AutoMovieRecoveryObservation {
    * Describe maximal declared feature paths and both coherent cut banks. Supply
    * the prepared original edge, face and occurrence associations. Return source
    * lineage along each path so its reverse bank retains the same physical
-   * identity.
+   * identity. The failure handler receives the sentence and the code to branch
+   * on.
    */
   export function extractFeatureChartSeams(
     context: IAutoMovieRecoveryFeatureChartCutsSeams.IContext,
-    fail: (reason: string) => never,
+    fail: (reason: string, code: AutoMovieRecoveryRefusalCode) => never,
     lex: (a: string, b: string) => number,
   ): IAutoMovieRecoveryFeatureChartCuts.IResult {
     return extractRecoveryFeatureChartSeams(context, fail, lex);
@@ -1101,7 +1103,8 @@ export namespace AutoMovieRecoveryObservation {
    * Insert conforming midpoint observations along colliding declared feature
    * edges. Positions and displacement bounds use millimetres. Keep source face
    * and physical key lineage across the split. A rounded midpoint that
-   * collapses to an endpoint fails through the supplied handler.
+   * collapses to an endpoint fails through the supplied handler, which receives
+   * the sentence and the code to branch on.
    */
   export function subdivideFeatureChartCuts(
     input: IAutoMovieRecoveryFeatureChartCuts.IInput,
@@ -1113,7 +1116,7 @@ export namespace AutoMovieRecoveryObservation {
       vertices: readonly Readonly<AutoMovieVector3Tuple>[],
       triangles: readonly (readonly [number, number, number])[],
     ) => IAutoMovieRecoveryObservedMeshTopology,
-    fail: (reason: string) => never,
+    fail: (reason: string, code: AutoMovieRecoveryRefusalCode) => never,
     lex: (a: string, b: string) => number,
   ): IAutoMovieRecoveryFeatureChartCutsSubdivide.IResult {
     return subdivideRecoveryFeatureChartCuts(
@@ -1132,10 +1135,11 @@ export namespace AutoMovieRecoveryObservation {
    * Observes the topology of oriented millimetre triangles.
    *
    * Reports geometry and connectivity in source order. Malformed or
-   * unrepresentable topology calls the supplied failure handler.
+   * unrepresentable topology calls the supplied failure handler with the
+   * sentence and the code to branch on.
    */
   export function inspectFeatureChartTopology(
-    fail: (reason: string) => never,
+    fail: (reason: string, code: AutoMovieRecoveryRefusalCode) => never,
   ): (
     vertices: readonly Readonly<AutoMovieVector3Tuple>[],
     triangles: readonly (readonly [number, number, number])[],

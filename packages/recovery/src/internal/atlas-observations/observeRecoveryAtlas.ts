@@ -1,4 +1,5 @@
 import type {
+  AutoMovieRecoveryRefusalCode,
   AutoMovieVector3Tuple,
   IAutoMovieBicubicAtlasGeometry,
   IAutoMovieRecoveryAtlasObservation,
@@ -9,11 +10,13 @@ import type {
   IAutoMovieRecoveryChartBoundary,
   IAutoMovieRecoveryEventRegion,
   IAutoMovieRecoveryPendingChartObservation,
+  IAutoMovieRecoveryRefusal,
 } from "@automovie/interface";
 
 import {
   createRecoveryChartBoundary,
 } from "../chart-boundaries/createRecoveryChartBoundary";
+import { readRecoveryRefusal } from "../operation-results/readRecoveryRefusal";
 import {
   computeRecoveryAtlasObservationNormals,
 } from "./computeRecoveryAtlasObservationNormals";
@@ -134,8 +137,10 @@ export function observeRecoveryAtlas(
       let reason: string | null = null;
       const reasons: string[] = [];
       let chartFindings: Extract<ReturnType<typeof observeRecoveryAtlasChart>, { success: false }>["errors"] | undefined;
-      function mark(value: string): void {
+      const codes: Set<AutoMovieRecoveryRefusalCode> = new Set();
+      function mark(value: string, code: AutoMovieRecoveryRefusalCode): void {
         reasons.push(value);
+        codes.add(code);
         reason ??= value;
       }
       const supportedTopology: boolean =
@@ -166,10 +171,11 @@ export function observeRecoveryAtlas(
       let generalDisk: boolean =
         supportedTopology && !annular && component.cycles.length > 1;
       if (pending.length >= input.maxCharts)
-        mark("chart-work-prefix-exhausted");
+        mark("chart-work-prefix-exhausted", "limit");
       else if (!supportedTopology)
         mark(
           "component-is-not-a-qualified-orientable-genus-zero-surface-with-boundary",
+          "topology",
         );
       else if (
         component.cells.some(
@@ -180,6 +186,7 @@ export function observeRecoveryAtlas(
       )
         mark(
           "plane-stratum-or-degenerate-source-cell-needs-separate-chart-owner",
+          "collapsed",
         );
       const {
         creaseFaces,
@@ -224,7 +231,10 @@ export function observeRecoveryAtlas(
               side === "physical" &&
               !occurrences.get(cycle.occurrences[i]!.id)!.physicalBoundary
             )
-              mark("boundary-path-lacks-physical-source-incidence");
+              mark(
+                "boundary-path-lacks-physical-source-incidence",
+                "topology",
+              );
           }
         if (
           runs.length !== 4 ||
@@ -343,11 +353,13 @@ export function observeRecoveryAtlas(
           if (prepared.success) continue;
           chartFindings = prepared.errors;
           for (const finding of chartFindings)
-            mark(`chart-correspondence-or-fit: ${finding.reason}`);
-        } catch (error) {
-          mark(
-            `chart-correspondence-or-fit: ${error instanceof Error ? error.message : String(error)}`,
-          );
+            mark(
+              `chart-correspondence-or-fit: ${finding.reason}`,
+              "invalid-input",
+            );
+        } catch (error: unknown) {
+          const refusal: IAutoMovieRecoveryRefusal = readRecoveryRefusal(error);
+          mark(`chart-correspondence-or-fit: ${refusal.reason}`, refusal.code);
         }
       if (reason) {
         unsupportedComponents++;
@@ -355,6 +367,7 @@ export function observeRecoveryAtlas(
           component: component.id,
           sourceFaces: component.faces,
           chart: null,
+          codes: [...codes],
           reason,
           reasons: [...new Set(reasons)],
           ...(chartFindings === undefined ? {} : { findings: chartFindings }),

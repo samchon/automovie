@@ -3,6 +3,7 @@ import type {
   IAutoMovieRecoveryEventCurvePiece,
 } from "@automovie/interface";
 
+import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
 import { computeRecoveryEventCurveKnots } from "./computeRecoveryEventCurveKnots";
 import { readRecoveryEventCurveControls } from "./readRecoveryEventCurveControls";
 import { sameRecoveryCurvePoint } from "./sameRecoveryCurvePoint";
@@ -13,7 +14,10 @@ export function concatenateRecoveryEventCurves(
   id: string,
 ): IAutoMovieRecoveryEventCurveArc {
   if (!id.trim() || !arcs.length)
-    throw new Error("A composite needs a name and nonempty paths");
+    throw new RecoveryRefusal(
+      "invalid-input",
+      "A composite needs a name and nonempty paths",
+    );
   for (const arc of arcs) computeRecoveryEventCurveKnots(arc);
   for (let i: number = 1; i < arcs.length; i++)
     if (
@@ -22,7 +26,8 @@ export function concatenateRecoveryEventCurves(
         readRecoveryEventCurveControls(arcs[i]!.pieces[0]!)[0],
       )
     )
-      throw new Error(
+      throw new RecoveryRefusal(
+        "conflict",
         "Composite paths must share an exact endpoint coefficient",
       );
   return {

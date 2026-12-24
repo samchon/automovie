@@ -1,5 +1,6 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
+  AutoMovieRecoveryRefusalCode,
   AutoMovieVector3Tuple,
   IAutoMovieBinary64Dyadic,
   IAutoMovieRecoveryFeatureChartCuts,
@@ -24,7 +25,7 @@ export function subdivideRecoveryFeatureChartCuts(
     vertices: readonly Readonly<AutoMovieVector3Tuple>[],
     triangles: readonly (readonly [number, number, number])[],
   ) => IAutoMovieRecoveryObservedMeshTopology,
-  fail: (reason: string) => never,
+  fail: (reason: string, code: AutoMovieRecoveryRefusalCode) => never,
   lex: (a: string, b: string) => number,
 ): IAutoMovieRecoveryFeatureChartCutsSubdivide.IResult {
   const vertices: Readonly<AutoMovieVector3Tuple>[] = input.verticesMm.map(
@@ -115,7 +116,7 @@ export function subdivideRecoveryFeatureChartCuts(
         point.every((x: number, k: number): boolean => x === vertices[id]![k]),
       )
     )
-      fail("a rounded conforming midpoint collapses to an endpoint");
+      fail("a rounded conforming midpoint collapses to an endpoint", "collapsed");
     const length: number = Math.hypot(
         ...vertices[b]!.map(
           (x: number, k: number): number => x - vertices[a]![k]!,
@@ -137,7 +138,10 @@ export function subdivideRecoveryFeatureChartCuts(
           x > Math.max(vertices[a]![k]!, vertices[b]![k]!),
       )
     )
-      fail("a rounded midpoint is not a strict interior edge observation");
+      fail(
+        "a rounded midpoint is not a strict interior edge observation",
+        "collapsed",
+      );
     const edgeKeys: [string, string] =
         lex(physical[a]!, physical[b]!) <= 0
           ? [physical[a]!, physical[b]!]
@@ -151,7 +155,10 @@ export function subdivideRecoveryFeatureChartCuts(
         previous.some((x: number, k: number): boolean => x !== point[k])) ||
       occurrenceSet.has(occurrence)
     )
-      fail("a midpoint identity conflicts with an existing observation");
+      fail(
+        "a midpoint identity conflicts with an existing observation",
+        "conflict",
+      );
     const errors: number[] = point.map((x: number, k: number): number => {
       const difference: bigint =
         2n * integer(x) - integer(vertices[a]![k]!) - integer(vertices[b]![k]!);
@@ -163,7 +170,7 @@ export function subdivideRecoveryFeatureChartCuts(
       if (error > 0) normUpper = nextUp(normUpper + error);
     // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
     if (normUpper === Infinity)
-      fail("a midpoint rounding bound is unrepresentable");
+      fail("a midpoint rounding bound is unrepresentable", "collapsed");
     observationDisplacementUpperMm = Math.max(
       observationDisplacementUpperMm,
       normUpper,
@@ -194,7 +201,10 @@ export function subdivideRecoveryFeatureChartCuts(
       );
       // Two colliding cuts cannot meet: their common vertex would have two cut fans.
       if (cuts.length > 1)
-        fail("colliding feature edges unexpectedly share an incident triangle");
+        fail(
+          "colliding feature edges unexpectedly share an incident triangle",
+          "internal",
+        );
       const k: number | undefined = cuts[0],
         children: [number, number, number][] =
           k === undefined
@@ -244,7 +254,10 @@ export function subdivideRecoveryFeatureChartCuts(
           0,
         ) <= 0
       )
-        fail("a subdivided triangle changed coherent geometric winding");
+        fail(
+          "a subdivided triangle changed coherent geometric winding",
+          "collapsed",
+        );
       measuredAreas[parent] += subdivided.areas[face]!;
     },
   );
@@ -252,7 +265,10 @@ export function subdivideRecoveryFeatureChartCuts(
     const difference: number = measuredAreas[face]! - source.areas[face]!;
     // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
     if (Math.abs(difference) === Infinity)
-      fail("a measured subdivision area discrepancy is unrepresentable");
+      fail(
+        "a measured subdivision area discrepancy is unrepresentable",
+        "collapsed",
+      );
     if (difference !== 0)
       diagnostics.push(
         `subdivision-area-difference-mm2:${JSON.stringify({ sourceFace: input.triangleSourceFaces[face], privateTriangle: face, difference })}`,

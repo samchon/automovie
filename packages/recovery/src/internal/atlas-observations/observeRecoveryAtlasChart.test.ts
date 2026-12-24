@@ -38,7 +38,6 @@ describe("observeRecoveryAtlasChart", (): void => {
     id: 3,
     cells: [0],
     faces: [10, 11, 12, 13],
-    classification: "unclassified",
     topology: {
       vertices: 6,
       edges: 9,

@@ -1,4 +1,5 @@
 import type {
+  AutoMovieRecoveryRefusalCode,
   IAutoMovieRecoveryDirectedEdgeIncidence,
   IAutoMovieRecoveryFeatureChartCuts,
   IAutoMovieRecoveryFeatureChartCutsSeams,
@@ -11,7 +12,7 @@ import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 /** Describe maximal declared feature paths and both coherent cut banks. */
 export function extractRecoveryFeatureChartSeams(
   context: IAutoMovieRecoveryFeatureChartCutsSeams.IContext,
-  fail: (reason: string) => never,
+  fail: (reason: string, code: AutoMovieRecoveryRefusalCode) => never,
   lex: (a: string, b: string) => number,
 ): IAutoMovieRecoveryFeatureChartCuts.IResult {
   const {
@@ -100,7 +101,8 @@ export function extractRecoveryFeatureChartSeams(
     let current: number = first,
       key: number = firstEdge;
     for (;;) {
-      if (visited.has(key)) fail("a maximal feature chain revisits an edge");
+      if (visited.has(key))
+        fail("a maximal feature chain revisits an edge", "internal");
       visited.add(key);
       edges.push(key);
       const feature: IAutoMovieRecoveryIndexedCrease = expanded.get(key)!,
@@ -120,6 +122,7 @@ export function extractRecoveryFeatureChartSeams(
           if (at <= 0 || at >= path.length - 1)
             fail(
               "a junction-return feature loop lacks a distinct interior arc anchor",
+              "collapsed",
             );
           installArc(path.slice(0, at + 1), edges.slice(0, at), false);
           installArc(path.slice(at), edges.slice(at), false);
@@ -174,7 +177,10 @@ export function extractRecoveryFeatureChartSeams(
               row.a === b && row.b === a,
           );
       if (!forward || !backward)
-        fail("a feature arc lacks opposite coherent source incidents");
+        fail(
+          "a feature arc lacks opposite coherent source incidents",
+          "not-manifold",
+        );
       for (let bank: number = 0; bank < 2; bank++) {
         const row: IAutoMovieRecoveryDirectedEdgeIncidence =
             bank === 0 ? forward! : backward!,
@@ -190,9 +196,10 @@ export function extractRecoveryFeatureChartSeams(
         )
           fail(
             "a feature bank disagrees with actual coherent boundary incidence",
+            "internal",
           );
         if (banks[bank]!.length && banks[bank]!.at(-1) !== from)
-          fail("a degree-two feature bank changes its incident fan");
+          fail("a degree-two feature bank changes its incident fan", "internal");
         if (!banks[bank]!.length) banks[bank]!.push(from);
         banks[bank]!.push(to);
       }
@@ -203,7 +210,10 @@ export function extractRecoveryFeatureChartSeams(
         path.some((id: number): boolean => chartOf.get(id) !== chart) ||
         (arc.closed && path[0] !== path.at(-1))
       )
-        fail("a maximal feature bank is not one supported chart path");
+        fail(
+          "a maximal feature bank is not one supported chart path",
+          "internal",
+        );
       return {
         chart,
         path: path.map((id: number): number => localOf.get(id)!),
@@ -227,7 +237,7 @@ export function extractRecoveryFeatureChartSeams(
       0,
     ) !== triangles.length
   )
-    fail("feature or source-triangle ownership is incomplete");
+    fail("feature or source-triangle ownership is incomplete", "internal");
   diagnostics.push(
     "Private cut charts retain actual boundary cycles; disk topology, UV injectivity, compact curve fitting, shared partial-arc authority and generated normal fans remain separate qualifications.",
   );

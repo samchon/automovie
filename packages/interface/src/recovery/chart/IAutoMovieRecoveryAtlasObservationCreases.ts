@@ -1,6 +1,7 @@
 import type { IAutoMovieRecoveryEventRegion } from "../reconstruction/IAutoMovieRecoveryEventRegion";
 import type { IAutoMovieRecoverySourceComponent } from "../reconstruction/IAutoMovieRecoverySourceComponent";
 import type { IAutoMovieRecoverySourceCrease } from "../reconstruction/IAutoMovieRecoverySourceCrease";
+import type { AutoMovieRecoveryRefusalCode } from "./AutoMovieRecoveryRefusalCode";
 import type { IAutoMovieRecoveryAtlasObservationInput } from "./IAutoMovieRecoveryAtlasObservationInput";
 
 /**
@@ -46,9 +47,9 @@ export namespace IAutoMovieRecoveryAtlasObservationCreases {
 
     /**
      * Records a source qualification failure in the caller-owned diagnostics;
-     * it supplies no geometry.
+     * it supplies no geometry. The code is for a program to branch on.
      */
-    mark: (value: string) => void;
+    mark: (value: string, code: AutoMovieRecoveryRefusalCode) => void;
 
     /**
      * Actual termination or qualification reason; null, where allowed, means no

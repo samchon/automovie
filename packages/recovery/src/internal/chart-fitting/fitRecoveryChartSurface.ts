@@ -19,7 +19,8 @@ import { fitRecoveryChartLeaf } from "./fitRecoveryChartLeaf";
  * millimetres. Paths include shared endpoint indices, in bottom, right, top
  * and left order with increasing chart parameters. Supply a complete shared
  * boundary authority or let the owner fit each path. Report numerical fit and
- * map qualifications independently.
+ * map qualifications independently. Charts that share a boundary meet in it;
+ * their directions across it are not matched.
  */
 export function fitRecoveryChartSurface(
   input: IAutoMovieRecoveryChartSurface.IFitInput,
@@ -148,7 +149,6 @@ export function fitRecoveryChartSurface(
         (a: number, b: number): number => a - b,
       ),
     },
-    continuity: "C0-only",
   };
   return { ...fitted, value };
 }

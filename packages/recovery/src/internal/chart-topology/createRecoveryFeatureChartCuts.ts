@@ -1,5 +1,6 @@
 import { AutoMovieGeometryText } from "@automovie/geometry";
 import type {
+  AutoMovieRecoveryRefusalCode,
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryDirectedEdgeIncidence,
   IAutoMovieRecoveryFeatureChartCuts,
@@ -8,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
+import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
 import { extractRecoveryFeatureChartSeams } from "./extractRecoveryFeatureChartSeams";
 import {
   inspectRecoveryFeatureChartTopology,
@@ -20,8 +22,8 @@ export function createRecoveryFeatureChartCuts(
   input: IAutoMovieRecoveryFeatureChartCuts.IInput,
 ): IAutoMovieRecoveryFeatureChartCuts.IResult {
   type Feature = (typeof input.featureEdges)[number];
-  function fail(reason: string): never {
-    throw new Error(`Unsupported feature chart cuts: ${reason}`);
+  function fail(reason: string, code: AutoMovieRecoveryRefusalCode): never {
+    throw new RecoveryRefusal(code, `Unsupported feature chart cuts: ${reason}`);
   }
   const count: number = input.verticesMm.length;
   if (
@@ -38,6 +40,7 @@ export function createRecoveryFeatureChartCuts(
   )
     fail(
       "aligned observations, unique occurrence keys and original face owners are required",
+      "invalid-input",
     );
   const physicalPositions: Map<
     string,
@@ -53,7 +56,7 @@ export function createRecoveryFeatureChartCuts(
         (x: number, k: number): boolean => x !== input.verticesMm[i]![k],
       )
     )
-      fail("one physical key has conflicting coordinates");
+      fail("one physical key has conflicting coordinates", "conflict");
     physicalPositions.set(key, input.verticesMm[i]!);
   }
   const analyze: (
@@ -66,7 +69,7 @@ export function createRecoveryFeatureChartCuts(
     input.triangles,
   );
   if (source.components.length !== 1)
-    fail("one edge-connected source component is required");
+    fail("one edge-connected source component is required", "not-connected");
   const features: Map<number, Feature> = new Map(),
     provenance: Map<string, string> = new Map();
   for (const feature of input.featureEdges) {
@@ -84,6 +87,7 @@ export function createRecoveryFeatureChartCuts(
     )
       fail(
         "features need unique interior edges and original crease provenance",
+        "invalid-input",
       );
     const pair: number[] = rows
         .map(
@@ -95,11 +99,17 @@ export function createRecoveryFeatureChartCuts(
         (a: number, b: number): number => a - b,
       );
     if (pair[0] !== declared[0] || pair[1] !== declared[1])
-      fail("a feature does not separate its declared original face pair");
+      fail(
+        "a feature does not separate its declared original face pair",
+        "invalid-input",
+      );
     const word: string = `${pair[0]}:${pair[1]}`,
       previous: string | undefined = provenance.get(feature.sourceEdge);
     if (previous !== undefined && previous !== word)
-      fail("one original feature edge has conflicting source-face provenance");
+      fail(
+        "one original feature edge has conflicting source-face provenance",
+        "conflict",
+      );
     provenance.set(feature.sourceEdge, word);
     features.set(key, feature);
   }
@@ -190,7 +200,7 @@ export function createRecoveryFeatureChartCuts(
           ? occurrences[vertex]!
           : `feature-fan:${JSON.stringify([occurrences[vertex], word])}`;
       if (fan > 0 && generatedKeys.has(key))
-        fail("a fan occurrence identity collides");
+        fail("a fan occurrence identity collides", "conflict");
       generatedKeys.add(key);
       ids.set(word, cutVertices.length);
       cutVertices.push([...vertices[vertex]!]);
@@ -216,7 +226,7 @@ export function createRecoveryFeatureChartCuts(
   );
   for (let face: number = 0; face < cutTriangles.length; face++) {
     if (owners[face] !== input.triangleSourceFaces[parents[face]!])
-      fail("fan materialization changed original face ownership");
+      fail("fan materialization changed original face ownership", "internal");
     for (let k: number = 0; k < 3; k++)
       for (let axis: number = 0; axis < 3; axis++)
         if (
@@ -225,7 +235,10 @@ export function createRecoveryFeatureChartCuts(
             vertices[triangles[face]![k]!]![axis],
           )
         )
-          fail("fan materialization changed an observation coordinate");
+          fail(
+            "fan materialization changed an observation coordinate",
+            "internal",
+          );
   }
   for (const [key, rows] of subdivided.edges)
     if (!expanded.has(key)) {
@@ -237,13 +250,16 @@ export function createRecoveryFeatureChartCuts(
         images.some((image: number): boolean => image !== images[0]) ||
         actual.edges.get(images[0]!)?.length !== rows.length
       )
-        fail("fan materialization cut an undeclared edge");
+        fail("fan materialization cut an undeclared edge", "internal");
     }
   for (const [key, feature] of expanded) {
     const rows: IAutoMovieRecoveryDirectedEdgeIncidence[] | undefined =
       subdivided.edges.get(key);
     if (rows?.length !== 2)
-      fail("an expanded feature lost its two original face incidents");
+      fail(
+        "an expanded feature lost its two original face incidents",
+        "internal",
+      );
     const banks: number[] = rows.map(
       (row: IAutoMovieRecoveryDirectedEdgeIncidence): number =>
         keyRecoveryMeshEdge(
@@ -259,6 +275,7 @@ export function createRecoveryFeatureChartCuts(
     )
       fail(
         "a requested feature does not have two distinct actual boundary banks",
+        "internal",
       );
   }
   const words: string[] = faceWords(cutTriangles, cutOccurrences),
@@ -316,7 +333,7 @@ export function createRecoveryFeatureChartCuts(
       chart: number = charts.length;
     for (const [id, ordinal] of local) {
       if (chartOf.has(id))
-        fail("one incident fan belongs to multiple edge components");
+        fail("one incident fan belongs to multiple edge components", "internal");
       localOf.set(id, ordinal);
       chartOf.set(id, chart);
     }
@@ -324,7 +341,7 @@ export function createRecoveryFeatureChartCuts(
       componentCycles.get(actual.faceComponent[component[0]!]!) ?? []
     ).map((cycle: number[]): number[] => {
       if (cycle.some((id: number): boolean => !local.has(id)))
-        fail("one boundary crosses edge components");
+        fail("one boundary crosses edge components", "internal");
       const start: number = cycle.reduce(
           (best: number, id: number): number =>
             AutoMovieGeometryText.compareCodeUnits(

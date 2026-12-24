@@ -65,7 +65,7 @@ describe("compileRecoveryNativeNamedChart", (): void => {
   test("owns each native cubic once and welds its named endpoints to the patch corners", (): void => {
     const result = compileRecoveryNativeNamedChart(square(), policy);
     assert.ok(result.complete);
-    assert.deepEqual([result.representation, result.chartDirectionU], ["native-parent-local-partial-bindings-v1", 1]);
+    assert.equal(result.chartDirectionU, 1);
     const [patch] = result.recipe.patches;
     assert.ok(patch !== undefined);
     // Sixteen patch controls plus the two interior controls of each of four native cubics;

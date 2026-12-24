@@ -9,6 +9,7 @@ import type {
   IAutoMovieRecoveryEventCurvePiece,
 } from "@automovie/interface";
 
+import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
 import { readRecoveryFullParentControls } from "./readRecoveryFullParentControls";
 
 /**
@@ -34,7 +35,8 @@ export function readRecoveryEventCurveControls(
     start === end ||
     piece.width <= 0
   )
-    throw new Error(
+    throw new RecoveryRefusal(
+      "invalid-input",
       "An occurrence requires a positive chart width and nonempty oriented normalized native interval",
     );
   const reverse: boolean = start > end;
@@ -51,7 +53,10 @@ export function readRecoveryEventCurveControls(
         Math.max(start, end),
       );
     if (restricted.length !== 4)
-      throw new Error("Cubic restriction changed coefficient cardinality");
+      throw new RecoveryRefusal(
+        "internal",
+        "Cubic restriction changed coefficient cardinality",
+      );
     controls = [restricted[0]!, restricted[1]!, restricted[2]!, restricted[3]!];
   }
   if (reverse) controls = [controls[3], controls[2], controls[1], controls[0]];

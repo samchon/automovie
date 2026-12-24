@@ -4,7 +4,11 @@ import type {
   IAutoMovieRecoveryAnalyticRealization,
   IAutoMovieRecoveryAnalyticRealizationInput,
   IAutoMovieRecoveryOpenContinuation,
+  IAutoMovieRecoveryRefusal,
 } from "@automovie/interface";
+
+import { readRecoveryRefusal } from "../operation-results/readRecoveryRefusal";
+import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
 
 /**
  * Realize admitted named analytic domains from saved curve coefficients and
@@ -49,11 +53,11 @@ export function realizeRecoveryAnalyticDomains(
     ),
   );
   const claims: Map<string, number[]> = new Map(),
-    invalid: Map<number, string[]> = new Map(),
+    invalid: Map<number, IAutoMovieRecoveryRefusal[]> = new Map(),
     names: Map<string, number[]> = new Map();
-  function refuse(index: number, message: string): void {
-    const rows: string[] = invalid.get(index) ?? [];
-    rows.push(message);
+  function refuse(index: number, refusal: IAutoMovieRecoveryRefusal): void {
+    const rows: IAutoMovieRecoveryRefusal[] = invalid.get(index) ?? [];
+    rows.push(refusal);
     invalid.set(index, rows);
   }
   function claim(index: number, key: string): void {
@@ -61,12 +65,16 @@ export function realizeRecoveryAnalyticDomains(
     rows.push(index);
     claims.set(key, rows);
     if (occupied.has(key))
-      refuse(index, `Occurrence already belongs to a tensor family: ${key}`);
+      refuse(index, {
+        code: "conflict",
+        reason: `Occurrence already belongs to a tensor family: ${key}`,
+      });
   }
   for (const [index, domain] of bundle.analyticDomains.entries()) {
     try {
       if (!domain.id || domain.geometry.topologyDomain !== domain.id)
-        throw new Error(
+        throw new RecoveryRefusal(
+          "invalid-input",
           "A named analytic domain requires complete ownership and qualification records",
         );
       const named: number[] = names.get(domain.id) ?? [];
@@ -75,13 +83,17 @@ export function realizeRecoveryAnalyticDomains(
       const ports: Set<string> = new Set(
         domain.ports.map((port: (typeof domain.ports)[number]): string => {
           if (!curves.has(port.curveName) || ambiguous.has(port.curveName))
-            throw new Error("A port must name a saved lower or upper curve");
+            throw new RecoveryRefusal(
+              ambiguous.has(port.curveName) ? "ambiguous" : "invalid-input",
+              "A port must name a saved lower or upper curve",
+            );
           return `${port.side}:${port.curveName}`;
         }),
       );
       function need(name: string | undefined, side: "lower" | "upper"): void {
         if (!name || !ports.has(`${side}:${name}`))
-          throw new Error(
+          throw new RecoveryRefusal(
+            "invalid-input",
             "A delegated occurrence lacks a complete named port inventory",
           );
       }
@@ -91,7 +103,10 @@ export function realizeRecoveryAnalyticDomains(
           | undefined =
           bundle.loft.intervals?.[address.interval]?.groups[address.group];
         if (address.interval < 0 || address.group < 0 || !group)
-          throw new Error("Closed analytic ownership addresses no saved group");
+          throw new RecoveryRefusal(
+            "invalid-input",
+            "Closed analytic ownership addresses no saved group",
+          );
         for (const id of group.before)
           need(
             bundle.loft.sections[address.interval]?.loops[id]?.curve.name,
@@ -109,7 +124,8 @@ export function realizeRecoveryAnalyticDomains(
           | IAutoMovieRecoveryOpenContinuation["intervals"][number]["pairs"][number]
           | undefined = graph?.intervals[address.interval]?.pairs[address.pair];
         if (address.interval < 0 || address.pair < 0 || !pair)
-          throw new Error(
+          throw new RecoveryRefusal(
+            "invalid-input",
             "Open analytic ownership requires its saved continuation pair",
           );
         need(
@@ -128,7 +144,8 @@ export function realizeRecoveryAnalyticDomains(
           | undefined =
           graph?.intervals[address.interval]?.unresolved[address.group];
         if (address.interval < 0 || address.group < 0 || !group)
-          throw new Error(
+          throw new RecoveryRefusal(
+            "invalid-input",
             "Event ownership requires its entire saved unresolved projection group",
           );
         for (const id of group.before)
@@ -158,7 +175,10 @@ export function realizeRecoveryAnalyticDomains(
       if (
         authorities.size !== (domain.geometry.boundaryAuthorities?.length ?? 0)
       )
-        throw new Error("Native authority identity is not unique");
+        throw new RecoveryRefusal(
+          "conflict",
+          "Native authority identity is not unique",
+        );
       const bound: Set<string> = new Set();
       for (const binding of domain.curveBindings) {
         const curve:
@@ -174,7 +194,8 @@ export function realizeRecoveryAnalyticDomains(
               port.curveName === binding.curveName,
           )
         )
-          throw new Error(
+          throw new RecoveryRefusal(
+            "invalid-input",
             "A binding requires one saved millimetre curve span and named port",
           );
         bound.add(key);
@@ -185,7 +206,10 @@ export function realizeRecoveryAnalyticDomains(
             | NonNullable<typeof domain.geometry.boundaryAuthorities>[number]
             | undefined = authorities.get(binding.authority);
         if (!saved || !owner)
-          throw new Error("A native named curve binding is absent");
+          throw new RecoveryRefusal(
+            "invalid-input",
+            "A native named curve binding is absent",
+          );
         for (let k: number = 0; k < 4; k++) {
           const point: (typeof domain.geometry.controls)[number] | undefined =
             domain.geometry.controls[owner.controlIds[k]!];
@@ -196,7 +220,8 @@ export function realizeRecoveryAnalyticDomains(
             saved[k]![1]! * 0.001 !== point.y ||
             saved[k]![2]! * 0.001 !== point.z
           )
-            throw new Error(
+            throw new RecoveryRefusal(
+              "conflict",
               "Native analytic coefficients differ from their saved curve's forward unit authority",
             );
         }
@@ -208,24 +233,31 @@ export function realizeRecoveryAnalyticDomains(
           span++
         )
           if (!bound.has(`${port.curveName}:${span}`))
-            throw new Error(
+            throw new RecoveryRefusal(
+              "invalid-input",
               "Every saved port span requires its native coefficient binding",
             );
     } catch (error: unknown) {
-      refuse(index, error instanceof Error ? error.message : String(error));
+      refuse(index, readRecoveryRefusal(error));
     }
   }
   for (const [key, indices] of claims)
     if (indices.length > 1)
       for (const index of indices)
-        refuse(index, `Multiple analytic owners claim ${key}`);
+        refuse(index, {
+          code: "conflict",
+          reason: `Multiple analytic owners claim ${key}`,
+        });
   for (const [name, indices] of names)
     if (indices.length > 1)
       for (const index of indices)
-        refuse(index, `Analytic identity is not unique: ${name}`);
+        refuse(index, {
+          code: "conflict",
+          reason: `Analytic identity is not unique: ${name}`,
+        });
   for (const [index, domain] of bundle.analyticDomains.entries()) {
-    const diagnostics: string[] = invalid.get(index) ?? [];
-    if (diagnostics.length) {
+    const refusals: IAutoMovieRecoveryRefusal[] = invalid.get(index) ?? [];
+    if (refusals.length) {
       result.reports.push({
         id: domain.id,
         admitted: false,
@@ -233,7 +265,10 @@ export function realizeRecoveryAnalyticDomains(
         approximationQualified: false,
         observationComplete: domain.observationComplete,
         unrepresentedDomains: domain.unrepresentedDomains,
-        diagnostics,
+        diagnostics: refusals.map(
+          (refusal: IAutoMovieRecoveryRefusal): string => refusal.reason,
+        ),
+        refusals,
         primitiveRanges: [],
       });
       continue;
@@ -242,6 +277,11 @@ export function realizeRecoveryAnalyticDomains(
       const realization: ReturnType<typeof AutoMovieGeometryBicubicAtlasOperations.realizeBicubicAtlas64> =
         AutoMovieGeometryBicubicAtlasOperations.realizeBicubicAtlas64(domain.geometry);
       if (!realization.success || !realization.value.complete) {
+        const diagnostics: string[] = [
+          ...new Set([...(realization.value?.diagnostics ?? []), ...(!realization.success ? realization.errors.map((
+            { reason },
+          ): string => reason) : [])]),
+        ];
         result.reports.push({
           id: domain.id,
           admitted: false,
@@ -249,11 +289,13 @@ export function realizeRecoveryAnalyticDomains(
           approximationQualified: realization.value?.approximationQualified ?? false,
           observationComplete: domain.observationComplete,
           unrepresentedDomains: domain.unrepresentedDomains,
-          diagnostics: [
-            ...new Set([...(realization.value?.diagnostics ?? []), ...(!realization.success ? realization.errors.map((
-              { reason },
-            ): string => reason) : [])]),
-          ],
+          diagnostics,
+          refusals: diagnostics.map(
+            (reason: string): IAutoMovieRecoveryRefusal => ({
+              code: "geometry",
+              reason,
+            }),
+          ),
           primitiveRanges: realization.value?.primitiveRanges ?? [],
           realization,
         });
@@ -289,6 +331,7 @@ export function realizeRecoveryAnalyticDomains(
         observationComplete: domain.observationComplete,
         unrepresentedDomains: domain.unrepresentedDomains,
         diagnostics: generated.diagnostics,
+        refusals: [],
         primitiveRanges: generated.primitiveRanges,
         realization,
       });
@@ -313,6 +356,7 @@ export function realizeRecoveryAnalyticDomains(
             );
       }
     } catch (error: unknown) {
+      const refusal: IAutoMovieRecoveryRefusal = readRecoveryRefusal(error);
       result.reports.push({
         id: domain.id,
         admitted: false,
@@ -320,7 +364,8 @@ export function realizeRecoveryAnalyticDomains(
         approximationQualified: false,
         observationComplete: domain.observationComplete,
         unrepresentedDomains: domain.unrepresentedDomains,
-        diagnostics: [error instanceof Error ? error.message : String(error)],
+        diagnostics: [refusal.reason],
+        refusals: [refusal],
         primitiveRanges: [],
       });
     }

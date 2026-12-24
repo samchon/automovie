@@ -1,4 +1,5 @@
 import type {
+  AutoMovieRecoveryRefusalCode,
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryDirectedEdgeIncidence,
   IAutoMovieRecoveryDiskBoundaryPreparation,
@@ -10,6 +11,7 @@ import {
   prepareRecoveryDiskBoundary,
 } from "../chart-boundaries/prepareRecoveryDiskBoundary";
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
+import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
 import type { IRecoveryChartFaceMeasurement } from "./IRecoveryChartFaceMeasurement";
 import { inspectRecoveryFeatureChartTopology } from "./inspectRecoveryFeatureChartTopology";
 import { measureRecoveryChartFace } from "./measureRecoveryChartFace";
@@ -35,15 +37,15 @@ import { measureRecoveryChartFace } from "./measureRecoveryChartFace";
  *   are only read.
  * @returns The four sides and the subdivided observations, in millimetres in
  *   the input frame.
- * @throws An `Unsupported disk chart` error for fewer than three vertices, no
+ * @throws A refusal with its code for fewer than three vertices, no
  *   triangles, a missing key, a threshold outside (0, 180), invalid incidence,
  *   links or orientation, and a subdivision that is not representable.
  */
 export function prepareRecoveryDiskChart(
   input: IAutoMovieRecoveryDiskChart.IInput,
 ): IAutoMovieRecoveryDiskChart.IResult {
-  function fail(reason: string): never {
-    throw new Error(`Unsupported disk chart: ${reason}`);
+  function fail(reason: string, code: AutoMovieRecoveryRefusalCode): never {
+    throw new RecoveryRefusal(code, `Unsupported disk chart: ${reason}`);
   }
   const count: number = input.verticesMm.length;
   if (
@@ -56,6 +58,7 @@ export function prepareRecoveryDiskChart(
   )
     fail(
       "positions, physical keys and a corner threshold in (0,180) are required",
+      "invalid-input",
     );
   const physicalPositions: Map<
     string,
@@ -71,7 +74,7 @@ export function prepareRecoveryDiskChart(
       previous &&
       !previous.every((x: number, k: number): boolean => x === point[k])
     )
-      fail("one physical key has conflicting coordinates");
+      fail("one physical key has conflicting coordinates", "conflict");
     physicalPositions.set(key, point);
   }
   input.vertexKeys.forEach((key: string, id: number): void =>
@@ -83,7 +86,7 @@ export function prepareRecoveryDiskChart(
     boundary.size !== input.boundaryCycle.length ||
     input.boundaryCycle.some((id: number): boolean => id < 0 || id >= count)
   )
-    fail("one unrepeated complete boundary cycle is required");
+    fail("one unrepeated complete boundary cycle is required", "invalid-input");
   function normal(
     vertices: readonly Readonly<AutoMovieVector3Tuple>[],
     triangle: readonly [number, number, number],
@@ -95,13 +98,16 @@ export function prepareRecoveryDiskChart(
   const { edges, cycles, components, normals }: IAutoMovieRecoveryObservedMeshTopology =
     inspectRecoveryFeatureChartTopology(fail)(input.verticesMm, input.triangles);
   if (components.length !== 1)
-    fail("source faces are not one edge-connected disk");
+    fail("source faces are not one edge-connected disk", "not-connected");
   if (
     cycles.length !== 1 ||
     cycles[0]!.length !== input.boundaryCycle.length ||
     count - edges.size + input.triangles.length !== 1
   )
-    fail("the complete topology is not a one-boundary genus-zero disk");
+    fail(
+      "the complete topology is not a one-boundary genus-zero disk",
+      "topology",
+    );
   for (let i: number = 0; i < input.boundaryCycle.length; i++) {
     const a: number = input.boundaryCycle[i]!,
       b: number = input.boundaryCycle[(i + 1) % input.boundaryCycle.length]!,
@@ -111,6 +117,7 @@ export function prepareRecoveryDiskChart(
     if (rows?.length !== 1 || rows[0]!.a !== a || rows[0]!.b !== b)
       fail(
         "the supplied boundary disagrees with coherent source triangle incidence",
+        "invalid-input",
       );
   }
   const {
@@ -166,7 +173,7 @@ export function prepareRecoveryDiskChart(
       fraction: number =
         (num.mantissa / den.mantissa) * 2 ** (num.shift - den.shift);
     if (fraction <= 0 || fraction >= 1)
-      fail("an interior boundary quarter is not representable");
+      fail("an interior boundary quarter is not representable", "collapsed");
     const key: string = `disk-boundary:${JSON.stringify([input.vertexKeys[first], input.vertexKeys[last]])}:${fraction}`;
     const from: Readonly<AutoMovieVector3Tuple> = input.verticesMm[first]!,
       to: Readonly<AutoMovieVector3Tuple> = input.verticesMm[last]!;
@@ -184,7 +191,7 @@ export function prepareRecoveryDiskChart(
         ),
       )
     )
-      fail("a new boundary observation collapses to an endpoint");
+      fail("a new boundary observation collapses to an endpoint", "collapsed");
     admitPhysicalKey(key, point);
     const id: number = verticesMm.length;
     verticesMm.push(point);
@@ -214,7 +221,10 @@ export function prepareRecoveryDiskChart(
           );
         if (!rows) continue;
         if (edges.get(keyRecoveryMeshEdge(a, b))!.length !== 1)
-          fail("a proposed subdivision is not on a unique boundary face");
+          fail(
+            "a proposed subdivision is not on a unique boundary face",
+            "internal",
+          );
         const child: number = children.findIndex(
           (item: [number, number, number]): boolean =>
             item.some(
@@ -225,6 +235,7 @@ export function prepareRecoveryDiskChart(
         if (child < 0)
           fail(
             "the original boundary segment lost its incident private triangle",
+            "internal",
           );
         const current: [number, number, number] = children[child]!,
           at: number = current.indexOf(a),
@@ -259,7 +270,10 @@ export function prepareRecoveryDiskChart(
             0,
           ) <= 0
         )
-          fail("a subdivided private triangle changed coherent winding");
+          fail(
+            "a subdivided private triangle changed coherent winding",
+            "collapsed",
+          );
         triangles.push(child);
       }
     },
@@ -285,7 +299,7 @@ export function prepareRecoveryDiskChart(
         value < 0 || (i > 0 && value <= indices[i - 1]!),
     )
   )
-    fail("four ordered distinct chart corners were not established");
+    fail("four ordered distinct chart corners were not established", "collapsed");
   const sides: [number[], number[], number[], number[]] = [
     expanded.slice(indices[0], indices[1]! + 1),
     expanded.slice(indices[1], indices[2]! + 1),

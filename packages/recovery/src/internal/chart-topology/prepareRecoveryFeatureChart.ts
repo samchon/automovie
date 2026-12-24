@@ -6,6 +6,8 @@ import type {
   IAutoMovieRecoveryMultiBoundaryChart,
 } from "@automovie/interface";
 
+import { readRecoveryRefusal } from "../operation-results/readRecoveryRefusal";
+import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
 import { analyzeRecoveryMultiBoundaryChart } from "./analyzeRecoveryMultiBoundaryChart";
 import { createRecoveryFeatureChartCuts } from "./createRecoveryFeatureChartCuts";
 import { prepareRecoveryDiskChart } from "./prepareRecoveryDiskChart";
@@ -29,7 +31,8 @@ export function prepareRecoveryFeatureChart(
   input: IAutoMovieRecoveryFeatureChartPreparation.IInput,
 ): IAutoMovieRecoveryFeatureChartPreparation.IResult {
   if (input.maxCharts < 0)
-    throw new Error(
+    throw new RecoveryRefusal(
+      "invalid-input",
       "Feature preparation needs an explicit remaining chart budget",
     );
   const cut: IAutoMovieRecoveryFeatureChartCuts.IResult = createRecoveryFeatureChartCuts(
@@ -44,9 +47,13 @@ export function prepareRecoveryFeatureChart(
       name: string = `${input.name}.feature.${i}`;
     try {
       if (charts.length >= input.maxCharts)
-        throw new Error("feature-chart-work-prefix-exhausted");
+        throw new RecoveryRefusal(
+          "limit",
+          "feature-chart-work-prefix-exhausted",
+        );
       if (!chart.cycles.length)
-        throw new Error(
+        throw new RecoveryRefusal(
+          "closed-surface",
           "Closed feature component requires a separate observation cut strategy",
         );
       let verticesMm: Readonly<AutoMovieVector3Tuple>[] = chart.verticesMm,
@@ -77,7 +84,10 @@ export function prepareRecoveryFeatureChart(
         );
         cycle = disk.boundaryCycle;
         if (physicalKeys.some((key: string): boolean => !key))
-          throw new Error("An auxiliary cut lost original physical identity");
+          throw new RecoveryRefusal(
+            "internal",
+            "An auxiliary cut lost original physical identity",
+          );
       }
       const disk: IAutoMovieRecoveryDiskChart.IResult = prepareRecoveryDiskChart(
         {
@@ -101,7 +111,7 @@ export function prepareRecoveryFeatureChart(
       unsupported.push({
         chart: name,
         sourceFaces: [...new Set(chart.triangleSourceFaces)],
-        reason: failure instanceof Error ? failure.message : String(failure),
+        ...readRecoveryRefusal(failure),
       });
     }
   }

@@ -3,6 +3,7 @@ import type {
   IAutoMovieRecoveryEventCurvePiece,
 } from "@automovie/interface";
 
+import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
 import { computeRecoveryEventCurveKnots } from "./computeRecoveryEventCurveKnots";
 
 /** Restrict a path to an increasing interval within its normalized chart. */
@@ -12,7 +13,10 @@ export function restrictRecoveryEventCurve(
   b: number,
 ): IAutoMovieRecoveryEventCurveArc {
   if (a < 0 || a >= b || b > 1)
-    throw new Error("An increasing normalized interval is required");
+    throw new RecoveryRefusal(
+      "invalid-input",
+      "An increasing normalized interval is required",
+    );
   const q: number[] = computeRecoveryEventCurveKnots(arc),
     pieces: IAutoMovieRecoveryEventCurvePiece[] = [];
   for (let i: number = 0; i < arc.pieces.length; i++) {
@@ -35,6 +39,7 @@ export function restrictRecoveryEventCurve(
       source: { ...p.source, start: phase(lo), end: phase(hi) },
     });
   }
-  if (!pieces.length) throw new Error("Empty curve interval");
+  if (!pieces.length)
+    throw new RecoveryRefusal("collapsed", "Empty curve interval");
   return { id: arc.id, closed: false, pieces };
 }

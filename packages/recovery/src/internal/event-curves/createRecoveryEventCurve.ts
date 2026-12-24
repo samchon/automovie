@@ -5,6 +5,7 @@ import type {
   IAutoMovieRecoveryEventCurvePiece,
 } from "@automovie/interface";
 
+import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
 import { computeRecoveryEventCurveKnots } from "./computeRecoveryEventCurveKnots";
 import { readRecoveryFullParentControls } from "./readRecoveryFullParentControls";
 import { sameRecoveryCurvePoint } from "./sameRecoveryCurvePoint";
@@ -21,7 +22,8 @@ export function createRecoveryEventCurve(
     curve.spans.length === 0 ||
     curve.spans.length !== curve.phaseIntervals.length
   )
-    throw new Error(
+    throw new RecoveryRefusal(
+      "invalid-input",
       "Named cubic spans and widths must have equal positive cardinality",
     );
   const arc: IAutoMovieRecoveryEventCurveArc = {
@@ -58,19 +60,27 @@ export function createRecoveryEventCurve(
       : {}),
   };
   for (const piece of arc.pieces) {
-    if (!piece) throw new Error("Every native curve span must be present");
+    if (!piece)
+      throw new RecoveryRefusal(
+        "invalid-input",
+        "Every native curve span must be present",
+      );
     readRecoveryFullParentControls(piece.source);
   }
   for (let i: number = 1; i < curve.spans.length; i++)
     if (!sameRecoveryCurvePoint(curve.spans[i - 1]![3], curve.spans[i]![0]))
-      throw new Error(
+      throw new RecoveryRefusal(
+        "conflict",
         "Stored curve has conflicting C0 endpoint coefficients",
       );
   if (
     curve.closed &&
     !sameRecoveryCurvePoint(curve.spans[0]![0], curve.spans.at(-1)![3])
   )
-    throw new Error("Stored periodic curve has conflicting seam endpoints");
+    throw new RecoveryRefusal(
+      "conflict",
+      "Stored periodic curve has conflicting seam endpoints",
+    );
   computeRecoveryEventCurveKnots(arc);
   return arc;
 }

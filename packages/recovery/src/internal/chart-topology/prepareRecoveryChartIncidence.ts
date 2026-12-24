@@ -1,9 +1,11 @@
 import type {
+  AutoMovieRecoveryRefusalCode,
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryDirectedEdgeIncidence,
 } from "@automovie/interface";
 
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
+import { linkRecoveryTriangle } from "../mesh-topology/linkRecoveryTriangle";
 import type { IRecoveryChartFaceMeasurement } from "./IRecoveryChartFaceMeasurement";
 import type { IRecoveryChartIncidence } from "./IRecoveryChartIncidence";
 import { measureRecoveryChartFace } from "./measureRecoveryChartFace";
@@ -21,32 +23,25 @@ export function prepareRecoveryChartIncidence(
     input.vertices,
     (): Map<number, Set<number>> => new Map(),
   );
-  const faces: Set<string> = new Set();
   for (const [face, triangle] of input.triangles.entries()) {
     const measurement: IRecoveryChartFaceMeasurement =
       measureRecoveryChartFace(input.vertices, triangle, input.fail);
-    const word: string = [...triangle]
-      .sort((a: number, b: number): number => a - b)
-      .join(":");
-    if (faces.has(word)) input.fail("duplicate triangles are unsupported");
-    faces.add(word);
+    if (
+      linkRecoveryTriangle(
+        (vertex: number): Map<number, Set<number>> => links[vertex]!,
+        triangle,
+      )
+    )
+      input.fail("duplicate triangles are unsupported", "not-manifold");
     input.onFace(face, triangle, measurement);
     for (let corner: number = 0; corner < 3; corner++) {
       const a: number = triangle[corner]!,
-        b: number = triangle[(corner + 1) % 3]!,
-        opposite: number = triangle[(corner + 2) % 3]!;
+        b: number = triangle[(corner + 1) % 3]!;
       const key: number = keyRecoveryMeshEdge(a, b);
       const incidences: IAutoMovieRecoveryDirectedEdgeIncidence[] =
         edges.get(key) ?? [];
       incidences.push({ a, b, face });
       edges.set(key, incidences);
-      const link: Map<number, Set<number>> = links[a]!;
-      const from: Set<number> = link.get(b) ?? new Set();
-      const to: Set<number> = link.get(opposite) ?? new Set();
-      from.add(opposite);
-      to.add(b);
-      link.set(b, from);
-      link.set(opposite, to);
     }
   }
   return { edges, links };
@@ -55,7 +50,7 @@ export function prepareRecoveryChartIncidence(
 interface IRecoveryChartIncidenceInput {
   vertices: readonly Readonly<AutoMovieVector3Tuple>[];
   triangles: readonly (readonly [number, number, number])[];
-  fail: (reason: string) => never;
+  fail: (reason: string, code: AutoMovieRecoveryRefusalCode) => never;
   onFace: (
     face: number,
     triangle: readonly [number, number, number],

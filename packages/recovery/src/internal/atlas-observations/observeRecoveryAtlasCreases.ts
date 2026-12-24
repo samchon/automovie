@@ -1,4 +1,5 @@
 import type {
+  AutoMovieRecoveryRefusalCode,
   IAutoMovieRecoveryAtlasObservationCreases,
   IAutoMovieRecoveryAtlasObservationInput,
   IAutoMovieRecoveryEventRegion,
@@ -28,7 +29,7 @@ export function observeRecoveryAtlasCreases(
     component: IAutoMovieRecoverySourceComponent;
     sourceNormals: number[][];
     byRaw: Map<string, string>;
-    mark: (value: string) => void;
+    mark: (value: string, code: AutoMovieRecoveryRefusalCode) => void;
     reason: string | null;
   } = context;
   const creaseFaces: number[] = [];
@@ -57,7 +58,7 @@ export function observeRecoveryAtlasCreases(
           b,
         );
         if (angleDegrees === null) {
-          mark("source-crease-test-arithmetic-is-unresolved");
+          mark("source-crease-test-arithmetic-is-unresolved", "collapsed");
           continue;
         }
         if (angleDegrees >= input.cornerDegrees) {

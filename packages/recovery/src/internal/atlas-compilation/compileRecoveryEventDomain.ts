@@ -23,6 +23,7 @@ import {
   restrictRecoveryEventCurvePiece,
 } from "../event-curves/restrictRecoveryEventCurvePiece";
 import { sameRecoveryCurvePoint } from "../event-curves/sameRecoveryCurvePoint";
+import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
 import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";
 
 /**
@@ -40,14 +41,18 @@ export function compileRecoveryEventDomain(
   | IAutoMovieRecoveryEventDomainCompilation {
   for (const size of [policy.maxPatches, policy.maxCells, policy.maxVertices])
     if (size < 1)
-      throw new Error("Positive chart compilation budgets are required");
+      throw new RecoveryRefusal(
+        "invalid-input",
+        "Positive chart compilation budgets are required",
+      );
   if (
     !input.id.trim() ||
     (input.winding !== 1 && input.winding !== -1) ||
     policy.toleranceMm <= 0 ||
     policy.toleranceMm * 0.001 <= 0
   )
-    throw new Error(
+    throw new RecoveryRefusal(
+      "invalid-input",
       "A named oriented chart and positive physical tolerance are required",
     );
   const {
@@ -85,7 +90,10 @@ export function compileRecoveryEventDomain(
   ];
   for (const [a, b] of corners)
     if (!sameRecoveryCurvePoint(a, b))
-      throw new Error("Chart corners require one exact endpoint authority");
+      throw new RecoveryRefusal(
+        "conflict",
+        "Chart corners require one exact endpoint authority",
+      );
   const requiredPatches: number = (u.length - 1) * (v.length - 1);
   if (requiredPatches > policy.maxPatches)
     return { complete: false, reason: "chart-patch-budget", requiredPatches };
@@ -192,7 +200,8 @@ export function compileRecoveryEventDomain(
             ),
           );
           if (!sameRecoveryCurvePoint(owner.position, point))
-            throw new Error(
+            throw new RecoveryRefusal(
+              "conflict",
               `Distinct endpoint values claim one chart endpoint authority: ${name}`,
             );
           return owner.id;
@@ -213,7 +222,8 @@ export function compileRecoveryEventDomain(
         sameRecoveryCurvePoint(point, curves.get(key)![i]!),
       )
     )
-      throw new Error(
+      throw new RecoveryRefusal(
+        "conflict",
         `Distinct cubic coefficients claim one chart boundary authority: ${key}`,
       );
     recipe.boundaryBindings!.push({

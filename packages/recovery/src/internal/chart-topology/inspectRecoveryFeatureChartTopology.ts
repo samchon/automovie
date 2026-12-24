@@ -1,4 +1,5 @@
 import type {
+  AutoMovieRecoveryRefusalCode,
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryDirectedEdgeIncidence,
   IAutoMovieRecoveryObservedMeshTopology,
@@ -16,7 +17,7 @@ import { prepareRecoveryChartIncidence } from "./prepareRecoveryChartIncidence";
  * components and measured faces. Whatever is no surface calls `fail`.
  */
 export function inspectRecoveryFeatureChartTopology(
-  fail: (reason: string) => never,
+  fail: (reason: string, code: AutoMovieRecoveryRefusalCode) => never,
 ): (
   vertices: readonly Readonly<AutoMovieVector3Tuple>[],
   triangles: readonly (readonly [number, number, number])[],
@@ -50,7 +51,7 @@ export function inspectRecoveryFeatureChartTopology(
         },
       });
     if (incident.some((rows: number[]): boolean => !rows.length))
-      fail("unused vertices do not belong to a chart");
+      fail("unused vertices do not belong to a chart", "invalid-input");
     const next: Map<number, number> = new Map(),
       incoming: Set<number> = new Set();
     for (const [key, rows] of edges) {
@@ -60,10 +61,10 @@ export function inspectRecoveryFeatureChartTopology(
       const p: Readonly<AutoMovieVector3Tuple> = vertices[row.a]!,
         q: Readonly<AutoMovieVector3Tuple> = vertices[row.b]!,
         length: number = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
-      if (length <= 0) fail("an edge length is collapsed");
+      if (length <= 0) fail("an edge length is collapsed", "collapsed");
       if (rows.length === 1) {
         if (next.has(row.a) || incoming.has(row.b))
-          fail("boundary arcs branch at one occurrence");
+          fail("boundary arcs branch at one occurrence", "not-manifold");
         next.set(row.a, row.b);
         incoming.add(row.b);
       } else if (
@@ -71,7 +72,10 @@ export function inspectRecoveryFeatureChartTopology(
         row.a !== rows[1]!.b ||
         row.b !== rows[1]!.a
       )
-        fail("edge incidence is nonmanifold or winding is incoherent");
+        fail(
+          "edge incidence is nonmanifold or winding is incoherent",
+          "not-manifold",
+        );
       else {
         adjacent[row.face]!.push(rows[1]!.face);
         adjacent[rows[1]!.face]!.push(row.face);
@@ -83,13 +87,19 @@ export function inspectRecoveryFeatureChartTopology(
         border !== incoming.has(id) ||
         classifyRecoveryVertexLink(links[id]!).kind !== (border ? "path" : "circle")
       )
-        fail("a vertex link is not a boundary path or interior circle");
+        fail(
+          "a vertex link is not a boundary path or interior circle",
+          "not-manifold",
+        );
     }
     const cycles: number[][] | null = walkRecoveryBoundaryCycles(next);
     if (cycles === null)
-      return fail("boundary traversal does not form disjoint cycles");
+      return fail(
+        "boundary traversal does not form disjoint cycles",
+        "not-manifold",
+      );
     if (cycles.some((cycle: number[]): boolean => cycle.length < 3))
-      fail("a boundary cycle has fewer than three occurrences");
+      fail("a boundary cycle has fewer than three occurrences", "not-manifold");
     const components: number[][] = walkRecoveryComponents(
       adjacent.keys(),
       (face: number): number[] => adjacent[face]!,

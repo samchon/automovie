@@ -98,7 +98,6 @@ export function bindRecoverySavedFits(
           diagnostic: findings.map(({ reason }): string => reason).join("\n"),
           completedStages: [...completedStages],
           ...(replayFitQualification === undefined ? {} : { replayFitQualification }),
-          ...(completedStages.includes("replay-fit") ? { historicalAcceptedTraceVerified: false as const } : {}),
         };
       }
       function refuse(
@@ -315,7 +314,6 @@ export function bindRecoverySavedFits(
             "New accepted correspondence for an exact saved JSON numeric cubic replay; historical accepted parameters were not saved or independently verified. Original and replay fit errors remain separate; transverse surface jets remain unsupported",
           completedStages: [...completedStages],
           replayFitQualification,
-          historicalAcceptedTraceVerified: false,
           reversed: trace.reversed,
           samples,
           endpointJets,

@@ -121,19 +121,16 @@ export namespace IAutoMovieRecoveryEventRegion {
   /** One oriented original source triangle in vertex population order. */
   export type Triangle = readonly [number, number, number];
 
-  /** The `coverage` of `Result`. */
+  /**
+   * The `coverage` of `Result`. It counts the faces the query named. Faces that
+   * meet the interval and were not named are not searched for.
+   */
   export interface IResultCoverage {
     /** Number of original face ordinals supplied in this query. */
     candidateFaces: number;
 
     /** Supplied candidates whose closed scalar clip was empty. */
     outsideCandidates: number;
-
-    /**
-     * Literal caller premise acknowledging that candidate completeness is
-     * externally supplied.
-     */
-    completeness: "caller-premise";
   }
 
   /** One element of `aliases` of `Result`. */

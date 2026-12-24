@@ -25,7 +25,6 @@ test("registers the four sides and recovers a planar square in physical millimet
   assert.deepEqual(result.map.parameters, [[0, 0], [1, 0], [1, 1], [0, 1], [0.5, 0.5]]);
   assert.deepEqual(result.partition, { u: [0, 1], v: [0, 1] });
   assert.equal(result.boundary.length, 4);
-  assert.equal(result.continuity, "C0-only");
   // One centre, four edge strips and four corners cover the single-span sides.
   assert.equal(result.patches.length, 9);
   // A 100 mm square has area 10,000 mm². Admission measures the numerical
