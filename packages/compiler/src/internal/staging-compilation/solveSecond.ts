@@ -112,6 +112,7 @@ export function solveSecond(
     ...(props.rates === undefined ? {} : { rates: props.rates }),
     stated: props.stated,
     bases: basesAt(staging, seconds, second),
+    tracks: timed.tracks,
   });
   if (!answer.success) return answer;
   return { success: true, value: { second, ...answer.value } };

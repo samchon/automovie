@@ -63,7 +63,7 @@ export function playStaging(
   const faults: readonly IPasses.IFinding[] = written.success ? [] : written.errors;
   if (motion === null) return { success: false, value: null, errors: [...faults] };
   findings.push(...faults);
-  const bare: ReturnType<typeof writeLaid> = writeLaid(timed, played.movement);
+  const bare: ReturnType<typeof writeLaid> = writeLaid({ ...timed, tracks: played.tracks }, played.movement);
   if (!bare.success) findings.push(...bare.errors);
   const report: IAutoMovieStagingResult<IAutoMovieStagingReport> = passes.reportStaging(staging.staging.id, {
     // What was left out for its times has no entry, only its finding.
@@ -72,6 +72,7 @@ export function playStaging(
     motion,
     masses: played.movement.masses,
     laid: bare.value,
+    tracks: played.tracks,
     held: played.held,
     rounds: played.rounds,
     untested: played.checked.untested,

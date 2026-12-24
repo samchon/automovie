@@ -48,6 +48,8 @@ interface IMomentRequest {
   /** Which freedoms have a value from a base there, and the numbers of these bases. */
   readonly stated: IStated;
   readonly bases: readonly number[];
+  /** Frames that belong to another movement than this one. */
+  readonly tracks: NonNullable<AutoMovieKinematicsPoseSolve.IProps["tracks"]>;
 }
 
 /**
@@ -83,6 +85,7 @@ export function solveMoment(props: IMomentRequest): IAutoMovieStagingResult<Omit
       kept,
       ways: props.ways.filter((way) => part.statements.includes(way.statement)),
       rolled: props.rolled.filter(({ statement }) => part.statements.includes(statement)),
+      tracks: props.tracks,
       moved: [],
       solids: null,
       bases: null,

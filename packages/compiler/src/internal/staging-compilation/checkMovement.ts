@@ -17,7 +17,7 @@ export function checkMovement(
   { pieces, masses }: IMovement,
   last: AutoMovieKinematicsBaseChecking.ILast | null,
 ): IAutoMovieStagingResult<AutoMovieKinematicsBaseChecking.ILast> {
-  const { passes, staging, reads, schedule } = timed;
+  const { passes, staging, reads, schedule, tracks } = timed;
   const wanted: IAutoMovieStagingResult<readonly AutoMovieKinematicsBaseChecking.IWanted[]> = wantedWays(timed, pieces);
   if (!wanted.success) return wanted;
   // @todo Hand over the distances of the pairs once a proof of them is called. Until then
@@ -30,9 +30,10 @@ export function checkMovement(
     masses,
     clearances: [],
     wanted: wanted.value,
+    tracks,
     interval: { start: schedule.seconds[0]!, end: schedule.seconds[1]! },
     last,
   });
   if (!checked.success) return checked;
-  return { success: true, value: { pieces, masses, wanted: wanted.value, checked: checked.value } };
+  return { success: true, value: { pieces, masses, wanted: wanted.value, tracks, checked: checked.value } };
 }

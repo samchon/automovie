@@ -13,6 +13,7 @@ import { boundApproaches } from "./boundApproaches";
 import { checkMovement } from "./checkMovement";
 import { collectHeld } from "./collectHeld";
 import { firstWay } from "./firstWay";
+import { groundTracks } from "./groundTracks";
 import { layBase } from "./layBase";
 import { leadTargets } from "./leadTargets";
 import { meetContacts } from "./meetContacts";
@@ -28,7 +29,7 @@ import { tellUnplaced } from "./tellUnplaced";
 /**
  * Work out the movement of all bodies at the seconds that are known.
  *
- * What is stated is laid once for all. Then each step finishes its bodies on what the
+ * What is stated is laid once for all, and before it the frames that it alone decides. Then each step finishes its bodies on what the
  * steps before it have finished, so nothing is repeated until two bodies agree.
  *
  * Within a step the first way of each root that its mass will carry says where the touches
@@ -50,9 +51,9 @@ export function playSteps(
   state: IPassState,
   solve: ((state: IPassState) => IAutoMovieStagingResult<ITimed>) | null,
 ): IAutoMovieStagingResult<IPlayed | IRetimed> {
-  const base: ReturnType<typeof layBase> = layBase(declared);
+  let timed: ITimed = { ...declared, tracks: groundTracks(declared) };
+  const base: ReturnType<typeof layBase> = layBase(timed);
   if (!base.success) return base;
-  let timed: ITimed = declared;
   let movement: IMovement = { ...base.value, led: [], corrections: [], masses: [] };
   let checked: AutoMovieKinematicsBaseChecking.IChecked | null = null;
   const knots: ISolvedKnot[] = [];
@@ -122,5 +123,5 @@ export function playSteps(
   movement.slips.forEach(timed.passes.tell);
   held.push(...collectHeld(knots));
   held.sort((a, b) => a.second - b.second || a.statement - b.statement);
-  return { success: true, value: { type: "played", movement, checked, held, rounds, assumed } };
+  return { success: true, value: { type: "played", movement, tracks: timed.tracks, checked, held, rounds, assumed } };
 }

@@ -28,10 +28,13 @@ export function placeStarts(props: {
     more = false;
     for (const [body, { start }] of staging.bodies.entries()) {
       if (start === null || placed.has(body) || bodiesOfFrame(start.in).some((other) => !placed.has(other))) continue;
+      const pose: IAutoMovieResolvedPose = { bodies: [...placed.values()] };
       const found: IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IPlaced[]> = placeFramesIn({
         passes,
         staging,
-        pose: { bodies: [...placed.values()] },
+        pose,
+        // No correction has moved anything where it begins.
+        bases: pose,
         frames: [start.in],
         relations: [],
       });

@@ -16,7 +16,7 @@ import { readPose } from "./readPose";
 
 /** Tell where frames are and how they move in the world at one second of a movement. */
 export function frameMotion(
-  { passes, staging, schedule }: Pick<ITimed, "passes" | "staging" | "schedule">,
+  { passes, staging, schedule, tracks = [] }: Pick<ITimed, "passes" | "staging" | "schedule"> & Partial<Pick<ITimed, "tracks">>,
   pieces: readonly IAutoMovieResolvedPieces[],
   frames: readonly IAutoMovieResolvedFrame[],
   second: number,
@@ -29,7 +29,9 @@ export function frameMotion(
     readPose({ passes, staging, pieces, bodies, second: at, side: from });
   const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(second, side);
   if (!pose.success) return pose;
-  const kept: ReturnType<typeof keptFrames> = keptFrames({ passes, staging, schedule }, frames, (at) => read(at, "left"));
+  const kept: ReturnType<typeof keptFrames> = keptFrames(
+    { passes, staging, schedule, tracks }, frames, second, side, (at) => read(at, "left"),
+  );
   if (!kept.success) return kept;
   const placed: ReturnType<typeof placeFramesIn> = placeFramesIn({
     passes,

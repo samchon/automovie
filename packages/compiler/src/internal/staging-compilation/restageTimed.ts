@@ -44,7 +44,7 @@ export function restageTimed(timed: ITimed, staging: IAutoMovieResolvedStaging):
     rates: timed.rates.filter(({ statement }) => staging.statements[statement]!.statement.type === "path"),
     holders: holders.value, steps: steps.value,
     // Every second is known here, so no contact is looked for.
-    open: [], rolling: { layers: [], written: [], led: [] }, hurried: [], told: [],
+    open: [], rolling: { layers: [], written: [], led: [] }, tracks: timed.tracks, hurried: [], told: [],
   };
   return { success: true, value: { ...still, rolling: leadsOfRolling(still) } };
 }

@@ -14,6 +14,7 @@ import { placeFramesIn } from "./placeFramesIn";
 import { readPose } from "./readPose";
 import { relativeTo } from "./relativeTo";
 import { speedAsked } from "./speedAsked";
+import { tracksAt } from "./tracksAt";
 
 /** The greatest product of a movement that rises and falls once: that of its first piece. */
 const MOST: number = 3;
@@ -46,22 +47,26 @@ export function productAtEnd(
     if (speed === 0) continue;
     // A path names its own frame first and then the one in which it is stated.
     const pair = statement.type === "path" ? [frames[1]!, frames[0]!] : [frames[0]!, frames[1]!];
-    const kept: ReturnType<typeof keptFrames> = keptFrames(timed, pair, (at) =>
+    const kept: ReturnType<typeof keptFrames> = keptFrames(timed, pair, second, "left", (at) =>
       at === second
         ? { success: true, value: knot.pose }
         : readPose({ passes, staging, pieces, bodies: staging.bodies.keys(), second: at, side: "left" }),
     );
     if (!kept.success) return kept;
-    const placeIn = (pose: IAutoMovieResolvedPose): IAutoMovieStagingResult<IAutoMovieVector3> => {
+    const placeIn = (pose: IAutoMovieResolvedPose, there: typeof kept.value): IAutoMovieStagingResult<IAutoMovieVector3> => {
       const placed: ReturnType<typeof placeFramesIn> = placeFramesIn({
-        passes, staging, pose, frames: pair, relations: activeAt(staging, schedule.seconds, second), kept: kept.value,
+        passes, staging, pose, frames: pair, relations: activeAt(staging, schedule.seconds, second), kept: there,
       });
       if (!placed.success) return placed;
       return { success: true, value: relativeTo(placed.value[0]!.at, placed.value[1]!.at).position };
     };
-    const from: IAutoMovieStagingResult<IAutoMovieVector3> = placeIn(before.value);
+    // The first entry of a frame counts. One that nobody reads at the begin stands there as at the end.
+    const from: IAutoMovieStagingResult<IAutoMovieVector3> = placeIn(
+      before.value,
+      [...tracksAt(timed.tracks, pair, begin, "right"), ...kept.value],
+    );
     if (!from.success) return from;
-    const to: IAutoMovieStagingResult<IAutoMovieVector3> = placeIn(knot.pose);
+    const to: IAutoMovieStagingResult<IAutoMovieVector3> = placeIn(knot.pose, kept.value);
     if (!to.success) return to;
     const way: number = AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(to.value, from.value));
     product = Math.max(product, way * MOST <= speed * (second - begin) ? MOST : (speed * (second - begin)) / way);

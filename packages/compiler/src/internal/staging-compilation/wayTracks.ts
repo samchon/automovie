@@ -129,6 +129,8 @@ function prepareStops({ passes, staging, reads, way, laid }: IWayRequest): (
       masses: [],
       stated: () => true,
       bases: [],
+      // They hang on the seconds as well.
+      tracks: [],
     });
     if (!solved.success) return solved;
     const { pose } = solved.value;

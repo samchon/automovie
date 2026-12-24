@@ -2,6 +2,7 @@ import type { IAutoMovieStagingHeld, IAutoMovieStagingReportRound } from "@autom
 import type { AutoMovieKinematicsBaseChecking, AutoMovieKinematicsStagingReporting } from "@automovie/kinematics";
 
 import type { IMovement } from "./IMovement";
+import type { ITimed } from "./ITimed";
 
 /** The movement of a whole staging, with what is to be said about how it came about. */
 export interface IPlayed {
@@ -9,6 +10,9 @@ export interface IPlayed {
 
   /** The movement as it is played. */
   readonly movement: IMovement;
+
+  /** The frames of the bases alone that it was worked out with. */
+  readonly tracks: ITimed["tracks"];
 
   /** What the last look at it has found. */
   readonly checked: AutoMovieKinematicsBaseChecking.IChecked;

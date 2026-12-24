@@ -45,10 +45,13 @@ export function placeAtStart(props: {
     );
   }
   const origins: readonly IAutoMovieResolvedPose.IBody[] = missing.map((body) => standAtOrigin(props.staging, body));
+  const pose: IAutoMovieResolvedPose = { bodies: [...starts.value.bodies, ...origins] };
   const placed: IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IPlaced[]> = placeFramesIn({
     passes: props.passes,
     staging: props.staging,
-    pose: { bodies: [...starts.value.bodies, ...origins] },
+    pose,
+    // No correction has moved anything where it begins.
+    bases: pose,
     frames: [props.frame, props.within],
     relations: [],
   });

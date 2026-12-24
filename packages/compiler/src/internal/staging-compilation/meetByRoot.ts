@@ -33,7 +33,7 @@ import { relativeTo } from "./relativeTo";
  * @param wish A goal whose second frame moves with the body.
  */
 export function meetByRoot(
-  { passes, staging, schedule }: Pick<ITimed, "passes" | "staging" | "schedule">,
+  { passes, staging, schedule, tracks }: Pick<ITimed, "passes" | "staging" | "schedule" | "tracks">,
   pieces: readonly IAutoMovieResolvedPieces[],
   pose: IAutoMovieResolvedPose,
   second: number,
@@ -41,7 +41,7 @@ export function meetByRoot(
   body: number,
 ): IAutoMovieStagingResult<IAutoMovieResolvedPose> {
   const pair = [frames[0]!, frames[1]!] as const;
-  const kept: ReturnType<typeof keptFrames> = keptFrames({ passes, staging, schedule }, pair, (at) =>
+  const kept: ReturnType<typeof keptFrames> = keptFrames({ passes, staging, schedule, tracks }, pair, second, "left", (at) =>
     at === second
       ? { success: true, value: pose }
       : readPose({ passes, staging, pieces, bodies: staging.bodies.keys(), second: at, side: "left" }),

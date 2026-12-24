@@ -57,8 +57,8 @@ export function placeFramesIn(props: {
 
   const links: IAutoMovieStagingResult<readonly (AutoMovieKinematicsTreeSweep.ISweep | null)[]> = sweep(props.pose);
   if (!links.success) return links;
-  let bases: readonly (AutoMovieKinematicsTreeSweep.ISweep | null)[] | null = null;
-  if (props.bases !== undefined && props.bases !== null) {
+  let bases: readonly (AutoMovieKinematicsTreeSweep.ISweep | null)[] | null = props.bases === props.pose ? links.value : null;
+  if (bases === null && props.bases !== undefined && props.bases !== null) {
     const swept: IAutoMovieStagingResult<readonly (AutoMovieKinematicsTreeSweep.ISweep | null)[]> = sweep(props.bases);
     if (!swept.success) return swept;
     bases = swept.value;

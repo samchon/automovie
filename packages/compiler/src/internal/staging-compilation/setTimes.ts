@@ -136,6 +136,7 @@ export function setTimes(props: {
     steps: [],
     open: [],
     rolling: { layers: [], written: [], led: [] },
+    tracks: [],
     hurried: Array.from(
       new Set(
         Array.from(times.value.hurried, (duration) => asked[duration - declared]?.statement ?? -1).filter((statement) => statement !== -1),

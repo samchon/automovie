@@ -1,5 +1,9 @@
 import type { IAutoMovieResolvedReads, IAutoMovieResolvedSchedule, IAutoMovieResolvedStaging } from "@automovie/interface";
-import type { AutoMovieKinematicsHolderReading, AutoMovieKinematicsStretchOrder } from "@automovie/kinematics";
+import type {
+  AutoMovieKinematicsFrameReading,
+  AutoMovieKinematicsHolderReading,
+  AutoMovieKinematicsStretchOrder,
+} from "@automovie/kinematics";
 
 import type { IFreeContact } from "./IFreeContact";
 import type { IPasses } from "./IPasses";
@@ -38,6 +42,12 @@ export interface ITimed {
 
   /** What follows from rolling, and what rolling follows from. */
   readonly rolling: IRollingPlan;
+
+  /**
+   * Frames that are where the bases, the ways and the additions alone would have them, over the
+   * seconds at which they are read. They hang on the seconds and on nothing that a solve finds.
+   */
+  readonly tracks: readonly AutoMovieKinematicsFrameReading.ITrack[];
 
   /** Numbers of the statements whose movement lasts as short as a limit alone allows. */
   readonly hurried: readonly number[];
