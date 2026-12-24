@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeViolin } from "../../models/music/AutoMovieArchetypeViolin";
+import { BOWED_FORM } from "./BOWED_FORM";
 
 /**
  * The build of a violin whose author states none. Shares taken from the 4/4
@@ -7,6 +8,7 @@ import type { AutoMovieArchetypeViolin } from "../../models/music/AutoMovieArche
  * @reference http://www.hansjohannsson.com/page25/rapidweaver%20export/mesv.html
  */
 export const VIOLIN_BUILD: AutoMovieArchetypeViolin.IBuild = {
+  ...BOWED_FORM,
   outline: {
     lower: 0.24,
     upper: 0.21,
@@ -35,4 +37,7 @@ export const VIOLIN_BUILD: AutoMovieArchetypeViolin.IBuild = {
   string: 0.07,
   // The outer pegs stand 55 mm apart and the next two 16 mm in a pegbox of 75 mm.
   pegs: { along: [0.27, 0.8, 0.48, 0.07], turn: 360 },
+  pegboxLean: 0.2,
+  endButton: [0.2, 0.03, 0.02],
+  endButtonColor: "#1f1a17",
 };

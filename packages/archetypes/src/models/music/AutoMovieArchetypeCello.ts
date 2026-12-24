@@ -115,8 +115,107 @@ export namespace AutoMovieArchetypeCello {
     build?: Partial<IBowBuild>;
   }
 
+  /**
+   * The form of the wooden parts, the strings and the pegs that a cello and a
+   * violin share.
+   */
+  export interface IBowedForm {
+    /** Colour of the back, the neck and the pegbox. */
+    backColor: string;
+
+    /** Colour of the ribs and the scroll. */
+    ribColor: string;
+
+    /** Colour of the belly. */
+    bellyColor: string;
+
+    /** Colour of the fingerboard, the nut, the tailpiece and the pegs. */
+    boardColor: string;
+
+    /** Colour of the bridge. */
+    bridgeColor: string;
+
+    /** Colour of the strings. */
+    stringColor: string;
+
+    /** Outside and inside of the ribs, of the plates' outline. */
+    ribs: readonly [number, number];
+
+    /** Chamfer of the neck's, the pegbox's and the tailpiece's sections, of half their depth. */
+    sectionChamfer: number;
+
+    /** Height of the board's face over the belly at the nut, of the bridge's. */
+    boardRise: number;
+
+    /** Height of the nut over the board's face, of the bridge's. */
+    nutRise: number;
+
+    /** Length of the nut along the strings, in neck widths. */
+    nutLength: number;
+
+    /** The heel's lower end: its height up the body, half its depth and how far its middle lies before the ribs', the last two of the body's depth. */
+    heelFoot: readonly [number, number, number];
+
+    /** The heel's middle, likewise, but its height up the neck. */
+    heelMiddle: readonly [number, number, number];
+
+    /** Where the heel runs out into the neck, of the neck's length. */
+    heelTop: number;
+
+    /** Width of the neck at the nut, of the board's. */
+    neckAtNut: number;
+
+    /** Width and depth of the pegbox at the scroll, in neck widths. */
+    pegboxTip: readonly [number, number];
+
+    /** How far the scroll's middle lies beyond the pegbox, in neck widths. */
+    scrollBeyond: number;
+
+    /** Radius and width of the scroll, in neck widths. */
+    scrollSize: readonly [number, number];
+
+    /** Radius of the scroll's eyes and the width over them, in neck widths. */
+    scrollEyes: readonly [number, number];
+
+    /** Chamfer of the bridge, of its thickness. */
+    bridgeChamfer: number;
+
+    /** Radius of a sound hole's ends, of its width. */
+    soundHoleCorner: number;
+
+    /** Thickness of the tail gut, of a string's. */
+    tailGut: number;
+
+    /** How far the gut reaches into the tailpiece, and a string into its upper end, of the body's length. */
+    tailGutTuck: number;
+
+    /** Where the gut bends over the lower end: how far below it, of the body's length, and how high, of the way from the ribs' middle to the belly. */
+    tailGutBend: readonly [number, number];
+
+    /** How far below the lower end the gut ends, of the body's length. */
+    tailGutEnd: number;
+
+    /** Height at which a string ends over its peg's middle, in neck widths. */
+    stringEnd: number;
+
+    /** Radius of a peg, in neck widths. */
+    pegRadius: number;
+
+    /** How far a peg reaches from the pegbox's middle, away from its head and toward it, in neck widths. */
+    pegReach: readonly [number, number];
+
+    /** Length along the peg, breadth and thickness of a peg's head, in neck widths. */
+    pegHead: readonly [number, number, number];
+
+    /** Bevel of a peg's head, in neck widths. */
+    pegHeadBevel: number;
+
+    /** Where a peg's head has its middle, in neck widths from the pegbox's. */
+    pegHeadAt: number;
+  }
+
   /** How a cello is made. */
-  export interface IBuild {
+  export interface IBuild extends IBowedForm {
     /** The body's outline between its widths. */
     outline: IOutline;
 
@@ -143,6 +242,33 @@ export namespace AutoMovieArchetypeCello {
 
     /** The endpin. */
     endpin: IEndpin;
+
+    /** Length of the pegbox, of the neck's. */
+    pegbox: number;
+
+    /** How far the pegbox leans back, of its length. */
+    pegboxLean: number;
+
+    /** Colour of the endpin. */
+    endpinColor: string;
+
+    /** How far the endpin reaches into the body, of the body's length. */
+    endpinTuck: number;
+
+    /** The button that holds the endpin: its length of the body's and its radius in string spacings. */
+    endButton: readonly [number, number];
+
+    /** Bore of that button, of the pin's diameter. */
+    endButtonBore: number;
+
+    /** Length of the knees' and the chest's contacts, of the body's. */
+    kneeContact: number;
+
+    /** Width of the chest's contact, of the upper bout, and its height up the body. */
+    chestContact: readonly [number, number];
+
+    /** Opening of a hand round the neck, in neck widths, and its length of the neck's. */
+    neckContact: readonly [number, number];
   }
 
   /** Where the bouts and the waist's corners lie along the body. */
@@ -269,6 +395,39 @@ export namespace AutoMovieArchetypeCello {
 
     /** Length of the tip's head, in stick diameters. */
     head: number;
+
+    /** Colour of the stick. */
+    stickColor: string;
+
+    /** Colour of the end screw. */
+    screwColor: string;
+
+    /** Colour of the winding. */
+    windingColor: string;
+
+    /** Colour of the hair. */
+    hairColor: string;
+
+    /** Colour of the frog. */
+    frogColor: string;
+
+    /** Colour of the tip's head. */
+    tipColor: string;
+
+    /** Radius of the end screw, in stick diameters. */
+    screwRadius: number;
+
+    /** Inside of the winding, of the stick's diameter. */
+    windingBore: number;
+
+    /** Width of the frog, in stick diameters. */
+    frogWidth: number;
+
+    /** Bevel of the frog and the tip's head, in stick diameters. */
+    bevel: number;
+
+    /** How far the tip's head rises over the stick's lower side, in stick diameters. */
+    tipOver: number;
   }
 
   /** The end screw of a bow. */

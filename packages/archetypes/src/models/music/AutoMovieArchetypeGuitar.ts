@@ -156,6 +156,84 @@ export namespace AutoMovieArchetypeGuitar {
 
     /** The tuning pegs, three on either side. */
     pegs: IPegs;
+
+    /** Colour of the back and the sides. */
+    sideColor: string;
+
+    /** Colour of the soundboard. */
+    topColor: string;
+
+    /** Colour of the neck, its heel and the headstock. */
+    neckColor: string;
+
+    /** Colour of the fingerboard and the bridge. */
+    boardColor: string;
+
+    /** Colour of the nut, the saddle and the strap buttons. */
+    boneColor: string;
+
+    /** Colour of the frets, the strings and the tuners. */
+    metalColor: string;
+
+    /** Chamfer of the neck's, the heel's and the headstock's sections, of half their depth. */
+    sectionChamfer: number;
+
+    /** How far the heel reaches into the body, of the body's length. */
+    heelFoot: number;
+
+    /** The heel's middle: its height up the neck, and its depth of that at the body. */
+    heelMiddle: readonly [number, number];
+
+    /** Where the heel runs out into the neck, of the neck's length. */
+    heelTop: number;
+
+    /** Length of the nut along the strings, in nut widths. */
+    nutLength: number;
+
+    /** Where the headstock reaches its whole width, of its length. */
+    headTaper: number;
+
+    /** Bevel of the bridge, of its height. */
+    bridgeBevel: number;
+
+    /** How far the bridge's middle lies behind the saddle, of the bridge's breadth. */
+    bridgeAhead: number;
+
+    /** The saddle along the strings, of the bridge's breadth, and across them, of the strings' span. */
+    saddleSize: readonly [number, number];
+
+    /** Radius and length of a strap button, in nut widths. */
+    strapButton: readonly [number, number];
+
+    /** Where the heel's strap button stands, of the neck's length from the heel's lower end. */
+    heelButtonUp: number;
+
+    /** Where a string enters the bridge: how far behind the saddle, of the bridge's breadth, and how high, of its height. */
+    stringTail: readonly [number, number];
+
+    /** Radius of a tuner's post, in nut widths. */
+    postRadius: number;
+
+    /** Heights over the headstock at which a string winds on its post and at which the post ends, in nut widths. */
+    postRise: readonly [number, number];
+
+    /** A tuner's gear along the neck, in height and across, in nut widths. */
+    gear: readonly [number, number, number];
+
+    /** Radius of a peg, in nut widths. */
+    pegRadius: number;
+
+    /** How far a peg reaches out of the headstock and how far out its head has its middle, in nut widths. */
+    pegReach: readonly [number, number];
+
+    /** A peg's head along the neck, in height and across, in nut widths. */
+    pegHead: readonly [number, number, number];
+
+    /** Bevel of a peg's head, in nut widths. */
+    pegHeadBevel: number;
+
+    /** Length of the thigh's contact, of the body's. */
+    lapContact: number;
   }
 
   /** The round sound hole. */

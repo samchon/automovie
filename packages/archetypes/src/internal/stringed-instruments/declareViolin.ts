@@ -11,7 +11,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { rodPart } from "../device-parts/rodPart";
-import { STRINGED_CONSTRUCTION_EBONY } from "./STRINGED_CONSTRUCTION_EBONY";
 import { VIOLIN_BUILD } from "./VIOLIN_BUILD";
 import { buildBowed } from "./buildBowed";
 import { declareStrings } from "./declareStrings";
@@ -65,7 +64,6 @@ export function declareViolin(
     spacing: scaled(1 / 3, bridgeSpacing),
     nutSpacing: scaled(1 / 3, nutSpacing),
     pegboxLength,
-    pegboxLean: 0.2,
     pegs: build.pegs.along.map((beyond) => scaled(beyond, pegboxLength)),
     turn: build.pegs.turn,
     high,
@@ -88,10 +86,10 @@ export function declareViolin(
       ...body.parts,
       rodPart<Dimension>(
         "endButton",
-        scaled(0.2, bridgeSpacing),
-        { x: scaled(-1.03, bodyLength), y: scaled(0.5, depth) },
-        { x: scaled(-0.98, bodyLength), y: scaled(0.5, depth) },
-        STRINGED_CONSTRUCTION_EBONY,
+        scaled(build.endButton[0], bridgeSpacing),
+        { x: scaled(-1 - build.endButton[1], bodyLength), y: scaled(0.5, depth) },
+        { x: scaled(build.endButton[2] - 1, bodyLength), y: scaled(0.5, depth) },
+        build.endButtonColor,
         false,
       ),
     ],
