@@ -26,6 +26,14 @@ test("the build leaves out and the test program checks each suite and fixture th
   }
   const build: string[] = read("config/tsconfig.json").exclude;
   const checked: string[] = read("test/tsconfig.json").include;
+  // Every member whose suites are checked is checked with all endings.
+  const suites: string = "/src/**/*.test.";
+  const members: Set<string> = new Set(
+    checked.filter((pattern: string): boolean => pattern.includes(suites)).map((pattern: string): string => pattern.split(suites)[0]!),
+  );
+  for (const member of members)
+    for (const ending of SOURCE_ENDINGS)
+      assert.ok(checked.includes(member + suites + ending), `the test program misses ${member}${suites}${ending}`);
   for (const ending of SOURCE_ENDINGS)
     for (const pattern of [`src/**/*.test.${ending}`, `src/internal/test/**/*.${ending}`]) {
       assert.ok(build.includes(`../packages/*/${pattern}`), `the build compiles ${pattern}`);
