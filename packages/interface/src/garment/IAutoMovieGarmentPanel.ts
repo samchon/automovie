@@ -3,6 +3,7 @@ import type { IAutoMovieGarmentDart } from "./IAutoMovieGarmentDart";
 import type { IAutoMovieGarmentEdge } from "./IAutoMovieGarmentEdge";
 import type { IAutoMovieGarmentFabric } from "./IAutoMovieGarmentFabric";
 import type { IAutoMovieGarmentInnerDart } from "./IAutoMovieGarmentInnerDart";
+import type { IAutoMovieGarmentPanelOpening } from "./IAutoMovieGarmentPanelOpening";
 
 /** One material chart, in metres with local +Y up. */
 export interface IAutoMovieGarmentPanel {
@@ -19,6 +20,8 @@ export interface IAutoMovieGarmentPanel {
   readonly darts?: readonly IAutoMovieGarmentDart[];
   /** Darts that reach no edge. */
   readonly innerDarts?: readonly IAutoMovieGarmentInnerDart[];
+  /** Openings that reach no edge. */
+  readonly openings?: readonly IAutoMovieGarmentPanelOpening[];
   /**
    * Largest distance between neighbouring vertices of this panel, as the
    * declaration states it for its piece. Absent: that of the garment.

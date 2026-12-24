@@ -22,6 +22,7 @@ export type * from "./IAutoMovieGarmentMost";
 export type * from "./IAutoMovieGarmentNotch";
 export type * from "./IAutoMovieGarmentOverlay";
 export type * from "./IAutoMovieGarmentPanel";
+export type * from "./IAutoMovieGarmentPanelOpening";
 export type * from "./IAutoMovieGarmentPattern";
 export type * from "./IAutoMovieGarmentProduct";
 export type * from "./IAutoMovieGarmentRim";

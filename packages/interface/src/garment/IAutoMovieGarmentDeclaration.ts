@@ -367,6 +367,9 @@ export namespace IAutoMovieGarmentDeclaration {
     /** Darts inside the piece, pointed at both ends, such as one at the waist of a dress. */
     readonly innerDarts?: readonly IInnerDart[];
 
+    /** Openings inside the piece, such as the mouth of a pocket, a buttonhole or a thumb hole. */
+    readonly openings?: readonly IOpening[];
+
     /**
      * The garment's `spacing` for this piece, such as a finer one for a collar that has
      * to roll over within a few centimetres. A seam takes the finest of the pieces it joins.
@@ -528,6 +531,58 @@ export namespace IAutoMovieGarmentDeclaration {
 
     /** Signed excess of the first leg over the second, as on a dart of a run. */
     readonly ease?: number | "spread";
+  }
+
+  /**
+   * An opening inside a piece, between two lips that meet at both ends. The cloth between
+   * them is cut away, so a slit is a narrow one.
+   *
+   * One that meets the outline, a dart or another opening is left out, with what hangs on
+   * it. The rest is cut, and a warning tells it.
+   */
+  export interface IOpening {
+    /** @minLength 1 */
+    readonly id: string;
+
+    /** Cut the opening only under this condition. */
+    readonly when?: IPresence;
+
+    /** The end from which both lips are drawn, before any mirror. */
+    readonly from: Point;
+
+    /** The other end, before any mirror. */
+    readonly to: Point;
+
+    /** The two lips, both drawn from the first end to the second. */
+    readonly legs: readonly [ILip, ILip];
+  }
+
+  /**
+   * One edge of an opening inside a piece. A seam or an overlay names it as it names a run,
+   * and so does a site. Like a run it has its cloth to the left, whichever way it is drawn.
+   */
+  export interface ILip extends ILeg {
+    /**
+     * Unique among the runs and lips of the piece.
+     *
+     * @minLength 1
+     */
+    readonly id: string;
+
+    /**
+     * Distance from the stitch line to the cut line, into the opening.
+     *
+     * @minimum 0
+     */
+    readonly allowance: number;
+
+    /**
+     * Name of the opening this lip bounds, as on a run. Absent requires a seam or an overlay,
+     * such as the one from which the bag of a pocket hangs.
+     *
+     * @minLength 1
+     */
+    readonly opening?: string;
   }
 
   /**
