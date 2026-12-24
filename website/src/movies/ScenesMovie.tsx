@@ -24,19 +24,28 @@ interface IFilter {
   query: string;
 }
 
-/** The order the gallery shows the settings in: the scenes that show the most motion first. */
-const ORDER: readonly IScene.Setting[] = [
-  "combat",
-  "sport",
-  "partner",
-  "gym",
-  "street",
-  "everyday",
-  "work",
-  "ride",
-  "troops",
-  "entity",
-];
+/**
+ * The place of each setting on this page, lowest first: the scenes that show
+ * the most motion lead. A setting of the gallery without a place is a type
+ * error, so no scene can be left off the page.
+ */
+const PLACES: Readonly<Record<IScene.Setting, number>> = {
+  combat: 0,
+  sport: 1,
+  partner: 2,
+  gym: 3,
+  street: 4,
+  everyday: 5,
+  work: 6,
+  ride: 7,
+  troops: 8,
+  entity: 9,
+};
+
+/** Every setting of the gallery, in this page's order. */
+const ORDER: readonly IScene.Setting[] = [...IScene.SETTINGS].sort(
+  (a: IScene.Setting, b: IScene.Setting): number => PLACES[a] - PLACES[b],
+);
 
 /**
  * The scene gallery: every scene that plays, as a card with its still,

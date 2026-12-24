@@ -45,56 +45,99 @@ export namespace SceneFacts {
    *   planned scene or a plain sequence.
    */
   export function features(scene: IScene): string[] {
-    const found: Set<string> = new Set();
-    const objects: Set<string> = new Set(
-      (scene.composition?.objects ?? []).map(
-        (o: IPlaygroundComposition.IObject): string => o.subject,
-      ),
-    );
-    // A parameter that names a placed object, as a prop, a seat or a point.
-    function names(value: unknown): boolean {
-      return typeof value === "string"
-        ? objects.has(value)
-        : Array.isArray(value)
-          ? value.some(names)
-          : typeof value === "object" && value !== null
-            ? Object.values(value).some(names)
-            : false;
-    }
-    function hasSeat(value: unknown): boolean {
-      if (Array.isArray(value)) return value.some(hasSeat);
-      if (typeof value !== "object" || value === null) return false;
-      return (
-        Object.prototype.hasOwnProperty.call(value, "$seat") ||
-        Object.values(value).some(hasSeat)
-      );
-    }
+    const composition: IPlaygroundComposition | null = scene.composition;
+    if (composition === null) return [];
+    const performed: IPlaygroundComposition.IAction[] = [];
     function visit(action: IPlaygroundComposition.IAction): void {
-      if (action.over !== undefined && action.over.length !== 0)
-        found.add("performed over another action");
-      if (action.until !== undefined) found.add("cut early and redirected");
-      if (action.sync !== undefined)
-        found.add("timed to another person's instant");
-      if (hasSeat(action.params))
-        found.add("seated");
-      if (action.name === "ride") found.add("riding");
-      if (names(action.params)) found.add("with a placed object");
+      performed.push(action);
       action.over?.forEach(visit);
     }
-    for (const performer of scene.composition?.performers ?? [])
+    for (const performer of composition.performers)
       performer.actions.forEach(visit);
-    if ((scene.composition?.mutuals.length ?? 0) !== 0)
-      found.add("done together");
-    const order: string[] = [
-      "performed over another action",
-      "cut early and redirected",
-      "timed to another person's instant",
-      "done together",
-      "seated",
-      "riding",
-      "with a placed object",
-    ];
-    return order.filter((feature: string): boolean => found.has(feature));
+    return FEATURES.filter(({ present }: IFeature): boolean =>
+      present(performed, composition),
+    ).map(({ label }: IFeature): string => label);
+  }
+
+  /** One way a scene composes its actions. */
+  interface IFeature {
+    /** The phrase its page lists. */
+    label: string;
+
+    /** Whether a scene's actions, overlays included, compose this way. */
+    present(
+      actions: readonly IPlaygroundComposition.IAction[],
+      composition: IPlaygroundComposition,
+    ): boolean;
+  }
+
+  /**
+   * The features, in the order a page lists them.
+   *
+   * @todo Read "riding" from the declared supports of a scene, once a
+   *   performer declares the moving subject it is mounted on. Then a rider of a
+   *   motorcycle or a board is found, whatever the action is called.
+   */
+  const FEATURES: readonly IFeature[] = [
+    {
+      label: "performed over another action",
+      present: (actions): boolean =>
+        actions.some(({ over }): boolean => (over?.length ?? 0) !== 0),
+    },
+    {
+      label: "cut early and redirected",
+      present: (actions): boolean =>
+        actions.some(({ until }): boolean => until !== undefined),
+    },
+    {
+      label: "timed to another person's instant",
+      present: (actions): boolean =>
+        actions.some(({ sync }): boolean => sync !== undefined),
+    },
+    {
+      label: "done together",
+      present: (_, { mutuals }): boolean => mutuals.length !== 0,
+    },
+    {
+      label: "seated",
+      present: (actions): boolean =>
+        actions.some(({ params }): boolean => holds(params, isSeat)),
+    },
+    {
+      label: "riding",
+      present: (actions): boolean =>
+        actions.some(({ name }): boolean => name === "ride"),
+    },
+    {
+      label: "with a placed object",
+      present: (actions, { objects }): boolean => {
+        const placed: ReadonlySet<unknown> = new Set(
+          (objects ?? []).map(({ subject }): string => subject),
+        );
+        return actions.some(({ params }): boolean =>
+          holds(params, (value: unknown): boolean => placed.has(value)),
+        );
+      },
+    },
+  ];
+
+  /** Whether parameters, or anything they contain, satisfy a condition. */
+  function holds(value: unknown, wanted: (value: unknown) => boolean): boolean {
+    if (wanted(value)) return true;
+    return (
+      typeof value === "object" &&
+      value !== null &&
+      Object.values(value).some((inner: unknown): boolean => holds(inner, wanted))
+    );
+  }
+
+  /** Whether a parameter is a seat of a placed object. */
+  function isSeat(value: unknown): boolean {
+    return (
+      typeof value === "object" &&
+      value !== null &&
+      Object.prototype.hasOwnProperty.call(value, "$seat")
+    );
   }
 
   /**
