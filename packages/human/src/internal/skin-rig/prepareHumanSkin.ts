@@ -195,11 +195,9 @@ export function prepareHumanSkin(
 
   // A registered surface shares indices across its seams, so two of its rows at
   // one place are the two sides of a closed fissure and stay two.
-  const coincident: Int32Array = Int32Array.from({ length: vertexCount }, (_, i: number): number => i);
   const { held, plates }: ReturnType<typeof holdHumanSkinRows> = holdHumanSkinRows({
     owners: mesh.owners,
     coordinates: mesh.coordinates,
-    coincident,
     head: paletteIndex.get("head")!,
   });
   lap("weights");
@@ -217,7 +215,6 @@ export function prepareHumanSkin(
     {
       positions,
       indices,
-      coincident,
       palette,
       jointPositions: rig.jointPositions,
       bones: rig.skeleton.bones,
@@ -269,7 +266,7 @@ export function prepareHumanSkin(
   lap("eyes");
 
   const {
-    palette: joints, boneIndices, weights, rig: skinRig, physicalVertices, targets: faceTargets,
+    palette: joints, boneIndices, weights, rig: skinRig, targets: faceTargets,
     notes: faceNotes,
   }: IHumanFaceSkin = keep(
     "face",
@@ -278,7 +275,6 @@ export function prepareHumanSkin(
       accuracy,
       mesh: { positions, indices, coordinates: mesh.coordinates, owners: mesh.owners },
       normals,
-      coincident,
       palette,
       boneIndices: bodySlots,
       weights: bodyWeights,
@@ -300,7 +296,6 @@ export function prepareHumanSkin(
     normals,
     uvs: null,
     indices,
-    ...(physicalVertices === undefined ? {} : { physicalVertices }),
     skin: {
       joints,
       boneIndices,
@@ -454,7 +449,6 @@ export function prepareHumanSkin(
     uvs: null,
     ...(colors === null ? {} : { colors }),
     indices,
-    ...(physicalVertices === undefined ? {} : { physicalVertices }),
     skin: boundMesh.skin,
     ...(targets.length === 0 ? {} : { targets }),
   };

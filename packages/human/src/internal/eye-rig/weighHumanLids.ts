@@ -12,15 +12,13 @@ import { selectHumanLidTriangles } from "./selectHumanLidTriangles";
  *
  * A vertex near an eye keeps its weight of the head and divides it between
  * the head and that eye's lids by the lid rig's shares; its other joints keep
- * theirs. Coincident vertices take equal shares, the rig reading
- * them from equal positions and carried weights.
+ * theirs.
  *
  * @param rig The lids' rig and shares.
  * @param palette The skin's joints, holding the lid helpers.
  * @param boneIndices Four or eight palette indices per vertex, rewritten.
  * @param weights One weight per palette index, rewritten.
  * @param mesh Skin triangulation and material owners.
- * @param coincident First vertex at each weld position.
  */
 export function weighHumanLids(
   rig: IHumanLidRig,
@@ -31,24 +29,21 @@ export function weighHumanLids(
     IAutoMovieConstructionRealization.IMesh,
     "positions" | "indices" | "coordinates" | "owners"
   >,
-  coincident: Int32Array,
 ): void {
   const triangles: readonly number[] = selectHumanLidTriangles(
     rig.sides,
     mesh.indices,
-    coincident,
   );
   for (const side of rig.sides) {
     const surface: IHumanLidRig.ISide["surface"] =
       prepareHumanLidSurface(
         side,
         mesh,
-        coincident,
         triangles,
       );
     if (surface !== undefined) side.surface = surface;
   }
-  extendHumanLidShares(rig, mesh, coincident, triangles);
+  extendHumanLidShares(rig, mesh, triangles);
   const head: number = palette.indexOf("head");
   const index: Map<string, number> = new Map(
     palette.map(
@@ -56,7 +51,7 @@ export function weighHumanLids(
     ),
   );
   const stride: number =
-    coincident.length > 0 ? boneIndices.length / coincident.length : 4;
+    mesh.positions.length > 0 ? 3 * boneIndices.length / mesh.positions.length : 4;
   for (const side of rig.sides)
     for (const v of side.vertices) {
       const u: number = rig.upper[v]!;

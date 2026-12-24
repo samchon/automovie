@@ -3,7 +3,7 @@ export interface IHarmonicField {
   /** The vertex of each row. */
   vertices: readonly number[];
 
-  /** The row of a first vertex, or -1 where its value is fixed or unknown. */
+  /** The row of a vertex, or -1 where its value is fixed or unknown. */
   row: Int32Array;
 
   /** The edges between a row and a fixed vertex. */
@@ -11,7 +11,7 @@ export interface IHarmonicField {
     /** The row of each edge, ascending. */
     row: Int32Array;
 
-    /** The fixed vertex of each edge, by its carrier. */
+    /** The fixed vertex of each edge. */
     vertex: Int32Array;
 
     /** The positive weight of each edge. */

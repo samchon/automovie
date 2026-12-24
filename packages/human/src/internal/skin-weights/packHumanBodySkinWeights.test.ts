@@ -22,26 +22,25 @@ function rowsOf(
   return rows;
 }
 
-/** Pack rows, every vertex on its own unless told otherwise. */
+/** Pack the rows that some entries give. */
 function pack(
   palette: readonly string[],
   entries: Parameters<typeof rowsOf>[1],
   slots: 4 | 8 = 4,
-  coincident: Int32Array = Int32Array.from(entries, (_, v) => v),
 ): ReturnType<typeof packHumanBodySkinWeights> {
   return packHumanBodySkinWeights({
-    coincident, palette, rows: rowsOf(palette, entries), slots,
+    palette, rows: rowsOf(palette, entries), slots,
   });
 }
 
 for (const slots of [4, 8] as const)
-  test(`one joint fills the first of ${slots} influences and seam copies take their first's`, (): void => {
+  test(`one joint fills the first of ${slots} influences`, (): void => {
     const { boneIndices, weights } = pack(
-      ["hips", "spine"], [[["hips", 1]], [], [["spine", 1]]], slots, Int32Array.of(0, 0, 2),
+      ["hips", "spine"], [[["hips", 1]], [["spine", 1]]], slots,
     );
-    assert.equal(boneIndices.length, slots * 3);
-    for (let v: number = 0; v < 3; ++v) {
-      assert.equal(boneIndices[slots * v], Number(v === 2));
+    assert.equal(boneIndices.length, slots * 2);
+    for (let v: number = 0; v < 2; ++v) {
+      assert.equal(boneIndices[slots * v], v);
       for (let k: number = 0; k < slots; ++k) assert.equal(weights[slots * v + k], Number(k === 0));
     }
   });

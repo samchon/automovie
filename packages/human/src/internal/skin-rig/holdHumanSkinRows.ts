@@ -8,16 +8,14 @@ import { HUMAN_NAIL_OWNERS } from "./HUMAN_NAIL_OWNERS";
  * (`splitHumanMouthLining`). A nail does not bend, and the ligaments of its bed hold it to
  * one bone, so each is a rigid plate. Everything else bends.
  *
- * @param input The skin's owners and seams, and the slot of the head. One copy at a seam
- *   position decides for all of them.
- * @returns The slot that a vertex follows alone, by the first vertex of its seam position,
- *   and per vertex the number of its plate, or -1.
+ * @param input The skin's owners and the slot of the head.
+ * @returns The slot that a vertex follows alone, by vertex, and per vertex the number of its
+ *   plate, or -1.
  */
-export function holdHumanSkinRows({ owners, coordinates, coincident, head }: {
+export function holdHumanSkinRows({ owners, coordinates, head }: {
   readonly owners: readonly string[];
   /** `[owner, station, phase]` per vertex. */
   readonly coordinates: ArrayLike<number>;
-  readonly coincident: Int32Array;
   readonly head: number;
 }): { held: ReadonlyMap<number, number>; plates: Int32Array } {
   const lining: readonly boolean[] = owners.map((owner) =>
@@ -25,11 +23,11 @@ export function holdHumanSkinRows({ owners, coordinates, coincident, head }: {
   );
   const nail: readonly boolean[] = owners.map((owner) => HUMAN_NAIL_OWNERS.has(owner));
   const held: Map<number, number> = new Map();
-  const plates: Int32Array = new Int32Array(coincident.length).fill(-1);
-  coincident.forEach((first, v): void => {
+  const plates: Int32Array = new Int32Array(coordinates.length / 3).fill(-1);
+  for (let v: number = 0; v < plates.length; ++v) {
     const owner: number = coordinates[3 * v]!;
-    if (lining[owner]) held.set(first, head);
-    if (nail[owner]) plates[first] = owner;
-  });
-  return { held, plates: plates.map((_, v) => plates[coincident[v]!]!) };
+    if (lining[owner]) held.set(v, head);
+    if (nail[owner]) plates[v] = owner;
+  }
+  return { held, plates };
 }

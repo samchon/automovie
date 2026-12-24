@@ -51,7 +51,6 @@ function weigh(change: Partial<Parameters<typeof weighSkinRows>[0]> = {}): (vert
   const count: number = positions.length / 3;
   const input: Parameters<typeof weighSkinRows>[0] = {
     positions, indices,
-    coincident: Int32Array.from({ length: count }, (_, v) => v),
     palette: ["post", "boom", "near", "far"],
     rest: REST,
     parents: new Map([["post", null], ["boom", "post"]]),
@@ -128,7 +127,6 @@ function chain(
 ): (vertex: number) => Map<string, number> {
   return weigh({
     positions, indices,
-    coincident: Int32Array.from({ length: positions.length / 3 }, (_, v) => v),
     palette: places.map(([bone]) => bone),
     rest: places.map(([bone, , x, y]): IAutoMovieResolvedBone => ({
       bone, localRotation: still, worldPosition: { x, y, z: 0 }, worldRotation: still,

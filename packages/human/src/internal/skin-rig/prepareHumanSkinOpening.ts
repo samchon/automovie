@@ -24,28 +24,25 @@ import { relaxHumanSkinShift } from "./relaxHumanSkinShift";
  *
  * @reference U. Pinkall and K. Polthier, Computing Discrete Minimal Surfaces and
  *   Their Conjugates, Experimental Mathematics 2 (1993): the cotangent weights.
- * @param input The skin at rest in metres, its triangles, each vertex's first
- *   coincident copy, the vertices that are seen and those that stay where they are.
+ * @param input The skin at rest in metres, its triangles, the vertices that are seen
+ *   and those that stay where they are.
  */
 export function prepareHumanSkinOpening(input: {
   positions: ArrayLike<number>;
   indices: ArrayLike<number>;
-  coincident: Int32Array;
   seen: Uint8Array;
   held: Uint8Array;
 }): IHumanSkinOpening {
-  const { positions, coincident, seen, held }: typeof input = input;
-  // Welded copies move as one.
+  const { positions, seen, held }: typeof input = input;
   const corners: number[] = [];
   const normals: AutoMovieVector3Tuple[] = [];
   const fans: Map<number, number[]> = new Map();
   for (let t: number = 0; t < input.indices.length; t += 3) {
     const [a, b, c]: number[] = [0, 1, 2].map(
-      (k: number): number => coincident[input.indices[t + k]!]!,
+      (k: number): number => input.indices[t + k]!,
     );
     const normal: AutoMovieVector3Tuple = area(positions, a!, b!, c!);
-    if (a === b || b === c || a === c || Math.hypot(...normal) < SLIVER)
-      continue;
+    if (Math.hypot(...normal) < SLIVER) continue;
     for (const v of [a!, b!, c!]) {
       const fan: number[] | undefined = fans.get(v);
       if (fan) fan.push(normals.length);

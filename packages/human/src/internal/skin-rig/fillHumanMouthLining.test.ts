@@ -70,7 +70,6 @@ describe("fillHumanMouthLining", (): void => {
       indices,
       coordinates,
       owners: ["trunk", "mouth.sac"],
-      coincident: Int32Array.from({ length: count }, (_: unknown, v: number): number => v),
       mouth,
       boneIndices,
       weights,

@@ -11,10 +11,9 @@ import { prepareHumanMouthTargets } from "./prepareHumanMouthTargets";
 
 const SHEETS: ReturnType<typeof createHumanLipSheets> = createHumanLipSheets();
 const SEAL: IHumanLipSeal = prepareHumanLipSeal({
-  ...SHEETS, lining: new Uint8Array(SHEETS.coincident.length),
+  ...SHEETS, lining: new Uint8Array(SHEETS.count),
   upper: { red: 0, reach: 0.015 }, lower: { red: 0, reach: 0.015 },
 })!;
-const LOWER: number = SHEETS.at(-1, 0, 0);
 
 /** An expression that lifts a lip in the middle by a height, metres. */
 function lift(name: string, side: 1 | -1, height: number): IAutoMovieMeshMorphTarget {
@@ -100,7 +99,7 @@ describe("prepareHumanMouthTargets", (): void => {
   test("seals the lips at any jaw", (): void => {
     /** A jaw that lowers the middle of the lower lip by 1 mm a degree. */
     const fall = (flexion: number, skin: number[]): number[] =>
-      skin.map((value: number, i: number): number => i % 3 === 1 && i >= 3 * LOWER
+      skin.map((value: number, i: number): number => i % 3 === 1 && i >= 3 * SHEETS.lower
         ? value - 0.001 * flexion * (1 - (SHEETS.positions[i + 1]! / 0.025) ** 2)
         : value);
     const corrective: IAutoMovieMeshMorphTarget = {

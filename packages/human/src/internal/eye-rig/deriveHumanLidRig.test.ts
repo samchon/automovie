@@ -281,26 +281,23 @@ describe("deriveHumanLidRig", (): void => {
     assert.ok(distance >= RADIUS, `the chord entered the sphere by ${RADIUS - distance} m`);
   });
 
-  test("an eye's incident rows retain corners referenced only through a welded copy", (): void => {
+  test("an eye keeps every triangle at its vertices and no other", (): void => {
     const { lids }: ReturnType<typeof syntheticLids> = syntheticLids();
     const side: IHumanLidRig.ISide = {
       ...lids.sides[0]!, vertices: [0], margins: [[0], [0]],
     };
-    // The second half of the fan refers only to vertex 5, outside
-    // the eye's binding. Its canonical copy 0 owns the free row.
     const positions: number[] = [
-      0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0, 0, 0, -1, 0, 0, 0, 0,
+      0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0, 0, 0, -1, 0,
       2, 0, 0, 3, 0, 0, 2, 1, 0,
     ];
-    const indices: number[] = [0, 1, 2, 6, 7, 8, 0, 2, 3, 5, 3, 4, 5, 4, 1];
-    const weld: Int32Array = Int32Array.of(0, 1, 2, 3, 4, 0, 6, 7, 8);
-    const selected: readonly number[] = selectHumanLidTriangles([side], indices, weld);
-    assert.deepEqual(selected, [0, 1, 2, 0, 2, 3, 5, 3, 4, 5, 4, 1]);
+    const indices: number[] = [0, 1, 2, 5, 6, 7, 0, 2, 3, 0, 3, 4, 0, 4, 1];
+    const selected: readonly number[] = selectHumanLidTriangles([side], indices);
+    assert.deepEqual(selected, [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1]);
     for (const patch of [selected, indices]) {
       const field: AutoMovieGeometryHarmonicFieldOperations.IHarmonicField =
         AutoMovieGeometryHarmonicFieldOperations.prepareHarmonicField({
-          positions, indices: patch, coincident: weld,
-          free: Uint8Array.of(1, 0, 0, 0, 0, 0, 0, 0, 0),
+          positions, indices: patch,
+          free: Uint8Array.of(1, 0, 0, 0, 0, 0, 0, 0),
         });
       const rhs: Float64Array = new Float64Array(1);
       field.boundary.row.forEach((row: number, e: number): void => {
@@ -341,8 +338,7 @@ describe("deriveHumanLidRig", (): void => {
     lids.influence.clear();
     weighHumanLids(lids, ["head"], new Array<number>(4 * count).fill(0),
       Array.from({ length: 4 * count }, (_: unknown, i: number): number => Number(i % 4 === 0)),
-      { positions, indices: ordered, coordinates: new Array<number>(3 * count).fill(0), owners: ["eye.pocket"] },
-      Int32Array.from({ length: count }, (_: unknown, i: number): number => i));
+      { positions, indices: ordered, coordinates: new Array<number>(3 * count).fill(0), owners: ["eye.pocket"] });
     for (const side of lids.sides) assert.ok(side.surface);
   });
 
@@ -390,7 +386,6 @@ describe("deriveHumanLidRig", (): void => {
         coordinates: new Array<number>(3 * points.length).fill(0),
         owners: ["eye.pocket"],
       },
-      Int32Array.from(side.vertices),
     );
     const samples: Map<number, IHumanLidSample> = new Map();
     points.forEach((p: AutoMovieVector3Tuple, i: number): void => {
@@ -448,7 +443,6 @@ describe("deriveHumanLidRig", (): void => {
         coordinates: new Array<number>(3 * points.length).fill(0),
         owners: ["eye.pocket"],
       },
-      Int32Array.from(vertices),
     );
     assert.ok(surface);
     const samples: Map<number, IHumanLidSample> = new Map();
@@ -523,7 +517,6 @@ describe("deriveHumanLidRig", (): void => {
         coordinates: new Array<number>(3 * points.length).fill(0),
         owners: ["eye.pocket"],
       },
-      Int32Array.from(vertices),
     );
     assert.ok(surface);
     const samples: Map<number, IHumanLidSample> = new Map();
@@ -585,7 +578,6 @@ describe("deriveHumanLidRig", (): void => {
         ),
         owners: ["eye.pocket", "trunk"],
       },
-      Int32Array.from([0, 1, 2, 3, 4, 5, 6]),
     );
     assert.ok(binding);
     const samples: Map<number, IHumanLidSample> = new Map();
@@ -646,7 +638,6 @@ describe("deriveHumanLidRig", (): void => {
         ],
         owners: ["eye.pocket", "trunk"],
       },
-      Int32Array.from([0, 1, 2, 3, 4, 5, 6]),
     );
     assert.ok(binding);
     // Raise outer orbital rim vertex 6 vertically by 4 mm (modeling cheekSquint).
@@ -705,7 +696,6 @@ describe("deriveHumanLidRig", (): void => {
         ],
         owners: ["eye.pocket", "trunk"],
       },
-      Int32Array.from([0, 1, 2, 3, 4, 5, 6]),
     );
     assert.ok(binding);
     const dyGaze: number = -0.003;
@@ -784,7 +774,6 @@ describe("deriveHumanLidRig", (): void => {
         ],
         owners: ["eye.pocket", "trunk"],
       },
-      Int32Array.from({ length: points.length }, (_: unknown, i: number): number => i),
     );
     assert.ok(surface);
     side.surface = surface;
@@ -959,7 +948,6 @@ describe("deriveHumanLidRig", (): void => {
     weighHumanLids(
       rig, ["head", side.upper, side.lower], bones, weights,
       mesh,
-      Int32Array.from({ length: count }, (_: unknown, i: number): number => i),
     );
     for (let v: number = 0; v < count; ++v) {
       const expected: number = Math.min(1, 1 - heights[Math.floor(v / 3)]! / 4);
@@ -975,27 +963,27 @@ describe("deriveHumanLidRig", (): void => {
     }
   });
 
-  test("the smoothing boundary preserves contact samples and their welded copies", (): void => {
+  test("the smoothing boundary preserves contact samples and the pocket's rim", (): void => {
     const { lids } = syntheticLids();
     const side: IHumanLidRig.ISide = lids.sides[0]!;
     // The second point belongs to the globe-side margin despite being
-    // stored on the outer skin chart. The duplicate owns the fixed seam.
-    const upper: Float64Array = new Float64Array([0, 0.2, 0, 0, 1]);
+    // stored on the outer skin chart. The first one is fixed by the rim.
+    const upper: Float64Array = new Float64Array([1, 0.2, 0, 0]);
     const rig: IHumanLidRig = {
       ...lids,
       sides: [{
-        ...side, vertices: [0, 1, 2, 4],
-        gaps: new Float64Array([RADIUS, side.marginGap, RADIUS, RADIUS]),
+        ...side, vertices: [0, 1, 2],
+        gaps: new Float64Array([RADIUS, side.marginGap, RADIUS]),
       }],
-      upper, lower: new Float64Array(5), influence: new Map([[4, 1]]),
+      upper, lower: new Float64Array(4), influence: new Map([[0, 1]]),
     };
     extendHumanLidShares(rig, {
-      positions: [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0],
+      positions: [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0],
       indices: [0, 1, 2, 0, 2, 3],
-      coordinates: [0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 0],
+      coordinates: [0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 1, 0],
       owners: ["trunk", "eye.pocket"],
-    }, new Int32Array([0, 1, 2, 3, 0]));
-    assert.equal(upper[0], upper[4]);
+    });
+    assert.equal(upper[0], 1);
     assert.equal(upper[1], 0.2);
     assert.ok(nclose(upper[2]!, 0.1, 1e-9));
   });
@@ -1232,7 +1220,6 @@ describe("deriveHumanLidRig", (): void => {
     weighHumanLids(
       lids, palette, boneIndices, weights,
       { positions, indices, coordinates, owners: ["head", "eye.pocket"] },
-      Int32Array.from({ length: count }, (_: unknown, i: number): number => i),
     );
     let stored: number = 0;
     const targets: IAutoMovieMeshMorphTarget[] = prepareHumanLidTargets({
@@ -1337,7 +1324,6 @@ describe("deriveHumanLidRig", (): void => {
     weighHumanLids(
       lids, palette, boneIndices, weights,
       { positions, indices: [], coordinates: new Array<number>(3 * count).fill(0), owners: ["head"] },
-      Int32Array.from({ length: count }, (_: unknown, i: number): number => i),
     );
     const targets: IAutoMovieMeshMorphTarget[] = prepareHumanLidTargets({
       accuracy: HUMAN_SKIN_ACCURACY,

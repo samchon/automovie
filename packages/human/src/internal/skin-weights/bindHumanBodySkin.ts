@@ -23,7 +23,7 @@ export function bindHumanBodySkin(
   input: IHumanBodySkinInput,
   { lap, onSubStage }: IHumanSkinStageObserver,
 ): IHumanBodySkin {
-  const { coincident, palette, restBones, bones, given, ends, pivots } = input;
+  const { palette, restBones, bones, given, ends, pivots } = input;
   const start: number = onSubStage === undefined ? 0 : performance.now();
   const joints: readonly string[] = [...palette, ...pivots.map(({ bone }) => bone)];
   const rows: IHumanBodyWeightDenseRows = weighSkinRows({
@@ -52,7 +52,6 @@ export function bindHumanBodySkin(
     ]),
   });
   const { boneIndices, weights } = packHumanBodySkinWeights({
-    coincident,
     palette: joints,
     rows,
     slots: 8,
@@ -69,7 +68,7 @@ export function bindHumanBodySkin(
     stage: "bodyWeights",
     subStage: "heat",
     milliseconds: performance.now() - start,
-    counts: { vertices: coincident.length, paletteJoints: palette.length },
+    counts: { vertices: rows.starts.length, paletteJoints: palette.length },
   });
   lap("bodyWeights");
   return {

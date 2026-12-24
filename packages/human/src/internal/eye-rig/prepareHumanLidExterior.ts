@@ -31,7 +31,6 @@ import type { IHumanLidShift } from "./IHumanLidShift";
  * @param positions Whole skin in metres.
  * @param points Shelf and lining in eye coordinates.
  * @param face Free vertices with rest latitude, elevation and gap.
- * @param coincident Canonical vertex of each weld.
  * @param field Cotangent system for the free facial patch.
  * @returns Coupled projection and outer-channel harmonic extension.
  */
@@ -40,7 +39,6 @@ export function prepareHumanLidExterior(
   positions: ArrayLike<number>,
   points: ReadonlyMap<number, IHumanLidPoint>,
   face: ReadonlyMap<number, AutoMovieVector3Tuple>,
-  coincident: Int32Array,
   field: AutoMovieGeometryHarmonicFieldOperations.IHarmonicField,
 ): {
   project(
@@ -160,7 +158,7 @@ export function prepareHumanLidExterior(
   const faceOutW: Float64Array = new Float64Array(faceCount);
   let fIdx: number = 0;
   for (const [v, coords] of face) {
-    const unk: number = field.row[coincident[v]!]!;
+    const unk: number = field.row[v]!;
     const s: number = Math.max(0, Math.min(1, harmonicCoord[unk]!));
     faceVerts[fIdx] = v;
     faceUnknown[fIdx] = unk;

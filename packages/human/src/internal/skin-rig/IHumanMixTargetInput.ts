@@ -17,9 +17,6 @@ export interface IHumanMixTargetInput {
   /** Expressions that move joints alone and have no target of their own. */
   channels: readonly string[];
 
-  /** The first coincident copy of each vertex. */
-  coincident: Int32Array;
-
   /** The vertices that an expression can move. */
   vertices: Iterable<number>;
 

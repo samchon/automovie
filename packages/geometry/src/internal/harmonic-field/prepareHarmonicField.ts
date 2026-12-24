@@ -7,11 +7,9 @@ import type { IHarmonicFieldInput } from "./IHarmonicFieldInput";
  * Prepare the extension of values fixed on some vertices of a mesh over the
  * free ones: the discrete Laplace equation with cotangent edge weights.
  *
- * Copies at one place are one vertex, so a seam does not stop the field. The two
- * half cotangents of an edge are summed first and a negative sum is dropped, so
- * a free value never leaves the range of the fixed ones. A triangle without area
- * or with two corners at one place adds nothing. A free vertex without an edge
- * has no row.
+ * The two half cotangents of an edge are summed first and a negative sum is dropped,
+ * so a free value never leaves the range of the fixed ones. A triangle without area
+ * adds nothing. A free vertex without an edge has no row.
  *
  * The system is built once and serves any number of values. It is solved by
  * conjugate gradients to a millionth of the load.
@@ -19,7 +17,7 @@ import type { IHarmonicFieldInput } from "./IHarmonicFieldInput";
  * @returns The rows, their fixed neighbours and the solver.
  */
 export function prepareHarmonicField(input: IHarmonicFieldInput): IHarmonicField {
-  const { positions, indices, coincident, free, carrier }: IHarmonicFieldInput = input;
+  const { positions, indices, free }: IHarmonicFieldInput = input;
   const count: number = positions.length / 3;
   const edgeKey: (from: number, to: number) => number | string =
     createMeshEdgeKey(count);
@@ -47,16 +45,9 @@ export function prepareHarmonicField(input: IHarmonicFieldInput): IHarmonicField
       const a: number = indices[t + ((k + 1) % 3)]!;
       const b: number = indices[t + ((k + 2) % 3)]!;
       const o: number = indices[t + k]!;
-      const from: number = Math.min(coincident[a]!, coincident[b]!);
-      const to: number = Math.max(coincident[a]!, coincident[b]!);
-      if (
-        from === to ||
-        coincident[o] === from ||
-        coincident[o] === to ||
-        (!free[from] &&
-        !free[to])
-      )
-        continue;
+      if (!free[a] && !free[b]) continue;
+      const from: number = Math.min(a, b);
+      const to: number = Math.max(a, b);
       const key: number | string = edgeKey(from, to);
       const known: number | undefined = edges.get(key);
       if (known === undefined) {
@@ -80,7 +71,7 @@ export function prepareHarmonicField(input: IHarmonicFieldInput): IHarmonicField
       outer.push([]);
     }
     if (free[other]) inner[row[own]!]!.push([other, weight]);
-    else outer[row[own]!]!.push([carrier?.get(other) ?? other, weight]);
+    else outer[row[own]!]!.push([other, weight]);
   }
   for (let e: number = 0; e < weights.length; ++e) {
     if (!(weights[e]! > 0)) continue;

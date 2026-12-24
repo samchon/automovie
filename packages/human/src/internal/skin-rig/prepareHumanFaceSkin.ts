@@ -7,7 +7,6 @@ import type {
   IAutoMovieHumanPreparedSkinEye,
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
-  IAutoMovieMeshPhysicalVertices,
   IAutoMovieSkinRig,
 } from "@automovie/interface";
 
@@ -45,7 +44,6 @@ import { prepareHumanLipContact } from "./prepareHumanLipContact";
 import { prepareHumanLipSeal } from "./prepareHumanLipSeal";
 import { prepareHumanMixTargets } from "./prepareHumanMixTargets";
 import { prepareHumanMouthTargets } from "./prepareHumanMouthTargets";
-import { prepareHumanPhysicalVertices } from "./prepareHumanPhysicalVertices";
 import { prepareHumanSkinPoser } from "./prepareHumanSkinPoser";
 import { readHumanGain } from "./readHumanGain";
 import { readHumanMouthRimSides } from "./readHumanMouthRimSides";
@@ -63,7 +61,7 @@ export function prepareHumanFaceSkin(
   { lap, onSubStage: emitSubStage }: IHumanSkinStageObserver,
 ): IHumanFaceSkin {
   const {
-    accuracy, mesh, normals, coincident, rig, helpers, correctives, eyeMeshes,
+    accuracy, mesh, normals, rig, helpers, correctives, eyeMeshes,
     jaw, jawFrame, mouth, faceLandmarks, gains, gaze, chains,
   } = input;
   const { positions, indices } = mesh;
@@ -113,7 +111,6 @@ export function prepareHumanFaceSkin(
     boneIndices,
     weights,
     rimSides,
-    coincident,
     lipContact,
     stations: faceLandmarks,
   });
@@ -184,7 +181,6 @@ export function prepareHumanFaceSkin(
       boneIndices,
       weights,
       mesh,
-      coincident,
     );
     if (emitSubStage !== undefined) {
       let lidVertices: number = 0;
@@ -213,7 +209,6 @@ export function prepareHumanFaceSkin(
     indices: mesh.indices,
     coordinates: mesh.coordinates,
     owners: mesh.owners,
-    coincident,
     mouth,
     boneIndices,
     weights,
@@ -269,10 +264,6 @@ export function prepareHumanFaceSkin(
     ),
     floors: chains.flatMap(({ floor }) => floor === null ? [] : [floor]),
   };
-
-  const physicalVertices: IAutoMovieMeshPhysicalVertices | undefined =
-    prepareHumanPhysicalVertices(coincident);
-  lap("physical");
 
   // The muscles of the face move its skin. The pocket of the eye stands still, and the
   // lids keep what their own rig leaves to the face.
@@ -407,7 +398,6 @@ export function prepareHumanFaceSkin(
     normals,
     uvs: null,
     indices,
-    ...(physicalVertices === undefined ? {} : { physicalVertices }),
     skin: {
       joints: palette,
       boneIndices,
@@ -452,7 +442,6 @@ export function prepareHumanFaceSkin(
   const seal: IHumanLipSeal | null = prepareHumanLipSeal({
     positions,
     indices,
-    coincident,
     rimSides,
     lining: inside,
     // The upper lip gives way up to the nose's base and the lower one down to the chin's edge.
@@ -526,7 +515,6 @@ export function prepareHumanFaceSkin(
         channels: jaw.channels.map(
           ({ channel }: IHumanJawRig.IChannel): string => channel,
         ),
-        coincident,
         // Those that turn with the jaw or the lids, and those of every target.
         vertices: [
           ...[...jawWeights.keys()].filter((v: number): boolean => jawWeights[v]! > 0),
@@ -568,7 +556,6 @@ export function prepareHumanFaceSkin(
     boneIndices,
     weights,
     rig: skinRig,
-    physicalVertices,
     targets,
     notes,
   };

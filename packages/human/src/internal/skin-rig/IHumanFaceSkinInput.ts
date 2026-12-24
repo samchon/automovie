@@ -26,9 +26,6 @@ export interface IHumanFaceSkinInput extends Pick<
   /** Smooth rest normals, xyz per vertex. */
   readonly normals: number[];
 
-  /** The first vertex at the place of each vertex. */
-  readonly coincident: Int32Array;
-
   /** Joint names in skin slot order, before the lids' helpers join. */
   readonly palette: readonly string[];
 

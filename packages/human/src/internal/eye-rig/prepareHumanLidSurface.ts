@@ -29,25 +29,24 @@ import { prepareHumanLidTurn } from "./prepareHumanLidTurn";
  *
  * @param side Eye to bind.
  * @param mesh Rest skin and material charts.
- * @param coincident Canonical skin vertices.
- * @param indices Ordered incident triangles, including welded copies.
+ * @param indices Ordered incident triangles.
  * @returns Projection of one pose-space key or undefined without margins.
  */
 export function prepareHumanLidSurface(
   side: IHumanLidRig.ISide,
   mesh: Pick<IAutoMovieConstructionRealization.IMesh,
     "positions" | "indices" | "coordinates" | "owners">,
-  coincident: Int32Array,
   indices: readonly number[] = mesh.indices,
 ): IHumanLidRig.ISide["surface"] {
   const margins: IHumanLidRig.ISide["margins"] = side.margins;
   if (margins === undefined || mesh.indices.length === 0) return undefined;
   const { positions, coordinates, owners }: typeof mesh = mesh;
+  const count: number = positions.length / 3;
   const points: Map<number, IHumanLidPoint> = new Map();
-  const liningMask: Uint8Array = new Uint8Array(coincident.length);
+  const liningMask: Uint8Array = new Uint8Array(count);
   const face: Map<number, AutoMovieVector3Tuple> = new Map();
   const outside: Map<number, IHumanLidPoint> = new Map();
-  const skin: Uint8Array = new Uint8Array(coincident.length);
+  const skin: Uint8Array = new Uint8Array(count);
   const pocket: readonly boolean[] = owners.map((owner: string): boolean =>
     HUMAN_EYE_POCKET_OWNERS.has(owner),
   );
@@ -74,7 +73,7 @@ export function prepareHumanLidSurface(
     }
     outside.set(v, point);
     face.set(v, [latitude, elevation, gap]);
-    skin[coincident[v]!] = 1;
+    skin[v] = 1;
   });
   const matched: Map<number, number> = new Map();
   const splits: [number, number, number, number][] = [];
@@ -85,14 +84,9 @@ export function prepareHumanLidSurface(
   prepareHumanLidSeam(margins, points, blink, matched, splits);
   const width: number = side.contact * Math.PI / 180;
   const blinkPitch: number = (blink - 0.5) * width;
-  const free: Uint8Array = new Uint8Array(coincident.length);
-  for (const v of points.keys()) free[coincident[v]!] = 1;
-  const fixed: Map<number, number> = new Map();
-  for (const v of rim) {
-    const node: number = coincident[v]!;
-    free[node] = 0;
-    fixed.set(node, v);
-  }
+  const free: Uint8Array = new Uint8Array(count);
+  for (const v of points.keys()) free[v] = 1;
+  for (const v of rim) free[v] = 0;
   const inner: number[] = [];
   const exterior: number[] = [];
   for (let k: number = 0; k < indices.length; k += 3) {
@@ -101,11 +95,7 @@ export function prepareHumanLidSurface(
     const c: number = indices[k + 2]!;
     if (liningMask[a] === 1 && liningMask[b] === 1 && liningMask[c] === 1)
       inner.push(a, b, c);
-    else if (
-      skin[coincident[a]!] ||
-      skin[coincident[b]!] ||
-      skin[coincident[c]!]
-    )
+    else if (skin[a] || skin[b] || skin[c])
       exterior.push(a, b, c);
   }
   const shared: Set<number> = new Set(matched.keys());
@@ -114,9 +104,7 @@ export function prepareHumanLidSurface(
     AutoMovieGeometryHarmonicFieldOperations.prepareHarmonicField({
       positions,
       indices: inner,
-      coincident,
       free,
-      carrier: fixed,
     });
   const load: Float64Array = new Float64Array(2 * field.vertices.length);
   field.boundary.row.forEach((i: number, e: number): void => {
@@ -127,7 +115,7 @@ export function prepareHumanLidSurface(
   });
   const angles: Float64Array = field.solve(load, 2);
   for (const [v, point] of points) {
-    const i: number = field.row[coincident[v]!]!;
+    const i: number = field.row[v]!;
     if (i < 0) continue;
     point.spread = angles[2 * i]!;
     point.turn = angles[2 * i + 1]!;
@@ -136,15 +124,13 @@ export function prepareHumanLidSurface(
     AutoMovieGeometryHarmonicFieldOperations.prepareHarmonicField({
       positions,
       indices: exterior,
-      coincident,
       free: skin,
-      carrier: fixed,
     });
   for (const v of face.keys())
-    if (cheek.row[coincident[v]!]! < 0) face.delete(v);
+    if (cheek.row[v]! < 0) face.delete(v);
   const outer: ReturnType<typeof prepareHumanLidExterior> | null = cheek.vertices.length === 0
     ? null
-    : prepareHumanLidExterior(side, positions, points, face, coincident, cheek);
+    : prepareHumanLidExterior(side, positions, points, face, cheek);
   const pierced: Set<number> = new Set();
   const chords: ReturnType<typeof prepareHumanLidChords> =
     prepareHumanLidChords(points, inner, rim, side.radius, pierced);
@@ -178,18 +164,11 @@ export function prepareHumanLidSurface(
         point,
       ]),
     );
-    const nodes: Map<number, AutoMovieVector3Tuple> = new Map();
     for (
       const [v, shift] of
       meetHumanLidMargins(mesh, indices, outside, closed, side.radius, blink)
     )
-      nodes.set(coincident[v]!, shift);
-    for (const v of face.keys()) {
-      const shift: AutoMovieVector3Tuple | undefined = nodes.get(
-        coincident[v]!,
-      );
-      if (shift !== undefined) meeting.set(v, shift);
-    }
+      if (face.has(v)) meeting.set(v, shift);
   }
   function project(
     samples: ReadonlyMap<number, IHumanLidSample>,

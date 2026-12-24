@@ -14,7 +14,6 @@
  * @param positions The skin's positions.
  * @param indices The skin's triangles.
  * @param sides The rims: +1 on the upper one, -1 on the lower one, 0 elsewhere.
- * @param coincident The first coincident vertex of each skin vertex.
  * @param beside Whether a vertex lies on the outer skin beside the mouth. Paths
  *   stay on these.
  * @returns +1 or -1 at each vertex that a path reaches from a rim, 0 elsewhere.
@@ -23,7 +22,6 @@ export function spreadHumanRimSides(
   positions: ArrayLike<number>,
   indices: ArrayLike<number>,
   sides: Int8Array,
-  coincident: ArrayLike<number>,
   beside: (vertex: number) => boolean,
 ): Int8Array {
   const near: Uint8Array = Uint8Array.from(
@@ -41,8 +39,8 @@ export function spreadHumanRimSides(
       for (
         const [from, to] of
         [
-          [coincident[a]!, coincident[b]!],
-          [coincident[b]!, coincident[a]!],
+          [a, b],
+          [b, a],
         ] as const
       ) {
         const list: Set<number> = links.get(from) ?? new Set();
@@ -52,17 +50,15 @@ export function spreadHumanRimSides(
   // A vertex of the upper rim that follows one of the lower rim along the skin.
   const corners: Set<number> = new Set();
   sides.forEach((side: number, v: number): void => {
-    const node: number = coincident[v]!;
-    if (side > 0 && [...links.get(node) ?? []].some((next: number): boolean => sides[next]! < 0))
-      corners.add(node);
+    if (side > 0 && [...links.get(v) ?? []].some((next: number): boolean => sides[next]! < 0))
+      corners.add(v);
   });
   const spread: Int8Array = new Int8Array(sides.length);
   const distance: Float64Array = new Float64Array(sides.length).fill(Infinity);
   for (let v: number = 0; v < sides.length; ++v) {
-    const node: number = coincident[v]!;
-    if (sides[v] === 0 || spread[node] === 1 || corners.has(node)) continue;
-    spread[node] = sides[v]!;
-    distance[node] = 0;
+    if (sides[v] === 0 || corners.has(v)) continue;
+    spread[v] = sides[v]!;
+    distance[v] = 0;
   }
   let front: Set<number> = new Set(
     [...links.keys()].filter((node) => distance[node] === 0),
@@ -91,6 +87,6 @@ export function spreadHumanRimSides(
     front = next;
   }
   return spread.map(
-    (_side: number, v: number): number => corners.has(coincident[v]!) ? 1 : spread[coincident[v]!]!,
+    (_side: number, v: number): number => corners.has(v) ? 1 : spread[v]!,
   );
 }

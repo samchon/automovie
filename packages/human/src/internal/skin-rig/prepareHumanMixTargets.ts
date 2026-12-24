@@ -44,14 +44,13 @@ import { weighHumanExpression } from "./weighHumanExpression";
 export function prepareHumanMixTargets(
   input: IHumanMixTargetInput,
 ): IAutoMovieMeshMorphTarget[] {
-  const { mesh, rig: { poser, rest: restBones, place: placeRig }, coincident, shape }: IHumanMixTargetInput = input;
+  const { mesh, rig: { poser, rest: restBones, place: placeRig }, shape }: IHumanMixTargetInput = input;
   const leastShift: number = leastHumanShift(input.accuracy);
   const leastTurned: number = (10 * input.accuracy) ** 2;
   const targets: IAutoMovieMeshMorphTarget[] = [...(mesh.targets ?? [])];
   const opening: IHumanSkinOpening = prepareHumanSkinOpening({
     positions: mesh.positions,
     indices: mesh.indices!,
-    coincident,
     seen: input.seen,
     held: input.held,
   });
@@ -59,13 +58,6 @@ export function prepareHumanMixTargets(
     mesh,
     restBones,
   );
-  // Every copy of a welded vertex takes its shift.
-  const copies: Map<number, number[]> = new Map();
-  coincident.forEach((first: number, v: number): void => {
-    const list: number[] | undefined = copies.get(first);
-    if (list) list.push(v);
-    else copies.set(first, [v]);
-  });
   // An expression moves the face alone, so only its vertices are posed.
   const face: Int32Array = Int32Array.from(
     AutoMovieGeometryMeshInspectionOperations.spreadMeshVertices(mesh.indices!, input.vertices),
@@ -127,11 +119,11 @@ export function prepareHumanMixTargets(
   }
   function unite(names: readonly string[], posed: IPose): IUnit {
     const skin: Float32Array = Float32Array.from(posed.skin);
-    const moved: Uint8Array = new Uint8Array(coincident.length);
+    const moved: Uint8Array = new Uint8Array(rest.length / 3);
     for (let v: number = 0; v < moved.length; ++v)
       if (Math.hypot(
         skin[3 * v]! - rest[3 * v]!, skin[3 * v + 1]! - rest[3 * v + 1]!, skin[3 * v + 2]! - rest[3 * v + 2]!,
-      ) > leastShift) moved[coincident[v]!] = 1;
+      ) > leastShift) moved[v] = 1;
     return {
       names,
       skin,
@@ -216,14 +208,10 @@ export function prepareHumanMixTargets(
       );
       const opened: Float64Array = Float64Array.from(skin);
       const moved: number[] = [];
-      for (const [first, shift] of shifts) {
+      for (const [v, shift] of shifts) {
         if (Math.hypot(...shift) <= leastShift) continue;
-        for (const v of copies.get(first)!) {
-          moved.push(v);
-          for (let axis: number = 0; axis < 3; ++axis)
-            opened[3 * v +
-            axis]! += shift[axis]!;
-        }
+        moved.push(v);
+        for (let axis: number = 0; axis < 3; ++axis) opened[3 * v + axis]! += shift[axis]!;
       }
       if (
         moved.length === 0 ||
@@ -234,10 +222,10 @@ export function prepareHumanMixTargets(
         bones,
         AutoMovieGeometryMeshInspectionOperations.spreadMeshVertices(mesh.indices!, moved),
       );
-      const stored: Float64Array = new Float64Array(3 * coincident.length);
+      const stored: Float64Array = new Float64Array(rest.length);
       const turned: number[] = [0, 0, 0];
       for (const v of moved) {
-        back(v, shifts.get(coincident[v]!)!, turned);
+        back(v, shifts.get(v)!, turned);
         stored.set(turned, 3 * v);
       }
       const { indices, positions, normals }: ReturnType<IHumanMixTargetInput["shape"]> = shape(

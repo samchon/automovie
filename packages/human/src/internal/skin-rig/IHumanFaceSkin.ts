@@ -1,7 +1,6 @@
 import type {
   IAutoMovieConstructionDiagnostic,
   IAutoMovieMeshMorphTarget,
-  IAutoMovieMeshPhysicalVertices,
   IAutoMovieSkinRig,
 } from "@automovie/interface";
 
@@ -18,9 +17,6 @@ export interface IHumanFaceSkin {
 
   /** The rig of the whole skin, with the channels of the face, the lids and the tongue. */
   readonly rig: IAutoMovieSkinRig;
-
-  /** The vertices that lie at one place, or undefined when none does. */
-  readonly physicalVertices: IAutoMovieMeshPhysicalVertices | undefined;
 
   /** Targets of the expressions, the lids and the jaw. */
   readonly targets: IAutoMovieMeshMorphTarget[];

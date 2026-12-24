@@ -19,9 +19,6 @@ export interface IHumanBodySkinInput extends Pick<
   /** Triangle corners, facing outward. */
   readonly indices: ArrayLike<number>;
 
-  /** The first vertex at each seam position. */
-  readonly coincident: Int32Array;
-
   /** Joint names in skin slot order, the bones before the helpers. */
   readonly palette: readonly string[];
 
@@ -49,7 +46,7 @@ export interface IHumanBodySkinInput extends Pick<
   /** The joints that one bone of the palette moves together, each with skin of its own. */
   readonly pivots: readonly IHumanSkinPivot[];
 
-  /** The slot that a vertex follows alone, by the first vertex of its seam position. */
+  /** The slot that a vertex follows alone, by vertex. */
   readonly held: ReadonlyMap<number, number>;
 
   /** Per vertex, the number of the rigid plate to which it belongs, or -1. */

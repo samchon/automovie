@@ -24,7 +24,6 @@ export function readHumanFaceRegion(input: {
   readonly boneIndices: ArrayLike<number>;
   readonly weights: ArrayLike<number>;
   readonly rimSides: Int8Array;
-  readonly coincident: ArrayLike<number>;
   readonly lipContact: (z: number) => number;
   readonly stations: IHumanFaceStations;
 }): IHumanFaceRegion {
@@ -41,7 +40,7 @@ export function readHumanFaceRegion(input: {
     positions[3 * v + 1]! >= stations.sublabiale[1] / 1000 &&
     positions[3 * v + 1]! <= stations.subnasale[1] / 1000;
   const lipSides: Int8Array = spreadHumanRimSides(
-    positions, input.indices, rimSides, input.coincident,
+    positions, input.indices, rimSides,
     (v: number): boolean => !isLining(v) && besideMouth(v),
   );
   const moving: readonly boolean[] = palette.map((joint: string): boolean =>

@@ -5,11 +5,10 @@ import { describe, test } from "vitest";
 import type { IHarmonicField } from "./IHarmonicField";
 import { prepareHarmonicField } from "./prepareHarmonicField";
 
-/** A grid of `across` by `along` squares, each cut into two triangles. */
+/** A grid of `across` by `along` squares, each cut into two triangles. Places that meet are one vertex. */
 interface IGrid {
   positions: number[];
   indices: number[];
-  coincident: Int32Array;
   /** The place of a vertex in the grid, each from 0 to 1. */
   at: [number, number][];
 }
@@ -22,29 +21,33 @@ function grid(
   const positions: number[] = [];
   const indices: number[] = [];
   const at: [number, number][] = [];
-  const firsts: Map<string, number> = new Map();
-  const coincident: number[] = [];
+  const known: Map<string, number> = new Map();
+  const net: number[] = [];
   for (let j: number = 0; j <= along; ++j)
     for (let i: number = 0; i <= across; ++i) {
       const point: AutoMovieVector3Tuple = place(i / across, j / along);
       const key: string = point
         .map((x: number): number => Math.round(1e9 * x) + 0)
         .join();
-      const vertex: number = at.length;
-      if (!firsts.has(key)) firsts.set(key, vertex);
-      coincident.push(firsts.get(key)!);
-      positions.push(...point);
-      at.push([i / across, j / along]);
-      if (i === across || j === along) continue;
-      const next: number = vertex + across + 1;
-      indices.push(vertex, vertex + 1, next + 1, vertex, next + 1, next);
+      if (!known.has(key)) {
+        known.set(key, at.length);
+        positions.push(...point);
+        at.push([i / across, j / along]);
+      }
+      net.push(known.get(key)!);
+      if (i === 0 || j === 0) continue;
+      const [a, b, c, d]: number[] = [
+        net.length - across - 3, net.length - across - 2, net.length - 1, net.length - 2,
+      ].map((k: number): number => net[k]!);
+      for (const corners of [[a!, b!, c!], [a!, c!, d!]])
+        if (new Set(corners).size === 3) indices.push(...corners);
     }
-  return { positions, indices, coincident: Int32Array.from(coincident), at };
+  return { positions, indices, at };
 }
 
 const TURN: number = 2 * Math.PI;
 
-/** An open sheet, a tube open at both ends and a ball, each with a seam. */
+/** An open sheet, a tube open at both ends and a closed ball. */
 const MESHES: Readonly<Record<string, IGrid>> = {
   sheet: grid(7, 5, (u: number, v: number): AutoMovieVector3Tuple => [u, v, 0]),
   tube: grid(16, 6, (u: number, v: number): AutoMovieVector3Tuple => [
@@ -69,8 +72,7 @@ const ERROR: number = 1e-4;
 function between(mesh: IGrid): IHarmonicField {
   const free: Uint8Array = Uint8Array.from(
     mesh.at,
-    ([, v]: [number, number], vertex: number): number =>
-      mesh.coincident[vertex] === vertex && v > 0.01 && v < 0.99 ? 1 : 0,
+    ([, v]: [number, number]): number => (v > 0.01 && v < 0.99 ? 1 : 0),
   );
   return prepareHarmonicField({ ...mesh, free });
 }
@@ -134,7 +136,7 @@ describe("prepareHarmonicField", (): void => {
     });
   });
 
-  test("runs along a tube by the share of its length, over the seam too", (): void => {
+  test("runs along a tube by the share of its length, all the way round", (): void => {
     const mesh: IGrid = MESHES.tube!;
     const field: IHarmonicField = between(mesh);
     const share = (vertex: number): number => mesh.at[vertex]![1];
@@ -143,27 +145,11 @@ describe("prepareHarmonicField", (): void => {
     });
   });
 
-  test("names the copy that carries a fixed value", (): void => {
-    const mesh: IGrid = MESHES.tube!;
-    const seam: number = 16;
-    assert.equal(mesh.coincident[seam], 0);
-    const field: IHarmonicField = prepareHarmonicField({
-      ...mesh,
-      free: mesh.at.map(([, v]: [number, number], vertex: number): number =>
-        mesh.coincident[vertex] === vertex && v > 0.01 && v < 0.99 ? 1 : 0,
-      ),
-      carrier: new Map([[0, seam]]),
-    });
-    assert.ok(field.boundary.vertex.includes(seam));
-    assert.ok(!field.boundary.vertex.includes(0));
-  });
-
   test("tells a part without a fixed vertex and gives it zero", (): void => {
     // Two apart triangles: the first has one fixed corner, the second none.
     const field: IHarmonicField = prepareHarmonicField({
       positions: [0, 0, 0, 1, 0, 0, 0, 1, 0, 5, 0, 0, 6, 0, 0, 5, 1, 0],
       indices: [0, 1, 2, 3, 4, 5],
-      coincident: [0, 1, 2, 3, 4, 5],
       free: [0, 1, 1, 1, 1, 1],
     });
     assert.deepEqual(
@@ -185,7 +171,6 @@ describe("prepareHarmonicField", (): void => {
       positions,
       // The second triangle lies on one line.
       indices: [0, 1, 2, 1, 3, 4],
-      coincident: [0, 1, 2, 3, 4, 5],
       free,
     });
     assert.deepEqual(field.vertices, [0]);

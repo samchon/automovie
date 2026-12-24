@@ -42,7 +42,6 @@ describe("bindHumanBodySkin", (): void => {
     }));
     const { boneIndices, weights, pivots: followed } = bindHumanBodySkin({
       positions, indices, pivots,
-      coincident: Int32Array.from({ length: count }, (_, v) => v),
       palette: ["handle", "tines"],
       jointPositions: new Map([["handle", [0.05, 0, 0]], ["tines", [0.5, 0, 0]]]),
       bones: [

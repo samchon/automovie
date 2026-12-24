@@ -24,27 +24,26 @@ import type { IHumanLipSeal } from "./IHumanLipSeal";
  * therefore the mean over at least `FOLD` to either side, with none in the corners
  * and beyond them.
  *
- * @param input The skin at rest in metres, its triangles, each vertex's first
- *   coincident copy, the lips' edges (`readHumanMouthRimSides`), the lining by
- *   vertex, and the height of each lip's red and its reach on the skin in metres.
+ * @param input The skin at rest in metres, its triangles, the lips' edges
+ *   (`readHumanMouthRimSides`), the lining by vertex, and the height of each lip's
+ *   red and its reach on the skin in metres.
  * @returns The closure, or null for a skin without two edges.
  */
 export function prepareHumanLipSeal(input: {
   positions: ArrayLike<number>;
   indices: ArrayLike<number>;
-  coincident: Int32Array;
   rimSides: Int8Array;
   /** 0 for skin, 1 for lining that is free and 2 for lining bound to the bone. */
   lining: Uint8Array;
   upper: IHumanLipReach;
   lower: IHumanLipReach;
 }): IHumanLipSeal | null {
-  const { positions, indices, coincident, rimSides, lining }: typeof input = input;
+  const { positions, indices, rimSides, lining }: typeof input = input;
   const upper: number[] = across(1);
   const lower: number[] = across(-1);
   if (upper.length < 2 || lower.length < 2) return null;
 
-  // Distances run over welded edges near the mouth.
+  // Distances run over the edges near the mouth.
   const farthest: number = Math.max(input.upper.reach, input.lower.reach);
   const links: Map<number, number[]> = new Map();
   const [low, high]: [number[], number[]] = [[0, 1, 2], [0, 1, 2]].map(
@@ -62,17 +61,14 @@ export function prepareHumanLipSeal(input: {
     return low.every((value: number, axis: number): boolean =>
       positions[3 * v + axis]! >= value && positions[3 * v + axis]! <= high[axis]!);
   }
-  const copies: Map<number, number[]> = new Map();
   for (let t: number = 0; t < indices.length; t += 3) {
     if (!near(indices[t]!) && !near(indices[t + 1]!) && !near(indices[t + 2]!))
       continue;
     for (let k: number = 0; k < 3; ++k) {
-      const a: number = coincident[indices[t + k]!]!;
-      const b: number = coincident[indices[t + (k + 1) % 3]!]!;
-      if (a === b) continue;
+      const a: number = indices[t + k]!;
+      const b: number = indices[t + (k + 1) % 3]!;
       push(links, a, b);
       push(links, b, a);
-      push(copies, a, indices[t + k]!);
     }
   }
   function measure(sources: Iterable<number>, limit: number): Float64Array {
@@ -82,7 +78,7 @@ export function prepareHumanLipSeal(input: {
       sources: Array.from(sources, (
         v: number,
       ): { node: number; distance: number } => ({
-        node: coincident[v]!, distance: 0,
+        node: v, distance: 0,
       })),
       edges: (
         from: number,
@@ -127,15 +123,13 @@ export function prepareHumanLipSeal(input: {
     return t * t * (3 - 2 * t) * lip;
   }
   const shares: [vertex: number, share: number, away: number][] = [];
-  for (const [v, list] of copies) {
+  for (const v of links.keys()) {
     const fixed: number | undefined = lining[v] === 0 ? undefined : wall[v]!;
     const share: number =
       HUMAN_LIP_CLOSURE.upper * fade(above[v]!, below[v]!, fixed, input.upper) -
       (1 -
         HUMAN_LIP_CLOSURE.upper) * fade(below[v]!, above[v]!, fixed, input.lower);
-    if (share !== 0)
-      for (const copy of new Set(list))
-      shares.push([copy, share, Math.min(above[v]!, below[v]!)]);
+    if (share !== 0) shares.push([v, share, Math.min(above[v]!, below[v]!)]);
   }
   shares.sort(([a], [b]): number => a - b);
   const vertices: number[] = shares.map(([v]): number => v);

@@ -12,7 +12,7 @@ import { weighHumanExpression } from "./weighHumanExpression";
 type Sheet = ReturnType<typeof createHumanFoldSheet>;
 
 const SHEET: Sheet = createHumanFoldSheet();
-const COUNT: number = SHEET.coincident.length;
+const COUNT: number = SHEET.positions.length / 3;
 
 /** The correctives of a sheet on the head under some presses, each with its depth in millimetres. */
 function correct(
@@ -46,8 +46,7 @@ function correct(
       root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
     }),
     channels: [],
-    coincident: SHEET.coincident,
-    vertices: SHEET.coincident,
+    vertices: SHEET.indices,
     seen: new Uint8Array(COUNT).fill(1),
     held: new Uint8Array(COUNT),
     shape: AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape(SHEET),
