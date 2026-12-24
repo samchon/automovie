@@ -503,7 +503,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "sport-cricket-wicket-too-low": [
       { height: 0.7 },
-      "A selected option fixes this measurement.",
+      "Value differs from the one of senior",
     ],
     "sport-cricket-wicket-bails-too-high": [
       { groove: 0.0002 },

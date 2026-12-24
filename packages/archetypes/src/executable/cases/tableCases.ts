@@ -354,7 +354,7 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases(pupilDesk, {
     "table-pupil-desk-listed-height": [
       { height: 0.6 },
-      "A selected option fixes this measurement.",
+      "Value differs from the one of height29",
     ],
   }),
 
@@ -389,7 +389,7 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "console-listed-width": [
       { width: 2 },
-      "A selected option fixes this measurement.",
+      "Value differs from the one of 60in",
     ],
   }),
 

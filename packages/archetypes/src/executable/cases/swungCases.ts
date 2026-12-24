@@ -257,6 +257,18 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
       MASS_PROMISE,
     ],
   },
+  "swung-tennis-racket-of-a-maker-with-its-own-width": {
+    create: () =>
+      racketOf({ model: "published", length: 0.7, mass: 0.3, gripDiameter: 0.034 }),
+    promises: [
+      {
+        name: "the head is as wide as stated, not as the maker's head area makes it",
+        read: { type: "extent", along: "x", parts: ["head"] },
+        equals: CHILD_RACKET.headWidth,
+        within: 1e-3,
+      },
+    ],
+  },
   "swung-tennis-racket-by-its-grip-size": {
     create: () => racketOf({ gripDiameter: undefined, gripCircumference: 0.09 }),
     promises: [
@@ -371,10 +383,6 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
     "racket-specimen-without-a-width": [
       { headWidth: undefined },
       "The specimen has a headWidth.",
-    ],
-    "racket-of-a-maker-with-its-own-width": [
-      { model: "published", length: 0.7, mass: 0.3, gripDiameter: 0.034 },
-      "A law owns the quantity or its option is inactive.",
     ],
   }),
   "swung-shuttlecock": {

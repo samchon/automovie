@@ -6,6 +6,7 @@ import { requireArchetypeFixture } from "../../internal/test/archetypes/requireA
 import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { CART_INPUTS } from "./internal/CART_INPUTS";
 import { CART_SPECIMENS } from "./internal/CART_SPECIMENS";
+import { listArchetypeFaults } from "./internal/listArchetypeFaults";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
@@ -30,7 +31,7 @@ function create(
 }
 
 function axes(result: ReturnType<typeof create>): string[] {
-  return result.success ? [] : result.errors.map(({ segments }) =>
+  return listArchetypeFaults(result).map(({ segments }) =>
     String(segments.at(-1) === "value" ? segments.at(-2) : segments.at(-1)),
   );
 }

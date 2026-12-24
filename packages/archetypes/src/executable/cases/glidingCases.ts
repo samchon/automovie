@@ -436,7 +436,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "gliding-runner-sled-listed-model-of-another-weight": [
       { model: "flexibleFlyer48" },
-      "A selected option fixes this measurement.",
+      "Value differs from the one of flexibleFlyer48",
     ],
   }),
   "gliding-skateboard": {
@@ -591,7 +591,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "gliding-skateboard-listed-deck-of-another-width": [
       { model: "8.5x33.5" },
-      "A selected option fixes this measurement.",
+      "Value differs from the one of 8.5x33.5",
     ],
   }),
   "gliding-ski-163": {
@@ -690,7 +690,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "gliding-ski-listed-size-of-another-length": [
       { size: "175cm" },
-      "A selected option fixes this measurement.",
+      "Value differs from the one of 175cm",
     ],
   }),
   "gliding-surfboard": {
@@ -830,7 +830,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "gliding-surfboard-maker-with-a-length": [
       { model: "6'2" },
-      "A selected option fixes this measurement.",
+      "Value differs from the one of 6'2",
     ],
   }),
   "gliding-surfboard-one-palm-distance": {

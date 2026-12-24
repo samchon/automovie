@@ -26,25 +26,17 @@ export function inspectArchetypeFamilyBands(
       if (band.minimum >= band.maximum) return [];
       const findings: string[] = [];
       let moves: boolean = false;
-      let fixed: boolean = false;
+      let excluded: boolean = false;
       for (const [form, create] of forms) {
         const bodies: string[] = [];
         for (const value of [band.minimum, band.maximum]) {
           if (form !== "" && family.excludes?.(form, dimension, value)) {
-            fixed = true;
+            excluded = true;
             continue;
           }
           const where: string = `${dimension} at ${value}${form === "" ? "" : ` (${form})`}`;
           const built = compiler.model.compile(create({ [dimension]: value }, 1));
           if (!built.success) {
-            // A read model fixes some dimensions: the family reports a value
-            // for one with the model's own figure as the reason, and that
-            // fault is its promise, not a finding. The dimension is checked
-            // in each form whose model leaves it free.
-            if (fixedByModel(built, dimension)) {
-              fixed = true;
-              continue;
-            }
             findings.push(
               `${where} is faulty: ${explainArchetypeFaults(built)}`,
             );
@@ -64,7 +56,7 @@ export function inspectArchetypeFamilyBands(
           findings.push(`${dimension} is a record but changes the body`);
       } else if (
         !moves &&
-        !fixed &&
+        !excluded &&
         forms.length > 0 &&
         findings.every(notFault)
       )
@@ -74,37 +66,6 @@ export function inspectArchetypeFamilyBands(
       return findings;
     },
   );
-}
-
-/** Whether every fault of the draw states that a read model fixes `dimension`. */
-function fixedByModel(
-  faults: {
-    readonly errors: readonly {
-      readonly producer?: string;
-      readonly segments?: readonly (string | number)[];
-      readonly reason: string;
-    }[];
-  },
-  dimension: string,
-): boolean {
-  const drawErrors = faults.errors.filter(
-    (error) => error.producer === "model.draw",
-  );
-  if (drawErrors.length === 0) return false;
-  return drawErrors.every((error) => {
-    if (error.reason === "A selected option fixes this measurement.") return true;
-    if (error.segments?.at(-2) === "fixed" && error.segments.at(-1) === dimension) {
-      const clauses: string[] = error.reason
-        .split(". ")
-        .map((part) => part.trim())
-        .filter((part) => part.length > 0);
-      return (
-        clauses.length > 0 &&
-        clauses.every((clause) => clause.endsWith(`: derived ${dimension}`))
-      );
-    }
-    return false;
-  });
 }
 
 function notFault(finding: string): boolean {

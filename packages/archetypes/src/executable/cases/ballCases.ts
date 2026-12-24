@@ -89,7 +89,7 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases(ownPin, {
     "ball-bowling-pin-listed-with-a-height": [
       { sizes: "published" },
-      "A selected option fixes this measurement.",
+      "Value differs from the one of published",
     ],
     "ball-bowling-pin-specimen-without-a-neck": [
       { neckDiameter: undefined },

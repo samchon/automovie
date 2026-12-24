@@ -532,7 +532,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     "field-starting-block-without-a-rail": [{ rail: undefined }, "The specimen's rail has a width."],
     "field-starting-block-of-a-maker-resized": [
       { model: "PBS-01" },
-      "A selected option fixes this measurement.",
+      "Value differs from the one of PBS-01",
     ],
   }),
   "field-ice-patch": {

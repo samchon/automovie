@@ -213,7 +213,7 @@ export const storageCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "storage-showcase-catalogue-length": [
       { length: 1 },
-      "A selected option fixes this measurement.",
+      "Value differs from the one of PW/SC482",
     ],
   }),
 
@@ -257,7 +257,7 @@ export const storageCases: Readonly<Record<string, IArchetypeCase>> = {
     "storage-wardrobe-plinth": [{ plinth: 0.1 }, OTHER_KIND_REASON],
     "storage-wardrobe-catalogue-swing": [
       { swing: 100 },
-      "A selected option fixes this measurement.",
+      "Value differs from the one of CLIP top 110",
     ],
   }),
 
