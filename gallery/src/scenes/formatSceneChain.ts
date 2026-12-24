@@ -1,4 +1,4 @@
-import type { AutoMovieHumanoidBone, IAutoMovieMotionPerformance } from "@automovie/interface";
+import type { AutoMovieHumanoidBone, IAutoMovieError, IAutoMovieMotionPerformance } from "@automovie/interface";
 
 import { ArchetypeRegistry } from "../archetypes/ArchetypeRegistry";
 import { PlaygroundConstraintRefusal } from "../playground/package/PlaygroundConstraintRefusal";
@@ -7,6 +7,7 @@ import type { IPlaygroundComposition } from "../playground/structures/IPlaygroun
 import { sceneFrame } from "./data/sceneFrame";
 import { SceneArchetype } from "./package/SceneArchetype";
 import { fittedBone } from "./package/fittedBone";
+import { sceneTrajectoryBuilder } from "./sceneTrajectoryBuilder";
 import type { ISceneChainNames } from "./structures/ISceneChainNames";
 
 function compareCodeUnits(a: string, b: string): number {
@@ -23,12 +24,14 @@ export function formatSceneChain(
   const garments: readonly IPlaygroundComposition.IGarment[] =
     composition.garments ?? [];
   const trajectories = new Map<IPlaygroundComposition.IObject, string | null>();
+  // What keeps an object from the trajectory it states.
+  const undriven: Map<IPlaygroundComposition.IObject, readonly IAutoMovieError[]> = new Map();
   for (const object of objects) {
     if (object.tow !== undefined) trajectories.set(object, null);
     else if (object.trajectory !== undefined) {
-      const model = SceneArchetype.prepare(object);
-      const planner = model.success ? ArchetypeRegistry.findTrajectoryExpression(model.value) : undefined;
-      if (planner !== undefined) trajectories.set(object, planner);
+      const planner = sceneTrajectoryBuilder(object);
+      if (planner.success) trajectories.set(object, planner.value);
+      else undriven.set(object, planner.errors);
     }
   }
   const imports: Set<string> = new Set<string>();
@@ -198,12 +201,7 @@ export function formatSceneChain(
     sessionBody.push(
       `const ${name}At = { id: ${JSON.stringify(o.subject)}, location, subject: { type: "reference" as const, target: "model" as const, id: ${JSON.stringify(o.subject)}, location }, frame: { position: { x: ${o.x}, y: ${o.y ?? 0}, z: ${o.z} }, rotation: ${literal(rotation, imports)} }${o.fixed === true ? ", fixed: true" : ""}${o.mounted === undefined ? "" : `, mounted: ${indent(literal(o.mounted, imports), "  ")}`} };`,
     );
-    if (o.trajectory !== undefined && !trajectories.has(o))
-      sessionBody.push(`errors.push(${value(PlaygroundConstraintRefusal.finding(
-        o.subject, "trajectory.producer", o.producer,
-        `"${o.producer}" does not supply a vehicle trajectory.`,
-        "Use a stock model with a trajectory driver.",
-      ))});`);
+    for (const error of undriven.get(o) ?? []) sessionBody.push(`errors.push(${value(error)});`);
   }
 
   // Each fitted piece is seated on the bone its model covers.

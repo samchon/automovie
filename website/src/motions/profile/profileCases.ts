@@ -58,7 +58,11 @@ function names(composition: IPlaygroundComposition, canonical: ReadonlyMap<strin
     found.add(row.name);
   if (entity?.cloth) found.add(entity.cloth.name);
   for (const object of composition.objects ?? []) {
-    if (object.trajectory) found.add(sceneTrajectoryBuilder(object));
+    if (object.trajectory) {
+      // The case itself reports an object that nothing can drive, when it is prepared.
+      const driver = sceneTrajectoryBuilder(object);
+      if (driver.success) found.add(driver.value);
+    }
     if (object.sheath) found.add("AutoMovieMotionProp.sheathe");
     if (object.worn && "hip" in object.worn && object.worn.hip !== undefined)
       found.add("AutoMovieMotionProp.hang");

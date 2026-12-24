@@ -1,12 +1,29 @@
-import { ArchetypeRegistry } from "../archetypes/ArchetypeRegistry";
+import type { IAutoMovieError, IAutoMovieResult } from "@automovie/interface";
 
+import { ArchetypeRegistry } from "../archetypes/ArchetypeRegistry";
+import { PlaygroundConstraintRefusal } from "../playground/package/PlaygroundConstraintRefusal";
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
 import { SceneArchetype } from "./package/SceneArchetype";
 
-/** Resolve the trajectory expression paired with the live constructor. */
-export function sceneTrajectoryBuilder(object: IPlaygroundComposition.IObject): string {
-  const model = SceneArchetype.prepare(object);
-  const expression = model.success ? ArchetypeRegistry.findTrajectoryExpression(model.value) : undefined;
-  if (expression === undefined) throw new Error(`"${object.producer}" does not supply a vehicle trajectory.`);
-  return expression;
+/**
+ * Resolve the trajectory expression paired with the live constructor.
+ *
+ * @param object The placed object that states a trajectory.
+ * @returns The expression that drives its model, the findings of a model that cannot be
+ *   built, or the missing driver of one that can.
+ */
+export function sceneTrajectoryBuilder(
+  object: IPlaygroundComposition.IObject,
+): IAutoMovieResult<string, IAutoMovieError, null> {
+  const model: IAutoMovieResult<SceneArchetype.Model, IAutoMovieError, null> =
+    PlaygroundConstraintRefusal.located(SceneArchetype.prepare(object), object.subject);
+  if (!model.success) return model;
+  const expression: string | undefined = ArchetypeRegistry.findTrajectoryExpression(model.value);
+  if (expression === undefined)
+    return PlaygroundConstraintRefusal.unavailable(
+      object.subject, "trajectory.producer", object.producer,
+      `"${object.producer}" does not supply a vehicle trajectory.`,
+      "Use a stock model with a trajectory driver.",
+    );
+  return { ...model, value: expression };
 }
