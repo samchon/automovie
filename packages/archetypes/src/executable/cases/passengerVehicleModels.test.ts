@@ -165,6 +165,40 @@ describe("a transit bus", (): void => {
     near(AutoMovieGeometryTransform.axis(seat.frame, "z").z, 1, "forward");
   });
 
+  test("steers both front wheels about one centre and turns within the maker's 44 ft", (): void => {
+    const sheet = requireArchetypeFixture(
+      compiler.model.product(bus.publication, { type: "runningGear" }),
+    );
+    assert.ok(sheet.type === "ackermann");
+    near(sheet.wheelbase, 283.75 * INCH, "wheelbase");
+    assert.deepEqual(
+      sheet.wheels.map(({ spin, steer }) => [spin, steer]),
+      [
+        ["frontLeftSpin", "frontLeftWheel"],
+        ["frontRightSpin", "frontRightWheel"],
+        ["rearLeftSpin", undefined],
+        ["rearRightSpin", undefined],
+      ],
+    );
+    const { state } = requireArchetypeFixture(
+      bus.reader.read({ type: "state", state: { wheel: [sheet.lock] } }),
+    );
+    // Where each front wheel's axle meets the rear axle's line, left of the middle.
+    const centre = (id: "frontLeftWheel" | "frontRightWheel"): number =>
+      bus.affordance(id).frame.translation.x +
+      sheet.wheelbase / Math.tan((state[id]![0]! * Math.PI) / 180);
+    // The table between two rows is straight.
+    near(centre("frontLeftWheel"), centre("frontRightWheel"), "one centre", 0.01);
+    // The body with its 5 in bumper, from the rear axle to its front corner.
+    const ahead: number = sheet.rear + 246 * INCH;
+    const corner: number = Math.hypot(
+      centre("frontLeftWheel") + HALF_WIDTH,
+      ahead,
+    );
+    // The brochure rounds to a foot.
+    near(corner, 44 * 12 * INCH, "turning radius", 6 * INCH);
+  });
+
   test("keeps every outer deck strip clear of the tyres under a deck laid end to end", (): void => {
     const strips = bus.model.parts.filter(({ id }) =>
       id.startsWith("deck-edge-"),

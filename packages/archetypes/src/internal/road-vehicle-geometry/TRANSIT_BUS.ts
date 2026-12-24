@@ -16,9 +16,12 @@ const RADIUS: number = 11.25 * INCH + 0.7 * TYRE;
  * - `front`, `rear`: the axles' stations, 283.75 in apart.
  * - `tyre`, `radius`: the 305/70R22.5 tyre's width and its radius from the rim
  *   and the sidewall.
- * - `arch`, `archTop`: the wheel cutout either side of an axle and its top.
- * - `well`: the floor's cutout in from the body's side.
- * - `wall`, `skirt`: the side wall's thickness and lower edge.
+ * - `arch`, `archTop`: the wheel cutout either side of each axle and its top. The
+ *   front one leaves the steered tyre its corner's circle.
+ * - `well`: the floor's cutout at each axle, in from the body's side. The front
+ *   one leaves the tyre its turn to the lock.
+ * - `wall`, `skirt`, `endWall`: the side wall's thickness and lower edge, and the
+ *   thickness of the two ends.
  * - `deck`: the floor's depth.
  * - `doorHeight`, `leaf`: the doorway's height and half its width.
  * - `seat`: a seat's height over the floor, its width with the gap to the next,
@@ -44,10 +47,11 @@ export const TRANSIT_BUS = {
   rear: 3.5 - 283.75 * INCH,
   tyre: TYRE,
   radius: RADIUS,
-  arch: RADIUS + 0.055,
+  arch: { front: RADIUS + 0.1, rear: RADIUS + 0.055 },
   archTop: 2 * RADIUS + 0.055,
-  well: TYRE + 0.2,
+  well: { front: TYRE + 0.42, rear: TYRE + 0.2 },
   wall: 0.075,
+  endWall: 0.07,
   skirt: 0.18,
   deck: 0.16,
   doorHeight: 2.06,

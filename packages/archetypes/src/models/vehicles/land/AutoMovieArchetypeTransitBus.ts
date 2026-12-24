@@ -8,7 +8,7 @@ import { createTransitBusArchetype } from "../../../internal/road-vehicle-geomet
 import type { IStandingFittings } from "../../../internal/vehicle-structures/IStandingFittings";
 import type { StandingRailAffordance } from "../../../internal/vehicle-structures/StandingRailAffordance";
 
-/** Constructs a low-floor city bus with passenger contacts and door controls. */
+/** Constructs a low-floor city bus with passenger contacts, doors and steering. */
 export namespace AutoMovieArchetypeTransitBus {
   /** Height of the shared aisle and doorway thresholds above the road in metres, independent of aisle width. */
   export const FLOOR: number = TRANSIT_BUS_FLOOR;
@@ -68,6 +68,63 @@ export namespace AutoMovieArchetypeTransitBus {
 
     /** Adds a fare reader ahead of the front doorway. Absent: none. */
     fareReader?: boolean;
+
+    /** The driver's place and the steering; a group left out is authored. */
+    cab?: Readonly<Partial<ICab>>;
+  }
+
+  /**
+   * The driver's place on the street side, ahead of the front axle, metres and
+   * degrees. It has no pedals yet.
+   */
+  export interface ICab {
+    /**
+     * How far the middle of the front axle steers to either side, degrees. A lock
+     * at which a tyre would meet its wheel housing is refused.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 90
+     */
+    lock: number;
+
+    /**
+     * Degrees of the steering wheel for one degree of the axle's middle.
+     *
+     * @exclusiveMinimum 0
+     */
+    ratio: number;
+
+    /** How far the driver sits from the bus's middle. */
+    across: number;
+
+    /** The raised floor's height over the aisle and its width from the wall. */
+    platform: { height: number; width: number };
+
+    /**
+     * The steering wheel: its centre ahead of the front axle and over the raised
+     * floor, how far ahead of that centre the column stands on the floor, its
+     * diameter and its rim's thickness.
+     */
+    wheel: {
+      ahead: number;
+      height: number;
+      foot: number;
+      diameter: number;
+      rim: number;
+    };
+
+    /**
+     * The driver's seat: how far its middle lies behind the steering wheel's
+     * centre, the cushion's height over the raised floor, its width and depth,
+     * and its back's height.
+     */
+    seat: {
+      behind: number;
+      height: number;
+      width: number;
+      depth: number;
+      back: number;
+    };
   }
 
   /** The clear span in metres between the innermost seat edges. */
@@ -77,6 +134,13 @@ export namespace AutoMovieArchetypeTransitBus {
    * The affordance ids. `+Z` points forward and the curb side is `-X`; each
    * door bay has the same five ids, prefixed `front` or `rear`:
    *
+   * - `wheel`: the steering wheel, a positive turn to the left, with
+   *   `leftSteeringGrip` and `rightSteeringGrip` on its rim.
+   * - `frontLeftWheel`, `frontRightWheel`: the front wheels' steering, which
+   *   follows `wheel` so that both roll about one centre.
+   * - `frontLeftSpin`, `frontRightSpin`, `rearLeftSpin`, `rearRightSpin`: each
+   *   road wheel's roll about its axle. Left is `+X`.
+   * - `driverSeat`: the driver's seat, facing forward.
    * - `frontDoor`, `rearDoor`: each bay's leading leaf, a slider whose travel,
    *   one leaf's width, opens it along `+Z`.
    * - `frontDoorFollower`, `rearDoorFollower`: each bay's other leaf, which moves
@@ -103,6 +167,16 @@ export namespace AutoMovieArchetypeTransitBus {
    */
   export type Affordance =
     | StandingRailAffordance
+    | "wheel"
+    | "leftSteeringGrip"
+    | "rightSteeringGrip"
+    | "frontLeftWheel"
+    | "frontRightWheel"
+    | "frontLeftSpin"
+    | "frontRightSpin"
+    | "rearLeftSpin"
+    | "rearRightSpin"
+    | "driverSeat"
     | "fareReader"
     | "frontDoor"
     | "frontDoorFollower"
