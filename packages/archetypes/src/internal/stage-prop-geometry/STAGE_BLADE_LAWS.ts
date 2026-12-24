@@ -26,7 +26,10 @@ const ROUND: Laws = {
   bladeThickness: scaled(1, quantity<Dimension>("bladeWidth")),
 };
 
-/** A bell round the fingers, on a padded blade that narrows to its cap. */
+/**
+ * A bell round the fingers, on a padded blade that narrows to its cap. The cap
+ * is a share of the blade, so a slim foil's is as slim.
+ */
 const fencing = (width: number, guard: number): Laws => ({
   ...HANDLE,
   ...ROUND,
@@ -34,7 +37,7 @@ const fencing = (width: number, guard: number): Laws => ({
   bladeWidth: part(width),
   shoulderWidth: scaled(0.9, quantity<Dimension>("bladeWidth")),
   shoulder: part(0.9),
-  tipDiameter: part(0.038),
+  tipDiameter: scaled(0.8, quantity<Dimension>("bladeWidth")),
   guardWidth: part(guard),
   guardDepth: part(0.035),
   guardThickness: part(0.01),
@@ -68,7 +71,7 @@ export const STAGE_BLADE_LAWS: Readonly<
     bladeWidth: part(0.042),
     shoulderWidth: scaled(0.9, quantity<Dimension>("bladeWidth")),
     shoulder: part(0.9),
-    tipDiameter: part(0.036),
+    tipDiameter: scaled(0.86, quantity<Dimension>("bladeWidth")),
     guardWidth: part(0.094),
     guardThickness: part(0.012),
     edgeStart: part(STAGE_PRACTICE_SWORD_PROP_EDGE[0]),
@@ -81,7 +84,7 @@ export const STAGE_BLADE_LAWS: Readonly<
     bladeThickness: part(STAGE_LONGSWORD_SHARES.bladeThickness),
     shoulderWidth: scaled(0.85, quantity<Dimension>("bladeWidth")),
     shoulder: part(0.92),
-    tipDiameter: part(0.03),
+    tipDiameter: scaled(0.5, quantity<Dimension>("bladeWidth")),
     guardWidth: part(0.2),
     guardThickness: part(STAGE_LONGSWORD_SHARES.guardThickness),
     edgeStart: part(0.3),
