@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedSchedule,
@@ -6,6 +5,7 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import { readMassContacts } from "../internal/mass-movement/readMassContacts";
 import type { AutoMovieKinematicsMassMovement } from "./AutoMovieKinematicsMassMovement";
 
 /** Turn the relations that bear some bodies into contacts. */
@@ -48,6 +48,10 @@ export namespace AutoMovieKinematicsContactReading {
    * from their movement. Friction, the greatest force and the pull come from the
    * relation, then from the sites and their materials. What nobody states stays `null`.
    *
+   * Refused as `unsupported` are the whole surface of a solid, two edges that meet, a
+   * frame that moves in its link, a load that changes over time, a bearer that turns, and
+   * two faces that do not lie on each other.
+   *
    * Whoever weighs, proves or measures a support asks here, so that all of them press
    * on the same places. A bearer without a movement is refused as `missing`, and so is
    * an open direction of a body without one. The cost is a few steps for each relation
@@ -56,9 +60,6 @@ export namespace AutoMovieKinematicsContactReading {
   export function read(
     props: IProps,
   ): IAutoMovieStagingResult<readonly AutoMovieKinematicsMassMovement.IContact[]> {
-    // @todo Place both surfaces of each bearing relation, cut their outlines, and take
-    // friction and limits from the relation, the sites and the materials. The movement
-    // of a mass, its proof and the measure of support wait for the same contacts.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsContactReading.read", props);
+    return readMassContacts(props);
   }
 }
