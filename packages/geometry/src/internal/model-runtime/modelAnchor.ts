@@ -39,6 +39,8 @@ export function modelAnchor(
   all: () => Iterable<IModelPlacement>,
   copy?: ReturnType<typeof expandModel>["frame"],
   measure?: (length: number, aperture: number) => void,
+  /** Hears of what is wrong in a named part whose anchor still answers. */
+  tell?: (part: string, reason: string) => void,
 ): IAutoMovieTransform {
   const name: string | null = modelPartName(anchor.part);
   const placed: IModelPlacement | undefined = name === null ? undefined : part(name);
@@ -135,7 +137,8 @@ export function modelAnchor(
     frame = placed.element.shape.type === "sweep"
       ? sweepStation(placed, anchor.station) : barStation(placed, anchor.station);
   } else if (anchor.touch) {
-    frame = floorContact(frame, forms, resolve(anchor.touch.about), anchor.touch.most);
+    frame = floorContact(frame, forms, resolve(anchor.touch.about), anchor.touch.most,
+      tell && name !== null ? (reason) => tell(name, reason) : undefined);
   } else if (anchor.station || anchor.stands)
     throw new RangeError("The requested anchor needs a resolved section or surface");
   let position: IAutoMovieVector3 = add(frame.translation, rotateVector(frame.rotation, base));
@@ -194,6 +197,6 @@ export function modelAnchor(
   return of(position, rotation);
 
   function resolve(input: IAutoMovieModelAnchor): IAutoMovieTransform {
-    return modelAnchor(input, part, contact, all, copy);
+    return modelAnchor(input, part, contact, all, copy, undefined, tell);
   }
 }

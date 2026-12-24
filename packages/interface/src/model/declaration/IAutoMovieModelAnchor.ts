@@ -89,9 +89,10 @@ export interface IAutoMovieModelAnchor {
   stands?: IAutoMovieModelAnchor.IStand;
 
   /**
-   * The corner of the part that reaches the floor first when the model turns
-   * about a stated axis. Its frame has `+X` along the axis and `+Y` down into the
-   * floor at that moment.
+   * The point of the part's solids that reaches the floor first when the model
+   * turns about a stated axis. Its frame has `+X` along the axis and `+Y` down
+   * into the floor at that moment. A part that lies under the floor before it
+   * turns answers with its lowest point, beside a finding.
    */
   touch?: IAutoMovieModelAnchor.ITouch;
 

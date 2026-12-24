@@ -12,6 +12,7 @@ import { scatteredForm } from "../model-pattern/scatteredForm";
 import { foliageForm } from "../model-vegetation/foliageForm";
 import { drapeForms } from "../model-wrapping/drapeForms";
 import { strapForms } from "../model-wrapping/strapForms";
+import { movedSkin } from "../model-skin/movedSkin";
 import { skinForm } from "../model-skin/skinForm";
 import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
@@ -55,6 +56,8 @@ export function placeModel(
   const connections: Map<string, IAutoMovieModelConnection> = new Map();
   const closures: IAutoMovieModelConnection[] = [];
   const contacts: Map<string, IAutoMovieModelJoint | IAutoMovieModelSite> = new Map();
+  /** What an anchor has told. The same one may be read many times. */
+  const heard: Set<string> = new Set();
   const placed: Map<string, IModelPlacement> = new Map();
   const stack: Set<string> = new Set();
   const indices: Map<string, number> = new Map();
@@ -139,14 +142,23 @@ export function placeModel(
     const transform = mount ? compose(mount, base) : base;
     // Keep local frames available to dependent anchors. Move each final frame once.
     for (const [name, item] of ordered)
-      ordered.set(name, { ...item, frame: compose(transform, item.frame) });
+      ordered.set(name, item.element.shape.type === "skin"
+        ? { ...item, forms: item.forms.map((form) => movedSkin(form, transform)) }
+        : { ...item, frame: compose(transform, item.frame) });
     return { input: compiled, placed: ordered, anchor: (a, measure) => compose(transform, anchor(a, measure)), path, partPath };
   }
   return { input: compiled, placed: ordered, anchor, path, partPath };
 
   function anchor(a: IAutoMovieModelAnchor, measure?: (length: number, aperture: number) => void): IAutoMovieTransform {
     return modelAnchor(a, place, contact,
-      (): Iterable<IModelPlacement> => [...placed.values()].filter(({ element }) => !element.envelope), copy, measure);
+      (): Iterable<IModelPlacement> => [...placed.values()].filter(({ element }) => !element.envelope), copy, measure, hear);
+  }
+
+  function hear(part: string, reason: string): void {
+    const key: string = JSON.stringify([part, reason]);
+    if (heard.has(key)) return;
+    heard.add(key);
+    issues.tell("model.assembly", "range", partPath(part), reason, part);
   }
 
   function contact(name: string, within?: IModelPlacement): IAutoMovieTransform {
@@ -235,8 +247,8 @@ export function placeModel(
       return item;
     }
     if (shape.type === "skin") {
-      if (link || input.origin || input.stands || input.mount)
-        throw new RangeError(`Skin ${name} requires model coordinates without a connection, mount, origin or stands`);
+      if (link) issues.tell("model.assembly", "unsupported", path(link),
+        `Skin ${name} lies over the parts it follows, so its connection places nothing`, name);
       if (weighs(element)) {
         issues.tell("model.assembly", "unsupported", ["parts", index], `Skin ${name} cannot carry mass`, name);
         element = massless(element);
@@ -282,7 +294,7 @@ export function placeModel(
       const { stands, ...base } = link.parent;
       const target: IAutoMovieTransform = anchor(stands ? base : link.parent);
       const own: IAutoMovieTransform = modelAnchor(link.child,
-        (id: string): IModelPlacement => id === name ? item : place(id), contact, () => [item]);
+        (id: string): IModelPlacement => id === name ? item : place(id), contact, () => [item], undefined, undefined, hear);
       item.frame = compose(target, invertFrame(own));
     }
     if (!link && shape.type !== "strut" && shape.type !== "plate" && shape.type !== "oval" &&

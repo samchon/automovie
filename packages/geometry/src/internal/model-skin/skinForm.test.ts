@@ -24,9 +24,10 @@ function bar(id: string, from: Partial<IAutoMovieVector3>, to: Partial<IAutoMovi
 
 function build(
   tubes: IAutoMovieModelShapeSkin["tubes"], parts: IModelInput["parts"], joints: IModelInput["joints"] = [],
+  place: Pick<IModelInput, "origin" | "stands"> = { stands: false },
 ): IModelRecord {
   return assembleTestModel({
-    id: "sample", family: "animal", name: "sample", stands: false, dimensions: {},
+    id: "sample", family: "animal", name: "sample", ...place, dimensions: {},
     provenance: { models: {}, bands: {}, figures: {}, units: {} },
     parts: [{ id: "skin", shape: { type: "skin", tubes } }, ...parts],
     connections: [], sites: [], joints, materials: [], images: [], fragments: [], lines: [],
@@ -123,6 +124,26 @@ test("a reversed first bar retains its rest bind as the other half of the coat t
     // One half stays at +X. A quarter turn takes the other half to -Z.
     assert.ok(vclose(point, angle ? { x: 0.25, y: 0, z: -0.25 } : { x: 0.5, y: 0, z: 0 }, 1e-12));
   }
+});
+
+test("a coat moves with its parts where the model stands on the floor about its own origin", (): void => {
+  const tubes: IAutoMovieModelShapeSkin["tubes"] = [{
+    type: "chain", sides: 8, bars: [{ part: "limb", across: 0.5, along: 0.25 }],
+  }];
+  const parts = [bar("limb", { y: 1 }, { y: 1, z: 2 })];
+  const still = drawing(build(tubes, parts).model.parts);
+  const record = build(tubes, parts, [], { stands: true, origin: { part: null, offset: { x: 2, z: -1 } } });
+  const moved = drawing(record.model.parts);
+  // The coat reaches farther down than its bar, so the model stands on it.
+  let low: number = Infinity;
+  for (let i: number = 1; i < still.positions.length; i += 3) low = Math.min(low, still.positions[i]!);
+  assert.ok(low < 0.9);
+  for (let i: number = 0; i < still.positions.length; i += 3) {
+    assert.ok(nclose(moved.positions[i]!, still.positions[i]! - 2, 1e-12));
+    assert.ok(nclose(moved.positions[i + 1]!, still.positions[i + 1]! - low, 1e-12));
+    assert.ok(nclose(moved.positions[i + 2]!, still.positions[i + 2]! + 1, 1e-12));
+  }
+  sameFrame(moved.partSkin.binds[0]!, record.model.parts.find(({ id }) => id === "limb")!.transform!);
 });
 
 test("unequal spans bisect the turn and a second tube reuses the same rigid joint", (): void => {
