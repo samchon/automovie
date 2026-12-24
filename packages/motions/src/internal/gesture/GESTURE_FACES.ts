@@ -192,11 +192,8 @@ export const GESTURE_FACES = {
   /** Peering into the distance. */
   squinting: shareOf("gestureSquinting", EMOTION_FACES.squinting.lead, 0.85),
 
-  /** Nothing to do: the lids heavy, the mouth flat. */
-  bored: {
-    name: "gestureBored", bases: [],
-    channels: { eyeDroopLeft: 0.4, eyeDroopRight: 0.4, mouthPressLeft: 0.2, mouthPressRight: 0.2 },
-  },
+  /** Nothing to do: the lids heavy, the mouth flat, its lips pressed a little. */
+  bored: shareOf("gestureBored", { ...EMOTION_FACES.bored.lead, mouthPressLeft: 0.28, mouthPressRight: 0.28 }, 0.7),
 
   /** Close to tears: the inner brows raised, the lips drawn down. */
   tearful: {

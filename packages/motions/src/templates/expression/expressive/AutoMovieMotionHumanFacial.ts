@@ -1179,9 +1179,15 @@ export namespace AutoMovieMotionHumanFacial {
   export const BOREDOM = {
     intensity: 0.7, rise: 0.8, hold: 3, leave: 0.8,
     shape: {
-      leading: { eyeDroop: 0.55, mouthFrown: 0.15, eyeLookOut: 0.3 },
-      following: { eyeDroop: 0.55, mouthFrown: 0.15, eyeLookIn: 0.3 },
-      central: { mouthShrugLower: 0.2 },
+      leading: {
+        eyeDroop: EMOTION_FACES.bored.lead.eyeDroopLeft, mouthFrown: EMOTION_FACES.bored.lead.mouthFrownLeft,
+        eyeLookOut: 0.3,
+      },
+      following: {
+        eyeDroop: EMOTION_FACES.bored.lead.eyeDroopRight, mouthFrown: EMOTION_FACES.bored.lead.mouthFrownRight,
+        eyeLookIn: 0.3,
+      },
+      central: { mouthShrugLower: EMOTION_FACES.bored.lead.mouthShrugLower },
     },
     blink: { count: 1, gap: 0, close: 0.18, dwell: 0.25, open: 0.26 },
     chest: 3,

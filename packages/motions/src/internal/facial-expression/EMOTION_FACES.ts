@@ -64,6 +64,14 @@ export const EMOTION_FACES = {
     },
   },
 
+  /** Without interest: the lids heavy, the mouth slack at its corners. Where the eyes drift is not part of it. */
+  bored: {
+    lead: {
+      eyeDroopLeft: 0.55, eyeDroopRight: 0.55, mouthFrownLeft: 0.15, mouthFrownRight: 0.15,
+      mouthShrugLower: 0.2,
+    },
+  },
+
   /** The eyes narrowed, the cheeks raised. */
   squinting: {
     lead: {
