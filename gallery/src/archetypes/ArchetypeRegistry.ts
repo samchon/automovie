@@ -14,28 +14,6 @@ import { prepareGalleryModel } from "./prepareGalleryModel";
 /** What every public archetype owner's name starts with. */
 const OWNER_PREFIX: string = "AutoMovieArchetype";
 
-/**
- * Stable authored IDs of producers an owner publishes beside `.create`, by
- * owner and member, so saved scenes keep their pre-namespace IDs.
- */
-const STABLE_MEMBER_IDS: Readonly<
-  Record<string, Readonly<Record<string, string>>>
-> = {
-  AutoMovieArchetypeInstrument: {
-    createCymbal: "createCymbal",
-    createDrumstick: "createDrumstick",
-    createViolinBow: "createViolinBow",
-  },
-  AutoMovieArchetypeRailCarriage: { createPlatform: "createRailPlatform" },
-  AutoMovieArchetypeWheelService: {
-    createHub: "createWheelHub",
-    createWheel: "createServiceWheel",
-    createFastener: "createWheelFastener",
-    createWrench: "createLugWrench",
-    createJack: "createServiceJack",
-  },
-};
-
 /** The website's local resolver for the installed archetype package. */
 export namespace ArchetypeRegistry {
   /** A model the website can display or place. */
@@ -130,23 +108,18 @@ export namespace ArchetypeRegistry {
       for (const [name, owner] of Object.entries<unknown>(exports)) {
         if (!isRecord(owner)) continue;
         // The public name states the ID, so publishing an owner registers it.
-        const members: [string, string][] = [
-          ["create", `create${name.slice(OWNER_PREFIX.length)}`],
-          ...Object.entries<string>(STABLE_MEMBER_IDS[name] ?? {}),
-        ];
-        for (const [member, id] of members) {
-          const factory: unknown = owner[member];
-          if (!isFactory(factory)) continue;
-          const root: IRoot = {
-            id,
-            expression: `archetypes.${name}.${member}`,
-            call: factory,
-          };
-          roots.push(root);
-          ids.push(id);
-          if (!byId.has(id)) byId.set(id, root);
-          if (member === "create") owners.set(factory, name);
-        }
+        const id: string = `create${name.slice(OWNER_PREFIX.length)}`;
+        const factory: unknown = owner["create"];
+        if (!isFactory(factory)) continue;
+        const root: IRoot = {
+          id,
+          expression: `archetypes.${name}.create`,
+          call: factory,
+        };
+        roots.push(root);
+        ids.push(id);
+        if (!byId.has(id)) byId.set(id, root);
+        owners.set(factory, name);
       }
       return { id: family, roots };
     });
