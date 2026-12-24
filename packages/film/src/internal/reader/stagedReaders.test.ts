@@ -44,7 +44,7 @@ function late(): IAutoMovieStagedMotion {
   return existsFrom(postMotion(ORIGIN, ORIGIN), 2);
 }
 
-test("a fact of a staging is measured at any joint and any place of any body", (): void => {
+test("a fact of a staging is measured at any coordinate and any place of any body", (): void => {
   const flag = { kind: "feature", frame: { type: "body", body: "post", frame: "flag" } };
   const events: readonly unknown[] = [{ id: "e", predicates: [{ kind: "position", subject: flag }] }];
   const environment: IAutoMovieFilmView["environment"] = { placements: [{ id: "rock", frame: {
@@ -54,17 +54,22 @@ test("a fact of a staging is measured at any joint and any place of any body", (
     return eventFact(stagedFacts(staged, staged.read(1), environment), { operator: "==", value: 0, tolerance: 0, ...fact } as unknown as IAutoMovieShotPredicate);
   }
   const post: IAutoMovieStagedMotion = postMotion(ORIGIN, ORIGIN);
-  const turn = { kind: "joint-angle", actor: "post", bone: "arm", axis: "turn", value: 30 };
+  const turn = { kind: "coordinate", body: "post", of: "arm", axis: "turn", value: 30 };
   assert.deepEqual(measure(post, turn), { holds: true, value: 30, reason: "" });
-  assert.equal(measure(post, { ...turn, value: 31 }).holds, false);
+  assert.equal(measure(post, { ...turn, axis: undefined }).value, 30);
+  assert.match(measure(post, { ...turn, value: 31 }).reason, /30 deg/u);
+  // A channel moves no link and is a coordinate all the same.
+  const lamp: IAutoMovieResolvedRig = rigged(post, { channels: [{ id: "glow", unit: "share", range: null, rest: 0 }] });
+  const lit: IAutoMovieStagedMotion = changed(post, { rig: lamp, coordinates: Int32Array.of(-1, -1), still: Float64Array.of(30, 0.25) });
+  assert.equal(measure(lit, { kind: "coordinate", body: "post", of: "glow", value: 0.25 }).value, 0.25);
   // The arm of one metre stands at 30 degrees about the up axis, and the rock is 5 m away.
   const depth: IEventMeasure = measure(post, { kind: "position", subject: flag, axis: "z", value: -0.5, tolerance: 1e-12 });
   assert.ok(depth.holds, depth.reason);
   assert.equal(measure(post, { kind: "distance", from: { kind: "node", id: "post" }, to: { kind: "node", id: "rock" }, value: 5 }).value, 5);
   for (const [motion, fact, reason] of [
-    [post, { ...turn, axis: "lift" }, /It has turn/u],
-    [post, { ...turn, bone: "leg" }, /no axis/u],
-    [post, { ...turn, actor: "cart" }, /no body/u],
+    [post, { ...turn, axis: "lift" }, /axes of "arm" are turn/u],
+    [post, { ...turn, of: "leg" }, /no coordinate/u],
+    [post, { ...turn, body: "cart" }, /no body/u],
     [post, { kind: "position", subject: { kind: "node", id: "cart" }, axis: "x" }, /neither/u],
     [late(), turn, /does not exist at 1 s/u],
     [late(), { kind: "position", subject: flag, axis: "x" }, /does not exist at 1 s/u],

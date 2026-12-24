@@ -11,6 +11,7 @@ These changes ask for an edit in code that was written against an earlier versio
 - A delivery subject of a garment or of a model at rest has `type: "meshes"`, with a list of meshes, frames and images.
 - The types `IAutoMovieComputeModelRestExtent` and `IAutoMovieComputeModelRestExtentResultValue` are gone. No public function took or returned them.
 - A shot names every place that it follows by one `IAutoMovieFrameReference`, the same terms as a staging. The target of a camera or a focus is `{ type: "frame", frame }`, a region lists `frames` of one body or several and has no `performer` or `joints`, and a spatial selector of the kind `feature` takes such a frame in place of a request with an `offset`. The selectors `formation` and `landmark` are gone, since no event could ever measure them.
+- A condition of an event or a state names any coordinate of any body as `{ kind: "coordinate", body, of, axis? }`, with its value in the unit that the rig states. The kind `joint-angle` with `actor` and `bone` is gone.
 - The sound of a film is read from its staging alone. `lowerFilmSoundEvents` and `prepareFilmSoundEvents` are gone. `masterProductionSound` returns a result with its findings and no longer throws.
 - The queries `film.push` and `film.check` are gone, and no clearance answers `uncertain`. The camera meets bodies and still things in one sweep.
 

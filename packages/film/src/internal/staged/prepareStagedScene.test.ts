@@ -49,7 +49,7 @@ test("every name that does not exist is reported at once, where it was written",
       { id: "guest", hard: null, dead: null, frames: [site("post", "base"), site("post", "lamp")] },
     ],
     events: [{ id: "meet", predicates: [
-      { kind: "joint-angle", actor: "post", bone: "arm", axis: "turn", operator: "==", value: 30, tolerance: 1 },
+      { kind: "coordinate", body: "post", of: "arm", operator: "==", value: 30, tolerance: 1 },
       { kind: "distance", from: selector(site("post", "base")), to: selector(site("cart", "wheel")), operator: "<=", value: 1, tolerance: 0 },
     ] }],
     replaces: new Map([["post", { path: ["gate"], iterations: [1] }]]),

@@ -61,7 +61,7 @@ test("each act of a staging is listed where it begins and where it ends", (): vo
 });
 
 test("an event whose fact does not hold stays listed, and the fact is told where the shot declares it", (): void => {
-  const arm = { kind: "joint-angle", actor: "post", bone: "arm", axis: "turn", operator: "==", tolerance: 1 };
+  const arm = { kind: "coordinate", body: "post", of: "arm", operator: "==", tolerance: 1 };
   // The arm rests at 30 degrees. The first event of the shot is outside the range, so the range does not have it.
   const listed: ReturnType<typeof playEvents> = list(postMotion(ORIGIN, ORIGIN),
     [{ id: "early" }, { id: "bang", predicates: [{ ...arm, value: 30 }, { ...arm, value: 45 }] }]);
