@@ -6,11 +6,11 @@ import type {
 import { familyFinding } from "../family/familyFinding";
 import { modelLaw } from "../model-draw/modelLaw";
 import { add, scale } from "../vectors/vector3";
-import type { IModelRecord } from "./IModelRecord";
+import type { IModelContent } from "./IModelContent";
 import { ModelIssues } from "./ModelIssues";
 
 /** Measure only a requested vehicle sheet, in the same rest coordinates as its contact frames. */
-export function modelGear(record: IModelRecord): IAutoMovieModelProducts["runningGear"] {
+export function modelGear(record: IModelContent): IAutoMovieModelProducts["runningGear"] {
   if (record.runningGear) return record.runningGear;
   const spec = record.vehicle;
   if (!spec) throw new RangeError("No measured running gear");

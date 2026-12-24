@@ -1,8 +1,8 @@
 import type { IAutoMovieModelProducts } from "@automovie/interface";
 
-import type { IModelRecord } from "./IModelRecord";
+import type { IModelContent } from "./IModelContent";
 
-export function modelDrivers(record: IModelRecord): IAutoMovieModelProducts["drivenParts"] {
+export function modelDrivers(record: IModelContent): IAutoMovieModelProducts["drivenParts"] {
   const edges: Map<string, Set<string>> = new Map();
   for (const joint of record.joints) edges.set(joint.id, new Set());
   for (const joint of record.joints) if (joint.parent) edges.get(joint.parent)!.add(joint.id);

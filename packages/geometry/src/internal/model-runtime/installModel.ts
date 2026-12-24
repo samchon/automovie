@@ -20,14 +20,19 @@ import { ownerPath } from "../path-tree/ownerPath";
 import { pathNode } from "../path-tree/pathNode";
 import { prepareSkinContact } from "../skinning/prepareSkinContact";
 import { ENVIRONMENT_MODEL } from "./ENVIRONMENT_MODEL";
+import type { ContentDemand } from "./ContentDemand";
+import type { IModelContent } from "./IModelContent";
 import type { IModelInput } from "./IModelInput";
 import type { IModelMount } from "./IModelMount";
 import type { IModelRecord } from "./IModelRecord";
 import { admitModelAsset } from "./admitModelAsset";
 import { assembleModel } from "./assembleModel";
 import { bindModel } from "./bindModel";
+import { contentProduct } from "./contentProduct";
 import { detachModelData } from "./detachModelData";
+import { isContentDemand } from "./isContentDemand";
 import { modelAttempt } from "./modelAttempt";
+import { modelContent } from "./modelContent";
 import { modelCut } from "./modelCut";
 import { modelProduct } from "./modelProduct";
 import { modelReader } from "./modelReader";
@@ -48,24 +53,26 @@ export function installModel(
   type Result<Value> = IAutoMovieResult<Value, IAutoMovieCompilerFinding<Finding | "stale">, null>;
   type Relative<Value> = IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Finding>, null>;
   type Asset = { scene: IAutoMovieModel; runningGear?: IModelRecord["runningGear"]; asset?: boolean };
-  const publications: WeakMap<IAutoMovieModelPublication, IModelRecord> = new WeakMap();
-  // Models that differ in their id alone share one key, so the first living record of a
-  // key answers what is computed from them.
-  const shared: Map<string, WeakRef<IModelRecord>> = new Map();
-  const dropped: FinalizationRegistry<string> = new FinalizationRegistry((key: string): void => {
-    if (!shared.get(key)?.deref()) shared.delete(key);
-  });
+  type Published = { readonly record: IModelRecord; readonly content: IModelContent };
+  const publications: WeakMap<IAutoMovieModelPublication, Published> = new WeakMap();
   const cut = installCut(registry);
   type Lookup = {
     tag: "model" | "supplied-model"; id: string; scope: readonly IAutoMovieCompilerOwner[];
     fallback: boolean; seed?: number; mount?: IModelMount;
   };
-  type Target = { record: IModelRecord } | { lookup: Lookup } | { supplied: Asset };
-  const projection = registry.register<{
-    target: Target; demand: Product[1];
-  }, ReturnType<typeof modelProduct>, Finding, "content">({
+  type Target = Published | { lookup: Lookup } | { supplied: Asset };
+  // What is computed for a publication takes its content as input and nothing else. The
+  // content bears no id, so models that differ in id, name or look alone share one answer.
+  const projection = registry.register<
+    { target: Exclude<Target, Published>; demand: Product[1] } | { content: IModelContent; demand: ContentDemand },
+    ReturnType<typeof modelProduct>, Finding, "content"
+  >({
     name: "model.product", keying: "content",
-    execute(context, { input: { target, demand } }) {
+    execute(context, { input }) {
+      if ("content" in input) return modelAttempt("model.product", () =>
+        context.service("model." + input.demand.type,
+          (content: IModelContent) => contentProduct(content, input.demand), input.content));
+      const { target, demand } = input;
       const result: Relative<IModelRecord> = load(context, target);
       if (!result.success) return result;
       return modelAttempt("model.product", () =>
@@ -216,13 +223,20 @@ export function installModel(
     return build(context, "supplied" in target ? { success: true, value: target.supplied }
       : binding(context, { type: "content", input: target.lookup }));
   }
-  // A publication holds the kept record itself, so a product that names it copies and
-  // digests nothing. The record is never changed or handed out.
-  const published = registry.register<Target, { readonly record: IModelRecord }, Finding, "content">({
+  // Its input is a kept record, which stands for itself by its digest and is not copied.
+  const contents = registry.register<IModelRecord, IModelContent, Finding, "content">({
+    name: "model.content", keying: "content",
+    execute: (_context, { input }) => ({ success: true, value: modelContent(input) }),
+  });
+  // A publication holds the kept record and content themselves, so a product that names
+  // them copies nothing. Neither is ever changed or handed out.
+  const published = registry.register<Target, Published, Finding, "content">({
     name: "model.publication", keying: "content", opaque: true,
     execute(context, { input }) {
       const result: Relative<IModelRecord> = load(context, input);
-      return result.success ? { ...result, value: { record: result.value } } : result;
+      if (!result.success) return result;
+      const content: Relative<IModelContent> = contents(context, { type: "content", input: result.value });
+      return content.success ? { ...result, value: { record: result.value, content: content.value } } : content;
     },
   });
   return (request: IAutoMovieCompilerRequest): IAutoMovieCompilerModel => {
@@ -235,9 +249,10 @@ export function installModel(
         const result = read(source, (context, target) => published(context, { type: "content", input: target }), seed);
         // An opaque answer comes back uncopied, its findings too.
         if (!result.success) return structuredClone(result);
-        const { value: { record }, ...rest } = result;
+        const { value, ...rest } = result;
+        const { record }: Published = value;
         const publication: IAutoMovieModelPublication = { key: record.key, model: structuredClone(record.model) };
-        publications.set(publication, record);
+        publications.set(publication, value);
         return { ...structuredClone(rest), value: publication };
       },
       prepare(source, preparation): Result<IAutoMovieModelReader> {
@@ -277,23 +292,12 @@ export function installModel(
       return read(source, (context, target) => {
         // Project a live selector before crossing the database's copy boundary.
         // A publication already names its record, so copy its plain tables directly and
-        // keep only what is computed from them.
+        // keep only what is computed. Its content bears no id, so equal models share that.
         if (!("record" in target)) return projection(context, { type: "content", input: { target, demand } });
-        if (demand.type === "restExtent" || demand.type === "restLinks" || demand.type === "moment" ||
-          demand.type === "jointMoment" || demand.type === "jointResistance" ||
-          demand.type === "drivenParts" || demand.type === "runningGear")
-          return projection(context, { type: "content", input: { target: { record: sharedRecord(target.record) }, demand } });
+        if (isContentDemand(demand))
+          return projection(context, { type: "content", input: { content: target.content, demand } });
         return modelAttempt("model.product", () => structuredClone(modelProduct(target.record, demand)));
       });
-    }
-
-    /** The record that stands for the content of a publication. None of its ids may be read. */
-    function sharedRecord(record: IModelRecord): IModelRecord {
-      const first: IModelRecord | undefined = shared.get(record.key)?.deref();
-      if (first) return first;
-      shared.set(record.key, new WeakRef(record));
-      dropped.register(record, record.key);
-      return record;
     }
 
     function resolve(
@@ -308,12 +312,12 @@ export function installModel(
       seed?: number, mounts: readonly (readonly string[])[] = [],
     ): Result<Value> {
       if (typeof source !== "string" && "key" in source) {
-        const record = publications.get(source);
-        if (!record || record.key !== source.key) return { success: false, value: null, errors: [
+        const published = publications.get(source);
+        if (!published || published.record.key !== source.key) return { success: false, value: null, errors: [
           familyFinding("model.publication", "reference", [], source.key,
             "Unknown model publication.", "Use the publication returned by this compiler."),
         ] };
-        return request.run({}, (context) => select(context, { record }));
+        return request.run({}, (context) => select(context, published));
       }
       const id: string = typeof source === "string" ? source : source.id;
       const site: IAutoMovieCompilerRequest.ISite = typeof source === "string" ? { selection: { target: "model", id } }
