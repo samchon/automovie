@@ -23,7 +23,6 @@ export type * from "./IAutoMovieIKDriver";
 export type * from "./IAutoMovieIKPole";
 export type * from "./IAutoMovieJacobianCofactor";
 export type * from "./IAutoMovieMatrix4";
-export type * from "./IAutoMovieNamedId";
 export type * from "./IAutoMovieNode";
 export type * from "./IAutoMovieNodeChannel";
 export type * from "./IAutoMovieParentDriver";

@@ -38,5 +38,3 @@ export type * from "./IAutoMovieMotionHumanHandVoiceFretted";
 export type * from "./IAutoMovieMotionHumanHandVoiceKeys";
 export type * from "./IAutoMovieMotionHumanHandVoiceString";
 export type * from "./IAutoMovieMotionHumanHandVoiceStrings";
-export type * from "./IAutoMovieMotionHumanHandrimStroke";
-export type * from "./IAutoMovieMotionHumanRegrasp";

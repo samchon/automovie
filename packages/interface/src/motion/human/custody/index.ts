@@ -16,5 +16,4 @@ export type * from "./IAutoMovieMotionHumanCustodyRegripTwist";
 export type * from "./IAutoMovieMotionHumanCustodyRest";
 export type * from "./IAutoMovieMotionHumanCustodyWear";
 export type * from "./IAutoMovieMotionHumanHoldHandles";
-export type * from "./IAutoMovieMotionHumanHoldInfant";
 export type * from "./IAutoMovieMotionHumanRelease";

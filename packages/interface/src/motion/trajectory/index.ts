@@ -1,6 +1,4 @@
-export type * from "./AutoMoviePathGround";
 export type * from "./IAutoMovieCubicBezierControlPoints";
-export type * from "./IAutoMovieFollowPathMotion";
 export type * from "./IAutoMovieIntegrateMotionTrajectory";
 export type * from "./IAutoMovieMinimumJerk";
 export type * from "./IAutoMovieMotionGround";
@@ -10,9 +8,7 @@ export type * from "./IAutoMovieMotionTrajectoryInterval";
 export type * from "./IAutoMovieMotionTrajectoryPartition";
 export type * from "./IAutoMovieMotionTrajectoryStraight";
 export type * from "./IAutoMovieMotionTrajectoryTurn";
-export type * from "./IAutoMovieMotionWarp";
 export type * from "./IAutoMovieMotionWeaponPath";
-export type * from "./IAutoMoviePathLocomotion";
 export type * from "./IAutoMovieSteerCrowd";
 export type * from "./IAutoMovieSuperposeMinimumJerk";
 export type * from "./IAutoMovieTimedGround";

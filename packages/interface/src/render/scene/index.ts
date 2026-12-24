@@ -15,7 +15,6 @@ export type * from "./IAutoMovieControlRecordPoseLandmarks";
 export type * from "./IAutoMovieControlRecordPoseSegments";
 export type * from "./IAutoMovieControlRecordPoseWholeBody";
 export type * from "./IAutoMovieControlRecordTrack";
-export type * from "./IAutoMovieDeliveredCutEntry";
 export type * from "./IAutoMovieEvaluateRenderBudget";
 export type * from "./IAutoMovieFilmBeautyComposition";
 export type * from "./IAutoMovieFilmBeautyLayer";

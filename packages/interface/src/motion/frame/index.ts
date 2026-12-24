@@ -33,4 +33,3 @@ export type * from "./IAutoMovieMotionFrameTargetTurn";
 export type * from "./IAutoMovieMotionFrameTargetWithin";
 export type * from "./IAutoMovieMotionFrameTargetWorld";
 export type * from "./IAutoMovieMotionFrameTargetWorn";
-export type * from "./IAutoMoviePathFrame";

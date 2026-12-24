@@ -3,8 +3,6 @@ export type * from "./IAutoMovieAreaLight";
 export type * from "./IAutoMovieBoundProfile";
 export type * from "./IAutoMovieCamera";
 export type * from "./IAutoMovieCameraClearanceEnvelope";
-export type * from "./IAutoMovieCameraClearanceFinding";
-export type * from "./IAutoMovieCameraClearanceReport";
 export type * from "./IAutoMovieCameraClearanceSphere";
 export type * from "./IAutoMovieCameraDepthPrecisionConstraint";
 export type * from "./IAutoMovieClampOutcome";

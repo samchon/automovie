@@ -10,7 +10,6 @@ export type * from "./foot";
 export type * from "./grammar";
 export type * from "./hand";
 export type * from "./law";
-export type * from "./lexicon";
 export type * from "./locomotion";
 export type * from "./performance";
 export type * from "./posture";

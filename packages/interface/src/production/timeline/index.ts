@@ -16,7 +16,6 @@ export type * from "./IAutoMoviePlaybackEntry";
 export type * from "./IAutoMoviePlaybackEvent";
 export type * from "./IAutoMoviePlaybackLayer";
 export type * from "./IAutoMoviePlaybackTimeline";
-export type * from "./IAutoMoviePreparePlaybackTimeline";
 export type * from "./IAutoMovieProductionDialogueLine";
 export type * from "./IAutoMovieProductionFrameBoundaryToGridTick";
 export type * from "./IAutoMovieProductionFrameRate";

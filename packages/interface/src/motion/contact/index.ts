@@ -1,4 +1,3 @@
-export type * from "./IAutoMovieContactMask";
 export type * from "./IAutoMovieCrowdAgentAgentContact";
 export type * from "./IAutoMovieCrowdAgentObstacleContact";
 export type * from "./IAutoMovieFootLeg";
@@ -17,6 +16,3 @@ export type * from "./IAutoMovieMotionContactFreedomSlab";
 export type * from "./IAutoMovieMotionContactFreedomSphere";
 export type * from "./IAutoMovieMotionWeaponContact";
 export type * from "./IAutoMoviePinStanceTargets";
-export type * from "./IAutoMoviePlantStanceFeet";
-export type * from "./IAutoMoviePlantedFeet";
-export type * from "./IAutoMovieRekeyPlantedFeet";

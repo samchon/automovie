@@ -20,7 +20,6 @@ export type * from "./IAutoMovieCapsuleShape";
 export type * from "./IAutoMovieCompiledModel";
 export type * from "./IAutoMovieCompiledModelCavity";
 export type * from "./IAutoMovieCompiledModelPose";
-export type * from "./IAutoMovieCompiledModelReader";
 export type * from "./IAutoMovieConeShape";
 export type * from "./IAutoMovieConvexSupportLoft";
 export type * from "./IAutoMovieConvexSupportLoftPlane";

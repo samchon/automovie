@@ -1,13 +1,7 @@
-export type * from "./IAutoMovieMotionHumanBicycleEffort";
-export type * from "./IAutoMovieMotionHumanBikeGuide";
 export type * from "./IAutoMovieMotionHumanBikeTransfer";
-export type * from "./IAutoMovieMotionHumanClaspMounted";
 export type * from "./IAutoMovieMotionHumanDrawFromCarrier";
-export type * from "./IAutoMovieMotionHumanMounted";
 export type * from "./IAutoMovieMotionHumanRide";
 export type * from "./IAutoMovieMotionHumanRideEquestrianSingleStride";
 export type * from "./IAutoMovieMotionHumanRideEquestrianStrideSequence";
 export type * from "./IAutoMovieMotionHumanRidePostingCue";
 export type * from "./IAutoMovieMotionHumanRidePostingPeriod";
-export type * from "./IAutoMovieMotionHumanSpacecraftGlide";
-export type * from "./IAutoMovieMotionHumanVehicleHit";

@@ -24,7 +24,6 @@ export type * from "./IAutoMovieModelCourseOval";
 export type * from "./IAutoMovieModelCoursePlaces";
 export type * from "./IAutoMovieModelCourseSpan";
 export type * from "./IAutoMovieModelDeclaration";
-export type * from "./IAutoMovieModelDimensions";
 export type * from "./IAutoMovieModelDistance";
 export type * from "./IAutoMovieModelDomeRadius";
 export type * from "./IAutoMovieModelDraw";

@@ -1,5 +1,4 @@
 export type * from "./IAutoMovieMotionHumanCoatPartner";
-export type * from "./IAutoMovieMotionHumanDrape";
 export type * from "./IAutoMovieMotionHumanDress";
 export type * from "./IAutoMovieMotionHumanDressPartner";
 export type * from "./IAutoMovieMotionHumanFasten";

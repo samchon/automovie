@@ -25,8 +25,6 @@ export type * from "./IAutoMovieEnvironmentLiftShaft";
 export type * from "./IAutoMovieEnvironmentLiftStop";
 export type * from "./IAutoMovieEnvironmentMass";
 export type * from "./IAutoMovieEnvironmentModelSource";
-export type * from "./IAutoMovieEnvironmentModelSourceCompiled";
-export type * from "./IAutoMovieEnvironmentModelSourceDeclared";
 export type * from "./IAutoMovieEnvironmentObject";
 export type * from "./IAutoMovieEnvironmentOpening";
 export type * from "./IAutoMovieEnvironmentOpeningFill";

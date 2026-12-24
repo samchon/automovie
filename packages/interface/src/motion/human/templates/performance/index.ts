@@ -1,17 +1,3 @@
-export type * from "./IAutoMovieMotionHumanBallPlay";
-export type * from "./IAutoMovieMotionHumanBallPlayContact";
-export type * from "./IAutoMovieMotionHumanBallPlayDisc";
 export type * from "./IAutoMovieMotionHumanBallPlayHold";
-export type * from "./IAutoMovieMotionHumanBallPlayLaunch";
-export type * from "./IAutoMovieMotionHumanBallPlayRectangle";
-export type * from "./IAutoMovieMotionHumanConduct";
-export type * from "./IAutoMovieMotionHumanCymbalStrike";
-export type * from "./IAutoMovieMotionHumanGuitarChord";
-export type * from "./IAutoMovieMotionHumanGuitarNote";
 export type * from "./IAutoMovieMotionHumanInstrumentPassage";
-export type * from "./IAutoMovieMotionHumanPianoPedal";
-export type * from "./IAutoMovieMotionHumanPianoPerformance";
-export type * from "./IAutoMovieMotionHumanPianoScore";
-export type * from "./IAutoMovieMotionHumanPlayWindInstrument";
-export type * from "./IAutoMovieMotionHumanPlayground";
 export type * from "./IAutoMovieMotionHumanPlaying";

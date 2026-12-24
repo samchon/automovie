@@ -51,8 +51,7 @@ export namespace IAutoMovieMotionHumanRide {
     /**
      * A rising trot: the mount's stride time, seconds, positive, or the cue
      * track of the performance that holds its strides (the footfalls of one
-     * diagonal, as the mount's own ride publishes them; a trot's stride time is
-     * on `IAutoMovieMotionHumanMounted.stride`). The rider stands in the
+     * diagonal, as the mount's own ride publishes them). The rider stands in the
      * stirrups and sits again once a stride, the seat rising 0.25 thigh
      * lengths (provisional) off the saddle, so both
      * feet must rest on the support. On a cue track the seat is down at each of

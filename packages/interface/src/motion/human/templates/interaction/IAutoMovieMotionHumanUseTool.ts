@@ -12,8 +12,6 @@ import type { IAutoMovieMotionHumanToolWork } from "./IAutoMovieMotionHumanToolW
  * runs from its `grip` site to its `face`. The tool stays held after the work.
  * Events: `ready`, `contact<n>` in each cycle and `recover`.
  *
- * Use `IAutoMovieMotionHumanLongTool` for work with a long tool in two hands.
- *
  * @todo Waits for the engine to play constraints between frames of any bodies.
  *   Then a declaration written with those general types replaces this template.
  */

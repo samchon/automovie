@@ -6,7 +6,7 @@ import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidB
 import type { IAutoMovieMotionHumanColliders } from "../templates/interaction/IAutoMovieMotionHumanColliders";
 
 /**
- * The per-body model the tangle audit (`IAutoMovieMotionHumanAuditTangle`)
+ * The per-body model the tangle audit
  * reads a pose against: each collider segment's probes and bounding sphere,
  * which pairs of segments are one part or share a joint, the two reference
  * postures, and each ordered pair's reference depths. A body builds it once

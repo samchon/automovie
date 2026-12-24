@@ -99,8 +99,7 @@ export namespace IAutoMovieProceduralSurface {
    */
   export interface IPiece {
     /**
-     * The pattern's sheet kind, as `IAutoMoviePatternTextureSheet.kind` states
-     * it.
+     * Whether the sheet shows one module of the pattern or a whole face.
      */
     sheet: "module" | "face";
 
