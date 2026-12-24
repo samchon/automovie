@@ -48,6 +48,17 @@ describe("Loose parts that follow what holds them", (): void => {
     assert.ok(Math.abs((x - (gain / 2) * 25) / y - gain / G) < 1e-3, `It leans by ${(x - (gain / 2) * 25) / y}`);
   });
 
+  test("a stated lag counts in place of the weight, and nearer points have less of it", (): void => {
+    const [gain, lag]: readonly number[] = [0.4, 1];
+    const props: IProps = { ...hang([[0, 0, gain / 2], [0], [0]], [0, 0, 0, 1], { lag }), gravity: zero };
+    const { places } = AutoMoviePhysicsLooseFollowing.follow(props).value.end[0];
+    // Each point stays behind by the gain over its squared rate, which is 2 / lag at the end and grows inwards.
+    for (const point of [2, 4]) {
+      const [x, y] = [places[3 * point], places[3 * point + 1]];
+      assert.ok(Math.abs((x - (gain / 2) * 25) / y - (gain * lag * lag) / 4) < 1e-3, `Point ${point} leans by ${(x - (gain / 2) * 25) / y}`);
+    }
+  });
+
   test("in an even wind a cord leans by the ratio of the push to its weight, and in still air by its own way", (): void => {
     const [density, speed]: readonly number[] = [1.2, 5];
     const air = (flow: number): IProps["laws"][number] => ({

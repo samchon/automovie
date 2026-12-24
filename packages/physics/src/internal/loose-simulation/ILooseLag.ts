@@ -33,6 +33,9 @@ export namespace ILooseLag {
     /** The square of the rate at which its stiffness alone brings it back into its shape, per second squared. */
     readonly firm: number;
 
+    /** Radians per second at which it comes back by the lag that its part states, or `null` where its weight and its stiffness tell it. */
+    readonly rate: number | null;
+
     /** Cubic metres that a kilogram around it takes up. 0 where no fluid reaches it. */
     readonly takes: number;
 

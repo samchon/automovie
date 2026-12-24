@@ -50,12 +50,12 @@ export function hangPoints(
     }
   const pulls: Float64Array = pullPoints(one, lag, carried, speeds, second, side);
   const rates: Float64Array = new Float64Array(points.length);
-  for (const [number, { point, carriers, way, firm }] of points.entries()) {
+  for (const [number, { point, carriers, way, firm, rate }] of points.entries()) {
     const [x, y, z]: Float64Array = pulls.subarray(3 * point, 3 * point + 3);
     const pull: number = Math.sqrt(x * x + y * y + z * z);
     const swing: number = way > 0 ? pull / way : 0;
     // What lies where it is held goes along at once.
-    rates[number] = way > 0 ? Math.sqrt(swing + firm) : Infinity;
+    rates[number] = way > 0 ? (rate ?? Math.sqrt(swing + firm)) : Infinity;
     const place: number[] = [0, 0, 0];
     for (const { link, seat, share } of carriers) {
       const own: readonly number[] = carry(link, point);

@@ -14,7 +14,8 @@ import { readYield } from "./readYield";
  * Prepare how the parts of a request follow the links that hold them.
  *
  * A point swings back as a pendulum does that is as long as its way to the nearest held point, and faster where the matter
- * is stiff. Of several links each carries it by the inverse square of its way there. A piece that hangs together with no
+ * is stiff. Where the part states its own lag the farthest point has that one, as the mean delay of a spring that does not
+ * swing over, and the nearer ones less, as pendulums of different lengths do. Of several links each carries it by the inverse square of its way there. A piece that hangs together with no
  * held point goes with the nearest one. A part of which nothing is held goes with the root of its body, which is told.
  *
  * @reference Shepard, A two-dimensional interpolation function for irregularly-spaced data, ACM 1968: shares by the inverse
@@ -57,7 +58,7 @@ export function prepareLag(one: ILooseCase): ILooseLag {
       const carrier: ILooseCarrier = findCarrier(props, [...movers], () => null, body, 0);
       const link: number = links.push({ mover: carrier.mover, root: leadRoot(stands[0], carrier.frame) }) - 1;
       for (let point: number = first; point < first + count; ++point)
-        points.push({ point, parent: point, carriers: [{ link, seat: point, share: 1 }], way: 0, firm: 0, takes: 0, faces: 0 });
+        points.push({ point, parent: point, carriers: [{ link, seat: point, share: 1 }], way: 0, firm: 0, rate: null, takes: 0, faces: 0 });
       continue;
     }
 
@@ -85,6 +86,7 @@ export function prepareLag(one: ILooseCase): ILooseLag {
     const free: readonly number[] = [...nearest.keys()].filter((point) => !held.has(point)).sort(
       (a, b) => nearest[a] - nearest[b],
     );
+    const longest: number = free.length > 0 ? nearest[free[free.length - 1]] : 0;
     for (const point of free) {
       const own: readonly IWay[] = ways.filter(({ distances }) => distances[point] < Infinity);
       const way: number = nearest[point];
@@ -99,6 +101,9 @@ export function prepareLag(one: ILooseCase): ILooseLag {
         carriers: own.map(({ link, ends }, k) => ({ link, seat: first + ends[point], share: shares[k] / sum })),
         way,
         firm: firmness[point],
+        rate: declared.lag !== undefined && declared.lag > 0 && way > 0
+          ? (2 / declared.lag) * Math.sqrt(longest / way)
+          : null,
         takes: yields?.takes[point] ?? 0,
         faces: yields?.faces[point] ?? 0,
       });

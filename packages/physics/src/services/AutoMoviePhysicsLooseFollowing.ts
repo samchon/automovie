@@ -78,7 +78,7 @@ export namespace AutoMoviePhysicsLooseFollowing {
    * ratio of that pull to its bending. A fluid pushes each kilogram as if the part lay square to the stream, by the speed at
    * which its carrier meets it, so a coat also trails in still air. Where the carrier gains speed or turns, the
    * point stays behind and comes back without swinging over, slower the farther it is from what holds it, as a pendulum of
-   * that length. It keeps its distance from the next point toward what holds it,
+   * that length, or by the lag that the part states. It keeps its distance from the next point toward what holds it,
    * and stays out of the solids that are given.
    *
    * Nothing is searched and no step depends on a miss. One pass over the points is made for each sixtieth of a second, so the
