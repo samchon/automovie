@@ -1,3 +1,4 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMeasured,
   IAutoMovieMotionInterval,
@@ -40,6 +41,29 @@ describe("A measure of a motion", (): void => {
     const all: number = measure(angle, { start: 0, end: 6 }).spans.length;
     const asked: number = measure(angle, { start: 0, end: 6 }, { within: { most: 90 }, tolerance: 0 }).spans.length;
     assert.ok(asked <= all && asked === 1);
+  });
+
+  test("its curve follows the coordinate, and what has none is told", (): void => {
+    const { staging, schedule, motion } = writeBoom(30);
+    const trace = (measured: IAutoMovieStagingMeasure, interval: IAutoMovieMotionInterval, number: number = 0) => AutoMovieKinematicsMotionMeasuring.trace({
+      staging, schedule, motion, interval, measure: number, tolerance: 0.01,
+      statement: askBoom(staging, { type: "within", measure: measured, within: { most: 0 }, tolerance: 0.1 }),
+    });
+    const { unit, values, error } = acceptStaged(trace(angle, { start: 0, end: 6 }));
+    assert.equal(unit, "deg");
+    assert.ok(error < 1e-9);
+    for (const second of [0, 0.7, 2, 4.4, 6]) {
+      const [span] = measure(angle, { start: second, end: second }).spans;
+      const value: Float64Array = new Float64Array(1);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(values, second, "right", value);
+      assert.ok(span?.type === "known" && Math.abs(value[0]! - span.first) < 1e-9);
+    }
+    const beyond = trace(angle, { start: 4, end: 9 });
+    assert.deepEqual([refuseStaged(beyond).map(({ kind }) => kind), beyond.value?.values.times.at(-1)], [["range"], 6]);
+    for (const [none, kind] of [
+      [trace(angle, { start: 2, end: 2 }), "range"], [trace(angle, { start: 0, end: 6 }, 5), "reference"],
+      [trace({ type: "effort", coordinate: { body: "excavator", of: "slew" } }, { start: 0, end: 6 }), "missing"],
+    ] as const) assert.deepEqual([refuseStaged(none).map((one) => one.kind), none.value], [[kind], null]);
   });
 
   test("one instant has one value, and so has its rate", (): void => {

@@ -1,17 +1,20 @@
 import type {
   AutoMovieCompilerSide,
+  AutoMovieStagingUnit,
   IAutoMovieDirections,
   IAutoMovieMeasured,
   IAutoMovieMotionInterval,
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
   IAutoMovieResolvedStatement,
+  IAutoMovieStagedCurve,
   IAutoMovieStagedMotion,
   IAutoMovieStagingBound,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
 import { measureMotion } from "../internal/motion-measuring/measureMotion";
+import { traceMotion } from "../internal/motion-measuring/traceMotion";
 import type { AutoMovieKinematicsFrameReading } from "./AutoMovieKinematicsFrameReading";
 
 /** Read one measure from a motion, with what lies between two looks. */
@@ -79,6 +82,47 @@ export namespace AutoMovieKinematicsMotionMeasuring {
      * @minimum 0
      */
     readonly tolerance: number;
+  }
+
+  /** What is asked for a curve. */
+  export interface ITraceProps extends Pick<IProps, "staging" | "schedule" | "motion" | "tracks" | "statement" | "measure"> {
+    /** Seconds over which it is written. They have to last. */
+    readonly interval: IAutoMovieMotionInterval;
+
+    /**
+     * How far the curve may lie from the measure, in its unit.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly tolerance: number;
+  }
+
+  /** A measure over time. */
+  export interface ITraced {
+    /** Its unit. */
+    readonly unit: AutoMovieStagingUnit;
+
+    /** Its value over the interval. */
+    readonly values: IAutoMovieStagedCurve;
+
+    /** Greatest difference between both that was found, in this unit. */
+    readonly error: number;
+  }
+
+  /**
+   * Write a measure over an interval as one curve.
+   *
+   * The curve has a knot wherever something that the measure reads is not smooth, and more until
+   * it lies within the tolerance at a quarter, the half and three quarters of each piece. A turn
+   * goes on beyond half a turn. Where the measure jumps, as a load does at a new contact, the
+   * curve jumps at that knot.
+   *
+   * While the measure has no value the curve keeps the nearest known one, and a warning names
+   * what is missing. Only a measure that has no value at any second of the interval, or that
+   * the statement does not have, gives no curve.
+   */
+  export function trace(props: ITraceProps): IAutoMovieStagingResult<ITraced, ITraced | null> {
+    return traceMotion(props);
   }
 
   /**
