@@ -3,15 +3,13 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeTurnstile } from "../../models/architecture/interior/AutoMovieArchetypeTurnstile";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { touching } from "../contact-surfaces/touching";
-import { releaseChannel } from "../rig-ties/releaseChannel";
-import { shutUntilAny } from "../rig-ties/shutUntilAny";
+import { TURNSTILE_COLORS } from "./TURNSTILE_COLORS";
 import { TURNSTILE_UNITS } from "./TURNSTILE_UNITS";
 import { declarePaddleLeaves } from "./declarePaddleLeaves";
 import { declareTripodBarrier } from "./declareTripodBarrier";
 import { declareTurnstileCabinets } from "./declareTurnstileCabinets";
-import { tieTripodArms } from "./tieTripodArms";
 
-/** A tripod turnstile beside one cabinet, or a flap gate between two. */
+/** A barrier across a passage, between the cabinets that it stands on. */
 export function createTurnstileArchetype(
   params: AutoMovieArchetypeTurnstile.IParams,
   seed?: number,
@@ -19,15 +17,26 @@ export function createTurnstileArchetype(
   AutoMovieArchetypeTurnstile.Affordance,
   AutoMovieArchetypeTurnstile.Dimension
 > {
-  const { kind, location, id, ...fixed } = params;
-  const cabinets = declareTurnstileCabinets(kind);
+  const {
+    kind,
+    location,
+    id,
+    colors: _colors,
+    farCabinet: _farCabinet,
+    build: _build,
+    ...fixed
+  } = params;
+  const colors = { ...TURNSTILE_COLORS, ...params.colors };
   const barrier =
-    kind === "tripod" ? declareTripodBarrier() : declarePaddleLeaves();
+    params.kind === "tripod"
+      ? declareTripodBarrier(colors, params.farCabinet === true)
+      : declarePaddleLeaves(colors, params.build);
+  const cabinets = declareTurnstileCabinets(colors, barrier.cabinets);
   return {
     type: "model",
     location,
     id: id ?? "turnstile",
-    name: kind === "tripod" ? "tripod turnstile" : "flap gate",
+    name: barrier.name,
     draw: {
       family: "turnstile",
       units: TURNSTILE_UNITS,
@@ -81,17 +90,7 @@ export function createTurnstileArchetype(
     relations: [...cabinets.relations, ...barrier.relations],
     joints: barrier.joints,
     sites: touching([...cabinets.sites, ...barrier.sites]),
-    rig:
-      kind === "tripod"
-        ? tieTripodArms<AutoMovieArchetypeTurnstile.Dimension>("barrierArm", 360)
-        : {
-            channels: [releaseChannel("release")],
-            couplings: ["leftPaddleLeaf", "rightPaddleLeaf"].map((leaf) =>
-              shutUntilAny<AutoMovieArchetypeTurnstile.Dimension>(leaf, [
-                { by: "release" },
-              ]),
-            ),
-          },
+    rig: barrier.rig,
     physics: { mass: { dimension: "mass" }, material: "steel", rests: "steel" },
   };
 }

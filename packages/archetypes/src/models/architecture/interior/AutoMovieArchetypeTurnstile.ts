@@ -6,6 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { TURNSTILE_BUILD } from "../../../internal/turnstile/TURNSTILE_BUILD";
+import { TURNSTILE_COLORS } from "../../../internal/turnstile/TURNSTILE_COLORS";
 import { TURNSTILE_REFERENCE } from "../../../internal/turnstile/TURNSTILE_REFERENCE";
 import { TURNSTILE_UNITS } from "../../../internal/turnstile/TURNSTILE_UNITS";
 import { createTurnstileArchetype } from "../../../internal/turnstile/createTurnstileArchetype";
@@ -14,8 +16,8 @@ import { createTurnstileArchetype } from "../../../internal/turnstile/createTurn
 export namespace AutoMovieArchetypeTurnstile {
   /**
    * Declare a gate on the floor. The passage runs through `+Z` about the
-   * origin, the cabinet of a tripod on the right (`-X`), of a flap gate on both
-   * sides.
+   * origin, the cabinet of a tripod on the right (`-X`) or on both sides, of a flap
+   * gate on both.
    *
    * A tripod turns its three arms one way round a hub that leans 45 degrees out
    * of the cabinet's inner face and down: one arm lies level across the passage,
@@ -61,8 +63,8 @@ export namespace AutoMovieArchetypeTurnstile {
    *   turns the arms one way, up to 360 degrees, one passage each 120.
    * - `armBar`: the arm that lies level at rest, from the hub's round head to its
    *   end, `+X` toward the end, `+Y` up.
-   * - `leftPaddleLeaf`, `rightPaddleLeaf`: the flap gate's leaf hinges, 90
-   *   degrees forward.
+   * - `leftPaddleLeaf`, `rightPaddleLeaf`: the flap gate's leaf hinges, opening
+   *   forward by the build's `swing`.
    */
   export type Affordance =
     | "cardReader"
@@ -132,6 +134,37 @@ export namespace AutoMovieArchetypeTurnstile {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     TURNSTILE_UNITS;
 
+  /** How a flap gate's leaves are made. */
+  export interface IBuild {
+    /**
+     * How far a leaf turns open, degrees.
+     *
+     * @exclusiveMinimum 0
+     */
+    swing: number;
+  }
+
+  /** The authored build of a gate whose author states none. */
+  export const BUILD: Readonly<IBuild> = TURNSTILE_BUILD;
+
+  /**
+   * What has a colour of its own:
+   *
+   * - `cabinets`: the bodies beside the passage.
+   * - `plinths`: their feet.
+   * - `lids`: the glass on them.
+   * - `reader`: the card reader.
+   * - `fittings`: a tripod's hub, or the bearings of a flap gate's posts.
+   * - `arms`: a tripod's arms.
+   * - `posts`: what a flap gate's leaves turn on.
+   * - `leaves`: a flap gate's leaves.
+   */
+  export type Colored = "cabinets" | "plinths" | "lids" | "reader" | "fittings" | "arms" | "posts" | "leaves";
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> =
+    TURNSTILE_COLORS;
+
   /** Source location, optional scene ID and every dimension of one kind. */
   export type IParams = {
     [K in Kind]: IReference<K> & {
@@ -143,6 +176,18 @@ export namespace AutoMovieArchetypeTurnstile {
 
       /** Scene object ID, defaulting to `turnstile`. */
       id?: string;
+
+      /**
+       * Whether a second cabinet closes the far side of a tripod's passage, as at the
+       * end of a row; false when absent. A flap gate always stands between two.
+       */
+      farCabinet?: K extends "tripod" ? boolean : never;
+
+      /** What differs from {@link BUILD}, of a flap gate alone. */
+      build?: K extends "flap" ? Readonly<Partial<IBuild>> : never;
+
+      /** What differs from {@link COLORS}, as `#rrggbb`. */
+      colors?: Readonly<Partial<Record<Colored, string>>>;
     };
   }[Kind];
 

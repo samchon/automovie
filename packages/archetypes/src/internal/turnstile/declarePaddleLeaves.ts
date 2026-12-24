@@ -4,7 +4,11 @@ import type { AutoMovieArchetypeTurnstile } from "../../models/architecture/inte
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { releaseChannel } from "../rig-ties/releaseChannel";
+import { shutUntilAny } from "../rig-ties/shutUntilAny";
 import type { ITurnstileAssembly } from "./ITurnstileAssembly";
+import type { ITurnstileBarrier } from "./ITurnstileBarrier";
+import { TURNSTILE_BUILD } from "./TURNSTILE_BUILD";
 
 type Dimension = AutoMovieArchetypeTurnstile.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
@@ -19,7 +23,11 @@ const SIDES = [
  * bearings on its cabinet's inner face, so the open leaf stands beside that
  * face and not in it.
  */
-export function declarePaddleLeaves(): ITurnstileAssembly {
+export function declarePaddleLeaves(
+  colors: Readonly<Record<AutoMovieArchetypeTurnstile.Colored, string>>,
+  build: Readonly<Partial<AutoMovieArchetypeTurnstile.IBuild>> | undefined,
+): ITurnstileBarrier {
+  const { swing } = { ...TURNSTILE_BUILD, ...build };
   const passageWidth = quantity<Dimension>("passageWidth");
   const cabinetHeight = quantity<Dimension>("cabinetHeight");
   const leafHeight = quantity<Dimension>("leafHeight");
@@ -38,18 +46,26 @@ export function declarePaddleLeaves(): ITurnstileAssembly {
     depth: postDiameter,
   } as const;
   return {
+    name: "flap gate",
+    cabinets: SIDES.map(({ name }) => name),
+    rig: {
+      channels: [releaseChannel("release")],
+      couplings: SIDES.map(({ joint }) =>
+        shutUntilAny<Dimension>(joint, [{ by: "release" }]),
+      ),
+    },
     parts: SIDES.flatMap(({ name }): ITurnstileAssembly["parts"] => [
       {
         id: `post-${name}`,
-        color: "#8f959b",
+        color: colors.posts,
         roughness: 0.3,
         shape: { type: "cylinder", radius: postRadius, height: leafHeight },
       },
-      { id: `bearing-low-${name}`, color: "#55595f", shape: bearing },
-      { id: `bearing-high-${name}`, color: "#55595f", shape: bearing },
+      { id: `bearing-low-${name}`, color: colors.fittings, shape: bearing },
+      { id: `bearing-high-${name}`, color: colors.fittings, shape: bearing },
       {
         id: `leaf-${name}`,
-        color: "#d6e6ef",
+        color: colors.leaves,
         opacity: 0.5,
         roughness: 0.05,
         surface: "glass",
@@ -95,7 +111,7 @@ export function declarePaddleLeaves(): ITurnstileAssembly {
             along: { x: -sign, y: 0, z: 0 },
           },
         },
-        travel: 90,
+        travel: swing,
         carries: [`post-${name}`, `leaf-${name}`],
         rides: null,
       }),
