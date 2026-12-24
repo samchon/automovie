@@ -137,16 +137,85 @@ test("a skew cube meets the slider on an edge cross axis", (): void => {
   assert.ok(nclose(hit.value.phase, 1 / 32, Number.EPSILON));
 });
 
-test("a proxy can prove clearance but cannot hide an earlier unresolved contact", (): void => {
+test("a ball meets a sliding part before a box that is met later, and gives way to an exact tie", (): void => {
   const r = slide(["lower", "upper"]);
   const shape: IAutoMoviePhysicalShape = { kind: "sphere", id: "ball", material: "wood", radius: 0.5,
     transform: block(3, 1, 0).transform };
   const [early, late, clear, tie] = r.batch([run(0, 4, block(4, -1, 0), shape), run(0, 4, shape, block(2, -1, 0)),
     run(0, 4, { ...shape, transform: block(3, 1, 2).transform }), run(0, 4, shape, block(3, -1, 0))]);
-  assert.ok(!early.success && late.success && clear.success && tie.success);
-  assert.equal(early.errors[0]!.kind, "uncertain");
-  assert.deepEqual(early.errors[0]!.segments, ["obstacles", 1]);
+  assert.ok(early.success && late.success && clear.success && tie.success);
+  // The ball's near side lies at 2.5 m, which the face half a metre ahead reaches after 2 of 4 m.
+  assert.equal(early.value.part, "upper");
+  assert.ok(early.value.phase !== null && nclose(early.value.phase, 0.5, 1e-6));
   assert.equal(late.value.phase, 0.25);
   assert.equal(clear.value.phase, null);
   assert.equal(tie.value.part, "lower");
+});
+
+const CUBE = { type: "box", width: 1, height: 1, depth: 1 } as const;
+
+test("a part on two slides goes as far as both together", (): void => {
+  const r = reader({
+    parts: [{ id: "lower", shape: CUBE }, { id: "upper", shape: CUBE }],
+    connections: ["lower", "upper"].map((id, i) => ({ parent: { part: null, offset: { y: 2 * i - 1 } }, child: { part: id } })),
+    joints: [{ id: "drive", kind: "slider", at: { part: null }, travel: 4, carries: ["lower"] },
+      { id: "more", kind: "slider", at: { part: null }, travel: 2, carries: ["upper"], rides: "drive" }],
+  });
+  const request = (x: number, y: number): IAutoMovieModelSweepRequest => ({ type: "sweep",
+    start: {}, end: { drive: [4], more: [2] }, obstacles: [block(x, y, 0)] });
+  const [hit, beyond, below] = r.batch([request(4, 1), request(7.5, 1), request(3, -1)]);
+  assert.ok(hit.success && beyond.success && below.success);
+  // The face starts at 0.5 m and has 3 of its 6 m to go.
+  assert.equal(hit.value.part, "upper");
+  assert.ok(hit.value.phase !== null && nclose(hit.value.phase, 0.5, 1e-6));
+  assert.equal(beyond.value.phase, null);
+  assert.equal(below.value.part, "lower");
+  assert.ok(below.value.phase !== null && nclose(below.value.phase, 0.5, 1e-6));
+});
+
+test("a lid on two hinges of one axis closes by the sum of their turns", (): void => {
+  const shape = { type: "box", width: 2, depth: 2, height: 0.125 } as const;
+  const at = { part: null, offset: { y: 1 }, facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } } };
+  const r = reader({
+    parts: [{ id: "pin", shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 } }, { id: "lid", shape }],
+    connections: [
+      { parent: { part: null, offset: { x: 10, y: 1 } }, child: { part: "pin" } },
+      { parent: { part: null, offset: { y: 1 } }, child: { part: "lid", align: { y: "min", z: "min" } } },
+    ],
+    joints: [{ id: "drive", kind: "hinge", travel: 50, carries: ["pin"], at },
+      { id: "more", kind: "hinge", travel: 45, carries: ["lid"], rides: "drive", at }],
+  });
+  const hit = r.read({ type: "sweep", start: { drive: [50], more: [45] }, end: {}, obstacles: [block(0, 0.75, 1, 1.5)] });
+  assert.ok(hit.success);
+  assert.equal(hit.value.part, "lid");
+  // The same corner as for the single hinge, met at 45 of 95 degrees. A micrometre of gap at
+  // 0.7 m from the axis is below 1e-4 degrees.
+  assert.ok(hit.value.phase !== null && nclose(hit.value.phase, 50 / 95, 1e-5));
+});
+
+test("a follower that waits for its leader is met where its table has begun to move it", (): void => {
+  const r = reader({
+    parts: [{ id: "lower", shape: CUBE }, { id: "upper", shape: CUBE }],
+    connections: ["lower", "upper"].map((id, i) => ({ parent: { part: null, offset: { y: 2 * i - 1 } }, child: { part: id } })),
+    joints: [{ id: "drive", kind: "slider", at: { part: null }, travel: 4, carries: ["lower"] },
+      { id: "late", kind: "slider", at: { part: null }, travel: 2, carries: ["upper"], follows: {
+        type: "pickup", id: "drive", point: { part: "lower" }, against: { part: "upper", offset: { x: 2 } } } }],
+  });
+  const hit = r.read(run(0, 4, block(2.5, 1, 0)));
+  assert.ok(hit.success);
+  assert.equal(hit.value.part, "upper");
+  // It waits for 2 m and then needs 1.5 m, so the leader stands at 3.5 of 4 m.
+  assert.ok(hit.value.phase !== null && nclose(hit.value.phase, 0.875, 1e-6));
+});
+
+test("a moving part without a collider is told and the others are swept", (): void => {
+  const r = reader({
+    parts: [{ id: "lower", shape: CUBE }, { id: "upper", shape: CUBE, drawn: true }],
+    connections: ["lower", "upper"].map((id, i) => ({ parent: { part: null, offset: { y: 2 * i - 1 } }, child: { part: id } })),
+    joints: [{ id: "drive", kind: "slider", at: { part: null }, travel: 4, carries: ["lower", "upper"] }],
+  });
+  const hit = r.read(run(0, 4, block(2, -1, 0)));
+  assert.ok(!hit.success);
+  assert.deepEqual(hit.errors.map((error) => error.segments), [["parts", 1]]);
+  assert.deepEqual(hit.value, { type: "sweep", phase: 0.25, part: "lower" });
 });
