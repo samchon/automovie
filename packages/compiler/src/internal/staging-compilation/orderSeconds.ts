@@ -12,7 +12,7 @@ interface IClock {
  * A moment that never comes keeps its `NaN`.
  */
 export function orderSeconds({ second, seconds }: IClock): IClock {
-  const all: readonly number[] = [...new Set([second, ...seconds])].filter((one) => one === one).sort((a, b) => a - b);
+  const all: readonly number[] = [...new Set([second, ...seconds])].filter((one) => !Number.isNaN(one)).sort((a, b) => a - b);
   const now: number = all.indexOf(second);
-  return { second: 0, seconds: seconds.map((one) => (one === one ? all.indexOf(one) - now : one)) };
+  return { second: 0, seconds: seconds.map((one) => (Number.isNaN(one) ? one : all.indexOf(one) - now)) };
 }

@@ -12,7 +12,8 @@ import { addressKey } from "./addressKey";
  * @param silent Numbers of the statements that are left out, at least one.
  */
 export function worldName({ statements }: Pick<IAutoMovieResolvedStaging, "statements">, silent: ReadonlySet<number>): string {
-  return JSON.stringify(Array.from(silent, (number) => addressKey(statements[number]!.address)).sort());
+  // The order of the code units, which is the same in every language of the machine.
+  return JSON.stringify(Array.from(silent, (number) => addressKey(statements[number]!.address)).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
 }
 export namespace worldName {
   /** The movement of the bases, the ways and the additions alone. No list of addresses is called so. */
