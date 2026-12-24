@@ -9,9 +9,9 @@ description: Verifies anatomical invariants in unit tests and realistic skin thr
 
 Use synthetic or analytic bodies. Require bilateral symmetry only under symmetric inputs. Verify the polygon man and realistic skin against the same joint table, and require that a polygon-only request leaves skin preparation unused.
 
-For body, skeleton, placement or contact changes, also run the affected motion compiler and declaration suites under the [local run rules](../../../../../.agents/skills/development/testing/SKILL.md#local-runs).
+For body, skeleton, placement or contact changes, also run the affected motion compiler and declaration suites under the [local run rules](../../../../../.agents/skills/development/testing/running.md#local-runs).
 
-The `capture`, `capture:polygon`, `inspect` and `inspect:polygon` scripts skip the type check, so check a changed tool under [type checking](../../../../../.agents/skills/development/testing/SKILL.md#type-checking) before trusting its output.
+The `capture`, `capture:polygon`, `inspect` and `inspect:polygon` scripts skip the type check, so check a changed tool under [type checking](../../../../../.agents/skills/development/testing/running.md#type-checking) before trusting its output.
 
 ## Capture
 
@@ -25,7 +25,7 @@ Profile construction, realization and skin preparation with the environment vari
 
 ## Accept a change
 
-Accept a pushed revision only when its affected unit suites, every [CI workflow](../../../../../.agents/skills/development/testing/SKILL.md#ci) the change affects and matched captures of the changed regions and their neighbours pass on that exact revision. The accepting agent opens those captures itself. It checks on the actual diff that:
+Accept a pushed revision only when its affected unit suites, every [CI workflow](../../../../../.agents/skills/development/testing/running.md#ci) the change affects and matched captures of the changed regions and their neighbours pass on that exact revision. The accepting agent opens those captures itself. It checks on the actual diff that:
 
 - each dimension, equation and coefficient follows from [body parameters](../construction/SKILL.md#parameterization-and-formulas) and has its [basis](../research/SKILL.md#basis) recorded;
 - [no value or branch of the rig](../construction/rig.md#joint-frames) serves one motion;

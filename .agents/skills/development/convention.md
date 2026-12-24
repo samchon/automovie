@@ -1,5 +1,7 @@
 # Conventions
 
+These rules apply to `packages/` and every public SDK. When you move, split or rename code, remove each construct they forbid in the same change.
+
 ## Names
 
 Prefix top-level public names with `AutoMovie` and the owning package's name as a singular PascalCase noun, such as `AutoMovieMotion` for `motions`, unless the package's `AGENTS.md` sets another prefix.

@@ -2,7 +2,7 @@
 
 ## Design and implementation
 
-Keep fixture choices and test instrumentation outside public interfaces.
+Moved, split and renamed code meets these rules too. Keep fixture choices and test instrumentation outside public interfaces.
 
 Compute each quantity at one owner and read it from there. The `AGENTS.md` of each package states what it owns. Record a decided exclusion, with its reopening condition, there or in the JSDoc of the closest type. Derive each value from its inputs by the owning law. Never hardcode a result or special-case a particular scene, asset or input.
 

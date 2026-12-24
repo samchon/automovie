@@ -9,7 +9,7 @@ Work from evidence and fix by cause.
 - Research uncertainties that affect the task.
   - When evidence leaves the answer unclear or sources conflict, decide by the field's standard practice. Ask the user only about a conflict with a user order.
 - Follow the [workflow](.agents/skills/development/workflow.md). Finish each [round](.agents/skills/development/workflow.md#rounds) before fixing its findings by cause.
-- Run tests under the [local run rules](.agents/skills/development/testing/SKILL.md#local-runs) and check types under [type checking](.agents/skills/development/testing/SKILL.md#type-checking).
+- Run tests under the [local run rules](.agents/skills/development/testing/running.md#local-runs) and check types under [type checking](.agents/skills/development/testing/running.md#type-checking).
 - [Restore a broken viewer or capture](.agents/skills/visual-debugging/capture.md#restoring-the-instrument) at its owner first.
 
 Choose and stage each calculation under [optimization](.agents/skills/optimization/SKILL.md), and give its result together with its [findings](.agents/skills/development/convention.md#results-and-errors).
