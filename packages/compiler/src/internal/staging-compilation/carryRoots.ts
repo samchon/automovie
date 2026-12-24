@@ -121,11 +121,11 @@ function layRoot(
     place: standCurve("place", [position.x, position.y, position.z], interval),
     attitude: standCurve("attitude", [rotation.x, rotation.y, rotation.z, rotation.w], interval),
   });
-  const refuse = (kind: "uncalculated" | "missing", reason: string, fix: string): IAutoMovieStagingResult<never> => ({
+  const refuse = (reason: string, fix: string): IAutoMovieStagingResult<never> => ({
     success: false,
     value: null,
     errors: [
-      stagingFinding({ kind, segments: ["bodies", body], value: id, expected: "A root whose place is known at every second", reason, fix }),
+      stagingFinding({ kind: "missing", segments: ["bodies", body], value: id, expected: "A root whose place is known at every second", reason, fix }),
     ],
   });
 
@@ -148,7 +148,6 @@ function layRoot(
     const [a, b] = relation.frames;
     if (hold === null || a?.type !== "fixed" || b?.type !== "fixed")
       return refuse(
-        "missing",
         `The numbers at which ${id} is held are known at no second.`,
         "Hold it at numbers, or at keys whose moments come.",
       );
@@ -197,9 +196,9 @@ function layRoot(
   }
 
   // Everything else is known in the world and is written in the axes of the holder.
-  const link: { readonly body: number; readonly link: number } | null =
-    holder === -1 ? { body: -1, link: -1 } : holderLink(staging, body, holder);
-  if (link === null) return refuse("uncalculated", `${id} is led by a place that belongs to no link.`, "Name a link or a site of what leads it.");
+  // A leader whose frame is rigid in no link is never a holder, and the world holds the body then.
+  const link: { readonly body: number; readonly link: number } =
+    (holder === -1 ? null : holderLink(staging, body, holder)) ?? { body: -1, link: -1 };
   const around: IAutoMovieStagingResult<IAutoMovieResolvedPose> = before(interval.start, [body, ...(link.body === -1 ? [] : [link.body])]);
   if (!around.success) return around;
   const bearer: IAutoMovieStagingResult<IAutoMovieRigidTransform> = placeLink({ passes, staging, pose: around.value, ...link });
@@ -217,7 +216,7 @@ function layRoot(
   if (by === "base") {
     const { place, attitude } = entry;
     if (place === null || attitude === null)
-      return refuse("missing", `The base of ${id} gives no place of its root.`, "State the places of its root in the base.");
+      return refuse(`The base of ${id} gives no place of its root.`, "State the places of its root in the base.");
     if (link.link > 0 || !isStanding(staging, givers, link.body, interval))
       return fitRoot({
         timed,
@@ -235,8 +234,7 @@ function layRoot(
     return { success: true, value: { place: write(place), attitude: write(attitude) } };
   }
 
-  if (by.way.frame.type !== "fixed")
-    return refuse("uncalculated", `The way of ${id} leads no part of it.`, "Name a link or a site of it.");
+  // Only a way of a frame that is rigid in the root leads a root. Every other one is met by solves.
   const own: IAutoMovieResolvedPose.IBody | undefined = around.value.bodies.find((one) => one.body === body);
   if (own === undefined && by.attitude === null)
     passes.tell(

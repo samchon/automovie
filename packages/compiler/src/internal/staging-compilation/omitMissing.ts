@@ -35,29 +35,24 @@ export function omitMissing(staging: IAutoMovieResolvedStaging): readonly IPasse
   });
   if (staging.staging.clearance !== null && countSolidLinks(staging) > 1)
     tell(["clearance"], staging.staging.id, "A way around what comes too near");
-  for (const resolved of staging.statements) {
-    const { statement, address } = resolved;
-    const what: string | null = missingOf(resolved);
+  for (const { statement, address } of staging.statements) {
+    const what: string | null = missingOf(statement);
     if (what !== null) tell(locateStatement(staging.staging.statements, address), statement.type, what);
   }
   return findings;
 }
 
 /** What of a statement has no computation yet, or `null`. */
-function missingOf(resolved: IAutoMovieResolvedStatement): string | null {
-  const statement: IAutoMovieResolvedStatement["statement"] = resolved.statement;
+function missingOf(statement: IAutoMovieResolvedStatement["statement"]): string | null {
   switch (statement.type) {
     case "influence":
       return "A force or a field from outside";
-    case "replace":
     case "cut":
     case "shape":
       return "A change of a body";
     case "meeting":
       if (statement.law.type === "pass") return null;
       return statement.law.type === "clear" ? "A way around what comes too near" : "What two bodies do when they touch";
-    case "path":
-      return isUndivided(resolved) ? "A rate that several coordinates share without stated parts" : null;
     // The values of a manner, its seed and its shifts in place and time stand in the numbers that
     // were read, and its draw is laid with the additions.
     case "manner":
@@ -71,14 +66,11 @@ function missingOf(resolved: IAutoMovieResolvedStatement): string | null {
     case "instant":
     case "keys":
     case "lock":
+    case "path":
     case "relation":
+    case "replace":
       return null;
   }
-}
-
-/** Whether a rate is stated for several coordinates and no part of it for each. */
-function isUndivided({ statement, coordinates }: IAutoMovieResolvedStatement): boolean {
-  return statement.type === "path" && statement.course.type === "rate" && coordinates[0]!.coordinates.length > 1 && coordinates[0]!.shares === null;
 }
 
 /** How many links have a solid, over all bodies. */

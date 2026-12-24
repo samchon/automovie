@@ -4,15 +4,15 @@ import { AutoMovieKinematicsNumberWriting } from "@automovie/kinematics";
 import type { IPasses } from "./IPasses";
 import type { IRateRun } from "./IRateRun";
 import { placeFinding } from "./placeFinding";
+import { runShares } from "./runShares";
 import { stagingFinding } from "./stagingFinding";
 import { statementInterval } from "./statementInterval";
 
 /**
  * List the coordinates that run at a stated rate, each with its rate over the seconds.
  *
- * A rate that is shared among several coordinates is divided as their value is. Without stated
- * shares the solve divides it, and no coordinate has a rate of its own. A rate whose keys never
- * come states nothing, which is told.
+ * A rate that is shared among several coordinates is divided as their value is. A rate whose keys
+ * never come states nothing, which is told.
  */
 export function listRates(
   passes: Pick<IPasses, "tell">,
@@ -35,7 +35,8 @@ export function listRates(
         seconds: Array.from(keys, (moment) => seconds[moment]!),
         interval,
       });
-    if (write(1) === null) {
+    const whole: IAutoMovieStagedCurve | null = write(1);
+    if (whole === null) {
       passes.tell(
         placeFinding(
           staging,
@@ -53,11 +54,12 @@ export function listRates(
       );
       return [];
     }
-    const { body, coordinates: numbers, shares } = coordinates[0]!;
+    const [use] = coordinates;
+    const { body, coordinates: numbers } = use!;
     const ramp: number = path.pace.type === "even" ? path.pace.ramp : 0;
+    const shares: readonly number[] = runShares(staging, use!, { rate: whole, interval, ramp });
     return Array.from(numbers).flatMap((coordinate, part): readonly IRateRun[] => {
-      const share: number | undefined = numbers.length === 1 ? 1 : shares?.[part];
-      const rate: IAutoMovieStagedCurve | null = share === undefined ? null : write(share);
+      const rate: IAutoMovieStagedCurve | null = write(shares[part]!);
       return rate === null ? [] : [{ statement, body, coordinate, interval, rate, ramp }];
     });
   });
