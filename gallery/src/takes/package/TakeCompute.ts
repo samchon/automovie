@@ -332,6 +332,7 @@ export namespace TakeCompute {
           ) => SceneTrack.IPlacement[])[] =
             objects.map((object) => {
               const rest: IAutoMovieRigidTransform = playgroundEntityPlan.placement(object);
+              if (ready.still.has(object.subject)) return () => [{ bone: PROP, ...rest }];
               return holdPlacements(
                 propReader(ready, sample)(object),
                 () => [{ bone: PROP, ...rest }],

@@ -45,6 +45,16 @@ export namespace PlaygroundObjects {
     models: ReadonlyMap<string, SceneArchetype.Model>;
     /** The same posed rides that supply the performance's contacts. */
     trajectories: ReadonlyMap<string, playgroundVehicleTrajectory.ITrajectory | undefined>;
+
+    /**
+     * The things that stand where they are placed, because something is wrong with their
+     * model or with the model of what carries them. They are in `models` and in neither
+     * `props` nor `moving`.
+     *
+     * @todo Hand them to the motion like every other thing once a take is a compiled motion.
+     *   The older motion services give no performance at all when one model has an error.
+     */
+    still: ReadonlySet<string>;
   }
 
   /** One placed object and its fitted appearance. */
@@ -52,11 +62,15 @@ export namespace PlaygroundObjects {
     object: IPlaygroundComposition.IObject;
     fitting: IFitting | undefined;
     rest: SceneArchetype.Model;
+    /** Whether nothing is wrong with the model. */
+    sound: boolean;
   }
 
   /** A costume piece built to its wearer and where it is worn. */
   interface IFitting {
     model: SceneArchetype.Model;
+    /** Whether nothing is wrong with the model. */
+    sound: boolean;
     mate: NonNullable<Prop["mate"]>;
   }
 
@@ -81,7 +95,8 @@ export namespace PlaygroundObjects {
   ): IAutoMovieResult<IPrepared, IAutoMovieError> {
     const models = new Map<string, SceneArchetype.Model>();
     const trajectories: Map<string, playgroundVehicleTrajectory.ITrajectory | undefined> = new Map();
-    if (objects.length === 0) return { success: true, value: { props: undefined, moving: [], models, trajectories } };
+    if (objects.length === 0)
+      return { success: true, value: { props: undefined, moving: [], models, trajectories, still: new Set() } };
     const owned = compiler === undefined;
     const session = compiler ?? new AutoMovieCompiler();
     try {
@@ -112,9 +127,18 @@ export namespace PlaygroundObjects {
             "Supply a water surface with width and length.",
           ));
         models.set(object.subject, rest);
-        staged.push({ object, fitting, rest });
+        staged.push({ object, fitting, rest, sound: fitting?.sound ?? built.success });
       }
-      const indexed = new Map(staged.map((entry) => [entry.object.subject, entry]));
+      const still: ReadonlySet<string> = standing(staged);
+      const played: IStaged[] = [];
+      for (const entry of staged)
+        if (!still.has(entry.object.subject)) played.push(entry);
+        else errors.push(PlaygroundConstraintRefusal.finding(
+          entry.object.subject, "producer", entry.object.producer,
+          `${entry.object.subject} stands where it is placed, because the motion takes no thing whose model, or whose carrier's model, has an error.`,
+          "Correct what is wrong with the model.",
+        ));
+      const indexed = new Map(played.map((entry) => [entry.object.subject, entry]));
       const visiting = new Set<string>();
       const refused = new Set<string>();
       function travelOf(subject: string): playgroundVehicleTrajectory.ITrajectory | undefined {
@@ -148,7 +172,7 @@ export namespace PlaygroundObjects {
 
       // An object worn at the start rides the wearer's bone until a hand
       // draws it, as `IAutoMovieMotionHumanProp.worn` says.
-      const made: Prop[] = staged.map(
+      const made: Prop[] = played.map(
         ({ object, fitting, rest }): Prop => {
           if (object.soft !== undefined) {
             const flat = (): Prop => human.prop(placement(object));
@@ -226,7 +250,7 @@ export namespace PlaygroundObjects {
       // be referenced directly, including by an independently carried blade.
       const moving: IAutoMovieMotionPerformance.IPerformer[] = [];
       const props: Prop[] = [];
-      for (const [index, { object }] of staged.entries()) {
+      for (const [index, { object }] of played.entries()) {
         const movement = trajectories.get(object.subject)?.movement;
         if (movement) {
           moving.push(playMovement.performer(object.subject, movement));
@@ -250,13 +274,28 @@ export namespace PlaygroundObjects {
         }
         props.push({ ...prop, mate: motions.AutoMovieMotionProp.sheathe(carrier, object.subject, socket).seat });
       }
-      const value: IPrepared = { props, moving, models, trajectories };
+      const value: IPrepared = { props, moving, models, trajectories, still };
       return errors.length === 0
         ? { success: true, value, warnings }
         : { success: false, value, errors, warnings };
     } finally {
       if (owned) session.close();
     }
+  }
+
+  /** The things with a faulty model, and all that is mounted on, sheathed in or towed by one. */
+  function standing(staged: readonly IStaged[]): ReadonlySet<string> {
+    const still: Set<string> = new Set(
+      staged.filter(({ sound }) => !sound).map(({ object }) => object.subject),
+    );
+    let known: number;
+    do {
+      known = still.size;
+      for (const { object } of staged)
+        for (const carrier of [object.mounted?.prop, object.sheath?.carrier, object.tow?.leader])
+          if (carrier !== undefined && still.has(carrier)) still.add(object.subject);
+    } while (still.size !== known);
+    return still;
   }
 
   /** Resolve placed seat and aperture references before binding an action. */
@@ -402,6 +441,7 @@ export namespace PlaygroundObjects {
         surfaces.set(layer, wornSurface(surface, model.dimensions));
         fitted.set(object.subject, {
           model,
+          sound: built.success,
           mate: motions.AutoMovieMotionProp.wear({
             wearer: subject, bone: bone.value,
             ...(height === undefined ? {} : { height }),

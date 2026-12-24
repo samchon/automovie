@@ -195,7 +195,19 @@ describe("PlaygroundObjects", (): void => {
     );
   });
 
-  test("draws the wearer without a costume piece that cannot be built, and every other piece", (): void => {
+  /**
+   * What is wrong with one thing takes nothing else out of the take.
+   *
+   * Scenarios:
+   *
+   * 1. A cuirass whose model has errors is drawn beside its wearer. It stands where it is
+   *    placed, and a finding says so after the errors of its model.
+   * 2. A cuirass of a kind that nobody makes has no model. Its wearer is drawn alone.
+   * 3. Every other piece is prepared beside a piece without a model.
+   * 4. What is mounted on a thing with a faulty model stands still with it, and what stands
+   *    beside the two is played.
+   */
+  test("draws the wearer and every piece that has a model, and names what is wrong", (): void => {
     const cuirass: IPlaygroundComposition.IObject = SceneBuild.fitted(
       "cuirass",
       "cuirass",
@@ -220,12 +232,15 @@ describe("PlaygroundObjects", (): void => {
     }));
     assert.ok(response.kind === "refusal" && response.value !== null);
     assert.deepEqual(response.value.figures.map(({ subject }) => subject), ["ser"]);
-    assert.deepEqual(response.value.props, [], "a piece without a model cannot enter the take");
-    assert.deepEqual(response.refusal.errors?.map((error) => [error.domain, error.path]), [
+    assert.deepEqual(response.value.props, ["cuirass"], "a piece with a faulty model is drawn");
+    const errors = response.refusal.errors ?? [];
+    assert.deepEqual(errors.slice(0, 2).map((error) => [error.domain, error.path]), [
       ["compiler", "$.draw.fixed.mass"],
       ["compiler", "$.draw.fixed.thickness"],
     ]);
-    assert.match(response.refusal.errors?.[0]?.reason ?? "", /derived mass/);
+    assert.match(errors[0]?.reason ?? "", /derived mass/);
+    assert.equal(errors.filter(({ location, reason }) =>
+      location?.subject === "cuirass" && reason.includes("stands where it is placed")).length, 1);
 
     const unknown = structuredClone(TakeCompute.answer({
       kind: "take",
@@ -251,6 +266,18 @@ describe("PlaygroundObjects", (): void => {
     assert.deepEqual([...partial.value.models.keys()], ["helmet"]);
     assert.deepEqual(partial.value.props?.map(({ id }) => id), ["helmet"]);
     assert.equal(partial.errors[0]?.location?.subject, "cuirass");
+
+    const table = SceneBuild.object("table", "createTable", "desk", 0, 0, 0, 0, { length: 1.4, mass: -1 });
+    const carried = PlaygroundObjects.props([
+      { ...SceneBuild.object("lamp", "createLight", "tableLamp", 0, 0, 0, 0, { mass: 0.81 }),
+        mounted: { prop: "table", point: "top", offset: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } } },
+      table,
+      SceneBuild.object("chair", "createSeat", "dining", 2, 0, 0, 0, { mass: 5 }),
+    ], []);
+    assert(!carried.success);
+    assert.deepEqual([...carried.value.still].sort((a, b) => a.localeCompare(b)), ["lamp", "table"]);
+    assert.deepEqual([...carried.value.models.keys()], ["lamp", "table", "chair"]);
+    assert.deepEqual(carried.value.props?.map(({ id }) => id), ["chair"]);
   });
 
   test("generated seats and chains share collision-free source bindings", (): void => {

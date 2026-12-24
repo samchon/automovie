@@ -52,6 +52,9 @@ export namespace PlaygroundPerformance {
     /** Prepared rides shared by placement, contact and part tracks. */
     trajectories: PlaygroundObjects.IPrepared["trajectories"];
 
+    /** The things that the performance does not hold and that stand where they are placed. */
+    still: PlaygroundObjects.IPrepared["still"];
+
     /** The native soft domains admitted with the placed props. */
     textiles?: NonNullable<IAutoMovieMotionPerformance["props"]>;
   }
@@ -200,10 +203,11 @@ export namespace PlaygroundPerformance {
       observe,
       compiler,
     );
-    const { models } = staged.value;
-    const worn = playgroundGarments(composition, models);
+    const { models, still } = staged.value;
+    const playable = new Map([...models].filter(([subject]) => !still.has(subject)));
+    const worn = playgroundGarments(composition, playable);
     const props = [...(staged.value.props ?? []), ...worn.value];
-    const node = PlaygroundChain.build(composition, models, hold);
+    const node = PlaygroundChain.build(composition, playable, hold);
     const figures: IFigure[] = composition.performers.map(({ subject, body }) => ({ subject, body }));
     const performers: IAutoMovieMotionPerformance.IPerformer[] = composition.performers.map((person) => ({
       id: person.subject, location: playMovement.location, seed: composition.seed,
@@ -238,7 +242,7 @@ export namespace PlaygroundPerformance {
       ...(worn.success ? [] : worn.errors),
       ...(node.success ? [] : node.errors),
     ];
-    const roots = compiler.replace([...models.values()].map((model) => model.declaration));
+    const roots = compiler.replace([...playable.values()].map((model) => model.declaration));
     warnings.push(...(roots.warnings ?? []));
     if (!roots.success) errors.push(...roots.errors);
     const people = figures
@@ -281,7 +285,7 @@ export namespace PlaygroundPerformance {
       }
     }
     const value: IBuilt = {
-      source, performance: result.value, figures, models, trajectories: staged.value.trajectories,
+      source, performance: result.value, figures, models, trajectories: staged.value.trajectories, still,
       ...(textiles.length ? { textiles } : {}),
     };
     return errors.length ? { success: false, value, errors, warnings } : { success: true, value, warnings };
