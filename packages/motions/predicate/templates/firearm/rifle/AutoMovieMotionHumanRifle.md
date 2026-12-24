@@ -14,7 +14,7 @@ The place is in shares of the shooter's arm and the rise in degrees, authored ch
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `rifle-make-ready`, `rifle-present`, `rifle-present-left` and `rifle-fire` check the butt at the shoulder joint or below it, and the bore on the mark or raised above it, for either hand. That the butt lies on the skin is not asked. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The cases `rifle-make-ready`, `rifle-present`, `rifle-present-left` and `rifle-fire` check the butt at the shoulder joint or below it, and the bore on the mark or raised above it, for either hand. `rifle-present-butt` checks that the end of the stock does not go into the chest, the shoulder or the upper arm. That it touches the skin is not asked. Unproven: the touch, and the cases, which are written, not run. Repair: ask for the contact once the butt is held by one, as the `@todo` of `IShoulder.ahead` says, and run all when the engine is finished.
 
 - satisfied: false
 
@@ -54,7 +54,7 @@ What is a presented rifle and what is a ready one is the author's frame. The tem
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `rifle-present` and `rifle-present-left` check both hands gripping the rifle at `presented`, the supporting one with its grip on the fore end site, and through the hold the butt within 0.1 m of the shoulder joint, the bore on the mark and the supporting shoulder ahead. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The cases `rifle-present` and `rifle-present-left` check both hands gripping the rifle at `presented`, the supporting one with its grip on the fore end site, and through the hold the butt within 0.1 m of the shoulder joint, the bore on the mark and the supporting shoulder ahead. `rifle-present-butt` checks the same and a stock that does not enter the body. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 

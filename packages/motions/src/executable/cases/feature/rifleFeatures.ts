@@ -1,10 +1,10 @@
-import { AutoMovieArchetypeStageCartridgeProp, AutoMovieArchetypeStagePercussionRifle } from "@automovie/archetypes";
+import { AutoMovieArchetypeStageBallProp, AutoMovieArchetypeStagePercussionRifle } from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieModelDeclaration,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionPerformance,
+  IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -20,14 +20,6 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import { siteAt, UP } from "./workCase";
 
-interface IRifleStage {
-  rifle?: IAutoMovieModelDeclaration;
-  makeReady?: Omit<AutoMovieMotionHumanRifle.IRaise, "rifle">;
-  presentRifle?: Omit<AutoMovieMotionHumanRifle.IRaise, "rifle">;
-  fireRifle?: Omit<AutoMovieMotionHumanRifle.IDischarge, "rifle">;
-  misfireRifle?: Omit<AutoMovieMotionHumanRifle.IMisfireRifle, "rifle">;
-}
-
 /**
  * A rifleman takes a percussion rifle in the trigger hand. Shouldered, both
  * hands hold it, the trigger hand by its grip and the other by its fore-end,
@@ -37,21 +29,19 @@ interface IRifleStage {
  * bore comes back. In a line volley, each soldier presents and presses on the
  * officer's words of command, and only the soldiers the drawn chance names fail.
  */
-export function rifleFeatures(stage: IRifleStage = {}): readonly IMotionFeatureCase[] {
-  const gun = (subject: string, x: number) =>
-    rifle(subject, x, stage.rifle ?? DEFAULT_RIFLE_MODEL);
+export function rifleFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "rifle-make-ready",
       location: here(),
       performers: [{ subject: "a", body: "m-average" }],
-      get props() { return [gun("rifle", 0)]; },
+      get props() { return [rifle("rifle", 0)]; },
       get composition() {
         return held("a", "rifle").play({
           id: "makeReady",
           location: here(),
           ...AutoMovieMotionHumanRifle.makeReady({
-            ...(stage.makeReady ?? DEFAULT_MAKE_READY),
+            ...MAKE_READY,
             rifle: "rifle",
           }),
         });
@@ -70,13 +60,13 @@ export function rifleFeatures(stage: IRifleStage = {}): readonly IMotionFeatureC
       name: "rifle-present",
       location: here(),
       performers: [{ subject: "a", body: "m-average" }],
-      get props() { return [gun("rifle", 0)]; },
+      get props() { return [rifle("rifle", 0)]; },
       get composition() {
         return held("a", "rifle").play({
           id: "presentRifle",
           location: here(),
           ...AutoMovieMotionHumanRifle.presentRifle({
-            ...(stage.presentRifle ?? DEFAULT_PRESENT),
+            ...PRESENTING,
             rifle: "rifle",
           }),
         });
@@ -84,17 +74,41 @@ export function rifleFeatures(stage: IRifleStage = {}): readonly IMotionFeatureC
       promises: presented("right"),
     },
     {
+      // The same with the end of the stock shown, which presses on the shoulder and does not go into it.
+      name: "rifle-present-butt",
+      location: here(),
+      performers: [{ subject: "a", body: "m-average" }],
+      get props() {
+        return [rifle("rifle", 0)];
+      },
+      solids: { rifle: [BUTT] },
+      get composition() {
+        return held("a", "rifle").play({
+          id: "presentRifle",
+          location: here(),
+          ...AutoMovieMotionHumanRifle.presentRifle({ ...PRESENTING, rifle: "rifle" }),
+        });
+      },
+      promises: [
+        ...presented("right"),
+        {
+          type: "clears", bones: ["chest", "rightShoulder", "rightUpperArm"], prop: "rifle",
+          during: { type: "between", from: at("a", "presentRifle", "presented"), to: { type: "film", bound: "end" } },
+        },
+      ],
+    },
+    {
       // The same from the left shoulder: the grip goes to the left hand and the right shoulder ahead.
       name: "rifle-present-left",
       location: here(),
       performers: [{ subject: "a", body: "m-average" }],
-      get props() { return [gun("rifle", 0.4)]; },
+      get props() { return [rifle("rifle", 0.4)]; },
       get composition() {
         return held("a", "rifle", "left").play({
           id: "presentRifle",
           location: here(),
           ...AutoMovieMotionHumanRifle.presentRifle({
-            ...DEFAULT_PRESENT,
+            ...PRESENTING,
             rifle: "rifle", hand: "left", goal: shouldered("left", "aim"),
           }),
         });
@@ -105,14 +119,14 @@ export function rifleFeatures(stage: IRifleStage = {}): readonly IMotionFeatureC
       name: "rifle-fire",
       location: here(),
       performers: [{ subject: "a", body: "m-average" }],
-      get props() { return [gun("rifle", 0)]; },
+      get props() { return [rifle("rifle", 0)]; },
       get composition() {
         return held("a", "rifle")
           .play({
             id: "presentRifle",
             location: here(),
             ...AutoMovieMotionHumanRifle.presentRifle({
-              ...(stage.presentRifle ?? DEFAULT_PRESENT),
+              ...PRESENTING,
               rifle: "rifle",
             }),
           })
@@ -120,7 +134,7 @@ export function rifleFeatures(stage: IRifleStage = {}): readonly IMotionFeatureC
             id: "fireRifle",
             location: here(),
             ...AutoMovieMotionHumanRifle.fireRifle({
-              ...(stage.fireRifle ?? DEFAULT_FIRE),
+              ...FIRING,
               rifle: "rifle",
             }),
           });
@@ -142,19 +156,19 @@ export function rifleFeatures(stage: IRifleStage = {}): readonly IMotionFeatureC
       name: "rifle-fire-round",
       location: here(),
       performers: [{ subject: "a", body: "m-average" }],
-      get props() { return [gun("rifle", 0), ball()]; },
+      get props() { return [rifle("rifle", 0), ball()]; },
       get composition() {
         return held("a", "rifle")
           .play({
             id: "presentRifle",
             location: here(),
-            ...AutoMovieMotionHumanRifle.presentRifle({ ...(stage.presentRifle ?? DEFAULT_PRESENT), rifle: "rifle" }),
+            ...AutoMovieMotionHumanRifle.presentRifle({ ...PRESENTING, rifle: "rifle" }),
           })
           .play({
             id: "fireRifle",
             location: here(),
             ...AutoMovieMotionHumanRifle.fireRifle({
-              ...(stage.fireRifle ?? DEFAULT_FIRE), rifle: "rifle", shot: { prop: "ball", speed: 290, lock: 0.02 },
+              ...FIRING, rifle: "rifle", shot: { prop: "ball", speed: 290, lock: 0.02 },
             }),
           });
       },
@@ -174,14 +188,14 @@ export function rifleFeatures(stage: IRifleStage = {}): readonly IMotionFeatureC
       name: "rifle-misfire",
       location: here(),
       performers: [{ subject: "a", body: "m-average" }],
-      get props() { return [gun("rifle", 0)]; },
+      get props() { return [rifle("rifle", 0)]; },
       get composition() {
         return held("a", "rifle")
           .play({
             id: "presentRifle",
             location: here(),
             ...AutoMovieMotionHumanRifle.presentRifle({
-              ...(stage.presentRifle ?? DEFAULT_PRESENT),
+              ...PRESENTING,
               rifle: "rifle",
             }),
           })
@@ -189,7 +203,7 @@ export function rifleFeatures(stage: IRifleStage = {}): readonly IMotionFeatureC
             id: "misfireRifle",
             location: here(),
             ...AutoMovieMotionHumanRifle.misfireRifle({
-              ...(stage.misfireRifle ?? DEFAULT_MISFIRE),
+              ...MISFIRING,
               rifle: "rifle",
             }),
           });
@@ -209,7 +223,7 @@ export function rifleFeatures(stage: IRifleStage = {}): readonly IMotionFeatureC
         bore("rifle", 0, { type: "at", instants: [{ type: "film", bound: "end" }] }),
       ],
     },
-    volley(stage),
+    volley(),
   ];
 }
 
@@ -218,7 +232,7 @@ export function rifleFeatures(stage: IRifleStage = {}): readonly IMotionFeatureC
  * `fire`. The volley's chance names soldier `a` alone and fails one cap, so `a`
  * misfires and `b`, whom it does not name, fires.
  */
-function volley(stage: IRifleStage): IMotionFeatureCase {
+function volley(): IMotionFeatureCase {
   const track: AutoMovieMotionHumanRifle.IVolleyTracked =
     AutoMovieMotionHumanRifle.prepareVolleyTrack({
       bpm: 120,
@@ -238,27 +252,21 @@ function volley(stage: IRifleStage): IMotionFeatureCase {
       { subject: "a", body: "m-average" },
       { subject: "b", body: "m-average", at: { x: FILE, y: 0, z: 0 }, yaw: 0 },
     ],
-    get props() {
-      const model = stage.rifle ?? DEFAULT_RIFLE_MODEL;
-      return [rifle("rifle", 0, model), rifle("rifleB", FILE, model)];
-    },
+    get props() { return [rifle("rifle", 0), rifle("rifleB", FILE)]; },
     cues: { drum: track.drum, commands: track.commands },
     get composition() {
-      const present = stage.presentRifle ?? DEFAULT_PRESENT;
-      const fire = stage.fireRifle ?? DEFAULT_FIRE;
-      const misfire = stage.misfireRifle?.misfire ?? DEFAULT_MISFIRE.misfire;
       const soldier = (subject: string, prop: string): AutoMovieMotionHumanChainCore =>
         held(subject, prop)
           .play({
             id: "presentRifle",
             location: here(),
-            ...AutoMovieMotionHumanRifle.presentRifle({ ...present, rifle: prop }),
+            ...AutoMovieMotionHumanRifle.presentRifle({ ...PRESENTING, rifle: prop }),
           })
           .sync({ type: "cue", track: "commands", event: "present", index: 0 })
           .play({
             id: "fireRifle",
             location: here(),
-            ...AutoMovieMotionHumanRifle.fireRifle({ ...fire, rifle: prop, outcome: track.misfires, misfire }),
+            ...AutoMovieMotionHumanRifle.fireRifle({ ...FIRING, rifle: prop, outcome: track.misfires, misfire: MISFIRING.misfire }),
           })
           .sync({ type: "cue", track: "commands", event: "fire", index: 0 });
       return [soldier("a", "rifle"), soldier("b", "rifleB")];
@@ -389,12 +397,20 @@ function bore(prop: string, degrees: number, during: IMotionFeatureCase.Span): I
   };
 }
 
-/** A ball in the barrel, which leaves by the muzzle. */
+/** Metres across the bore of the rifle, whose record reads a calibre of 11.4 mm (Met 1974.10). */
+const CALIBRE = 0.0114;
+
+/** Kilograms in a cubic metre of lead. */
+const LEAD = 11_340;
+
+/** A lead ball that fills the bore, which leaves by the muzzle. */
 function ball(): IAutoMovieMotionPerformance.IProp {
   return {
     ...AutoMovieMotionHumanObject.prop({
       id: "ball", location: here(), fixed: false,
-      subject: AutoMovieArchetypeStageCartridgeProp.create({ location: here(), id: "ball" }, 1),
+      subject: AutoMovieArchetypeStageBallProp.create({
+        location: here(), id: "ball", diameter: CALIBRE, mass: LEAD * Math.PI * CALIBRE ** 3 / 6,
+      }, 1),
       frame: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
     }),
     mounted: { prop: "rifle", point: "muzzle", offset: { position: { x: 0, y: -0.03, z: 0 }, rotation: IDENTITY } },
@@ -414,15 +430,11 @@ function at(
  * A percussion rifle lying at the right hand's reach of a soldier who stands
  * `x` metres along the line.
  */
-function rifle(
-  subject: string,
-  x: number,
-  model: IAutoMovieModelDeclaration,
-): IAutoMovieMotionPerformance.IProp {
+function rifle(id: string, x: number): IAutoMovieMotionPerformance.IProp {
   return AutoMovieMotionHumanObject.prop({
-    id: subject,
+    id,
     location: here(),
-    subject: model,
+    subject: AutoMovieArchetypeStagePercussionRifle.create({ location: here(), id: "rifle" }),
     frame: { position: { x: x - 0.2, y: 1.15, z: 0.02 }, rotation: IDENTITY },
     fixed: false,
   });
@@ -445,21 +457,21 @@ const shouldered = (side: AutoMovieHumanSide, at: keyof typeof SHOULDERS): IAuto
     type: "proportional", of: { type: "place", name: "shoulder", side }, axes: "world", z: { metres: 100 },
   }, SHOULDERS[at]);
 
-const DEFAULT_MAKE_READY: NonNullable<IRifleStage["makeReady"]> = {
+const MAKE_READY: Omit<AutoMovieMotionHumanRifle.IRaise, "rifle"> = {
   goal: shouldered("right", "ready"),
   blade: 20,
   raise: 0.5,
   hold: 0.5,
 };
 
-const DEFAULT_PRESENT: NonNullable<IRifleStage["presentRifle"]> = {
+const PRESENTING: Omit<AutoMovieMotionHumanRifle.IRaise, "rifle"> = {
   goal: shouldered("right", "aim"),
   blade: 25,
   raise: 0.6,
   hold: 0.5,
 };
 
-const DEFAULT_FIRE: NonNullable<IRifleStage["fireRifle"]> = {
+const FIRING: Omit<AutoMovieMotionHumanRifle.IDischarge, "rifle"> = {
   goal: shouldered("right", "aim"),
   recoil: shouldered("right", "recoil"),
   blade: 25,
@@ -469,7 +481,7 @@ const DEFAULT_FIRE: NonNullable<IRifleStage["fireRifle"]> = {
   hold: 0.4,
 };
 
-const DEFAULT_MISFIRE: NonNullable<IRifleStage["misfireRifle"]> = {
+const MISFIRING: Omit<AutoMovieMotionHumanRifle.IMisfireRifle, "rifle"> = {
   goal: shouldered("right", "aim"),
   blade: 25,
   press: 0.12,
@@ -477,12 +489,23 @@ const DEFAULT_MISFIRE: NonNullable<IRifleStage["misfireRifle"]> = {
   misfire: { goal: shouldered("right", "flinch"), recover: 0.36 },
 };
 
-const RIFLE_LOCATION = here();
-
-const DEFAULT_RIFLE_MODEL: IAutoMovieModelDeclaration = AutoMovieArchetypeStagePercussionRifle.create({
-  location: RIFLE_LOCATION,
-  id: "rifle",
-});
+/** The end of the stock at its full depth, from the butt plate on. */
+const BUTT: IAutoMoviePhysicalShape = {
+  id: "butt", kind: "box", material: "wood",
+  halfExtents: {
+    x: AutoMovieArchetypeStagePercussionRifle.SIZES.width / 2,
+    y: AutoMovieArchetypeStagePercussionRifle.SIZES.depth / 2,
+    z: AutoMovieArchetypeStagePercussionRifle.BUILD.butt / 2,
+  },
+  transform: {
+    position: {
+      x: 0,
+      y: AutoMovieArchetypeStagePercussionRifle.BUILD.comb - AutoMovieArchetypeStagePercussionRifle.SIZES.depth / 2,
+      z: AutoMovieArchetypeStagePercussionRifle.BUILD.butt / 2,
+    },
+    rotation: IDENTITY,
+  },
+};
 
 /** Metres between the two soldiers' places along the line. */
 const FILE = 1;
