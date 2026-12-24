@@ -131,6 +131,7 @@ export function setTimes(props: {
     reads: reads.value,
     schedule,
     ways: played,
+    rates: listRates(passes, settled, schedule.seconds),
     holders: holders.value,
     steps: [],
     open: [],

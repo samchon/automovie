@@ -10,8 +10,8 @@ import type { IPasses } from "./IPasses";
 /** The movement of all bodies as far as it is worked out. */
 export interface IMovement {
   /**
-   * One entry for each body over its whole time: what its bases state and what was laid
-   * between its targets. A root has curves here when a base states it or its mass moves
+   * One entry for each body over its whole time: what its bases state, what runs at a rate and what
+   * was laid between its targets. A root has curves here when a base states it or its mass moves
    * it.
    */
   readonly stated: readonly IAutoMovieResolvedPieces[];

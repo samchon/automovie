@@ -8,6 +8,7 @@ import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";
 import { carryRoots } from "./carryRoots";
 import { layAdded } from "./layAdded";
+import { layRates } from "./layRates";
 import { layRolling } from "./layRolling";
 import { locateFindings } from "./locateFindings";
 import { locateStatement } from "./locateStatement";
@@ -21,7 +22,7 @@ type ILaidBase = Pick<IMovement, "stated" | "added" | "taken" | "pieces" | "slip
  * Lay what is stated: bases, ways, and the places of what rests or is held.
  *
  * A base whose root lies on a way of its body is laid over that way, so the way is found
- * before it.
+ * before it. What runs at a rate goes over the bases, because it begins where they have led.
  */
 export function layBase(timed: ITimed): IAutoMovieStagingResult<ILaidBase> {
   const { passes, staging, schedule } = timed;
@@ -72,14 +73,24 @@ export function layBase(timed: ITimed): IAutoMovieStagingResult<ILaidBase> {
     passes.layBase(staging.staging.id, { staging, schedule, carried }),
   );
   if (!stated.success) return stated;
-  const added: IAddedLayer = layAdded(timed, stated.value, null);
-  const pieces: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = carryRoots(timed, overlayAdded(stated.value, added), []);
+  const ran: IAutoMovieResolvedPieces[] = [];
+  for (const entry of stated.value) {
+    let own: IAutoMovieResolvedPieces = entry;
+    for (const coordinate of new Set(timed.rates.filter(({ body }) => body === entry.body).map((one) => one.coordinate))) {
+      const laid: IAutoMovieStagingResult<IAutoMovieResolvedPieces> = layRates(timed, own, coordinate, -Infinity);
+      if (!laid.success) return laid;
+      own = laid.value;
+    }
+    ran.push(own);
+  }
+  const added: IAddedLayer = layAdded(timed, ran, null);
+  const pieces: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = carryRoots(timed, overlayAdded(ran, added), []);
   if (!pieces.success) return pieces;
   const rolled: ReturnType<typeof layRolling> = layRolling(timed, pieces.value, timed.rolling);
   if (!rolled.success) return rolled;
   return {
     success: true,
-    value: { stated: stated.value, added, taken: [], pieces: rolled.value.pieces, slips: rolled.value.findings },
+    value: { stated: ran, added, taken: [], pieces: rolled.value.pieces, slips: rolled.value.findings },
   };
 }
 

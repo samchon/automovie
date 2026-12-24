@@ -4,6 +4,7 @@ import type { AutoMovieKinematicsHolderReading, AutoMovieKinematicsStretchOrder 
 import type { IFreeContact } from "./IFreeContact";
 import type { IPasses } from "./IPasses";
 import type { IPlayedWay } from "./IPlayedWay";
+import type { IRateRun } from "./IRateRun";
 import type { IRollingPlan } from "./IRollingPlan";
 
 /** A staging whose moments have their seconds, with what follows from these alone. */
@@ -22,6 +23,9 @@ export interface ITimed {
 
   /** The declared ways over their time. */
   readonly ways: readonly IPlayedWay[];
+
+  /** The coordinates that run at a stated rate, each over its time. Nothing else moves one then. */
+  readonly rates: readonly IRateRun[];
 
   /** Who holds each body in each phase. */
   readonly holders: readonly AutoMovieKinematicsHolderReading.IHeld[];

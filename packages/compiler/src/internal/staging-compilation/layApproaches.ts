@@ -21,11 +21,13 @@ import type { ITimed } from "./ITimed";
 import { findingsOf } from "./findingsOf";
 import { holdFindings } from "./holdFindings";
 import { layKeys } from "./layKeys";
+import { layRates } from "./layRates";
 import { lessAdded } from "./lessAdded";
 import { overwriteCurve } from "./overwriteCurve";
 import { placeFinding } from "./placeFinding";
 import { placeStarts } from "./placeStarts";
 import { playMovement } from "./playMovement";
+import { rampAt } from "./rampAt";
 import { readPose } from "./readPose";
 import { rollingEnds } from "./rollingEnds";
 import { rootSections } from "./rootSections";
@@ -50,7 +52,8 @@ const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  * Freedoms of one body that meet the same targets from the same second on are laid by one
  * call, or by the pace of the keys that lead them there. The curves are written into what
  * the bases state, so nobody later has to know which of both a curve is from. A freedom
- * without a further target stays where its last one has left it.
+ * without a further target stays where its last one has left it. One that runs at a rate behind
+ * its way does so from where that has led it.
  *
  * A way goes to its pose without what is added there, so both together meet it. An addition that
  * trails or measures the movement below is another one when its leader has got a way. Then the ways
@@ -283,11 +286,21 @@ function layOnce(
         (one) => one.body === body && one.freedom === plan.freedom && begin < one.start && one.start < plan.until,
       );
       if (isFollowed) continue;
-      const over: IAutoMovieStagingResult<IAutoMovieResolvedPieces> = takeOver({
-        passes, staging, pieces: entry, freedom: plan.freedom, second: plan.until, ramp: rampAt(timed, body, plan.until),
-      });
-      if (!over.success) return over;
-      entry = over.value;
+      const { freedom } = plan;
+      const runs: boolean = timed.rates.some(
+        (one) => one.body === body && one.coordinate === freedom && one.interval.start === plan.until,
+      );
+      if (!runs) {
+        const over: IAutoMovieStagingResult<IAutoMovieResolvedPieces> = takeOver({
+          passes, staging, pieces: entry, freedom, second: plan.until, ramp: rampAt(timed, body, plan.until),
+        });
+        if (!over.success) return over;
+        entry = over.value;
+      }
+      if (freedom === "root") continue;
+      const ran: IAutoMovieStagingResult<IAutoMovieResolvedPieces> = layRates(timed, entry, freedom, begin);
+      if (!ran.success) return ran;
+      entry = ran.value;
     }
     stated[index] = entry;
   }
@@ -352,21 +365,6 @@ function layOnce(
       },
     };
   }
-}
-
-/** The seconds over which the base that begins at a second takes over, or 0. */
-function rampAt({ staging, schedule: { seconds } }: ITimed, body: number, second: number): number {
-  return Math.max(
-    0,
-    ...staging.statements.flatMap(({ statement, bodies, from, moments }) => {
-      if (statement.type !== "base" || bodies[0] !== body || seconds[from] !== second) return [];
-      const { ramp = 0 } = statement;
-      if (typeof ramp === "number") return [ramp];
-      // Its moment stands behind all others that the base names. One that never comes has no second.
-      const over: number = seconds[moments.at(-1)!]!;
-      return [over >= second ? over - second : Infinity];
-    }),
-  );
 }
 
 /** Plans of one body with the same begin and the same targets, in order of time. */

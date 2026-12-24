@@ -8,7 +8,6 @@ import type { IPosedTarget } from "./IPosedTarget";
 import type { IRateBound } from "./IRateBound";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ITimed } from "./ITimed";
-import { basesUntil } from "./basesUntil";
 import { earliestShare } from "./earliestShare";
 import { lengthOfWay } from "./lengthOfWay";
 import { lessAdded } from "./lessAdded";
@@ -19,7 +18,7 @@ import { rateAlong } from "./rateAlong";
 import { ratedPose } from "./ratedPose";
 import { solveSecond } from "./solveSecond";
 import { speedAsked } from "./speedAsked";
-import { statedBy } from "./statedBy";
+import { statedUntil } from "./statedUntil";
 import { stillStaging } from "./stillStaging";
 import { sumAdded } from "./sumAdded";
 
@@ -54,7 +53,7 @@ export function fitRates(
   plans: readonly IApproachPlan[],
   index: number,
 ): IAutoMovieStagingResult<IFitted> {
-  const { passes, staging, schedule } = timed;
+  const { passes, staging } = timed;
   const { pieces, added } = movement;
   const target: IPosedTarget = targets[index]!;
   const { second, statements, knot } = target;
@@ -77,7 +76,7 @@ export function fitRates(
       second,
       pieces,
       open: target.open,
-      stated: statedBy(staging, basesUntil(staging, schedule.seconds, second)),
+      stated: statedUntil(timed, second),
       solved: targets.map((one) => one.knot),
       needed: statements,
       near: near.value,

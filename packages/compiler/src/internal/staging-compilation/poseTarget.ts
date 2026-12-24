@@ -13,11 +13,11 @@ import type { IStated } from "./IStated";
 import type { ITarget } from "./ITarget";
 import type { ITimed } from "./ITimed";
 import { basesAt } from "./basesAt";
-import { basesUntil } from "./basesUntil";
 import { nearTarget } from "./nearTarget";
 import { overTarget } from "./overTarget";
 import { solveSecond } from "./solveSecond";
 import { statedBy } from "./statedBy";
+import { statedUntil } from "./statedUntil";
 import { wishedValue } from "./wishedValue";
 import { wishesAt } from "./wishesAt";
 
@@ -53,7 +53,7 @@ export function poseTarget(
   const { staging, schedule } = timed;
   const { second, statements, open } = target;
   const stated: IStated = statedBy(staging, basesAt(staging, schedule.seconds, second));
-  const known: IStated = statedBy(staging, basesUntil(staging, schedule.seconds, second));
+  const known: IStated = statedUntil(timed, second);
   const isLaid = (one: IPosedTarget, body: number, coordinate: number): boolean =>
     one.laid.some((unknown) => unknown.body === body && unknown.coordinates.includes(coordinate));
   const free: readonly IAutoMovieResolvedPart.IUnknown[] = open.map((unknown) => ({

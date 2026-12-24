@@ -92,7 +92,7 @@ function missingOf(resolved: IAutoMovieResolvedStatement): string | null {
       if (statement.law.type === "pass") return null;
       return statement.law.type === "clear" ? "A way around what comes too near" : "What two bodies do when they touch";
     case "path":
-      return statement.course.type === "rate" ? "A coordinate that runs at a rate" : null;
+      return isUndivided(resolved) ? "A rate that several coordinates share without stated parts" : null;
     case "goal":
       if (statement.aim.type === "frame" && statement.aim.turns !== undefined) return "A number of whole turns";
       return (statement.approach?.straight ?? 0) === 0 ? null : "A way that is straight in space";
@@ -107,6 +107,11 @@ function missingOf(resolved: IAutoMovieResolvedStatement): string | null {
     case "manner":
       return null;
   }
+}
+
+/** Whether a rate is stated for several coordinates and no part of it for each. */
+function isUndivided({ statement, coordinates }: IAutoMovieResolvedStatement): boolean {
+  return statement.type === "path" && statement.course.type === "rate" && coordinates[0]!.coordinates.length > 1 && coordinates[0]!.shares === null;
 }
 
 /** Whether a frame is read from a movement without some of its statements. */

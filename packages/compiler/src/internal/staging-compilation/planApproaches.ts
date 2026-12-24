@@ -58,9 +58,10 @@ export function planApproaches(
     };
     const own: readonly number[] = [...targets.keys()].filter((index) => isLaid(targets[index]!, body, freedom));
     const kept: readonly number[] = own.map((index) => targets[index]!.second).filter((second) => isKept(second, body, freedom));
-    const stated: readonly IAutoMovieMotionInterval[] = bases.flatMap((base) =>
-      base.stated(body, freedom) ? [base.interval] : [],
-    );
+    const stated: readonly IAutoMovieMotionInterval[] = [
+      ...bases.flatMap((base) => (base.stated(body, freedom) ? [base.interval] : [])),
+      ...timed.rates.flatMap((run) => (run.body === body && run.coordinate === freedom ? [run.interval] : [])),
+    ];
     const runs: readonly IKeyedRun[] = freedom === "root" ? [] : keyedRuns(timed, body, freedom, stated);
     const open: readonly IRootSection[] = sections.filter((one) => one.body === body && one.by === "rest");
     const starts: readonly number[] = [

@@ -14,6 +14,7 @@ import type { IStated } from "./IStated";
 import type { ITimed } from "./ITimed";
 import { activeAt } from "./activeAt";
 import { basesAt } from "./basesAt";
+import { isRated } from "./isRated";
 import { isRolled } from "./isRolled";
 import { openOwnMoment } from "./openOwnMoment";
 import { readPose } from "./readPose";
@@ -27,8 +28,8 @@ import { waysAt } from "./waysAt";
  * Statements that end there and statements that begin there count together, so one pose
  * serves both and nothing jumps.
  *
- * A coordinate that rolling moves there is none of the unknowns, and a round side is asked for no
- * more slip than it has already.
+ * A coordinate that rolling or a stated rate moves there is none of the unknowns, and a round side
+ * is asked for no more slip than it has already.
  *
  * @param pieces The movement that the answer departs from as little as it can.
  * @param solved Seconds that were solved before and that a statement may read.
@@ -85,7 +86,9 @@ export function solveSecond(
   const near: IAutoMovieResolvedPose = { bodies: there.value.bodies.filter(({ body }) => bodies.includes(body)) };
   const open: readonly IAutoMovieResolvedPart.IUnknown[] = props.open.map((one) => ({
     ...one,
-    coordinates: one.coordinates.filter((coordinate) => !isRolled(timed, one.body, coordinate, second)),
+    coordinates: one.coordinates.filter(
+      (coordinate) => !isRolled(timed, one.body, coordinate, second) && !isRated(timed, one.body, coordinate, second),
+    ),
   }));
   const order: IAutoMovieStagingResult<IAutoMovieResolvedOrder> = passes.orderSolve({
     staging, reads, active, open, rows: new Int32Array(0),

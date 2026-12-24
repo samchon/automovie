@@ -11,6 +11,7 @@ import type { ITimed } from "./ITimed";
 import { activeAt } from "./activeAt";
 import { basesAt } from "./basesAt";
 import { freedBy } from "./freedBy";
+import { isRated } from "./isRated";
 import { isRolled } from "./isRolled";
 import { keyedAt } from "./keyedAt";
 import { listKeys } from "./listKeys";
@@ -24,7 +25,8 @@ import { statementInterval } from "./statementInterval";
  * Such a second is the moment of a wish or of a key, or the begin or the end of a relation or
  * a path, when it reads a joint without a base there. A wish asks for a pose also when it reads a
  * root that nothing places. A relation or a path does not do so by the root alone, because
- * the mass places that root and the joints follow.
+ * the mass places that root and the joints follow. A coordinate that runs at a rate arrives
+ * nowhere, so its path asks for none.
  *
  * @param step Number of the step. A second that an earlier one has finished is not asked again.
  */
@@ -44,6 +46,7 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
   for (const [number, resolved] of staging.statements.entries()) {
     const { type } = resolved.statement;
     if (type !== "goal" && type !== "relation" && type !== "path" && type !== "keys") continue;
+    if (isRun(resolved)) continue;
     const { start, end }: IAutoMovieMotionInterval = statementInterval(staging, seconds, number);
     const moments: readonly number[] =
       type === "keys"
@@ -78,7 +81,7 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
         !staging.bodies[body]!.fixed && giver(body) === "rest" && (isWished(body) || isUnplaced(body));
 
       const movable = (number: number): readonly IAutoMovieResolvedPart.IUnknown[] =>
-        reads.statements[number]!.may.flatMap(({ body, root, coordinates }): readonly IAutoMovieResolvedPart.IUnknown[] => {
+        isRun(staging.statements[number]!) ? [] : reads.statements[number]!.may.flatMap(({ body, root, coordinates }): readonly IAutoMovieResolvedPart.IUnknown[] => {
           if (!isNow(body, second)) return [];
           const { rig } = staging.bodies[body]!;
           const waits: ReadonlySet<number> = waitingAt(staging.statements[number]!, seconds, second);
@@ -88,7 +91,9 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
               // A body that a relation holds whole follows its holder, and the order has to know it.
               root: root && (typeof giver(body) === "number" || isFree(body)),
               coordinates: coordinates.filter(
-                (one) => !waits.has(one) && !isRolled(timed, body, one, second) && freed(body, one) && rig.coordinates[one]!.least < rig.coordinates[one]!.most,
+                (one) =>
+                  !waits.has(one) && !isRolled(timed, body, one, second) && !isRated(timed, body, one, second) &&
+                  freed(body, one) && rig.coordinates[one]!.least < rig.coordinates[one]!.most,
               ),
             },
           ];
@@ -103,6 +108,11 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
       const roots: ITarget["roots"] = open.flatMap(({ body, root }) => (root && isFree(body) ? [body] : []));
       return [{ second, statements: needs, open, roots }];
     });
+}
+
+/** Whether a statement lets a coordinate run at a rate. */
+function isRun({ statement }: IAutoMovieResolvedStatement): boolean {
+  return statement.type === "path" && statement.course.type === "rate";
 }
 
 /** Coordinates that a row of keys names and does not want at a second, so it moves none of them. */
