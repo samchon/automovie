@@ -30,8 +30,6 @@ Give each distinct skill a top-level `.agents/skills/<name>/SKILL.md`. Match `na
 
 Use short, distinct sentence-case headings. Group related topics under an H2 and use H3s for its subsections.
 
-Use heading slugs as link targets.
-
 ## Reading skills
 
 Start at the root `AGENTS.md` and follow the `SKILL.md` and task links that match the task. Open only the resources the current task needs.
