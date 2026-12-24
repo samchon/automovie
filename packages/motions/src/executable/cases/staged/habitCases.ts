@@ -32,6 +32,7 @@ import { standingCase } from "./standingCase";
 import { still } from "../../../internal/expression/still";
 import { tableAt } from "./tableAt";
 import { tilted } from "../../../internal/whole-body/tilted";
+import { shoulders } from "../../../internal/expression/shoulders";
 
 /**
  * Hands that go to the own hair, clothes and face out of habit.
@@ -39,7 +40,6 @@ import { tilted } from "../../../internal/whole-body/tilted";
  * All sizes, degrees and seconds are chosen. Of a cloth that is not there the hands show the way.
  *
  * @todo A lock of hair, a tail and an end of a scarf that the hand leads wait for soft strands that hang from a body.
- * @todo The girdle follows the raised arm alone, so a shrug shows in the neck until it has a way of its own.
  */
 export function habitCases(): readonly IStagedCase[] {
   return [
@@ -326,7 +326,7 @@ function shades(): readonly IStagedCase[] {
       strokes: [{ arrives: 0.3, lasts: 0.9, hands: { right: { fingers: FINGERS.five, at: { from: "head", out: limbs.arm(0.1), up: limbs.arm(0.23), ahead: limbs.arm(0.63), fingers: { x: -0.4, y: 1, z: 0 }, palm: { x: 0, y: 0.1, z: 1 } } } } }], wears: { ...wince, "neck.twist": 25 },
       also: [seen.past("rightPalm", "forehead", seen.AHEAD, "gesture/stroke0", { least: limbs.arm(0.26) })],
     }),
-    handCase("habit-cover-ears", { strokes: skinWay.through({ sides: BOTH, end: "Palm", fingers: FINGERS.flat, tilt: 40 }, [{ on: "Ear", arrives: 0.3, lasts: 1.2 }]), back: 0.6, wears: { ...wince, "head.flexion": 12, "chest.flexion": 10 } }),
+    handCase("habit-cover-ears", { strokes: skinWay.through({ sides: BOTH, end: "Palm", fingers: FINGERS.flat, tilt: 40 }, [{ on: "Ear", arrives: 0.3, lasts: 1.2 }]), back: 0.6, wears: { ...wince, "head.flexion": 12, "chest.flexion": 10, ...shoulders({ up: 8 }) } }),
   ];
 }
 
@@ -353,9 +353,9 @@ function covers(): readonly IStagedCase[] {
       ],
       wears: { ...disgusted, "head.flexion": -8, "chest.flexion": -4 }, also: [seen.moved("leftPalm", "gesture/stroke0", "gesture/stroke1", { least: limbs.arm(0.21) }, seen.LEFT)],
     }),
-    mouth("shock", [0.35, 1.4, 0.7], { ...shocked, "chest.flexion": -5 }, { both: true }), mouth("horror", [0.3, 1.8, 0.8], { ...shocked, "chest.flexion": -8, "head.flexion": 8 }),
-    mouth("giggle", [0.35, 1.2, 0.5], { ...FACES.grin, "head.flexion": 8 }, { also: [playRows("giggles", 0.65, pulsed({ "chest.flexion": 0 }, [{ "chest.flexion": 3 }], { count: 5, seconds: 0.24 }))] }),
-    mouth("disgust", [0.35, 1, 0.6], { ...disgusted, "chest.flexion": -5, "head.twist": 20 }),
+    mouth("shock", [0.35, 1.4, 0.7], { ...shocked, "chest.flexion": -5, ...shoulders({ up: 10 }) }, { both: true }), mouth("horror", [0.3, 1.8, 0.8], { ...shocked, "chest.flexion": -8, "head.flexion": 8, ...shoulders({ up: 14, ahead: 4 }) }),
+    mouth("giggle", [0.35, 1.2, 0.5], { ...FACES.grin, "head.flexion": 8 }, { also: [playRows("giggles", 0.65, pulsed({ "chest.flexion": 0, ...shoulders({}) }, [{ "chest.flexion": 3, ...shoulders({ up: 5 }) }], { count: 5, seconds: 0.24 }))] }),
+    mouth("disgust", [0.35, 1, 0.6], { ...disgusted, "chest.flexion": -5, "head.twist": 20, ...shoulders({ up: 6 }) }),
   ];
 }
 

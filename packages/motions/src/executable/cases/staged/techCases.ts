@@ -26,13 +26,13 @@ import { propAct } from "./propAct";
 import { standsUntil } from "./standsUntil";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { workBench } from "./workBench";
+import { shoulders } from "../../../internal/expression/shoulders";
+import { says } from "./says";
 
 /**
  * Calls at the ear, earbuds out of their case and into it, and headphones on, round the neck, off and off one ear.
  *
  * All metres, degrees and seconds are chosen.
- *
- * @todo The words of a call wait for speech, and the shoulder that holds a phone for a way of the girdle, which follows the raised arm alone.
  */
 export function techCases(): readonly IStagedCase[] {
   return [calls(), callsWalking(), cradles(), earbuds("on"), earbuds("off"), puts(), slipsToNeck(), takesOff(), freesOneEar()];
@@ -84,7 +84,7 @@ function calls(): IStagedCase {
   return companyCase("tech-phone-call", {
     seconds: RINGS + 2.8 + HANGS + 0.8, things: () => [phone()],
     does: () => [
-      inHand.pinched("phone", ON_BACK), ...called(ALONG.mouth, at("listens/brought", 2.8)), propAct.home(at("hangs up/end"), "right", 0.6),
+      says("greets", "a", at("listens/brought"), 0.7), inHand.pinched("phone", ON_BACK), ...called(ALONG.mouth, at("listens/brought", 2.8)), propAct.home(at("hangs up/end"), "right", 0.6),
       playRows("nods", RINGS - 0.5, [[0, low], [0.5, tilts], [1.2, tilts], [0.4, nods], [0.4, tilts], [0.4, nods], [0.4, tilts], [0.5, low]]),
       // The microphone is ahead of the ear and under it, by the mouth.
       seen.past(onPart("phone", "microphone"), EARPIECE, seen.AHEAD, "listens/brought", { least: 0.05 }), seen.past(onPart("phone", "microphone"), EARPIECE, seen.UP, "listens/brought", { most: -0.05 }),
@@ -97,15 +97,15 @@ function callsWalking(): IStagedCase {
   return companyCase("tech-phone-call-walking", {
     seconds: 0.3 + goesAlong.lasts(gait) + 0.8, persons: [{ id: "a", moves: true }], things: () => [phone()],
     does: () => [
-      standsUntil("a", at("walks/begin")), goesAlong({ ...gait, id: "walks", from: BEGIN }), inHand.pinched("phone", ON_BACK), ...called(ALONG.mouth, at("listens/brought", 2)), propAct.passes("hangs", at("hangs up/end"), [handHangs("right", 0.6)]),
+      standsUntil("a", at("walks/begin")), goesAlong({ ...gait, id: "walks", from: BEGIN }), inHand.pinched("phone", ON_BACK), ...called(ALONG.mouth, at("listens/brought", 2)), says("says", "a", at("listens/brought"), 2), propAct.passes("hangs", at("hangs up/end"), [handHangs("right", 0.6)]),
       seen.moved(onPart("a"), "listens/brought", "listens/end", { least: 1.5 }, seen.AHEAD),
     ],
   });
 }
 
-/** The head bends over the phone and holds it, while the hand leaves it for a while. */
+/** The head bends over the phone and holds it on the raised shoulder, while the hand leaves it for a while. */
 function cradles(): IStagedCase {
-  const [free, bent] = [{ "head.abduction": 0 }, { "head.abduction": 18 }];
+  const [free, bent] = [{ "head.abduction": 0, ...shoulders({}, ["right"]) }, { "head.abduction": 18, ...shoulders({ up: 20 }, ["right"]) }];
   const [settles, rests, hold] = [0.4, 1.8, 0.8];
   const lasts: number = hold + settles + rests + 0.4 + hold;
   return companyCase("tech-phone-cradle", {

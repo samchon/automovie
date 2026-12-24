@@ -31,6 +31,7 @@ import { setCase } from "./setCase";
 import { standsStill } from "./standsStill";
 import { still } from "../../../internal/expression/still";
 import { tilted } from "../../../internal/whole-body/tilted";
+import { shoulders } from "../../../internal/expression/shoulders";
 
 /** Where a site of the person `a` lies, and what it holds there. */
 type IMeet = readonly [end: string, target: IAutoMovieFrameReference, hold: IAutoMovieDirections];
@@ -40,8 +41,6 @@ type IMeet = readonly [end: string, target: IAutoMovieFrameReference, hold: IAut
  * the back and before the body.
  *
  * All places beside the sites of the skin, all degrees and all seconds are chosen.
- *
- * @todo The girdle follows the raised arm alone, so shoulders that are drawn up, back or in wait for a way of its own.
  */
 export function restCases(): readonly IStagedCase[] {
   return [...resting(), ...placing(), ...folding(), ...akimbo(), boast(), ...behind(), ...clasping()];
@@ -112,10 +111,10 @@ function folding(): readonly IStagedCase[] {
     });
   };
   return [
-    folded("defensive", "right", ["Ribs", "UpperArmOuter"], [0.35, 0.35, 0.3, 0.55], { "chest.flexion": 6, "head.flexion": 5, ...FACES.scowling }),
-    folded("confident", "left", ["Elbow", "UpperArmOuter"], [0.45, 0.45, 0.4, 0.65], { "chest.flexion": -6, "head.flexion": -3, ...FACES.smirk }),
+    folded("defensive", "right", ["Ribs", "UpperArmOuter"], [0.35, 0.35, 0.3, 0.55], { "chest.flexion": 6, "head.flexion": 5, ...shoulders({ up: 5, ahead: 4 }), ...FACES.scowling }),
+    folded("confident", "left", ["Elbow", "UpperArmOuter"], [0.45, 0.45, 0.4, 0.65], { "chest.flexion": -6, "head.flexion": -3, ...shoulders({ up: -2, ahead: -6 }), ...FACES.smirk }),
     // Both hands are deep under the arms, and the back shivers.
-    folded("cold", "right", ["Ribs", "Ribs"], [0.35, 0.35, 0.35, 0.6], { "spine.flexion": 14, "head.flexion": 10, ...BREATH_FACES.freezing }, [
+    folded("cold", "right", ["Ribs", "Ribs"], [0.35, 0.35, 0.35, 0.6], { "spine.flexion": 14, "head.flexion": 10, ...shoulders({ up: 16, ahead: 8 }), ...BREATH_FACES.freezing }, [
       playRows("shivers", 1, pulsed({ "chest.flexion": 0 }, [{ "chest.flexion": 1.2 }, { "chest.flexion": -1.2 }], { count: 18, seconds: HOLD / 18 })),
     ]),
   ];
@@ -131,8 +130,8 @@ function akimbo(): readonly IStagedCase[] {
       also: [worn(wears, arrives, lasts, back), ...hipsSeen(thumbs), ...also],
     });
   };
-  const assertive: playRows.IShown = { "chest.flexion": -6, "head.flexion": -4, ...FACES.determined };
-  const breaths = (count: number, seconds: number, chest: number): IAutoMovieStagingStatement => playRows("breaths", setCase.BEGIN + 0.5, pulsed({ "chest.flexion": 0 }, [{ "chest.flexion": chest }], { count, seconds }));
+  const assertive: playRows.IShown = { "chest.flexion": -6, "head.flexion": -4, ...shoulders({ ahead: -8 }), ...FACES.determined };
+  const breaths = (count: number, seconds: number, chest: number): IAutoMovieStagingStatement => playRows("breaths", setCase.BEGIN + 0.5, pulsed({ "chest.flexion": 0, ...shoulders({}) }, [{ "chest.flexion": chest, ...shoulders({ up: -1.5 * chest }) }], { count, seconds }));
   return [
     planted("assertive", [0.5, 2.2, 0.6], { hips: {} }, assertive), planted("kept", [0.5, 2.2, null], { hips: {} }, assertive),
     // The hip juts to the left, and one long sigh lifts the chest.
@@ -144,7 +143,7 @@ function akimbo(): readonly IStagedCase[] {
 
 /** One foot goes out, the chest and the chin come up over hands on the hips, and the foot comes back. */
 function boast(): IStagedCase {
-  const wears: playRows.IShown = { "chest.flexion": -12, "head.flexion": -10, ...FACES.grin };
+  const wears: playRows.IShown = { "chest.flexion": -12, "head.flexion": -10, ...shoulders({ ahead: -10 }), ...FACES.grin };
   return apart("rest-boast-akimbo", { out: 0.18, load: 0.35, arrives: 0.5, lasts: 2.5, back: 0.6 }, { hands: onSides({ fingers: FINGERS.eased }), meets: SIDES.map((side) => onHip(side)) }, {
     also: [worn(wears, 0.85, 2.5, 0.95), ...hipsSeen("back")],
   });
@@ -157,7 +156,7 @@ function behind(): readonly IStagedCase[] {
     promised(`the ${side} hand passes behind the hip at ${moment.split("/").at(-1)}`, here(), at(moment), { type: "distance", from: onPart("a", `${side}Hip`), to: onPart("a", `${side}Palm`), along: AHEAD }, { most: 0 })));
   return [
     handCase("rest-hands-behind-back-promenade", {
-      back: 0.5, wears: { "chest.flexion": -4, ...FACES.content },
+      back: 0.5, wears: { "chest.flexion": -4, ...shoulders({ ahead: -8 }), ...FACES.content },
       strokes: [
         { arrives: 0.45, hands: onSides({ at: BEHIND_HIP, fingers: FINGERS.eased }) },
         // The outer hand holds the wrist of the other one.
@@ -172,7 +171,7 @@ function behind(): readonly IStagedCase[] {
     }),
     apart("rest-hands-behind-back-parade", { out: 0.15, load: 0.3, arrives: 0.35, lasts: 3, back: 0.4 }, {
       hands: eased, meets: [lies("rightHandBack", "lowerBack"), lies("leftHandBack", "rightPalm")],
-    }, { passes: BEHIND_HIP, also: [worn({ "chest.flexion": -6, "head.flexion": -2 }, 0.65, 3, 0.7), ...round(["set/lifts", "set/returns"])] }),
+    }, { passes: BEHIND_HIP, also: [worn({ "chest.flexion": -6, "head.flexion": -2, ...shoulders({ up: -3, ahead: -10 }) }, 0.65, 3, 0.7), ...round(["set/lifts", "set/returns"])] }),
   ];
 }
 
@@ -189,7 +188,7 @@ function clasping(): readonly IStagedCase[] {
   return [
     clasped("formal", "right", { out: 0, up: limbs.arm(-0.73), ahead: limbs.arm(0.28), fingers: { x: -0.6, y: -0.8, z: 0.1 }, palm: { x: 0, y: 0, z: -1 } }, FINGERS.clasped, [0.6, 0.6], { "chest.flexion": -3 }),
     // Waiting for bad news: the upper thumb rubs a hundred times a minute.
-    clasped("nervous", "left", { out: 0, up: limbs.arm(-0.35), ahead: limbs.arm(0.37), fingers: { x: -1, y: 0.1, z: 0.2 }, palm: { x: 0, y: -0.3, z: -1 } }, four, [0.45, 0.5], { "chest.flexion": 6, "head.flexion": 8, ...FACES.worried }, [
+    clasped("nervous", "left", { out: 0, up: limbs.arm(-0.35), ahead: limbs.arm(0.37), fingers: { x: -1, y: 0.1, z: 0.2 }, palm: { x: 0, y: -0.3, z: -1 } }, four, [0.45, 0.5], { "chest.flexion": 6, "head.flexion": 8, ...shoulders({ up: 8, ahead: 5 }), ...FACES.worried }, [
       playRows("rubs", 0.75, pulsed(rubbed(0), [rubbed(14)], { count: 5, seconds: 0.6 })),
     ]),
   ];

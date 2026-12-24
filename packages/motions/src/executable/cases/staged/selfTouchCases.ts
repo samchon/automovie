@@ -25,13 +25,12 @@ import { still } from "../../../internal/expression/still";
 import { swung } from "./swung";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { touchCase } from "./touchCase";
+import { shoulders } from "../../../internal/expression/shoulders";
 
 /**
  * A hand on the own head, neck, trunk or wrist: quiet, a hidden face, an ache, a thought, a blessing.
  *
  * All places beside the sites of the skin, all degrees and all seconds are chosen.
- *
- * @todo Shoulders that heave with a sob wait for a joint of the girdle.
  */
 export function selfTouchCases(): readonly IStagedCase[] {
   return [
@@ -170,7 +169,7 @@ function strokes(): readonly IStagedCase[] {
       strokes: [{ ...round(0), arrives: 0.5 }, ...Array.from({ length: corners * count }, (_, index): handCase.IStroke => ({ ...round(index + 1), arrives: cycle / corners }))],
       wears: { "head.flexion": 8, ...FACES.aching },
     }),
-    rubbed("awkward", "right", { count: 2, cycle: 0.7 }, [12, 10, 5], { "head.flexion": 8, "head.abduction": 6, ...FACES.sheepish }),
+    rubbed("awkward", "right", { count: 2, cycle: 0.7 }, [12, 10, 5], { "head.flexion": 8, "head.abduction": 6, ...shoulders({ up: 8 }), ...FACES.sheepish }),
     rubbed("stress", "left", { count: 3, cycle: 0.9 }, [18, 15, 8], { "head.flexion": 12, "head.abduction": 8, ...FACES.aching }),
   ];
 }
@@ -208,6 +207,7 @@ function faces(): readonly IStagedCase[] {
 /** A hand on the sore place while the trunk guards it, and one on the cheek of who cries. */
 function aches(): readonly IStagedCase[] {
   const [first, second] = [-5, -4];
+  const heaved = (chest: number): playRows.IShown => ({ "chest.flexion": chest, ...shoulders({ up: -1.5 * chest }) });
   return [
     ...([["head", "rightPalm", "rightTemple"], ["chest", "rightPalm", "sternum"], ["back", "rightHandBack", "lowerBack"], ["neck", "rightPalm", "rightNeck"]] as const).map(([site, end, on]) =>
       touchCase(`expression-pain-clutch-${site}`, {
@@ -217,7 +217,7 @@ function aches(): readonly IStagedCase[] {
     touchCase("expression-cry", {
       touches: [{ arrives: 0.3, lasts: 1, ends: [["rightPalm", "rightCheek"]], fingers: { right: FINGERS.eased } }], back: 0.35,
       also: [playRows("sobs", 0.6, [
-        [0, { "chest.flexion": 0 }], [0.2, { "chest.flexion": first }], [0.3, { "chest.flexion": 0 }], [0.2, { "chest.flexion": second }], [0.3, { "chest.flexion": 0 }],
+        [0, heaved(0)], [0.2, heaved(first)], [0.3, heaved(0)], [0.2, heaved(second)], [0.3, heaved(0)],
       ])],
     }),
   ];

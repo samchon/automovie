@@ -13,6 +13,7 @@ import { FACES } from "../../../internal/expression/FACES";
 import type { IStagedCase } from "./IStagedCase";
 import { partnerCase } from "./partnerCase";
 import { promised } from "./promised";
+import { says } from "./says";
 
 /**
  * One person touches another one: pats, taps, strokes, rubs, comforts, kisses and whispers, and
@@ -20,8 +21,7 @@ import { promised } from "./promised";
  *
  * All places beside the sites of the skin, all degrees and all seconds are chosen.
  *
- * @todo Speech at the ear plays a line, which stands in a staging of its own. The fingers that
- *   squeeze a shoulder wait for flesh that gives way.
+ * Fingers that squeeze a shoulder close until they touch it, and the shoulder keeps its shape.
  */
 export function partnerTouchCases(): readonly IStagedCase[] {
   return [...pats(), ...rests(), ...rubs(), ...kisses(), ...whispers(), ...moving(), missed()];
@@ -103,7 +103,7 @@ function kisses(): readonly IStagedCase[] {
 /** The mouth stays some centimetres off the ear. */
 function whispers(): readonly IStagedCase[] {
   const whispered = (name: string, by: number, more: readonly IEnd[] = [], also?: partnerCase.IShown["also"]): IStagedCase =>
-    partnerCase(name, { back: 0.6, touches: [{ arrives: 0.7, lasts: 1.2, ends: [{ end: "mouth", on: "leftEar", tilt: 45, moves: { type: "misses", by } }, ...more] }], ...(also === undefined ? {} : { also }) });
+    partnerCase(name, { back: 0.6, touches: [{ arrives: 0.7, lasts: 1.2, ends: [{ end: "mouth", on: "leftEar", tilt: 45, moves: { type: "misses", by } }, ...more] }], also: () => [says("whispers", "a", at("touch0/contact"), 1.1, 0.5), ...(also?.() ?? [])] });
   return [
     whispered("social-whisper", 0.004),
     // The hollow hand shields the mouth, and the other one bends to listen.

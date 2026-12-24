@@ -20,13 +20,12 @@ import { signCase } from "./signCase";
 import { standingCase } from "./standingCase";
 import { still } from "../../../internal/expression/still";
 import { swung } from "./swung";
+import { shoulders } from "../../../internal/expression/shoulders";
 
 /**
  * Open palms, a back that rounds or opens, hands joined in greeting or prayer, and a plea.
  *
  * All places, degrees and seconds are chosen.
- *
- * @todo Shoulders that rise, drop or draw back wait for a joint of the girdle.
  */
 export function feelingCases(): readonly IStagedCase[] {
   return [...palms(), ...bearings(), ...prayers(), plea()];
@@ -39,11 +38,11 @@ function palms(): readonly IStagedCase[] {
 
 /** A slump and its opposite. Without a way back the attitude stays to the end. */
 function bearings(): readonly IStagedCase[] {
-  const slumped = (chest: number, head: number): playRows.IShown => ({ "chest.flexion": chest, "head.flexion": head });
+  const slumped = (chest: number, head: number): playRows.IShown => ({ "chest.flexion": chest, "head.flexion": head, ...shoulders({ up: -chest / 4, ahead: chest / 2 }) });
   const bowed = (key: string) => promised("the head is lower", here(), at(`slumps/${key}`), { type: "distance", from: held(onPart("a", "head"), STAGE_START), to: onPart("a", "head"), along: UP }, { most: -0.005 });
   const opened = (id: string, times: readonly [number, number, number | null], more: playRows.IShown): IAutoMovieStagingGroup => {
     const [arrives, lasts, back] = times;
-    const open: playRows.IShown = { "chest.flexion": -8, "head.flexion": -4, ...more };
+    const open: playRows.IShown = { "chest.flexion": -8, "head.flexion": -4, ...shoulders({ up: -3, ahead: -10 }), ...more };
     return playRows(id, 0.3, [[0, still(open)], [arrives, open], [lasts, open], ...(back === null ? [] : [[back, still(open)] as const])]);
   };
   const fists = Object.fromEntries(SIDES.flatMap((side) => ["Index", "Middle", "Ring", "Little"].flatMap((digit) => [
@@ -103,7 +102,7 @@ function plea(): IStagedCase {
   const hands = (up: number, ahead: number) => joinedPalms(FINGERS.clasped, { ...UPRIGHT, out: 0, up, ahead });
   return handCase("gesture-plead-beg", {
     strokes: swung(hands(0.15, 0.33), hands(0.09, 0.34), { arrives: 0.4, count, cycle, rests: 0.4 }),
-    wears: { "spine.flexion": 6, "head.flexion": -6, ...FACES.imploring },
+    wears: { "spine.flexion": 6, "head.flexion": -6, ...shoulders({ up: 6, ahead: 5 }), ...FACES.imploring },
     also: [playRows("sways", 0.7, [[0, { "chest.flexion": 0 }], ...Array.from({ length: 2 * count }, (_, index): playRows.IRow => [cycle / 2, { "chest.flexion": index % 2 === 0 ? 3 : 0 }])])],
   });
 }

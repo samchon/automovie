@@ -23,6 +23,7 @@ import { pair } from "../../../internal/expression/pair";
 import type { playRows } from "./playRows";
 import { tableAt } from "./tableAt";
 import { tilted } from "../../../internal/whole-body/tilted";
+import { shoulders } from "../../../internal/expression/shoulders";
 
 const { beats, clasped, CROSSED, KEPT, lies, stir } = idleCase;
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
@@ -31,8 +32,6 @@ const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
  * Moods of somebody who stands and waits, who is cold, and who leans on a wall or a counter.
  *
  * All sizes, degrees and seconds are chosen.
- *
- * @todo The girdle follows the raised arm alone, so shoulders that rise with a breath, tremble or are drawn up wait for a way of its own.
  */
 export function idleCases(): readonly IStagedCase[] {
   return [...moods(), ...cold(), ...leaning()];
@@ -50,7 +49,7 @@ function moods(): readonly IStagedCase[] {
     settles: 0.7, leaves: 0.6, pose: { hips: limbs.legs({ x: 0.05 }), chest: limbs.legs({ x: 0.02 }) },
     plays: [
       { id: "rests", rest: { "neck.flexion": 4, "head.abduction": -6, ...DULL } }, { id: "wanders", rest: turned(0, 0), stirs: stir(turned(0, 0), turned(-10, -14), [0.8, 0.8, 0.4, 0.8]) },
-      { id: "sighs", rest: { "chest.flexion": 6 }, stirs: stir({ "chest.flexion": 6 }, { "chest.flexion": 2 }, [2.6, 0.8, 0.2, 0.9]) },
+      { id: "sighs", rest: lifted(6, 0), stirs: stir(lifted(6, 0), lifted(2, 8), [2.6, 0.8, 0.2, 0.9]) },
     ],
   } as const satisfies idleCase.IIdle;
   const ready = onSides({ fingers: FINGERS.eased, at: { out: limbs.arm(0.31), up: limbs.arm(-0.17), ahead: limbs.arm(0.56), fingers: { x: -0.2, y: 0.3, z: 1 }, palm: { x: -1, y: -0.3, z: 0 } } });
@@ -59,7 +58,7 @@ function moods(): readonly IStagedCase[] {
     settles: 0.7, leaves: 0.6, lasts, pose: { hips: limbs.legs({ z: -0.05 }), chest: limbs.legs({ z: 0.02 }), arms: [16, 5] },
     plays: [
       { id: "rests", rest: { "neck.flexion": 10, "head.flexion": 8, ...FACES.panting } },
-      { id: "breathes", rest: { "chest.flexion": 16 }, stirs: beats({ "chest.flexion": 16 }, { "chest.flexion": 11 }, { after: 0, count, seconds: 60 / 26 }) },
+      { id: "breathes", rest: lifted(16, 0), stirs: beats(lifted(16, 0), lifted(11, 8), { after: 0, count, seconds: 60 / 26 }) },
     ],
     also: [seen.bent("head", "set/settled", 5, 11), seen.moved("crown", "set/begin", "set/settled", { most: -0.01 }, seen.UP)],
   });
@@ -90,7 +89,7 @@ function moods(): readonly IStagedCase[] {
       settles: 0.4, leaves: 0.4, pose: clasped(limbs.arm(-0.03), limbs.arm(0.42), four),
       moves: [{ name: "stands", arrives: 2.6 }, { name: "shifted", arrives: 0.4, hips: limbs.legs({ x: 0.04 }) }, { name: "shifts", arrives: 0.3, hips: limbs.legs({ x: 0.04 }) }, { name: "back", arrives: 0.4 }],
       plays: [
-        { id: "rests", rest: { "chest.flexion": 4, ...FACES.worried } }, { id: "darts", rest: turned(0, 0), stirs: [...stir(turned(0, 0), turned(10, 16), [0.8, 0.2, 0.3, 0.2]), ...stir(turned(0, 0), turned(-10, -16), [0.9, 0.2, 0.3, 0.2])] },
+        { id: "rests", rest: { "chest.flexion": 4, ...shoulders({ up: 6 }), ...FACES.worried } }, { id: "darts", rest: turned(0, 0), stirs: [...stir(turned(0, 0), turned(10, 16), [0.8, 0.2, 0.3, 0.2]), ...stir(turned(0, 0), turned(-10, -16), [0.9, 0.2, 0.3, 0.2])] },
         { id: "fidgets", rest: { "rightThumbProximal.flexion": 14 }, stirs: beats({ "rightThumbProximal.flexion": 14 }, { "rightThumbProximal.flexion": 28 }, { after: 0, count: 9, seconds: 60 / 105 }) },
       ],
       also: [seen.apart("leftPalm", "rightPalm", ["set/settled", "set/kept"], { most: 0.12 }), seen.bent("rightThumbProximal", "fidgets/key2", 20, 32)],
@@ -106,7 +105,7 @@ function moods(): readonly IStagedCase[] {
       ],
       also: [seen.past("rightIndexTip", "sternum", seen.AHEAD, ["set/points", "set/pointed"], { least: limbs.arm(0.52) })],
     }),
-    idleCase("idle-standing-confident", { plays: [{ id: "rests", rest: { "chest.flexion": -6, "head.flexion": -3, ...FACES.smirk } }], also: [seen.bent("chest", "set/settled", -9, -3)] }),
+    idleCase("idle-standing-confident", { plays: [{ id: "rests", rest: { "chest.flexion": -6, "head.flexion": -3, ...shoulders({ up: -2, ahead: -8 }), ...FACES.smirk } }], also: [seen.bent("chest", "set/settled", -9, -3)] }),
     exhausted("exhausted", 6, 2), exhausted("exhausted-long", 12, 4),
     // Low on both feet with the hands before the body, and a look to either side.
     idleCase("idle-standing-alert", {
@@ -140,8 +139,13 @@ function cold(): readonly IStagedCase[] {
   ];
 }
 
+/** Degrees of the chest ahead and of the shoulders up. */
+function lifted(chest: number, up: number): playRows.IShown {
+  return { "chest.flexion": chest, ...shoulders({ up }) };
+}
+
 function huddled(head: number): idleCase.IPlay {
-  return { id: "rests", rest: { "neck.flexion": 5, "head.flexion": head, ...BREATH_FACES.freezing } };
+  return { id: "rests", rest: { "neck.flexion": 5, "head.flexion": head, ...shoulders({ up: 14, ahead: 8 }), ...BREATH_FACES.freezing } };
 }
 
 /** The back trembles nine times in a second, some seconds after the attitude or the shiver before. */

@@ -36,6 +36,8 @@ import { standingCase } from "./standingCase";
 import { still } from "../../../internal/expression/still";
 import { tableAt } from "./tableAt";
 import { tilted } from "../../../internal/whole-body/tilted";
+import { shoulders } from "../../../internal/expression/shoulders";
+import { says } from "./says";
 
 /**
  * What a person does all day: stands, shifts the weight, tilts the head, sits down and looks about,
@@ -43,8 +45,6 @@ import { tilted } from "../../../internal/whole-body/tilted";
  *
  * All sizes, degrees and seconds are chosen.
  *
- * @todo The girdle follows the raised arm alone, so shoulders that come ahead with a low mood wait for a way of its own.
- * @todo The words under the cadence of a line wait for speech on a stage.
  */
 export function everydayCases(): readonly IStagedCase[] {
   return [
@@ -193,7 +193,7 @@ function layers(): readonly IStagedCase[] {
   const chest = { type: "coordinate", coordinate: { body: "a", of: "chest", axis: "flexion" }, factor: -1 } as const;
   const breathes = (id: string, from: IAutoMovieInstantReference, period: number, amplitude: number, ramp: number, lasts: number | null): IAutoMovieStagingGroup =>
     AutoMovieMotionPosture.layOver({ id, location: here(), from, lasts, ramp, law: { type: "wave", period, sines: [{ amplitude, phase: 0 }] }, on: [chest] });
-  const dejected: playRows.IShown = { "chest.flexion": 14, "neck.flexion": 10, "head.flexion": 6, ...FACES.defeated };
+  const dejected: playRows.IShown = { "chest.flexion": 14, "neck.flexion": 10, "head.flexion": 6, ...shoulders({ up: -5, ahead: 8 }), ...FACES.defeated };
   const looks = (left: number, down: number): playRows.IShown => ({ "leftEye.twist": left, "rightEye.twist": left, "leftEye.flexion": down, "rightEye.flexion": down });
   const drifts = (name: string, places: readonly (readonly [x: number, z: number])[], each: number, also: readonly IAutoMovieStagingStatement[] = []): IStagedCase => setCase(`layer-${name}`, {
     positions: places.map(([x, z], index) => ({ name: `sway${index}`, arrives: each, hips: limbs.legs({ x, z }), arms: LOOSE })), contacts: seatWay.feet(), balanced: WEIGHT, also,
@@ -216,7 +216,7 @@ function layers(): readonly IStagedCase[] {
     lives("speech-cadence", () => [
       // The accent falls on the middle.
       playRows("beats", 2.6, [[0, still(nods)], [0.3, { ...still(nods), "head.flexion": 2 }], [0.35, still(nods)], [0.45, { ...still(nods), "head.flexion": -1.5 }], [0.3, nods], [0.5, still(nods)], [0.4, { ...still(nods), "head.flexion": 2.5 }], [0.5, still(nods)]]),
-      breathes("speaks", STAGE_START, 4.4, 1.5, 0.8, null), seen.bent("head", "beats/key4", 4, 6),
+      says("says", "a", at(STAGE_START.id, 2.4), 3.5), breathes("speaks", STAGE_START, 4.4, 1.5, 0.8, null), seen.bent("head", "beats/key4", 4, 6),
     ]),
   ];
 }
@@ -232,7 +232,7 @@ function laughs(): IStagedCase {
         id: "picks", from: BEGIN, thing: "load", grip: barGrip.join("right", { on: onPart("load", "right"), radius: 0.018 }), lies: tableAt.spot(), clear: 0.08, arrives: 0.4, loads: 0.2,
         closes: { side: "right", digits: ["Thumb", "Index", "Middle", "Ring", "Little"], open: "cupped" }, carry: comesTo(load, worldAt({ ...place, y: 0.95 }), 0.55), stays: null,
       }),
-      playRows("laughs", 1.5, [...pulsed({ "chest.flexion": 0 }, [{ "chest.flexion": 8 }], { count: 4, seconds: 0.3 })]), playRows("grins", 1.3, [[0, still(FACES.grin)], [0.3, FACES.grin], [1, FACES.grin], [0.4, still(FACES.grin)]]),
+      playRows("laughs", 1.5, [...pulsed({ "chest.flexion": 0, ...shoulders({}) }, [{ "chest.flexion": 8, ...shoulders({ up: 8 }) }], { count: 4, seconds: 0.3 })]), playRows("grins", 1.3, [[0, still(FACES.grin)], [0.3, FACES.grin], [1, FACES.grin], [0.4, still(FACES.grin)]]),
       seen.bent("chest", "laughs/key1", 6, 10),
     ],
   });

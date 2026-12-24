@@ -25,17 +25,18 @@ import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { still } from "../../../internal/expression/still";
 import { swung } from "./swung";
+import { shoulders } from "../../../internal/expression/shoulders";
+import { facing } from "../../../internal/statement/facing";
+import { tilted } from "../../../internal/whole-body/tilted";
+import { touchCase } from "./touchCase";
 
 /**
- * Triumph, joy, rage and welcome of the whole body.
+ * Triumph, joy, rage, shyness, shame and welcome of the whole body.
  *
  * All places, degrees and seconds are chosen.
- *
- * @todo A triumph that turns round in the air waits for wishes with whole turns. Shyness and shame
- *   wait for sites on the skin and, like raised shoulders in a rage, for a joint of the girdle.
  */
 export function emoteCases(): readonly IStagedCase[] {
-  return [...triumphs(), ...joys(), ...rages(), ...welcomes()];
+  return [...triumphs(), ...joys(), ...rages(), shy(), ashamed(), ...welcomes()];
 }
 
 /** Both fists shake over the head and stay up. */
@@ -52,8 +53,43 @@ function triumphs(): readonly IStagedCase[] {
     // The arms make a V.
     shaken("standing", { out: 0.44, up: 0.7, ahead: 0.07 }, { out: 0.47, up: 0.61, ahead: 0.11 }, [{ x: 0.35, y: 1, z: 0 }, { x: 0.25, y: 1, z: 0.2 }]),
     // They go straight up.
+    spun(),
     shaken("overhead", { out: 0.18, up: 0.77, ahead: 0.03 }, { out: 0.18, up: 0.7, ahead: 0.1 }, [UP, { x: 0, y: 1, z: 0.2 }]),
   ];
+}
+
+/** One whole turn in the air under both fists. */
+function spun(): IStagedCase {
+  const [crouch, push, apex, recover] = [0.4, 0.24, 0.35, 0.7];
+  const flies: number = hopping.airtime(apex);
+  const wears: playRows.IShown = { ...FACES.grin, "head.flexion": -6 };
+  return handCase("emote-victory-spinning", {
+    stands: () => hopping({ crouches: [BEGIN, crouch], sinks: limbs.leg(0.2), pushes: push, apex, settles: recover, turns: 1 }), back: recover,
+    strokes: [
+      { arrives: crouch, hands: onSides({ fingers: FINGERS.fist, at: { out: limbs.arm(0.35), up: limbs.arm(-0.3), ahead: limbs.arm(0.35), fingers: { x: 0, y: 0.4, z: 1 }, palm: { x: -1, y: 0, z: 0 } } }) },
+      { arrives: push, lasts: flies, hands: onSides({ at: { out: limbs.arm(0.35), up: limbs.arm(1.25), ahead: limbs.arm(0.05), fingers: UP, palm: { x: -0.3, y: 0, z: 1 } } }) },
+    ],
+    also: [playRows("rejoices", BEGIN, [[0, still(wears)], [crouch, still(wears)], [push, wears], [flies, wears], [recover, still(wears)]]), ...over("stroke1", 0.15)],
+  });
+}
+
+/** Hands clasped low before the body, raised shoulders, and a head that is lowered and turned away. */
+function shy(): IStagedCase {
+  return handCase("emote-shy", {
+    back: 0.7, wears: { ...FACES.sheepish, "head.flexion": 12, "head.twist": -14, "head.abduction": 6, "chest.flexion": 4, "spine.twist": -4, ...shoulders({ up: 12, ahead: 6 }) },
+    strokes: [{
+      arrives: 0.6, lasts: 1.6, meets: [["rightPalm", facing(onPart("a", "leftHandBack")), tilted(50)]],
+      hands: { left: { fingers: FINGERS.clasped, at: { out: 0, up: limbs.arm(-0.7), ahead: limbs.arm(0.3), fingers: { x: -0.6, y: -0.8, z: 0.1 }, palm: { x: 0, y: 0, z: -1 } } }, right: { fingers: FINGERS.clasped } },
+    }],
+  });
+}
+
+/** Both palms hide the face, and the back and the shoulders close over them. */
+function ashamed(): IStagedCase {
+  return touchCase("emote-ashamed", {
+    touches: [{ arrives: 0.7, lasts: 1.6, ends: [["leftPalm", "leftCheek", 50], ["rightPalm", "rightCheek", 50]], fingers: { left: FINGERS.flat, right: FINGERS.flat } }], back: 0.8,
+    wears: { ...FACES.aching, "head.flexion": 20, "neck.flexion": 8, "chest.flexion": 10, ...shoulders({ up: 6, ahead: 12 }) },
+  });
 }
 
 /** The hands swing from behind the hips to over the head, and both feet leave the ground. */
@@ -94,7 +130,7 @@ function rages(): readonly IStagedCase[] {
     const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
     // The head leans back as far as the trunk leans forward, so the face looks ahead.
     const [chest, spine] = leans;
-    const level: playRows.IShown = { ...FACES.stern, "chest.flexion": chest, "spine.flexion": spine, "neck.flexion": 0, "head.flexion": -chest - spine };
+    const level: playRows.IShown = { ...FACES.stern, ...shoulders({ up: 10 }), "chest.flexion": chest, "spine.flexion": spine, "neck.flexion": 0, "head.flexion": -chest - spine };
     const thrown: playRows.IShown = { ...level, "neck.flexion": thrust, "head.flexion": -chest - spine - thrust };
     return handCase(`emote-tantrum-${manner}`, {
       back, strokes: swung({ hands: onSides({ fingers: FINGERS.fist, at: near }) }, { hands: onSides({ at: far }) }, { arrives, count, cycle, rests: load + stamps * (stamp + rest) + hold }),

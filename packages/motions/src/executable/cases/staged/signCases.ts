@@ -12,14 +12,13 @@ import { onSides } from "./onSides";
 import { playRows } from "./playRows";
 import { seated } from "./seated";
 import { tilted } from "../../../internal/whole-body/tilted";
+import { shoulders } from "../../../internal/expression/shoulders";
 
 /**
  * Shapes, places and movements of signs, with no claim to say anything: both hands go round, one
- * goes from the chin ahead, one taps on the other, and one turns over and back.
+ * goes from the chin ahead, one taps on the other, and one turns over and back with a shrug.
  *
  * Places count in arms of the person. All places, degrees and seconds are chosen.
- *
- * @todo The seated sign has no shrug, because the girdle cannot be shrugged yet.
  */
 export function signCases(): readonly IStagedCase[] {
   return [standing(), seated(turnedOver())];
@@ -110,7 +109,7 @@ function turnedOver(): IStagedCase {
   return handCase("sign-phrase-seated", {
     wears: { "head.abduction": -10 },
     strokes: [shown(0.7, side), shown(0.25, up), shown(0.25, side), shown(0.25, up), shown(0.25, side, 0.3)],
-    also: [seen.past("leftPalm", "sternum", AXES.ahead, ["gesture/stroke0", "gesture/stroke4"], { least: 0 })],
+    also: [playRows("shrugs", 0.3, [[0, shoulders({})], [0.75, shoulders({})], [0.2, shoulders({ up: 18 })], [0.75, shoulders({ up: 18 })], [0.3, shoulders({})]]), seen.past("leftPalm", "sternum", AXES.ahead, ["gesture/stroke0", "gesture/stroke4"], { least: 0 })],
   });
 }
 

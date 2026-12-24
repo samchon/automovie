@@ -23,6 +23,7 @@ import { standingCase } from "./standingCase";
 import { standsStill } from "./standsStill";
 import { still } from "../../../internal/expression/still";
 import { touchCase } from "./touchCase";
+import { says } from "./says";
 
 /**
  * Ways to talk and to listen: the chest leans, the head nods or lies over, the forearms beat, a hand comes to the
@@ -32,20 +33,20 @@ import { touchCase } from "./touchCase";
  * All degrees, weights and seconds are chosen, and the number of nods and beats is that of an
  * easy, a pressing or a slow talk of that length.
  *
- * @todo The line on the lips waits for speech in a staging. Who answers begins at the second of the word.
+ * Who talks says a line, and who answers begins at the second of the word.
  */
 export function talkCases(): readonly IStagedCase[] {
   return [
     ...turns(),
-    attitude("conversational", { ease: 0.5, lean: 2, nod: [4, 2], beat: [18, 2, ["right"]] }),
+    attitude("conversational", { speaks: true, ease: 0.5, lean: 2, nod: [4, 2], beat: [18, 2, ["right"]] }),
     // Three times as long, with three times as many nods.
-    attitude("conversational-long", { ease: 0.5, lasts: 9, lean: 2, nod: [4, 6], beat: [18, 6, ["right"]] }),
-    attitude("explain", { ease: 0.5, lean: 3, nod: [4, 2], beat: [25, 4, SIDES] }),
-    attitude("emphatic", { ease: 0.4, lean: 8, nod: [7, 4], beat: [30, 4, ["right"]], face: pair({ browDown: 0.3, mouthStretch: 0.15 }) }),
-    attitude("argue", { ease: 0.3, lean: 10, nod: [8, 5], beat: [32, 5, SIDES], face: ARGUING }),
+    attitude("conversational-long", { speaks: true, ease: 0.5, lasts: 9, lean: 2, nod: [4, 6], beat: [18, 6, ["right"]] }),
+    attitude("explain", { speaks: true, ease: 0.5, lean: 3, nod: [4, 2], beat: [25, 4, SIDES] }),
+    attitude("emphatic", { speaks: true, ease: 0.4, lean: 8, nod: [7, 4], beat: [30, 4, ["right"]], face: pair({ browDown: 0.3, mouthStretch: 0.15 }) }),
+    attitude("argue", { speaks: true, ease: 0.3, lean: 10, nod: [8, 5], beat: [32, 5, SIDES], face: ARGUING }),
     attitude("confidential", { ...ASIDE, hand: "right" }), attitude("confidential-left", { ...ASIDE, hand: "left" }),
-    attitude("formal", { ease: 0.8, lean: -1, nod: [2, 2], beat: [15, 3, SIDES] }),
-    attitude("own-parts", { ease: 0.3, lean: 4, nod: [5, 1], face: ARGUING }),
+    attitude("formal", { speaks: true, ease: 0.8, lean: -1, nod: [2, 2], beat: [15, 3, SIDES] }),
+    attitude("own-parts", { speaks: true, ease: 0.3, lean: 4, nod: [5, 1], face: ARGUING }),
     attitude("listen-active", LISTENS.active), attitude("listen-skeptical", LISTENS.skeptical), attitude("listen-empathetic", LISTENS.empathetic), attitude("listen-bored", LISTENS.bored),
     propped("listen-bored-propped", "right"), propped("listen-bored-propped-left", "left"),
     ponder("ponder-chin", { looks: "left", on: "chin" }), ponder("ponder-temple", { looks: "right", on: "rightTemple" }),
@@ -77,6 +78,9 @@ interface IAttitude {
   readonly beat?: readonly [degrees: number, count: number, sides: readonly AutoMovieHumanSide[]];
   readonly face?: playRows.IShown;
 
+  /** Whether it says a line meanwhile. */
+  readonly speaks?: boolean;
+
   /** The hand that shields the mouth. */
   readonly hand?: AutoMovieHumanSide;
 }
@@ -85,7 +89,7 @@ interface IAttitude {
 function attitude(name: string, how: IAttitude, from: number = 0.3): IStagedCase {
   const { ease, lasts = 3, hand } = how;
   const acts = (): readonly IAutoMovieStagingGroup[] => [
-    ...moves(how, from), AutoMovieMotionAttention.eyes({ body: "a", id: "eyes", location: here(), from: at(STAGE_START.id, from), toward: worldAt(PARTNER), arrives: 0.3, lasts: ease + lasts }),
+    ...moves(how, from), ...(how.speaks ? [says("says", "a", at(STAGE_START.id, from + ease), lasts)] : []), AutoMovieMotionAttention.eyes({ body: "a", id: "eyes", location: here(), from: at(STAGE_START.id, from), toward: worldAt(PARTNER), arrives: 0.3, lasts: ease + lasts }),
   ];
   return hand === undefined ? standingCase(`talk-${name}`, from + 2 * ease + lasts + 0.3, acts)
     : handCase(`talk-${name}`, { back: ease, strokes: [{ arrives: ease, lasts, hands: { [hand]: { fingers: FINGERS.flat, at: SHIELD } } }], also: acts() });
@@ -133,6 +137,7 @@ function turns(): readonly IStagedCase[] {
         seconds: 6, bodies: [GROUND, ...placed.map(({ body }) => body)], declarations: placed.map(({ declaration }) => declaration),
         statements: [
           ...people.map((id) => standsStill(id, here())),
+          ...spoken.map(({ speaker, start, end }, turn) => says(`${speaker} turn${turn} says`, speaker, at(STAGE_START.id, start), end - start)),
           ...spoken.flatMap(({ speaker, addressee, start, end }, turn) => people.flatMap((person) =>
             watches(person, `turn${turn}`, onPart(person === speaker ? addressee : speaker, "face"), start, end - start - TURNS))),
         ],
@@ -188,7 +193,7 @@ const WORD = { begins: 0.77, ends: 1.5 } as const;
 
 /** A flat hand upright beside the mouth. */
 const SHIELD: handAt.IPlace = { from: "head", out: limbs.arm(0.17), up: 0, ahead: limbs.arm(0.14), fingers: { x: 0, y: 1, z: 0.2 }, palm: { x: -1, y: 0, z: 0 } };
-const ASIDE: IAttitude = { ease: 0.6, lean: 9, face: pair({ browDown: 0.25 }) };
+const ASIDE: IAttitude = { speaks: true, ease: 0.6, lean: 9, face: pair({ browDown: 0.25 }) };
 const ARGUING: playRows.IShown = pair({ browDown: 0.6, noseSneer: 0.2, neckTension: 0.35 });
 
 /** Somebody without interest. */

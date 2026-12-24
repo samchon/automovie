@@ -24,8 +24,6 @@ import { touchCase } from "./touchCase";
  * rolls the neck and raises the arms.
  *
  * All places beside the sites of the skin, all degrees and all seconds are chosen.
- *
- * @todo The girdle follows the raised arm alone, so rolled shoulders wait for a way of its own.
  */
 export function selfCases(): readonly IStagedCase[] {
   return [...strokes(), ...holds(), neckRoll(), ...raises()];

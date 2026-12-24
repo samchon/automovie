@@ -30,14 +30,13 @@ import { seated } from "./seated";
 import { setCase } from "./setCase";
 import { standingCase } from "./standingCase";
 import { tilted } from "../../../internal/whole-body/tilted";
+import { shoulders } from "../../../internal/expression/shoulders";
 
 /**
  * Dances of one person over two bars: at a party and in a club, a head that bobs, hip hop, pop, a
  * celebration with hops and a turn, and a charleston. The first beat comes 0.8 s after the begin.
  *
  * All metres and degrees are chosen for the grown person of the cases.
- *
- * @todo The shoulders go along with no beat, because the girdle cannot be shrugged yet.
  */
 export function danceCases(): readonly IStagedCase[] {
   return [
@@ -70,9 +69,9 @@ function alternating(seconds: number, count: number, one: handAt.IPlace, other: 
   }));
 }
 
-/** The head nods on every beat. */
+/** The head nods on every beat, and the shoulders come up between. */
 function nods(seconds: number, count: number, degrees: number): IAutoMovieStagingGroup {
-  return grooves.run({ id: "nods", from: FIRST, seconds, count }, [grooves.sways({ "head.flexion": degrees }, { "head.flexion": 0 })]);
+  return grooves.run({ id: "nods", from: FIRST, seconds, count }, [grooves.sways({ "head.flexion": degrees, ...shoulders({}) }, { "head.flexion": 0, ...shoulders({ up: degrees / 2 }) })]);
 }
 
 /** Steps on the beats, bar after bar. */

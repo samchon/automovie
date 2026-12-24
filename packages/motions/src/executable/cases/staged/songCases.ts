@@ -28,6 +28,7 @@ import { propAct } from "./propAct";
 import { stick } from "./stick";
 import { upright } from "./upright";
 import { voiceOf } from "./voiceOf";
+import { says } from "./says";
 
 /**
  * A baton beats bars of several meters, wind instruments sound at the lips under the fingers, and
@@ -35,7 +36,6 @@ import { voiceOf } from "./voiceOf";
  *
  * All places, seconds and weights of the face are chosen.
  *
- * @todo The words of a singer are a line of speech, which stands in a staging of its own.
  * @todo The keys of a flute and of a saxophone go down once their hinges give way to a finger.
  */
 export function songCases(): readonly IStagedCase[] {
@@ -103,9 +103,13 @@ const FULL: playRows.IShown = { jawOpen: 0.7, browInnerUp: 0.6, ...pair({ mouthS
 const SHUT: playRows.IShown = { jawOpen: 0, browInnerUp: 0, ...pair({ mouthStretch: 0 }) };
 
 /** Two phrases of two and a half seconds each, one of them at full voice. */
-function phrases(start: number, change: number, belted: 0 | 1): IAutoMovieStagingStatement {
+function phrases(start: number, change: number, belted: 0 | 1): readonly IAutoMovieStagingStatement[] {
   const [first, second] = belted === 0 ? [FULL, SOFT] : [SOFT, FULL];
-  return playRows("sings", start - 0.3, [[0, SHUT], [0.3, first], [2.5, first], [change, second], [2.5, second], [0.4, SHUT]]);
+  return [
+    playRows("sings", start - 0.3, [[0, SHUT], [0.3, first], [2.5, first], [change, second], [2.5, second], [0.4, SHUT]]),
+    // The words change a mouth that the note holds open.
+    ...[start, start + 2.5 + change].map((second_, index) => says(`words${index}`, "a", at(STAGE_START.id, second_), 2.5, 0.5)),
+  ];
 }
 
 /** The head of the microphone is some centimetres off the lips, and farther at full voice. */
@@ -116,7 +120,7 @@ function sung(): IStagedCase {
     seconds: 0.3 + 0.8 + 2.5 + 0.6 + 2.5 + 1,
     things: () => [inHand.placed(placeModel({ declaration: AutoMovieArchetypeMicrophone.create({ location: here(), id: "mic", kind: "handheld", ...AutoMovieArchetypeMicrophone.REFERENCE.handheld }, 1), at: { x: 0, y: 0, z: 0 } }))],
     does: () => [
-      inHand.round("right", "mic", "grip", 0.017), handShown({ shape: "gripped", from: STAGE_START, lasts: null }), phrases(1.1, 0.6, 1),
+      inHand.round("right", "mic", "grip", 0.017), handShown({ shape: "gripped", from: STAGE_START, lasts: null }), ...phrases(1.1, 0.6, 1),
       propAct.brings("softly", at(STAGE_START.id, 0.3), [off(0.04, 0.8)], 2.5), propAct.brings("loudly", at("softly/end"), [off(0.1, 0.6)], 2.5), propAct.home(at("loudly/end"), "right", 0.9),
     ],
   });
@@ -141,7 +145,7 @@ function onStand(name: string, belted: 0 | 1): IStagedCase {
     does: () => [
       AutoMovieMotionContact.rest({ id: "the foot stays", location: here(), from: STAGE_START, arrives: 0, lasts: null, a: ground, b: onPart("stand", "bottom"), hold: { turnX: { type: "open" }, turnZ: { type: "bounded", least: -1, most: 1 } }, stance: UNSTATED }),
       AutoMovieMotionGrappling.clinch({ id: "holds", location: here(), from: at(STAGE_START.id, 0.3), holds: [holds("right", 1.32), holds("left", 1.1)], arrives: 0.8, loads: 0.1, lasts, stance: UNSTATED, returns: [] }),
-      phrases(1.2, change, belted),
+      ...phrases(1.2, change, belted),
       propAct.brings("the first phrase", STAGE_START, [stands(belted === 0 ? 6 : 0, 1.2)], 2.5), propAct.brings("the second phrase", at("the first phrase/end"), [stands(belted === 0 ? 0 : 6, change)], 2.5),
       propAct.keeps("stands again", at("the second phrase/end"), stands(0, 0.8)),
       promised("it is nearer at full voice", here(), at(`the ${belted === 0 ? "first" : "second"} phrase/brought`), { type: "distance", from: worldAt({ x: 0, y: height, z }), to: top, along: { x: 0, y: 0, z: -1 } }, { least: 0.13, most: 0.17 }),

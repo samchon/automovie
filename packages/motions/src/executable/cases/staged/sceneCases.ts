@@ -32,6 +32,7 @@ import { stepsTo } from "./stepsTo";
 import { still } from "../../../internal/expression/still";
 import { tableAt } from "./tableAt";
 import { turnCase } from "./turnCase";
+import { says } from "./says";
 
 
 /**
@@ -40,8 +41,6 @@ import { turnCase } from "./turnCase";
  * to a dog when they are called.
  *
  * All places, degrees and seconds are chosen.
- *
- * @todo The words of the speaker wait for speech in a staging. The jaw moves until then.
  */
 export function sceneCases(): readonly IStagedCase[] {
   return [answered("look"), answered("still"), answered("acknowledge"), cleared(), clearedOnto(), glancedBack(), ...glancedOnTheWay(), turnedBack(), cameTo("touch"), cameTo("stand")];
@@ -57,13 +56,12 @@ const BESIDE = { x: -2.5, y: 1.6, z: 0.2 } as const;
 function answered(answer: "look" | "still" | "acknowledge"): IStagedCase {
   const [cue, count, cycle, degrees] = [0.8, 2, 0.5, 9] as const;
   const face = onPart("b", "noseBridge");
-  const jaw = (when: number, value: number) => ({ when, values: [{ of: "jawOpen", value }] as const });
   const nod = (value: number): playRows.IShown => ({ "head.flexion": value, "neck.flexion": value / 2 });
   const nods: number = cue + 0.6;
   return companyCase(`scene-respond-${answer}`, {
     seconds: 3.4, persons: [{ id: "a" }, { id: "b", at: { x: 0.8, y: 0, z: 1.5 }, facing: 180 }],
     does: () => [
-      AutoMovieMotionPosture.play({ id: "talks", location: here(), from: BEGIN, body: "b", pace: { type: "eased" }, keys: [jaw(0, 0), jaw(0.15, 0.25), jaw(0.15, 0.08), jaw(0.2, 0.3), jaw(0.2, 0.1), jaw(0.2, 0.25), jaw(0.25, 0)] }),
+      says("talks", "b", BEGIN, 1.08),
       ...(answer === "still" ? [seen.moved("head", STAGE_START.id, [STAGE_START.id, "talks/end"], { most: 0.001 })] : [
         // The head turns to the speaker, so that nods stay free, and the eyes stay on them.
         AutoMovieMotionPosture.show({ id: "turns", location: here(), from: at(STAGE_START.id, cue), bends: [{ coordinate: { body: "a", of: "head", axis: "twist" }, value: 16, spread: 3 }, { coordinate: { body: "a", of: "neck", axis: "twist" }, value: 9, spread: 3 }], arrives: 0.35, lasts: answer === "look" ? 0.6 : null }),

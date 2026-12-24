@@ -40,6 +40,7 @@ import { satCase } from "./satCase";
 import { seatWay } from "./seatWay";
 import { setCase } from "./setCase";
 import { tilted } from "../../../internal/whole-body/tilted";
+import { shoulders } from "../../../internal/expression/shoulders";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
@@ -51,8 +52,6 @@ const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
  * swivels on an office chair.
  *
  * All sizes, degrees and seconds are chosen.
- *
- * @todo The girdle follows the raised arm alone, so shoulders that rise with a sigh wait for a way of its own.
  */
 export function loungeCases(): readonly IStagedCase[] {
   return [...seatedMoods(), slouches(), ...lying(), sprawls("stretched"), sprawls("crossed"), curls(), hugsKnees(false), hugsKnees(true), swivels(), greets()];
@@ -116,13 +115,13 @@ function seatedMoods(): readonly IStagedCase[] {
     // The chin on the right hand, whose elbow is over the thigh.
     sits("idle-seated-bored", DINING, {
       pose: { chest: limbs.legs({ z: 0.1 }), hands: onSides({ fingers: FINGERS.eased }), meets: [lies("rightPalm", "chin", 70), lies("leftPalm", "leftThighFront")] },
-      plays: [{ id: "rests", rest: { "spine.flexion": 14, "neck.flexion": 4, ...dull } }, { id: "sighs", rest: { "chest.flexion": 10 }, stirs: stir({ "chest.flexion": 10 }, { "chest.flexion": 6 }, [2.2, 0.8, 0.2, 0.9]) }],
+      plays: [{ id: "rests", rest: { "spine.flexion": 14, "neck.flexion": 4, ...dull } }, { id: "sighs", rest: lifted(10, 0), stirs: stir(lifted(10, 0), lifted(6, 8), [2.2, 0.8, 0.2, 0.9]) }],
       also: [seen.apart("rightPalm", "chin", ["set/settled", "set/kept"], { most: 0.03 })],
     }),
     sits("idle-seated-formal", DINING, { pose: low, plays: [{ id: "rests", rest: { "chest.flexion": -4 } }], also: [joined, seen.bent("chest", "set/settled", -7, -2)] }),
     sits("idle-seated-exhausted", DINING, {
       pose: { chest: limbs.legs({ z: 0.09 }), ...ON_THIGHS },
-      plays: [{ id: "rests", rest: { "spine.flexion": 12, "neck.flexion": 12, "head.flexion": 10, ...FACES.panting } }, { id: "breathes", rest: { "chest.flexion": 14 }, stirs: beats({ "chest.flexion": 14 }, { "chest.flexion": 9 }, { after: 0, count: 2, seconds: 60 / 26 }) }],
+      plays: [{ id: "rests", rest: { "spine.flexion": 12, "neck.flexion": 12, "head.flexion": 10, ...FACES.panting } }, { id: "breathes", rest: lifted(14, 0), stirs: beats(lifted(14, 0), lifted(9, 8), { after: 0, count: 2, seconds: 60 / 26 }) }],
       also: [...laid, seen.bent("head", "set/settled", 7, 13)],
     }),
   ];
@@ -200,6 +199,11 @@ function hugsKnees(chin: boolean): IStagedCase {
   }));
 }
 
+/** Degrees of the chest ahead and of the shoulders up. */
+function lifted(chest: number, up: number): playRows.IShown {
+  return { "chest.flexion": chest, ...shoulders({ up }) };
+}
+
 function lying(): readonly IStagedCase[] {
   const seconds = { settles: 0.5, between: 5, leaves: 0.5 } as const;
   const rolled = (neck: number, head: number): playRows.IShown => ({ "neck.twist": neck, "head.twist": head });
@@ -213,7 +217,7 @@ function lying(): readonly IStagedCase[] {
     lain("awakeCalm", [{ id: "rests", rest: FACES.content }], [seen.moved("crown", "rests/key0", ["rests/key1", "rests/key2"], { most: 0.02 })]),
     // To both sides, and one deep breath.
     lain("awakeRestless", [
-      { id: "rolls", rest, stirs: [...stir(rest, rolled(14, 18), [0.3, 0.5, 0.2, 0.4]), ...stir(rest, rolled(-14, -18), [0.3, 0.5, 0.2, 0.4])] }, { id: "sighs", rest: { "chest.flexion": 0 }, stirs: stir({ "chest.flexion": 0 }, { "chest.flexion": -4 }, [2.9, 0.8, 0.2, 0.8]) },
+      { id: "rolls", rest, stirs: [...stir(rest, rolled(14, 18), [0.3, 0.5, 0.2, 0.4]), ...stir(rest, rolled(-14, -18), [0.3, 0.5, 0.2, 0.4])] }, { id: "sighs", rest: lifted(0, 0), stirs: stir(lifted(0, 0), lifted(-4, 6), [2.9, 0.8, 0.2, 0.8]) },
     ], [seen.turned("head", "chest", "rolls/key3", { least: 20, most: 40 }), seen.turned("head", "chest", "rolls/key7", { least: -40, most: -20 })]),
     lounges(),
   ];

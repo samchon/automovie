@@ -21,17 +21,17 @@ import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { standingCase } from "./standingCase";
 import { still } from "../../../internal/expression/still";
+import { shoulders } from "../../../internal/expression/shoulders";
+import { facing } from "../../../internal/statement/facing";
+import { tilted } from "../../../internal/whole-body/tilted";
 
 /**
- * Snapped fingers, a tapping foot, stretches, a head that rolls round and knuckles that crack.
+ * Snapped fingers, a tapping foot, stretches, a head and shoulders that roll round and knuckles that crack.
  *
  * All places, degrees and seconds are chosen.
- *
- * @todo Rolled shoulders wait for a joint of the girdle, and drummed fingers, hands on the hips or
- *   the back, crossed arms and a pressed fist for sites on the skin.
  */
 export function restlessCases(): readonly IStagedCase[] {
-  return [...snaps(), taps("right"), ...stretches(), ...rolls(), ...cracks()];
+  return [...snaps(), taps("right"), ...stretches(), ...rolls(), ...shoulderRolls(), ...cracks()];
 }
 
 /** The tip of the middle finger is on the tip of the thumb, whips into the palm, and the wrist goes with it. */
@@ -140,13 +140,34 @@ function rolls(): readonly IStagedCase[] {
   ];
 }
 
+/** The shoulders go ahead, up, back and down in a circle, both at once or one after the other. */
+function shoulderRolls(): readonly IStagedCase[] {
+  const rolled = (name: string, turns: readonly (readonly AutoMovieHumanSide[])[], cycle: number): IStagedCase => standingCase(`gesture-stretch-${name}`, 0.3 + turns.length * cycle + 0.4, () => turns.map((sides, index) =>
+    playRows(`rolls${index}`, 0.3 + index * cycle, [
+      [0, shoulders({}, sides)],
+      ...Array.from({ length: PARTS }, (_, part): playRows.IRow => {
+        const angle: number = (2 * Math.PI * (part + 1)) / PARTS;
+        return [cycle / PARTS, shoulders({ up: 11 * (1 - Math.cos(angle)), ahead: 11 * Math.sin(angle) }, sides)];
+      }),
+    ])));
+  return [rolled("shoulderRoll", [SIDES, SIDES], 1.1), rolled("shoulderRoll-inTurn", [["left"], ["right"], ["left"], ["right"]], 0.9)];
+}
+
 /** Laced hands are pushed out until the knuckles crack, the palms away from the body. */
 function cracks(): readonly IStagedCase[] {
   const pushed = (name: string, to: Pick<handAt.IPlace, "up" | "ahead" | "palm">, less: number): IStagedCase => handCase(`gesture-crack-knuckles-${name}`, {
     back: 0.6, wears: FACES.determined, strokes: [laced(0.5, 0.03, 0.2), { arrives: 0.4, lasts: 0.8, hands: onSides({ at: { out: 0.04, fingers: ACROSS, ...to } }) }],
     also: SIDES.map((side) => promised(`the ${side} palm is far ahead`, here(), at("gesture/stroke1"), { type: "distance", from: held(onPart("a", "chest"), STAGE_START), to: onPart("a", `${side}Palm`), along: AHEAD }, { least: less })),
   });
-  return [pushed("push", { up: 0.03, ahead: 0.46, palm: AHEAD }, 0.4), pushed("push-low", { up: -0.16, ahead: 0.36, palm: { x: 0, y: -0.5, z: 1 } }, 0.3)];
+  // One hand closes over the fist of the other one and presses it.
+  const pressed: IStagedCase = handCase("gesture-crack-knuckles-fist", {
+    back: 0.6, wears: FACES.determined,
+    strokes: [{
+      arrives: 0.5, lasts: 0.9, meets: [["rightPalm", facing(onPart("a", "leftHandBack")), tilted(50)]],
+      hands: { left: { fingers: FINGERS.fist, at: { out: 0, up: 0, ahead: 0.25, fingers: { x: -0.8, y: 0, z: 0.6 }, palm: { x: 0, y: 0, z: -1 } } }, right: { fingers: FINGERS.cupped } },
+    }],
+  });
+  return [pressed, pushed("push", { up: 0.03, ahead: 0.46, palm: AHEAD }, 0.4), pushed("push-low", { up: -0.16, ahead: 0.36, palm: { x: 0, y: -0.5, z: 1 } }, 0.3)];
 }
 
 /** Both hands before the body with their fingers through each other, the palms to it. */
