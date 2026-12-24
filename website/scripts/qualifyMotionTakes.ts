@@ -1,3 +1,9 @@
+// Play the bake's jobs afresh and hold each against the bake's contracts.
+//
+//   pnpm run qualify:motions [--part <n>/<count>] [<id> ...]
+//
+// Without an id every scene and motion the bake takes is played. `--part 2/8`
+// plays the second of eight equal parts, so several processes share the work.
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieMotionHumanVerdicts,
@@ -9,64 +15,39 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { gunzipSync, gzipSync } from "node:zlib";
 
-import { BakedTake, SCENES, SCENE_FPS, SceneTake, type IScene, type ITake } from "@automovie/gallery";
+import { BakedTake, SCENE_FPS, type ITake } from "@automovie/gallery";
 import { checkEntityTakeSurfaces, compareBakedTake } from "@automovie/gallery/checks";
 import {
   PlaygroundBodies,
   SceneStatus,
   TakeCompute,
 } from "@automovie/gallery/compute";
+import { BakeJobs } from "../src/baked/BakeJobs";
 import type { IBakeJob } from "../src/baked/IBakeJob";
 import { drawBakeStill } from "../src/baked/drawBakeStill";
-import { MotionUsage } from "../src/motions/MotionUsage";
 
-/** Existing consumers of the changed travel, striking and swimming laws. */
-const IDS: readonly string[] = [
-  "walk-and-talk",
-  "change-of-mind",
-  "ball-yard",
-  "volleyball",
-  "low-table-scramble",
-  "relay",
-  "five-a-side",
-  "vault-hall",
-  "kickboxing-round",
-  "boxing-counters",
-  "pool",
-  "swim-strokes",
-  "swim",
-  "treadWater",
-  "frontCrawl",
-  "breaststroke",
-  "backstroke",
-  "floating",
-];
-
-/** Resolve the same first scene take or standalone trial the bake uses. */
-function job(id: string): IBakeJob {
-  const scene: IScene | undefined = SCENES.find((item) => item.id === id);
-  if (scene !== undefined) {
-    assert(scene.composition && scene.takes[0], `${id} has no first take`);
-    return {
-      kind: "scene",
-      id,
-      composition: SceneTake.apply(scene.composition, scene.takes[0]),
-      view: scene.camera.view,
-      from: 0,
-    };
-  }
-  const trial: MotionUsage.ITrial | null = MotionUsage.trial(id);
-  assert(trial?.alone, `${id} has no standalone take`);
-  return {
-    kind: "motion",
-    id,
-    composition: trial.composition,
-    view: "three-quarter",
-    from:
-      trial.composition.performers[0]?.actions[0]?.name === "stand"
-        ? MotionUsage.OPENING
-        : 0,
-  };
+/**
+ * The jobs the arguments select, of those the bake takes.
+ *
+ * @param args The program's arguments.
+ * @returns The jobs in the bake's order.
+ * @throws {AssertionError} When the bake takes no job of a given id.
+ */
+function select(args: readonly string[]): IBakeJob[] {
+  const at: number = args.indexOf("--part");
+  const ids: string[] = args.filter(
+    (_: string, index: number): boolean => at === -1 || (index !== at && index !== at + 1),
+  );
+  const catalog: IBakeJob[] = BakeJobs.list();
+  for (const id of ids) assert(catalog.some((job): boolean => job.id === id), `The bake takes no ${id}`);
+  const chosen: IBakeJob[] = ids.length === 0 ? catalog : catalog.filter(({ id }): boolean => ids.includes(id));
+  if (at === -1) return chosen;
+  const [part, count]: number[] = (args[at + 1] ?? "").split("/").map(Number);
+  assert(
+    Number.isInteger(part) && Number.isInteger(count) && part! >= 1 && part! <= count!,
+    "--part requires a part and a count, such as 2/8",
+  );
+  return chosen.filter((_: IBakeJob, index: number): boolean => index % count! === part! - 1);
 }
 
 /** Read one performer's world hips frame from a retained performance reader. */
@@ -146,6 +127,10 @@ const JOIN_HALF: number = 0.0001;
  * Read every performer's hips across each of its joins, the legal cuts and
  * blends between actions: a join keeps the body where it was. Returns the joins
  * read.
+ *
+ * @todo Waits for the compiler's audit to compare value and velocity on both
+ *   sides of every join, for every channel of every subject. Then its findings
+ *   replace this reading, `readHips` and `JOIN_SPEED`.
  */
 function joins(
   built: IAutoMoviePerformanceReader,
@@ -205,8 +190,8 @@ function latency(
 }
 
 /** Run one uncached take through the website's sample and bake contracts. */
-function qualify(id: string): void {
-  const item: IBakeJob = job(id);
+function qualify(item: IBakeJob): void {
+  const { id }: IBakeJob = item;
   const missing: string[] = SceneStatus.lacks(item.composition);
   if (missing.length !== 0) {
     process.exitCode = 1;
@@ -237,6 +222,10 @@ function qualify(id: string): void {
       undefined,
       compiler,
     );
+    if (!("track" in made) && BakeJobs.needsScene(item, made.kind)) {
+      console.log(JSON.stringify({ id, needsScene: made.act }));
+      return;
+    }
     assert("track" in made, "message" in made ? made.message : undefined);
     const start: number = performance.now();
     const encoded: Uint8Array = BakedTake.encode(made);
@@ -288,8 +277,6 @@ function qualify(id: string): void {
       JSON.stringify({
         ...timing,
         seekMs: Math.round(seekMs),
-        // The historical end-to-end target of an eligible workload (#4327).
-        targetGapMs: Math.round(endToEndMs - TARGET_MS),
         frameP95Ms: Number(frame.p95.toFixed(2)),
         frameMaxMs: Number(frame.max.toFixed(2)),
         joins: joined,
@@ -327,9 +314,6 @@ function qualify(id: string): void {
   }
 }
 
-/** The historical end-to-end target of an eligible workload, milliseconds. */
-const TARGET_MS: number = 100;
-
 console.log(
   JSON.stringify({
     revision: execFileSync("git", ["rev-parse", "HEAD"], {
@@ -346,12 +330,11 @@ console.log(
 const args: string[] = process.argv
   .slice(2)
   .filter((arg: string): boolean => arg !== "--");
-const selected: string[] = args;
-for (const id of selected.length === 0 ? IDS : selected) {
+for (const job of select(args)) {
   try {
-    qualify(id);
+    qualify(job);
   } catch (error: unknown) {
     process.exitCode = 1;
-    console.error(JSON.stringify({ id, error: String(error) }));
+    console.error(JSON.stringify({ id: job.id, error: String(error) }));
   }
 }
