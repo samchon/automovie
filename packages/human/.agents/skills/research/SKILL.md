@@ -13,7 +13,7 @@ Classify every rule and parameter preset, and record its basis and calculation b
 
 | Basis | Meaning |
 | --- | --- |
-| `Source` | Published measurement, equation or open-source model, named with its [link](../../../../../.agents/skills/development/foreign-source.md) |
+| `Source` | Published measurement, equation or open-source model, named with its [link](../../../../../.agents/skills/development/foreign-source.md#references) |
 | `Derived` | Follows from inputs or neighbouring surfaces by closed-form geometry with no free coefficient |
 | `Own` | Measured in-house under a stated anatomical definition, with the measurement sweep recorded. A measurement of one body gives that body's parameters, never a relation between bodies |
 | `ESTIMATE` | Coefficient or preset value set by inspection or bounded trials when no primary source gives it. State its formula, role, bounds and limitation. |
