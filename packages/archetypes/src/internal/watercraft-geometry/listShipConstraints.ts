@@ -63,11 +63,6 @@ const SHIP: readonly Row[] = [
     minimum: 0,
     reason: "A rail runs on either side of the boarding gap.",
   },
-  {
-    terms: { length: 0.5, helmAt: 1 },
-    minimum: 0.375,
-    reason: "The helmsman stands on the deck.",
-  },
 ];
 
 const STEERED: readonly Row[] = [
@@ -167,15 +162,22 @@ const HELM: Readonly<Record<IShipForm["helm"], readonly Row[]>> = {
  * and work on its deck.
  *
  * @param benches How many benches a rowed ship has along each side.
+ * @param build How the ship is built.
  */
 export function listShipConstraints(
   { helm, oars, sails }: IShipForm,
   benches: number,
+  { stand, aftDeck }: AutoMovieArchetypeScenicShip.IBuild,
 ): Row[] {
   return [
     ...SHIP,
+    {
+      terms: { length: 0.5, helmAt: 1 },
+      minimum: stand.depth / 2,
+      reason: "The helmsman stands on the deck.",
+    },
     ...HELM[helm],
-    ...(oars ? rowed(benches) : []),
+    ...(oars ? rowed(benches, aftDeck.width) : []),
     ...(sails
       ? [
           oars
@@ -200,8 +202,13 @@ export function listShipConstraints(
   ];
 }
 
-/** What the benches and oars of both sides owe the deck. */
-function rowed(benches: number): Row[] {
+/**
+ * What the benches and oars of both sides owe the deck.
+ *
+ * @param benches How many benches each side has.
+ * @param aft Width of the aft work area, of the beam.
+ */
+function rowed(benches: number, aft: number): Row[] {
   // Benches beyond the first one, ahead of the boarding gap.
   const beyond: number = Math.ceil(benches / 2) - 1;
   return [
@@ -219,7 +226,7 @@ function rowed(benches: number): Row[] {
     },
     {
       terms: {
-        beam: 0.31,
+        beam: (1 - aft) / 2,
         railRadius: -1,
         oarInboard: -1,
         gripLength: 0.5,

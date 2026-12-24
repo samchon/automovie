@@ -48,6 +48,7 @@ export const SCENIC_SHIP_UNITS: Readonly<
   oarLength: "m",
   oarInboard: "m",
   loom: "m",
+  lockBar: "m",
   gripLength: "m",
   gripDiameter: "m",
   bladeLength: "m",

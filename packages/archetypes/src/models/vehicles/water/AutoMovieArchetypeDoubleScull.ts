@@ -258,6 +258,9 @@ export namespace AutoMovieArchetypeDoubleScull {
 
     /** Diameter of a stay, metres. */
     thick: number;
+
+    /** Diameter of the lock's horns, metres. */
+    lock: number;
   }
 
   /** The colours. */

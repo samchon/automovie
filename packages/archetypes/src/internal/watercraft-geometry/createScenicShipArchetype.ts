@@ -6,6 +6,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import type { IShipForm } from "./IShipForm";
+import { SCENIC_SHIP_BUILD } from "./SCENIC_SHIP_BUILD";
 import { SCENIC_SHIP_COLORS } from "./SCENIC_SHIP_COLORS";
 import { SCENIC_SHIP_FORMS } from "./SCENIC_SHIP_FORMS";
 import type { ShipFittings } from "./ShipFittings";
@@ -34,17 +35,18 @@ export function createScenicShipArchetype(
       : SCENIC_SHIP_FORMS[params.kind];
   const own = (dimension: Dimension): Expr => quantity<Dimension>(dimension);
   const benches: number = params.benches ?? 4;
+  const build = { ...SCENIC_SHIP_BUILD, ...params.build };
   const colors = {
     ...SCENIC_SHIP_COLORS,
     hull: PAINT[form.built],
     ...params.colors,
   };
-  const oars = form.oars ? declareShipOars(benches, colors) : undefined;
+  const oars = form.oars ? declareShipOars(benches, colors, build) : undefined;
   const fittings: readonly ShipFittings[] = [
     ...(oars === undefined ? [] : [oars]),
-    ...(form.sails ? [declareShipSails(params, colors)] : []),
+    ...(form.sails ? [declareShipSails(params, colors, build)] : []),
     ...(form.helm === "house" ? [declareShipHouse(colors)] : []),
-    declareShipHelm(form.helm === "oar", colors),
+    declareShipHelm(form.helm === "oar", colors, build),
   ];
   const hull = declareShipHull(colors, oars?.posts);
   const deck: Expr = own("freeboard");
@@ -58,7 +60,7 @@ export function createScenicShipArchetype(
     location: params.location,
     id: params.id ?? "scenicShip",
     name,
-    draw: drawScenicShip(params, form, benches, seed),
+    draw: drawScenicShip(params, form, benches, build, seed),
     parts: [...hull.parts, ...fittings.flatMap(({ parts }) => parts)],
     connections: fittings.flatMap(({ connections }) => connections ?? []),
     repeats: [...hull.repeats, ...fittings.flatMap(({ repeats }) => repeats ?? [])],
@@ -89,9 +91,9 @@ export function createScenicShipArchetype(
       },
       {
         id: "aftDeck",
-        at: { part: null, offset: { y: deck, z: scaled<Dimension>(-0.24, own("length")) } },
-        width: scaled<Dimension>(0.38, own("beam")),
-        depth: scaled<Dimension>(0.07, own("length")),
+        at: { part: null, offset: { y: deck, z: scaled<Dimension>(-build.aftDeck.behind, own("length")) } },
+        width: scaled<Dimension>(build.aftDeck.width, own("beam")),
+        depth: scaled<Dimension>(build.aftDeck.depth, own("length")),
       },
       ...fittings.flatMap(({ sites }) => sites ?? []),
     ]),

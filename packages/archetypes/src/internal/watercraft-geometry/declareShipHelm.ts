@@ -15,15 +15,7 @@ import type { ShipFittings } from "./ShipFittings";
 type Dimension = AutoMovieArchetypeScenicShip.Dimension;
 type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-/** Authored length of the wheel's hub along its axle, metres. */
-const HUB: number = 0.08;
-
-/** Authored radius of the wheel's axle, metres. */
-const AXLE: number = 0.012;
-
-/** Authored gap between the hull and the rudder's stock, metres. */
-const GAP: number = 0.04;
-
+type Build = AutoMovieArchetypeScenicShip.IBuild;
 type Colors = Readonly<Record<AutoMovieArchetypeScenicShip.Colored, string>>;
 
 /** The finishes of the helm's wood and iron. */
@@ -38,29 +30,30 @@ const finishesOf = ({ helm, metal }: Colors) =>
  * or a steering oar over the starboard quarter, turned by its
  * tiller.
  */
-export function declareShipHelm(oared: boolean, colors: Colors): ShipFittings {
-  return oared ? steeringOar(colors) : wheelAndRudder(colors);
+export function declareShipHelm(oared: boolean, colors: Colors, build: Build): ShipFittings {
+  return oared ? steeringOar(colors, build) : wheelAndRudder(colors, build);
 }
 
 const own = (dimension: Dimension): Expr => quantity<Dimension>(dimension);
 
 /** The helm's standing area, facing ahead. */
-function stand(x: Expr): NonNullable<ShipFittings["sites"]>[number] {
+function stand(x: Expr, area: Build["stand"]): NonNullable<ShipFittings["sites"]>[number] {
   return {
     id: "helm",
     at: { part: null, offset: { x, y: own("freeboard"), z: own("helmAt") } },
-    width: 0.85,
-    depth: 0.75,
+    width: area.width,
+    depth: area.depth,
   };
 }
 
-function wheelAndRudder(colors: Colors): ShipFittings {
+function wheelAndRudder(colors: Colors, build: Build): ShipFittings {
+  const { helm, rudder } = build;
   const { wood, iron } = finishesOf(colors);
   const deck: Expr = own("freeboard");
   const hub: Expr = sum<Dimension>(deck, own("helmHeight"));
   const stock: Expr = own("rudderStock");
   const behind: Expr = scaled<Dimension>(-0.5, own("length"));
-  const axis: Expr = difference<Dimension>(behind, sum<Dimension>(stock, GAP));
+  const axis: Expr = difference<Dimension>(behind, sum<Dimension>(stock, rudder.gap));
   const below: Expr = scaled<Dimension>(-1, own("draft"));
   const face: Expr = difference<Dimension>(
     sum<Dimension>(own("helmAt"), own("helmAhead")),
@@ -69,7 +62,7 @@ function wheelAndRudder(colors: Colors): ShipFittings {
   // The wheel's middle just aft of the pedestal, its axle toward the helmsman.
   const middle = {
     part: null,
-    offset: { y: hub, z: difference<Dimension>(face, HUB / 2) },
+    offset: { y: hub, z: difference<Dimension>(face, helm.hubLength / 2) },
     facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
   } as const;
   const boxes = declareBoxes<Dimension>([
@@ -77,7 +70,7 @@ function wheelAndRudder(colors: Colors): ShipFittings {
       id: "helm-pedestal",
       size: [
         own("pedestalWidth"),
-        sum<Dimension>(own("helmHeight"), 0.1),
+        sum<Dimension>(own("helmHeight"), build.pedestalRise),
         own("pedestalDepth"),
       ],
       on: {
@@ -100,16 +93,7 @@ function wheelAndRudder(colors: Colors): ShipFittings {
     names: { hub: "helm-hub", spoke: "helm-spoke" },
     at: middle,
     radius: scaled<Dimension>(0.5, own("helmWheel")),
-    build: {
-      width: 0.03,
-      tyre: 0.02,
-      rim: 0.02,
-      hub: 0.05,
-      hubLength: HUB,
-      axle: AXLE,
-      spoke: 0.012,
-      spokes: 8,
-    },
+    build: helm,
     finish: {
       tyre: { ...wood, density: MATERIAL_DENSITIES.oak },
       rim: { color: wood.color, density: MATERIAL_DENSITIES.oak },
@@ -123,9 +107,9 @@ function wheelAndRudder(colors: Colors): ShipFittings {
       ...declareBars<Dimension>([
         {
           id: "helm-axle",
-          radius: AXLE,
+          radius: helm.axle,
           from: { part: null, offset: { y: hub, z: face } },
-          to: { part: null, offset: { y: hub, z: difference<Dimension>(face, HUB) } },
+          to: { part: null, offset: { y: hub, z: difference<Dimension>(face, helm.hubLength) } },
           ...iron,
         },
         {
@@ -135,16 +119,16 @@ function wheelAndRudder(colors: Colors): ShipFittings {
           to: { part: null, offset: { y: scaled<Dimension>(0.5, deck), z: axis } },
           ...iron,
         },
-        // Two arms hold the stock to the stern.
-        ...([-0.8, -0.2] as const).map((share, k) => ({
+        // The arms hold the stock to the stern.
+        ...rudder.arms.map((depth, k) => ({
           id: `rudder-arm-${k}`,
-          radius: 0.02,
-          from: { part: null, offset: { y: scaled<Dimension>(share, own("draft")), z: behind } },
+          radius: rudder.arm,
+          from: { part: null, offset: { y: scaled<Dimension>(-depth, own("draft")), z: behind } },
           to: {
             part: null,
             offset: {
-              y: scaled<Dimension>(share, own("draft")),
-              z: difference<Dimension>(behind, GAP),
+              y: scaled<Dimension>(-depth, own("draft")),
+              z: difference<Dimension>(behind, rudder.gap),
             },
           },
           ...iron,
@@ -162,7 +146,7 @@ function wheelAndRudder(colors: Colors): ShipFittings {
         travel: own("wheelTurn"),
         carries: wheel.moving,
         rides: null,
-        aperture: 0.03,
+        aperture: helm.width,
         radius: scaled<Dimension>(0.5, own("helmWheel")),
       },
       {
@@ -181,17 +165,17 @@ function wheelAndRudder(colors: Colors): ShipFittings {
         rides: null,
       },
     ]),
-    sites: [stand(0)],
+    sites: [stand(0, build.stand)],
   };
 }
 
-function steeringOar(colors: Colors): ShipFittings {
+function steeringOar(colors: Colors, { steeringOar: oar, rudder, stand: area }: Build): ShipFittings {
   const { wood, iron } = finishesOf(colors);
   const deck: Expr = own("freeboard");
   const side: Expr = scaled<Dimension>(0.5, own("beam"));
   const stock: Expr = own("rudderStock");
   const z: Expr = sum<Dimension>(own("helmAt"), own("helmAhead"));
-  const reach: Expr = sum<Dimension>(side, sum<Dimension>(stock, 0.01));
+  const reach: Expr = sum<Dimension>(side, sum<Dimension>(stock, oar.gap));
   const axis: Expr = scaled<Dimension>(-1, reach);
   const end: Expr = sum<Dimension>(axis, own("tiller"));
   const grip: Expr = difference<Dimension>(end, own("gripLength"));
@@ -203,7 +187,7 @@ function steeringOar(colors: Colors): ShipFittings {
     {
       // Under water, on the stock's aft side.
       id: "rudder-blade",
-      size: [own("rudderThickness"), scaled<Dimension>(0.85, own("draft")), own("rudderLength")],
+      size: [own("rudderThickness"), scaled<Dimension>(oar.blade, own("draft")), own("rudderLength")],
       on: { part: null, offset: { x: axis, y: below, z } },
       by: { y: "min", z: "max" },
       ...wood,
@@ -217,19 +201,19 @@ function steeringOar(colors: Colors): ShipFittings {
         // Two arms hold the stock off the ship's side.
         {
           id: "rudder-arm-0",
-          radius: 0.02,
-          from: place(scaled<Dimension>(-0.5, own("waterline")), scaled<Dimension>(0.25, deck)),
-          to: place(surface, scaled<Dimension>(0.25, deck)),
+          radius: rudder.arm,
+          from: place(scaled<Dimension>(-0.5, own("waterline")), scaled<Dimension>(oar.lowerArm, deck)),
+          to: place(surface, scaled<Dimension>(oar.lowerArm, deck)),
           ...iron,
         },
         {
           id: "rudder-arm-1",
-          radius: 0.02,
+          radius: rudder.arm,
           from: place(
-            sum<Dimension>(scaled<Dimension>(-1, side), 0.05),
-            difference<Dimension>(deck, 0.05),
+            sum<Dimension>(scaled<Dimension>(-1, side), oar.upperArm),
+            difference<Dimension>(deck, oar.upperArm),
           ),
-          to: place(surface, difference<Dimension>(deck, 0.05)),
+          to: place(surface, difference<Dimension>(deck, oar.upperArm)),
           ...iron,
         },
         {
@@ -265,7 +249,7 @@ function steeringOar(colors: Colors): ShipFittings {
       },
     ],
     sites: [
-      stand(difference<Dimension>(end, scaled<Dimension>(0.5, own("gripLength")))),
+      stand(difference<Dimension>(end, scaled<Dimension>(0.5, own("gripLength"))), area),
       {
         id: "tiller",
         symmetry: "round",

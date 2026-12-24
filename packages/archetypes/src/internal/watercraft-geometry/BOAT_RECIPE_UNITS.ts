@@ -34,6 +34,7 @@ export const BOAT_RECIPE_UNITS: Readonly<
   oarInboard: "m",
   oarLength: "m",
   loom: "m",
+  lockBar: "m",
   gripDiameter: "m",
   gripLength: "m",
   bladeThickness: "m",

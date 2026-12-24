@@ -5,6 +5,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import type { IPaddleBlade } from "../../../internal/watercraft-geometry/IPaddleBlade";
+import { KAYAK_PADDLE_BUILD } from "../../../internal/watercraft-geometry/KAYAK_PADDLE_BUILD";
 import { KAYAK_PADDLE_BANDS } from "../../../internal/watercraft-geometry/KAYAK_PADDLE_BANDS";
 import { KAYAK_PADDLE_REFERENCE } from "../../../internal/watercraft-geometry/KAYAK_PADDLE_REFERENCE";
 import { KAYAK_PADDLE_UNITS } from "../../../internal/watercraft-geometry/KAYAK_PADDLE_UNITS";
@@ -49,7 +51,7 @@ export namespace AutoMovieArchetypeKayakPaddle {
    *   middle; any turn about it is the same grasp.
    * - `leftTip`, `rightTip`: each blade's outer end at half the paddle's `length`
    *   from the middle, a surface whose `+Y` points away from the shaft along
-   *   the paddle, two thirds of the `bladeWidth` across, where the blade enters
+   *   the paddle, as wide as the blade's `tip`, where the blade enters
    *   the water first.
    * - `feather`: the right half's turn about the shaft, `featherTurn` to either
    *   side, which carries its grip, blade and tip.
@@ -102,6 +104,9 @@ export namespace AutoMovieArchetypeKayakPaddle {
 
   /** Source location, optional scene ID and any of the sizes. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** How it is made, over {@link BUILD}. */
+    build?: Partial<IBuild>;
+
     readonly location?: IAutoMovieCompilerLocation;
     /** Scene subject ID. Defaults to `kayakPaddle`. */
     id?: string;
@@ -109,6 +114,17 @@ export namespace AutoMovieArchetypeKayakPaddle {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+  /** How a kayak paddle is made. */
+  export interface IBuild {
+    /** The outline of either blade. */
+    blade: IPaddleBlade;
+
+    /** Diameter of the ferrule, of the shaft's. */
+    ferrule: number;
+  }
+
+  /** The making of a kayak paddle whose author states none. */
+  export const BUILD: Readonly<IBuild> = KAYAK_PADDLE_BUILD;
   /** The authored size of each part whose maker publishes none. */
   export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
     KAYAK_PADDLE_REFERENCE;

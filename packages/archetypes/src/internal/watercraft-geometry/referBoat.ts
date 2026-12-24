@@ -40,6 +40,7 @@ const TRANSOM: Reference = {
 const OAR: Reference = {
   lock: 0.06,
   loom: 0.044,
+  lockBar: 0.008,
   gripDiameter: 1.25 * AutoMovieArchetypeUnits.INCH,
   gripLength: 0.12,
   bladeThickness: 0.012,

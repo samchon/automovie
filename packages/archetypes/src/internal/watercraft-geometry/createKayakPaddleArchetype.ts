@@ -14,6 +14,7 @@ import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
 import { KAYAK_PADDLE_BANDS } from "./KAYAK_PADDLE_BANDS";
+import { KAYAK_PADDLE_BUILD } from "./KAYAK_PADDLE_BUILD";
 import { KAYAK_PADDLE_COLORS } from "./KAYAK_PADDLE_COLORS";
 import { KAYAK_PADDLE_REFERENCE } from "./KAYAK_PADDLE_REFERENCE";
 import { KAYAK_PADDLE_UNITS } from "./KAYAK_PADDLE_UNITS";
@@ -26,6 +27,7 @@ export function createKayakPaddleArchetype(
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const own = (name: Dimension): Expr => quantity<Dimension>(name);
   const colors = { ...KAYAK_PADDLE_COLORS, ...params.colors };
+  const { blade, ferrule } = { ...KAYAK_PADDLE_BUILD, ...params.build };
   const draw: IAutoMovieModelDraw<Dimension> = withReference<Dimension>(
     {
       family: "kayakPaddle",
@@ -46,7 +48,7 @@ export function createKayakPaddleArchetype(
           reason: "Each hand holds its own half of the shaft beside the ferrule.",
         },
         {
-          terms: { bladeWidth: 0.47, shaftDiameter: -0.75 },
+          terms: { bladeWidth: blade.round.half, shaftDiameter: -blade.root },
           minimum: 0,
           reason: "The blade is wider than the shaft it grows out of.",
         },
@@ -85,6 +87,7 @@ export function createKayakPaddleArchetype(
         },
         ...declarePaddleBlade<Dimension>({
           id: `${side}-blade`,
+          outline: blade,
           shoulder: scaled(sign, shoulder),
           direction: sign,
           length: own("bladeLength"),
@@ -100,7 +103,7 @@ export function createKayakPaddleArchetype(
         id: "ferrule",
         shape: {
           type: "strut",
-          radius: scaled(0.58, diameter),
+          radius: scaled(ferrule / 2, diameter),
           from: at(scaled(-0.5, own("ferruleLength"))),
           to: at(scaled(0.5, own("ferruleLength"))),
         },
@@ -169,7 +172,7 @@ export function createKayakPaddleArchetype(
               along: { x: 0, y: 0, z: 1 },
             },
           },
-          width: scaled(0.66, own("bladeWidth")),
+          width: scaled(2 * blade.tip.half, own("bladeWidth")),
           depth: own("bladeThickness"),
         },
       ],

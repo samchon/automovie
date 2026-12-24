@@ -24,15 +24,6 @@ interface IMast {
   yards: number;
 }
 
-/** Authored share of the mast's height that its topmost yard crosses. */
-const TOP: number = 0.93;
-
-/** Authored share of a yard's length by which the next one up is shorter. */
-const TAPER: number = 0.27;
-
-/** Authored share of a yard's length that its sail spans. */
-const SPAN: number = 0.95;
-
 /**
  * Where a filled sail is cut across, as shares of its height from the yard down,
  * and how far of its greatest depth the wind carries it there: a parabola.
@@ -51,38 +42,33 @@ const CUTS = [
  *
  * @param params The author's masts and the sails' measured cloth, if any.
  * @param colors The ship's colours.
+ * @param build How the ship is built.
  */
 export function declareShipSails({
   masts,
   sheet,
-}: Pick<AutoMovieArchetypeScenicShip.IParams, "masts" | "sheet">, colors: Readonly<Record<AutoMovieArchetypeScenicShip.Colored, string>>): ShipFittings {
+}: Pick<AutoMovieArchetypeScenicShip.IParams, "masts" | "sheet">, colors: Readonly<Record<AutoMovieArchetypeScenicShip.Colored, string>>, build: AutoMovieArchetypeScenicShip.IBuild): ShipFittings {
+  const { top, taper, span, over, strap } = build.sails;
   const own = (dimension: Dimension): Expr => quantity<Dimension>(dimension);
   const deck: Expr = own("freeboard");
   const radius: Expr = own("yardRadius");
   const canvas: Expr = own("canvas");
   const spar = { color: colors.spars, surface: "wood" } as const;
-  // Without the author's own, three masts at authored shares of the ship's
-  // length, as many beams tall.
+  // Without the author's own, masts at shares of the ship's length, as many beams tall.
   const rig: readonly IMast[] =
     masts ??
-    (
-      [
-        [-0.17, 1.25],
-        [0.035, 1.65],
-        [0.25, 1.45],
-      ] as const
-    ).map(([share, beams]) => ({
-      at: scaled<Dimension>(share, own("length")),
-      height: scaled<Dimension>(beams, own("beam")),
-      yards: 2,
+    build.masts.map(({ at, height, yards }) => ({
+      at: scaled<Dimension>(at, own("length")),
+      height: scaled<Dimension>(height, own("beam")),
+      yards,
     }));
   const sails = rig.flatMap(({ at, height, yards }, mast) => {
     const step: Expr = scaled<Dimension>(
       1 / yards,
-      difference<Dimension>(scaled<Dimension>(TOP, height), own("sailFoot")),
+      difference<Dimension>(scaled<Dimension>(top, height), own("sailFoot")),
     );
     return Array.from({ length: yards }, (_, tier) => {
-      const wide: Expr = scaled<Dimension>((1 - TAPER) ** tier, own("yardLength"));
+      const wide: Expr = scaled<Dimension>((1 - taper) ** tier, own("yardLength"));
       return {
         id: `${mast}-${tier}` as const,
         // Against the mast's fore side.
@@ -92,11 +78,11 @@ export function declareShipSails({
           scaled<Dimension>(tier + 1, step),
         ),
         half: scaled<Dimension>(0.5, wide),
-        width: scaled<Dimension>(SPAN, wide),
-        // From under its yard to `sailFoot`, or to a hand over the next yard down.
+        width: scaled<Dimension>(span, wide),
+        // From under its yard to `sailFoot`, or to `over` the next yard down.
         drop: difference<Dimension>(
           step,
-          tier === 0 ? radius : sum<Dimension>(scaled<Dimension>(2, radius), 0.1),
+          tier === 0 ? radius : sum<Dimension>(scaled<Dimension>(2, radius), over),
         ),
       };
     });
@@ -170,7 +156,6 @@ export function declareShipSails({
             child: { part: `sail-${id}`, align: { y: "max" as const } },
           })),
     sites: sails.flatMap(({ id, yard, z, width, drop }) => {
-      const strap: number = 0.1;
       const site = (
         name: `${"head" | "clewPort" | "clewStarboard"}-${number}-${number}`,
         x: Expr,

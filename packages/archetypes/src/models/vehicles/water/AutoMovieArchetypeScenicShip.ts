@@ -4,9 +4,11 @@ import type {
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import type { ISpokedWheelBuild } from "../../../internal/vehicle-structures/ISpokedWheelBuild";
 import type { IShipForm } from "../../../internal/watercraft-geometry/IShipForm";
 import { SCENIC_SHIP_KINDS } from "../../../internal/watercraft-geometry/SCENIC_SHIP_KINDS";
 import { SCENIC_SHIP_REFERENCE } from "../../../internal/watercraft-geometry/SCENIC_SHIP_REFERENCE";
+import { SCENIC_SHIP_BUILD } from "../../../internal/watercraft-geometry/SCENIC_SHIP_BUILD";
 import { SCENIC_SHIP_COLORS } from "../../../internal/watercraft-geometry/SCENIC_SHIP_COLORS";
 import { createScenicShipArchetype } from "../../../internal/watercraft-geometry/createScenicShipArchetype";
 
@@ -155,6 +157,7 @@ export namespace AutoMovieArchetypeScenicShip {
     | "oarLength"
     | "oarInboard"
     | "loom"
+    | "lockBar"
     | "gripLength"
     | "gripDiameter"
     | "bladeLength"
@@ -188,10 +191,10 @@ export namespace AutoMovieArchetypeScenicShip {
    *   between the benches.
    * - `boarding`: the entry through the port rail amidships, a surface as long as
    *   the clear gap and `walkway` across, crossed inward to board.
-   * - `aftDeck`: the clear work area on the centreline aft of the middle, 38% of
-   *   the `beam` wide and 7% of the `length` long.
-   * - `helm`: the helmsman's standing area, 0.85 m wide and 0.75 m long, behind
-   *   the wheel or, on the oared profile, at the tiller's end.
+   * - `aftDeck`: the clear work area on the centreline aft of the middle, whose
+   *   shares of the ship `aftDeck` of {@link IBuild} states.
+   * - `helm`: the helmsman's standing area, `stand` of {@link IBuild}, behind the
+   *   wheel or, on the oared profile, at the tiller's end.
    * - `helmWheel`: the steering wheel, a joint one turns by its rim. Toward port
    *   it turns the ship to port.
    * - `rudder`: the rudder's joint. It follows the wheel, or the helmsman's hand
@@ -234,6 +237,73 @@ export namespace AutoMovieArchetypeScenicShip {
      */
     yards: number;
   }
+
+  /**
+   * How a ship is built where neither its form nor its dimensions say more, metres
+   * unless stated. A share is of the size that its text names.
+   */
+  export interface IBuild {
+    /** The area that the helmsman stands on, across and along the ship. */
+    stand: { width: number; depth: number };
+
+    /**
+     * The aft work area: how far its middle lies behind the ship's and how long it
+     * is, of the length, and how wide, of the beam.
+     */
+    aftDeck: { behind: number; width: number; depth: number };
+
+    /** The steering wheel, whose `tyre` is the wood that the hands hold. */
+    helm: ISpokedWheelBuild;
+
+    /** How far the wheel's pedestal rises over the wheel's middle. */
+    pedestalRise: number;
+
+    /**
+     * The gap from the stern to the rudder's stock, the radius of an arm that holds
+     * the stock, and how deep each arm behind a stern lies, of the draft.
+     */
+    rudder: { gap: number; arm: number; arms: readonly number[] };
+
+    /**
+     * The gap from the ship's side to a steering oar's stock, the blade's height, of
+     * the draft, how high the lower arm lies, of the freeboard, and how far the upper
+     * one lies in from the deck's edge and under it.
+     */
+    steeringOar: { gap: number; blade: number; lowerArm: number; upperArm: number };
+
+    /**
+     * The masts of a ship whose author states none, from aft to fore: each one's
+     * place, of the length, its height, of the beam, and its yards.
+     */
+    masts: readonly IMast[];
+
+    /** How the sails hang. */
+    sails: ISailBuild;
+
+    /** What carries a rower's bench, of the bench's own width and depth. */
+    benchSupport: { width: number; depth: number };
+  }
+
+  /** How the sails of a ship hang. */
+  export interface ISailBuild {
+    /** Where the topmost yard crosses its mast, of the mast's height. */
+    top: number;
+
+    /** By how much each yard is shorter than the one under it, of that one's length. */
+    taper: number;
+
+    /** How wide a sail is, of its yard's length. */
+    span: number;
+
+    /** How far a sail's foot hangs over the next yard down, metres. */
+    over: number;
+
+    /** Length of the edge that is fast at the yard and at each lower corner, metres. */
+    strap: number;
+  }
+
+  /** The build of a ship whose author states none. All of it is authored: none was measured. */
+  export const BUILD: Readonly<IBuild> = SCENIC_SHIP_BUILD;
 
   /** The sizes that every author states. */
   export type ChiefDimension = "length" | "beam" | "draft" | "freeboard";
@@ -322,9 +392,12 @@ export namespace AutoMovieArchetypeScenicShip {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
 
+    /** How it is built, over {@link BUILD}. */
+    build?: Partial<IBuild>;
+
     /**
-     * The masts of a `squareSail` ship from aft to fore. Three with two yards
-     * each when absent, placed by the ship's length and as tall as its beam asks.
+     * The masts of a `squareSail` ship from aft to fore; those of the build when
+     * absent, placed by the ship's length and as tall as its beam asks.
      */
     masts?: readonly IMast[];
 

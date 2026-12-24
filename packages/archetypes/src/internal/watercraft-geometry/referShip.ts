@@ -58,6 +58,7 @@ const OARS: Reference = {
   oarLength: 4.4,
   oarInboard: 1.1,
   loom: 0.06,
+  lockBar: 0.008,
   gripLength: 0.3,
   gripDiameter: 0.036,
   bladeLength: 0.6,

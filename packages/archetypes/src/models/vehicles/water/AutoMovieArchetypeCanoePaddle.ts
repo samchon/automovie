@@ -5,6 +5,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import type { IPaddleBlade } from "../../../internal/watercraft-geometry/IPaddleBlade";
+import { CANOE_PADDLE_BUILD } from "../../../internal/watercraft-geometry/CANOE_PADDLE_BUILD";
 import { CANOE_PADDLE_BANDS } from "../../../internal/watercraft-geometry/CANOE_PADDLE_BANDS";
 import { CANOE_PADDLE_REFERENCE } from "../../../internal/watercraft-geometry/CANOE_PADDLE_REFERENCE";
 import { CANOE_PADDLE_UNITS } from "../../../internal/watercraft-geometry/CANOE_PADDLE_UNITS";
@@ -81,6 +83,9 @@ export namespace AutoMovieArchetypeCanoePaddle {
 
   /** Source location, optional scene ID and any of the sizes. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** How it is made, over {@link BUILD}. */
+    build?: Partial<IBuild>;
+
     readonly location?: IAutoMovieCompilerLocation;
     /** Scene subject ID. Defaults to `canoePaddle`. */
     id?: string;
@@ -88,6 +93,14 @@ export namespace AutoMovieArchetypeCanoePaddle {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+  /** How a canoe paddle is made. */
+  export interface IBuild {
+    /** The blade's outline. */
+    blade: IPaddleBlade;
+  }
+
+  /** The making of a canoe paddle whose author states none. */
+  export const BUILD: Readonly<IBuild> = CANOE_PADDLE_BUILD;
   /** The authored size of each part whose maker publishes none. */
   export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
     CANOE_PADDLE_REFERENCE;

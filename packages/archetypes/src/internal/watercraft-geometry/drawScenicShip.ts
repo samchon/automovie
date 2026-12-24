@@ -32,6 +32,7 @@ export function drawScenicShip(
   params: AutoMovieArchetypeScenicShip.IParams,
   form: IShipForm,
   benches: number,
+  build: AutoMovieArchetypeScenicShip.IBuild,
   seed?: number,
 ): IAutoMovieModelDraw<Dimension> {
   return {
@@ -39,7 +40,7 @@ export function drawScenicShip(
     units: SCENIC_SHIP_UNITS,
     seed,
     fixed: params,
-    constraints: listShipConstraints(form, benches),
+    constraints: listShipConstraints(form, benches, build),
     choices: {
       kind: {
         value: params.kind,

@@ -11,6 +11,7 @@ import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
 import { CANOE_PADDLE_BANDS } from "./CANOE_PADDLE_BANDS";
+import { CANOE_PADDLE_BUILD } from "./CANOE_PADDLE_BUILD";
 import { CANOE_PADDLE_COLORS } from "./CANOE_PADDLE_COLORS";
 import { CANOE_PADDLE_REFERENCE } from "./CANOE_PADDLE_REFERENCE";
 import { CANOE_PADDLE_UNITS } from "./CANOE_PADDLE_UNITS";
@@ -23,6 +24,7 @@ export function createCanoePaddleArchetype(
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const own = (name: Dimension): Expr => quantity<Dimension>(name);
   const colors = { ...CANOE_PADDLE_COLORS, ...params.colors };
+  const { blade } = { ...CANOE_PADDLE_BUILD, ...params.build };
   const draw: IAutoMovieModelDraw<Dimension> = withReference<Dimension>(
     {
       family: "canoePaddle",
@@ -43,7 +45,7 @@ export function createCanoePaddleArchetype(
           reason: "The lower hand holds the shaft above the blade.",
         },
         {
-          terms: { bladeWidth: 0.47, shaftDiameter: -0.75 },
+          terms: { bladeWidth: blade.round.half, shaftDiameter: -blade.root },
           minimum: 0,
           reason: "The blade is wider than the shaft it grows out of.",
         },
@@ -89,6 +91,7 @@ export function createCanoePaddleArchetype(
       },
       ...declarePaddleBlade<Dimension>({
         id: "blade",
+        outline: blade,
         shoulder,
         direction: -1,
         length: own("bladeLength"),
@@ -140,7 +143,7 @@ export function createCanoePaddleArchetype(
           offset: { x: tip },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        width: scaled(0.66, own("bladeWidth")),
+        width: scaled(2 * blade.tip.half, own("bladeWidth")),
         depth: own("bladeThickness"),
       },
     ]),

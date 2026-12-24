@@ -18,14 +18,16 @@ export function declareOarlock<D extends string>({
   about,
   rise,
   loom,
+  thick,
   closed,
   color,
 }: IOarlock<D>): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D>[] {
-  const around = sum<D>(scaled<D>(0.5, loom), 2 * HORN);
+  const around = sum<D>(scaled<D>(0.5, loom), thick);
   const under = scaled<D>(-1, around);
+  const horn = scaled<D>(0.5, thick);
   const bar = (
     id: string,
-    radius: number,
+    radius: IAutoMovieModelDeclaration.IBind<number, D>,
     from: IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, D>,
     to: IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, D>,
   ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D> => ({
@@ -35,16 +37,13 @@ export function declareOarlock<D extends string>({
     surface: "steel",
   });
   return [
-    bar("shank", 1.5 * HORN, about(scaled<D>(-1, rise), 0), about(under, 0)),
-    bar("saddle", HORN, about(under, under), about(under, around)),
-    bar("horn-0", HORN, about(under, under), about(around, under)),
-    bar("horn-1", HORN, about(under, around), about(around, around)),
-    ...(closed ? [bar("keeper", HORN, about(around, under), about(around, around))] : []),
+    bar("shank", scaled<D>(0.75, thick), about(scaled<D>(-1, rise), 0), about(under, 0)),
+    bar("saddle", horn, about(under, under), about(under, around)),
+    bar("horn-0", horn, about(under, under), about(around, under)),
+    bar("horn-1", horn, about(under, around), about(around, around)),
+    ...(closed ? [bar("keeper", horn, about(around, under), about(around, around))] : []),
   ];
 }
-
-/** Radius of the lock's saddle and horns, and their gap to the oar, metres. */
-const HORN: number = 0.004;
 
 /** One lock about an oar's pivot. */
 interface IOarlock<D extends string> {
@@ -62,6 +61,9 @@ interface IOarlock<D extends string> {
 
   /** The oar's diameter where it lies in the lock. */
   loom: IAutoMovieModelDeclaration.IBind<number, D>;
+
+  /** Diameter of the saddle and the horns, which leave half of it free round the oar. */
+  thick: IAutoMovieModelDeclaration.IBind<number, D>;
 
   /** Whether a keeper closes the horns over the oar. */
   closed: boolean;

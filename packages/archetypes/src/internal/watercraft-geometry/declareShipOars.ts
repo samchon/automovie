@@ -15,10 +15,13 @@ import { sitting } from "../contact-surfaces/sitting";
  * oar in a lock on the deck's edge.
  *
  * @param benches How many benches stand along each side.
+ * @param colors The ship's colours.
+ * @param build How the ship is built.
  */
 export function declareShipOars(
   benches: number,
   colors: Readonly<Record<AutoMovieArchetypeScenicShip.Colored, string>>,
+  { benchSupport }: AutoMovieArchetypeScenicShip.IBuild,
 ): ShipFittings & {
   /** Where the rail's posts stand clear of the oars. */
   posts: Expr[];
@@ -100,9 +103,9 @@ export function declareShipOars(
       {
         id: `bench-support-${name}`,
         size: [
-          scaled<Dimension>(0.55, own("benchWidth")),
+          scaled<Dimension>(benchSupport.width, own("benchWidth")),
           difference<Dimension>(own("benchHeight"), own("benchBoard")),
-          scaled<Dimension>(0.5, own("benchDepth")),
+          scaled<Dimension>(benchSupport.depth, own("benchDepth")),
         ] as const,
         on: { part: `bench-${name}`, align: { y: "min" as const } },
         by: { y: "max" as const },

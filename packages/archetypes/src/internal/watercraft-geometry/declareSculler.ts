@@ -196,6 +196,7 @@ export function declareSculler(
           about: scull.about,
           rise: rigger.under,
           loom: own("loom"),
+          thick: rigger.lock,
           closed: true,
           color: paint.carbon,
         }),
