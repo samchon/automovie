@@ -8,8 +8,8 @@ Never add a value or branch to the rig for one motion. When a motion needs somet
 
 ## Skin that bends
 
-- Weights belong to a row's original station and phase through joins and trims, also when only its copy survives.
+- Derive the weights from the person's own surface, joints and ranges, by the heat that each bone gives to the skin that sees it. Correct a wrong weight through the pieces of its bones, their axes or their ranges, never at a place on the skin.
 - Drive corrections from the joint angles or relative surface displacement that cause the deformation. State their reach as a share of the limb, and make their strength independent of the mesh's density.
 - Check folds, collapsed faces, self-intersection and local volume across bends. A pose within the joint range can still compress tissue beyond the available space.
 - Measure gap, slip and penetration on the final posed skin, after the last solver step and in the frames of its posed joints. Report a depth that cannot be read as unknown, never as zero.
-- Give the cloth solver of `@automovie/physics` the wearer's surface, measures and joint frames for the delivered pose, not for the rest pose alone.
+- Give the garment simulation of `@automovie/physics` the wearer's surface, measures and joint frames for the delivered pose, not for the rest pose alone.
