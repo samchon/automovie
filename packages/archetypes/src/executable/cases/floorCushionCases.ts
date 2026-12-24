@@ -176,6 +176,8 @@ export const floorCushionCases: Readonly<Record<string, IArchetypeCase>> = {
         most: 35,
       },
       {
+        // The contact lies on one of the bolster's faces beside its middle, which
+        // looks up to half a face to the side.
         name: "the back's width lies across the sitter",
         read: {
           type: "angle",

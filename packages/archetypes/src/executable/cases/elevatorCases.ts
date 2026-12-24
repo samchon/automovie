@@ -3,8 +3,8 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import { facingPromise } from "./internal/facingPromise";
 import { refusalCases } from "./internal/refusalCases";
 
-/** A millimetre, the tolerance of a placed contact. */
-const MM: number = 1e-3;
+/** What rounding leaves of a stated size or a placed part, metres. */
+const PLACED: number = 1e-6;
 
 /**
  * An elevator car at ADA Table 407.4.1 for a centred door: an inside plan 80 in
@@ -24,7 +24,7 @@ function car(seed: number): Readonly<Record<string, IArchetypeCase>> {
             along: "x",
           },
           equals: 2.03,
-          within: MM,
+          within: PLACED,
         },
         {
           name: "the door stands 54 in from the back",
@@ -35,7 +35,7 @@ function car(seed: number): Readonly<Record<string, IArchetypeCase>> {
             along: "z",
           },
           equals: 1.37,
-          within: MM,
+          within: PLACED,
         },
         {
           name: "the front return stands 51 in from the back",
@@ -46,7 +46,7 @@ function car(seed: number): Readonly<Record<string, IArchetypeCase>> {
             along: "z",
           },
           equals: 1.295,
-          within: MM,
+          within: PLACED,
         },
         {
           name: "the returns leave the entrance's clear width between them",
@@ -57,7 +57,7 @@ function car(seed: number): Readonly<Record<string, IArchetypeCase>> {
             along: "x",
           },
           equals: { read: { type: "size", site: "entrance", of: "width" } },
-          within: MM,
+          within: PLACED,
         },
         {
           name: "the entrance's top stays under the roof",
@@ -78,7 +78,7 @@ function car(seed: number): Readonly<Record<string, IArchetypeCase>> {
             along: "x",
           },
           equals: 0,
-          within: MM,
+          within: PLACED,
         },
       ],
     },
@@ -131,7 +131,7 @@ export const elevatorCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "z",
         },
         equals: 0.018,
-        within: MM / 10,
+        within: PLACED,
       },
     ],
   },
@@ -142,13 +142,13 @@ export const elevatorCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the call button goes in until it meets the wall",
         read: { type: "gap", from: ["call-key"], to: ["landing-left"] },
-        most: MM / 10,
+        most: PLACED,
       },
       {
         name: "the open leaf stays behind the wall that carries the call button",
         read: { type: "gap", from: ["leftDoor-leaf"], to: ["landing-left"] },
         equals: 0.01,
-        within: MM / 10,
+        within: PLACED,
       },
     ],
   },
@@ -164,25 +164,25 @@ export const elevatorCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "x",
         },
         equals: 1.1,
-        within: MM,
+        within: PLACED,
       },
       {
         name: "its roof hangs at the author's height",
         read: { type: "distance", from: { at: {} }, to: { parts: ["roof"], align: { y: "min" } }, along: "y" },
         equals: 2.05,
-        within: MM,
+        within: PLACED,
       },
       {
         name: "its door is as high as the author states",
         read: { type: "size", site: "entrance", of: "height" },
         equals: 1.95,
-        within: MM,
+        within: PLACED,
       },
       {
         name: "its call button stands at the author's height",
         read: { type: "distance", from: { at: {} }, to: { site: "call" }, along: "y" },
         equals: 1.3,
-        within: MM,
+        within: PLACED,
       },
     ],
   },

@@ -13,8 +13,11 @@ import type { IArchetypePromise } from "./IArchetypePromise";
 const INCH: number = AutoMovieArchetypeUnits.INCH;
 const FOOT: number = AutoMovieArchetypeUnits.FOOT;
 
-/** A millimetre, the tolerance of a placed contact. */
-const MM: number = 1e-3;
+/** What rounding leaves of a stated size or a placed part, metres. */
+const PLACED: number = 1e-6;
+
+/** How far the default facets of a round leave it at most, metres. */
+const FACET: number = 1e-3;
 
 const ORIGIN: ArchetypePoint = { at: {} };
 
@@ -29,7 +32,7 @@ function stands(
     name,
     read: { type: "distance", from: ORIGIN, to: { site }, along },
     equals,
-    within: MM,
+    within: PLACED,
   };
 }
 
@@ -56,7 +59,7 @@ export const fixtureDimensionCases: Readonly<Record<string, IArchetypeCase>> =
           name: "the sixth bar stands a sixth of a turn from the first",
           read: { type: "distance", from: { site: "bar0" }, to: { site: "bar5" } },
           equals: 1.4,
-          within: MM,
+          within: PLACED,
         },
       ],
     },
@@ -81,7 +84,7 @@ export const fixtureDimensionCases: Readonly<Record<string, IArchetypeCase>> =
           name: "neighbouring bars stand apart",
           read: { type: "gap", from: ["bar0Post"], to: ["bar1Post"] },
           equals: 0.025 * Math.SQRT2 - 0.03,
-          within: MM,
+          within: FACET,
         },
       ],
     },
@@ -92,7 +95,7 @@ export const fixtureDimensionCases: Readonly<Record<string, IArchetypeCase>> =
           name: "it stands 36 in",
           read: { type: "extent", along: "y" },
           equals: 36 * INCH,
-          within: MM,
+          within: PLACED,
         },
         stands("its top face is at the top", "top", "y", 36 * INCH),
       ],
@@ -104,7 +107,7 @@ export const fixtureDimensionCases: Readonly<Record<string, IArchetypeCase>> =
           name: "it stands AMERICAN-Darling's 30.5 in",
           read: { type: "extent", along: "y" },
           equals: 30.5 * INCH,
-          within: MM,
+          within: PLACED,
         },
         stands("its operating nut is on top", "nut", "y", 30.5 * INCH),
         stands("the pumper faces 8.84 in toward +Z", "pumper", "z", 8.84 * INCH),
@@ -149,13 +152,13 @@ export const fixtureDimensionCases: Readonly<Record<string, IArchetypeCase>> =
               name: `it stands the MUTCD's ${inches} in`,
               read: { type: "extent", along: "y" },
               equals: inches * INCH,
-              within: MM,
+              within: PLACED,
             },
             {
               name: "this specimen uses the Brimar base-to-height ratio",
               read: { type: "extent", along: "x", parts: ["base"] },
               equals: (13.4 / 28) * inches * INCH,
-              within: MM,
+              within: PLACED,
             },
           ],
         },
@@ -173,25 +176,25 @@ export const fixtureDimensionCases: Readonly<Record<string, IArchetypeCase>> =
             along: "y",
           },
           equals: 12 * FOOT,
-          within: MM,
+          within: PLACED,
         },
         {
           name: "the luminaire is Sternberg's 21 in wide",
           read: { type: "extent", along: "x", parts: ["luminaire"] },
           equals: 21 * INCH,
-          within: MM,
+          within: PLACED,
         },
         {
           name: "the luminaire is Sternberg's 40 in tall",
           read: { type: "extent", along: "y", parts: ["luminaire"] },
           equals: 40 * INCH,
-          within: MM,
+          within: PLACED,
         },
         {
           name: "the base is 9 1/4 in across",
           read: { type: "extent", along: "x", parts: ["base"] },
           equals: (9 + 1 / 4) * INCH,
-          within: MM,
+          within: PLACED,
         },
       ],
     },

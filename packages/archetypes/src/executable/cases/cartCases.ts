@@ -6,6 +6,23 @@ import { CART_INPUTS } from "./internal/CART_INPUTS";
 
 const IN: number = AutoMovieArchetypeUnits.INCH;
 
+/** A wagon's authored sizes that its turning front wheel meets, metres. */
+const WAGON_BODY = { board: 0.03, wheelWidth: 0.06, turnGap: 0.02 };
+
+/**
+ * Where the inner face of that wheel, at the height of its axle, comes within
+ * the gap of a side board, degrees. The wheels are 46 in high on a 60 in track,
+ * and the bed is 42 in wide inside.
+ */
+const WAGON_LOCK: number = ((): number => {
+  const across: number = 30 * IN - 0.5 * WAGON_BODY.wheelWidth;
+  const along: number = 23 * IN;
+  const side: number = 21 * IN + WAGON_BODY.board + WAGON_BODY.turnGap;
+  return (
+    ((Math.acos(side / Math.hypot(across, along)) - Math.atan2(along, across)) * 180) / Math.PI
+  );
+})();
+
 /** A site stands this far from the model's origin along one axis. */
 function stands(
   name: string,
@@ -202,7 +219,7 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "cart-wagon-army-1882": {
-    create: () => AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartCases.ts", line: 60, column: 19 },  kind: "wagon" }),
+    create: () => AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartCases.ts", line: 60, column: 19 },  kind: "wagon", ...WAGON_BODY }),
     promises: [
       stands("the bed is centred across the wagon", "bed", "x", 0),
       {
@@ -252,8 +269,8 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the front axle turns until a wheel comes beside the body",
         read: { type: "size", site: "frontAxle", of: "travel" },
-        equals: 14.4,
-        within: 0.5,
+        equals: WAGON_LOCK,
+        within: 1e-6,
       },
       {
         name: "the bed lies on its hind bolster",

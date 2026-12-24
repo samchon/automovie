@@ -111,7 +111,7 @@ function wheels(kind: AutoMovieArchetypeCar.Kind): Readonly<Record<string, IArch
             along: "x",
           },
           equals: { read: { type: "size", site: load, of: "width" } },
-          within: 0.0201,
+          within: 1e-6,
         },
       ],
     },

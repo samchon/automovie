@@ -22,8 +22,11 @@ import { travelPromise } from "./internal/travelPromise";
 /** An inch, metres. */
 const INCH: number = 0.0254;
 
-/** A millimetre, the tolerance for a placed contact. */
-const MM: number = 1e-3;
+/** What rounding leaves of a stated size or a placed part, metres. */
+const PLACED: number = 1e-6;
+
+/** How far the default facets of a round leave it at most, metres. */
+const FACET: number = 1e-3;
 
 /** The seesaw's beam, taken from a 3 m seesaw. */
 function beam() {
@@ -618,7 +621,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "a post is as thick as its author says",
         read: { type: "extent", parts: ["support-left"], along: "z" },
         equals: 0.08,
-        within: MM,
+        within: PLACED,
       },
       {
         name: "the posts stand on the floor",
@@ -650,7 +653,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "z",
         },
         equals: 0.06,
-        within: MM,
+        within: PLACED,
       },
     ],
   },
@@ -688,13 +691,13 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the bin is its catalogue depth from its front to its handle",
         read: { type: "extent", along: "z" },
         equals: 0.73,
-        within: MM,
+        within: FACET,
       },
       {
         name: "the handle hangs on the body",
         read: { type: "gap", from: ["handle"], to: ["arm-left"] },
         equals: 0,
-        within: MM,
+        within: FACET,
       },
       {
         name: "a wheel stands on the ground beside the body",
@@ -705,7 +708,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "y",
         },
         equals: 0,
-        within: MM,
+        within: FACET,
       },
       {
         name: "a wheel turns clear of the body",
@@ -915,7 +918,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "y",
         },
         equals: 0.915,
-        within: MM,
+        within: PLACED,
       },
       {
         name: "its tray stands 3 1/8 in out",
@@ -926,7 +929,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "z",
         },
         equals: (3 + 1 / 8) * INCH,
-        within: MM,
+        within: PLACED,
       },
     ],
   },
@@ -953,7 +956,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "y",
         },
         equals: MOUNTED_FIXTURE_INPUTS.board.blackboard.mount,
-        within: MM,
+        within: PLACED,
       },
     ],
   },
@@ -964,19 +967,19 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "a measured board is as wide as its author says",
         read: { type: "extent", parts: ["board"], along: "x" },
         equals: 1.1,
-        within: MM,
+        within: PLACED,
       },
       {
         name: "a measured board's tray has its author's front",
         read: { type: "extent", parts: ["tray"], along: "y" },
         equals: 0.035,
-        within: MM,
+        within: PLACED,
       },
       {
         name: "a measured board hangs where its author says",
         read: { type: "distance", from: { at: {} }, to: { site: "face" }, along: "y" },
         equals: 0.7 + 0.9 / 2,
-        within: MM,
+        within: PLACED,
       },
     ],
   },
@@ -1062,7 +1065,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "its bar stays within the head",
         read: { type: "extent", along: "y" },
         equals: 0.0285,
-        within: MM,
+        within: PLACED,
       },
     ],
   },
@@ -1131,31 +1134,31 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
           times: 0.5,
           plus: (40 - 0.75) * INCH,
         },
-        within: MM,
+        within: PLACED,
       },
       {
         name: "the frame spans the catalogue width",
         read: { type: "extent", along: "x" },
         equals: { read: { type: "dimension", id: "width" } },
-        within: MM,
+        within: PLACED,
       },
       {
         name: "the frame spans the catalogue height",
         read: { type: "extent", along: "y" },
         equals: { read: { type: "dimension", id: "height" } },
-        within: MM,
+        within: PLACED,
       },
       {
         name: "the reflecting surface excludes both side rails",
         read: { type: "size", site: "face", of: "width" },
         equals: { read: { type: "dimension", id: "width" }, plus: -1.5 * INCH },
-        within: MM,
+        within: PLACED,
       },
       {
         name: "the reflecting surface excludes both end rails",
         read: { type: "size", site: "face", of: "depth" },
         equals: { read: { type: "dimension", id: "height" }, plus: -1.5 * INCH },
-        within: MM,
+        within: PLACED,
       },
       {
         name: "its face stands 3/4 in off the wall",
@@ -1166,7 +1169,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "z",
         },
         equals: 0.75 * INCH,
-        within: MM,
+        within: PLACED,
       },
     ],
   },
@@ -1185,13 +1188,13 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "a measured mirror's glass lies inside its frame",
         read: { type: "size", site: "face", of: "width" },
         equals: 0.42,
-        within: MM,
+        within: PLACED,
       },
       {
         name: "a measured mirror stands off the wall by its author's depth",
         read: { type: "extent", along: "z" },
         equals: 0.03,
-        within: MM,
+        within: PLACED,
       },
     ],
   },
@@ -1293,7 +1296,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "a measured cheval mirror stands as high as its author says",
         read: { type: "extent", along: "y" },
         equals: 1.5,
-        within: MM,
+        within: PLACED,
       },
     ],
   },
@@ -1305,7 +1308,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
         name: `the cheval mirror is ${[0.52, 1.67, 0.52][k]} m along ${axis}`,
         read: { type: "extent", along: axis },
         equals: [0.52, 1.67, 0.52][k],
-        within: MM,
+        within: PLACED,
       }),
     ),
   },
@@ -1491,13 +1494,13 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the bell's waist is as wide as its author says",
         read: { type: "extent", parts: ["bell-shoulder"], along: "x" },
         equals: 0.7 * MOUNTED_FIXTURE_INPUTS.bellFrame.bellDiameter,
-        within: 2 * MM,
+        within: 2 * FACET,
       },
       {
         name: "the clapper's ball is as thick as its author says",
         read: { type: "extent", parts: ["clapper"], along: "x" },
         equals: 0.1 * MOUNTED_FIXTURE_INPUTS.bellFrame.bellDiameter,
-        within: 2 * MM,
+        within: 2 * FACET,
       },
       {
         name: "the swung bell clears its hangers",
@@ -1671,7 +1674,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "z",
         },
         equals: 1.4,
-        within: MM,
+        within: PLACED,
       },
       {
         name: "a turned wheel stays on the ground",
@@ -1682,7 +1685,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "y",
         },
         equals: 0,
-        within: 2 * MM,
+        within: 2 * FACET,
       },
       {
         name: "a turned wheel stays beside its wall",

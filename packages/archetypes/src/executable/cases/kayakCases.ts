@@ -15,13 +15,13 @@ export const kayakCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the hull is 3.66 m long",
         read: { type: "extent", along: "z" },
         equals: 3.66,
-        within: 0.02,
+        within: 1e-9,
       },
       {
         name: "the hull is 0.74 m across the beam",
         read: { type: "extent", along: "x" },
         equals: 0.74,
-        within: 0.02,
+        within: 1e-9,
       },
       {
         name: "the seat contact lies on the seat pan's front edge",

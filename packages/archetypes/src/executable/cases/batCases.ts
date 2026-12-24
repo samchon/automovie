@@ -39,6 +39,8 @@ export const batCases: Readonly<Record<string, IArchetypeCase>> =
             }),
           promises: [
             {
+              // The model's wood is even and its taper straight, and a measured
+              // bat's are not. The tenth allowed for both is authored.
               name: "the swing moment about the point 6 in from the knob is the measured one",
               read: {
                 type: "moment",
