@@ -1448,6 +1448,24 @@ describe("deriveHumanLidRig", (): void => {
     assert.deepEqual(lower.filter(([, weight]): boolean => weight !== 0), []);
   });
 
+  test.each([
+    ["up", -HUMAN_EYE_TURN.up, 0],
+    ["down", HUMAN_EYE_TURN.down, 0],
+    ["to the left", 0, HUMAN_EYE_TURN.outer],
+    ["to the right", 0, -HUMAN_EYE_TURN.outer],
+  ] as const)("a gaze %s without a blink weighs none of the blink's keys on its way", (
+    _: string, flexion: number, twist: number,
+  ): void => {
+    const read: ReturnType<typeof bindLids> = bindLids(syntheticLids(), ["eyeBlink"]);
+    for (const share of [0.25, 0.5, 0.75, 1]) {
+      const blinks: [string, number][] = read({ flexion: share * flexion, twist: share * twist }, []).keys
+        .filter(([name]): boolean => name.endsWith("Blink"));
+      assert.ok(blinks.length > 0);
+      // At the whole gaze the lid stands where the key starts, but for rounding.
+      assert.deepEqual(blinks.filter(([, weight]): boolean => weight > 1e-12), [], `at ${share} of the gaze`);
+    }
+  });
+
   test("a lowered inward gaze keeps the lids' clearance off a bulging cornea", (): void => {
     const fixture: ReturnType<typeof syntheticLids> = syntheticLids();
     /** A cornea 1 mm proud at the gaze, falling to the sclera about 40 degrees off it. */
