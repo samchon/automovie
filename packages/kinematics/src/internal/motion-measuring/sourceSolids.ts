@@ -1,5 +1,4 @@
-import { AutoMoviePhysicsClearancePreparing, AutoMoviePhysicsClearanceReading } from "@automovie/physics";
-import type { AutoMoviePhysicsClearanceProof } from "@automovie/physics";
+import { AutoMoviePhysicsClearancePreparing, type AutoMoviePhysicsClearanceProof, AutoMoviePhysicsClearanceReading } from "@automovie/physics";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieMotionInterval,

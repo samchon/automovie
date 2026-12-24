@@ -28,7 +28,16 @@ export function asksForForces({ statement }: IAutoMovieResolvedStatement): boole
       return statement.while !== undefined && asks(statement.while);
     case "instant":
       return statement.at?.type === "event" && asks(statement.at.that);
-    default:
+    case "base":
+    case "cut":
+    case "influence":
+    case "keys":
+    case "manner":
+    case "meeting":
+    case "path":
+    case "relation":
+    case "replace":
+    case "shape":
       return false;
   }
 }

@@ -60,7 +60,7 @@ export function stateMassHeight(group: ILevelGroup, spans: readonly IMassSpan[],
       rows.push({ on: [[y0, kept], [s0, kept * h], [a0, (kept * h * h) / 3], [a1, (kept * h * h) / 6], [y1, -1]], lower: -place, upper: -place, unit: length });
       rows.push({ on: [[s0, kept], [a0, (kept * h) / 2], [a1, (kept * h) / 2], [s1, -1]], lower: -gained, upper: -gained, unit: speed });
       // What moves along resists the level motion too, which is not known yet. The level program counts that part.
-      const whole: number = source.mass + (resists?.[1]![1]! ?? 0);
+      const whole: number = source.mass + (resists ? resists[1]![1]! : 0);
       const lift: readonly number[] = sumMassForces(group, span).all.y;
       const free: readonly [boolean, boolean] = [!!last && !phases[last.phase]!.bears, !!next && !phases[next.phase]!.bears];
       for (const [side, unknown] of accelerations.entries()) {

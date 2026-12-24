@@ -8,8 +8,10 @@ import { cutCurve } from "./cutCurve";
  */
 export function chainCurves(curves: readonly IAutoMovieStagedCurve[]): IAutoMovieStagedCurve {
   const parts: IAutoMovieStagedCurve[] = curves.map(
-    (curve: IAutoMovieStagedCurve, index: number): IAutoMovieStagedCurve =>
-      cutCurve(curve, curve.times[0]!, curves[index + 1]?.times[0] ?? curve.times.at(-1)!),
+    (curve: IAutoMovieStagedCurve, index: number): IAutoMovieStagedCurve => {
+      const next: IAutoMovieStagedCurve | undefined = curves[index + 1];
+      return cutCurve(curve, curve.times[0]!, next ? next.times[0]! : curve.times.at(-1)!);
+    },
   );
   return {
     ...parts[0]!,

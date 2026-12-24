@@ -52,7 +52,7 @@ function orderHolders(holders: readonly number[], refuse: (ring: readonly number
   for (const [number] of holders.entries()) {
     const chain: number[] = [];
     let body: number = number;
-    while (body >= 0 && holders[body]! !== ABSENT && visited[body]! === 0) {
+    while (body >= 0 && holders[body] !== ABSENT && visited[body] === 0) {
       visited[body] = number + 1;
       chain.push(body);
       body = holders[body]!;

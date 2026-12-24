@@ -3,17 +3,12 @@ import type { IAutoMovieMotionInterval, IAutoMovieStagingOutcome } from "@automo
 
 import { openMeasure } from "../motion-measuring/openMeasure";
 import type { IAskedPair } from "./IAskedPair";
-import type { IPairFinding } from "./IPairFinding";
 import type { IPlacedUnits } from "./IPlacedUnits";
+import type { IProvenPair } from "./IProvenPair";
 import { listedGap } from "./listedGap";
 
 /** Greatest number of poses that one proof may place. It guards against a wrong declaration and never makes a pair clear. */
 const POSES: number = 100_000;
-
-/** What was found of one pair over a part of the time. */
-export interface IProvenPair extends Pick<IPairFinding, "interval" | "least" | "worst" | "outcome"> {
-  readonly pair: IAskedPair;
-}
 
 /**
  * Prove what each pair keeps over a time, and tell those that break it, that nobody could

@@ -68,7 +68,23 @@ export function imageStatement(one: IAutoMovieResolvedStatement, { hand, side, b
       case "value":
         if (field.sided === true && hand < 0) whole = false;
         return value;
-      default:
+      // A record, a list and a union are walked into, and a name or a time is the same in the image.
+      case "body":
+      case "coordinate":
+      case "duration":
+      case "frame":
+      case "interval":
+      case "list":
+      case "measure":
+      case "moment":
+      case "part":
+      case "predicate":
+      case "record":
+      case "scalar":
+      case "set":
+      case "statement":
+      case "union":
+      case "window":
         return value;
     }
   });

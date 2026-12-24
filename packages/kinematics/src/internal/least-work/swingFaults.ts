@@ -2,6 +2,7 @@ import {
   AutoMovieGeometryBernsteinAlgebra64,
   AutoMovieGeometryBernsteinSubdivision64,
   AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type { IAutoMovieMotionInterval, IAutoMovieRigRange } from "@automovie/interface";
 
@@ -12,7 +13,7 @@ import { cubicLevels } from "./cubicLevels";
 import { restartCubic } from "./restartCubic";
 
 /** Above the rounding of a square of a cubic and of its halvings. */
-const ROUNDING: number = 2 ** -40;
+const ROUNDING: number = AutoMovieGeometryMath.pow(2, -40);
 
 /** What bounds both swings of a ball together. */
 interface ISwingBounds {

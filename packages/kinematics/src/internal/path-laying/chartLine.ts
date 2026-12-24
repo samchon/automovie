@@ -137,10 +137,12 @@ export function chartLine({ points, closed }: IAutoMovieRigSurfaceLine, toleranc
     return Math.min((6 * tolerance) / change, room(part), room((part + 1) % straights.length));
   });
 
+  const final: IStretch = stretches.at(-1)!;
+
   /** The place, its rate and the turn at a coordinate, for each metre of it. */
   const read = (metres: number): { readonly place: IAutoMovieVector3; readonly slope: IAutoMovieVector3; readonly turn: IAutoMovieQuaternion; readonly spin: IAutoMovieVector3 } => {
     const at: number = closed ? metres - whole * Math.floor(metres / whole) : metres;
-    const stretch: IStretch = stretches.find(({ end }) => at <= end) ?? stretches.at(-1)!;
+    const stretch: IStretch = stretches.find(({ end }) => at <= end) ?? final;
     const { from, way, turn } = straights[stretch.part]!;
     if (stretch.bend) {
       const { axis, angle, metres: length, arm: held } = stretch.bend;
@@ -163,7 +165,7 @@ export function chartLine({ points, closed }: IAutoMovieRigSurfaceLine, toleranc
     const spin: IAutoMovieVector3 = V.scale(axis, angle / (2 * reach));
     const side: number = behind > 0 ? -1 : 1;
     return {
-      place: V.addScaled(spot, change, inside ** 3 / (6 * reach * reach)),
+      place: V.addScaled(spot, change, AutoMovieGeometryMath.pow(inside, 3) / (6 * reach * reach)),
       slope: V.addScaled(way, change, (side * inside * inside) / (2 * reach * reach)),
       turn: Q.multiply(Q.fromAxisAngleVector(V.scale(spin, side * inside)), turn), spin,
     };

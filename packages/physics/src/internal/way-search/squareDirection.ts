@@ -15,8 +15,8 @@ export function squareDirection(
 ): readonly [Float64Array, Float64Array] {
   const speed: number = Math.hypot(...motion);
   const along: Float64Array = speed === 0 ? motion : motion.map((value) => value / speed);
-  const [axis] = [...axes].sort((a, b) => Math.abs(dot(a, along)) - Math.abs(dot(b, along)));
-  const first: Float64Array = square(wanted, along) ?? square(axis!, along) ?? axis!;
+  const axis: Float64Array = [...axes].sort((a, b) => Math.abs(dot(a, along)) - Math.abs(dot(b, along)))[0]!;
+  const first: Float64Array = square(wanted, along) ?? square(axis, along) ?? axis;
   if (speed > 0) return [first, cross(along, first)];
   const other: Float64Array = axes.map((one) => square(one, first)).find((one) => one !== null)!;
   return [first, other];

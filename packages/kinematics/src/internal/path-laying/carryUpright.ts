@@ -7,7 +7,7 @@ import type { IHeading } from "./IHeading";
 const FEWEST_STEPS = 8;
 
 /** Most steps of a stretch. */
-const MOST_STEPS = 2 ** 14;
+const MOST_STEPS = AutoMovieGeometryMath.pow(2, 14);
 
 /** Share of the tolerance that the steps may take. */
 const SHARE = 1 / 8;

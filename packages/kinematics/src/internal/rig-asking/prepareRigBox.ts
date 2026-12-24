@@ -77,7 +77,7 @@ export function prepareRigBox(
       const ratio: number = after[coordinate]! - before[coordinate]!;
       // A channel moves nothing. A slide never comes back, and a table has no one ratio.
       if (link === -1) continue;
-      if (rows !== null ? before[leaders[0]!]! !== after[leaders[0]!]! : unit !== "deg" && ratio !== 0) return null;
+      if (rows !== null ? before[leaders[0]!] !== after[leaders[0]!] : unit !== "deg" && ratio !== 0) return null;
       ratios.push(ratio);
     }
     for (let turns: number = 1; turns <= TURNS; ++turns)

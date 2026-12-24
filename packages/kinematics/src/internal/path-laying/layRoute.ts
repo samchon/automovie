@@ -52,7 +52,7 @@ export function layRoute(
     legs.push({
       length, slope: (piece.rise ?? 0) / length, reverse: piece.reverse ?? false,
       bend: smooth
-        ? Float64Array.of(before, 0, (3 * change) / length ** 2, (-2 * change) / length ** 3)
+        ? Float64Array.of(before, 0, (3 * change) / length ** 2, (-2 * change) / AutoMovieGeometryMath.pow(length, 3))
         : Float64Array.of(end - change, change / length, 0, 0),
     });
     before = end;

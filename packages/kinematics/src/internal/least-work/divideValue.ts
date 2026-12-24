@@ -7,7 +7,7 @@ import { divideByComfort } from "./divideByComfort";
 import { divideByShares } from "./divideByShares";
 
 /** Step by which the parts are read beside a value, as a share of its size. */
-const BESIDE: number = 2 ** -20;
+const BESIDE: number = AutoMovieGeometryMath.pow(2, -20);
 
 /** What each coordinate has of a stated value. */
 interface IDividedValue {

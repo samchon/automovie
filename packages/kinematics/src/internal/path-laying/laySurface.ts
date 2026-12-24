@@ -171,7 +171,7 @@ export function laySurface(
         fix: "State a greater tolerance of distance.",
       }, ["tolerance", "distance"]);
     times.push(...part.times.slice(1).map((at) => at / whole));
-    coefficients.push(...part.coefficients.map((value, index) => value * whole ** (index % 4)));
+    coefficients.push(...part.coefficients.map((value, index) => value * AutoMovieGeometryMath.pow(whole, index % 4)));
   }
   times[times.length - 1] = 1;
   const place: IWayPart = { times, coefficients };

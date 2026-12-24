@@ -1,5 +1,4 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { AutoMovieGeometryOutwardIntervalOperations } from "@automovie/geometry";
+import { AutoMovieGeometryMath, type AutoMovieGeometryOutwardIntervalOperations } from "@automovie/geometry";
 
 import type { IEnclosed } from "./IEnclosed";
 import type { ITrackSpan } from "./ITrackSpan";

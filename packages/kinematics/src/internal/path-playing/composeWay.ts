@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import { MOST_PIECES } from "./MOST_PIECES";
@@ -49,8 +49,8 @@ export function composeWay(
         components.map((c) => cubicValue(way.coefficients, cubic(c), high)),
         ((high - low) ** 2 / 8) * bend,
       );
-      const count: number = length <= 0 ? Infinity : Math.max(1, Math.ceil((bound / length / tolerance) ** 0.25));
-      if (count <= MOST_PIECES) error = Math.max(error, bound / length / count ** 4);
+      const count: number = length <= 0 ? Infinity : Math.max(1, Math.ceil(AutoMovieGeometryMath.pow(bound / length / tolerance, 0.25)));
+      if (count <= MOST_PIECES) error = Math.max(error, bound / length / AutoMovieGeometryMath.pow(count, 4));
       return count;
     };
     const count: number = parts(from, to);

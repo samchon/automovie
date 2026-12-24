@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 /** A value that a way may miss by some distance. */
 interface IRounded {
   /** Its parameter. */
@@ -44,7 +46,7 @@ const INSIDE = 1e-3;
 const LEAST_SHARE = 1e-6;
 
 /** A common weight below which no point is felt. */
-const FREE = 2 ** 60;
+const FREE = AutoMovieGeometryMath.pow(2, 60);
 
 /**
  * Move points within their rounds so that the smooth curve through them bends least.
@@ -66,7 +68,7 @@ export function roundPoints(points: readonly IRounded[]): readonly (readonly num
   if (extent === 0) return points.map(({ value }) => value);
   const evenly = (share: number): readonly number[] => points.map(({ round }) => (round === 0 ? 0 : (extent / round) ** 2 / share));
 
-  let low: number = 2 ** -40;
+  let low: number = AutoMovieGeometryMath.pow(2, -40);
   let kept: ISolved = solve(evenly(low));
   while (kept.worst > 1) kept = solve(evenly((low /= 1024)));
   let high: number = low;
@@ -88,7 +90,7 @@ export function roundPoints(points: readonly IRounded[]): readonly (readonly num
   for (let weighing: number = 0; weighing < WEIGHINGS; ++weighing) {
     weights = weights.map((weight, index) => {
       const { round } = points[index]!;
-      return round === 0 ? 0 : weight * Math.max(LEAST_SHARE, last.distances[index]! / (round * (1 - INSIDE))) ** POWER;
+      return round === 0 ? 0 : weight * AutoMovieGeometryMath.pow(Math.max(LEAST_SHARE, last.distances[index]! / (round * (1 - INSIDE))), POWER);
     });
     last = solve(weights);
     if (last.worst <= 1 && last.bending < kept.bending) kept = last;
@@ -112,15 +114,15 @@ export function roundPoints(points: readonly IRounded[]): readonly (readonly num
       const cross: number = 6 * (after ** 2 - before ** 2);
       const [fixed, held]: readonly [boolean, boolean] = [round === 0, slope !== null];
       const own: number[] = [
-        fixed ? 1 : 12 * (before ** 3 + after ** 3) + weight, fixed ? 0 : cross,
+        fixed ? 1 : 12 * (AutoMovieGeometryMath.pow(before, 3) + AutoMovieGeometryMath.pow(after, 3)) + weight, fixed ? 0 : cross,
         held ? 0 : cross, held ? 1 : 4 * (before + after),
       ];
       const back: readonly number[] = [
-        fixed ? 0 : -12 * before ** 3, fixed ? 0 : -6 * before ** 2,
+        fixed ? 0 : -12 * AutoMovieGeometryMath.pow(before, 3), fixed ? 0 : -6 * before ** 2,
         held ? 0 : 6 * before ** 2, held ? 0 : 2 * before,
       ];
       const ahead: readonly number[] = [
-        fixed ? 0 : -12 * after ** 3, fixed ? 0 : 6 * after ** 2,
+        fixed ? 0 : -12 * AutoMovieGeometryMath.pow(after, 3), fixed ? 0 : 6 * after ** 2,
         held ? 0 : -6 * after ** 2, held ? 0 : 2 * after,
       ];
       const right = (row: 0 | 1, c: number): number =>

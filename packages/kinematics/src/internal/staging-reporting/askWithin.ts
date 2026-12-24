@@ -1,9 +1,11 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IMeasureSource } from "../motion-measuring/IMeasureSource";
 import { boundNumber } from "../motion-measuring/boundNumber";
 import type { ISourceQuestion } from "./ISourceQuestion";
 
 /** Share of the greatest bound that rounding may add up to: far above the last bit of a sum and far below what any limit states. */
-const ROUNDING: number = 1 / 2 ** 32;
+const ROUNDING: number = 1 / AutoMovieGeometryMath.pow(2, 32);
 
 /**
  * Ask whether a measure stays between two numbers.

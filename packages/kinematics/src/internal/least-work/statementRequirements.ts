@@ -108,7 +108,16 @@ export function statementRequirements(
       if (statement.while !== undefined) open("When the condition of this lock is true is not told, so its values are not compared.");
       else exact((asked) => lockFaults(props, number, whole.start, statement.coordinates.length, asked), whole, [at(whole.start)]);
       break;
-    default:
+    // None of these asks for a place, a value or a rate of the movement. A condition is judged and an instant is timed.
+    case "base":
+    case "condition":
+    case "cut":
+    case "influence":
+    case "instant":
+    case "manner":
+    case "meeting":
+    case "replace":
+    case "shape":
       break;
   }
   return list;

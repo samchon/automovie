@@ -20,7 +20,7 @@ import { turnUpTo } from "./turnUpTo";
 const UP: Vector = { x: 0, y: 1, z: 0 };
 
 /** Part of its size within which a corner of an outline lies on the line between its neighbours. */
-const ROUNDING: number = 2 ** -37;
+const ROUNDING: number = AutoMovieGeometryMath.pow(2, -37);
 
 const hull: (points: readonly Vector[]) => Vector[] = AutoMovieGeometryMath.prepareConvexHull2D();
 

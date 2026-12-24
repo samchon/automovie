@@ -48,7 +48,8 @@ export function submergeSolid(solid: IAutoMovieRigSolid): ISubmergible | null {
         below: (height, x, y, z) => [inner!.below(height, x, y, z)[0], outer!.below(height, x, y, z)[1]],
       };
     }
-    default:
+    case "capsule":
+    case "terrain":
       return null;
   }
 }

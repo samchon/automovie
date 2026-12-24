@@ -64,7 +64,8 @@ function pointSolid(solid: IAutoMovieRigSolid): Omit<ISurfacePoints, "flat"> | n
         radius: 0,
       };
     }
-    default:
+    case "cylinder":
+    case "terrain":
       return null;
   }
 }

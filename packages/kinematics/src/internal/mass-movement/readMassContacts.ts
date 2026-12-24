@@ -57,7 +57,7 @@ export function readMassContacts(
 
     const load = statement.load;
     const stated: number | null = !load ? null : typeof (load.type === "share" ? load.share : load.normal) === "number" ? (load.type === "share" ? load.share : load.normal) as number : NaN;
-    if (stated !== stated)
+    if (Number.isNaN(stated))
       return refuseMass(SERVICE, "unsupported", relation, "A load that is one number", `Relation ${relation} states a load that changes over time, which is not implemented yet.`, "State one number for the load, or wait for a version that has it.");
     const materials: readonly (IAutoMovieRigMaterial | undefined)[] = [bearer, other].map(({ site }, index) => {
       const { body }: IRelationSide = sides[index === 0 ? 1 - borne : borne]!;

@@ -1,5 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
-import type { AutoMovieGeometryOutwardIntervalOperations } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, type AutoMovieGeometryOutwardIntervalOperations } from "@automovie/geometry";
 
 /**
  * The exact range of a cubic over its span, or of its first or second rate, widened by

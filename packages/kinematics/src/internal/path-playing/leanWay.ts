@@ -155,15 +155,15 @@ export function leanWay(
         const turning: Bounds = multiplyBounds(level, chainBounds([level2, level3, 0, 0, 0], steps));
         const square: number = least * least;
         const inverse: Bounds = chainBounds(
-          [1 / square, 1 / square ** 2, 2 / square ** 3, 6 / square ** 4, 24 / square ** 5], multiplyBounds(level, level),
+          [1 / square, 1 / square ** 2, 2 / AutoMovieGeometryMath.pow(square, 3), 6 / AutoMovieGeometryMath.pow(square, 4), 24 / AutoMovieGeometryMath.pow(square, 5)], multiplyBounds(level, level),
         );
         const root: Bounds = chainBounds(
-          [whole1, 1 / (2 * nearest), 1 / (4 * nearest ** 3), 3 / (8 * nearest ** 5), 15 / (16 * nearest ** 7)], multiplyBounds(going, going),
+          [whole1, 1 / (2 * nearest), 1 / (4 * AutoMovieGeometryMath.pow(nearest, 3)), 3 / (8 * AutoMovieGeometryMath.pow(nearest, 5)), 15 / (16 * AutoMovieGeometryMath.pow(nearest, 7))], multiplyBounds(going, going),
         );
         const ratio: Bounds = [turning, root, inverse, speed].reduce((product, one) => multiplyBounds(product, one), speed);
         const scaled = ratio.map((one) => one / fall) as readonly number[] as Bounds;
         // The derivative of order n of an arctangent is at most (n - 1)!.
-        return AutoMovieGeometryMath.degrees((seconds ** 4 / 384) * chainBounds([Math.PI / 2, 1, 1, 2, 6], scaled)[4]);
+        return AutoMovieGeometryMath.degrees((AutoMovieGeometryMath.pow(seconds, 4) / 384) * chainBounds([Math.PI / 2, 1, 1, 2, 6], scaled)[4]);
       }
       return Infinity;
     }

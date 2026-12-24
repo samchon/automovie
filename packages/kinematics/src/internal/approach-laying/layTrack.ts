@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import { refuseWay } from "../path-laying/refuseWay";
@@ -30,7 +31,7 @@ const ROUNDS = 2;
 const MOST_SPEED = 3;
 
 /** Share of a size below which a second term is the rounding of the system. */
-const ROUNDING = 2 ** -40;
+const ROUNDING = AutoMovieGeometryMath.pow(2, -40);
 
 /**
  * Lay one track through its targets: one eased step for each, whose sizes are solved

@@ -18,5 +18,5 @@ export function spanOf(
   const start: number = seconds[from]!;
   let end: number = last;
   for (const moment of [to, ...cuts]) if (seconds[moment]! <= end) end = seconds[moment]!;
-  return start < end || (start === end && seconds[0]! === last) ? { start, end } : null;
+  return start < end || (start === end && seconds[0] === last) ? { start, end } : null;
 }

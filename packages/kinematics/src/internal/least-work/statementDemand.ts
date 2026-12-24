@@ -85,7 +85,7 @@ export function statementDemand(
         ...demand([], [...inFrames, ...inSets, ...uses(coordinates), ...Array.from(bodies, whole)]),
         span: { from: 0, to }, statements: Array.from(one.statements),
       };
-    default:
+    case "condition":
       return demand([]);
   }
 }

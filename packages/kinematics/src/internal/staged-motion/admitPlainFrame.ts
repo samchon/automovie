@@ -37,7 +37,9 @@ export function admitPlainFrame(report: IReadingReport, segments: ReadingPath, f
     case "held":
     case "base":
       return admitPlainFrame(report, [...segments, "frame"], frame.frame);
-    default:
+    case "body":
+    case "mass":
+    case "world":
       return true;
   }
 }

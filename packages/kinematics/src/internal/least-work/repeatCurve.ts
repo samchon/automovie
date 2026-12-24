@@ -1,7 +1,8 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 /** Two numbers are one when they differ by less than this share of the greatest size beside them. */
-const CLOSENESS: number = 2 ** -40;
+const CLOSENESS: number = AutoMovieGeometryMath.pow(2, -40);
 
 /**
  * Keep one pass of a curve that is made of equal passes, with their count and what each

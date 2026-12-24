@@ -2,9 +2,11 @@ import type { IAutoMovieResolvedSet, IAutoMovieResolvedStaging } from "@automovi
 
 import type { IPairLaw } from "./IPairLaw";
 import type { IPairMeeting } from "./IPairMeeting";
-import type { IRigParts, IRigRule } from "./IRigRule";
+import type { IRigParts } from "./IRigParts";
+import type { IRigRule } from "./IRigRule";
 import type { ISolidUnit } from "./ISolidUnit";
-import type { ITouch, ITouchLink } from "./ITouch";
+import type { ITouch } from "./ITouch";
+import type { ITouchLink } from "./ITouchLink";
 
 /** Everything that can decide over a pair at one time. */
 interface IPairRules {

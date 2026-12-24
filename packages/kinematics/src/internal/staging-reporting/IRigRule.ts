@@ -1,8 +1,4 @@
-/** Parts of a rig by their numbers: whole links, and single solids in the order of the rig. */
-export interface IRigParts {
-  readonly links: readonly number[];
-  readonly solids: readonly number[];
-}
+import type { IRigParts } from "./IRigParts";
 
 /** A relation that a rig states between its own solids. */
 export interface IRigRule {

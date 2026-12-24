@@ -53,8 +53,9 @@ export function restMassLevel(group: ILevelGroup, pieces: readonly IMassPiece[],
   if (end && Math.hypot(end.centre.x - x, end.centre.z - z) > ROUNDING * (1 + Math.hypot(x, z))) return undefined;
   for (const { second, place } of wishes) {
     const index: number = pieces.findIndex(({ begin, length }) => second < begin + length);
-    const [a, , b] = states[index < 0 ? pieces.length : index]!;
-    if (Math.abs((place.x ?? a!) - a!) > tolerance || Math.abs((place.z ?? b!) - b!) > tolerance) return undefined;
+    const state = states[index < 0 ? pieces.length : index]!;
+    const [a, b]: readonly [number, number] = [state[0]!, state[2]!];
+    if (Math.abs((place.x ?? a) - a) > tolerance || Math.abs((place.z ?? b) - b) > tolerance) return undefined;
   }
   return { pieces, states, presses, bounds: bounds.value, steps: pieces.map(() => () => STILL) };
 }

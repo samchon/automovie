@@ -1,9 +1,11 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { AutoMovieKinematicsFrameVariation } from "../../services/AutoMovieKinematicsFrameVariation";
 import type { IFrameRates } from "./IFrameRates";
 import { multiplyVariation } from "./multiplyVariation";
 
 /** Each step rounds up by this much more than the few additions and products in it can lose. */
-const ROUNDING: number = 1 + 2 ** -40;
+const ROUNDING: number = 1 + AutoMovieGeometryMath.pow(2, -40);
 
 /**
  * Bound a frame as it is seen from another one, when both are bounded from the same place

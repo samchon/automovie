@@ -59,11 +59,11 @@ export function turnWay(
       const [from, to]: readonly [number, number] = [knots[index]!, knots[index + 1]!];
       const factors: readonly IFactor[] = [along(pace, piece), ...turns.map((turn) => about(turn, (from + to) / 2))];
       const bound: Bounds = factors.map((one) => one.bound(from, to)).reduce(multiplyBounds);
-      const most: number = ((to - from) ** 4 / 384) * bound[4];
+      const most: number = (AutoMovieGeometryMath.pow(to - from, 4) / 384) * bound[4];
       const least: number = leastFrame(pace, piece, from, to);
       const count: number = least <= 0 ? Infinity : Math.max(1, Math.ceil(Math.sqrt(Math.sqrt(most / least / tolerance))));
       if (count + times.length > MOST_PIECES) return count + times.length;
-      error = Math.max(error, most / least / count ** 4);
+      error = Math.max(error, most / least / AutoMovieGeometryMath.pow(count, 4));
       let before: ITurning = product(factors, from);
       for (let part: number = 0; part < count; ++part) {
         const [low, high]: readonly [number, number] = [from + ((to - from) * part) / count, part === count - 1 ? to : from + ((to - from) * (part + 1)) / count];

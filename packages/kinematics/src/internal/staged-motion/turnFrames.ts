@@ -30,7 +30,7 @@ export function turnFrames(
 ): IAutoMovieStagingResult<readonly FrameTurner[]> {
   const seconds: readonly (number | null)[] = motion.instants.map(({ second }) => second);
   const comes = (frame: IAutoMovieResolvedFrame): boolean =>
-    frame.type !== "derived" || ((frame.moment < 0 || seconds[frame.moment]! !== null) && frame.of.every(comes));
+    frame.type !== "derived" || ((frame.moment < 0 || seconds[frame.moment] !== null) && frame.of.every(comes));
   const links: Map<string, FramePlacer> = new Map();
   const turners: FrameTurner[] = [];
   for (const [index, frame] of frames.entries()) {

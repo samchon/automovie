@@ -83,7 +83,7 @@ export function writeFrameContent(content: IContent, view: IProblemView, frame: 
         content.ratios(...start.values);
       }
       break;
-    default:
+    case "base":
       return false;
   }
   return frame.of.every((one: IAutoMovieResolvedFrame): boolean => writeFrameContent(content, view, one));

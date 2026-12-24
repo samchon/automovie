@@ -51,10 +51,10 @@ export function joinPoints(
     const hard: Map<number, readonly number[]> = new Map();
     let part: IWayPart | null = null;
     while (!part) {
-      const fitted: IWayPart = fitSpline(points.slice(from, to + 1).map((point, index): ISplinePoint => ({
-        at: point.at, value: placed[index]!, bend: point.bend,
-        slope: hard.get(from + index) ?? slopes[from + index]!, hard: hard.has(from + index),
-      })));
+      const fitted: IWayPart = fitSpline(points.slice(from, to + 1).map((point, index): ISplinePoint => {
+        const stated: ISplinePoint["slope"] = slopes[from + index]!;
+        return { at: point.at, value: placed[index]!, bend: point.bend, slope: hard.get(from + index) ?? stated, hard: hard.has(from + index) };
+      }));
       if (!timed) {
         part = fitted;
         break;

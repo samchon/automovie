@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieResolvedMass, IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { HeldCones } from "./HeldCones";
@@ -19,7 +19,7 @@ import { shiftPolynomial } from "./shiftPolynomial";
 const NONE: Vector = { x: 0, y: 0, z: 0 };
 
 /** Part of a cell below which it is halved no further. */
-const SHORTEST: number = 2 ** -10;
+const SHORTEST: number = AutoMovieGeometryMath.pow(2, -10);
 
 /** A load at one second. */
 interface ILoad extends IContactLoad {

@@ -157,8 +157,8 @@ export function turnAlong(
     return (at) => {
       const heading: IHeading = head(at);
       const stretch = carried.find(({ from, to }) => at >= from && at <= to);
-      const facing: IFacing | null = stretch ? null : faceAlong(heading, at, { own, up });
-      return facing ?? stand(heading, (stretch ?? carried[0]!).upright(at));
+      if (stretch) return stand(heading, stretch.upright(at));
+      return faceAlong(heading, at, { own, up }) ?? stand(heading, carried[0]!.upright(at));
     };
   }
 }

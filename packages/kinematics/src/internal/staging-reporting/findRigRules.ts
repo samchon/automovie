@@ -1,7 +1,8 @@
 import type { IAutoMovieResolvedRig, IAutoMovieRigRelation } from "@automovie/interface";
 
 import { AutoMovieKinematicsRigAsking } from "../../services/AutoMovieKinematicsRigAsking";
-import type { IRigParts, IRigRule } from "./IRigRule";
+import type { IRigParts } from "./IRigParts";
+import type { IRigRule } from "./IRigRule";
 
 /** Greatest number of poses for one relation of a rig. */
 const POSES: number = 100_000;

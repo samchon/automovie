@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
@@ -37,7 +38,7 @@ import { readMassParts } from "./readMassParts";
 import { refuseMass } from "./refuseMass";
 
 /** Part of a phase below which a stretch that no bound has settled is read at its ends. */
-const SHORTEST: number = 2 ** -12;
+const SHORTEST: number = AutoMovieGeometryMath.pow(2, -12);
 
 /** A stretch of the phase that is still open, with the movement at both of its ends. */
 interface IStretch {

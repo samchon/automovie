@@ -68,7 +68,7 @@ export function judgeLeaves({ predicate, leaves, interval, first, time }: IPrepa
   for (const [index, { miss, parts }] of shown.entries()) {
     const deciding: readonly number[] = decideWindow(predicate, reader(parts), (leaf) => order.indexOf(numbers.get(leaf)!))
       .map((leaf) => numbers.get(leaf)!)
-      .filter((number) => parts[number]! !== null)
+      .filter((number) => parts[number] !== null)
       .sort((a, b) => a - b);
     const answer: boolean | null = answerMiss(miss);
     const key: string = JSON.stringify([answer, deciding, answer === null ? deciding.map((leaf) => parts[leaf]?.missing ?? null) : null]);

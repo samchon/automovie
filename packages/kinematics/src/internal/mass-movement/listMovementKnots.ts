@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
@@ -9,7 +10,7 @@ import type {
 import { listCurveKnots } from "./listCurveKnots";
 
 /** Share of a second below which two knots are one. */
-const ROUNDING: number = 2 ** -48;
+const ROUNDING: number = AutoMovieGeometryMath.pow(2, -48);
 
 /**
  * List the seconds at which any curve that moves some bodies begins a new piece, with both

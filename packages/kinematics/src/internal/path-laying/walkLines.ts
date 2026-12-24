@@ -51,8 +51,8 @@ export function walkLines(
     const [steepest, change, second] = [greatest(0), greatest(1), greatest(2)];
     // The error of a cubic spline is at most 5/384 of the fourth power of its interval times
     // the greatest fourth derivative, and that of a way over its metres follows from the bend.
-    const fourth: number = steepest ** 3 + 3 * steepest * change + second;
-    const interval: number = fourth === 0 ? Infinity : ((384 * error) / (5 * fourth)) ** 0.25;
+    const fourth: number = AutoMovieGeometryMath.pow(steepest, 3) + 3 * steepest * change + second;
+    const interval: number = fourth === 0 ? Infinity : AutoMovieGeometryMath.pow((384 * error) / (5 * fourth), 0.25);
     const count: number = Math.max(1, Math.ceil(length / interval), Math.ceil((steepest * length) / EXACT_TURN));
     const begin: IRouteSpot = spots.at(-1)!;
     const sum = ([a, b, c, d]: Float64Array, ahead: number): number => ahead * (a! + ahead * (b! / 2 + ahead * (c! / 3 + (ahead * d!) / 4)));

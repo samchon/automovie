@@ -43,7 +43,10 @@ export function sourceLoad(
     return sourceCubics(
       "N", cuts, 0,
       (second) => missingRelation(relation, second, "right") ?? cutCurve(force, 1, second),
-      (second) => missingRelation(relation, second, "left") ?? at(second, "left")[1]!,
+      (second) => {
+        const normal: number = at(second, "left")[1]!;
+        return missingRelation(relation, second, "left") ?? normal;
+      },
     );
   const across = (second: number, side: AutoMovieCompilerSide): number => {
     const [x, , z] = at(second, side);

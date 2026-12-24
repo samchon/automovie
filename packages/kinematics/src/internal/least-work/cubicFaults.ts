@@ -1,11 +1,11 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { ICubicBounds } from "./ICubicBounds";
 import type { IFault } from "./IFault";
 import { cubicLevels } from "./cubicLevels";
 
 /** Above the rounding of the few products and sums that give a value of a cubic. */
-const ROUNDING: number = 2 ** -44;
+const ROUNDING: number = AutoMovieGeometryMath.pow(2, -44);
 
 /**
  * Find where one cubic leaves its bounds, exactly but for rounding.

@@ -1,10 +1,6 @@
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
-/** A link by the number of its body. */
-export interface ITouchLink {
-  readonly body: number;
-  readonly link: number;
-}
+import type { ITouchLink } from "./ITouchLink";
 
 /** Links that may touch, because something that the author stated brings them together. */
 export interface ITouch {

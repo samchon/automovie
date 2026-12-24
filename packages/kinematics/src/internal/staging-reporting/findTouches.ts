@@ -16,7 +16,8 @@ import { frameParts } from "../motion-measuring/frameParts";
 import { listSolids } from "../motion-measuring/listSolids";
 import { sourceMeasure } from "../motion-measuring/sourceMeasure";
 import type { IPairMeeting } from "./IPairMeeting";
-import type { ITouch, ITouchLink } from "./ITouch";
+import type { ITouch } from "./ITouch";
+import type { ITouchLink } from "./ITouchLink";
 import { askedTime } from "./askedTime";
 import { groupBodies } from "./groupBodies";
 import { statementBodies } from "./statementBodies";
@@ -77,7 +78,7 @@ function findDecisions(context: IMeasureContext, resolved: IAutoMovieResolvedSta
   const { start, end } = time.whole;
   const bodies: readonly number[] = statementBodies(resolved);
   const keys: readonly number[] = type === "keys" ? Array.from(resolved.moments, (moment) => context.schedule.seconds[moment]!) : [];
-  return [start, end, ...keys].filter((second) => second === second).map((second) => ({ second, bodies }));
+  return [start, end, ...keys].filter((second) => !Number.isNaN(second)).map((second) => ({ second, bodies }));
 }
 
 /** The links that carry a frame. The world has none. */
@@ -92,7 +93,8 @@ function depthOf({ motion }: IMeasureContext, frame: IAutoMovieResolvedFrame): n
   if (!anchor || anchor.site < 0) return 0;
   const { rig } = motion.bodies[anchor.body]!;
   const { material } = findSite(rig, anchor.site);
-  return rig.rig.materials?.find(({ id }) => id === material)?.maximumCompression ?? 0;
+  const stated = rig.rig.materials?.find(({ id }) => id === material);
+  return stated?.maximumCompression ?? stated?.pressed?.greatest ?? 0;
 }
 
 /** Whether links are nearer to each other at a second than two that have nothing to do with each other. */

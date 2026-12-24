@@ -58,7 +58,7 @@ export function writeEvents(
     if (!span) continue;
     const bodies: Int32Array = namedBodies(one);
     add(span.start, changes ? "change" : "begin", bodies);
-    if ([to, ...cuts].some((moment) => moment !== 1 && schedule.seconds[moment]! === span.end)) add(span.end, changes ? "change" : "end", bodies);
+    if ([to, ...cuts].some((moment) => moment !== 1 && schedule.seconds[moment] === span.end)) add(span.end, changes ? "change" : "end", bodies);
   }
   for (const [number, body] of staging.bodies.entries()) {
     const span: IAutoMovieMotionInterval | null = spanOf(schedule, body.from, body.to, [], end);

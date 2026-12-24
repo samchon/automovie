@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
   AutoMovieGeometryPlanarIntersectionOperations,
   AutoMovieGeometrySurfaceGroundOperations,
 } from "@automovie/geometry";
@@ -15,7 +16,7 @@ import { roundPoints } from "./roundPoints";
 const PRODUCER = "AutoMovieKinematicsPathLaying.lay";
 
 /** Most places at which the ground under one way is read. */
-const MOST_KNOTS = 2 ** 14;
+const MOST_KNOTS = AutoMovieGeometryMath.pow(2, 14);
 
 /** Share of the tolerance by which the way may leave the heights that it reads. */
 const ROUND_SHARE = 1 / 2;
@@ -136,8 +137,8 @@ function narrowest(rule: IAutoMovieHeightRule, tolerance: number): number {
       const { relief } = rule;
       let cell: number = Infinity;
       if (relief.kind === "noise")
-        for (let octave: number = 0; octave < relief.octaves && relief.amplitude * relief.roughness ** octave > tolerance; ++octave)
-          cell = relief.wavelength / 2 ** octave;
+        for (let octave: number = 0; octave < relief.octaves && relief.amplitude * AutoMovieGeometryMath.pow(relief.roughness, octave) > tolerance; ++octave)
+          cell = relief.wavelength / AutoMovieGeometryMath.pow(2, octave);
       return Math.min(cell, ...edges) / 2;
     }
   }

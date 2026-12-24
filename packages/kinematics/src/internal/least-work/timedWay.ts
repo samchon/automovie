@@ -28,7 +28,7 @@ type IPace = AutoMovieResolvedNumbers<IAutoMovieStagingPaceEven | IAutoMovieStag
 const SERVICE: string = "AutoMovieKinematicsBaseLaying.lay";
 
 /** Share of a rate that is the rounding of its parts. */
-const ROUNDING: number = 2 ** -40;
+const ROUNDING: number = AutoMovieGeometryMath.pow(2, -40);
 
 /**
  * Join keys by straight ways on which the time runs by an even, a fastest or a damped pace.

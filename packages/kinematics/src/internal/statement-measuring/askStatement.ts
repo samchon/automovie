@@ -100,7 +100,15 @@ export function askStatement(
     case "meeting":
       // Solids that may pass through each other keep no distance.
       return { success: true, value: statement.law.type === "pass" ? [] : [{ type: "solids", asked: null, tolerance: tolerance.distance }] };
-    default:
+    case "base":
+    case "condition":
+    case "cut":
+    case "influence":
+    case "instant":
+    case "lock":
+    case "manner":
+    case "replace":
+    case "shape":
       return { success: true, value: [] };
   }
 }
