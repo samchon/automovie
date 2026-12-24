@@ -13,7 +13,6 @@ Write the scene as it should play. When a package cannot play it, keep the grip,
 
 ## Status follows evidence
 
-- A composed scene publishes at least one take, and its first take is the scene itself.
 - A planned scene has no composition and no take, and names the open issues it waits on. A scene that needs a command, mutual or archetype the packages do not ship is planned.
 - A failing shipped command does not change the status. The scene is still drawn and baked, shows the failure as an error and fails `pnpm run scenes` until its owner fixes the package.
 
@@ -21,7 +20,7 @@ Write the scene as it should play. When a package cannot play it, keep the grip,
 
 A take changes only the seed, the bodies or the skill, and keeps every other choice of the scene. Choose contrasting ones, because another build or skill level exposes laws fitted to one body.
 
-Where the bodies set a distance or a prop's dimension, such as a fencing distance or a cane's height, state it in the cast's measures. Never withhold a take because the numbers fit one cast.
+Where the bodies set a distance or a prop's dimension, such as a fencing distance or a cane's height, state it in the cast's measures.
 
 ## Names
 
