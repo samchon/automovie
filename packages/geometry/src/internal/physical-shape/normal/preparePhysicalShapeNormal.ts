@@ -24,14 +24,19 @@ import {
  * Prepare a collider's outward unit normal at a point of its surface.
  *
  * A sphere's runs through its centre and a capsule's from the nearest axis
- * point. A box's or hull's is the gradient of the smooth maximum of its face
- * planes (`SMOOTH`), so the normal turns continuously across an edge instead
- * of stepping by the faces' angle. `fallback` is returned where the normal has
- * no direction.
+ * point. A box's or hull's is that of the face the point lies on or least deep
+ * under, and of the first such face where several tie.
+ *
+ * @param blend Width over which a box's or hull's normal turns across an edge,
+ *   metres: the give of the material that the caller lays on the shape. The
+ *   normal is then the gradient of the smooth maximum of the face planes. Zero
+ *   leaves the edges sharp.
+ * @returns The reader. It answers `fallback` where the normal has no direction.
  */
 export function preparePhysicalShapeNormal(
   shape: IAutoMoviePhysicalShape,
   preparedHull?: IAutoMoviePhysicalHullFaces.IHull,
+  blend: number = 0,
 ): (
   frame: IAutoMovieRigidTransform,
 ) => (
@@ -103,12 +108,18 @@ export function preparePhysicalShapeNormal(
           dotVector3(plane.normal, o) - plane.offset,
       );
       const top: number = Math.max(...heights);
+      if (blend === 0)
+        return rotateVectorQuaternion(
+          rotation,
+          planes[heights.findIndex((height: number): boolean => height >= top - BOUNDARY)]!
+            .normal,
+        );
       let x: number = 0;
       let y: number = 0;
       let z: number = 0;
       for (let k: number = 0; k < planes.length; k++) {
         const plane: IPlane = planes[k]!;
-        const weight: number = Math.exp((heights[k]! - top) / SMOOTH);
+        const weight: number = Math.exp((heights[k]! - top) / blend);
         x += plane.normal.x * weight;
         y += plane.normal.y * weight;
         z += plane.normal.z * weight;
@@ -176,15 +187,9 @@ const BOX: readonly IBoxPlane[] = [
 ];
 
 /**
- * Width over which a box's or hull's normal blends across an edge, in metres.
- *
- * Provisional: half the 10 mm a pressed skin gives, so a face's middle keeps
- * its own normal (a face 30 mm off weighs e^-6 of it) and an edge turns within
- * a fingertip's breadth.
+ * Length under which a radius or a normal has no direction and two faces lie
+ * equally deep, in metres.
  */
-const SMOOTH: number = 0.005;
-
-/** Length under which a radius or a normal has no direction, in metres. */
 const BOUNDARY: number = 1e-9;
 
 /** One box face's unit normal and the half-extent axis giving its offset. */

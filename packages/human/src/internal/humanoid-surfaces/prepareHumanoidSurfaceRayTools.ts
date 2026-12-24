@@ -113,6 +113,7 @@ export function prepareHumanoidSurfaceRayTools(
             boundNormal ??= preparePhysicalShapeNormal(
               shape,
               hull,
+              SKIN_GIVE,
             )(part.neutral);
             return boundNormal(point, fallback);
           },
@@ -231,6 +232,12 @@ export function prepareHumanoidSurfaceRayTools(
   }
   return { at, bounds, local, station, exit, surface };
 }
+
+/**
+ * Width over which a body's normal turns across an edge of its colliders, in
+ * metres: half the 10 mm that a pressed skin gives.
+ */
+const SKIN_GIVE: number = 0.005;
 
 interface ILazySegmentReading {
   readonly segment: IHumanoidSurfaceSegment;

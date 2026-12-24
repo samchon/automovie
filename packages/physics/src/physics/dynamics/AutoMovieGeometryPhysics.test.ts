@@ -165,7 +165,7 @@ describe("preparePhysicalShapeNormal", () => {
   it("blends box normals smoothly across an edge and returns the hull face normal", () => {
     const half = point(0.1, 0.1, 0.1);
     const up = point(0, 1);
-    const readBox = preparePhysicalShapeNormal(box(half))(IDENTITY);
+    const readBox = preparePhysicalShapeNormal(box(half), undefined, 0.005)(IDENTITY);
     const readHull = preparePhysicalShapeNormal(hull(half))(IDENTITY);
     vector(readBox(point(0.1, 0.02, -0.03), up), point(1), 1e-6);
     vector(readHull(point(0.1, 0.02, -0.03), up), point(1), 1e-6);
