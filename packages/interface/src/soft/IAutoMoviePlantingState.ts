@@ -11,7 +11,7 @@ import type { IAutoMovieSoftBounds } from "./IAutoMovieSoftBounds";
  * implementation repeats that derivation; this record supplies no independently
  * observed cross-host or GPU bit-equality certificate.
  *
- * Every coordinate here is in the recipe's own frame, with the trunk's base at
+ * Every coordinate here is in the recipe's own frame, with the plant's base at
  * the origin. That is what makes one derived structure serve a whole bed: the
  * cluster's placements carry the world transforms, and a renderer composes the
  * two. A consumer that read these as world coordinates would draw forty ferns
@@ -21,10 +21,13 @@ export interface IAutoMoviePlantingState {
   /** Identity of the recipe this structure was derived from. */
   domain: string;
 
-  /** Growth state the structure was derived at. */
+  /** Stage of the growth's age that the structure was derived at; `1` is fully grown. */
   stage: number;
 
-  /** Branch segments in a stable depth-first authored order. */
+  /**
+   * Straight branches, each after the one it stands on and those of the limbs nearer the
+   * origin first.
+   */
   branches: IAutoMoviePlantingBranch[];
 
   /** What the branches bear, in the recipe's order of organs. */

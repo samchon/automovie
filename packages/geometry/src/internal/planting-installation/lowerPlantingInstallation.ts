@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { arrangePlantingCluster } from "../planting-arrangement/arrangePlantingCluster";
-import { growPlanting } from "../planting-growth/growPlanting";
+import { growPlant } from "../planting-growth/growPlant";
 import { validatePlantingCluster } from "../planting-validation/validatePlantingCluster";
 import { validatePlantingDomain } from "../planting-validation/validatePlantingDomain";
 
@@ -90,7 +90,7 @@ export function lowerPlantingInstallation(
   return {
     installation: installation.id,
     analysis: analysis("derived", null),
-    plant: growPlanting(domain),
+    plant: growPlant(domain),
     arrangement: arrangePlantingCluster(cluster),
   };
 }

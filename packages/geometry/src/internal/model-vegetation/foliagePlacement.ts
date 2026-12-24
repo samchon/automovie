@@ -8,6 +8,7 @@ import type { IModelPlacement } from "../model-runtime/IModelPlacement";
 import { identity, of } from "../rigid-transforms/transform";
 import { prepareSlerp } from "../rotation/quaternion/prepareSlerp";
 import { add, scale, subtract } from "../vectors/vector3";
+import type { IGrowthTwigs } from "./IGrowthTwigs";
 import { foliageCover } from "./foliageCover";
 
 /** Measure placement once. Each copy then needs only its ordinal and its own random coordinates. */
@@ -71,22 +72,25 @@ export function foliagePlacement(
       },
     };
   }
-  const twigs = support.forms[0]?.twigs;
+  const twigs: IGrowthTwigs | undefined = support.forms[0]?.twigs;
+  const branches: readonly IGrowthTwigs.IBranch[] = twigs?.branches.filter(
+    ({ limb, last }): boolean => place.limb === undefined ? last : limb === place.limb,
+  ) ?? [];
   const { start, count } = place;
   if (
-    !twigs ||
+    !twigs || !branches.length ||
     start < 0 ||
     start >= 1 ||
     !Number.isSafeInteger(count) ||
     count <= 0
   )
-    throw new RangeError("Copies on twigs need a growth and valid insertion positions");
+    throw new RangeError("Copies on twigs need a growth with limbs of their kind and valid insertion positions");
   return {
     frame,
-    count: twigs.branches.length * count,
+    count: branches.length * count,
     unit: place.scaled ? twigs.scale : 1,
     read(i, u, v) {
-      const twig = twigs.branches[Math.floor(i / count)]!;
+      const twig = branches[Math.floor(i / count)]!.stations;
       const j = i % count;
       const address = (start + (1 - start) * ((j + u) / count)) * (twig.length - 1);
       const k = Math.min(Math.floor(address), twig.length - 2);

@@ -2,6 +2,7 @@ import type {
   IAutoMovieCylinderShape,
   IAutoMovieModelShape,
   IAutoMovieModelShapeLoft,
+  IAutoMovieModelShapePattern,
 } from "@automovie/interface";
 
 import { MODEL_ANCHOR_FIELD } from "./MODEL_ANCHOR_FIELD";
@@ -318,7 +319,7 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
     pattern: {
       type: MODEL_PLACE.fixed,
       element: (): ModelField.IUnion<IAutoMovieModelShape> => MODEL_SHAPE_FIELD,
-      rule: MODEL_PATTERN_RULE_FIELD,
+      rule: (): ModelField.IUnion<IAutoMovieModelShapePattern["rule"]> => MODEL_PATTERN_RULE_FIELD,
     },
     skin: MODEL_SKIN_FIELD.fields,
     assembly: { type: MODEL_PLACE.fixed, model: { record: "whole" } },

@@ -169,10 +169,10 @@ MIT License that follows them.
 ProcThreeTree (https://github.com/SamG-Coder/ProcThreeTree, revision 68fe2ed88194767072116e310b6050d09053c706)
 Copyright (c) 2026 SamG-Coder and contributors
 
-  Files: internal/planting-growth/growPlanting and bearLeaves,
-  internal/planting-mesh/limbPlanting, meshPlantingWood, prepareMeshPlanting
-  and preparePlantingMesh,
-  internal/model-vegetation/growthBranches, and
+  Files: internal/planting-growth/growPlant and bearOrgan,
+  internal/planting-mesh/limbPlanting, meshPlantingWood and
+  preparePlantingMesh,
+  internal/model-vegetation/growLimbs, and
   internal/environment-runtime/terrainPlantings
   From: src/grow.js, src/leaf-transforms.js, src/lod.js and src/forest/plan.js
   Changes: rewritten in TypeScript over declared plants, with one random
@@ -181,7 +181,7 @@ Copyright (c) 2026 SamG-Coder and contributors
 ez-tree (https://github.com/dgreenheck/ez-tree, revision dcf309bd86)
 Copyright (c) 2024 Daniel Greenheck
 
-  File: internal/model-vegetation/growthBranches
+  File: internal/model-vegetation/growLimbs
   From: src/lib/tree.js
   Changes: rewritten in TypeScript over declared growth, with one random
   stream for each branch.

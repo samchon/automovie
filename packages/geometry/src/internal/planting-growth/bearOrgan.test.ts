@@ -2,6 +2,7 @@ import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometr
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type {
+  IAutoMoviePlantingBranch,
   IAutoMoviePlantingOrgan,
   IAutoMoviePlantingOrganPlace,
   IAutoMovieVector3,
@@ -21,6 +22,17 @@ const still: IAutoMoviePlantingOrgan = {
   rollJitter: 0,
 };
 
+const TRUNK: IAutoMoviePlantingBranch = {
+  id: "trunk",
+  parent: null,
+  level: 0,
+  start: { x: 0, y: 0, z: 0 },
+  end: { x: 0, y: 1, z: 0 },
+  radiusStart: 0.05,
+  radiusEnd: 0.03,
+  pruned: false,
+};
+
 function bear(
   organ: IAutoMoviePlantingOrgan,
   length: number,
@@ -30,13 +42,9 @@ function bear(
   return bearOrgan({
     organ,
     seed: 3,
-    branch: "trunk",
+    limb: "trunk",
     key: 5,
-    base: { x: 0, y: 0, z: 0 },
-    axis: { x: 0, y: 1, z: 0 },
-    length,
-    radiusStart: 0.05,
-    radiusEnd: 0.03,
+    branches: [{ ...TRUNK, end: { x: 0, y: length, z: 0 } }],
     count,
   });
 }
@@ -119,10 +127,28 @@ test("turns each attached leaf from the last by the divergence, counterclockwise
   }
 });
 
-test("spreads fewer leaves than the density asks over the whole branch", () => {
+test("spreads fewer leaves than the density asks over the whole limb", () => {
   assert.deepEqual(
     bear(still, 1, 0, 1).map((leaf) => leaf.translation),
     [{ x: 0, y: 0.5, z: 0 }],
   );
   assert.deepEqual(bear(still, 1, 0, 0), []);
+});
+
+test("goes on from branch to branch of a bent limb, each leaf along the one it stands on", () => {
+  const bent: IAutoMoviePlantingOrganPlace[] = bearOrgan({
+    organ: still,
+    seed: 3,
+    limb: "trunk",
+    key: 5,
+    branches: [TRUNK, { ...TRUNK, id: "trunk~1", parent: "trunk", start: TRUNK.end, end: { x: 3, y: 1, z: 0 } }],
+    count: 4,
+  });
+  assert.deepEqual(bent.map((leaf) => [leaf.id, leaf.branch, leaf.translation]), [
+    ["trunk:leaf#0", "trunk", { x: 0, y: 0.5, z: 0 }],
+    ["trunk:leaf#1", "trunk~1", { x: 0.5, y: 1, z: 0 }],
+    ["trunk:leaf#2", "trunk~1", { x: 1.5, y: 1, z: 0 }],
+    ["trunk:leaf#3", "trunk~1", { x: 2.5, y: 1, z: 0 }],
+  ]);
+  assert.ok(Math.abs(pose(bent[3]!).blade.x - 1) < 1e-12);
 });

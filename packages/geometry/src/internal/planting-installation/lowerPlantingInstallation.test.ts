@@ -16,21 +16,13 @@ const stem: IAutoMoviePlantingDomain = {
   version: 1,
   id: "stem",
   units: "meter",
-  seed: 1,
-  structure: {
-    levels: 1,
-    axis: { x: 0, y: 1, z: 0 },
-    length: 1,
+  growth: {
+    seed: 1,
+    first: "trunk",
     radius: 0.05,
-    lengthRatio: 0.5,
-    radiusRatio: 0.5,
-    children: [{ id: "a", direction: { x: 1, y: 1, z: 0 }, offset: 1 }],
-    directionJitter: 0,
-    lengthJitter: 0,
-    gravitropism: 0,
+    rounds: 1,
+    limbs: { trunk: { length: 1, taper: 0.5, gnarl: 0, twist: 0, sections: 1 } },
   },
-  growth: { stage: 1, onset: 0 },
-  pruning: { kind: "none" },
   organs: [],
   budget: { maxBranches: 1, maxOrgans: 0 },
 };
@@ -98,7 +90,7 @@ test("runs nothing for an invalid recipe, checked before the cluster", () => {
     lowerPlantingInstallation({
       installation: pot,
       cluster: { ...bed, count: 0 },
-      domain: { ...stem, seed: 0.5 },
+      domain: { ...stem, growth: { ...stem.growth, seed: 0.5 } },
     }),
     notRun('planting recipe "stem" did not validate, so nothing was grown'),
   );

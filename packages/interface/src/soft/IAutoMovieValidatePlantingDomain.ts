@@ -3,18 +3,17 @@ import type { IAutoMoviePlantingDomain } from "./IAutoMoviePlantingDomain";
 /** Typed planting growth recipe submitted for semantic admission. */
 export namespace IAutoMovieValidatePlantingDomain {
   /**
-   * Recipe for checking scalar growth rules, sibling child identities, pruning,
-   * organs and emission budgets. validatePlantingDomain checks version/metre
-   * units and bounded levels before comparing plantingBudget's unpruned
-   * population estimates to declared caps. It reports violations without
-   * changing the recipe or emitting a tree; violations can retain authored
-   * values.
+   * Recipe for checking the growth's fields, the organs and the emission budgets.
+   * validatePlantingDomain checks version/metre units and the growth before comparing
+   * plantingBudget's untrimmed population estimates to declared caps. It reports
+   * violations without changing the recipe or emitting a plant; violations can retain
+   * authored values.
    *
    * Typed containers must already exist or property access can throw. Finite
-   * scalar admission does not prove finite derived geometry; direct squared
-   * direction tests can classify tiny nonzero directions as zero. This request
-   * owns no animation clock or growth history: growth.stage is the recipe's
-   * supplied dimensionless state.
+   * scalar admission does not prove finite derived geometry. This request
+   * owns no animation clock or growth history: `growth.age` is the recipe's
+   * supplied dimensionless state. The form a growth is trimmed to is built, and told
+   * where it cannot be, as the plant grows.
    */
   export interface IProps {
     /**

@@ -1,10 +1,10 @@
 import type { IAutoMoviePlantingDomain } from "@automovie/interface";
 
 /**
- * Build the original no-jitter seeded fern recipe with dyadic lengths/radii and
- * declared branch/organ budgets. Overrides replace fields shallowly and may
- * enable jitter; direction normalization and later growth need not remain
- * dyadic, and this builder does not prove rendered shape or platform identity.
+ * Build the original fern recipe with dyadic lengths and declared branch/organ
+ * budgets, whose growth draws nothing from its seed: a metre of trunk that bears two
+ * limbs of half its size at 45 degrees, one at its middle toward `+X` and one at its
+ * tip toward `-X`, over three rounds. Overrides replace fields shallowly.
  */
 export function plantingRecipe(
   overrides: Partial<IAutoMoviePlantingDomain> = {},
@@ -13,24 +13,26 @@ export function plantingRecipe(
     version: 1,
     id: "fern",
     units: "meter",
-    seed: 20_260_810,
-    structure: {
-      levels: 3,
-      axis: { x: 0, y: 1, z: 0 },
-      length: 1,
+    growth: {
+      seed: 20_260_810,
+      first: "trunk",
       radius: 0.0625,
-      lengthRatio: 0.5,
-      radiusRatio: 0.5,
-      children: [
-        { id: "a", direction: { x: 1, y: 1, z: 0 }, offset: 0.5 },
-        { id: "b", direction: { x: -1, y: 1, z: 0 }, offset: 1 },
-      ],
-      directionJitter: 0,
-      lengthJitter: 0,
-      gravitropism: 0,
+      rounds: 3,
+      age: { stage: 1, onset: 0.25 },
+      limbs: {
+        trunk: {
+          length: 1,
+          taper: 0.5,
+          gnarl: 0,
+          twist: 0,
+          sections: 1,
+          bears: [
+            { id: "a", limb: "trunk", start: 0.5, angle: 45, size: 0.5, around: { from: 90, step: 0 } },
+            { id: "b", limb: "trunk", start: 1, angle: 45, size: 0.5, around: { from: -90, step: 0 } },
+          ],
+        },
+      },
     },
-    growth: { stage: 1, onset: 0.25 },
-    pruning: { kind: "none" },
     organs: [],
     budget: { maxBranches: 64, maxOrgans: 512 },
     ...overrides,

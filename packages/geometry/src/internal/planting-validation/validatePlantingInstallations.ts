@@ -19,7 +19,7 @@ import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieG
 import { builtSpaceStatesVolume } from "../built-space-volume/builtSpaceStatesVolume";
 import { prepareEnvironmentContainsPoint } from "../built-space-volume/prepareEnvironmentContainsPoint";
 import { arrangePlantingCluster } from "../planting-arrangement/arrangePlantingCluster";
-import { growPlanting } from "../planting-growth/growPlanting";
+import { growPlant } from "../planting-growth/growPlant";
 import type { IFreeSurfaceAtPoint } from "./IFreeSurfaceAtPoint";
 import { prepareCorners } from "./prepareCorners";
 import { prepareFreeSurfaceAt } from "./prepareFreeSurfaceAt";
@@ -229,7 +229,7 @@ export function validatePlantingInstallations(
       let canopy = canopies.get(cluster.domain);
       if (contains !== undefined && canopy === undefined) {
         const recipe = recipes.get(cluster.domain);
-        canopy = recipe ? (growPlanting(recipe).bounds ?? null) : null;
+        canopy = recipe ? growPlant(recipe).bounds : null;
         canopies.set(cluster.domain, canopy);
       }
       const corners: (

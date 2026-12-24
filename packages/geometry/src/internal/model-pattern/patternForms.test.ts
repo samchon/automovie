@@ -183,13 +183,15 @@ test("a net of hexagons is a sheet with a hole laid in shifted rows", (): void =
   assert.ok(Math.abs(area - 8 * own) < 1e-14);
 });
 
+const limb = { length: 1, taper: 0.5, gnarl: 0, twist: 0, sections: 2 } as const;
 const branch = {
-  type: "growth", seed: 7,
-  levels: { limb: { length: 1, radius: 0.1, taper: 0.5, gnarl: 0, twist: 0, sections: 2, goesOn: true, bears: { count: 2, start: 0.5, angle: 40 } },
-    length: 0.5, radius: 0.5, end: 0.25 },
+  type: "growth", seed: 7, first: "limb", radius: 0.1, rounds: 3,
+  limbs: { limb: { ...limb, bears: [
+    { limb: "limb", count: 2, start: 0.5, angle: 40, radius: 0.5, size: 0.5 }, { limb: "limb", start: 1, size: 0.5 },
+  ] } },
 } satisfies IAutoMovieModelShapePattern.IGrowth;
 
-test("similar limbs shrink by their ratio to the ending size, whatever element they carry", (): void => {
+test("limbs that bear their own kind shrink by its size, whatever element they carry", (): void => {
   // Lengths 1, 1/2 and 1/4. Each limb bears two and is carried on by a third.
   const count: number = 2 * (1 + 3 + 9);
   for (const element of [
@@ -202,25 +204,31 @@ test("similar limbs shrink by their ratio to the ending size, whatever element t
     assert.ok(Math.abs(Math.min(...first.map((p) => p.y))) < 1e-15);
     assert.ok(Math.abs(Math.max(...first.map((p) => p.y)) - 0.5) < 1e-15);
     assert.ok(Math.abs(Math.max(...first.map((p) => Math.hypot(p.x, p.z))) - 0.1) < 1e-15);
-    assert.equal(forms[0]!.twigs!.branches.length, 9);
-    for (const row of forms[0]!.twigs!.branches) {
-      const [a, b] = [row[0]!.translation, row[2]!.translation];
+    const last = forms[0]!.twigs!.branches.filter((item) => item.last);
+    assert.equal(last.length, 9);
+    for (const { stations } of last) {
+      const [a, b] = [stations[0]!.translation, stations[2]!.translation];
       assert.ok(Math.abs(Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) - 0.25) < 1e-14);
     }
   }
-  const shrunk = (end: number): number => build({ type: "pattern", element: brick, rule: {
-    ...branch, levels: { ...branch.levels, end } } }).length;
-  assert.equal(shrunk(0.26), 2 * (1 + 3));
-  assert.equal(shrunk(0.125), 2 * (1 + 3 + 9 + 27));
-  refuse({ type: "pattern", element: brick, rule: { ...branch, levels: { ...branch.levels, length: 1 } } }, /shrink/);
+  const grown = (rule: Partial<IAutoMovieModelShapePattern.IGrowth>): number =>
+    build({ type: "pattern", element: brick, rule: { ...branch, ...rule } }).length;
+  assert.equal(grown({ least: 0.26 }), 2 * (1 + 3));
+  assert.equal(grown({ rounds: 4 }), 2 * (1 + 3 + 9 + 27));
 });
 
-test("levels written out and drawn copies grow the same limbs", (): void => {
-  const { limb } = branch.levels;
-  const { bears: _bears, goesOn: _goesOn, ...tip } = limb;
-  const levels = [limb, { ...limb, length: 0.5, radius: 0.5 }, { ...tip, length: 0.25, radius: 0.5 }];
+test("kinds written out and drawn copies grow the same limbs", (): void => {
   const similar = build({ type: "pattern", element: brick, rule: branch });
-  assert.deepEqual(build({ type: "pattern", element: brick, rule: { ...branch, levels } }), similar);
+  const bears = (next: string): readonly IAutoMovieModelShapePattern.IBearing[] =>
+    [{ limb: next, count: 2, start: 0.5, angle: 40, radius: 0.5 }, { limb: next, start: 1 }];
+  const written = build({ type: "pattern", element: brick, rule: { ...branch, limbs: {
+    limb: { ...limb, bears: bears("bough") },
+    bough: { ...limb, length: 0.5, bears: bears("twig") },
+    twig: { ...limb, length: 0.25 },
+  } } });
+  // Only the names of their kinds differ.
+  const bare = (forms: readonly IModelForm[]) => forms.map(({ twigs: _twigs, ...form }) => form);
+  assert.deepEqual(bare(written), bare(similar));
   const drawn = build({ type: "pattern", element: brick, rule: branch }, false);
   assert.equal(drawn.length, 1);
   assert.equal(drawn[0]!.solid, undefined);
@@ -230,6 +238,18 @@ test("levels written out and drawn copies grow the same limbs", (): void => {
   assert.notDeepEqual(build({ type: "pattern", element: brick, rule: { ...branch, seed: 8 } })[0]!.twigs, similar[0]!.twigs);
 });
 
+test("a growth that outgrows its most or its form keeps what fits", (): void => {
+  const told = modelForms({ shape: { type: "pattern", element: brick, rule: { ...branch, most: 8 } }, physical: true });
+  assert.ok(!told.success);
+  assert.equal(told.value?.length, 8);
+  assert.match(told.errors[0]!.reason, /more than 8 sections/);
+  // A box that ends at half the first limb leaves its first section alone.
+  const cut = build({ type: "pattern", element: brick, rule: { ...branch,
+    within: { shape: { type: "box", width: 4, height: 1, depth: 4 } }, rounds: 1 } });
+  assert.equal(cut[0]!.twigs!.branches.length, 1);
+  assert.ok(Math.abs(cut[0]!.twigs!.branches[0]!.stations.at(-1)!.translation.y - 0.5) < 1e-9);
+});
+
 test("a pattern refuses what gives it no element, no place or no rows side by side", (): void => {
   refuse({ type: "pattern", element: { type: "box", width: 0, height: 1, depth: 1 }, rule: bond }, /width/);
   refuse({ type: "pattern", element: brick, rule: { ...bond, row: { x: 1, y: 0, z: 0 } } }, /side by side/);
@@ -237,7 +257,7 @@ test("a pattern refuses what gives it no element, no place or no rows side by si
   refuse({ type: "pattern", element: brick, rule: { ...bond, shifts: [] } }, /shift/);
   refuse({ type: "pattern", element: brick, rule: { ...bond, fill: { rows: 0, columns: 2 } } }, /rows and columns/);
   refuse({ type: "pattern", element: { type: "sheet", outline: rectangle(1, 1) }, rule: {
-    ...branch, levels: { ...branch.levels, end: 2 } } }, /shrink/);
+    ...branch, rounds: 0 } }, /rule\.rounds/);
   refuse({ type: "pattern", element: brick, rule: { type: "scatter", seed: 1,
     place: { type: "cover", part: "soil", index: 1, pitch: 0 } } }, /stand by themselves/);
 });

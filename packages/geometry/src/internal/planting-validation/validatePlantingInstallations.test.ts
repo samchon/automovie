@@ -56,21 +56,13 @@ const stem: IAutoMoviePlantingDomain = {
   version: 1,
   id: "stem",
   units: "meter",
-  seed: 1,
-  structure: {
-    levels: 1,
-    axis: { x: 0, y: 1, z: 0 },
-    length: 1,
+  growth: {
+    seed: 1,
+    first: "trunk",
     radius: 0.05,
-    lengthRatio: 0.5,
-    radiusRatio: 0.5,
-    children: [{ id: "a", direction: { x: 1, y: 1, z: 0 }, offset: 1 }],
-    directionJitter: 0,
-    lengthJitter: 0,
-    gravitropism: 0,
+    rounds: 1,
+    limbs: { trunk: { length: 1, taper: 0.5, gnarl: 0, twist: 0, sections: 1 } },
   },
-  growth: { stage: 1, onset: 0 },
-  pruning: { kind: "none" },
   organs: [],
   budget: { maxBranches: 1, maxOrgans: 0 },
 };
@@ -193,7 +185,7 @@ test("re-paths nested recipe and cluster findings and refuses duplicates", () =>
     refusals(
       validatePlantingInstallations(
         props({
-          domains: [stem, { ...stem, seed: 0.5 }],
+          domains: [stem, { ...stem, growth: { ...stem.growth, seed: 0.5 } }],
           clusters: [bed("bed"), { ...bed("bed"), count: 0, domain: "fern" }],
           installations: [],
         }),
@@ -201,7 +193,7 @@ test("re-paths nested recipe and cluster findings and refuses duplicates", () =>
     ),
     [
       ["$input.domains[1].id", 'planting recipe id "stem" is duplicated'],
-      ["$input.domains[1].seed", "planting seed must be a safe integer"],
+      ["$input.domains[1].growth.seed", "A growth's seed is an unsigned 32-bit integer."],
       ["$input.clusters[1].id", 'planting cluster id "bed" is duplicated'],
       ["$input.clusters[1].count", "member count must be an integer within [1, Infinity]"],
       ["$input.clusters[1].domain", 'planting recipe "fern" was not supplied with this binding'],
@@ -442,7 +434,7 @@ describe("the lobby fern bed in its room", () => {
     const upright: ICheck = { clusters: [plantingCluster(SINGLE)] };
     assert.ok(check({ ...upright, ceiling: 4 }).success);
     refuses({ ...upright, ceiling: 1 }, "type", "$input.installations[0].cluster");
-    assert.ok(check({ ...upright, ceiling: 1, domains: [plantingRecipe({ growth: { stage: 0, onset: 0.25 } })] }).success, "dormant");
+    assert.ok(check({ ...upright, ceiling: 1, domains: [plantingRecipe({ growth: { ...plantingRecipe().growth, age: { stage: 0, onset: 0.25 } } })] }).success, "dormant");
     const away: ICheck = { clusters: [plantingCluster({ anchor: { x: 40, y: 0, z: 0 }, count: 2 })] };
     refuses(away, "type", "$input.installations[0].cluster");
     assert.ok(check({ ...away, semantic: true }).success);
@@ -452,8 +444,7 @@ describe("the lobby fern bed in its room", () => {
     // A vertical trunk at x = 0 in a room of half-width 1/5, its cards unrolled.
     const recipe = (radius: number, width: number | null, stage: number = 1): IAutoMoviePlantingDomain =>
       plantingRecipe({
-        structure: { ...plantingRecipe().structure, levels: 1, radius },
-        growth: { stage, onset: 0 },
+        growth: { ...plantingRecipe().growth, rounds: 1, radius, age: { stage, onset: 0 } },
         organs: width === null ? [] : [{ id: "leaf", density: 2, minLevel: 0, size: { x: width, y: 1 / 8, z: 1 / 16 }, scaleJitter: 0, rollJitter: 0 }],
       });
     const fit = (domain: IAutoMoviePlantingDomain, xScale: number = 1, semantic: boolean = false): IAutoMovieConstraintValidation =>

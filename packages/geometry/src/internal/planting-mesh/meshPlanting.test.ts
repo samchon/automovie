@@ -12,37 +12,46 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { growPlanting } from "../planting-growth/growPlanting";
+import { growPlant } from "../planting-growth/growPlant";
 import { meshPlanting } from "./meshPlanting";
 import { modelPlanting } from "./modelPlanting";
 import { preparePlantingMesh } from "./preparePlantingMesh";
 
+/** Each fork keeps this share of what bears it. */
+const FORK: number = 0.9;
+
 /** A small tree: a leader that carries each branch on, and two side limbs. */
-function tree(seed: number = 5, partial: Partial<IAutoMoviePlantingDomain> = {}): IAutoMoviePlantingDomain {
+function tree(
+  seed: number = 5,
+  { growth, ...partial }: Partial<Omit<IAutoMoviePlantingDomain, "growth">> & { growth?: Partial<IAutoMoviePlantingDomain["growth"]> } = {},
+): IAutoMoviePlantingDomain {
+  const borne = { limb: "stem", radius: FORK, size: 0.7, vary: { size: 0.2, angle: 8, turn: 10 } } as const;
   return {
     version: 1,
     id: "tree",
     units: "meter",
-    seed,
-    structure: {
-      levels: 4,
-      axis: { x: 0, y: 1, z: 0 },
-      length: 2,
+    growth: {
+      seed,
+      first: "stem",
       radius: 0.1,
-      lengthRatio: 0.7,
-      radiusRatio: 0.6,
-      forkRadiusRatio: 0.9,
-      children: [
-        { id: "lead", direction: { x: 0.1, y: 1, z: 0 }, offset: 1 },
-        { id: "low", direction: { x: 1, y: 1, z: 0.4 }, offset: 0.5 },
-        { id: "high", direction: { x: -1, y: 0.7, z: -0.3 }, offset: 0.75 },
-      ],
-      directionJitter: 0.2,
-      lengthJitter: 0.2,
-      gravitropism: 0.05,
+      rounds: 4,
+      age: { stage: 1, onset: 0.2 },
+      limbs: {
+        stem: {
+          length: 2,
+          taper: 0.4,
+          gnarl: 0,
+          twist: 0,
+          sections: 1,
+          bears: [
+            { ...borne, id: "lead", start: 1, angle: 6, around: { from: 90, step: 0 } },
+            { ...borne, id: "low", start: 0.5, angle: 47, around: { from: 68, step: 0 } },
+            { ...borne, id: "high", start: 0.75, angle: 56, around: { from: 253, step: 0 } },
+          ],
+        },
+      },
+      ...growth,
     },
-    growth: { stage: 1, onset: 0.2 },
-    pruning: { kind: "none" },
     organs: [
       {
         id: "leaf",
@@ -105,12 +114,12 @@ function areas(mesh: IAutoMovieMesh): number[] {
 const sum = (values: readonly number[]): number => values.reduce((total: number, value: number): number => total + value, 0);
 
 describe("meshPlanting", () => {
-  const plant: IAutoMoviePlantingState = growPlanting(tree());
+  const plant: IAutoMoviePlantingState = growPlant(tree());
   const levels: IDrawn[] = LEVELS.map((detail) => draw(plant, detail));
 
   test("builds sound meshes of exactly the planned size over twenty seeds", () => {
     for (let seed: number = 0; seed < 20; ++seed) {
-      const grown: IAutoMoviePlantingState = growPlanting(tree(seed));
+      const grown: IAutoMoviePlantingState = growPlant(tree(seed));
       for (const detail of LEVELS) {
         const planned = preparePlantingMesh({ plant: grown, detail });
         assert.ok(planned.success);
@@ -132,11 +141,11 @@ describe("meshPlanting", () => {
   });
 
   test("gives equal buffers for the same plant and level", () => {
-    assert.deepEqual(draw(growPlanting(tree()), LEVELS[0]!), levels[0]);
+    assert.deepEqual(draw(growPlant(tree()), LEVELS[0]!), levels[0]);
   });
 
   test("draws a lone branch as the cone of its two radii, its flat sides within the tolerance", () => {
-    const [trunk] = growPlanting(tree()).branches;
+    const [trunk] = growPlant(tree()).branches;
     const lone: IAutoMoviePlantingState = { ...plant, branches: [trunk!], organs: [] };
     const { wood } = draw(lone, LEVELS[0]!);
     const drawn = (y: number): number =>
@@ -196,12 +205,12 @@ describe("meshPlanting", () => {
     const planned = preparePlantingMesh({ plant, detail: LEVELS[0]! });
     assert.ok(planned.success);
     const trunk = planned.value.limbs[0]!;
-    assert.deepEqual(trunk.branches.map((branch) => branch.id), ["trunk", "trunk/lead", "trunk/lead/lead", "trunk/lead/lead/lead"]);
+    assert.deepEqual(trunk.branches.map((branch) => branch.id), ["stem", "stem/lead", "stem/lead/lead", "stem/lead/lead/lead"]);
     // Each branch narrows as its own cone. At a joint the child is thinner than the
     // parent's end by the fork's ratio, and takes that up over one radius of it.
     const cone: number = Math.max(...trunk.branches.map(({ start, end, radiusStart, radiusEnd }) =>
       (radiusStart - radiusEnd) / apart(start, end)));
-    const steepest: number = 1 - tree().structure.forkRadiusRatio! + cone + 1e-12;
+    const steepest: number = 1 - FORK + cone + 1e-12;
     for (let ring: number = 1; ring < trunk.radii.length; ++ring) {
       const slope: number = (trunk.radii[ring - 1]! - trunk.radii[ring]!) / apart(trunk.points[ring - 1]!, trunk.points[ring]!);
       assert.ok(slope >= 0 && slope <= steepest, `ring ${ring} slopes ${slope}, ${steepest} allowed`);
@@ -270,7 +279,7 @@ describe("meshPlanting", () => {
   });
 
   test("ranks leaves evenly, whatever their order", () => {
-    const rows = Array.from({ length: 4000 }, (_: unknown, index: number) => ({ ...plant.organs[0]!.places[0]!, id: `trunk:leaf#${index}` }));
+    const rows = Array.from({ length: 4000 }, (_: unknown, index: number) => ({ ...plant.organs[0]!.places[0]!, id: `stem:leaf#${index}` }));
     for (const share of [0.1, 0.5, 0.8]) {
       const planned = preparePlantingMesh({ plant: { ...plant, branches: [], organs: [{ id: "leaf", places: rows }] }, detail: { ...LEVELS[0]!, organShare: share } });
       assert.ok(planned.success);
@@ -280,12 +289,12 @@ describe("meshPlanting", () => {
   });
 
   test("gives empty meshes for a dormant plant, no leaves for a bare one and a limb for a pruned branch", () => {
-    const dormant = draw(growPlanting(tree(5, { growth: { stage: 0, onset: 0.2 } })), LEVELS[0]!);
+    const dormant = draw(growPlant(tree(5, { growth: { age: { stage: 0, onset: 0.2 } } })), LEVELS[0]!);
     assert.deepEqual([dormant.wood.positions, dormant.wood.indices, dormant.leaves.positions], [[], [], []]);
-    const bare = draw(growPlanting(tree(5, { organs: [] })), LEVELS[0]!);
+    const bare = draw(growPlant(tree(5, { organs: [] })), LEVELS[0]!);
     assert.deepEqual(bare.plan.parts.map(({ id }) => id), ["wood"]);
-    const cut: IAutoMoviePlantingState = growPlanting(
-      tree(5, { pruning: { kind: "box", min: { x: -1, y: -1, z: -1 }, max: { x: 1, y: 1.5, z: 1 } } }),
+    const cut: IAutoMoviePlantingState = growPlant(
+      tree(5, { growth: { within: { shape: { type: "box", width: 2, height: 2.5, depth: 2 }, at: { y: 0.25 } } } }),
     );
     assert.ok(cut.branches.some((branch): boolean => branch.pruned));
     const { wood } = draw(cut, LEVELS[0]!);
@@ -294,10 +303,9 @@ describe("meshPlanting", () => {
 
   test("draws every branch of a plant of 3,280", () => {
     const base: IAutoMoviePlantingDomain = tree();
-    const large: IAutoMoviePlantingState = growPlanting({
+    const large: IAutoMoviePlantingState = growPlant({
       ...base,
-      structure: { ...base.structure, levels: 8 },
-      growth: { stage: 1, onset: 0 },
+      growth: { ...base.growth, rounds: 8, age: { stage: 1, onset: 0 } },
       organs: [{ ...base.organs[0]!, minLevel: 6 }],
       budget: { maxBranches: 3280, maxOrgans: 100_000 },
     });
@@ -337,7 +345,7 @@ describe("modelPlanting", () => {
   };
 
   test("gives an apple tree one part for its wood and one for each organ it bears", () => {
-    const plant: IAutoMoviePlantingState = growPlanting(apple);
+    const plant: IAutoMoviePlantingState = growPlant(apple);
     const result = modelPlanting({ id: "apple-tree", plant, detail: LEVELS[0]!, materials: { fruit: red } });
     assert.ok(result.success, JSON.stringify(result));
     const { model, plan } = result.value;

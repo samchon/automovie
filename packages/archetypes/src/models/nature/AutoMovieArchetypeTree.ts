@@ -175,12 +175,12 @@ export namespace AutoMovieArchetypeTree {
 
   /**
    * The drawn limbs of the crown, as the engine's growth takes them. Lengths and
-   * the first radius are in the levels' own unit; the crown's depth and the
+   * the first radius are in the limbs' own unit; the crown's depth and the
    * trunk's diameter give them their metres.
    */
   export interface IWood extends Pick<
     IAutoMovieModelShapePattern.IRound,
-    "seed" | "levels" | "pull"
+    "seed" | "limbs" | "first" | "radius" | "rounds" | "pull"
   > {
     /** The crown's width as a share of its depth; as it grew when absent. */
     width?: number;

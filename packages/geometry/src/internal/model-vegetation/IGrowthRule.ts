@@ -1,9 +1,4 @@
 import type { IAutoMovieModelShapePattern } from "@automovie/interface";
 
-/** Limbs that bear limbs, with every level written out. */
-export interface IGrowthRule extends Omit<
-  IAutoMovieModelShapePattern.IGrowth,
-  "type" | "levels"
-> {
-  readonly levels: readonly IAutoMovieModelShapePattern.ILevel[];
-}
+/** A growth, whether an element or a round skin follows its limbs. */
+export type IGrowthRule = Readonly<Omit<IAutoMovieModelShapePattern.IRound, "type">>;

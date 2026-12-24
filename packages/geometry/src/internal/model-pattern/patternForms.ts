@@ -1,6 +1,7 @@
 import type { IAutoMovieModelShapePattern } from "@automovie/interface";
 
 import type { IModelForm } from "../model-form/IModelForm";
+import type { IGrowthEnvelope } from "../model-vegetation/IGrowthEnvelope";
 import { grownForms } from "./grownForms";
 import { latticeForms } from "./latticeForms";
 
@@ -8,12 +9,13 @@ import { latticeForms } from "./latticeForms";
 export function patternForms(
   { element, rule }: IAutoMovieModelShapePattern.ICopies, physical: boolean, forms: readonly IModelForm[],
   tell: (field: string, reason: string) => void,
+  envelope?: IGrowthEnvelope,
 ): IModelForm[] {
   switch (rule.type) {
     case "lattice":
       return latticeForms(element, rule, physical, forms);
     case "growth":
-      return grownForms(rule, physical, forms, tell);
+      return grownForms(rule, physical, forms, tell, envelope);
     case "scatter":
       throw new RangeError(
       "Scattered copies lie on another part or an axis and cannot stand by themselves",

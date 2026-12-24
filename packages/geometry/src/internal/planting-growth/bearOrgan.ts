@@ -1,6 +1,6 @@
 import type {
   IAutoMoviePlantingAttachment,
-  IAutoMoviePlantingOrgan,
+  IAutoMoviePlantingBranch,
   IAutoMoviePlantingOrganPlace,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -13,6 +13,7 @@ import { plantingYaw } from "../planting-arrangement/plantingYaw";
 import { SALT_ORGAN_ROLL } from "../planting-salts/SALT_ORGAN_ROLL";
 import { SALT_ORGAN_SCALE } from "../planting-salts/SALT_ORGAN_SCALE";
 import type { IBearOrganProps } from "./IBearOrganProps";
+import { branchLength } from "./branchLength";
 import { jitter } from "./jitter";
 import { shortestArcFromUp } from "./shortestArcFromUp";
 import { taperAt } from "./taperAt";
@@ -23,9 +24,9 @@ const multiply = AutoMovieGeometryQuaternion.multiply;
 const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
 
 /**
- * Places of one organ on one derived branch, in stable index order.
+ * Places of one organ on one grown limb, in stable index order.
  *
- * The caller states how many the branch bears: what the density asks, or its
+ * The caller states how many the limb bears: what the density asks, or its
  * share of the recipe's organ cap. A density is leaves per metre and is
  * deliberately not capped — a moss is not a wrong plant.
  *
@@ -35,18 +36,29 @@ const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
  * (68fe2ed, `src/leaf-transforms.js`, `leafRecorder`).
  */
 export function bearOrgan(props: IBearOrganProps): IAutoMoviePlantingOrganPlace[] {
-  const organ: IAutoMoviePlantingOrgan = props.organ;
-  const count: number = props.count;
-  const align: IAutoMovieQuaternion = shortestArcFromUp(props.axis);
+  const { organ, count, branches }: IBearOrganProps = props;
+  const lengths: readonly number[] = branches.map(branchLength);
+  const total: number = lengths.reduce((sum: number, length: number): number => sum + length, 0);
   const attachment: IAutoMoviePlantingAttachment | undefined = organ.attachment;
   const lean: IAutoMovieQuaternion | null =
     attachment === undefined
       ? null
       : axisAngle({ x: 1, y: 0, z: 0 }, -attachment.insertionDeg);
   const places: IAutoMoviePlantingOrganPlace[] = [];
+  // The branch the organ stands on, and the length of those before it.
+  let at: number = 0;
+  let passed: number = 0;
   for (let index: number = 0; index < count; ++index) {
-    const share: number = (index + 0.5) / count;
-    const along: number = share * props.length;
+    const along: number = ((index + 0.5) / count) * total;
+    while (at < branches.length - 1 && along > passed + lengths[at]!) passed += lengths[at++]!;
+    const { id, start, end, radiusStart, radiusEnd }: IAutoMoviePlantingBranch = branches[at]!;
+    const length: number = lengths[at]!;
+    const share: number = (along - passed) / length;
+    const align: IAutoMovieQuaternion = shortestArcFromUp({
+      x: (end.x - start.x) / length,
+      y: (end.y - start.y) / length,
+      z: (end.z - start.z) / length,
+    });
     const roll: IAutoMovieQuaternion = plantingYaw(
       seededValue(props.seed, props.key, SALT_ORGAN_ROLL, index),
       organ.rollJitter,
@@ -68,9 +80,9 @@ export function bearOrgan(props: IBearOrganProps): IAutoMoviePlantingOrganPlace[
     // and a drooping branch would carry a fan of leaves in the wrong plane.
     let rotation: IAutoMovieQuaternion = multiply(align, roll);
     const translation: IAutoMovieVector3 = {
-      x: props.base.x + props.axis.x * along,
-      y: props.base.y + props.axis.y * along,
-      z: props.base.z + props.axis.z * along,
+      x: start.x + (end.x - start.x) * share,
+      y: start.y + (end.y - start.y) * share,
+      z: start.z + (end.z - start.z) * share,
     };
     if (attachment !== undefined && lean !== null) {
       // About the twig, the organ leaves along the turned frame's -z.
@@ -79,7 +91,7 @@ export function bearOrgan(props: IBearOrganProps): IAutoMoviePlantingOrganPlace[
         axisAngle({ x: 0, y: 1, z: 0 }, (index * attachment.divergenceDeg) % 360),
       );
       const stand: number =
-        taperAt(props.radiusStart, props.radiusEnd, share) + attachment.petiole;
+        taperAt(radiusStart, radiusEnd, share) + attachment.petiole;
       const out: IAutoMovieVector3 = rotateVector(rotation, {
         x: 0,
         y: 0,
@@ -96,8 +108,8 @@ export function bearOrgan(props: IBearOrganProps): IAutoMoviePlantingOrganPlace[
       translation.z += out.z + blade.z;
     }
     places.push({
-      id: `${props.branch}:${organ.id}#${index}`,
-      branch: props.branch,
+      id: `${props.limb}:${organ.id}#${index}`,
+      branch: id,
       translation,
       rotation,
       scale,

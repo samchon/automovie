@@ -23,6 +23,7 @@ export const MODEL_SCATTER_PLACE_FIELD: ModelField.IUnion<IAutoMovieModelShapePa
     twigs: {
       type: MODEL_PLACE.fixed,
       part: MODEL_PLACE.part,
+      limb: MODEL_PLACE.word,
       count: MODEL_PLACE.ratio,
       start: MODEL_PLACE.ratio,
       pitch: MODEL_PLACE.degrees,

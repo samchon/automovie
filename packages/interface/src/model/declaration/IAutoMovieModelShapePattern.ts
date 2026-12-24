@@ -7,7 +7,7 @@ import type { IAutoMovieModelShapeLoft } from "./IAutoMovieModelShapeLoft";
 
 /**
  * One thing repeated by a rule as a single part: copies of an element laid in
- * rows, scattered by a seed or grown level by level from each other, or lines
+ * rows, scattered by a seed or grown from each other by a grammar, or lines
  * that are strung over a panel or grown and drawn through.
  *
  * Copies that have to be named, jointed or weighed apart are a repeat of parts
@@ -232,7 +232,7 @@ export namespace IAutoMovieModelShapePattern {
     size?: ISpread;
   }
 
-  /** Copies along the last limbs of a part that grew. */
+  /** Copies along limbs of a part that grew. */
   export interface ITwigs {
     /** Discriminator. */
     type: "twigs";
@@ -241,7 +241,13 @@ export namespace IAutoMovieModelShapePattern {
     part: string;
 
     /**
-     * How many copies each twig bears.
+     * The kind of limb that bears them, a name in the growth's `limbs`. Absent, every
+     * limb that bears no other.
+     */
+    limb?: string;
+
+    /**
+     * How many copies each of these limbs bears.
      *
      * @type uint32
      * @minimum 1
@@ -260,7 +266,7 @@ export namespace IAutoMovieModelShapePattern {
     pitch: number;
 
     /**
-     * Measures the element in the unit of the growth's levels: each copy is
+     * Measures the element in the unit of the growth's limbs: each copy is
      * multiplied by the growth's height over the top it grew to, so the copies keep
      * their size against the limbs. In metres when absent.
      */
@@ -394,14 +400,26 @@ export namespace IAutoMovieModelShapePattern {
    * Limbs that bear limbs, from the part's origin along `+Y`, with one copy of the
    * element on every straight section of every limb.
    *
+   * It is a grammar: `limbs` names the kinds of limb and says what each bears, so a
+   * kind that bears its own makes a form that repeats itself at a smaller size, and
+   * kinds that bear others make a trunk, its boughs and their twigs. A limb that
+   * forks in two opposite halves of its size is
+   *
+   *     { type: "growth", seed: 1, first: "stem", radius: 0.1, rounds: 3,
+   *       limbs: { stem: { length: 1, taper: 0.5, gnarl: 0, twist: 0, sections: 1,
+   *         bears: [{ limb: "stem", count: 2, start: 1, angle: 40, size: 0.5,
+   *           around: { from: 0, step: 180 } }] } } }
+   *
+   * and a palm is a trunk that bears its fronds at `start: 1`, each a limb that bears
+   * leaflets.
+   *
    * A copy is stretched along its Y from the start of its section to the end, and
    * across it until its point farthest from its Y axis lies at the limb's radius
    * where the section starts. A coral's branch, a cactus's pad and a frost's needle
    * are elements of such a rule.
    *
-   * The sections follow ez-tree. Limbs that go on at their ends make the crown of a
-   * broadleaf. One that runs out to a point, with limbs that get shorter toward it,
-   * makes that of a conifer.
+   * Every limb draws from a stream of its own, by its place on what bears it, so a
+   * changed kind leaves the limbs before it as they were.
    */
   export interface IGrowth {
     /** Discriminator. */
@@ -414,20 +432,100 @@ export namespace IAutoMovieModelShapePattern {
      */
     seed: number;
 
+    /** The kinds of limb, by names of the author's. */
+    limbs: Readonly<Record<string, ILimb>>;
+
     /**
-     * The first limb, then the limbs each level bears, or one limb that bears
-     * smaller ones like itself.
+     * The kind that grows from the origin, or all that stands there together, such as
+     * the fronds of a fern or the blades of a tuft. These have no way along a limb,
+     * so `start`, `end` and `shorter` do nothing in them.
      */
-    levels: readonly ILimb[] | ISimilar;
+    first: string | readonly IBearing[];
+
+    /**
+     * Radius at the origin, in the unit of the growth. The first limb has it at its
+     * base, and every other radius is a share of what bears it.
+     *
+     * @exclusiveMinimum 0
+     */
+    radius: number;
+
+    /**
+     * Most limbs from the origin to a tip, the first one counted. A kind that bears its
+     * own goes on until here or `least`.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    rounds: number;
+
+    /**
+     * Shortest limb that still grows, in the unit of the growth; any length when
+     * absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    least?: number;
+
+    /**
+     * Most straight sections of all limbs together. Limbs nearer the origin grow
+     * first, and those that no longer fit are left out and told. Bounded by the
+     * memory of the drawing when absent.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    most?: number;
+
+    /** How far it has grown; fully when absent. */
+    age?: IAge;
+
+    /** The closed form it is trimmed to, such as a hedge's; untrimmed when absent. */
+    within?: IWithin;
 
     /** Turns the limbs toward a direction as they grow. */
     pull?: IPull;
 
     /**
-     * Gives the growth its metres, so its levels may have a unit of their own, as a
+     * Gives the growth its metres, so its limbs may have a unit of their own, as a
      * preset's do. Absent, their lengths and the first radius are in metres.
      */
     fit?: IFit;
+  }
+
+  /**
+   * How far a growth has come. A limb's length extends from nothing to its own, and
+   * those that others bear begin later than what bears them.
+   */
+  export interface IAge {
+    /**
+     * 0 has not come up, 1 is fully grown.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    stage: number;
+
+    /**
+     * How much later, in `stage`, each limb begins than the one that bears it. Times
+     * one less than `rounds` it stays below 1, or the last limbs would never begin.
+     *
+     * @minimum 0
+     * @exclusiveMaximum 1
+     */
+    onset: number;
+  }
+
+  /**
+   * The form a growth is trimmed to. A limb ends where it leaves the form, and what it
+   * would bear beyond is not grown.
+   */
+  export interface IWithin {
+    /** A closed shape that stands by itself, in metres. */
+    shape: IAutoMovieModelShape;
+
+    /** Where its own origin lies, metres from that of the growth; there when absent. */
+    at?: Readonly<Partial<IAutoMovieVector3>>;
   }
 
   /** The size a growth is brought to, its limbs taken as round. */
@@ -456,16 +554,16 @@ export namespace IAutoMovieModelShapePattern {
   }
 
   /** The limbs of a growth drawn round, each as one skin from end to end. */
-  export interface IRound extends Omit<IGrowth, "levels"> {
+  export interface IRound extends Omit<IGrowth, "limbs"> {
     /** As those of a growth. */
-    levels: readonly ILevel[] | ISimilar;
+    limbs: Readonly<Record<string, IRoundLimb>>;
   }
 
-  /** The limbs of one level, drawn round. */
-  export interface ILevel extends ILimb {
+  /** One kind of limb, drawn round. */
+  export interface IRoundLimb extends ILimb {
     /**
-     * Flat sides around it. Absent, the fewest within a millimetre of the level's
-     * thickest limb, with a multiple of four, so a thin twig gets four.
+     * Flat sides around it. Absent, the fewest within a millimetre of each limb's own
+     * thickness, with a multiple of four, so a thin twig gets four.
      *
      * @type uint32
      * @minimum 3
@@ -473,51 +571,14 @@ export namespace IAutoMovieModelShapePattern {
     sides?: number;
   }
 
-  /** Levels that repeat the first one at a smaller size. */
-  export interface ISimilar {
-    /** The first limb, whose `bears` every level but the last repeats. */
-    limb: ILimb;
-
-    /**
-     * A level's length over the length of the one that bears it.
-     *
-     * @exclusiveMinimum 0
-     * @exclusiveMaximum 1
-     */
-    length: number;
-
-    /**
-     * A limb's radius over the radius of what bears it there.
-     *
-     * @exclusiveMinimum 0
-     */
-    radius: number;
-
-    /**
-     * The shortest length a level may have, in the unit of the growth. No level
-     * follows the last one that is as long.
-     *
-     * @exclusiveMinimum 0
-     */
-    end: number;
-  }
-
-  /** The limbs of one level. */
+  /** One kind of limb. */
   export interface ILimb {
     /**
-     * Length, in the unit of the growth.
+     * Length, in the unit of the growth, of one at its full size.
      *
      * @exclusiveMinimum 0
      */
     length: number;
-
-    /**
-     * Radius at the base: the first limb's in the unit of the growth, every other
-     * level's as a share of what bears it there.
-     *
-     * @exclusiveMinimum 0
-     */
-    radius: number;
 
     /**
      * Share of the radius that it loses to its end. At 1 it runs out to a point.
@@ -544,46 +605,133 @@ export namespace IAutoMovieModelShapePattern {
      */
     sections: number;
 
-    /** The next level's limbs on each of these. The last level bears none. */
-    bears?: IBearing;
-
-    /**
-     * Whether its end goes on as one more limb of the next level, as thick as it ends.
-     * The last level does not.
-     *
-     * @default false
-     */
-    goesOn?: boolean;
+    /** What it bears, nothing when absent. */
+    bears?: readonly IBearing[];
   }
 
-  /** Where a limb bears the next level's. */
+  /**
+   * Limbs of one kind that a limb bears.
+   *
+   * `{ limb: "stem", start: 1 }` carries a limb on at its end, as thick as it ends.
+   */
   export interface IBearing {
+    /**
+     * Names the draws of these limbs, so that they stay as they are when others are
+     * stated before them. Their place in the list when absent.
+     */
+    id?: string;
+
+    /** Their kind, a name in `limbs`. */
+    limb: string;
+
     /**
      * How many.
      *
      * @type uint32
+     * @default 1
      */
-    count: number;
+    count?: number;
 
     /**
      * Where along the limb the first may stand, as a share of it.
      *
      * @minimum 0
-     * @exclusiveMaximum 1
+     * @maximum 1
+     * @default 0
      */
-    start: number;
-
-    /** Angle off the limb, degrees. */
-    angle: number;
+    start?: number;
 
     /**
-     * Share of its length that one borne at the end lacks against one at the base, and
-     * in between by where it stands. All are as long when absent.
+     * Where along it the last may stand, as a share of it. At `start` all of them stand
+     * in one whorl.
+     *
+     * @minimum 0
+     * @maximum 1
+     * @default 1
+     */
+    end?: number;
+
+    /**
+     * Angle off the limb, degrees.
+     *
+     * @default 0
+     */
+    angle?: number;
+
+    /**
+     * Radius at the base as a share of what bears it there.
+     *
+     * @exclusiveMinimum 0
+     * @default 1
+     */
+    radius?: number;
+
+    /**
+     * Their size over that of the limb that bears them. It multiplies their length and
+     * is passed on to all that they bear.
+     *
+     * @exclusiveMinimum 0
+     * @default 1
+     */
+    size?: number;
+
+    /**
+     * Share of that size that one borne at the end lacks against one at the base, and
+     * in between by where it stands. All are as large when absent.
      *
      * @minimum 0
      * @maximum 1
      */
     shorter?: number;
+
+    /**
+     * Sets them at even steps, as leaves and scales stand on a stem. Absent, the seed
+     * spreads them along the limb and round it.
+     */
+    around?: IAround;
+
+    /**
+     * Share of them that grow, by the seed; all when absent.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    chance?: number;
+
+    /** Most by which one differs from the others; nothing when absent. */
+    vary?: ILimbVariation;
+  }
+
+  /**
+   * Limbs at even steps: the first at `start`, the last at `end`, each turned about the
+   * limb from the one before.
+   */
+  export interface IAround {
+    /** The first one's turn about the limb, degrees. */
+    from: number;
+
+    /**
+     * Turn from each to the next, degrees: 180 sets them in two rows and about 137.5
+     * in a spiral.
+     */
+    step: number;
+  }
+
+  /** The most by which a borne limb differs to either side. */
+  export interface ILimbVariation {
+    /**
+     * Share of its size.
+     *
+     * @minimum 0
+     * @exclusiveMaximum 1
+     */
+    size?: number;
+
+    /** Degrees off the limb that bears it. */
+    angle?: number;
+
+    /** Degrees about it. */
+    turn?: number;
   }
 
   /** What turns limbs as they grow, such as light or their weight. */

@@ -14,13 +14,14 @@ export interface IAutoMoviePlantingOrgan {
   id: string;
 
   /**
-   * Organs per metre of bearing branch; strictly positive.
+   * Organs per metre of a bearing limb, spread evenly from its base to its tip;
+   * strictly positive.
    *
    * @exclusiveMinimum 0
    */
   density: number;
 
-  /** Lowest branch level that bears it; an integer `>= 0`. */
+  /** Lowest level of a limb that bears it; an integer `>= 0`. */
   minLevel: number;
 
   /** Size of its mesh in metres on each local axis; each strictly positive. */

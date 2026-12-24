@@ -10,6 +10,8 @@ import type {
 import { familyFinding } from "../family/familyFinding";
 import { patternForms } from "../model-pattern/patternForms";
 import { bladeForm } from "../model-vegetation/bladeForm";
+import type { IGrowthEnvelope } from "../model-vegetation/IGrowthEnvelope";
+import { growthEnvelope } from "../model-vegetation/growthEnvelope";
 import { growthForm } from "../model-vegetation/growthForm";
 import { FormFailure } from "./FormFailure";
 import type { IModelForm } from "./IModelForm";
@@ -108,13 +110,17 @@ export function modelForms({ shape, physical }: {
       case "loft":
         return drawn(loftForms(shape, tell));
       case "pattern": {
+        const grows = (_field: string, reason: string): void => tell("rule", reason);
+        const envelope: IGrowthEnvelope | undefined = shape.rule.type === "growth" && shape.rule.within
+          ? growthEnvelope(shape.rule.within, modelForms({ shape: shape.rule.within.shape, physical: false }), grows)
+          : undefined;
         if (!("element" in shape)) {
           const { rule } = shape;
           if (rule.type === "strings") return { success: true, value: [netForm(rule)] };
           if (physical) told.push(familyFinding("model.form", "unsupported", ["rule"], rule.type,
             "Limbs without an element are a drawing and need an independent collider",
             "Mark the part as drawn and give the model a part that takes its loads."));
-          return drawn([growthForm(rule, tell)]);
+          return drawn([growthForm(rule, grows, envelope)]);
         }
         const element: ReturnType<typeof modelForms> = modelForms({
           shape: shape.element,
@@ -123,7 +129,7 @@ export function modelForms({ shape, physical }: {
         if (!element.success) told.push(...element.errors.map((item): Finding =>
           ({ ...item, via: [{ segments: ["element"] }, ...(item.via ?? [])] })));
         return element.value
-          ? drawn(patternForms(shape, physical, element.value, tell))
+          ? drawn(patternForms(shape, physical, element.value, grows, envelope))
           : { success: false, value: null, errors: told };
       }
       case "assembly":

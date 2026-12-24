@@ -1,8 +1,10 @@
 import type {
+  IAutoMovieModelShape,
   IAutoMovieModelShapeLoft,
   IAutoMovieModelShapePattern,
 } from "@automovie/interface";
 
+import { MODEL_BEARING_FIELD } from "./MODEL_BEARING_FIELD";
 import { MODEL_LIMB_FIELD } from "./MODEL_LIMB_FIELD";
 import { MODEL_OUTLINE_POINT_FIELD } from "./MODEL_OUTLINE_POINT_FIELD";
 import { MODEL_PLACE } from "./MODEL_PLACE";
@@ -10,6 +12,7 @@ import { MODEL_POINT_FIELD } from "./MODEL_POINT_FIELD";
 import { MODEL_PULL_FIELD } from "./MODEL_PULL_FIELD";
 import { MODEL_ROUND_SECTION_FIELD } from "./MODEL_ROUND_SECTION_FIELD";
 import { MODEL_SCATTER_PLACE_FIELD } from "./MODEL_SCATTER_PLACE_FIELD";
+import { MODEL_SHAPE_FIELD } from "./MODEL_SHAPE_FIELD";
 import type { ModelField } from "./ModelField";
 import { modelAxesField } from "./modelAxesField";
 
@@ -93,14 +96,18 @@ export const MODEL_PATTERN_RULE_FIELD: ModelField.IUnion<IAutoMovieModelShapePat
     growth: {
       type: MODEL_PLACE.fixed,
       seed: MODEL_PLACE.ratio,
-      levels: {
-        // The `fit` decides whether lengths and the first radius are metres.
-        list: MODEL_LIMB_FIELD,
+      limbs: { entries: MODEL_LIMB_FIELD },
+      first: { text: "word", list: MODEL_BEARING_FIELD },
+      // The `fit` decides whether lengths and the first radius are metres.
+      radius: MODEL_PLACE.own,
+      rounds: MODEL_PLACE.ratio,
+      least: MODEL_PLACE.own,
+      most: MODEL_PLACE.ratio,
+      age: { fields: { stage: MODEL_PLACE.ratio, onset: MODEL_PLACE.ratio } },
+      within: {
         fields: {
-          limb: MODEL_LIMB_FIELD,
-          length: MODEL_PLACE.ratio,
-          radius: MODEL_PLACE.ratio,
-          end: MODEL_PLACE.own,
+          shape: (): ModelField.IUnion<IAutoMovieModelShape> => MODEL_SHAPE_FIELD,
+          at: { fields: { x: MODEL_PLACE.metres, y: MODEL_PLACE.metres, z: MODEL_PLACE.metres } },
         },
       },
       pull: MODEL_PULL_FIELD,
