@@ -134,7 +134,7 @@ export function installHumanModel(
   });
   type Surface = ReturnType<typeof materialSiteInput>;
   const footSite = registry.register<
-    Parameters<typeof humanFootSite>[0], IAutoMovieModelProducts.IHumanoidSite, IAutoMovieModelReader.Finding, "content"
+    Parameters<typeof humanFootSite>[0], IAutoMovieModelProducts.ISite, IAutoMovieModelReader.Finding, "content"
   >({
     name: "human.footSite",
     keying: "content",
@@ -148,10 +148,10 @@ export function installHumanModel(
     execute: (_context, key) => materialSiteMesh(key.input),
   });
   const material = registry.register<
-    { site: IAutoMovieCompilerModel.IHumanoidSite["site"]; surface: Surface },
-    IAutoMovieModelProducts.IHumanoidSite, IAutoMovieModelReader.Finding, "content"
+    { site: IAutoMovieCompilerModel.ISite["site"]; surface: Surface },
+    IAutoMovieModelProducts.ISite, IAutoMovieModelReader.Finding, "content"
   >({
-    name: "human.humanoidSite",
+    name: "human.site",
     keying: "content",
     execute: (context, key) =>
       humanMaterialSite(
@@ -722,17 +722,17 @@ export function installHumanModel(
               const id = find(context, source)!.id;
               return { success: true, value: { ...result.value, skeleton: { ...result.value.skeleton, id } } };
             },
-            humanoidSite: (): IProjection<"humanoidSite"> => {
-              if (demand.type !== "humanoidSite" ||
+            site: (): IProjection<"site"> => {
+              if (demand.type !== "site" ||
                   !chestSite(demand.site) && !headSite(demand.site) && demand.site !== "seat" &&
                   !thighSite(demand.site) && demand.site !== "abdomen" && demand.site !== "lowerBack" &&
                   demand.site !== "nape" && demand.site !== "throat" && demand.site !== "back" &&
                   demand.site !== "liver" && demand.site !== "spleen" && demand.site !== "groin" &&
                   !/^(kidney|ribs|neck|knee|shin|calf|upperArm|elbow|forearm|wrist|instep|footTop|heel|ball|toe|sole|palm|palmBearing|grip|fist|handBack|(thumb|index|middle|ring|little)(Pad|Tip))(Right|Left)$/.test(demand.site))
-                return unavailable("humanoidSite", "an oriented head, trunk, seat, thigh, knee, forearm, foot, hand or digit surface");
+                return unavailable("site", "an oriented head, trunk, seat, thigh, knee, forearm, foot, hand or digit surface");
               const member = find(context, source);
               if (!member)
-                return unavailable("humanoidSite", "a registered Human");
+                return unavailable("site", "a registered Human");
               const foot = /^(heel|ball|toe|sole|instep|footTop)/.test(demand.site);
               const side = demand.site.endsWith("Left") ? "left" : "right";
               const surface: Surface | null = foot ? null : materialSiteInput(demand.site, []);

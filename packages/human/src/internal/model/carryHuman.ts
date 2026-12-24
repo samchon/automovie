@@ -44,8 +44,8 @@ export function carryHuman(
       measured[name] = { value, unit: HUMAN_MEASURES[name].type === "mass" ? "kg" : "m" };
   }
   const unknown: boolean = site !== null && !isOriented(site);
-  const frame: IAutoMovieModelProducts.IHumanoidSite | null = site !== null && isOriented(site)
-    ? take(product(person, { type: "humanoidSite", site }))
+  const frame: IAutoMovieModelProducts.ISite | null = site !== null && isOriented(site)
+    ? take(product(person, { type: "site", site }))
     : null;
   const rig: IAutoMovieModelProducts.IHumanoid | null = site !== null && frame === null
     ? null
@@ -112,8 +112,6 @@ function isMeasure(name: string): name is keyof typeof HUMAN_MEASURES {
   return Object.hasOwn(HUMAN_MEASURES, name);
 }
 
-function isOriented(
-  id: string,
-): id is IAutoMovieCompilerModel.IHumanoidSite["site"] {
+function isOriented(id: string): boolean {
   return ORIENTED.test(id);
 }

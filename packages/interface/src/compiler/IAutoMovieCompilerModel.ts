@@ -109,7 +109,7 @@ export declare namespace IAutoMovieCompilerModel {
   /** Additional inputs required by the state or material being measured. */
   export interface IArguments {
     readonly bodyMeasure: IAutoMovieCompilerModel.IBodyMeasure;
-    readonly humanoidSite: IAutoMovieCompilerModel.IHumanoidSite;
+    readonly site: IAutoMovieCompilerModel.ISite;
     readonly polygonModules: IAutoMovieCompilerModel.IPolygonModules;
     readonly appearance: IAutoMovieCompilerModel.IAppearance;
     readonly section: IAutoMovieCompilerModel.ISection;
@@ -127,17 +127,13 @@ export declare namespace IAutoMovieCompilerModel {
     readonly name: keyof IAutoMovieBodyMeasure;
   }
 
-  /** Select one material frame from the measured side of the body. */
-  export interface IHumanoidSite {
+  /** One place of a body whose generator measures its places one by one. */
+  export interface ISite {
     /**
-     * Select a measured socket or region. Refuse missing measurements.
-     * A palm bearing places a flat support through the mid-hand while
-     * clearing the fixed thumb root. Moving digits still require a pose.
+     * Name under which the generator measures the place. A name that it does not have,
+     * and a place whose measures are missing, are refused.
      */
-    readonly site:
-      | string
-      | "palmBearingLeft"
-      | "palmBearingRight";
+    readonly site: string;
   }
 
   /** Pose the measured modules on the canonical rig. */
@@ -207,7 +203,7 @@ export declare namespace IAutoMovieCompilerModel {
 
   /** Only products with distinct source requirements narrow the common input. */
   export type ISubject<Name extends keyof IAutoMovieModelProducts> =
-    Name extends "tailorMeasurements" | "bodySections" | "anthropometry" | "measure" | "bodyMeasure" | "skeleton" | "humanoid" | "humanoidSite" | "humanSegments" | "polygon" | "polygonBind" | "polygonModules"
+    Name extends "tailorMeasurements" | "bodySections" | "anthropometry" | "measure" | "bodyMeasure" | "skeleton" | "humanoid" | "site" | "humanSegments" | "polygon" | "polygonBind" | "polygonModules"
       ? IAutoMovieCompilerModel.IInput<"human">
       : Name extends "skin" | "skinPreparation" | "appearance"
         ? IAutoMovieCompilerModel.IInput<"skin">

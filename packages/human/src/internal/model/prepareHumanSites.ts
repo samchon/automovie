@@ -17,11 +17,11 @@ import { humanFinding } from "./humanFinding";
 
 /** Measure sites of a body once, and read them on its placed bones afterwards. */
 export function prepareHumanSites(
-  names: readonly Model.IHumanoidSite["site"][],
-  measure: (name: Model.IHumanoidSite["site"]) =>
-    IAutoMovieResult<IAutoMovieModelProducts.IHumanoidSite, IAutoMovieCompilerFinding, IAutoMovieModelProducts.IHumanoidSite | null>,
+  names: readonly Model.ISite["site"][],
+  measure: (name: Model.ISite["site"]) =>
+    IAutoMovieResult<IAutoMovieModelProducts.ISite, IAutoMovieCompilerFinding, IAutoMovieModelProducts.ISite | null>,
 ): IAutoMovieResult<IHumanSites, IAutoMovieCompilerFinding, null> {
-  const sites: IAutoMovieModelProducts.IHumanoidSite[] = [];
+  const sites: IAutoMovieModelProducts.ISite[] = [];
   const errors: IAutoMovieCompilerFinding[] = [];
   for (const site of names) {
     const result = measure(site);

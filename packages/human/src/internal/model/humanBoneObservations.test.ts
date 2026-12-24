@@ -74,7 +74,7 @@ test("a bare skeleton serves anatomical requests without surface work", () => {
     assert.ok(!compiler.model.product(subject, { type: "anthropometry" }).success);
     assert.ok(!compiler.model.product(subject, { type: "measure" }).success);
     assert.ok(!compiler.model.product(subject, { type: "bodyMeasure", name: "headRadius" }).success);
-    assert.ok(!compiler.model.product(subject, { type: "humanoidSite", site: "sternum" }).success);
+    assert.ok(!compiler.model.product(subject, { type: "site", site: "sternum" }).success);
     assert.ok(!compiler.model.product(subject, { type: "polygonModules" }).success);
     const skin = compiler.model.product({
       type: "skin", id: "skin", location: human.location, human, detail: "draw", piecesChord: 0.001,
@@ -107,7 +107,7 @@ test("an ankle-relative heel follows the leg through a length edit", () => {
         type: "human", id: "heel", location: { file: "heel.ts", line: 1, column: 1 },
         bones: { T, sections: { leftFoot: { foot } } },
       } satisfies IAutoMovieHumanInput;
-      const result = compiler.model.product(human, { type: "humanoidSite", site: "heelLeft" });
+      const result = compiler.model.product(human, { type: "site", site: "heelLeft" });
       if (!result.success) assert.fail(JSON.stringify(result.errors));
       assert.deepEqual(result.value.point, heel);
       const rig = compiler.model.product(human, { type: "skeleton" });

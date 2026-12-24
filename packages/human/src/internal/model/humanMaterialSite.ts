@@ -18,9 +18,9 @@ import type { materialSiteMesh } from "./materialSiteMesh";
 import { palmSupport } from "./palmSupport";
 import { HUMANOID_SURFACE_REGION_TABLE } from "../humanoid-rom/HUMANOID_SURFACE_REGION_TABLE";
 
-type Site = IAutoMovieCompilerModel.IHumanoidSite["site"];
+type Site = IAutoMovieCompilerModel.ISite["site"];
 type Point = IAutoMovieVector3;
-type Frame = IAutoMovieModelProducts.IHumanoidSite;
+type Frame = IAutoMovieModelProducts.ISite;
 type Result<T> = IAutoMovieResult<T, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null>;
 
 const down: Point = { x: 0, y: -1, z: 0 };

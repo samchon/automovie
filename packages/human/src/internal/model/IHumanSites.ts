@@ -9,7 +9,7 @@ import type { IHumanPlacedSite } from "./IHumanPlacedSite";
 
 /** Sites of one body, measured once. */
 export interface IHumanSites {
-  readonly sites: readonly IAutoMovieModelProducts.IHumanoidSite[];
+  readonly sites: readonly IAutoMovieModelProducts.ISite[];
 
   /** Place them on world-space bones in request order. Each missing carrier is an error, and then no site is placed. */
   read(

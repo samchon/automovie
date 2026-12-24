@@ -160,7 +160,7 @@ export interface IAutoMovieModelProducts {
   /** Bind anatomical modules to a canonical motion rig without requiring a physical profile. */
   readonly humanoid: IAutoMovieModelProducts.IHumanoid;
   /** Resolve one measured material frame without a drive profile. */
-  readonly humanoidSite: IAutoMovieModelProducts.IHumanoidSite;
+  readonly site: IAutoMovieModelProducts.ISite;
   /** Complete neutral mass and collision geometry for motion audits. */
   readonly humanSegments: IAutoMovieModelProducts.IHumanSegments;
   readonly polygon: IAutoMovieModel;
@@ -316,7 +316,7 @@ export namespace IAutoMovieModelProducts {
   }
 
   /** Oriented material site in the carrying bone's rest frame. */
-  export interface IHumanoidSite extends IAutoMovieHumanoidSurfaces.IFrame {
+  export interface ISite extends IAutoMovieHumanoidSurfaces.IFrame {
     /** Unit tangent along local +Z with the outward normal along local +Y. */
     readonly forward: IAutoMovieVector3;
   }

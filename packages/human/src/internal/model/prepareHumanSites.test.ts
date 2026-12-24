@@ -16,7 +16,7 @@ const sites = {
   ballLeft: { bone: "leftFoot", point: { x: 0, y: -0.1, z: 0.2 }, normal: sole, forward: ahead },
   heelLeft: { bone: "leftFoot", point: { x: 0, y: -0.1, z: -0.05 }, normal: sole, forward: ahead },
   soleRight: { bone: "rightFoot", point: { x: 0, y: -0.08, z: 0.06 }, normal: sole, forward: ahead },
-} as const satisfies Record<string, IAutoMovieModelProducts.IHumanoidSite>;
+} as const satisfies Record<string, IAutoMovieModelProducts.ISite>;
 type Name = keyof typeof sites;
 
 const turned = (turn: number, worldPosition: IAutoMovieVector3, bone: "leftFoot" | "rightFoot"): IAutoMovieResolvedBone => ({

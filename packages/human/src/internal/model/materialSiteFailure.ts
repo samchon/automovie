@@ -15,7 +15,7 @@ export function materialSiteFailure(
     value: null,
     errors: [
       humanFinding(
-        "human.humanoidSite",
+        "human.site",
         "unsupported",
         ["observations"],
         "a measured T surface on " + bone,

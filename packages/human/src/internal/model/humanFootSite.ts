@@ -180,7 +180,7 @@ export function humanFootSite(
       value: null,
       errors: [
         humanFinding(
-          "human.humanoidSite",
+          "human.site",
           "unsupported",
           ["observations"],
           `a measured T surface for ${site}`,
@@ -192,9 +192,9 @@ export function humanFootSite(
 }
 type Point = IAutoMovieVector3;
 type Observation = IAutoMovieHumanInput.IObservation;
-type Site = IAutoMovieCompilerModel.IHumanoidSite["site"];
+type Site = IAutoMovieCompilerModel.ISite["site"];
 
-type Frame = IAutoMovieModelProducts.IHumanoidSite;
+type Frame = IAutoMovieModelProducts.ISite;
 
 interface IFootSite {
   readonly site: Site;

@@ -55,7 +55,7 @@ export function materialSiteInput(
     (finger: string): string => side + finger + "Proximal",
   ), ...(site.startsWith("palmBearing") ? [side + "ThumbMetacarpal"] : []));
 }
-type Site = IAutoMovieCompilerModel.IHumanoidSite["site"];
+type Site = IAutoMovieCompilerModel.ISite["site"];
 
 type Observation = IAutoMovieHumanInput.IObservation;
 

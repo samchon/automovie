@@ -94,10 +94,10 @@ export namespace AutoMovieHumanModel {
   export function prepareSites(
     model: Pick<IAutoMovieCompilerModel, "product">,
     source: IAutoMovieCompilerModel.IInput<"human">,
-    sites: readonly IAutoMovieCompilerModel.IHumanoidSite["site"][],
+    sites: readonly IAutoMovieCompilerModel.ISite["site"][],
   ): IAutoMovieResult<ISites, IAutoMovieCompilerFinding, null> {
     return prepareHumanSites(sites, (site) =>
-      model.product(source, { type: "humanoidSite", site }),
+      model.product(source, { type: "site", site }),
     );
   }
 

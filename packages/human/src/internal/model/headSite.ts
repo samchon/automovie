@@ -2,7 +2,7 @@ import type { IAutoMovieCompilerModel } from "@automovie/interface";
 
 /** Stations sharing the same measured head bounds and pitched jaw. */
 export function headSite(
-  site: IAutoMovieCompilerModel.IHumanoidSite["site"],
+  site: IAutoMovieCompilerModel.ISite["site"],
 ): site is Head {
   return site === "face" || site === "crown" || site === "headBack" || site === "forehead" ||
     /^(jaw|ear|cheek|temple)(Left|Right)$/.test(site) ||

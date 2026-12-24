@@ -84,7 +84,7 @@ test.each(["averageMan", "smallWoman", "unequalWoman"] as const)("a generated sk
     if (!full.success) assert.fail(JSON.stringify(full.errors));
     assert.deepEqual(full.value, motion.value);
     for (const site of ["chestLeft", "chestRight", "backLeft", "backRight"] as const) {
-      const surface = compiler.model.product(subject, { type: "humanoidSite", site });
+      const surface = compiler.model.product(subject, { type: "site", site });
       if (!surface.success) assert.fail(JSON.stringify(surface.errors));
       assert.equal(surface.value.bone, "chest");
       const sign = site.startsWith("chest") ? 1 : -1;
@@ -92,7 +92,7 @@ test.each(["averageMan", "smallWoman", "unequalWoman"] as const)("a generated sk
       assert.ok(site.endsWith("Left") ? surface.value.point.x > 0 : surface.value.point.x < 0);
     }
     for (const site of ["face", "cheekLeft", "cheekRight", "forehead", "noseBridge", "nose", "mouth", "chin"] as const) {
-      const surface = compiler.model.product(subject, { type: "humanoidSite", site });
+      const surface = compiler.model.product(subject, { type: "site", site });
       if (!surface.success) assert.fail(JSON.stringify(surface.errors));
       const { bone, point, normal } = surface.value;
       assert.equal(bone, "head");
@@ -108,7 +108,7 @@ test.each(["averageMan", "smallWoman", "unequalWoman"] as const)("a generated sk
       ["calfLeft", "leftLowerLeg", "z", -1], ["shinRight", "rightLowerLeg", "z", 1],
       ["fistLeft", "leftHand", "x", 1], ["fistRight", "rightHand", "x", -1],
     ] as const) {
-      const surface = compiler.model.product(subject, { type: "humanoidSite", site });
+      const surface = compiler.model.product(subject, { type: "site", site });
       if (!surface.success) assert.fail(JSON.stringify(surface.errors));
       const { bone, normal, forward } = surface.value;
       assert.equal(bone, carrier, site);
@@ -116,7 +116,7 @@ test.each(["averageMan", "smallWoman", "unequalWoman"] as const)("a generated sk
       assert.ok(Math.abs(normal.x * forward.x + normal.y * forward.y + normal.z * forward.z) < 1e-12, site);
     }
     for (const site of ["shoulderLeft", "shoulderRight"] as const) {
-      const surface = compiler.model.product(subject, { type: "humanoidSite", site });
+      const surface = compiler.model.product(subject, { type: "site", site });
       if (!surface.success) assert.fail(JSON.stringify(surface.errors));
       const { bone, point, normal, forward } = surface.value;
       assert.equal(bone, "chest");
