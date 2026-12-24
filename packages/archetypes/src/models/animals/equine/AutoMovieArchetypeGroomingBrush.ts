@@ -47,16 +47,19 @@ export namespace AutoMovieArchetypeGroomingBrush {
    */
   export type Dimension = "length" | "width" | "bristle";
 
+  /** The two makers' brushes read, or the author's own. */
+  export type Model = "covalliero" | "eziGroom" | "specimen";
+
   /**
-   * The parameters: any dimension fixed inside its band, or all three of the
-   * author's own brush, and the model's id.
+   * The parameters: which brush it is, any dimension the author states, and the
+   * model's id.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /**
-     * Whether the brush is one of the two makers' or a specimen, whose
-     * dimensions the author states all; published when absent.
+     * Which maker's brush it is, or a specimen, whose dimensions the author states
+     * all; drawn from the seed when absent.
      */
-    sizes?: "published" | "specimen";
+    model?: Model;
 
     /** Thickness of the wooden back in metres. */
     backThickness: number;

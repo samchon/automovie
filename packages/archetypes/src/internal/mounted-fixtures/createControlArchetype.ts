@@ -84,6 +84,8 @@ export function createControlArchetype(
                     choices: none,
                   },
                   specimen: {
+                    // A head whose author states no way back turns one way.
+                    fixed: { reverse: params.reverse ?? 0 },
                     limits: {
                       ...authoredLimits<Dimension>(CONTROL_UNITS, {
                         head: "The head has a diameter.",
@@ -91,7 +93,12 @@ export function createControlArchetype(
                         turn: "The dial turns so far from its middle to its stop.",
                         mass: "The dial has a mass.",
                       }),
-                      reverse: optional("The dial turns so far the other way."),
+                      reverse: {
+                        unit: "degrees",
+                        minimum: 0,
+                        maximum: null,
+                        source: "The dial turns so far the other way.",
+                      },
                     },
                     choices: none,
                   },

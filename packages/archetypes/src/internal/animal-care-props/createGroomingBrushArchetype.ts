@@ -1,42 +1,10 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGroomingBrush } from "../../models/animals/equine/AutoMovieArchetypeGroomingBrush";
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import { authoredLimit } from "../authored-measures/authoredLimit";
+import { modelChoice } from "../authored-measures/modelChoice";
 import { touching } from "../contact-surfaces/touching";
 import { GROOMING_BRUSH_MODELS } from "./GROOMING_BRUSH_MODELS";
-import { GROOMING_BRUSH_SOURCE } from "./GROOMING_BRUSH_SOURCE";
 import { GROOMING_BRUSH_UNITS } from "./GROOMING_BRUSH_UNITS";
-
-/** Keep each maker's three measurements together when filtering by size. */
-function row({
-  length,
-  width,
-  bristle,
-}: Readonly<Record<AutoMovieArchetypeGroomingBrush.Dimension, number>>) {
-  return {
-    bands: {
-      length: AutoMovieArchetypeBand.metres(
-        length,
-        length,
-        GROOMING_BRUSH_SOURCE,
-      ),
-      width: AutoMovieArchetypeBand.metres(width, width, GROOMING_BRUSH_SOURCE),
-      bristle: AutoMovieArchetypeBand.metres(
-        bristle,
-        bristle,
-        GROOMING_BRUSH_SOURCE,
-      ),
-    },
-  };
-}
-
-/** What the author's own brush states of itself. */
-const SPECIMEN = {
-  length: authoredLimit("m", "The specimen has a length."),
-  width: authoredLimit("m", "The specimen has a width."),
-  bristle: authoredLimit("m", "The specimen has a bristle depth."),
-} as const;
 
 /** Lay the bristle tips on the ground and seat the back on their roots. */
 export function createGroomingBrushArchetype(
@@ -83,14 +51,16 @@ export function createGroomingBrushArchetype(
         },
       },
       choices: {
-        model: params.sizes === "specimen"
-          ? { value: "specimen", options: { specimen: { limits: SPECIMEN } } }
-          : {
-              options: {
-                covalliero: row(GROOMING_BRUSH_MODELS.covalliero),
-                eziGroom: row(GROOMING_BRUSH_MODELS.eziGroom),
-              },
-            },
+        model: modelChoice<AutoMovieArchetypeGroomingBrush.Dimension>(
+          params.model,
+          GROOMING_BRUSH_MODELS,
+          GROOMING_BRUSH_UNITS,
+          {
+            length: "The specimen has a length.",
+            width: "The specimen has a width.",
+            bristle: "The specimen has a bristle depth.",
+          },
+        ),
       },
     },
     parts: [

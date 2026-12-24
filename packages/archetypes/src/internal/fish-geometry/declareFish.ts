@@ -185,9 +185,7 @@ export function declareFish(
     });
   }
 
-  // The relation of length and weight is the trout's own.
-  const weighed: boolean =
-    params.mass !== undefined || params.sizes === "specimen";
+  const sizes = specimenChoice<Dimension>(params.sizes, FISH_BANDS, FISH_UNITS);
   return {
     type: "model",
     location: params.location,
@@ -198,7 +196,23 @@ export function declareFish(
       seed,
       units: FISH_UNITS,
       choices: {
-        sizes: specimenChoice<Dimension>(params.sizes, FISH_BANDS, FISH_UNITS),
+        sizes: {
+          ...sizes,
+          options: {
+            ...sizes.options,
+            published: {
+              ...sizes.options.published,
+              // The relation of length and weight is the trout's own.
+              // FishBase species 239, Bayesian length-weight estimate, Ref. 93245.
+              laws: {
+                mass: {
+                  source: "FishBase.OncorhynchusMykiss.totalLengthWeight",
+                  inputs: [{ variable: "totalLength", dimension: "length" }],
+                },
+              },
+            },
+          },
+        },
       },
       fixed: {
         length: params.length,
@@ -210,9 +224,7 @@ export function declareFish(
           required: true, minimum: 0, maximum: "length", open: "both",
           unit: "m", source: "The caudal fin starts between the snout and tail tip.",
         },
-        ...(weighed
-          ? { mass: authoredLimit<Dimension>("kg", "The fish weighs something.") }
-          : {}),
+        mass: authoredLimit<Dimension>("kg", "The fish weighs something."),
       },
       constraints: [
         {
@@ -222,15 +234,7 @@ export function declareFish(
           reason: "The dorsal fin stands on a link behind the head's.",
         },
       ],
-      laws: weighed
-        ? undefined
-        : {
-            // FishBase species 239, Bayesian length-weight estimate, Ref. 93245.
-            mass: {
-              source: "FishBase.OncorhynchusMykiss.totalLengthWeight",
-              inputs: [{ variable: "totalLength", dimension: "length" }],
-            },
-          },
+
     },
     parts,
     connections,

@@ -23,8 +23,6 @@ export function declareSelectorDial(
   params: {
     location?: IAutoMovieCompilerLocation;
     id?: string;
-    source?: AutoMovieArchetypeControl.Source;
-    reverse?: number;
   },
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeControl.Affordance, Dimension> {
   const height = quantity<Dimension>("height");
@@ -76,11 +74,7 @@ export function declareSelectorDial(
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
         travel: quantity<Dimension>("turn"),
-        // The published head turns as far either way.
-        reverse:
-          params.source === "specimen" && params.reverse === undefined
-            ? undefined
-            : quantity<Dimension>("reverse"),
+        reverse: quantity<Dimension>("reverse"),
         carries: ["head", "bar"],
       },
     ],

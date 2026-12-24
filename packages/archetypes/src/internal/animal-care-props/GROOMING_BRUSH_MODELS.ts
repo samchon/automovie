@@ -3,7 +3,7 @@ import type { AutoMovieArchetypeGroomingBrush } from "../../models/animals/equin
 /** Each maker's three measurements of one body brush, metres. */
 export const GROOMING_BRUSH_MODELS: Readonly<
   Record<
-    "covalliero" | "eziGroom",
+    Exclude<AutoMovieArchetypeGroomingBrush.Model, "specimen">,
     Readonly<Record<AutoMovieArchetypeGroomingBrush.Dimension, number>>
   >
 > = {
