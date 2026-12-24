@@ -17,9 +17,11 @@ export function declareTreeSpecies(
   { id, tree, weight, scale, varied }: AutoMovieArchetypeEnvironment.ITreeSpecies,
   seed?: number,
 ): IAutoMovieEnvironmentSpecies {
+  const name: string = id ?? tree.kind;
   const species: IAutoMovieEnvironmentSpecies = {
-    id: id ?? tree.kind,
-    model: createTreeArchetype(tree, seed),
+    id: name,
+    // The models of one planting are siblings, so each takes its species' name.
+    model: createTreeArchetype({ ...tree, id: tree.id ?? name }, seed),
     ...(weight === undefined ? {} : { weight }),
     trunk: { dimension: "dbh" },
     ...(scale === undefined ? {} : { scale }),

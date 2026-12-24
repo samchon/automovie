@@ -142,9 +142,6 @@ export function createDoorArchetype(
       ...(mass === undefined ? {} : {
         mass: { minimum: 0, open: "minimum", maximum: null, unit: "kg", source: "Positive authored mass of the framed assembly" },
       }),
-      ...(kind === "sliding" || swing === undefined ? {} : {
-        swing: { minimum: 0, maximum: 180, open: "minimum", unit: "degrees", source: "A leaf opens until it lies back against the wall" },
-      }),
       ...(force === undefined ? {} : {
         force: { minimum: 0, maximum: 22.2, unit: "N", source: "2010 ADA Standards 404.2.9, interior door opening force" },
       }),
@@ -170,6 +167,12 @@ export function createDoorArchetype(
         value: kind,
         options: {
           hinged: {
+            // Stated here, so that a sliding door refuses a swing.
+            ...(swing === undefined ? {} : {
+              limits: {
+                swing: { minimum: 0, maximum: 180, open: "minimum" as const, unit: "degrees" as const, source: "A leaf opens until it lies back against the wall" },
+              },
+            }),
             choices: {
               hardware: {
                 value: hardware,

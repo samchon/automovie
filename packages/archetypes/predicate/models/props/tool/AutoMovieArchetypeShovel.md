@@ -14,6 +14,6 @@ The author measures length, blade width, shaft, bar and mass. The blade is 290 m
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The blade stands on the ground, the yoke spans from the shaft's end to the underside of the bar, and one hand closes over the bar while two can hold the shaft. A negative shaft is refused. `AutoMovieArchetypeShovel.test.ts` measures the hollow, the tread and the open yoke at two sets of sizes, and refuses a shovel without a shaft and a bar within the yoke's foot. It is written and not run.
+The blade stands on the ground, the yoke spans from the shaft's end to the underside of the bar, and one hand closes over the bar while two can hold the shaft. A negative shaft is refused. `AutoMovieArchetypeShovel.test.ts` drops a line down the blade within its sheet, before it and behind it, measures the tread and the open yoke at two sets of sizes, and refuses a shovel without a shaft and a bar within the yoke's foot. The lines are corrected after a run that counted the sheet's inner seams, and not run since.
 
 - satisfied: false

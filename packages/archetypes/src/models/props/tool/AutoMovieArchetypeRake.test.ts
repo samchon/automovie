@@ -177,8 +177,9 @@ describe("AutoMovieArchetypeRake", (): void => {
         };
         return crossed(["tines"], { ...at, y: 2 * thickness! }, { ...at, y: -thickness! });
       };
+      // Beside a tine's middle, where the two prisms it is built of meet.
       for (let tine = 0; tine < tines; ++tine) {
-        assert.equal(down(4 * tine + 0.5), 2, `tine ${tine}`);
+        assert.equal(down(4 * tine + 0.3), 2, `tine ${tine}`);
         if (tine + 1 < tines) assert.equal(down(4 * tine + 2.5), 0, `gap ${tine}`);
       }
     }
@@ -204,8 +205,9 @@ describe("AutoMovieArchetypeRake", (): void => {
         params.kind === "hoe" ? params.bladeHeight : params.headSize,
         "the head's top",
       );
-      const { head, tines, handle } = model.masses;
-      same(head! + tines! + handle!, params.mass, "mass");
+      const { head, handle } = model.masses;
+      // The comb is several prisms, each with a mass of its own.
+      same(Object.values(model.masses).reduce((sum, mass) => sum + mass, 0), params.mass, "mass");
       assert.ok(
         head! / params.headSize ** 2 / params.width >
           (5 * handle!) / (params.handleDiameter ** 2 * params.length),

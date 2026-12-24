@@ -254,7 +254,8 @@ export function createLanternArchetype(
           part: "lever",
           align: { z: "max" },
           axes: "model",
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+          // A slider moves along its `+X`, here straight up.
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         travel: quantity("lift"),
         carries: ["globe", "cap", "lever"],

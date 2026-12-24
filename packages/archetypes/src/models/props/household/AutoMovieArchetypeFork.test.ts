@@ -48,10 +48,21 @@ describe("AutoMovieArchetypeFork", (): void => {
       const { model } = prepareStationery(AutoMovieArchetypeFork.create(params));
       const count = crossedFaces(AutoMovieArchetypeFork.create(params));
       const { length, tineLength, bladeWidth, blade } = model.dimensions;
-      const across = (y: number): number =>
-        count(["tines"], { x: -bladeWidth!, y }, { x: bladeWidth!, y });
       const tines: number = params.tines ?? 4;
-      assert.equal(across(length! - 0.3 * tineLength!), 2 * tines, "through the tines");
+      // Tines and gaps share the width in equal strips. Each strip is crossed
+      // beside its middle, where the two prisms a tine is built of meet.
+      const strips: number = 2 * tines - 1;
+      for (let strip = 0; strip < strips; ++strip) {
+        const at = {
+          x: ((strip + 0.3) / strips - 0.5) * bladeWidth!,
+          y: length! - 0.5 * tineLength!,
+        };
+        assert.equal(
+          count(["tines"], { ...at, z: -0.02 }, { ...at, z: 0.02 }),
+          strip % 2 === 0 ? 2 : 0,
+          `strip ${strip} of ${tines} tines and their gaps`,
+        );
+      }
       assert.ok(tineLength! < blade!);
       // The bridge is whole, whatever cells it is built of.
       const bridge: number = length! - 0.5 * (blade! + tineLength!);

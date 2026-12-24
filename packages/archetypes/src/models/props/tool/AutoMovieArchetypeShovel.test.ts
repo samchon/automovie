@@ -78,18 +78,27 @@ describe("AutoMovieArchetypeShovel", (): void => {
       same(blade.low, 0, "the blade's back");
       assert.ok(blade.high >= dish! && blade.high <= dish! + sheet!, "its sides stand before its middle");
       same(archetypeExtent(reader, "y", ["head"]).size, bladeHeight!, "the blade's height");
-      // From the front to the back at half the blade's height.
       const crossed = crossedFaces(declaration);
+      // Down the whole blade beside its middle: within the sheet, before it and behind it.
+      const down = (z: number): number =>
+        crossed(
+          ["head"],
+          { x: 0.01 * width!, y: 1.1 * bladeHeight!, z },
+          { x: 0.01 * width!, y: -0.1 * bladeHeight!, z },
+        );
+      assert.equal(down(0.4 * sheet!), 2, "one sheet from its top to its edge");
+      assert.equal(down(2 * sheet!), 0, "a hollow before the sheet");
+      assert.equal(down(-0.4 * sheet!), 0, "nothing behind the sheet");
       const through = (x: number, y: number, z: number): number =>
         crossed(["head", "shaft", "grip", "yoke"], { x, y, z: z + 0.1 }, { x, y, z: z - 0.1 });
-      assert.equal(through(0.01 * width!, 0.5 * bladeHeight!, 0), 2, "one sheet");
       const tread = stationerySite(model, "step");
       same(tread.frame.translation.y, bladeHeight!, "the tread over the blade");
       same(archetypeExtent(reader, "z", ["tread"]).low, -step!, "the tread behind the blade");
       // Between the yoke's arms under the bar, then through one arm.
       const height: number = length! - shaftDiameter! - 0.35 * (gripHeight! - shaftDiameter!);
       assert.equal(through(0.01 * crossbar!, height, 0), 0, "fingers pass under the bar");
-      assert.equal(through(0.5 * crossbar! - 0.2 * shaftDiameter!, height, 0), 2, "an arm");
+      // Beside the arm's middle, where the two prisms it is built of meet.
+      assert.equal(through(0.5 * crossbar! - 0.1 * shaftDiameter!, height, 0), 2, "an arm");
       const masses = model.masses;
       same(Object.values(masses).reduce((sum, mass) => sum + mass, 0), model.dimensions.mass!, "mass");
     }

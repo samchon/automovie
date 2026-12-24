@@ -122,7 +122,7 @@ The test `AutoMovieArchetypeEnvironmentTerrain.test.ts` walks the ground and the
 
 ## @evidence .agents/skills/contracts/environments.md#environment-compiler-boundary
 
-A tree of the archetypes becomes one species of a planting: its model, its share, its scale and the width of its trunk at breast height. A varied tree also gives the heights and trunks its plants may have. Where each plant stands, how it turns and how large it is are the compiler's.
+A tree of the archetypes becomes one species of a planting: its model, its share, its scale and the width of its trunk at breast height. A model without a name takes its species', so two kinds stand in one planting. A varied tree also gives the heights and trunks its plants may have. Where each plant stands, how it turns and how large it is are the compiler's.
 
 - satisfied: true
 
@@ -134,6 +134,6 @@ The trunk and the stature are references to the tree's own dimensions, and the r
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The test `AutoMovieArchetypeEnvironmentTerrain.test.ts` plants a disk of unvaried trees, all alike and unturned, and a wood of two species. In the wood every varied tree keeps its height and trunk in its kind's bands, and the trees turn to every quarter of the circle.
+The test `AutoMovieArchetypeEnvironmentTerrain.test.ts` plants a disk of unvaried trees, all alike and unturned, and a wood of two species. In the wood every varied tree keeps its height and trunk in its kind's bands, and the trees turn to every quarter of the circle. The wood was refused when it last ran, because its two models shared one name; it has not run since that was corrected.
 
-- satisfied: true
+- satisfied: false

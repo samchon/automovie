@@ -39,7 +39,10 @@ export namespace AutoMovieArchetypeEnvironment {
     /** The species' name within its planting; the tree's kind when absent. */
     readonly id?: string;
 
-    /** The tree every plant of the species is an instance of. */
+    /**
+     * The tree every plant of the species is an instance of. A model without an
+     * `id` takes the species' name.
+     */
     readonly tree: AutoMovieArchetypeTree.IParams;
 
     /**

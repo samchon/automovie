@@ -7,8 +7,12 @@ import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/i
 import { requireArchetypeFixture } from "../../seeded-parameters/requireArchetypeFixture";
 
 /**
- * How many outer faces of the named parts a straight line passes, which is two
- * for each solid on its way: four through the wall of a hollow, none beside.
+ * How many faces of the named parts a straight line passes: two for each convex
+ * solid on its way, none beside.
+ *
+ * A concave outline is built of triangular prisms, whose shared walls count
+ * too. A line along the extrusion passes one prism alone, unless it runs in a
+ * shared wall, where no count exists.
  *
  * @returns A counter over one compiled model.
  */
