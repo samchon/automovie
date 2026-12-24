@@ -1,3 +1,5 @@
+import type { AutoMovieAcousticMaterial } from "../material/AutoMovieAcousticMaterial";
+
 /**
  * How a surface of a rig answers a touch.
  *
@@ -65,6 +67,9 @@ export interface IAutoMovieRigMaterial {
    * @minimum 0
    */
   readonly rolling?: number;
+
+  /** How it sounds when it is struck. Absent, it is unknown. */
+  readonly acoustic?: AutoMovieAcousticMaterial;
 
   /** Measured answers against another matter. They count before the mean. */
   readonly pairs?: readonly IAutoMovieRigMaterial.IPair[];

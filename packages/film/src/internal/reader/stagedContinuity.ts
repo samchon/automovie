@@ -11,15 +11,16 @@ import { stagedBody } from "../staged/stagedBody";
  * continue.
  *
  * Every link is compared, because a body whose root stays can still jump with a
- * limb. The published change is that of the root, which is what `compared` names.
+ * limb. The published change is that of the root, which is what `compared` names. A
+ * requirement of one link compares and publishes that link alone.
  */
 export function stagedContinuity(
   previous: IStagedScene,
   current: IStagedScene,
   before: number,
   after: number,
-  { node, component, tolerance }: IAutoMovieSequenceShot.IContinuity,
-): Pick<IAutoMovieProductionReader.IContinuity, "compared" | "change"> | string {
+  { node, component, link, tolerance }: IAutoMovieSequenceShot.IContinuity,
+): Pick<IAutoMovieProductionReader.IContinuity, "compared" | "part" | "change"> | string {
   if (component === "scale") return `No body of a staging has a scale, so that of "${node}" is not measured.`;
   // @todo A published result cannot say that channels were compared. The weights
   // of a body are compared by `compareBodies` once it can.
@@ -32,9 +33,12 @@ export function stagedContinuity(
     return `"${node}" does not exist ${one.type === "absent" ? `at ${before} s before` : `at ${after} s after`} the cut.`;
   const rig: IAutoMovieResolvedRig = previous.motion.bodies[first]!.rig;
   if (rig.digest !== current.motion.bodies[second]!.rig.digest) return `"${node}" has another rig after the cut.`;
-  const { number, change } = compareBodies(one, two, component);
+  const only: number | undefined = link === undefined ? undefined : rig.links.findIndex(({ id }): boolean => id === link);
+  if (only === -1) return `"${node}" has no link "${link}".`;
+  const { number, change } = compareBodies(one, two, component, only);
   if (change > tolerance)
     return `The ${component} of "${node}/${rig.links[number]!.id}" changes by ${change} ${
       component === "rotation" ? "radians" : "metres"}, more than ${tolerance}.`;
+  if (only !== undefined) return { compared: "links", part: rig.links[only]!.id, change };
   return { compared: "root", change: compareBodies(one, two, component, 0).change };
 }

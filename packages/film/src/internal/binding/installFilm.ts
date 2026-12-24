@@ -3,6 +3,7 @@ import type {
 } from "@automovie/interface";
 
 import { measureAttention } from "../attention/measureAttention";
+import { measureStagedAttention } from "../attention/measureStagedAttention";
 import { prepareBuildup } from "../buildup/prepareBuildup";
 import { deliveryOperations } from "../delivery/deliveryOperations";
 import { crop } from "../inspection/crop";
@@ -37,7 +38,7 @@ export function installFilm(
     return {
       clock, crop, pinhole, keypoints, occlusion, boundary, playback, audioStarts, display,
       lighting: resolveShotLighting, buildup: prepareBuildup, inventory: measureRenderInventory,
-      attention: measureAttention,
+      attention: (input) => "motion" in input ? measureStagedAttention(input) : measureAttention(input),
       sound(production): ReturnType<IAutoMovieCompilerFilm["sound"]> {
         if (production instanceof ProductionReader) return production.sound();
         return { success: false, value: null, errors: [

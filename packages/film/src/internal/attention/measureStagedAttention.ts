@@ -1,7 +1,7 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieFilmFindingKind, IAutoMovieCompilerFilm, IAutoMovieCompilerFinding, IAutoMovieMotionInterval,
-  IAutoMovieStagedBody, IAutoMovieStagedBound, IAutoMovieStagedLoose, IAutoMovieStagedMotion, IAutoMovieStagedSampleBody,
+  IAutoMovieStagedBody, IAutoMovieStagedBound, IAutoMovieStagedLoose, IAutoMovieStagedSampleBody,
 } from "@automovie/interface";
 import { AutoMovieKinematicsMotionBounding, AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 
@@ -23,7 +23,7 @@ import { stillSpans } from "../staged/stillSpans";
  * Whether a still span looks wrong is left to the reviewer of the picture.
  */
 export function measureStagedAttention(
-  input: Omit<IAutoMovieCompilerFilm.IAttention, "performance" | "period"> & { readonly motion: IAutoMovieStagedMotion },
+  input: IAutoMovieCompilerFilm.IStagedAttention,
 ): IFilmResult<IAutoMovieCompilerFilm.IAttentionSpan[]> {
   const { motion, subjects, interval, holds = [], shortest = 1.5, relativeSpeed = 24 / 1080 } = input;
   const { start, end } = interval;

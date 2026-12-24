@@ -10,6 +10,7 @@ export * from "./AutoMovieKinematicsEasedStep";
 export * from "./AutoMovieKinematicsFramePlaying";
 export * from "./AutoMovieKinematicsFrameReading";
 export * from "./AutoMovieKinematicsFrameVariation";
+export * from "./AutoMovieKinematicsGroupTiming";
 export * from "./AutoMovieKinematicsHolderReading";
 export * from "./AutoMovieKinematicsLinkTravel";
 export * from "./AutoMovieKinematicsMassMovement";

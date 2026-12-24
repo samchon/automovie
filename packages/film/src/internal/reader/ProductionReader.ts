@@ -84,6 +84,15 @@ export class ProductionReader implements IAutoMovieProductionReader {
     return { success: true, value: play.original };
   }
 
+  public staging(entryId: string): ReturnType<IAutoMovieProductionReader["staging"]> {
+    const play: IShotReader | undefined = this.plays.get(entryId);
+    if (!play?.staged) return refuse("film.staging", "edit", ["entryId"], entryId,
+      "A play whose scene names a staging", play ? "The scene of this play names a performance." : "The selected entry has no bound play.",
+      play ? "Read the performance of this play." : "Choose a play entry from this production.");
+    const { motion, report } = play.staged;
+    return { success: true, value: { motion, report } };
+  }
+
   public project(entryId: string, interval: IAutoMovieMotionInterval): ReturnType<IAutoMovieProductionReader["project"]> {
     const index: number | undefined = this.entryIndex(entryId);
     const span: ISpan | undefined = index === undefined ? undefined : spanAt(this.bound.edit, index);

@@ -12,7 +12,7 @@ export function continuity(
   before: number,
   after: number,
   requirement: IAutoMovieSequenceShot.IContinuity,
-): Pick<IAutoMovieProductionReader.IContinuity, "compared" | "change"> | string {
+): Pick<IAutoMovieProductionReader.IContinuity, "compared" | "part" | "change"> | string {
   if (previous.binding.scene.id !== current.binding.scene.id ||
     previous.binding.scene.scope?.length !== current.binding.scene.scope?.length) return "The two plays show different scenes.";
   for (const [i, owner] of (previous.binding.scene.scope ?? []).entries()) {
@@ -21,6 +21,7 @@ export function continuity(
   }
   if (previous.staged && current.staged) return stagedContinuity(previous.staged, current.staged, before, after, requirement);
   if (previous.staged || current.staged) return "Only one of the two plays has a staging, so they do not show one motion.";
+  if (requirement.link !== undefined) return `A performance does not measure the link "${requirement.link}" of "${requirement.node}".`;
   function select(reader: IShotReader.IShot & IShotReader.IPerformed, filmSecond: number, left: boolean): IAutoMoviePerformanceReader.ISubject | null {
     const sample: ReturnType<typeof reader.reader.read> = reader.reader.read(
       left ? { filmSecond, side: "left" } : { filmSecond });

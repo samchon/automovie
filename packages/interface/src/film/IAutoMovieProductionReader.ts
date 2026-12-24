@@ -7,6 +7,7 @@ import type {
 import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "../errors";
 import type { IAutoMovieMotionInterval, IAutoMoviePerformanceReader } from "../motion";
 import type { IAutoMovieProductionFrameRate } from "../production";
+import type { IAutoMovieStagingCompilation } from "../staging/report/IAutoMovieStagingCompilation";
 import type { AutoMovieFilmFindingKind } from "./AutoMovieFilmFindingKind";
 import type { IAutoMovieFilmBlend } from "./IAutoMovieFilmBlend";
 import type { IAutoMovieFilmFiller } from "./IAutoMovieFilmFiller";
@@ -53,6 +54,15 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
   performance(
     entryId: string,
   ): IAutoMovieResult<IAutoMoviePerformanceReader, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+  /**
+   * Select the compiled staging of a particular play before trimming, on its own clock.
+   *
+   * Refuse gaps, unbound plays, unknown entry ids and a play whose scene names a
+   * performance.
+   */
+  staging(
+    entryId: string,
+  ): IAutoMovieResult<IAutoMovieStagingCompilation, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
   /**
    * Map a performance interval to this play's visible production seconds.
    *
@@ -130,8 +140,11 @@ export namespace IAutoMovieProductionReader {
     /**
      * What the comparison covers. `root` is the place of the body as a whole:
      * its joints were not compared, so the pose may differ across the cut.
+     * `links` are the places of its links in the world, and `values` its coordinates.
      */
-    readonly compared: "root";
+    readonly compared: "root" | "links" | "values";
+    /** The link or the coordinate that `change` belongs to. Absent for `root`. */
+    readonly part?: string;
     /** Measured change, in metres for translation and radians for rotation. */
     readonly change: number;
     /** The declared inclusive maximum, in the unit of `change`. */
