@@ -1,3 +1,10 @@
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResolvedRig,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import { modelRigSolids } from "../../internal/rig-drawing/modelRigSolids";
 import { bindStagedBody } from "../../internal/skeletal-pose/bindStagedBody";
 import type { IAutoMovieRenderBody } from "./IAutoMovieRenderBody";
 import type { IAutoMovieRenderBodyBinding } from "./IAutoMovieRenderBodyBinding";
@@ -38,5 +45,21 @@ export namespace AutoMovieRenderBody {
     body: IAutoMovieRenderBody,
   ): IAutoMovieRenderBodyBinding {
     return bindStagedBody(target, body);
+  }
+
+  /**
+   * Make a model of the solids of a rig, for a body that has no drawn model.
+   *
+   * Prepare the model with {@link AutoMovieRenderPreparedModel}, and give the rig and
+   * the joints to `bindBody` of its instance. A rig states no colour, so everything is
+   * drawn in the neutral default.
+   *
+   * @returns The model and its joints. A solid that is drawn in part or not at all has
+   *   an error.
+   */
+  export function solids(
+    rig: IAutoMovieResolvedRig,
+  ): IAutoMovieResult<IAutoMovieRenderBody.ISolids, IAutoMovieGeometryError> {
+    return modelRigSolids(rig);
   }
 }

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieModel,
   IAutoMovieModelProducts,
   IAutoMovieResolvedRig,
   IAutoMovieRestFrame,
@@ -27,4 +28,16 @@ export interface IAutoMovieRenderBody {
    * correctives, and the object of the model carries the fault `skeleton-missing`.
    */
   readonly skeleton?: Pick<IAutoMovieSkeleton, "id" | "bones" | "helpers">;
+}
+
+/** What stands in for a drawn model. */
+export namespace IAutoMovieRenderBody {
+  /** The solids of a rig as a model at rest, with the joints that carry its parts. */
+  export interface ISolids {
+    /** One part for each solid, with the id of the solid. */
+    readonly model: IAutoMovieModel;
+
+    /** One joint for each link, with the id of the link. */
+    readonly joints: NonNullable<IAutoMovieRenderBody["joints"]>;
+  }
 }
