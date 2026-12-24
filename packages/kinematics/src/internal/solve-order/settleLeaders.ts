@@ -1,6 +1,7 @@
 import type { IAutoMovieResolvedStaging } from "@automovie/interface";
 
-import type { ILeadChange } from "./ILeadChange";
+import type { ILeadGroup } from "./ILeadGroup";
+import type { ILeadPart } from "./ILeadPart";
 import type { IRelationLead } from "./IRelationLead";
 import type { IRelationShare } from "./IRelationShare";
 import type { IRelationShareRow } from "./IRelationShareRow";
@@ -12,18 +13,17 @@ import { nameLeadingLink } from "./nameLeadingLink";
  *
  * Only those of the strongest rule count. Leaders on one link are one leader, and each
  * of them gives the whole place, because all of them move alike. Unlike ones share the
- * body: `over` tells how two of them follow each other, and without an answer all have
- * equal parts.
+ * body.
  *
  * A stated lead is never changed here.
  *
- * @param over How two leaders follow each other over the time in which both hold,
- *   or `null` when they do not follow each other.
+ * @param divide The part of each of several unlike leaders of one body, or `null` for one
+ *   that never leads.
  */
 export function settleLeaders(
   staging: IAutoMovieResolvedStaging,
   leads: readonly IRelationLead[],
-  over: (first: readonly number[], second: readonly number[]) => ILeadChange | null,
+  divide: (groups: readonly ILeadGroup[]) => readonly (ILeadPart | null)[],
 ): readonly IRelationShareRow[] {
   const shares: Map<number, IRelationShare | null> = new Map<number, IRelationShare | null>(
     leads.map(({ relation, share }): readonly [number, IRelationShare | null] => [relation, share]),
@@ -38,29 +38,26 @@ export function settleLeaders(
       if (known) known.push(lead);
       else followers.set(bodies[0]!, [lead]);
     }
-  for (const all of followers.values()) {
+  for (const [body, all] of followers) {
     const rule: number = Math.min(...all.map((lead): number => lead.rule));
     for (const lead of all) if (lead.rule > rule) shares.set(lead.relation, null);
-    const links: Map<string, number[]> = new Map<string, number[]>();
+    const groups: { readonly relations: number[]; readonly link: string | null; readonly body: number }[] = [];
     for (const lead of all) {
       if (lead.rule > rule || rule === 1) continue;
       const side: 0 | 1 = lead.share === 1 ? 0 : 1;
-      const name: string = nameLeadingLink(staging.statements[lead.relation]!.frames[side]!) ?? `relation ${lead.relation}`;
-      const known: number[] | undefined = links.get(name);
-      if (known) known.push(lead.relation);
-      else links.set(name, [lead.relation]);
+      const link: string | null = nameLeadingLink(staging.statements[lead.relation]!.frames[side]!);
+      const known = link === null ? undefined : groups.find((one): boolean => one.link === link);
+      if (known) known.relations.push(lead.relation);
+      else groups.push({ relations: [lead.relation], link, body });
     }
-    if (links.size < 2) continue;
-    const groups: readonly (readonly number[])[] = Array.from(links.values());
-    const change: ILeadChange | null = groups.length === 2 ? over(groups[0]!, groups[1]!) : null;
-    for (const group of groups)
-      group.forEach((relation: number, index: number): void => {
-        const whole: boolean = shares.get(relation) === 1;
-        const part: number = 1 / groups.length;
+    if (groups.length < 2) continue;
+    for (const [at, part] of divide(groups).entries())
+      groups[at]!.relations.forEach((relation: number, index: number): void => {
+        const side: 0 | 1 = shares.get(relation) === 1 ? 0 : 1;
         // Several relations on one link move alike, so the first of them speaks for all.
-        shares.set(relation, index > 0 ? null : change
-          ? { from: change.from, to: change.to, rises: (group === change.later) === whole }
-          : whole ? part : 1 - part);
+        shares.set(relation, index > 0 || part === null ? null
+          : part.gains !== null || part.yields !== null ? { ...part, side }
+            : side === 0 ? part.part : 1 - part.part);
       });
   }
   return leads.map(({ relation }): IRelationShareRow => ({ relation, share: shares.get(relation) ?? null }));
