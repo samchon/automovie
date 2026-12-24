@@ -23,6 +23,7 @@ import type { IScene } from "../structures/IScene";
 import { ROLLING_RESISTANCE } from "./ROLLING_RESISTANCE";
 import { SceneBuild } from "./SceneBuild";
 import { SceneFight } from "./SceneFight";
+import { ScenePistol } from "./ScenePistol";
 import { SCENE_BREAKAWAY } from "./SCENE_BREAKAWAY";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 import { SCENE_CANNON_CREW } from "./SCENE_CANNON_CREW";
@@ -65,39 +66,8 @@ const DOG_WALK: number = slowestPace(GALLERY_GAITS.dog);
 /** The film second the shot rings out in the square. */
 const SHOT: number = 4;
 
-const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
-
 const SIT_TIMING = { descent: 0.55, forward: 0.35, settle: 0.4 } as const;
 const CART_STEPS = { lead: "right", length: 0.55, period: 0.55, swing: 0.4, lift: 0.06 } as const;
-
-function gunGoal(entity: string): IAutoMovieMotionFrameTarget {
-  return {
-    type: "aimed",
-    at: { type: "site", site: "shoulderRight" },
-    toward: { type: "site", entity, site: "sternum" },
-    roll: { type: "root" },
-  };
-}
-
-function gunRecoil(entity: string): IAutoMovieMotionFrameTarget {
-  return {
-    type: "offset",
-    of: gunGoal(entity),
-    transform: { position: { x: 0, y: 0.03, z: -0.04 }, rotation: IDENTITY },
-  };
-}
-
-const FLINCH_LEFT = {
-  effector: { type: "hand" as const, side: "left" as const, surface: "palm" as const },
-  target: { type: "site" as const, site: "cheekLeft" },
-  align: "frame" as const,
-};
-
-const FLINCH_RIGHT = {
-  effector: { type: "hand" as const, side: "right" as const, surface: "palm" as const },
-  target: { type: "site" as const, site: "cheekRight" },
-  align: "frame" as const,
-};
 
 const WAIST_LIFT_KEY: IAutoMovieMotionHumanBearing.ICoupleKey = {
   rests: "abdomen",
@@ -556,14 +526,14 @@ export const SCENES_PLANNED: readonly IScene[] = [
         act("present", {
           gun: "revolver",
           hand: "right",
-          goal: gunGoal("dex"),
+          goal: ScenePistol.sight("aim", site("dex", "sternum")),
           raise: 0.4,
           hold: 0.35,
         }),
         act("present", {
           gun: "revolver",
           hand: "right",
-          goal: gunGoal("dex"),
+          goal: ScenePistol.sight("aim", site("dex", "sternum")),
           raise: 0.3,
           hold: 0.35,
         }),
@@ -572,8 +542,8 @@ export const SCENES_PLANNED: readonly IScene[] = [
           {
             gun: "revolver",
             hand: "right",
-            goal: gunGoal("dex"),
-            recoil: gunRecoil("dex"),
+            goal: ScenePistol.sight("aim", site("dex", "sternum")),
+            recoil: ScenePistol.sight("recoil", site("dex", "sternum")),
             press: 0.12,
             rise: 0.08,
             recover: 0.3,
@@ -659,15 +629,9 @@ export const SCENES_PLANNED: readonly IScene[] = [
         act(
           "flinch",
           {
+            ...SCENE_GESTURES.flinch,
             target: at("ser", "palmRight"),
             intensity: 0.6,
-            rise: 0.2,
-            recover: 0.4,
-            lean: 12,
-            duck: 15,
-            shift: 0.06,
-            left: FLINCH_LEFT,
-            right: FLINCH_RIGHT,
           },
           { sync: { of: "kn-touch" } },
         ),

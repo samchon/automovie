@@ -45,14 +45,19 @@ const LIMP: Pick<
   "pace" | "stride" | "limp"
 > = { pace: Pace.SLOW, stride: 0.85, limp: { side: "right", share: 0.15 } };
 
-/** A sad walk: slow, small and bound, the motion manner's `sad` preset. */
+/**
+ * A sad walk: slow, small and bound.
+ *
+ * @todo Waits for `@automovie/motions` to publish the manners `sad` and
+ *   `proud` by name. Then the names replace this value and the next one.
+ */
 const SAD: IAutoMovieMotionManner = {
   effort: { weight: -0.3, time: -0.6, flow: 0.7 },
   pace: 0.85,
   intensity: 0.7,
 };
 
-/** A proud walk: large, free and unhurried, the manner's `proud` preset. */
+/** A proud walk: large, free and unhurried. */
 const PROUD: IAutoMovieMotionManner = {
   effort: { weight: 0.5, space: 0.5, flow: -0.6 },
   pace: 0.95,
