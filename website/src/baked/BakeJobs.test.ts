@@ -71,6 +71,43 @@ void test("an authored trial's, a scene's or another kind of refusal stays a ref
   assert.equal(BakeJobs.needsScene(shift, "range"), false);
 });
 
+void test("a motion tried alone bakes once, and one tried in a scene or nowhere does not", () => {
+  function tried(opening: string, alone: boolean): MotionUsage.ITrial {
+    return {
+      label: "Try it",
+      alone,
+      scene: alone ? null : "a-shared-scene",
+      composition: {
+        version: 3,
+        seed: "try",
+        performers: [{
+          subject: "a", body: "m1", x: 0, z: 0, yaw: 0, proficiency: "trained",
+          actions: [{ name: opening, params: {} }],
+        }],
+        mutuals: [],
+      },
+    };
+  }
+  const trials: Readonly<Record<string, MotionUsage.ITrial | null>> = {
+    dry: tried("stand", true),
+    wet: tried("wet", true),
+    paired: tried("stand", false),
+    planned: null,
+  };
+  const jobs: IBakeJob[] = BakeJobs.motions(
+    ["dry", "paired", "wet", "planned", "dry"],
+    (name: string): MotionUsage.ITrial | null => trials[name]!,
+  );
+  assert.deepEqual(
+    jobs.map(({ kind, id, from }: IBakeJob) => ({ kind, id, from })),
+    [
+      { kind: "motion", id: "dry", from: MotionUsage.OPENING },
+      { kind: "motion", id: "wet", from: 0 },
+    ],
+  );
+  for (const job of jobs) assert.equal(job.composition, trials[job.id]!.composition);
+});
+
 void test("the bake takes every shown scene that plays and no other", () => {
   const baked: string[] = BakeJobs.list()
     .filter((job: IBakeJob): boolean => job.kind === "scene")

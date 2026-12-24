@@ -16,7 +16,6 @@ import { deflateRawSync } from "node:zlib";
 import { SCENE_FPS } from "@automovie/gallery";
 import { BakeJobs } from "../src/baked/BakeJobs";
 import type { IBakeJob } from "../src/baked/IBakeJob";
-import { MotionUsage } from "../src/motions/MotionUsage";
 import { bakeCache } from "../src/baked/bakeCache";
 import {
   readBakeCheck,
@@ -332,32 +331,6 @@ function checkBakeCheckKeys(jobs: readonly IBakeJob[]): void {
   );
 }
 
-/**
- * The bake receives staged trials and shares a take with a paired scene.
- *
- * 1. A floor trial includes its authored destination after the opening stand.
- * 2. The assisted transfer role uses the chair-to-bed scene with its cast.
- * 3. A prop action without an authored trial contributes no solo bake job.
- */
-function checkBakeTrials(jobs: readonly IBakeJob[]): void {
-  const crabWalk: IBakeJob | undefined = jobs.find(
-    (job): boolean => job.kind === "motion" && job.id === "crabWalk",
-  );
-  assert.deepEqual(crabWalk?.composition.performers[0]?.actions, [
-    { name: "stand", params: { hold: MotionUsage.OPENING } },
-    { name: "crabWalk", params: { to: { x: 0, y: 0, z: 0.5 }, count: 1, lift: 0.04, lower: 1, cycle: 1.2 } },
-  ]);
-  const paired: MotionUsage.ITrial | null = MotionUsage.trial(
-    "assistedTransferBody",
-  );
-  assert.equal(paired?.alone, false);
-  assert.equal(paired?.scene, "supported-chair-to-bed");
-  assert.equal(
-    jobs.some((job): boolean => job.kind === "motion" && job.id === "stageProp"),
-    false,
-  );
-}
-
 /** Both callers reach the same leaf, recursively under the first caller. */
 function checkBakeProfile(): void {
   function node(id: number, functionName: string, ...children: number[]): Profiler.ProfileNode {
@@ -413,9 +386,7 @@ async function main(): Promise<void> {
   );
   assert.equal(await profileBakeTake("next take", 2000, () => "ready"), "ready");
   checkBakeResultIdentity();
-  const jobs: IBakeJob[] = BakeJobs.list();
-  checkBakeCheckKeys(jobs);
-  checkBakeTrials(jobs);
+  checkBakeCheckKeys(BakeJobs.list());
   await checkBakeRun();
   console.log("bake: process queue, retained results and scene verdict keys");
 }

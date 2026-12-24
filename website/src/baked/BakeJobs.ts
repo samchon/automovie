@@ -37,37 +37,50 @@ export namespace BakeJobs {
   }
 
   /**
+   * One job for every motion tried alone. A motion tried in a scene shares that
+   * scene's take, and one without a trial has nothing to bake.
+   *
+   * @param names The motions, in the order the pages list them.
+   * @param trial What a motion's "Try it" link opens.
+   * @returns The motion jobs, one per name.
+   */
+  export function motions(
+    names: Iterable<string>,
+    trial: (name: string) => MotionUsage.ITrial | null,
+  ): IBakeJob[] {
+    return [...new Set(names)].flatMap((name: string): IBakeJob[] => {
+      const tried: MotionUsage.ITrial | null = trial(name);
+      if (tried === null || !tried.alone) return [];
+      return [{
+        kind: "motion",
+        id: name,
+        composition: tried.composition,
+        view: "three-quarter",
+        from:
+          tried.composition.performers[0]?.actions[0]?.name === "stand"
+            ? MotionUsage.OPENING
+            : 0,
+      }];
+    });
+  }
+
+  /**
    * Every job, scenes first, in the order the pages list them.
    *
    * @returns The jobs.
    */
   export function list(): IBakeJob[] {
     const reference: IMotionReference = MotionReference.read();
-    const motions: IBakeJob[] = [];
-    const seen: Set<string> = new Set<string>();
-    for (const row of [
-      ...reference.actions,
-      ...reference.families.flatMap(
-        (family: IMotionReference.IFamily): IMotionReference.IRow[] =>
-          family.rows,
+    const rows: IMotionReference.IRow[] = reference.families.flatMap(
+      (family: IMotionReference.IFamily): IMotionReference.IRow[] => family.rows,
+    );
+    return [
+      ...scenes(SCENES),
+      ...motions(
+        [...reference.actions, ...rows].map(({ name }): string => name),
+        MotionUsage.trial,
       ),
-    ]) {
-      if (seen.has(row.name)) continue;
-      seen.add(row.name);
-      const trial: MotionUsage.ITrial | null = MotionUsage.trial(row.name);
-      if (trial === null || !trial.alone) continue;
-      motions.push({
-        kind: "motion",
-        id: row.name,
-        composition: trial.composition,
-        view: "three-quarter",
-        from:
-          trial.composition.performers[0]?.actions[0]?.name === "stand"
-            ? MotionUsage.OPENING
-            : 0,
-      });
-    }
-    return [...scenes(SCENES), ...motions];
+    ];
   }
 
   /**
