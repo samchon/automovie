@@ -102,8 +102,8 @@ export namespace IAutoMovieRenderDrawnVideoProps {
     depth?: IAutoMovieDepthRange | IAutoMovieDepthRange["law"] | "relative";
     /**
      * The settings of the pose pass in the text of a request, which name the
-     * landmark set that it draws of every body that has one; `coco18` when
-     * absent. Written to the channel's convention record.
+     * landmark set that it draws of every body that has one; `bone-segments`,
+     * a line for each bone of any rig, when absent. Written to the channel's convention record.
      */
     pose?: string;
     /**

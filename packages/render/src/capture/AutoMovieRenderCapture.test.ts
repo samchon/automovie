@@ -344,7 +344,7 @@ describe("plan request keys", (): void => {
     shade: [["shade", "faces"]],
     depth: [["depth", "relative"]],
     outline: [["outline", "0.005"]],
-    pose: [["pose", "bone-segments"]],
+    pose: [["pose", "neck-4"]],
     position: [["position", "2"]],
     surface: [["surface", "0"]],
     marks: [["marks", "curve/**"]],

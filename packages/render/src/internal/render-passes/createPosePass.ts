@@ -25,8 +25,8 @@ import { readShownScene } from "../render-modes/readShownScene";
 /**
  * The pose pass: the skeletons of the scene on black.
  *
- * `bone-segments` draws every bone-to-child segment of any rig as a line in the
- * scene. Any other value names a landmark set. It is drawn for each body whose rig
+ * `bone-segments`, the default, draws every bone-to-child segment of any rig as a
+ * line in the scene. Any other value names a landmark set. It is drawn for each body whose rig
  * states a set of that name, whatever the body is, and for the bodies that a supply
  * gives one. A body without it is left out and named beside the picture.
  *
@@ -54,12 +54,12 @@ export function createPosePass(
         choices: [
           ...new Map(
             [
-              ...OWN,
+              { id: SEGMENTS, label: "every bone" },
               ...supplies.map(({ set: { id, label } }) => ({ id, label })),
             ].map((option) => [option.id, option] as const),
           ).values(),
         ],
-        default: OWN[0]!.id,
+        default: SEGMENTS,
         extensible: true,
       },
     ],
@@ -110,13 +110,6 @@ export function createPosePass(
 
 /** The value that draws the bones as lines of the scene. */
 const SEGMENTS: string = "bone-segments";
-
-/** The names that every subject offers: two formats of video models, and the segments. */
-const OWN: readonly IAutoMovieInspectionPass.IOption[] = [
-  { id: "coco18", label: "COCO-18 with hands" },
-  { id: "coco-wholebody", label: "COCO whole body" },
-  { id: SEGMENTS, label: "every bone" },
-];
 
 /** Whether the skeletons are drawn as lines of the scene. */
 function segments(values: IAutoMovieInspectionPass.IValues): boolean {

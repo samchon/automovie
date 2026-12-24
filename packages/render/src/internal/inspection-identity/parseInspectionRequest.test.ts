@@ -52,20 +52,20 @@ describe("parseInspectionRequest", (): void => {
     const request: IAutoMovieInspectionRequest = read([
       ["shade", "depth"],
       ["depth", "relative"],
-      ["pose", "bone-segments"],
+      ["pose", "neck-4"],
     ]);
     assert.deepEqual(request.settings, {
       depth: "relative",
-      pose: "bone-segments",
+      pose: "neck-4",
     });
     assert.deepEqual(formatInspectionRequest(request), [
       ["shade", "depth"],
       ["depth", "relative"],
-      ["pose", "bone-segments"],
+      ["pose", "neck-4"],
     ]);
     assert.deepEqual(again(request).settings, request.settings);
     // The defaults are never written.
-    assert.deepEqual(read([["depth", "linear:0,20"], ["pose", "coco18"]]).settings, {});
+    assert.deepEqual(read([["depth", "linear:0,20"], ["pose", "bone-segments"]]).settings, {});
     assert.deepEqual(formatInspectionRequest(read([])), []);
   });
 

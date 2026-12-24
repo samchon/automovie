@@ -118,14 +118,14 @@ function height(figure: ILandmarkFigure, id: string): number | undefined {
 }
 
 describe("createPosePass", (): void => {
-  test("offers a subject's set beside the built-in ones, in the place of the built-in pass", (): void => {
+  test("offers a subject's set beside the segments, in the place of the built-in pass", (): void => {
     const pass: IAutoMovieRenderPass = createPosePass([supply(NECK, "horse")]);
     const passes: readonly IAutoMovieRenderPass[] = listRenderPasses([pass]);
     assert.equal(passes.length, RENDER_PASSES.length);
     assert.equal(passes[RENDER_PASSES.indexOf(POSE_PASS)], pass);
     assert.equal(
       settleRequestPass({ shade: "pose", settings: {} }, [pass]).values.keypoints,
-      "coco18",
+      "bone-segments",
     );
     assert.equal(
       settleRequestPass({ shade: "pose", settings: { pose: "neck-4" } }, [pass]).values.keypoints,
@@ -139,7 +139,7 @@ describe("createPosePass", (): void => {
     // A pass that drops a value of the built-in one cannot stand for it.
     const poorer: IAutoMovieRenderPass = {
       ...pass,
-      parameters: [{ ...pass.parameters[0] as IAutoMovieInspectionPass.IChoice, choices: [{ id: "coco18", label: "" }] }],
+      parameters: [{ ...pass.parameters[0] as IAutoMovieInspectionPass.IChoice, choices: [{ id: "neck-4", label: "" }] }],
     };
     assert.throws((): unknown => listRenderPasses([poorer]), /"pose" lacks a setting or a value/u);
   });
@@ -227,7 +227,7 @@ describe("createPosePass", (): void => {
       }
     }
     assert.deepEqual(undrawn("neck-4"), { landmarkSet: NECK, undrawn: ["arm", "person"] });
-    assert.deepEqual(undrawn("coco18"), { undrawn: ["horse", "arm", "person"] });
+    assert.deepEqual(undrawn("neck-9"), { undrawn: ["horse", "arm", "person"] });
     assert.deepEqual(undrawn("bone-segments"), {});
     assert.equal(horse.visible, true);
     assert.equal(hidden.visible, false);
@@ -253,7 +253,7 @@ describe("createPosePass", (): void => {
     assert.deepEqual(read(), [50, 40]);
     const pass: IAutoMovieRenderPass = createPosePass();
     assert.deepEqual(pass.report!(shown.scene, { keypoints: NECK.id }), { landmarkSet: NECK });
-    assert.deepEqual(pass.report!(shown.scene, { keypoints: "coco18" }), { undrawn: ["boom"] });
+    assert.deepEqual(pass.report!(shown.scene, { keypoints: "neck-9" }), { undrawn: ["boom"] });
     // The bones of a machine without a skeleton are the links of its rig.
     assert.deepEqual(
       listBoneEnds(shown.scene).map((ends) => ends()?.map(({ y }): number => y)),
