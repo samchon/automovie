@@ -24,13 +24,12 @@ interface IOmitted {
  * that it was not tested.
  *
  * Most of them need no change, because nothing that solves reads them. A statement about a
- * place that nobody can read goes as a whole. A surface that rolls lets go in the two
- * directions in which it would else slide along.
+ * place that nobody can read goes as a whole.
  */
 export function omitMissing(staging: IAutoMovieResolvedStaging): IOmitted {
   // @todo Every row leaves this list when its part is called: loose parts, influences,
   // additions on frames, changes, events, choices that times decide, the search of a way
-  // around, rolling, and the way that keeps clear of a surface.
+  // around, and the way that keeps clear of a surface.
   const findings: IPasses.IFinding[] = [];
   const tell = (segments: readonly (string | number)[], value: string, what: string): void => {
     findings.push(
@@ -62,9 +61,7 @@ export function omitMissing(staging: IAutoMovieResolvedStaging): IOmitted {
       tell(segments, statement.type, frames.some(leavesOut) ? "A place without some statements" : "A place that a body would have by its base alone");
       return muteStatement(resolved);
     }
-    if (statement.type !== "relation" || !frames.slice(0, 2).some((frame) => isRolling(staging, frame))) return resolved;
-    tell(segments, statement.type, "A surface that rolls over another one");
-    return { ...resolved, statement: { ...statement, hold: { ...statement.hold, x: { type: "open" as const }, z: { type: "open" as const } } } };
+    return resolved;
   });
   for (const choice of staging.choices)
     tell(locateStatement(staging.staging.statements, choice.address), "choice", "A choice that is made while the staging runs");
@@ -132,12 +129,6 @@ function keepsClear(
   if (edge === "begin") return from !== 0 && moments[from]!.second !== 0;
   // The declared end of a staging is a moment of its own that lies at the last one.
   return to !== 1 && !durations.some((one) => one.from === to && one.to === 1 && one.least === 0 && one.most === 0);
-}
-
-/** Whether a frame lies on a site whose surface rolls. */
-function isRolling(staging: IAutoMovieResolvedStaging, frame: IAutoMovieResolvedFrame): boolean {
-  if (frame.type !== "fixed" || frame.body === -1 || frame.site === -1) return false;
-  return staging.bodies[frame.body]!.rig.rig.sites?.[frame.site]?.rolls !== undefined;
 }
 
 /** How many links have a solid, over all bodies. */

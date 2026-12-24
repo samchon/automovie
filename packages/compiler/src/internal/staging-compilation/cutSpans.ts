@@ -16,10 +16,10 @@ interface IOpen extends IAutoMovieMotionInterval {
  * What an earlier step has finished stays, so a correction grows out of nothing behind it.
  * A span that goes on into a later step is solved up to the cut alone. Behind the cut its
  * correction fades, and the later step starts from there. A span that needs a body whose
- * turn has not come waits for it.
+ * turn has not come waits for it. What rolling writes over all of a span is no unknown of it.
  */
 export function cutSpans(
-  { staging, schedule, steps }: ITimed,
+  { staging, schedule, steps, rolling }: ITimed,
   step: number,
   { spans, violations }: AutoMovieKinematicsBaseChecking.IChecked,
 ): readonly IAutoMovieResolvedSpan[] {
@@ -60,6 +60,13 @@ export function cutSpans(
       return start <= worst && worst <= cut && !needsTime(violations[number]!);
     });
     if (mended.length === 0) return [];
+    const isWritten = (body: number, coordinate: number): boolean =>
+      rolling.written.some((one) => one.body === body && one.coordinate === coordinate && one.interval.start <= start && cut <= one.interval.end);
+    const unknowns: IAutoMovieResolvedSpan["unknowns"] = span.unknowns
+      .filter(({ body }) => moves(body))
+      .map((one) => ({ ...one, coordinates: one.coordinates.filter((coordinate) => !isWritten(one.body, coordinate)) }))
+      .filter(({ root, coordinates }) => root || coordinates.length > 0);
+    if (unknowns.length === 0) return [];
     const isBegun: boolean = own.every(({ body }) => schedule.seconds[staging.bodies[body]!.from]! < start);
     const isAfter = (second: number): boolean => (isBegun && start > span.interval.start ? second > start : second >= start);
     const seconds: ReadonlySet<number> = new Set([
@@ -74,7 +81,7 @@ export function cutSpans(
         violated: { start: Math.max(start, span.violated.start), end: Math.min(cut, span.violated.end) },
         violations: mended,
         seconds: seconds.size === 0 ? Float64Array.of(violations[mended[0]!]!.worst) : Float64Array.from(seconds).sort(),
-        unknowns: span.unknowns.filter(({ body }) => moves(body)),
+        unknowns,
       },
     ];
   });

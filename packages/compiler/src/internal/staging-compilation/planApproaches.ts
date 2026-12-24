@@ -9,6 +9,7 @@ import type { IStated } from "./IStated";
 import type { ITimed } from "./ITimed";
 import { approachOf } from "./approachOf";
 import { keyedRuns } from "./keyedRuns";
+import { rollingEnds } from "./rollingEnds";
 import { rootSections } from "./rootSections";
 import { statedBy } from "./statedBy";
 import { statementInterval } from "./statementInterval";
@@ -66,6 +67,8 @@ export function planApproaches(
       life.start,
       ...steps[step]!.stretches.filter((one) => one.body === body).map((one) => seconds[one.from]!),
       ...stated.map(({ end }) => end),
+      // What rolls until then is led by that and by no way.
+      ...rollingEnds(timed, body, freedom),
       ...(freedom === "root" ? open.map(({ interval }) => interval.start) : []),
       ...kept,
       ...runs.flatMap(({ interval }) => [interval.start, interval.end]),

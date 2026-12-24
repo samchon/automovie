@@ -11,6 +11,7 @@ import type { ITimed } from "./ITimed";
 import { activeAt } from "./activeAt";
 import { basesAt } from "./basesAt";
 import { freedBy } from "./freedBy";
+import { isRolled } from "./isRolled";
 import { keyedAt } from "./keyedAt";
 import { listKeys } from "./listKeys";
 import { rootSections } from "./rootSections";
@@ -87,7 +88,7 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
               // A body that a relation holds whole follows its holder, and the order has to know it.
               root: root && (typeof giver(body) === "number" || isFree(body)),
               coordinates: coordinates.filter(
-                (one) => !waits.has(one) && freed(body, one) && rig.coordinates[one]!.least < rig.coordinates[one]!.most,
+                (one) => !waits.has(one) && !isRolled(timed, body, one, second) && freed(body, one) && rig.coordinates[one]!.least < rig.coordinates[one]!.most,
               ),
             },
           ];

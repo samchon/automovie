@@ -124,6 +124,8 @@ function prepareStops({ passes, staging, reads, way, laid }: IWayRequest): (
       guess: null,
       kept,
       ways: waysAt([played], at, side),
+      // No second is known yet, so nobody knows how far something has rolled.
+      rolled: [],
       masses: [],
       stated: () => true,
       bases: [],

@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IAddedLayer } from "./IAddedLayer";
+import type { IPasses } from "./IPasses";
 
 /** The movement of all bodies as far as it is worked out. */
 export interface IMovement {
@@ -20,6 +21,12 @@ export interface IMovement {
    * those of its mass, or of the way between its targets.
    */
   readonly led: readonly IMovement.ILed[];
+
+  /**
+   * Where a way between targets takes over a coordinate that rolling has moved until then. Its
+   * curve in `stated` begins at the value that is there. Of a root `led` tells it.
+   */
+  readonly taken: readonly IMovement.ITaken[];
 
   /**
    * What additions and the draws of manners lay over `stated`. They are never written into it, so
@@ -41,6 +48,9 @@ export interface IMovement {
    * of one body follow each other, a new one where its holder changes.
    */
   readonly pieces: readonly IAutoMovieResolvedPieces[];
+
+  /** What is wrong with what rolls in `pieces`. It is told for the movement that is played. */
+  readonly slips: readonly IPasses.IFinding[];
 }
 export namespace IMovement {
   /** A time in which the root of one body follows its own curves. */
@@ -50,5 +60,17 @@ export namespace IMovement {
 
     /** Its seconds. */
     readonly interval: IAutoMovieMotionInterval;
+  }
+
+  /** A coordinate that something else leads from a second on. */
+  export interface ITaken {
+    /** Number of the body. */
+    readonly body: number;
+
+    /** Number of the coordinate. */
+    readonly coordinate: number;
+
+    /** The second. */
+    readonly second: number;
   }
 }

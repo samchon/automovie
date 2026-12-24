@@ -3,6 +3,7 @@ import type { AutoMovieKinematicsHolderReading, AutoMovieKinematicsStretchOrder 
 
 import type { IPasses } from "./IPasses";
 import type { IPlayedWay } from "./IPlayedWay";
+import type { IRollingPlan } from "./IRollingPlan";
 
 /** A staging whose moments have their seconds, with what follows from these alone. */
 export interface ITimed {
@@ -26,6 +27,9 @@ export interface ITimed {
 
   /** Which bodies are worked on together, and in which order. */
   readonly steps: readonly AutoMovieKinematicsStretchOrder.IStep[];
+
+  /** What follows from rolling, and what rolling follows from. */
+  readonly rolling: IRollingPlan;
 
   /** Numbers of the statements whose movement lasts as short as a limit alone allows. */
   readonly hurried: readonly number[];

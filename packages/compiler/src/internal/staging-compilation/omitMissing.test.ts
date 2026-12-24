@@ -92,8 +92,8 @@ describe("What no written part of the engine calculates", (): void => {
     assert.deepEqual(uncalculated(stage({ edges })), []);
   });
 
-  test("a surface that rolls is told at its relation", (): void => {
-    assert.deepEqual(uncalculated(stage({ rig: ROLLER })), [`statements.${NEXT - 1}`]);
+  test("a surface that rolls is calculated and not told", (): void => {
+    assert.deepEqual(uncalculated(stage({ rig: ROLLER })), []);
   });
 
   test("a manner is played whole", (): void => {

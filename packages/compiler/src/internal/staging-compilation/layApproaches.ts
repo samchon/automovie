@@ -27,6 +27,7 @@ import { placeFinding } from "./placeFinding";
 import { placeStarts } from "./placeStarts";
 import { playMovement } from "./playMovement";
 import { readPose } from "./readPose";
+import { rollingEnds } from "./rollingEnds";
 import { rootSections } from "./rootSections";
 import { standCurve } from "./standCurve";
 import { stopBehind } from "./stopBehind";
@@ -128,6 +129,7 @@ function layOnce(
   if (!starts.success) return starts;
   const stated: IAutoMovieResolvedPieces[] = [...start.stated];
   const led: IMovement.ILed[] = [...start.led];
+  const taken: IMovement.ITaken[] = [...start.taken];
   const beyond: AutoMovieKinematicsStagingReporting.IAssumed[] = [];
   const sections: ReturnType<typeof rootSections> = rootSections(timed, true);
 
@@ -261,7 +263,12 @@ function layOnce(
           attitude: write("attitude", entry.attitude, laid?.attitude ?? null, Float64Array.of(rotation.x, rotation.y, rotation.z, rotation.w)),
         };
         led.push(
-          ...sections.filter((one) => one.body === body && one.by === "rest" && begin <= one.interval.start && one.interval.end <= time.end),
+          ...sections
+            .filter((one) => one.body === body && one.by === "rest")
+            .map(({ interval }): IMovement.ILed => ({
+              body, interval: { start: Math.max(begin, interval.start), end: Math.min(time.end, interval.end) },
+            }))
+            .filter(({ interval }) => interval.start < interval.end || (interval.start === interval.end && life.start === life.end)),
         );
       } else {
         const { freedom } = plan;
@@ -269,6 +276,7 @@ function layOnce(
           "scalar", entry.coordinates[freedom]!, laid?.coordinates[freedom] ?? null, now.values.slice(freedom, freedom + 1),
         );
         entry = { ...entry, coordinates: entry.coordinates.map((one, coordinate) => (coordinate === freedom ? curve : one)) };
+        if (rollingEnds(timed, body, freedom).includes(begin)) taken.push({ body, coordinate: freedom, second: begin });
       }
       // A later list goes on from here, and only the last one meets the base.
       const isFollowed: boolean = plans.some(
@@ -284,7 +292,7 @@ function layOnce(
     stated[index] = entry;
   }
 
-  const played: IAutoMovieStagingResult<IMovement> = playMovement(timed, { ...start, stated, led });
+  const played: IAutoMovieStagingResult<IMovement> = playMovement(timed, { ...start, stated, led, taken });
   return played.success ? { success: true, value: { movement: played.value, beyond } } : played;
 
   /** The state from which a list sets off. */
@@ -324,6 +332,15 @@ function layOnce(
     // At its first second a body moves as its start says.
     const begun: IAutoMovieResolvedPose.IBody | null =
       second === life.start ? (starts.value!.bodies.find((one) => one.body === body) ?? null) : null;
+    const rates: Float64Array | null = stands ? new Float64Array(values.length) : ((begun ?? own).rates?.slice() ?? null);
+    // A coordinate that has rolled until now goes on from where that has led it.
+    const played: IAutoMovieResolvedPose.IBody = before.value.bodies[0]!;
+    const above: ReturnType<typeof sumAdded> = sumAdded(start.added, body, second, "left");
+    for (const coordinate of values.keys()) {
+      if (!rollingEnds(timed, body, coordinate).includes(second)) continue;
+      values[coordinate] = played.values[coordinate]! - (above?.values[coordinate] ?? 0);
+      if (rates !== null && !stands) rates[coordinate] = (played.rates?.[coordinate] ?? 0) - (above?.rates[coordinate] ?? 0);
+    }
     return {
       success: true,
       value: {
@@ -331,7 +348,7 @@ function layOnce(
         root: isRootPosed ? posed!.root : rooted.root,
         values,
         velocity: stands ? { linear: ZERO, angular: ZERO } : (begun ?? rooted).velocity,
-        rates: stands ? new Float64Array(values.length) : (begun ?? own).rates,
+        rates,
       },
     };
   }

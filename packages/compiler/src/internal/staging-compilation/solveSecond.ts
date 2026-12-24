@@ -14,8 +14,10 @@ import type { IStated } from "./IStated";
 import type { ITimed } from "./ITimed";
 import { activeAt } from "./activeAt";
 import { basesAt } from "./basesAt";
+import { isRolled } from "./isRolled";
 import { openOwnMoment } from "./openOwnMoment";
 import { readPose } from "./readPose";
+import { rolledAt } from "./rolledAt";
 import { solveMoment } from "./solveMoment";
 import { waysAt } from "./waysAt";
 
@@ -24,6 +26,9 @@ import { waysAt } from "./waysAt";
  *
  * Statements that end there and statements that begin there count together, so one pose
  * serves both and nothing jumps.
+ *
+ * A coordinate that rolling moves there is none of the unknowns, and a round side is asked for no
+ * more slip than it has already.
  *
  * @param pieces The movement that the answer departs from as little as it can.
  * @param solved Seconds that were solved before and that a statement may read.
@@ -34,8 +39,8 @@ export function solveSecond(
     readonly unit: string;
     readonly second: number;
     readonly pieces: readonly IAutoMovieResolvedPieces[];
-    /** What may move, or `null` for all that the statements let move. */
-    readonly open: readonly IAutoMovieResolvedPart.IUnknown[] | null;
+    /** What may move. */
+    readonly open: readonly IAutoMovieResolvedPart.IUnknown[];
     /** Which freedoms the movement states. The comfort of the rig decides any other. */
     readonly stated: IStated;
     readonly solved: readonly ISolvedKnot[];
@@ -78,8 +83,12 @@ export function solveSecond(
     props.near === undefined ? read(second, side) : { success: true, value: props.near };
   if (!there.success) return there;
   const near: IAutoMovieResolvedPose = { bodies: there.value.bodies.filter(({ body }) => bodies.includes(body)) };
+  const open: readonly IAutoMovieResolvedPart.IUnknown[] = props.open.map((one) => ({
+    ...one,
+    coordinates: one.coordinates.filter((coordinate) => !isRolled(timed, one.body, coordinate, second)),
+  }));
   const order: IAutoMovieStagingResult<IAutoMovieResolvedOrder> = passes.orderSolve({
-    staging, reads, active, open: props.open, rows: new Int32Array(0),
+    staging, reads, active, open, rows: new Int32Array(0),
   });
   if (!order.success) return order;
   const answer: IAutoMovieStagingResult<Omit<ISolvedKnot, "second">> = solveMoment({
@@ -95,6 +104,7 @@ export function solveSecond(
     guess: props.guess ?? null,
     kept,
     ways: waysAt(timed.ways, second, side),
+    rolled: rolledAt({ staging, schedule }, pieces, second, side),
     masses: props.masses ?? [],
     ...(props.rates === undefined ? {} : { rates: props.rates }),
     stated: props.stated,

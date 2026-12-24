@@ -1,3 +1,5 @@
+import type { IAutoMovieMotionInterval } from "@automovie/interface";
+
 import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";
 import { rootSections } from "./rootSections";
@@ -9,11 +11,13 @@ import { rootSections } from "./rootSections";
  * rests on what bears it as long as something does, so only one that nothing touches is left
  * to its weight. A body without a mass has no such movement and stays where it was.
  *
+ * Where a round side that is turned leads the root, its mass does not.
+ *
  * What bears the body may change within such a time. The mass is found over all of it at
  * once, because what comes later decides how it sets off.
  */
 export function findLed(timed: ITimed): readonly IMovement.ILed[] {
-  const { staging, schedule, holders } = timed;
+  const { staging, schedule, holders, rolling } = timed;
   const found: IMovement.ILed[] = [];
   for (const { body, interval, by } of rootSections(timed, true)) {
     const { fixed, rig } = staging.bodies[body]!;
@@ -26,9 +30,22 @@ export function findLed(timed: ITimed): readonly IMovement.ILed[] {
       );
     });
     if (!isJointed && !isAlone) continue;
-    const before: number = found.findIndex((one) => one.body === body && one.interval.end === interval.start);
-    if (before === -1) found.push({ body, interval });
-    else found[before] = { body, interval: { start: found[before]!.interval.start, end: interval.end } };
+    const driven: readonly IMovement.ILed[] = rolling.led.filter((one) => one.body === body);
+    for (const { start, end } of driven.reduce(without, [interval])) {
+      const before: number = found.findIndex((one) => one.body === body && one.interval.end === start);
+      if (before === -1) found.push({ body, interval: { start, end } });
+      else found[before] = { body, interval: { start: found[before]!.interval.start, end } };
+    }
   }
   return found;
+}
+
+/** What is left of some times without another one. */
+function without(times: readonly IAutoMovieMotionInterval[], { interval }: IMovement.ILed): readonly IAutoMovieMotionInterval[] {
+  return times.flatMap(({ start, end }) =>
+    [
+      { start, end: Math.min(end, interval.start) },
+      { start: Math.max(start, interval.end), end },
+    ].filter((one) => one.start < one.end),
+  );
 }

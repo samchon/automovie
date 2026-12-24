@@ -16,6 +16,7 @@ import { boundKeys } from "./boundKeys";
 import { boundWays } from "./boundWays";
 import { countErrors } from "./countErrors";
 import { cutSchedule } from "./cutSchedule";
+import { leadsOfRolling } from "./leadsOfRolling";
 import { openMoments } from "./openMoments";
 import { placeFinding } from "./placeFinding";
 import { playWay } from "./playWay";
@@ -122,7 +123,7 @@ export function setTimes(props: {
     open: [],
   });
   if (!steps.success) return steps;
-  const value: ITimed = {
+  const still: ITimed = {
     passes,
     staging: settled,
     reads: reads.value,
@@ -130,6 +131,7 @@ export function setTimes(props: {
     ways: played,
     holders: holders.value,
     steps: steps.value,
+    rolling: { layers: [], written: [], led: [] },
     hurried: Array.from(
       new Set(
         Array.from(times.value.hurried, (duration) => askers[duration - staging.durations.length] ?? -1).filter(
@@ -139,5 +141,7 @@ export function setTimes(props: {
     ),
     told,
   };
+  // Who leads what rolls follows from everything else that is known by now.
+  const value: ITimed = { ...still, rolling: leadsOfRolling(still) };
   return times.success ? { success: true, value } : { success: false, value, errors: times.errors };
 }

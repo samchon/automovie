@@ -27,6 +27,7 @@ export function finishMovement(movement: IMovement, bodies: ReadonlySet<number>,
     corrections: cut(movement.corrections),
     pieces: cut(movement.pieces),
     led: movement.led.flatMap((one) => shorten(one, bodies.has(one.body))),
+    taken: movement.taken.filter((one) => !bodies.has(one.body) || one.second < second),
     masses: movement.masses.flatMap((one) => shorten(one, one.bodies.some((body) => bodies.has(body)))),
   };
 }

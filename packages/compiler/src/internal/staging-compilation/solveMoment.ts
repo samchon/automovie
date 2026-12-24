@@ -40,6 +40,8 @@ interface IMomentRequest {
   readonly guess: IAutoMovieResolvedPose | null;
   readonly kept: readonly AutoMovieKinematicsPoseSolve.IKept[];
   readonly ways: AutoMovieKinematicsPoseSolve.IProps["ways"];
+  /** Where each round side is after its way until then. */
+  readonly rolled: NonNullable<AutoMovieKinematicsPoseSolve.IProps["rolled"]>;
   readonly masses: readonly AutoMovieKinematicsPoseSolve.IMassPlace[];
   /** Bounds of the rates, where some are asked. */
   readonly rates?: IRateBound;
@@ -80,6 +82,7 @@ export function solveMoment(props: IMomentRequest): IAutoMovieStagingResult<Omit
       guess: props.guess,
       kept,
       ways: props.ways.filter((way) => part.statements.includes(way.statement)),
+      rolled: props.rolled.filter(({ statement }) => part.statements.includes(statement)),
       moved: [],
       solids: null,
       bases: null,

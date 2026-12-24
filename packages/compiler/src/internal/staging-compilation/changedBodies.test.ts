@@ -80,6 +80,7 @@ describe("The movement that is finished at a second", (): void => {
     stated: all, corrections: all, pieces: all, led: [{ body: 0, interval: { start: 0, end: 4 } }, { body: 1, interval: { start: 0, end: 4 } }],
     masses: [{ ...mass, bodies: Int32Array.of(0, 1), interval: { start: 1, end: 4 } }, { ...mass, bodies: Int32Array.of(1), interval: { start: 0, end: 4 } }],
     added: { statements: [], seconds: new Float64Array(0), below: [], pieces: [], parts: [], frames: [], findings: [] },
+    taken: [{ body: 0, coordinate: 0, second: 1 }, { body: 0, coordinate: 0, second: 3 }, { body: 1, coordinate: 0, second: 3 }], slips: [],
   };
 
   test("each layer of the bodies ends there without another value, and the others go on", (): void => {
@@ -91,6 +92,7 @@ describe("The movement that is finished at a second", (): void => {
     }
     assert.deepEqual(finished.led.map(({ interval }) => interval.end), [2, 4]);
     assert.deepEqual(finished.masses.map(({ interval }) => interval.end), [2, 4]);
+    assert.deepEqual(finished.taken, [movement.taken[0], movement.taken[2]]);
     assert.equal(finished.added, movement.added);
   });
 

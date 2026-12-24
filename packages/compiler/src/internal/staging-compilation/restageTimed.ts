@@ -9,6 +9,7 @@ import type { AutoMovieKinematicsHolderReading, AutoMovieKinematicsStretchOrder 
 
 import type { IPlayedWay } from "./IPlayedWay";
 import type { ITimed } from "./ITimed";
+import { leadsOfRolling } from "./leadsOfRolling";
 
 /**
  * Take another form of a staging at the seconds that are known.
@@ -38,8 +39,9 @@ export function restageTimed(timed: ITimed, staging: IAutoMovieResolvedStaging):
     const [frame, within] = frames as readonly [IAutoMovieResolvedFrame, IAutoMovieResolvedFrame];
     return [{ ...played, way: { ...way, frame, in: within } }];
   });
-  return {
-    success: true,
-    value: { passes, staging, reads: reads.value, schedule, ways, holders: holders.value, steps: steps.value, hurried: [], told: [] },
+  const still: ITimed = {
+    passes, staging, reads: reads.value, schedule, ways, holders: holders.value, steps: steps.value,
+    rolling: { layers: [], written: [], led: [] }, hurried: [], told: [],
   };
+  return { success: true, value: { ...still, rolling: leadsOfRolling(still) } };
 }

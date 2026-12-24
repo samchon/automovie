@@ -104,6 +104,7 @@ export function playSteps(
     checked = only.value.checked;
   }
   movement.added.findings.forEach(timed.passes.tell);
+  movement.slips.forEach(timed.passes.tell);
   held.push(...collectHeld(knots));
   held.sort((a, b) => a.second - b.second || a.statement - b.statement);
   return { success: true, value: { type: "played", movement, checked, held, rounds, assumed } };
