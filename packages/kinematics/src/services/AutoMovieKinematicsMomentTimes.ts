@@ -84,6 +84,13 @@ export namespace AutoMovieKinematicsMomentTimes {
      * any. The movement is then the hardest effort, which is worth a warning.
      */
     readonly hurried: Int32Array;
+
+    /**
+     * Numbers of the durations that are not met, rising: those that were left out because
+     * the others exclude them, and those that an event left no time for. Every other bound
+     * holds within the tolerance.
+     */
+    readonly unmet: Int32Array;
   }
 
   /**

@@ -55,10 +55,11 @@ describe("Seconds of all moments", (): void => {
   });
 
   test("contradicting bounds are named as one ring, and the last of them is missed by what the others need", (): void => {
-    const { value: { seconds }, errors } = missStaged(solve(
+    const { value: { seconds, unmet }, errors } = missStaged(solve(
       [moment(0), moment(), moment()], [bound(0, 2, 2, Infinity), bound(2, 1, 2, Infinity), bound(0, 1, 0, 3), bound(0, 1, 0, 9)],
     ));
     near(seconds, [0, 4, 2]);
+    assert.deepEqual([...unmet], [2]);
     assert.equal(errors.length, 1);
     assert.equal(errors[0]?.kind, "conflict");
     for (const name of ["0-2", "2-1", "0-1"]) assert.ok(errors[0]?.reason.includes(name));
@@ -77,6 +78,15 @@ describe("Seconds of all moments", (): void => {
     }
     // No wish is met at the cost of a bound that was left out.
     near(missStaged(solve(free(1), [bound(0, 2, 2, Infinity, 5), bound(0, 2, 0, 1)])).value.seconds, [0, 0, 2]);
+  });
+
+  test("a limit that is found later never costs an earlier one", (): void => {
+    // 3 s for two movements: the first two limits fit, and each further one is the one that goes.
+    const known = [bound(0, 1, 3, 3), limited(0, 2, 1), limited(2, 1, 1.5)];
+    assert.deepEqual([...acceptStaged(solve(free(1), known)).unmet], []);
+    assert.deepEqual([...missStaged(solve(free(1), [...known, limited(0, 2, 2)])).value.unmet], [3]);
+    assert.deepEqual([...missStaged(solve(free(1), [...known, limited(0, 2, 2), limited(2, 1, 2.5)])).value.unmet], [3, 4]);
+    assert.deepEqual([...acceptStaged(solve(free(1), [...known, limited(2, 1, 1.9)])).unmet], []);
   });
 
   test("a second that is stated before the begin is kept and named", (): void => {
