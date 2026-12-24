@@ -34,7 +34,7 @@ export namespace IAutoMovieHingedArmArticulation {
    *
    * Returns `null` for a degenerate chain. That is a mid or end offset
    * or a hinge without length, a target on the root, or a hinge parallel to the
-   * far segment. `AutoMovieCoreKinematics.armChainFault` reports such a rig.
+   * far segment.
    */
   export interface IProps extends IAutoMovieHingedChainGeometry {
     /**

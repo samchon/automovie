@@ -49,7 +49,7 @@ export function prepareLiftJointAngles(
   );
   const boxed: boolean = constraint === domain.constraint;
   const score: (joint: IAutoMovieJointPose) => number =
-    prepareJointRomOvershoot(bone, constraint);
+    prepareJointRomOvershoot(constraint);
   const align: (
     candidate: IAutoMovieResolvedJointAngles,
   ) => IAutoMovieResolvedJointAngles = prepareAlignJointAngles(constraint);

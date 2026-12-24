@@ -23,13 +23,12 @@ export function prepareScanBoneRom(
   constraint: IAutoMovieJointConstraint,
   given?: IAutoMovieJointAxes,
 ): IRomScan {
-  if (!constraint.swingTwist) return prepareScanJointRom(bone, constraint);
-  const frame = swingTwistRangeFromAxes(bone, axes ?? given);
+  if (!constraint.swingTwist) return prepareScanJointRom(constraint);
+  const frame = swingTwistRangeFromAxes(axes ?? given, constraint);
   if (frame === undefined)
     throw new Error(`Bone ${bone} states a range of swing and twist, and no axes to read it by.`);
   return prepareScanJointRom(
-    bone,
     constraint,
-    prepareSwingTwistRange(bone, frame, constraint),
+    prepareSwingTwistRange(frame, constraint),
   );
 }

@@ -222,7 +222,6 @@ describe("prepareFollowPose", (): void => {
     const clamp = prepareClampJointToSkeleton(level, HUMANOID_JOINT_AXES);
     const follow = prepareFollowPose(skeleton, HUMANOID_JOINT_AXES, HUMANOID_REST_FRAMES);
     const scan = prepareScanJointRom(
-      "leftUpperArm",
       DEFAULT_HUMANOID_ROM.leftUpperArm!,
     );
     let followed: number = 0;

@@ -3,9 +3,7 @@ import type {
   IAutoMovieJointConstraint,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryHumanoidRomOperations } from "../../operations/AutoMovieGeometryHumanoidRomOperations";
-
-const DEFAULT_HUMANOID_ROM = AutoMovieGeometryHumanoidRomOperations.DEFAULT_HUMANOID_ROM;
+import { DEFAULT_HUMANOID_ROM } from "./DEFAULT_HUMANOID_ROM";
 
 /**
  * Resolve an override or else the limit of the bone of that name in a person.

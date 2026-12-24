@@ -119,7 +119,7 @@ export function prepareHeldKeys(
     const constraint = rig.skeleton!.bones.find((item) => item.bone === bone)?.constraint ?? DefaultRom[bone];
     return {
       bone,
-      scan: constraint ? Rom.prepareScanJointRom(bone, constraint) : null,
+      scan: constraint ? Rom.prepareScanJointRom(constraint) : null,
     };
   });
   const evalDigitPose = (

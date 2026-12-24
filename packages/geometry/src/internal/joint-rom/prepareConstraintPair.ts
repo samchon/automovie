@@ -38,7 +38,7 @@ export function prepareConstraintPair(
   const rig: IAutoMoviePreparedJointRotationFrame | undefined =
     source === undefined
       ? undefined
-      : prepareSwingTwistRange(bone, source, constraint);
+      : prepareSwingTwistRange(source, constraint);
   const clamp: ReturnType<typeof prepareClampJointRomValues> =
     prepareClampJointRomValues(bone, constraint, rig);
   return {

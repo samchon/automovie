@@ -28,9 +28,9 @@ export function prepareJointLimits(joint: IArmSwivelJoint): {
   // The joint's own axes, by which the pose is composed and clamped.
   const range: IAutoMoviePreparedJointRotationFrame | undefined =
     constraint.swingTwist
-      ? prepareSwingTwistRange(bone, { axes, frame }, constraint)
+      ? prepareSwingTwistRange({ axes, frame }, constraint)
       : undefined;
-  const scan: IRomScan = prepareScanJointRom(bone, constraint, range);
+  const scan: IRomScan = prepareScanJointRom(constraint, range);
   return {
     range,
     exceeded: (angles, rotation): IArmSwivelLimit[] => {

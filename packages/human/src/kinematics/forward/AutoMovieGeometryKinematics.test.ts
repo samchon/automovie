@@ -612,7 +612,7 @@ describe("Rig.prepareClampJointRom", (): void => {
     ): boolean {
       const collector: AutoMovieGeometryViolationCollector =
         new AutoMovieGeometryViolationCollector();
-      Rig.prepareValidateJointRom(joint.bone, constraint)(
+      Rig.prepareValidateJointRom(constraint)(
         joint,
         "$input",
         collector,
@@ -1156,15 +1156,11 @@ describe("Rig.prepareValidateJointRom", (): void => {
     };
   }
 
-  /** Prepare the violation reader for one bone and constraint. */
+  /** Prepare the violation reader for one constraint. */
   function prepareFaults(
-    bone: IAutoMovieJointPose["bone"],
     constraint: IAutoMovieJointConstraint,
   ): (joint: IAutoMovieJointPose) => IAutoMovieConstraintViolation[] {
-    const validate = Rig.prepareValidateJointRom(
-      bone,
-      constraint,
-    );
+    const validate = Rig.prepareValidateJointRom(constraint);
     return (joint: IAutoMovieJointPose): IAutoMovieConstraintViolation[] => {
       const collector: AutoMovieGeometryViolationCollector =
         new AutoMovieGeometryViolationCollector();
@@ -1198,7 +1194,7 @@ describe("Rig.prepareValidateJointRom", (): void => {
    *    degrees. A turn beyond that files a twist fault.
    */
   test("prepareValidateJointRom files a violation for each axis outside its interval, with the degrees past the nearest bound as the overshoot", (): void => {
-    const elbowFaults = prepareFaults("leftLowerArm", ELBOW);
+    const elbowFaults = prepareFaults(ELBOW);
     assert.deepEqual([elbowFaults(pose({ flexion: 90 })), elbowFaults(pose({}))].map(
         (items: IAutoMovieConstraintViolation[]): number => items.length,
       ), [0, 0], "inside the interval");
@@ -1219,7 +1215,7 @@ describe("Rig.prepareValidateJointRom", (): void => {
         immobile[0]!.path === "$input.abduction" &&
         nclose(immobile[0]!.overshoot!, 20, EXACT) &&
         elbowFaults(pose({ abduction: 0 })).length === 0, "an immobile axis");
-    const excluded: IAutoMovieConstraintViolation[] = prepareFaults("leftLowerArm", {
+    const excluded: IAutoMovieConstraintViolation[] = prepareFaults({
       ...ELBOW,
       flexion: { min: 10, max: 90 },
     })(pose({ flexion: 0 }));
@@ -1235,7 +1231,7 @@ describe("Rig.prepareValidateJointRom", (): void => {
       twist: null,
       swingDeg: 100,
     };
-    const coneFaults = prepareFaults("leftLowerArm", cone);
+    const coneFaults = prepareFaults(cone);
     const corner: IAutoMovieConstraintViolation[] = coneFaults(
       pose({ flexion: 90, abduction: 90 }),
     );
@@ -1259,8 +1255,8 @@ describe("Rig.prepareValidateJointRom", (): void => {
         nclose(resting[0]!.overshoot!, zero[0]!.overshoot!, EXACT), "a resting axis reads as zero");
     const shoulder: IAutoMovieJointConstraint =
       Rom.readJointRomConstraint("leftUpperArm", null)!;
-    const shoulderFaults = prepareFaults("leftUpperArm", shoulder);
-    const boxFaults = prepareFaults("leftUpperArm", {
+    const shoulderFaults = prepareFaults(shoulder);
+    const boxFaults = prepareFaults({
       ...shoulder,
       swingTwist: null,
     });

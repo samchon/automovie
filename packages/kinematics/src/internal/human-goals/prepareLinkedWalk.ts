@@ -256,8 +256,8 @@ export function prepareLinkedWalk(
       const lowerRom = lowerRec?.constraint ?? Range[lower];
       if (!upperRom?.flexion || !upperRom.abduction || !lowerRom?.flexion)
         return undefined;
-      const scanUpper = Rom.prepareScanJointRom(upper, upperRom);
-      const scanLower = Rom.prepareScanJointRom(lower, lowerRom);
+      const scanUpper = Rom.prepareScanJointRom(upperRom);
+      const scanLower = Rom.prepareScanJointRom(lowerRom);
       const okRom = (
         scan: ReturnType<typeof Rom.prepareScanJointRom>,
         j: IAutoMovieJointPose,
@@ -904,8 +904,8 @@ export function prepareLinkedWalk(
         const lowerRom = lowerRec?.constraint ?? Range[armLower];
         if (!upperRom?.flexion || !upperRom.abduction || !lowerRom?.flexion)
           return undefined;
-        const scanUpper = Rom.prepareScanJointRom(armUpper, upperRom);
-        const scanLower = Rom.prepareScanJointRom(armLower, lowerRom);
+        const scanUpper = Rom.prepareScanJointRom(upperRom);
+        const scanLower = Rom.prepareScanJointRom(lowerRom);
         const okRom = (
           scan: ReturnType<typeof Rom.prepareScanJointRom>,
           j: IAutoMovieJointPose,

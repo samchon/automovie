@@ -11,11 +11,9 @@ test("reports per-axis limit faults and total overshoot", (): void => {
     twist: null,
   };
   const report = prepareScanJointRom(
-    "leftUpperArm",
     constraint,
   );
   const overshoot = prepareJointRomOvershoot(
-    "leftUpperArm",
     constraint,
   );
   function pose(

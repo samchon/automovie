@@ -90,7 +90,7 @@ export function preparePickup(
     const upperItem = skeleton.bones.find((b) => b.bone === upperBone);
     const upperConstraint = upperItem?.constraint ?? DefaultRom[upperBone];
     const upperScan = upperConstraint
-      ? Rom.prepareScanJointRom(upperBone, upperConstraint)
+      ? Rom.prepareScanJointRom(upperConstraint)
       : null;
     const basePose = opening.motion?.pose ??
       { skeleton: skeleton.id, root: null, joints: [] };

@@ -17,7 +17,7 @@ const RANGE: IAutoMovieJointConstraint = {
   twist: { min: -180, max: 180 },
   swingTwist: { twist: { min: -15, max: 15 }, reach: 45 },
 };
-const JOINT = prepareSwingTwistRange("leftUpperArm", { axes: AXES }, RANGE);
+const JOINT = prepareSwingTwistRange({ axes: AXES }, RANGE);
 
 function same(actual: IAutoMovieQuaternion, expected: IAutoMovieQuaternion): void {
   for (const key of ["x", "y", "z", "w"] as const)
@@ -54,7 +54,7 @@ describe("prepareSwingTwistChartPlacement", () => {
   });
 
   test("lifts the clinical twist into the rig by the joint's frame", () => {
-    const framed = prepareSwingTwistRange("leftUpperArm", { axes: AXES, frame: { twist: { sign: -1, neutral: 10 } } }, RANGE);
+    const framed = prepareSwingTwistRange({ axes: AXES, frame: { twist: { sign: -1, neutral: 10 } } }, RANGE);
     // rig = (clinical - neutral) / sign = (30 - 10) / -1 = -20.
     const [s, c] = half(-20);
     same(prepareSwingTwistChartPlacement(framed, () => 45)({ x: 0, y: 0, twist: 30 }), { x: 0, y: 0, z: s, w: c });

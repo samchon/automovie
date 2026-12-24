@@ -3,6 +3,7 @@ import type {
   IAutoMovieJointConstraint,
 } from "@automovie/interface";
 
+import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
 import { ANKLE_DORSIFLEXION } from "./ANKLE_DORSIFLEXION";
 import { END_JOINT } from "./END_JOINT";
 import { HIP_FLEXED_ABDUCTION } from "./HIP_FLEXED_ABDUCTION";
@@ -15,7 +16,17 @@ import { THUMB_END } from "./THUMB_END";
 import { THUMB_MIDDLE } from "./THUMB_MIDDLE";
 import { ballConstraint } from "./ballConstraint";
 import { constraint } from "./constraint";
+import { measureShoulderBorder } from "./measureShoulderBorder";
 import { range } from "./range";
+import { stateGate } from "./stateGate";
+
+const UPPER_ARM: IAutoMovieJointConstraint = ballConstraint(
+  range(-60, 180),
+  range(-30, 180),
+  range(-90, 90),
+  180,
+  range(-110, 135),
+);
 
 /**
  * Baseline clinical joint limits of the canonical humanoid.
@@ -100,19 +111,15 @@ export const DEFAULT_HUMANOID_ROM: Partial<
     range(-30, 30),
     null,
   ),
-  leftUpperArm: ballConstraint(
-    range(-60, 180),
-    range(-30, 180),
-    range(-90, 90),
-    180,
-    range(-110, 135),
+  leftUpperArm: stateGate(
+    "leftUpperArm",
+    UPPER_ARM,
+    measureShoulderBorder(HUMANOID_JOINT_AXES.leftUpperArm!, "left"),
   ),
-  rightUpperArm: ballConstraint(
-    range(-60, 180),
-    range(-30, 180),
-    range(-90, 90),
-    180,
-    range(-110, 135),
+  rightUpperArm: stateGate(
+    "rightUpperArm",
+    UPPER_ARM,
+    measureShoulderBorder(HUMANOID_JOINT_AXES.rightUpperArm!, "right"),
   ),
   leftLowerArm: constraint(
     range(0, 150),
@@ -182,7 +189,7 @@ export const DEFAULT_HUMANOID_ROM: Partial<
   ),
 
   // ── fingers ──
-  leftThumbMetacarpal: THUMB_BASE,
+  leftThumbMetacarpal: stateGate("leftThumbMetacarpal", THUMB_BASE),
   leftThumbProximal: THUMB_MIDDLE,
   leftThumbDistal: THUMB_END,
   leftIndexProximal: KNUCKLE,
@@ -197,7 +204,7 @@ export const DEFAULT_HUMANOID_ROM: Partial<
   leftLittleProximal: KNUCKLE,
   leftLittleIntermediate: MIDDLE_JOINT,
   leftLittleDistal: END_JOINT,
-  rightThumbMetacarpal: THUMB_BASE,
+  rightThumbMetacarpal: stateGate("rightThumbMetacarpal", THUMB_BASE),
   rightThumbProximal: THUMB_MIDDLE,
   rightThumbDistal: THUMB_END,
   rightIndexProximal: KNUCKLE,

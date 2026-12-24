@@ -15,12 +15,12 @@ function near(actual: number, expected: number): void {
 
 describe("prepareJointRomOvershoot", (): void => {
   test("reads no overshoot on an unconstrained joint", (): void => {
-    const over = prepareJointRomOvershoot("neck", null);
+    const over = prepareJointRomOvershoot(null);
     assert.equal(over({ bone: "neck", flexion: 1e6, abduction: -1e6, twist: 1e6 }), 0);
   });
 
   test("reads the degrees outside a hinge's flexion range", (): void => {
-    const over = prepareJointRomOvershoot("leftLowerLeg", {
+    const over = prepareJointRomOvershoot({
       flexion: { min: -150, max: 0 },
       abduction: { min: 0, max: 0 },
       twist: { min: 0, max: 0 },
@@ -30,7 +30,7 @@ describe("prepareJointRomOvershoot", (): void => {
   });
 
   test("sums box and immobile-axis distances and admits their boundaries", (): void => {
-    const score = prepareJointRomOvershoot("leftUpperArm", { flexion: { min: 10, max: 30 }, abduction: null, twist: { min: -5, max: 5 } });
+    const score = prepareJointRomOvershoot({ flexion: { min: 10, max: 30 }, abduction: null, twist: { min: -5, max: 5 } });
     assert.equal(score(angles({})), 0);
     assert.equal(score(angles({ flexion: 10, twist: -5 })), 0);
     assert.equal(score(angles({ flexion: 30, twist: 5 })), 0);
@@ -40,7 +40,7 @@ describe("prepareJointRomOvershoot", (): void => {
   });
 
   test("adds the swing cone's overshoot to the box's", (): void => {
-    const score = prepareJointRomOvershoot("leftUpperArm", {
+    const score = prepareJointRomOvershoot({
       flexion: { min: -45, max: 45 },
       abduction: { min: -90, max: 90 },
       twist: null,
@@ -60,14 +60,13 @@ describe("prepareJointRomOvershoot", (): void => {
       swingTwist: { twist: { min: -15, max: 15 }, reach: 45 },
     };
     const rig = prepareSwingTwistRange(
-      "leftUpperArm",
       {
         axes: { flexion: { x: 1, y: 0, z: 0 }, abduction: { x: 0, y: 1, z: 0 }, twist: { x: 0, y: 0, z: 1 } },
         frame: { twist: { sign: -1, neutral: 10 } },
       },
       range,
     );
-    const score = prepareJointRomOvershoot("leftUpperArm", range, rig);
+    const score = prepareJointRomOvershoot(range, rig);
     for (const [flexion, twist, expected] of [
       [20, 10, 0],
       [60, 10, 15],
@@ -85,6 +84,6 @@ describe("prepareJointRomOvershoot", (): void => {
           throw new Error("unneeded channel read");
         },
       });
-    assert.equal(prepareJointRomOvershoot("leftUpperArm", null)(input), 0);
+    assert.equal(prepareJointRomOvershoot(null)(input), 0);
   });
 });

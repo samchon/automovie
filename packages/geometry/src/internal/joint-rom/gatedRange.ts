@@ -1,22 +1,25 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieJointConstraint,
   IAutoMoviePreparedJointRotationFrame,
 } from "@automovie/interface";
 
-import { humanoidSwingTwistRange } from "../kinematics/swing-twist/humanoidSwingTwistRange";
+import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
+import { prepareSwingTwistRange } from "../kinematics/swing-twist/prepareSwingTwistRange";
+import { swingTwistRangeFromAxes } from "../kinematics/swing-twist/swingTwistRangeFromAxes";
 
-/*
- * The frame a swing-twist gate reads a joint in: the caller's prepared one, or
- * the humanoid tables' for an entry that has none; nothing for an ungated
- * constraint.
+/**
+ * The frame a swing-twist gate reads a joint in: the caller's prepared one, else the one that
+ * the limit itself states, else the default basis. None for an ungated constraint.
  */
 export function gatedRange(
-  bone: AutoMovieHumanoidBone,
   constraint: IAutoMovieJointConstraint,
-  rig: IAutoMoviePreparedJointRotationFrame | undefined,
+  rig?: IAutoMoviePreparedJointRotationFrame,
 ): IAutoMoviePreparedJointRotationFrame | undefined {
   return constraint.swingTwist === undefined || constraint.swingTwist === null
     ? undefined
-    : (rig ?? humanoidSwingTwistRange(bone, constraint));
+    : (rig ??
+        prepareSwingTwistRange(
+          swingTwistRangeFromAxes(undefined, constraint) ?? { axes: DEFAULT_JOINT_AXES },
+          constraint,
+        ));
 }

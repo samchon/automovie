@@ -201,7 +201,7 @@ export function prepareTrunk(
         to[i] = target;
       }
       if (limits && coupled) {
-        const scan = Rom.prepareScanJointRom(bone, limits);
+        const scan = Rom.prepareScanJointRom(limits);
         const travel = constantHold
           ? 0
           : Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);

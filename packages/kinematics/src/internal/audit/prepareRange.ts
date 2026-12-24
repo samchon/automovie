@@ -41,11 +41,11 @@ export function prepareRange(skeleton?: Skeleton) {
           limits.get(bone) ?? null,
         );
         // Read by the axes that turn the bone, or the audit and the clamp bound it differently.
-        const frame = limit?.swingTwist
+        const frame = limit?.swingTwist && skeleton
           ? SwingTwist.of(bone, skeleton)
           : undefined;
         scan =
-          limit ? Rom.prepareScanJointRom(bone, limit, frame && SwingTwist.prepare(bone, frame, limit)) : null;
+          limit ? Rom.prepareScanJointRom(limit, frame && SwingTwist.prepare(frame, limit)) : null;
         scans.set(bone, scan);
       }
       if (scan) {

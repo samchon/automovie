@@ -99,8 +99,8 @@ function pose(
 function prepareOracle(props: IArmSwivelProps): (key: IArmSwivelKey, swivel: number) => number {
   const [upper, lower, hand] = [props.upper, props.lower, props.hand].map((of) => {
     const constraint: IAutoMovieJointConstraint = of.constraint!;
-    const scan = prepareScanJointRom(of.bone, constraint, constraint.swingTwist
-      ? prepareSwingTwistRange(of.bone, { axes: of.axes, frame: of.frame }, constraint)
+    const scan = prepareScanJointRom(constraint, constraint.swingTwist
+      ? prepareSwingTwistRange({ axes: of.axes, frame: of.frame }, constraint)
       : undefined);
     const angles = prepareDecomposeJointRotation(of.axes, of.frame, {
       bone: of.bone,

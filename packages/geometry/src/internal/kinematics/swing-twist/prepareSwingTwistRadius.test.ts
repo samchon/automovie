@@ -15,7 +15,6 @@ const RANGE: IAutoMovieJointConstraint = {
 describe("prepareSwingTwistRadius", () => {
   test("interpolates the table's rays linearly, across the seam at azimuth 0", () => {
     const rig = prepareSwingTwistRange(
-      "leftUpperArm",
       { axes: { flexion: { x: 1, y: 0, z: 0 }, abduction: { x: 0, y: 1, z: 0 }, twist: { x: 0, y: 0, z: 1 } } },
       RANGE,
     );

@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieJointConstraint,
   IAutoMoviePreparedJointRotationFrame,
   IAutoMovieQuaternion,
@@ -13,7 +12,6 @@ const gatedRange = AutoMovieGeometryJointRomOperations.gatedRange;
 const prepareGate = AutoMovieGeometryJointRomOperations.prepareGate;
 
 export function prepareRotatedJointRomScan(
-  bone: AutoMovieHumanoidBone,
   constraint: IAutoMovieJointConstraint | null,
   rig?: IAutoMoviePreparedJointRotationFrame,
 ): ((rotation: IAutoMovieQuaternion) => number) | null {
@@ -22,7 +20,6 @@ export function prepareRotatedJointRomScan(
     constraint.swingTwist;
   if (swingTwist === undefined || swingTwist === null) return null;
   const range: IAutoMoviePreparedJointRotationFrame | undefined = gatedRange(
-    bone,
     constraint,
     rig,
   );

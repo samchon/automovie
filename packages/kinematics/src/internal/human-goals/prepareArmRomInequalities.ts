@@ -42,7 +42,7 @@ export function prepareArmRomInequalities(
     const constraint = item?.constraint ??
       AutoMovieHumanDefaultHumanoidRom[bone];
     const range = constraint?.swingTwist !== undefined && constraint.swingTwist !== null
-      ? Rom.gatedRange(bone, constraint, undefined)
+      ? Rom.gatedRange(constraint)
       : undefined;
     if (item && constraint?.swingTwist && range !== undefined) {
       const twist = constraint.swingTwist.twist;

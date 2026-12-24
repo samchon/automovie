@@ -10,10 +10,10 @@ import type {
 
 import { AutoMovieGeometryDistalEndSwivelReadings } from "../../kinematics/inverse/AutoMovieGeometryDistalEndSwivelReadings";
 import { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
-import { AutoMovieGeometrySwingTwistRange } from "../../kinematics/joint/AutoMovieGeometrySwingTwistRange";
 import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type { ISwivelJoint } from "../joint-rom/ISwivelJoint";
+import { gatedRange } from "../joint-rom/gatedRange";
 import { prepareBoxExcludedSwivels } from "../joint-rom/prepareBoxExcludedSwivels";
 import { prepareBoxLeastSwivels } from "../joint-rom/prepareBoxLeastSwivels";
 import { prepareDistalEndSwivelArcs } from "../joint-rom/prepareDistalEndSwivelArcs";
@@ -54,12 +54,9 @@ export function prepareHingedCandidateModel(
   const upperConstraint: IAutoMovieJointConstraint | null =
     prepared.upperDomain.constraint;
   const upperRange: IAutoMovieJointRotationFrame | undefined =
-    upperConstraint === null ||
-    upperConstraint.swingTwist === undefined ||
-    upperConstraint.swingTwist === null
-      ? undefined
-      : (rig.upperRange ??
-          AutoMovieGeometrySwingTwistRange.of(source.chain.upper));
+    upperConstraint?.swingTwist
+      ? (rig.upperRange ?? gatedRange(upperConstraint))
+      : undefined;
   const end: IHingedEnd = prepareHingedEnd(source, rig);
 
   const length: number = AutoMovieGeometryVector3.length(
@@ -96,8 +93,7 @@ export function prepareHingedCandidateModel(
     basis: upperBasis,
     frame: upperFrame,
     constraint: upperConstraint,
-    joint:
-      rig.upperRange ?? AutoMovieGeometrySwingTwistRange.of(source.chain.upper),
+    joint: rig.upperRange ?? upperRange,
   };
   const rotation: IHingedRotationModel = prepareHingedRotationModel(
     source,

@@ -101,7 +101,6 @@ export function prepareRetargetRig(
         scans.set(
           bone,
           Rom.prepareScanJointRom(
-            bone,
             constraint,
             constraint.swingTwist
               ? {

@@ -9,23 +9,22 @@ import type {
 } from "@automovie/interface";
 
 import { DEFAULT_HUMANOID_ROM } from "../../humanoid-rom/DEFAULT_HUMANOID_ROM";
+import { gatedRange } from "../../joint-rom/gatedRange";
 import { prepareAxisAngle } from "../../rotation/quaternion/prepareAxisAngle";
 import { rotateVector } from "../../rotation/quaternion/rotateVector";
-import { humanoidSwingTwistRange } from "./humanoidSwingTwistRange";
 import { prepareSwingTwistRange } from "./prepareSwingTwistRange";
-import { swingTwistRangeOf } from "./swingTwistRangeOf";
 
 describe("prepareSwingTwistRange", (): void => {
   const constraint: IAutoMovieJointConstraint = DEFAULT_HUMANOID_ROM.leftUpperArm!;
-  const frame: IAutoMovieJointRotationFrame = swingTwistRangeOf("leftUpperArm")!;
-  const canonical: IAutoMoviePreparedJointRotationFrame = humanoidSwingTwistRange("leftUpperArm", constraint)!;
+  const frame: IAutoMovieJointRotationFrame = { axes: constraint.swingTwist!.axes!, frame: constraint.swingTwist!.frame };
+  const canonical: IAutoMoviePreparedJointRotationFrame = gatedRange(constraint)!;
 
-  test("returns the canonical humanoid range for its own frame and constraint", (): void => {
-    assert.equal(prepareSwingTwistRange("leftUpperArm", frame, constraint), canonical);
+  test("returns the range that the constraint states for its own frame", (): void => {
+    assert.equal(prepareSwingTwistRange(frame, constraint), canonical);
   });
 
   test("keeps the calibrated envelope for an independently reconstructed clinical basis", (): void => {
-    const copied: IAutoMoviePreparedJointRotationFrame = prepareSwingTwistRange("leftUpperArm", {
+    const copied: IAutoMoviePreparedJointRotationFrame = prepareSwingTwistRange({
       axes: structuredClone(frame.axes),
       frame: frame.frame,
     }, constraint);
@@ -35,7 +34,7 @@ describe("prepareSwingTwistRange", (): void => {
 
   test("admits an equivalent shoulder constraint and preserves an authored rotated range", (): void => {
     const copied: IAutoMovieJointConstraint = structuredClone(constraint);
-    const retained: IAutoMoviePreparedJointRotationFrame = prepareSwingTwistRange("leftUpperArm", {
+    const retained: IAutoMoviePreparedJointRotationFrame = prepareSwingTwistRange({
       axes: structuredClone(frame.axes),
       frame: frame.frame,
     }, copied);
@@ -56,13 +55,13 @@ describe("prepareSwingTwistRange", (): void => {
       swingDeg: 180,
       swingTwist: { twist: { min: -180, max: 180 }, reach: 160 },
     };
-    const rig: IAutoMoviePreparedJointRotationFrame = prepareSwingTwistRange("leftUpperArm", { axes, frame: frame.frame }, wider);
+    const rig: IAutoMoviePreparedJointRotationFrame = prepareSwingTwistRange({ axes, frame: frame.frame }, wider);
     assert.equal(rig.region.constraint, wider);
     assert.equal(rig.region.greatest, 160);
   });
 
   test("reads the measured direction envelope on both calibrated shoulders", (): void => {
-    const right: IAutoMoviePreparedJointRotationFrame = humanoidSwingTwistRange("rightUpperArm", DEFAULT_HUMANOID_ROM.rightUpperArm!)!;
+    const right: IAutoMoviePreparedJointRotationFrame = gatedRange(DEFAULT_HUMANOID_ROM.rightUpperArm!)!;
     // Direct spherical-coordinate sums of Chen's equations 3.6.1 and 3.6.2
     // with the published sample mean and variance rows of Table 3.3.
     const expected: [number, number][] = [
@@ -81,8 +80,8 @@ describe("prepareSwingTwistRange", (): void => {
 
   test("prepares a separate region for a tighter reach on the same basis", (): void => {
     const narrowed: IAutoMovieJointConstraint = { ...constraint, swingTwist: { ...constraint.swingTwist!, reach: 60 } };
-    const rig: IAutoMoviePreparedJointRotationFrame = prepareSwingTwistRange("leftUpperArm", frame, narrowed);
-    assert.equal(rig.swing, canonical.swing);
+    const rig: IAutoMoviePreparedJointRotationFrame = prepareSwingTwistRange(frame, narrowed);
+    assert.deepEqual(rig.swing, canonical.swing);
     assert.equal(rig.region.constraint, narrowed);
     assert.ok(Math.max(...rig.region.table) <= 60);
     assert.ok(canonical.region.greatest > 60);

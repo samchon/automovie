@@ -111,7 +111,7 @@ export function prepareGripGoals(
         const upperConstraint = rig.skeleton.bones.find((b) => b.bone === upperBone)?.constraint ??
           DefaultRom[upperBone];
         const upperScan = upperConstraint
-          ? Rom.prepareScanJointRom(upperBone, upperConstraint)
+          ? Rom.prepareScanJointRom(upperConstraint)
           : null;
         const origin: Frame = {
           position: { x: 0, y: 0, z: 0 },

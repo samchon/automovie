@@ -10,7 +10,7 @@ import {
   type IAutoMovieSwingTwistRange,
 } from "@automovie/interface";
 
-import { humanoidSwingTwistRange } from "../../internal/kinematics/swing-twist/humanoidSwingTwistRange";
+import { gatedRange } from "../../internal/joint-rom/gatedRange";
 import { prepareProjectSwingTwist } from "../../internal/kinematics/swing-twist/prepareProjectSwingTwist";
 import { prepareReadSwingTwist } from "../../internal/kinematics/swing-twist/prepareReadSwingTwist";
 import { prepareSwingTwistBlend } from "../../internal/kinematics/swing-twist/prepareSwingTwistBlend";
@@ -53,69 +53,56 @@ import { swingTwistRangeOf } from "../../internal/kinematics/swing-twist/swingTw
  */
 export namespace AutoMovieGeometrySwingTwistRange {
   /**
-   * The frame a rig's bone is read in: its clinical axes as the skeleton
-   * resolves them (`skeletonJointAxes`, the bone's own declaration over the
-   * humanoid table) and the humanoid rest frame; the humanoid table's axes when
-   * no skeleton is given.
+   * The frame a bone of a rig is read in: the clinical axes that it states, else
+   * those of its limit, and the rest frame of its limit.
    *
-   * @param bone The bone.
-   * @param skeleton The rig; the humanoid tables alone when absent.
    * @returns The frame; none for a bone that has no axes.
    */
   export function of(
     bone: AutoMovieHumanoidBone,
-    skeleton?: IAutoMovieSkeleton,
+    skeleton: IAutoMovieSkeleton,
   ): IAutoMovieJointRotationFrame | undefined {
     return swingTwistRangeOf(bone, skeleton);
   }
 
   /**
-   * Assemble a bone's swing-twist frame from axes already resolved by
-   * skeletonJointAxes, retaining its canonical clinical rest frame.
+   * The frame of a limit for axes that are already resolved.
    *
-   * @param bone The bone whose clinical rest frame applies.
-   * @param axes Its resolved axes; undefined means there is no frame.
-   * @returns A fresh frame borrowing the axes and canonical rest frame, or
-   *   undefined.
+   * @param axes The axes of the bone; undefined takes those that the limit states.
+   * @param constraint The constraint whose rest frame applies.
+   * @returns A fresh frame, or undefined where nobody states axes.
    */
   export function fromAxes(
-    bone: AutoMovieHumanoidBone,
     axes: IAutoMovieJointAxes | undefined,
+    constraint: IAutoMovieJointConstraint | null,
   ): IAutoMovieJointRotationFrame | undefined {
-    return swingTwistRangeFromAxes(bone, axes);
+    return swingTwistRangeFromAxes(axes, constraint);
   }
 
   /**
-   * Prepare one frame for repeated numerical readings while its axes and
-   * rest-frame records stay unchanged. The default humanoid frame prepares its
-   * region on first use. A custom frame prepares its region here.
+   * Prepare one frame for repeated numerical readings while its axes, its rest
+   * frame and the constraint stay unchanged.
    *
-   * @param bone The bone whose default frame may be shared.
    * @param joint The unchanged frame borrowed by this operation.
    * @param constraint The constraint the frame is read under.
    * @returns The frame, carrying its region and swing basis.
    */
   export function prepare(
-    bone: AutoMovieHumanoidBone,
     joint: IAutoMovieJointRotationFrame,
     constraint: IAutoMovieJointConstraint,
   ): IAutoMoviePreparedJointRotationFrame {
-    return prepareSwingTwistRange(bone, joint, constraint);
+    return prepareSwingTwistRange(joint, constraint);
   }
 
   /**
-   * The humanoid tables' frame of a bone, prepared for a constraint: the
-   * table's own where the constraint is the bone's default, else built once.
+   * The frame that a constraint states itself, prepared for it.
    *
-   * @param bone The bone.
-   * @param constraint The constraint it is read under.
-   * @returns The prepared frame; none for a bone that has no axes.
+   * @returns The prepared frame; none for a constraint without swing and twist.
    */
-  export function humanoid(
-    bone: AutoMovieHumanoidBone,
+  export function stated(
     constraint: IAutoMovieJointConstraint,
   ): IAutoMoviePreparedJointRotationFrame | undefined {
-    return humanoidSwingTwistRange(bone, constraint);
+    return gatedRange(constraint);
   }
 
   /**

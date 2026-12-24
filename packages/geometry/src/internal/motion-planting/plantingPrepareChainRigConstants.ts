@@ -91,7 +91,6 @@ export function plantingPrepareChainRigConstants(
    * The swing-twist frame of a gated bone, prepared with its region.
    */
   function rangeOf(
-    bone: AutoMovieHumanoidBone,
     domain: IAutoMovieJointRotationDomain,
     axes: IAutoMovieJointAxes | undefined,
   ): IAutoMovieJointRotationFrame | undefined {
@@ -104,10 +103,10 @@ export function plantingPrepareChainRigConstants(
     )
       return undefined;
     const frame: IAutoMovieJointRotationFrame | undefined =
-      AutoMovieGeometrySwingTwistRange.fromAxes(bone, axes);
+      AutoMovieGeometrySwingTwistRange.fromAxes(axes, constraint);
     return frame === undefined
       ? undefined
-      : AutoMovieGeometrySwingTwistRange.prepare(bone, frame, constraint);
+      : AutoMovieGeometrySwingTwistRange.prepare(frame, constraint);
   }
   function prepareJoint(bone: AutoMovieHumanoidBone): IChainRigJoint {
     const record: IAutoMovieBone | undefined = recordOf(bone);
@@ -115,7 +114,6 @@ export function plantingPrepareChainRigConstants(
     const frame: IAutoMovieRestFrame | undefined = props.restFrames?.[bone];
     const basis: IAutoMovieJointAxes = basisOf(bone, "jointToQuaternion axes");
     const range: IAutoMovieJointRotationFrame | undefined = rangeOf(
-      bone,
       domain,
       clampAxes[bone],
     );
@@ -135,11 +133,9 @@ export function plantingPrepareChainRigConstants(
         (): IAutoMovieJointRotationFrame | undefined => range,
       ),
       overshoot: prepareJointRomOvershoot(
-        bone,
         domain.constraint,
       ),
       rotatedOvershoot: prepareRotatedJointRomScan(
-        bone,
         domain.constraint,
       ),
     };
@@ -183,7 +179,6 @@ export function plantingPrepareChainRigConstants(
   const restInverse: IAutoMovieQuaternion =
     AutoMovieGeometryQuaternion.inverse(effectorRest);
   const upperRange: IAutoMovieJointRotationFrame | undefined = rangeOf(
-    props.chain.upper,
     upper.domain,
     AutoMovieGeometryHumanoidJointAxes[props.chain.upper],
   );

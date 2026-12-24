@@ -333,7 +333,7 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
       const baseJoints = poseA.joints.filter((j) => !armSet.has(j.bone));
       const upperItem = rig.skeleton!.bones.find((b) => b.bone === upper);
       const upperScan = upperItem?.constraint
-        ? Rom.prepareScanJointRom(upper, upperItem.constraint)
+        ? Rom.prepareScanJointRom(upperItem.constraint)
         : null;
       const evalWithBow = (bowAbd: number, bowFlex: number): number => {
         let worst = 0;

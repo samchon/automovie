@@ -34,11 +34,10 @@ export function prepareValidatePose(
         bone.constraint === null
           ? null
           : prepareValidateJointRom(
-              bone.bone,
               bone.constraint,
               swingTwistRangeFromAxes(
-                bone.bone,
                 bone.axes ?? DEFAULT_JOINT_AXES,
+                bone.constraint,
               ),
             ),
       );

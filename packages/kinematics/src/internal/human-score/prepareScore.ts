@@ -182,10 +182,10 @@ export function prepareScore(
     const lowerLimits = rig.skeleton.bones.find((item) => item.bone === lowerBone)?.constraint ??
       Rom[lowerBone];
     const scanUpper = upperLimits
-      ? JointRom.prepareScanJointRom(upperBone, upperLimits)
+      ? JointRom.prepareScanJointRom(upperLimits)
       : undefined;
     const scanLower = lowerLimits
-      ? JointRom.prepareScanJointRom(lowerBone, lowerLimits)
+      ? JointRom.prepareScanJointRom(lowerLimits)
       : undefined;
     const withinArmRom = (
       uJoint: IAutoMovieJointPose,

@@ -1,21 +1,19 @@
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieJointAxes,
   IAutoMovieJointRotationFrame,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import { HUMANOID_JOINT_AXES } from "../joint-axes/HUMANOID_JOINT_AXES";
 import { skeletonJointAxes } from "../joint-axes/skeletonJointAxes";
 import { swingTwistRangeFromAxes } from "./swingTwistRangeFromAxes";
 
+/** The frame of a bone of a skeleton for its own limit of swing and twist. */
 export function swingTwistRangeOf(
   bone: AutoMovieHumanoidBone,
-  skeleton?: IAutoMovieSkeleton,
+  skeleton: IAutoMovieSkeleton,
 ): IAutoMovieJointRotationFrame | undefined {
-  const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
-    skeleton === undefined
-      ? HUMANOID_JOINT_AXES
-      : skeletonJointAxes(skeleton, HUMANOID_JOINT_AXES);
-  return swingTwistRangeFromAxes(bone, axes[bone]);
+  return swingTwistRangeFromAxes(
+    skeletonJointAxes(skeleton)[bone],
+    skeleton.bones.find((record): boolean => record.bone === bone)?.constraint ?? null,
+  );
 }

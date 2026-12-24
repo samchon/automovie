@@ -221,7 +221,6 @@ test("holds each displayed clinical range end on its native joint limit", () => 
       AutoMovieHumanDefaultHumanoidRom[bone];
     if (rom === undefined) continue;
     const displayed = Rom.prepareJointRomOvershoot(
-      bone,
       rom,
     );
     const measure = Articulation.prepareMeasurePhysicalJointLimits(

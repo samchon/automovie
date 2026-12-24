@@ -320,7 +320,7 @@ function solveForearmBlock(
     bone: upper,
     constraint: a,
   });
-  const scan = Rom.prepareScanJointRom(upper, a);
+  const scan = Rom.prepareScanJointRom(a);
   const contact = pad.frame.position;
   const normal = Q.rotateVector(pad.frame.rotation, up);
   const length2 = V.dot(elbow.rest.translation, elbow.rest.translation) +

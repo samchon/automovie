@@ -17,7 +17,7 @@ const RANGE: IAutoMovieJointConstraint = {
   twist: { min: -180, max: 180 },
   swingTwist: { twist: { min: -15, max: 15 }, reach: 45 },
 };
-const RIG = prepareSwingTwistRange("leftUpperArm", { axes: AXES }, RANGE);
+const RIG = prepareSwingTwistRange({ axes: AXES }, RANGE);
 
 // An x swing after a z twist: the swung z direction does not depend on the twist.
 function rotation(swing: number, twist: number): IAutoMovieQuaternion {

@@ -21,7 +21,7 @@ import { prepareArmPath } from "./prepareArmPath";
 
 const upper = "rightUpperArm";
 const constraint = AutoMovieHumanDefaultHumanoidRom[upper]!;
-const scan = Rom.prepareScanJointRom(upper, constraint);
+const scan = Rom.prepareScanJointRom(constraint);
 const compose = Joint.prepareJointToQuaternionOnBasis(
   AutoMovieGeometryHumanoidJointAxes[upper]!, AutoMovieHumanoidRestFrame[upper]);
 const frame = { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() };

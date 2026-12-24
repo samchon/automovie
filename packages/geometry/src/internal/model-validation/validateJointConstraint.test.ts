@@ -32,6 +32,13 @@ describe("validateJointConstraint", (): void => {
     ]);
   });
 
+  test("a border of directions has three or more values below half a turn", (): void => {
+    const ball = (border: number[]) => ({ flexion: range(0, 1), abduction: range(0, 1), swingTwist: { twist: range(0, 1), border } });
+    assert.deepEqual(check(ball([10, 90, 40])), []);
+    for (const border of [[10, 90], [10, 180, 40], [10, -1, 40]])
+      assert.deepEqual(check(ball(border)), [["$c.swingTwist.border", border]]);
+  });
+
   test("a flexed abduction ceiling rises from a moving abduction at positive flexion", (): void => {
     assert.deepEqual(check({ abduction: range(0, 40), abductionFlexed: { flexion: 90, max: 40 } }), []);
     for (const over of [

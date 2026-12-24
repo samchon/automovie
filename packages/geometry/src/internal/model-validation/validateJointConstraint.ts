@@ -32,6 +32,14 @@ export function validateJointConstraint(
       `${path}.swingTwist.twist`,
       collector,
     );
+    const { border } = constraint.swingTwist;
+    if (border !== undefined && (border.length < 3 || border.some((swing): boolean => swing < 0 || swing >= 180)))
+      collector.push(
+        "range",
+        `${path}.swingTwist.border`,
+        "a border of directions needs three or more values from 0 to below 180 degrees",
+        border,
+      );
     // The swing is read from the flexion and abduction intervals, so a
     // swing-twist joint must have both.
     for (const axis of ["flexion", "abduction"] as const)

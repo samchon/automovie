@@ -37,8 +37,8 @@ import { swingConeAngle } from "./swingConeAngle";
  * coming back as given.
  * Parameter bone: The joint's bone.
  * Parameter constraint: Its resolved range.
- * Parameter rig: The bone's frame as the caller's rig resolves it; the humanoid
- * tables' when absent.
+ * Parameter rig: The bone's frame as the caller's rig resolves it; that of the range
+ * when absent.
  * Returns: A reader of a fresh joint record in range, or of the input record
  * where its own angles are the projected ones, from the joint's flexion,
  * abduction and twist, degrees, each null at rest.
@@ -58,7 +58,6 @@ export function prepareClampJointRomValues(
   // rotation (`AutoMovieGeometrySwingTwistRange.prepareProject`) and read back in the reading the
   // three-angle box prefers.
   const range: IAutoMoviePreparedJointRotationFrame | undefined = gatedRange(
-    bone,
     constraint,
     rig,
   );

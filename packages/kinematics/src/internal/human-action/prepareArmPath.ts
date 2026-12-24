@@ -152,7 +152,7 @@ function prepareChartTravel(
   const constraint = item?.constraint ??
     (rig.human ? AutoMovieHumanDefaultHumanoidRom[bone] : undefined);
   const range = constraint?.swingTwist
-    ? Range.humanoid(bone, constraint)
+    ? Range.stated(constraint)
     : undefined;
   if (!constraint || !range) return undefined;
   const axes = item?.axes ??

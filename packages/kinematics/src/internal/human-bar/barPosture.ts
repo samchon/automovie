@@ -34,7 +34,7 @@ export function barPosture(
           bone,
           constraints.get(bone) ?? null,
         );
-        scans.set(bone, limit && Rom.prepareScanJointRom(bone, limit));
+        scans.set(bone, limit && Rom.prepareScanJointRom(limit));
       }
       let excess: number = 0;
       scans.get(bone)?.(joint, (_axis, _angle, amount) => {

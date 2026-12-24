@@ -1,16 +1,19 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieJointAxes,
+  IAutoMovieJointConstraint,
   IAutoMovieJointRotationFrame,
 } from "@automovie/interface";
 
-import { HUMANOID_REST_FRAMES } from "../../humanoid-rom/HUMANOID_REST_FRAMES";
-
+/**
+ * The frame that a limit of swing and twist is read in: the axes of the bone, else those of
+ * the limit, with the rest frame that the limit states. None where nobody states axes.
+ */
 export function swingTwistRangeFromAxes(
-  bone: AutoMovieHumanoidBone,
   axes: IAutoMovieJointAxes | undefined,
+  constraint: IAutoMovieJointConstraint | null,
 ): IAutoMovieJointRotationFrame | undefined {
-  return axes === undefined
+  const stated: IAutoMovieJointAxes | undefined = axes ?? constraint?.swingTwist?.axes;
+  return stated === undefined
     ? undefined
-    : { axes, frame: HUMANOID_REST_FRAMES[bone] };
+    : { axes: stated, frame: constraint?.swingTwist?.frame };
 }

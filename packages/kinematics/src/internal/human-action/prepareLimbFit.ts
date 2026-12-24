@@ -270,7 +270,7 @@ function decoder(item: IAutoMovieBone, human: boolean) {
     bone,
     constraint,
   });
-  const scan = constraint && Rom.prepareScanJointRom(bone, constraint);
+  const scan = constraint && Rom.prepareScanJointRom(constraint);
   const undo = Q.inverse(rest.rotation);
   function admit(
     joint: IAutoMovieJointPose,

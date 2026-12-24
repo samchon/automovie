@@ -4,9 +4,9 @@ import type {
   IAutoMovieJointConstraint,
 } from "@automovie/interface";
 
-import { DEFAULT_HUMANOID_ROM } from "../../humanoid-rom/DEFAULT_HUMANOID_ROM";
-import { DEFAULT_JOINT_AXES } from "../joint-axes/DEFAULT_JOINT_AXES";
-import { HUMANOID_JOINT_AXES } from "../joint-axes/HUMANOID_JOINT_AXES";
+import { DEFAULT_HUMANOID_ROM } from "./DEFAULT_HUMANOID_ROM";
+import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
+import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
 
 /**
  * Resolve the canonical humanoid joint axes and baseline ROM constraint for a

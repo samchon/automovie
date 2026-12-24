@@ -34,7 +34,7 @@ function rotation(swing: number, twist: number): IAutoMovieQuaternion {
   };
 }
 
-const RIG = prepareSwingTwistRange("leftUpperArm", { axes: AXES }, RANGE);
+const RIG = prepareSwingTwistRange({ axes: AXES }, RANGE);
 
 describe("prepareSwingTwistBlend", () => {
   test("blends through the chart from one rotation to the other", () => {

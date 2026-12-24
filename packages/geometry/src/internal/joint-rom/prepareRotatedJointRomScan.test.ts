@@ -19,7 +19,7 @@ const RANGE: IAutoMovieJointConstraint = {
   twist: { min: -180, max: 180 },
   swingTwist: { twist: { min: -15, max: 15 }, reach: 45 },
 };
-const RIG = prepareSwingTwistRange("leftUpperArm", { axes: AXES }, RANGE);
+const RIG = prepareSwingTwistRange({ axes: AXES }, RANGE);
 
 // An x swing after a z twist: the swung z direction does not depend on the twist.
 function rotation(swing: number, twist: number): IAutoMovieQuaternion {
@@ -34,14 +34,14 @@ function near(actual: number, expected: number): void {
 
 describe("prepareRotatedJointRomScan", () => {
   test("sums the swing and twist overshoot of a rotation", () => {
-    const scan = prepareRotatedJointRomScan("leftUpperArm", RANGE, RIG)!;
+    const scan = prepareRotatedJointRomScan(RANGE, RIG)!;
     near(scan(rotation(22.5, 10)), 0);
     // 15 past the reach and 5 past the twist.
     near(scan(rotation(60, 20)), 20);
   });
 
   test("has no rotated scan without a swing-twist range", () => {
-    assert.equal(prepareRotatedJointRomScan("leftUpperArm", null), null);
-    assert.equal(prepareRotatedJointRomScan("leftUpperArm", { flexion: null, abduction: null, twist: null }), null);
+    assert.equal(prepareRotatedJointRomScan(null), null);
+    assert.equal(prepareRotatedJointRomScan({ flexion: null, abduction: null, twist: null }), null);
   });
 });

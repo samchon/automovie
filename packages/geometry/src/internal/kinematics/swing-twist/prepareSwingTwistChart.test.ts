@@ -34,7 +34,7 @@ function rotation(swing: number, twist: number): IAutoMovieQuaternion {
   };
 }
 
-const RIG = prepareSwingTwistRange("leftUpperArm", { axes: AXES }, RANGE);
+const RIG = prepareSwingTwistRange({ axes: AXES }, RANGE);
 
 describe("prepareSwingTwistChart", () => {
   test("places a rotation inside the reach on the unit disc by its share of the radius, with its twist", () => {

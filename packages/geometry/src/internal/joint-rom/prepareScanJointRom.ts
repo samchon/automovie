@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieAngleRange,
   IAutoMovieJointConstraint,
   IAutoMovieJointPose,
@@ -20,12 +19,10 @@ import { prepareGate } from "./prepareGate";
 import { swingConeAngle } from "./swingConeAngle";
 
 export function prepareScanJointRom(
-  bone: AutoMovieHumanoidBone,
   constraint: IAutoMovieJointConstraint,
   rig?: IAutoMoviePreparedJointRotationFrame,
 ): IRomScan {
   const range: IAutoMoviePreparedJointRotationFrame | undefined = gatedRange(
-    bone,
     constraint,
     rig,
   );

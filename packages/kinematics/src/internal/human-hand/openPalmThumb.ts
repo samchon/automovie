@@ -41,7 +41,7 @@ export function openPalmThumb(
       null;
     return {
       constraint,
-      scan: constraint ? Rom.prepareScanJointRom(bone, constraint) : null,
+      scan: constraint ? Rom.prepareScanJointRom(constraint) : null,
     };
   };
   const metaRom = romOf(meta);

@@ -78,7 +78,7 @@ import { prepareDecomposeJointRotationOnBasis as internalPrepareDecomposeJointRo
 import type { IPlaybackJointManifold as internalIPlaybackJointManifold } from "../internal/kinematics/playback/IPlaybackJointManifold";
 import type { IPlaybackJointSpec as internalIPlaybackJointSpec } from "../internal/kinematics/playback/IPlaybackJointSpec";
 import type { ISkeletonTrackPlayback as internalISkeletonTrackPlayback } from "../internal/kinematics/playback/ISkeletonTrackPlayback";
-import { canonicalHumanoidPlaybackJoint as internalCanonicalHumanoidPlaybackJoint } from "../internal/kinematics/playback/canonicalHumanoidPlaybackJoint";
+import { canonicalHumanoidPlaybackJoint as internalCanonicalHumanoidPlaybackJoint } from "../internal/humanoid-rom/canonicalHumanoidPlaybackJoint";
 import { prepareSkeletonTrackPlayback as internalPrepareSkeletonTrackPlayback } from "../internal/kinematics/playback/prepareSkeletonTrackPlayback";
 import { resolvePlaybackJointManifold as internalResolvePlaybackJointManifold } from "../internal/kinematics/playback/resolvePlaybackJointManifold";
 import type { IShellKeyframeStripOptions as internalIShellKeyframeStripOptions } from "../internal/kinematics/shell-metric/IShellKeyframeStripOptions";

@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieJointConstraint,
   IAutoMovieJointPose,
   IAutoMoviePreparedJointRotationFrame,
@@ -9,7 +8,6 @@ import type {
 import { prepareJointRomScan } from "./prepareJointRomScan";
 
 export function prepareJointRomOvershoot(
-  bone: AutoMovieHumanoidBone,
   constraint: IAutoMovieJointConstraint | null,
   rig?: IAutoMoviePreparedJointRotationFrame,
 ): (joint: IAutoMovieJointPose, rotation?: IAutoMovieQuaternion) => number {
@@ -18,5 +16,5 @@ export function prepareJointRomOvershoot(
       _joint: IAutoMovieJointPose,
       _rotation?: IAutoMovieQuaternion,
     ): number => 0;
-  return prepareJointRomScan(bone, constraint, rig);
+  return prepareJointRomScan(constraint, rig);
 }

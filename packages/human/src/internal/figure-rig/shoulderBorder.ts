@@ -32,10 +32,7 @@ export function shoulderBorder(
 ): IAutoMovieRigJointBall.IBorder {
   const { rotation, axis } = armBall(side);
   const limits = AutoMovieHumanDefaultHumanoidRom[`${side}UpperArm`]!;
-  const measured = AutoMovieGeometrySwingTwistRange.humanoid(
-    `${side}UpperArm`,
-    limits,
-  )!;
+  const measured = AutoMovieGeometrySwingTwistRange.stated(limits)!;
   const { u, e1, e2 } = measured.swing;
   const radius: (azimuth: number) => number = AutoMovieGeometrySwingTwistRange.prepareRadius(
     measured,

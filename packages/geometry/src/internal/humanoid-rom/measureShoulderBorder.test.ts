@@ -2,9 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieJointConstraint, IAutoMovieJointPose } from "@automovie/interface";
 
-import { DEFAULT_HUMANOID_ROM } from "../../humanoid-rom/DEFAULT_HUMANOID_ROM";
-import { prepareJointRomOvershoot } from "../../joint-rom/prepareJointRomOvershoot";
-import { humanoidSwingTwistRange } from "../swing-twist/humanoidSwingTwistRange";
+import { DEFAULT_HUMANOID_ROM } from "./DEFAULT_HUMANOID_ROM";
+import { prepareJointRomOvershoot } from "../joint-rom/prepareJointRomOvershoot";
 
 type Arm = "leftUpperArm" | "rightUpperArm";
 
@@ -12,7 +11,7 @@ type Arm = "leftUpperArm" | "rightUpperArm";
 function past(bone: Arm, flexion: number, abduction: number): number {
   const constraint: IAutoMovieJointConstraint = DEFAULT_HUMANOID_ROM[bone]!;
   const over: (joint: IAutoMovieJointPose) => number =
-    prepareJointRomOvershoot(bone, constraint, humanoidSwingTwistRange(bone, constraint));
+    prepareJointRomOvershoot(constraint);
   return over({ bone, flexion, abduction, twist: 0 });
 }
 
@@ -21,7 +20,7 @@ function past(bone: Arm, flexion: number, abduction: number): number {
  * and 3.6.2 with the mean and variance rows of Table 3.3, evaluated for the
  * direction of the arm in the torso's axes of Fig. 3.2 without this package.
  */
-describe("prepareMeasuredShoulderRegion", (): void => {
+describe("measureShoulderBorder", (): void => {
   for (const bone of ["leftUpperArm", "rightUpperArm"] as const) {
     test(`admits the hanging, walking and reaching arm of the ${bone}`, (): void => {
       const poses: readonly (readonly [flexion: number, abduction: number])[] = [

@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieBone } from "@automovie/interface";
+import type { IAutoMovieBone, IAutoMovieJointPose } from "@automovie/interface";
 
+import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
 import { DEFAULT_HUMANOID_TURNS } from "../humanoid-rom/DEFAULT_HUMANOID_TURNS";
 import { prepareClampJointToSkeletonResolved } from "./prepareClampJointToSkeletonResolved";
 
 describe("prepareClampJointToSkeletonResolved", (): void => {
-  test("clamps against a declared skeleton constraint and falls back to humanoid ROM when constraint is null", (): void => {
+  test("clamps against a declared skeleton constraint and leaves a bone without one free", (): void => {
     const customBone: IAutoMovieBone = {
       bone: "spine",
       parent: "hips",
@@ -53,8 +54,16 @@ describe("prepareClampJointToSkeletonResolved", (): void => {
     });
     assert.equal(gatedReads, 1);
 
-    // When found is undefined, readJointRomConstraint supplies the humanoid table: a knee has no abduction, and its shin turns outward only once it is bent.
-    const clampDefaultKnee = prepareClampJointToSkeletonResolved("leftLowerLeg", undefined, () => undefined);
+    // A bone that is absent or states no range is free, whatever its name.
+    const free: IAutoMovieJointPose = { bone: "leftLowerLeg", flexion: 500, abduction: 30, twist: 30 };
+    assert.equal(prepareClampJointToSkeletonResolved("leftLowerLeg", undefined, () => undefined)(free), free);
+
+    // A knee that states its range has no abduction, and its shin turns outward only once it is bent.
+    const clampDefaultKnee = prepareClampJointToSkeletonResolved(
+      "leftLowerLeg",
+      { ...gatedBone, bone: "leftLowerLeg", constraint: DEFAULT_HUMANOID_ROM.leftLowerLeg! },
+      () => undefined,
+    );
     const clampedKnee = clampDefaultKnee({ bone: "leftLowerLeg", flexion: 500, abduction: 30, twist: 30 });
     assert.ok(clampedKnee.flexion! < 200 && clampedKnee.flexion! > 0);
     assert.equal(clampedKnee.abduction, 0);

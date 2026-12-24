@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieAngleRange,
   IAutoMovieJointConstraint,
   IAutoMovieJointPose,
@@ -23,7 +22,6 @@ const prepareScanJointRom = AutoMovieGeometryJointRomOperations.prepareScanJoint
  * than {@link ANGLE_PAST_RANGE}.
  */
 export function prepareValidateJointRom(
-  bone: AutoMovieHumanoidBone,
   constraint: IAutoMovieJointConstraint,
   rig?: IAutoMovieValidateJointRom.IProps["rig"],
 ): (
@@ -41,13 +39,12 @@ export function prepareValidateJointRom(
   // The faults and their distances come from `prepareScanJointRom`, the measure the solvers rank candidates by; only their wording is decided here.
   const scanned: (joint: IAutoMovieJointPose, report: IRomReport) => void =
     prepareScanJointRom(
-      bone,
       constraint,
       rig === undefined ||
         constraint.swingTwist === undefined ||
         constraint.swingTwist === null
         ? undefined
-        : prepareSwingTwistRange(bone, rig, constraint),
+        : prepareSwingTwistRange(rig, constraint),
     );
   return (
     joint: IAutoMovieJointPose,

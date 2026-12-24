@@ -18,7 +18,7 @@ import { prepareScanJointRom as internalPrepareScanJointRom } from "../internal/
 import { prepareSphericalBoxMiss as internalPrepareSphericalBoxMiss } from "../internal/joint-rom/prepareSphericalBoxMiss";
 import { prepareToClinicalAngle as internalPrepareToClinicalAngle } from "../internal/joint-rom/prepareToClinicalAngle";
 import { prepareToRigAngle as internalPrepareToRigAngle } from "../internal/joint-rom/prepareToRigAngle";
-import { readJointRomConstraint as internalReadJointRomConstraint } from "../internal/joint-rom/readJointRomConstraint";
+import { readJointRomConstraint as internalReadJointRomConstraint } from "../internal/humanoid-rom/readJointRomConstraint";
 import { swingConeAngle as internalSwingConeAngle } from "../internal/joint-rom/swingConeAngle";
 import { tellFreeJoints as internalTellFreeJoints } from "../internal/joint-rom/tellFreeJoints";
 

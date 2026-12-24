@@ -57,7 +57,7 @@ export function prepareClampJointToSkeleton(
               constraint.swingTwist === undefined ||
               constraint.swingTwist === null
                 ? undefined
-                : swingTwistRangeFromAxes(name, axes[name] ?? DEFAULT_JOINT_AXES),
+                : swingTwistRangeFromAxes(axes[name] ?? DEFAULT_JOINT_AXES, constraint),
           ),
         (refuse: () => never): IPair => ({ joint: refuse, values: refuse }),
       );

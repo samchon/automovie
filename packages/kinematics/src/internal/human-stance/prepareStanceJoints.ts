@@ -32,7 +32,7 @@ export function prepareStanceJoints(
       const clamp = Rig.prepareConstraintClamp(bone, constraint, () =>
         K.swingTwistRangeOf(bone, skeleton),
       );
-      const scan = constraint && Rom.prepareScanJointRom(bone, constraint);
+      const scan = constraint && Rom.prepareScanJointRom(constraint);
       const base = AutoMovieHumanoidRestFrame[bone];
       const prior = entry.get(bone);
       const active = axes.filter(

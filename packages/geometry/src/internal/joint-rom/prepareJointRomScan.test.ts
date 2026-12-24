@@ -10,7 +10,7 @@ function angles(values: Partial<Omit<IAutoMovieJointPose, "bone">>): IAutoMovieJ
 
 describe("prepareJointRomScan", () => {
   test("totals every reported overshoot of a joint and admits the boundaries", () => {
-    const scan = prepareJointRomScan("leftUpperArm", { flexion: { min: 10, max: 30 }, abduction: null, twist: { min: -5, max: 5 } });
+    const scan = prepareJointRomScan({ flexion: { min: 10, max: 30 }, abduction: null, twist: { min: -5, max: 5 } });
     assert.equal(scan(angles({ flexion: 10, twist: 5 })), 0);
     // 12 below flexion, 7 off the immobile abduction, 3 past twist.
     assert.equal(scan(angles({ flexion: -2, abduction: -7, twist: 8 })), 22);

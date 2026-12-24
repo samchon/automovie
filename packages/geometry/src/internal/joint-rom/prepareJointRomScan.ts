@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieJointConstraint,
   IAutoMovieJointPose,
   IAutoMoviePreparedJointRotationFrame,
@@ -11,11 +10,10 @@ import type { IRomScan } from "./IRomScan";
 import { prepareScanJointRom } from "./prepareScanJointRom";
 
 export function prepareJointRomScan(
-  bone: AutoMovieHumanoidBone,
   constraint: IAutoMovieJointConstraint,
   rig?: IAutoMoviePreparedJointRotationFrame,
 ): (joint: IAutoMovieJointPose, rotation?: IAutoMovieQuaternion) => number {
-  const scan: IRomScan = prepareScanJointRom(bone, constraint, rig);
+  const scan: IRomScan = prepareScanJointRom(constraint, rig);
   return (
     joint: IAutoMovieJointPose,
     rotation?: IAutoMovieQuaternion,

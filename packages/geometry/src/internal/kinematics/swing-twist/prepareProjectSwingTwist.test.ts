@@ -35,7 +35,7 @@ function rotation(swing: number, twist: number): IAutoMovieQuaternion {
   };
 }
 
-const RIG = prepareSwingTwistRange("leftUpperArm", { axes: AXES }, RANGE);
+const RIG = prepareSwingTwistRange({ axes: AXES }, RANGE);
 
 describe("prepareProjectSwingTwist", () => {
   test("keeps a rotation in range and moves one outside to the nearest edge", () => {
