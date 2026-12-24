@@ -1,0 +1,65 @@
+import type {
+  IAutoMovieMotionInterval, IAutoMovieResolvedFrame, IAutoMovieStagedEvent, IAutoMovieStagedMotion, IAutoMovieStagingReport,
+} from "@automovie/interface";
+
+import { addressText } from "./addressText";
+
+/**
+ * Find the event of the motion that a declared contact speaks of.
+ *
+ * Only a touch between two of the declared subjects answers. One that a single
+ * subject makes with anything else is another contact. Of several in the window
+ * the nearest to the declared second counts, at a tie the earlier one, so a grip
+ * by several relations is one contact.
+ *
+ * @param report Tells why a relation of the pair was not reached. Null when none
+ *   is at hand.
+ * @param subjects The declared subjects with the numbers of their bodies, null for
+ *   one that is no body of the staging.
+ * @param second The declared second.
+ * @param window Seconds in which the contact may fall, both ends included.
+ * @returns The event, or the reason why there is none, as sentences.
+ */
+export function declaredContact(
+  motion: Pick<IAutoMovieStagedMotion, "bodies" | "events" | "relations">,
+  report: Pick<IAutoMovieStagingReport, "statements"> | null,
+  subjects: readonly { readonly id: string; readonly body: number | null }[],
+  second: number,
+  window: IAutoMovieMotionInterval,
+): IAutoMovieStagedEvent | string {
+  const unknown: readonly string[] = subjects.filter(({ body }): boolean => body === null).map(({ id }): string => id);
+  if (unknown.length)
+    return `No body of the staging is called ${unknown.join(" or ")}, so a contact with it cannot be tested. ` +
+      "Declare it as a body, at rest if nothing moves it.";
+  const declared: ReadonlySet<number> = new Set(subjects.map(({ body }): number => body!));
+  function joins(bodies: Iterable<number>): boolean {
+    return new Set([...bodies].filter((body): boolean => declared.has(body))).size > 1;
+  }
+  const touches: readonly IAutoMovieStagedEvent[] = motion.events.filter((event): boolean =>
+    (event.kind === "begin" || event.kind === "impact") && event.relation !== -1 && joins(event.bodies));
+  function nearest(list: readonly IAutoMovieStagedEvent[]): IAutoMovieStagedEvent | null {
+    return list.reduce<IAutoMovieStagedEvent | null>((best, event): IAutoMovieStagedEvent =>
+      best && Math.abs(best.second - second) <= Math.abs(event.second - second) ? best : event, null);
+  }
+  const found: IAutoMovieStagedEvent | null = nearest(touches.filter((event): boolean =>
+    event.second >= window.start && event.second <= window.end));
+  if (found) return found;
+
+  const pair: string = subjects.map(({ id }): string => id).join(" and ");
+  const other: IAutoMovieStagedEvent | null = nearest(touches);
+  const missed: string[] = [];
+  const asked: ReadonlySet<string> = new Set(motion.relations.filter(({ a, b }): boolean => joins([...owners(a), ...owners(b)]))
+    .map(({ statement }): string => addressText(statement)));
+  for (const { statement, answers } of report?.statements ?? [])
+    for (const { outcome } of asked.has(addressText(statement)) ? answers : [])
+      if (outcome.type !== "met")
+        missed.push(`${addressText(statement)} was answered with ${outcome.type}${
+          outcome.type === "nearest" ? `, ${outcome.remains.value} ${outcome.remains.unit} short` : ""}`);
+  return `${other ? `The nearest contact of ${pair} is at ${other.second} s, outside ${window.start} to ${window.end} s.` :
+    `The motion has no contact of ${pair}.`}${missed.length ? ` ${[...new Set(missed)].join(". ")}.` : ""}`;
+}
+
+/** The bodies that a frame is placed by. The world is none of them. */
+function owners(frame: IAutoMovieResolvedFrame): readonly number[] {
+  return frame.type === "derived" ? [...frame.bodies, ...frame.of.flatMap(owners)] : [frame.body];
+}
