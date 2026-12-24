@@ -17,7 +17,7 @@ For body, skeleton, placement or contact changes, also run the affected motion c
 
 ## Compare construction stages
 
-Measure the same anatomical sections on the sketch profiles, lofted parts, combined surface, bound neutral and posed mesh. Locate the first stage that changes the detail. At each delivered resolution, check unused vertices, winding, boundary incidence and self-intersections on the complete assembly. Report the vertex and archive budgets separately for each resolution.
+Measure the same anatomical sections on the sketch profiles, lofted parts, combined surface, bound neutral and posed mesh. Locate the first stage that changes the detail. At each delivered resolution, check unused vertices, winding, boundary incidence and self-intersections on the complete assembly. Report the vertex count and archive size of each resolution. When the cause stays open, draw the same skin with half the cell size, then each part alone, then without the suspected term of a law.
 
 ## Verify independence
 

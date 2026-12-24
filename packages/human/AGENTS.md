@@ -14,7 +14,7 @@ Build one person from measurements. Rigging, binding and contact projection neve
 
 ## Compiler responsibilities
 
-Inferring a joint centre, solving a fit or selecting a contact belongs to the [compiler](../../.agents/skills/project/SKILL.md#compiler-ownership).
+Infer a joint centre, solve a fit or select a contact only in a registered query, with every input explicit. Presets, declarations and consumers hold inputs alone. In shipped source, import only `@automovie/geometry` and `@automovie/interface`, and no `node:` module or `three`. Only `@automovie/film` imports this package, because the engine receives a body as data. Never move, copy or work around here what the engine is to calculate. Add it there in general form or report it to its owner.
 
 Resolve the body once from the admitted measurements and prior. Use one skeleton and joint table for the polygon man, realistic skin, motion and garment fitting. Keep anatomical laws in services called by these queries. A binding or display adapter must never derive a second skeleton.
 

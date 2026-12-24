@@ -4,7 +4,7 @@
 
 Derive centres and rotation axes from landmarks in the parent's anatomical frame. Name a degenerate landmark plane in a finding. After reflection, check handedness and positive flexion on both sides. Finish the anatomical neutral and bind before posing.
 
-Give motion the same joint identities, axes, neutral transforms and limits used to bind the body. The [engine](../../../../../.agents/skills/project/SKILL.md#general-engine) receives them as data. Never add a value or branch to the rig for one motion. When a motion needs something the rig lacks, add it as a value of the general rig types, such as a joint, limit, mass, frame or contact site, for every person. If no type can hold it, apply the [type test](../../../../interface/.agents/skills/types/SKILL.md#test-a-type) to the missing type.
+Give motion the same joint identities, axes, neutral transforms and limits used to bind the body. The engine receives them as data and knows no human. Never add a value or branch to the rig for one motion. When a motion needs something the rig lacks, add it as a value of the general rig types, such as a joint, limit, mass, strength, frame, coupling, loose part or contact site, for every person. If no type can hold it, apply the [type test](../../../../interface/.agents/skills/types/SKILL.md#test-a-type) to the missing type.
 
 Test angular limits separately from interference between body surfaces. A pose within the joint range can still compress tissue beyond the available space.
 
