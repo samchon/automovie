@@ -1,14 +1,18 @@
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKinematicsPathTiming";
+import { unrollPieces } from "../motion-addition/unrollPieces";
 import type { ITimingPieces } from "./ITimingPieces";
 import type { ITimingRun } from "./ITimingRun";
 import type { ITimingStretch } from "./ITimingStretch";
 import type { ITimingTrack } from "./ITimingTrack";
+import { PLACE_ROUNDING } from "./PLACE_ROUNDING";
+import { checkPace } from "./checkPace";
+import { findBend } from "./findBend";
 import { findCorner } from "./findCorner";
 import { findStand } from "./findStand";
+import { isOneLength } from "./isOneLength";
 import { joinTiming } from "./joinTiming";
-import { openPaths } from "./openPaths";
 import { refusePath } from "./refusePath";
 import { sayLimit } from "./sayLimit";
 import { shareDuration } from "./shareDuration";
@@ -18,13 +22,22 @@ import { timingTracks } from "./timingTracks";
 /**
  * Time a way: cut it where it rests, find the durations of each stretch, divide the
  * stated one among them and join the timings.
+ *
+ * A keyed way is one stretch, because its marks tell the seconds on both sides of a rest.
  */
 export function timePath(
-  props: AutoMovieKinematicsPathTiming.IProps,
+  given: AutoMovieKinematicsPathTiming.IProps,
 ): IAutoMovieStagingResult<AutoMovieKinematicsPathTiming.ITiming> {
-  const { along, start, end, duration, rests, tolerance }: AutoMovieKinematicsPathTiming.IProps = props;
-  const unsolved = openPaths(props);
-  if (unsolved.length > 0) return { success: false, value: null, errors: unsolved };
+  const wrong = checkPace(given);
+  if (wrong.length > 0) return { success: false, value: null, errors: wrong };
+  const props: AutoMovieKinematicsPathTiming.IProps = {
+    ...given,
+    along: given.along.map((track: AutoMovieKinematicsPathTiming.ITrack): AutoMovieKinematicsPathTiming.ITrack => ({
+      ...track,
+      curve: unrollPieces(track.curve),
+    })),
+  };
+  const { along, pace, start, end, duration, marks, rests, tolerance }: AutoMovieKinematicsPathTiming.IProps = props;
   const corner: number | null = findCorner(along, rests);
   if (corner !== null)
     return refusePath({
@@ -54,7 +67,24 @@ export function timePath(
       fix: "Lay the way over its own length and state the rest.",
     });
 
-  const cuts: number[] = [0, ...rests.map(({ at }): number => at).filter((at: number): boolean => at > 0 && at < 1), 1];
+  // The fastest pace of one length alone is laid over that length, where no bend counts.
+  if (!(pace.type === "fastest" && isOneLength(tracks, 0, 1)))
+    for (const track of tracks) {
+      const { index, jerk }: ITimingTrack = track;
+      const bend: number | null = jerk === Infinity ? null : findBend(track, rests);
+      if (bend !== null)
+        return refusePath({
+          kind: "conflict",
+          value: bend,
+          expected: `A bend without a jump, or no limit for ${sayLimit(along, index, "jerk")}`,
+          reason: `The bend of curve ${index} jumps at parameter ${Number(bend.toPrecision(6))}, so its acceleration jumps there at any speed and no change of it is bounded.`,
+          fix: "Leave out the limit, let the way rest there, or lay the curve without the jump.",
+        });
+    }
+
+  const keyed: boolean = pace.type === "keyed";
+  const pauses: readonly AutoMovieKinematicsPathTiming.IRest[] = keyed ? [] : rests;
+  const cuts: number[] = [0, ...pauses.map(({ at }): number => at).filter((at: number): boolean => at > 0 && at < 1), 1];
   const stretches: ITimingStretch[] = cuts.slice(1).map((to: number, at: number): ITimingStretch => ({
     from: cuts[at],
     to,
@@ -67,7 +97,11 @@ export function timePath(
     if (!run.success) return run;
     runs.push(run.value);
   }
-  if (duration === null && runs.some((run: ITimingRun): boolean => run.least === 0))
+  // Behind the last mark a keyed way takes any time, when no limit says otherwise.
+  const loose: boolean = keyed
+    ? tracks.length === 0 && !marks.some(({ at }): boolean => at >= 1 - PLACE_ROUNDING)
+    : runs.some((run: ITimingRun): boolean => run.least === 0);
+  if (duration === null && loose)
     return refusePath({
       kind: "missing",
       value: null,
@@ -75,7 +109,7 @@ export function timePath(
       reason: "Nothing that moves along the way has a limit and no duration is stated, so any time would do.",
       fix: "State the seconds, or limits in the pace or in the rig.",
     });
-  const waits: number = rests.reduce((sum: number, { seconds }): number => sum + seconds, 0);
+  const waits: number = pauses.reduce((sum: number, { seconds }): number => sum + seconds, 0);
   const least: number = runs.reduce((sum: number, run: ITimingRun): number => sum + run.least, waits);
   const most: number | null = runs.reduce(
     (sum: number | null, run: ITimingRun): number | null => (sum === null || run.most === null ? null : sum + run.most),
@@ -111,5 +145,5 @@ export function timePath(
     if (!pieces.success) return pieces;
     drawn.push(pieces.value);
   }
-  return { success: true, value: joinTiming(drawn, rests, fastest ? null : least, most) };
+  return { success: true, value: joinTiming(drawn, pauses, fastest ? null : least, most) };
 }

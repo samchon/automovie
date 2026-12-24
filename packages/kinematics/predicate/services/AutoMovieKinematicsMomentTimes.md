@@ -35,6 +35,6 @@ A ring that misses more than the tolerance is refused as `conflict` with all its
 
 The function reads no rig. `AutoMovieKinematicsMomentTimes.test.ts` solves one table of rows for a reach with a grip, for ten passes of a walk on four feet and for an arm of three joints on a turning base, with seconds counted by hand. Its 200 random networks are compared with the plain form of the published method, a bisection with all longest ways. The cases for events, calls, shares and shifts have seconds counted by hand from their rows and bind neither body nor act.
 
-The forms of the first writing passed in a plain Node process on 2026-12-24, before the solver was divided into plans. The cases of events, calls, shares and shifts were written after that and none of them has run. The repair is one run of this test file.
+All cases passed in a plain Node process on 2026-12-24. Vitest was not run.
 
-- satisfied: false
+- satisfied: true

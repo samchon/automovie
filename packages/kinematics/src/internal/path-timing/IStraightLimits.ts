@@ -6,4 +6,6 @@ export interface IStraightLimits {
   readonly gainTrack: number;
   readonly braking: number;
   readonly brakingTrack: number;
+  readonly jerk: number;
+  readonly jerkTrack: number;
 }

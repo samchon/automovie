@@ -27,6 +27,6 @@ What is not reached is refused as `missed` with the least distance that a readin
 
 ## @evidence .agents/skills/engine-contracts/clauses.md#promise-on-unrelated-rigs
 
-`AutoMovieKinematicsMeetingTime.test.ts` reads no rig. It has targets that rest, come closer, flee and cross, one and two that go, limits of speed and of its change, a speed at the contact, wanted times and a detour, each with a second by hand, and 300 targets of random cubics against a scan of all seconds with a law of the distance of its own. None of the cases has run. The repair is one run of this test file.
+`AutoMovieKinematicsMeetingTime.test.ts` reads no rig. It has targets that rest, come closer, flee and cross, one and two that go, limits of speed and of its change, a speed at the contact, wanted times and a detour, each with a second by hand, and 300 targets of random cubics against a scan of all seconds with a law of the distance of its own. All cases passed in a plain Node process on 2026-12-24. Vitest was not run.
 
-- satisfied: false
+- satisfied: true

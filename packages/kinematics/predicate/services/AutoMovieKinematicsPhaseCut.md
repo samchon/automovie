@@ -22,6 +22,6 @@ A statement in a group that is called off ends at the group of its earliest cut,
 
 ## @evidence .agents/skills/engine-contracts/clauses.md#promise-on-unrelated-rigs
 
-`AutoMovieKinematicsPhaseCut.test.ts` gives seconds by hand to a body that takes a loose one, a driven chain, two bearers of one beam, a thing that is passed on through the air and things that rest. Its 1,000 random lists of 42 moments and up to 25 relations have no gap and no phase shorter than the tolerance, and at 20,000 seconds the phase names the same relations as each relation asked alone. Shares that change are held against sums worked out by hand, with the greatest one at an end, at a key and between two keys. Called off statements are held against the first cut that comes. In a plain Node process sixteen of the seventeen cases of an earlier form passed on 2026-12-24, and the one of the driven chain stopped at the admission of its rig, which was repaired since. The present form and the cases for changing shares and cuts have not run. The repair is a run of the suite in CI.
+`AutoMovieKinematicsPhaseCut.test.ts` gives seconds by hand to a body that takes a loose one, a driven chain, two bearers of one beam, a thing that is passed on through the air and things that rest. Its 1,000 random lists of 42 moments and up to 25 relations have no gap and no phase shorter than the tolerance, and at 20,000 seconds the phase names the same relations as each relation asked alone. Shares that change are held against sums worked out by hand, with the greatest one at an end, at a key and between two keys. Called off statements are held against the first cut that comes. All cases passed in a plain Node process on 2026-12-24. Vitest was not run.
 
-- satisfied: false
+- satisfied: true

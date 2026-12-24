@@ -1,12 +1,10 @@
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKinematicsPathTiming";
+import { PLACE_ROUNDING } from "./PLACE_ROUNDING";
 
 /** Greatest jump of a slope that counts as rounding, a share of the greatest slope. */
 const SLOPE_ROUNDING = 1e-9;
-
-/** Greatest distance of a rest from the corner that it belongs to. */
-const PLACE_ROUNDING = 1e-9;
 
 /** The first parameter at which a curve has a corner and the way does not rest, or `null`. */
 export function findCorner(

@@ -140,11 +140,23 @@ export namespace AutoMovieKinematicsPathTiming {
    * so that it does not. So between two marks at one place the way stands.
    *
    * The fastest pace has the least duration that was found under all limits. It is
-   * exact on a straight way and where a place alone has limits. Elsewhere it may be a
-   * little longer than the best. The others have the stated duration or, without one, the least at which they keep the
-   * limits. A stated duration or mark that the limits forbid is refused as
-   * `missed`, with the least duration and the limit that forbids it. A speed at
-   * the begin from which the limits cannot be kept is refused too.
+   * exact on a straight way and where a place alone has limits, with a limit of jerk
+   * within 1 hundredth there. Elsewhere it may be a little longer than the best, and
+   * with a limit of jerk it is not known by how much. The others have the stated
+   * duration or, without one, the least at which they keep the limits. A keyed pace
+   * holds its marks, so only the time behind the last one is found, and a mark at the
+   * end is the duration. A damped pace comes to rest at the end and waits there when
+   * it is given more time.
+   *
+   * A stated duration or mark that the limits forbid is refused as `missed`, with the
+   * least duration and the limit that forbids it. A speed at the begin from which the
+   * limits cannot be kept is refused too. With a limit of jerk and a speed at both
+   * ends a way may have no course for some durations: it is over before, or it nearly
+   * stops and takes longer. The refusal names the seconds at both sides, and the
+   * caller takes the later ones.
+   *
+   * A limit of jerk holds between begin and end. It is refused as `conflict` where the
+   * bend of a curve jumps, and beside marks at which the acceleration has to step.
    *
    * `least` is known without a second of any moment. So a path is timed once,
    * before the moments are solved, and is timed again for the duration that it

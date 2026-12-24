@@ -7,6 +7,7 @@ import type { ITimingReach } from "./ITimingReach";
 import type { ITimingRun } from "./ITimingRun";
 import type { ITimingTrack } from "./ITimingTrack";
 import { SPEED_ROUNDING } from "./SPEED_ROUNDING";
+import { findStep } from "./findStep";
 import { leastLaw } from "./leastLaw";
 import { limitedSpans } from "./limitedSpans";
 import { refusePath } from "./refusePath";
@@ -35,9 +36,9 @@ export function lawRun(
     return refusePath({
       kind: "missed",
       value: ratio,
-      expected: "Speeds at both ends that this pace can join within all limits",
+      expected: "Speeds, seconds and a pace that keep all limits",
       reason: `At every duration this pace exceeds ${sayLimit(along, track, by)}${law.most === null ? "" : `, in its longest by a factor of ${Number(ratio.toPrecision(6))}`}.`,
-      fix: "State lower speeds at the ends, a longer way or greater limits.",
+      fix: "State lower speeds at the ends, marks further apart in time, a slower pace, a longer way or greater limits.",
     });
   }
   return {
@@ -48,6 +49,16 @@ export function lawRun(
       tight: first === null ? null : { track: first.track, by: first.by },
       draw: (duration: number): IAutoMovieStagingResult<ITimingPieces> => {
         const pieces: Pick<ITimingPieces, "times" | "coefficients"> = law.draw(duration);
+        const sharp: ITimingTrack | undefined = tracks.find(({ jerk }: ITimingTrack): boolean => jerk < Infinity);
+        const step: number | null = sharp === undefined ? null : findStep(pieces);
+        if (sharp !== undefined && step !== null)
+          return refusePath({
+            kind: "conflict",
+            value: step,
+            expected: `A pace whose acceleration has no step, or no limit for ${sayLimit(along, sharp.index, "jerk")}`,
+            reason: `The acceleration of this pace steps at ${Number(step.toPrecision(6))} s, so no change of it is bounded there.`,
+            fix: "Leave out the limit, or state a fastest, eased or even pace.",
+          });
         const worst: ITimingReach | null = law.scales || duration === least ? null : reach(duration);
         if (worst !== null && worst.ratio > 1 + SPEED_ROUNDING)
           return refusePath({

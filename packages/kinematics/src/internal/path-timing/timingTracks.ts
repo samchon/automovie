@@ -30,7 +30,7 @@ export function timingTracks({
           track.braking ?? track.acceleration ?? Infinity,
           asked?.braking ?? asked?.acceleration ?? Infinity,
         ),
-        jerk: track.jerk ?? Infinity,
+        jerk: Math.min(track.jerk ?? Infinity, asked?.jerk ?? Infinity),
       };
     })
     .filter(({ speed, gain, braking, jerk, along: length, squares, cubics }: ITimingTrack): boolean =>

@@ -20,7 +20,8 @@ export function knotSeconds({ lengths, pieces }: ILengthTable, law: Float64Array
     const second: number = AutoMovieGeometryMath.bracketedBisection(
       (at: number): boolean => cubicValue(law, 0, at) < lengths[part], 0, duration, duration * SECOND_TOLERANCE,
     );
-    if (second > seconds[seconds.length - 1] && second < duration) seconds.push(second);
+    const near: number = duration * SECOND_TOLERANCE;
+    if (second > seconds[seconds.length - 1] + near && second < duration - near) seconds.push(second);
   }
   seconds.push(duration);
   return seconds;

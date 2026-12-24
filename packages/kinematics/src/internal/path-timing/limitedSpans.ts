@@ -31,6 +31,7 @@ export function limitedSpans(
     for (const by of trackLimits(track))
       for (const cell of cells) {
         const cubic: Float64Array = Float64Array.from(pieces.coefficients.slice(4 * cell.piece, 4 * cell.piece + 4));
+        if (limitShare(track, cell, by, cubic, cell.from, cell.to) < REACHED) continue;
         const share = (second: number): number => limitShare(track, cell, by, cubic, second, second);
         const seconds: number[] = Array.from({ length: PLACES }, (_, at: number): number =>
           cell.from + ((cell.to - cell.from) * at) / (PLACES - 1));

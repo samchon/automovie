@@ -5,8 +5,9 @@ import type { IStraightLimits } from "./IStraightLimits";
 import type { ITimingProfile } from "./ITimingProfile";
 import type { ITimingStretch } from "./ITimingStretch";
 import { SPEED_ROUNDING } from "./SPEED_ROUNDING";
+import { refuseEndSpeed } from "./refuseEndSpeed";
 import { refusePath } from "./refusePath";
-import { sayLimit } from "./sayLimit";
+import { refuseShortWay } from "./refuseShortWay";
 import { straightProfile } from "./straightProfile";
 
 /**
@@ -33,14 +34,7 @@ export function fastStraight(
       fix: "State the greatest acceleration in the pace or in the rig, or state another pace.",
     });
   const greatest: number = Math.max(start, end);
-  if (greatest > speed * (1 + SPEED_ROUNDING))
-    return refusePath({
-      kind: "missed",
-      value: greatest,
-      expected: `A change of the parameter of at most ${speed} per second at both ends`,
-      reason: `The speed at the ${start > end ? "begin" : "end"} is ${Number((greatest / speed).toPrecision(6))} times ${sayLimit(along, speedTrack, "speed")}.`,
-      fix: "State a lower speed there or a greater limit.",
-    });
+  if (greatest > speed * (1 + SPEED_ROUNDING)) return refuseEndSpeed(along, limits, { from, to, start, end });
   const length: number = to - from;
   const peak: number = Math.min(
     speed ** 2,
@@ -49,13 +43,9 @@ export function fastStraight(
   if (peak < (greatest * (1 - SPEED_ROUNDING)) ** 2) {
     const slows: boolean = start > end;
     const needed: number = Math.abs(start ** 2 - end ** 2) / (2 * (slows ? braking : gain));
-    return refusePath({
-      kind: "missed",
-      value: needed / length,
-      expected: "A way that is long enough to change the speed from the begin to the end",
-      reason: `${sayLimit(along, slows ? brakingTrack : gainTrack, slows ? "braking" : "acceleration")} needs ${Number((needed / length).toPrecision(6))} times this way to change the speed from the one at the begin to the one at the end.`,
-      fix: "State a longer way, closer speeds at both ends or a greater limit.",
-    });
+    return refuseShortWay(
+      along, slows ? { track: brakingTrack, by: "braking" } : { track: gainTrack, by: "acceleration" }, needed / length,
+    );
   }
   const top: number = Math.max(peak, greatest ** 2);
   return {
