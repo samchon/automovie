@@ -1,6 +1,7 @@
 import type {
   AutoMovieCompilerSide,
   IAutoMovieCompilerReader,
+  IAutoMovieResolvedFrame,
   IAutoMovieResolvedStaging,
   IAutoMovieRig,
   IAutoMovieStagedCurve,
@@ -11,23 +12,29 @@ import type {
   IAutoMovieStaging,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { CLOTHED_RIG } from "../internal/test/CLOTHED_RIG";
 import { EXCAVATOR_DIGS_STAGING } from "../internal/test/EXCAVATOR_DIGS_STAGING";
 import { EXCAVATOR_RIG } from "../internal/test/EXCAVATOR_RIG";
+import { FOUR_LEGGED_RIG } from "../internal/test/FOUR_LEGGED_RIG";
+import { GROUND_RIG } from "../internal/test/GROUND_RIG";
 import { HORSE_TROTS_STAGING } from "../internal/test/HORSE_TROTS_STAGING";
 import { PERSON_LIFTS_STAGING } from "../internal/test/PERSON_LIFTS_STAGING";
+import { TWO_LEGGED_RIG } from "../internal/test/TWO_LEGGED_RIG";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { carryMotion } from "../internal/test/carryMotion";
 import { drapeBody } from "../internal/test/drapeBody";
 import { evaluateStagedCurve } from "../internal/test/evaluateStagedCurve";
 import { readStaged } from "../internal/test/readStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
+import { relateBodies } from "../internal/test/relateBodies";
+import { standBodies } from "../internal/test/standBodies";
 import { writeRest } from "../internal/test/writeRest";
 import { AutoMovieKinematicsMotionPlaying } from "./AutoMovieKinematicsMotionPlaying";
+import { AutoMovieKinematicsMotionWriting } from "./AutoMovieKinematicsMotionWriting";
 import { AutoMovieKinematicsTreeSweep } from "./AutoMovieKinematicsTreeSweep";
 
 /** A wheel of one hinge on an axle, or any other rig of one hinge. */
@@ -210,6 +217,55 @@ describe("Playing a motion", (): void => {
       const forward = (height: number): number => velocities[8]! - (velocities[9]! * Math.PI * -height) / 180;
       assert.ok(Math.abs(forward(-radius)) < 1e-12);
       assert.ok(Math.abs(forward(radius) - 2 * speed) < 1e-12);
+    }
+  });
+
+  test("a barrow rolls 3 m on its wheel with two crates in its tray, and a horse with two riders goes by the same data", (): void => {
+    const [radius, axle] = [0.2, { x: 0, y: -0.25, z: 0.6 }];
+    const upward = { x: 0, y: 0, z: 0, w: 1 };
+    const barrow: IAutoMovieRig = {
+      ...WHEEL_RIG, id: "barrow", links: [{ id: "tray", mass: null, solids: [] }, { id: "wheel", mass: null, solids: [] }],
+      joints: [{ ...WHEEL_RIG.joints![0]!, parent: "tray", frame: { position: axle, rotation: upward } }],
+      sites: [0.3, -0.3].map((x) => ({
+        id: x > 0 ? "left-grip" : "right-grip", on: { type: "link" as const, id: "tray", frame: { position: { x, y: 0.1, z: -0.8 }, rotation: upward } }, surface: { type: "point" as const },
+      })),
+    };
+    const way = (second: number): readonly [place: number, rate: number] => {
+      const s: number = second / 2;
+      return [3 * s * s * s * (10 - 15 * s + 6 * s * s), 45 * s * s * (1 - s) * (1 - s)];
+    };
+    const times: Float64Array = Float64Array.from({ length: 9 }, (_, knot) => knot / 4);
+    const goes: Float64Array = new Float64Array(96);
+    for (let piece: number = 0; piece < 8; ++piece)
+      AutoMovieGeometryCubicPieceOperations.writeCubicPiece(goes, 12 * piece + 8, 0.25, ...way(times[piece]!), ...way(times[piece + 1]!));
+    const turns: IAutoMovieStagedCurve = {
+      kind: "scalar", width: 1, times, coefficients: Float64Array.from({ length: 32 }, (_, index) => (goes[12 * Math.floor(index / 4) + 8 + (index % 4)]! * 180) / (Math.PI * radius)),
+    };
+    for (const [carrier, rider, rolls] of [[barrow, GROUND_RIG, true], [FOUR_LEGGED_RIG, TWO_LEGGED_RIG, false]] as const) {
+      const on = (body: number): IAutoMovieResolvedFrame => ({ type: "fixed", body, link: 0, site: -1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: upward } });
+      const related: relateBodies.IRelated = relateBodies({
+        end: 2, bodies: [{ rig: carrier }, { rig: rider, id: "first" }, { rig: rider, id: "second" }],
+        relations: [1, 2].map((body) => ({ id: `carries-${body}`, a: on(0), b: on(body), lead: 1 })),
+      });
+      const stated = standBodies(related, [0, 0.2, -0.3].map((x) => ({ position: { x, y: 0, z: 0 }, rotation: upward })));
+      const player = play(acceptStaged(AutoMovieKinematicsMotionWriting.write({
+        ...related, masses: [], loose: [], events: [],
+        pieces: stated.map((one) => (one.body > 0 ? one : { ...one, place: { kind: "place", width: 3, times, coefficients: goes }, ...(rolls ? { coordinates: [turns] } : {}) })),
+      })));
+      for (let index: number = 0; index < 500; ++index) {
+        const second: number = index / 250;
+        const sample: IAutoMovieStagedSample = player.read({ second, rates: true });
+        const { frames, velocities } = present(sample, 0);
+        // The cubic through both ends of a piece leaves this way by 0.601 mm at most, in the first and the last piece.
+        assert.ok(Math.abs(frames[2]! - way(second)[0]) < 0.61e-3);
+        for (const [body, x] of [[1, 0.2], [2, -0.3]] as const) {
+          const own: Float64Array = present(sample, body).frames;
+          [x, 0, 0].forEach((one, axis) => assert.ok(Math.abs(own[axis]! - frames[axis]! - one) < 1e-12));
+        }
+        if (!rolls) continue;
+        assert.ok(Math.abs(frames[9]! - frames[2]! - axle.z) < 1e-12);
+        assert.ok(Math.abs(velocities![8]! - (velocities![9]! * Math.PI * radius) / 180) < 1e-12);
+      }
     }
   });
 

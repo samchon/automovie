@@ -1,12 +1,15 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedFrame,
   IAutoMovieResolvedPieces,
+  IAutoMovieRig,
   IAutoMovieStagedCurve,
   IAutoMovieStagedMotion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMoviePhysicsClearancePreparing, AutoMoviePhysicsClearanceProof } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -18,6 +21,8 @@ import { acceptStaged } from "../internal/test/acceptStaged";
 import { carryMotion } from "../internal/test/carryMotion";
 import { raiseBoom } from "../internal/test/raiseBoom";
 import { refuseStaged } from "../internal/test/refuseStaged";
+import { relateBodies } from "../internal/test/relateBodies";
+import { standBodies } from "../internal/test/standBodies";
 import { AutoMovieKinematicsLinkTravel } from "./AutoMovieKinematicsLinkTravel";
 import { AutoMovieKinematicsMotionPlaying } from "./AutoMovieKinematicsMotionPlaying";
 
@@ -207,6 +212,49 @@ describe("How far links move against each other", (): void => {
       assert.deepEqual([...ways.subarray(3 * link, 3 * link + 2)], [0, 0]);
       assert.deepEqual([...rates.subarray(4 * link, 4 * link + 4)], [0, 0, 0, 0]);
     }
+  });
+
+  test("two wagons 10 mm apart are proven clear with two readings while their train drives 600 m around a curve", (): void => {
+    const upright: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+    const wagon: IAutoMovieRig = {
+      type: "rig", id: "wagon", location: { file: "rigs.ts", line: 11, column: 1 }, materials: [{ id: "steel", friction: 0.4, restitution: 0, compliance: 0, damping: 0 }], sites: [],
+      links: [{
+        id: "body", mass: null,
+        solids: [{ kind: "box", id: "hull", material: "steel", halfExtents: { x: 1.4, y: 1.5, z: 5 }, transform: { position: { x: 0, y: 1.5, z: 0 }, rotation: upright } }],
+      }],
+    };
+    const on = (body: number): IAutoMovieResolvedFrame => ({ type: "fixed", body, link: 0, site: -1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: upright } });
+    const related: relateBodies.IRelated = relateBodies({
+      end: 60, bodies: [{ rig: { ...wagon, id: "train", links: [{ id: "frame", mass: null, solids: [] }] } }, { rig: wagon, id: "front" }, { rig: wagon, id: "rear" }],
+      relations: [1, 2].map((body) => ({ id: `couples-${body}`, a: on(0), b: on(body), lead: 1 })),
+    });
+    // A quarter of a round with 10 m/s, cut into 60 pieces.
+    const [spin, radius] = [Math.PI / 120, 1200 / Math.PI];
+    const times: Float64Array = Float64Array.from({ length: 61 }, (_, second) => second);
+    const [place, attitude] = [new Float64Array(720), new Float64Array(960)];
+    const { writeCubicPiece } = AutoMovieGeometryCubicPieceOperations;
+    for (let second: number = 0; second < 60; ++second) {
+      const [a, b] = [spin * second, spin * (second + 1)];
+      writeCubicPiece(place, 12 * second, 1, radius * (1 - Math.cos(a)), 10 * Math.sin(a), radius * (1 - Math.cos(b)), 10 * Math.sin(b));
+      writeCubicPiece(place, 12 * second + 8, 1, radius * Math.sin(a), 10 * Math.cos(a), radius * Math.sin(b), 10 * Math.cos(b));
+      writeCubicPiece(attitude, 16 * second + 4, 1, Math.sin(a / 2), (spin / 2) * Math.cos(a / 2), Math.sin(b / 2), (spin / 2) * Math.cos(b / 2));
+      writeCubicPiece(attitude, 16 * second + 12, 1, Math.cos(a / 2), (-spin / 2) * Math.sin(a / 2), Math.cos(b / 2), (-spin / 2) * Math.sin(b / 2));
+    }
+    const pieces: readonly IAutoMovieResolvedPieces[] = standBodies(related, [0, 5.005, -5.005].map((z) => ({ position: { x: 0, y: 0, z }, rotation: upright }))).map((one) =>
+      (one.body === 0 ? { ...one, place: { kind: "place", width: 3, times, coefficients: place }, attitude: { kind: "attitude", width: 4, times, coefficients: attitude } } : one));
+    const { links, first, ...moves } = travel({ movement: { type: "pieces", staging: related.staging, pieces }, interval: { start: 0, end: 60 }, bodies: Int32Array.of(1, 2) });
+    let readings: number = 0;
+    const [answer] = acceptStaged(AutoMoviePhysicsClearanceProof.prove({
+      bodies: acceptStaged(AutoMoviePhysicsClearancePreparing.prepare({ links })), pairs: [{ type: "apart", a: first[1]!, b: first[2]!, gap: 0.005 }],
+      domain: [{ from: 0, to: 60 }], slack: 0.001, resolution: Float64Array.of(0.001), until: "whole", most: 100, vary: moves.vary, bend: moves.bend,
+      place: (at, out) => {
+        readings += 1;
+        moves.place(at, out);
+      },
+    }));
+    assert.equal(answer?.type, "clear");
+    assert.ok(answer.least > 0.004 && answer.least < 0.01 + 1e-9);
+    assert.equal(readings, 2);
   });
 
   test("an answer does not depend on what was asked before", (): void => {

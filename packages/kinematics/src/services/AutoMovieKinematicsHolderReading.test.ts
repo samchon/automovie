@@ -1,7 +1,11 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
+  IAutoMovieResolvedPieces,
   IAutoMovieResolvedStaging,
   IAutoMovieRig,
+  IAutoMovieStagedCurve,
+  IAutoMovieStagedMotion,
   IAutoMovieStaging,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -17,7 +21,10 @@ import { acceptStaged } from "../internal/test/acceptStaged";
 import { cutStaged } from "../internal/test/cutStaged";
 import { readStaged } from "../internal/test/readStaged";
 import { relateBodies } from "../internal/test/relateBodies";
+import { standBodies } from "../internal/test/standBodies";
 import { AutoMovieKinematicsHolderReading } from "./AutoMovieKinematicsHolderReading";
+import { AutoMovieKinematicsMotionPlaying } from "./AutoMovieKinematicsMotionPlaying";
+import { AutoMovieKinematicsMotionWriting } from "./AutoMovieKinematicsMotionWriting";
 
 /** The frame of a link, or of the world for the body -1. */
 const on = (body: number, link: number = body < 0 ? -1 : 0): IAutoMovieResolvedFrame => ({
@@ -148,5 +155,45 @@ describe("Who holds a body", (): void => {
       bodies: crowd(4), end: 0, relations: [{ id: "stands", a: on(0), b: on(1) }, { id: "holds", a: on(1, 3), b: on(3) }],
     });
     assert.deepEqual([1, 2, 3].map((body) => holdersOf(related, body)), [["stands"], [null], ["holds"]]);
+  });
+
+  test("a horse on a barge that turns, and the bucket on its neck, keep their distances with one constant piece each", (): void => {
+    const related: relateBodies.IRelated = relateBodies({
+      end: 10, bodies: [{ rig: GROUND_RIG, id: "barge" }, { rig: FOUR_LEGGED_RIG, id: "horse" }, { rig: GROUND_RIG, id: "bucket" }],
+      relations: [
+        ...[4, 6, 8, 10].map((foot): relateBodies.IRelation => ({ id: `foot-${foot}`, a: on(0), b: on(1, foot), lead: 1 })),
+        { id: "hangs", a: on(1, 2), b: on(2), lead: 1 },
+      ],
+    });
+    assert.deepEqual([0, 1, 2].map((body) => holdersOf(related, body)), [[null], ["foot-4"], ["hangs"]]);
+
+    // A turn by 90 degrees about the upright in 10 s, so half of its angle grows by a fortieth of pi in each.
+    const half: number = Math.PI / 40;
+    const attitude: IAutoMovieStagedCurve = { kind: "attitude", width: 4, times: Float64Array.from({ length: 11 }, (_, second) => second), coefficients: new Float64Array(160) };
+    for (let second: number = 0; second < 10; ++second) {
+      const [from, to] = [half * second, half * (second + 1)];
+      AutoMovieGeometryCubicPieceOperations.writeCubicPiece(attitude.coefficients, 16 * second + 4, 1, Math.sin(from), half * Math.cos(from), Math.sin(to), half * Math.cos(to));
+      AutoMovieGeometryCubicPieceOperations.writeCubicPiece(attitude.coefficients, 16 * second + 12, 1, Math.cos(from), -half * Math.sin(from), Math.cos(to), -half * Math.sin(to));
+    }
+    const place: IAutoMovieStagedCurve = { kind: "place", width: 3, times: Float64Array.of(0, 10), coefficients: Float64Array.of(0, 3.1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) };
+    const pieces: readonly IAutoMovieResolvedPieces[] = standBodies(related, [[0, 0, 0], [1, 1.1, 2], [1.2, 1.5, 3.1]].map(([x, y, z]) =>
+      ({ position: { x: x!, y: y!, z: z! }, rotation: { x: 0, y: 0, z: 0, w: 1 } }))).map((one) => (one.body === 0 ? { ...one, place, attitude } : one));
+    const motion: IAutoMovieStagedMotion = acceptStaged(AutoMovieKinematicsMotionWriting.write({ ...related, pieces, masses: [], loose: [], events: [] }));
+    assert.deepEqual(motion.bodies.map(({ placements }) => placements.map((one) => (one.type === "held" ? one.body : -1))), [[-1], [0], [1]]);
+    for (const { placements } of motion.bodies.slice(1))
+      for (const number of [placements[0]!.place, placements[0]!.attitude]) {
+        const { times, coefficients } = motion.curves[number]!;
+        assert.equal(times.length, 2);
+        assert.ok(coefficients.every((one, index) => index % 4 === 0 || one === 0));
+      }
+
+    const player = acceptStaged(AutoMovieKinematicsMotionPlaying.prepare({ motion }));
+    const apart = (second: number): readonly number[] => {
+      const roots = player.read({ second }).bodies.map((body) => (body.type === "present" ? body.frames : new Float64Array(0)));
+      return [[0, 1], [0, 2], [1, 2]].map(([a, b]) => Math.hypot(...[0, 1, 2].map((axis) => roots[a!]![axis]! - roots[b!]![axis]!)));
+    };
+    const begin: readonly number[] = apart(0);
+    for (let index: number = 0; index <= 1000; ++index)
+      apart(index / 100).forEach((one, pair) => assert.ok(Math.abs(one - begin[pair]!) <= 1e-12 * begin[pair]!));
   });
 });

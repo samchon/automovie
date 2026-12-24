@@ -15,6 +15,7 @@ import { PERSON_LIFTS_STAGING } from "../internal/test/PERSON_LIFTS_STAGING";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { carryMotion } from "../internal/test/carryMotion";
 import { drapeBody } from "../internal/test/drapeBody";
+import { drawRig } from "../internal/test/drawRig";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { writeRest } from "../internal/test/writeRest";
 import { AutoMovieKinematicsMotionChecking } from "./AutoMovieKinematicsMotionChecking";
@@ -37,6 +38,9 @@ describe("The form of a motion", (): void => {
   test("bodies that hold each other in a row are whole, also in a motion without length", (): void => {
     const motion: IAutoMovieStagedMotion = carryMotion();
     assert.equal(acceptStaged(check(motion)), motion);
+    const machine: IAutoMovieStagedMotion = carryMotion(4, [drawRig(Array.from({ length: 80 }, (_, link) => link - 1)), GROUND_RIG, GROUND_RIG, GROUND_RIG]);
+    assert.deepEqual(machine.bodies.map(({ rig }) => rig.links.length), [80, 1, 1, 1]);
+    assert.equal(acceptStaged(check(machine)), machine);
     const interval = { start: 1.5, end: 1.5 };
     const still: IAutoMovieStagedMotion = {
       ...motion, interval, relations: motion.relations.map((one) => ({ ...one, interval })), events: [], instants: [],
