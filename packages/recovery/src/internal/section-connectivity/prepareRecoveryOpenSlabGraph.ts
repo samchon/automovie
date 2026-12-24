@@ -9,6 +9,7 @@ import { findRecoveryComponentRoot } from "../connectivity/findRecoveryComponent
 import { joinRecoveryComponents } from "../connectivity/joinRecoveryComponents";
 import { classifyRecoveryVertexLink } from "../mesh-topology/classifyRecoveryVertexLink";
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
+import { linkRecoveryTriangle } from "../mesh-topology/linkRecoveryTriangle";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { prepareRecoverySlabGraph } from "./prepareRecoverySlabGraph";
 
@@ -66,18 +67,25 @@ export function prepareRecoveryOpenSlabGraph(
   const winding: Set<number> = new Set();
   const edges: Map<number, IPrepareEdgesEntry> = new Map();
   const links: Map<number, Map<number, Set<number>>> = new Map();
-  const faces: Map<string, number> = new Map();
+  function linkOf(vertex: number): Map<number, Set<number>> {
+    const link: Map<number, Set<number>> = links.get(vertex) ?? new Map();
+    links.set(vertex, link);
+    return link;
+  }
   for (let ti: number = 0; ti < source.triangles.length; ti++) {
     const triangle: readonly number[] = source.triangles[ti]!;
     const ids: number[] = triangle.map((i: number): number => source.canon[i]!);
-    const face: string = [...ids]
-      .sort((a: number, b: number): number => a - b)
-      .join(",");
-    const prior: number | undefined = faces.get(face);
-    if (prior !== undefined) {
-      invalid.add(prior);
+    // A repeated face shares an edge and the corner opposite to it with the first.
+    if (linkRecoveryTriangle(linkOf, ids)) {
       invalid.add(ti);
-    } else faces.set(face, ti);
+      for (const prior of edges.get(keyRecoveryMeshEdge(ids[0]!, ids[1]!))!.faces)
+        if (
+          source.triangles[prior]!.some(
+            (i: number): boolean => source.canon[i] === ids[2],
+          )
+        )
+          invalid.add(prior);
+    }
     const a: readonly number[] = source.vertices[triangle[0]!]!;
     const u: number[] = source.vertices[triangle[1]!]!.map(
       (x: number, k: number): number => x - a[k]!,
@@ -93,8 +101,7 @@ export function prepareRecoveryOpenSlabGraph(
     if (new Set(ids).size !== 3 || area === 0) invalid.add(ti);
     for (let k: number = 0; k < 3; k++) {
       const at: number = ids[k]!,
-        next: number = ids[(k + 1) % 3]!,
-        other: number = ids[(k + 2) % 3]!;
+        next: number = ids[(k + 1) % 3]!;
       const key: number = keyRecoveryMeshEdge(at, next);
       if (!edges.has(key))
         edges.set(key, {
@@ -106,12 +113,6 @@ export function prepareRecoveryOpenSlabGraph(
       const edge: IPrepareEdgesEntry = edges.get(key)!;
       edge.faces.push(ti);
       edge.sign += at < next ? 1 : at > next ? -1 : 0;
-      if (!links.has(at)) links.set(at, new Map());
-      const link: Map<number, Set<number>> = links.get(at)!;
-      if (!link.has(next)) link.set(next, new Set());
-      if (!link.has(other)) link.set(other, new Set());
-      link.get(next)!.add(other);
-      link.get(other)!.add(next);
     }
   }
   for (const [key, edge] of edges) {

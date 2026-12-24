@@ -8,6 +8,7 @@ import type {
 import { classifyRecoveryVertexLink } from "../mesh-topology/classifyRecoveryVertexLink";
 import type { IRecoveryVertexLink } from "../mesh-topology/IRecoveryVertexLink";
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
+import { linkRecoveryTriangle } from "../mesh-topology/linkRecoveryTriangle";
 import { walkRecoveryComponents } from "../mesh-topology/walkRecoveryComponents";
 import { measureRecoveryHeights } from "./measureRecoveryHeights";
 
@@ -49,7 +50,6 @@ export function findRecoveryCriticalVertices(
     scalarHeights ?? measureRecoveryHeights(skin.vertices, direction);
   const invalidStars: Set<number> = new Set();
   const invalidAliases: Set<number> = new Set();
-  const faces: Set<string> = new Set();
   const radialEdges: Map<number, ICriticalRadialEdgesEntry> = new Map();
   if (skin.canon.length !== skin.vertices.length)
     throw new Error(
@@ -71,13 +71,10 @@ export function findRecoveryCriticalVertices(
       invalidAliases.add(canonical);
   }
   const links: Map<number, Map<number, Set<number>>> = new Map();
-  function edge(vertex: number, a: number, b: number): void {
-    if (!links.has(vertex)) links.set(vertex, new Map());
-    const link: Map<number, Set<number>> = links.get(vertex)!;
-    if (!link.has(a)) link.set(a, new Set());
-    if (!link.has(b)) link.set(b, new Set());
-    link.get(a)!.add(b);
-    link.get(b)!.add(a);
+  function linkOf(vertex: number): Map<number, Set<number>> {
+    const link: Map<number, Set<number>> = links.get(vertex) ?? new Map();
+    links.set(vertex, link);
+    return link;
   }
   for (const triangle of skin.triangles) {
     if (
@@ -89,9 +86,7 @@ export function findRecoveryCriticalVertices(
         "Critical classification needs valid source face addresses",
       );
     const t: number[] = triangle.map((i: number): number => skin.canon[i]);
-    const id: string = [...t]
-      .sort((a: number, b: number): number => a - b)
-      .join(",");
+    const collapsed: boolean = new Set(t).size !== 3;
     const a: AutoMovieVector3Tuple = skin.vertices[t[0]]!,
       b: AutoMovieVector3Tuple = skin.vertices[t[1]]!,
       c: AutoMovieVector3Tuple = skin.vertices[t[2]]!;
@@ -104,13 +99,12 @@ export function findRecoveryCriticalVertices(
     );
     // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
     if (
-      new Set(t).size !== 3 ||
-      faces.has(id) ||
+      collapsed ||
+      linkRecoveryTriangle(linkOf, t) ||
       area <= 0 ||
       area === Infinity
     )
       for (const vertex of t) invalidStars.add(vertex);
-    faces.add(id);
     // Count source uses before Set-based links can erase duplicate or collapsed incidence.
     for (let k: number = 0; k < 3; k++) {
       const p: number = t[k]!,
@@ -122,9 +116,6 @@ export function findRecoveryCriticalVertices(
       incident.uses++;
       incident.orientation += p < q ? 1 : p > q ? -1 : 0;
     }
-    if (new Set(t).size !== 3) continue;
-    for (let k: number = 0; k < 3; k++)
-      edge(t[k], t[(k + 1) % 3], t[(k + 2) % 3]);
   }
   const events: IAutoMovieMeshCriticalVertex[] = [];
   for (const [vertex, link] of links) {
