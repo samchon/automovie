@@ -447,13 +447,13 @@ describe("AutoMovieGeometryWorld prepared surface heights", (): void => {
   }
 
   /**
-   * Prepared world readers sample height rules and select ground in authored order.
+   * Prepared world readers sample height rules and select the ground from the height that asks.
    *
    * Scenarios:
    *
    * 1. An offset lattice interpolates on both axes and clamps at the edges.
    * 2. Constant, plane, and incomplete heightfield records return known heights.
-   * 3. Ground selection retains declaration order, edges, corners and absence.
+   * 3. Ground selection takes the topmost surface below the asker, edges, corners and absence.
    * 4. A rounded sample position reads its own height, and the intervals on either
    *    side interpolate over their represented widths.
    * 5. Cancellation at a large offset can misidentify a cell. Opposite finite
@@ -461,7 +461,7 @@ describe("AutoMovieGeometryWorld prepared surface heights", (): void => {
    * 6. Ground hits pair height and the selected cell's normal at overlap, lattice
    *    seams, clamped axes, and rounded sample positions.
    */
-  test("prepared world readers sample height rules and select ground in authored order", (): void => {
+  test("prepared world readers sample height rules and select the ground from the height that asks", (): void => {
     const flat: IAutoMovieWorldSurface = {
       id: "floor",
       polygon: [
@@ -650,9 +650,10 @@ describe("AutoMovieGeometryWorld prepared surface heights", (): void => {
       typeof AutoMovieGeometryWorld.prepareGroundHeight
     > = AutoMovieGeometryWorld.prepareGroundHeight(stepFirst);
     const origin: IAutoMovieGroundQueryPoint = { x: 0, z: 0 };
-    assert.ok(stepFirstSurface(origin) === step &&
-        flatFirstSurface(origin) === flat &&
-        nclose(stepFirstHeight(origin) ?? NaN, 1.5, 0), "the first declared containing surface supplies the height");
+    const lower: IAutoMovieGroundQueryPoint = { ...origin, below: 2 };
+    for (const surface of [stepFirstSurface, flatFirstSurface])
+      assert.ok(surface(origin) === flat && surface(lower) === step, "the order of the surfaces decides nothing");
+    assert.ok(stepFirstHeight(origin) === 2.5 && stepFirstHeight(lower) === 1.5, "the surface below the asker supplies the height");
     const stepOnly: readonly IAutoMovieWorldSurface[] = [step];
     const stepSurface: ReturnType<
       typeof AutoMovieGeometryWorld.prepareGroundSurface
@@ -672,7 +673,10 @@ describe("AutoMovieGeometryWorld prepared surface heights", (): void => {
 
     checkHits(
       [step, ramp],
-      [["first surface at an overlapping edge", { x: 2, z: 2 }, 1.5, 0, 0]],
+      [
+        ["topmost surface at an overlapping edge", { x: 2, z: 2 }, 2, 0, 0.5],
+        ["surface below the asker at the same edge", { x: 2, z: 2, below: 1.6 }, 1.5, 0, 0],
+      ],
     );
     checkHits(
       [ramp, step],

@@ -15,8 +15,8 @@ export interface IAutoMovieSourceOracle {
   distance(left: IAutoMovieVector3, right: IAutoMovieVector3): number;
 
   /**
-   * World-meter height of the first containing world surface at the supplied XZ
-   * point, or zero when none contains it.
+   * World-meter height of the topmost world surface at the supplied XZ point, at or
+   * below the height that the point states, or zero when there is none.
    */
   groundHeight(point: IAutoMovieSourceOracle.IGroundHeightPoint): number;
 
@@ -43,5 +43,8 @@ export namespace IAutoMovieSourceOracle {
 
     /** World Z position in metres. */
     z: number;
+
+    /** World Y from which the ground is sought downward; absent, from above all. */
+    below?: number;
   }
 }

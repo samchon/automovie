@@ -20,11 +20,10 @@ import type { AutoMovieModelMaterial } from "../model/declaration/AutoMovieModel
  * **The ground over a footprint is single-valued, and that is a stated limit
  * rather than an omission.** An overhanging balcony soffit, a vertical face,
  * and a ramp that spirals over its own lower flight all have two heights at one
- * plan position, and no {@link height} rule can say two. They are not
- * approximated into one patch here: the ground query answers the topmost patch
- * over a plan point, so a lower patch directly beneath another is ground
- * nothing can be placed on. Author the flights as separate spaces, and read
- * multi-valued ground as unsupported rather than as relief that came out flat.
+ * plan position, and no {@link height} rule can say two. Author each level as a
+ * patch of its own. A ground query that states the height from which it asks is
+ * answered by the topmost patch at or below it, and one that states none by the
+ * topmost patch of all.
  */
 export interface IAutoMovieSurface {
   /** Stable id; `IAutoMovieSpace.walkable` cites surfaces by this. */

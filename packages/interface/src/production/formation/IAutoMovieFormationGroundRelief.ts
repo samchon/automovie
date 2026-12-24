@@ -12,8 +12,8 @@ export namespace IAutoMovieFormationGroundRelief {
    * gives zero relief everywhere.
    *
    * Relief is zero when the formation declares no terrain, or when the point or
-   * the anchor is over none. Terrain lookup uses the first containing surface
-   * in declared order.
+   * the anchor is over none. Where surfaces lie above each other the topmost one
+   * answers.
    *
    * The anchor's ground height is cached per formation record. Keep `anchor`
    * and `ground` unchanged once members were placed from it; a changed

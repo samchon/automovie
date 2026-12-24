@@ -15,7 +15,7 @@ import { inspectWorldPlacements } from "../internal/world-placement/inspectWorld
 import { standBlock } from "../internal/world-placement/standBlock";
 import { prepareReadGroundHeight } from "../internal/world-surface-height/prepareReadGroundHeight";
 import { prepareReadGroundSample } from "../internal/world-surface-height/prepareReadGroundSample";
-import { prepareSurfaceContainsPoint } from "../internal/world-surface-height/prepareSurfaceContainsPoint";
+import { prepareWorldGround } from "../internal/world-surface-height/prepareWorldGround";
 import { prepareWorldHeightfield } from "../internal/world-surface-height/prepareWorldHeightfield";
 import { prepareWorldSurfaceHeight } from "../internal/world-surface-height/prepareWorldSurfaceHeight";
 
@@ -174,62 +174,32 @@ export namespace AutoMovieGeometryWorld {
   }
 
   /**
-   * Prepare the index of the first declared surface whose footprint contains an
-   * XZ point. Footprint edges count as inside. The reader returns -1 when no
-   * surface contains it.
+   * Prepare the index of the surface that is the ground under a point: the topmost
+   * one at or below the height from which the point asks. Footprint edges count as
+   * inside. The reader returns -1 when there is none.
    */
   export function prepareGroundSurfaceIndex(
     surfaces: readonly IAutoMovieWorldSurface[],
   ): (point: IAutoMovieGroundQueryPoint) => number {
-    const contains: ((point: IAutoMovieGroundQueryPoint) => boolean)[] =
-      surfaces.map(
-        (
-          surface: IAutoMovieWorldSurface,
-        ): ((point: IAutoMovieGroundQueryPoint) => boolean) =>
-          prepareSurfaceContainsPoint(surface.polygon),
-      );
-    return (point: IAutoMovieGroundQueryPoint): number => {
-      let index: number = 0;
-      while (index < contains.length && !contains[index]!(point)) ++index;
-      return index < contains.length ? index : -1;
-    };
+    const under = prepareWorldGround(surfaces);
+    return (point: IAutoMovieGroundQueryPoint): number => under(point)?.index ?? -1;
   }
 
   /**
-   * Prepare the first declared surface whose footprint contains an XZ point.
-   * Footprint edges count as inside. The reader returns null when no surface
-   * contains it.
+   * Prepare the surface that is the ground under a point, null when there is none.
+   * It is chosen as by {@link prepareGroundSurfaceIndex}.
    */
   export function prepareGroundSurface(
     surfaces: readonly IAutoMovieWorldSurface[],
   ): (point: IAutoMovieGroundQueryPoint) => IAutoMovieWorldSurface | null {
-    const readers: readonly {
-      surface: IAutoMovieWorldSurface;
-      contains: (point: IAutoMovieGroundQueryPoint) => boolean;
-    }[] = surfaces.map(
-      (
-        surface: IAutoMovieWorldSurface,
-      ): {
-        surface: IAutoMovieWorldSurface;
-        contains: (point: IAutoMovieGroundQueryPoint) => boolean;
-      } => ({
-        surface,
-        contains: prepareSurfaceContainsPoint(surface.polygon),
-      }),
-    );
+    const index = prepareGroundSurfaceIndex(surfaces);
     return (point: IAutoMovieGroundQueryPoint): IAutoMovieWorldSurface | null =>
-      readers.find(
-        ({
-          contains,
-        }: {
-          contains: (point: IAutoMovieGroundQueryPoint) => boolean;
-        }): boolean => contains(point),
-      )?.surface ?? null;
+      surfaces[index(point)] ?? null;
   }
 
   /**
-   * Prepare world Y at an XZ point from the first containing surface, null when
-   * no surface contains the point.
+   * Prepare world Y of the ground under a point, null when there is none. The
+   * surface is chosen as by {@link prepareGroundSurfaceIndex}.
    */
   export function prepareGroundHeight(
     surfaces: readonly IAutoMovieWorldSurface[],
@@ -238,12 +208,13 @@ export namespace AutoMovieGeometryWorld {
   }
 
   /**
-   * Prepare world height and the upward normal from the first containing
-   * surface. Return null when no footprint contains the XZ position. On a heightfield
+   * Prepare world height and the upward normal of the ground under a point, null
+   * when there is none. The surface is chosen as by
+   * {@link prepareGroundSurfaceIndex}. On a heightfield
    * seam, the normal uses the same cell as the height lookup. An axis clamped
    * beyond the lattice contributes zero slope.
    *
-   * @param surfaces Authored world surfaces in declaration order.
+   * @param surfaces Authored world surfaces.
    * @returns A reader of the height and normal of the selected support at a
    *   world plan position in metres.
    */
