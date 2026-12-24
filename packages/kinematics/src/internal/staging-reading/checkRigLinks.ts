@@ -4,7 +4,6 @@ import type { IReadingReport } from "./IReadingReport";
 import type { IRigLayout } from "./IRigLayout";
 import type { ReadingPath } from "./ReadingPath";
 import { addFinding } from "./addFinding";
-import { checkDirection } from "./checkDirection";
 import { checkHull } from "./checkHull";
 import { checkMesh } from "./checkMesh";
 import { checkNumber } from "./checkNumber";
@@ -27,21 +26,10 @@ export function checkRigLinks(
       least: 0,
       unit: "m",
     });
-    checkNumber(report, ["links", link, "flow", "face"], flow?.face, {
-      least: 0,
-    });
-    checkNumber(report, ["links", link, "flow", "round"], flow?.round, {
-      least: 0,
-    });
-    flow?.sides?.forEach(({ out, face }, side: number): void => {
-      checkDirection(report, ["links", link, "flow", "sides", side, "out"], out);
-      checkNumber(
-        report,
-        ["links", link, "flow", "sides", side, "face"],
-        face,
-        { least: 0 },
-      );
-    });
+    for (const part of ["drag", "lift", "settles"] as const)
+      checkNumber(report, ["links", link, "flow", part], flow?.[part], {
+        least: 0,
+      });
   });
 
   function checkSolid(

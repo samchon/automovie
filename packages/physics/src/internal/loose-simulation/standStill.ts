@@ -49,11 +49,6 @@ export function standStill(one: ILooseCase, second: number): ILooseCase {
       })),
       release: (statement) => still(outside.release(statement)),
       read: (_second, state, out): void => outside.read(second, state, out),
-      carried: (_second, state, out): void =>
-        outside.carried(second, state, out),
-      driven: (_second, _state, out): void => {
-        out.fill(0);
-      },
     };
   }
   function stopMove(
@@ -91,6 +86,7 @@ export function standStill(one: ILooseCase, second: number): ILooseCase {
     })),
     poses: one.poses.map((pose) => ({ ...pose, led: [], still: readPose({ ...pose, numbers: new Int32Array(pose.numbers.length).fill(-1) }, new Float64Array(0), second) })),
     locks: one.locks.map((lock) => ({ ...lock, during: keep(lock.during) })),
+    drives: one.drives.map((drive) => ({ ...drive, during: keep(drive.during), wanted: stop(drive.wanted) })),
     laws: one.laws.map((law) => ({
       ...law,
       law: { ...law.law, during: keep(law.law.during), size: law.law.size && stop(law.law.size) },

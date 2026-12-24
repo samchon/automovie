@@ -34,8 +34,6 @@ export interface IInfluenceLaw {
     links: readonly Float64Array[],
   ) => number)[];
 
-  /** The mass of a fluid that moves along, or `null`. */
-  readonly carry: IInfluenceLaw.ICarry | null;
 
   /**
    * Of the links whose solids bound no volume, the one within whose bounds the centre of a field is
@@ -55,21 +53,4 @@ export interface IInfluenceLaw {
     readonly most: number;
   } | null;
 }
-export namespace IInfluenceLaw {
-  /**
-   * Add the mass that moves along with the root and the momentum that the links give it.
-   *
-   * @param mass 36 numbers row by row, or `null` when they are not asked.
-   * @param driven Six numbers, or `null`.
-   * @param lost Force and moment by which that momentum leaves the body or turns with
-   *   the stream, six numbers, or `null`.
-   */
-  export type ICarry = (
-    second: number,
-    links: readonly Float64Array[],
-    root: Float64Array,
-    mass: Float64Array | null,
-    driven: Float64Array | null,
-    lost: Float64Array | null,
-  ) => void;
-}
+

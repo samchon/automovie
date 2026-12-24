@@ -8,10 +8,4 @@ export interface IRigidMomentum {
 
   /** Place of its root less that of its centre of mass, metres. */
   readonly arm: readonly [number, number, number];
-
-  /**
-   * The 6 by 6 mass of the fluid that moves along, for the speed of the root and the turning
-   * speed, about the root. `null` without a fluid.
-   */
-  readonly carried: Float64Array | null;
 }

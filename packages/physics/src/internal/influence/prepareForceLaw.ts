@@ -23,7 +23,7 @@ export function prepareForceLaw(
     doubts: reached.map(() => 0),
     even: false,
     signs: [],
-    carry: null,
+
     inside: null,
     entry: null,
     parts: null,

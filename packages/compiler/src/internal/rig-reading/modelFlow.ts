@@ -1,9 +1,5 @@
-import {
-  AutoMovieGeometryQuaternion,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
-  IAutoMovieRigFlow,
   IAutoMovieRigLink,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -13,17 +9,15 @@ import type { IModelTree } from "./IModelTree";
 import { pushOfLinks } from "./pushOfLinks";
 import { soleSphere } from "./soleSphere";
 
+/** Any side of a ball shows the same. */
+const ANY: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
+
 /**
  * Give the links of a body the push of a fluid that the model measured.
  *
- * The model states the coefficient over an area of its own, and a link counts it over the
- * area that its solid shows to the stream: `c · A / (π r²)` for a body that is one sphere, which shows
- * the same area from every side.
- *
- * Any other body needs the side that met the stream when it was measured. The faces get the number at
- * which the whole body is pushed there as hard as it was measured, beside what its round parts take
- * by themselves. Every other side keeps the number that a face has without a measurement. Without that
- * side, or where no such number exists, the links stay as they are.
+ * The model states the coefficient over an area of its own, and a link counts it over the area that
+ * its solids show: `c · A / shown`, from the side that met the stream when it was measured. Without
+ * that side, unless the body is one ball, and where it shows nothing there, the links stay as they are.
  *
  * @param tree The frames of the links at rest, which is how the body was measured.
  */
@@ -33,35 +27,20 @@ export function modelFlow(
   tree: Pick<IModelTree, "frames">,
 ): readonly IAutoMovieRigLink[] {
   if (drag === null) return links;
-  const measured: number = drag.coefficient * drag.area;
-  const give = (
-    flowOf: (link: IAutoMovieRigLink) => IAutoMovieRigFlow,
-  ): readonly IAutoMovieRigLink[] =>
-    links.map((link): IAutoMovieRigLink => (link.solids.length === 0
-      ? link
-      : { ...link, flow: flowOf(link) }));
-  const radius: number | null = soleSphere(links);
-  if (radius !== null)
-    return give(() => ({ face: 0, round: measured / (Math.PI * radius ** 2) }));
-  if (drag.out === undefined) return links;
-
-  const out: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(drag.out);
-  const [round, whole]: readonly number[] = [0, 1].map((face) =>
-    pushOfLinks(links, tree, out, { face }),
+  const out: IAutoMovieVector3 | undefined = drag.out ??
+    (soleSphere(links) === null ? undefined : ANY);
+  if (out === undefined) return links;
+  const shown: number = pushOfLinks(
+    links,
+    tree,
+    AutoMovieGeometryVector3.normalize(out),
+    { drag: 1 },
   );
-  // The push grows evenly with the number of the faces, so two of them tell every other one.
-  const faces: number = whole! - round!;
-  const own: number = (measured - round!) / faces;
-  if (!(faces > 0) || own < 0) return links;
-  return give(({ id }) => ({
-    sides: [
-      {
-        out: AutoMovieGeometryQuaternion.rotateVector(
-          AutoMovieGeometryQuaternion.inverse(tree.frames.get(id)!.rotation),
-          out,
-        ),
-        face: own,
-      },
-    ],
-  }));
+  if (!(shown > 0)) return links;
+  const own: number = (drag.coefficient * drag.area) / shown;
+  return links.map(
+    (link): IAutoMovieRigLink => (link.solids.length === 0
+      ? link
+      : { ...link, flow: { drag: own } }),
+  );
 }

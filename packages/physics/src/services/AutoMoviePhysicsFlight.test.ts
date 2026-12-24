@@ -423,14 +423,14 @@ describe("A free body", (): void => {
   test("in air a ball falls by the closed form of a constant drag number", (): void => {
     const [radius, mass] = [0.1, 0.05];
     const own = ball(radius, mass, 0.4);
-    const outside = prepare(air, own.solids, mass, vector(0, -9.81), { face: 1, round: 0.5 });
+    const outside = prepare(air, own.solids, mass, vector(0, -9.81), { drag: 0.5 });
     const flight = fly({ body: own, interval: { start: 0, end: 5 }, start: closed(vector(0, 50), zero), outside });
-    // The air bears it by its weight, and half of it moves along.
+    // The air bears it by its weight.
     const displaced = 1.2 * (4 / 3) * Math.PI * radius * radius * radius;
-    const [heavy, pull] = [mass + displaced / 2, (mass - displaced) * 9.81];
+    const pull = (mass - displaced) * 9.81;
     const last = Math.sqrt(pull / (0.5 * 1.2 * 0.5 * Math.PI * radius * radius));
     for (const second of [0.5, 2, 5])
-      near(read(flight, second).place.y, 50 - ((last * last * heavy) / pull) * Math.log(Math.cosh((pull * second) / (heavy * last))), 1e-3);
+      near(read(flight, second).place.y, 50 - ((last * last * mass) / pull) * Math.log(Math.cosh((pull * second) / (mass * last))), 1e-3);
   });
 
   test("a throw through air gets to its place", (): void => {
@@ -483,22 +483,6 @@ describe("A free body", (): void => {
     // What the weight did less what the tie took is its speed there, and from there on it falls.
     const speed = Math.sqrt(2 * 9.81 * 0.16 - (250 * 0.16 * 0.16) / 5);
     near(read(flight, 1).place.y, 1 - 0.16 - speed * (1 - second) - 4.905 * (1 - second) ** 2, 3e-3);
-  });
-
-  test("a perfect fluid takes no energy from a tumbling body", (): void => {
-    const [mass, half] = [3, vector(0.1, 0.02, 0.25)];
-    const body: AutoMoviePhysicsFlight.IBody = { body: 0, mass, solids: [block(half, zero)], shape: [{ second: 0, centre: zero, inertia: Float64Array.of(0.0629, 0.0725, 0.0104, 0, 0, 0), inner: zero }] };
-    const outside = prepare({ ...air, density: 1000 }, body.solids, mass, zero, { face: 0, round: 0, spin: false });
-    const flight = fly({ body, gravity: zero, tolerance: { distance: 1e-4, angle: 0.02, time: 0.001 }, interval: { start: 0, end: 4 }, start: closed(zero, vector(1, 0.5, -0.3), vector(60, 110, -80)), outside });
-    const energy = (second: number): number => {
-      const { place, attitude: q, speed: v, turning: w } = read(flight, second);
-      const carried = new Float64Array(36);
-      outside.carried(second, Float64Array.of(place.x, place.y, place.z, q.x, q.y, q.z, q.w, v.x, v.y, v.z, w.x, w.y, w.z), carried);
-      const speeds = [v.x, v.y, v.z, w.x, w.y, w.z];
-      const own = Vector.dot(spin([0.0629, 0.0725, 0.0104], read(flight, second)), w) + mass * Vector.dot(v, v);
-      return own + speeds.reduce((sum, a, row) => sum + speeds.reduce((part, b, column) => part + a * carried[6 * row + column] * b, 0), 0);
-    };
-    for (const second of [1, 2.5, 4]) near(energy(second) / energy(0.001), 1, 0.01);
   });
 
   test("what cannot be is told with the number that would do, beside the nearest flight", (): void => {

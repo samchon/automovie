@@ -13,17 +13,14 @@ import { turnInertia } from "./turnInertia";
 /**
  * Follow a body under forces that depend on its place and its speed.
  *
- * What is followed is its momentum with that of the fluid that moves along, and not its
- * speed. The six speeds follow from one system in each reading. So neither an acceleration
- * nor a change of that fluid occurs, and a body lighter than its fluid is no other case.
+ * What is followed is its momentum and not its speed. The six speeds follow from one system in
+ * each reading, so no acceleration occurs, also where its parts move.
  *
  * @param mass Kilograms.
  * @param distance Error of the place at the end, metres.
  * @param angle Error of the attitude at the end, radians.
  * @param stops Longest step from a state, or 0 to end there. Absent, any.
  * @returns `null` when the steps are used up or a mass is singular.
- * @reference Kanso, Marsden, Rowley and Melli-Huber, Locomotion of Articulated Bodies in a
- *   Perfect Fluid, Journal of Nonlinear Science 15, 2005.
  */
 export function prepareForcedWay(
   body: IFlightBody,
@@ -40,7 +37,6 @@ export function prepareForcedWay(
   const shape: Float64Array = new Float64Array(15);
   const turn: Float64Array = new Float64Array(9);
   const matrix: Float64Array = new Float64Array(36);
-  const driven: Float64Array = new Float64Array(6);
   const force: Float64Array = new Float64Array(6);
   const root: Float64Array = new Float64Array(STATE);
   const lever: Float64Array = new Float64Array(6);
@@ -71,9 +67,8 @@ export function prepareForcedWay(
       }
     return inner;
   }
-  function gather(second: number): void {
-    outside.carried(second, root, matrix);
-    outside.driven(second, root, driven);
+  function gather(): void {
+    matrix.fill(0);
     const [x, y, z] = lever;
     const [xx, yy, zz, yz, zx, xy] = turnInertia(shape, 6, turn);
     lightest = Math.min(xx, yy, zz);
@@ -128,12 +123,12 @@ export function prepareForcedWay(
   function rest(inner: Float64Array): Float64Array {
     const [x, y, z, dx, dy, dz] = lever;
     return Float64Array.of(
-      mass * dx + driven[0],
-      mass * dy + driven[1],
-      mass * dz + driven[2],
-      mass * (y * dz - z * dy) + inner[0] + driven[3],
-      mass * (z * dx - x * dz) + inner[1] + driven[4],
-      mass * (x * dy - y * dx) + inner[2] + driven[5],
+      mass * dx,
+      mass * dy,
+      mass * dz,
+      mass * (y * dz - z * dy) + inner[0],
+      mass * (z * dx - x * dz) + inner[1],
+      mass * (x * dy - y * dx) + inner[2],
     );
   }
   /** Read the state of the root from what is followed. The angular momentum is about the begin. */
@@ -141,7 +136,7 @@ export function prepareForcedWay(
     const inner: Float64Array = weigh(second, own, 3);
     root.set(own.subarray(0, 3), 0);
     root.fill(0, 7);
-    gather(second);
+    gather();
     const still: Float64Array = rest(inner);
     const [x, y, z]: [number, number, number] = [
       own[0] - origin[0],
@@ -178,7 +173,7 @@ export function prepareForcedWay(
   ];
   root.set(origin, 0);
   root.fill(0, 7);
-  gather(start);
+  gather();
   const speeds: readonly number[] = [
     state[7] - dx - (wy * cz - wz * cy),
     state[8] - dy - (wz * cx - wx * cz),

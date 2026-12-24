@@ -47,13 +47,5 @@ export function slowInfluence(
           out[axis] += value;
       }
     },
-    carried: (second, state, out): void => {
-      if (outside) outside.carried(second, state, out);
-      else out.fill(0);
-    },
-    driven: (second, state, out): void => {
-      if (outside) outside.driven(second, state, out);
-      else out.fill(0);
-    },
   };
 }

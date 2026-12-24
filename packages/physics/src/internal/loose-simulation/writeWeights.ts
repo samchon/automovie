@@ -1,4 +1,4 @@
-import { pushRod } from "../influence/pushRod";
+import { DRAG } from "../influence/DRAG";
 import { readAcceleration } from "../influence/readAcceleration";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseSystem } from "./ILooseSystem";
@@ -12,14 +12,11 @@ import { readMover } from "./readMover";
  * Write weight, fields, the lift and the drag of fluids, and what the speeds need.
  *
  * A fluid pushes a piece across itself by the speed of its middle against the stream, and
- * bears it by the weight of the volume that it takes. A cylinder that speeds up across
- * itself moves its own volume of the fluid along, which is one more mass of it.
+ * bears it by the weight of the volume that it takes.
  *
  * @param old Places that a point would have at the end if it came to rest at once.
  * @param drive Speeds that nothing has changed.
  * @param length Seconds that turn a way from `old` into a speed.
- * @reference Lamb, Hydrodynamics, 6th edition, 1932, article 68: the mass that moves along with a
- *   cylinder.
  */
 export function writeWeights(
   { props: { gravity }, cords, owners, masses, strung, pieces, lengths, laws, movers }: ILooseCase,
@@ -98,9 +95,14 @@ export function writeWeights(
     const side: readonly number[] = [0, 1, 2].map(
       (row) => across[3 * row] * against[0] + across[3 * row + 1] * against[1] + across[3 * row + 2] * against[2],
     );
-    const drag: number = wet *
-      pushRod(Math.sqrt(side[0] ** 2 + side[1] ** 2 + side[2] ** 2), 2 * radius, law.density, law.viscosity);
-    for (const [k, point] of ends.entries()) {
+    const drag: number = 0.5 *
+      law.density *
+      DRAG *
+      2 *
+      radius *
+      wet *
+      Math.sqrt(side[0] ** 2 + side[1] ** 2 + side[2] ** 2);
+    for (const point of ends) {
       addForce(
         forces,
         point,
@@ -108,24 +110,6 @@ export function writeWeights(
         -carried / 2,
       );
       addForce(forces, point, side, -drag / 2);
-      const late: readonly number[] = [0, 1, 2].map(
-        (axis) => speeds[k][axis] - drive[3 * point + axis],
-      );
-      addForce(
-        forces,
-        point,
-        [0, 1, 2].map(
-          (row) => across[3 * row] * late[0] + across[3 * row + 1] * late[1] + across[3 * row + 2] * late[2],
-        ),
-        -carried / 2 / length,
-      );
-      addBlock(
-        system,
-        points[point],
-        points[point],
-        across,
-        carried / 2 / (length * length),
-      );
       for (const other of ends)
         addBlock(system, points[point], points[other], across, drag / 4 / length);
     }

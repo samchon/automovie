@@ -47,7 +47,7 @@ export function prepareTieLaw(
     links: reached,
     doubts: reached.map(() => 0),
     even: false,
-    carry: null,
+
     inside: null,
     entry: null,
     seconds: [law.size, law.length, ...frames].flatMap(listFrameSeconds),

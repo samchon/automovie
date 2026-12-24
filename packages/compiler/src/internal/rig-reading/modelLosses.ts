@@ -68,7 +68,7 @@ export function modelLosses(
       source.drag === null || round || links.some((link) => link.flow !== undefined) ? [] : ["drag"],
       source.drag?.out === undefined
         ? "The measured drag belongs to one side of the body, and the model does not say to which."
-        : "No face of the body can take the measured drag, because it shows none to that side or its round parts take more. It is pushed as a body without a measurement.",
+        : "The body shows nothing to the side on which its drag was measured. It is pushed as a body without a measurement.",
     ),
     rigLoss(struck, "What an impact does to the body is stated by the staging and not by the rig."),
     rigLoss(drive, "How the wheels are driven, slowed and sprung is no part of the rig. Wheels that turn together state at their joints what they follow."),

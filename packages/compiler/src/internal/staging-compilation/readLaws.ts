@@ -367,7 +367,7 @@ export function readLaws(props: {
       case "field":
         return spans.map((span) => ({ ...base, ...span, type: "field", in: frameOf(0), even: law.even ?? null, central: law.central ?? 0 }));
       case "fluid": {
-        const { bounded, density, viscosity, flow, shear, gusts } = law;
+        const { bounded, waves, density, viscosity, flow, shear, gusts } = law;
         return spans.map((span) => ({
           ...base,
           ...span,
@@ -377,6 +377,7 @@ export function readLaws(props: {
           density,
           viscosity,
           flow,
+          ...(waves === undefined ? {} : { waves }),
           ...(shear === undefined ? {} : { shear }),
           ...(gusts === undefined ? {} : { gusts }),
         }));

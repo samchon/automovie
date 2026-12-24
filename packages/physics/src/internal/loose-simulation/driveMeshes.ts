@@ -1,5 +1,4 @@
-import { FACE } from "../influence/FACE";
-import { pushFace } from "../influence/pushFace";
+import { DRAG } from "../influence/DRAG";
 import { readAcceleration } from "../influence/readAcceleration";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseMeshShape } from "./ILooseMeshShape";
@@ -19,7 +18,6 @@ import { shareBelow } from "./shareBelow";
  *
  * @param second Begin of the step, at which places, streams and speeds are read.
  * @param end Its end, at which fields are read.
- * @reference Fage and Johansen, Proceedings of the Royal Society A 116, 1927: the push on a plate by its angle.
  */
 export function driveMeshes(
   one: ILooseCase,
@@ -178,14 +176,8 @@ export function driveMeshes(
       const speed: number = Math.sqrt(
         against[0] ** 2 + against[1] ** 2 + against[2] ** 2,
       );
-      const across: number = Math.abs(
-        against[0] * normal[0] + against[1] * normal[1] + against[2] * normal[2],
-      );
-      const weight: number = (fluid.density * multiple * twice) / 4;
-        // Along the triangle the push is none, and its rise is that of the law there.
-      const rise: number = across > 0
-        ? Math.abs(pushFace(across, speed, weight)) / across
-        : (weight * (4 + Math.PI) * speed) / 4;
+      // Newtons for each metre per second along the normal.
+      const rise: number = (fluid.density * multiple * twice * speed) / 4;
       const flows: number = stream[0] * normal[0] +
           stream[1] * normal[1] +
           stream[2] * normal[2];
@@ -202,8 +194,8 @@ export function driveMeshes(
       function faceOf(matter: number, stated: number | undefined): number {
       const { part, declared: { id, type } } = matters[matter];
       if (stated === undefined && report.once(`face/${matter}`))
-          report.tell("missing", [part.body, part.loose!, FACE], "the push of a stream that meets it squarely", `Nobody states how strongly a stream pushes ${type} "${id}" of body ${part.body}. ${FACE} times half of the density times the squared speed and the area is taken, as for a square plate.`, "State `face` of the sheet, where a trial tells another number.");
-      return stated ?? FACE;
+          report.tell("missing", [part.body, part.loose!, DRAG], "the push of a stream that meets it squarely", `Nobody states how strongly a stream pushes ${type} "${id}" of body ${part.body}. ${DRAG} times half of the density times the squared speed and the area is taken.`, "State `face` of the sheet, where a trial tells another number.");
+      return stated ?? DRAG;
     }
       for (const [number, sheet] of sheets.entries()) {
         const { matter, fabrics } = meshes!.sheets[number];

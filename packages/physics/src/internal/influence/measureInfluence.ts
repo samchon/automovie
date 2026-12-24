@@ -16,9 +16,7 @@ import { assumeMass } from "./assumeMass";
 import { findRise } from "./findRise";
 import { fitForces } from "./fitForces";
 import { listFrameSeconds } from "./listFrameSeconds";
-import { listShades } from "./listShades";
 import { orderInterval } from "./orderInterval";
-import { prepareFrameReader } from "./prepareFrameReader";
 import { prepareInfluences } from "./prepareInfluences";
 import { readBodyFrames } from "./readBodyFrames";
 import { readMoveFrame } from "./readMoveFrame";
@@ -94,10 +92,10 @@ export function measureInfluence(
   const entered: AutoMoviePhysicsInfluenceMeasuring.IEntered[] = [];
   const assumed: AutoMoviePhysicsInfluenceMeasuring.IAssumed[] = [];
   const borne: AutoMoviePhysicsInfluenceMeasuring.IBorne[] = [];
-  /** The bodies in each fluid, and the seconds at which it was read. */
-  const surrounded: Map<number, { readonly bodies: number[]; readonly seconds: Set<number> }> = new Map();
+  /** How many bodies are in each fluid. */
+  const surrounded: Map<number, number> = new Map();
   const partings: Map<number, number> = new Map();
-  for (const { body, source, reads, present, law } of influences) {
+  for (const { body, source, reads, edges, law } of influences) {
     const { body: number, links } = bodies[body];
     const { inside, parts, entry } = law;
     const limit: number = tolerance * massOf(body) * WEIGHT;
@@ -115,11 +113,6 @@ export function measureInfluence(
     const within: (readonly [link: number, second: number])[] = [];
     const wrench: Float64Array = new Float64Array(6 * links.length);
     const read = (second: number, out: Float64Array): void => {
-      if (
-        present &&
-        !present.some(({ start: from, end: to }) => second >= from && second < to)
-      )
-        return;
       const placed: readonly Float64Array[] = place(second, reads);
       if (inside && within.length === 0) {
         const [link, depth] = inside(second, placed);
@@ -143,10 +136,7 @@ export function measureInfluence(
         listFrameSeconds,
       ),
     );
-    const edges: readonly number[] = (present ?? []).flatMap((time) => [
-      time.start,
-      time.end,
-    ]);
+
     const knots = (stop: number): readonly number[] => [
       first,
       ...[...new Set([...law.seconds, ...moved, ...edges])].filter((second) => second > first && second < stop).sort((
@@ -179,11 +169,7 @@ export function measureInfluence(
         volume,
         density: volume > 0 ? massOf(body) / volume : null,
       });
-      const kept = surrounded.get(source) ??
-        { bodies: [], seconds: new Set<number>() };
-      kept.bodies.push(body);
-      for (const second of times) kept.seconds.add(second);
-      surrounded.set(source, kept);
+      surrounded.set(source, (surrounded.get(source) ?? 0) + 1);
     }
     if (parts && known === undefined && last > first) {
       const over = (second: number): number => parts.pull(second, place(second, reads)) -
@@ -229,10 +215,10 @@ export function measureInfluence(
     }
   }
 
-  for (const [source, { bodies: among, seconds }] of surrounded) {
+  for (const [source, count] of surrounded) {
     const law: AutoMoviePhysicsInfluencePreparing.ILaw = laws[source];
-    if (law.type !== "fluid" || among.length < 2) continue;
-    const { statement, flow, gusts, surface } = law;
+    if (law.type !== "fluid" || count < 2) continue;
+    const { statement, flow, gusts } = law;
     if (
       gusts &&
       gusts.intensity > 0 &&
@@ -241,16 +227,6 @@ export function measureInfluence(
       flow.z !== 0)
     )
       told.push(createFinding(PRODUCER, "missing", [statement, gusts.intensity], "how gusts differ across the stream", `The stream of statement ${statement} swells by ${gusts.intensity} of its mean, and nobody states how far that reaches across it. Every body beside another one is assumed to feel the same gust at once.`, "Give each body a stream with a seed of its own where they stand far apart."));
-    const reader = prepareFrameReader(surface, bodies);
-    if (typeof reader === "number") continue;
-    for (
-      const { second, front, back } of
-      listShades(law, bodies, among, [...seconds].sort((
-      a,
-      b,
-    ) => a - b), reader, place)
-    )
-      told.push(createFinding(PRODUCER, "missing", [statement, bodies[front].body, bodies[back].body, second], "the stream behind a body", `Body ${bodies[back].body} lies within its own width behind body ${bodies[front].body} in the stream of statement ${statement} at second ${second}. How much of the stream is left there is not known. All of it is assumed.`, "Give the body behind a stream of its own that is as weak as it should be."));
   }
 
   return answerWith({

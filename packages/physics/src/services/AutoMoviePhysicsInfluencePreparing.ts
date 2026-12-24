@@ -28,8 +28,8 @@ export namespace AutoMoviePhysicsInfluencePreparing {
     readonly interval: IAutoMovieMotionInterval;
 
     /**
-     * Metres that count as met. A face that lies level comes into a fluid over this depth, so
-     * that no force jumps where a step cannot see it.
+     * Metres that count as met. A thin thing that lies level comes into a fluid over this depth,
+     * so that no force jumps where a step cannot see it.
      *
      * @exclusiveMinimum 0
      */
@@ -235,8 +235,8 @@ export namespace AutoMoviePhysicsInfluencePreparing {
       readonly even: IAutoMovieVector3 | null;
 
       /**
-       * Pull to the centre that falls with the squared distance. 0 for none. It pulls every part of
-       * the volume of a link, also when the centre lies inside.
+       * Pull to the centre that falls with the squared distance. 0 for none. It pulls each link at its
+       * centre of mass, and weaker where the centre lies inside.
        */
       readonly central: number;
     }
@@ -246,11 +246,11 @@ export namespace AutoMoviePhysicsInfluencePreparing {
       extends
         IBase,
         IOn,
-        Pick<IAutoMovieStagingInfluenceFluid, "bounded" | "density" | "viscosity" | "flow" | "shear" | "gusts"> {
+        Pick<IAutoMovieStagingInfluenceFluid, "bounded" | "waves" | "density" | "viscosity" | "flow" | "shear" | "gusts"> {
       /** The variant. */
       readonly type: "fluid";
 
-      /** Its surface is the XZ plane of this frame. */
+      /** Its surface is the XZ plane of this frame, or the `waves` that run over it. */
       readonly surface: IFrame;
     }
 
@@ -350,33 +350,23 @@ export namespace AutoMoviePhysicsInfluencePreparing {
 
     /** Write newtons and newton metres about the origin of the root. */
     readonly read: Read;
-
-    /**
-     * Write the 6 by 6 mass of the fluid that has to move along with the root, row
-     * by row. All 0 without a fluid. It belongs to the mass and not to the forces: a
-     * body that is lighter than its fluid would not settle otherwise.
-     */
-    readonly carried: Read;
-
-    /** Write the six numbers of momentum that the links give this fluid. */
-    readonly driven: Read;
   }
 
   /**
    * Prepare all influences on one body whose movement is not known yet.
    *
    * The influences are added. Each acts in its own time, and what carries it moves
-   * as stated. The lift of a fluid is that of the volume below its surface, and its
-   * push follows from the speed of each face against the stream, so a stone and a
-   * leaf fall differently by their shapes alone.
+   * as stated. A fluid bears each solid at eight points by what lies below its surface
+   * there, and settles it on that surface. It pushes the solid at its middle by the
+   * speed against the stream, the area that it shows and one stated number.
    *
    * There are functions for every request, and findings tell beside them what differs
    * from it. A mass that nobody stated is assumed, and an open mesh displaces nothing.
-   * Of two fluids at one place the first one stays, on every link that the other one
-   * reaches. A statement that cannot be read is left out.
+   * Of two fluids at one place the first one is there, and one that ends at a surface
+   * comes before one that fills all space. A statement that cannot be read is left out.
    *
    * The functions keep nothing between calls. Preparing costs a walk over the faces, a
-   * reading costs one over the faces that are wetted.
+   * reading costs eight points for each solid in a fluid with a surface.
    */
   export function prepare(
     props: IProps,

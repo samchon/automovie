@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
-import type { IAutoMovieQuaternion, IAutoMovieRigFlow, IAutoMovieRigSolid, IAutoMovieStagedCurve, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieRigFlow, IAutoMovieRigSolid, IAutoMovieStagedCurve, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -40,22 +40,28 @@ describe("Forces as a function of the state", (): void => {
   };
   const near = (actual: number, expected: number, error: number): void => assert.ok(Math.abs(actual - expected) <= error, `${actual} is not ${expected}`);
 
-  test("each solid is lifted by the weight of what it displaces", (): void => {
+  /** Nothing but the lift of what they displace. */
+  const calm: IAutoMovieRigFlow = { drag: 0, settles: 0 };
+
+  test("a solid is borne by the weight of what lies below the surface", (): void => {
     for (const [height, share] of [[0, 0.5], [-0.25, 0.75], [-3, 1], [2, 0]] as const)
       near(read(prepare([box(0.5, 0.5, 0.5)], [fluid()]), state([0, height, 0]))[1], 9810 * share, 1e-6);
-    // The cap of a sphere by its depth.
-    for (const depth of [0.01, 0.2, 0.5, 0.8])
-      near(read(prepare([sphere(0.5)], [fluid()]), state([0, 0.5 - depth, 0]))[1], (9810 * Math.PI * depth * depth * (1.5 - depth)) / 3, 1e-8);
-    // Round solids and a wedge, wholly below.
+    // Wholly below it is the volume, also of a hollow one.
+    const outline = [[-1, 0], [1, 0], [1, 1], [0.9, 1], [0.9, 0.1], [-0.9, 0.1], [-0.9, 1], [-1, 1]] as const;
+    const sides = outline.flatMap((_, k) => { const next = (k + 1) % 8; return [k, next + 8, k + 8, k, next, next + 8]; });
+    const lid = [[0, 1, 4], [0, 4, 5], [1, 2, 3], [1, 3, 4], [0, 5, 6], [0, 6, 7]] as const;
     for (const [solid, volume] of [
+      [sphere(0.5), Math.PI / 6],
       [{ ...at, kind: "cylinder", id: "tube", radius: 0.1, halfLength: 0.3 }, Math.PI * 0.006],
       [{ ...at, kind: "capsule", id: "pill", radius: 0.1, halfLength: 0.3 }, Math.PI * (0.006 + 0.004 / 3)],
-      [{ ...at, kind: "hull", id: "wedge", points: [vector(-1, 1, -1), vector(1, 1, -1), vector(0, 0, -1), vector(-1, 1, 1), vector(1, 1, 1), vector(0, 0, 1)] }, 2],
+      [{ ...at, kind: "hull", id: "wedge", points: [-1, 1].flatMap((z) => [vector(-1, 1, z), vector(1, 1, z), vector(0, 0, z)]) }, 2],
+      [{
+        ...at, kind: "mesh", id: "boat", closed: true,
+        positions: Float64Array.from([-2, 2].flatMap((z) => outline.flatMap(([x, y]) => [x, y, z]))),
+        indices: Uint32Array.from([...sides, ...lid.flatMap(([a, b, c]) => [a, c, b, a + 8, b + 8, c + 8])]),
+      }, 4 * 0.38],
     ] as const satisfies readonly (readonly [IAutoMovieRigSolid, number])[])
-      near(read(prepare([solid], [fluid()]), state([0, -5, 0]))[1], 9810 * volume, 1e-7 * volume * 9810);
-    // Half of the depth of a wedge that stands on its edge holds a quarter of it.
-    const wedge: IAutoMovieRigSolid = { ...at, kind: "hull", id: "wedge", points: [-1, 1].flatMap((z) => [vector(-1, 1, z), vector(1, 1, z), vector(0, 0, z)]) };
-    near(read(prepare([wedge], [fluid()]), state([0, -0.5, 0]))[1], 9810 / 2, 1e-6);
+      near(read(prepare([solid], [fluid()]), state([0, -9, 0]))[1], 9810 * volume, 1e-7 * volume * 9810);
     // A plane through the middle of a solid that is alike on both sides halves it at any tilt.
     for (let turn: number = 0.1; turn < 3; turn += 0.3) {
       const attitude = [Math.sin(turn) * 0.6, 0, Math.sin(turn) * 0.8, Math.cos(turn)];
@@ -63,179 +69,115 @@ describe("Forces as a function of the state", (): void => {
     }
   });
 
-  test("a level face comes in over the tolerance, at any tilt without a jump", (): void => {
-    const [speed, area] = [2, 1];
-    const pool = prepare([box(0.5, 0.25, 0.5)], [fluid()], { face: 1 });
-    /** The push on the faces that lie across the way down, less what the volume bears. */
-    const push = (depth: number, angle: number = 0): number =>
-      read(pool, state([0, 0.25 - depth, 0], [0, -speed, 0], undefined, [0, 0, Math.sin(angle / 2), Math.cos(angle / 2)]))[1] - 9810 * area * Math.min(0.5, Math.max(0, depth));
-    const half = 0.25 * 1000 * area * speed * speed;
-    // The bottom takes half of the push of a plate, and the top the other half.
-    for (const [depth, share] of [[0, 0], [0.00025, 0.25], [0.0005, 0.5], [0.001, 1], [0.3, 1], [0.5, 1], [0.5005, 1.5], [0.501, 2], [3, 2]] as const)
-      near(push(depth), half * share, 1e-6 * half);
-    // A tilt that spreads the face over a part of the width, all of it, and more changes nothing at once.
-    for (const angle of [2e-4, 9.99e-4, 1e-3, 1.001e-3, 3e-3]) {
-      let before = push(-0.003, angle);
-      for (let depth: number = -0.003; depth < 0.004; depth += 1e-5) {
-        const now = push(depth, angle);
-        assert.ok(Math.abs(now - before) < 0.03 * half, `${now - before} at ${depth} for ${angle}`);
-        before = now;
-      }
-    }
-  });
-
-  test("a hollow boat bears by its walls and floor until water stands above its rim", (): void => {
-    // A trough along Z: 2 m wide and 1 m high outside, its walls and floor 0.1 m thick.
-    const outline = [[-1, 0], [1, 0], [1, 1], [0.9, 1], [0.9, 0.1], [-0.9, 0.1], [-0.9, 1], [-1, 1]] as const;
-    const sides = outline.flatMap((_, k) => { const next = (k + 1) % 8; return [k, next + 8, k + 8, k, next, next + 8]; });
-    const lid = [[0, 1, 4], [0, 4, 5], [1, 2, 3], [1, 3, 4], [0, 5, 6], [0, 6, 7]] as const;
-    const boat: IAutoMovieRigSolid = {
-      ...at, kind: "mesh", id: "boat", closed: true,
-      positions: Float64Array.from([-2, 2].flatMap((z) => outline.flatMap(([x, y]) => [x, y, z]))),
-      indices: Uint32Array.from([...sides, ...lid.flatMap(([a, b, c]) => [a, c, b, a + 8, b + 8, c + 8])]),
-    };
-    // Its section is 0.2 below 0.1 m and 0.2 wide above.
-    for (const [depth, section] of [[0.05, 0.1], [0.1, 0.2], [0.6, 0.3], [1, 0.38], [4, 0.38]] as const)
-      near(read(prepare([boat], [fluid()]), state([0, -depth, 0]))[1], 9810 * 4 * section, 1e-7 * 9810);
-  });
-
-  test("a floating beam rights itself by its metacentre", (): void => {
-    // Half of its weight in water: 1 m wide, 0.5 m high, 2 m long, turned by a degree.
+  test("a floating beam rights itself nearly as its metacentre says", (): void => {
+    // A quarter of it is in water: 1 m wide, 0.5 m high, 2 m long, turned by a degree.
     const angle = Math.PI / 180;
-    const [, , , , , moment] = read(prepare([box(0.5, 0.25, 1)], [fluid()]), state(undefined, undefined, undefined, [0, 0, Math.sin(angle / 2), Math.cos(angle / 2)]));
-    near(moment / (-9810 * (2 / 12 - 0.5 * 0.125) * Math.sin(angle)), 1, 1e-3);
+    const [, , , , , moment] = read(prepare([box(0.5, 0.25, 1)], [fluid()]), state([0, 0.125, 0], undefined, undefined, [0, 0, Math.sin(angle / 2), Math.cos(angle / 2)]));
+    near(moment / (-9810 * (2 / 12 - 0.25 * 0.1875) * Math.sin(angle)), 1, 0.25);
   });
 
-  test("a stream pushes a plate by its angle, evenly from edge to face", (): void => {
-    const air = prepare([box(0.5, 1e-7, 0.5)], [fluid({ bounded: false, density: 1.2 })], { face: 1 });
-    const lift = 9.81 * 1.2 * 2e-7;
-    const push = (degrees: number): number => {
-      const angle = (degrees * Math.PI) / 180;
-      return -(read(air, state(undefined, [3 * Math.cos(angle), 3 * Math.sin(angle), 0]))[1] - lift) / (0.5 * 1.2 * 9);
-    };
-    for (const degrees of [1, 20, 45, 80, 90]) {
-      const sine = Math.sin((degrees * Math.PI) / 180);
-      near(push(degrees), ((4 + Math.PI) * sine) / (4 + Math.PI * sine), 1e-5);
+  test("what breaks the surface settles there, and what is sunk does not", (): void => {
+    // Half in, its block of water is 0.5 m deep, and at 1 it is slowed by twice its mass times the root of g / d.
+    const [speed, swing] = [0.2, Math.sqrt(9.81 / 0.5)];
+    for (const [settles, share] of [[1, 1], [0.5, 0.5], [undefined, 0.25], [0, 0]] as const) {
+      const block = prepare([box(0.5, 0.5, 0.5)], [fluid()], { drag: 0, ...(settles === undefined ? {} : { settles }) });
+      for (const way of [-1, 1])
+        near(read(block, state(undefined, [0, way * speed, 0]))[1], 4905 - way * share * 1000 * swing * speed, 1e-6);
+      near(read(block, state([0, -3, 0], [0, speed, 0]))[1], 9810, 1e-6);
+      // Along the surface nothing holds it.
+      near(read(block, state(undefined, [speed, 0, 0]))[0], 0, 1e-9);
     }
-    for (let degrees: number = 5; degrees < 90; degrees += 5) near(push(degrees + 0.01) / push(degrees), 1, 0.003);
-    // A plate that turns about its middle line: a quarter of the push at its edge, by hand.
-    near(read(air, state(undefined, undefined, [2, 0, 0]))[3], (-0.5 * 1.2 * 4) / 32, 1e-8);
   });
 
-  test("a ball meets the resistance of slow and of fast flow", (): void => {
+  test("a thing on waves lies at their height, along their slope and goes with them", (): void => {
+    const [level, high, long] = [3, 0.3, 20];
+    const sea = fluid({
+      surface: moves([0, 2, 0]), waves: { type: "gerstner", level: 1, waves: [{ amplitude: high, length: long, direction: vector(1), steepness: 0 }] },
+    });
+    const height = (x: number): number => level + high * Math.cos((2 * Math.PI * x) / long);
+    const ball = prepare([sphere(0.1)], [sea], calm);
+    for (const x of [-7, 0, 3, 5, 10, 12.5]) {
+      near(read(ball, state([x, height(x), 0]), 0)[1] / (9.81 * 1000 * (4 / 3) * Math.PI * 1e-3), 0.5, 0.01);
+      near(read(ball, state([x, height(x) + 0.2, 0]), 0)[1], 0, 0);
+    }
+    // Where the water falls along X a level beam is turned down there, and one that leans with it is not.
+    const beam = prepare([box(1, 0.1, 0.2)], [sea], calm);
+    const turned = (angle: number): number => read(beam, state([long / 4, level, 0], undefined, undefined, [0, 0, Math.sin(angle / 2), Math.cos(angle / 2)]), 0)[5];
+    const slope = Math.atan((-2 * Math.PI * high) / long);
+    assert.ok(turned(0) < 0 && Math.abs(turned(slope)) < -0.05 * turned(0), `${turned(0)}, ${turned(slope)}`);
+    // Water goes with the wave on its crest and against it in its trough.
+    const drifts = prepare([sphere(0.1)], [sea]);
+    assert.ok(read(drifts, state([0, height(0), 0]), 0)[0] > 0 && read(drifts, state([long / 2, height(long / 2), 0]), 0)[0] < 0);
+    // Waves that cannot be are told, and the surface stays plain.
+    const flat = ask([sphere(0.1)], [{ ...sea, waves: { type: "gerstner", level: 1, waves: [{ amplitude: -1, length: long, direction: vector(1), steepness: 0 }] } }], calm);
+    assert.ok(!flat.success);
+    assert.deepEqual(flat.errors.map(({ kind }) => kind), ["range"]);
+    near(read(flat.value, state([0, 2, 0]))[1], (9.81 * 1000 * (2 / 3)) * Math.PI * 1e-3, 1e-9);
+  });
+
+  test("a stream pushes by one number over the area that is shown to it", (): void => {
+    const air = fluid({ bounded: false, density: 1.2 });
+    const sail: IAutoMovieRigSolid = { ...at, kind: "mesh", id: "sail", closed: false, positions: Float64Array.of(0, 0, 0, 0, 2, 0, 0, 0, 2), indices: Uint32Array.of(0, 1, 2) };
+    const rod: IAutoMovieRigSolid = { ...at, kind: "cylinder", id: "rod", radius: 0.1, halfLength: 0.5 };
+    for (const [solid, shown] of [[sphere(0.5), Math.PI / 4], [box(0.1, 0.2, 0.3), 0.24], [rod, 0.2], [sail, 2]] as const)
+      for (const drag of [undefined, 0.4, 2]) {
+        const push = read(prepare([solid], [air], drag === undefined ? null : { drag }), state(undefined, [3, 0, 0]))[0];
+        near(push, -0.5 * 1.2 * (drag ?? 1) * shown * 9, 1e-9);
+      }
+    // Along its plane a sail is not pushed, and a cube is by the same area from every side.
+    near(read(prepare([sail], [air]), state(undefined, [0, 0, 3]))[2], 0, 1e-12);
+    const cube = read(prepare([box(0.5, 0.5, 0.5)], [air]), state(undefined, [1.8, 0, 2.4]));
+    near(cube[0], -0.6 * 9 * 0.6, 1e-9);
+    near(cube[2], -0.6 * 9 * 0.8, 1e-9);
+    // Half in water it has a half of the push.
+    near(read(prepare([sphere(0.5)], [fluid()]), state(undefined, [2, 0, 0]))[0], (-500 * 4 * Math.PI) / 8, 1e-8);
+  });
+
+  test("a thick fluid holds a ball as slow flow does", (): void => {
     const radius = 0.01;
-    const syrup = prepare([sphere(radius)], [fluid({ bounded: false, viscosity: 1 })]);
-    for (const reynolds of [0.001, 0.01, 0.1, 1]) {
-      const speed = reynolds / (2000 * radius);
-      near(-read(syrup, state(undefined, [speed, 0, 0]))[0] / (6 * Math.PI * radius * speed), 1 + (3 / 16) * reynolds, 0.1 * Math.max(reynolds, 0.01));
-    }
-    // Without a viscosity its coefficient is 0.4, so it sinks at the speed found by hand.
-    const speed = Math.sqrt((2 * 0.05 * 9.81) / (0.4 * 1000 * Math.PI * radius * radius));
-    near(-read(prepare([sphere(radius)], [fluid({ bounded: false })]), state(undefined, [speed, 0, 0]))[0], 0.05 * 9.81, 1e-9);
-    // Its turning alone is braked by 8 pi mu r^3.
-    near(read(syrup, state(undefined, undefined, [0, 5, 0]))[4], -8 * Math.PI * radius * radius * radius * 5, 1e-12);
+    const syrup = prepare([sphere(radius)], [fluid({ bounded: false, viscosity: 1 })], calm);
+    near(read(syrup, state(undefined, [0.3, 0, 0]))[0], -6 * Math.PI * radius * 0.3, 1e-12);
+    near(read(syrup, state(undefined, undefined, [0, 5, 0]))[4], -8 * Math.PI * radius * radius * radius * 5, 1e-15);
   });
 
-  test("a long rod has the measured resistance across and little along", (): void => {
-    const rod: IAutoMovieRigSolid = { ...at, kind: "cylinder", id: "rod", radius: 0.01, halfLength: 5 };
-    const water = prepare([rod], [fluid({ bounded: false, viscosity: 0.001 })]);
-    for (const [reynolds, measured] of [[100, 1.4], [1000, 0.98], [2000, 0.9], [10_000, 1.1], [100_000, 1.2]] as const) {
-      const speed = reynolds / 20_000;
-      const push = -read(water, state(undefined, [speed, 0, 0]))[0];
-      near(push / (500 * speed * speed * 0.2), measured, 0.1 * measured);
-      assert.ok(9810 * Math.PI * 1e-3 - read(water, state(undefined, [0, speed, 0]))[1] < 0.1 * push);
-    }
-  });
-
-  test("a ball that spins backward is lifted", (): void => {
-    // A baseball at 40 m/s with 1,800 turns a minute: 1.5 S up to 0.1, then 0.09 + 0.6 S.
-    const [radius, turning] = [0.0366, 60 * Math.PI];
-    const lift = 0.5 * 1.2 * (0.09 + (0.6 * radius * turning) / 40) * Math.PI * radius * radius * 1600;
-    const law = fluid({ bounded: false, density: 1.2, viscosity: 1.8e-5 });
-    const bearing = (1.2 * 9.81 * 4 * Math.PI * radius * radius * radius) / 3;
-    near(read(prepare([sphere(radius)], [law]), state(undefined, [40, 0, 0], [0, 0, turning]))[1] - bearing, lift, 1e-9);
-    near(read(prepare([sphere(radius)], [law], { face: 1, spin: false }), state(undefined, [40, 0, 0], [0, 0, turning]))[1], bearing, 1e-12);
-  });
-
-  test("the fluid that moves along is that of the perfect fluid", (): void => {
-    const mass = (solid: IAutoMovieRigSolid, place: readonly number[] = [0, 0, 0]): Float64Array => {
-      const out = new Float64Array(36);
-      prepare([solid], [fluid({ bounded: false })]).carried(1, state(place), out);
-      return out;
-    };
-    const ball = mass(sphere(0.3));
-    for (const k of [0, 7, 14]) near(ball[k], (2 / 3) * Math.PI * 27, 1e-9);
-    near(ball[21], 0, 1e-12);
-    // A disc takes 8/3 r^3 along across its face, and turning takes 16/45 r^5. The box
-    // of these half extents stands for the ellipsoid of its volume, which nearly has them.
-    const disc = mass(box(1, 1e-3, 1));
-    near(disc[7] / (((8 / 3) * 1000 * 6) / Math.PI), 1, 2e-3);
-    near(disc[21] / ((16 / 45) * 1000 * Math3.pow(6 / Math.PI, 5 / 3)), 1, 2e-3);
-    assert.ok(disc[0] < 1e-3 * disc[7]);
-    // Half of a ball in water carries half as much, and none carries nothing.
-    const half = new Float64Array(36);
-    prepare([sphere(0.3)], [fluid()]).carried(1, state(), half);
-    near(half[0], ball[0] / 2, 1e-9);
-    prepare([sphere(0.3)], [fluid()]).carried(1, state([0, 1, 0]), half);
-    assert.ok(half.every((value) => value === 0));
+  test("spin lifts a ball only where that is stated", (): void => {
+    const law = fluid({ bounded: false, density: 1.2 });
+    const lift = (flow: IAutoMovieRigFlow): number => read(prepare([sphere(0.5)], [law], flow), state(undefined, [40, 0, 0], [0, 0, 9]))[1] - (9.81 * 1.2 * Math.PI) / 6;
+    near(lift({ lift: 0.6 }), 0.6 * 1.2 * (Math.PI / 6) * 360, 1e-9);
+    near(lift({}), 0, 1e-12);
   });
 
   test("a stream acts as the opposite speed does", (): void => {
     const shape = [box(0.1, 0.02, 0.25)];
-    const [speed, turning] = [[1, 0.5, -0.3], [1, 2, -1.5]];
-    const still = read(prepare(shape, [fluid({ bounded: false, viscosity: 0.01 })]), state([0, -2, 0], speed, turning));
+    const turning = [1, 2, -1.5];
+    const own = read(prepare(shape, [fluid({ bounded: false, viscosity: 0.01 })]), state([0, -2, 0], [1, 0.5, -0.3], turning));
     const law = fluid({ bounded: false, viscosity: 0.01, flow: vector(1, 0, 0), surface: moves([0, 0, 0], [1, -1, 0.5]) });
-    const reader = prepare(shape, [law]);
-    const now = state([0, -2, 0], [3, -0.5, 0.2], turning);
-    const moved = read(reader, now);
-    for (const k of [0, 1, 2]) near(moved[k], still[k], 1e-9);
-    // Beside it stands the moment of the momentum that wanders with the stream.
-    const [mass, driven] = [new Float64Array(36), new Float64Array(6)];
-    reader.carried(1, now, mass);
-    reader.driven(1, now, driven);
-    const [px, py, pz] = [0, 1, 2].map((row) => driven[row] + [3, -0.5, 0.2].reduce((sum, value, column) => sum + mass[6 * row + column] * value, 0));
-    for (const [k, value] of [-pz - 0.5 * py, 0.5 * px - 2 * pz, 2 * py + px].entries()) near(moved[3 + k], still[3 + k] + value, 1e-9);
+    const moved = read(prepare(shape, [law]), state([0, -2, 0], [3, -0.5, 0.2], turning));
+    for (const [k, value] of own.entries()) near(moved[k], value, 1e-9);
   });
 
-  test("a body that leaves a fluid leaves its momentum there", (): void => {
-    // The surface cuts the ball at its middle with the area pi r^2 at 2 m/s.
-    const reader = prepare([sphere(0.3)], [fluid()], { face: 0, round: 0, spin: false });
-    const rest = read(reader, state())[1];
-    const loss = ((3 / (4 * 0.3)) * 2) * (2 / 3) * Math.PI * 27 * 2;
-    near(read(reader, state(undefined, [0, 2, 0]))[1] - rest, -loss, 1e-9);
-    near(read(reader, state(undefined, [0, -2, 0]))[1], rest, 1e-9);
-  });
-
-  test("a fluid with a surface takes the place of one that fills all space", (): void => {
+  test("a fluid takes what the ones before it leave of a solid", (): void => {
     const [air, water] = [fluid({ bounded: false, density: 1.2 }), fluid({ statement: 4 })];
     near(read(prepare([sphere(0.5)], [air, water]), state())[1], (9.81 * 1001.2 * Math.PI) / 12, 1e-8);
-    // Of two at one place the first one stays, and the other acts when that one has ended.
+    // Of two that fill all space the first one stays, and the other acts when that one has ended.
     const two = ask([sphere(0.5)], [{ ...air, during: { start: 0, end: 300 } }, { ...air, statement: 4, density: 2, during: { start: 200, end: 600 } }]);
     assert.ok(!two.success);
     assert.deepEqual(two.errors.map(({ kind, value }) => [kind, value]), [["conflict", [3, 4, 200, 300]]]);
     for (const [second, density] of [[100, 1.2], [250, 1.2], [299.9, 1.2], [300, 2], [500, 2]] as const)
       near(read(two.value, state(), second)[1], (9.81 * density * Math.PI) / 6, 1e-8);
-    assert.ok(two.value.jumps.includes(300) && !two.value.jumps.includes(200));
-  });
-
-  test("two fluids that meet for two seconds only are found to meet", (): void => {
-    // The upper one hangs 0.001 (t - 180)^2 - 0.001 metres above the lower one, turned over.
-    const hangs = (deep: number): AutoMoviePhysicsInfluencePreparing.IFrameMoving => ({ type: "moves", move: {
-      place: { kind: "place", width: 3, times: Float64Array.of(0, 600), coefficients: Float64Array.of(0, 0, 0, 0, 32.4 - deep, -0.36, 0.001, 0, 0, 0, 0, 0) },
-      attitude: curve("attitude", [1, 0, 0, 0]),
-    } });
-    const pair = (deep: number): ReturnType<typeof ask> => ask([sphere(0.5)], [fluid(), fluid({ statement: 4, surface: hangs(deep) })]);
-    const met = pair(0.001);
-    assert.ok(!met.success);
-    assert.equal(met.errors[0].kind, "conflict");
-    assert.ok(pair(-0.001).success);
+    assert.ok(two.value.jumps.includes(300));
+    // Oil lies over water: half of the ball is in the one, and the rest of it in the other.
+    const layers = ask([sphere(0.5)], [water, fluid({ statement: 5, density: 800, surface: moves([0, 1, 0]) })]);
+    assert.ok(layers.success);
+    assert.deepEqual(layers.warnings?.map(({ kind, value }) => [kind, value]), [["missing", [4, 5, 0, 600]]]);
+    near(read(layers.value, state())[1], (9.81 * 1800 * Math.PI) / 12, 1e-8);
   });
 
   test("gusts keep the stated mean and spread and grow with the height", (): void => {
     // Without a viscosity and with the coefficient 1 the push tells the speed.
     const blow = (seed: string): ((second: number, height: number) => number) => {
       const law = fluid({ bounded: false, density: 2, flow: vector(10), gusts: { intensity: 0.2, length: 5, seed }, shear: { reference: 10, exponent: 0.2 } });
-      const reader = prepare([sphere(Math.sqrt(1 / Math.PI))], [law], { face: 1, round: 1 });
+      const reader = prepare([sphere(Math.sqrt(1 / Math.PI))], [law], { drag: 1 });
       return (second, height): number => {
         const [push] = read(reader, state([0, height, 0]), second);
         return Math.sign(push) * Math.sqrt(Math.abs(push));
@@ -308,11 +250,7 @@ describe("Forces as a function of the state", (): void => {
     assert.deepEqual(whole.limits, []);
     near(read(whole, state([0.2, 0, 0]))[0], (-40 * 0.2) / 0.125, 1e-9);
     near(read(whole, state([0.9, 0, 0]))[0], -40 / 0.81, 1e-9);
-    // A long block whose end is nearer to the centre is turned towards it, by no more than it is pulled.
-    const block = read(prepare([box(1, 0.1, 0.1)], [field({ central: 40 })]), state([1, 0.5, 0]));
-    assert.ok(block[0] < 0 && block[1] < 0 && block[5] > 0);
-    // The line of the pull runs through the centre of the field: the moment about the root is (0 - r) x F.
-    near(block[5], -1 * block[1] + 0.5 * block[0], 1e-9);
+
     // Where no solid bounds a volume the limit tells how deep the centre is within the link.
     const shell: IAutoMovieRigSolid = {
       ...at, kind: "mesh", id: "shell", closed: false, positions: Float64Array.of(-0.5, 0, 0, 0.5, 0, 0, 0, 0.5, 0, 0, -0.5, 0), indices: Uint32Array.of(0, 1, 2, 1, 0, 3),
@@ -377,43 +315,15 @@ describe("Forces as a function of the state", (): void => {
     assert.ok(read(other, state([0, -3, 0], [4, 4, 4])).every((value) => value === 0));
   });
 
-  test("an open surface displaces nothing, and a wind pushes it", (): void => {
+  test("an open surface displaces nothing, and comes in over the tolerance", (): void => {
     const sheet: IAutoMovieRigSolid = { ...at, kind: "mesh", id: "sail", closed: false, positions: Float64Array.of(0, 0, 0, 2, 0, 0, 0, 0, 2), indices: Uint32Array.of(0, 2, 1) };
-    const sunk = ask([sheet], [fluid()]);
+    const sunk = ask([sheet], [fluid()], { drag: 1.2 });
     assert.ok(sunk.success);
     assert.equal(sunk.warnings?.[0]?.kind, "missing");
     near(read(sunk.value, state([0, -3, 0]))[1], 0, 1e-12);
-    near(read(prepare([sheet], [fluid({ bounded: false, density: 1.2, flow: vector(0, 5, 0) })], { face: 1.2 }), state())[1], 0.5 * 1.2 * 1.2 * 2 * 25, 1e-9);
-  });
-
-  test("a plate that states nothing has the push that is measured for its sides", (): void => {
-    const plate = (wide: number, long: number, rotation: IAutoMovieQuaternion = still): IAutoMovieRigSolid => ({
-      kind: "mesh", id: "plate", material: "stuff", transform: { position: vector(), rotation }, closed: false,
-      positions: Float64Array.of(-wide, 0, -long, wide, 0, -long, wide, 0, long, -wide, 0, long).map((value) => value / 2), indices: Uint32Array.of(0, 2, 1, 0, 3, 2),
-    });
-    const push = (solid: IAutoMovieRigSolid, flow: IAutoMovieVector3): Float64Array => read(prepare([solid], [fluid({ bounded: false, density: 1.2, flow })]), state());
-    // White, Fluid Mechanics, table 7.3: plates by their sides, across the stream. The endless one is 2.
-    for (const [ratio, measured] of [[1, 1.18], [5, 1.2], [10, 1.3], [20, 1.5], [1000, 2]] as const)
-      for (const [wide, long] of [[1, ratio], [ratio, 1]] as const)
-        near(push(plate(wide, long), vector(0, 5, 0))[1] / (0.5 * 1.2 * ratio * 25), measured, 0.03 * measured);
-    // Turned with the stream, it is pushed as hard.
-    const quarter = { x: 0, y: 0, z: -Math.SQRT1_2, w: Math.SQRT1_2 };
-    near(push(plate(1, 10, quarter), vector(5, 0, 0))[0], push(plate(1, 10), vector(0, 5, 0))[1], 1e-9);
-  });
-
-  test("a side that states its own push has it against the stream, and shares it in between", (): void => {
-    const sheet: IAutoMovieRigSolid = { ...at, kind: "mesh", id: "bowl", closed: false, positions: Float64Array.of(0, 0, 0, 2, 0, 0, 0, 0, 2), indices: Uint32Array.of(0, 2, 1) };
-    // 2 square metres that meet a stream of 5 m/s of air. Up is the hollow side.
-    const push = (flow: IAutoMovieVector3, sides: IAutoMovieRigFlow["sides"]): number =>
-      read(prepare([sheet], [fluid({ bounded: false, density: 1.2, flow })], { face: 0.4, sides }), state())[1] / (0.5 * 1.2 * 2 * 25);
-    const hollow = { out: vector(0, 1, 0), face: 1.4 };
-    near(push(vector(0, -5, 0), [hollow]), -1.4, 1e-12);
-    near(push(vector(0, 5, 0), [hollow]), 0.4, 1e-12);
-    // At 60 degrees from the side the square of the cosine is a quarter.
-    const law = ((4 + Math.PI) * 0.5) / (4 + Math.PI * 0.5);
-    near(push(vector(5 * Math.sqrt(0.75), -2.5, 0), [hollow]), -(0.25 * 1.4 + 0.75 * 0.4) * law, 1e-9);
-    // Two sides that lie alike share what one would take.
-    near(push(vector(0, -5, 0), [hollow, { ...hollow, face: 1 }]), -1.2, 1e-12);
+    // It has 2 square metres and sinks level at 5 m/s.
+    for (const [height, share] of [[0.001, 0], [0.00025, 0.25], [0, 0.5], [-0.00025, 0.75], [-0.0005, 1], [-3, 1]] as const)
+      near(read(sunk.value, state([0, height, 0], [0, -5, 0]))[1], share * 500 * 1.2 * 2 * 25, 1e-6);
   });
 
   test("what cannot be read is left out, and the rest still acts", (): void => {

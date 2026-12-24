@@ -64,7 +64,6 @@ export function followSurface(
       a[0] * b[1] - a[1] * b[0],
     ];
   const force: Float64Array = new Float64Array(6);
-  const carried: Float64Array = new Float64Array(36);
 
   function grip(second: number, now: Float64Array): IGrip {
     let sum: readonly number[] = [
@@ -73,12 +72,9 @@ export function followSurface(
       mass * gravity.z,
     ];
     let moment: [number, number, number] = [0, 0, 0];
-    let heavy: number = mass;
     if (outside) {
       const root: Float64Array = writeRoot(body, second, now, 1);
       outside.read(second, root, force);
-      outside.carried(second, root, carried);
-      heavy += carried[0];
       sum = sum.map((one, axis) => one + force[axis]);
       const arm: readonly number[] = [
         root[0] - now[0],
@@ -98,13 +94,12 @@ export function followSurface(
       press: -(sum[0] * nx + sum[1] * ny + sum[2] * nz),
       pull: flat(sum),
       moment,
-      heavy,
       slip: [x + a, y + b, z + c],
     };
   }
   /** The friction that keeps the lowest point still, with the moment that slows a roll. */
   function hold(
-    { press, pull, moment, heavy }: IGrip,
+    { press, pull, moment }: IGrip,
     way: readonly number[],
   ): { readonly friction: [number, number, number]; readonly moment: [number, number, number] } {
     const drag: readonly number[] = cross([nx, ny, nz], way).map(
@@ -118,10 +113,10 @@ export function followSurface(
       -radius * ny,
       -radius * nz,
     ]);
-    const share: number = 1 / heavy + (radius * radius) / inertia;
+    const share: number = 1 / mass + (radius * radius) / inertia;
     return {
       friction: flat(
-        pull.map((one, axis) => -(one / heavy + turned[axis] / inertia) / share),
+        pull.map((one, axis) => -(one / mass + turned[axis] / inertia) / share),
       ),
       moment: whole as [number, number, number],
     };
@@ -193,7 +188,7 @@ export function followSurface(
       }
       const lever: readonly number[] = cross([-radius * nx, -radius * ny, -radius * nz], grasp);
       out.set(now.subarray(7, 10), 0);
-      out.set(held.pull.map((one, axis) => (one + grasp[axis]) / held.heavy), 7);
+      out.set(held.pull.map((one, axis) => (one + grasp[axis]) / mass), 7);
       out.set(lever.map((one, axis) => (one + turn[axis]) / inertia + brake * [nx, ny, nz][axis]), 10);
     },
     error: (miss, seconds): number => {
@@ -267,9 +262,6 @@ interface IGrip {
   /** Forces along the surface without friction, and the moment beside them. */
   readonly pull: readonly [number, number, number];
   readonly moment: readonly [number, number, number];
-
-  /** Its mass with that of the fluid that moves along. */
-  readonly heavy: number;
 
   /** Speed of its lowest point along the surface. */
   readonly slip: readonly [number, number, number];

@@ -46,7 +46,7 @@ export function writeRigids(
     const to: number = starts[node];
     const at: number = STATE * number;
     const state: Float64Array = states.subarray(at, at + STATE);
-    const { values, inertia, arm, carried }: IRigidMomentum = readMomentum(
+    const { values, inertia, arm }: IRigidMomentum = readMomentum(
       rigid,
       state,
       second,
@@ -65,14 +65,9 @@ export function writeRigids(
         mass * (pull[axis] -
         (state[7 +
         axis] -
-        drive) / reach) - change[3 +
-        axis];
-      right[to + 3 + axis] -= change[axis] + change[6 + axis];
+        drive) / reach);
+      right[to + 3 + axis] -= change[axis];
     }
-    // The momentum of the fluid is about the origin of the world, and the equation about the centre.
-    right[to + 3] += state[1] * change[5] - state[2] * change[4];
-    right[to + 4] += state[2] * change[3] - state[0] * change[5];
-    right[to + 5] += state[0] * change[4] - state[1] * change[3];
     if (acting) {
       const force: Float64Array = new Float64Array(6);
       acting.read(second, writeRoot(shape, second, state, 1), force);
@@ -99,57 +94,6 @@ export function writeRigids(
       (k %
       3)] =
       value;
-    if (carried) {
-      const [x, y, z] = arm;
-      // The speed of the root for the speed of the centre and the turning.
-      const move: readonly number[] = [
-        1,
-        0,
-        0,
-        0,
-        z,
-        -y,
-        0,
-        1,
-        0,
-        -z,
-        0,
-        x,
-        0,
-        0,
-        1,
-        y,
-        -x,
-        0,
-        0,
-        0,
-        0,
-        1,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        1,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        1,
-      ];
-      for (let row: number = 0; row < 6; ++row)
-        for (let column: number = 0; column < 6; ++column)
-          for (let i: number = 0; i < 6; ++i)
-            for (let j: number = 0; j < 6; ++j)
-              block[6 * row +
-              column] += move[6 * i +
-              row] * carried[6 * i +
-              j] * move[6 * j +
-              column];
-    }
     addBlock(system, node, node, block, 1 / (reach * reach));
   }
 }

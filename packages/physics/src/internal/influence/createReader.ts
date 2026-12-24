@@ -23,15 +23,12 @@ export function createReader(
   const jumps: readonly number[] = [...new Set([
     ...pushes.map(({ law }) => law.during.start),
     ...[
-      ...influences.flatMap(({ source, law: { during }, present }) => {
+      ...influences.flatMap(({ source, law: { during }, edges }) => {
         const law: AutoMoviePhysicsInfluencePreparing.ILaw = laws[source];
         const frames: readonly AutoMoviePhysicsInfluencePreparing.IFrame[] = law.type === "tie" ? [law.a, ...law.over, law.b]
           : law.type === "fluid" ? [law.surface] : law.type === "field" ? [law.in] : [law.at, law.in];
-        return [...(present ?? [during]).flatMap((own) => [own.start, own.end]), ...[law.size, law.type === "tie" ? law.length : null, ...frames].flatMap(listJumps)];
+        return [during.start, during.end, ...edges, ...[law.size, law.type === "tie" ? law.length : null, ...frames].flatMap(listJumps)];
       }),
-      ...(influences.some(({ law }) => law.carry) ? body.links.flatMap((
-        { moves },
-      ) => listJumps(moves)) : []),
     ].filter((second) => second > start && second < end),
   ])].sort((a, b) => a - b);
 
@@ -40,12 +37,10 @@ export function createReader(
     new Float64Array(FRAME * body.links.length),
   ];
   const acts = (
-    { law: { during }, present }: IPreparedInfluence,
+    { law: { during: { start: from, end: to } } }: IPreparedInfluence,
     second: number,
   ): boolean =>
-    (present ?? [during]).some(
-      ({ start: from, end: to }) => second >= from && (second < to || second === to && to >= end),
-    );
+    second >= from && (second < to || (second === to && to >= end));
   const place = (second: number, state: Float64Array): void => {
     writeRootFrame(state, root, 0);
     readBodyFrames(body, second, root, frames[0]);
@@ -142,23 +137,8 @@ export function createReader(
     read: (second, state, out): void => {
       out.fill(0, 0, 6);
       const wrench: Float64Array = new Float64Array(6 * body.links.length);
-      each(second, state, (law) => {
-        law.act(second, frames, wrench);
-        law.carry?.(second, frames, root, null, null, out);
-      });
+      each(second, state, (law) => law.act(second, frames, wrench));
       gather(wrench, out);
-    },
-    carried: (second, state, out): void => {
-      out.fill(0, 0, 36);
-      each(second, state, (law) =>
-        law.carry?.(second, frames, root, out, null, null),
-      );
-    },
-    driven: (second, state, out): void => {
-      out.fill(0, 0, 6);
-      each(second, state, (law) =>
-        law.carry?.(second, frames, root, null, out, null),
-      );
     },
   };
 }

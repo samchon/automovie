@@ -335,6 +335,7 @@ export const STATEMENT_FIELDS: Readonly<Record<string, StatementFields>> = {
         on: set,
         surface: frame,
         bounded: value,
+        waves: value,
         density: number(above0),
         viscosity: number(least0),
         flow: direction("surface"),
