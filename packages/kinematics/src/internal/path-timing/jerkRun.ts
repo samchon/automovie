@@ -56,7 +56,7 @@ export function jerkRun(
       most,
       tight: { track: limits.jerkTrack, by: "jerk" },
       draw: (duration: number): IAutoMovieStagingResult<ITimingPieces> => {
-        const course: IJerkCourse | null = duration <= fastest.seconds ? fastest : longJerkCourse(limits, stretch, fastest, dips, duration);
+        const course: IJerkCourse | null = duration <= fastest.seconds ? fastest : longJerkCourse(limits, stretch, dips, duration);
         if (course === null) {
           const [before, after]: readonly number[] = [dips?.until ?? 0, dips?.again ?? 0].map((second: number): number => Number(second.toPrecision(6)));
           return refusePath({

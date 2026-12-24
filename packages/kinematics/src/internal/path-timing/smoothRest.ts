@@ -31,6 +31,7 @@ const WINDOW_TOLERANCE = 0.01;
  * The fastest course without that limit is averaged over a window. Then its time is
  * stretched until every limit is kept, which only scales the course. The window is the
  * one after which the whole takes the least time. No course is proven to be the fastest.
+ * The run draws that course alone, and `restRun` the longer ones.
  */
 export function smoothRest(tracks: readonly ITimingTrack[], stretch: ITimingStretch): IAutoMovieStagingResult<ITimingRun> {
   const core: IAutoMovieStagingResult<ITimingRun> = sweepRun(softTracks(tracks, stretch, 1), stretch);
@@ -54,8 +55,8 @@ export function smoothRest(tracks: readonly ITimingTrack[], stretch: ITimingStre
       least,
       most: null,
       tight: worst === null ? null : { track: worst.track, by: worst.by },
-      draw: (duration: number): IAutoMovieStagingResult<ITimingPieces> => {
-        const pieces: Pick<ITimingPieces, "times" | "coefficients"> = stretchPieces(mean, (factor * Math.max(duration, least)) / least);
+      draw: (): IAutoMovieStagingResult<ITimingPieces> => {
+        const pieces: Pick<ITimingPieces, "times" | "coefficients"> = stretchPieces(mean, factor);
         return { success: true, value: { ...pieces, limited: limitedSpans(pieces, tracks) } };
       },
       refuse: (duration: number): IAutoMovieStagingResult<never> => refuseLongTime(duration, Infinity),

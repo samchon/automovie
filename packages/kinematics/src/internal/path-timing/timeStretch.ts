@@ -11,6 +11,7 @@ import { evenLaw } from "./evenLaw";
 import { fastestRun } from "./fastestRun";
 import { keyedLaw } from "./keyedLaw";
 import { lawRun } from "./lawRun";
+import { restRun } from "./restRun";
 
 /**
  * Every duration of one stretch under the stated pace.
@@ -28,8 +29,10 @@ export function timeStretch(
   const follow = (law: IAutoMovieStagingResult<ITimingLaw>): IAutoMovieStagingResult<ITimingRun> =>
     law.success ? lawRun(along, tracks, law.value) : law;
   switch (pace.type) {
-    case "fastest":
-      return fastestRun(along, tracks, stretch);
+    case "fastest": {
+      const run: IAutoMovieStagingResult<ITimingRun> = fastestRun(along, tracks, stretch);
+      return run.success && stretch.start === 0 && stretch.end === 0 ? { success: true, value: restRun(run.value, tracks) } : run;
+    }
     case "even":
       return follow(evenLaw(pace, stretch));
     case "eased":

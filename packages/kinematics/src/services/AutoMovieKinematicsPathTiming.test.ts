@@ -223,6 +223,33 @@ describe("Time along a known way", (): void => {
     assert.ok(Math.abs(speed - 0.5) < 1e-9 && Math.abs(gain - 0.25) < 1e-9);
   });
 
+  test("a longer time from rest to rest is the same course at a slower pace", (): void => {
+    const turning = through("scalar", [0, 0.4, 1], [[0], [2], [1]], [[4], [0], [-3]]);
+    const other = through("scalar", [0, 1], [[0], [3]], [[1], [6]]);
+    const limits = { speed: 3, acceleration: 6, braking: 4 };
+    const ways = [
+      [track(10, limits)], [track(10, { ...limits, jerk: 9 })], [track(0, { curve: halfCircle(0.6), ...limits })],
+      [track(0, { curve: turning, ...limits }), track(5, limits)],
+      [track(0, { curve: other, ...limits, jerk: 40 }), track(1, limits)],
+    ];
+    for (const along of ways)
+      for (const pace of [{ type: "fastest" }, { type: "eased", peak: 0.4 }] as const) {
+        const least = acceptStaged(time({ along, pace }));
+        for (const slower of [1.25, 3]) {
+          const { progress } = acceptStaged(time({ along, pace, duration: slower * least.duration }));
+          // The bends lie at the same shares of the time, so what was solved at them stays.
+          assert.equal(progress.times.length, least.progress.times.length);
+          progress.times.forEach((second, at) => assert.ok(Math.abs(second - slower * (least.progress.times[at] ?? 0)) < 1e-9 * second + 1e-12));
+          for (let share = 0; share <= 1; share += 0.05) {
+            const second = share * least.duration;
+            for (const order of [0, 1] as const)
+              assert.ok(Math.abs((evaluateStagedCurve(progress, slower * second, order)[0] ?? 0) * slower ** order
+                - (evaluateStagedCurve(least.progress, second, order)[0] ?? 0)) < 1e-9);
+          }
+        }
+      }
+  });
+
   test("speeds at both ends bound the longest time", (): void => {
     const slow = (duration: number | null): IAutoMovieStagingResult<AutoMovieKinematicsPathTiming.ITiming> =>
       time({ along: [track(1, { speed: 9, acceleration: 0.5 })], start: 1, end: 1, duration });

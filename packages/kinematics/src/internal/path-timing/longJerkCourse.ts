@@ -13,28 +13,26 @@ import { slowLimits } from "./slowLimits";
 const CLOSENESS = 1e-16;
 
 /**
- * The course of one duration above the least, or `null` for one that no course has.
+ * The course of one duration above the least, or `null` for one that no course has. An
+ * end has a speed.
  *
  * 1. Up to the time of one even change from the begin to the end, all limits are lowered
- *    as if time ran slower. From rest to rest that is the same course at another scale.
+ *    as if time ran slower.
  * 2. Up to the time at the lower of both speeds, it keeps the speed of the begin for a
  *    while, changes it once and keeps that of the end. At rest it waits there.
  * 3. Beyond, its speed falls below both in between.
  *
- * @param least The fastest course.
  * @param dips The speeds to which it may fall, or `null` when an end is at rest.
  */
 export function longJerkCourse(
   limits: IStraightLimits,
   stretch: ITimingStretch,
-  least: IJerkCourse,
   dips: IJerkDips | null,
   duration: number,
 ): IJerkCourse | null {
   const { from, to, start, end }: ITimingStretch = stretch;
   const length: number = to - from;
   const greatest: number = Math.max(start, end);
-  if (greatest === 0) return fastJerkCourse(slowLimits(limits, duration / least.seconds, 0), stretch);
   if (duration <= (2 * length) / (start + end)) {
     const shorter = (factor: number): boolean =>
       (fastJerkCourse(slowLimits(limits, factor, greatest), stretch)?.seconds ?? Infinity) < duration;
