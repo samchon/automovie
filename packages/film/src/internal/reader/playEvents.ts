@@ -33,6 +33,11 @@ import { stagedFacts } from "./stagedFacts";
  * An event of a staging has the address of its statement, `@` and its kind for an id.
  * An event is listed whether or not the facts hold that its shot declares at it, and
  * each fact that does not hold, or cannot be measured, is a finding.
+ *
+ * @todo The begin and the end of each act of a staging are not listed, and no finding says
+ *   so. `AutoMovieKinematicsGroupTiming.read` gives the span of one group. It waits for the
+ *   prepared scene to carry the groups of its staging and the statements that hold until
+ *   something else stops them, because the compiled motion lists neither.
  */
 export function playEvents(
   request: IAutoMovieCompilerRequest, edit: IEdit, span: ISpan, binding: IBinding, prepared?: IShotReader,
