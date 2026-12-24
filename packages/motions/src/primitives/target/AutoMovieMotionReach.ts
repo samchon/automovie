@@ -18,15 +18,12 @@ import { OPEN_TURNS } from "../../internal/statement/OPEN_TURNS";
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
 import { act } from "../../internal/statement/act";
 import { after } from "../../internal/statement/after";
-import { approached } from "../../internal/statement/approached";
 import { at } from "../../internal/statement/at";
 import { based } from "../../internal/statement/based";
 import { borne } from "../../internal/statement/borne";
 import { comes } from "../../internal/statement/comes";
 import { during } from "../../internal/statement/during";
 import { edge } from "../../internal/statement/edge";
-import { facing } from "../../internal/statement/facing";
-import { joined } from "../../internal/statement/joined";
 import { keeping } from "../../internal/statement/keeping";
 import { leading } from "../../internal/statement/leading";
 import { lasts } from "../../internal/statement/lasts";
@@ -37,6 +34,7 @@ import { posed } from "../../internal/statement/posed";
 import { shareOf } from "../../internal/statement/shareOf";
 import { stated } from "../../internal/statement/stated";
 import { stood } from "../../internal/statement/stood";
+import { touchesOf } from "../../internal/statement/touchesOf";
 import { windowOf } from "../../internal/statement/windowOf";
 import type { AutoMovieMotionWhen } from "../act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionJoin } from "../act/IAutoMovieMotionJoin";
@@ -192,6 +190,7 @@ export namespace AutoMovieMotionReach {
        * go. The first pass has none before it, so there the end sets out with the act. State it
        * for the first thing that an end does in a pass. `null`, it sets out where a statement
        * last decided it, and where none did before the act, it may set out before the act.
+       * What begins at share 0 states `null`, because the first pass leaves no time before it.
        *
        * @minimum 0
        * @maximum 1
@@ -264,10 +263,7 @@ export namespace AutoMovieMotionReach {
                 ...sets(`placeSets${index}`, leaves),
                 wish(`place${index}`, until === undefined ? share(from) : during(share(from), share(until)), target, leaves === null ? undefined : before(`placeSets${index}`)),
               ]),
-              ...outward(touches).flatMap(({ from, to, sets: leaves, a, b, ...join }: IRepeat.ITouch, index: number): readonly StatementDraft[] => [
-                ...sets(`touchSets${index}`, leaves),
-                joined(`touch${index}`, during(share(from), share(to)), a, facing(b), leaves === null ? join : { ...join, begin: approached(join.begin, before(`touchSets${index}`)) }),
-              ]),
+              ...touchesOf("touch", outward(touches)),
             ]),
           }],
         }],

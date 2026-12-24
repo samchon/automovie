@@ -13,7 +13,6 @@ import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { settled } from "../../../internal/statement/settled";
-import { stated } from "../../../internal/statement/stated";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionForce } from "../../../primitives/outside/AutoMovieMotionForce";
@@ -123,7 +122,7 @@ export namespace AutoMovieMotionAquatic {
               law: { type: "wave", period, sines: sines.map((sine: IAutoMovieStagingAdditionWave.ISine, index: number) => ({ ...sine, phase: sine.phase + (index + 1) * phase })) },
             })])),
           ...(water === null ? [] : [AutoMovieMotionForce.immerse({ id: "water", location, from, lasts: at("holds/end"), fluid: { ...water, on: { bodies: [body] } } })]),
-          ...(stays === null ? [] : [stated({ ...settled("stays", from, stays), when: during(from, at("holds/end")) })]),
+          ...(stays === null ? [] : [settled("stays", during(from, at("holds/end")), stays)]),
         ],
       };
     });

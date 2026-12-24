@@ -73,6 +73,43 @@ describe("A body that goes from place to place", (): void => {
     for (const second of [1.5, 2.5]) assert.ok(played.frame("arm", "tip", second).position.y > place.y + 0.005, `the tip is lifted at ${second}`);
   });
 
+  test("parts go through their positions and touches in every pass, each from its own phase", (): void => {
+    const place: IAutoMovieVector3 = { x: 0, y: 0.6, z: 0.65 };
+    const table: IAutoMovieStagingBody = placeBox({ id: "table", half: { x: 0.4, y: 0.3, z: 0.2 }, mass: null, at: { ...place, y: 0.3 } });
+    const bend = (value: number) => [{ coordinate: { body: "other", of: "bend" }, value }];
+    const turn = (share: number, value: number) => ({ share, values: [{ of: "turn", value }] as const });
+    const played = playActs({
+      seconds: 2.6, bodies: [table, placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0, z: 0 } }), placeReacher({ id: "other", length: 0.3, at: { x: 3, y: 0, z: 0 } })],
+      statements: [AutoMovieMotionPassage.repeat({
+        id: "works", location, from: STAGE_START, period: { least: 1, most: 1 }, count: 2,
+        parts: [
+          {
+            id: "taps", phase: 0, positions: [], joints: [],
+            contacts: [{
+              a: onPart("table", "top"), b: onPart("arm", "tip"), from: 0.4, to: 0.6, sets: 1, begin: { over: 0, clear: 0.03 }, end: { over: 0, clear: 0.03 },
+              hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+            }],
+          },
+          {
+            id: "nods", phase: 0.25, contacts: [],
+            positions: [{ name: "low", share: 0.3, until: 0.5, root: null, named: [], bends: bend(-30) }, { name: "high", share: 1, root: null, named: [], bends: bend(-80) }],
+            joints: [{ body: "other", pace: { type: "keyed" }, keys: [turn(0, 0), turn(0.5, 20), turn(1, 0)] }],
+          },
+        ],
+      })],
+    });
+    assertNear(played.second("works/end"), 2.25, "end");
+    for (const pass of [0, 1]) {
+      assertNear(played.second(`works/way/low${pass}`), pass + 0.55, `low of pass ${pass}`);
+      assertNear(played.second(`works/way/high${pass}`), pass + 1.25, `high of pass ${pass}`);
+      for (const share of [0.4, 0.5, 0.59]) assertNear(distanceOf(played.frame("arm", "tip", pass + share).position, place), 0, `touch at ${pass + share}`);
+      for (const share of [0.55, 0.65, 0.75]) assertNear(played.value("other", "bend", pass + share), -30, `low at ${pass + share}`, 0.51);
+      assertNear(played.value("other", "bend", pass + 1.25), -80, `high after pass ${pass}`, 0.51);
+      assertNear(played.value("other", "turn", pass + 0.75), 20, `joint in pass ${pass}`, 0.1);
+    }
+    assert.ok(played.frame("arm", "tip", 1).position.y > place.y + 0.005, "it is lifted between the passes");
+  });
+
   test("an end that hangs sets out with the act, and later where it let go", (): void => {
     const place: IAutoMovieVector3 = { x: 0, y: 0.6, z: 0.65 };
     const table: IAutoMovieStagingBody = placeBox({ id: "table", half: { x: 0.4, y: 0.3, z: 0.2 }, mass: null, at: { ...place, y: 0.3 } });

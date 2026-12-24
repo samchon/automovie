@@ -18,6 +18,26 @@ Two, four and six ends stand at their places at the stated shares while the body
 
 - satisfied: false
 
+# src/primitives/passage/AutoMovieMotionPassage.ts#AutoMovieMotionPassage.repeat
+
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
+
+One cycle with a member for each part: wishes for the frames and joints of each position, a relation for each contact and a base for the joints between them. An instant names each position of each pass. The compiler unrolls the passes and finds each pose.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+Parts, phases, shares, frames, values, contacts, period and number of passes are parameters. A position sets out where the one before it is left.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+One part touches its place in both passes, and another one with a later phase takes and keeps its low position, comes back to the high one and turns a joint between them, at the named moments. A symmetry is not tested. The test is written and was never run, because no staging of an act is played before the whole engine stands. Run it in CI, then judge this section again.
+
+- satisfied: false
+
 # src/primitives/passage/AutoMovieMotionPassage.ts#AutoMovieMotionPassage.jump
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
