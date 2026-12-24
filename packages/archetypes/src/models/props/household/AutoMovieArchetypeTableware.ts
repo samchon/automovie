@@ -1,32 +1,30 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { TABLEWARE_BANDS } from "../../../internal/tableware-geometry/TABLEWARE_BANDS";
 import { TABLEWARE_MODELS } from "../../../internal/tableware-geometry/TABLEWARE_MODELS";
+import { TABLEWARE_REFERENCE } from "../../../internal/tableware-geometry/TABLEWARE_REFERENCE";
 import { TABLEWARE_UNITS } from "../../../internal/tableware-geometry/TABLEWARE_UNITS";
 import { createTablewareArchetype } from "../../../internal/tableware-geometry/createTablewareArchetype";
 
 /**
- * Constructs flat ceramic plates, platters and saucers with stacking and
- * carrying contacts.
+ * Constructs ceramic plates, platters and saucers with stacking and carrying
+ * contacts.
  */
 export namespace AutoMovieArchetypeTableware {
   /**
-   * Build a level ceramic plate, platter or saucer with its base at model Y
-   * zero.
+   * Build a ceramic plate, platter or saucer with its foot at model Y zero.
    *
-   * Round forms use a circular cylinder slab whose top face defines the
-   * stacking outline. A platter's rectangular outline has its long side along
-   * X. The model uses a level slab across the whole face, including the rim
-   * and centre.
+   * A level floor lies on the foot, and a straight wall flares from there to the
+   * rim. Plate and saucer are round; a platter is a rectangle with cut corners,
+   * its long side along X. Another piece of the same size stands in it, higher
+   * by the thickness.
    *
-   * @param params Source location, shape, optional scene ID, applicable finite
-   *   fixed values and a model where the shape uses catalogue figures.
-   * @param seed Numeric seed for an omitted model or band value.
+   * @param params Source location, shape, optional scene ID, a model or the
+   *   author's own sizes.
+   * @param seed Numeric seed for an omitted model of a plate or platter.
    * @returns The tableware model declaration.
    */
   export function create(
@@ -54,24 +52,45 @@ export namespace AutoMovieArchetypeTableware {
   /**
    * The affordance ids. The piece rests on its underside at the origin:
    *
-   * - `top`: the piece's top at its `height`, an unrotated stack-top whose
-   *   footprint is the piece's outline, where food or another piece is set.
-   * - `leftRim`, `rightRim`: the edge at the `+X` and `-X` ends at half the
-   *   height, handles the fingers pinch from above in a precision grip across
-   *   the piece's height. Each frame has `+Y` up and `+X` along the edge; its
-   *   two faces make the grasp repeat after half a turn.
-   * - `underside`: the bottom at the origin, a surface whose `+Y` points down,
-   *   the piece's length along `X` by its width along `Z`, set on a table.
+   * - `top`: the floor inside, one `thickness` above the table, an unrotated
+   *   stack-top whose footprint is the floor's outline, where food or another
+   *   piece is set.
+   * - `leftRim`, `rightRim`: the rim at the `+X` and `-X` ends, handles the
+   *   fingers pinch from above in a precision grip across the `thickness`. Each
+   *   frame has `+Y` up and `+X` along the edge; its two faces make the grasp
+   *   repeat after half a turn.
+   * - `underside`: the foot at the origin, a surface whose `+Y` points down, the
+   *   foot's length along `X` by its width along `Z`, set on a table.
    */
   export type Affordance = "top" | "leftRim" | "rightRim" | "underside";
 
   /**
-   * Geometry in metres and mass in kilograms. Round forms use `diameter`.
-   * Platters use `length` along X and `width` along Z. `height` is top Y.
+   * The free dimensions, metres unless stated:
+   *
+   * - `diameter`: a plate or a saucer across its rim.
+   * - `length`, `width`: a platter's rim along X and along Z.
+   * - `height`: the rim above the table.
+   * - `foot`: a plate's or a saucer's foot; six tenths of the diameter when
+   *   absent.
+   * - `footLength`, `footWidth`: a platter's foot along X and along Z; absent,
+   *   three tenths of the width less than the rim.
+   * - `corner`: the length cut from each side of a platter at its corners.
+   * - `thickness`: the floor's and the wall's, measured upright.
+   * - `mass`: kilograms.
    */
-  export type Dimension = "diameter" | "length" | "width" | "height" | "mass";
+  export type Dimension =
+    | "diameter"
+    | "length"
+    | "width"
+    | "height"
+    | "foot"
+    | "footLength"
+    | "footWidth"
+    | "corner"
+    | "thickness"
+    | "mass";
 
-  /** Unit table shared by plate catalogue figures and the saucer bands. */
+  /** Unit table shared by the catalogue figures and the reference. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     TABLEWARE_UNITS;
 
@@ -93,7 +112,10 @@ export namespace AutoMovieArchetypeTableware {
     /** Selects the body footprint and the applicable measurement table. */
     kind: K;
 
-    /** Catalogue ID for a round plate or platter. A saucer uses its fixed bands. */
+    /**
+     * A round plate's or a platter's read model, or `specimen` for the author's
+     * own sizes; drawn from the seed when absent. A saucer has none.
+     */
     model?: IKindModels[K];
 
     /** Scene object ID, defaulting to `tableware`. */
@@ -108,19 +130,19 @@ export namespace AutoMovieArchetypeTableware {
    * without read models.
    */
   export interface IKindModels {
-    /** The round plate models. */
-    plate: "sidePlate" | "dinnerPlate" | "joyn27" | "sunnyDay27";
+    /** The round plate models, or the author's own plate. */
+    plate: "specimen" | "sidePlate" | "dinnerPlate" | "joyn27" | "sunnyDay27";
 
-    /** The rectangular serving platter models. */
-    platter: "serving27" | "loft34" | "midas33";
+    /** The rectangular serving platter models, or the author's own platter. */
+    platter: "specimen" | "serving27" | "loft34" | "midas33";
 
-    /** None: the saucer has one recorded size. */
+    /** None: a saucer takes its sizes from its author or the reference. */
     saucer: never;
   }
 
   /**
-   * Round plates `sidePlate`, `dinnerPlate`, `joyn27` and `sunnyDay27`, and
-   * platters `serving27`, `loft34` and `midas33`.
+   * Round plates `sidePlate`, `dinnerPlate`, `joyn27` and `sunnyDay27`,
+   * platters `serving27`, `loft34` and `midas33`, and an author's `specimen`.
    */
   export type Model = IKindModels[Kind];
 
@@ -129,14 +151,13 @@ export namespace AutoMovieArchetypeTableware {
    * dimensions with its recorded mass.
    */
   export const MODELS: Readonly<{
-    [K in Kind]?: Readonly<Record<IKindModels[K], Figures>>;
+    [K in Kind]?: Readonly<
+      Record<Exclude<IKindModels[K], "specimen">, Figures>
+    >;
   }> = TABLEWARE_MODELS;
 
-  /**
-   * The saucer's 0.12 metre diameter, 0.014 metre height and 0.106 kilogram
-   * mass. Plate and platter use complete catalogue rows.
-   */
-  export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
-  > = TABLEWARE_BANDS;
+  /** What each kind measures where neither its author nor its model says it. */
+  export const REFERENCE: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
+  > = TABLEWARE_REFERENCE;
 }
