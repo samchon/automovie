@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerMotion,
   IAutoMovieConstraintError,
+  IAutoMovieFilmView,
   IAutoMovieMotionTake,
   IAutoMovieMotionTakeAnchor,
   IAutoMoviePerformanceReader,
@@ -39,7 +40,10 @@ export namespace AutoMovieHostMotionTake {
     readonly production: IAutoMovieProductionReader;
     /** A separate editable continuation on the verified parent clock. */
     readonly continuation?: IAutoMovieCompilerMotion.IBranch;
+    /** The performers and props of a scene that names a performance, else none. */
     readonly sample: IAutoMoviePerformanceReader.ISample;
+    /** The bodies of a scene that names a staging, else `null`. */
+    readonly staged: IAutoMovieFilmView.IStaged | null;
   }
 
   /** An admitted artifact and the prepared runtime selected by its anchor. */

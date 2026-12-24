@@ -35,6 +35,10 @@ export function replayMotionTake(
     throw new Error("The admitted take occurrence is absent from its retained frame.");
   return {
     ...frame,
-    value: { production: cut.production, sample: layer.view.performance },
+    value: {
+      production: cut.production,
+      sample: layer.view.performance,
+      staged: layer.view.staged ?? null,
+    },
   };
 }
