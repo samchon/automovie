@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieInstantReference,
   IAutoMovieStagingGroup,
 } from "@automovie/interface";
@@ -11,12 +10,10 @@ import { sdkFrames } from "./sdkFrames";
  * A person stands in balance where the staging puts both feet, as the act `<person>Stands`.
  *
  * @param until When a further act takes over the feet. `null`, none does.
- * @param location Where a finding shall say that the act is declared.
  */
 export function sdkStand(
   person: string,
   until: IAutoMovieInstantReference | null,
-  location?: IAutoMovieCompilerLocation,
 ): IAutoMovieStagingGroup {
   const start = sdkFrames.moment("start");
   const bears = (sole: string) => ({
@@ -26,7 +23,6 @@ export function sdkStand(
   });
   return AutoMovieMotionContact.bear({
     id: `${person}Stands`,
-    location,
     from: start,
     lasts: until,
     ends: [bears("leftSole"), bears("rightSole")],
