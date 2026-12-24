@@ -20,7 +20,7 @@ All agents work in one checkout, so it holds other agents' unfinished changes.
 
 - When authorized, commit each change as soon as it is finished, under the [commit rules](../pull-request/SKILL.md#commits).
 - Never revert, stage or commit another agent's changes.
-- Push only a branch that your brief gives you to push.
+- Never push. The coordinator pushes all commits together.
 
 ## Final report
 

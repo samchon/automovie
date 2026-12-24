@@ -33,11 +33,11 @@ Keep one status in the user's language, ready to post. Give the [slot count](slo
 
 ## Pushing
 
-Only the coordinator pushes a branch that several agents commit to, with the user's authorization.
+Only the coordinator pushes, with the user's authorization. Push once per CI cycle, with all commits the team made during it.
 
-1. Choose a commit and read every commit from the remote tip to it.
-2. Push it as soon as the [push rule](../pull-request/SKILL.md#updating-a-pull-request) holds.
-3. If the remote tip or the chosen commit changes first, read the range again.
+1. While CI runs on the last push, read each new commit.
+2. When the cycle ends, return its failures to their owners by cause.
+3. Push the gathered commits together as soon as the [push rule](../pull-request/SKILL.md#updating-a-pull-request) holds. Read any commit added since your last reading first.
 
 ## Stops
 
