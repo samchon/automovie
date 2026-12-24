@@ -12,6 +12,12 @@ export interface ILooseHit {
    */
   readonly depth: number;
 
+  /** Metres by which both overlap there in all. */
+  readonly sinks: number;
+
+  /** Metres of them by which the first gives way. */
+  readonly first: number;
+
   /** Newtons on the first solid. The second one gets the opposite. */
   readonly force: readonly [number, number, number];
 
@@ -26,7 +32,7 @@ export interface ILooseHit {
 
   /**
    * Whether both meet here too fast for a push that only holds, so that an impact has to be
-   * resolved.
+   * resolved. Matter that gives way visibly takes up the blow by itself.
    */
   readonly strikes: boolean;
 }

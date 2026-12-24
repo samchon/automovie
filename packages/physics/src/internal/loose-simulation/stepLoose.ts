@@ -8,6 +8,7 @@ import type { ILooseHit } from "./ILooseHit";
 import type { ILooseLoad } from "./ILooseLoad";
 import type { ILooseMeet } from "./ILooseMeet";
 import type { ILooseNear } from "./ILooseNear";
+import type { ILooseRoll } from "./ILooseRoll";
 import type { ILooseRule } from "./ILooseRule";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseSpot } from "./ILooseSpot";
@@ -127,6 +128,7 @@ export function stepLoose(
   let touches: readonly ILooseTouch[] = [];
   let hits: readonly ILooseHit[] = [];
   let lying: readonly ILooseSpot[] = [];
+  let rolls: readonly ILooseRoll[] = [];
   const left: Map<number, number> = new Map();
   let nears: readonly ILooseNear[] = [];
   let holding: readonly ILooseLoad[] = [];
@@ -163,11 +165,11 @@ export function stepLoose(
     depth = Math.max(kept.depth, joined.depth);
     const read = readPairs(one, pairs, places, states, end);
     if (!read.success) return read;
-    touches = writeTouches(one, system, pairs, places, states, from, frames, read.value, length, held, left);
+    touches = writeTouches(one, system, pairs, places, states, from, frames, read.value, length, old, reach, held, left);
     const met = readMeets(one, meets, places, states, end);
     if (!met.success) return met;
     nears = met.value;
-    ({ hits, lying } = writeMeets(one, system, nears, states, from, frames, length, opens, stuck));
+    ({ hits, lying, rolls } = writeMeets(one, system, nears, states, from, frames, length, stop, reach, opens, stuck));
     for (const [point, node] of points.entries())
       if (node >= 0) for (let axis: number = 0; axis < 3; ++axis) system.right[elimination.starts[node] + axis] += system.forces[3 * point + axis];
     if (!eliminateBlocks(elimination, system.values, system.right)) return { success: true, value: change };
@@ -254,13 +256,13 @@ export function stepLoose(
   sums.clear();
   for (const { meet: { a, b, rule }, force } of hits) if (rule.kind === "sticks" && rule.breaks !== null) gather(a * solids.length + b, force);
   const freed: readonly ILooseMeet[] = meets.filter(({ a, b, rule }) => rule.kind === "sticks" && rule.breaks !== null && sizeOf(a * solids.length + b) > rule.breaks);
-  const spots: readonly ILooseSpot[] = [...hits.filter(({ meet }) => !freed.includes(meet)).map(({ spot }) => spot), ...lying];
+  const spots: readonly ILooseSpot[] = [...hits.filter(({ meet }) => !freed.includes(meet)).map(({ spot }) => spot), ...lying, ...rolls.map(({ spot }) => spot)];
   const loosed: ReadonlySet<number> = new Set([
     ...nears.filter(({ meet: { a, b }, gap }) => gap <= 0 && from.loosed.has(a * solids.length + b)).map(({ meet: { a, b } }) => a * solids.length + b),
     ...freed.map(({ a, b }) => a * solids.length + b),
   ]);
   function pairsOf(all: readonly ILooseSpot[]): string {
-    return [...new Set(all.filter(({ kind }) => kind !== "lies").map(({ a, b }) => a * solids.length + b))].sort((a, b) => a - b).join();
+    return [...new Set(all.filter(({ kind }) => kind !== "lies" && kind !== "rolls").map(({ a, b }) => a * solids.length + b))].sort((a, b) => a - b).join();
   }
 
   const changed: boolean = parted.length > 0 || loosened.length > 0 || freed.length > 0 || pairsOf(spots) !== pairsOf(from.spots)
@@ -284,6 +286,7 @@ export function stepLoose(
   const loads: readonly ILooseLoad[] = [
     ...holding, ...touches.map(({ load }) => load),
     ...hits.map(({ meet: { b, rule }, force, place }): ILooseLoad => ({ statement: rule.statement, mover: carriers[b], force: [-force[0], -force[1], -force[2]], point: place })),
+    ...rolls.map(({ meet: { b, rule }, moment: [x, y, z], place }): ILooseLoad => ({ statement: rule.statement, mover: carriers[b], force: [0, 0, 0], moment: [-x, -y, -z], point: place })),
     ...one.ties.map(({ point, mover }): ILooseLoad => ({
       statement: -1, mover,
       force: [system.forces[3 * point], system.forces[3 * point + 1], system.forces[3 * point + 2]],

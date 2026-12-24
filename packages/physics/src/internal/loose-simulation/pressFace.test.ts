@@ -28,7 +28,7 @@ test("the points of a tilted face give its force and its moment", (): void => {
   const contacts: readonly ILooseContact[] = numberPressed(pressFace([sunken(0, 0), sunken(long, 0), sunken(long, wide), sunken(0, wide)], listLevels(layers)));
   let [force, moment, across, area, parts]: [number, number, number, number, number] = [0, 0, 0, 0, 0];
   for (const contact of contacts) {
-    const { force: push } = pressMatter({ give: null, layers }, 0, contact, contact.depth);
+    const { force: push } = pressMatter({ give: null, layers, sides: null }, 0, contact, contact.depth);
     force += push;
     moment += push * contact.place[0];
     across += push * contact.place[2];
@@ -64,11 +64,11 @@ test("the points of a tilted face give its force and its moment", (): void => {
 test("two layers share the depth so that both carry one pressure", (): void => {
   const point: Pick<ILooseContact, "area" | "part"> = { area: 0.5, part: 1 };
   // 50 pascals: 5 millimetres of the first layer and 1.67 of the second.
-  const { force, give, first } = pressMatter({ give: null, layers }, 0, point, 0.005 + 50 / 3e4);
+  const { force, give, first } = pressMatter({ give: null, layers, sides: null }, 0, point, 0.005 + 50 / 3e4);
   assert.ok(Math.abs(force - 25) < 1e-9);
   assert.ok(Math.abs(first - 0.005) < 1e-12);
   assert.ok(Math.abs(give - (1 / 1e4 + 1 / 3e4) / 0.5) < 1e-12);
-  assert.equal(pressMatter({ give: null, layers: [layers[1]] }, 0, point, 0.004).first, 0, "a firm side gives nothing");
+  assert.equal(pressMatter({ give: null, layers: [layers[1]], sides: null }, 0, point, 0.004).first, 0, "a firm side gives nothing");
 });
 
 test("the slip of a layer is found again where a point stood, and between points it is a mean", (): void => {

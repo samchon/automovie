@@ -4,7 +4,7 @@ import { prepareLayers } from "./prepareLayers";
 
 /** What two things do that overlap. */
 interface IPress {
-  /** Newtons with which both push each other. */
+  /** Newtons with which both push each other at rest. */
   readonly force: number;
 
   /** Metres by which the next newton moves both on. */
@@ -22,7 +22,8 @@ interface IPress {
  * the pressure at a depth is found in one of its straight parts. What the pair gives beside
  * its layers follows the force alone, and each point takes its part of that force.
  *
- * Without a layer nobody tells which side gives way, and both count alike.
+ * Without a layer each side gives way with the force up to its greatest depth, and is firm
+ * there. Where nobody tells which side gives way, both count alike.
  *
  * @param rule What gives way.
  * @param firm Metres for each newton that a firm surface gives, chosen by the steps.
@@ -33,12 +34,29 @@ interface IPress {
  *   depths add up, and the place of the push between them: Simbody,
  *   `ElasticFoundationForce.cpp`, `processOneMesh`.
  */
-export function pressMatter({ give, layers }: Pick<ILooseRule, "give" | "layers">, firm: number, { area, part }: Pick<ILooseContact, "area" | "part">, depth: number): IPress {
+export function pressMatter(
+  { give, layers, sides }: Pick<ILooseRule, "give" | "layers" | "sides">,
+  firm: number,
+  { area, part }: Pick<ILooseContact, "area" | "part">,
+  depth: number,
+): IPress {
   if (layers.length === 0) {
-    const own: number = give ?? firm;
-    return { force: depth / own, give: own, first: depth / 2 };
+    if (give === null || !sides) return { force: depth / (give ?? firm), give: give ?? firm, first: depth / 2 };
+    const ends: readonly number[] = sides.flatMap(({ compliance, most }) => (compliance > 0 && most < Infinity ? [most / compliance] : [])).sort((a, b) => a - b);
+    let [from, low]: [number, number] = [0, 0];
+    for (const end of [...ends, Infinity]) {
+      // What still gives way under more than this force.
+      const own: number = sides.reduce((sum, { compliance, most }) => sum + (compliance > 0 && most / compliance > from ? compliance : 0), 0) || firm;
+      if (depth <= low + own * (end - from)) {
+        const force: number = from + (depth - low) / own;
+        return { force, give: own, first: Math.min(sides[0].compliance * force, sides[0].most) };
+      }
+      [from, low] = [end, low + own * (end - from)];
+    }
   }
   const own: number = (((give ?? 0) + firm) * area) / part;
+  /** Metres that the first side gives beside its layer for each pascal. */
+  const lean: number = ((sides?.[0].compliance ?? 0) * area) / part;
   const { pressures, reach } = prepareLayers(layers);
   function sum([first, second]: readonly [number, number], pressure: number): number {
     return first + second + own * pressure;
@@ -50,12 +68,14 @@ export function pressMatter({ give, layers }: Pick<ILooseRule, "give" | "layers"
     const [near, far]: [number, number] = [sum(least, pressure), sum(most, pressure)];
     // A layer may give way at one pressure from one depth to another.
     if (depth <= far && depth > near)
-      return { force: pressure * area, give: depth / (pressure * area), first: least[0] + ((most[0] - least[0]) * (depth - near)) / (far - near) };
+      return { force: pressure * area, give: depth / (pressure * area), first: lean * pressure + least[0] + ((most[0] - least[0]) * (depth - near)) / (far - near) };
     if (depth <= near && near > low) {
       const share: number = (depth - low) / (near - low);
-      return { force: (from + share * (pressure - from)) * area, give: (near - low) / ((pressure - from) * area), first: before[0] + share * (least[0] - before[0]) };
+      const now: number = from + share * (pressure - from);
+      return { force: now * area, give: (near - low) / ((pressure - from) * area), first: lean * now + before[0] + share * (least[0] - before[0]) };
     }
     [from, low, before] = [pressure, far, most];
   }
-  return { force: (from + (depth - low) / own) * area, give: own / area, first: before[0] };
+  const now: number = from + (depth - low) / own;
+  return { force: now * area, give: own / area, first: lean * now + before[0] };
 }

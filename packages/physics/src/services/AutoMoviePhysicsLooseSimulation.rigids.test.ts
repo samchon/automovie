@@ -245,7 +245,7 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     /** Lowest place of a body that is laid on the layer and let go. */
     function lowest(own: IBody, height: number): number {
       const { place } = simulate({
-        bodies: [own], start: [at(0, [0, height, 0])], led: [plate(0, soft)], contacts: [answers(0.5)], tolerance: { distance: 1e-4, angle: 0.1, time: 0.001 },
+        bodies: [own], start: [at(0, [0, height, 0])], led: [plate(0, soft)], contacts: [answers(0.5, 1)], tolerance: { distance: 1e-4, angle: 0.1, time: 0.001 },
       }).pieces[0];
       assert.ok(place);
       const { times, coefficients } = place;
@@ -271,6 +271,50 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     }
     const ball: IBody = free(0, 0.5, [inertia, inertia, inertia], [{ kind: "sphere", id: "ball", material: "wood", radius, transform: { position: zero, rotation: still } }]);
     near(radius - lowest(ball, radius), low, 0.03 * low, "depth of the ball");
+  });
+
+  test("a layer takes up a blow over its depth and gives back what its matter tells", (): void => {
+    // A layer of 4000 newtons for each metre under the foot of a box of 2 kilograms.
+    const [mass, stiffness, speed, height]: [number, number, number, number] = [2, 4_000, 2, 0.01];
+    const layer: IAutoMovieRigMaterial = { ...wood, id: "stone", pressed: { area: 0.01, rows: [{ force: 1, depth: 0.001 }], greatest: 0.2 } };
+    const props = { bodies: [crate(0, mass, [0.1, 0.1, 0.1])], gravity: zero, start: [at(0, [0, 0.1 + height, 0], 0, [0, -speed, 0, 0, 0, 0])], interval: { start: 0, end: 0.15 } };
+    function leaves(led: AutoMoviePhysicsLooseSimulation.ILed, contacts: IProps["contacts"]): number {
+      return simulate({ ...props, led: [led], contacts }).end[0].speeds[1];
+    }
+    for (const share of [1, 0.6, 0.2]) near(leaves(plate(0, layer), [answers(0.5, share)]), share * speed, 0.01 * speed, `speed after a stated share of ${share}`);
+    // With a time of its own the matter is a spring beside a damper that never pulls.
+    const late: number = 0.01;
+    const omega: number = Math.sqrt(stiffness / mass);
+    const ratio: number = (omega * late) / 2;
+    const own: number = Math.exp((-2 * ratio * Math.acos(ratio)) / Math.sqrt(1 - ratio * ratio)) * speed;
+    near(leaves(plate(0, { ...layer, damping: late, restitution: 0.9 }), []), own, 0.01 * speed, "speed after a layer that is damped");
+    // Nobody tells what this one loses.
+    const { restitution: _, ...unknown } = layer;
+    assert.equal(refuse({ ...props, led: [plate(0, unknown)] }), "missing");
+  });
+
+  test("a ball rolls down a slope, and stops on level ground by the length that its matter tells", (): void => {
+    const [mass, radius, tilt, ahead]: [number, number, number, number] = [0.5, 0.05, 0.1, 0.01];
+    const inertia: number = 0.4 * mass * radius * radius;
+    const ball: IBody = free(0, mass, [inertia, inertia, inertia], [{ kind: "sphere", id: "ball", material: "wood", radius, transform: { position: zero, rotation: still } }]);
+    const start: readonly number[] = [-radius * Math.sin(tilt), radius * Math.cos(tilt), 0];
+    const down = last(simulate({ bodies: [ball], led: [plate(tilt)], contacts: [answers(0.5)], start: [at(0, start)] }));
+    const way: number = -(down[0] - start[0]) * Math.cos(tilt) - (down[1] - start[1]) * Math.sin(tilt);
+    near(way, ((G * Math.sin(tilt)) / 1.4) * 0.125, 0.002, "way down the slope");
+
+    const rough: IAutoMovieRigMaterial = { ...wood, id: "stone", rolling: ahead };
+    const props = { bodies: [ball], led: [plate(0, rough)], contacts: [answers(0.5)] };
+    const slowed: number = (G * ahead) / radius / 1.4;
+    const found = last(simulate({ ...props, start: [at(0, [0, radius, 0], 0, [1, 0, 0, 0, 0, (-180 / Math.PI) / radius])] }));
+    near(found[0], 0.5 - (slowed * 0.25) / 2, 0.003, "way on level ground");
+    // It begins to roll where the weight stands beside the length: at a slope of 0.2.
+    for (const [slope, rolls] of [[0.15, false], [0.3, true]] as const) {
+      const from: readonly number[] = [-radius * Math.sin(slope), radius * Math.cos(slope), 0];
+      const end = last(simulate({ ...props, led: [plate(slope, rough)], start: [at(0, from)] }));
+      const gone: number = -(end[0] - from[0]) * Math.cos(slope) - (end[1] - from[1]) * Math.sin(slope);
+      if (rolls) near(gone, ((G * (Math.sin(slope) - (ahead / radius) * Math.cos(slope))) / 1.4) * 0.125, 0.003, "way down a slope that is steep enough");
+      else near(gone, 0, 0.001, "it stands");
+    }
   });
 
   test("a block with its mass aside stands tilted in a layer as its moment tells", (): void => {

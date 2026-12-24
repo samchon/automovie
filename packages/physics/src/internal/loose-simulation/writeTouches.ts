@@ -12,9 +12,13 @@ import { addBlock } from "./addBlock";
 import { addForce } from "./addForce";
 import { addGrips } from "./addGrips";
 import { areaOfContact } from "./areaOfContact";
+import { easePress } from "./easePress";
+import { isSoft } from "./isSoft";
 import { pressMatter } from "./pressMatter";
 import { pushSpring } from "./pushSpring";
 import { pushStuck } from "./pushStuck";
+import { readRunOut } from "./readRunOut";
+import { readSpeed } from "./readSpeed";
 
 /**
  * Write what solids do to the points and pieces of cords, and these to rigid bodies.
@@ -22,13 +26,16 @@ import { pushStuck } from "./pushStuck";
  * Each point is a ball. A piece pushes only by how much deeper it lies than both of its
  * points, so a piece that lies flat adds nothing and one over an edge is held there. The
  * push has no jump between the two cases. What overlapped at the begin of the request pushes
- * nothing, because it would throw both apart.
+ * nothing, because it would throw both apart. What gives way takes something of the energy with
+ * which a cord goes in.
  *
  * @param states Thirteen numbers for each rigid body at the present places.
  * @param from The state at the begin of the step.
  * @param frames The link of each solid at the begin and at the end of the step.
  * @param readings Distance of each pair at the present places.
  * @param length Seconds of the step.
+ * @param old Places that a point would have at the end if it came to rest at once.
+ * @param reach Seconds that turn a way from `old` into a speed.
  * @param held Places where something that sticks came in touch in this step, by slot. They
  *   are kept over the rounds.
  * @param sunk What still overlaps without a push, by slot. It is written.
@@ -43,6 +50,8 @@ export function writeTouches(
   frames: readonly (readonly [Float64Array, Float64Array])[],
   readings: readonly AutoMoviePhysicsClearanceReading.IReading[],
   length: number,
+  old: Float64Array,
+  reach: number,
   held: Map<number, [number, number, number]>,
   sunk: Map<number, number>,
 ): readonly ILooseTouch[] {
@@ -98,10 +107,10 @@ export function writeTouches(
     let below: number = 0;
     if (sticks) {
       // The place of the touch turns with the solid, and the point with nothing.
-      const old: [number, number, number] | undefined = mark === 3
+      const stuck: [number, number, number] | undefined = mark === 3
         ? [from.anchors[3 * slot], from.anchors[3 * slot + 1], from.anchors[3 * slot + 2]] : held.get(slot);
       const spot: [number, number, number] = [places[3 * item], places[3 * item + 1], places[3 * item + 2]];
-      const kept: [number, number, number] = old ?? turnInto(after, 0, spot[0] - after[0], spot[1] - after[1], spot[2] - after[2]);
+      const kept: [number, number, number] = stuck ?? turnInto(after, 0, spot[0] - after[0], spot[1] - after[1], spot[2] - after[2]);
       held.set(slot, kept);
       const [x, y, z] = readPoint(after, 0, { x: kept[0], y: kept[1], z: kept[2] });
       const begin: readonly number[] = readPoint(before, 0, { x: kept[0], y: kept[1], z: kept[2] });
@@ -115,10 +124,13 @@ export function writeTouches(
       const long: number = points.length > 1 ? lengths[item - masses.length] : masses[item] / cords[cord].cord.density;
       const lies = rule.layers.length > 0 && !middle ? areaOfContact({ edge: 2 * long, round: 0, radius }, depth) : { area: 0, growth: 0 };
       const pressed = middle ? { force: 0, give, first: 0 } : pressMatter(rule, from.give, { area: lies.area, part: 1 }, depth);
-      const push: number = pressed.force;
+      const speed: readonly number[] = readSpeed(after, at);
+      const rate: number = [0, 1, 2].reduce((sum, axis) =>
+        sum - up[axis] * (points.reduce((own, point, k) => own + (shares[k] * (places[3 * point + axis] - old[3 * point + axis])) / reach, 0) - speed[axis]), 0);
+      const late: number = isSoft(rule) ? readRunOut(rule, pressed.first, depth, points.reduce((sum, point, k) => sum + shares[k] * masses[point], 0), pressed.force / depth) : 0;
+      const { press: push, climb } = easePress(pressed.force, 1 / pressed.give + (lies.area > 0 ? (lies.growth * pressed.force) / lies.area : 0), depth, rate, late, reach);
       below = pressed.first;
       if (rule.layers.length > 0) depth = from.give * push;
-      const climb: number = 1 / pressed.give + (lies.area > 0 ? (lies.growth * push) / lies.area : 0);
       const most: number = middle
         ? (rule.resists * masses[item]) / inside.get(cord * carriers.length + solid)! : (rule.friction ?? 0) * push;
       const kept: [number, number, number] = mark === 1

@@ -8,21 +8,47 @@ import type { ILooseGrip } from "./ILooseGrip";
 import type { ILooseHit } from "./ILooseHit";
 import type { ILooseMeet } from "./ILooseMeet";
 import type { ILooseNear } from "./ILooseNear";
+import type { ILooseRoll } from "./ILooseRoll";
 import type { ILooseSpot } from "./ILooseSpot";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseSystem } from "./ILooseSystem";
 import { addGrips } from "./addGrips";
+import { easePress } from "./easePress";
+import { isSoft } from "./isSoft";
+import { measureInert } from "./measureInert";
 import { pressMatter } from "./pressMatter";
 import { pushSpring } from "./pushSpring";
 import { pushStuck } from "./pushStuck";
+import { readRunOut } from "./readRunOut";
 import { readSlip } from "./readSlip";
 import { readSpeed } from "./readSpeed";
+import { writeRoll } from "./writeRoll";
 
 /** Number of the one point at which something that passes is held back. */
 const INSIDE: number = -2;
 
-/** Share of the tolerance that a rebound has to rise so that a touch is an impact. */
+/** Share of the tolerance that a rebound has to rise, or that a blow has to go in, so that it is seen. */
 const RISES: number = 1 / 10;
+
+/** A point at which both press each other, before the speeds count. */
+interface IBorne {
+  readonly contact: ILooseContact;
+  readonly foot: readonly [number, number, number];
+  readonly old: ILooseSpot | undefined;
+
+  /** Metres that press. */
+  readonly depth: number;
+  readonly pressed: ReturnType<typeof pressMatter>;
+}
+
+/** What a pair that gives way has to stop. */
+interface IBlow {
+  /** Kilograms. */
+  readonly mass: number;
+
+  /** Newtons for each metre of depth. */
+  readonly stiffness: number;
+}
 
 /** Unit matrix. */
 const EVEN: readonly number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1];
@@ -40,32 +66,41 @@ const EVEN: readonly number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1];
  * surface of the first as it gives way. The points of a measured layer share the force by their
  * areas, and the spring of the friction too.
  *
+ * Firm things strike each other at one second. Matter that gives way takes up a blow over its
+ * depth instead, and what it loses there acts against the speed of the compression.
+ *
  * @param read The pairs with their points at the present places.
  * @param states Thirteen numbers for each rigid body at the present places.
  * @param from The state at the begin of the step.
  * @param frames The link of each solid at the begin and at the end of the step.
+ * @param second The end of the step.
+ * @param reach Seconds that turn a way of this step into a speed.
  * @param opens Whether points that did not touch at the begin push nothing yet, which finds
  *   the state in which two bodies meet.
  * @param held Where something that sticks came in touch in this step, by pair. It is kept
  *   over the rounds.
- * @returns What pushes, and the points that overlap without a push.
+ * @returns What pushes, the points that overlap without a push, and what holds back a rolling.
  * @reference Cundall and Strack, A discrete numerical model for granular assemblies,
  *   Géotechnique 29, 1979: the shear force from the slip that is added up.
  */
 export function writeMeets(
-  { props: { gravity }, solids, rigids, distance }: ILooseCase,
+  one: ILooseCase,
   system: ILooseSystem,
   read: readonly ILooseNear[],
   states: Float64Array,
   from: ILooseState,
   frames: readonly (readonly [Float64Array, Float64Array])[],
   length: number,
+  second: number,
+  reach: number,
   opens: boolean,
   held: Map<string, readonly ILooseSpot[]>,
-): { readonly hits: readonly ILooseHit[]; readonly lying: readonly ILooseSpot[] } {
+): { readonly hits: readonly ILooseHit[]; readonly lying: readonly ILooseSpot[]; readonly rolls: readonly ILooseRoll[] } {
+  const { props: { gravity }, solids, rigids, distance } = one;
   const weight: number = Math.sqrt(gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2);
   const hits: ILooseHit[] = [];
   const lying: ILooseSpot[] = [];
+  const rolls: ILooseRoll[] = [];
   /** How a place moves with both sides, the first against the second. */
   function gripsAt({ a, b }: ILooseMeet, place: readonly number[]): readonly ILooseGrip[] {
     return [[a, 1], [b, -1]].flatMap(([solid, share]) => {
@@ -77,19 +112,20 @@ export function writeMeets(
   }
   /** Way of the first against the second at a place since the begin of the step. */
   function wayAt({ a, b }: ILooseMeet, place: readonly number[]): readonly number[] {
-    const [one, other]: readonly (readonly number[])[] = [a, b].map((solid) => {
+    const [near, far]: readonly (readonly number[])[] = [a, b].map((solid) => {
       const [before, after] = frames[solid];
       const [x, y, z] = turnInto(after, 0, place[0] - after[0], place[1] - after[1], place[2] - after[2]);
       return readPoint(before, 0, { x, y, z });
     });
-    return other.map((value, axis) => value - one[axis]);
+    return far.map((value, axis) => value - near[axis]);
   }
 
   for (const { meet, gap, contacts } of read) {
     const { a, b, rule } = meet;
     if (from.loosed.has(a * solids.length + b)) continue;
     const give: number = rule.give ?? from.give;
-    const kept: readonly ILooseSpot[] = from.spots.filter((spot) => spot.a === a && spot.b === b);
+    const own: readonly ILooseSpot[] = from.spots.filter((spot) => spot.a === a && spot.b === b);
+    const kept: readonly ILooseSpot[] = own.filter(({ kind }) => kind !== "rolls");
     const after: Float64Array = frames[b][1];
 
     if (rule.kind === "passes") {
@@ -100,9 +136,9 @@ export function writeMeets(
       const way: readonly number[] = wayAt(meet, centre);
       const spring = pushSpring([slid[0] + way[0], slid[1] + way[1], slid[2] + way[2]], give, rule.resists);
       addGrips(system, gripsAt(meet, centre), spring.force, spring.stiffness);
-      const [x, y, z]: readonly number[] = spring.force.map((one) => -give * one);
+      const [x, y, z]: readonly number[] = spring.force.map((value) => -give * value);
       hits.push({
-        meet, depth: -gap, force: spring.force, place: centre, normal: [0, 0, 0], strikes: false,
+        meet, depth: -gap, sinks: -gap, first: 0, force: spring.force, place: centre, normal: [0, 0, 0], strikes: false,
         spot: { a, b, id: INSIDE, kind: "passes", slip: turnInto(after, 0, x, y, z), foot: [0, 0, 0], sunk: 0 },
       });
       continue;
@@ -110,60 +146,93 @@ export function writeMeets(
 
     if (rule.kind === "sticks") {
       const key: string = `${a}/${b}`;
-      const own: Float64Array = frames[a][1];
+      const link: Float64Array = frames[a][1];
       const spots: readonly ILooseSpot[] = kept.length > 0 ? kept : held.get(key) ?? contacts.filter(({ depth }) => depth > 0).map(({ id, place: [x, y, z] }): ILooseSpot => ({
         a, b, id, kind: "sticks",
-        slip: turnInto(after, 0, x - after[0], y - after[1], z - after[2]), foot: turnInto(own, 0, x - own[0], y - own[1], z - own[2]), sunk: 0,
+        slip: turnInto(after, 0, x - after[0], y - after[1], z - after[2]), foot: turnInto(link, 0, x - link[0], y - link[1], z - link[2]), sunk: 0,
       }));
       if (spots.length === 0) continue;
       held.set(key, spots);
       for (const spot of spots) {
-        const [one, other]: readonly (readonly [number, number, number])[] = [pointOf(own, spot.foot), pointOf(after, spot.slip)];
-        const way: readonly [number, number, number] = [one[0] - other[0], one[1] - other[1], one[2] - other[2]];
+        const [place, other]: readonly (readonly [number, number, number])[] = [pointOf(link, spot.foot), pointOf(after, spot.slip)];
+        const way: readonly [number, number, number] = [place[0] - other[0], place[1] - other[1], place[2] - other[2]];
         const [near, far]: readonly (readonly number[])[] = [pointOf(frames[a][0], spot.foot), pointOf(frames[b][0], spot.slip)];
         const spring = pushStuck(way, near.map((value, axis) => value - far[axis]), give, rigids[solids[a].rigid].mass, length);
-        addGrips(system, gripsAt(meet, one), spring.force, spring.stiffness);
-        hits.push({ meet, depth: Math.sqrt(way[0] ** 2 + way[1] ** 2 + way[2] ** 2), force: spring.force, place: one, normal: [0, 0, 0], strikes: false, spot });
+        addGrips(system, gripsAt(meet, place), spring.force, spring.stiffness);
+        const apart: number = Math.sqrt(way[0] ** 2 + way[1] ** 2 + way[2] ** 2);
+        hits.push({ meet, depth: apart, sinks: apart, first: 0, force: spring.force, place, normal: [0, 0, 0], strikes: false, spot });
       }
       continue;
     }
 
+    const borne: IBorne[] = [];
     for (const contact of contacts) {
       if (contact.depth <= 0) continue;
       const [x, y, z]: readonly number[] = contact.place;
       const foot: readonly [number, number, number] = rule.layers.length > 0 ? turnInto(after, 0, x - after[0], y - after[1], z - after[2]) : [0, 0, 0];
       const old: ILooseSpot | undefined = rule.layers.length === 0 ? kept.find(({ id }) => id === contact.id)
         : kept.length === 0 ? undefined : { ...kept[0], slip: readSlip(kept, foot), foot, sunk: 0 };
-      if (old && contact.depth <= old.sunk) lying.push({ ...old, kind: "lies", slip: [0, 0, 0], sunk: contact.depth });
-      else hits.push(push(meet, contact, foot, give, old));
+      if (old && contact.depth <= old.sunk) {
+        lying.push({ ...old, kind: "lies", slip: [0, 0, 0], sunk: contact.depth });
+        continue;
+      }
+      const depth: number = contact.depth - (old?.sunk ?? 0);
+      // A corner that is cut off to nothing bears nothing.
+      const pressed = rule.layers.length > 0 && !(contact.area > 0) ? { force: 0, give: Infinity, first: depth / 2 } : pressMatter(rule, from.give, contact, depth);
+      borne.push({ contact, foot, old, depth, pressed });
     }
+    const blow: IBlow | null = isSoft(rule) ? readBlow(meet, borne) : null;
+    const pushed: readonly ILooseHit[] = borne.map((point) => push(meet, point, give, blow));
+    hits.push(...pushed);
+    if (rule.rolling === 0) continue;
+    const { reach: lever } = rigids[solids[a].rigid];
+    const roll: ILooseRoll | null = writeRoll(system, meet, pushed, gripsAt(meet, [0, 0, 0]), frames, give / (lever * lever), own.find(({ kind }) => kind === "rolls"));
+    if (roll) rolls.push(roll);
   }
-  return { hits, lying };
+  return { hits, lying, rolls };
 
-  function push(meet: ILooseMeet, contact: ILooseContact, foot: readonly [number, number, number], pliant: number, old: ILooseSpot | undefined): ILooseHit {
+  /** What all points of a pair stop together, seen from the middle of their push. */
+  function readBlow(meet: ILooseMeet, borne: readonly IBorne[]): IBlow {
+    const [place, normal]: [number[], number[]] = [[0, 0, 0], [0, 0, 0]];
+    let [whole, stiffness]: [number, number] = [0, 0];
+    for (const { contact, depth, pressed: { force } } of borne) {
+      whole += force;
+      stiffness += force / depth;
+      for (let axis: number = 0; axis < 3; ++axis) {
+        place[axis] += force * contact.place[axis];
+        normal[axis] += force * contact.normal[axis];
+      }
+    }
+    const size: number = Math.sqrt(normal[0] ** 2 + normal[1] ** 2 + normal[2] ** 2);
+    if (!(whole > 0) || !(size > 0)) return { mass: 0, stiffness: 0 };
+    return { stiffness, mass: measureInert(one, meet, states, second, place.map((value) => value / whole), normal.map((value) => value / size)) };
+  }
+
+  function push(meet: ILooseMeet, { contact, foot, old, depth, pressed }: IBorne, pliant: number, blow: IBlow | null): ILooseHit {
     const { id, normal, area, growth, part, depth: whole } = contact;
     const give: number = pliant / part;
     const { a, b, rule } = meet;
     const sunk: number = old?.sunk ?? 0;
-    const depth: number = whole - sunk;
     const after: Float64Array = frames[b][1];
-    // A corner that is cut off to nothing bears nothing.
-    const pressed = rule.layers.length > 0 && !(area > 0) ? { force: 0, give: Infinity, first: whole / 2 } : pressMatter(rule, from.give, contact, depth);
     // From the middle of the overlap to where both give way alike.
     const off: number = whole / 2 - pressed.first - sunk / 2;
     const [px, py, pz]: readonly number[] = contact.place.map((value, axis) => value + off * normal[axis]);
     const place: readonly [number, number, number] = [px, py, pz];
     const [u, v]: readonly (readonly number[])[] = [a, b].map((solid) => readSpeed(frames[solid][0], place));
     const closes: number = [0, 1, 2].reduce((sum, axis) => sum + normal[axis] * (u[axis] - v[axis]), 0) + weight * length;
-    const strikes: boolean = (!old || old.kind === "lies") && closes > 0 && closes * closes > 2 * weight * RISES * distance;
+    // How deep a blow goes into an even spring. Nobody sees one that is less, so it is resolved at once.
+    const taken: boolean = blow !== null && (rule.layers.length > 0 || closes * Math.sqrt(blow.mass * (rule.give ?? 0)) > RISES * distance);
+    const strikes: boolean = !taken && (!old || old.kind === "lies") && closes > 0 && closes * closes > 2 * weight * RISES * distance;
     if (opens && strikes)
-      return { meet, depth, force: [0, 0, 0], place, normal, strikes, spot: { a, b, id, kind: "touches", slip: [0, 0, 0], foot, sunk: whole } };
+      return { meet, depth, sinks: depth, first: pressed.first, force: [0, 0, 0], place, normal, strikes, spot: { a, b, id, kind: "touches", slip: [0, 0, 0], foot, sunk: whole } };
 
-    const press: number = pressed.force;
-    const climb: number = 1 / pressed.give + (area > 0 ? (growth * press) / area : 0);
+    const [q, r]: readonly (readonly number[])[] = [a, b].map((solid) => readSpeed(frames[solid][1], place));
+    const rate: number = [0, 1, 2].reduce((sum, axis) => sum + normal[axis] * (q[axis] - r[axis]), 0);
+    const late: number = blow ? readRunOut(rule, pressed.first, depth, blow.mass, blow.stiffness) : 0;
+    const { press, climb } = easePress(pressed.force, 1 / pressed.give + (area > 0 ? (growth * pressed.force) / area : 0), depth, rate, late, reach);
     const friction: number = rule.friction ?? 0;
     const slid: readonly number[] = turnBy(after, old?.slip ?? [0, 0, 0]);
-    const way: readonly number[] = wayAt(meet, place).map((one, axis) => one + slid[axis]);
+    const way: readonly number[] = wayAt(meet, place).map((value, axis) => value + slid[axis]);
     const rise: number = way[0] * normal[0] + way[1] * normal[1] + way[2] * normal[2];
     const spring = pushSpring([way[0] - rise * normal[0], way[1] - rise * normal[1], way[2] - rise * normal[2]], give, friction * press);
     const force: [number, number, number] = [0, 0, 0];
@@ -177,9 +246,9 @@ export function writeMeets(
           + (normal[row] + (spring.slips ? friction * spring.along[row] : 0)) * normal[column] * climb;
     }
     addGrips(system, gripsAt(meet, place), force, stiffness);
-    const [x, y, z]: readonly number[] = spring.force.map((one) => -give * one);
+    const [x, y, z]: readonly number[] = spring.force.map((value) => -give * value);
     return {
-      meet, force, place, normal, strikes, depth: rule.layers.length > 0 ? (from.give / part) * press : depth,
+      meet, sinks: depth, first: pressed.first, force, place, normal, strikes, depth: rule.layers.length > 0 ? (from.give / part) * press : depth,
       spot: { a, b, id, kind: "touches", slip: turnInto(after, 0, x, y, z), foot, sunk },
     };
   }

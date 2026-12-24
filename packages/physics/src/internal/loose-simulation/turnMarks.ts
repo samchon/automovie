@@ -108,6 +108,6 @@ export function turnMarks(
   }
   const kinds: Record<string, string> = { meets: "touches", sticks: "sticks", passes: "passes" };
   const spots = [...state.spots, ...laid].filter(({ a, b, kind }) =>
-    !loosed.has(a * solids.length + b) && meets.some((meet) => meet.a === a && meet.b === b && kinds[meet.rule.kind] === (kind === "lies" ? "touches" : kind)));
+    !loosed.has(a * solids.length + b) && meets.some((meet) => meet.a === a && meet.b === b && kinds[meet.rule.kind] === (kind === "lies" || kind === "rolls" ? "touches" : kind)));
   return { success: true, value: { marks, spots, loosed, bonds, sunk } };
 }

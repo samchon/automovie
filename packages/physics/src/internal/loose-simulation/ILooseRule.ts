@@ -1,4 +1,5 @@
 import type { ILooseLayer } from "./ILooseLayer";
+import type { ILooseSide } from "./ILooseSide";
 
 /** What two parts do where they meet, for a while. */
 export interface ILooseRule {
@@ -17,11 +18,20 @@ export interface ILooseRule {
   /** Whether somebody stated that share, so that it is reached exactly. */
   readonly stated: boolean;
 
+  /** Damping ratio at which a pair that gives way leaves that share. One that does not tell it loses all. */
+  readonly ratio: number;
+
   /** Metres for each newton, or `null` when nothing is known and the steps choose. */
   readonly give: number | null;
 
   /** Measured layers of both sides that are pressed one behind the other, beside `give`. */
   readonly layers: readonly ILooseLayer[];
+
+  /** What the material of each side tells, or `null` when a statement or nobody tells how both give way. */
+  readonly sides: readonly [ILooseSide, ILooseSide] | null;
+
+  /** Metres by which the force that bears a rolling body lies ahead of the touch. */
+  readonly rolling: number;
 
   /** Newtons against the way through the other, 0 for none. */
   readonly resists: number;

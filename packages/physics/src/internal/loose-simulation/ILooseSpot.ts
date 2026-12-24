@@ -11,13 +11,15 @@ export interface ILooseSpot {
 
   /**
    * `touches`, `sticks` when both stay together there, `passes` while one goes through the
-   * other, or `lies` when both overlap by no more than they may and do not press.
+   * other, `lies` when both overlap by no more than they may and do not press, or `rolls` for
+   * what holds back the rolling of the whole pair.
    */
-  readonly kind: "touches" | "sticks" | "passes" | "lies";
+  readonly kind: "touches" | "sticks" | "passes" | "lies" | "rolls";
 
   /**
    * How far the first has slid against the second without slipping, in the axes of the
-   * second, metres. Of a point that sticks it is its place in the second.
+   * second, metres. Of a point that sticks it is its place in the second, and of what rolls the
+   * turn that is held, radians.
    */
   readonly slip: readonly [number, number, number];
 
