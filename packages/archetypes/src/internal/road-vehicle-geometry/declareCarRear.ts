@@ -12,10 +12,11 @@ import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import type { CarDimension } from "./CarDimension";
 import type { ICarGroup } from "./ICarGroup";
 import type { ICarLayout } from "./ICarLayout";
-import { cutCarRearDoor } from "./cutCarRearDoor";
+import { carRearLamps } from "./carRearLamps";
 import { declareCarDeck } from "./declareCarDeck";
 import { declareCarPanel } from "./declareCarPanel";
 import { outlineCarArch } from "./outlineCarArch";
+import { outlineCarDoorEnd } from "./outlineCarDoorEnd";
 import { shiftCarAnchor } from "./shiftCarAnchor";
 import { thickenCarFlank } from "./thickenCarFlank";
 
@@ -27,10 +28,10 @@ const AFT = { x: 0, y: 0, z: -1 };
 const LEFT = { x: 1, y: 0, z: 0 };
 const RIGHT = { x: -1, y: 0, z: 0 };
 
-/** What the class carries behind its cabin: a boot, a cargo body or a bed. */
+/** What the body carries behind its cabin: a boot, a load room or a bed. */
 export function declareCarRear(l: ICarLayout): ICarGroup {
-  if (l.kind === "van") return van(l);
-  return l.kind === "pickup" ? bed(l) : boot(l);
+  if (l.body.rear === "room") return room(l);
+  return l.body.rear === "bed" ? bed(l) : boot(l);
 }
 
 /**
@@ -82,16 +83,15 @@ function shoulders(
 }
 
 /**
- * A boot under a sedan's lid or behind a hatchback's tailgate. The sedan's lid
- * lies on the boot and lifts at its rear edge; the tailgate stands at the back
- * and swings up from the roof.
+ * A boot under a lid or behind a hatch. The lid lies on the boot and lifts at its rear
+ * edge; the hatch stands at the back and swings up from the roof.
  */
 function boot(l: ICarLayout): ICarGroup {
   const { half, floor, at, z } = l;
-  const sedan: boolean = l.kind === "sedan";
+  const lidded: boolean = l.body.rear === "lid";
   const { load } = l.build.boot;
-  const lid = sedan ? l.build.boot.sedanLid : l.build.boot.hatchLid;
-  const rim: Bind<number> = sedan
+  const lid = lidded ? l.build.boot.sedanLid : l.build.boot.hatchLid;
+  const rim: Bind<number> = lidded
     ? l.belt
     : difference(l.top, l.build.sheet.roof);
   // The rim's height above the cabin floor.
@@ -105,7 +105,7 @@ function boot(l: ICarLayout): ICarGroup {
     ...body,
   } as const;
   const { parts, connections } = declareBoxes<CarDimension>([
-    sedan
+    lidded
       ? {
           id: "boot-back",
           size: [l.d.width, difference(height, load), l.build.sheet.rear],
@@ -117,17 +117,14 @@ function boot(l: ICarLayout): ICarGroup {
           ...panel,
         },
   ]);
-  const { foot, head } = cutCarRearDoor(l, 0);
   const walls = flanks(
     l,
     { left: "boot-left", right: "boot-right" },
     inner,
     rim,
     () => [
-      foot,
-      head,
-      { x: z.back, y: l.belt },
-      ...(sedan ? [] : [{ x: z.back, y: rim }]),
+      ...outlineCarDoorEnd(l),
+      ...(lidded ? [] : [{ x: z.back, y: rim }]),
     ],
   );
   const deck = declareCarDeck({
@@ -164,7 +161,7 @@ function boot(l: ICarLayout): ICarGroup {
       ...parts,
       deck.part,
       ...walls.map(({ part }) => part),
-      sedan
+      lidded
         ? board("boot-lid", inset, lid)
         : board("boot-roof", l.d.width, l.build.sheet.roof),
     ],
@@ -179,10 +176,13 @@ function boot(l: ICarLayout): ICarGroup {
         kind: "hinge",
         at: {
           part: "boot-lid",
-          align: sedan ? { y: "max", z: "max" } : { y: "max" },
-          facing: { out: LEFT, along: sedan ? AFT : DOWN },
+          align: lidded ? { y: "max", z: "max" } : { y: "max" },
+          facing: { out: LEFT, along: lidded ? AFT : DOWN },
         },
-        carries: ["boot-lid"],
+        carries: [
+          "boot-lid",
+          ...(lidded ? [] : [...carRearLamps("left"), ...carRearLamps("right")]),
+        ],
         rides: null,
         travel: l.d.bootSwing,
       },
@@ -194,7 +194,7 @@ function boot(l: ICarLayout): ICarGroup {
         symmetry: "none",
         at: {
           part: "boot-lid",
-          align: sedan ? { z: "min" } : { y: "min", z: "min" },
+          align: lidded ? { z: "min" } : { y: "min", z: "min" },
           facing: { out: AFT, along: LEFT },
         },
         grip: "hook",
@@ -217,10 +217,10 @@ function boot(l: ICarLayout): ICarGroup {
 }
 
 /**
- * A bulkhead behind the seats, the cargo floor, the side walls with the sliding
- * door's opening on the kerb side, and two rear doors.
+ * A bulkhead behind the seats, the cargo floor, the side walls, one of them with a sliding
+ * door's opening, and two rear doors.
  */
-function van(l: ICarLayout): ICarGroup {
+function room(l: ICarLayout): ICarGroup {
   const { half, floor, belt, top, at, z } = l;
   const { cargoFloor, loadLength } = l.d;
   // The cargo floor and the roof's underside above the cabin floor.
@@ -245,7 +245,7 @@ function van(l: ICarLayout): ICarGroup {
   // Each end mount begins at its rod's end.
   const { mount: post, depth, standoff } = l.build.cargoHandle;
   const mount = sum(reach, 0.5 * post);
-  // The kerb side's wall ends at the sliding door's opening.
+  // The kerb side's wall ends at a sliding door's opening.
   const walls = flanks(
     l,
     l.side > 0
@@ -255,7 +255,9 @@ function van(l: ICarLayout): ICarGroup {
     eaves,
     (sign) => {
       const front =
-        sign === l.side ? z.pillar : difference(z.pillar, l.d.sideDoorWidth);
+        !l.body.sliding || sign === l.side
+          ? z.cab
+          : difference(z.cab, l.d.sideDoorWidth);
       return [
         { x: front, y: floor },
         { x: front, y: eaves },
@@ -275,7 +277,7 @@ function van(l: ICarLayout): ICarGroup {
       ...shoulders(l, z.back, side),
       [past, l.arch.inside.rear],
       [past, side],
-      [z.pillar, side],
+      [z.cab, side],
     ],
     ...body,
   });
@@ -283,7 +285,7 @@ function van(l: ICarLayout): ICarGroup {
     {
       id: "bulkhead",
       size: [l.d.width, cabin, l.build.sheet.partition],
-      on: at.pillar,
+      on: at.cab,
       by: { y: "min", z: "min" },
       ...body,
     },
@@ -345,6 +347,7 @@ function van(l: ICarLayout): ICarGroup {
         grips[index]!.id,
         `${grips[index]!.id}-right`,
         `${grips[index]!.id}-left`,
+        ...carRearLamps(name === "Left" ? "left" : "right"),
       ],
       rides: null,
       travel: l.build.opening.cargoDoors,
@@ -377,7 +380,7 @@ function van(l: ICarLayout): ICarGroup {
   };
 }
 
-/** A pickup's bed behind its cab, with the tailgate hinged at its foot. */
+/** An open bed behind the cab, with the tailgate hinged at its foot. */
 function bed(l: ICarLayout): ICarGroup {
   const { half, floor, belt, at, z } = l;
   const { bedWidth, bedFloor, bedDepth, bedLength } = l.d;
@@ -394,13 +397,12 @@ function bed(l: ICarLayout): ICarGroup {
       ...body,
     },
   ]);
-  const { foot, head } = cutCarRearDoor(l, 0);
   const walls = flanks(
     l,
     { left: "bed-left", right: "bed-right" },
     z.rear,
     belt,
-    () => [foot, head, { x: z.doorEnd, y: belt }],
+    () => outlineCarDoorEnd(l),
   );
   const deck = declareCarDeck({
     id: "bed-floor",

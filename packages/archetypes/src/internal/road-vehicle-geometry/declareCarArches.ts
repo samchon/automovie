@@ -22,7 +22,7 @@ import { thickenCarFlank } from "./thickenCarFlank";
  */
 export function declareCarArches(l: ICarLayout): ICarGroup {
   const { liner } = l.build.sheet;
-  const boxed: boolean = l.kind === "van" || l.kind === "pickup";
+  const boxed: boolean = l.body.parted;
   const lined = sum(l.arch.radius, liner);
   const { crown } = l.arch;
   const sheets = (["front", "rear"] as const).flatMap((end) => {
@@ -31,7 +31,7 @@ export function declareCarArches(l: ICarLayout): ICarGroup {
     const aft = difference(l.arch[end], lined);
     // A bed's wheelhouse also closes the cab's back beside it.
     const nose: Bind<number> =
-      l.kind === "pickup" ? { operator: "max", left: fore, right: l.z.doorEnd } : fore;
+      l.body.rear === "bed" ? { operator: "max", left: fore, right: l.z.doorEnd } : fore;
     const outside: readonly Bind<IAutoMovieModelOutlinePoint>[] =
       boxed && end === "rear"
         ? [

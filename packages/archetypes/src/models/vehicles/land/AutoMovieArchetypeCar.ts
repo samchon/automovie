@@ -28,6 +28,7 @@ import { CAR_RECIPE_WHEEL_HEIGHT } from "../../../internal/road-vehicle-geometry
 import { CAR_RECIPE_WINDOW } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_WINDOW";
 import type { CarAffordance } from "../../../internal/road-vehicle-geometry/CarAffordance";
 import type { CarDimension } from "../../../internal/road-vehicle-geometry/CarDimension";
+import type { ICarBody } from "../../../internal/road-vehicle-geometry/ICarBody";
 import type { ICarBuild } from "../../../internal/road-vehicle-geometry/ICarBuild";
 import type { ICarCockpit } from "../../../internal/road-vehicle-geometry/ICarCockpit";
 import { createCarArchetype } from "../../../internal/road-vehicle-geometry/createCarArchetype";
@@ -35,9 +36,10 @@ import { createCarArchetype } from "../../../internal/road-vehicle-geometry/crea
 /** The canonical producer and authoring contract for cars. */
 export namespace AutoMovieArchetypeCar {
   /**
-   * Builds a car: a sedan, hatchback, panel van or crew-cab pickup, with doors,
-   * windows, a bonnet and a boot, tailgate or sliding door that open, reclining
-   * seats, the driver's controls, and road wheels that steer and spin.
+   * Builds a car: a sedan, hatchback, panel van, crew-cab pickup or a body that its
+   * author states, such as a coupe, a single-cab pickup or a van with two rows, with
+   * doors, windows, a bonnet and a boot, tailgate or sliding door that open, reclining
+   * seats, the driver's controls, lamps, and road wheels that steer and spin.
    *
    * The car stands on its wheels with the middle of its wheelbase over the
    * origin, its front toward `+Z`. The driver sits on the side `drive` names;
@@ -72,6 +74,13 @@ export namespace AutoMovieArchetypeCar {
    * door and a `pickup` with a bed.
    */
   export type Kind = "sedan" | "hatchback" | "van" | "pickup";
+
+  /**
+   * What a car's body has: its rows of seats, and behind them a boot under a lid or a
+   * hatch, a load room or a bed. Each class is one of them, and the parts, sizes and
+   * catches of a car follow from it.
+   */
+  export type IBody = ICarBody;
 
   /** Every class, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = CAR_RECIPE_KINDS;
@@ -285,6 +294,9 @@ export namespace AutoMovieArchetypeCar {
    * Each edge grip's `aperture` is its leaf's thickness and its `length` a door
    * handle's.
    *
+   * Its lamps are dark until a channel lights them, from 0 for off to 1 for on:
+   * `headlamps`, `tailLamps`, `brakeLamps`, `indicatorLeft` and `indicatorRight`.
+   *
    * With a `cockpit`:
    *
    * - `brakePedal`, and with a manual gearbox `clutchPedal`: the pedals to the
@@ -394,7 +406,8 @@ export namespace AutoMovieArchetypeCar {
     | ISedanParams
     | IHatchbackParams
     | IVanParams
-    | IPickupParams;
+    | IPickupParams
+    | IOwnParams;
 
   /** A sedan with one of its read models, on its single tyre. */
   export interface ISedanParams extends ISharedParams {
@@ -442,6 +455,22 @@ export namespace AutoMovieArchetypeCar {
 
     /** Which of the read model's two tyres; drawn from the seed when absent. A specimen's author states its sizes. */
     tyre?: "r17" | "r18";
+  }
+
+  /** A car of no class, whose author states its body and each size that no reference gives. */
+  export interface IOwnParams extends ISharedParams {
+    /** Selects the author's own body. */
+    kind: "own";
+
+    /** What the body has. */
+    body: IBody;
+
+    /** What it is called, such as `coupe`; `car` when absent. */
+    name?: string;
+
+    /** Never present: no model was read of it. */
+    model?: never;
+    tyre?: never;
   }
 
   /**
@@ -535,8 +564,8 @@ export namespace AutoMovieArchetypeCar {
     /** Author measurements specific to one offered model; none when absent. */
     readonly measurements?: Partial<Record<Model, Partial<Record<Dimension, number>>>>;
     readonly location?: IAutoMovieCompilerLocation;
-    /** Which class. */
-    kind: Kind;
+    /** Which class, or the author's own body. */
+    kind: Kind | "own";
 
     /** Which read model of the class, or a `specimen`; drawn from the seed when absent. */
     model?: Model | "specimen";

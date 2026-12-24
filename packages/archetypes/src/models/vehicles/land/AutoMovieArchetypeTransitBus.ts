@@ -6,6 +6,7 @@ import type {
 import { TRANSIT_BUS_FLOOR } from "../../../internal/road-vehicle-geometry/TRANSIT_BUS_FLOOR";
 import { createTransitBusArchetype } from "../../../internal/road-vehicle-geometry/createTransitBusArchetype";
 import type { IStandingFittings } from "../../../internal/vehicle-structures/IStandingFittings";
+import type { IVehicleBeam } from "../../../internal/vehicle-structures/IVehicleBeam";
 import type { StandingRailAffordance } from "../../../internal/vehicle-structures/StandingRailAffordance";
 
 /** Constructs a low-floor city bus with passenger contacts, doors and steering. */
@@ -18,7 +19,9 @@ export namespace AutoMovieArchetypeTransitBus {
    * seated passenger scenes. The origin is at road height under the center of
    * the body. +Z points forward and −X faces the curb in right-hand traffic.
    * Open either door by advancing its leader to half the doorway width, in
-   * metres. The threshold and aisle are level with one another. Board the front
+   * metres. Its lamps are dark until the channels `headlamps`, `tailLamps`,
+   * `brakeLamps`, `indicatorLeft` and `indicatorRight` light them, from 0 for off to 1
+   * for on. The threshold and aisle are level with one another. Board the front
    * door toward +X, travel along the aisle and exit the rear door toward −X.
    *
    * The New Flyer 40-foot Xcelsior supplies the nominal envelope, floor height
@@ -131,8 +134,8 @@ export namespace AutoMovieArchetypeTransitBus {
     window: { sill: number; endSill: number; pitch: number; post: number };
 
     /**
-     * A lamp's size, how far it stands in from the body's side and its lower
-     * edge over the floor.
+     * A lamp's size, how far it stands in from the body's side, its lower edge over the
+     * floor, the height of the indicator on top of it and a head lamp's beam.
      */
     lamp: {
       width: number;
@@ -140,6 +143,8 @@ export namespace AutoMovieArchetypeTransitBus {
       depth: number;
       inset: number;
       above: number;
+      indicator: number;
+      beam: IVehicleBeam;
     };
 
     /** The air conditioner's width, its length and the station where it starts. */
@@ -181,10 +186,6 @@ export namespace AutoMovieArchetypeTransitBus {
     glassColor: string;
     seatColor: string;
     poleColor: string;
-
-    /** The colours of the lamps at the front and at the rear. */
-    headlampColor: string;
-    tailLampColor: string;
   }
 
   /** The closed box over each wheel, metres. */

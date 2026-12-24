@@ -55,7 +55,15 @@ export const TRANSIT_BUS: Readonly<AutoMovieArchetypeTransitBus.IBuild> = {
     gap: 0.0175,
   },
   window: { sill: 0.93, endSill: 1.02, pitch: 1.45, post: 0.07 },
-  lamp: { width: 0.32, height: 0.15, depth: 0.035, inset: 0.17, above: 0.295 },
+  lamp: {
+    width: 0.32,
+    height: 0.15,
+    depth: 0.035,
+    inset: 0.17,
+    above: 0.295,
+    indicator: 0.07,
+    beam: { intensity: 15000, range: 80, cone: 30, full: 8 },
+  },
   cooler: { width: 1.65, length: 2.6, start: -2.95 },
   seat: {
     height: 0.46,
@@ -87,6 +95,4 @@ export const TRANSIT_BUS: Readonly<AutoMovieArchetypeTransitBus.IBuild> = {
   glassColor: "#48616d",
   seatColor: "#306f80",
   poleColor: "#e5b229",
-  headlampColor: "#e4e4df",
-  tailLampColor: "#a53f39",
 };

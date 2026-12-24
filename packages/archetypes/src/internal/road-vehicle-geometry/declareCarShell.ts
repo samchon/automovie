@@ -267,8 +267,8 @@ function across(
 }
 
 /**
- * The windscreen's pillars, and the rear pair of a sedan and a hatchback. A
- * van's walls and a pickup's cab partition carry the roof behind.
+ * The windscreen's pillars and the cabin's rear pair, in whose place a partition carries
+ * the roof.
  */
 function pillars(l: ICarLayout): Bind<IBarRow>[] {
   const { pillar, sheet } = l.build;
@@ -280,7 +280,7 @@ function pillars(l: ICarLayout): Bind<IBarRow>[] {
   const foot = difference(l.belt, l.floor);
   const head = difference(difference(l.top, sheet.roof), l.floor);
   return ends
-    .slice(0, l.kind === "van" || l.kind === "pickup" ? 1 : 2)
+    .slice(0, l.body.parted ? 1 : 2)
     .flatMap(([end, base, lean]) =>
       (
         [

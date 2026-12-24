@@ -10,11 +10,13 @@ import { touching } from "../contact-surfaces/touching";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import type { IBaysRow } from "../vehicle-structures/IBaysRow";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
+import { VEHICLE_LENSES } from "../vehicle-structures/VEHICLE_LENSES";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBays } from "../vehicle-structures/declareBays";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { declareStandingRail } from "../vehicle-structures/declareStandingRail";
 import { declareStopButton } from "../vehicle-structures/declareStopButton";
+import { declareVehicleLamps } from "../vehicle-structures/declareVehicleLamps";
 import { mirrored } from "../vehicle-structures/mirrored";
 import type { ITransitBusPlan } from "./ITransitBusPlan";
 import { TRANSIT_BUS } from "./TRANSIT_BUS";
@@ -55,6 +57,7 @@ export function createTransitBusArchetype(
   const place = { ...TRANSIT_BUS_CAB, ...params.cab };
   const cab = declareTransitBusCab(bus, place);
   const wheels = declareTransitBusWheels(bus, place);
+  const lamps = declareVehicleLamps(SIDES.map((side) => `lamp-1-${side}`), bus.lamp.beam);
   const runs = bays(bus).map(declareBays);
   const doorway: number = 2 * leaf.leaf;
   const standing =
@@ -121,6 +124,10 @@ export function createTransitBusArchetype(
     id: params.id ?? "transitBus",
     name: "low-floor transit bus",
     runningGear: wheels.runningGear,
+    materials: lamps.materials,
+    rig: { channels: lamps.channels },
+    lights: lamps.lights,
+    outputs: lamps.outputs,
     draw: takeStatedSizes<BusDimension>({
       family: "transitBus",
       units: { aisleWidth: "m" },
@@ -407,8 +414,8 @@ function shell(bus: ITransitBusPlan): IBoxRow[] {
           by: { y: "min", z: end > 0 ? "min" : "max" },
           ...dark,
         },
-        ...SIDES.map(
-          (side): IBoxRow => ({
+        ...SIDES.flatMap((side): IBoxRow[] => [
+          {
             id: `lamp-${end}-${side}`,
             size: [lamp.width, lamp.height, lamp.depth],
             on: {
@@ -417,9 +424,16 @@ function shell(bus: ITransitBusPlan): IBoxRow[] {
               offset: { x: -lamp.inset * side, y: lamp.above },
             },
             by: { x: side > 0 ? "max" : "min", y: "min" },
-            color: end === 1 ? bus.headlampColor : bus.tailLampColor,
-          }),
-        ),
+            material: end === 1 ? VEHICLE_LENSES.head : VEHICLE_LENSES.tail,
+          },
+          {
+            id: `indicator-${end}-${side}`,
+            size: [lamp.width, lamp.indicator, lamp.depth],
+            on: { part: `lamp-${end}-${side}`, align: { y: "max" } },
+            by: { y: "min" },
+            material: side > 0 ? VEHICLE_LENSES.left : VEHICLE_LENSES.right,
+          },
+        ]),
       ];
     }),
   ];

@@ -28,10 +28,10 @@ export function tieCarCatches(
   CarDimension
 > {
   const roles =
-    l.kind === "van"
+    l.body.rows === 1
       ? ["driver", "passenger"]
       : ["driver", "passenger", "rearLeft", "rearRight"];
-  const lids = ["bonnet", ...REAR[l.kind]];
+  const lids = ["bonnet", ...(l.body.sliding ? ["slidingDoor"] : []), ...REAR[l.body.rear]];
   const pulled = scaled(l.build.latch.release, l.d.latchPull);
   const brake =
     cockpit === undefined
@@ -84,10 +84,10 @@ export function tieCarCatches(
   };
 }
 
-/** What each class opens behind its cabin. */
-const REAR: Readonly<Record<ICarLayout["kind"], readonly string[]>> = {
-  sedan: ["boot"],
-  hatchback: ["boot"],
-  van: ["slidingDoor", "cargoLeftDoor", "cargoRightDoor"],
-  pickup: ["tailgate"],
+/** What opens behind each kind of cabin. */
+const REAR: Readonly<Record<ICarLayout["body"]["rear"], readonly string[]>> = {
+  lid: ["boot"],
+  hatch: ["boot"],
+  room: ["cargoLeftDoor", "cargoRightDoor"],
+  bed: ["tailgate"],
 };

@@ -24,7 +24,7 @@ afterAll(() => compiler.close());
 
 describe("a car", (): void => {
   const build = (
-    params: Pick<AutoMovieArchetypeCar.IParams, "kind" | "drive">,
+    params: { kind: AutoMovieArchetypeCar.Kind; drive: "left" | "right" },
     seed = 7,
   ) => requireArchetypeFixture(compiler.model.compile(
     AutoMovieArchetypeCar.create({ location: { file: "src/executable/cases/roadVehicleModels.test.ts", line: 28, column: 5 },  ...CAR_INPUTS[params.kind], ...params }, seed),
@@ -55,6 +55,34 @@ describe("a car", (): void => {
     const sheet = readRunningGear(compiler, car);
     assert.ok("wheelbase" in sheet);
     near(sheet.wheelbase, own.wheelbase, "wheelbase");
+  });
+
+  test("builds a body that has no class from what it has", (): void => {
+    const { measurements: _, ...inputs } = CAR_INPUTS.sedan;
+    const sizes = {
+      ...inputs, kind: "own", frontOverhang: 0.9, tyreWidth: 0.205, frontWheelhouse: 0.5,
+      rearWheelhouse: 0.3,
+    } as const;
+    const { bootSwing: _boot, ...bed } = sizes;
+    for (const [params, opens] of [
+      [{
+        ...sizes, name: "coupe", body: { rows: 1, rear: "lid" }, length: 4.3, width: 1.78,
+        height: 1.4, wheelbase: 2.6, mass: 1250,
+      }, "boot"],
+      [{
+        ...bed, name: "single cab pickup", body: { rows: 1, rear: "bed" }, length: 5.3,
+        width: 1.85, height: 1.75, wheelbase: 3.2, wheelDiameter: 0.75, mass: 1900,
+        bedLength: 2.4, bedWidth: 1.5, bedDepth: 0.5, bedFloor: 0.75,
+      }, "tailgate"],
+    ] as const) {
+      const car = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeCar.create({
+        location: { file: "src/executable/cases/roadVehicleModels.test.ts", line: 70, column: 5 },
+        ...params,
+      }, 3)));
+      const ids = new Set(car.model.affordances.map(({ id }) => id));
+      for (const id of ["driverDoor", "passengerDoor", opens]) assert.ok(ids.has(id), `${params.name}: ${id}`);
+      for (const id of ["rearLeftDoor", "rearSeat", "slidingDoor"]) assert.ok(!ids.has(id), `${params.name}: ${id}`);
+    }
   });
 
   // The figures each class's sources give per model; the rest are drawn.

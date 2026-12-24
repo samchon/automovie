@@ -26,13 +26,13 @@ const AHEAD = { x: 0, y: 0, z: 1 };
 const AFT = { x: 0, y: 0, z: -1 };
 
 /**
- * The hinged doors with their handles and sliding windows, and a van's sliding
+ * The hinged doors with their handles and sliding windows, and a load room's sliding
  * door on its kerb side.
  */
 export function declareCarDoors(l: ICarLayout, cockpit: boolean): ICarGroup {
   const groups: ICarGroup[] = [
     ...doors(l).map((door) => hinged(l, door, cockpit)),
-    ...(l.kind === "van" ? [sliding(l)] : []),
+    ...(l.body.sliding ? [sliding(l)] : []),
   ];
   return {
     parts: groups.flatMap((group) => group.parts),
@@ -48,8 +48,8 @@ interface IDoor {
   name: string;
   sign: -1 | 1;
 
-  /** A front door, whose edges stand upright; a rear one's passes the wheel. */
-  front: boolean;
+  /** Whether its edges stand upright; one over the wheel is cut there. */
+  square: boolean;
 
   /** The hinge's station. */
   hinge: Bind<IAutoMovieModelAnchor>;
@@ -61,18 +61,18 @@ interface IDoor {
   span: Bind<number>;
 }
 
-/** The front pair and, except on a van, the rear pair. */
+/** The front pair and, beside a second row, the rear pair. */
 function doors(l: ICarLayout): IDoor[] {
   const { at, z } = l;
-  const van: boolean = l.kind === "van";
+  const single: boolean = l.body.rows === 1;
   const front = {
-    front: true,
+    square: true,
     hinge: at.hinge,
-    end: van ? at.doorEnd : at.pillar,
-    span: difference(z.hinge, van ? z.doorEnd : z.pillar),
+    end: single ? at.doorEnd : at.pillar,
+    span: difference(z.hinge, single ? z.doorEnd : z.pillar),
   };
   const rear = {
-    front: false,
+    square: !l.body.passes,
     hinge: at.pillar,
     end: at.doorEnd,
     span: difference(z.pillar, z.doorEnd),
@@ -80,7 +80,7 @@ function doors(l: ICarLayout): IDoor[] {
   return [
     { role: "driver", name: "driver", sign: l.side, ...front },
     { role: "passenger", name: "passenger", sign: l.side > 0 ? -1 : 1, ...front },
-    ...(van
+    ...(single
       ? []
       : ([
           { role: "rearLeft", name: "rear-left", sign: 1, ...rear },
@@ -91,7 +91,7 @@ function doors(l: ICarLayout): IDoor[] {
 
 function hinged(
   l: ICarLayout,
-  { role, name, sign, front, hinge, end, span }: IDoor,
+  { role, name, sign, square, hinge, end, span }: IDoor,
   cockpit: boolean,
 ): ICarGroup {
   const { half, floor, belt, top } = l;
@@ -111,7 +111,7 @@ function hinged(
     y: difference(height, l.build.handle.drop),
   };
   const { parts, connections } = declareBoxes<CarDimension>([
-    ...(front
+    ...(square
       ? [
           {
             id: leaf,
@@ -130,8 +130,8 @@ function hinged(
       ...l.looks.glass,
     },
   ]);
-  // The rear leaf's lower corner gives way to the wheel arch.
-  const cut: Bind<IAutoMovieModelElement>[] = front
+  // The lower corner of a leaf over the wheel gives way to the arch.
+  const cut: Bind<IAutoMovieModelElement>[] = square
     ? []
     : [
         {
@@ -153,8 +153,9 @@ function hinged(
           ...l.looks.door,
         },
       ];
-  // The middle pillar stands at a front door's rear edge.
-  const pillar: boolean = l.kind !== "van" && front;
+  // The middle pillar stands between the doors of two rows.
+  const pillar: boolean =
+    l.body.rows === 2 && (role === "driver" || role === "passenger");
   const lie = { facing: { out: UP, along: across } } as const;
   // Every door has an inside latch, and a front door an outside mirror.
   const fittings: readonly ICarDoorFitting[] = cockpit
@@ -220,7 +221,7 @@ function hinged(
         travel: l.d.doorSwing,
       },
       {
-        // The glass slides down into the door, a rear one as far as the wheel
+        // The glass slides down into the door, one over the wheel as far as the
         // arch leaves it room.
         id: `${role}Window`,
         kind: "slider",
@@ -231,7 +232,7 @@ function hinged(
         },
         carries: [glass],
         rides: `${role}Door`,
-        travel: front ? windowHeight : l.d.rearWindowTravel,
+        travel: square ? windowHeight : l.d.rearWindowTravel,
       },
     ],
     sites: [
@@ -267,11 +268,11 @@ function hinged(
 }
 
 /**
- * The strip of floor inside a rear door's opening, from the wheel arch to the
- * hinge.
+ * The strip of floor inside a rear door's opening, from its rear edge or the wheel arch
+ * to the hinge.
  */
 function sill(l: ICarLayout, role: "rearLeft" | "rearRight", sign: -1 | 1) {
-  const { foot } = cutCarRearDoor(l, 0);
+  const foot = l.body.passes ? cutCarRearDoor(l, 0).foot : l.at.doorEnd;
   return {
     id: `${role}Sill`,
     materialPart: "floor",
@@ -292,7 +293,7 @@ function sill(l: ICarLayout, role: "rearLeft" | "rearRight", sign: -1 | 1) {
 }
 
 /**
- * The van's side door runs back outside its opening on a straight track, whose
+ * A load room's side door runs back outside its opening on a straight track, whose
  * lower face carries the leaf over the full stroke.
  */
 function sliding(l: ICarLayout): ICarGroup {
@@ -309,7 +310,7 @@ function sliding(l: ICarLayout): ICarGroup {
   const jamb = (id: string, edge: "min" | "max", z: Bind<number>) => ({
     id,
     size: [l.build.sliding.stand, height, trim] as const,
-    on: shiftCarAnchor(at.pillar, { x: side, z }),
+    on: shiftCarAnchor(at.cab, { x: side, z }),
     by: { x: inner, y: "min", z: edge } as const,
     ...l.looks.door,
   });
@@ -320,7 +321,7 @@ function sliding(l: ICarLayout): ICarGroup {
       {
         id: "sliding-sill",
         size: [l.build.sliding.stand, l.build.door.panel, width],
-        on: shiftCarAnchor(at.pillar, { x: side }),
+        on: shiftCarAnchor(at.cab, { x: side }),
         by: { x: inner, y: "max", z: "max" },
         ...l.looks.door,
       },
@@ -331,7 +332,7 @@ function sliding(l: ICarLayout): ICarGroup {
           difference(difference(difference(top, l.build.sheet.roof), l.floor), height),
           width,
         ],
-        on: shiftCarAnchor(at.pillar, { x: side, y: height }),
+        on: shiftCarAnchor(at.cab, { x: side, y: height }),
         by: { x: outer, y: "min", z: "max" },
         ...l.looks.door,
       },
@@ -372,7 +373,7 @@ function sliding(l: ICarLayout): ICarGroup {
       {
         id: "slidingAperture",
         at: {
-          ...shiftCarAnchor(at.pillar, { x: side, z: scaled(-0.5, width) }),
+          ...shiftCarAnchor(at.cab, { x: side, z: scaled(-0.5, width) }),
           facing: { out: UP, along: { x: 0, y: 0, z: -kerb } },
         },
         width,

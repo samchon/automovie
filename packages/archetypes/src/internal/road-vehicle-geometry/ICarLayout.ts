@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovie
 import type { CarDimension } from "./CarDimension";
 import type { ICarBuild } from "./ICarBuild";
 import type { ICarLooks } from "./ICarLooks";
+import type { ICarTraits } from "./ICarTraits";
 
 /**
  * A car's references: the heights and widths its dimensions state, its wheel
@@ -14,13 +15,13 @@ import type { ICarLooks } from "./ICarLooks";
  * line at the height of the cabin floor.
  */
 export interface ICarLayout {
-  /** The class. */
-  kind: AutoMovieArchetypeCar.Kind;
+  /** What its body has. */
+  body: ICarTraits;
 
   /** The driver's side: 1 for `+X`, -1 for `-X`. */
   side: -1 | 1;
 
-  /** The class's dimensions; those of other classes are absent. */
+  /** The car's dimensions; those of parts that its body lacks are absent. */
   d: Readonly<Record<AutoMovieArchetypeCar.Dimension, Bind<number>>>;
 
   /** What the car is built to beside its dimensions. */
@@ -83,10 +84,13 @@ export interface ICarLayout {
     /** The front doors' hinges. */
     hinge: Bind<number>;
 
-    /** The middle pillar, or the van partition's cargo face. */
+    /** The front doors' end: the middle pillar, or the cabin's end behind a single row. */
     pillar: Bind<number>;
 
-    /** The rear of the passenger cabin, or a load floor's near end. */
+    /** The cabin's end: the rear pillar, or a partition's rear face. */
+    cab: Bind<number>;
+
+    /** The roof's end: the cabin's, or a load room's rear doors' inner face. */
     back: Bind<number>;
 
     /** The rearmost hinged side door's trailing edge. */
@@ -101,13 +105,13 @@ export interface ICarLayout {
     /** The front doors' hinges, behind the front axle by a measured distance. */
     hinge: Bind<IAutoMovieModelAnchor>;
 
-    /** The middle pillar's station, or the van partition's cargo face. */
+    /** The front doors' end: the middle pillar, or the cabin's end behind a single row. */
     pillar: Bind<IAutoMovieModelAnchor>;
 
-    /**
-     * The rear of the passenger cabin: the rear pillar at the rear doors'
-     * trailing edge, a pickup's cab back, a van's rear doors' inner face.
-     */
+    /** The cabin's end: the rear pillar, or a partition's rear face. */
+    cab: Bind<IAutoMovieModelAnchor>;
+
+    /** The roof's end: the cabin's, or a load room's rear doors' inner face. */
     back: Bind<IAutoMovieModelAnchor>;
 
     /** The rearmost hinged side door's trailing edge. */
@@ -119,7 +123,7 @@ export interface ICarLayout {
     /** The front seating reference point. */
     seat: Bind<IAutoMovieModelAnchor>;
 
-    /** The rear bench's seating reference point; a van has none. */
+    /** The rear bench's seating reference point, where there is a second row. */
     rearSeat: Bind<IAutoMovieModelAnchor>;
   };
 }

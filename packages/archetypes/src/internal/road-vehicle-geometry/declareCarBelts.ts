@@ -23,8 +23,8 @@ const UP = { x: 0, y: 1, z: 0 };
 /**
  * What holds a belt per seat: a reel on the floor with the lower anchor on it, a
  * guide on the body beside the seat, never on the reclining back, and a buckle
- * on a stalk at the seat's other edge. The tongue is a model of its own that
- * rests below the guide, and the webbing a movement line through both.
+ * on a stalk at the seat's other edge. The tongue is a model of its own that rests below
+ * the guide, and the webbing a cord of the staging that runs through both.
  */
 export function declareCarBelts(l: ICarLayout): ICarGroup {
   const held = l.build.belt;
@@ -228,12 +228,12 @@ function rectangle(
   ];
 }
 
-/** The front pair and, except in a van, the bench's outer two places. */
+/** The front pair and, beside a second row, the bench's outer two places. */
 function belts(l: ICarLayout): IBelt[] {
   const { at } = l;
   const held = l.build.belt;
   const { inset } = l.build.pillar;
-  const van: boolean = l.kind === "van";
+  const { rows, rear: behind, parted } = l.body;
   // A bar's middle inside the body, and the reel's inside the bed's walls.
   const side: Bind<number> = difference(l.half, inset + held.inside);
   const front = (
@@ -253,7 +253,11 @@ function belts(l: ICarLayout): IBelt[] {
       sign,
       station: at.pillar,
       side,
-      ...(van ? {} : { pillar: `pillar-mid-${id}` }),
+      ...(rows === 2
+        ? { pillar: `pillar-mid-${id}` }
+        : parted
+          ? {}
+          : { pillar: `pillar-rear-${sign > 0 ? "left" : "right"}` }),
       stalk: inner,
       // Beside the cushion's inner edge, clear of the console.
       buckle: {
@@ -263,7 +267,7 @@ function belts(l: ICarLayout): IBelt[] {
       },
     };
   });
-  if (van) return front;
+  if (rows === 1) return front;
   const rear = (
     [
       { id: "rearLeft", name: "rear-left", sign: 1, pillar: "pillar-rear-left" },
@@ -284,20 +288,22 @@ function belts(l: ICarLayout): IBelt[] {
       id,
       name,
       sign,
-      station: at.back,
-      // The wheelhouse fills the floor under the guide.
-      reel: {
-        part: null,
-        offset: {
-          y: l.floor,
-          z: sum(l.arch.rear, sum(l.arch.radius, l.build.sheet.liner + held.clear)),
-        },
-      },
-      // A pickup's cab back stands where a sedan has its rear pillars, between
-      // the bed's walls.
-      ...(l.kind === "pickup"
-        ? { side: difference(scaled(0.5, l.d.bedWidth), inset) }
-        : { side, pillar }),
+      station: at.cab,
+      // Over the wheels the wheelhouse fills the floor under the guide.
+      ...(l.body.passes
+        ? {
+            reel: {
+              part: null,
+              offset: {
+                y: l.floor,
+                z: sum(l.arch.rear, sum(l.arch.radius, l.build.sheet.liner + held.clear)),
+              },
+            },
+          }
+        : {}),
+      // A cab's back before a bed stands between the bed's walls.
+      side: behind === "bed" ? difference(scaled(0.5, l.d.bedWidth), inset) : side,
+      ...(parted ? {} : { pillar }),
       stalk: { ...crease, offset: { ...crease.offset, y: -held.rear.sunk } },
       buckle: { ...crease, offset: { ...crease.offset, y: held.rear.above } },
     };

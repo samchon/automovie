@@ -14,8 +14,8 @@ type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
 const UP = { x: 0, y: 1, z: 0 };
 
 /**
- * The front pair of seats and, except in a van, the rear bench, each with its
- * reclining back.
+ * The front pair of seats and, where there is a second row, the rear bench, each with
+ * its reclining back.
  */
 export function declareCarSeats(
   l: ICarLayout,
@@ -53,7 +53,7 @@ export function declareCarSeats(
       holds: {},
     },
   ] as const;
-  const rows = seats.slice(0, l.kind === "van" ? 2 : 3);
+  const rows = seats.slice(0, l.body.rows === 2 ? 3 : 2);
   const cushionTop: Bind<number> = {
     operator: "-",
     left: l.cushion,
@@ -127,12 +127,14 @@ export function declareCarSeats(
 }
 
 /**
- * The rear bench's width: between the wheelhouses, which rise beside its back,
- * and in a pickup, whose wheelhouses end at its cab's back, between the belts'
- * reels.
+ * The rear bench's width: between the wheelhouses, which rise beside its back, or before a
+ * partition, which has them behind it, between the belts' reels.
  */
 function bench(l: ICarLayout): Bind<number> {
-  return l.kind === "pickup"
-    ? difference(l.d.bedWidth, 2 * l.build.seat.besideReel)
-    : scaled(2, difference(l.arch.inside.rear, l.build.seat.besideWheelhouse));
+  const { besideReel, besideWheelhouse } = l.build.seat;
+  if (l.body.rear === "room")
+    return difference(l.d.width, 2 * (l.build.belt.inside + besideReel));
+  return l.body.rear === "bed"
+    ? difference(l.d.bedWidth, 2 * besideReel)
+    : scaled(2, difference(l.arch.inside.rear, besideWheelhouse));
 }

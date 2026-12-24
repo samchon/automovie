@@ -1,3 +1,4 @@
+import type { IVehicleBeam } from "../vehicle-structures/IVehicleBeam";
 import type { ICarRecipeHandle } from "./ICarRecipeHandle";
 
 /**
@@ -28,17 +29,38 @@ export interface ICarBuild {
     /** The windscreen's glass. */
     pane: number;
 
-    /** A van's side walls. */
+    /** A load room's side walls. */
     wall: number;
 
-    /** The rear panel, a van's rear doors and a pickup's tailgate. */
+    /** The rear panel, a load room's rear doors and a bed's tailgate. */
     rear: number;
 
-    /** The partition behind a van's or a pickup's last seat. */
+    /** The partition before a load room or a bed. */
     partition: number;
 
-    /** A pickup bed's floor. */
+    /** A bed's floor. */
     bed: number;
+  };
+
+  /** The lamps' lenses and the head lamps' beams. */
+  lamps: {
+    /** A lens's outer edge inside the body's side, and its face off what it is set in. */
+    margin: number;
+    proud: number;
+
+    /** A head lamp's width, and its height as a share of the room over the bumper. */
+    head: { width: number; height: number };
+
+    /** A front indicator's width, outside its head lamp. */
+    front: number;
+
+    /**
+     * A tail lamp's width, which a bed's side limits instead, its height, its top below the
+     * belt line, and the height of the indicator under it.
+     */
+    rear: { width: number; height: number; below: number; indicator: number };
+
+    beam: IVehicleBeam;
   };
 
   /** The bonnet's lid: its thickness, its inset from each side, its front edge's depth as a seat. */
