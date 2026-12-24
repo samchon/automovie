@@ -5,7 +5,7 @@ description: Lists the checks that supervised or audited work inside packages/hu
 
 # Supervision
 
-When supervising or auditing `packages/human`, use these checks with the duties of your role. A [supervisor](../../../../../.agents/skills/multi-agent/supervisor.md) assigns them to the agents it briefs and acts on their reports. An [auditor](../../../../../.agents/skills/multi-agent/auditor.md) applies them in its audits.
+When supervising or auditing `packages/human`, use these checks with the duties of your role. A [coordinator](../../../../../.agents/skills/multi-agent/coordinator.md) assigns them to the agents it briefs and acts on their reports. An [auditor](../../../../../.agents/skills/multi-agent/auditor.md) applies them in its audits.
 
 ## Audit checks
 

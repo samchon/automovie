@@ -5,25 +5,17 @@ description: Coordinates supervisors, coordinators, workers and auditors.
 
 # Multi-agent
 
-User orders, including those the supervisor relays, briefs, applicable instructions and the methods they prescribe bind every agent. Each owner decides only what they leave open and changes a method only under the [workflow](../development/workflow.md#prescribed-methods). Every subagent stops after its [final report](worker.md#final-report).
+User orders, briefs and applicable instructions bind every agent. Each decides alone what they leave open. No agent approves another's plan, step, commit or stop.
 
-No agent approves another agent's plan, step, commit or stop, and none asks for such approval. Each decides within its brief and carries on. Audits and reviews correct work afterwards.
+Pass on a user order as a clear instruction, only to the agents it concerns. Keep its scope, conditions and exceptions, and mark anything you add as yours. Never forward the raw conversation. A message to a finished agent starts it again, so send one only to give it work.
 
-The scaffold ships [Continuing](continuing.md) to productions. Never edit its text; follow [scaffold prompting](../scaffold-prompting/SKILL.md) if its packaging changes.
-
-| Role | Read |
+| Role | Duty |
 | --- | --- |
-| Supervisor, the main agent | [Relay messages and start agents, and do no work](supervisor.md) |
-| Coordinator | [Assign work, verify delivery and push](coordinator.md) |
-| Worker: an owner, investigator or one-off agent | [Deliver an outcome, findings or a single task](worker.md) |
-| Auditor | [Check the team's work](auditor.md) |
+| [Supervisor](supervisor.md), the main agent | Talk with the user and pass on orders |
+| [Coordinator](coordinator.md) | Assign work, verify it and push |
+| [Worker](worker.md) | Deliver an assignment |
+| [Auditor](auditor.md) | Check the team every 10 minutes |
 
-[Slots](slots.md) defines which agents count against the user's cap, when to fill a slot and how to count.
+[Slots](slots.md) defines how many owners run at once and how to count them.
 
-## Passing on user orders
-
-Rewrite each user order as a clear instruction for its recipient. Send it only to the agents whose work it changes, each with only the part that concerns it. Never forward the raw conversation.
-
-- Keep the order's intent, scope, conditions, priorities, prohibitions and exceptions. Add none of your own.
-- Quote the user's words only where rewording could change the meaning, such as a name, a number or a phrase that allows two readings.
-- Mark which parts the user ordered and which come from you or another agent.
+Follow [Continuing](continuing.md) when an agent stops for its context limit. The scaffold ships that page to productions, so never edit its text.
