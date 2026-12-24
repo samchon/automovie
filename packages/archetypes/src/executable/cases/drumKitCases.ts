@@ -8,7 +8,7 @@ import { partReaches } from "./internal/partReaches";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
-const K = AutoMovieArchetypeDrumKit.REFERENCE;
+const { BUILD, REFERENCE: K } = AutoMovieArchetypeDrumKit;
 
 type Changes = Partial<Record<AutoMovieArchetypeDrumKit.Dimension, number>>;
 
@@ -28,7 +28,9 @@ const PRESSED = (K.pedalTravel * Math.PI) / 180;
 /** Lowest point of a pressed pedal: the bevelled edge under its toe. */
 const TOE_HEIGHT =
   K.pedalHeight -
-  K.pedalLength * (0.99 * Math.sin(PRESSED) + 0.025 * Math.cos(PRESSED));
+  K.pedalLength *
+    ((1 - BUILD.pedal.bevel) * Math.sin(PRESSED) +
+      (BUILD.pedal.thickness / 2) * Math.cos(PRESSED));
 
 /** Pieces placed into one another. */
 const meeting = (changes: Changes): IArchetypeCase => ({
@@ -36,8 +38,9 @@ const meeting = (changes: Changes): IArchetypeCase => ({
   faults: true,
 });
 
-/** The beater's rod turns back by three and a half pedal travels at rest. */
-const BEATER_BACK = 0.345 * K.bassDiameter * Math.sin(3.5 * PRESSED);
+/** The beater's rod turns back at rest by the pedal's travel times its gearing. */
+const BEATER_BACK =
+  BUILD.beater.rod * K.bassDiameter * Math.sin(BUILD.beater.gearing * PRESSED);
 
 const legs = (stand: string): readonly string[] =>
   [0, 1, 2].map((leg) => `${stand}Leg${leg}`);

@@ -15,6 +15,7 @@ const {
   saxophone: S,
   trumpet: T,
 } = AutoMovieArchetypeWindInstrument.REFERENCE;
+const { BUILD } = AutoMovieArchetypeWindInstrument;
 
 type Kind = AutoMovieArchetypeWindInstrument.Kind;
 type Changes = Partial<
@@ -89,8 +90,13 @@ const keysApart = (left: string, right: string): IArchetypePromise => ({
 const BOW = (S.bodyDiameter + S.bellDiameter) / 4;
 const BODY_FOOT = BOW + S.bodyDiameter / 2;
 
-const CAP = 0.1 * T.valveDiameter;
-const VALVE_TOP = 2 * CAP + T.valveHeight + 0.2 * T.valveDiameter;
+const { cap, button } = BUILD.trumpet.valve;
+const CAP = cap.length * T.valveDiameter;
+const VALVE_TOP = 2 * CAP + T.valveHeight + button.height * T.valveDiameter;
+
+/** Over the saxophone's foot, where its neck runs level. */
+const NECK_TOP =
+  BODY_FOOT + S.bodyLength + BUILD.saxophone.neck.bend * S.neckLength;
 
 /** One piston goes down while its neighbour stays up. */
 const pressed = (
@@ -123,7 +129,7 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { parts: ["leftKey1Hole"], align: { y: "max" } },
-          to: { site: "leftKey1", offset: { y: -0.25 * F.diameter, z: F.keyDiameter / 2 } },
+          to: { site: "leftKey1", offset: { y: -BUILD.flute.pad.thickness * F.diameter, z: F.keyDiameter / 2 } },
           along: "y",
         },
         equals: F.keyTravel,
@@ -184,8 +190,8 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("bell", { x: 0, y: BODY_FOOT + S.bellLength, z: 2 * BOW }),
       ...placedAt("mouthpiece", {
         x: 0,
-        y: BODY_FOOT + S.bodyLength + 0.3 * S.neckLength,
-        z: -1.5 * S.neckLength,
+        y: NECK_TOP,
+        z: -(1 + BUILD.saxophone.mouthpiece.length) * S.neckLength,
       }),
       keysApart("leftKey1", "leftKey2"),
       keysApart("rightKey2", "rightKey3"),
@@ -312,7 +318,7 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
         ...F,
         build: {
           flute: {
-            keys: { ...AutoMovieArchetypeWindInstrument.BUILD.flute.keys, leftKey1: 0.15 },
+            keys: { ...BUILD.flute.keys, leftKey1: 0.15 },
           },
         },
       }),
@@ -326,7 +332,7 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "leftKey1" },
           along: "x",
         },
-        equals: 0.09 * F.length,
+        equals: (0.15 - BUILD.flute.keys.leftKey2) * F.length,
         within: 1e-6,
       },
     ],
@@ -338,7 +344,7 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
         ...S,
         build: {
           saxophone: {
-            mouthpiece: { ...AutoMovieArchetypeWindInstrument.BUILD.saxophone.mouthpiece, length: 0.7 },
+            mouthpiece: { ...BUILD.saxophone.mouthpiece, length: 0.7 },
           },
         },
       }),
@@ -346,7 +352,7 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
       RESTING_PROMISE,
       ...placedAt("mouthpiece", {
         x: 0,
-        y: BODY_FOOT + S.bodyLength + 0.3 * S.neckLength,
+        y: NECK_TOP,
         z: -1.7 * S.neckLength,
       }),
     ],

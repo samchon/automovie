@@ -9,6 +9,7 @@ import { placedAt } from "./internal/placedAt";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
+const { BUILD, BOW_BUILD } = AutoMovieArchetypeCello;
 const { cello: C, bow: B } = AutoMovieArchetypeCello.REFERENCE;
 
 type Kind = AutoMovieArchetypeCello.Kind;
@@ -56,13 +57,13 @@ export const celloCases: Readonly<Record<string, IArchetypeCase>> = {
       facingPromise("chestContact", "z", 180),
       ...placedAt("upperBoutLeft", {
         x: C.upperBout / 2,
-        y: C.endpinLength + 0.79 * C.bodyLength,
+        y: C.endpinLength + (1 - BUILD.outline.upper) * C.bodyLength,
       }),
       ...placedAt("chestContact", { x: 0, z: -FRONT }),
       ...placedAt("bridge", {
         x: 0,
         y: C.endpinLength + C.bodyLength - C.bodyStop,
-        z: FRONT + C.bridgeHeight - 0.08 * C.stringSpacing,
+        z: FRONT + C.bridgeHeight - (BUILD.strings.thick / 2) * C.stringSpacing,
       }),
       partReaches("belly", "x", "max", C.lowerBout / 2, 0.002),
       partReaches("belly", "y", "max", C.endpinLength + C.bodyLength, 0.002),
@@ -90,7 +91,7 @@ export const celloCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => instrument("cello"),
     state: travelEndState("endpinDraw"),
     promises: [
-      ...placedAt("endpin", { y: 0.9 * C.endpinLength }),
+      ...placedAt("endpin", { y: BUILD.endpin.draw * C.endpinLength }),
       partReaches("belly", "y", "max", C.endpinLength + C.bodyLength, 0.002),
     ],
   },
@@ -161,7 +162,7 @@ export const celloCases: Readonly<Record<string, IArchetypeCase>> = {
       facingPromise("grip", "y", 0),
       ...placedAt("tip", { x: B.length / 2 }),
       partReaches("screw", "x", "min", -B.length / 2),
-      partReaches("hair", "x", "max", B.length / 2 - 1.2 * B.stickDiameter),
+      partReaches("hair", "x", "max", B.length / 2 - BOW_BUILD.head * B.stickDiameter),
       {
         name: "the hair hangs clear of the stick",
         read: { type: "gap", from: ["hair"], to: ["stick"] },
