@@ -85,6 +85,7 @@
     "@automovie/evidence": "workspace:^",
     "@automovie/film": "workspace:^",
     "@automovie/host": "workspace:^",
+    "@automovie/human": "workspace:^",
     "@automovie/interface": "workspace:^",
     "@automovie/motions": "workspace:^",
     "@ttsc/lint": "catalog:samchon",

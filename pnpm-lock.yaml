@@ -443,6 +443,9 @@ importers:
       '@automovie/host':
         specifier: workspace:^
         version: link:../host
+      '@automovie/human':
+        specifier: workspace:^
+        version: link:../human
       '@automovie/interface':
         specifier: workspace:^
         version: link:../interface
