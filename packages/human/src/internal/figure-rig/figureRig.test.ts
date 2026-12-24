@@ -95,6 +95,29 @@ describe("The rig of a person", (): void => {
     }
   });
 
+  test("a digit bends square to its length, toward the palm, and alike on both sides", (): void => {
+    const digit: RegExp = /(Thumb|Index|Middle|Ring|Little)(Metacarpal|Proximal|Intermediate|Distal)$/u;
+    const digits: readonly IAutoMovieRigJoint[] = rig.joints!.filter(({ id }) => digit.test(id));
+    assert.equal(digits.length, 30);
+    for (const { parent, frame } of digits) {
+      const motion = digits.find(({ id }) => id === parent)?.motion;
+      if (motion === undefined) continue;
+      assert.ok(motion.type === "axes");
+      const { direction } = motion.axes.find(({ id }) => id === "flexion")!;
+      assert.ok(nclose(V.dot(direction, V.normalize(frame.position)), 0, 1e-9), parent);
+    }
+    // The arms of the T-pose hold the palms down.
+    const raised = { leftUpperArm: { y: -90 }, rightUpperArm: { y: 90 } };
+    const open = framesOf(rig, raised);
+    const bent = framesOf(rig, { ...raised, ...Object.fromEntries(digits.map(({ id }) => [id, { flexion: 20 }])) });
+    for (const { id } of digits.filter((joint) => joint.id.startsWith("left") && joint.id.endsWith("Distal"))) {
+      const { x, y, z } = bent.get(id)!.position;
+      const image: IAutoMovieVector3 = bent.get(id.replace("left", "right"))!.position;
+      assert.ok(V.length(V.subtract(image, { x: -x, y, z })) < 1e-9, id);
+      if (!id.includes("Thumb")) assert.ok(y < open.get(id)!.position.y, id);
+    }
+  });
+
   test("the sole and the palm bear their whole part", (): void => {
     for (const [name, link] of [["leftSole", "leftFoot"], ["rightSole", "rightFoot"], ["leftPalm", "leftHand"], ["rightPalm", "rightHand"]] as const) {
       const site = rig.sites!.find(({ id }) => id === name)!;

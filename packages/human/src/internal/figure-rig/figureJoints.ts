@@ -31,12 +31,13 @@ import type { IHumanFigure } from "./IHumanFigure";
  *
  * A coordinate has the value that the clinic reads and rests at 0, so the figure stands
  * upright with hanging arms. An axis turns the way its clinical value rises. The order of
- * the axes is that of the shared skeleton, and an axis without a range is left out.
+ * the axes is that of the shared skeleton, and an axis without a range is left out. A
+ * digit turns about its own axes, which follow the way its bones point.
  *
  * The shoulder alone is a ball. Its middle axis passes 90 degrees when an arm is raised
  * forward, and there three turns in a row lose a direction.
  */
-export function figureJoints({ solids, person }: Pick<IHumanFigure, "solids" | "person">): readonly IAutoMovieRigJoint[] {
+export function figureJoints({ solids, person, axes: own }: Pick<IHumanFigure, "solids" | "person" | "axes">): readonly IAutoMovieRigJoint[] {
   const origins: ReadonlyMap<string, IAutoMovieVector3> = new Map(solids.map(({ carrier }) => [carrier.bone, carrier.origin]));
   return solids.flatMap(({ carrier: { bone, parent, origin } }): readonly IAutoMovieRigJoint[] => {
     if (parent === null) return [];
@@ -61,7 +62,7 @@ export function figureJoints({ solids, person }: Pick<IHumanFigure, "solids" | "
   });
 
   function axes(bone: AutoMovieHumanoidBone, limits: IAutoMovieJointConstraint): readonly IAutoMovieRigAxis[] {
-    const basis: IAutoMovieJointAxes = AutoMovieGeometryHumanoidJointAxes[bone] ?? AutoMovieGeometryDefaultJointAxes;
+    const basis: IAutoMovieJointAxes = own.get(bone) ?? AutoMovieGeometryHumanoidJointAxes[bone] ?? AutoMovieGeometryDefaultJointAxes;
     return orderOf(basis).flatMap((name): readonly IAutoMovieRigAxis[] => {
       const range: IAutoMovieAngleRange | null = limits[name];
       if (range === null) return [];
