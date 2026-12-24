@@ -13,8 +13,8 @@ import { createRhythmicBallArchetype } from "../../internal/training-apparatus/c
 /** The rubber ball of rhythmic gymnastics. */
 export namespace AutoMovieArchetypeRhythmicBall {
   /**
-   * A rubber competition ball for rhythmic gymnastics, filled with air: its mass
-   * lies in its skin. It rests at the origin.
+   * A rubber ball for rhythmic gymnastics, filled with air: its mass lies in its
+   * skin. It rests at the origin.
    * `grip` gives throws and catches its centre and diameter. `push` marks the
    * lower pole where the upward-facing hand can bear the ball in a held pose.
    *
@@ -48,9 +48,11 @@ export namespace AutoMovieArchetypeRhythmicBall {
   /** Diameter in metres and mass in kilograms. */
   export type Dimension = "diameter" | "mass";
 
-  /** Fixed dimensions and the scene model id. */
+  /** The parameters: the ball's mass and what else its author states. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location?: IAutoMovieCompilerLocation;
+
+    /** Kilograms. A competition ball weighs 400 g or more (World Gymnastics, RG 4). */
     mass: number;
 
     /** How deep the ball sinks under a measured load; rigid when absent. */
@@ -77,7 +79,7 @@ export namespace AutoMovieArchetypeRhythmicBall {
     Record<Dimension, AutoMovieModelUnit>
   > = RHYTHMIC_BALL_UNITS;
 
-  /** Official diameter band. The rules specify only a lower mass limit. */
+  /** The norm's diameters. It names only a least mass, which is no band. */
   export const BANDS: Readonly<Record<"diameter", IAutoMovieModelBand>> =
     RHYTHMIC_BALL_BANDS;
 }

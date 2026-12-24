@@ -4,7 +4,6 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { PLYO_BOX_UNITS } from "../../internal/training-apparatus/PLYO_BOX_UNITS";
 import { createPlyoBoxArchetype } from "../../internal/training-apparatus/createPlyoBoxArchetype";
 
@@ -29,12 +28,6 @@ export namespace AutoMovieArchetypePlyoBox {
   > {
     return createPlyoBoxArchetype(params, seed);
   }
-
-  /** The kinds of box: `wood`, a closed wooden plyometric box. */
-  export type Kind = "wood";
-
-  /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ wood: true });
 
   /** The affordance ids: `top`, the top. */
   export type Affordance = "top";
@@ -62,13 +55,10 @@ export namespace AutoMovieArchetypePlyoBox {
     /** Thickness of the boards, metres; 3/4 inch when absent. */
     board?: number;
 
-    /** Which box. There is one kind, so nothing depends on it. */
-    kind?: Kind;
-
     /** The model's id, unique in a scene; `plyoBox` when absent. */
     id?: string;
   }
 
-  /** Explicit measurements only. */
-  export const BANDS = { wood: {} } as const;
+  /** Every size is the author's, so no dimension has a band. */
+  export const BANDS = {} as const;
 }

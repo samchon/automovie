@@ -189,7 +189,7 @@ function hangs(walks: boolean): IStagedCase {
   return companyCase(walks ? "carry-walk-with-load-hung" : "carry-hang-kettlebells", {
     seconds: walks ? 1.6 + gaitOf.lasts(gait) + 0.4 : 2.6, persons: [{ id: "a", moves: true }], boxes: sides.map((side) => tableAt(place(side), { id: `${side} stand`, x: 0.12, z: 0.12 })),
     // The bar of the handle runs along the +X of the bell, which points back here.
-    things: () => sides.map((side) => placeModel({ declaration: AutoMovieArchetypeKettlebell.create({ location: here(), id: `${side} bell`, kind: "competition", diameter: 0.21, window: 0.12 }, 1), at: place(side), facing: 90 })),
+    things: () => sides.map((side) => placeModel({ declaration: AutoMovieArchetypeKettlebell.create({ location: here(), id: `${side} bell`, diameter: 0.21, window: 0.12 }, 1), at: place(side), facing: 90 })),
     does: () => [
       standsUntil("a", at("hangs/begin")),
       ...sides.map((side) => AutoMovieMotionCarrying.lift({

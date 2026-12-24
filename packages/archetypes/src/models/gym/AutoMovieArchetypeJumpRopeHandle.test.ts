@@ -14,7 +14,7 @@ describe("AutoMovieArchetypeJumpRopeHandle", (): void => {
       { params: { handle: "SR-1", mass: 0.06 }, length: HANDLES["SR-1"].handleLength!, grip: 0.022225 },
       { params: { handle: "SR-1S", mass: 0.05 }, length: HANDLES["SR-1S"].handleLength!, grip: 0.022225 },
       { params: { handle: "SR-1L", mass: 0.07 }, length: HANDLES["SR-1L"].handleLength!, grip: 0.022225 },
-      { params: { handleLength: 0.21, gripDiameter: 0.03, mass: 0.12 }, length: 0.21, grip: 0.03 },
+      { params: { handle: "specimen", handleLength: 0.21, gripDiameter: 0.03, mass: 0.12 }, length: 0.21, grip: 0.03 },
     ] as const) {
       const { model, reader, affordance, site } = prepareArchetype(
         AutoMovieArchetypeJumpRopeHandle.create({ ...params }),
@@ -31,7 +31,7 @@ describe("AutoMovieArchetypeJumpRopeHandle", (): void => {
 
   test("reports a handle without a length", (): void => {
     assertArchetypeFault(
-      AutoMovieArchetypeJumpRopeHandle.create({ handleLength: 0, mass: 0.1 }), /A handle has a length/,
+      AutoMovieArchetypeJumpRopeHandle.create({ handle: "specimen", handleLength: 0, mass: 0.1 }), /A handle has a length/,
     );
   });
 });

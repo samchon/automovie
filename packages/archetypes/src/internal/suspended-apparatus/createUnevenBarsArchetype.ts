@@ -23,7 +23,7 @@ export function createUnevenBarsArchetype(
     seed,
     fixed,
     limits: {
-      mass: authoredLimit("kg", "Weighed installed apparatus."),
+      mass: authoredLimit("kg", "The bars have a weight."),
     },
     bands: UNEVEN_BARS_BANDS,
     // These rows let a post's flat head meet its round rail from below.

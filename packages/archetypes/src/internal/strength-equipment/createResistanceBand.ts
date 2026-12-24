@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeResistanceBand } from "../../models/gym/AutoMovi
 import { createLoopBand } from "./createLoopBand";
 import { createTubeBand } from "./createTubeBand";
 
-/** Declare a resistance band of either kind. */
+/** Declare a resistance band: one with handles is a tube, one without a closed loop. */
 export function createResistanceBand(
   params: AutoMovieArchetypeResistanceBand.IParams,
   seed?: number,

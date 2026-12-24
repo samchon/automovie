@@ -1,12 +1,9 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { RING_BANDS } from "../../internal/suspended-apparatus/RING_BANDS";
-import { RING_GUIDE } from "../../internal/suspended-apparatus/RING_GUIDE";
 import { RING_UNITS } from "../../internal/suspended-apparatus/RING_UNITS";
 import { createRingArchetype } from "../../internal/suspended-apparatus/createRingArchetype";
 
@@ -27,8 +24,8 @@ export namespace AutoMovieArchetypeRing {
    * `westRope4Sag`, one for each rope and counted as `levels` are, say how many metres
    * the middle of a rope lies outward from its place at rest, and the staging sets them.
    *
-   * @param params Measurements and source for one apparatus.
-   * @param seed Selects any unspecified catalogue or regulation dimensions.
+   * @param params The ring's posts and mass, and any size other than the guide's.
+   * @param seed The draw's seed; no dimension is left to draw.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -40,21 +37,6 @@ export namespace AutoMovieArchetypeRing {
   > {
     return createRingArchetype(params, seed);
   }
-
-  /** The apron beyond the ropes on each side, metres: the AIBA guide's 85 cm. */
-  export const APRON: number = RING_GUIDE.apron;
-
-  /** The ropes' thickness, metres: the AIBA guide's 4 cm, without the cover. */
-  export const ROPE: number = RING_GUIDE.rope;
-
-  /** The ropes on each side: the AIBA guide's four. */
-  export const ROPES: number = RING_GUIDE.levels.length;
-
-  /**
-   * The ropes' heights above the canvas, metres: the AIBA guide's 40, 70, 100
-   * and 130 cm, scaled with the drawn top rope.
-   */
-  export const LEVELS: readonly number[] = RING_GUIDE.levels;
 
   /**
    * The affordance ids:
@@ -97,7 +79,11 @@ export namespace AutoMovieArchetypeRing {
     Record<Dimension, AutoMovieModelUnit>
   > = RING_UNITS;
 
-  /** Measurements of the installed apparatus. */
+  /**
+   * The parameters. A size left out is that of the AIBA's guide to ring makers: 6.1 m
+   * inside the ropes, the canvas 1 m high with an apron of 85 cm, the posts 35 cm in
+   * from its edge and ropes of 4 cm at 40, 70, 100 and 130 cm.
+   */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location?: IAutoMovieCompilerLocation;
     postDiameter: number;
@@ -118,7 +104,6 @@ export namespace AutoMovieArchetypeRing {
     id?: string;
   }
 
-  /** The band of each free dimension. */
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
-    RING_BANDS;
+  /** Every size is stated or the guide's, so no dimension has a band. */
+  export const BANDS = {} as const;
 }

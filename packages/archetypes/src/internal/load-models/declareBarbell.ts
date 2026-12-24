@@ -105,7 +105,7 @@ export function declareBarbell(
   const seat = params.load === 0 ? face : sum(face, stack);
   return {
     type: "model", location: params.location, id: params.id ?? "barbell",
-    name: BARBELL_NAMES[params.kind],
+    name: params.kind === undefined ? "barbell" : BARBELL_NAMES[params.kind],
     draw,
     ...(params.whip !== undefined && {
       bends: [{

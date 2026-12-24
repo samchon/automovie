@@ -126,7 +126,7 @@ const DECK = { thick: 0.2, deep: 1, behind: 0.02, top: 4 * SPACING } as const;
 const LANDS: number = -0.24;
 
 function deck(): IPlacedModel {
-  return placeModel({ declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: "deck", kind: "wood", height: DECK.thick, width: 1, depth: DECK.deep, mass: 60 }), at: { x: 0, y: DECK.top - DECK.thick, z: -DECK.behind - DECK.deep / 2 }, fixed: true });
+  return placeModel({ declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: "deck", height: DECK.thick, width: 1, depth: DECK.deep, mass: 60 }), at: { x: 0, y: DECK.top - DECK.thick, z: -DECK.behind - DECK.deep / 2 }, fixed: true });
 }
 
 function landed(side: AutoMovieHumanSide): gripWay.IHold {

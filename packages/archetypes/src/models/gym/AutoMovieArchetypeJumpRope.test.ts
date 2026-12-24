@@ -12,7 +12,7 @@ const INCH = 0.0254;
 const CABLES = { "10ft": 120, "11ft": 132 } as const;
 const HANDLES = { "SR-1": 6.75, "SR-1S": 5.25, "SR-1L": 7.5 } as const;
 /** An author's own child's rope: short, thick and beaded, on no maker's parts. */
-const beaded = { stock: 2.1, handleLength: 0.12, gripDiameter: 0.028, cord: 0.009, mass: 0.2 } as const;
+const beaded = { cable: "specimen", handle: "specimen", stock: 2.1, handleLength: 0.12, gripDiameter: 0.028, cord: 0.009, mass: 0.2 } as const;
 
 describe("AutoMovieArchetypeJumpRope", (): void => {
   test("lies straight on the floor at the size of every cable and handle and of an author's own", (): void => {

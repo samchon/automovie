@@ -1,11 +1,12 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRhythmicBall } from "../../models/gym/AutoMovieArchetypeRhythmicBall";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { RHYTHMIC_BALL_BANDS } from "./RHYTHMIC_BALL_BANDS";
 import { RHYTHMIC_BALL_UNITS } from "./RHYTHMIC_BALL_UNITS";
 import { declareRhythmicBall } from "./declareRhythmicBall";
 
-/** Declare a competition ball for rhythmic gymnastics. */
+/** Declare a ball for rhythmic gymnastics. */
 export function createRhythmicBallArchetype(
   params: AutoMovieArchetypeRhythmicBall.IParams,
   seed?: number,
@@ -19,15 +20,10 @@ export function createRhythmicBallArchetype(
       units: RHYTHMIC_BALL_UNITS,
       seed,
       fixed: { diameter: params.diameter, mass: params.mass },
-      limits: {
-        mass: {
-          required: true,
-          minimum: 0.4,
-          maximum: null,
-          unit: "kg",
-          source: "World Gymnastics RG 4 minimum ball mass of 400 g.",
-        },
-      },
+      limits: authoredLimits(RHYTHMIC_BALL_UNITS, {
+        diameter: "The ball has a diameter.",
+        mass: "The ball has a mass.",
+      }),
       bands: RHYTHMIC_BALL_BANDS,
     },
     params,

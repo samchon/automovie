@@ -27,8 +27,8 @@ export function createLacrosseCrosseArchetype(
         fixed: params,
         bands: LACROSSE_CROSSE_BANDS,
         limits: authoredLimits<Dimension>(LACROSSE_CROSSE_UNITS, {
-          mass: "Weighed stick",
-          depth: "Measured crosse shaft diameter",
+          mass: "The crosse has a weight.",
+          depth: "The hands close round the shaft.",
         }),
         laws: {
           rimReach: sum(

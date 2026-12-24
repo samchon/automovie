@@ -1,11 +1,9 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { ROWING_MACHINE_BANDS } from "../../internal/training-apparatus/ROWING_MACHINE_BANDS";
 import { ROWING_MACHINE_LEGS } from "../../internal/training-apparatus/ROWING_MACHINE_LEGS";
 import { ROWING_MACHINE_UNITS } from "../../internal/training-apparatus/ROWING_MACHINE_UNITS";
 import { createRowingMachineArchetype } from "../../internal/training-apparatus/createRowingMachineArchetype";
@@ -140,7 +138,6 @@ export namespace AutoMovieArchetypeRowingMachine {
     id?: string;
   }
 
-  /** The band of each free dimension. */
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> = ROWING_MACHINE_BANDS;
-
+  /** Every size is stated or the reference machine's, so no dimension has a band. */
+  export const BANDS = {} as const;
 }

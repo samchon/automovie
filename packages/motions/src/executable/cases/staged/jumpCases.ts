@@ -37,7 +37,7 @@ function leap(name: string, { foot, box }: { readonly foot: "left" | "right"; re
     stage: (person) => {
       const placed: IPlacedModel = placePerson({ id: "a", person, at: { x: 0, y: 0, z: 0 } });
       const target: IPlacedModel | null = box ? placeModel({
-        declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: "box", kind: "wood", height: BOX, width: 0.7, depth: 0.55, mass: 19 }),
+        declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: "box", height: BOX, width: 0.7, depth: 0.55, mass: 19 }),
         at: MARK, fixed: true,
       }) : null;
       const ground: number = box ? BOX : 0;

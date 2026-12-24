@@ -1,12 +1,9 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { EXERCISE_BIKE_BANDS } from "../../internal/training-apparatus/EXERCISE_BIKE_BANDS";
-import { EXERCISE_BIKE_FOOTPRINT } from "../../internal/training-apparatus/EXERCISE_BIKE_FOOTPRINT";
 import { EXERCISE_BIKE_UNITS } from "../../internal/training-apparatus/EXERCISE_BIKE_UNITS";
 import { createExerciseBikeArchetype } from "../../internal/training-apparatus/createExerciseBikeArchetype";
 
@@ -24,8 +21,8 @@ export namespace AutoMovieArchetypeExerciseBike {
    * handlebar's ends. A `flywheel` turns with the crank at its gear's ratio, and a
    * `saddleSlide` or a `barSlide` lets the rider set the saddle or the handlebar.
    *
-   * @param params Measured machine and contact dimensions.
-   * @param seed Selects any free catalogue dimensions.
+   * @param params The bike's sizes and what can be set on it.
+   * @param seed The draw's seed; no dimension is left to draw.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -37,12 +34,6 @@ export namespace AutoMovieArchetypeExerciseBike {
   > {
     return createExerciseBikeArchetype(params, seed);
   }
-
-  /**
-   * The floor footprint, metres, of a bike whose author states none: the 120 x 60
-   * cm of the Peloton Bike user manual's specifications.
-   */
-  export const FOOTPRINT: Readonly<IFootprint> = EXERCISE_BIKE_FOOTPRINT;
 
   /**
    * The affordance ids:
@@ -121,7 +112,10 @@ export namespace AutoMovieArchetypeExerciseBike {
     Record<Dimension, AutoMovieModelUnit>
   > = EXERCISE_BIKE_UNITS;
 
-  /** Measured machine and contact dimensions. */
+  /**
+   * The parameters. The base and the mass are a Peloton Bike's where the author
+   * states none.
+   */
   export interface IParams
     extends Record<
         Exclude<Dimension, "mass" | "length" | "width" | "stay" | "flywheelDiameter" | "flywheelThickness" | "flywheelAhead"
@@ -177,16 +171,6 @@ export namespace AutoMovieArchetypeExerciseBike {
     shift?: number;
   }
 
-  /** The band of each free dimension. */
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> = EXERCISE_BIKE_BANDS;
-
-  /** The bike's floor footprint, the shape of `FOOTPRINT`. */
-  export interface IFootprint {
-    /** Floor length along the bike, metres. */
-    length: number;
-
-    /** Floor width across the bike, metres. */
-    width: number;
-  }
-
+  /** Every size is stated or the reference bike's, so no dimension has a band. */
+  export const BANDS = {} as const;
 }

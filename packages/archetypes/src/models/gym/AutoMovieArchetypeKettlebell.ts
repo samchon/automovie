@@ -1,12 +1,9 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
-import { KETTLEBELL_BANDS } from "../../internal/load-models/KETTLEBELL_BANDS";
 import { KETTLEBELL_UNITS } from "../../internal/load-models/KETTLEBELL_UNITS";
 import { createKettlebellArchetype } from "../../internal/load-models/createKettlebellArchetype";
 
@@ -24,7 +21,7 @@ export namespace AutoMovieArchetypeKettlebell {
    * by side on the bar, or `hornLeft` and `hornRight`.
    *
    * @param params The body, the window and any other size the author fixes.
-   * @param seed Selects any free catalogue dimensions.
+   * @param seed The draw's seed; no dimension is left to draw.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -36,15 +33,6 @@ export namespace AutoMovieArchetypeKettlebell {
   > {
     return createKettlebellArchetype(params, seed);
   }
-
-  /**
-   * The kinds of kettlebell: `competition`, a competition bell of one size for
-   * every mass.
-   */
-  export type Kind = "competition";
-
-  /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ competition: true });
 
   /**
    * The affordance ids. The left one of a pair lies on `+X`, as on the barbell.
@@ -80,15 +68,11 @@ export namespace AutoMovieArchetypeKettlebell {
     /** Measured body diameter and clear span between horns in metres. */
     diameter: number;
     window: number;
-    /** Which kettlebell. There is one kind, so nothing depends on it. */
-    kind?: Kind;
 
     /** The model's id, unique in a scene; `kettlebell` when absent. */
     id?: string;
   }
 
-  /** The band of each free dimension, by kind. */
-  export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
-  > = KETTLEBELL_BANDS;
+  /** Every size is stated or the reference bell's, so no dimension has a band. */
+  export const BANDS = {} as const;
 }

@@ -19,7 +19,7 @@ describe("AutoMovieArchetypeLegPress", (): void => {
     assertNear(site("seat").z, 0, "seat edge");
     assert.ok(site("leftFoot").x > 0 && site("rightFoot").x < 0 && site("leftFoot").z > 0, "feet ahead");
     assertNear(affordance("leftFoot").width!, machine.plate.width / 2, "half of the plate");
-    assertNear(affordance("seat").back!, machine.back.length * Math.cos(machine.back.lean * Math.PI / 180), "back");
+    assertNear(affordance("backRest").depth!, machine.back.length, "back");
     assertNear(model.properties!.mass, machine.mass, "mass");
     const sled = ["foot-plate", "runner-left", "runner-right", "pegs"].reduce((sum, id) => sum + model.masses[id]!, 0);
     assertNear(sled, machine.sledMass, "sled");

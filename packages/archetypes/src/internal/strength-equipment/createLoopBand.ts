@@ -85,7 +85,7 @@ export function createLoopBand(
         },
         pull: {
           minimum: 0, maximum: null, unit: "N",
-          source: "Measured force that draws the band to twice its length.",
+          source: "The band draws back while it is longer than at rest.",
         },
       },
       constraints: [

@@ -25,8 +25,8 @@ export function createFieldHockeyStickArchetype(
         seed,
         fixed: params,
         limits: authoredLimits<Dimension>(FIELD_HOCKEY_STICK_UNITS, {
-          mass: "Weighed stick",
-          toeLength: "Measured head from heel to toe",
+          mass: "The stick has a weight.",
+          toeLength: "The head reaches from heel to toe.",
           edge: "The stick has edges.",
           ridge: "The stick has a back.",
         }),

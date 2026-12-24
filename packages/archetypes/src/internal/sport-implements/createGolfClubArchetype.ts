@@ -40,9 +40,9 @@ export function createGolfClubArchetype(
             headDepth: "The head has a back behind its face.",
             headHeight: "The head stands on its sole.",
             shaftDiameter: "The shaft has a thickness.",
-            gripLength: "Measure the grip along the shaft.",
+            gripLength: "The hands lie along the grip.",
             gripDiameter: "The hands close round the grip.",
-            mass: "Weigh the club.",
+            mass: "The club has a weight.",
           }),
           loft: {
             unit: "degrees",

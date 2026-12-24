@@ -7,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import { BOXING_GLOVE_BANDS } from "../../internal/training-apparatus/BOXING_GLOVE_BANDS";
-import { BOXING_GLOVE_FORM } from "../../internal/training-apparatus/BOXING_GLOVE_FORM";
 import { BOXING_GLOVE_UNITS } from "../../internal/training-apparatus/BOXING_GLOVE_UNITS";
 import { BOXING_GLOVE_WEIGHTS } from "../../internal/training-apparatus/BOXING_GLOVE_WEIGHTS";
 import { createBoxingGloveArchetype } from "../../internal/training-apparatus/createBoxingGloveArchetype";
@@ -37,14 +36,6 @@ export namespace AutoMovieArchetypeBoxingGlove {
   > {
     return createBoxingGloveArchetype(params, seed);
   }
-
-  /**
-   * The cuff's width and height as a share of the fist's, about three quarters
-   * as IBA Appendix 11's side view draws it: a construction proportion read off
-   * the figure, which places no contact. It holds until the author states a
-   * `cuffShare`.
-   */
-  export const CUFF: number = BOXING_GLOVE_FORM.cuffShare;
 
   /**
    * The affordance ids:
@@ -102,8 +93,11 @@ export namespace AutoMovieArchetypeBoxingGlove {
     /** How deep the padding gives under a measured load; rigid when absent. */
     squeeze?: IAutoMovieModelYieldSqueeze;
 
-    /** The glove's weight by the rules; drawn from the seed when neither it nor a `mass` is stated. */
-    weight?: Weight;
+    /**
+     * The glove's weight by the rules, or a `specimen`'s, whose author states its
+     * `mass`; drawn from the seed when absent.
+     */
+    weight?: Weight | "specimen";
 
     /** The model's id, unique in a scene; `boxingGlove` when absent. */
     id?: string;

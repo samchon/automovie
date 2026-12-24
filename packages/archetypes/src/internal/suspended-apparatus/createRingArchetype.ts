@@ -2,7 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRing } from "../../models/gym/AutoMovieArchetypeRing";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { RING_BANDS } from "./RING_BANDS";
+import { withReference } from "../authored-measures/withReference";
 import { RING_GUIDE } from "./RING_GUIDE";
 import { RING_UNITS } from "./RING_UNITS";
 import { declareRing } from "./declareRing";
@@ -12,9 +12,11 @@ export function createRingArchetype(
   params: AutoMovieArchetypeRing.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeRing.Affordance, Dimension> {
-  const { size, platform, postDiameter, mass, apron, postInset, rope, give, levels } = params;
+  const { size, platform, postDiameter, mass, apron, postInset, rope, give } = params;
+  const { levels: ropes, ...guide } = RING_GUIDE;
+  const levels: readonly number[] = params.levels ?? ropes;
   return declareRing(
-    {
+    withReference<Dimension>({
       family: "ring",
       units: RING_UNITS,
       seed,
@@ -27,12 +29,17 @@ export function createRingArchetype(
         postInset,
         rope,
         give,
-        topRope: params.topRope ?? (levels === undefined ? undefined : Math.max(...levels)),
+        topRope: params.topRope ?? Math.max(...levels),
       },
-      bands: RING_BANDS,
       limits: authoredLimits<Dimension>(RING_UNITS, {
-        mass: "Measured mass of the apparatus.",
-        postDiameter: "Measured postDiameter of the apparatus.",
+        size: "The ropes close a square to fight in.",
+        platform: "The canvas lies over the floor.",
+        topRope: "The top rope runs over the canvas.",
+        apron: "The deck reaches out beyond the ropes.",
+        postInset: "The posts stand on the deck.",
+        rope: "A rope has a thickness.",
+        postDiameter: "A post is a round bar.",
+        mass: "The ring has a weight.",
         ...(give === undefined ? {} : { give: "A rope gives under what leans on it." }),
       }),
       constraints: [
@@ -42,9 +49,9 @@ export function createRingArchetype(
           reason: "The posts stand at the ropes' corners or outside them.",
         },
       ],
-    },
+    }, guide),
     params,
-    levels ?? RING_GUIDE.levels,
+    levels,
   );
 }
 

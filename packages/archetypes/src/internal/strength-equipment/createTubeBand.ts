@@ -87,7 +87,7 @@ export function createTubeBand(
         }),
         pull: {
           minimum: 0, maximum: null, unit: "N",
-          source: "Measured force that draws the tube to twice its length.",
+          source: "The tube draws back while it is longer than at rest.",
         },
       },
       laws: { strapDiameter: scaled(0.5, handleDiameter) },

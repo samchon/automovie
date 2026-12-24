@@ -2,11 +2,11 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeJumpRope } from "../../models/gym/AutoMovieArchetypeJumpRope";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { modelChoice } from "../authored-measures/modelChoice";
 import { withReference } from "../authored-measures/withReference";
-import { JUMP_ROPE_BANDS } from "./JUMP_ROPE_BANDS";
 import { JUMP_ROPE_CABLES } from "./JUMP_ROPE_CABLES";
 import { JUMP_ROPE_HANDLES } from "./JUMP_ROPE_HANDLES";
-import { JUMP_ROPE_ROGUE } from "./JUMP_ROPE_ROGUE";
+import { JUMP_ROPE_REFERENCE } from "./JUMP_ROPE_REFERENCE";
 import { JUMP_ROPE_UNITS } from "./JUMP_ROPE_UNITS";
 import { declareJumpRope } from "./declareJumpRope";
 
@@ -22,13 +22,12 @@ export function createJumpRopeArchetype(
   return declareJumpRope(withReference<Dimension>({
     family: "jumpRope", units: JUMP_ROPE_UNITS, seed,
     fixed: { mass, gripDiameter, stock: cable, handleLength, cord, ...swing },
-    bands: JUMP_ROPE_BANDS,
     limits: {
       ...authoredLimits<Dimension>(JUMP_ROPE_UNITS, {
-        ...(cable === undefined ? {} : { stock: "The cable has a length." }),
-        ...(handleLength === undefined ? {} : { handleLength: "A handle has a length." }),
+        mass: "The rope and its handles have a weight.",
+        cord: "The cable has a thickness.",
+        gripDiameter: "A hand closes round a handle.",
       }),
-      mass: { unit: "kg", required: true, minimum: 0, maximum: null, open: "minimum", source: "Weighed assembled rope." },
       ...(swing === undefined ? {} : {
         separation: {
           unit: "m", required: true, minimum: "cord", maximum: "stock", open: "minimum",
@@ -56,31 +55,18 @@ export function createJumpRopeArchetype(
       },
     },
     choices: {
-      ...(cable !== undefined ? {} : {
-        cable: {
-          value: params.cable,
-          options: {
-            "10ft": { figures: { stock: JUMP_ROPE_CABLES["10ft"].length } },
-            "11ft": { figures: { stock: JUMP_ROPE_CABLES["11ft"].length } },
-          },
-        },
+      cable: modelChoice<Dimension>(params.cable, JUMP_ROPE_CABLES, JUMP_ROPE_UNITS, {
+        stock: "The cable has a length.",
       }),
-      ...(handleLength !== undefined ? {} : {
-        handle: {
-          value: params.handle,
-          options: {
-            "SR-1": { figures: JUMP_ROPE_HANDLES["SR-1"] },
-            "SR-1S": { figures: JUMP_ROPE_HANDLES["SR-1S"] },
-            "SR-1L": { figures: JUMP_ROPE_HANDLES["SR-1L"] },
-          },
-        },
+      handle: modelChoice<Dimension>(params.handle, JUMP_ROPE_HANDLES, JUMP_ROPE_UNITS, {
+        handleLength: "A handle has a length.",
       }),
     },
     constraints: [{
       terms: { length: 1, stock: -1 }, maximum: 0,
       reason: "The loop is cut from the available cable.",
     }],
-  }, { cord: JUMP_ROPE_ROGUE.cord }), params);
+  }, JUMP_ROPE_REFERENCE), params);
 }
 
 type Dimension = AutoMovieArchetypeJumpRope.Dimension;

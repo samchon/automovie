@@ -23,7 +23,7 @@ export function createBalanceBeamArchetype(
     seed,
     fixed,
     limits: {
-      mass: authoredLimit("kg", "Weighed installed apparatus."),
+      mass: authoredLimit("kg", "The beam has a weight."),
     },
     bands: BALANCE_BEAM_BANDS,
     // The norm keeps the legs under the beam's length. Across it a post may be wider than

@@ -158,7 +158,7 @@ function bell(name: string, { way, handles, high }: { readonly way: stanceWay.IW
       ...SIDES.map((side, index) => barGrip.touch(side, { on: onPart("weight", handles[index]!), radius: HANDLE / 2, turn: handles[0] === "hornLeft" && side === "right" ? 180 : 0 }, { from: "bends", to: null, sets: "stance" })),
     ],
     balanced: [...way.balanced, { bodies: ["a"], from: "stance", to: "grips" }, { bodies: ["a", "weight"], from: "grips", to: null }],
-    beside: () => [placeModel({ declaration: AutoMovieArchetypeKettlebell.create({ location: here(), id: "weight", kind: "competition", diameter: 0.21, window: 0.2, handleDiameter: HANDLE }, 1), at: { x: 0, y: 0, z: 0.1 } })],
+    beside: () => [placeModel({ declaration: AutoMovieArchetypeKettlebell.create({ location: here(), id: "weight", diameter: 0.21, window: 0.2, handleDiameter: HANDLE }, 1), at: { x: 0, y: 0, z: 0.1 } })],
     also,
   });
 }

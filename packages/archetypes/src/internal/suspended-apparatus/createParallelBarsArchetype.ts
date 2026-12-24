@@ -46,7 +46,7 @@ export function createParallelBarsArchetype(
     fixed,
     bands: { ...bands, ...(edged ? {} : { top: undefined }) },
     limits: authoredLimits<Dimension>(PARALLEL_BARS_UNITS, {
-      mass: "Weighed apparatus.",
+      mass: "The bars have a weight.",
       upright: "A post is a round bar.",
       spacing: "The rails lie apart.",
       length: "A rail has a length.",

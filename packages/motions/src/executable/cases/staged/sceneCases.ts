@@ -102,7 +102,7 @@ function clearedOnto(): IStagedCase {
   return companyCase("scene-clear-away-receptacle", {
     seconds: 0.3 + 0.6 + 0.15 + 0.5 + goesAlong.lasts(walk) + 1.6, persons: [{ id: "a", moves: true }], boxes: [tableAt(place, { x: 0.12, z: 0.12 })],
     things: () => [
-      cup(place), placeModel({ declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: "plinth", kind: "wood", height, width: 0.3, depth: 0.3, mass: 15 }), at: { x: -0.15, y: 0, z: far + 0.45 }, fixed: true }),
+      cup(place), placeModel({ declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: "plinth", height, width: 0.3, depth: 0.3, mass: 15 }), at: { x: -0.15, y: 0, z: far + 0.45 }, fixed: true }),
     ],
     does: () => [
       standsUntil("a", at("walks/begin")), goesAlong({ id: "walks", from: at("takes/end"), carries: ["cup"], ...walk }),

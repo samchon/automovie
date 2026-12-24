@@ -2,7 +2,6 @@ import { AutoMovieArchetypeSled } from "../../models/gym/AutoMovieArchetypeSled"
 import { AutoMovieArchetypeTrampoline } from "../../models/gym/AutoMovieArchetypeTrampoline";
 import { AutoMovieArchetypeWoodenDummy } from "../../models/gym/AutoMovieArchetypeWoodenDummy";
 import { AutoMovieArchetypeExerciseMat } from "../../models/gym/AutoMovieArchetypeExerciseMat";
-import { AutoMovieArchetypeRhythmicBall } from "../../models/gym/AutoMovieArchetypeRhythmicBall";
 import { AutoMovieArchetypeTightrope } from "../../models/gym/AutoMovieArchetypeTightrope";
 import { AutoMovieArchetypeStilt } from "../../models/gym/AutoMovieArchetypeStilt";
 import { AutoMovieArchetypeBalancePole } from "../../models/gym/AutoMovieArchetypeBalancePole";
@@ -178,17 +177,6 @@ test("the mat sizes preserve the manufacturer's paired measurements", () => {
     near(model.dimensions.length!, length * 0.0254);
     near(model.properties!.mass, mass);
   }
-});
-
-test("the rhythmic ball has a minimum mass without a guessed upper cutoff", () => {
-  for (const mass of [0.4, 0.43]) {
-    const declaration = AutoMovieArchetypeRhythmicBall.create({ mass }, 1);
-    const { model } = requireArchetypeFixture(compiler.model.compile(declaration));
-    near(model.properties!.mass, mass);
-  }
-  const faulty = compiler.model.compile(AutoMovieArchetypeRhythmicBall.create({ mass: 0.399 }, 1));
-  const faults = requireDrawnFaults(faulty);
-  assert.ok(faults.some(({ segments }) => segments.includes("mass")));
 });
 
 test("the regulation frame includes the rail diameter outside the bed", () => {

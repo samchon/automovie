@@ -64,7 +64,7 @@ export namespace weightHeld {
   /** A dumbbell without a place of its own. The hand that holds it places it. */
   export function dumbbell(hand: AutoMovieHumanSide, mass: number): IPlacedModel {
     const { body: { id, location, rig }, ...placed } = placeModel({
-      declaration: AutoMovieArchetypeDumbbell.create({ location: here(), id: hand, kind: "fixed", handle: 0.13, diameter: HANDLE, squat: 0.9, mass }, 1), at: { x: 0, y: 0, z: 0 },
+      declaration: AutoMovieArchetypeDumbbell.create({ location: here(), id: hand, handle: 0.13, diameter: HANDLE, squat: 0.9, mass }, 1), at: { x: 0, y: 0, z: 0 },
     });
     return { ...placed, body: { id, location, rig } };
   }

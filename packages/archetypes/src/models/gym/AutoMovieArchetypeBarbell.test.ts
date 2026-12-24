@@ -116,7 +116,7 @@ describe("AutoMovieArchetypeBarbell", (): void => {
   test("builds a bar of another make at every size its author states", (): void => {
     // A long powerlifting bar: thicker, with narrower collars and wider sleeves.
     const own = {
-      ...GYM_INPUTS.barbell, kind: "mens", length: 2.4, diameter: 0.029, mass: 25,
+      ...GYM_INPUTS.barbell, length: 2.4, diameter: 0.029, mass: 25,
       between: 1.32, shoulder: 0.02, sleeve: 0.052, load: 60, disc: 0.4, stack: 0.12,
     } as const;
     const { model, reader, affordance, site } = prepareArchetype(AutoMovieArchetypeBarbell.create(own));

@@ -4,8 +4,8 @@ import type { AutoMovieArchetypeRowingMachine } from "../../models/gym/AutoMovie
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { modelChoice } from "../authored-measures/modelChoice";
 import { withReference } from "../authored-measures/withReference";
-import { ROWING_MACHINE_BANDS } from "./ROWING_MACHINE_BANDS";
 import { ROWING_MACHINE_LEGS } from "./ROWING_MACHINE_LEGS";
+import { ROWING_MACHINE_REFERENCE } from "./ROWING_MACHINE_REFERENCE";
 import { ROWING_MACHINE_UNITS } from "./ROWING_MACHINE_UNITS";
 import { declareRowingMachine } from "./declareRowingMachine";
 
@@ -15,14 +15,6 @@ export function createRowingMachineArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeRowingMachine.Affordance, Dimension> {
   const { location, id, legs, fan, ...sizes } = params;
-  const measured = {
-    required: true,
-    minimum: 0,
-    maximum: null,
-    open: "minimum",
-    unit: "m",
-    source: "Measured RowingMachine geometry.",
-  } as const;
   return declareRowingMachine(withReference<Dimension>({
     family: "rowingMachine",
     units: ROWING_MACHINE_UNITS,
@@ -30,29 +22,35 @@ export function createRowingMachineArchetype(
     fixed: { ...sizes, fanDiameter: fan?.diameter, fanThickness: fan?.thickness },
     limits: {
       ...authoredLimits<Dimension>(ROWING_MACHINE_UNITS, {
+        length: "The rail has a length.",
+        width: "The machine stands on two spread feet.",
+        rail: "The rail has a thickness.",
+        chain: "The chain has a thickness.",
+        handleWidth: "The handle reaches to both hands.",
+        grip: "The hands close round the handle.",
+        handleRise: "The handle rests over the rail.",
+        handleInset: "The handle rests behind the machine's front.",
+        handleTravel: "The handle is drawn back.",
+        seatWidth: "The seat has a width.",
+        seatDepth: "The seat has a depth.",
+        seatThickness: "The seat has a thickness.",
+        seatTravel: "The seat slides back.",
+        reach: "The seat stands behind the machine's front.",
+        plateWidth: "A foot plate has a width.",
+        plateHeight: "A foot plate has a length.",
+        plateThickness: "A foot plate has a thickness.",
+        plateInset: "The foot plates stand behind the machine's front.",
+        plateGap: "The two foot plates stand apart.",
+        footDepth: "The machine's feet have a depth.",
+        caseWidth: "The housing has a width.",
+        caseHeight: "The housing has a height.",
+        caseDepth: "The housing has a depth.",
         ...(fan === undefined ? {} : { fanDiameter: "The fan is round.", fanThickness: "The fan has a thickness." }),
       }),
-      handleWidth: measured,
-      rail: measured,
-      seatWidth: measured,
-      seatDepth: measured,
-      seatThickness: measured,
-      reach: measured,
-      plateWidth: measured,
-      plateHeight: measured,
-      plateThickness: measured,
-      tilt: { ...measured, unit: "degrees", maximum: 90, open: "both" },
-      grip: measured,
-      footDepth: measured,
-      caseWidth: measured,
-      caseHeight: measured,
-      caseDepth: measured,
-      handleRise: measured,
-      handleInset: measured,
-      plateInset: measured,
-      plateGap: measured,
-      seatTravel: measured,
-      handleTravel: measured,
+      tilt: {
+        required: true, minimum: 0, maximum: 90, open: "both", unit: "degrees",
+        source: "A foot plate leans back between lying and standing upright.",
+      },
     },
     // The seat is wider than its rail, so these rows keep it there. The rows
     // about width and handle hold the machine's own footprint, and those about
@@ -69,7 +67,6 @@ export function createRowingMachineArchetype(
         { terms: { fanThickness: 1, caseWidth: -1 }, maximum: 0, reason: "The fan turns inside the width of its housing." },
       ]),
     ],
-    bands: ROWING_MACHINE_BANDS,
     // The legs give what the author leaves out of the seat's height and the mass.
     choices: {
       legs: modelChoice<Dimension>(legs, ROWING_MACHINE_LEGS, ROWING_MACHINE_UNITS, {
@@ -77,7 +74,7 @@ export function createRowingMachineArchetype(
         mass: "The machine is weighed.",
       }),
     },
-  }, { chain: CHAIN }), params);
+  }, { ...ROWING_MACHINE_REFERENCE, chain: CHAIN }), params);
 }
 
 type Dimension = AutoMovieArchetypeRowingMachine.Dimension;

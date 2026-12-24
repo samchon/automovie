@@ -56,7 +56,7 @@ describe("AutoMovieArchetypeLeverMachine", (): void => {
     assertNear(hands.affordance("leftGrip").aperture!, chestPress.end.diameter, "handle");
     const bench = prepareArchetype(AutoMovieArchetypeLeverMachine.create({ ...proneCurl }));
     assertNear(bench.affordance("seat").depth!, proneCurl.seat.depth, "bench");
-    assert.equal(bench.affordance("seat").back, undefined);
+    assert.ok(!bench.model.affordances.some(({ id }) => id === "backRest"));
   });
 
   test("builds the axle, the guide rods and the thigh roller's posts at an author's own sizes", (): void => {

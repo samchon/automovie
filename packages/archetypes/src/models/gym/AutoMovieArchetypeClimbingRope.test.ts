@@ -57,7 +57,7 @@ describe("AutoMovieArchetypeClimbingRope", (): void => {
   test("reports a rope without a length", (): void => {
     assertArchetypeFault(
       AutoMovieArchetypeClimbingRope.create({ ...gym, length: 0 }),
-      /Measured length of the installed apparatus/,
+      /rope has a length/,
     );
   });
 });

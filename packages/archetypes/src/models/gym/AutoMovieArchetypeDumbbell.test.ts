@@ -48,8 +48,8 @@ describe("AutoMovieArchetypeDumbbell", (): void => {
 
   test("reports a dumbbell without a handle or a weight", (): void => {
     const create = (params: Partial<AutoMovieArchetypeDumbbell.IParams>) =>
-      AutoMovieArchetypeDumbbell.create({ kind: "fixed", ...SETS[1], ...params });
-    assertArchetypeFault(create({ handle: 0 }), /Measured handle dimensions/);
-    assertArchetypeFault(create({ mass: 0 }), /Complete dumbbell mass/);
+      AutoMovieArchetypeDumbbell.create({ ...SETS[1], ...params });
+    assertArchetypeFault(create({ handle: 0 }), /hand fits between the heads/);
+    assertArchetypeFault(create({ mass: 0 }), /dumbbell has a weight/);
   });
 });

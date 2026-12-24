@@ -26,8 +26,8 @@ export function createCricketBatArchetype(
         fixed: params,
         limits: {
           ...authoredLimits<Dimension>(CRICKET_BAT_UNITS, {
-            mass: "Weighed stick",
-            handleDiameter: "Measured handle diameter",
+            mass: "The bat has a weight.",
+            handleDiameter: "The hands close round the handle.",
             head: "The bat has a blade.",
             ridge: "The blade has a spine.",
             crown: "The face has a flat middle.",

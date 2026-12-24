@@ -1,14 +1,11 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { JUMP_ROPE_BANDS } from "../../internal/training-apparatus/JUMP_ROPE_BANDS";
 import { JUMP_ROPE_CABLES } from "../../internal/training-apparatus/JUMP_ROPE_CABLES";
 import { JUMP_ROPE_HANDLES } from "../../internal/training-apparatus/JUMP_ROPE_HANDLES";
-import { JUMP_ROPE_ROGUE } from "../../internal/training-apparatus/JUMP_ROPE_ROGUE";
 import { JUMP_ROPE_UNITS } from "../../internal/training-apparatus/JUMP_ROPE_UNITS";
 import { createJumpRopeArchetype } from "../../internal/training-apparatus/createJumpRopeArchetype";
 
@@ -23,7 +20,7 @@ export namespace AutoMovieArchetypeJumpRope {
    *
    * @param params The rope's mass, with the products to choose or the author's
    *   own lengths in their place.
-   * @param seed Chooses a cable or handle that neither names nor states.
+   * @param seed Chooses a cable or a handle that is not named.
    */
   export function create(
     params: AutoMovieArchetypeJumpRope.IParams,
@@ -34,9 +31,6 @@ export namespace AutoMovieArchetypeJumpRope {
   > {
     return createJumpRopeArchetype(params, seed);
   }
-
-  /** The cable's diameter, metres: Rogue's coated 3/32 in SR-1 cable. */
-  export const CORD: number = JUMP_ROPE_ROGUE.cord;
 
   /**
    * The affordance ids:
@@ -110,20 +104,20 @@ export namespace AutoMovieArchetypeJumpRope {
     /** A handle's diameter; Rogue's 7/8 in when absent. */
     gripDiameter?: number;
 
-    /** The cable's diameter; `CORD` when absent. */
+    /** The cable's diameter; Rogue's coated 3/32 in when absent. */
     cord?: number;
 
-    /** The whole cable's length, in place of a named `cable`. */
+    /** The whole cable's length, stated with a `specimen` cable. */
     stock?: number;
 
-    /** A handle's length, in place of a named `handle`. */
+    /** A handle's length, stated with a `specimen` handle. */
     handleLength?: number;
 
-    /** Rogue's cable; drawn from the seed when absent. */
-    cable?: Cable;
+    /** Rogue's cable, or a `specimen` of its author's `stock`; drawn from the seed when absent. */
+    cable?: Cable | "specimen";
 
-    /** Rogue's handle; drawn from the seed when absent. */
-    handle?: Handle;
+    /** Rogue's handle, or a `specimen` of its author's `handleLength`; drawn from the seed when absent. */
+    handle?: Handle | "specimen";
 
     /** The model's id, unique in a scene; `jumpRope` when absent. */
     id?: string;
@@ -140,6 +134,6 @@ export namespace AutoMovieArchetypeJumpRope {
     reach?: number;
   }
 
-  /** The band of each free dimension. */
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> = JUMP_ROPE_BANDS;
+  /** Every size is stated or a named product's, so no dimension has a band. */
+  export const BANDS = {} as const;
 }

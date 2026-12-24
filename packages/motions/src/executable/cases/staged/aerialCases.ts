@@ -83,7 +83,7 @@ function boards(): IStagedCase {
   const flight: airWay.IFlight = { apex: box + 0.2, ahead: SPOT, up: box, on: (side) => shifted(surface, { x: limbs.stance(side === "left" ? 0.5 : -0.5) }) };
   return companyCase("aerial-land-on-box", {
     seconds: airWay.lasts(flight), persons: [{ id: "a", moves: true }],
-    things: () => [placeModel({ declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: "box", kind: "wood", height: box, width: 0.7, depth: 0.55, mass: 19 }), at: { x: 0, y: 0, z: SPOT + 0.04 }, fixed: true })],
+    things: () => [placeModel({ declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: "box", height: box, width: 0.7, depth: 0.55, mass: 19 }), at: { x: 0, y: 0, z: SPOT + 0.04 }, fixed: true })],
     does: () => [...airWay.goes(flight), ...SIDES.map((side) => seen.past(`${side}Sole`, surface, AXES.up, ["goes/land", "goes/stood"], { least: -0.01, most: 0.01 }))],
   });
 }

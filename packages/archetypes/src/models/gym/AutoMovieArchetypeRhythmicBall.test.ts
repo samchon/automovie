@@ -10,10 +10,11 @@ import { AutoMovieArchetypeRhythmicBall } from "./AutoMovieArchetypeRhythmicBall
 describe("AutoMovieArchetypeRhythmicBall", (): void => {
   test("rests a ball of the norm's size or of an author's own on the floor", (): void => {
     // 160 mm is a training ball, smaller than the norm allows.
-    for (const diameter of [0.18, 0.2, 0.16]) {
-      const { reader, site, affordance } = prepareArchetype(AutoMovieArchetypeRhythmicBall.create({
-        mass: 0.4, diameter,
+    for (const [diameter, mass] of [[0.18, 0.4], [0.2, 0.43], [0.16, 0.3]] as const) {
+      const { model, reader, site, affordance } = prepareArchetype(AutoMovieArchetypeRhythmicBall.create({
+        mass, diameter,
       }));
+      assertNear(model.properties!.mass, mass, "mass");
       for (const axis of ["x", "y", "z"] as const) assertNear(archetypeExtent(reader, axis).size, diameter, axis);
       assertNear(archetypeExtent(reader, "y").low, 0, "floor");
       assertNear(affordance("grip").aperture!, diameter, "grip");
@@ -47,8 +48,8 @@ describe("AutoMovieArchetypeRhythmicBall", (): void => {
     assert.ok(Math.abs(prepareArchetype(measured).model.restitution! - 0.8) <= 1e-12);
   });
 
-  test("reports a ball lighter than the rule and one without a size", (): void => {
-    assertArchetypeFault(AutoMovieArchetypeRhythmicBall.create({ mass: 0.399, diameter: 0.19 }), /400 g/);
-    assertArchetypeFault(AutoMovieArchetypeRhythmicBall.create({ mass: 0.41, diameter: 0 }), /./);
+  test("reports a ball without a mass and one without a size", (): void => {
+    assertArchetypeFault(AutoMovieArchetypeRhythmicBall.create({ mass: 0, diameter: 0.19 }), /has a mass/);
+    assertArchetypeFault(AutoMovieArchetypeRhythmicBall.create({ mass: 0.41, diameter: 0 }), /has a diameter/);
   });
 });

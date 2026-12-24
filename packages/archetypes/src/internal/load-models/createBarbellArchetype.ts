@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBarbell } from "../../models/gym/AutoMovieArchetypeBarbell";
-import { authoredLimit } from "../authored-measures/authoredLimit";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { withReference } from "../authored-measures/withReference";
 import { BARBELL_BANDS } from "./BARBELL_BANDS";
 import { BARBELL_RULE } from "./BARBELL_RULE";
@@ -11,7 +11,8 @@ import { declareBarbell } from "./declareBarbell";
 /**
  * Declare a weightlifting barbell.
  *
- * The rules' bar stands for every size of the bar that the author leaves out.
+ * A bar of a kind takes from the rules what its author leaves out. Every bar takes
+ * its collars and sleeves from them, which both kinds have alike.
  */
 export function createBarbellArchetype(
   params: AutoMovieArchetypeBarbell.IParams,
@@ -20,6 +21,7 @@ export function createBarbellArchetype(
   AutoMovieArchetypeBarbell.Affordance,
   AutoMovieArchetypeBarbell.Dimension
 > {
+  const { kind } = params;
   return declareBarbell(withReference<AutoMovieArchetypeBarbell.Dimension>({
     family: "barbell",
     units: BARBELL_UNITS,
@@ -29,31 +31,30 @@ export function createBarbellArchetype(
       hand: params.hand, load: params.load, grip: params.grip, stack: params.stack, disc: params.disc,
       between: params.between, shoulder: params.shoulder, sleeve: params.sleeve, whip: params.whip,
     },
+    bands: kind === undefined ? {} : BARBELL_BANDS[kind],
     limits: {
-      grip: { minimum: 0, maximum: "between", open: "both", required: true, unit: "m", source: "Grip centres between the collars." },
-      hand: { minimum: 0, maximum: "grip", open: "both", required: true, unit: "m", source: "Two separate hand spans." },
-      load: { minimum: 0, maximum: null, required: true, unit: "kg", source: "Weighed load per sleeve." },
-      ...(params.whip === undefined ? {} : { whip: authoredLimit("m", "The shaft gives under its load.") }),
+      ...authoredLimits<AutoMovieArchetypeBarbell.Dimension>(BARBELL_UNITS, {
+        length: "The bar has a length.",
+        diameter: "The hands close round the shaft.",
+        mass: "The bar has a weight.",
+        between: "The two collars stand apart.",
+        shoulder: "A collar has a width.",
+        sleeve: "A sleeve is round.",
+        ...(params.whip === undefined ? {} : { whip: "The shaft gives under its load." }),
+      }),
+      grip: { minimum: 0, maximum: "between", open: "both", required: true, unit: "m", source: "The hands hold the shaft between the collars." },
+      hand: { minimum: 0, maximum: "grip", open: "both", required: true, unit: "m", source: "The two hands lie beside each other." },
+      load: { minimum: 0, maximum: null, required: true, unit: "kg", source: "A sleeve carries discs or nothing." },
       ...(params.load === 0 ? {
-        stack: { minimum: 0, maximum: 0, unit: "m", source: "Empty sleeve." },
-        disc: { minimum: 0, maximum: 0, unit: "m", source: "Empty sleeve." },
+        stack: { minimum: 0, maximum: 0, unit: "m", source: "An empty sleeve has no discs." },
+        disc: { minimum: 0, maximum: 0, unit: "m", source: "An empty sleeve has no discs." },
       } as const : {
-        stack: { minimum: 0, maximum: null, open: "minimum", required: true, unit: "m", source: "Total stack thickness." },
-        disc: { minimum: "sleeve", maximum: null, open: "minimum", required: true, unit: "m", source: "Disc spanning the sleeve." },
+        stack: { minimum: 0, maximum: null, open: "minimum", required: true, unit: "m", source: "The discs of one side have a thickness." },
+        disc: { minimum: "sleeve", maximum: null, open: "minimum", required: true, unit: "m", source: "A disc spanning the sleeve is wider than it." },
       } as const),
     },
     constraints: [
       { terms: { between: 1, grip: -1, hand: -1 }, minimum: 0, reason: "Each hand closes on the shaft and not on a sleeve." },
     ],
-    choices: {
-      kind: {
-        value: params.kind,
-        options: {
-          mens: { bands: BARBELL_BANDS.mens },
-          womens: { bands: BARBELL_BANDS.womens },
-        },
-      },
-    },
-  // Both kinds share these three, so the bounds above read a value and not a range.
-  }, { between: BARBELL_RULE.between, shoulder: BARBELL_RULE.shoulder, sleeve: BARBELL_RULE.sleeve }), params);
+  }, BARBELL_RULE), params);
 }

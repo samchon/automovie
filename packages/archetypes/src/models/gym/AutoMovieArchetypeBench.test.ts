@@ -50,7 +50,7 @@ describe("AutoMovieArchetypeBench", (): void => {
   test("builds a flat bench of another make than the powerlifting rule's", (): void => {
     // A short, low and narrow step bench.
     const own = {
-      kind: "flat", length: 0.9, width: 0.26, height: 0.35, mass: 9, pad: 0.04, leg: 0.02, inset: 0.1, seat: 0.25,
+      length: 0.9, width: 0.26, height: 0.35, mass: 9, pad: 0.04, leg: 0.02, inset: 0.1, seat: 0.25,
     } as const;
     const { model, reader, site, affordance } = prepareArchetype(AutoMovieArchetypeBench.create({ ...own }));
     near(archetypeExtent(reader, "z", ["pad"]).size, own.length, "length");

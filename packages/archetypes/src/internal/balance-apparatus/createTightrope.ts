@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTightrope } from "../../models/gym/AutoMovieArchetypeTightrope";
-import { authoredLimit } from "../authored-measures/authoredLimit";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { TIGHTROPE_UNITS } from "./TIGHTROPE_UNITS";
 import { declareTightrope } from "./declareTightrope";
 
@@ -20,57 +20,15 @@ export function createTightrope(
       units: TIGHTROPE_UNITS,
       seed,
       fixed,
-      limits: {
-        ...(params.sag === undefined ? {} : { sag: authoredLimit("m", "The wire gives under its walker.") }),
-        height: {
-          required: true,
-          minimum: 0,
-          maximum: null,
-          open: "minimum",
-          unit: "m",
-          source: "Measured height of the installed apparatus.",
-        },
-        span: {
-          required: true,
-          minimum: 0,
-          maximum: null,
-          open: "minimum",
-          unit: "m",
-          source: "Measured span of the installed apparatus.",
-        },
-        diameter: {
-          required: true,
-          minimum: 0,
-          maximum: null,
-          open: "minimum",
-          unit: "m",
-          source: "Measured diameter of the installed apparatus.",
-        },
-        mass: {
-          required: true,
-          minimum: 0,
-          maximum: null,
-          open: "minimum",
-          unit: "kg",
-          source: "Measured mass of the installed apparatus.",
-        },
-        postRadius: {
-          required: true,
-          minimum: 0,
-          maximum: null,
-          open: "minimum",
-          unit: "m",
-          source: "Measured postRadius of the installed apparatus.",
-        },
-        overhang: {
-          required: true,
-          minimum: 0,
-          maximum: null,
-          open: "minimum",
-          unit: "m",
-          source: "Measured overhang of the installed apparatus.",
-        },
-      },
+      limits: authoredLimits<AutoMovieArchetypeTightrope.Dimension>(TIGHTROPE_UNITS, {
+        height: "The wire hangs over the floor.",
+        span: "The two posts stand apart.",
+        diameter: "The wire has a thickness.",
+        mass: "The apparatus has a weight.",
+        postRadius: "A post is a round bar.",
+        overhang: "The wire is held beyond each post.",
+        ...(params.sag === undefined ? {} : { sag: "The wire gives under its walker." }),
+      }),
     },
     { id, location },
   );

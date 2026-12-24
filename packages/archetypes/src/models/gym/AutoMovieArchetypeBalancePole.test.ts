@@ -47,6 +47,6 @@ describe("AutoMovieArchetypeBalancePole", (): void => {
     const faulty = (params: Partial<AutoMovieArchetypeBalancePole.IParams>, reason: RegExp) =>
       assertArchetypeFault(AutoMovieArchetypeBalancePole.create({ ...high, ...params }), reason);
     faulty({ length: 0.95 }, /leftGrip reaches .* out of pole/);
-    faulty({ grip: 0.08 }, /Measured hand/);
+    faulty({ grip: 0.08 }, /hands lie beside each other/);
   });
 });

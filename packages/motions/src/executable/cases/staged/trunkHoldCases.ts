@@ -148,7 +148,7 @@ function benchDip(variant: string, low: NonNullable<setCase.IPosition["hips"]>, 
     }),
     balanced: [{ bodies: ["a"], from: "begin", to: "props" }],
     beside: () => [placeModel({
-      declaration: AutoMovieArchetypeBench.create({ location: here(), id: "bench", kind: "flat", length: 1.25, height: 0.43, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3 }, 1), at: { x: 0, y: 0, z: -0.4 }, facing: 90, fixed: true,
+      declaration: AutoMovieArchetypeBench.create({ location: here(), id: "bench", length: 1.25, height: 0.43, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3 }, 1), at: { x: 0, y: 0, z: -0.4 }, facing: 90, fixed: true,
     })],
     also: TWICE.flatMap((n) => [
       ...SIDES.flatMap((side) => [seen.bent(`${side}LowerArm`, `set/bottom${n}`, ...elbow), seen.bent(`${side}LowerArm`, `set/top${n}`, -2, 25)]),

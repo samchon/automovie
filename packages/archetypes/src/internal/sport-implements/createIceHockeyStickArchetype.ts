@@ -27,8 +27,8 @@ export function createIceHockeyStickArchetype(
         fixed: params,
         bands: ICE_HOCKEY_STICK_BANDS,
         limits: {
-          mass: authoredLimit("kg", "Weighed stick"),
-          bladeThickness: authoredLimit("m", "Measured blade thickness"),
+          mass: authoredLimit("kg", "The stick has a weight."),
+          bladeThickness: authoredLimit("m", "The blade has a thickness."),
           curve: ruleLimit(
             "m",
             0,

@@ -1,6 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBalancePole } from "../../models/gym/AutoMovieArchetypeBalancePole";
+import { authoredLimit } from "../authored-measures/authoredLimit";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { BALANCE_POLE_UNITS } from "./BALANCE_POLE_UNITS";
 import { declareBalancePole } from "./declareBalancePole";
 
@@ -22,11 +24,13 @@ export function createBalancePole(
       ...(params.drop === undefined ? {} : {
         drop: { required: true, minimum: 0, maximum: null, unit: "m", source: "The ends hang below the hands." } as const,
       }),
-      length: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured length of the installed apparatus." },
-      diameter: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured diameter of the installed apparatus." },
-      grip: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured grip of the installed apparatus." },
-      mass: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "kg", source: "Measured mass of the installed apparatus." },
-      hand: { required: true, minimum: 0, maximum: "grip", open: "minimum", unit: "m", source: "Measured hand of the installed apparatus." },
+      ...authoredLimits<AutoMovieArchetypeBalancePole.Dimension>(BALANCE_POLE_UNITS, {
+        length: "The pole reaches out to both sides.",
+        diameter: "The hands close round the pole.",
+        grip: "The two hands hold the pole apart.",
+        mass: "The pole has a weight.",
+      }),
+      hand: { ...authoredLimit<AutoMovieArchetypeBalancePole.Dimension>("m", "The two hands lie beside each other."), maximum: "grip" },
     },
   }, { id, location, drop: params.drop });
 }

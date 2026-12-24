@@ -1,7 +1,10 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeKettlebell } from "../../models/gym/AutoMovieArchetypeKettlebell";
-import { KETTLEBELL_BANDS } from "./KETTLEBELL_BANDS";
+import { authoredLimit } from "../authored-measures/authoredLimit";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { withReference } from "../authored-measures/withReference";
+import { KETTLEBELL_REFERENCE } from "./KETTLEBELL_REFERENCE";
 import { KETTLEBELL_UNITS } from "./KETTLEBELL_UNITS";
 import { declareKettlebell } from "./declareKettlebell";
 
@@ -13,7 +16,7 @@ export function createKettlebellArchetype(
   AutoMovieArchetypeKettlebell.Affordance,
   AutoMovieArchetypeKettlebell.Dimension
 > {
-  return declareKettlebell({
+  return declareKettlebell(withReference<AutoMovieArchetypeKettlebell.Dimension>({
     family: "kettlebell",
     units: KETTLEBELL_UNITS,
     seed,
@@ -21,16 +24,20 @@ export function createKettlebellArchetype(
       height: params.height, diameter: params.diameter, mass: params.mass,
       window: params.window, handleDiameter: params.handleDiameter, base: params.base,
     },
-    bands: KETTLEBELL_BANDS.competition,
     limits: {
-      diameter: { minimum: 0, maximum: null, open: "minimum", required: true, unit: "m", source: "Measured bell diameter." },
-      window: { minimum: 0, maximum: null, open: "minimum", required: true, unit: "m", source: "Clear handle span." },
+      ...authoredLimits<AutoMovieArchetypeKettlebell.Dimension>(KETTLEBELL_UNITS, {
+        height: "The handle stands over the floor.",
+        handleDiameter: "A hand closes round the handle.",
+        mass: "The kettlebell has a weight.",
+        diameter: "The bell is round.",
+        window: "A hand fits between the horns.",
+      }),
       ...(params.base === undefined ? {} : {
         base: {
-          minimum: 0, maximum: "diameter", open: "both", required: true, unit: "m",
-          source: "A flat foot narrower than the bell.",
+          ...authoredLimit<AutoMovieArchetypeKettlebell.Dimension>("m", "A flat foot narrower than the bell."),
+          maximum: "diameter", open: "both",
         } as const,
       }),
     },
-  }, params);
+  }, KETTLEBELL_REFERENCE), params);
 }

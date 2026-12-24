@@ -149,7 +149,7 @@ function propped(foot: AutoMovieHumanSide, bends: boolean): IStagedCase {
       ]),
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: null }],
-    beside: () => [inHand.lying(AutoMovieArchetypePlyoBox.create({ location: here(), id: "step", kind: "wood", height: BOX, width: 0.7, depth: 0.55, mass: 19 }), { at: { x: 0, y: 0, z: 0.5 }, fixed: true })],
+    beside: () => [inHand.lying(AutoMovieArchetypePlyoBox.create({ location: here(), id: "step", height: BOX, width: 0.7, depth: 0.55, mass: 19 }), { at: { x: 0, y: 0, z: 0.5 }, fixed: true })],
     also: [
       seen.past(`${foot}Sole`, onPart("step", "top"), seen.UP, ["set/placed", "set/relax"], { least: -0.02, most: 0.02 }),
       bends ? seen.apart(`${foot}Forearm`, `${foot}ThighFront`, ["set/rest", "set/relax"], { most: limbs.leg(0.053) }) : seen.past("chest", onPart("a"), seen.AHEAD, ["set/rest", "set/relax"], { most: limbs.leg(0.086) }),

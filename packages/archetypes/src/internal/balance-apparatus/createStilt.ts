@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStilt } from "../../models/gym/AutoMovieArchetypeStilt";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { STILT_UNITS } from "./STILT_UNITS";
 import { declareStilt } from "./declareStilt";
@@ -27,6 +28,11 @@ export function createStilt(
     },
     limits: {
       ...authoredLimits<AutoMovieArchetypeStilt.Dimension>(STILT_UNITS, {
+        length: "The foot plate has a length.",
+        width: "The foot plate has a width.",
+        platform: "The foot plate has a thickness.",
+        poleDiameter: "The pole is round.",
+        mass: "The stilt has a weight.",
         ...(strap === undefined ? {} : {
           strapWidth: "The strap is a band.",
           strapRise: "The strap passes over a foot.",
@@ -46,12 +52,9 @@ export function createStilt(
           source: "The calf enters the cuff in front, and the cuff holds it on both sides.",
         },
       }),
-      height: { required: true, minimum: "platform", maximum: null, open: "minimum", unit: "m", source: "Measured height of the installed apparatus." },
-      length: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured length of the installed apparatus." },
-      mass: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "kg", source: "Measured mass of the installed apparatus." },
-      width: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured width of the installed apparatus." },
-      platform: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured platform of the installed apparatus." },
-      poleDiameter: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured poleDiameter of the installed apparatus." },
+      height: {
+        ...authoredLimit<AutoMovieArchetypeStilt.Dimension>("m", "The foot plate stands clear of the floor."), minimum: "platform",
+      },
     },
     constraints: [
       ...(strap === undefined ? [] : [

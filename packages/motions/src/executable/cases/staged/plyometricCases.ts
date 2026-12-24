@@ -65,7 +65,7 @@ function boxJump(side: AutoMovieHumanSide): IStagedCase {
       { bodies: ["a"], from: "stood2", to: "over2" }, { bodies: ["a"], from: "home2", to: null },
     ],
     beside: () => [placeModel({
-      declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: "box", kind: "wood", height: BOX, width: 0.7, depth: 0.5, mass: 19 }), at: { x: 0, y: 0, z: 0.65 }, fixed: true,
+      declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: "box", height: BOX, width: 0.7, depth: 0.5, mass: 19 }), at: { x: 0, y: 0, z: 0.65 }, fixed: true,
     })],
     also: TWICE.flatMap((n) => [
       ...seen(n, [50, 95]),

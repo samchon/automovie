@@ -45,7 +45,7 @@ describe("AutoMovieArchetypeBoxingGlove", (): void => {
   test("weighs what its author states in place of one of the rules' weights", (): void => {
     const { weight: _weight, ...unweighed } = sparring;
     const { model } = prepareArchetype(
-      AutoMovieArchetypeBoxingGlove.create({ ...unweighed, mass: 0.41 }),
+      AutoMovieArchetypeBoxingGlove.create({ ...unweighed, weight: "specimen", mass: 0.41 }),
     );
     assertNear(model.properties!.mass, 0.41, "mass");
   });

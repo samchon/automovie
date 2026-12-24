@@ -174,7 +174,7 @@ function splitSquat(side: AutoMovieHumanSide): IStagedCase {
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "load" }, { bodies: ["a"], from: "on", to: "rest2" }, { bodies: ["a"], from: "home", to: null }],
     beside: () => [placeModel({
-      declaration: AutoMovieArchetypeBench.create({ location: here(), id: "bench", kind: "flat", length: 1.25, height: BENCH, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3 }, 1),
+      declaration: AutoMovieArchetypeBench.create({ location: here(), id: "bench", length: 1.25, height: BENCH, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3 }, 1),
       // It lies across the way.
       at: { x: 0, y: 0, z: -0.85 }, facing: 90, fixed: true,
     })],
@@ -223,7 +223,7 @@ function stepUp(name: string, sides: readonly AutoMovieHumanSide[]): IStagedCase
     }),
     balanced: [{ bodies: ["a"], from: "begin", to: "load1" }, ...sides.map((_, index): IBalance => ({ bodies: ["a"], from: `high${index + 1}`, to: `turns${index + 1}` })), { bodies: ["a"], from: `home${sides.length}`, to: null }],
     beside: () => [placeModel({
-      declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: "box", kind: "wood", height: BOX, width: 0.7, depth: 0.5, mass: 19 }), at: { x: 0, y: 0, z: 0.5 }, fixed: true,
+      declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: "box", height: BOX, width: 0.7, depth: 0.5, mass: 19 }), at: { x: 0, y: 0, z: 0.5 }, fixed: true,
     })],
     also: sides.flatMap((lead, index) => [
       legSeen.bent(lead, `set/on${index + 1}`, 50, 110), legSeen.bent(lead, `set/high${index + 1}`, -2, 25),

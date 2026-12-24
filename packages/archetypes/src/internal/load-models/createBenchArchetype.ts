@@ -1,12 +1,14 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
+import { authoredLimit } from "../authored-measures/authoredLimit";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { BENCH_BANDS } from "./BENCH_BANDS";
 import { BENCH_UNITS } from "./BENCH_UNITS";
 import { createAdjustableBench } from "./createAdjustableBench";
 import { declareBench } from "./declareBench";
 
-/** Declare a weight bench of either kind. */
+/** Declare a weight bench: one with a back pad of its own is adjustable. */
 export function createBenchArchetype(
   params: AutoMovieArchetypeBench.IParams,
   seed?: number,
@@ -16,14 +18,6 @@ export function createBenchArchetype(
 > {
   if ("back" in params) return createAdjustableBench(params, seed);
   const { length, width, height, mass, leg, pad, inset, seat } = params;
-  const measured = {
-    minimum: 0,
-    maximum: null,
-    open: "minimum",
-    required: true,
-    unit: "m",
-    source: "Measured flat bench dimensions.",
-  } as const;
   return declareBench(
     {
       family: "bench",
@@ -32,15 +26,18 @@ export function createBenchArchetype(
       fixed: { length, width, height, mass, leg, pad, inset, seat },
       bands: BENCH_BANDS.flat,
       limits: {
-        length: measured,
-        mass: { ...measured, unit: "kg", source: "Weighed bench." },
-        leg: measured,
-        pad: { ...measured, maximum: "height", open: "both" },
-        inset: {
-          ...measured,
-          source: "The feet stand in from both ends of the pad.",
+        ...authoredLimits<AutoMovieArchetypeBench.Dimension>(BENCH_UNITS, {
+          length: "The pad has a length.",
+          width: "The pad has a width.",
+          height: "The pad lies over the floor.",
+          mass: "The bench has a weight.",
+          leg: "A leg is a round bar.",
+          inset: "The feet stand in from both ends of the pad.",
+        }),
+        pad: {
+          ...authoredLimit<AutoMovieArchetypeBench.Dimension>("m", "The pad lies on its legs."), maximum: "height", open: "both",
         },
-        seat: { ...measured, maximum: "length" },
+        seat: { ...authoredLimit<AutoMovieArchetypeBench.Dimension>("m", "The seat is a part of the pad."), maximum: "length" },
       },
     },
     params,

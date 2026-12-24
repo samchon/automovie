@@ -1,7 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSpringboard } from "../../models/gym/AutoMovieArchetypeSpringboard";
-import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -25,8 +24,8 @@ export function createSpringboardArchetype(
     fixed,
     bands: SPRINGBOARD_BANDS,
     limits: {
-      mass: authoredLimit("kg", "Weighed installed apparatus."),
       ...authoredLimits<Dimension>(SPRINGBOARD_UNITS, {
+        mass: "The board has a weight.",
         deck: "The deck has a thickness.",
         baseLength: "The base has a length.",
       }),

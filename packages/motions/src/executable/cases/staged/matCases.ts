@@ -77,7 +77,7 @@ function pushUp(variant: string, { way = {}, low, spread, bench }: {
   const top: IPose = way.pose ?? floorWay.front();
   return onFloor(`mat-push-up-${variant}`, down, BEARS, TWICE.flatMap((n) => [{ ...low, name: `bottom${n}`, arrives: 0.7 }, { ...top, name: `top${n}`, arrives: 0.7 }]), {
     beside: bench === undefined ? undefined : () => [placeModel({
-      declaration: AutoMovieArchetypeBench.create({ location: here(), id: "bench", kind: "flat", length: 1.25, height: BENCH, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3 }, 1),
+      declaration: AutoMovieArchetypeBench.create({ location: here(), id: "bench", length: 1.25, height: BENCH, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3 }, 1),
       at: { x: 0, y: 0, z: bench }, facing: 90, fixed: true,
     })],
     also: [

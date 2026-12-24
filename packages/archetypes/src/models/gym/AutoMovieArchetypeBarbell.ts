@@ -5,9 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { BARBELL_BANDS } from "../../internal/load-models/BARBELL_BANDS";
-import { BARBELL_RULE } from "../../internal/load-models/BARBELL_RULE";
 import { BARBELL_UNITS } from "../../internal/load-models/BARBELL_UNITS";
 import { createBarbellArchetype } from "../../internal/load-models/createBarbellArchetype";
 
@@ -60,8 +58,9 @@ export namespace AutoMovieArchetypeBarbell {
     | "between" | "shoulder" | "sleeve" | "whip";
 
   /**
-   * The parameters: the kind, and any dimension of a bar of another build. The
-   * kind's published figure holds for each size of the bar left out.
+   * The parameters. A bar of a `kind` takes its length, diameter and mass from the
+   * rules where the author states none. A bar without one is its author's own, who
+   * states all three.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location?: IAutoMovieCompilerLocation;
@@ -70,8 +69,8 @@ export namespace AutoMovieArchetypeBarbell {
     hand: number;
     /** Per-side kilograms. A nonzero load requires stack thickness and outer diameter in metres. */
     load: number;
-    /** Which bar. */
-    kind: Kind;
+    /** Which of the rules' bars; the author's own when absent. */
+    kind?: Kind;
 
     /** The model's id, unique in a scene; `barbell` when absent. */
     id?: string;
@@ -90,8 +89,8 @@ export namespace AutoMovieArchetypeBarbell {
    * inner collars lie below the shaft's middle, negative where they lie above it. The
    * staging sets it, since the load does not bend the shaft by itself.
    *
-   * @param params The kind, any dimension the author fixes, and the load.
-   * @param seed Selects any free catalogue dimensions.
+   * @param params The kind or the bar's own sizes, the hands and the load.
+   * @param seed The draw's seed.
    * @returns A model declaration for the compiler.
    */
   export function create(
@@ -103,30 +102,6 @@ export namespace AutoMovieArchetypeBarbell {
   > {
     return createBarbellArchetype(params, seed);
   }
-
-  /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({
-    mens: true,
-    womens: true,
-  });
-
-  /**
-   * The distance between the inner collars, metres (IWF, the rules on the
-   * barbell).
-   */
-  export const BETWEEN: number = BARBELL_RULE.between;
-
-  /** A sleeve's diameter, metres (IWF, the rules on the barbell). */
-  export const SLEEVE: number = BARBELL_RULE.sleeve;
-
-  /** The largest disc's diameter, metres (IWF, the rules on the barbell). */
-  export const DISC: number = BARBELL_RULE.disc;
-
-  /**
-   * The inner collar's width, which the first disc sits against, metres (IWF,
-   * the rules on the barbell: 30 mm).
-   */
-  export const SHOULDER: number = BARBELL_RULE.shoulder;
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<

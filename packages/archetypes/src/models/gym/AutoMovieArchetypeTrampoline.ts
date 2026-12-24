@@ -7,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import { TRAMPOLINE_BANDS } from "../../internal/training-apparatus/TRAMPOLINE_BANDS";
-import { TRAMPOLINE_MARGIN } from "../../internal/training-apparatus/TRAMPOLINE_MARGIN";
 import { TRAMPOLINE_UNITS } from "../../internal/training-apparatus/TRAMPOLINE_UNITS";
 import { createTrampolineArchetype } from "../../internal/training-apparatus/createTrampolineArchetype";
 
@@ -37,12 +36,6 @@ export namespace AutoMovieArchetypeTrampoline {
   > {
     return createTrampolineArchetype(params, seed);
   }
-
-  /**
-   * The frame's margin around the bed, where the springs run, metres (the
-   * norm's frame less its bed, halved).
-   */
-  export const MARGIN: number = TRAMPOLINE_MARGIN;
 
   /**
    * The affordance ids:

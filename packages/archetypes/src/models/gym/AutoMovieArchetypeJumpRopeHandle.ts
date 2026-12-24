@@ -14,10 +14,10 @@ export namespace AutoMovieArchetypeJumpRopeHandle {
    * the end. Pass `dimensions.handleLength` in metres to the rope-skip sampler
    * when posing two matching handles.
    *
-   * @param params The handle's name or its own length in metres, an optional grip
+   * @param params The handle's name or a `specimen`'s length in metres, an optional grip
    *   diameter in metres, the individual handle mass in kilograms, location and
    *   scene id.
-   * @param seed Draws the handle when params give neither name nor length.
+   * @param seed Draws the handle when params give no name.
    * @returns A handle declaration with its own measured mass.
    */
   export function create(
