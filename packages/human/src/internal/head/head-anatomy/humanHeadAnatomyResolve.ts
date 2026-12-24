@@ -177,7 +177,9 @@ export function humanHeadAnatomyResolve(
         left: eye(given.face?.eyePair?.left),
         right: eye(given.face?.eyePair?.right),
       },
-      ...(given.face?.eyeGlobe && { eyeGlobe: given.face.eyeGlobe }),
+      ...(given.face?.eyeGlobe && {
+        eyeGlobe: { left: { ...given.face.eyeGlobe.left }, right: { ...given.face.eyeGlobe.right } },
+      }),
       ...(given.face?.eyeTurn && { eyeTurn: given.face.eyeTurn }),
       ...(given.face?.gains && { gains: given.face.gains }),
       intercanthalWidth:

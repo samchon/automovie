@@ -1401,6 +1401,25 @@ describe("deriveHumanLidRig", (): void => {
           );
   });
 
+  // Openings of 29, 48 and 76 degrees over a globe of 12 mm.
+  test.each([[6, 10, -19], [10, 17, -31], [16, 27, -49]])("a blink shuts a fissure %s mm high over the globe", (_height, upper, lower): void => {
+    const fixture: ReturnType<typeof syntheticLids> = syntheticLids({ radius: RADIUS, upper, lower });
+    const { skin } = bindLids(fixture, ["eyeBlink"])({}, ["eyeBlink"]);
+    for (const { eye, centre: [x, y, z], vertices } of fixture.lids.sides) {
+      const edges: [upper: number, lower: number] = [Infinity, -Infinity];
+      for (const v of vertices) {
+        const [ahead, up, aside] = [skin[3 * v]! - x, skin[3 * v + 1]! - y, skin[3 * v + 2]! - z];
+        assert.ok(Math.hypot(ahead, up, aside) >= RADIUS * Math.cos(Math.PI / 36) ** 2, `${eye} vertex ${v} lies in the globe`);
+        if (fixture.positions[3 * v + 2] !== z) continue;
+        const elevation: number = Math.atan2(up, ahead);
+        if (fixture.positions[3 * v + 1]! > y) edges[0] = Math.min(edges[0], elevation);
+        else edges[1] = Math.max(edges[1], elevation);
+      }
+      const gap: number = 1000 * RADIUS * Math.abs(edges[0] - edges[1]);
+      assert.ok(gap < 0.1, `${eye} leaves ${gap} mm open`);
+    }
+  });
+
   test("no key of the lids weighs anything at rest, and a blink starts none of the squint's", (): void => {
     const read: ReturnType<typeof bindLids> = bindLids(syntheticLids(), ["eyeBlink", "eyeSquint"]);
     const { keys } = read({}, []);

@@ -260,7 +260,8 @@ export function deriveHumanLidRig(input: {
       },
     });
     // The upper lid closes down past the contact only as far as the lower lid
-    // opens; the closure stops both where the margins meet.
+    // opens; the closure stops both where the margins meet. No channel and no gaze
+    // reaches these ranges alone. They stop the sum of several, which has no other end.
     helpers.push(
       {
         ...lid(upper, HUMAN_LID_LAW.follow.upper, { min: -contact, max: 2 * contact }),

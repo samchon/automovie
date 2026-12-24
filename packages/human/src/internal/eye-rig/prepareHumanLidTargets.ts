@@ -31,10 +31,10 @@ import type { IHumanLidSample } from "./IHumanLidSample";
 import type { IHumanLidShift } from "./IHumanLidShift";
 import type { IHumanLidSurface } from "./IHumanLidSurface";
 import type { IHumanLidTargetInput } from "./IHumanLidTargetInput";
+import { listHumanLidGroups } from "./listHumanLidGroups";
 import { listHumanLidKeyRows } from "./listHumanLidKeyRows";
 import { listHumanLidMotions } from "./listHumanLidMotions";
-import { listHumanLidPairs } from "./listHumanLidPairs";
-import { nameHumanLidPair } from "./nameHumanLidPair";
+import { nameHumanLidGroup } from "./nameHumanLidGroup";
 
 /**
  * The lids' skin targets: what the lid helpers' turn about the globe leaves of the
@@ -52,10 +52,11 @@ import { nameHumanLidPair } from "./nameHumanLidPair";
  *
  * Pose space deformation keys that move (Lewis, Cordner and Fong 2000):
  * sample the channels of `listHumanLidKeyRows` at their own weights, with both
- * lids placed together, and each way of the gaze. Then sample every two motions
- * together (`listHumanLidPairs`) and keep the pairs whose sum misses the lids by
- * more than `HUMAN_LID_KEYS.tolerance`. A channel that closes the lids alone closes
- * them whatever else asks of them, so its pairs take its own lid angles where the
+ * lids placed together, and each way of the gaze. Then sample the motions that act
+ * together (`listHumanLidGroups`), pairs first, and keep the groups whose sum misses
+ * the lids by more than `HUMAN_LID_KEYS.tolerance`. A larger group is sampled where
+ * every smaller one in it needed a shape. A channel that closes the lids alone closes
+ * them whatever else asks of them, so its groups take its own lid angles where the
  * joints stop short of contact. Each key stores the residual shift by the inverse of
  * the skinning's linear part at its key, and a piecewise-linear driver of the helper's
  * or the eye's angle raises it from zero at the neighbouring keys to one at its own,
@@ -256,6 +257,8 @@ export function prepareHumanLidTargets(
     // A side bound without an aperture keeps its samples where they are placed.
     const surface: IHumanLidSurface | undefined = side.surface;
     const driven: IAutoMovieMeshMorphTarget[] = [];
+    /** Names of the groups of motions that needed a shape. */
+    const kept: Set<string> = new Set();
     const read: ReturnType<typeof RigPose.prepareShapeWeights>[] = [];
     const expressions: Map<string, IAutoMovieMeshMorphTarget> = new Map();
     function accumulate(
@@ -283,6 +286,7 @@ export function prepareHumanLidTargets(
         sum.normal[2] = sum.normal[2]! + weight * tNorm[rOff + 2]!;
       }
     }
+    /** Store what a pose lacks. It returns whether that was more than the tolerance. */
     function store(
       name: string,
       placed: IHumanPlacedRig,
@@ -291,7 +295,7 @@ export function prepareHumanLidTargets(
       level: number = 1,
       wanted: IHumanPlacedRig = placed,
       tolerance: number = 0,
-    ): void {
+    ): boolean {
       const inverse: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
         restBones[eyeLink!]!.worldRotation,
         AutoMovieGeometryQuaternion.inverse(placed.bones[eyeLink!]!.worldRotation),
@@ -519,7 +523,7 @@ export function prepareHumanLidTargets(
           priorNorm[vOff + 1] = 0;
           priorNorm[vOff + 2] = 0;
         }
-        return;
+        return false;
       }
       moved.sort((a: number, b: number): number => a - b);
       const stored: ReturnType<typeof input.shape> = input.shape(shift, moved, {
@@ -577,6 +581,7 @@ export function prepareHumanLidTargets(
       driven.push(target);
       if (onSubStage !== undefined) ++drivenTargets;
       read.push(RigPose.prepareShapeWeights([target], poser));
+      return true;
     }
 
     // The lid channels, the cheek's raise among them, keep the face beyond
@@ -635,9 +640,9 @@ export function prepareHumanLidTargets(
     function shutBy(pose: IHumanPlacedRig): boolean {
       return angle(pose, side.upper) - angle(pose, side.lower) >= side.contact - 1e-10;
     }
-    /** Where a lid stands under one motion, if that lies on its way to an angle. */
-    function onTheWay(motion: HumanLidMotion, bone: string, end: number): number {
-      const at: number = angle(alone.get(motion)!, bone);
+    /** Where a lid stands in a pose, if that lies on its way to an angle. */
+    function onTheWay(pose: IHumanPlacedRig, bone: string, end: number): number {
+      const at: number = angle(pose, bone);
       return at * end > 0 ? at : 0;
     }
 
@@ -653,7 +658,7 @@ export function prepareHumanLidTargets(
       // that one alone does not start it.
       const start: number = motions.reduce((far: number, motion: HumanLidMotion): number => {
         if (!("lid" in motion) || motion.lid === row.lid) return far;
-        const at: number = onTheWay(motion, bone, angles.at(-1)!);
+        const at: number = onTheWay(alone.get(motion)!, bone, angles.at(-1)!);
         return Math.abs(at) > Math.abs(far) ? at : far;
       }, 0);
       for (let n: number = 0; n < poses.length; ++n) {
@@ -681,41 +686,45 @@ export function prepareHumanLidTargets(
     }
 
     /**
-     * How far one motion of a pair is at work. A gaze is read from the eye. A channel is
-     * read from its lid, beyond where the other motion leaves that lid, so a lid that
-     * both lower counts as closed where it closes. Where the other motion pulls the lid
-     * back, its angle does not tell the two apart, and the channel's weight does.
+     * How far one motion of a group is at work. A gaze is read from the eye. A channel is
+     * read from its lid, beyond where the other motions leave that lid, so a lid that
+     * all lower counts as closed where it closes. Where the others pull the lid
+     * back, its angle does not tell them apart, and the channel's weight does.
      */
-    function work(motion: HumanLidMotion, other: HumanLidMotion, placed: IHumanPlacedRig): IAutoMovieShapeWeight.IFactor {
+    function work(motion: HumanLidMotion, others: readonly HumanLidMotion[], placed: IHumanPlacedRig): IAutoMovieShapeWeight.IFactor {
       if ("axis" in motion) return turned(side.eye, motion.axis, hat([motion.angle], 0));
       const bone: string = side[motion.lid];
       const end: number = angle(placed, bone);
-      const start: number = onTheWay(other, bone, end);
+      const start: number = onTheWay(together(others), bone, end);
       return Math.abs(end) > Math.abs(start)
         ? turned(bone, "flexion", hat([end], 0, start))
         : weighHumanExpression(motion.name);
     }
-    // The sum of two keys would rotate the lining off the cornea. The channels come
-    // first: a gaze can move a lid as far as a channel does, which weighs the pairs of
+    // The sum of several keys would rotate the lining off the cornea. The channels come
+    // first: a gaze can move a lid as far as a channel does, which weighs the groups of
     // that channel too, and a later key subtracts them.
-    for (const pair of listHumanLidPairs(motions)) {
-      const [a, b]: typeof pair = pair;
-      const placed: IHumanPlacedRig = together(pair);
-      const factors: IAutoMovieShapeWeight.IFactor[] = [work(a, b, placed), work(b, a, placed)];
+    for (const group of listHumanLidGroups(motions)) {
+      const without = (motion: HumanLidMotion): readonly HumanLidMotion[] => group.filter((one): boolean => one !== motion);
+      // Motions that add up in a smaller group are taken to add up in this one.
+      if (group.length > 2 && !group.every((motion): boolean => kept.has(nameHumanLidGroup(without(motion))))) continue;
+      const placed: IHumanPlacedRig = together(group);
+      const factors: IAutoMovieShapeWeight.IFactor[] = group.map((motion) => work(motion, without(motion), placed));
       if (factors.some(({ coordinate: { of, axis } }): boolean => axis === undefined && !expressions.has(of)))
         continue;
-      const closing: IHumanPlacedRig | undefined = pair
+      const closing: IHumanPlacedRig | undefined = group
         .flatMap((motion: HumanLidMotion): IHumanPlacedRig[] => "lid" in motion ? [alone.get(motion)!] : [])
         .find(shutBy);
-      store(
-        nameHumanLidPair(pair),
+      const name: string = nameHumanLidGroup(group);
+      const needed: boolean = store(
+        name,
         placed,
         factors,
-        pair.flatMap((motion: HumanLidMotion): string[] => "lid" in motion ? [motion.name] : []),
+        group.flatMap((motion: HumanLidMotion): string[] => "lid" in motion ? [motion.name] : []),
         1,
         closing === undefined || shutBy(placed) ? placed : closing,
         HUMAN_LID_KEYS.tolerance,
       );
+      if (needed) kept.add(name);
     }
     // Reset per-side flat lookup buffers before processing the opposite eye.
     for (const v of side.vertices) {

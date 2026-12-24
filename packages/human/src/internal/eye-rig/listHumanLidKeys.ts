@@ -7,10 +7,10 @@ import type {
 import { HUMAN_LID_KEYS } from "./HUMAN_LID_KEYS";
 import type { HumanLidMotion } from "./HumanLidMotion";
 import type { IHumanLidKeyRow } from "./IHumanLidKeyRow";
+import { listHumanLidGroups } from "./listHumanLidGroups";
 import { listHumanLidKeyRows } from "./listHumanLidKeyRows";
 import { listHumanLidMotions } from "./listHumanLidMotions";
-import { listHumanLidPairs } from "./listHumanLidPairs";
-import { nameHumanLidPair } from "./nameHumanLidPair";
+import { nameHumanLidGroup } from "./nameHumanLidGroup";
 import { readHumanLidChannels } from "./readHumanLidChannels";
 
 /**
@@ -47,7 +47,7 @@ export function listHumanLidKeys(
     }),
     ...motions.filter((motion): boolean => "axis" in motion).flatMap((motion: HumanLidMotion) =>
       HUMAN_LID_KEYS.gaze.map((share: number) => pose([motion], share))),
-    ...listHumanLidPairs(motions).filter((pair): boolean => shapes.has(nameHumanLidPair(pair)))
-      .map((pair) => pose(pair, 1)),
+    ...listHumanLidGroups(motions).filter((group): boolean => shapes.has(nameHumanLidGroup(group)))
+      .map((group) => pose(group, 1)),
   ];
 }

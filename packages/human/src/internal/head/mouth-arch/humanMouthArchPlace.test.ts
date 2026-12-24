@@ -39,6 +39,25 @@ test("a crown without room between its neighbours keeps its widths and is named 
   });
 });
 
+test("a row of twenty equal cones is built as any other row", (): void => {
+  const cones: IAutoMovieHumanMouthPrior.ITooth[] = Array.from({ length: 10 }, (_, i): IAutoMovieHumanMouthPrior.ITooth => ({
+    name: `cone${i}`, kind: "canine", width: 5, depth: 5, height: 12, neck: 5,
+  }));
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  const row: IAutoMovieHumanToothPlacement[] =
+    humanMouthArchPlace({ right: cones, left: cones }, humanMouthArch(cones, 50), 0, 0, [0, 3], 0, 0, "upper", notes);
+  assert.deepEqual(notes, []);
+  assert.equal(new Set(row.map(({ name }) => name)).size, 20);
+  row.forEach(({ neck, axis, crown }, i) => {
+    // All tips lie on the plane of the bite, and the left side mirrors the right one.
+    assert.ok(Math.abs(neck[1] + crown.height * axis[1] - 3) < 1e-9);
+    const { neck: other } = row[(i + 10) % 20]!;
+    assert.ok(Math.abs(neck[0] - other[0]) < 1e-9 && Math.abs(neck[2] + other[2]) < 1e-9);
+    // Each cone stands farther back than the one before it.
+    if (i % 10 > 0) assert.ok(neck[0] < row[i - 1]!.neck[0]);
+  });
+});
+
 test("each side stands on its own crowns", (): void => {
   const arch = humanMouthArch(HUMAN_MOUTH_PRIOR_UPPER, HUMAN_MOUTH_PRIOR_INTERMOLAR);
   const put = (left: readonly IAutoMovieHumanMouthPrior.ITooth[]): IAutoMovieHumanToothPlacement[] =>

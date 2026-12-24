@@ -4,8 +4,11 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { createHumanHingeRig } from "../test/skin-rig/createHumanHingeRig";
+import { createHumanTubeConstruction } from "../test/skin-rig/createHumanTubeConstruction";
+import { deriveHumanTubeRig } from "../test/skin-rig/deriveHumanTubeRig";
 import { stateHumanValues } from "../test/skin-rig/stateHumanValues";
 import { prepareAdmitHumanSkinPose } from "./prepareAdmitHumanSkinPose";
+import { stateHumanSkinRig } from "./stateHumanSkinRig";
 
 const hinged = createHumanHingeRig("hips", { x: 0, y: 0, z: 1 }, [
   { link: "leftLowerLeg", parent: "hips", at: { x: 0, y: -1, z: 0 }, most: 90 },
@@ -55,6 +58,33 @@ test("what the skin does not have and the earlier of two values are told", (): v
   for (const name of ["head.flexion", "leftLowerLeg.twist", "blink"])
     assert.ok(warnings.some(({ reason }) => reason.includes(`no "${name}"`)), name);
   assert.ok(warnings.some(({ reason }) => /leftLowerLeg\.flexion.*more than once/u.test(reason)));
+});
+
+/** The rig of a small person whose eyes turn this far outward, with one channel that turns the left one. */
+function eyesOf(outer: number): ReturnType<typeof prepareAdmitHumanSkinPose> {
+  const { skeleton, jointAxes, restFrames } = deriveHumanTubeRig(createHumanTubeConstruction(1, { eyeTurn: { outer } }));
+  return prepareAdmitHumanSkinPose(RigPose.prepareRigPoser(stateHumanSkinRig({
+    skeleton, jointAxes, restFrames,
+    expressionJoints: [{ channel: "eyeLookOutLeft", joint: "leftEye", flexion: 0, abduction: 0, twist: 40 }],
+  })).rig);
+}
+
+test("a gaze of 50 degrees is drawn where the eye goes to 55, and told where it goes to 44", (): void => {
+  const pose: IAutoMovieRigPose = poseOf({ leftEye: { twist: 50 } });
+  assert.deepEqual(eyesOf(55)(pose).warnings, []);
+  const { warnings } = eyesOf(44)(pose);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0]!.reason, /leftEye\.twist.*drawn at 44/u);
+});
+
+test("a joint of the face that is stated beside its channel is told with the name of that channel", (): void => {
+  const look = eyesOf(55);
+  const { warnings } = look(poseOf({ leftEye: { twist: 10 }, eyeLookOutLeft: 1 }));
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0]!.reason, /"leftEye\.twist".*drawn at 10.*"eyeLookOutLeft"/u);
+  // Both ask for the same turn, or only one of them asks.
+  for (const pose of [poseOf({ leftEye: { twist: 40 }, eyeLookOutLeft: 1 }), poseOf({ leftEye: { twist: 10 } }), poseOf({ eyeLookOutLeft: 1 })])
+    assert.deepEqual(look(pose).warnings, []);
 });
 
 test("a root whose turn is not of unit length is drawn as it is, and told", (): void => {

@@ -340,6 +340,23 @@ describe("deriveHumanTongueRig", (): void => {
     assert.ok(chain.every((x: number, i: number): boolean => i === 0 || x > chain[i - 1]!));
   });
 
+  test("a tongue has the joints that its length needs, and they turn it as far", (): void => {
+    const [short, usual, grown, long] = [0.8, 1, 1.4, 6].map((size) => deriveHumanTongueRig(rest(size), JAW));
+    // The base, the four of the chain and a pair of margins on each of two.
+    for (const { helpers } of [short!, usual!, grown!]) assert.equal(helpers.length, 9);
+    assert.ok(long!.helpers.length > 9);
+    const turnOf = ({ motions }: IHumanTongueRig, name: string): number => motions
+      .filter(({ field, direction, joint }) => field === "curl" && direction === 1 && joint.startsWith(name))
+      .reduce((sum, { flexion }) => sum + flexion, 0);
+    for (const name of ["tongueBlade", "tongueTip"])
+      assert.ok(nclose(turnOf(long!, name), turnOf(usual!, name), 1e-12), name);
+    const seen: Set<string> = new Set(["jaw"]);
+    for (const { bone, parent } of long!.helpers) {
+      assert.ok(seen.has(parent), `${bone} before ${parent}`);
+      seen.add(bone);
+    }
+  });
+
   test("rests where its tongue does whatever the jaw's frame", (): void => {
     const turned: IFrame = {
       position: [0.01, -0.04, 0],

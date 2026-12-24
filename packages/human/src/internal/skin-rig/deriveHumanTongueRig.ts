@@ -19,6 +19,7 @@ import type { IHumanHelper } from "./IHumanHelper";
 import type { IHumanTongueLaw } from "./IHumanTongueLaw";
 import type { IHumanTongueRig } from "./IHumanTongueRig";
 import { deriveHumanTongueFloor } from "./deriveHumanTongueFloor";
+import { divideHumanTongue } from "./divideHumanTongue";
 import { prepareHumanTongueWeights } from "./prepareHumanTongueWeights";
 import { readHumanGain } from "./readHumanGain";
 
@@ -30,6 +31,7 @@ import { readHumanGain } from "./readHumanGain";
  * The base lies on the jaw's joint and slides with the jaw
  * (`deriveHumanTongueSlides`). The rest of the tongue rides on it.
  *
+ * A long tongue has more joints than a short one (`divideHumanTongue`).
  * Each further helper sits in the tongue's rest sections (`humanTongueSections`) at
  * its joint's tongue coordinates. The chain's sagittal offsets and slides
  * share the same length scale. The margin helpers follow the thickness of each
@@ -69,6 +71,7 @@ export function deriveHumanTongueRig(
   const sections: IHumanTongueSection[] = humanTongueSections(tongue);
   const length: number = tongue.tip - tongue.back;
   const scale: number = length / law.length;
+  const { joints, motions: rows }: ReturnType<typeof divideHumanTongue> = divideHumanTongue(law, length);
   const inverse = (q: AutoMovieQuaternionTuple): AutoMovieQuaternionTuple => [
     -q[0],
     -q[1],
@@ -88,7 +91,7 @@ export function deriveHumanTongueRig(
     /** Height over the underside, metres. */
     clearance: number;
   }
-  const placed: IPlaced[] = law.joints.flatMap(
+  const placed: IPlaced[] = joints.flatMap(
     (joint: IHumanTongueLaw.IJoint): IPlaced[] => {
       const share: number = 1 - joint.station;
       const section: IHumanTongueSection = readHumanTongueSection(
@@ -140,7 +143,7 @@ export function deriveHumanTongueRig(
     "roll",
   ]);
   const motions: IAutoMovieHumanTongueMotion[] = [];
-  for (const row of law.motions) {
+  for (const row of rows) {
     const p: IPlaced = byHelper.get(row.helper)!;
     const gain: number = readHumanGain(gains, row.field);
     const emit = (
@@ -241,7 +244,7 @@ export function deriveHumanTongueRig(
   );
 
   const weigh: IHumanTongueRig["weigh"] =
-    prepareHumanTongueWeights(tongue.back, length, sections, law.joints);
+    prepareHumanTongueWeights(tongue.back, length, sections, joints);
   const floor: IAutoMovieSkinFloor = deriveHumanTongueFloor({
     tongue,
     mouth,

@@ -46,6 +46,14 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanFootBonesOf of the %s", (
   });
 });
 
+test("the toes of a short and of a long foot of one form lie at the same shares of its length", () => {
+  const toesOf = (length: number): number[] =>
+    humanFootBonesOf({ length, breadth: 0.4 * length, ankle: 0.27 * length }, 1, "female")
+      .bones.toes.flat(2).map((place) => place / length);
+  const [short, long]: number[][] = [120, 300].map(toesOf);
+  short!.forEach((place, i): void => assert.ok(nclose(place, long![i]!, 1e-12)));
+});
+
 function mirror(p: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
   return [p[0], p[1], -p[2]];
 }

@@ -1,9 +1,11 @@
 import {
   AutoMovieGeometryMath as M,
   AutoMovieGeometryRigPoseOperations as RigPose,
+  AutoMovieGeometryRigRoomOperations as RigRoom,
 } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
+  IAutoMovieResolvedCoordinate,
   IAutoMovieRigCoordinate,
   IAutoMovieRigPose,
 } from "@automovie/interface";
@@ -17,7 +19,9 @@ import { spreadHumanFaceChannels } from "./spreadHumanFaceChannels";
  * Every pose is drawn. A channel that this face lacks plays on its neighbours. A value past what
  * the rig admits stops there, a value for something that the skin does not have is left out, and of
  * two values for one coordinate the last counts. A root without a rotation stands upright, and one
- * whose rotation has another length than 1 is drawn as it is. Each of these is named by a warning.
+ * whose rotation has another length than 1 is drawn as it is. A joint of the face that is stated
+ * itself stands there, whatever the channels ask that move it otherwise. Each of these is named by a
+ * warning.
  */
 export function prepareAdmitHumanSkinPose(
   rig: RigPose.INumberedRig,
@@ -26,6 +30,17 @@ export function prepareAdmitHumanSkinPose(
 ) => { drawn: IAutoMovieRigPose; warnings: IAutoMovieGeometryError[] } {
   const has = (coordinate: IAutoMovieRigCoordinate): boolean =>
     RigPose.findRigNumber(rig.coordinates, coordinate) >= 0;
+  /** What the channels of the face move, with the coupling by which they do. */
+  const driven: ReadonlyMap<number, RigRoom.RigCoupling> = new Map(
+    rig.couplings.flatMap((coupling): [number, RigRoom.RigCoupling][] => {
+      const follower: number | undefined =
+        RigRoom.followersOf(coupling).find((one) => rig.coordinates[one]!.link >= 0);
+      return follower !== undefined &&
+        RigRoom.leadersOf(coupling, follower).some((one) => rig.coordinates[one]!.link < 0)
+        ? [[follower, coupling]]
+        : [];
+    }),
+  );
 
   return (pose) => {
     const warnings: IAutoMovieGeometryError[] = [];
@@ -87,8 +102,33 @@ export function prepareAdmitHumanSkinPose(
           `a value from ${least} to ${most}`,
         );
     }
+    const stated: readonly number[] = [
+      ...new Set(values.map(({ coordinate }) => RigPose.findRigNumber(rig.coordinates, coordinate))),
+    ].filter((one) => driven.has(one));
+    if (stated.length > 0) {
+      const settled: Float64Array = RigPose.settleRigValues(rig, { values });
+      for (const one of stated) {
+        const coupling: RigRoom.RigCoupling = driven.get(one)!;
+        const { least, most } = RigRoom.roomOf(rig, one, settled);
+        const asked: number =
+          Math.min(most, Math.max(least, RigRoom.followerOf(rig, coupling, one, settled)!.value));
+        const drivers: readonly number[] = RigRoom.leadersOf(coupling, one)
+          .filter((leader) => settled[leader] !== rig.coordinates[leader]!.rest);
+        if (drivers.length > 0 && Math.abs(asked - settled[one]!) > EXACT)
+          warn(
+            `"${nameOf(rig.coordinates[one]!)}" is stated itself. It is drawn at ${settled[one]}, and what else moves it does not count there: ${drivers.map((leader) => `"${nameOf(rig.coordinates[leader]!)}"`).join(", ")}.`,
+            "$input.values",
+            settled[one],
+            "a value for the joint or for what moves it",
+          );
+      }
+    }
     return { drawn: { root, values }, warnings };
   };
+}
+
+function nameOf({ of, axis }: IAutoMovieResolvedCoordinate): string {
+  return axis ? `${of}.${axis}` : of;
 }
 
 /** Far below what can be seen of an angle in degrees, a way in metres or a share. */

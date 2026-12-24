@@ -16,6 +16,12 @@ export interface IHumanTongueLaw {
    */
   readonly length: number;
 
+  /**
+   * How far the tongue may lie off the arc of its greatest bend between two joints, mm.
+   * A joint that would lie off by more becomes several (`divideHumanTongue`).
+   */
+  readonly sag: number;
+
   /** The helper joints, each after its parent. */
   readonly joints: readonly IHumanTongueLaw.IJoint[];
 

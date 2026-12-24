@@ -3,6 +3,9 @@ import type { IHumanTongueLaw } from "./IHumanTongueLaw";
 /** Length of the measured tongue from its furthest-back point to its tip, mm. */
 const LENGTH: number = 68.69;
 
+/** Own: the measured tongue lies off its bends by 2.3 mm at most, so an adult keeps its joints. */
+const SAG: number = 3;
+
 /** Length share that each chain joint slides back by at `protrusion` -1. */
 const RETRACTION: number = 0.05;
 
@@ -52,6 +55,7 @@ const PRESS: readonly [root: number, body: number, blade: number] = [
  */
 export const HUMAN_TONGUE_LAW: IHumanTongueLaw = {
   length: LENGTH,
+  sag: SAG,
   joints: [
     { helper: "tongueRoot", parent: "jaw", basis: "tip", station: 0.899, lateral: 0, vertical: 0.052 },
     { helper: "tongueBody", parent: "tongueRoot", basis: "tip", station: 0.4788, lateral: 0, vertical: 0.1055 },
