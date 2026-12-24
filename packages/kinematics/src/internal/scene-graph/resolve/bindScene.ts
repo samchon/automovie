@@ -26,6 +26,7 @@ import { bindProfile } from "./bindProfile";
 import { orderValueDrivers } from "./orderValueDrivers";
 import { prepareApplyCopy } from "./prepareApplyCopy";
 import { prepareApplyDriven } from "./prepareApplyDriven";
+import { prepareDrivenBreaches } from "./prepareDrivenBreaches";
 import { prepareResolveWorldDrivers } from "./prepareResolveWorldDrivers";
 import { prepareSceneComposition } from "./prepareSceneComposition";
 
@@ -47,6 +48,10 @@ const channelKey = AutoMovieGeometrySceneGraphOperations.channelKey;
  * drivers sample directly into bound slots with zero per-frame string map
  * construction, zero static-node lookups and zero per-frame track validation
  * on valid scenes.
+ *
+ * The limits clamp the sampled values. A driver of the world writes after them,
+ * so its nodes are compared with their limits once more: a breach is told and
+ * stays drawn, as does the distance to a goal that a chain does not reach.
  */
 export function bindScene(
   input: Omit<IAutoMovieResolveInput, "seconds">,
@@ -79,17 +84,19 @@ export function bindScene(
       if (driver.type === "copy" || driver.type === "driven")
         channel.push(driver);
       else world.push(driver);
+    const keyed = limits.map((entry) => ({
+      ...entry,
+      key: channelKey(entry.limit.channel),
+    }));
     return {
-      limits: limits.map((entry) => ({
-        ...entry,
-        key: channelKey(entry.limit.channel),
-      })),
+      limits: keyed,
       channel: orderValueDrivers(channel).map((driver) =>
         driver.type === "copy"
           ? prepareApplyCopy(driver, nodesById)
           : prepareApplyDriven(driver),
       ),
       driveWorld: world.length ? prepareResolveWorldDrivers(world, indexNodeChildren(nodes)) : null,
+      findDriven: prepareDrivenBreaches(world.length ? keyed : [], nodesById),
     };
   })();
   const compose = prepareSceneComposition(nodes, nodeIndexById);
@@ -237,18 +244,16 @@ export function bindScene(
 
     const world: Map<string, number[]> = compose(local);
     if (!policy.driveWorld)
-      return { world, weights, violations, deferredDrivers: [] };
+      return { world, weights, violations, misses: [], deferredDrivers: [] };
 
     const localById: Map<string, IAutoMovieTransform> = new Map();
     for (let index: number = 0; index < nodes.length; ++index) {
       const node: IAutoMovieNode = nodes[index]!;
       localById.set(node.id, local[index] ?? node.transform);
     }
-    const deferredDrivers: IAutoMovieDriver[] = policy.driveWorld(
-      world,
-      localById,
-    );
-    return { world, weights, violations, deferredDrivers: copyDeferred ? structuredClone(deferredDrivers) : deferredDrivers };
+    const { deferred, misses } = policy.driveWorld(world, localById);
+    violations.push(...policy.findDriven(world, localById));
+    return { world, weights, violations, misses, deferredDrivers: copyDeferred ? structuredClone(deferred) : deferred };
   };
 }
 

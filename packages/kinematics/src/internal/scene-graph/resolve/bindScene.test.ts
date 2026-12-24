@@ -133,8 +133,42 @@ describe("bindScene", () => {
       world: new Map([["still", [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 8, 0, 0, 1]]]),
       weights: new Map(),
       violations: [],
+      misses: [],
       deferredDrivers: [],
     });
+  });
+
+  test("a driver of the world that moves a node beyond its limit stays drawn and is told", () => {
+    // The eye turns by a quarter about +Y, away from +X to a target at -Z.
+    const read = (most: number, path: "rotation" | "translation", target: number, parent: string | null = null) =>
+      bindScene({
+        nodes: [node("body", null, 0), node("eye", parent, 0), { ...node("aside", null, 0), transform: { ...node("aside", null, 0).transform, translation: { x: 0, y: 0, z: target } } }],
+        clip: null,
+        limits: [{ channel: { kind: "node", node: "eye", path }, min: null, max: path === "rotation" ? [null, most] : [null, null, most] }],
+        drivers: [path === "rotation" ? aim("eye", "aside") : { type: "parent", owner: "eye", parent: "aside", translation: true, rotation: false, scale: false }],
+      })(0);
+    for (const parent of [null, "body"]) {
+      const turned = read(0.5, "rotation", -2, parent);
+      assertClose(basisX(turned.world, "eye"), [0, 0, -1]);
+      const [breach, ...others] = turned.violations;
+      assert.ok(breach !== undefined && others.length === 0 && Math.abs(breach.actual - S) < 1e-12);
+      assert.deepEqual({ ...breach, actual: null }, {
+        channel: "node:eye:rotation", component: 1, bound: "max", limit: 0.5, actual: null, open: true,
+      });
+      // 0.001 rad are the accuracy of a joint, and half of them its share in a component.
+      assert.deepEqual(read(S - 0.0004, "rotation", -2, parent).violations, []);
+      assert.equal(read(S - 0.0006, "rotation", -2, parent).violations.length, 1);
+      assert.equal(read(1, "translation", 1.00005, parent).violations.length, 0);
+      assert.equal(read(1, "translation", 1.0002, parent).violations.length, 1);
+    }
+    // A rest value beyond a limit is not the work of a driver that leaves it alone.
+    const resting = bindScene({
+      nodes: [node("eye", null, 5), { ...node("aside", null, 5), transform: { ...node("aside", null, 5).transform, translation: { x: 5, y: 0, z: -2 } } }],
+      clip: null,
+      limits: [{ channel: { kind: "node", node: "eye", path: "translation" }, min: null, max: [1] }],
+      drivers: [aim("eye", "aside")],
+    })(0);
+    assert.deepEqual(resting.violations, []);
   });
 
   test("samples a clip sequence by its latest started track at shot time", () => {

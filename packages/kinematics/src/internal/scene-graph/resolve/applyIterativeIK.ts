@@ -18,6 +18,7 @@ import { iterativeIKChainFinding } from "./iterativeIKChainFinding";
 import { iterativeIKIterationFinding } from "./iterativeIKIterationFinding";
 import { readWorld } from "./readWorld";
 import { recompose } from "./recompose";
+import { TARGET_TOLERANCE } from "./TARGET_TOLERANCE";
 import { validateInfluence } from "./validateInfluence";
 
 const compose = AutoMovieGeometryMatrix4.compose;
@@ -38,20 +39,22 @@ const subtract = AutoMovieGeometryVector3.subtract;
  * matrices.
  *
  * Provide at least two admitted chain nodes with positive link lengths. An
- * omitted iteration budget uses 10, and a residual within 1e-6 metres can
- * stop the solve early. Position and shortest-arc rotation updates use the
+ * omitted iteration budget uses 10, and a residual within
+ * `TARGET_TOLERANCE` stops the solve early. Position and shortest-arc rotation updates use the
  * requested influence. The tip subtree is recomposed afterward.
  *
  * The solve uses geometric reach and authored chain order. Callers apply any
  * pole constraints or anatomical limits separately. A failure can follow
  * earlier writes.
+ *
+ * @returns Metres from the solved tip to the goal, before the influence blends.
  */
 export function applyIterativeIK(
   d: IAutoMovieIKDriver,
   world: Map<string, number[]>,
   localById: Map<string, IAutoMovieTransform>,
   childrenById: Map<string, string[]>,
-): void {
+): number {
   validateInfluence("iterative IK", d.influence);
   const iterations: number = readIterations(d.iterations);
   const chainFinding = iterativeIKChainFinding("$input.chain", d.chain);
@@ -82,6 +85,7 @@ export function applyIterativeIK(
       : solveFabrik(before, lengths, goal, iterations);
 
   writeChain(d, world, matrices, before, after, childrenById, localById);
+  return length(subtract(goal, after[after.length - 1]!));
 }
 
 /**
@@ -89,12 +93,6 @@ export function applyIterativeIK(
  * bounds solver work without promising convergence for every chain.
  */
 const DEFAULT_ITERATIONS: number = 10;
-
-/**
- * Tip-to-goal early-out tolerance in metres; this numeric residual does not
- * certify a visual threshold or joint range of motion.
- */
-const CONVERGENCE_EPSILON: number = 1e-6;
 
 /**
  * Deterministic fallback direction for the measure-zero degenerate where a
@@ -128,7 +126,7 @@ function solveCcd(
     if (
       length(
         subtract(p[tip]!, goal),
-      ) <= CONVERGENCE_EPSILON
+      ) <= TARGET_TOLERANCE
     )
       break;
     for (let j: number = tip - 1; j >= 0; --j) {
@@ -196,7 +194,7 @@ function solveFabrik(
     if (
       length(
         subtract(p[tip]!, goal),
-      ) <= CONVERGENCE_EPSILON
+      ) <= TARGET_TOLERANCE
     )
       break;
     // backward: pin the tip on the goal, walk to the root

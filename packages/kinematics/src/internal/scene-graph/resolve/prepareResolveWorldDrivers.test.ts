@@ -64,12 +64,13 @@ describe("prepareResolveWorldDrivers", () => {
         ["observer", translationMatrix(0, 0, 0)],
         ["tip", translationMatrix(2, 0, 0)],
       ]);
-      const deferred: IAutoMovieDriver[] = read(world, local);
+      const { deferred, misses }: { deferred: IAutoMovieDriver[]; misses: unknown[] } = read(world, local);
 
       // Aim looks along the new Y position, after the parent moved the target.
       assertClose(world.get("observer")!.slice(0, 3), [0, direction, 0]);
       assertClose(world.get("tip")!.slice(12, 15), [0, direction * 2, 0]);
       assert.deepEqual(deferred, [copy, driven, short]);
+      assert.deepEqual(misses, []);
       deferred.reverse();
     }
   });
@@ -82,13 +83,38 @@ describe("prepareResolveWorldDrivers", () => {
         ["t", translationMatrix(2, 0, 0)],
         ["g", translationMatrix(1.5, 0.5, 0)],
       ]);
-      const deferred = prepareResolveWorldDrivers([ik(solver, ["r", "m", "t"])], new Map())(world, new Map());
-      assert.deepEqual(deferred, []);
-      assert.notDeepEqual(world.get("t")!.slice(12, 15), [2, 0, 0]);
+      const { deferred, misses } = prepareResolveWorldDrivers(
+        [{ ...ik(solver, ["r", "m", "t"]), iterations: 1_000 }], new Map(),
+      )(world, new Map());
+      assert.deepEqual([deferred, misses], [[], []]);
+      const [x, y] = world.get("t")!.slice(12, 14);
+      assert.ok(Math.hypot(x! - 1.5, y! - 0.5) <= 1e-4);
     }
     for (const chain of [["r", "t"], ["r", "m", "n", "t"]]) {
       const lengthy = ik("twoBone", chain);
-      assert.deepEqual(prepareResolveWorldDrivers([lengthy], new Map())(new Map(), new Map()), [lengthy]);
+      assert.deepEqual(prepareResolveWorldDrivers([lengthy], new Map())(new Map(), new Map()), { deferred: [lengthy], misses: [] });
+    }
+  });
+
+  test("names each goal that a chain does not reach, with the metres that are left", () => {
+    // Links of 0.4 m and 0.5 m end 0.6 m before a goal at 1.5 m.
+    for (const solver of ["twoBone", "fabrik"] as const) {
+      const missed = (influence: number) => {
+        const world = new Map([
+          ["r", translationMatrix(0, 0, 0)],
+          ["m", translationMatrix(0.4, 0, 0)],
+          ["t", translationMatrix(0.9, 0, 0)],
+          ["g", translationMatrix(0, 1.5, 0)],
+        ]);
+        return prepareResolveWorldDrivers([{ ...ik(solver, ["r", "m", "t"]), influence }], new Map())(world, new Map()).misses;
+      };
+      for (const influence of [0.25, 1]) {
+        const [miss, ...others] = missed(influence);
+        assert.ok(miss !== undefined && others.length === 0);
+        assert.deepEqual([miss.tip, miss.goal], ["t", "g"]);
+        assert.ok(Math.abs(miss.distance - 0.6) < 1e-12);
+      }
+      assert.deepEqual(missed(0), []);
     }
   });
 
@@ -127,13 +153,13 @@ describe("prepareResolveWorldDrivers", () => {
     assert.throws(() => read(world, new Map()), /aim target node "follower" was not provided/);
     assert.equal(world.get("observer"), rest);
     world.set("follower", translationMatrix(0, 2, 0));
-    assert.deepEqual(read(world, new Map()), []);
+    assert.deepEqual(read(world, new Map()), { deferred: [], misses: [] });
     assertClose(world.get("observer")!.slice(0, 3), [0, 1, 0]);
   });
 
   test("defers a copy while applying the aim in the same pass", () => {
     const world = new Map([["observer", translationMatrix(0, 0, 0)], ["follower", translationMatrix(0, 2, 0)]]);
-    assert.deepEqual(prepareResolveWorldDrivers([aim, copy], new Map())(world, new Map()), [copy]);
+    assert.deepEqual(prepareResolveWorldDrivers([aim, copy], new Map())(world, new Map()).deferred, [copy]);
     assertClose(world.get("observer")!.slice(0, 3), [0, 1, 0]);
   });
 });

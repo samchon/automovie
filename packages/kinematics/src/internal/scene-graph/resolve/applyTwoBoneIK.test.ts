@@ -50,16 +50,23 @@ describe("applyTwoBoneIK", () => {
     }
   });
 
-  test("clamps the reach 1e-5 m inside both ends of the link annulus", () => {
-    for (const [goal, tip] of [
-      [[0, 5, 0], [0, 2 - 1e-5, 0]],
-      // A goal on the root falls back to the upper link's direction.
-      [[0, 0, 0], [1e-5, 0, 0]],
-    ]) {
-      const world = limb([[0, 0, 0], [1, 0, 0], [2, 0, 0]], goal!);
-      applyTwoBoneIK(driver({}), world, new Map(), new Map());
-      assertClose(position(world, "t"), tip!, 1e-12);
+  test("takes the nearest pose to a goal out of reach and tells the distance that is left", () => {
+    // The triangle of the two links bounds the reach by their sum and their difference.
+    for (const [lower, goal, tip, missed] of [
+      [1, [0, 5, 0], [0, 2, 0], 3],
+      // Two equal links fold back onto the root, first along the upper link.
+      [1, [0, 0, 0], [0, 0, 0], 0],
+      [0.25, [0, 0.5, 0], [0, 0.75, 0], 0.25],
+      [0.25, [0, 1, 0], [0, 1, 0], 0],
+    ] as [number, number[], number[], number][]) {
+      const world = limb([[0, 0, 0], [1, 0, 0], [1 + lower, 0, 0]], goal);
+      const distance = applyTwoBoneIK(driver({}), world, new Map(), new Map());
+      assertClose(position(world, "t"), tip, 1e-12);
+      assert.ok(Math.abs(distance - missed) < 1e-12);
     }
+    // What the influence leaves of the way is asked for, so it is no miss.
+    const half = limb([[0, 0, 0], [0.4, 0, 0], [0.9, 0, 0]], [1.5, 0, 0]);
+    assert.ok(Math.abs(applyTwoBoneIK(driver({ influence: 0.5 }), half, new Map(), new Map()) - 0.6) < 1e-12);
   });
 
   test("turns the links, keeps the tip rotation and carries the tip subtree", () => {

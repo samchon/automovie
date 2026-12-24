@@ -29,11 +29,20 @@ const ballistic = (fields: Partial<IAutoMovieEffectRecipe.IMotionBallistic>): IA
 };
 
 describe("admitEffectTransport", () => {
-  test("admits a recipe in range, with or without ballistic transport", () => {
+  test("admits any finite size, factor and speed, with or without ballistic transport", () => {
     admitEffectTransport(recipe());
-    admitEffectTransport(ballistic({ stainSizeMultiplier: 16, velocitySpread: { x: 0, y: 50, z: 1 } }));
+    // The ash of a volcano rises at 300 m/s and its cloud is 2 km wide.
+    admitEffectTransport(ballistic({ stainSizeMultiplier: 40, velocitySpread: { x: 0, y: 300, z: 1 } }));
     const base = recipe();
-    admitEffectTransport({ ...base, particle: { ...base.particle, size: { min: 0.02, max: 0.03, end: 20 } } });
+    for (const end of [0.03, 20, 2_000])
+      admitEffectTransport({ ...base, particle: { ...base.particle, size: { min: 0.02, max: 0.03, end } } });
+    for (const lodStride of [1, 9]) admitEffectTransport({ ...base, budget: { ...base.budget, lodStride } });
+  });
+
+  test("refuses a stride that is no count", () => {
+    const base = recipe();
+    for (const lodStride of [0, -1, 1.5, Infinity])
+      assert.throws(() => admitEffectTransport({ ...base, budget: { ...base.budget, lodStride } }), /Invalid effect thinning stride/, `${lodStride}`);
   });
 
   test("refuses an unknown opacity envelope", () => {
@@ -44,9 +53,9 @@ describe("admitEffectTransport", () => {
     );
   });
 
-  test("refuses a final extent below the largest size or above 20", () => {
+  test("refuses a final extent below the largest size or without an end", () => {
     const base = recipe();
-    for (const end of [0.025, 20.5])
+    for (const end of [0.025, Infinity])
       assert.throws(
         () => admitEffectTransport({ ...base, particle: { ...base.particle, size: { min: 0.02, max: 0.03, end } } }),
         /Invalid effect final particle extent/,
@@ -58,9 +67,9 @@ describe("admitEffectTransport", () => {
     for (const fields of [
       { gravity: -1 },
       { stainSizeMultiplier: 0 },
-      { stainSizeMultiplier: 16.5 },
+      { stainSizeMultiplier: Infinity },
       { velocitySpread: { x: -0.1, y: 0, z: 0 } },
-      { velocitySpread: { x: 0, y: 0, z: 51 } },
+      { velocitySpread: { x: 0, y: 0, z: Infinity } },
     ])
       assert.throws(() => admitEffectTransport(ballistic(fields)), /Invalid effect ballistic transport/, JSON.stringify(fields));
   });
