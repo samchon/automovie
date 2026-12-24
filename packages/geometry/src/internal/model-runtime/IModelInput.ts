@@ -8,6 +8,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelEntity,
+  IAutoMovieModelForming,
   IAutoMovieModelFragment,
   IAutoMovieModelJoint,
   IAutoMovieModelLight,
@@ -34,7 +35,17 @@ export interface IModelInput extends IModelDraw {
   readonly partIndices?: readonly number[];
   /** Declaration ordinals of the entries kept in each list that lost some. */
   readonly indices?: Readonly<Partial<Record<
-    "bends" | "connections" | "fragments" | "joints" | "lights" | "lines" | "outputs" | "relations" | "repeats" | "sites",
+    | "bends"
+    | "connections"
+    | "formings"
+    | "fragments"
+    | "joints"
+    | "lights"
+    | "lines"
+    | "outputs"
+    | "relations"
+    | "repeats"
+    | "sites",
     readonly number[]
   >>>;
   /** Parts that could not be read, with the finding that says why. */
@@ -47,6 +58,7 @@ export interface IModelInput extends IModelDraw {
   readonly joints: readonly IAutoMovieModelJoint[];
   readonly repeats?: readonly IAutoMovieModelRepeat[];
   readonly bends?: readonly IAutoMovieModelBend[];
+  readonly formings?: readonly IAutoMovieModelForming[];
   readonly relations?: readonly IAutoMovieModelRelation[];
   readonly sites: readonly IAutoMovieModelSite[];
   readonly lines: readonly IAutoMovieModelLine[];

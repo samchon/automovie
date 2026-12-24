@@ -108,8 +108,8 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
     const known = cache.get(index);
     if (known) return known;
     if (active) throw new RangeError("Cyclic repeat placement");
-    if (index === size && course.type === "places")
-      throw new RangeError("No place beyond the last copy");
+    if (course.type === "places" && index >= course.places.length)
+      throw new RangeError("No place beyond the last one");
     if (index === size && (course.type === "span" ||
       (course.type === "line" &&
       course.length !== undefined)) &&

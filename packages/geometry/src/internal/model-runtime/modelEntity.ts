@@ -26,6 +26,7 @@ import type { ModelIssues } from "./ModelIssues";
 import { NoFloorContact } from "./NoFloorContact";
 import { invertFrame } from "./invertFrame";
 import { joinStatedRigs } from "./joinStatedRigs";
+import { modelFormings } from "./modelFormings";
 import type { modelJoints } from "./modelJoints";
 import { modelMotionJoint } from "./modelMotionJoint";
 import { modelPartName } from "./modelPartName";
@@ -108,6 +109,8 @@ export function modelEntity(
       return nestStatedRig(one, link, rigid(compose(local.get(link)!, one.frame)),
         rigid(compose(local.get(root)!, one.frame)));
     }),
+    ...(assembly.ties.length ? [{ couplings: assembly.ties }] : []),
+    ...(input.formings?.length ? [modelFormings(input.formings)] : []),
     ...(input.rig || input.entity?.rig ? [stateRig({ ...input.entity?.rig, ...input.rig })] : []),
   ]);
   if (!requested) return { sites, entity: null, statedRig };

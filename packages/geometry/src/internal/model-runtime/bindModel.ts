@@ -9,6 +9,7 @@ import type {
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
   IAutoMovieModelEntity,
+  IAutoMovieModelForming,
   IAutoMovieModelFragment,
   IAutoMovieModelJoint,
   IAutoMovieModelLight,
@@ -34,6 +35,7 @@ import { MODEL_BEND_FIELD } from "../model-fields/MODEL_BEND_FIELD";
 import { MODEL_CONNECTION_FIELD } from "../model-fields/MODEL_CONNECTION_FIELD";
 import { MODEL_ELEMENT_FIELD } from "../model-fields/MODEL_ELEMENT_FIELD";
 import { MODEL_ENTITY_FIELD } from "../model-fields/MODEL_ENTITY_FIELD";
+import { MODEL_FORMING_FIELD } from "../model-fields/MODEL_FORMING_FIELD";
 import { MODEL_FRAGMENT_FIELD } from "../model-fields/MODEL_FRAGMENT_FIELD";
 import { MODEL_JOINT_FIELD } from "../model-fields/MODEL_JOINT_FIELD";
 import { MODEL_LIGHT_FIELD } from "../model-fields/MODEL_LIGHT_FIELD";
@@ -86,6 +88,7 @@ export function bindModel(
   const entity = member.field("entity")?.value;
   const rig = member.field("rig")?.value;
   const lights = member.field("lights")?.value;
+  const formings = member.field("formings")?.value;
   const outputs = member.field("outputs")?.value;
   const gear = member.field("runningGear")?.value;
   const correction = member.field("correction")?.value;
@@ -140,6 +143,7 @@ export function bindModel(
       MODEL_LINE_FIELD,
       member.field("lines")?.value,
     ),
+    ...(formings && { formings: list<IAutoMovieModelForming>("formings", MODEL_FORMING_FIELD, formings) }),
     ...(lights && { lights: list<IAutoMovieModelLight>("lights", MODEL_LIGHT_FIELD, lights) }),
     ...(outputs && { outputs: list<IAutoMovieModelOutput>("outputs", MODEL_OUTPUT_FIELD, outputs) }),
   };

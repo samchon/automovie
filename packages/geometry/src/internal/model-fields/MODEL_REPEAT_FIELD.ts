@@ -1,6 +1,7 @@
 import type { IAutoMovieModelRepeat } from "@automovie/interface";
 
 import { MODEL_ANCHOR_FIELD } from "./MODEL_ANCHOR_FIELD";
+import { MODEL_COORDINATE_FIELD } from "./MODEL_COORDINATE_FIELD";
 import { MODEL_COURSE_LINE_FIELD } from "./MODEL_COURSE_LINE_FIELD";
 import { MODEL_JOINT_FIELD } from "./MODEL_JOINT_FIELD";
 import { MODEL_PLACE } from "./MODEL_PLACE";
@@ -54,5 +55,13 @@ export const MODEL_REPEAT_FIELD: ModelField.IRecord<IAutoMovieModelRepeat> = {
     tail: MODEL_PLACE.word,
     contactTail: MODEL_PLACE.word,
     mass: MODEL_PLACE.kilograms,
+    travels: {
+      fields: {
+        id: MODEL_PLACE.word,
+        by: MODEL_COORDINATE_FIELD,
+        step: MODEL_PLACE.own,
+        closed: MODEL_PLACE.fixed,
+      },
+    },
   },
 };

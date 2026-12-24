@@ -1,0 +1,82 @@
+import type { IAutoMovieRigCouplingTable } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { assembleTestModel } from "../test/model/assembleTestModel";
+import type { IModelInput } from "./IModelInput";
+import type { IModelRecord } from "./IModelRecord";
+
+const PLAIN: IModelInput = {
+  id: "thing", family: "thing", name: "thing", stands: false, dimensions: {},
+  provenance: { models: {}, bands: {}, figures: {}, units: {} },
+  parts: [], connections: [], joints: [], sites: [], materials: [], images: [], fragments: [], lines: [],
+  physics: null,
+};
+
+const tables = (record: IModelRecord): readonly IAutoMovieRigCouplingTable[] =>
+  (record.statedRig?.couplings ?? []).filter((one) => one.type === "table");
+
+describe("modelJoints", (): void => {
+  test("the links of a closed chain go round without end, each from its own place", (): void => {
+    const corners = [[0, 0, 0], [1, 0, 90], [1, 1, 180], [0, 1, 270]] as const;
+    const record: IModelRecord = assembleTestModel({
+      ...PLAIN,
+      parts: [{ id: "link", shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 } }],
+      joints: [{ id: "wheel", kind: "crank", at: { part: null }, carries: [] }],
+      repeats: [{
+        parts: ["link"],
+        course: { type: "places", places: corners.map(([x, y, z]) => ({ part: null, offset: { x, y }, turn: { z } })) },
+        travels: { id: "chain", by: { of: "wheel" }, step: 90, closed: true },
+      }],
+    });
+    assert.equal(record.joints.length, 1 + 4 * 3);
+    assert.equal(record.links["link-2"], "chain2-turn");
+    const turns = tables(record).filter(({ id }) => id.includes("-turn"));
+    for (const { rows, repeats } of turns) {
+      assert.equal(repeats, true);
+      assert.deepEqual([rows[0], rows.at(-1)!.leader], [{ leader: 0, follower: 0 }, 360]);
+      // One round of the course is one whole turn of each link.
+      assert.ok(Math.abs(rows.at(-1)!.follower - 360) < 1e-9);
+    }
+    for (const { rows } of tables(record).filter(({ id }) => !id.includes("-turn")))
+      assert.ok(Math.abs(rows.at(-1)!.follower) < 1e-9);
+  });
+
+  test("copies on an open course stop at its ends and rest at their own places", (): void => {
+    const record: IModelRecord = assembleTestModel({
+      ...PLAIN,
+      parts: [{ id: "leaf", shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 } }],
+      repeats: [{
+        parts: ["leaf"], count: 2,
+        course: { type: "places", places: [0, 1, 2, 4].map((y) => ({ part: null, offset: { y } })) },
+        travels: { id: "door", by: { of: "lift" }, step: 0.5 },
+      }],
+    });
+    assert.deepEqual(record.joints.map(({ id, axes }) => [id, axes[0]!.range]), [["door0-y", [0, 4]], ["door1-y", [-1, 3]]]);
+    assert.deepEqual(tables(record)[1]!.rows, [
+      { leader: -0.5, follower: -1 }, { leader: 0.5, follower: 1 }, { leader: 1, follower: 3 },
+    ]);
+  });
+
+  test("a formed part has one target for each other shape, and its site goes along", (): void => {
+    const box = (height: number) => ({ type: "box", width: 1, height, depth: 1 }) as const;
+    const record: IModelRecord = assembleTestModel({
+      ...PLAIN,
+      parts: [{ id: "cushion", shape: box(2) }],
+      sites: [{ id: "top", kind: "surface", at: { part: "cushion", align: { y: "max" } } }],
+      formings: [{
+        id: "sink", part: "cushion", by: { of: "press" },
+        rows: [{ at: 0 }, { at: 1, shape: box(1), sites: [{ site: "top", at: { part: null, offset: { y: 0.5 } } }] }],
+      }],
+    });
+    const { geometry } = record.model.parts[0]!;
+    assert.ok(geometry.type === "mesh");
+    const [target] = geometry.mesh.targets!;
+    assert.equal(target!.name, "sink#1");
+    for (const [i, y] of Array.from(geometry.mesh.positions).entries())
+      assert.ok(Math.abs(target!.positions[i]! - (i % 3 === 1 ? -y / 2 : 0)) < 1e-12);
+    assert.deepEqual(record.statedRig!.channels!.map(({ id }) => id), ["sink#1"]);
+    assert.equal(record.model.affordances.find(({ id }) => id === "top")!.rides, "sink-top-y");
+    assert.deepEqual(record.joints[0]!.axes[0]!.range, [-0.5, 0]);
+  });
+});

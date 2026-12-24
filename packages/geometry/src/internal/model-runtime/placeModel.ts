@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelBend,
   IAutoMovieModelConnection,
   IAutoMovieModelElement,
+  IAutoMovieModelForming,
   IAutoMovieModelJoint,
   IAutoMovieModelOutlinePoint,
   IAutoMovieModelPoint,
@@ -35,6 +36,8 @@ import { bendModel } from "./bendModel";
 import { checkModelClosure } from "./checkModelClosure";
 import { expandModel } from "./expandModel";
 import { floorChains } from "./floorChains";
+import { formedForms } from "./formedForms";
+import { formingTarget } from "./formingTarget";
 import { invertFrame } from "./invertFrame";
 import { modelAnchor } from "./modelAnchor";
 import { modelPartName } from "./modelPartName";
@@ -76,6 +79,8 @@ export function placeModel(
   const placed: Map<string, IModelPlacement> = new Map();
   const stack: Set<string> = new Set();
   const indices: Map<string, number> = new Map();
+  /** Parts whose bend or other shapes were read, with success or a finding. */
+  const tried: Set<string> = new Set();
   const partPath = (id: string): Path => indices.has(id)
     ? ["parts", indices.get(id)!]
     : ["parts"];
@@ -140,18 +145,26 @@ export function placeModel(
   for (const bend of input.bends ?? []) {
     if (issues.blocked.has(bend.part)) continue;
     const at: Path = path(bend);
-    const shape = elements.get(bend.part)?.shape;
-    if (
-      shape?.type !== "strut" ||
-      typeof shape.radius !== "number" ||
-      shape.round ||
-      shape.vanish
-    )
-      issues.tell("model.bend", "reference", [...at, "part"],
-        "A bend requires a straight, flat-ended strut with a stated radius.", bend.part);
+    if (!elements.has(bend.part))
+      issues.tell("model.bend", "reference", [...at, "part"], "A bend requires a part of the model.", bend.part);
     else if (bends.has(bend.part))
       issues.tell("model.bend", "duplicate", [...at, "part"], "Only one bend can own the bar.", bend.part);
     else bends.set(bend.part, bend);
+  }
+  const formings: Map<string, IAutoMovieModelForming> = new Map();
+  for (const forming of input.formings ?? []) {
+    const { part, rows } = forming;
+    if (issues.blocked.has(part)) continue;
+    const at: Path = path(forming);
+    if (!elements.has(part))
+      issues.tell("model.assembly", "reference", [...at, "part"], "The part that changes its shape is missing.", part);
+    else if (formings.has(part) || bends.has(part))
+      issues.tell("model.assembly", "conflict", [...at, "part"], "Another declaration changes this part already.", part);
+    else if (rows.length < 2 || rows.filter(({ shape }) => !shape).length !== 1 ||
+      rows.some(({ at: value }, i) => i > 0 && value <= rows[i - 1]!.at))
+      issues.tell("model.assembly", "range", [...at, "rows"],
+        "The shapes need two rising values at least and one row for the part's own shape.", part);
+    else formings.set(part, forming);
   }
   floorChains(elements, issues, partPath);
   const moving = movingParts(elements, connections, issues, partPath, path);
@@ -180,7 +193,15 @@ export function placeModel(
     partIndices: input.parts.flatMap((part, i) => part.envelope ? [] : [input.partIndices?.[i] ?? i]),
     ...(input.bends && { bends: input.bends.filter((bend) =>
       bends.get(bend.part) === bend && placed.get(bend.part)?.bend) }),
+    ...(input.formings && { formings: input.formings.filter((forming) =>
+      formings.get(forming.part) === forming && placed.get(forming.part)?.formed) }),
   };
+  for (const [part, stated] of [...bends, ...formings]) {
+    const item: IModelPlacement | undefined = placed.get(part);
+    if (item && !item.bend && !item.formed && !tried.has(part))
+      issues.tell("model.assembly", "unsupported", [...path(stated), "part"],
+        "A part that lies over others or is scattered has no shape of its own to change.", part);
+  }
   const mount = input.mount;
   if (input.origin || input.stands || mount) {
     const origin: IAutoMovieVector3 = (input.origin &&
@@ -429,12 +450,17 @@ export function placeModel(
       : build(shape, !!input.physics && !element.drawn, index);
     const stated = bends.get(name);
     const bend = stated &&
-      issues.attempt("model.bend", path(stated), () => bendModel(stated, forms[0]!));
+      issues.attempt("model.bend", path(stated), () => bendModel(stated, shape, forms));
+    const forming = formings.get(name);
+    const formed = forming &&
+      issues.attempt("model.assembly", [...path(forming), "rows"], () => reshaped(forming, forms, index));
+    if (stated || forming) tried.add(name);
     const item: IModelPlacement = {
       ...(bend && { bend }),
+      ...(formed && { formed: true }),
       ...(nested && { nested }),
       element: shape === element.shape ? element : { ...element, shape },
-      forms,
+      forms: formed ?? forms,
       frame: identity(),
     };
     if (link) {
@@ -504,6 +530,23 @@ export function placeModel(
       child.frame =
         { ...child.frame, translation: add(child.frame.translation, delta) };
     return item;
+  }
+
+  /** The forms of a part with the targets of its other shapes, each read in the axes of its own. */
+  function reshaped(
+    forming: IAutoMovieModelForming,
+    forms: readonly IModelForm[],
+    index: number,
+  ): readonly IModelForm[] {
+    const shapes = forming.rows.flatMap(({ shape }, k) => {
+      const at: Path = [...path(forming), "rows", k, "shape"];
+      const other = shape &&
+        issues.attempt("model.assembly", at, () => build(resolve(shape), false, index));
+      return other ? [{ name: formingTarget(forming.id, k), forms: other }] : [];
+    });
+    return formedForms(forms, shapes, (name, reason) =>
+      issues.tell("model.assembly", "unsupported", [...path(forming), "rows"], reason, name),
+    );
   }
 
   function weighs(

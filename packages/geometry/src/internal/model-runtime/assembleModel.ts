@@ -239,7 +239,7 @@ export function assembleModel(
   }
   const assembly = modelJoints(input, layout, pieces, issues);
   for (const joint of assembly.joints) names.add(joint.id);
-  const { joints, affordances, owners, frames, left } = assembly;
+  const { joints, affordances, owners, riders, frames, left } = assembly;
   const contacts: IAutoMovieModelProducts.IContact[] = [];
   const nested: INestedRig[] = mounts.flatMap((mount) => mount(assembly, contacts) ?? []);
   for (const lamp of lamps) issues.attempt("model.light", [...layout.path(lamp), "at"], () => {
@@ -287,7 +287,9 @@ export function assembleModel(
         layout.placed.get(carrier.element.id)?.bend
       )
         value.materialPart = carrier.part.id;
-      if (site.rides === undefined && carrier) {
+      const moved: string | undefined = riders.get(site.id);
+      if (moved !== undefined) value.rides = moved;
+      else if (site.rides === undefined && carrier) {
         const rides = owners.get(carrier.part.id) ??
           owners.get(carrier.element.id);
         if (rides) value.rides = rides;
