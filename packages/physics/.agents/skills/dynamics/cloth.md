@@ -8,7 +8,7 @@ Measure strain on whole faces through the deformation gradient, because a face c
 
 ## Calibrate the response
 
-Calibrate tension from directional strip tests, shear from in-plane distortion and bending from out-of-plane deflection, and check the laws against independent loads and bias samples. Use one set of coefficients for every piece cut from the same fabric.
+Calibrate tension from directional strip tests, shear from in-plane distortion and bending from out-of-plane deflection, and check the laws against independent loads and bias samples. Use one set of coefficients for every piece cut from the same fabric. Keep the measured thickness apart from any added collision clearance.
 
 Keep a measured limit on material extension separate from a delivery threshold. A constraint that stops stretching carries load, so include its reaction in force balance.
 

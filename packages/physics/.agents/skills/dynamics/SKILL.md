@@ -5,8 +5,6 @@ description: Projects constraints, certifies contact and clearance, calibrates c
 
 # Dynamics
 
-Contact, cloth and the motion they cause.
-
 | Task | Read |
 | --- | --- |
 | Judge contact or support, check clearance or choose a contact tolerance | [Contact and clearance](contact.md) |
