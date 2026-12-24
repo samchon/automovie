@@ -17,15 +17,26 @@ import { prepareTabletop } from "./prepareTabletop";
 import { SceneBuild } from "./SceneBuild";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
-const { act, object, person, scene, seat, to, worn }: typeof SceneBuild =
+const { act, object, person, scene, seat, staged, to, worn }: typeof SceneBuild =
   SceneBuild;
 
 /**
  * Each diner returns the mug to its place on the right of the setting: left of
  * the table's middle and behind its front edge, metres. They sit at the ends.
  */
-const ANA_MUG = [0.45, 0.28] as const;
-const BEN_MUG = [-0.45, 0.52] as const;
+const TABLE_LENGTH: number = 1.2;
+const ANA_MUG = [TABLE_LENGTH / 2 - 0.15, 0.28] as const;
+const BEN_MUG = [0.15 - TABLE_LENGTH / 2, 0.52] as const;
+
+/**
+ * How far the edge of a table lies ahead of the middle of a seat, as a share of the
+ * sitter's thigh: over the lap, or just past the knees of someone who only sits there.
+ */
+const LAP: number = 0.75;
+const KNEES: number = 1.1;
+
+/** From the middle of a dining chair forward to where its diner stands before sitting, metres. */
+const CHAIR_STAND: number = 0.24;
 
 /**
  * A jolt from the front that sends a performer facing +Z back a recovery step:
@@ -381,7 +392,7 @@ export const SCENES_DAILY: readonly IScene[] = [
       ]),
     ],
   ),
-  SceneBuild.lazyScene(
+  staged(
     {
       id: "cafe",
       title: "Café",
@@ -392,14 +403,17 @@ export const SCENES_DAILY: readonly IScene[] = [
       needs: [],
       featured: 5,
     },
-    (compiler, about) => {
-      const table = { ...object("table", "createTable", "dining", 0, 1.5, 0, 0, { mass: 34 }), fixed: true };
+    "cafe",
+    { ana: "f1", ben: "m1", cal: "m2" },
+    ({ ana, ben, cal }, compiler) => {
+      const table = { ...object("table", "createTable", "dining", 0, 1.5, 0, 0, { length: TABLE_LENGTH, mass: 34 }), fixed: true };
+      // Each chair stands off its end of the table by the lap of who sits there.
+      const chairA: number = -TABLE_LENGTH / 2 - LAP * ana.measure.thigh;
+      const chairB: number = TABLE_LENGTH / 2 + LAP * ben.measure.thigh;
       const top = prepareTabletop(table, compiler);
-      return scene(
-        about,
-        "cafe",
-        [
-          person("ana", "f1", -0.66, 1.5, 90, [
+      return {
+        performers: [
+          person("ana", ana.body, chairA + CHAIR_STAND, 1.5, 90, [
             act("everydaySit", { seat: seat("chairA"), ...SEAT_TIMING, hold: 1 }),
             act("pickUp", {
               prop: "mugA",
@@ -439,7 +453,7 @@ export const SCENES_DAILY: readonly IScene[] = [
             act("nod", SCENE_GESTURES.nod),
             act("handOnHeart", { side: "right", approach: 0.4, hold: 0.8, withdraw: 0.4 }),
           ]),
-          person("ben", "m1", 0.66, 1.5, 270, [
+          person("ben", ben.body, chairB - CHAIR_STAND, 1.5, 270, [
             act("everydaySit", { seat: seat("chairB"), ...SEAT_TIMING, hold: 1 }),
             act("checkPhone", {
               approach: 0.45,
@@ -485,16 +499,16 @@ export const SCENES_DAILY: readonly IScene[] = [
               retreat: 0.05,
             }),
           ]),
-          person("cal", "m2", 3, -1, 0, [
+          person("cal", cal.body, 3, -1, 0, [
             act("stroll", { to: to(0.6, 2.6), via: [to(2.2, 2.6)], ...STROLL }),
             act("rest", { left: "claspedFront", right: "claspedFront", hold: 1.5, approach: 0.35 }),
             act("beckon", SCENE_GESTURES.beckon),
           ]),
         ],
-        [
+        objects: [
           table,
-          { ...object("chairA", "createSeat", "dining", -0.9, 1.5, 90, 0, { mass: 5 }), fixed: true },
-          { ...object("chairB", "createSeat", "dining", 0.9, 1.5, 270, 0, { mass: 5 }), fixed: true },
+          { ...object("chairA", "createSeat", "dining", chairA, 1.5, 90, 0, { mass: 5 }), fixed: true },
+          { ...object("chairB", "createSeat", "dining", chairB, 1.5, 270, 0, { mass: 5 }), fixed: true },
           // The +Z lip faces the diner and the +X handle opens to the right.
           top.lay({
             subject: "mugA", producer: "createDrinkware", kind: "mug", yaw: 90,
@@ -505,10 +519,10 @@ export const SCENES_DAILY: readonly IScene[] = [
             params: { wall: 0.004, handleLoop: 0.052, handleOpening: 0.03, handleDiameter: 0.012, mass: 0.31 },
           }, ...BEN_MUG),
         ],
-      );
+      };
     },
   ),
-  SceneBuild.lazyScene(
+  staged(
     {
       id: "office",
       title: "Office",
@@ -527,16 +541,26 @@ export const SCENES_DAILY: readonly IScene[] = [
         },
       ],
     },
-    (compiler, about) => {
-      // Deep enough that its front edge, at z 0.4, lies under the keyboard
-      // where the seated typist reaches it.
-      const deskD = { ...object("deskD", "createTable", "desk", -1.2, 0.75, 180, 0, { depth: 0.7, length: 1.4, mass: 30 }), fixed: true };
+    "office",
+    { dee: "f2", eli: "m2" },
+    ({ dee, eli }, compiler) => {
+      const chairD = { ...object("chairD", "createSeat", "office", -1.2, 0.08, 0, 0, { mass: 14, seatWidth: 0.48 }), fixed: true };
+      const chairE = { ...object("chairE", "createSeat", "office", 1, -0.15, 0, 0, { mass: 14, seatWidth: 0.48 }), fixed: true };
+      // Its front edge lies over the typist's lap, and the keyboard behind it.
+      const deskD = {
+        ...SceneBuild.before(object("deskD", "createTable", "desk", 0, 0, 0, 0, { depth: 0.7, length: 1.4, mass: 30 }),
+          { ...chairD, measure: dee.measure }, { distance: LAP * dee.measure.thigh }, compiler),
+        fixed: true,
+      };
+      const deskE = {
+        ...SceneBuild.before(object("deskE", "createTable", "desk", 0, 0, 0, 0, { length: 1.4, mass: 30 }),
+          { ...chairE, measure: eli.measure }, { distance: KNEES * eli.measure.thigh }, compiler),
+        fixed: true,
+      };
       const top = prepareTabletop(deskD, compiler);
-      return scene(
-        about,
-        "office",
-        [
-          person("dee", "f2", -1.2, 0.3, 0, [
+      return {
+        performers: [
+          person("dee", dee.body, -1.2, 0.3, 0, [
             act("everydaySit", { seat: seat("chairD"), ...SEAT_TIMING, hold: 0.5 }),
             act("typeText", { keyboard: "keyboard", text: "the scene opens" }),
             act("rubEyes", {
@@ -551,7 +575,7 @@ export const SCENES_DAILY: readonly IScene[] = [
             act("rise", SCENE_GESTURES.rise),
             act("thinking", { hold: 1.5, approach: 0.35 }),
           ]),
-          person("eli", "m2", 1, 0.15, 0, [
+          person("eli", eli.body, 1, 0.15, 0, [
             act("everydaySit", { seat: seat("chairE"), ...SEAT_TIMING, hold: 0.5 }),
             act("checkWatch", SCENE_GESTURES.watch),
             act("shift", { by: 0.1, seatOff: 0.16, seatContact: 0.71, seconds: 0.9 }),
@@ -582,19 +606,19 @@ export const SCENES_DAILY: readonly IScene[] = [
             }),
           ]),
         ],
-        [
+        objects: [
           deskD,
-          { ...object("chairD", "createSeat", "office", -1.2, 0.08, 0, 0, { mass: 14, seatWidth: 0.48 }), fixed: true },
+          chairD,
           // Turned half round, so its typist's +Z side faces the chair.
           top.lay({ subject: "keyboard", producer: "createDesktopKeyboard", yaw: 180, params: { margin: 0.01 } }, 0, 0.08),
-          { ...object("deskE", "createTable", "desk", 1, 0.75, 0, 0, { length: 1.4, mass: 30 }), fixed: true },
-          { ...object("chairE", "createSeat", "office", 1, -0.15, 0, 0, { mass: 14, seatWidth: 0.48 }), fixed: true },
+          deskE,
+          chairE,
           object("switch", "createSwitch", "rocker", 2.2, 0, 270, 0, {
             size: 0.105, width: 0.04, tilt: 4, faceDepth: 0.006, plateDepth: 0.004, margin: 0.015, mass: 0.075,
           }),
           top.lay({ subject: "lamp", producer: "createLight", kind: "tableLamp", params: { mass: 0.81 } }, -0.25, 0.52),
         ],
-      );
+      };
     },
   ),
   scene(
@@ -664,7 +688,7 @@ export const SCENES_DAILY: readonly IScene[] = [
       ]),
     ],
   ),
-  SceneBuild.lazyScene(
+  staged(
     {
       id: "smoking-break",
       title: "Smoking break",
@@ -674,15 +698,17 @@ export const SCENES_DAILY: readonly IScene[] = [
       roles: { gus: "smoker", hal: "colleague" },
       needs: [],
     },
-    (compiler, about) => {
-      const counter = object("counter", "createTable", "counter", 0, 0.65, 180, 0, { length: 1.8, mass: 65 });
+    "smoke",
+    { gus: "m2", hal: "m1" },
+    ({ gus, hal }, compiler) => {
+      const right: number = -gus.measure.shoulderHalfWidth;
+      const counter = SceneBuild.before(object("counter", "createTable", "counter", 0, 0, 0, 0, { length: 1.8, mass: 65 }),
+        { x: 0, z: 0.12, yaw: 0, measure: gus.measure }, {}, compiler);
       const top = prepareTabletop(counter, compiler);
-      const ashtray = top.target(-0.1, 0.1675);
-      return scene(
-        about,
-        "smoke",
-        [
-          person("gus", "m2", 0, 0.12, 0, [
+      const ashtray = top.target(right / 2, 0.1675);
+      return {
+        performers: [
+          person("gus", gus.body, 0, 0.12, 0, [
             act("pickUp", { prop: "cig", handle: "grip", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
             act("smoke", {
               approach: 0.45,
@@ -735,7 +761,7 @@ export const SCENES_DAILY: readonly IScene[] = [
               ],
             }),
           ]),
-          person("hal", "m1", 1.1, 0.6, 270, [
+          person("hal", hal.body, 1.1, 0.6, 270, [
             act("lightCigarette", {
               approach: 0.45,
               hold: 0.8,
@@ -764,14 +790,14 @@ export const SCENES_DAILY: readonly IScene[] = [
             act("checkWatch", SCENE_GESTURES.watch),
           ]),
         ],
-        [
+        objects: [
           counter,
           top.lay({
             subject: "cig", producer: "createCigarette", yaw: 90,
             params: { length: 0.084, diameter: 0.0079, filter: 0.025, mass: 0.0009 },
-          }, -0.18, 0.0875),
+          }, right, 0.0875),
         ],
-      );
+      };
     },
   ),
   scene(

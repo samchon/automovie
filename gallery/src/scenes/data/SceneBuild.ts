@@ -388,6 +388,55 @@ export namespace SceneBuild {
   /** From the toes of a person to the front edge of the counter they stand at, metres. */
   const COUNTER_GAP: number = 0.03;
 
+  /** The same for one who works a step back from it, so that a forearm swings clear of the belly, metres. */
+  export const STEP_BACK: number = 0.1;
+
+  /** Where a table stands before a person. */
+  export interface ITableStand {
+    /** From their toes to its front edge, metres; just off the toes when absent. */
+    gap?: number;
+
+    /** From their floor point to its front edge, metres, in place of a gap from the toes. */
+    distance?: number;
+
+    /** How far its middle lies to their left, metres; 0 when absent. */
+    left?: number;
+  }
+
+  /** How far a standing person's toes lie ahead of their floor point, metres. */
+  export function toes({ footLength, heel }: IAutoMovieBodyMeasure): number {
+    return footLength - heel;
+  }
+
+  /**
+   * Turn a table or counter to a person and stand it before them by their own measures.
+   *
+   * @param table The table. Its place and heading are replaced.
+   * @param person Who stands or sits at it.
+   * @param stand How far off and to which side.
+   * @param compiler The session to read the table's model in; one of its own when absent.
+   * @returns The table in its place.
+   */
+  export function before<Table extends IPlaygroundComposition.IObject>(
+    table: Table,
+    person: IStanding,
+    { gap = COUNTER_GAP, distance = toes(person.measure) + gap, left = 0 }: ITableStand,
+    compiler?: AutoMovieCompiler,
+  ): Table {
+    const front: number =
+      SceneArchetype.model(table, undefined, compiler).affordance("front").frame.translation.z;
+    return { ...table, ...beside(person, distance + front, left), yaw: person.yaw + 180 };
+  }
+
+  /** A floor point told from a person: metres ahead of them and metres to their left. */
+  function beside(person: IStanding, forward: number, left: number): IFloorPoint {
+    const angle: number = (person.yaw * Math.PI) / 180;
+    return {
+      x: person.x + forward * Math.sin(angle) + left * Math.cos(angle),
+      z: person.z + forward * Math.cos(angle) - left * Math.sin(angle),
+    };
+  }
+
   /** From the front edge of a counter back to the middle of a thing that waits there, metres. */
   const COUNTER_INSET: number = 0.07;
 
@@ -412,23 +461,15 @@ export namespace SceneBuild {
     compiler?: AutoMovieCompiler,
   ): IPlaygroundComposition.IObject[] {
     const { measure } = person;
-    const table = object(stand, "createTable", "counter", 0, 0, 180, 0, { length: 1.8, mass: 65 });
-    const front: IAutoMovieVector3 =
-      SceneArchetype.model(table, undefined, compiler).affordance("front").frame.translation;
-    const edge: number = measure.footLength - measure.heel + COUNTER_GAP;
-    const ahead: number = edge + COUNTER_INSET;
-    const angle: number = (person.yaw * Math.PI) / 180;
-    function place(forward: number, left: number): IFloorPoint {
-      return {
-        x: person.x + forward * Math.sin(angle) + left * Math.cos(angle),
-        z: person.z + forward * Math.cos(angle) - left * Math.sin(angle),
-      };
-    }
+    const table = object(stand, "createTable", "counter", 0, 0, 0, 0, { length: 1.8, mass: 65 });
+    const height: number =
+      SceneArchetype.model(table, undefined, compiler).affordance("front").frame.translation.y;
+    const ahead: number = toes(measure) + COUNTER_GAP + COUNTER_INSET;
     return [
-      { ...table, ...place(edge + front.z, 0), yaw: person.yaw + 180 },
+      before(table, person, {}, compiler),
       ...things.map(({ subject, producer, kind, side = "right", params }): IPlaygroundComposition.IObject => {
-        const { x, z } = place(ahead, (side === "left" ? 1 : -1) * measure.shoulderHalfWidth);
-        return object(subject, producer, kind, x, z, person.yaw, front.y, params);
+        const { x, z } = beside(person, ahead, (side === "left" ? 1 : -1) * measure.shoulderHalfWidth);
+        return object(subject, producer, kind, x, z, person.yaw, height, params);
       }),
     ];
   }

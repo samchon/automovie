@@ -63,9 +63,12 @@ function point(x: number, y: number, z: number): SceneBuild.PointTarget {
   };
 }
 
+/** Where the athlete's run to the low table ends, metres along the way. */
+const TABLE_RUN_UP: number = 0.04;
+
 /** Everyday handling with reachable supports, controls, grips and receptacles. */
 export const SCENES_HANDLING: readonly IScene[] = [
-  scene(
+  staged(
     {
       id: "low-table-scramble",
       title: "Low table scramble",
@@ -77,10 +80,11 @@ export const SCENES_HANDLING: readonly IScene[] = [
       view: "side",
     },
     "low-table-scramble",
-    [
-      person("ath", "m1", 0, -3, 0, [
+    { ath: "m1" },
+    ({ ath }, compiler) => ({ performers: [
+      person("ath", ath.body, 0, -3, 0, [
         act("casualStretch", SCENE_GESTURES.shoulderRoll),
-        act("run", { to: to(0, 0.04), pace: AutoMovieMotionHumanPace.JOG, face: 0 }),
+        act("run", { to: to(0, TABLE_RUN_UP), pace: AutoMovieMotionHumanPace.JOG, face: 0 }),
         act("scramble", {
           knee: "right",
           on: { kind: "prop", subject: "table", point: "front" },
@@ -106,9 +110,14 @@ export const SCENES_HANDLING: readonly IScene[] = [
         act("cheer", SCENE_GESTURES.cheer),
       ]),
     ],
-    [{ ...object("table", "createTable", "coffee", 0, 0.65, 180, 0, { height: 0.425, mass: 14 }), fixed: true }],
+    // The front edge lies a little over half an arm ahead of where the run ends.
+    objects: [{
+      ...SceneBuild.before(object("table", "createTable", "coffee", 0, 0, 0, 0, { height: 0.425, mass: 14 }),
+        { x: 0, z: TABLE_RUN_UP, yaw: 0, measure: ath.measure }, { distance: 0.56 * SceneBuild.arm(ath.measure) }, compiler),
+      fixed: true,
+    }] }),
   ),
-  SceneBuild.lazyScene(
+  staged(
     {
       id: "typing-at-the-counter",
       title: "Typing at the counter",
@@ -118,16 +127,16 @@ export const SCENES_HANDLING: readonly IScene[] = [
       roles: { rec: "receptionist" },
       needs: [],
     },
-    (compiler, about) => {
+    "typing-at-the-counter",
+    { rec: "f1" },
+    ({ rec }, compiler) => {
       // The top of a bar counter, 42 in high, brings a standing typist's home row
-      // to the elbows (ANSI/HFES 100-2007). It is about 0.3 m deeper than a kitchen
-      // counter's, so its centre stands half that further off.
-      const counter = object("counter", "createTable", "bar", 0, 0.68, 180, 0, { length: 1.8, mass: 79 });
-      return scene(
-        about,
-        "typing-at-the-counter",
-        [
-          person("rec", "f1", 0, 0, 0, [
+      // to the elbows (ANSI/HFES 100-2007).
+      const counter = SceneBuild.before(object("counter", "createTable", "bar", 0, 0, 0, 0, { length: 1.8, mass: 79 }),
+        { x: 0, z: 0, yaw: 0, measure: rec.measure }, {}, compiler);
+      return {
+        performers: [
+          person("rec", rec.body, 0, 0, 0, [
             act("typeText", { keyboard: "keyboard", text: "good morning" }),
             act("look", lookAt(0.3, 1.6, 1.6, 0.4)),
             act("nod", { ...SCENE_GESTURES.nod, count: 1 }),
@@ -138,7 +147,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
             act("gestureOkSign", SCENE_GESTURES.sign),
           ]),
         ],
-        [
+        objects: [
           counter,
 
           // The keyboard's front faces local +Z; turning it toward the
@@ -147,7 +156,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
             subject: "keyboard", producer: "createDesktopKeyboard", yaw: 180, params: { margin: 0.01 },
           }, 0, 0.15),
         ],
-      );
+      };
     },
   ),
   staged(

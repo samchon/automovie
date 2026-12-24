@@ -1,11 +1,11 @@
-import type { IAutoMovieBodyMeasure, IAutoMovieMotionFrameTarget, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieMotionFrameTarget, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IScene } from "../structures/IScene";
 import { prepareTabletop } from "./prepareTabletop";
 import { SceneBuild } from "./SceneBuild";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
-const { act, object, person, scene, to, world, site }: typeof SceneBuild = SceneBuild;
+const { act, object, person, scene, site, staged, to, toes, world }: typeof SceneBuild = SceneBuild;
 
 const PHONE_TARGET: IAutoMovieMotionFrameTarget = {
   type: "proportional",
@@ -33,14 +33,6 @@ const KNOCK: IAutoMovieMotionFrameTarget = world(0.05, 1.4, 0.97);
  * the depth from the kerb itself.
  */
 const KERB: Pick<IAutoMovieVector3, "x" | "z"> = { x: 2, z: 0.31 };
-
-/**
- * How far a standing person's toes lie ahead of their floor point, metres, from
- * which a climb measures where its stairs or ladder begin.
- */
-function toes({ footLength, heel }: IAutoMovieBodyMeasure): number {
-  return footLength - heel;
-}
 
 /**
  * The flight climbed on the stairs-and-ladder scene: the stairs are placed with
@@ -78,7 +70,7 @@ const LADDER_SECONDS: number = LADDER_REACH + (LADDER.rungs * 60) / LADDER_CADEN
  * stairs, each placed object sized by the same record its action reads.
  */
 export const SCENES_PLACES: readonly IScene[] = [
-  SceneBuild.lazyScene(
+  staged(
     {
       id: "left-luggage",
       title: "Left luggage",
@@ -88,14 +80,16 @@ export const SCENES_PLACES: readonly IScene[] = [
       roles: { att: "attendant", trv: "traveller" },
       needs: [],
     },
-    (compiler, about) => {
-      const counter = object("counter", "createTable", "counter", 0, 0.65, 180, 0, { length: 1.8, mass: 65 });
+    "left-luggage",
+    { att: "m2", trv: "m2" },
+    ({ att, trv }, compiler) => {
+      const right: number = -att.measure.shoulderHalfWidth;
+      const counter = SceneBuild.before(object("counter", "createTable", "counter", 0, 0, 0, 0, { length: 1.8, mass: 65 }),
+        { x: 0, z: 0, yaw: 0, measure: att.measure }, { gap: SceneBuild.STEP_BACK }, compiler);
       const top = prepareTabletop(counter, compiler);
-      return scene(
-        about,
-        "left-luggage",
-        [
-          person("att", "m2", 0, 0, 0, [
+      return {
+        performers: [
+          person("att", att.body, 0, 0, 0, [
             act("rubEyes", {
               approach: 0.35,
               hold: 0.2,
@@ -121,7 +115,7 @@ export const SCENES_PLACES: readonly IScene[] = [
                 type: "world",
                 prop: "bag",
                 hand: "right",
-                to: top.at(-0.36, 0.0875),
+                to: top.at(2 * right, 0.0875),
                 carry: 0.45,
                 releaseSeconds: 0.2,
                 release: 0.35,
@@ -142,7 +136,7 @@ export const SCENES_PLACES: readonly IScene[] = [
             }),
           ]),
           // Near enough to take up the tote from the counter's corner by him and inside the attendant's opening gaze field.
-          person("trv", "m2", -0.42, 0.3, 65, [
+          person("trv", trv.body, -0.42, 0.3, 65, [
             act("checkWatch", SCENE_GESTURES.watch),
             act("raiseHand", { ...SCENE_GESTURES.raiseHand, side: "left" }),
             // His grip closes a beat (the scene's 0.6 s) after the attendant's
@@ -174,14 +168,14 @@ export const SCENES_PLACES: readonly IScene[] = [
             act("hurry", { to: to(-2.2, -0.5), stride: 0.78, armSwing: 1.1 }),
           ]),
         ],
-        [
+        objects: [
           counter,
           top.lay({
             subject: "bag", producer: "createBag", kind: "tote", yaw: 90,
             params: { width: 0.36, height: 0.34, depth: 0.12, handleDiameter: 0.016, handleDrop: 0.12, strapDrop: 0.28, mass: 0.45 },
-          }, -0.18, 0.0875),
+          }, right, 0.0875),
         ],
-      );
+      };
     },
   ),
   scene(
@@ -271,7 +265,7 @@ export const SCENES_PLACES: readonly IScene[] = [
     ],
     [object("door", "createDoor", "hinged", 0, 1, 0, 0, { hinge: "right", hardware: "lever" })],
   ),
-  SceneBuild.lazyScene(
+  staged(
     {
       id: "dressing-room",
       title: "Dressing room",
@@ -281,13 +275,15 @@ export const SCENES_PLACES: readonly IScene[] = [
       roles: { cyd: "actor" },
       needs: [],
     },
-    (compiler, about) => {
-      const counter = object("counter", "createTable", "counter", 0.6, 0.53, 180, 0, { length: 1.8, mass: 65 });
-      return scene(
-        about,
-        "dressing",
-        [
-          person("cyd", "f2", 0, 0, 0, [
+    "dressing",
+    { cyd: "f2" },
+    ({ cyd }, compiler) => {
+      const aside: number = 0.6;
+      const counter = SceneBuild.before(object("counter", "createTable", "counter", 0, 0, 0, 0, { length: 1.8, mass: 65 }),
+        { x: 0, z: 0, yaw: 0, measure: cyd.measure }, { left: aside }, compiler);
+      return {
+        performers: [
+          person("cyd", cyd.body, 0, 0, 0, [
             act("crouch", {
               depth: { type: "knee", degrees: 110 },
               pitch: 22,
@@ -360,7 +356,7 @@ export const SCENES_PLACES: readonly IScene[] = [
             act("squareShoulders", SCENE_GESTURES.squareShoulders),
           ]),
         ],
-        [
+        objects: [
           object("bag", "createBag", "tote", -0.3, 0.55, 0, 0, {
             width: 0.36, height: 0.34, depth: 0.12, handleDiameter: 0.016, handleDrop: 0.12, strapDrop: 0.28, mass: 0.45,
           }),
@@ -371,9 +367,9 @@ export const SCENES_PLACES: readonly IScene[] = [
           prepareTabletop(counter, compiler).lay({
             subject: "hat", producer: "createHat",
             params: { style: "brimHat", width: 0.333, depth: 0.188, height: 0.105, thickness: 0.004, mass: 0.12 },
-          }, -0.42, 0.0875),
+          }, cyd.measure.shoulderHalfWidth - aside, 0.0875),
         ],
-      );
+      };
     },
   ),
   SceneBuild.staged(

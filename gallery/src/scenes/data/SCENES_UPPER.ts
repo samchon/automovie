@@ -12,9 +12,6 @@ const TAP_SWING: number = 10;
 /** Degrees the hammer is lifted for a blow that drives the nail, higher than for a tap. */
 const DRIVE_SWING: number = 17;
 
-/** Where the hammer lies and is laid back, left of the bench's middle and behind its front edge, metres. */
-const HAMMER = [-0.18, 0.0875] as const;
-
 /**
  * Upper-body gestures, rests, touches and tool use in four everyday sequences:
  * a speaker's explanation, a worker's break at a bench, a hat chosen and worn,
@@ -48,7 +45,7 @@ export const SCENES_UPPER: readonly IScene[] = [
       ]),
     ],
   ),
-  SceneBuild.lazyScene(
+  staged(
     {
       id: "upper-bench-break",
       title: "A pause at the bench",
@@ -58,16 +55,19 @@ export const SCENES_UPPER: readonly IScene[] = [
       roles: { lee: "worker" },
       needs: [],
     },
-    (compiler, about) => {
-      const bench = object("bench", "createTable", "counter", 0, 0.53, 180, 0, { length: 1.8, mass: 65 });
+    "upper-bench-break",
+    { lee: "f1" },
+    ({ lee }, compiler) => {
+      const right: number = -lee.measure.shoulderHalfWidth;
+      const bench = SceneBuild.before(object("bench", "createTable", "counter", 0, 0, 0, 0, { length: 1.8, mass: 65 }),
+        { x: 0, z: 0, yaw: 0, measure: lee.measure }, {}, compiler);
       const top = prepareTabletop(bench, compiler);
-      return scene(
-        about,
-        "upper-bench-break",
-        [
-          person("lee", "f1", 0, 0, 0, [
+      const patted = top.target(right, 0.0875);
+      return {
+        performers: [
+          person("lee", lee.body, 0, 0, 0, [
             act("wipe", {
-              on: top.target(-0.18, 0.1375),
+              on: top.target(right, 0.1375),
               hand: "right",
               count: 1,
               radius: 0.09,
@@ -83,7 +83,7 @@ export const SCENES_UPPER: readonly IScene[] = [
                 {
                   side: "right",
                   surface: "palm",
-                  target: top.target(-0.18, 0.0875),
+                  target: patted,
                 },
               ],
             }),
@@ -108,14 +108,14 @@ export const SCENES_UPPER: readonly IScene[] = [
                 {
                   side: "right",
                   surface: "palm",
-                  target: top.target(-0.18, 0.0875),
+                  target: patted,
                 },
               ],
             }),
           ]),
         ],
-        [bench],
-      );
+        objects: [bench],
+      };
     },
   ),
   staged(
@@ -184,7 +184,7 @@ export const SCENES_UPPER: readonly IScene[] = [
       params: { style: "brimHat", width: 0.333, depth: 0.188, height: 0.105, thickness: 0.004, mass: 0.12 },
     }], compiler) }),
   ),
-  SceneBuild.lazyScene(
+  staged(
     {
       id: "upper-hammer",
       title: "Driving a nail",
@@ -194,16 +194,20 @@ export const SCENES_UPPER: readonly IScene[] = [
       roles: { pat: "carpenter" },
       needs: [],
     },
-    (compiler, about) => {
-      const bench = object("bench", "createTable", "counter", 0, 0.65, 180, 0, { length: 1.8, mass: 65 });
+    "upper-hammer",
+    { pat: "f1" },
+    ({ pat }, compiler) => {
+      const right: number = -pat.measure.shoulderHalfWidth;
+      const bench = SceneBuild.before(object("bench", "createTable", "counter", 0, 0, 0, 0, { length: 1.8, mass: 65 }),
+        { x: 0, z: 0, yaw: 0, measure: pat.measure }, { gap: SceneBuild.STEP_BACK }, compiler);
       const top = prepareTabletop(bench, compiler);
       // The nail stands on the bench top ahead of the right hand.
-      const nail = top.target(-0.1, 0.0675);
-      return scene(
-        about,
-        "upper-hammer",
-        [
-          person("pat", "f1", 0, 0, 0, [
+      const nail = top.target(right / 2, 0.0675);
+      /** Where the hammer lies and is laid back. */
+      const laid = [right, 0.0875] as const;
+      return {
+        performers: [
+          person("pat", pat.body, 0, 0, 0, [
             act("pickUp", {
               prop: "hammer",
               handle: "grip",
@@ -263,7 +267,7 @@ export const SCENES_UPPER: readonly IScene[] = [
               type: "world",
               prop: "hammer",
               hand: "right",
-              to: top.at(...HAMMER),
+              to: top.at(...laid),
               carry: 0.45,
               releaseSeconds: 0.2,
               release: 0.35,
@@ -273,16 +277,16 @@ export const SCENES_UPPER: readonly IScene[] = [
             act("rubHands", SCENE_GESTURES.rubHands),
           ]),
         ],
-        [
+        objects: [
           bench,
           // The hammer's +Y working line lies forward on the bench.
           top.lay({
             subject: "hammer", producer: "createHammer",
             params: { length: 0.32, gripDiameter: 0.028, mass: 0.6, headMass: 0.45 },
             rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
-          }, ...HAMMER),
+          }, ...laid),
         ],
-      );
+      };
     },
   ),
 ];

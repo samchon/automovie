@@ -13,7 +13,7 @@ import { prepareTabletop } from "./prepareTabletop";
 import { SceneBuild } from "./SceneBuild";
 import { sceneFrame } from "./sceneFrame";
 
-const { act, object, person, scene, staged, to }: typeof SceneBuild = SceneBuild;
+const { act, object, person, staged, to }: typeof SceneBuild = SceneBuild;
 
 /** The world frame the mop's stroke poses are authored in. */
 const MOP_FRAME: IAutoMovieMotionFrameTargetWorld = {
@@ -92,15 +92,19 @@ const KITCHEN_PREP_ABOUT: SceneBuild.IAbout = {
   needs: [],
 };
 
-const KITCHEN_PREP_AND_CLEAR: IScene = SceneBuild.lazyScene(
+const KITCHEN_PREP_AND_CLEAR: IScene = staged(
   KITCHEN_PREP_ABOUT,
-  (compiler) => {
-    const counter = fixture("counter", "createTable", "counter", 0, 0.6, 180, 0, { length: 1.8, mass: 65 });
+  "kitchen-prep-and-clear",
+  { cook: "f1" },
+  ({ cook }, compiler) => {
+    const right: number = -cook.measure.shoulderHalfWidth;
+    const counter = SceneBuild.before(fixture("counter", "createTable", "counter", 0, 0, 0, 0, { length: 1.8, mass: 65 }),
+      { x: 0, z: 0, yaw: 0, measure: cook.measure }, { gap: SceneBuild.STEP_BACK }, compiler);
     const top = prepareTabletop(counter, compiler);
     // The pan stands on the stirring right hand's side, as the useTool law's
     // own stir case stages it: stirred at the body's midline, the right
     // forearm would cross the belly.
-    const pan = top.lay({ subject: "pan", producer: "createVessel", kind: "saucepan", params: { mass: 1.2 }, fixed: true }, -0.18, 0.1075);
+    const pan = top.lay({ subject: "pan", producer: "createVessel", kind: "saucepan", params: { mass: 1.2 }, fixed: true }, right, 0.1075);
     const panModel: SceneArchetype.Model = SceneArchetype.model(pan, undefined, compiler);
     const panInside = panModel.affordance("inside");
     const panRim = panModel.affordance("rim");
@@ -118,11 +122,9 @@ const KITCHEN_PREP_AND_CLEAR: IScene = SceneBuild.lazyScene(
       },
     };
     const stirRadius: number = panInside.width! / 4;
-    return scene(
-      KITCHEN_PREP_ABOUT,
-      "kitchen-prep-and-clear",
-      [
-        person("cook", "f1", 0, 0, 0, [
+    return {
+      performers: [
+        person("cook", cook.body, 0, 0, 0, [
           act("pickUp", {
             prop: "spoon",
             handle: "grip",
@@ -158,7 +160,7 @@ const KITCHEN_PREP_AND_CLEAR: IScene = SceneBuild.lazyScene(
           type: "world",
           prop: "spoon",
           hand: "right",
-          to: top.at(-0.43, 0.0625, 0.017),
+          to: top.at(right - 0.25, 0.0625, 0.017),
           rotation: SPOON_TRANSVERSE,
           carry: 0.45,
           releaseSeconds: 0.2,
@@ -168,7 +170,7 @@ const KITCHEN_PREP_AND_CLEAR: IScene = SceneBuild.lazyScene(
         }),
         act("wipe", {
           hand: "left",
-          on: top.target(0.28, 0.0675),
+          on: top.target(0.1 - right, 0.0675),
           count: 1,
           radius: 0.09,
           speed: 0.45,
@@ -178,23 +180,23 @@ const KITCHEN_PREP_AND_CLEAR: IScene = SceneBuild.lazyScene(
         act("stand", { hold: 0.3 }),
       ]),
     ],
-    [
+    objects: [
       counter,
       pan,
-      top.lay({ subject: "tray", producer: "createTray", kind: "tray", params: { mass: 0.4, wall: 0.004 }, fixed: true }, -0.43, 0.1375),
+      top.lay({ subject: "tray", producer: "createTray", kind: "tray", params: { mass: 0.4, wall: 0.004 }, fixed: true }, right - 0.25, 0.1375),
       top.lay({
         subject: "spoon", producer: "createTool", kind: "spoon",
         params: { length: 0.15, bowl: 0.04, gripDiameter: 0.01, mass: 0.04 },
         rotation: SPOON_TRANSVERSE,
-      }, -0.28, 0.0375, 0.005),
+      }, right - 0.1, 0.0375, 0.005),
     ],
-  );
+  };
   },
 );
 
 export const SCENES_HOUSEHOLD: readonly IScene[] = [
   KITCHEN_PREP_AND_CLEAR,
-  SceneBuild.lazyScene(
+  staged(
     {
       id: "load-the-washer",
       title: "Load the washer",
@@ -204,17 +206,18 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
       roles: { resident: "resident" },
       needs: [],
     },
-    (compiler, about) => {
-      const stand = fixture("stand", "createTable", "counter", -0.04, 0.56, 180, 0, { length: 1.8, mass: 65 });
+    "load-the-washer",
+    { resident: "f1" },
+    ({ resident }, compiler) => {
+      const stand = SceneBuild.before(fixture("stand", "createTable", "counter", 0, 0, 0, 0, { length: 1.8, mass: 65 }),
+        { x: -0.26, z: -0.065, yaw: 0, measure: resident.measure }, { gap: SceneBuild.STEP_BACK, left: 0.22 }, compiler);
       const top = prepareTabletop(stand, compiler);
-      return scene(
-        about,
-        "load-the-washer",
-        [
+      return {
+        performers: [
           // Stand between the laundry basket and the shut handle. The left
           // forearm can open the door without crossing the chest, and the right
           // hand takes the bundle on its own side before stepping to the drum.
-          person("resident", "f1", -0.26, -0.065, 0, [
+          person("resident", resident.body, -0.26, -0.065, 0, [
             washerDoor("left", WASHER_SWING),
             act("pickUp", {
               prop: "cloth",
@@ -258,7 +261,7 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
             act("stand", { hold: 0.3 }),
           ]),
         ],
-        [
+        objects: [
           stand,
           top.lay({ subject: "washer", producer: "createAppliance", kind: "washingMachine", yaw: 180, fixed: true }, 0.04, 0.5275),
           top.lay({
@@ -267,7 +270,7 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
           }, -0.5, 0.1375),
           top.lay({ subject: "cloth", producer: "createCleaning", kind: "cloth", yaw: 90 }, -0.495, 0.0375, 0.012),
         ],
-      );
+      };
     },
   ),
   staged(

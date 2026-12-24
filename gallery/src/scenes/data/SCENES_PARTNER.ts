@@ -17,6 +17,7 @@ import {
 } from "@automovie/motions";
 
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
+import { SceneArchetype } from "../package/SceneArchetype";
 import type { IScene } from "../structures/IScene";
 import { READY_BOUNCE } from "./READY_BOUNCE";
 import { ROLLING_RESISTANCE } from "./ROLLING_RESISTANCE";
@@ -285,15 +286,6 @@ function taken(
     use: { tip: "face", line },
   });
 }
-
-/**
- * Where the tools of the workshop lie on its bench and are put back: the first
- * carpenter's hammer and saw and the second one's hammer, each left of the
- * bench's middle and behind its front edge, metres.
- */
-const HAMMER_A = [-0.63, 0.0875] as const;
-const SAW_A = [-0.53, 0.0875] as const;
-const HAMMER_B = [0.27, 0.0875] as const;
 
 /** The step's authored dimensions shared with the performer's footing. */
 interface IEntryStep extends IPlaygroundComposition.IObjectParameters {
@@ -1193,8 +1185,20 @@ export const SCENES_PARTNER: readonly IScene[] = [
     "workshop",
     { w1: "m2", w2: "f1", w3: "m2", w4: "f2" },
     (cast, compiler) => {
-      const bench = object("bench", "createTable", "counter", -0.5, 0.65, 180, 0, { length: 1.8, mass: 65 });
+      /** How far either carpenter stands from the middle of the bench, metres. */
+      const apart: number = 0.45;
+      const [w1, w2] = [cast.w1.measure, cast.w2.measure];
+      // The one bench stands off the longer pair of feet of the two.
+      const bench = SceneBuild.before(object("bench", "createTable", "counter", 0, 0, 0, 0, { length: 1.8, mass: 65 }),
+        { x: -0.5, z: 0, yaw: 0, measure: SceneBuild.toes(w1) > SceneBuild.toes(w2) ? w1 : w2 },
+        { gap: SceneBuild.STEP_BACK }, compiler);
       const top = prepareTabletop(bench, compiler);
+      // Each tool lies before the right shoulder of its carpenter and is put back there.
+      const hammerA = [-apart - w1.shoulderHalfWidth, 0.0875] as const;
+      const sawA = [hammerA[0] + 0.1, 0.0875] as const;
+      const hammerB = [apart - w2.shoulderHalfWidth, 0.0875] as const;
+      const workA: number = -apart - w1.shoulderHalfWidth / 2;
+      const workB: number = apart - w2.shoulderHalfWidth / 2;
       const { measure } = cast.w4;
       const basket = {
         subject: "basket", producer: "createCarryBasket",
@@ -1207,12 +1211,12 @@ export const SCENES_PARTNER: readonly IScene[] = [
       // A step back from the bench's front edge: at 0.12 m the hips stood at
       // it, and a hand opening on a tool it lays back there swept a finger
       // into them.
-      person("w1", cast.w1.body, -0.95, 0, 0, [
+      person("w1", cast.w1.body, -0.5 - apart, 0, 0, [
         taken("hammerA", "square"),
         act("useTool", {
           side: "right",
           prop: "hammerA",
-          on: top.target(-0.55, 0.0675),
+          on: top.target(workA, 0.0675),
           count: 4,
           cycleSeconds: 0.65,
           approach: 0.45,
@@ -1223,7 +1227,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           type: "world",
           prop: "hammerA",
           hand: "right",
-          to: top.at(...HAMMER_A),
+          to: top.at(...hammerA),
           carry: 0.45,
           releaseSeconds: 0.2,
           release: 0.35,
@@ -1234,8 +1238,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
         act("useTool", {
           side: "right",
           prop: "sawA",
-          on: top.target(-0.55, 0.0675),
-          stroke: { type: "between", from: top.target(-0.55, 0.0175), to: top.target(-0.55, 0.1675) },
+          on: top.target(workA, 0.0675),
+          stroke: { type: "between", from: top.target(workA, 0.0175), to: top.target(workA, 0.1675) },
           count: 5,
           cycleSeconds: 0.7,
           approach: 0.45,
@@ -1245,7 +1249,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           type: "world",
           prop: "sawA",
           hand: "right",
-          to: top.at(...SAW_A),
+          to: top.at(...sawA),
           carry: 0.45,
           releaseSeconds: 0.2,
           release: 0.35,
@@ -1256,7 +1260,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         act("useTool", {
           side: "right",
           prop: "hammerA",
-          on: top.target(-0.55, 0.0675),
+          on: top.target(workA, 0.0675),
           count: 4,
           cycleSeconds: 0.65,
           approach: 0.45,
@@ -1267,7 +1271,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           type: "world",
           prop: "hammerA",
           hand: "right",
-          to: top.at(...HAMMER_A),
+          to: top.at(...hammerA),
           carry: 0.45,
           releaseSeconds: 0.2,
           release: 0.35,
@@ -1275,12 +1279,12 @@ export const SCENES_PARTNER: readonly IScene[] = [
           retreat: 0.05,
         }),
       ]),
-      person("w2", cast.w2.body, -0.05, 0, 0, [
+      person("w2", cast.w2.body, -0.5 + apart, 0, 0, [
         taken("hammerB", "square"),
         act("useTool", {
           side: "right",
           prop: "hammerB",
-          on: top.target(0.35, 0.0675),
+          on: top.target(workB, 0.0675),
           count: 4,
           cycleSeconds: 0.65,
           approach: 0.45,
@@ -1291,7 +1295,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           type: "world",
           prop: "hammerB",
           hand: "right",
-          to: top.at(...HAMMER_B),
+          to: top.at(...hammerB),
           carry: 0.45,
           releaseSeconds: 0.2,
           release: 0.35,
@@ -1299,7 +1303,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           retreat: 0.05,
         }),
         act("wipe", {
-          on: top.target(0.45, 0.0675),
+          on: top.target(apart, 0.0675),
           hand: "right",
           count: 4,
           radius: 0.12,
@@ -1315,7 +1319,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         act("useTool", {
           side: "right",
           prop: "hammerB",
-          on: top.target(0.35, 0.0675),
+          on: top.target(workB, 0.0675),
           count: 4,
           cycleSeconds: 0.65,
           approach: 0.45,
@@ -1373,20 +1377,20 @@ export const SCENES_PARTNER: readonly IScene[] = [
         gripDiameter: 0.028,
         mass: 0.6,
         headMass: 0.45,
-      }), ...HAMMER_A),
+      }), ...hammerA),
       top.lay(tool("sawA", "createHandSaw", {
         length: 0.55,
         blade: 0.42,
         bladeWidth: 0.1,
         gripDiameter: 0.028,
         mass: 0.45,
-      }), ...SAW_A),
+      }), ...sawA),
       top.lay(tool("hammerB", "createHammer", {
         length: 0.32,
         gripDiameter: 0.028,
         mass: 0.6,
         headMass: 0.45,
-      }), ...HAMMER_B),
+      }), ...hammerB),
       object("trolley", "createCart", "trolley", 1.5, -0.09, 0, 0, {
         handleHeight: 1, length: 1.15, width: 0.61, handleSpacing: 0.61, gripDiameter: 0.03, mass: 23,
       }),
@@ -1395,7 +1399,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
     ] };
     },
   ),
-  SceneBuild.lazyScene(
+  staged(
     {
       id: "driving-a-screw",
       title: "Driving a screw",
@@ -1405,16 +1409,23 @@ export const SCENES_PARTNER: readonly IScene[] = [
       roles: { w5: "carpenter" },
       needs: [],
     },
-    (compiler, about) => {
+    "driving-a-screw",
+    { w5: "f1" },
+    ({ w5 }, compiler) => {
+      const { measure } = w5;
+      const right: number = -measure.shoulderHalfWidth;
+      const stock = object("bench", "createTable", "workbench", 0, 0, 0, 0, { height: 0.94, mass: 50 });
+      const front: number = SceneArchetype.model(stock, undefined, compiler).affordance("front").frame.translation.z;
+      // The screw goes into the middle of the top, two thirds of the arm ahead and
+      // half way to the right shoulder, so the feet stand under the front edge.
       const bench = {
-        ...object("bench", "createTable", "workbench", -0.1, 0.38, 180, 0, { height: 0.94, mass: 50 }),
+        ...SceneBuild.before(stock, { x: 0, z: 0, yaw: 0, measure },
+          { distance: 0.66 * SceneBuild.arm(measure) - front, left: right / 2 }, compiler),
         fixed: true,
       };
-      return scene(
-        about,
-        "driving-a-screw",
-        [
-          person("w5", "f1", 0, 0, 0, [
+      return {
+        performers: [
+          person("w5", w5.body, 0, 0, 0, [
             taken("driver", "forearm", {
               y: { x: 0, y: 1, z: 0 },
               z: { x: -1, y: 0, z: 0 },
@@ -1431,11 +1442,11 @@ export const SCENES_PARTNER: readonly IScene[] = [
             }),
           ]),
         ],
-        [
+        objects: [
           bench,
-          prepareTabletop(bench, compiler).lay(tool("driver", "createScrewdriver", { gripDiameter: 0.028 }), -0.08, 0.1175),
+          prepareTabletop(bench, compiler).lay(tool("driver", "createScrewdriver", { gripDiameter: 0.028 }), right / 2, 0.1175),
         ],
-      );
+      };
     },
   ),
 ];

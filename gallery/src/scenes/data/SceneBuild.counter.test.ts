@@ -3,6 +3,7 @@ import type { IAutoMovieBodyMeasure } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { prepareTabletop } from "./prepareTabletop";
 import { SceneBuild } from "./SceneBuild";
 
 /** The measures that the counter reads, of an invented adult and an invented child, metres. */
@@ -44,6 +45,35 @@ describe("SceneBuild.counter", () => {
           assert.ok(Math.abs(seen(stand).left) < 1e-12);
           assert.equal(stand.yaw, yaw + 180);
         }
+    } finally {
+      compiler.close();
+    }
+  });
+});
+
+describe("SceneBuild.before", () => {
+  test("stands the front edge of any table as far ahead of any person as it is told", () => {
+    const compiler = new AutoMovieCompiler();
+    try {
+      for (const kind of ["counter", "bar", "dining", "desk", "coffee", "workbench"])
+        for (const measure of [ADULT, CHILD])
+          for (const [x, z, yaw] of [[0, 0, 0], [2, -3, 90], [-1, 4, 215]] as const) {
+            const table = SceneBuild.object("table", "createTable", kind, 7, 7, 30, 0, { mass: 40 });
+            const toes = measure.footLength - measure.heel;
+            const [sin, cos] = [Math.sin((yaw * Math.PI) / 180), Math.cos((yaw * Math.PI) / 180)];
+            for (const [stand, distance, left] of [
+              [{}, toes + 0.03, 0],
+              [{ gap: 0.1, left: 0.4 }, toes + 0.1, 0.4],
+              [{ distance: 0.5, left: -0.2 }, 0.5, -0.2],
+            ] as const) {
+              const placed = SceneBuild.before(table, { x, z, yaw, measure }, stand, compiler);
+              const edge = prepareTabletop(placed, compiler).at(0, 0);
+              // Sums and turns of a few numbers below 10 m round by less than a picometre.
+              assert.ok(Math.abs((edge.x - x) * sin + (edge.z - z) * cos - distance) < 1e-12);
+              assert.ok(Math.abs((edge.x - x) * cos - (edge.z - z) * sin - left) < 1e-12);
+              assert.equal(placed.subject, "table");
+            }
+          }
     } finally {
       compiler.close();
     }
