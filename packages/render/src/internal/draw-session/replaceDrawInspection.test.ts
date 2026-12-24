@@ -1,9 +1,7 @@
-import { AutoMoviePhysicsCompositionContact } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type {
-  IAutoMovieContactReceipt,
   IAutoMovieInspectionLegendEntry,
   IAutoMovieMark,
 } from "@automovie/interface";
@@ -29,9 +27,9 @@ import { nclose } from "@automovie/config";
  *    corners. Changing the request selects the other current mesh.
  * 3. Failed asynchronous placement leaves the previous scene state restored and no
  *    inspection overlay attached; no stale handle remains active.
- * 4. The declared contact kind is admitted on each replacement graph. Its solver
- *    receipt draws one arrow per collider at the completed step, expires, then
- *    reappears at the same second when the capture seeks backwards.
+ * 4. The declared contact kind is admitted on each replacement graph. Its two marks
+ *    are drawn while the contact holds, go, then reappear at the same second when the
+ *    capture seeks backwards.
  *
  */
 test("binds the actual replacement graph before bounds, drawing and contact marks", async (): Promise<void> => {
@@ -137,37 +135,20 @@ test("binds the actual replacement graph before bounds, drawing and contact mark
       [],
     );
 
-    const sample: NonNullable<IAutoMovieContactReceipt["samples"]>[number] = {
-      start: 1,
-      end: 1.25,
-      impulse: 0.5,
-      point: { x: 0, y: 0, z: 0 },
-      normal: { x: 0, y: 1, z: 0 },
-      separation: 0,
-      compression: 0,
-    };
-    const receipt: IAutoMovieContactReceipt = {
-      id: "floor-contact",
-      source: "solver",
-      a: { body: "floor", bone: "root", shape: "slab", material: "wood" },
-      b: { body: "left", bone: "root", shape: "box", material: "wood" },
-      start: sample.start,
-      end: sample.start,
-      impulse: sample.impulse,
-      point: sample.point,
-      normal: sample.normal,
-      separation: sample.separation,
-      compression: sample.compression,
-      samples: [sample],
-    };
     const subject: Pick<IAutoMovieRenderDrawScene, "scene" | "markKinds"> = {
       scene,
       markKinds: ["contact"],
     };
-    const contactsAt = AutoMoviePhysicsCompositionContact.prepareMarkContacts({
-      receipts: [receipt],
-      metresPerNewton: 0.125,
-    });
+    function contactsAt(seconds: number): IAutoMovieMark[] {
+      if (seconds < 1 || seconds >= 1.25) return [];
+      return ([["actors/left", 1], ["actors/right", -1]] as const).map(
+        ([path, y]): IAutoMovieMark => ({
+          path, kind: "contact", label: "contact force", color: 0x00c2a8,
+          shape: { type: "arrows", origins: [0, 0, 0], vectors: [0, y, 0] },
+          flagged: false, anchor: null,
+        }),
+      );
+    }
     // One contact draws the force on each of its two colliders.
     for (const [seconds, count] of [
       [0.75, 0],
