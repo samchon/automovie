@@ -24,12 +24,14 @@ import { toneHumanHair } from "./toneHumanHair";
  * long hair down. It is drawn in under the outermost hairs, for a field of density closes
  * outside the hairs that make it. Its light and its colour are those of the strips, or it
  * would show as a darker patch between them. Its pictures hold the streaks and the direction
- * of the hairs and mask it out toward the hem, where only strips and strokes show.
+ * of the hairs and mask it out toward the hem and at the roots, where only strips and
+ * strokes show: a closed surface that meets the scalp would draw a hard edge along the
+ * hairline and the part.
  *
  * @reference [Humanoit](https://github.com/azakhary/humanoit): the opaque volume of its
  *   game mesh, its mask and the fit of its crown to the local outer radius. That one is
  *   thinned to 1,100 vertices and its strips are lifted over it. Here the full net stays
- *   and gives way, under the strips of its portrait
+ *   and gives way by the same distance, under the strips of its portrait
  *
  * @param strands Hair of the cut.
  * @param hairs Hairs of a mass that is closed inside.
@@ -58,8 +60,8 @@ export function coreHumanHair(
   const [w, h, d]: number[] = low.map((from: number, k: number): number => Math.ceil((high[k]! - from) / cell) + 9);
   const origin: number[] = low.map((from: number): number => from - 4 * cell);
   const size: number = w! * h! * d!;
-  // Density, then the colour of the hair that makes it and its way to its tip.
-  const fields: Float32Array[] = Array.from({ length: 5 }, (): Float32Array => new Float32Array(size));
+  // Density, then the colour of the hair that makes it, its way to its tip and that from its root.
+  const fields: Float32Array[] = Array.from({ length: 6 }, (): Float32Array => new Float32Array(size));
   const arc: Float64Array = new Float64Array(points);
   let reach: number = 0;
   for (const hair of hairs) {
@@ -86,6 +88,7 @@ export function coreHumanHair(
         for (let c: number = 0; c < 3; ++c) fields[1 + c]![to]! += weight * tone * dye[c]!;
         const place: number = arc[k - 1]! + t * (arc[k]! - arc[k - 1]!);
         fields[4]![to]! += weight * (arc[points - 1]! - place);
+        fields[5]![to]! += weight * place;
       }
     }
   }
@@ -118,6 +121,8 @@ export function coreHumanHair(
   if (count === 0) return null;
   const positions: Float64Array = net.points.map((value: number, i: number): number => origin[i % 3]! + cell * value);
   const { indices }: typeof net = net;
+  /** Share of their length that the hairs have run at each corner. */
+  const runs: readonly number[] = net.cells.map((at: number): number => fields[5]![at]! / (mass[at]! || 1) / reach);
   const normals: Float64Array = smooth(positions, indices);
   sink();
 
@@ -177,7 +182,8 @@ export function coreHumanHair(
       kept.push(twin);
     });
   }
-  const shown: number[] = places.map((_: unknown, i: number): number => hem(places, i, tips[i]!, reach));
+  const shown: number[] = places.map((_: unknown, i: number): number => 
+    hem(places, i, tips[i]!, reach) * ease(0, ENTRY, runs[i]!));
   const double = (values: readonly number[]): number[] => [...values, ...sources.map((i: number): number => values[i]!)];
   const charted: number[] = [...uvs, ...sources.flatMap((i: number): number[] => [uvs[2 * i]! + 1, uvs[2 * i + 1]!])];
   const join = (values: ArrayLike<number>): number[] => [
@@ -196,7 +202,8 @@ export function coreHumanHair(
   /**
    * Draw the surface in to the outer radius of the hairs around each corner, whose weights
    * favour the outermost. It goes in by two cells at most, which is as far as the grid
-   * spreads a hair, and never out.
+   * spreads a hair, and never out. Under that it leaves the strips a gap, or both would
+   * lie at one depth and break through each other.
    */
   function sink(): void {
     const wide: number = 3 * cell;
@@ -224,7 +231,7 @@ export function coreHumanHair(
             norm += weight;
           }
       if (norm === 0) continue;
-      const step: number = Math.min(0, Math.max(-2 * cell, sum / norm));
+      const step: number = Math.min(0, Math.max(-2 * cell, sum / norm)) - GAP * ease(0, 0.12, runs[i]!);
       for (let axis: number = 0; axis < 3; ++axis) positions[3 * i + axis]! += step * face[axis]!;
     }
   }
@@ -355,6 +362,12 @@ const OUTER: number = 0.005;
 
 /** Derived: three of those depths, beyond which a hair counts for nothing, metres. */
 const DEEP: number = 0.015;
+
+/** Distance of the source's strips over its core, from an eighth of their length on, metres. */
+const GAP: number = 0.0024;
+
+/** Derived: share of a hair over which `bakeHumanHairLocks` lets a strip enter. */
+const ENTRY: number = 0.047;
 
 /** Derived: length of the source's long hair, over which the width of its hem stands, metres. */
 const LONG: number = 0.3;

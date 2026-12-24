@@ -9,21 +9,27 @@
  *
  * The source adds the light of its room to these. Here the surroundings of the scene give
  * it, and `fibreShelter` is the share of it that reaches a place, one on open fibres that
- * face the eye.
+ * face the eye. `fibreShown` is what stays of a blended layer that looks away.
  *
  * @reference [Humanoit](https://github.com/azakhary/humanoit): the light on its hair, with
- *   its constants, without its room and its shades of root and tip
+ *   its constants, without its room and its shades of root and tip, and the fade of its far
+ *   strips, which it takes back toward their tips
  */
 export const FIBRE_GLSL: string = /* glsl */ `
 uniform float fibreWidth;
 uniform float fibreGloss;
 uniform float fibreTilt;
+uniform float fibreFar;
 vec3 fibreAxis;
 float fibreReached;
 float fibreAgreement;
 
 float fibreOuter( const in vec3 normal, const in vec3 toEye ) {
 	return smoothstep( - 0.29, 0.62, dot( normal, toEye ) );
+}
+
+float fibreShown( const in vec3 normal, const in vec3 toEye ) {
+	return mix( fibreFar, 1.0, smoothstep( - 0.52, 0.08, dot( normal, toEye ) ) );
 }
 
 float fibreShelter( const in vec3 normal, const in vec3 toEye ) {

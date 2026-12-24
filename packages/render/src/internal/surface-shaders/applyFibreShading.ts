@@ -16,6 +16,10 @@ import { FIBRE_GLSL } from "./FIBRE_GLSL";
  *
  * The strength of the reflection at a place is the share of the light that other fibres
  * leave it, and the strength of its direction is how far the fibres agree there.
+ *
+ * A blended layer of fibres whose outer side looks away lies on the far side of the mass.
+ * It fades, or it would show through the near side as a second, reversed layer and stand
+ * out around the outline.
  */
 export function applyFibreShading(
   material: THREE.MeshPhysicalMaterial,
@@ -26,11 +30,14 @@ export function applyFibreShading(
     fibreWidth: { value: width },
     fibreGloss: { value: THREE.MathUtils.clamp((0.245 - width) / 0.095, 0, 1) },
     fibreTilt: { value: THREE.MathUtils.degToRad(tiltDeg) },
+    fibreFar: { value: 1 },
   };
   addRenderShaderPatch(material, {
     key: "automovie-fibre",
     uniforms,
     apply: (shader): void => {
+      // Whether a surface is blended is settled only once all its fields are written.
+      uniforms.fibreFar!.value = material.transparent ? 0.32 : 1;
       Object.assign(shader.uniforms, uniforms);
       shader.fragmentShader = editShader(shader.fragmentShader, [
         { place: "lights_physical_pars_fragment", before: FIBRE_GLSL },
@@ -51,7 +58,8 @@ material.anisotropyB = fibreAxis;`,
         },
         {
           place: "aomap_fragment",
-          after: "reflectedLight.indirectDiffuse *= fibreShelter( normal, normalize( vViewPosition ) );",
+          after: `reflectedLight.indirectDiffuse *= fibreShelter( normal, normalize( vViewPosition ) );
+diffuseColor.a *= fibreShown( normal, normalize( vViewPosition ) );`,
         },
       ]);
     },

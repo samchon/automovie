@@ -17,11 +17,13 @@ import { encodeHumanHairShade } from "./encodeHumanHairShade";
  * its own way over the rows that the strip kept. Their optical depths add up before they
  * become a coverage, so a dense place closes and a thin one stays open. A strip fades
  * beside its hairs, at its root and at its tip, and its coverage is bounded, so no strip
- * wipes out those under it. Directions are averaged as doubled angles, because a hair has
+ * wipes out those under it. It also fades toward its own rims, or they would stand as
+ * straight lines at the outline. Behind the head few strips overlap, so the rim is narrower
+ * there. Directions are averaged as doubled angles, because a hair has
  * no sign.
  *
  * @reference [Humanoit](https://github.com/azakhary/humanoit): the raster of its card
- *   atlas, and the opacity and shade that its portrait takes from it
+ *   atlas, the opacity and shade that its portrait takes from it, and the rim of its live strips
  *
  * @param strands Hair of the cut.
  * @param sky Share of the sky's light at every point.
@@ -123,10 +125,11 @@ export function bakeHumanHairLocks(
         }
       }
     });
-    for (let row: number = -pad; row < h + pad; ++row)
+    for (let row: number = -pad; row < h + pad; ++row) {
+      const level: number = Math.max(0, Math.min(h - 1, row));
+      const rim: number = 0.19 - 0.1 * back(card, (level + 0.5) / h);
       for (let column: number = -pad; column < w + pad; ++column) {
         const inner: number = Math.max(0, Math.min(w - 1, column));
-        const level: number = Math.max(0, Math.min(h - 1, row));
         const at: number = CELL * (w * level + inner);
         const to: number = 4 * (SIZE * (y + row) + x + column);
         const mass: number = cells[at]!;
@@ -140,7 +143,8 @@ export function bakeHumanHairLocks(
         for (let c: number = 0; c < 3; ++c) shade[to + c] = encodeHumanHairShade(light * over(7 + c, mean[c]!));
         const t: number = (level + 0.5) / h;
         const opacity: number = MOST * Math.tanh((1 - AutoMovieGeometryMath.pow(1 - cover, DEPTH)) / MOST);
-        shade[to + 3] = Math.round(255 * opacity * (0.19 + 0.81 * ease(0, 0.047, t)) * (1 - ease(0.9, 1, t)));
+        const inside: number = ease(0, rim, Math.min(inner + 0.5, w - inner - 0.5) / w);
+        shade[to + 3] = Math.round(255 * opacity * inside * (0.19 + 0.81 * ease(0, 0.047, t)) * (1 - ease(0.9, 1, t)));
         const cosine: number = over(3, 1);
         const sine: number = over(4, 0);
         // Half the doubled angle, then a quarter turn to across the hair.
@@ -150,6 +154,16 @@ export function bakeHumanHairLocks(
         flow[to + 2] = Math.round(255 * Math.min(1, Math.hypot(cosine, sine)));
         flow[to + 3] = Math.round(255 * over(6, 1));
       }
+    }
+  }
+
+  /** How far a strip lies behind the head and near its middle plane, at a share of its length. */
+  function back({ rails, along, columns }: IHumanHairLockCard, v: number): number {
+    let row: number = 1;
+    while (row < along.length - 1 && along[row]! < v) ++row;
+    const middle = (axis: number): number =>
+      (rails[3 * columns * row + axis]! + rails[3 * columns * (row + 1) - 3 + axis]!) / 2 - centre[axis]!;
+    return ease(0.004, 0.073, -(middle(0) + 0.01)) * (1 - ease(0.055, 0.125, Math.abs(middle(2))));
   }
 
   /** Put a hair on the rows that its strip kept: where it lies across, and half the strip's width there. */

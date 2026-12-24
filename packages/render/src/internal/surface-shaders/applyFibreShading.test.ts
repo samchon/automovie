@@ -32,6 +32,8 @@ test("a material of fibres answers the lamps by their own lobes", (): void => {
     assert.ok(Math.abs(2 ** -((Math.PI / 20 / width) ** 2) - Math.exp(-0.5)) < 1e-12);
     assert.ok(uniforms.fibreGloss!.value > 0 && uniforms.fibreGloss!.value < 1);
     assert.ok(Math.abs(uniforms.fibreTilt!.value - Math.PI / 90) < 1e-12);
+    // Only a blended layer that looks away fades.
+    assert.equal(uniforms.fibreFar!.value, 1);
     assert.ok(!compileMaterialShaderSource(plain).fragmentShader.includes("fibreScatter"));
   } finally {
     drawn.dispose();
