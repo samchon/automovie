@@ -38,8 +38,10 @@ export function placeFrame(scene: IFrameScene, frame: IAutoMovieResolvedFrame): 
 
   if (frame.type === "loose") {
     const site: AutoMovieKinematicsFrameReading.ILoose | undefined = scene.loose.find((one) => sameContent(one.frame, frame));
-    return site
-      ? { success: true, value: { at: site.at, sources: [], given: give(site.velocity) } }
+    if (site) return { success: true, value: { at: site.at, sources: [], given: give(site.velocity) } };
+    const track: AutoMovieKinematicsFrameReading.IKept | undefined = scene.kept.find((one) => sameContent(one.frame, frame));
+    return track
+      ? { success: true, value: { at: track.at, sources: [], given: give(track.velocity ?? null) } }
       : refuseFrame("missing", frame.site, `The place of site ${frame.site} on a loose part`, "A frame follows the points of a loose part, and they are not known at this moment.", "Compute the loose part first, or name a site on a link.");
   }
   if (frame.type === "fixed") {

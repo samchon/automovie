@@ -68,7 +68,7 @@ describe("Frames that are read from a movement without some statements", (): voi
   test("one that is read there from the bases alone is among them", (): void => {
     withTimed(createDrive([EVADES, reach("strikes", "box", cartWithout(["evades"])), reach("stays", "box", cartWithout(), "end")]), (timed) => {
       const { tracks } = valueOf(trackWorlds(timed, worldsOf(timed, whole)));
-      assert.deepEqual(tracks.map(({ frame: { rule } }) => rule.type === "base" && rule.without !== undefined), [true, false]);
+      assert.deepEqual(tracks.map(({ frame }) => frame.type === "derived" && frame.rule.type === "base" && frame.rule.without !== undefined), [true, false]);
     });
   });
 

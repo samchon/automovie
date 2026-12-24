@@ -2,13 +2,13 @@ import type { IAutoMovieMotionInterval, IAutoMovieResolvedFrame, IAutoMovieVecto
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 
-/** Lead a frame of another movement evenly from the origin of the world, without a turn. */
+/** Lead a frame of another movement or on a loose part evenly from the origin of the world, without a turn. */
 export function movingTrack(
   frame: IAutoMovieResolvedFrame,
   velocity: IAutoMovieVector3,
   interval: IAutoMovieMotionInterval,
 ): AutoMovieKinematicsFrameReading.ITrack {
-  if (frame.type !== "derived") throw new Error("Only a derived frame belongs to another movement.");
+  if (frame.type === "fixed") throw new Error("A frame on a link has no track of its own.");
   const times: Float64Array = Float64Array.of(interval.start, interval.end);
   const { x, y, z } = velocity;
   return {

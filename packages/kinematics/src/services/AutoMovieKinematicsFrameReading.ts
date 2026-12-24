@@ -38,7 +38,7 @@ export namespace AutoMovieKinematicsFrameReading {
      */
     readonly bases: readonly (AutoMovieKinematicsTreeSweep.ISweep | null)[] | null;
 
-    /** Frames that stay where they were, by the number of their moment. */
+    /** Frames that stay where they were, by the number of their moment, and those that have a track of their own. */
     readonly kept: readonly IKept[];
   }
 
@@ -88,13 +88,14 @@ export namespace AutoMovieKinematicsFrameReading {
   }
 
   /**
-   * Where a frame is over time that belongs to another movement than the one that is asked
-   * about: that of the bases, the ways and the additions alone, or the one without some
-   * statements. At one second it is an entry of `kept`.
+   * Where a frame is over time that no curve of a body leads: one that belongs to another
+   * movement than the one that is asked about, that of the bases, the ways and the additions
+   * alone or the one without some statements, and one that follows the points of a loose
+   * part. At one second it is an entry of `kept`.
    */
   export interface ITrack {
     /** The frame. It is found again by what it says, since each statement has one of its own. */
-    readonly frame: IAutoMovieResolvedFrameDerived;
+    readonly frame: IAutoMovieResolvedFrameDerived | IAutoMovieResolvedFrameLoose;
 
     /** Seconds in which it is known. */
     readonly interval: IAutoMovieMotionInterval;

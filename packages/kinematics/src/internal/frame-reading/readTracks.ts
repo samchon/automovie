@@ -7,7 +7,8 @@ import { basedFrames } from "./basedFrames";
 import { findTrack } from "./findTrack";
 
 /**
- * Read at one second every frame of another movement that some frames are made of.
+ * Read at one second every frame with curves of its own that some frames are made of: those of another
+ * movement and those on a loose part.
  *
  * One without a track there has no entry, and whoever places it tells that.
  */

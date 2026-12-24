@@ -1,12 +1,18 @@
-import type { IAutoMovieResolvedFrame, IAutoMovieResolvedFrameDerived } from "@automovie/interface";
+import type { IAutoMovieResolvedFrame } from "@automovie/interface";
+
+import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
+
+type ITracked = AutoMovieKinematicsFrameReading.ITrack["frame"];
 
 /**
- * List the frames of another movement that some frames read at their own second.
+ * List the frames that some frames read at their own second and that have curves of their own: those of
+ * another movement and those on a loose part.
  *
  * One that stays from another moment is left out, because what it is made of is read there.
  */
-export function basedFrames(frames: readonly IAutoMovieResolvedFrame[]): readonly IAutoMovieResolvedFrameDerived[] {
-  return frames.flatMap((frame): readonly IAutoMovieResolvedFrameDerived[] => {
+export function basedFrames(frames: readonly IAutoMovieResolvedFrame[]): readonly ITracked[] {
+  return frames.flatMap((frame): readonly ITracked[] => {
+    if (frame.type === "loose") return [frame];
     if (frame.type !== "derived" || frame.rule.type === "held") return [];
     return frame.rule.type === "base" ? [frame] : basedFrames(frame.of);
   });

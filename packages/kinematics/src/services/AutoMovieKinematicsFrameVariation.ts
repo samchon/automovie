@@ -35,8 +35,8 @@ export namespace AutoMovieKinematicsFrameVariation {
     readonly relations?: readonly AutoMovieKinematicsFrameReading.IRelation[];
 
     /**
-     * Frames that belong to another movement than this one. Absent, a frame with the rule
-     * `base` is refused.
+     * Frames that belong to another movement than this one, and those on loose parts. Absent,
+     * a frame with the rule `base` and one on a loose part are refused.
      */
     readonly tracks?: readonly AutoMovieKinematicsFrameReading.ITrack[];
   }
@@ -65,14 +65,16 @@ export namespace AutoMovieKinematicsFrameVariation {
    * frame that a target or the mean of attitudes turns has only the first bound of its
    * axes, and the others are infinite. So is the first one where the frame can lose its
    * direction inside the interval, and a shorter interval may have one. A frame that stays
-   * where it was does not move, and one of another movement moves as its own curves do. The
-   * cost is one step for each link above the frames.
+   * where it was does not move, and one of another movement or on a loose part moves as its own
+   * curves do. The cost is one step for each link above the frames.
+   *
+   * A frame that is laid onto a surface has the first bound of its place while the line meets
+   * one convex solid, and that of its axes while it stays on one flat face or on a ball or a
+   * capsule. On a flat face that rests its place has all four. Where the line can pass over an
+   * edge both are infinite, and where a shorter interval would not help it is refused, as it is
+   * on a mesh and on a ground.
    */
   export function bound(props: IProps): IAutoMovieStagingResult<IVariation> {
-    // @todo Bound the first rate of the frames that nearest points on a surface decide and
-    // of those on a loose part. They are refused until then, and what reads them stays
-    // untested between two seconds. Nothing places the former yet, and nobody bounds the
-    // points of a loose part.
     return boundFrameVariation(props);
   }
 }

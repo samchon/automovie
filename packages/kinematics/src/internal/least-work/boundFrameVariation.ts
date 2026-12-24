@@ -64,7 +64,7 @@ function bothWays({
 }
 
 function readsWorld(frame: IAutoMovieResolvedFrame): boolean {
-  if (frame.type !== "derived") return false;
+  if (frame.type !== "derived") return frame.type === "loose";
   const { rule } = frame;
-  return rule.type === "mass" || rule.type === "held" || rule.type === "base" || (rule.type === "aimed" && rule.upright !== undefined) || frame.of.some(readsWorld);
+  return rule.type === "mass" || rule.type === "held" || rule.type === "base" || rule.type === "projected" || (rule.type === "aimed" && rule.upright !== undefined) || frame.of.some(readsWorld);
 }

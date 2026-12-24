@@ -59,7 +59,7 @@ export function prepareFramePlayer(context: IMeasureContext, frames: readonly IA
     }
     const kept: AutoMovieKinematicsFrameReading.IKept[] = [...readTracks(context.tracks, asked, second, side)];
     for (const part of basedFrames(asked)) {
-      if (part.rule.type !== "base" || (isLaidFrame(part) ? context.laid !== null : kept.some(({ frame }) => frame === part))) continue;
+      if (part.type === "loose" || part.rule.type !== "base" || (isLaidFrame(part) ? context.laid !== null : kept.some(({ frame }) => frame === part))) continue;
       const missing: string = isLaidFrame(part) ? "motion before the corrections" : part.rule.without ? `motion without ${part.rule.without.join(", ")}` : "motion of the bases alone";
       return { type: "open", missing, halve: false };
     }

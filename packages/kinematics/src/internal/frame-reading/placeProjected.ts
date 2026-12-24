@@ -10,6 +10,7 @@ import type { IAutoMovieRigidTransform, IAutoMovieStagingResult, IAutoMovieVecto
 import { addWarnings } from "../staged-answers/addWarnings";
 import type { IFramePlace } from "./IFramePlace";
 import type { IFrameScene } from "./IFrameScene";
+import { LINE_SUNK } from "./LINE_SUNK";
 import { assumeFrame } from "./assumeFrame";
 import { fixFrame } from "./fixFrame";
 import { listLines } from "./listLines";
@@ -18,9 +19,6 @@ import { relayFrames } from "./relayFrames";
 
 /** Below it the frame would move or turn a million times as fast as what it follows. */
 const UNSETTLED: number = 1e-6;
-
-/** Metres by which rigid bodies in contact may lie in each other, as the physics of contacts accepts it. */
-const SUNK: number = 0.02;
 
 const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
@@ -120,7 +118,7 @@ export function placeProjected(
         const back: IAutoMovieRigidTransform | null = place && AutoMovieGeometryRigidTransform.inverse(place);
         const start: IAutoMovieVector3 = back ? AutoMovieGeometryRigidTransform.preparePoint(back)(of.at.position) : of.at.position;
         const found: AutoMovieGeometrySurfaceLineOperations.ISurfaceMeeting | null =
-          AutoMovieGeometrySurfaceLineOperations.meetSurfaceLine(solid, start, back ? rotateVector(back.rotation, along) : along, SUNK);
+          AutoMovieGeometrySurfaceLineOperations.meetSurfaceLine(solid, start, back ? rotateVector(back.rotation, along) : along, LINE_SUNK);
         if (found === null || (first !== null && first.distance <= found.distance)) continue;
         const outward = (one: IAutoMovieVector3): IAutoMovieVector3 => (place ? rotateVector(place.rotation, one) : one);
         const { bend }: AutoMovieGeometrySurfaceLineOperations.ISurfaceMeeting = found;

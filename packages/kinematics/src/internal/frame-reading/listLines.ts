@@ -1,5 +1,5 @@
-import { AutoMovieGeometrySurfaceLineOperations } from "@automovie/geometry";
-import type { IAutoMovieResolvedRig } from "@automovie/interface";
+import { AutoMovieGeometrySurfaceGapOperations, AutoMovieGeometrySurfaceLineOperations } from "@automovie/geometry";
+import type { IAutoMovieResolvedRig, IAutoMovieRigSolid } from "@automovie/interface";
 
 import { listSolids } from "../motion-measuring/listSolids";
 
@@ -13,6 +13,12 @@ interface ILine {
 
   /** Whether its axes are those of the world. */
   readonly inWorld: boolean;
+
+  /** The solid as its rig states it. */
+  readonly solid: IAutoMovieRigSolid;
+
+  /** The solid as distances from it are read, in the same axes, or `null` when nothing of it is a surface. It is prepared when it is asked for. */
+  readonly gap: () => AutoMovieGeometrySurfaceGapOperations.ISurfaceGapBody | null;
 }
 
 /** The solids of each rig that a line was laid onto before. A rig never changes. */
@@ -24,7 +30,12 @@ export function listLines(rig: IAutoMovieResolvedRig): readonly ILine[] {
   if (known !== undefined) return known;
   const lines: readonly ILine[] = listSolids(rig).flatMap(({ solid, link }): readonly ILine[] => {
     const { value: body } = AutoMovieGeometrySurfaceLineOperations.prepareSurfaceLine(solid);
-    return body === null ? [] : [{ link, body, inWorld: solid.kind === "terrain" }];
+    let near: ReturnType<ILine["gap"]> | undefined;
+    const gap: ILine["gap"] = () => {
+      if (near === undefined) near = AutoMovieGeometrySurfaceGapOperations.prepareSurfaceGap(solid).value;
+      return near;
+    };
+    return body === null ? [] : [{ link, body, inWorld: solid.kind === "terrain", solid, gap }];
   });
   PREPARED.set(rig, lines);
   return lines;

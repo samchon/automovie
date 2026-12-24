@@ -141,7 +141,7 @@ export function narrowPose(props: IProps): INarrowed {
         ...one, statement: statements.indexOf(one.statement),
         ...(one.kept === undefined ? {} : { kept: one.kept.flatMap(({ moment, slip }) => (moments.includes(moment) ? [{ moment: momentIn(moment), slip }] : [])) }),
       })),
-      tracks: tracks.map((one) => ({ ...one, frame: derivedIn(one.frame) })),
+      tracks: tracks.map((one) => ({ ...one, frame: one.frame.type === "derived" ? derivedIn(one.frame) : one.frame })),
       moved: moved.map((one) => ({ ...one, statement: statements.indexOf(one.statement) })),
       solids:
         solids === null
