@@ -30,11 +30,9 @@ const [FIRST_EXCHANGE, SECOND_EXCHANGE] = landingFilmSource(SCENE, LANDING_FILM)
 export function Landing(): ReactElement {
   const manifest: IBakedManifest = BakedManifest.read();
   const scene: IScene = SCENE!;
-  const rail: string[] = landingRail(
-    LANDING_RAIL,
-    manifest.motions,
-    process.env.NODE_ENV === "production",
-  );
+  const { shown: rail, missing }: landingRail.IRail = landingRail(LANDING_RAIL, manifest.motions);
+  if (missing.length !== 0)
+    console.error(`The landing rail leaves out motions without a baked take: ${missing.join(", ")}`);
 
   return (
     <main className="am-landing">

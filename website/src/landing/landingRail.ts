@@ -1,29 +1,36 @@
 /**
  * Choose the cards of the landing page's rail.
  *
- * The dev server can start before a bake or beside takes the source no longer
- * holds, so it leaves out a motion without a take. An exported page shows
- * every motion it names.
+ * A motion without a take is left out and named: the bake found nothing to draw
+ * for it, or the dev server started before a bake or beside takes the source no
+ * longer holds.
  *
  * @param names The motions the rail names, each once, in its order.
  * @param baked The motions with a current baked take, by name.
- * @param exported Whether the page is exported for visitors.
- * @returns The motions with a take, in the rail's order.
- * @throws When a motion is named twice, or an exported page's motion has no take.
+ * @returns The motions with a take and those without one, in the rail's order.
+ * @throws When a motion is named twice.
  */
 export function landingRail(
   names: readonly string[],
   baked: Readonly<Record<string, unknown>>,
-  exported: boolean,
-): string[] {
+): landingRail.IRail {
   const twice: string | undefined = names.find(
     (name: string, index: number): boolean => names.indexOf(name) !== index,
   );
   if (twice !== undefined) throw new Error(`The landing rail names ${twice} twice`);
-  const missing: string[] = names.filter(
-    (name: string): boolean => baked[name] === undefined,
-  );
-  if (exported && missing.length > 0)
-    throw new Error(`The landing rail names motions without a baked take: ${missing.join(", ")}`);
-  return names.filter((name: string): boolean => baked[name] !== undefined);
+  return {
+    shown: names.filter((name: string): boolean => baked[name] !== undefined),
+    missing: names.filter((name: string): boolean => baked[name] === undefined),
+  };
+}
+
+export namespace landingRail {
+  /** The motions of the rail by whether they have a take. */
+  export interface IRail {
+    /** The cards of the rail. */
+    shown: string[];
+
+    /** The motions the rail names without a take to show. */
+    missing: string[];
+  }
 }

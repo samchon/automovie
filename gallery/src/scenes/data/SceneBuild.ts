@@ -396,16 +396,14 @@ export namespace SceneBuild {
    *
    * The person stands with their toes just off the counter. Each thing lies near
    * the front edge, straight ahead of the shoulder of the hand that takes it, on
-   * the height of the counter's own top. The straight arm reaches it when the
-   * shoulder is no further from it than the arm and half a hand, by Pythagoras
-   * from the way ahead and the drop below the shoulder.
+   * the height of the counter's own top. How the person gets down to it, and
+   * what they cannot reach, is told by the action that takes it.
    *
    * @param stand The counter's id.
    * @param person Who stands at it.
    * @param things What lies on it.
    * @param compiler The session to read the counter's model in; one of its own when absent.
    * @returns The counter and the things in their order.
-   * @throws {Error} When the person has to stoop for the things.
    */
   export function counter(
     stand: string,
@@ -419,8 +417,6 @@ export namespace SceneBuild {
       SceneArchetype.model(table, undefined, compiler).affordance("front").frame.translation;
     const edge: number = measure.footLength - measure.heel + COUNTER_GAP;
     const ahead: number = edge + COUNTER_INSET;
-    if (Math.hypot(ahead, measure.shoulderHeight - front.y) > arm(measure) + measure.hand / 2)
-      throw new Error(`The person at ${stand} has to stoop for what lies on it.`);
     const angle: number = (person.yaw * Math.PI) / 180;
     function place(forward: number, left: number): IFloorPoint {
       return {

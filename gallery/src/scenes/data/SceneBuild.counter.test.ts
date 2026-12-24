@@ -9,6 +9,8 @@ import { SceneBuild } from "./SceneBuild";
 const ADULT = {
   shoulderHeight: 1.4, shoulderHalfWidth: 0.17, upperArm: 0.3, forearm: 0.25, hand: 0.19, footLength: 0.26, heel: 0.06,
 } as IAutoMovieBodyMeasure;
+/** The adult with shoulders so high that the straight arm ends above the counter. */
+const TALL: IAutoMovieBodyMeasure = { ...ADULT, shoulderHeight: 1.7 };
 const CHILD = {
   shoulderHeight: 0.98, shoulderHalfWidth: 0.12, upperArm: 0.22, forearm: 0.18, hand: 0.13, footLength: 0.18, heel: 0.04,
 } as IAutoMovieBodyMeasure;
@@ -17,7 +19,7 @@ describe("SceneBuild.counter", () => {
   test("lays a thing ahead of the shoulder that takes it, for any body, hand, place and heading", () => {
     const compiler = new AutoMovieCompiler();
     try {
-      for (const measure of [ADULT, CHILD])
+      for (const measure of [ADULT, CHILD, TALL])
         for (const [x, z, yaw] of [[0, 0, 0], [2, -3, 90], [-1, 4, 215]] as const) {
           const [stand, left, right] = SceneBuild.counter("stand", { x, z, yaw, measure }, [
             { subject: "left", producer: "createRemote", side: "left" },
@@ -45,13 +47,5 @@ describe("SceneBuild.counter", () => {
     } finally {
       compiler.close();
     }
-  });
-
-  test("says that a person has to stoop when the straight arm ends above the thing", () => {
-    const tall = { ...ADULT, shoulderHeight: 1.7 };
-    assert.throws(
-      () => SceneBuild.counter("stand", { x: 0, z: 0, yaw: 0, measure: tall }, [{ subject: "remote", producer: "createRemote" }]),
-      /stand has to stoop/,
-    );
   });
 });
