@@ -13,7 +13,8 @@ export function coordinatesOfTie(
       return Room.coordinatesOf(coupling);
     case "swing":
       return [coupling.follower, coupling.ball, coupling.ball + 1];
-    default:
+    case "rod":
+    case "table":
       return [coupling.follower, coupling.leader];
   }
 }

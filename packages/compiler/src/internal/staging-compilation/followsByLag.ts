@@ -50,6 +50,19 @@ export function followsByLag(
           : [];
       case "meeting":
         return isReached(sets) ? ["met"] : [];
+      case "addition":
+      case "base":
+      case "condition":
+      case "coupling":
+      case "goal":
+      case "instant":
+      case "keys":
+      case "lock":
+      case "manner":
+      case "path":
+      case "release":
+      case "replace":
+        return [];
       case "influence":
         switch (statement.law.type) {
           case "force":
@@ -61,8 +74,6 @@ export function followsByLag(
           case "fluid":
             return isReached(sets) ? ["immersed"] : [];
         }
-      default:
-        return [];
     }
   }
 

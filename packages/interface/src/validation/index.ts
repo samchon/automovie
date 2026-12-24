@@ -13,7 +13,6 @@ export type * from "./IAutoMovieConstraintValidation";
 export type * from "./IAutoMovieConstraintViolation";
 export type * from "./IAutoMovieMaterialTextureSlotsMaterialTextureSlot";
 export type * from "./IAutoMoviePlacedContinuity";
-export type * from "./IAutoMoviePlacedContinuityCustodyProps";
 export type * from "./IAutoMoviePlacedContinuityMotionDelta";
 export type * from "./IAutoMoviePlacedContinuityResultChecked";
 export type * from "./IAutoMoviePlacedContinuityResultExcluded";

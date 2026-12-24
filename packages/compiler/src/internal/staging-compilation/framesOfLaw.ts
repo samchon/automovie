@@ -90,7 +90,11 @@ export function framesOfLaw(props: {
         return groupOf(bodies).some(isOn);
       case "projected":
         return reaches(of[0]!, isLink) || Array.from(bodies).some(isOn);
-      default:
+      case "aimed":
+      case "between":
+      case "delayed":
+      case "held":
+      case "offset":
         // One that stays is told by its own movement, also inside of others.
         return of.some((one) => reaches(one, isLink));
     }

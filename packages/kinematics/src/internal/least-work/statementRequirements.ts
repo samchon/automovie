@@ -204,6 +204,7 @@ export function statementRequirements(
     case "instant":
     case "manner":
     case "meeting":
+    case "release":
     case "replace":
     case "shape":
       break;

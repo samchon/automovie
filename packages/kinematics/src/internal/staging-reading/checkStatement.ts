@@ -279,6 +279,8 @@ export function checkStatement(
     case "condition":
       warnEmptyPredicates(report, [...segments, "that"], statement.that);
       break;
+    case "release":
+      break;
   }
 
   function checkOwn(

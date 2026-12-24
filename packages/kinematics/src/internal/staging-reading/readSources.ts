@@ -170,6 +170,7 @@ export function readSources(
     case "cut":
     case "instant":
     case "manner":
+    case "release":
     case "replace":
     case "shape":
       break;
