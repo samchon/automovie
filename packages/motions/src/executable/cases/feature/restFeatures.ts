@@ -3,13 +3,18 @@ import type { AutoMovieHumanSide, AutoMovieHumanoidBone } from "@automovie/inter
 
 import { sided } from "../../../internal/social-act/sided";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
+import { AutoMovieMotionHumanEveryday as Everyday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanRest as Rest } from "../../../templates/everyday/tasks/AutoMovieMotionHumanRest";
+import { socialActCase } from "../internal/socialActCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import {
   actingApart, actingAt, actingBends, actingCase, actingDuring, actingEvent, actingMeets, actingMoves, actingOrder,
-  actingPast,
+  actingPast, actingRises, actingSeatedCase,
 } from "./actingCase";
+import { BENCH, facing, region, TOP, UP, workCase } from "./workCase";
+
+const { BESIDE } = socialActCase;
 
 /** The hands keep their place on the body, and the body stands the way the manner says. */
 export function restFeatures(): readonly IMotionFeatureCase[] {
@@ -48,6 +53,43 @@ function resting(): readonly IMotionFeatureCase[] {
     kept("chin-on-fist", { left: "elbowSupport", right: "chinRest", hold: 1.5 }, [
       actingMeets("palmLeft", "elbowRight", KEPT), actingApart("palmRight", "chin", KEPT, { maximum: 0.1 }),
       actingPast("elbowRight", "below", "palmRight", KEPT, 0.1),
+    ]),
+    ...placing(),
+  ];
+}
+
+/** A hand rests on any place its author names: on a table, on a friend, or on one's own lap. */
+function placing(): readonly IMotionFeatureCase[] {
+  const kept: IMotionFeatureCase.IBetween = actingDuring("placed", "end");
+  const table = facing(-0.2, TOP, 0.42, UP, AHEAD);
+  const on = (side: AutoMovieHumanSide): Rest.IRestPlace => ({ target: { type: "site", site: sided("thighFront", side) } });
+  const palm: IMotionFeaturePromise = { type: "faces", point: region("palmRight"), toward: { x: 0, y: -1, z: 0 }, during: kept, maximum: 10 };
+  const seconds = 0.9;
+  return [
+    workCase({
+      name: "rest-palm-on-table", props: [BENCH],
+      play: Rest.rest({ right: { target: table }, hold: 1.5 }),
+      promises: [
+        actingOrder("placed"), palm,
+        { type: "meet", a: region("palmRight"), b: { type: "world", point: { x: -0.2, y: TOP, z: 0.42 } }, during: kept },
+        actingMoves("palmLeft", "start", "end", { maximum: 0.02 }),
+      ],
+    }),
+    // A friend stands to the right, and the hand comes to their near shoulder.
+    workCase({
+      name: "rest-hand-on-friend", cast: [{ performer: BESIDE[1]!, play: Everyday.stand({ hold: 6 }) }],
+      play: Rest.rest({ right: { target: { type: "site", entity: "b", site: "shoulderLeft" } }, hold: 1.5 }),
+      promises: [
+        actingOrder("placed"),
+        { type: "meet", a: region("palmRight"), b: { type: "region", region: "shoulderLeft", subject: "b" }, during: kept },
+        actingRises("palmRight", "start", "placed", { minimum: 0.3 }),
+      ],
+    }),
+    // Seated, with the author's own seconds for the way there.
+    actingSeatedCase("rest-seated-hands-on-lap", Rest.rest({ left: on("left"), right: on("right"), approach: seconds, hold: 1.5 }), [
+      actingOrder("placed"), ...SIDES.map((side) => actingMeets(sided("palm", side), sided("thighFront", side), kept)),
+      { type: "last", from: actingEvent("start"), to: actingEvent("placed"), minimum: seconds - CLOCK, maximum: seconds + CLOCK },
+      { type: "end", base: "seated" },
     ]),
   ];
 }
@@ -199,4 +241,6 @@ const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const STANDS: IMotionFeatureCase.IBetween = actingDuring("stroke", "strokeLeave");
 const LEFT = { x: 1, y: 0, z: 0 } as const;
 const AHEAD = { x: 0, y: 0, z: 1 } as const;
+/** The clock counts in floating point. */
+const CLOCK: number = Math.sqrt(Number.EPSILON);
 const { FILM_REFINEMENT_ANGLE: ANGLE, FILM_SITE: SITE } = AutoMovieGeometryFilmToleranceOperations;

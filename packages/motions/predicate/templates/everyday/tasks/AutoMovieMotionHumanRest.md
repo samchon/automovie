@@ -2,19 +2,19 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-One or two `Reach` arms bring the asked surface of each hand to its named place over the entered support. Crossed hands also close on the upper arms with `Hand.close`, and a chin rest makes a fist. Two hands arrive together on the longer of their ways.
+One or two `Reach` arms bring the asked surface of each hand to its place over the entered support. Each named place is a record of a goal, an elbow and what the fingers do, and a place of the author's own is one more such record. Two hands arrive together on the longer of their ways.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Every place is a region or a named frame, with half shares that set palms side by side. The ways are timed by the travel of the reach that the compiler measures, or by the author's seconds. The hold is split between closing and resting by a declared length.
+Every named place is a region or a named frame, with half shares that set palms side by side. Any other place is a frame target of the author's: a region of any body, or a site of a prop. The ways are timed by the travel of the reach that the compiler measures, or by the author's seconds. The hold is split between closing and resting by a declared length.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-Seven cases name a place for each hand: `rest-pocket-and-side`, `rest-hip-and-pocket`, `rest-crossed`, `rest-clasped-front`, `rest-clasped-behind`, `rest-behind-head` and `rest-chin-on-fist`. They ask for each palm or hand back on that place from `placed` to the end, for a free hand that stays, for fingers that close round the crossed arms, for elbows on the outside and for soles that stay. The author's own seconds of the ways and a seated body are not asked. Repair: add a rest on a chair with stated seconds.
+Seven cases name a place for each hand: `rest-pocket-and-side`, `rest-hip-and-pocket`, `rest-crossed`, `rest-clasped-front`, `rest-clasped-behind`, `rest-behind-head` and `rest-chin-on-fist`. They ask for each palm or hand back on that place from `placed` to the end, for a free hand that stays, for fingers that close round the crossed arms, for elbows on the outside and for soles that stay. Three cases state places of their own: `rest-palm-on-table`, `rest-hand-on-friend` for a friend's near shoulder, and `rest-seated-hands-on-lap`, which also asks for the stated seconds of the way and a seated end.
 
 Unproven: the cases are written, not run. Repair: run them when the engine is finished.
 
