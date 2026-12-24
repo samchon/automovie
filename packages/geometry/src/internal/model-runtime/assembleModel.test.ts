@@ -353,7 +353,7 @@ test("a distant tilted support keeps its local face but refuses a resolved gap",
   const placed = (gap: number): IModelRecord => compile({ ...panel, joints: [],
     parts: [{ id: "cap", shape: { type: "box", width: 0.03, height: 0.01, depth: 0.04 } }],
     connections: [{ parent: { part: null, offset: { x: 1e8, y: 1e8 }, turn: { z: 35 } }, child: { part: "cap" } }],
-    sites: [{ id: "top", kind: "stack-top", at: { part: "cap", align: { y: "max" }, offset: { y: gap } } }],
+    sites: [{ id: "top", outline: "face", at: { part: "cap", align: { y: "max" }, offset: { y: gap } } }],
   });
   assert.equal(placed(0).model.affordances[0]!.outline!.length, 4);
   const failed = modelAttempt("model.assembly", () => placed(1e-5));
@@ -368,7 +368,7 @@ test("the largest centered support rectangle respects every repeated wall", (): 
     repeats: [{ parts: ["wall"], at: { part: "base", align: { y: "max" }, offset: { x: -3.5 } },
       course: { type: "line", along: "x", align: "min", length: 6 }, count: 2 }],
     connections: [{ parent: { part: null }, child: { part: "wall", align: { y: "min" } } }],
-    sites: [{ id: "well", kind: "stack-top", at: { part: "base", align: { y: "max" } },
+    sites: [{ id: "well", at: { part: "base", align: { y: "max" } },
       cover: { clear: ["wall"] } }],
   });
   const area = record.model.affordances[0]!.outline!;
@@ -703,7 +703,7 @@ test("a child-first entity applies a world root separately and keeps model part 
 
 test("posed site support projects all vertices and refuses a point contact", (): void => {
   const record = compile({ ...panel, sites: [...panel.sites,
-    { id: "top", kind: "stack-top", at: { part: "leaf", align: { y: "max" } } }] });
+    { id: "top", outline: "face", at: { part: "leaf", align: { y: "max" } } }] });
   const reader = modelReader(record, { tables: ["siteExtent"], sites: ["top", "pull"] });
   const [point, polygon] = reader.batch([
     { type: "siteExtent", site: "pull", state: {}, along: "x" },

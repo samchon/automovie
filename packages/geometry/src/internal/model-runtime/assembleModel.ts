@@ -291,7 +291,7 @@ export function assembleModel(
     let part: string | null;
     try {
       value = modelSite(site, layout, owners);
-      if ((site.passes === "circle" || site.kind === "circular-aperture") && site.radius === undefined) {
+      if (site.passes === "circle" && site.radius === undefined) {
         value.radius = siteAperture(value.frame, solids.values());
         if (!site.surface) value.surface = siteSurface(value).surface;
       }

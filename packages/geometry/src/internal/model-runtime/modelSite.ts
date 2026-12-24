@@ -116,7 +116,7 @@ export function modelSite(
       throw new RangeError("Invalid rupture stress or lever arm");
     result.load = load;
   }
-  if (cover || outline === "face" || (site.kind === "stack-top" && !extent)) {
+  if (cover || outline === "face") {
     const support = part === null ? undefined : layout.placed.get(part);
     if (!support || !at.part)
       throw new RangeError("A support needs one carrying face");
