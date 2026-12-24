@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
+import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { touching } from "../contact-surfaces/touching";
 import { FIELD_GUN_CARRIAGE } from "./FIELD_GUN_CARRIAGE";
 import { FIELD_GUN_SHARES } from "./FIELD_GUN_SHARES";
@@ -318,6 +319,7 @@ export function declareFieldGun(
             facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
           },
           rollingRadius: radius,
+          strength: FREE_AXLE,
           carries: [side.wheel],
           rides: "recoil",
         }),

@@ -1,6 +1,7 @@
 import type {
   AutoMovieModelMaterial,
   IAutoMovieModelDeclaration,
+  IAutoMovieRigStrength,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
@@ -32,6 +33,9 @@ export interface ICartWheelPair {
 
   /** The joint the pair rides, such as a turning front axle. */
   rides?: AutoMovieArchetypeCart.Affordance;
+
+  /** What drives or holds the wheels; absent while it is unknown. */
+  strength?: IAutoMovieRigStrength;
 
   /** What the wheels' tyres are made of, where a source says. */
   surface?: AutoMovieModelMaterial;

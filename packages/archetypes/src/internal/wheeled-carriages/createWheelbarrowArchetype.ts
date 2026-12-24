@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import type { AutoMovieArchetypeWheelbarrow } from "../../models/vehicles/land/AutoMovieArchetypeWheelbarrow";
+import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -232,6 +233,7 @@ function declareWheelbarrow(): ICartForm {
         kind: "crank",
         at: { ...placeCart(0, wheel, axle), ...AXLE },
         rollingRadius: wheel,
+        strength: FREE_AXLE,
         carries: ["wheel", "wheelRim"],
         rides: null,
       },

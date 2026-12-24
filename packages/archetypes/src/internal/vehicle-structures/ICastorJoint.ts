@@ -1,4 +1,8 @@
-import type { IAutoMovieModelAnchor, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelAnchor,
+  IAutoMovieModelDeclaration,
+  IAutoMovieRigStrength,
+} from "@automovie/interface";
 
 /**
  * A castor's fork on its pin, a `hinge`, or its wheel on its axle, a `crank`.
@@ -24,6 +28,9 @@ export interface ICastorJoint<D extends string, Id extends string> {
 
   /** The radius a wheel rolls on, metres. A fork has none. */
   rollingRadius?: IAutoMovieModelDeclaration.IBind<number, D>;
+
+  /** What drives or holds a wheel: nothing, both ways. A fork states none. */
+  strength?: IAutoMovieRigStrength;
 
   /** The parts that move with it. */
   carries: readonly string[];

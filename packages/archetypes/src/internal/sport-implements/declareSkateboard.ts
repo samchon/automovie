@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSkateboard } from "../../models/sport/equipment/AutoMovieArchetypeSkateboard";
+import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -191,6 +192,7 @@ export function declareSkateboard(
         at: { part: `wheel-${end}-${side}`, ...AXIS },
         travel: 360,
         rollingRadius: scaled(0.5, wheel),
+        strength: FREE_AXLE,
         carries: [`wheel-${end}-${side}`],
         rides: `${end}Lean` as const,
       })),

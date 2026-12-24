@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
+import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -143,6 +144,7 @@ export function declareBagWheels(
         },
         travel: 360,
         rollingRadius: radius,
+        strength: FREE_AXLE,
         carries: [wheel.id],
         rides: null,
       }),

@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeVacuumCleaner } from "../../models/props/household/AutoMovieArchetypeVacuumCleaner";
+import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
@@ -418,6 +419,7 @@ export function createVacuumCleanerArchetype(
         },
         travel: 360,
         rollingRadius: wheelRadius,
+        strength: FREE_AXLE,
         carries: ["wheelLeft", "wheelRight"],
         rides: null,
       },

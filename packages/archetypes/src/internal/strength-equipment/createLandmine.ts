@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLandmine } from "../../models/gym/AutoMovieArchetypeLandmine";
+import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
@@ -137,6 +138,7 @@ export function createLandmine(
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         radius: bore,
+        strength: FREE_AXLE,
         carries: [],
         rides: "lift",
       },

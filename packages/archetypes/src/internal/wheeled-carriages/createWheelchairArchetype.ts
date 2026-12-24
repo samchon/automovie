@@ -109,7 +109,12 @@ export function createWheelchairArchetype(
       },
     })),
   );
-  const wheels = declareWheelchairWheels(at, rims, params.wheelSpokes ?? 24);
+  const wheels = declareWheelchairWheels(
+    at,
+    rims,
+    params.wheelSpokes ?? 24,
+    params.wheelLocks === true,
+  );
   const fittings: readonly IWheelchairFittings[] = [
     ...(params.wheelLocks === true ? [declareWheelLocks(at)] : []),
     ...(mounted ? [declareArmMounts()] : []),

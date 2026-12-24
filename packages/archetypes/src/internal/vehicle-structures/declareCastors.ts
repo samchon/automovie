@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
+import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -105,6 +106,7 @@ export function declareCastors<D extends string, Id extends string>(
         kind: "crank",
         at: { part: null, offset: { x: row.x, y: row.radius, z: axleOf(row) }, ...AXLE },
         rollingRadius: row.radius,
+        strength: FREE_AXLE,
         carries: [`castor-${row.id}`],
         rides: row.swivel,
       },

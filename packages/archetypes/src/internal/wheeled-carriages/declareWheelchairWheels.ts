@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWheelchair } from "../../models/vehicles/land/AutoMovieArchetypeWheelchair";
+import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -26,11 +27,14 @@ const STAYS: number = 6;
  * @param at The chair's shared places.
  * @param rims Whether each wheel has a handrim.
  * @param spokes How many spokes each wheel has.
+ * @param locks Whether a lock can hold each wheel, which then turns freely only
+ *   while it is off.
  */
 export function declareWheelchairWheels(
   at: ReturnType<typeof measureWheelchair>,
   rims: boolean,
   spokes: number,
+  locks: boolean,
 ): IWheelchairFittings & {
   repeats: NonNullable<
     IAutoMovieModelDeclaration<AutoMovieArchetypeWheelchair.Affordance, Dimension>["repeats"]
@@ -145,6 +149,7 @@ export function declareWheelchairWheels(
         rides: null,
         travel: 360,
         rollingRadius: at.wheel,
+        ...(locks ? {} : { strength: FREE_AXLE }),
       },
       ...(rims
         ? [

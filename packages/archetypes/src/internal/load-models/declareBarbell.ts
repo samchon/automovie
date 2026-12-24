@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBarbell } from "../../models/gym/AutoMovieArchetypeBarbell";
+import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -121,6 +122,7 @@ export function declareBarbell(
         facing: { out: { x: side, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
       },
       radius: sleeveRadius,
+      strength: FREE_AXLE,
       carries: [`sleeve-${name}`, ...(params.load === 0 ? [] : [`discs-${name}`])],
       rides: null,
     })),

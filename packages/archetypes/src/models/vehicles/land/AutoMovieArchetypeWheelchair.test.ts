@@ -61,4 +61,16 @@ describe("AutoMovieArchetypeWheelchair", (): void => {
     ).model;
     assert.ok(!transport.affordances.some(({ id }) => id === "leftRim"));
   });
+
+  test("its axles turn freely, except the wheels a lock can hold", (): void => {
+    const free = (wheelLocks: boolean): readonly string[] =>
+      requireArchetypeFixture(
+        compiler.model.compile(AutoMovieArchetypeWheelchair.create({ location: { file: "src/models/vehicles/land/AutoMovieArchetypeWheelchair.test.ts", line: 68, column: 32 }, kind: "selfPropelled", wheelLocks }, 1)),
+      ).model.affordances.flatMap(({ id, strength }) =>
+        strength?.raising.most === 0 && strength.lowering.most === 0 ? [id] : [],
+      );
+    const casters = ["leftCasterSpin", "rightCasterSpin"];
+    assert.deepEqual(new Set(free(false)), new Set(["leftSpin", "rightSpin", ...casters]));
+    assert.deepEqual(new Set(free(true)), new Set(casters));
+  });
 });

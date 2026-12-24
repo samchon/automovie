@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoMovieArchetypeAircraft";
+import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
@@ -425,6 +426,7 @@ export function createAircraft(
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
         rollingRadius: form.noseTyreRadius,
+        strength: FREE_AXLE,
         carries: ["nose-wheel"],
         rides: "noseSteer",
       },

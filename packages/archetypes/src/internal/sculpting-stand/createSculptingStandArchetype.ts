@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSculptingStand } from "../../models/props/household/AutoMovieArchetypeSculptingStand";
+import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { openLaws } from "../authored-measures/openLaws";
@@ -127,6 +128,7 @@ export function createSculptingStandArchetype(
         kind: "crank",
         at: { part: "column", align: { y: "max" } },
         carries: ["disc"],
+        strength: FREE_AXLE,
         rides: null,
       },
     ],

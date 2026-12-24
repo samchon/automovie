@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePram } from "../../models/vehicles/land/AutoMovieArchetypePram";
+import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -124,6 +125,7 @@ export function createPramArchetype(
         at,
         radius,
         rides: end === "front" && free ? swivel : null,
+        braked: end === "back" && brake !== undefined,
         wheel: declareSpokedWheel<Dim>({
           id: `${end}${side}Wheel`,
           at,
@@ -330,12 +332,13 @@ export function createPramArchetype(
       ...hood.connections,
     ],
     joints: [
-      ...wheels.map(({ id, at, radius, rides, wheel }) => ({
+      ...wheels.map(({ id, at, radius, rides, braked, wheel }) => ({
         id: `${id}Spin` as const,
         kind: "knob" as const,
         at,
         travel: 360,
         rollingRadius: radius,
+        ...(braked ? {} : { strength: FREE_AXLE }),
         carries: wheel.moving,
         rides,
       })),
