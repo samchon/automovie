@@ -23,8 +23,8 @@ const nearestCycle = AutoMovieGeometryScalarArithmeticOperations.nearestCycle;
 
 /**
  * A reader that projects one target by refining a clinical coordinate at a time, for a
- * domain the analytic box ranking does not cover: at most four sweeps, none
- * after a sweep that moves nothing.
+ * domain the analytic box ranking does not cover, until a sweep moves nothing.
+ * Only a lower error moves a coordinate, so the sweeps end by themselves.
  *
  * Along one clinical coordinate, the others held, the composition is a
  * product of axis rotations of which one turns, so its signed dot with the
@@ -151,7 +151,7 @@ export function prepareSolveJointByCoordinateSweep({
     }
 
     let effector: IComposed | null = null;
-    for (let pass: number = 0; pass < 4; pass++) {
+    for (;;) {
       // A sweep that moves nothing leaves every later sweep the same lines to
       // read, with the same answers.
       let moved: boolean = false;
