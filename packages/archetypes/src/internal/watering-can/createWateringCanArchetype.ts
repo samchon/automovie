@@ -26,7 +26,13 @@ const HANDLE: string = "#2f3b2e";
 /** Rows and columns of the rose's holes, shares of its plate's radius. */
 const HOLES = [-0.6, -0.2, 0.2, 0.6] as const;
 
-/** Half the arc the body's wall leaves open behind the spout, degrees. */
+/**
+ * Half the arc the body's wall leaves open behind the spout, degrees.
+ *
+ * @todo Waits for a hole through a round wall in the engine. Then the wall is one
+ * ring whose hole is as wide as the spout's bore, and this arc, the height below
+ * and the three rings of wall go.
+ */
 const OUTLET: number = 8;
 
 /**
