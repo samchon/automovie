@@ -4,26 +4,25 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWoodStock } from "../../models/props/tool/AutoMovieArchetypeWoodStock";
+import { openLaws } from "../authored-measures/openLaws";
+import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { WOOD_STOCK_OPTIONS } from "./WOOD_STOCK_OPTIONS";
 import { WOOD_STOCK_UNITS } from "./WOOD_STOCK_UNITS";
+import { woodStockOptions } from "./woodStockOptions";
 
 type Dimension = AutoMovieArchetypeWoodStock.Dimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
-/** Place of each pair of legs from the beam's middle, as a share of its length. */
-const STATION: number = 0.4;
-
-/** Height of the rung between two legs, as a share of a leg from its foot. */
-const RUNG: number = 0.3;
-
-/** The rung's diameter as a share of a leg's. */
-const SLIM: number = 0.7;
-
-/** Authored run of the beam that a carrying hand takes, metres. */
-const HAND: number = 0.1;
+/** The authored law of each lesser size whose author states none. */
+const LAWS = {
+  legSpan: scaled(0.8, quantity<Dimension>("length")),
+  rungRise: scaled(0.3, quantity<Dimension>("height")),
+  rungDiameter: scaled(0.7, quantity<Dimension>("legDiameter")),
+} as const;
 
 const WOOD: string = "#b98d58";
+const ENDS = ["left", "right"] as const;
+const FACES = ["front", "back"] as const;
 
 /** A beam along X on two pairs of legs that lean apart, each pair with a rung. */
 export function createSawhorse(
@@ -34,13 +33,15 @@ export function createSawhorse(
   Dimension
 > {
   const { kind: _kind, location, id, ...fixed } = params;
-  const length = { dimension: "length" } as const;
-  const width = { dimension: "width" } as const;
-  const spread = { dimension: "spread" } as const;
-  const legRadius = scaled<Dimension>(0.5, { dimension: "legDiameter" });
-  const legs = (["left", "right"] as const).flatMap((end) =>
-    (["front", "back"] as const).map((face): Node<IAutoMovieModelElement> => {
-      const x = scaled<Dimension>(end === "left" ? STATION : -STATION, length);
+  const length = quantity<Dimension>("length");
+  const width = quantity<Dimension>("width");
+  const legRadius = scaled(0.5, quantity<Dimension>("legDiameter"));
+  const legs = ENDS.flatMap((end) =>
+    FACES.map((face): Node<IAutoMovieModelElement> => {
+      const x = scaled(
+        end === "left" ? 0.5 : -0.5,
+        quantity<Dimension>("legSpan"),
+      );
       return {
         id: `leg-${end}-${face}`,
         shape: {
@@ -51,7 +52,10 @@ export function createSawhorse(
             part: null,
             offset: {
               x,
-              z: scaled<Dimension>(face === "front" ? 0.5 : -0.5, spread),
+              z: scaled(
+                face === "front" ? 0.5 : -0.5,
+                quantity<Dimension>("spread"),
+              ),
             },
           },
           rim: "to",
@@ -60,6 +64,11 @@ export function createSawhorse(
       };
     }),
   );
+  const rungEnd = (leg: string) => ({
+    part: leg,
+    align: { y: "max" },
+    offset: { y: scaled(-1, quantity<Dimension>("rungRise")) },
+  }) as const;
   return {
     type: "model",
     location,
@@ -70,17 +79,13 @@ export function createSawhorse(
       units: WOOD_STOCK_UNITS,
       seed,
       fixed,
-      choices: { kind: { value: "sawhorse", options: WOOD_STOCK_OPTIONS } },
+      laws: openLaws<Dimension>(fixed, LAWS),
+      choices: { kind: { value: "sawhorse", options: woodStockOptions(fixed) } },
       constraints: [
         {
           terms: { spread: 1, width: -1 },
           minimum: 0,
           reason: "The legs lean out from under the beam.",
-        },
-        {
-          terms: { height: 1, beamDepth: -1 },
-          minimum: 0,
-          reason: "The beam stands above the floor.",
         },
       ],
     },
@@ -90,26 +95,20 @@ export function createSawhorse(
         shape: {
           type: "box",
           width: length,
-          height: { dimension: "beamDepth" },
+          height: quantity<Dimension>("beamDepth"),
           depth: width,
         },
         color: WOOD,
       },
       ...legs,
-      ...(["left", "right"] as const).map(
+      ...ENDS.map(
         (end): Node<IAutoMovieModelElement> => ({
           id: `rung-${end}`,
           shape: {
             type: "strut",
-            radius: scaled(SLIM, legRadius),
-            from: {
-              part: `leg-${end}-back`,
-              align: { y: { share: 1 - RUNG } },
-            },
-            to: {
-              part: `leg-${end}-front`,
-              align: { y: { share: 1 - RUNG } },
-            },
+            radius: scaled(0.5, quantity<Dimension>("rungDiameter")),
+            from: rungEnd(`leg-${end}-back`),
+            to: rungEnd(`leg-${end}-front`),
           },
           color: WOOD,
         }),
@@ -117,8 +116,26 @@ export function createSawhorse(
     ],
     connections: [
       {
-        parent: { part: null, offset: { y: { dimension: "height" } } },
+        parent: { part: null, offset: { y: quantity<Dimension>("height") } },
         child: { part: "beam", align: { y: "max" } },
+      },
+    ],
+    relations: [
+      {
+        type: "inside",
+        things: ENDS.flatMap((end) =>
+          FACES.map((face) => ({
+            part: `leg-${end}-${face}`,
+            end: "y-min" as const,
+          })),
+        ),
+        of: "beam",
+      },
+      { type: "above", things: ENDS.map((end) => `rung-${end}`) },
+      {
+        type: "apart",
+        things: ENDS.map((end) => `rung-${end}`),
+        from: ["beam"],
       },
     ],
     sites: [
@@ -134,7 +151,7 @@ export function createSawhorse(
         at: { part: "beam", align: { y: "max" } },
         grip: "power",
         aperture: width,
-        length: HAND,
+        length,
       },
     ],
     stands: true,

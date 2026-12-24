@@ -15,5 +15,8 @@ export const WOOD_STOCK_UNITS: Readonly<
   beamDepth: "m",
   spread: "m",
   legDiameter: "m",
+  legSpan: "m",
+  rungRise: "m",
+  rungDiameter: "m",
   mass: "kg",
 };

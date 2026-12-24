@@ -2,6 +2,7 @@ import { AutoMovieArchetypeWoodStock } from "../../models/props/tool/AutoMovieAr
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
+import { refusalCases } from "./internal/refusalCases";
 
 const FILE = "src/executable/cases/woodStockCases.ts";
 const REFERENCE = AutoMovieArchetypeWoodStock.REFERENCE;
@@ -29,6 +30,27 @@ const sawhorse = (
     ...REFERENCE.sawhorse,
     ...changes,
   });
+
+/** An author's long square timber: authored sizes. */
+const OWN_BOARD: Partial<
+  Record<AutoMovieArchetypeWoodStock.BoardDimension, number>
+> = { length: 2.4, width: 0.09, thickness: 0.09, cut: 0.6, hold: 1.1, mass: 9.5 };
+
+/** An author's low, wide trestle, every lesser size stated: authored sizes. */
+const OWN_SAWHORSE: Partial<
+  Record<AutoMovieArchetypeWoodStock.SawhorseDimension, number>
+> = {
+  height: 0.45,
+  length: 1.1,
+  width: 0.14,
+  beamDepth: 0.09,
+  spread: 0.4,
+  legDiameter: 0.05,
+  legSpan: 0.7,
+  rungRise: 0.12,
+  rungDiameter: 0.025,
+  mass: 9,
+};
 
 /** What a carpenter needs of the board and the sawhorse. */
 export const woodStockCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -60,10 +82,37 @@ export const woodStockCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "wood-stock-board-cut-beyond": {
-    create: () => board({ cut: 1.3 }),
-    refused: "The line lies on the board.",
+  "wood-stock-own-beam": {
+    create: () => board(OWN_BOARD),
+    promises: [
+      MASS_PROMISE,
+      {
+        name: "the holding hand's place lies its distance in",
+        read: {
+          type: "distance",
+          from: { site: "hold" },
+          to: { site: "measureEnd" },
+          along: "x",
+        },
+        equals: 1.1,
+      },
+      {
+        name: "hands may take the edge anywhere along the board",
+        read: { type: "size", site: "edge", of: "length" },
+        equals: { read: { type: "dimension", id: "length" } },
+      },
+    ],
   },
+  ...refusalCases(board, {
+    "wood-stock-board-cut-beyond": [
+      { cut: 1.3 },
+      "The line lies on the board.",
+    ],
+    "wood-stock-board-held-beyond": [
+      { hold: 1.3 },
+      "The hand holds the board itself.",
+    ],
+  }),
   "wood-stock-sawhorse": {
     create: () => sawhorse(),
     promises: [
@@ -92,8 +141,48 @@ export const woodStockCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "wood-stock-sawhorse-narrow": {
-    create: () => sawhorse({ spread: 0.08 }),
-    refused: "The legs lean out from under the beam.",
+  "wood-stock-own-sawhorse": {
+    create: () => sawhorse(OWN_SAWHORSE),
+    promises: [
+      MASS_PROMISE,
+      {
+        name: "the pairs of legs stand the author's span apart",
+        read: {
+          type: "distance",
+          from: { parts: ["leg-right-front"] },
+          to: { parts: ["leg-left-front"] },
+          along: "x",
+        },
+        equals: { read: { type: "dimension", id: "legSpan" } },
+        within: 1e-6,
+      },
+      {
+        name: "each rung ties its pair above the feet",
+        each: "rung-",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["$"] },
+          along: "y",
+        },
+        least: 0.09,
+        most: 0.12,
+      },
+    ],
   },
+  ...refusalCases(sawhorse, {
+    "wood-stock-sawhorse-narrow": [
+      { spread: 0.08 },
+      "The legs lean out from under the beam.",
+    ],
+    "wood-stock-sawhorse-legs-past-the-beam": [
+      { legSpan: 0.8 },
+      "leg-left-front",
+    ],
+    "wood-stock-sawhorse-rung-in-the-beam": [{ rungRise: 0.63 }, "rung-left"],
+    "wood-stock-sawhorse-legs-thicker-than-the-beam": [
+      { legDiameter: 0.1 },
+      "leg-left-front",
+    ],
+  }),
 };

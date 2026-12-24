@@ -5,14 +5,11 @@ import type {
 
 import type { AutoMovieArchetypeWoodStock } from "../../models/props/tool/AutoMovieArchetypeWoodStock";
 import { scaled } from "../authored-measures/scaled";
-import { WOOD_STOCK_OPTIONS } from "./WOOD_STOCK_OPTIONS";
 import { WOOD_STOCK_UNITS } from "./WOOD_STOCK_UNITS";
+import { woodStockOptions } from "./woodStockOptions";
 
 type Affordance = AutoMovieArchetypeWoodStock.Affordance;
 type Dimension = AutoMovieArchetypeWoodStock.Dimension;
-
-/** Authored run of the board's edge that a carrying hand takes, metres. */
-const HAND: number = 0.1;
 
 /** A plank lying flat along X, measured from its `+X` end. */
 export function createBoard(
@@ -64,7 +61,7 @@ export function createBoard(
       units: WOOD_STOCK_UNITS,
       seed,
       fixed,
-      choices: { kind: { value: "board", options: WOOD_STOCK_OPTIONS } },
+      choices: { kind: { value: "board", options: woodStockOptions(fixed) } },
       constraints: [
         {
           terms: { length: 1, cut: -1 },
@@ -117,7 +114,7 @@ export function createBoard(
         },
         grip: "precision",
         aperture: thickness,
-        length: HAND,
+        length: { dimension: "length" },
       },
     ],
     stands: true,

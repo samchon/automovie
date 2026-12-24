@@ -48,8 +48,8 @@ export namespace AutoMovieArchetypeWoodStock {
    * - `cutLine`: the middle of the line to cut on the board's top, its `+X` along
    *   the line.
    * - `hold`: where the free hand presses the board's top down.
-   * - `edge`: the board's long edge on the `+Z` side, pinched to carry it.
-   * - `beamGrip`: the middle of a sawhorse's beam, gripped from above.
+   * - `edge`: the board's whole long edge on the `+Z` side, pinched to carry it.
+   * - `beamGrip`: a sawhorse's whole beam, gripped from above.
    */
   export type Affordance =
     | "top"
@@ -75,7 +75,8 @@ export namespace AutoMovieArchetypeWoodStock {
   /**
    * Measurements of the sawhorse: `height` of the beam's top, its `length`, `width`
    * and `beamDepth`, the `spread` between the feet of one pair and the legs'
-   * `legDiameter`.
+   * `legDiameter`. Those of {@link Lesser} follow an authored share where they
+   * are left out.
    */
   export type SawhorseDimension =
     | "height"
@@ -84,7 +85,21 @@ export namespace AutoMovieArchetypeWoodStock {
     | "beamDepth"
     | "spread"
     | "legDiameter"
-    | "mass";
+    | "mass"
+    | Lesser;
+
+  /**
+   * The sawhorse's sizes an author may leave to a share of the greater ones:
+   * `legSpan` between the two pairs of legs along the beam, `rungRise` of a
+   * pair's rung from the feet along the leg, and `rungDiameter`.
+   */
+  export type Lesser = "legSpan" | "rungRise" | "rungDiameter";
+
+  /** The sawhorse's measurements, the lesser ones optional. */
+  export type ISawhorseMeasures = Readonly<
+    Record<Exclude<SawhorseDimension, Lesser>, number> &
+      Partial<Record<Lesser, number>>
+  >;
 
   /** Every measurement of either kind. */
   export type Dimension = BoardDimension | SawhorseDimension;
@@ -102,7 +117,7 @@ export namespace AutoMovieArchetypeWoodStock {
   }
 
   /** Source location, optional scene ID and sawhorse measurements. */
-  export interface ISawhorseParams extends Record<SawhorseDimension, number> {
+  export interface ISawhorseParams extends ISawhorseMeasures {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
@@ -126,6 +141,6 @@ export namespace AutoMovieArchetypeWoodStock {
    */
   export const REFERENCE: Readonly<{
     board: Readonly<Record<BoardDimension, number>>;
-    sawhorse: Readonly<Record<SawhorseDimension, number>>;
+    sawhorse: ISawhorseMeasures;
   }> = WOOD_STOCK_REFERENCE;
 }

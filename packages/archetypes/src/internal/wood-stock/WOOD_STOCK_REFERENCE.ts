@@ -3,9 +3,7 @@ import type { AutoMovieArchetypeWoodStock } from "../../models/props/tool/AutoMo
 /** Authored layouts of the board and the sawhorse; nothing was measured. */
 export const WOOD_STOCK_REFERENCE: Readonly<{
   board: Readonly<Record<AutoMovieArchetypeWoodStock.BoardDimension, number>>;
-  sawhorse: Readonly<
-    Record<AutoMovieArchetypeWoodStock.SawhorseDimension, number>
-  >;
+  sawhorse: AutoMovieArchetypeWoodStock.ISawhorseMeasures;
 }> = {
   board: {
     length: 1.2,
