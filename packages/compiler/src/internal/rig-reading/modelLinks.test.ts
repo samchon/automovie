@@ -96,7 +96,7 @@ describe("The mass and the solids of the links", (): void => {
     const summed = { entity, restLinks, joints: [joint], masses: { beam: 2 }, moments: { beam: known } };
     assert.equal(read(modelSource({ ...summed, unweighed: ["lid"] }))("arm").mass, null);
     assert.equal(read(modelSource(summed))("arm").mass?.mass, 2);
-    const unknown = { ...body("arm", 2, 0, "beam"), body: null };
+    const unknown: IAutoMovieLinkBody = { link: "arm", parts: ["beam"], shapes: [], body: null };
     assert.equal(read(supplied([unknown]))("arm").mass, null);
   });
 });
