@@ -80,6 +80,11 @@ describe("Loose things that are run together", (): void => {
       a: { type: "between", members: [{ frame: onBody("one"), weight: 1 }, { frame: onBody("other"), weight: 1 }] }, b: onBody("third"),
     };
     assert.deepEqual(group(stones, [holds]).bodies, [[0, 1, 2]]);
+    const pushes: IAutoMovieStagingStatement = {
+      type: "influence", id: "pushes", location: TRIAL_LOCATION, when: during,
+      law: { type: "force", at: { type: "between", members: [{ frame: onBody("one"), weight: 1 }, { frame: onBody("other"), weight: 1 }] }, in: TRIAL_WORLD, force: { x: 0, y: 1, z: 0 } },
+    };
+    assert.deepEqual(group(stones, [pushes]).bodies, [[0, 1]]);
   });
 
   test("a part that is cut waits for what carries the edge, however far away that lies", (): void => {

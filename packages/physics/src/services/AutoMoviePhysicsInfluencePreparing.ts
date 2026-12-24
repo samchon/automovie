@@ -72,8 +72,39 @@ export namespace AutoMoviePhysicsInfluencePreparing {
     readonly attitude: IAutoMovieStagedCurve;
   }
 
-  /** A frame that a link carries, one that moves in the world by itself, or one that is told at each call. */
-  export type IFrame = IFrameOnLink | IFrameMoving | IFrameTold;
+  /** A frame that a link carries, one that moves in the world by itself, one that is told at each call, or one made of others. */
+  export type IFrame = IFrameOnLink | IFrameMoving | IFrameTold | IFrameMade;
+
+  /**
+   * A frame that is the weighted mean of others. Its place is their mean and its attitude the one nearest to
+   * theirs. What pushes it is shared by them so that it does the same work on all of them as on the frame.
+   */
+  export interface IFrameMade {
+    /** The variant. */
+    readonly type: "made";
+
+    /** What it is made of. Only the ratios of the weights count, and at least one is positive. */
+    readonly members: readonly IFrameMade.IMember[];
+
+    /** The frame in that mean. */
+    readonly at: IAutoMovieRigidTransform;
+
+    /**
+     * Takes a second at which the members are turned so far apart that no single rotation is nearest to
+     * all, so that the one of the greatest weight counts. Absent, nobody is told.
+     */
+    readonly undecided?: (second: number) => void;
+  }
+  export namespace IFrameMade {
+    /** One of the others. */
+    export interface IMember {
+      /** The frame. */
+      readonly frame: IFrame;
+
+      /** Its weight. */
+      readonly weight: number;
+    }
+  }
 
   /** A frame on a link of a body. */
   export interface IFrameOnLink {

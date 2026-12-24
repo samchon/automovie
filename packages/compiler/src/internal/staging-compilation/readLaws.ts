@@ -19,6 +19,8 @@ import { WORLD } from "./WORLD";
 import { bodiesOfFrame } from "./bodiesOfFrame";
 import { divideLoad } from "./divideLoad";
 import { divideWrench } from "./divideWrench";
+import { followsFrame } from "./followsFrame";
+import { framesOfLaw } from "./framesOfLaw";
 import { isOnLoose } from "./isOnLoose";
 import { lifeOfFrames } from "./lifeOfFrames";
 import { movesFrame } from "./movesFrame";
@@ -42,18 +44,21 @@ const UNITS: readonly IAutoMovieVector3[] = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1,
 /**
  * Write the influences that reach some bodies as the services of physics take them.
  *
- * A frame on a link whose movement physics finds, or gets for itself, stays a frame on that link.
- * Any other frame gets its finished movement. An influence that reaches none of the bodies, or
- * that acts at another time, is not in the answer.
+ * A frame on a link whose movement physics finds, or gets for itself, stays a frame on that link. One that
+ * is made of places on such links is handed over as made of them where physics finds their movement, and
+ * for a tie always, so that its pull reaches them. Any other frame gets its finished movement. An influence
+ * that reaches none of the bodies, or that acts at another time, is not in the answer.
  *
- * A push at a place that several links make together is divided among these by its work, so one
- * statement may give several laws.
+ * A push at a place that several links make together in a finished movement is divided among these by its
+ * work, so one statement may give several laws.
  *
  * @param props.pieces The finished movement.
  * @param props.bodies The bodies for which it is asked.
  * @param props.owns Whether physics knows the movement of a link of one of these.
  * @param props.finds Whether the finished movement does not tell where such a body is, because
  *   physics finds it now. Absent, it tells it of all.
+ * @param props.guess Takes the number of a statement with a frame that physics cannot follow in what it finds.
+ *   The finished movement is then taken as a first guess of it. Absent, such an influence is left out and told.
  * @param props.tell Takes the findings, each at its statement.
  */
 export function readLaws(props: {
@@ -62,11 +67,27 @@ export function readLaws(props: {
   readonly bodies: readonly number[];
   readonly owns: (body: number, link: number) => boolean;
   readonly finds?: (body: number) => boolean;
+  readonly guess?: (statement: number) => void;
   readonly interval: IAutoMovieMotionInterval;
   readonly tell: IPasses["tell"];
 }): readonly ILaw[] {
   const { timed, pieces, bodies, owns, interval } = props;
   const { staging, schedule: { seconds } } = timed;
+  const carries = ({ body, link }: Pick<IAutoMovieResolvedFrameFixed, "body" | "link">): boolean => bodies.includes(body) && owns(body, link);
+  /** Whether a link that physics knows, or the mass of one of these bodies, takes part in a frame. */
+  const isOn = (frame: IAutoMovieResolvedFrame): boolean => {
+    if (frame.type === "fixed") return carries(frame);
+    return frame.type === "derived" && (frame.of.some(isOn) || Array.from(frame.bodies).some((body) => bodies.includes(body)));
+  };
+  /** Whether the finished movement does not tell where a frame that is made of others is. */
+  const isUnknown = (frame: IAutoMovieResolvedFrame): boolean => {
+    const { finds } = props;
+    if (finds === undefined || frame.type !== "derived" || rigidFrame(frame) !== null) return false;
+    return Array.from(frame.bodies).some((body) => bodies.includes(body) && finds(body)) || frame.of.some((one) => {
+      const rigid: IAutoMovieResolvedFrameFixed | null = rigidFrame(one);
+      return rigid === null ? isUnknown(one) : carries(rigid);
+    });
+  };
   return staging.statements.flatMap((resolved, statement): readonly ILaw[] => {
     const { statement: influence, frames, sets } = resolved;
     if (influence.type !== "influence") return [];
@@ -82,7 +103,7 @@ export function readLaws(props: {
 
     const carriers: readonly (IAutoMovieResolvedFrameFixed | null)[] = frames.map((frame) => {
       const carrier: IAutoMovieResolvedFrameFixed | null = rigidFrame(frame);
-      return carrier !== null && bodies.includes(carrier.body) && owns(carrier.body, carrier.link) ? carrier : null;
+      return carrier !== null && carries(carrier) ? carrier : null;
     });
     const tellGround = (): readonly ILaw[] => {
       tell(
@@ -105,8 +126,7 @@ export function readLaws(props: {
         if (!bodiesOfFrame(at).some((body) => bodies.includes(body))) return [];
       }
     } else if (law.type === "tie") {
-      if (carriers.every((carrier) => carrier === null) && !frames.some((frame) => isOnLoose(frame) && bodiesOfFrame(frame).some((body) => bodies.includes(body))))
-        return [];
+      if (!frames.some((frame) => isOn(frame) || (isOnLoose(frame) && bodiesOfFrame(frame).some((body) => bodies.includes(body))))) return [];
       if (law.stretch === null) {
         // A run of loose things keeps the way as short as it is stated, as long as something on it moves by itself.
         const within: IAutoMovieMotionInterval | null = lifeOfFrames(staging, seconds, frames, whole);
@@ -122,15 +142,20 @@ export function readLaws(props: {
         );
       }
     }
-    if (frames.some((frame) => rigidFrame(frame) === null && !isOnLoose(frame) && bodiesOfFrame(frame).some((body) => bodies.includes(body) && props.finds?.(body)))) {
+    /** Whether physics follows each frame that is made of others, in what it finds. */
+    const follows: boolean[] = frames.map((frame) => isUnknown(frame) && followsFrame(frame, isUnknown));
+    if (!frames.some(isOnLoose) && frames.some((frame, index) => isUnknown(frame) && !follows[index]!)) {
       if ((law.type === "field" || law.type === "fluid") && !sets[0]!.parts.some(({ body }) => bodies.includes(body))) return [];
-      // @todo It waits for a frame in the laws of physics that is made of places on links. Then the
-      // frame is handed over with its rule, and physics reads it in the state that it has just found.
-      return omit(
-        law.type,
-        "One of its frames is made of places on a body that moves by itself, and the engine does not follow such a frame in a force yet. The motion is played without it.",
-        "Name a link or a site of the body.",
-      );
+      // @todo It waits for frames of other rules in the laws of physics: one that points at a place, that lies on
+      // what is below, that follows the mass of a body, that stays where it was at a moment, or that is drawn
+      // beside. Then the frame is handed over with its rule, and physics reads it in the state that it has just found.
+      if (props.guess === undefined)
+        return omit(
+          law.type,
+          "The rule of one of its frames follows a body that moves by itself, and the engine follows only places beside and between links in a force there. The motion is played without it.",
+          "Name a link, a site or a frame between some of these.",
+        );
+      props.guess(statement);
     }
     if (frames.some(isOnLoose)) {
       if (law.type !== "tie" && law.type !== "force" && law.type !== "impulse" && !sets[0]!.parts.some(({ body }) => bodies.includes(body))) return [];
@@ -171,22 +196,34 @@ export function readLaws(props: {
         : [];
     if ((law.type === "field" || law.type === "fluid") && spans.length === 0) return [];
 
-    const isDivided: boolean = (law.type === "force" || law.type === "impulse") && carriers[0] === null;
-    const moving: readonly IAutoMovieResolvedFrame[] = isDivided ? [] : frames.filter((_, index) => carriers[index] === null);
+    const isDivided: boolean = (law.type === "force" || law.type === "impulse") && carriers[0] === null && !follows[0]!;
+    // What it pushes is led then, and its share there belongs to the finished movement.
+    if (isDivided && props.guess === undefined && isUnknown(frames[1]!)) return [];
+    if (law.type === "tie" && props.finds === undefined)
+      for (const [index, frame] of frames.entries()) {
+        if (carriers[index] !== null || !isOn(frame)) continue;
+        follows[index] = followsFrame(frame, isOn);
+        if (follows[index]) continue;
+        // @todo It waits for the share that a frame of another rule hands on to what it is read from, as
+        // `divideWrench` finds it for a force. Then the pull is divided by it.
+        tell(stagingFinding({
+          kind: "uncalculated", segments: ["law", ...(index === 0 ? ["a"] : index === 1 ? ["b"] : ["over", index - 2])], value: frame.type === "derived" ? frame.rule.type : frame.type,
+          expected: "A place on links, or beside or between them",
+          reason: "The rule of this frame reads several things, and the engine does not divide the pull of a tie among these yet. The tie pulls at its other places, and nothing bears its pull here.",
+          fix: "Name a link, a site or a frame between some of these.",
+        }));
+      }
+    const handed: ReturnType<typeof framesOfLaw> = framesOfLaw(isDivided ? [] : frames, carries, follows);
     const tracks: IAutoMovieStagingResult<readonly IRootCurves[]> =
-      moving.length === 0
+      handed.moving.length === 0
         ? { success: true, value: [] }
-        : trackFrames({ timed, pieces, frames: moving, within: null, interval: written, name: "The frame of an influence", tell });
+        : trackFrames({ timed, pieces, frames: handed.moving, within: null, interval: written, name: "The frame of an influence", tell });
     if (!tracks.success) {
       tracks.errors.forEach((error) => tell({ ...error, segments: ["law"] }));
       return [];
     }
-    const frameOf = (index: number): IFrame => {
-      const carrier: IAutoMovieResolvedFrameFixed | null = carriers[index]!;
-      return carrier === null
-        ? { type: "moves", move: tracks.value[moving.indexOf(frames[index]!)]! }
-        : { type: "link", body: carrier.body, link: carrier.link, at: carrier.transform };
-    };
+    const own: readonly IFrame[] = handed.write(tracks.value);
+    const frameOf = (index: number): IFrame => own[index]!;
 
     const scalar = law.type === "tie" ? law.length : law.type === "impulse" ? 1 : (law.size ?? 1);
     const curve: IAutoMovieStagedCurve | null = writeSize(seconds, resolved, scalar, written);
@@ -218,7 +255,6 @@ export function readLaws(props: {
         type: "moves", move: { place: standCurve("place", [0, 0, 0], written), attitude: standCurve("attitude", [0, 0, 0, 1], written) },
       };
       const onLink = (body: number, link: number): IFrame => ({ type: "link", body, link, at: WORLD.at });
-      const isOwn = ({ body, link }: { readonly body: number; readonly link: number }): boolean => bodies.includes(body) && owns(body, link);
       const asked = { timed, pieces, frame: frames[0]!, axes: frames[1]! };
       if (law.type === "impulse") {
         const shares: ReturnType<typeof divideWrench> = divideWrench({ ...asked, second: life.start, side: "left", wrenchOf: (_, axes) => wrenchOf(life.start, "left", axes) });
@@ -228,7 +264,7 @@ export function readLaws(props: {
         }
         const reached = shares.value.filter(({ values }) => values.some((value) => value !== 0));
         if (reached.length === 0) return tellGround();
-        return reached.filter(isOwn).map(({ body, link, values: [x, y, z, u, v, w] }): ILaw => ({
+        return reached.filter(carries).map(({ body, link, values: [x, y, z, u, v, w] }): ILaw => ({
           ...base, size: null, type: "impulse", at: onLink(body, link), in: world, impulse: { x: x!, y: y!, z: z! }, moment: { x: u!, y: v!, z: w! },
         }));
       }
@@ -240,7 +276,7 @@ export function readLaws(props: {
         return [];
       }
       if (loads.value.length === 0) return tellGround();
-      return loads.value.filter(isOwn).flatMap(({ body, link, force, moment: turning }) =>
+      return loads.value.filter(carries).flatMap(({ body, link, force, moment: turning }) =>
         [force, turning].flatMap((one, row) =>
           UNITS.flatMap((unit, axis): readonly ILaw[] => {
             const size: IAutoMovieStagedCurve = columnOf(one, axis);

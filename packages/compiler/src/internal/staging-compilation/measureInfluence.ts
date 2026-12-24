@@ -101,6 +101,7 @@ export function measureInfluence(
 /** Whether an influence acts on a body, by one of its frames or as a whole. */
 function isReached(law: ILaw, body: number): boolean {
   if (law.type === "field" || law.type === "fluid") return law.on.includes(body);
-  const frames = law.type === "tie" ? [law.a, ...law.over, law.b] : [law.at];
-  return frames.some((frame) => frame.type === "link" && frame.body === body);
+  const isOn = (frame: AutoMoviePhysicsInfluencePreparing.IFrame): boolean =>
+    frame.type === "made" ? frame.members.some((member) => isOn(member.frame)) : frame.type === "link" && frame.body === body;
+  return (law.type === "tie" ? [law.a, ...law.over, law.b] : [law.at]).some(isOn);
 }

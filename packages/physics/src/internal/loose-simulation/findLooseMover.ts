@@ -14,8 +14,10 @@ import type { ILooseMover } from "./ILooseMover";
 export function findLooseMover(
   { bodies, led }: Pick<AutoMoviePhysicsLooseSimulation.IProps, "bodies" | "led">,
   movers: ILooseMover[],
-  frame: AutoMoviePhysicsInfluencePreparing.IFrameMoving | { readonly type: "link"; readonly body: number; readonly link: number },
+  frame: AutoMoviePhysicsInfluencePreparing.IFrameMoving | AutoMoviePhysicsInfluencePreparing.IFrameMade | { readonly type: "link"; readonly body: number; readonly link: number },
 ): number {
+  // Nothing alone moves a frame that is made of others.
+  if (frame.type === "made") return -1;
   if (frame.type === "moves") return movers.push({ body: -1, link: -1, move: frame.move }) - 1;
   const { body, link } = frame;
   const known: number = movers.findIndex((one) => one.body === body && one.link === link);

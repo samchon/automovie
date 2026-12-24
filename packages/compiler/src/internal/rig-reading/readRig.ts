@@ -25,6 +25,9 @@ import { rigFinding } from "./rigFinding";
  *
  * A rig with a fault is handed on with all its findings. There is none only where the
  * declaration gives no body.
+ *
+ * @todo A garment without a wearer waits for a way to lay its panels on each other, so that its seams meet
+ *   without one. Then it is a loose sheet that lies flat, and has a rig as any other declaration.
  */
 export function readRig(
   context: IAutoMovieCompilerQueryContext,

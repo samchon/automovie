@@ -10,10 +10,12 @@ import type { IFrameReader } from "./IFrameReader";
 import type { IPreparedInfluence } from "./IPreparedInfluence";
 import type { IPreparedPush } from "./IPreparedPush";
 import { assumeMass } from "./assumeMass";
+import { carriersOf } from "./carriersOf";
 import { prepareFieldLaw } from "./prepareFieldLaw";
 import { prepareFlowSolid } from "./prepareFlowSolid";
 import { prepareFluidLaw } from "./prepareFluidLaw";
 import { prepareForceLaw } from "./prepareForceLaw";
+import { prepareFrameLoad } from "./prepareFrameLoad";
 import { prepareFrameReader } from "./prepareFrameReader";
 import { prepareTieLaw } from "./prepareTieLaw";
 import { reachLink } from "./reachLink";
@@ -56,10 +58,8 @@ export function prepareInfluences(
   type Fluid = AutoMoviePhysicsInfluencePreparing.ILaw.IFluid;
   const influences: IPreparedInfluence[] = [];
   const pushes: IPreparedPush[] = [];
-  const place = (frame: AutoMoviePhysicsInfluencePreparing.IFrame): number =>
-    (frame.type === "link" ? bodies.findIndex(({ body }) => body === frame.body) : -1);
   const list = (body: number, frames: readonly AutoMoviePhysicsInfluencePreparing.IFrame[]): readonly number[] =>
-    [...new Set([body, ...frames.map(place)])].filter((one) => one >= 0);
+    [...new Set([body, ...frames.flatMap((frame) => carriersOf(frame, bodies))])].filter((one) => one >= 0);
 
   /** Read frames, or tell once that the statement is left out. */
   const strangers: Set<number> = new Set();
@@ -133,18 +133,22 @@ export function prepareInfluences(
     } else if (during.start >= during.end || during.start >= interval.end && interval.end > interval.start || during.end <= interval.start) continue;
 
     if (law.type === "force" || law.type === "impulse") {
-      if (law.at.type !== "link") {
+      const { at } = law;
+      if (at.type !== "link" && at.type !== "made") {
         told.push(createFinding(producer, "unsupported", statement, "a frame on a link", `Statement ${statement} pushes at a frame that no link carries. It is left out.`, "Put the frame on the link that is pushed."));
         continue;
       }
-      const body: number = place(law.at);
-      if (body < 0) continue;
-      const readers: readonly IFrameReader[] | null = readFrames(law, [law.at, law.in]);
+      const carriers: readonly number[] = carriersOf(at, bodies);
+      if (carriers.length === 0) continue;
+      const readers: readonly IFrameReader[] | null = readFrames(law, [at, law.in]);
       if (!readers) continue;
       const [readPlace, readAxes] = readers;
-      const reads: readonly number[] = list(body, [law.in]);
-      if (law.type === "impulse") pushes.push({ body, link: law.at.link, reads, law, place: readPlace, axes: readAxes });
-      else influences.push({ body, source, reads, present: null, law: prepareForceLaw(law, body, law.at.link, readPlace, readAxes) });
+      for (const body of carriers) {
+        const reads: readonly number[] = list(body, [at, law.in]);
+        const load: ReturnType<typeof prepareFrameLoad> = prepareFrameLoad(at, bodies, body);
+        if (law.type === "impulse") pushes.push({ body, load, reads, law, place: readPlace, axes: readAxes });
+        else influences.push({ body, source, reads, present: null, law: prepareForceLaw(law, load, readPlace, readAxes) });
+      }
       continue;
     }
 
@@ -159,7 +163,7 @@ export function prepareInfluences(
         told.push(createFinding(producer, "range", [statement, shortest], "a length above 0 metres", `The tie of statement ${statement} has no length at some second, so its strain has no size. It is left out.`, "Give it a length, or join the two frames by a relation."));
         continue;
       }
-      for (const body of own) influences.push({ body, source, reads: own, present: null, law: prepareTieLaw(law, body, bodies[body], readers) });
+      for (const body of own) influences.push({ body, source, reads: own, present: null, law: prepareTieLaw(law, body, bodies, readers) });
       continue;
     }
 

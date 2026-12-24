@@ -57,9 +57,23 @@ export function createReader(
       return read(second, frames);
     },
   });
+  /** Add what the links receive about their own origins, about that of the root. */
+  const gather = (wrench: Float64Array, out: Float64Array): void => {
+    for (let link: number = 0; link < body.links.length; ++link) {
+      const [x, y, z]: [number, number, number] = [0, 1, 2].map((axis) => frames[0][FRAME * link + axis] - root[axis]) as [number, number, number];
+      const at: number = 6 * link;
+      const [fx, fy, fz]: [number, number, number] = [wrench[at], wrench[at + 1], wrench[at + 2]];
+      out[0] += fx;
+      out[1] += fy;
+      out[2] += fz;
+      out[3] += wrench[at + 3] + y * fz - z * fy;
+      out[4] += wrench[at + 4] + z * fx - x * fz;
+      out[5] += wrench[at + 5] + x * fy - y * fx;
+    }
+  };
   return {
     jumps,
-    pushes: pushes.map(({ law: { statement, during: { start: at }, size, impulse, moment }, place: readPlace, axes: readAxes }): AutoMoviePhysicsInfluencePreparing.IPush => ({
+    pushes: pushes.map(({ load, law: { statement, during: { start: at }, size, impulse, moment }, place: readPlace, axes: readAxes }): AutoMoviePhysicsInfluencePreparing.IPush => ({
       second: at, statement,
       read: (state, out): void => {
         place(at, state);
@@ -67,10 +81,10 @@ export function createReader(
         readPlace(at, frames, point);
         readAxes(at, frames, axes);
         const share: number = readSize(size, at);
-        const [x, y, z] = turnVector(axes, impulse, share);
-        const [mx, my, mz] = moment ? turnVector(axes, moment, share) : [0, 0, 0];
-        const [rx, ry, rz]: readonly number[] = [0, 1, 2].map((axis) => point[axis] - root[axis]);
-        out.set([x, y, z, mx + ry * z - rz * y, my + rz * x - rx * z, mz + rx * y - ry * x]);
+        const wrench: Float64Array = new Float64Array(6 * body.links.length);
+        load.add(at, frames, point, turnVector(axes, impulse, share), moment ? turnVector(axes, moment, share) : [0, 0, 0], wrench);
+        out.fill(0, 0, 6);
+        gather(wrench, out);
       },
     })),
     even: influences.every(({ law }) => law.even),
@@ -89,17 +103,7 @@ export function createReader(
         law.act(second, frames, wrench);
         law.carry?.(second, frames, root, null, null, out);
       });
-      for (let link: number = 0; link < body.links.length; ++link) {
-        const [x, y, z]: [number, number, number] = [0, 1, 2].map((axis) => frames[0][FRAME * link + axis] - root[axis]) as [number, number, number];
-        const at: number = 6 * link;
-        const [fx, fy, fz]: [number, number, number] = [wrench[at], wrench[at + 1], wrench[at + 2]];
-        out[0] += fx;
-        out[1] += fy;
-        out[2] += fz;
-        out[3] += wrench[at + 3] + y * fz - z * fy;
-        out[4] += wrench[at + 4] + z * fx - x * fz;
-        out[5] += wrench[at + 5] + x * fy - y * fx;
-      }
+      gather(wrench, out);
     },
     carried: (second, state, out): void => {
       out.fill(0, 0, 36);

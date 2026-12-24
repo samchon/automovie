@@ -20,6 +20,7 @@ export function joinLaws(laws: readonly ILaw[], bodies: readonly { readonly body
     bodies.map(({ body }, index) => [body, bodies.slice(0, index).reduce((sum, { links }) => sum + links, 0)] as const),
   );
   const move = (frame: IFrame): IFrame => {
+    if (frame.type === "made") return { ...frame, members: frame.members.map((member) => ({ ...member, frame: move(member.frame) })) };
     const begin: number | undefined = frame.type === "link" ? begins.get(frame.body) : undefined;
     return frame.type === "link" && begin !== undefined ? { ...frame, body: whole, link: begin + frame.link } : frame;
   };

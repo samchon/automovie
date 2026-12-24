@@ -121,10 +121,14 @@ export function groupLoose(timed: ITimed, { pieces }: Pick<IMovement, "pieces">)
   for (const [statement, { statement: stated, frames }] of staging.statements.entries()) {
     const during: IAutoMovieMotionInterval = statementInterval(staging, seconds, statement);
     if (!(during.start <= during.end)) continue;
-    // A tie moves what is on its way together. A place that several things give joins these to what it holds.
-    if (stated.type === "influence" ? stated.law.type === "tie" : stated.type === "relation" && frames.slice(0, 2).some(({ type }) => type === "derived"))
+    // A tie moves what is on its way together. A place that several things give joins these to what it holds,
+    // and a push there is shared by them as they lie then.
+    const isPush: boolean = stated.type === "influence" && (stated.law.type === "force" || stated.law.type === "impulse");
+    const isTie: boolean = stated.type === "influence" && stated.law.type === "tie";
+    const joined: readonly IAutoMovieResolvedFrame[] = isTie ? frames : isPush ? frames.slice(0, 1) : stated.type === "relation" ? frames.slice(0, 2) : [];
+    if (isTie || joined.some(({ type }) => type === "derived"))
       together.push([...members.entries()].flatMap(([member, one]) =>
-        (overlapInTime(lifeOf(one), during) && (stated.type === "influence" ? frames : frames.slice(0, 2)).some((frame) => movesFrame(staging, frame, movesIn(staging, [one]))) ? [member] : [])));
+        (overlapInTime(lifeOf(one), during) && joined.some((frame) => movesFrame(staging, frame, movesIn(staging, [one]))) ? [member] : [])));
     if (stated.type !== "relation") continue;
     const [a, b] = frames as readonly [IAutoMovieResolvedFrame, IAutoMovieResolvedFrame];
     join(sidesOf(a, during), sidesOf(b, during));

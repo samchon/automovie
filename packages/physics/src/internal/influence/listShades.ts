@@ -2,6 +2,7 @@ import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMovi
 import { FRAME } from "./FRAME";
 import type { IFrameReader } from "./IFrameReader";
 import type { IShade } from "./IShade";
+import { carriersOf } from "./carriersOf";
 import { readPoint } from "./readPoint";
 import { readSize } from "./readSize";
 import { readSolidSphere } from "./readSolidSphere";
@@ -37,7 +38,7 @@ export function listShades(
       const ball = readSolidSphere(solid);
       return ball ? [[link, ...ball] as const] : [];
     })));
-  const carriers: readonly number[] = surface.type === "link" ? [bodies.findIndex(({ body }) => body === surface.body)] : [];
+  const carriers: readonly number[] = carriersOf(surface, bodies);
   const carrier: Float64Array = new Float64Array(FRAME);
   const found: Map<string, IShade> = new Map();
   for (const second of seconds) {

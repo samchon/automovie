@@ -105,6 +105,27 @@ describe("Influences on bodies whose movement is known", (): void => {
     ]);
   });
 
+  test("a place between links that physics moves is handed over as made of them", (): void => {
+    const between = { type: "between", members: [{ frame: onBody("table", "top"), weight: 1 }, { frame: onBody("box", "side"), weight: 3 }] } as const;
+    const push = act("push", { type: "force", at: between, in: TRIAL_WORLD, force: { x: 0, y: 5, z: 0 } });
+    const tie = act("rope", { type: "tie", a: between, b: TRIAL_WORLD, length: 1, stretch: 100 });
+    const read = (moved: readonly number[], isFound: boolean) =>
+      readLaws({
+        ...stage([push, tie]), bodies: moved, owns: () => true, interval: LIFE, tell: ({ reason }) => assert.fail(reason), ...(isFound ? { finds: () => true } : {}),
+      });
+    const kindsOf = (frame: AutoMoviePhysicsInfluencePreparing.IFrame): unknown =>
+      frame.type === "made" ? frame.members.map((one) => [kindsOf(one.frame), one.weight]) : frame.type === "link" ? frame.body : frame.type;
+    const found = read([0, 1], true);
+    assert.deepEqual(found.map((law) => (law.type === "force" ? kindsOf(law.at) : law.type === "tie" ? [kindsOf(law.a), kindsOf(law.b)] : law.type)), [
+      [[0, 1], [1, 3]], [[[0, 1], [1, 3]], "moves"],
+    ]);
+    // What is led by itself comes with its movement.
+    const alone = read([1], true);
+    assert.deepEqual(alone.map((law) => (law.type === "force" ? kindsOf(law.at) : null)), [[["moves", 1], [1, 3]], null]);
+    // In a finished movement a force is divided beforehand, and a tie by its frames.
+    assert.deepEqual(read([0, 1], false).flatMap((law) => (law.type === "tie" ? [kindsOf(law.a)] : [])), [[[0, 1], [1, 3]]]);
+  });
+
   test("an even field and a force beside the centre give force and moment on the link", (): void => {
     const { timed, pieces } = stage([
       act("pull", { type: "field", on: { bodies: ["box"] }, in: TRIAL_WORLD, even: { x: 0, y: -3, z: 0 } }),

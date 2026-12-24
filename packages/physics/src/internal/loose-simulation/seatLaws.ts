@@ -10,7 +10,8 @@ type ILaw = AutoMoviePhysicsInfluencePreparing.ILaw;
  *
  * A frame on a link that is not among them is followed. So a law between two things that are both moved is
  * stated for each of them, and what one receives by it is against what the other one does. When nobody gives
- * the movement of that link the law is left out and told.
+ * the movement of that link the law is left out and told. Of a frame that is made of others the same holds for
+ * each of these.
  *
  * @param links Numbers of the links, which stand to each other as one rigid body.
  * @param follow Tells a frame on another link in the present state, or `null` when nobody moves that link.
@@ -22,10 +23,22 @@ export function seatLaws(
   links: readonly number[],
   follow: (frame: AutoMoviePhysicsInfluencePreparing.IFrameOnLink) => AutoMoviePhysicsInfluencePreparing.IFrameTold | null,
 ): readonly ILaw[] {
-  function carries(frame: IFrame): boolean {
-    return frame.type === "link" && frame.body === body && links.includes(frame.link);
+  /** The frames of which one is made, itself when it is made of none. */
+  function leavesOf(frame: IFrame): readonly IFrame[] {
+    return frame.type === "made" ? frame.members.flatMap((member) => leavesOf(member.frame)) : [frame];
   }
-  function seat(frame: IFrame): IFrame {
+  function carries(frame: IFrame): boolean {
+    return leavesOf(frame).some((own) => own.type === "link" && own.body === body && links.includes(own.link));
+  }
+  function seatIn(statement: number, frame: IFrame): IFrame {
+    if (frame.type === "made")
+      return {
+        ...frame, members: frame.members.map((member) => ({ ...member, frame: seatIn(statement, member.frame) })),
+        undecided: (second): void => {
+          if (report.once(`made/${statement}`))
+            report.tell("undecided", [statement, second], "attitudes with one nearest rotation", `At second ${second} the frames of which a frame of statement ${statement} is made are turned so far apart that no single rotation is nearest to all. That of the greatest weight counts there.`, "Give one of them more weight, or name frames that are turned less against each other.", [statement]);
+        },
+      };
     if (frame.type !== "link") return frame;
     return carries(frame) ? { ...frame, link: links.indexOf(frame.link) } : follow(frame) ?? frame;
   }
@@ -39,6 +52,9 @@ export function seatLaws(
     return { frames: [law.type === "field" ? law.in : law.surface], reaches: links.some((link) => reachLink(law, body, link)?.length !== 0) };
   }
   function place(law: ILaw): ILaw {
+    function seat(frame: IFrame): IFrame {
+      return seatIn(law.statement, frame);
+    }
     if (law.type === "force") return { ...law, at: seat(law.at), in: seat(law.in) };
     if (law.type === "impulse") return { ...law, at: seat(law.at), in: seat(law.in) };
     if (law.type === "tie") return { ...law, a: seat(law.a), over: law.over.map(seat), b: seat(law.b) };
@@ -52,7 +68,7 @@ export function seatLaws(
   return laws.flatMap((law) => {
     const { frames, reaches } = read(law);
     if (!reaches) return [];
-    const strange: IFrame | undefined = frames.find((frame) => frame.type === "link" && !carries(frame) && !follow(frame));
+    const strange: IFrame | undefined = frames.flatMap(leavesOf).find((frame) => frame.type === "link" && !carries(frame) && !follow(frame));
     if (strange?.type !== "link") return [place(law)];
     if (report.once(`frame/${law.statement}`))
       report.tell("reference", [law.statement, strange.body, strange.link], "the movement of every link that carries a frame of the statement", `Statement ${law.statement} acts on link ${links[0]} of body ${body} and has a frame on link ${strange.link} of body ${strange.body}, which is not moved here and whose movement is not given. The statement is left out.`, "Give the frame by its movement, or name the body among the loose ones.", [law.statement]);

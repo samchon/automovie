@@ -84,7 +84,7 @@ export function prepareRigids(report: IFindingReport, props: AutoMoviePhysicsLoo
   }
 
   for (const law of laws)
-    if ((law.type === "force" || law.type === "impulse") && law.at.type !== "link")
+    if ((law.type === "force" || law.type === "impulse") && law.at.type !== "link" && law.at.type !== "made")
       report.tell("unsupported", law.statement, "a frame on a link", `Statement ${law.statement} pushes at a frame that no link carries. It is left out.`, "Put the frame on the link that is pushed.", [law.statement]);
 
   for (const [index, given] of bodies.entries()) {

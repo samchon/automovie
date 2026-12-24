@@ -16,6 +16,9 @@ import { soleSphere } from "./soleSphere";
  * out.
  *
  * @param links The links of the rig, with what they state about a stream.
+ * @todo The warning on what drives, slows and springs wheels waits for joints of a model that state a damping,
+ *   a stiffness and a strength, as a freedom of a rig does. Then these go into the freedoms, and the running
+ *   gear is not read here any more.
  */
 export function modelLosses(
   source: Pick<

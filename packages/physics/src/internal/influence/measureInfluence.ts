@@ -164,7 +164,7 @@ export function measureInfluence(
     applied, assumed, borne,
     entered: entered.sort((a, b) => a.second - b.second),
     parted: [...partings].map(([source, second]) => ({ second, statement: laws[source].statement })).sort((a, b) => a.second - b.second),
-    pushes: pushes.map(({ body, link, reads, law, place: readPlace, axes }): AutoMoviePhysicsInfluenceMeasuring.IPushed => {
+    pushes: pushes.flatMap(({ body, load, reads, law, place: readPlace, axes }): readonly AutoMoviePhysicsInfluenceMeasuring.IPushed[] => {
       const { during: { start: second }, size, impulse, moment, statement } = law;
       const placed: readonly Float64Array[] = place(second, reads);
       const [at, frame]: [Float64Array, Float64Array] = [new Float64Array(FRAME), new Float64Array(FRAME)];
@@ -173,13 +173,27 @@ export function measureInfluence(
       const share: number = readSize(size, second);
       const [x, y, z] = turnVector(frame, impulse, share);
       const [mx, my, mz] = turnVector(frame, moment ?? { x: 0, y: 0, z: 0 }, share);
-      return {
-        second, statement,
-        push: {
-          on: { body, link, answers: true }, point: { x: at[0], y: at[1], z: at[2] },
-          impulse: { x, y, z }, moment: moment ? { x: mx, y: my, z: mz } : null,
-        },
-      };
+      if (law.at.type === "link")
+        return [{
+          second, statement,
+          push: {
+            on: { body, link: law.at.link, answers: true }, point: { x: at[0], y: at[1], z: at[2] },
+            impulse: { x, y, z }, moment: moment ? { x: mx, y: my, z: mz } : null,
+          },
+        }];
+      // What several links share is told at the origin of each of them.
+      const wrench: Float64Array = new Float64Array(6 * bodies[body].links.length);
+      load.add(second, placed, at, [x, y, z], [mx, my, mz], wrench);
+      return load.links.map((link) => {
+        const [origin, own]: readonly Float64Array[] = [placed[body].subarray(FRAME * link, FRAME * link + 3), wrench.subarray(6 * link, 6 * link + 6)];
+        return {
+          second, statement,
+          push: {
+            on: { body, link, answers: true }, point: { x: origin[0], y: origin[1], z: origin[2] },
+            impulse: { x: own[0], y: own[1], z: own[2] }, moment: { x: own[3], y: own[4], z: own[5] },
+          },
+        };
+      });
     }).sort((a, b) => a.second - b.second),
   }, told);
 }
@@ -190,10 +204,17 @@ export function measureInfluence(
  */
 function readLever({ body, links }: AutoMoviePhysicsInfluencePreparing.IBody, law: AutoMoviePhysicsInfluencePreparing.ILaw): number {
   const grips: readonly AutoMoviePhysicsInfluencePreparing.IFrame[] = law.type === "tie" ? [law.a, ...law.over, law.b] : law.type === "force" ? [law.at] : [];
+  function reachOf(frame: AutoMoviePhysicsInfluencePreparing.IFrame): readonly number[] {
+    if (frame.type !== "link" && frame.type !== "made") return [];
+    const { x, y, z } = frame.at.position;
+    const own: number = Math.sqrt(x * x + y * y + z * z);
+    if (frame.type === "link") return frame.body === body ? [own] : [];
+    return frame.members.flatMap((member) => reachOf(member.frame).map((reach) => reach + own));
+  }
   return Math.max(0,
     ...links.flatMap(({ centre, solids }) => [
       Math.sqrt(centre.x ** 2 + centre.y ** 2 + centre.z ** 2),
       ...solids.map(readSolidSphere).flatMap((sphere) => (sphere ? [sphere[3] + Math.sqrt(sphere[0] ** 2 + sphere[1] ** 2 + sphere[2] ** 2)] : [])),
     ]),
-    ...grips.flatMap((frame) => (frame.type === "link" && frame.body === body ? [Math.sqrt(frame.at.position.x ** 2 + frame.at.position.y ** 2 + frame.at.position.z ** 2)] : [])));
+    ...grips.flatMap(reachOf));
 }
