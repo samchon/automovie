@@ -26,7 +26,11 @@ import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSharedSkeleton,
 } from "../human";
-import type { IAutoMoviePhysicalJoint, IAutoMoviePhysicalProfile } from "../physics";
+import type {
+  IAutoMovieCombinePhysicalMassProperties,
+  IAutoMoviePhysicalJoint,
+  IAutoMoviePhysicalProfile,
+} from "../physics";
 import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape";
 import type { IAutoMovieHumanoidSurfaces } from "../pose/IAutoMovieHumanoidSurfaces";
 import type { IAutoMovieJointPose } from "../pose/IAutoMovieJointPose";
@@ -95,6 +99,12 @@ export interface IAutoMovieModelProducts {
 
   /** Kilograms by qualified part id. */
   readonly masses: IAutoMovieCompiledModel["masses"];
+
+  /**
+   * Mass, centre and principal inertia of each part in the model's own frame at rest,
+   * by qualified part id. A part without mass has no entry.
+   */
+  readonly moments: Readonly<Record<string, IAutoMovieCombinePhysicalMassProperties.IPart>>;
 
   /** Part-local collision hulls, indexed by qualified part id. */
   readonly convexCells: IAutoMovieCompiledModel["cells"];
