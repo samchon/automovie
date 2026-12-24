@@ -1,5 +1,7 @@
 import * as THREE from "three";
 
+import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
+import { setDrawFault } from "../draw-faults/setDrawFault";
 import { isShaderMaterial } from "../three-kinds/isShaderMaterial";
 import { MESH_STRANDS } from "./MESH_STRANDS";
 import type { IStrandLook } from "./IStrandLook";
@@ -15,7 +17,7 @@ import { prepareStrandLook } from "./prepareStrandLook";
  * checks therefore read the mesh as it was built. Three draws the solid part
  * with the opaque objects and the thin part after them, against their depth.
  *
- * @throws {Error} After restoring every mesh, for strands without offsets.
+ * Strands without offsets are drawn as an ordinary mesh, with a fault on it.
  */
 export function drawWithStrands(scene: THREE.Scene, draw: () => void): void {
   const restore: Array<() => void> = [];
@@ -37,10 +39,14 @@ export function drawWithStrands(scene: THREE.Scene, draw: () => void): void {
     const sources: THREE.Material[] = [material].flat();
     // A custom program has no lit fragment to blend, so it draws as it is.
     if (sources.some(isShaderMaterial)) return;
-    if (!geometry.hasAttribute(STRAND_OFFSET))
-      throw new Error(
-        `Strands "${mesh.name}" have no offsets: set the attribute AutoMovieRenderStrands.OFFSET on their geometry.`,
-      );
+    clearDrawFaults(mesh, "strand-offsets");
+    if (!geometry.hasAttribute(STRAND_OFFSET)) {
+      setDrawFault(mesh, {
+        code: "strand-offsets",
+        message: `Strands "${mesh.name}" are drawn without the share of a pixel that each covers, because they have no offsets: set the attribute AutoMovieRenderStrands.OFFSET on their geometry.`,
+      });
+      return;
+    }
     const groups: THREE.BufferGeometry["groups"] = geometry.groups;
     const own: THREE.BufferGeometry["groups"] = Array.isArray(material)
       ? groups

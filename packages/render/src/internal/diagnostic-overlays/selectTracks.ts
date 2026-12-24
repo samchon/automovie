@@ -1,14 +1,20 @@
 import * as THREE from "three";
 
+import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
+import { setDrawFault } from "../draw-faults/setDrawFault";
 import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
 import { readRenderInspectionPath } from "../inspection-identity/readRenderInspectionPath";
 import type { ITrack } from "./ITrack";
 
-/** Resolve the shallowest match of each pattern and share overlapping paths. */
+/**
+ * Resolve the shallowest match of each pattern and share overlapping paths. A pattern
+ * that matches nothing leaves a fault on the scene until the next selection.
+ */
 export function selectTracks(
   scene: THREE.Scene,
   patterns: readonly string[],
 ): ITrack[] {
+  clearDrawFaults(scene, "trail-unmatched");
   const first: Map<string, THREE.Object3D> = new Map();
   scene.traverse((object: THREE.Object3D): void => {
     const path: string = readRenderInspectionPath({
@@ -42,7 +48,10 @@ export function selectTracks(
         });
     }
     if (!matches)
-      throw new Error('Trail pattern "' + pattern + '" matches no object');
+      setDrawFault(scene, {
+        code: "trail-unmatched", about: pattern,
+        message: `Trail pattern "${pattern}" matches no object, so it has no trail.`,
+      });
   }
   return [...selected.values()];
 }

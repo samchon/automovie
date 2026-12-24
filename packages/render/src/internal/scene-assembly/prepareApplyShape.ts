@@ -11,11 +11,13 @@ import * as THREE from "three";
 import type { IAutoMovieRenderDetachedGpuBytes } from "../../scene/assembly/IAutoMovieRenderDetachedGpuBytes";
 import type { IAutoMovieRenderShapeUpdate } from "../../scene/geometry/IAutoMovieRenderShapeUpdate";
 import type { IAutoMovieRenderShapeDiagnostics } from "../../scene/inspection/IAutoMovieRenderShapeDiagnostics";
-import type { IAutoMovieRenderShapeMorphDelta } from "../../scene/skeletal/IAutoMovieRenderShapeMorphDelta";
+import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
+import { setDrawFault } from "../draw-faults/setDrawFault";
 import type { IRestBoneInversesWorkspace } from "../skeletal-pose/IRestBoneInversesWorkspace";
 import { invalidateSkinnedPose } from "../skeletal-pose/invalidateSkinnedPose";
 import { readHelperSkinBone } from "../skeletal-pose/readHelperSkinBone";
 import { writeRestBoneInverses } from "../skeletal-pose/writeRestBoneInverses";
+import type { IAdmittedShapeUpdate } from "./IAdmittedShapeUpdate";
 import type { IPartMorphSupport } from "./IPartMorphSupport";
 import type { IPreparedShapePart } from "./IPreparedShapePart";
 import type { IPreparedShapeRig } from "./IPreparedShapeRig";
@@ -24,7 +26,7 @@ import type { IShapeMorphWriteStats } from "./IShapeMorphWriteStats";
 import type { IShapeRestWriteStats } from "./IShapeRestWriteStats";
 import type { IShapeRestWriteWorkspace } from "./IShapeRestWriteWorkspace";
 import type { ISparseMorphLayout } from "./ISparseMorphLayout";
-import { buildPartMorphSupport } from "./buildPartMorphSupport";
+import { admitShapeUpdate } from "./admitShapeUpdate";
 import { widenShapeMorphs } from "./widenShapeMorphs";
 import { writeRestShapeGeometry } from "./writeRestShapeGeometry";
 import { writeShapeMorphDeltas } from "./writeShapeMorphDeltas";
@@ -42,16 +44,16 @@ const IDENTITY_REST: IAutoMovieTransform = {
  * detached delta updates join, and the rig whose inverse binds and pose writer
  * follow bone rest frames (#5154).
  *
- * An update validates every field before mutating any state, rewrites rest
+ * An update leaves out what {@link admitShapeUpdate} finds no place for, with a
+ * fault on the root for each, before mutating any state. It rewrites rest
  * positions and normals through {@link writeRestShapeGeometry}, gives the morph
  * layouts entries for newly moved vertices through {@link widenShapeMorphs}, writes
  * optional tangent-frame transported morph deltas through
  * {@link writeShapeMorphDeltas}, rebases each contact binding's write bases
  * onto the new rest and refreshes inverse binds through
  * {@link writeRestBoneInverses}, then invalidates every skinned pose exactly
- * as `applyPose` does. An update that rewrote anything, or that failed after
- * validation and so may have rewritten part of the rest shape, reports one
- * change through `onChange`.
+ * as `applyPose` does. An update that rewrote anything, or that failed and so may
+ * have rewritten part of the rest shape, reports one change through `onChange`.
  *
  * @param root The instance root every rig chain terminates at.
  * @param parts The rewrite target of each drawn part, by part id.
@@ -117,86 +119,14 @@ export function prepareApplyShape(
     | Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>>
     | undefined;
 
-  return (shape: IAutoMovieRenderShapeUpdate): void => {
-    // Refuse every malformed update before anything rewrites, so a rejected
-    // drag never leaves the instance half reshaped.
-    if (shape.restTransforms !== undefined) {
-      if (rig === null)
-        throw new Error(
-          "rest-shape update carries bone rest frames, but the model has no skeleton",
-        );
-      for (const bone of Object.keys(
-        shape.restTransforms,
-      ) as AutoMovieHumanoidBone[])
-        if (
-          shape.restTransforms[bone] !== undefined &&
-          !rig.bones.has(bone)
-        )
-          throw new Error(
-            `rest-shape update references missing bone "${bone}"`,
-          );
-    }
-    if (shape.restFrames !== undefined) {
-      if (rig === null)
-        throw new Error(
-          "rest-shape update carries clinical rest frames, but the model has no skeleton",
-        );
-      for (const bone of Object.keys(
-        shape.restFrames,
-      ) as AutoMovieHumanoidBone[])
-        if (shape.restFrames[bone] !== undefined && !rig.bones.has(bone))
-          throw new Error(
-            `rest-shape update restFrames references missing bone "${bone}"`,
-          );
-    }
-    if (shape.normals !== undefined)
-      for (const id of shape.normals.keys())
-        if (shape.positions === undefined || !shape.positions.has(id))
-          throw new Error(
-            `rest-shape update carries normals for part "${id}" without positions`,
-          );
-    if (shape.positions !== undefined) {
-      for (const [id, positions] of shape.positions) {
-        const part: IPreparedShapePart | undefined = parts.get(id);
-        if (part === undefined)
-          throw new Error(
-            `rest-shape update references missing part "${id}"`,
-          );
-        if (positions.length !== 3 * part.vertices)
-          throw new Error(
-            `rest-shape update part "${id}" carries ${positions.length} position components for ${part.vertices} source vertices`,
-          );
-        const normals: ArrayLike<number> | null =
-          shape.normals?.get(id) ?? null;
-        if (normals !== null && normals.length !== positions.length)
-          throw new Error(
-            `rest-shape update part "${id}" carries ${normals.length} normal components against ${positions.length} position components`,
-          );
-      }
-    }
-    const grown: Map<
-      IPreparedShapePart,
-      Map<string, IPartMorphSupport>
-    > = new Map();
-    if (shape.morphDeltas !== undefined) {
-      for (const [id, deltas] of shape.morphDeltas) {
-        const part: IPreparedShapePart | undefined = parts.get(id);
-        if (part === undefined)
-          throw new Error(
-            `rest-shape update morphDeltas references missing part "${id}"`,
-          );
-        let support: Map<string, IPartMorphSupport> | undefined =
-          morphSupportByPart.get(part);
-        if (support === undefined) {
-          support = buildPartMorphSupport(part);
-          morphSupportByPart.set(part, support);
-        }
-        const added: Map<string, IPartMorphSupport> | null =
-          validateMorphDeltas(id, part, deltas, support);
-        if (added !== null) grown.set(part, added);
-      }
-    }
-
+  return (given: IAutoMovieRenderShapeUpdate): void => {
+    // Every entry is judged before anything rewrites, so one that does not fit
+    // never leaves its part half reshaped.
+    clearDrawFaults(root, "shape-entry");
+    const { shape, grown }: IAdmittedShapeUpdate = admitShapeUpdate(
+      given, parts, rig, morphSupportByPart,
+      (about, message): void => setDrawFault(root, { code: "shape-entry", about, message: `${message} The rest of the update is drawn.` }),
+    );
     const onDiagnostics:
       | ((diagnostics: IAutoMovieRenderShapeDiagnostics) => void)
       | undefined = shape.onDiagnostics;
@@ -303,8 +233,7 @@ export function prepareApplyShape(
         }
       settled = true;
     } finally {
-      // Validation preceded every write, so a throw here may leave the rest
-      // shape partly rewritten: report it as changed.
+      // A throw here may leave the rest shape partly rewritten: report it as changed.
       if (rewritten || !settled) onChange?.();
     }
     if (rewritten) invalidateSkinnedPose(root);
@@ -588,77 +517,3 @@ function buildInitialRestLocals(
   return restLocals;
 }
 
-/**
- * Refuse deltas that name no target or vertex of the part, and collect the
- * vertices that a target moves without an entry in the drawn layouts.
- *
- * @returns Those vertices by target name, or null when every one has an entry.
- */
-function validateMorphDeltas(
-  partId: string,
-  part: IPreparedShapePart,
-  deltas: readonly IAutoMovieRenderShapeMorphDelta[],
-  supportByTarget: ReadonlyMap<string, IPartMorphSupport>,
-): Map<string, IPartMorphSupport> | null {
-  const grown: Map<string, IPartMorphSupport> = new Map();
-  for (const delta of deltas) {
-    if (!part.targetNames.has(delta.name))
-      throw new Error(
-        `rest-shape update part "${partId}" references missing morph target "${delta.name}"`,
-      );
-    const indices: ArrayLike<number> | null = delta.indices ?? null;
-    const expected: number =
-      indices === null ? 3 * part.vertices : 3 * indices.length;
-    if (delta.positions.length !== expected)
-      throw new Error(
-        `rest-shape update part "${partId}" morph target "${delta.name}" carries ${delta.positions.length} position delta components, expected ${expected}`,
-      );
-    const normals: ArrayLike<number> | null = delta.normals ?? null;
-    if (normals !== null && normals.length !== expected)
-      throw new Error(
-        `rest-shape update part "${partId}" morph target "${delta.name}" carries ${normals.length} normal delta components, expected ${expected}`,
-      );
-    const support: IPartMorphSupport = supportByTarget.get(delta.name)!;
-    const count: number = indices === null ? part.vertices : indices.length;
-    for (let k: number = 0; k < count; ++k) {
-      const v: number = indices === null ? k : indices[k]!;
-      if (v < 0 || v >= part.vertices)
-        throw new Error(
-          `rest-shape update part "${partId}" morph target "${delta.name}" index ${v} is out of range [0, ${part.vertices})`,
-        );
-      const o: number = 3 * k;
-      if (
-        hasNonzeroTriple(delta.positions, o) &&
-        ((support.posBits[v >>> 5]! >>> (v & 31)) & 1) === 0
-      )
-        grow(delta.name, "posBits", v);
-      if (
-        normals !== null &&
-        hasNonzeroTriple(normals, o) &&
-        ((support.normBits[v >>> 5]! >>> (v & 31)) & 1) === 0
-      )
-        grow(delta.name, "normBits", v);
-    }
-  }
-  return grown.size === 0 ? null : grown;
-
-  function grow(name: string, channel: keyof IPartMorphSupport, v: number): void {
-    let entry: IPartMorphSupport | undefined = grown.get(name);
-    if (entry === undefined) {
-      const words: number = Math.ceil(part.vertices / 32);
-      entry = {
-        posBits: new Uint32Array(words),
-        normBits: new Uint32Array(words),
-      };
-      grown.set(name, entry);
-    }
-    entry[channel][v >>> 5] = entry[channel][v >>> 5]! | (1 << (v & 31));
-  }
-}
-
-function hasNonzeroTriple(values: ArrayLike<number>, offset: number): boolean {
-  const x: number = values[offset]!;
-  const y: number = values[offset + 1]!;
-  const z: number = values[offset + 2]!;
-  return x !== 0 || y !== 0 || z !== 0;
-}

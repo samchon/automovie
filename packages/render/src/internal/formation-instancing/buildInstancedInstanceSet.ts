@@ -50,8 +50,8 @@ import { shareInstancedGeometry } from "./shareInstancedGeometry";
  *
  * A prototype is a portable model the builder flattens or a host-loaded object
  * from `prototypeObjects`, such as a registered static glTF, flattened by the
- * same rigid path. A skinned, morphed or multi-material source mesh is refused
- * by name. Generated prototype materials are owned and reused as white
+ * same rigid path. A skinned or morphed source mesh is drawn at rest and named by
+ * an error. Generated prototype materials are owned and reused as white
  * instance-only variants; loaded prototype materials are borrowed and cloned
  * before whitening.
  *

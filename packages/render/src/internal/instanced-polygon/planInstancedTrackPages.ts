@@ -12,7 +12,8 @@ import type { IInstancedTrackPagingPlan } from "./IInstancedTrackPagingPlan";
  * 2 RGBA32F texels (32 bytes), width stays an even number up to
  * `maxTextureSize`, and takes exceeding one texture's height or byte budget
  * split into consecutive pages that overlap by one boundary frame so
- * interpolation across page transitions never reads out of bounds.
+ * interpolation across page transitions never reads out of bounds. A page over the
+ * byte budget holds the two frames that a blend needs.
  */
 export function planInstancedTrackPages(
   tracks: readonly IInstancedPolygonTrack[],
@@ -23,8 +24,6 @@ export function planInstancedTrackPages(
     throw new Error("planInstancedTrackPages requires at least one track.");
   const maxWidth: number = Math.max(2, Math.floor(maxTextureSize / 2) * 2);
   const maxTexelsBySize: number = maxWidth * maxTextureSize;
-  const maxTexelsByBudget: number = Math.floor(maxPageBytes / 16);
-  const maxPageTexels: number = Math.min(maxTexelsBySize, maxTexelsByBudget);
 
   let maxFrames: number = 1;
   let texelsPerFrame: number = 0;
@@ -43,10 +42,15 @@ export function planInstancedTrackPages(
     actorSeconds += span > 0 ? span : 1 / track.rate;
   }
 
+  // Two frames are blended, so a page holds both, even where they pass the budget.
+  const maxPageTexels: number = Math.min(
+    maxTexelsBySize,
+    Math.max(Math.floor(maxPageBytes / 16), texelsPerFrame * Math.min(2, maxFrames)),
+  );
   const maxFramesPerPage: number = Math.floor(maxPageTexels / texelsPerFrame);
   if (maxFramesPerPage < 1 || (maxFrames > 1 && maxFramesPerPage < 2))
     throw new Error(
-      `Instanced track cohort requires ${texelsPerFrame} texels/frame, exceeding page budget of ${maxPageTexels} texels.`,
+      `Instanced track cohort requires ${texelsPerFrame} texels/frame, and one texture holds ${maxPageTexels}.`,
     );
 
   const pages: IInstancedTrackPagePlan[] = [];

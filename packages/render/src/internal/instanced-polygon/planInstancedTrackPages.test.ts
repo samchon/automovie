@@ -54,4 +54,10 @@ describe("planInstancedTrackPages", (): void => {
     assert.equal(plan.pages[0]!.startFrame, 0);
     assert.equal(plan.pages[plan.pages.length - 1]!.endFrame, 480);
   });
+
+  test("draws a cohort whose two frames pass the budget, two frames in a page", (): void => {
+    // One actor of 3 parts takes 8 texels a frame, 256 bytes for two frames.
+    const plan = planInstancedTrackPages([makeTrack(4, 3)], 4096, 16);
+    assert.deepEqual(plan.pages.map(({ startFrame, endFrame }) => [startFrame, endFrame]), [[0, 1], [1, 2], [2, 3]]);
+  });
 });

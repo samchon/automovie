@@ -21,9 +21,8 @@ export namespace AutoMovieRenderInstanceSet {
    * A prototype is either a portable model the builder flattens or a
    * host-loaded object; passing `prototypeObjects` is what lets a registered
    * static glTF be the prototype, and it is flattened by the same rigid path a
-   * portable model takes. Rigid is the whole condition: a skinned, morphed, or
-   * multi-material source mesh is refused by name rather than instanced as
-   * something else. Generated prototype materials are owned and reused as white
+   * portable model takes. A skinned or morphed source mesh stands at rest in the
+   * instances, and the object of the set carries a fault for it. Generated prototype materials are owned and reused as white
    * instance-only variants; loaded prototype materials are borrowed and cloned
    * before whitening.
    *

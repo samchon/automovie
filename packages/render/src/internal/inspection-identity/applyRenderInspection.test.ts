@@ -488,16 +488,15 @@ describe("colour", (): void => {
         });
       },
     );
-    assert.throws((): void => {
-        AutoMovieRenderInspection.apply({
-          scene: stage,
-          request: InspectionScene.ask({
-            shade: "depth",
-            color: [{ pattern: "left", color: 0x336699 }],
-          }),
-        });
-      },
-    );
+    const depth: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply({
+      scene: stage,
+      request: InspectionScene.ask({
+        shade: "depth",
+        color: [{ pattern: "left", color: 0x336699 }],
+      }),
+    });
+    assert.ok(depth.legend.some(({ label, count }) => label === "surfaces that keep the depth shade" && count === 1));
+    depth.restore();
 
     // 5. Restored.
     assert.ok(left.material === own && stage.children.length === 2,
@@ -1734,8 +1733,8 @@ describe("refusals", (): void => {
    * 1. `parts` matching nothing, one unmatched pattern among matched ones, `hide`
    *    matching nothing and a zero stroke are each refused, leaving both quads'
    *    layers and materials and the scene's children as they were.
-   * 2. A mark that fails to build after isolation and the clay shade began is
-   *    refused, and the isolation and the shade are undone.
+   * 2. A renderer that fails after isolation and the clay shade began undoes both.
+   *    A mark that cannot be drawn is counted in the legend instead.
    * 3. A `+x` cut gives a quad's material one plane facing -X through the origin,
    *    clips by union and switches the renderer's local clipping on; `restore`
    *    puts back the same plane list, its intersection flag and the renderer's
@@ -1779,26 +1778,38 @@ describe("refusals", (): void => {
       assert.ok(untouched(), title);
     }
 
-    // 2. A failure after changes began.
+    // 2. A failure after changes began, and a mark without a shape.
     assert.throws((): void => {
       AutoMovieRenderInspection.apply({
         scene: kept,
         request: InspectionScene.ask({
           parts: ["left"],
           shade: "clay",
-          marks: ["probe"],
+          section: { point: { x: 0, y: 0, z: 0 }, normal: { x: 1, y: 0, z: 0 } },
         }),
-        marks: [
-          InspectionScene.mark("left/rail", "probe", 0x00aa00, {
-            type: "polyline",
-            points: [0, 0, 0, 1, 0],
-            closed: false,
-          }),
-        ],
+        renderer: {
+          get localClippingEnabled(): boolean {
+            throw new Error("lost");
+          },
+          set localClippingEnabled(_: boolean) {
+            throw new Error("lost");
+          },
+        },
       });
     });
     assert.ok(untouched(),
     );
+    const partly: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply({
+      scene: kept,
+      request: InspectionScene.ask({ marks: ["probe"] }),
+      marks: [
+        InspectionScene.mark("left/rail", "probe", 0x00aa00, { type: "polyline", points: [0, 0, 0, 1, 0], closed: false }),
+        { ...InspectionScene.mark("left/lost", "probe", 0x00aa00, { type: "points", points: [0, 0, 0] }), anchor: "nobody" },
+      ],
+    });
+    assert.deepEqual(partly.legend.at(-1), { label: "marks not drawn", color: 0xff3b30, count: 2 });
+    partly.restore();
+    assert.ok(untouched());
 
     // 3. A cut.
     const slab: THREE.Mesh = InspectionScene.quad("slab");

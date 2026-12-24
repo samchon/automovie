@@ -4,7 +4,7 @@ import * as THREE from "three";
 
 import { flattenRigidParts } from "./flattenRigidParts";
 
-test("refuses nested instance draws instead of dropping the source placements", (): void => {
+test("draws each placement of a nested instance draw", (): void => {
   const geometry: THREE.BoxGeometry = new THREE.BoxGeometry();
   const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
   const batch: THREE.InstancedMesh = new THREE.InstancedMesh(geometry, material, 2);
@@ -12,9 +12,12 @@ test("refuses nested instance draws instead of dropping the source placements", 
   const result: ReturnType<typeof flattenRigidParts> =
     flattenRigidParts([batch], "nested");
   try {
-    assert.ok(!result.success);
-    assert.equal(result.value, null);
-    assert.deepEqual(result.errors.map(({ path }) => path), ["$input.parts[0].geometry"]);
+    assert.ok(result.success);
+    assert.deepEqual(result.value.materials, [material, material]);
+    result.value.geometry.computeBoundingBox();
+    assert.deepEqual(result.value.geometry.boundingBox!.min.toArray(), [-0.5, -0.5, -0.5]);
+    assert.deepEqual(result.value.geometry.boundingBox!.max.toArray(), [4.5, 0.5, 0.5]);
+    assert.ok(Array.from(result.value.geometry.getAttribute("automoviePart").array).every((part) => part === 0));
   } finally {
     result.value?.geometry.dispose();
     geometry.dispose();
@@ -23,7 +26,7 @@ test("refuses nested instance draws instead of dropping the source placements", 
   }
 });
 
-test("refuses a nested multi-draw batch even when it has one material", (): void => {
+test("leaves out a nested multi-draw batch by name and draws its neighbour", (): void => {
   const geometry: THREE.BoxGeometry = new THREE.BoxGeometry();
   const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
   const batch: THREE.BatchedMesh = new THREE.BatchedMesh(2, 24, 36, material);
@@ -32,10 +35,14 @@ test("refuses a nested multi-draw batch even when it has one material", (): void
     batch.addInstance(id);
     batch.setMatrixAt(batch.addInstance(id), new THREE.Matrix4().makeTranslation(4, 0, 0));
     const result: ReturnType<typeof flattenRigidParts> =
-      flattenRigidParts([batch], "nested");
+      flattenRigidParts([batch, new THREE.Mesh(geometry, material)], "nested");
     assert.ok(!result.success);
-    assert.equal(result.value, null);
     assert.deepEqual(result.errors.map(({ path }) => path), ["$input.parts[0].geometry"]);
+    assert.deepEqual(result.value?.materials, [material]);
+    // The neighbour keeps its place among the parts, by which a cycle moves it.
+    assert.equal(result.value.geometry.getAttribute("automoviePart").getX(0), 1);
+    result.value.geometry.dispose();
+    assert.equal(flattenRigidParts([batch], "nested").value, null);
   } finally {
     batch.dispose();
     geometry.dispose();
@@ -362,7 +369,7 @@ test("wraps owned Float32 buffers directly without subclass copies and preserves
   assert.ok(Math.abs(pos.getY(1) - 2) < 1e-6);
   assert.ok(Math.abs(pos.getZ(1) - 2) < 1e-6);
 
-  // Refusals: skinned, morph, multi-material, empty.
+  // At rest and named: skinned and morph. Left out: groups that draw nothing.
   const skinned: THREE.SkinnedMesh = new THREE.SkinnedMesh(
     bareGeo,
     new THREE.MeshBasicMaterial(),
@@ -385,8 +392,10 @@ test("wraps owned Float32 buffers directly without subclass copies and preserves
   ]);
   const refused: ReturnType<typeof flattenRigidParts> =
     flattenRigidParts([skinned, morphMesh, multiMesh], "refuse");
-  assert.equal(refused.success, false);
-  assert.equal(refused.value, null);
+  assert.ok(!refused.success);
+  assert.equal(refused.value?.geometry.groups.length, 2);
+  assert.deepEqual(refused.value.materials, [skinned.material, morphMesh.material]);
+  refused.value.geometry.dispose();
   assert.deepEqual(refused.errors.map((error) => error.path), [
     "$input.parts[0].skin", "$input.parts[1].geometry.morphAttributes", "$input.parts[2].material",
   ]);
@@ -397,6 +406,14 @@ test("wraps owned Float32 buffers directly without subclass copies and preserves
   assert.equal(empty.success, false);
   assert.equal(empty.value, null);
   assert.match(empty.errors[0]!.reason, /cannot be flattened/u);
+
+  // Each material of a mesh with groups draws its own corners.
+  bareGeo.addGroup(0, 3, 1);
+  const grouped: ReturnType<typeof flattenRigidParts> = flattenRigidParts([multiMesh], "groups");
+  assert.ok(grouped.success);
+  assert.deepEqual(grouped.value.materials, [(multiMesh.material as THREE.Material[])[1]]);
+  grouped.value.geometry.dispose();
+  bareGeo.clearGroups();
 
   packed.geometry.dispose();
   rgbaGeo.dispose();

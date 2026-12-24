@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import * as THREE from "three";
 
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { colorInspectionObjects } from "./colorInspectionObjects";
 
 describe("colorInspectionObjects", (): void => {
@@ -63,15 +64,16 @@ describe("colorInspectionObjects", (): void => {
     assert.equal(disposed, 2);
   });
 
-  test("refuses a colour match under a shade that encodes a quantity", (): void => {
+  test("keeps a shade that encodes a quantity and names the colour it does not take", (): void => {
     const hero: THREE.Mesh = mesh();
     const own = hero.material;
     const meshes = [{ path: "hero", mesh: hero }];
-    assert.throws(
-      (): unknown => colorInspectionObjects({ meshes, shade: "depth", color: [{ pattern: "hero", color: 0xff0000 }] }),
-      /Inspection colour for "hero" applies under beauty, clay, not depth/u,
-    );
+    const restore: () => void = colorInspectionObjects({ meshes, shade: "depth", color: [{ pattern: "hero", color: 0xff0000 }] });
     assert.equal(hero.material, own);
+    assert.deepEqual(readDrawFaults(hero).map(({ message }) => message),
+      ['Inspection colour for "hero" applies under beauty, clay, not depth']);
+    restore();
+    assert.deepEqual(readDrawFaults(hero), []);
     // With no match there is nothing to hide, so the shade is accepted.
     colorInspectionObjects({ meshes, shade: "depth", color: [{ pattern: "lamp", color: 0xff0000 }] })();
     assert.equal(hero.material, own);

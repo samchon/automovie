@@ -37,6 +37,9 @@ import { measureInspectionGrid } from "../diagnostic-overlays/measureInspectionG
 import { mergeInspectionLegends } from "../diagnostic-overlays/mergeInspectionLegends";
 import { placeInspectionUnderlay } from "../diagnostic-overlays/placeInspectionUnderlay";
 import { resolveInspectionColors } from "../diagnostic-overlays/resolveInspectionColors";
+import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
+import { setDrawFault } from "../draw-faults/setDrawFault";
 import { measureInspectionBounds } from "../displayed-geometry/measureInspectionBounds";
 import { measureInspectionMeshes } from "../displayed-geometry/measureInspectionMeshes";
 import { measureInspectionPaths } from "../displayed-geometry/measureInspectionPaths";
@@ -138,7 +141,9 @@ import { underlayLegend } from "./underlayLegend";
  *
  * The legend lists each drawn kind once with its number of marks, a flag
  * entry per kind with flagged marks, and the surface colours the pass names
- * with the number of surfaces shaded. `effects` states what
+ * with the number of surfaces shaded. Marks that cannot be drawn, because their
+ * object or their coordinates are missing, and colours that the pass does not take
+ * have an entry with their number in the flag colour. `effects` states what
  * the operations above changed, each by its own declaration. `selected` lists the
  * paths the request selected, and `labels` places the names the `label`
  * patterns ask for on a picture.
@@ -479,6 +484,16 @@ export function applyRenderInspection(
       active: (): boolean => group.parent !== null,
     });
     let current: IInspectionChosen = choose(supplied);
+    // A mark without its object is named on the group of the marks.
+    function nameUnplaced(): void {
+      clearDrawFaults(group, "mark-unplaced");
+      for (const { path, anchor } of current.unplaced)
+        setDrawFault(group, {
+          code: "mark-unplaced", about: path,
+          message: `Mark "${path}" follows "${anchor}", which no object of the scene is, so it is not drawn.`,
+        });
+    }
+    nameUnplaced();
     let kinds: Map<string, IAutoMovieInspectionKindStyle> =
       resolveInspectionColors({
         marks: [...current.marks, ...ownMarks, ...cut],
@@ -541,8 +556,12 @@ export function applyRenderInspection(
       group.add(plane.object);
     }
 
+    function countUndrawn(): number {
+      return [group, ...group.children].reduce((sum, holder): number => sum + readDrawFaults(holder).length, 0);
+    }
     function attachMarks(): void {
       if (
+        countUndrawn() !== 0 ||
         own.object.children.length ||
         overlay.object.children.length ||
         wholeGrid ||
@@ -588,6 +607,11 @@ export function applyRenderInspection(
     // The legend and the selection are rewritten in place whenever the supplied marks change.
     const legend: IAutoMovieInspectionLegendEntry[] = [];
     const selected: string[] = [];
+    const uncoloured: number = coloured.filter(({ mesh }): boolean =>
+      readDrawFaults(mesh).some(({ code }): boolean => code === "colour-not-applied")).length;
+    function legendUndrawn(label: string, count: number): IAutoMovieInspectionLegendEntry[] {
+      return count === 0 ? [] : [{ label, color: INSPECTION_PALETTE.flagged, count }];
+    }
     function describe(): void {
       const marks: IAutoMovieMark[] = [...current.marks, ...ownMarks, ...cut];
       legend.splice(
@@ -600,6 +624,8 @@ export function applyRenderInspection(
             : [],
           surfaces,
           underlayLegend(request, underlayPlacement),
+          legendUndrawn("marks not drawn", countUndrawn()),
+          legendUndrawn(`surfaces that keep the ${request.shade} shade`, uncoloured),
         ]),
       );
       selected.splice(
@@ -651,6 +677,7 @@ export function applyRenderInspection(
         current = next;
         cut = nextCut;
         kinds = nextKinds;
+        nameUnplaced();
         attachMarks();
         describe();
       }

@@ -19,7 +19,7 @@ export function flattenInstancedObject(
   built: IAutoMovieRenderModelObject,
   owner: string = "Loaded instanced runtime model",
   path?: string,
-): IAutoMovieResult<IInstancedModelRepresentation<null>, IAutoMovieConstraintError, null> {
+): IAutoMovieResult<IInstancedModelRepresentation<null>, IAutoMovieConstraintError, IInstancedModelRepresentation<null> | null> {
   built.object.updateMatrixWorld(true);
   const flattened: ReturnType<typeof flattenRigidParts> =
     flattenRigidParts(
@@ -28,7 +28,8 @@ export function flattenInstancedObject(
       path,
       built.parts,
     );
-  return flattened.success
-    ? { ...flattened, value: { ...flattened.value, cycle: null } }
-    : flattened;
+  const value: IInstancedModelRepresentation<null> | null =
+    flattened.value === null ? null : { ...flattened.value, cycle: null };
+  if (!flattened.success) return { ...flattened, value };
+  return { success: true, value: { ...flattened.value, cycle: null } };
 }

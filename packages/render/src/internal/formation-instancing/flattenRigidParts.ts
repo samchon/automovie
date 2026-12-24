@@ -5,15 +5,13 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { readSparseMorphLayout } from "../scene-assembly/readSparseMorphLayout";
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
-import { isBatchedMesh } from "../three-kinds/isBatchedMesh";
-import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
-import { isMaterial } from "../three-kinds/isMaterial";
-import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import type { IInstancedGeometry } from "./IInstancedGeometry";
 import type { IRigidPartRanges } from "./IRigidPartRanges";
+import type { IRigidPiece } from "./IRigidPiece";
 import { floatTransformedAttributes } from "./floatTransformedAttributes";
+import { listRigidPieces } from "./listRigidPieces";
+import { matchGeometryLayouts } from "./matchGeometryLayouts";
 import { readRigidPartRanges } from "./readRigidPartRanges";
 import { reverseWinding } from "./reverseWinding";
 import { trimDrawRange } from "./trimDrawRange";
@@ -21,29 +19,31 @@ import { trimDrawRange } from "./trimDrawRange";
 /**
  * Clone rigid parts into world-rest geometry in their shared traversal order.
  *
- * Refuse nested batches, skin, morph and multi-material sources before
- * merging. Normalize mixed colour and relief presence on owned clones.
+ * A part that cannot be drawn as it is gives what it can: a skin and morph
+ * targets rest, and a part that does not fit the others is left out. Each is
+ * named by an error beside the value, which is null only where no part can be
+ * drawn. Normalize mixed colour and relief presence on owned clones.
  * Keep the original materials and leave all borrowed resources unchanged.
- * Intermediate clones retire after the merge or any refusal, and a cleanup
- * refusal also retires the untransferred merged geometry and keeps every
+ * Intermediate clones retire after the merge or any failure, and a cleanup
+ * failure also retires the untransferred merged geometry and keeps every
  * cause. Each array made here goes to a `BufferAttribute`, which owns it
  * without the copy `Float32BufferAttribute` makes, so the merge copies it
  * once.
  *
  * @param parts The rigid meshes, in traversal order.
- * @param owner The owner named in refusals.
+ * @param owner The owner named in errors.
  * @param path The source collection path for diagnostics.
  * @param bindings The built model's original part identities, if available.
- * @returns The merged geometry and the part materials.
+ * @returns The merged geometry and the material of each of its groups.
  */
 export function flattenRigidParts(
   parts: readonly THREE.Mesh[],
   owner: string,
   path: string = "$input.parts",
   bindings?: ReadonlyMap<string, THREE.Object3D>,
-): IAutoMovieResult<IInstancedGeometry, IAutoMovieConstraintError, null> {
+): IAutoMovieResult<IInstancedGeometry, IAutoMovieConstraintError, IInstancedGeometry | null> {
   const errors: IAutoMovieConstraintError[] = [];
-  function refusal(
+  function tell(
     path: string,
     value: unknown,
     reason: string,
@@ -60,90 +60,42 @@ export function flattenRigidParts(
       fix,
     });
   }
-  for (const [index, mesh] of parts.entries()) {
-    const part: string = `${path}[${index}]`;
-    if (isInstancedMesh(mesh) || isBatchedMesh(mesh))
-      refusal(`${part}.geometry`, mesh.name, `${owner} contains a nested batch whose placements cannot be flattened as one mesh.`,
-        "Supply ordinary rigid parts or keep each placement in the outer batch.");
-    if (isSkinnedMesh(mesh))
-      refusal(`${part}.skin`, mesh.name, `${owner} has a skinned source mesh.`,
-        "Choose a fixed-pose rigid model for this instanced tier.");
-    if (
-      Object.values(mesh.geometry.morphAttributes).some(
-        (attributes): boolean => attributes.length > 0,
-      ) ||
-      readSparseMorphLayout(mesh.geometry) !== undefined
-    )
-      refusal(`${part}.geometry.morphAttributes`, mesh.name, `${owner} has morph-target source geometry.`,
-        "Bake the mesh shape before using it as a rigid instance.");
-    if (!isMaterial(mesh.material))
-      refusal(`${part}.material`, mesh.material.length, `${owner} has a multi-material source mesh.`,
-        "Split the mesh into rigid parts with one material each.");
-    const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined = mesh.geometry.getAttribute(
-      "position",
-    );
-    const color: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined = mesh.geometry.getAttribute(
-      "color",
-    );
-    if (position === undefined)
-      refusal(`${part}.geometry.position`, mesh.name,
-        `${owner} has a source mesh with no vertex positions.`,
-        "Supply a rigid source mesh with its vertex positions.");
-    if (color !== undefined && ((color.itemSize !== 3 &&
-      color.itemSize !== 4) ||
-      (position !== undefined && color.count !== position.count)))
-      refusal(`${part}.geometry.color`, { components: color.itemSize, vertices: color.count },
-        `${owner} needs one RGB or RGBA colour per vertex.`,
-        "Supply RGB or RGBA colours for every vertex in the source geometry.");
-  }
+  const pieces: readonly IRigidPiece[] = parts.flatMap((mesh, index): readonly IRigidPiece[] =>
+    listRigidPieces(mesh, index, (field, value, reason, fix): void =>
+      tell(`${path}[${index}].${field}`, value, `${owner} ${reason}`, fix)));
   if (parts.length === 0)
-    refusal(path, parts.length, `${owner} cannot be flattened for instancing.`,
+    tell(path, parts.length, `${owner} cannot be flattened for instancing.`,
       "Supply at least one rigid source mesh.");
-  if (errors.length !== 0) return { success: false, value: null, errors };
+  if (pieces.length === 0) return { success: false, value: null, errors };
   const geometries: THREE.BufferGeometry[] = [];
-  const materials: THREE.Material[] = [];
+  let drawn: readonly IRigidPiece[] = pieces;
   let merged: THREE.BufferGeometry | undefined;
   try {
-    parts.forEach(
-      (
-        mesh: THREE.Mesh<
-          THREE.BufferGeometry<
-            THREE.NormalBufferAttributes,
-            THREE.BufferGeometryEventMap
-          >,
-          | THREE.Material<THREE.MaterialEventMap>
-          | THREE.Material<THREE.MaterialEventMap>[],
-          THREE.Object3DEventMap
-        >,
-        index: number,
-      ): void => {
-        const flattened: THREE.BufferGeometry<
-          THREE.NormalBufferAttributes,
-          THREE.BufferGeometryEventMap
-        > = mesh.geometry.clone();
-        geometries.push(flattened);
-        // Trim before rewinding, so mirrored triples start at the range start.
-        trimDrawRange(flattened);
-        floatTransformedAttributes(flattened);
-        flattened.applyMatrix4(mesh.matrixWorld);
-        // A mirroring world matrix reverses screen winding; three draws such a
-        // mesh with frontFaceCW, which a baked instance no longer gets. Reverse
-        // each triangle once on the owned clone so culling, faceDirection and
-        // raycast facing match the unflattened mesh. Normals and tangents keep
-        // the values three's vertex stage would produce for that mesh.
-        if (mesh.matrixWorld.determinant() < 0) reverseWinding(flattened);
-        flattened.setAttribute(
-          "automoviePart",
-          new THREE.BufferAttribute(
-            new Float32Array(flattened.getAttribute("position")!.count).fill(
-              index,
-            ),
-            1,
-          ),
-        );
-        materials.push(mesh.material as THREE.Material);
-      },
-    );
+    for (const { mesh, part, matrix, range, frozen, colorless } of pieces) {
+      const flattened: THREE.BufferGeometry = mesh.geometry.clone();
+      geometries.push(flattened);
+      if (frozen) {
+        for (const name of ["skinIndex", "skinWeight", "skinRest"]) flattened.deleteAttribute(name);
+        flattened.morphAttributes = {};
+      }
+      if (colorless) flattened.deleteAttribute("color");
+      if (range !== undefined) flattened.setDrawRange(range.start, range.count);
+      // Trim before rewinding, so mirrored triples start at the range start.
+      trimDrawRange(flattened);
+      floatTransformedAttributes(flattened);
+      flattened.applyMatrix4(matrix);
+      // A mirroring world matrix reverses screen winding; three draws such a
+      // mesh with frontFaceCW, which a baked instance no longer gets. Reverse
+      // each triangle once on the owned clone so culling, faceDirection and
+      // raycast facing match the unflattened mesh. Normals and tangents keep
+      // the values three's vertex stage would produce for that mesh.
+      if (matrix.determinant() < 0) reverseWinding(flattened);
+      flattened.setAttribute(
+        "automoviePart",
+        new THREE.BufferAttribute(
+          new Float32Array(flattened.getAttribute("position").count).fill(part), 1),
+      );
+    }
     // Mixed colour presence has a defined identity across all materials.
     // Normalize imported integer/interleaved RGB(A) to one Float32 layout and
     // fill bare vertices (and RGB alpha) with one. Only owned clones are changed.
@@ -201,13 +153,19 @@ export function flattenRigidParts(
               1,
             ),
           );
+    const odd: ReadonlySet<number> = matchGeometryLayouts(geometries);
+    drawn = pieces.filter((_, i): boolean => !odd.has(i));
+    for (const part of new Set([...odd].map((i): number => pieces[i]!.part)))
+      tell(`${path}[${part}].geometry.attributes`, Object.keys(parts[part]!.geometry.attributes),
+        `${owner} has a source mesh whose vertices carry other attributes than those of most parts, and it is left out.`,
+        "Use source geometry with matching vertex attribute layouts.");
     const geometry: THREE.BufferGeometry<
       THREE.NormalBufferAttributes,
       THREE.BufferGeometryEventMap
-    > = mergeGeometries(geometries, true);
+    > = mergeGeometries(geometries.filter((_, i): boolean => !odd.has(i)), true);
     if (geometry !== null) merged = geometry;
     if (geometry === null)
-      refusal(path, parts.length, `${owner} cannot be flattened for instancing.`,
+      tell(path, parts.length, `${owner} cannot be flattened for instancing.`,
         "Use source geometry with matching vertex attribute layouts.");
   } catch (error) {
     reportSceneRetirement(
@@ -243,13 +201,11 @@ export function flattenRigidParts(
   if (merged === undefined) return { success: false, value: null, errors };
   const ranges: IRigidPartRanges | undefined = bindings === undefined
     ? undefined
-    : readRigidPartRanges(parts, merged, bindings);
-  return {
-    success: true,
-    value: {
-      geometry: merged,
-      materials,
-      ...(ranges === undefined ? {} : { parts: ranges }),
-    },
+    : readRigidPartRanges(drawn.map(({ mesh }): THREE.Mesh => mesh), merged, bindings);
+  const value: IInstancedGeometry = {
+    geometry: merged,
+    materials: drawn.map(({ material }): THREE.Material => material),
+    ...(ranges === undefined ? {} : { parts: ranges }),
   };
+  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
 }
