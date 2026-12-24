@@ -42,7 +42,7 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
   }
   function ask(props: Pick<IProps, "bodies"> & Partial<IProps>): ReturnType<typeof AutoMoviePhysicsLooseSimulation.simulate> {
     return AutoMoviePhysicsLooseSimulation.simulate({
-      led: [], holds: [], contacts: [], changes: [], outside: props.bodies.map(() => null), laws: [], gravity: { x: 0, y: -G, z: 0 },
+      led: [], holds: [], contacts: [], changes: [], laws: [], gravity: { x: 0, y: -G, z: 0 },
       tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, interval: { start: 0, end: 0.25 }, start: "settled", most: 1e12, ...props,
     });
   }

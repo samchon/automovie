@@ -23,7 +23,7 @@ export namespace AutoMoviePhysicsLooseSimulation {
     /** Bodies with loose parts or with a root that goes free. */
     readonly bodies: readonly IBody[];
 
-    /** Solids whose movement is finished. They lead and never answer. */
+    /** Links whose movement is finished, by their solids. They lead and never answer. */
     readonly led: readonly ILed[];
 
     /** What is held to what for a time. */
@@ -35,10 +35,11 @@ export namespace AutoMoviePhysicsLooseSimulation {
     /** Cuts and new rest shapes. */
     readonly changes: readonly IChange[];
 
-    /** Forces beside weight on free bodies, in the order of `bodies`. */
-    readonly outside: readonly (AutoMoviePhysicsInfluencePreparing.IReader | null)[];
-
-    /** Fluids and fields that act on the points of loose parts. */
+    /**
+     * What acts beside weight on everything that is moved here: on free bodies, on links behind
+     * loose joints and on loose parts. A frame on something that is not moved here is given by
+     * its movement.
+     */
     readonly laws: readonly AutoMoviePhysicsInfluencePreparing.ILaw[];
 
     /** Acceleration of free fall, metres per second squared. */
@@ -81,9 +82,15 @@ export namespace AutoMoviePhysicsLooseSimulation {
 
     /** Its mass over time when it is free. Empty when it is led. */
     readonly shape: readonly AutoMoviePhysicsFlight.IShape[];
+
+    /**
+     * Movement of each link against the root in the order of the links, for a free body whose
+     * joints something leads. A link without one stands there as at the begin.
+     */
+    readonly moves?: readonly (AutoMoviePhysicsInfluencePreparing.IMove | null)[];
   }
 
-  /** A solid that is led. */
+  /** A solid that is led, or a link without one that only carries something. */
   export interface ILed {
     /** Number of the body. */
     readonly body: number;
@@ -91,8 +98,8 @@ export namespace AutoMoviePhysicsLooseSimulation {
     /** Number of the link. */
     readonly link: number;
 
-    /** The solid in the frame of the link. */
-    readonly solid: IAutoMovieRigSolid;
+    /** The solid in the frame of the link, or `null` for a link that nothing meets. */
+    readonly solid: IAutoMovieRigSolid | null;
 
     /** Its material, or `null` when it is unknown. */
     readonly material: IAutoMovieRigMaterial | null;
@@ -326,7 +333,7 @@ export namespace AutoMoviePhysicsLooseSimulation {
     /** One side. */
     readonly a: IPart;
 
-    /** The other side, or `null` for a tie among the forces `outside`, whose statement names it. */
+    /** The other side, or `null` for a tie among the laws, whose statement names it. */
     readonly b: IPart | null;
 
     /** Where, metres in the world. For such a tie it is the centre of mass of `a`. */

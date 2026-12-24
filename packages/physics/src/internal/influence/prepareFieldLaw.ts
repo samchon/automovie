@@ -7,6 +7,7 @@ import type { IInfluenceLaw } from "./IInfluenceLaw";
 import { addWrench } from "./addWrench";
 import { listFrameSeconds } from "./listFrameSeconds";
 import { measureSolids } from "./measureSolids";
+import { reachLink } from "./reachLink";
 import { readAcceleration } from "./readAcceleration";
 import { readPoint } from "./readPoint";
 import { readSolidSphere } from "./readSolidSphere";
@@ -22,17 +23,18 @@ import { readSolidSphere } from "./readSolidSphere";
 export function prepareFieldLaw(
   law: AutoMoviePhysicsInfluencePreparing.ILaw.IField,
   body: number,
-  { links: own }: AutoMoviePhysicsInfluencePreparing.IBody,
+  { body: number, links: own }: AutoMoviePhysicsInfluencePreparing.IBody,
   masses: readonly number[],
   readAxes: IFrameReader,
 ): IInfluenceLaw {
   const { statement, during, size, central, in: axes } = law;
   const frame: Float64Array = new Float64Array(FRAME);
+  const reached: readonly number[] = [...own.keys()].filter((link) => reachLink(law, number, link)?.length !== 0);
   const spheres: readonly (readonly [link: number, x: number, y: number, z: number, radius: number])[] = central === 0 ? []
-    : own.flatMap(({ solids }, link) => solids.map(readSolidSphere).flatMap((sphere) => (sphere ? [[link, ...sphere] as const] : [])));
+    : reached.flatMap((link) => own[link].solids.map(readSolidSphere).flatMap((sphere) => (sphere ? [[link, ...sphere] as const] : [])));
   const radii: readonly number[] = own.map(({ solids }) => (central === 0 ? 0 : Math3.pow((3 * Math.max(0, measureSolids(solids))) / (4 * Math.PI), 1 / 3)));
   return {
-    statement, during, links: [...own.keys()], doubts: own.map(() => 0), signs: [], carry: null, entry: null, parts: null,
+    statement, during, links: reached, doubts: reached.map(() => 0), signs: [], carry: null, entry: null, parts: null,
     even: central === 0 && !size && axes.type === "moves" && axes.move.attitude.coefficients.every((value, at) => at % 4 === 0 || value === 0)
       && axes.move.attitude.times.length === 2,
     seconds: [size, axes].flatMap(listFrameSeconds),
@@ -46,8 +48,8 @@ export function prepareFieldLaw(
     },
     act: (second, links, out): void => {
       readAxes(second, links, frame);
-      for (const [link, { centre }] of own.entries()) {
-        const place: [number, number, number] = readPoint(links[body], FRAME * link, centre);
+      for (const link of reached) {
+        const place: [number, number, number] = readPoint(links[body], FRAME * link, own[link].centre);
         const [x, y, z] = readAcceleration(law, second, frame, place, radii[link]);
         const mass: number = masses[link];
         addWrench(links[body], link, place, [mass * x, mass * y, mass * z], out);

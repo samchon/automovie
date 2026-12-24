@@ -5,6 +5,7 @@ import type { ILooseRule } from "./ILooseRule";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseSystem } from "./ILooseSystem";
+import { SAME } from "./SAME";
 import { listMeets } from "./listMeets";
 import { measurePieces } from "./measurePieces";
 import { prepareSystem } from "./prepareSystem";
@@ -63,5 +64,7 @@ export function prepareSpan(
     return last.system;
   }
   const outside = rigids.map((rigid) => gone.reduce((reader, statement) => reader && reader.release(statement), rigid.outside));
-  return { start, end, pairs, meets: listMeets(one, middle), outside, base, shape: shaped ? shape : null, system, arrange };
+  const pushes: ILooseSpan["pushes"] = rigids.flatMap((rigid, number) =>
+    (rigid.outside?.pushes ?? []).flatMap((push) => (Math.abs(push.second - start) <= SAME ? [{ rigid: number, push }] : [])));
+  return { start, end, pairs, meets: listMeets(one, middle), outside, pushes, base, shape: shaped ? shape : null, system, arrange };
 }

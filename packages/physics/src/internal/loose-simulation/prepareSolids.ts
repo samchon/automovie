@@ -10,7 +10,6 @@ import { CORNER } from "./CORNER";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseRigid } from "./ILooseRigid";
 import type { ILooseSolid } from "./ILooseSolid";
-import { namePart } from "./namePart";
 
 /** A place that is no other one. What it holds is moved by the link. */
 const HERE = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } as const;
@@ -22,12 +21,12 @@ type IPrepared = Pick<ILooseCase, "links" | "solids" | "carriers" | "rigids">;
 type IGiven = Omit<ILooseSolid, "inner" | "sheet"> & { readonly mover: number };
 
 /** What prepares distances. */
-type IAnswer = IAutoMovieStagingResult<AutoMoviePhysicsClearancePreparing.IPrepared>;
+type IAnswer = IAutoMovieStagingResult<AutoMoviePhysicsClearancePreparing.IPrepared, AutoMoviePhysicsClearancePreparing.IPrepared>;
 
 /**
  * Prepare all distances of a request, and measure its solids.
  *
- * A solid that cannot be read is left out, so that everything passes through it, and is told.
+ * Of a broken solid what can be read counts, and what is wrong with it is told.
  *
  * @param given The led solids, then those of rigid bodies.
  * @param bodies The rigid bodies without their reach.
@@ -50,33 +49,17 @@ export function prepareSolids(
   const none: IPrepared = { links: null, solids: [], carriers: [], rigids: bodies.map((one) => ({ ...one, reach: gyrates(one) })) };
   if (given.length === 0) return none;
 
-  let read: readonly IGiven[] = given;
-  let answer: IAnswer = prepareLinks(read, bodies.length > 0, points, pieces);
-  if (!answer.success) {
-    // One that has no distance spoils the whole list, so each of them is asked alone.
-    read = given.filter((one) => {
-      const alone: IAnswer = prepareLinks([one], bodies.length > 0, points, pieces);
-      if (alone.success) return true;
-      report.take(alone);
-      report.tell("uncalculated", [one.part.body, one.part.link ?? -1], "a solid whose distance can be read", `The distance to a solid of ${namePart(one.part)} cannot be read, so everything passes through it.`, "Give it a shape that can be read.");
-      return false;
-    });
-    if (read.length === 0) return none;
-    answer = prepareLinks(read, bodies.length > 0, points, pieces);
-  }
-  const links: AutoMoviePhysicsClearancePreparing.IPrepared | null = report.take(answer);
-  if (!links) {
-    report.tell("uncalculated", read.length, "solids whose distances can be read together", "The distances to the solids of this request cannot be read, so everything passes through them.", "Give them shapes that can be read.");
-    return none;
-  }
+  const links: AutoMoviePhysicsClearancePreparing.IPrepared = report.take(prepareLinks(given, bodies.length > 0, points, pieces));
   const { balls, cores } = links;
   return {
-    links, carriers: read.map(({ mover }) => mover),
-    solids: read.map(({ part, solid, material, rigid }, index) => ({ part, solid, material, rigid, inner: readInner(cores[index][0]), sheet: bodies.length > 0 ? prepareSheet(solid) : null })),
+    links, carriers: given.map(({ mover }) => mover),
+    solids: given.map(({ part, solid, material, rigid }, index) => ({
+      part, solid, material, rigid, inner: readInner(cores[index][0] ?? null), sheet: bodies.length > 0 ? prepareSheet(links.links[index].solids[0] ?? solid) : null,
+    })),
     rigids: bodies.map((one, rigid) => {
       const shape: Float64Array = new Float64Array(15);
       one.shape.read(-Infinity, shape);
-      const reaches: readonly number[] = read.flatMap(({ rigid: own }, solid) => (own !== rigid ? [] : [
+      const reaches: readonly number[] = given.flatMap(({ rigid: own }, solid) => (own !== rigid ? [] : [
         balls[4 * solid + 3] + Math.sqrt([0, 1, 2].reduce((sum, axis) => sum + (balls[4 * solid + axis] - shape[axis]) ** 2, 0)),
       ]));
       return { ...one, reach: reaches.length > 0 ? Math.max(...reaches) : gyrates(one) };
@@ -99,9 +82,8 @@ function prepareLinks(given: readonly IGiven[], rigid: boolean, points: readonly
   }
   let corners: number = 0;
   if (rigid && given.some(isSurface)) {
-    const convex: IAnswer = AutoMoviePhysicsClearancePreparing.prepare({ links: given.filter((one) => !isSurface(one)).map(({ solid }) => wrap(solid)) });
-    if (!convex.success) return convex;
-    for (const [core] of convex.value.cores) corners = Math.max(corners, core?.count ?? 0);
+    const { cores } = AutoMoviePhysicsClearancePreparing.prepare({ links: given.filter((one) => !isSurface(one)).map(({ solid }) => wrap(solid)) }).value;
+    for (const [core] of cores) corners = Math.max(corners, core?.count ?? 0);
   }
   return AutoMoviePhysicsClearancePreparing.prepare({
     links: [

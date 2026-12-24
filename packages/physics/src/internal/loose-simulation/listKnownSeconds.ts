@@ -1,8 +1,6 @@
 import type { ILooseCase } from "./ILooseCase";
+import { SAME } from "./SAME";
 import { listChanges } from "./listChanges";
-
-/** Seconds that are one, so that no step is shorter than rounding. */
-const SAME: number = 1 / 1_073_741_824;
 
 /**
  * List the seconds at which something that is known changes, with both ends of the request.

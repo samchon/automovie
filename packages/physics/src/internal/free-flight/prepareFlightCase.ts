@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath as Math3, AutoMovieGeometryVector3 as Vector } from "@automovie/geometry";
-import type { IAutoMovieRigSolid, IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlight";
@@ -100,17 +100,13 @@ function prepareLinks(
 ): { readonly links: IFlightCase["links"]; readonly read: readonly boolean[] } {
   const none: readonly boolean[] = solids.map(() => false);
   if (own.length === 0 || solids.length === 0) return { links: null, read: none };
-  const prepare = (others: readonly (readonly IAutoMovieRigSolid[])[]): IAutoMovieStagingResult<AutoMoviePhysicsClearancePreparing.IPrepared> =>
-    AutoMoviePhysicsClearancePreparing.prepare({ links: [own, ...others].map((one) => ({ parent: -1, line: null, solids: one })) });
-  const all: IAutoMovieStagingResult<AutoMoviePhysicsClearancePreparing.IPrepared> = prepare(solids.map(({ solid }) => [solid]));
-  if (all.success) return { links: report.take(all), read: solids.map(() => true) };
-  const read: readonly boolean[] = solids.map(({ solid }) => {
-    const alone: IAutoMovieStagingResult<AutoMoviePhysicsClearancePreparing.IPrepared> = prepare([[solid]]);
-    report.take(alone);
-    return alone.success;
-  });
+  const links: AutoMoviePhysicsClearancePreparing.IPrepared = report.take(
+    AutoMoviePhysicsClearancePreparing.prepare({ links: [own, ...solids.map(({ solid }) => [solid])].map((one) => ({ parent: -1, line: null, solids: one })) }),
+  );
+  const [moved, ...others] = links.links;
+  const read: readonly boolean[] = others.map((other) => moved.solids.length > 0 && other.solids.length > 0);
   const lost: readonly number[] = [...solids.keys()].filter((solid) => !read[solid]);
-  report.tell("uncalculated", [body, ...lost], "solids whose distance can be read", `The distance between body ${body} and solid ${lost.join(", ")} cannot be read, so the body goes through.`, "Give both a shape that can be read.");
-  const links: IFlightCase["links"] = report.take(prepare(solids.map(({ solid }, index) => (read[index] ? [solid] : []))));
-  return { links, read: links ? read : none };
+  if (lost.length > 0)
+    report.tell("uncalculated", [body, ...lost], "solids whose distance can be read", `The distance between body ${body} and solid ${lost.join(", ")} cannot be read, so the body goes through.`, "Give both a shape that can be read.");
+  return { links, read };
 }

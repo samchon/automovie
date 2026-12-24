@@ -72,6 +72,9 @@ const CALM: number = 5;
  * step. So this step is made anew with a look back over one, and so are the two behind it: the
  * first of them takes the rest of the speed, and only the second looks back on a speed that it left.
  *
+ * A push of one second is the force that gives all of it within the step. It so spreads at once over
+ * everything that is joined, and the steps behind it look back over no speed before it.
+ *
  * Each round costs what the order of elimination and the pairs tell before it is made. One that
  * costs more than what is left is not begun.
  *
@@ -136,6 +139,14 @@ export function stepLoose(
   const states: Float64Array = from.rigids.slice();
   for (const number of rigids.keys()) moveRigid(states, number, states.slice(STATE * number + 7, STATE * (number + 1)).map((value) => length * value));
   const pulls: Float64Array = from.pulls.slice();
+  const kicks: Float64Array = new Float64Array(6 * rigids.length);
+  const kicked: boolean = second === span.start && span.pushes.length > 0;
+  if (kicked)
+    for (const { rigid, push } of span.pushes) {
+      const own: Float64Array = new Float64Array(6);
+      push.read(writeRoot(rigids[rigid].shape, second, from.rigids.subarray(STATE * rigid, STATE * (rigid + 1)), 1), own);
+      for (const [k, value] of own.entries()) kicks[6 * rigid + k] += value;
+    }
   const held: Map<number, [number, number, number]> = new Map();
   const stuck: Map<string, readonly ILooseSpot[]> = new Map();
   let touches: readonly ILooseTouch[] = [];
@@ -182,7 +193,7 @@ export function stepLoose(
     writePulls(one, system, places, lengths, pulls, late);
     writeBends(one, system, places);
     const turned: readonly ILooseLoad[] = writeCurls(one, system, places, attitudes, late);
-    writeRigids(one, system, span.outside, states, from, near, far, reach, stop);
+    writeRigids(one, system, span.outside, states, from, near, far, reach, kicks, stop);
     const kept = writeHolds(one, system, places, states, from, pulls, end);
     const joined = writeJoints(one, system, states, from, turns, swung, reach, stop, pulls);
     ({ turns, grips } = joined);
@@ -302,9 +313,9 @@ export function stepLoose(
   /** Whether the friction of a touch jumps behind this step. The force there is another one, and the parts that touch are the same. */
   const turned: boolean = [touches, hits, rolls].some((all: readonly { readonly turns: boolean }[]) => all.some(({ turns: other }) => other));
   // A step that looks back over one place has no jump behind it, only a lower order.
-  const calm: number = jumps ? -1 : changed || turned || from.calm < 0 ? 0 : ratio === 0 ? CALM - 2 : Math.min(CALM, from.calm + 1);
+  const calm: number = jumps || kicked ? -1 : changed || turned || from.calm < 0 ? 0 : ratio === 0 ? CALM - 2 : Math.min(CALM, from.calm + 1);
   // A point that is caught gets the speed of what holds it at once, and nothing before that counts.
-  const caught: boolean = jumps || turned || from.calm < 0 || marks.some((mark, slot) => mark === 3 && from.marks[slot] !== 3);
+  const caught: boolean = jumps || kicked || turned || from.calm < 0 || marks.some((mark, slot) => mark === 3 && from.marks[slot] !== 3);
   const rates: Float64Array = speeds.map((value, k) => (value - from.speeds[k]) / length);
   const gains: Float64Array = Float64Array.from({ length: 6 * rigids.length }, (_, k) => {
     const at: number = STATE * Math.floor(k / 6) + 7 + (k % 6);

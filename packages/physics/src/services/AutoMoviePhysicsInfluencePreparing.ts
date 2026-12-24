@@ -150,13 +150,37 @@ export namespace AutoMoviePhysicsInfluencePreparing {
       readonly moment: IAutoMovieVector3 | null;
     }
 
-    /** An acceleration that depends on the place. */
-    export interface IField extends IBase {
-      /** The variant. */
-      readonly type: "field";
+    /** What of a body a law reaches. */
+    export interface IReached {
+      /** Number of the body. */
+      readonly body: number;
 
+      /** Number of the link, or `null` for the whole body with its loose parts. */
+      readonly link: number | null;
+
+      /**
+       * Numbers of its solids, or `null` for the whole link. A field pulls the whole mass of a
+       * link of which it reaches a solid.
+       */
+      readonly solids: readonly number[] | null;
+    }
+
+    /** What a law that reaches whole bodies states. */
+    export interface IOn {
       /** Numbers of the bodies. */
       readonly on: readonly number[];
+
+      /**
+       * What of these bodies it reaches. Absent, it reaches everything of them. A loose part
+       * that is made of points is reached with its whole body alone.
+       */
+      readonly only?: readonly IReached[];
+    }
+
+    /** An acceleration that depends on the place. */
+    export interface IField extends IBase, IOn {
+      /** The variant. */
+      readonly type: "field";
 
       /** Its frame. */
       readonly in: IFrame;
@@ -169,12 +193,9 @@ export namespace AutoMoviePhysicsInfluencePreparing {
     }
 
     /** A fluid around bodies. */
-    export interface IFluid extends IBase, Pick<IAutoMovieStagingInfluenceFluid, "bounded" | "density" | "viscosity" | "flow" | "shear" | "gusts"> {
+    export interface IFluid extends IBase, IOn, Pick<IAutoMovieStagingInfluenceFluid, "bounded" | "density" | "viscosity" | "flow" | "shear" | "gusts"> {
       /** The variant. */
       readonly type: "fluid";
-
-      /** Numbers of the bodies. */
-      readonly on: readonly number[];
 
       /** Its surface is the XZ plane of this frame. */
       readonly surface: IFrame;
@@ -241,10 +262,25 @@ export namespace AutoMoviePhysicsInfluencePreparing {
     readonly over: Over;
   }
 
+  /** A push of one second. */
+  export interface IPush {
+    /** Its second. */
+    readonly second: number;
+
+    /** Number of the statement. */
+    readonly statement: number;
+
+    /** Write newton seconds and newton metre seconds about the origin of the root. */
+    readonly read: (state: Float64Array, out: Float64Array) => void;
+  }
+
   /** The forces on one body as functions of its state. */
   export interface IReader {
-    /** Seconds at which a force jumps, in rising order. */
+    /** Seconds at which a force jumps, in rising order, with those of the pushes. */
     readonly jumps: readonly number[];
+
+    /** Pushes of one second, in the order of the laws. They are in none of the forces below. */
+    readonly pushes: readonly IPush[];
 
     /** Whether no force depends on place or speed, so that a flight is a formula. */
     readonly even: boolean;
@@ -279,8 +315,8 @@ export namespace AutoMoviePhysicsInfluencePreparing {
    *
    * There are functions for every request, and findings tell beside them what differs
    * from it. A mass that nobody stated is assumed, and an open mesh displaces nothing.
-   * Of two fluids at one place the first one stays. A statement that cannot be read is
-   * left out.
+   * Of two fluids at one place the first one stays, on every link that the other one
+   * reaches. A statement that cannot be read is left out.
    *
    * The functions keep nothing between calls. Preparing costs a walk over the faces, a
    * reading costs one over the faces that are wetted.

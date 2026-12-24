@@ -10,7 +10,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMoviePhysicsInfluencePreparing } from "./AutoMoviePhysicsInfluencePreparing";
+import type { AutoMoviePhysicsInfluencePreparing } from "./AutoMoviePhysicsInfluencePreparing";
 import { AutoMoviePhysicsLooseSimulation } from "./AutoMoviePhysicsLooseSimulation";
 
 type IProps = AutoMoviePhysicsLooseSimulation.IProps;
@@ -102,7 +102,7 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
   }
   function ask(props: Pick<IProps, "bodies"> & Partial<IProps>): ReturnType<typeof AutoMoviePhysicsLooseSimulation.simulate> {
     return AutoMoviePhysicsLooseSimulation.simulate({
-      led: [], holds: [], contacts: [], changes: [], outside: props.bodies.map(() => null), laws: [], gravity: { x: 0, y: -G, z: 0 },
+      led: [], holds: [], contacts: [], changes: [], laws: [], gravity: { x: 0, y: -G, z: 0 },
       tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, interval: { start: 0, end: 0.5 }, start: "settled", most: 1e12, ...props,
     });
   }
@@ -458,7 +458,7 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
       ]);
       for (const floor of [plate(0, soft), { ...plate(0, soft), solid: triangles }]) {
         const found = last(simulate({ bodies: [block], led: [floor], contacts: [answers(0.5)], start: [at(0, [0, height, 0], -low)], tolerance: { distance: 1e-4, angle: 0.1, time: 0.001 }, interval: { start: 0, end: 0.2 } }));
-        near(turnOf(found), -low, 5e-4, `tilt with the mass ${aside} metres aside on a ${floor.solid.kind}`);
+        near(turnOf(found), -low, 5e-4, `tilt with the mass ${aside} metres aside on a ${floor.solid?.kind}`);
         near(found[1], height, 1e-4, "height");
       }
     }
@@ -580,16 +580,11 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
   test("a tie of a free body that is pulled too hard lets go, and stays so in a request that goes on", (): void => {
     // Two metres long, it pulls 250 newtons for each metre more, and lets go at 40: 0.16 metres deeper.
     const body: IBody = crate(0, 5, [0.1, 0.1, 0.1]);
-    const interval = { start: 0, end: 0.5 };
-    const tied = AutoMoviePhysicsInfluencePreparing.prepare({
-      gravity: { x: 0, y: -G, z: 0 }, interval, tolerance: 0.001, body: { body: 0, links: [{ mass: 5, centre: zero, solids: [box("crate", [0.1, 0.1, 0.1])], flow: null, moves: null }] },
-      laws: [{
-        statement: 9, during: always, size: null, type: "tie", a: { type: "moves", move: move([0, 3, 0]) }, over: [],
-        b: { type: "link", body: 0, link: 0, at: { position: zero, rotation: still } }, length: curve("scalar", [2]), stretch: 500, damping: 0, breaks: 40,
-      }],
-    });
-    assert.ok(tied.success);
-    const props = { bodies: [body], outside: [tied.value] };
+    const tie: AutoMoviePhysicsInfluencePreparing.ILaw = {
+      statement: 9, during: always, size: null, type: "tie", a: { type: "moves", move: move([0, 3, 0]) }, over: [],
+      b: { type: "link", body: 0, link: 0, at: { position: zero, rotation: still } }, length: curve("scalar", [2]), stretch: 500, damping: 0, breaks: 40,
+    };
+    const props = { bodies: [body], laws: [tie] };
     const found = simulate({ ...props, start: [at(0, [0, 1, 0])] });
     assert.deepEqual(found.events.map(({ kind, statement, b }) => [kind, statement, b]), [["parted", 9, null]]);
     const [{ second, point }] = found.events;
@@ -602,6 +597,48 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     const rest = simulate({ ...props, start: first.end, interval: { start: 0.4, end: 0.5 } });
     assert.deepEqual(rest.events, []);
     near(last(rest)[1], last(found)[1], 1e-6, "height of the request that goes on");
+  });
+
+  /** A push along x at a place of a link, at one second. */
+  function push(link: number, position: AutoMoviePhysicsInfluencePreparing.IFrameOnLink["at"]["position"], size: number, second: number): AutoMoviePhysicsInfluencePreparing.ILaw {
+    return {
+      statement: 4, type: "impulse", during: { start: second, end: second }, size: null, moment: null, impulse: { x: size, y: 0, z: 0 },
+      at: { type: "link", body: 0, link, at: { position, rotation: still } }, in: { type: "moves", move: move([0, 0, 0]) },
+    };
+  }
+
+  test("a push of one second gives a free body its momentum there and at no other second", (): void => {
+    const half: readonly [number, number, number] = [0.1, 0.1, 0.1];
+    const [mass, size, second, lever]: [number, number, number, number] = [2, 3, 0.2, 0.05];
+    const props = { bodies: [crate(0, mass, half)], gravity: zero, laws: [push(0, { x: 0, y: -lever, z: 0 }, size, second)], start: [at(0, [0, 0, 0])] };
+    const { end } = simulate(props);
+    near(end[0].speeds[0], size / mass, 1e-6, "speed");
+    near(end[0].places[0], (size / mass) * (0.5 - second), 1e-3, "place");
+    near((end[0].speeds[5] * Math.PI) / 180, (size * lever) / momentsOf(mass, half)[2], 1e-4, "turning");
+    // It belongs to the request that begins with it, and to that one alone.
+    const first = simulate({ ...props, interval: { start: 0, end: second } });
+    near(first.end[0].speeds[0], 0, 0, "speed before it");
+    near(simulate({ ...props, start: first.end, interval: { start: second, end: 0.5 } }).end[0].speeds[0], size / mass, 1e-6, "speed of the request that goes on");
+  });
+
+  test("a push on a link behind loose joints spreads over all that hangs on it", (): void => {
+    const [length, mass, size]: [number, number, number] = [0.5, 1, 0.01];
+    // Alone it turns about its hinge.
+    const alone = simulate({ bodies: [chain(1, length, mass)], gravity: zero, laws: [push(1, { x: 0, y: -length, z: 0 }, size, 0)], start: [swung(1, length, 0)] });
+    near(turnOf(last(alone)), ((3 * size) / (mass * length)) * 0.5, 1e-4, "turn of one link");
+    // At the hinge between two links: the upper one bears a third of its mass there, the lower one a quarter of its own.
+    const both = simulate({ bodies: [chain(2, length, mass)], gravity: zero, laws: [push(1, { x: 0, y: -length, z: 0 }, size, 0)], start: [swung(2, length, 0)], interval: { start: 0, end: 0.1 } });
+    near(turnOf(last(both)) / 0.1, size / (length * mass * (1 / 3 + 1 / 4)), 1e-3, "turning speed of the upper link");
+  });
+
+  test("a field that names one link pulls that link alone", (): void => {
+    const [length, pull]: [number, number] = [0.5, 0.2];
+    const field: AutoMoviePhysicsInfluencePreparing.ILaw = {
+      statement: 4, type: "field", during: always, size: null, on: [0], in: { type: "moves", move: move([0, 0, 0]) }, even: { x: pull, y: 0, z: 0 }, central: 0,
+    };
+    const props = { bodies: [chain(1, length, 1)], gravity: zero, start: [swung(1, length, 0)], interval: { start: 0, end: 0.2 } };
+    near(turnOf(last(simulate({ ...props, laws: [{ ...field, only: [{ body: 0, link: 1, solids: null }] }] }))), ((1.5 * pull) / length) * 0.02, 1e-4, "the link that it names");
+    near(turnOf(last(simulate({ ...props, laws: [{ ...field, only: [{ body: 0, link: 0, solids: null }] }] }))), 0, 0, "another link");
   });
 
   test("a request that goes on gives the bits of one long request", (): void => {

@@ -21,6 +21,7 @@ import { readMomentum } from "./readMomentum";
  * @param near Share of it in what lies behind.
  * @param far Share of the state before it.
  * @param reach Seconds that turn what is left into a rate.
+ * @param kicks Newton seconds and newton metre seconds about each root that the step takes in.
  * @param second The end of the step, just before it when something jumps there.
  */
 export function writeRigids(
@@ -32,6 +33,7 @@ export function writeRigids(
   near: number,
   far: number,
   reach: number,
+  kicks: Float64Array,
   second: number,
 ): void {
   const { right, elimination: { starts } } = system;
@@ -59,7 +61,7 @@ export function writeRigids(
       const force: Float64Array = new Float64Array(6);
       acting.read(second, writeRoot(shape, second, state, 1), force);
       const [x, y, z] = arm;
-      const [u, v, w, a, b, c] = force;
+      const [u, v, w, a, b, c] = force.map((value, k) => value + kicks[6 * number + k] / reach);
       for (const [k, value] of [u, v, w, a + y * w - z * v, b + z * u - x * w, c + x * v - y * u].entries()) right[to + k] += value;
     }
 

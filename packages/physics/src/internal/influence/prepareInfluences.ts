@@ -16,6 +16,7 @@ import { prepareFluidLaw } from "./prepareFluidLaw";
 import { prepareForceLaw } from "./prepareForceLaw";
 import { prepareFrameReader } from "./prepareFrameReader";
 import { prepareTieLaw } from "./prepareTieLaw";
+import { reachLink } from "./reachLink";
 import { readAcceleration } from "./readAcceleration";
 import { shareFluids } from "./shareFluids";
 
@@ -35,7 +36,7 @@ const THIN: number = 10;
  * @param told Takes what is assumed, left out or in conflict.
  * @param width Metres of depth over which a face that lies level comes into a fluid at least.
  * @returns The influences, the pushes, the mass of each link of a body as it counts, and the
- *   cubic metres of all solids of a body.
+ *   cubic metres of all solids of a body that a fluid reaches.
  */
 export function prepareInfluences(
   producer: string,
@@ -49,7 +50,7 @@ export function prepareInfluences(
   width: number,
 ): {
   readonly influences: readonly IPreparedInfluence[]; readonly pushes: readonly IPreparedPush[];
-  readonly weigh: (body: number) => readonly number[]; readonly fill: (body: number) => number;
+  readonly weigh: (body: number) => readonly number[]; readonly fill: (body: number, source: number) => number;
 } {
   type Law = AutoMoviePhysicsInfluencePreparing.ILaw;
   type Fluid = AutoMoviePhysicsInfluencePreparing.ILaw.IFluid;
@@ -92,9 +93,19 @@ export function prepareInfluences(
     return assumed;
   }));
 
-  const solids: (readonly IFlowSolid[] | undefined)[] = [];
-  const readSolids = (body: number): readonly IFlowSolid[] =>
-    (solids[body] ??= bodies[body].links.flatMap(({ solids: own }, link) => own.flatMap((solid) => prepareFlowSolid(solid, link) ?? [])));
+  const solids: (readonly (readonly [number: number, solid: IFlowSolid])[] | undefined)[] = [];
+  /** The solids of a body that a fluid reaches. */
+  const readSolids = (body: number, law: Fluid): readonly IFlowSolid[] =>
+    (solids[body] ??= bodies[body].links.flatMap(({ solids: own }, link) => own.flatMap((solid, number) => {
+      const read: IFlowSolid | null = prepareFlowSolid(solid, link);
+      return read ? [[number, read] as const] : [];
+    }))).flatMap(([number, solid]) => ((reachLink(law, bodies[body].body, solid.link) ?? [number]).includes(number) ? [solid] : []));
+  /** Whether two fluids reach something of a body together. */
+  const share = (body: number, a: Fluid, b: Fluid): boolean => {
+    if (!a.only && !b.only) return true;
+    const others: readonly IFlowSolid[] = readSolids(body, b);
+    return readSolids(body, a).some((solid) => others.includes(solid));
+  };
 
   /** The fluids around a body with the times in which each of them acts. */
   const around: (ReadonlyMap<Fluid, readonly IAutoMovieMotionInterval[]> | undefined)[] = [];
@@ -103,7 +114,7 @@ export function prepareInfluences(
     if (known) return known;
     const number: number = bodies[body].body;
     const fluids: readonly Fluid[] = laws.flatMap((law) => (law.type === "fluid" && law.on.includes(number) && readFrames(law, [law.surface]) ? [law] : []));
-    const shares = shareFluids(fluids, interval, (first, other, { start, end }, meets) => {
+    const shares = shareFluids(fluids, interval, (first, other) => share(body, first, other), (first, other, { start, end }, meets) => {
       told.push(meets
         ? createFinding(producer, "conflict", [first.statement, other.statement, start, end], "one fluid at each place",
             `The fluids of statements ${first.statement} and ${other.statement} fill one place around body ${number} between seconds ${start} and ${end}. The first of them stays there.`,
@@ -165,10 +176,11 @@ export function prepareInfluences(
       const fluids: ReadonlyMap<Fluid, readonly IAutoMovieMotionInterval[]> = readFluids(body);
       const present: readonly IAutoMovieMotionInterval[] = fluids.get(law)!;
       if (present.length === 0) continue;
-      const own: readonly IFlowSolid[] = readSolids(body);
+      const own: readonly IFlowSolid[] = readSolids(body, law);
+      if (law.only && own.length === 0) continue;
       if (law.bounded && law.density > THIN && own.some(({ mesh, rounds, volume }) => !mesh && rounds.length === 0 && volume === 0))
         told.push(createFinding(producer, "missing", [statement, given.body, 0], "solids that bound a volume", `The fluid of statement ${statement} bears body ${given.body} by its volume, and one of its meshes is open. That mesh is assumed to displace 0 cubic metres.`, "Close the mesh, or give the link another solid for its volume."));
-      const others: readonly [Fluid, readonly IAutoMovieMotionInterval[]][] = law.bounded ? [] : [...fluids].filter(([{ bounded }]) => bounded);
+      const others: readonly [Fluid, readonly IAutoMovieMotionInterval[]][] = law.bounded ? [] : [...fluids].filter(([one]) => one.bounded && share(body, one, law));
       // Its own surface bounds it whenever it acts, and that of another one while the other acts.
       const bounds: readonly { readonly read: IFrameReader; readonly during: IAutoMovieMotionInterval }[] = law.bounded
         ? [{ read, during: { start: -Infinity, end: Infinity } }]
@@ -190,7 +202,10 @@ export function prepareInfluences(
       });
     }
   }
-  return { influences, pushes, weigh, fill: (body) => readSolids(body).reduce((sum, { volume }) => sum + volume, 0) };
+  return { influences, pushes, weigh, fill: (body, source) => {
+    const law: Law = laws[source];
+    return law.type === "fluid" ? readSolids(body, law).reduce((sum, { volume }) => sum + volume, 0) : 0;
+  } };
 }
 
 /** Read the least value of a curve of one number. */

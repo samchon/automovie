@@ -4,25 +4,24 @@ import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMovi
 import { FRAME } from "./FRAME";
 import type { IInfluenceLaw } from "./IInfluenceLaw";
 import type { IPreparedInfluence } from "./IPreparedInfluence";
+import type { IPreparedPush } from "./IPreparedPush";
 import { listJumps } from "./listJumps";
 import { readBodyFrames } from "./readBodyFrames";
+import { readSize } from "./readSize";
+import { turnVector } from "./turnVector";
 import { writeRootFrame } from "./writeRootFrame";
 
-/**
- * Turn prepared influences on one body into functions of the state of its root.
- *
- * @param pushes Seconds of the pushes, which are jumps.
- */
+/** Turn prepared influences on one body into functions of the state of its root. */
 export function createReader(
   body: AutoMoviePhysicsInfluencePreparing.IBody,
   laws: readonly AutoMoviePhysicsInfluencePreparing.ILaw[],
   interval: IAutoMovieMotionInterval,
   influences: readonly IPreparedInfluence[],
-  pushes: readonly number[],
+  pushes: readonly IPreparedPush[],
 ): AutoMoviePhysicsInfluencePreparing.IReader {
   const { start, end } = interval;
   const jumps: readonly number[] = [...new Set([
-    ...pushes,
+    ...pushes.map(({ law }) => law.during.start),
     ...[
       ...influences.flatMap(({ source, law: { during }, present }) => {
         const law: AutoMoviePhysicsInfluencePreparing.ILaw = laws[source];
@@ -60,6 +59,20 @@ export function createReader(
   });
   return {
     jumps,
+    pushes: pushes.map(({ law: { statement, during: { start: at }, size, impulse, moment }, place: readPlace, axes: readAxes }): AutoMoviePhysicsInfluencePreparing.IPush => ({
+      second: at, statement,
+      read: (state, out): void => {
+        place(at, state);
+        const [point, axes]: [Float64Array, Float64Array] = [new Float64Array(FRAME), new Float64Array(FRAME)];
+        readPlace(at, frames, point);
+        readAxes(at, frames, axes);
+        const share: number = readSize(size, at);
+        const [x, y, z] = turnVector(axes, impulse, share);
+        const [mx, my, mz] = moment ? turnVector(axes, moment, share) : [0, 0, 0];
+        const [rx, ry, rz]: readonly number[] = [0, 1, 2].map((axis) => point[axis] - root[axis]);
+        out.set([x, y, z, mx + ry * z - rz * y, my + rz * x - rx * z, mz + rx * y - ry * x]);
+      },
+    })),
     even: influences.every(({ law }) => law.even),
     limits: influences.flatMap((influence) => {
       const { parts, inside } = influence.law;
@@ -68,7 +81,7 @@ export function createReader(
         ...(inside ? [limit(influence, "inside", (second, links) => inside(second, links)[1])] : []),
       ];
     }),
-    release: (statement) => createReader(body, laws, interval, influences.filter(({ law }) => law.statement !== statement), pushes),
+    release: (statement) => createReader(body, laws, interval, influences.filter(({ law }) => law.statement !== statement), pushes.filter(({ law }) => law.statement !== statement)),
     read: (second, state, out): void => {
       out.fill(0, 0, 6);
       const wrench: Float64Array = new Float64Array(6 * body.links.length);

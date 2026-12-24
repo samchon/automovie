@@ -22,5 +22,5 @@ export function prepareInfluence(
   if (width !== tolerance)
     told.push(createFinding(producer, "range", tolerance, "a distance above 0 metres", `Without a depth that counts as met, a level face would enter a fluid with a jump. ${width} metres are taken.`, "Give the distance that counts as met."));
   const { influences, pushes } = prepareInfluences(producer, { bodies: [body], laws, gravity, interval }, told, width);
-  return answerWith(createReader(body, laws, interval, influences, pushes.map(({ law }) => law.during.start)), told);
+  return answerWith(createReader(body, laws, interval, influences, pushes), told);
 }

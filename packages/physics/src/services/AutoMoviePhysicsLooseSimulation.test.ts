@@ -21,7 +21,7 @@ describe("Parts that move by their own mechanics", (): void => {
   });
   const simulate = (props: Pick<AutoMoviePhysicsLooseSimulation.IProps, "bodies"> & Partial<AutoMoviePhysicsLooseSimulation.IProps>): AutoMoviePhysicsLooseSimulation.ISimulated => {
     const simulated = AutoMoviePhysicsLooseSimulation.simulate({
-      led: [], holds: [], contacts: [], changes: [], outside: [null], laws: [], gravity: { x: 0, y: -9.81, z: 0 },
+      led: [], holds: [], contacts: [], changes: [], laws: [], gravity: { x: 0, y: -9.81, z: 0 },
       tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, interval, start: "settled", most: 1e9, ...props,
     });
     assert.ok(simulated.success);

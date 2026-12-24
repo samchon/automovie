@@ -116,7 +116,7 @@ export function measureInfluence(
     const marks: readonly number[] = times.slice(1).flatMap((to, piece) =>
       [0, 1, 2, 3].map((quarter) => times[piece] + ((to - times[piece]) * quarter) / 4).concat(Math3.adjacentFloat64(to, false)));
     if (own.type === "fluid") {
-      const volume: number = fill(body);
+      const volume: number = fill(body, source);
       borne.push({ statement: own.statement, body: number, volume, density: volume > 0 ? massOf(body) / volume : null });
       const kept = surrounded.get(source) ?? { bodies: [], seconds: new Set<number>() };
       kept.bodies.push(body);

@@ -253,6 +253,34 @@ describe("Forces as a function of the state", (): void => {
     assert.notEqual(blow("north")(7, 10), blow("south")(7, 10));
   });
 
+  test("a law that names links and solids reaches these alone", (): void => {
+    const links = [1, 10].map((mass) => ({ mass, centre: vector(), solids: [box(0.5, 0.5, 0.5), box(0.05, 0.05, 0.05)], flow: null, moves: null }));
+    const pushed = (laws: readonly Law[]): number => {
+      const reader = AutoMoviePhysicsInfluencePreparing.prepare({ gravity: vector(0, -9.81), interval, tolerance: 0.001, laws, body: { body: 0, links } });
+      assert.ok(reader.success);
+      return read(reader.value, state([0, -5, 0]))[1];
+    };
+    const field: AutoMoviePhysicsInfluencePreparing.ILaw.IField = { ...base, type: "field", on: [0], in: world, even: vector(0, 2), central: 0 };
+    near(pushed([{ ...field, only: [{ body: 0, link: 1, solids: null }] }]), 20, 1e-12);
+    near(pushed([{ ...field, only: [] }]), 0, 0);
+    near(pushed([fluid({ only: [{ body: 0, link: 0, solids: [1] }] })]), 9.81, 1e-9);
+    // Two fluids at one place that reach different solids do not meet.
+    near(pushed([fluid({ only: [{ body: 0, link: 0, solids: [1] }] }), fluid({ statement: 4, density: 2000, only: [{ body: 0, link: 1, solids: [1] }] })]), 3 * 9.81, 1e-9);
+  });
+
+  test("a push is told with its second and is in none of the forces", (): void => {
+    const reader = prepare([box(0.5, 0.5, 0.5)], [{ ...base, type: "impulse", during: { start: 2, end: 2 }, at: link(0, 1, 0), in: world, impulse: vector(3), moment: vector(0, 5) }]);
+    assert.deepEqual(reader.jumps, [2]);
+    assert.deepEqual([...read(reader, state(), 2)], [0, 0, 0, 0, 0, 0]);
+    const [push] = reader.pushes;
+    assert.deepEqual([push.second, push.statement], [2, 3]);
+    const out = new Float64Array(6);
+    // Turned by a quarter about z, the place lies at (-1, 0, 0) from the root, and the axes of the push stay.
+    push.read(state([4, 0, 0], undefined, undefined, [0, 0, Math.sqrt(0.5), Math.sqrt(0.5)]), out);
+    for (const [k, value] of [3, 0, 0, 0, 5, 0].entries()) near(out[k], value, 1e-12);
+    assert.deepEqual(reader.release(3).pushes, []);
+  });
+
   test("a field pulls each weight alike, and one with a centre pulls a long body apart", (): void => {
     const field = (change: Partial<AutoMoviePhysicsInfluencePreparing.ILaw.IField>): Law => ({ ...base, type: "field", on: [0], in: world, even: null, central: 0, ...change });
     for (const mass of [0.5, 700]) near(read(prepare([], [field({ even: vector(2) })], null, mass), state())[0], 2 * mass, 1e-9);

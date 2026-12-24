@@ -15,8 +15,8 @@ export function readGap(
   for (let link: number = 0; link <= solids.length; ++link) places[7 * link + 6] = 1;
   placeMove(move, second, places, 0);
   placeMove(solids[solid], second, places, 7 * (solid + 1));
-  const read = report.take(AutoMoviePhysicsClearanceReading.read({ bodies: links!, places, pairs: [{ type: "apart", a: solid + 1, b: 0, gap: 0 }] }));
+  const [read] = report.take(AutoMoviePhysicsClearanceReading.read({ bodies: links!, places, pairs: [{ type: "apart", a: solid + 1, b: 0, gap: 0 }] }));
   if (!read) return { second, solid, gap: Infinity, point: [places[0], places[1], places[2]], normal: [0, 1, 0] };
-  const [{ distance, pointB, normal }] = read;
+  const { distance, pointB, normal } = read;
   return { second, solid, gap: distance, point: [pointB.x, pointB.y, pointB.z], normal: [normal.x, normal.y, normal.z] };
 }

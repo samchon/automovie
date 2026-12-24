@@ -64,7 +64,7 @@ export function prepareLoose(report: IFindingReport, given: AutoMoviePhysicsLoos
   const laws: ILooseLaw[] = [];
   for (const law of props.laws) {
     if (law.type !== "field" && law.type !== "fluid") continue;
-    const reached: readonly number[] = matters.flatMap(({ part }, matter) => (law.on.includes(part.body) ? [matter] : []));
+    const reached: readonly number[] = matters.flatMap(({ part }, matter) => (law.on.includes(part.body) && (law.only?.some(({ body, link }) => body === part.body && link === null) ?? true) ? [matter] : []));
     if (reached.length === 0) continue;
     const frame: AutoMoviePhysicsInfluencePreparing.IFrame = law.type === "field" ? law.in : law.surface;
     const mover: number = findLooseMover(props, movers, frame);
@@ -83,7 +83,7 @@ export function prepareLoose(report: IFindingReport, given: AutoMoviePhysicsLoos
   const owners: readonly number[] = matters.flatMap(({ count }, matter) => Array.from({ length: count }, () => matter));
   const measured = prepareSolids(
     report, [
-      ...props.led.map(({ body, link, solid, material }) => ({ part: { body, link, loose: null }, solid, material, rigid: -1, mover: findLooseMover(props, movers, { type: "link", body, link }) })),
+      ...props.led.flatMap(({ body, link, solid, material }) => (solid ? [{ part: { body, link, loose: null }, solid, material, rigid: -1, mover: findLooseMover(props, movers, { type: "link", body, link }) }] : [])),
       ...carried.map((solid) => ({ ...solid, mover: -1 })),
     ],
     loosened, owners.map((owner) => matters[owner].radius), [...lengths].map((length, piece) => [matters[owners[pieces[2 * piece]]].radius, length]),

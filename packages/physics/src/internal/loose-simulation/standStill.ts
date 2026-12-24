@@ -22,7 +22,7 @@ export function standStill(one: ILooseCase, second: number): ILooseCase {
   /** What acts at the second, for ever. What it does by itself in motion does not happen. */
   function still(outside: AutoMoviePhysicsInfluencePreparing.IReader): AutoMoviePhysicsInfluencePreparing.IReader {
     return {
-      jumps: [], even: outside.even,
+      jumps: [], pushes: [], even: outside.even,
       limits: outside.limits.map(({ statement, type, over }) => ({ statement, type, over: (_second, state): number => over(second, state) })),
       release: (statement) => still(outside.release(statement)),
       read: (_second, state, out): void => outside.read(second, state, out),

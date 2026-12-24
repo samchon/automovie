@@ -30,6 +30,9 @@ export interface ILooseSpan {
   /** Forces beside weight on each rigid body, without the ties that parted. */
   readonly outside: readonly (AutoMoviePhysicsInfluencePreparing.IReader | null)[];
 
+  /** Pushes of the first second, which its first step takes in, with the rigid body of each. */
+  readonly pushes: readonly { readonly rigid: number; readonly push: AutoMoviePhysicsInfluencePreparing.IPush }[];
+
   /** Rest places of all points at a second. */
   readonly base: (second: number) => Float64Array;
 
