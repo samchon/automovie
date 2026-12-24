@@ -19,19 +19,22 @@ import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import type { IPassageLine } from "./IPassageLine";
 import type { IPassageStation } from "./IPassageStation";
+import type { IWayTurn } from "./IWayTurn";
 import { environmentFrame } from "./environmentFrame";
 import { environmentMass } from "./environmentMass";
 import { environmentPatch } from "./environmentPatch";
 import { environmentSlab } from "./environmentSlab";
+import { prepareWayLeg } from "./prepareWayLeg";
 import { routeLink } from "./routeLink";
 import { stepCount } from "./stepCount";
+import { wayTurn } from "./wayTurn";
 
 /**
  * Lay decks and flights from one landing over any number of places to another, as stated where they do not fit.
  *
- * The way is straight between two neighbouring places, and its width and height change evenly along it. At a
- * turn the borders of both legs are drawn out to where they meet, and the way is level from where the inner
- * border turns.
+ * The width and the height of the way change evenly along its middle between two neighbouring places. It turns
+ * on a bend of the stated radius. Without one the borders of both legs are drawn out to where they meet, and the
+ * way is level from where the inner border turns.
  *
  * @param stops Where the stated places between the ends are, `undefined` for one that is not found.
  */
@@ -51,11 +54,13 @@ export function environmentPassage(
   if (headroom !== body.headroom)
     builder.report(at(["headroom"], "Expected positive headroom"));
   const ends = at(["to"], "Incompatible end heights or coincident landings");
-  const thickness: number | undefined = form.type === "stairs"
-    ? undefined
-    : form.thickness;
-  if (thickness !== undefined && thickness <= 0)
-    throw at(["form", "thickness"], "Invalid deck thickness");
+  let { thickness }: { thickness?: number | undefined } = form;
+  if (thickness !== undefined && thickness <= 0) {
+    const thin = at(["form", "thickness"], "Invalid deck thickness");
+    if (form.type !== "stairs") throw thin;
+    builder.report(thin);
+    thickness = undefined;
+  }
 
   const stations: IPassageStation[] = [
     { index: null, position: from, width, landing: 0 },
@@ -63,7 +68,7 @@ export function environmentPassage(
   for (const [index, position] of stops.entries()) {
     if (!position) continue;
     if (repeats(index, position, stations.at(-1)!.position)) continue;
-    const { width: own = width, landing = 0 } = over[index]!;
+    const { width: own = width, landing = 0, radius } = over[index]!;
     if (own <= 0)
       builder.report(at(["over", index, "width"], "Expected positive width"));
     if (landing < 0)
@@ -73,6 +78,7 @@ export function environmentPassage(
       position,
       width: own > 0 ? own : width,
       landing: Math.max(0, landing),
+      ...(radius === undefined ? {} : { radius }),
     });
   }
   const final: IPassageStation = stations.at(-1)!;
@@ -102,22 +108,14 @@ export function environmentPassage(
   if (form.type === "bridge" && climbs) builder.report(ends);
   const base: number = Math.min(...heights);
 
-  // Clipper2 4be46556 CPP/Clipper2Lib/src/clipper.offset.cpp:258-270: borders drawn out to their meeting.
-  let turns: readonly { readonly skew: number; readonly trim: number }[] = stations.map((
-    { index, landing, width: wide },
-    i,
-  ) => {
-    const [before, after] = [legs[i - 1], legs[i]];
-    if (!before || !after) return { skew: 0, trim: 0 };
-    const opening: number = 1 + before.x * after.x + before.z * after.z;
-    if (opening <= 0)
-      builder.report(at(["over", index!], "The way turns back on itself. State a second place beside this one."));
-    const skew: number = opening > 0 ? wide / 2 * (before.z * after.x - before.x * after.z) / opening : 0;
-    return { skew, trim: Math.max(Math.abs(skew), landing / 2) };
+  let turns: readonly IWayTurn[] = stations.map((stop, i) =>
+    wayTurn(legs[i - 1], legs[i], Math.max(...stations.slice(Math.max(0, i - 1), i + 2).map((other) => other.width)) / 2, stop,
+      (field, reason) => builder.report(at(["over", stop.index!, ...(field ? [field] : [])], reason))));
+  const weld: number = placeWeldDistance([from, to]);
+  const short: number = legs.findIndex(({ run }, i) => {
+    const [start, end] = [turns[i]!, turns[i + 1]!];
+    return run + weld < start.tangent + end.tangent || prepareWayLeg(run, start, end).climb <= 0;
   });
-  const short: number = legs.findIndex(
-    ({ run }, i) => run <= turns[i]!.trim + turns[i + 1]!.trim,
-  );
   if (short >= 0) {
     builder.report(
       at(
@@ -125,10 +123,10 @@ export function environmentPassage(
           "over",
           ...[stations[short]!, stations[short + 1]!].flatMap(({ index }) => index ?? []).slice(0, 1),
         ],
-        `${legs[short]!.run} m of way leave no room between its landings, so the way has none`,
+        `${legs[short]!.run} m of way leave no room between its landings and bends, so the way has none`,
       ),
     );
-    turns = turns.map(() => ({ skew: 0, trim: 0 }));
+    turns = turns.map(() => wayTurn(undefined, undefined, 0, {}, () => {}));
   }
 
   const owner: string = qualify([id]);
@@ -138,59 +136,27 @@ export function environmentPassage(
   const portals = [portal("from"), portal("to")] as const;
   let steps: number = 0;
   for (const [i, { run }] of legs.entries()) {
-    const [start, end] = [turns[i]!, turns[i + 1]!];
-    const [first, last]: [number, number] = [start.trim, run - end.trim];
+    const leg = prepareWayLeg(run, turns[i]!, turns[i + 1]!);
     const [low, high]: [number, number] = [heights[i]!, heights[i + 1]!];
-    const [near, far]: [number, number] = [
-      stations[i]!.width / 2,
-      stations[i + 1]!.width / 2,
-    ];
-    /** The line behind so many of equal pieces of the leg. */
-    const line = (done: number, count: number, y: number): IPassageLine => {
-      const z: number = done === count
-        ? last
-        : first + (last - first) * done / count;
-      return {
-        left: z,
-        right: z,
-        half: done === count ? far : near + (far - near) * done / count,
-        y,
-      };
-    };
-    if (start.trim)
-      piece(i, `landing${i}-out`, { left: -start.skew, right: start.skew, half: near, y: low }, line(0, 1, low));
     const rise: number = high - low;
-    if (form.type === "stairs" && rise) {
-      const count: number = flight(Math.abs(rise), last - first);
-      for (let k: number = 0; k < count; ++k) {
-        const [a, b]: [number, number] = [
-          low + rise * k / count,
-          k + 1 === count ? high : low + rise * (k + 1) / count,
-        ];
-        const y: number = Math.max(a, b);
-        piece(i, `step${++steps}`, line(k, count, y), line(k + 1, count, y), [
-          a,
-          b,
-        ]);
-      }
-    } else {
-      const slope: number = Math.abs(rise) / (last - first);
+    const climbing: boolean = form.type === "stairs" && rise !== 0;
+    if (!climbing) {
+      const slope: number = Math.abs(rise) / leg.climb;
       if (
         form.type === "ramp" &&
         form.maximumSlope !== undefined &&
         (form.maximumSlope <= 0 ||
-        slope > form.maximumSlope)
+          slope > form.maximumSlope)
       )
         builder.report(at(["form", "maximumSlope"], `Slope ${slope} exceeds the permitted grade`));
-      piece(
-        i,
-        legs.length > 1 ? `deck${i + 1}` : "deck",
-        line(0, 1, low),
-        line(1, 1, high),
-      );
     }
-    if (end.trim)
-      piece(i, `landing${i + 1}-in`, line(1, 1, high), { left: run + end.skew, right: run - end.skew, half: far, y: high });
+    const names = { start: `landing${i}-out`, climb: legs.length > 1 ? `deck${i + 1}` : "deck", end: `landing${i + 1}-in` };
+    for (
+      const { part, index, count, near, far, tread } of
+      leg.pieces({ near: stations[i]!.width / 2, far: stations[i + 1]!.width / 2, low, high,
+        steps: climbing ? flight(Math.abs(rise), leg.climb) : null })
+    )
+      piece(i, tread ? `step${++steps}` : names[part] + (count > 1 ? "-" + index : ""), near, far, tread);
   }
   builder.space(owner, [id], patches);
   routeLink(state, owner, portals[0], portals[1], sections, direction);
@@ -242,23 +208,23 @@ export function environmentPassage(
     const bottom: number = Math.min(under(near.y), under(far.y));
     // The inner borders of a turn meet in one corner.
     const corners: readonly IAutoMovieVector3[] = [
-      { x: -near.half, y: near.y, z: near.left }, { x: near.half, y: near.y, z: near.right },
-      { x: far.half, y: far.y, z: far.right }, { x: -far.half, y: far.y, z: far.left },
+      { ...near.left, y: near.y }, { ...near.right, y: near.y }, { ...far.right, y: far.y }, { ...far.left, y: far.y },
     ].filter((corner, k, all) => all.findIndex(({ x, z }) => x === corner.x && z === corner.z) === k);
     const level: boolean = near.y === far.y;
     // A landing of a flight at its lowest height lies on the ground.
     if (!level || near.y > bottom) {
-      const { scene, shapes } = level && near.half === far.half && near.left === near.right && far.left === far.right
+      const { scene, shapes } = level && near.left.z === near.right.z && far.left.z === far.right.z &&
+        near.left.x === far.left.x && near.right.x === far.right.x
         ? environmentMass(key, {
             type: "mass",
             finish,
             height: near.y - bottom,
             outline: {
               type: "rectangle",
-              x: -near.half,
-              z: near.left,
-              width: 2 * near.half,
-              depth: far.left - near.left,
+              x: near.left.x,
+              z: near.left.z,
+              width: near.right.x - near.left.x,
+              depth: far.left.z - near.left.z,
             },
           })
         : environmentSlab(
@@ -279,10 +245,8 @@ export function environmentPassage(
         finish.material,
       );
     }
-    const [a, b]: [number, number] = [
-      (near.left + near.right) / 2,
-      (far.left + far.right) / 2,
-    ];
+    const [a, b] = [near, far].map(({ left, right }): IAutoMovieEnvironmentPlanPoint =>
+      ({ x: (left.x + right.x) / 2, z: (left.z + right.z) / 2 })) as [IAutoMovieEnvironmentPlanPoint, IAutoMovieEnvironmentPlanPoint];
     const patch = environmentPatch(
       owner,
       owner,
@@ -290,8 +254,8 @@ export function environmentPassage(
         id: name,
         kind: level ? "floor" : "ramp",
         height: slopeBetween(
-          { x: 0, y: near.y, z: a },
-          { x: 0, y: far.y, z: b },
+          { ...a, y: near.y },
+          { ...b, y: far.y },
         ),
         polygon: [...corners],
         ...(finish.material ? { material: finish.material } : {}),
@@ -310,8 +274,8 @@ export function environmentPassage(
       ...(onward ? { onward } : {}),
     });
     const [first, last] = [
-      world({ x: 0, y: tread ? tread[0] : near.y, z: a }),
-      world({ x: 0, y: tread ? tread[1] : far.y, z: b }),
+      world({ ...a, y: tread ? tread[0] : near.y }),
+      world({ ...b, y: tread ? tread[1] : far.y }),
     ];
     sections.push({
       kind: tread ? "tread" : level ? "level" : "grade",
@@ -323,7 +287,7 @@ export function environmentPassage(
       points: tread
         ? [
             first,
-            world({ x: 0, y: near.y, z: tread[1] > tread[0] ? a : b }),
+            world({ ...(tread[1] > tread[0] ? a : b), y: near.y }),
             last,
           ]
         : [first, last],

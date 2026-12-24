@@ -76,6 +76,7 @@ export type * from "./IAutoMovieEnvironmentStair";
 export type * from "./IAutoMovieEnvironmentStairRun";
 export type * from "./IAutoMovieEnvironmentStairRunBetween";
 export type * from "./IAutoMovieEnvironmentStairRunGoing";
+export type * from "./IAutoMovieEnvironmentStairStop";
 export type * from "./IAutoMovieEnvironmentSteps";
 export type * from "./IAutoMovieEnvironmentStream";
 export type * from "./IAutoMovieEnvironmentTerrain";

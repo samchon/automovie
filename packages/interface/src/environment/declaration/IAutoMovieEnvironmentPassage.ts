@@ -4,7 +4,7 @@ import type { IAutoMovieEnvironmentPassageStop } from "./IAutoMovieEnvironmentPa
 
 /**
  * A walkable span between two anchors, outside any building's plan, straight or
- * over further anchors.
+ * over further anchors, with corners or bends.
  *
  * It starts and ends at the middle of each anchor's landing, at the anchor's
  * height. An end at an opening takes the opening's clear passage, unless `fit`
@@ -27,8 +27,8 @@ export interface IAutoMovieEnvironmentPassage {
 
   /**
    * The places that it goes over in turn, from `from` to `to`. It is straight
-   * between two of them. Where they leave no room for the landings of its turns, it
-   * is laid without these, with a finding. Absent, it goes straight.
+   * between two of them and their bends. Where they leave no room for its landings
+   * and bends, it is laid without these, with a finding. Absent, it goes straight.
    */
   over?: readonly IAutoMovieEnvironmentPassageStop[];
 
