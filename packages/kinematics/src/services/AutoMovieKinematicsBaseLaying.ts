@@ -1,10 +1,11 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+
+import { layBases } from "../internal/least-work/layBases";
 
 /** Turn the declared base movements into curves. */
 export namespace AutoMovieKinematicsBaseLaying {
@@ -49,9 +50,9 @@ export namespace AutoMovieKinematicsBaseLaying {
    * The cost grows with the keys and the passes.
    */
   export function lay(props: IProps): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
-    // @todo Join the keys of each coordinate and root into cubic pieces, blend
-    // where one base follows another and carry a root along its way. It is what
-    // is played wherever nothing has to be corrected.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsBaseLaying.lay", props);
+    // @todo Carry the root of a base along a way that moves, divide a share by comfort,
+    // lay the other paces and let followers of a coupling follow their leaders. Each is
+    // refused until then, or found as a violation.
+    return layBases(props);
   }
 }

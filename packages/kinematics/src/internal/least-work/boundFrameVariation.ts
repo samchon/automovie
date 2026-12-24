@@ -10,9 +10,9 @@ import type { AutoMovieKinematicsFrameVariation } from "../../services/AutoMovie
 import type { IFrameRates } from "./IFrameRates";
 import type { IFrameWay } from "./IFrameWay";
 import { frameWay } from "./frameWay";
-import { leastWorkFinding } from "./leastWorkFinding";
 import { multiplyVariation } from "./multiplyVariation";
 import { piecesDuring } from "./piecesDuring";
+import { refuseLeastWork } from "./refuseLeastWork";
 import { rootMiddle } from "./rootMiddle";
 import { wayRates } from "./wayRates";
 
@@ -40,19 +40,13 @@ export function boundFrameVariation({
     seen === null ? WORLD : frameWay(staging, pieces, seen, interval),
   ]);
   if (typeof found !== "string") return { success: true, value: found };
-  return {
-    success: false,
-    value: null,
-    errors: [
-      leastWorkFinding("AutoMovieKinematicsFrameVariation.bound", {
-        kind: "unsupported",
-        value: `${interval.start} to ${interval.end} s`,
-        expected: "Two frames that joints carry, and an interval inside one piece of every curve above them",
-        reason: found,
-        fix: "Give the curves of every body above both frames, and cut the interval at their knots.",
-      }),
-    ],
-  };
+  return refuseLeastWork("AutoMovieKinematicsFrameVariation.bound", {
+    kind: "unsupported",
+    value: `${interval.start} to ${interval.end} s`,
+    expected: "Two frames that joints carry, and an interval inside one piece of every curve above them",
+    reason: found,
+    fix: "Give the curves of every body above both frames, and cut the interval at their knots.",
+  });
 }
 
 const WORLD: IFrameWay = { nodes: [], base: { x: 0, y: 0, z: 0 }, tail: 0 };
