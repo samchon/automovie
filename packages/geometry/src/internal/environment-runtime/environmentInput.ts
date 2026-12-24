@@ -12,6 +12,7 @@ import type {
 
 import { deriveSeed } from "../counter-random/deriveSeed";
 import { familyFinding } from "../family/familyFinding";
+import { holdsChoice } from "../family/holdsChoice";
 import { ENVIRONMENT_MODEL } from "../model-runtime/ENVIRONMENT_MODEL";
 import type { IPathTree } from "../path-tree/IPathTree";
 import { ownerPath } from "../path-tree/ownerPath";
@@ -37,16 +38,41 @@ export function environmentInput(
     ) => ReturnType<IAutoMovieCompilerModel["compile"]>;
   };
   const scope: readonly IAutoMovieCompilerOwner[] = selection.scope ?? [];
-  const root = request.run<IEnvironmentInput["source"], "reference">({ selection }, (
+  const root = request.run<IEnvironmentInput["source"], "reference" | "unsupported" | "duplicate", IEnvironmentInput["source"] | null>({ selection }, (
     context,
   ) => {
     const node = context.member("environment", selection.id, scope);
     if (!node) return { success: false, value: null, errors: [familyFinding("environment.source", "reference",
       [], selection.id, "Missing environment.", "Select an environment in this scope.")] };
-    return { success: true, value: { type: "environment", id: node.id, entries: node.field("entries")!.value,
-      lightSets: node.field("lightSets")?.value, seed: node.field("seed")?.value, frame: node.field("frame")?.value } };
+    const faults: ReturnType<typeof familyFinding<"reference" | "unsupported" | "duplicate">>[] = [];
+    const names = new Set<string>();
+    const choices: Readonly<Record<string, string>> = node.field("choices")?.value ?? {};
+    const entries = node.field("entries")!.value.filter((entry, i) => {
+      const stands: boolean = holdsChoice(choices, entry.when, ({ finding }) => {
+        faults.push(finding("environment.source", ["entries", i]));
+      });
+      if (!stands) return false;
+      if (!names.has(entry.id)) {
+        names.add(entry.id);
+        return true;
+      }
+      faults.push(familyFinding("environment.source", "duplicate", ["entries", i, "id"], entry.id,
+        "An earlier entry has this id, so this one is left out.", "Rename one entry."));
+      return false;
+    });
+    const value: IEnvironmentInput["source"] = { type: "environment", id: node.id, entries,
+      lightSets: node.field("lightSets")?.value, seed: node.field("seed")?.value, frame: node.field("frame")?.value };
+    return faults.length
+      ? { success: false, value, errors: faults }
+      : { success: true, value };
   });
-  if (!root.success) return root;
+  if (root.value === null)
+    return {
+      success: false,
+      value: null,
+      errors: root.success ? [] : root.errors,
+      ...(root.warnings && { warnings: root.warnings }),
+    };
   const source = root.value;
   // One node stands for each entry's use of one model.
   type Use = IPathTree<string, IEnvironmentInput.IModel>;
@@ -58,7 +84,9 @@ export function environmentInput(
     : undefined;
   const unavailable: string[] = [];
   const requested = new Set<Use>();
-  const errors: IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">[] = [];
+  const errors: IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">[] = root.success
+    ? []
+    : [...root.errors];
   for (const entry of source.entries) {
     let missing: boolean = false;
     const body = entry.content;

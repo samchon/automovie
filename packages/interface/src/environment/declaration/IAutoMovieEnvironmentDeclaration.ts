@@ -20,6 +20,13 @@ export interface IAutoMovieEnvironmentDeclaration extends IAutoMovieCompilerNode
    */
   seed?: number;
 
+  /**
+   * The option chosen on each axis that the conditions of its entries name, such as the
+   * season or the state of a street. Absent, nothing is chosen, and an entry with a
+   * condition is left out with a finding.
+   */
+  readonly choices?: Readonly<Record<string, string>>;
+
   /** World frame of the environment; the identity when absent. */
   frame?: IAutoMovieRigidTransform;
 

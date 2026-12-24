@@ -153,11 +153,11 @@ export function createDatabase(
     source: string | ISourcePin,
     locals: readonly IAutoMovieDeclaration[],
   ): IBinding {
-    const admission: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = [];
+    const admission: IAdmission = { errors: [], told: [] };
     return bindRoots(
       source,
       locals.map((node): IRoot =>
-        snapshotRoot(kinds, new Map(), node, [], admission),
+        snapshotRoot(kinds, new Map(), node, [], admission.errors, admission.told),
       ),
       admission,
     );
@@ -166,7 +166,7 @@ export function createDatabase(
   function bindRoots(
     source: string | ISourcePin,
     bound: readonly IRoot[],
-    admission: readonly IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[],
+    admission: IAdmission,
   ): IBinding {
     const entry: string = typeof source === "string" ? source : source.entry;
     let owner: IAutoMovieCompilerRequest | undefined;
@@ -185,12 +185,10 @@ export function createDatabase(
         success: false, value: null, errors: [finding("stale", site.segments ?? [], site.sources ?? [], entry,
           "A live compiler source", "This source was released.", "Open a fresh session or pin the current source.")],
       };
-      const errors: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = structuredClone(
-        [...admission],
-      );
+      const { errors, told }: IAdmission = structuredClone(admission);
       const local: IRoot | undefined = site.local &&
-        snapshotRoot(kinds, new Map(), site.local, site.segments ?? [], errors);
-      if (errors.length) return { success: false, value: null, errors };
+        snapshotRoot(kinds, new Map(), site.local, site.segments ?? [], errors, told);
+      if (errors.length) return { success: false, value: null, errors: [...errors, ...told] };
       const laid: readonly IRoot[] = local ? [...bound, local] : bound;
       const place: IPlace = {
         entry,
@@ -203,7 +201,7 @@ export function createDatabase(
       const outer: IRequest | undefined = active;
       if (outer?.frame?.edges) {
         const frame: IFrame = openInside(outer, outer.frame, place, laid);
-        return report(frame.forest, site, enter(outer, frame, operation));
+        return tell(told, report(frame.forest, site, enter(outer, frame, operation)));
       }
       const request: IRequest = outer ?? {
         store, number: ++store.requests, base, bases: new Set(), running: new Map(),
@@ -223,7 +221,7 @@ export function createDatabase(
           edges: null,
           called: new Map(),
         };
-        return report(frame.forest, site, enter(request, frame, operation));
+        return tell(told, report(frame.forest, site, enter(request, frame, operation)));
       } catch (error) {
         if (request.refusal && error === request.refusal)
           return { success: false, value: null, errors: [structuredClone(request.refusal)] };
@@ -235,13 +233,14 @@ export function createDatabase(
 
     return Object.assign(run, {
       extend(local: IAutoMovieDeclaration): IBinding {
-        const errors: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = [
-          ...admission,
-        ];
+        const next: IAdmission = {
+          errors: [...admission.errors],
+          told: [...admission.told],
+        };
         return bindRoots(
           source,
-          [...bound, snapshotRoot(kinds, new Map(), local, [], errors)],
-          errors,
+          [...bound, snapshotRoot(kinds, new Map(), local, [], next.errors, next.told)],
+          next,
         );
       },
       setOwner(next: IAutoMovieCompilerRequest): void {
@@ -388,6 +387,26 @@ export function createDatabase(
     inputsOf,
     adopt,
   };
+}
+
+/** What was found in inline declarations as they were taken. */
+interface IAdmission {
+  /** It makes a declaration unreadable, so nothing runs. */
+  readonly errors: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[];
+
+  /** It leaves the declaration as it is, and stands beside the answer. */
+  readonly told: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[];
+}
+
+/** Hand on an answer with what was told of the declarations that it read. */
+function tell<Value, Kind extends string, Fallback>(
+  told: IAdmission["told"],
+  result: IAutoMovieResult<Value, IAutoMovieCompilerFinding<Kind>, Fallback>,
+): IAutoMovieResult<Value, IAutoMovieCompilerFinding<Kind | AutoMovieCompilerFindingKind>, Fallback> {
+  if (!told.length) return result;
+  return result.success
+    ? { ...result, warnings: [...told.map((one) => ({ ...one, severity: "warning" as const })), ...(result.warnings ?? [])] }
+    : { ...result, errors: [...told, ...result.errors] };
 }
 
 /**

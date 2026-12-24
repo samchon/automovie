@@ -6,8 +6,9 @@ export interface IDeclarationKind {
   readonly space?: string;
 
   /**
-   * The fields whose rows own what is declared inside them, at any depth of the declaration
-   * down to the next one in it.
+   * The fields with named rows. Each row owns what is declared inside it. `null` says that
+   * the rows of a field own nothing, and that whoever reads the declaration tells their
+   * repeated ids.
    */
-  readonly rows?: Readonly<Record<string, IDeclarationRows>>;
+  readonly rows?: Readonly<Record<string, IDeclarationRows | null>>;
 }

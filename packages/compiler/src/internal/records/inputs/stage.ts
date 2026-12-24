@@ -19,8 +19,9 @@ import { snapshotRoot } from "./snapshotRoot";
  * was handed in.
  *
  * What is wrong with one declaration takes nothing from the others: the edit is made without
- * it, and a declaration of the same name that was accepted before stays. Of two operations
- * on one name the first counts.
+ * it, and a declaration of the same name that was accepted before stays. A row that repeats
+ * a name is told and takes nothing from its declaration. Of two operations on one name the
+ * first counts.
  */
 export function stage(
   prior: IForest,
@@ -34,6 +35,7 @@ export function stage(
   const roots: Map<string, IRoot> = replace ? new Map() : new Map(prior.roots);
   const touched: Map<string, readonly IAutoMovieCompilerLocation[]> = new Map();
   const errors: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = [];
+  const told: typeof errors = [];
   for (const op of ["add", "update", "remove"] as const) {
     const items: readonly Pick<IAutoMovieDeclaration, "id" | "type">[] = batch[op] ??
       [];
@@ -51,8 +53,10 @@ export function stage(
             batch[op]![index]!,
             path,
             errors,
+            told,
           );
       const sound: boolean = errors.length === before;
+      errors.push(...told.splice(0));
       const sources: readonly IAutoMovieCompilerLocation[] = next?.node.sources ??
         existing?.node.sources ??
         [];

@@ -1,4 +1,10 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieScene, IAutoMovieSequence, IAutoMovieSuppliedModel } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieEnvironmentDeclaration,
+  IAutoMovieScene,
+  IAutoMovieSequence,
+  IAutoMovieSuppliedModel,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -137,6 +143,31 @@ test("a declaration without a source position is kept with all that is declared 
   const twice: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [inner, inner], 2);
   assert.ok(!twice.success);
   assert.deepEqual(twice.errors.map(({ kind, path, sources }) => [kind, path, sources]), [["duplicate", "$[1].id", []]]);
+});
+
+test("a light set that repeats an id is told at both places, and its environment comes in", (): void => {
+  const dusk = (line: number): object => ({ id: "dusk", lights: [], location: { ...location, line } });
+  const yard = {
+    type: "environment", id: "yard", location, entries: [], lightSets: [dusk(2), dusk(3)],
+  } as object as IAutoMovieEnvironmentDeclaration;
+  const taken: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [yard], 2);
+  assert.ok(!taken.success);
+  assert.deepEqual(taken.errors.map(({ kind, path, sources }) => [kind, path, sources.map(({ line }) => line)]),
+    [["duplicate", "$[0].lightSets[1].id", [2, 3]]]);
+  assert.deepEqual([...taken.value.roots.values()].map(({ node }) => node.id), ["yard"]);
+});
+
+test("entries of an environment share an id only as options that exclude each other", (): void => {
+  const stop = (option?: string): object => ({ type: "place", id: "stop", ...(option && { when: { axis: "line", option } }) });
+  const kindsOf = (...entries: readonly object[]): readonly string[] => {
+    const yard = { type: "environment", id: "yard", location, entries } as object as IAutoMovieEnvironmentDeclaration;
+    const taken: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [yard], 2);
+    return taken.success ? [] : taken.errors.map(({ kind }) => kind);
+  };
+  assert.deepEqual(kindsOf(stop("tram"), stop("taxi")), []);
+  assert.deepEqual(kindsOf(stop("tram"), stop("taxi"), stop("tram")), ["duplicate"]);
+  assert.deepEqual(kindsOf(stop(), stop("taxi")), ["duplicate"]);
+  assert.deepEqual(kindsOf({ id: "stop" }), ["range"]);
 });
 
 test("a moved line is an edit, and the fields keep their objects", (): void => {

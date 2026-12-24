@@ -6,6 +6,7 @@ import type {
   IAutoMovieDeclaration,
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieModelDeclaration,
+  IAutoMovieResult,
   IAutoMovieSequence,
   IAutoMovieShot,
 } from "@automovie/interface";
@@ -157,27 +158,31 @@ test("a pin that outlived its session is refused and brings nothing back", (): v
   pin.release();
 });
 
-test("two members of one list of names are refused, submitted or inline", (): void => {
+test("two rows of one name are told, submitted or inline, and their declaration is read", (): void => {
   const db: IDatabase = createDatabase();
   const part: IAutoMovieModelDeclaration["parts"][number] = box().parts[0]!;
   const front: typeof part = { ...part, location: { file: "front.ts", line: 2, column: 1 } };
   const back: typeof part = { ...part, location: { file: "back.ts", line: 3, column: 1 } };
   const model: IAutoMovieModelDeclaration = { ...box(), parts: [front, back] };
   assert.ok(db.submit("", [{ ...model, parts: [front] }, { ...model, id: "other", parts: [back] }]).success);
-  const run: IAutoMovieCompilerRequest["run"] = db.bind("", []);
-  const rejected: ReturnType<typeof run>[] = [
-    db.submit("", { update: [model] }),
-    run({ local: model }, () => assert.fail("a refused declaration was read")),
-    db.bind("", [model])({}, () => assert.fail("a refused declaration was read")),
+  const submitted: ReturnType<IDatabase["submit"]> = db.submit("", { update: [model] });
+  assert.ok(!submitted.success);
+  assert.equal(submitted.value, true);
+  assert.equal(db.snapshot("")!.revision, 2);
+  const parts = (context: IAutoMovieCompilerQueryContext): IAutoMovieResult<number | undefined, never> =>
+    ({ success: true, value: context.member("model", model.id)?.field("parts")?.value.length });
+  assert.equal(db.bind("", [])({}, parts).value, 2);
+
+  const inline = [
+    db.bind("", [])({ local: model }, parts),
+    db.bind("", [model])({}, parts),
   ];
-  for (const result of rejected) {
-    assert.ok(!result.success);
-    assert.equal(result.errors.length, 1);
-    assert.equal(result.errors[0]!.kind, "duplicate");
-    assert.deepEqual(result.errors[0]!.segments.slice(-3), ["parts", 1, "id"]);
-    assert.deepEqual(result.errors[0]!.sources.map((source) => source.file), ["front.ts", "back.ts"]);
+  for (const { value } of inline) assert.equal(value, 2);
+  for (const told of [submitted.errors, ...inline.map(({ warnings }) => warnings ?? [])]) {
+    assert.deepEqual(told.map(({ kind }) => kind), ["duplicate"]);
+    assert.deepEqual(told[0]!.segments.slice(-3), ["parts", 1, "id"]);
+    assert.deepEqual(told[0]!.sources.map((source) => source.file), ["front.ts", "back.ts"]);
   }
-  assert.equal(db.snapshot("")!.revision, 1);
 });
 
 test("an edit of one declaration inside another leaves those beside it", (): void => {
@@ -220,7 +225,10 @@ test("only options that exclude each other may share an id", (): void => {
 test("a kind that the session has never heard of states what it is made of", (): void => {
   const kinds: DeclarationKinds = new Map<string, IDeclarationKind>([
     ["orchard", { rows: {
-      trees: { type: "tree", ids: "plants", choice: "season" }, shrubs: { type: "shrub", ids: "plants" }, tools: {},
+      trees: { type: "tree", ids: "plants", choice: { field: "season", variable: "axis", admits: "option" } },
+      shrubs: { type: "shrub", ids: "plants" },
+      tools: {},
+      wagons: { type: ["cart", "sledge"], rows: { loads: { type: "load" } } },
     } }],
     ["meadow", { space: "orchard" }],
     ["fruit", {}],
@@ -233,11 +241,16 @@ test("a kind that the session has never heard of states what it is made of", ():
     const result: ReturnType<IDatabase["submit"]> = createDatabase({}, kinds).submit("", nodes);
     return result.success ? [] : result.errors.map(({ kind }) => kind);
   }
+  function pathsOf(node: IAutoMovieDeclaration): readonly string[] {
+    const result: ReturnType<IDatabase["submit"]> = createDatabase({}, kinds).submit("", [node]);
+    return result.success ? [] : result.errors.map(({ kind, path }) => `${kind} ${path}`);
+  }
 
   const db: IDatabase = createDatabase({}, kinds);
   assert.ok(db.submit("", [root("orchard", {
     trees: [{ id: "old", fruit: fruit("one", "red") }, { id: "young", fruit: fruit("one", "green") }],
     tools: [{ type: "ladder", id: "long", fruit: fruit("one", "yellow") }],
+    wagons: [{ type: "cart", id: "old", loads: [{ id: "first", fruit: fruit("one", "black") }] }],
     // Rows of a field that the kind does not name own nothing.
     parts: [{ id: "gate", fruit: fruit("one", "blue") }],
   })]).success);
@@ -248,6 +261,7 @@ test("a kind that the session has never heard of states what it is made of", ():
   assert.equal(colorIn({ type: "tree", id: "old" }), "red");
   assert.equal(colorIn({ type: "tree", id: "young" }), "green");
   assert.equal(colorIn({ type: "ladder", id: "long" }), "yellow");
+  assert.equal(colorIn({ type: "cart", id: "old" }, { type: "load", id: "first" }), "black");
   assert.equal(colorIn({ type: "part", id: "gate" }), undefined);
   assert.equal(colorIn(), "blue");
 
@@ -257,13 +271,24 @@ test("a kind that the session has never heard of states what it is made of", ():
   assert.deepEqual(errorsOf(root("orchard", { trees: [spring, spring] })), ["duplicate"]);
   assert.deepEqual(errorsOf(root("orchard", { trees: [{ id: "a" }], shrubs: [{ id: "a" }] })), ["duplicate"]);
   assert.deepEqual(errorsOf(root("orchard", {}), root("meadow", {})), ["duplicate"]);
+
+  // A row is told by its place, whatever the kind that it belongs to.
+  const cart: object = { type: "cart", id: "a" };
+  assert.deepEqual(pathsOf(root("orchard", { wagons: [cart, cart] })), ["duplicate $[0].wagons[1].id"]);
+  assert.deepEqual(pathsOf(root("orchard", { wagons: [{ ...cart, loads: [{ id: "x" }, { id: "x" }] }] })), ["duplicate $[0].wagons[0].loads[1].id"]);
+  assert.deepEqual(pathsOf(root("orchard", { wagons: [{ id: "a" }] })), ["range $[0].wagons[0].type"]);
+  assert.deepEqual(pathsOf(root("orchard", { wagons: [{ ...cart, type: "boat" }] })), ["range $[0].wagons[0].type"]);
+  assert.deepEqual(pathsOf(root("orchard", { wagons: [{ type: "cart" }] })), ["range $[0].wagons[0].id"]);
+  assert.deepEqual(pathsOf(root("orchard", { trees: [{ id: "a", season: { axis: "season", option: [] } }] })), ["range $[0].trees[0].season"]);
+  // A list of the same name elsewhere is no list of this kind.
+  assert.deepEqual(pathsOf(root("orchard", { plan: { wagons: [cart, cart] } })), []);
 });
 
 test("a field of an entry has no owners, whatever its name is in a kind", (): void => {
   const db: IDatabase = createDatabase();
-  const entry: object = { type: "stall", id: "one", layers: [{ id: "cup", subject: box() }] };
+  const entry: object = { type: "play", id: "one", layers: [{ id: "cup", subject: box() }] };
   assert.ok(db.submit("", [{ ...sequence("walk"), entries: [entry] } as object as IAutoMovieSequence]).success);
-  const owners: readonly IAutoMovieCompilerOwner[] = [{ type: "sequence", id: "walk" }, { type: "stall", id: "one" }];
+  const owners: readonly IAutoMovieCompilerOwner[] = [{ type: "sequence", id: "walk" }, { type: "play", id: "one" }];
   assert.ok(read(db, (context) => context.member("model", "box", owners) !== undefined));
   assert.ok(read(db, (context) => context.member("model", "box", [...owners, { type: "layer", id: "cup" }]) === undefined));
 });

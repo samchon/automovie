@@ -17,14 +17,15 @@ import {
 import { finding } from "../../diagnostics/finding";
 import type { DeclarationKinds } from "./DeclarationKinds";
 import type { ICollection } from "./ICollection";
+import type { IDeclarationRows } from "./IDeclarationRows";
 import type { IMember } from "./IMember";
 import type { IRoot } from "./IRoot";
+import { choiceOf } from "./choiceOf";
 import { collectionKey } from "./collectionKey";
 import { excludes } from "./excludes";
-import { inlineOwner } from "./inlineOwner";
+import { ownerOf } from "./ownerOf";
 import { reviseFields } from "./reviseFields";
 import { rootKey } from "./rootKey";
-import { rowsOf } from "./rowsOf";
 
 /**
  * Copy one declaration, take its source positions apart from its content, and find
@@ -33,6 +34,10 @@ import { rowsOf } from "./rowsOf";
  * @reference llvm/llvm-project 7d9aa87dfaff (Apache-2.0 with LLVM exceptions),
  *   `mlir/lib/Transforms/Utils/CSE.cpp` lines 31 to 47. The rule is taken: two things are
  *   equal without regard to where they were written.
+ *
+ * @param errors What makes the declaration unreadable.
+ * @param told What is wrong with a row and leaves the declaration as it is: of rows with one
+ *   id that can stand together the first one owns the name.
  */
 export function snapshotRoot(
   kinds: DeclarationKinds,
@@ -40,6 +45,7 @@ export function snapshotRoot(
   node: IAutoMovieDeclaration,
   segments: readonly (string | number)[],
   errors: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[],
+  told: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = errors,
 ): IRoot {
   const locations: WeakMap<object, IAutoMovieCompilerLocation> = new WeakMap();
   const scopes: WeakMap<object, readonly IAutoMovieCompilerOwner[]> = new WeakMap();
@@ -72,11 +78,7 @@ export function snapshotRoot(
     return undefined;
   }
 
-  function visit(
-    value: unknown,
-    field: string,
-    siblings?: Map<string, ISibling[]>,
-  ): unknown {
+  function visit(value: unknown, held?: IHeld): unknown {
     if (typeof value === "function")
       return refuse("function", null, "Declarative data", "A function cannot be stored as input.",
         "Supply a declaration or a reference.");
@@ -91,9 +93,9 @@ export function snapshotRoot(
         "Use a named reference.");
     active.add(value);
     try {
-      if (Array.isArray(value)) return copyList(value, field, siblings);
-      if (value instanceof Map) return copyMap(value, field);
-      return copyRecord(value as Readonly<Record<string, unknown>>, field);
+      if (Array.isArray(value)) return copyList(value, held);
+      if (value instanceof Map) return copyMap(value);
+      return copyRecord(value as Readonly<Record<string, unknown>>, held);
     } finally {
       active.delete(value);
     }
@@ -125,33 +127,34 @@ export function snapshotRoot(
   }
 
   function copyList(
-    value: readonly unknown[], field: string, siblings: Map<string, ISibling[]> | undefined,
+    value: readonly unknown[], held: IHeld | undefined,
   ): unknown[] {
-    let ids: Map<string, ISibling[]> | undefined = siblings;
-    const holder: string | undefined = scope.at(-1)?.type;
-    const choice: string | undefined = holder === undefined
+    // A list inside a list holds no rows.
+    const rows: IDeclarationRows | undefined = held?.row
       ? undefined
-      : rowsOf(kinds, holder, field)?.choice;
+      : held?.rows;
+    const ids: Map<string, ISibling[]> = held?.siblings ?? new Map();
     const result: unknown[] = new Array(value.length);
     for (let index: number = 0; index < value.length; ++index) {
       if (!Object.hasOwn(value, index)) continue;
       path.push(index);
-      const copy: unknown = visit(value[index], field);
-      if (copy && typeof copy === "object" && "id" in copy && typeof copy.id === "string"
+      const copy: unknown = visit(value[index], rows && { rows, row: true });
+      if (rows && copy && typeof copy === "object" && "id" in copy && typeof copy.id === "string"
           && scopes.has(copy) && !("type" in copy &&
             kinds.has(copy.type as string))) {
-        ids ??= new Map();
         const own: ISibling = {
           place: placeOf(copy),
-          condition: choice === undefined
-            ? undefined
-            : (copy as Readonly<Record<string, unknown>>)[choice],
+          choice: choiceOf(rows.choice, copy as Readonly<Record<string, unknown>>),
         };
+        if ([...own.choice.values()].some((admitted) => !admitted.size))
+          told.push(finding("range", [...segments, ...path, rows.choice!.field], own.place, null,
+            "Tests that hold together", "No choice meets this condition, so the row never stands.",
+            "State tests that one choice can meet."));
         const known: ISibling[] | undefined = ids.get(copy.id);
-        const first: ISibling | undefined = known?.find(({ condition }) =>
-          !excludes(condition, own.condition));
+        const first: ISibling | undefined = known?.find(({ choice }) =>
+          !excludes(choice, own.choice));
         if (first !== undefined)
-          errors.push(finding("duplicate", [...segments, ...path, "id"], [...first.place, ...own.place], copy.id,
+          told.push(finding("duplicate", [...segments, ...path, "id"], [...first.place, ...own.place], copy.id,
             "Distinct sibling ids", "Another sibling has this id.", "Rename one sibling."));
         else if (known) known.push(own);
         else ids.set(copy.id, [own]);
@@ -164,7 +167,6 @@ export function snapshotRoot(
 
   function copyMap(
     value: ReadonlyMap<unknown, unknown>,
-    field: string,
   ): Map<unknown, unknown> | undefined {
     // Inspect keys before sorting so that a ring or a key without a portable
     // identity cannot reach the comparator. Findings keep the author's order.
@@ -174,12 +176,12 @@ export function snapshotRoot(
     for (const [key, item] of value) {
       path.push(entries.length);
       const count: number = errors.length;
-      const copy: unknown = visit(key, field);
+      const copy: unknown = visit(key);
       if (count === errors.length && !comparable(copy))
         refuse("unsupported", null, "A scalar or path", "Object identity cannot be preserved as a map key.",
           "Use an identifier or index.");
       if (count === errors.length) order.push(entries.length);
-      entries.push([copy, visit(item, field)]);
+      entries.push([copy, visit(item)]);
       path.pop();
     }
     order.sort((left, right) =>
@@ -206,7 +208,7 @@ export function snapshotRoot(
 
   function copyRecord(
     record: Readonly<Record<string, unknown>>,
-    field: string,
+    held: IHeld | undefined,
   ): Record<string, unknown> {
     const source: unknown = record.location;
     const located: boolean = source !== null && typeof source === "object"
@@ -214,7 +216,13 @@ export function snapshotRoot(
     const data: Record<string, unknown> = Object.create(null);
     const owner: IAutoMovieCompilerOwner | undefined = !path.length
       ? { type: node.type, id: node.id }
-      : naming ? undefined : inlineOwner(kinds, record, { scope, field });
+      : naming
+        ? undefined
+        : ownerOf(kinds, record, held?.row ? held.rows : undefined, faultyRow);
+    // A declaration states its own fields, and a row those that its list states of it.
+    const fields: IDeclarationRows["rows"] = owner && kinds.has(owner.type)
+      ? kinds.get(owner.type)?.rows
+      : held?.rows.rows;
     if (!path.length && !located && source !== undefined)
       errors.push(finding("range", [...segments, "location"], [], null,
         "A file with one-based integer line and column", "The source position is invalid.",
@@ -244,16 +252,17 @@ export function snapshotRoot(
     for (const name of Object.keys(record).sort(compareKeys)) {
       if (name === "location" && (located || source === undefined)) continue;
       path.push(name);
-      const ids: string | undefined = owner &&
-        rowsOf(kinds, owner.type, name)?.ids;
+      const rows: IDeclarationRows | null | undefined = fields &&
+        Object.hasOwn(fields, name)
+        ? fields[name]
+        : undefined;
       let siblings: Map<string, ISibling[]> | undefined;
-      if (ids !== undefined) {
+      if (rows?.ids !== undefined) {
         shared ??= new Map();
-        const known: Map<string, ISibling[]> = shared.get(ids) ?? new Map();
-        shared.set(ids, known);
-        siblings = known;
+        siblings = shared.get(rows.ids) ?? new Map();
+        shared.set(rows.ids, siblings);
       }
-      data[name] = visit(record[name], name, siblings);
+      data[name] = visit(record[name], rows ? { rows, siblings } : undefined);
       path.pop();
     }
     naming = named;
@@ -264,6 +273,13 @@ export function snapshotRoot(
     }
     if (locations.has(data)) sources.pop();
     return data;
+  }
+
+  function faultyRow(field: "id" | "type", expected: string): void {
+    path.push(field);
+    refuse("range", null, expected, "The row cannot be told from the others of its list.",
+      "State it on the row.");
+    path.pop();
   }
 
   /** Its own position, or that of the nearest record around it which states one. */
@@ -280,10 +296,13 @@ export function snapshotRoot(
     const address: string = JSON.stringify([scope, rootKey(kinds, owner)]);
     const here: Place = placeOf(data);
     const first: Place | undefined = seen.get(address);
-    if (first !== undefined)
-      errors.push(finding("duplicate", [...segments, ...path, "id"], [...first, ...here], owner.id,
+    // The first one stands, so nothing else reads the later one.
+    if (first !== undefined) {
+      told.push(finding("duplicate", [...segments, ...path, "id"], [...first, ...here], owner.id,
         "One declaration per scoped id", "A sibling owns this id.", "Rename one declaration."));
-    else seen.set(address, here);
+      return;
+    }
+    seen.set(address, here);
     const digests: Map<string, string> = new Map();
     for (const [name, value] of Object.entries(data)) {
       const encoded: IEncoding = encode(value);
@@ -314,7 +333,7 @@ export function snapshotRoot(
   if (!kinds.has(node.type))
     errors.push(finding("unsupported", [...segments, "type"], [], node.type,
       `One of ${[...kinds.keys()].join(", ")}`, "The session knows no such kind of declaration.", "Use a kind that is registered."));
-  visit(node, "");
+  visit(node);
   const metadata: IEncoding = encode(positions);
   const written: string = AutoMovieGeometryPicture.digestAutoMovieBytes(
     metadata.bytes,
@@ -342,7 +361,18 @@ type Place = readonly IAutoMovieCompilerLocation[];
 /** A row that has an id already, and when it stands. */
 interface ISibling {
   readonly place: Place;
-  readonly condition: unknown;
+  readonly choice: ReturnType<typeof choiceOf>;
+}
+
+/** What is stated of the field that holds a value. */
+interface IHeld {
+  readonly rows: IDeclarationRows;
+
+  /** The value is a row of the list itself. */
+  readonly row?: true;
+
+  /** Rows of other fields with which the list shares its ids. */
+  readonly siblings?: Map<string, ISibling[]> | undefined;
 }
 
 function comparable(key: unknown): boolean {

@@ -74,6 +74,8 @@ test("asks for every choice of a list", (): void => {
     [mug, { axis: "style", option: "camp" }, 1],
     [lamp, [{ axis: "shade", option: "cone" }, { axis: "foot", option: "disc" }], 0],
     [lamp, [{ axis: "foot", option: "tripod" }, { axis: "shade", option: "cone" }], 1],
+    [mug, { axis: "size", option: ["small", "large"] }, 1],
+    [mug, { axis: "size", option: ["small", "medium"] }, 0],
   ];
   for (const [models, when, count] of cases) assert.equal(chosen(models, when), count);
   const told = (when: unknown): (readonly (string | number)[])[] =>

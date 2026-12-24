@@ -133,13 +133,44 @@ test("an edit reuses a stable placement, expires a refusal and leaves the pin un
   }
 });
 
+test("an environment builds the entries of the option that is chosen, and tells a choice that nobody made", async () => {
+  const { AutoMovieCompiler } = await import("./index");
+  const compiler = new AutoMovieCompiler();
+  try {
+    assert.ok(compiler.add(box()).success);
+    const [entry] = stage().entries;
+    assert.ok(entry?.type === "place");
+    const stop = (option: string, x: number, axis: string = "line"): typeof entry =>
+      ({ ...entry, id: "stop", when: { axis, option }, place: { offset: { x, y: 0, z: 0 } } });
+    const yard = (line: string, ...more: readonly (typeof entry)[]): IAutoMovieEnvironmentDeclaration =>
+      ({ ...stage(), choices: { line }, entries: [stop("tram", 5), stop("taxi", 20), ...more] });
+    const placed = (result: ReturnType<typeof compiler.environment.compile>): readonly number[] =>
+      result.value!.placements.map(({ bounds }) => (bounds!.min.x + bounds!.max.x) / 2);
+    for (const [line, x] of [["tram", 5], ["taxi", 20]] as const) {
+      const built = compiler.environment.compile(yard(line));
+      assert.ok(built.success);
+      assert.deepEqual(placed(built), [x]);
+    }
+    const unasked = compiler.environment.compile(yard("tram", { ...stop("rain", 40, "weather"), id: "shelter" }));
+    assert.ok(!unasked.success);
+    assert.deepEqual(unasked.errors.map(({ kind, segments }) => [kind, segments]),
+      [["reference", ["entries", 2, "when", "axis"]]]);
+    assert.deepEqual(placed(unasked), [5]);
+    const twice = compiler.environment.compile(yard("tram", stop("tram", 40)));
+    assert.ok(!twice.success);
+    assert.deepEqual(placed(twice), [5]);
+  } finally {
+    compiler.close();
+  }
+});
+
 test("inline placements share one source index across model demands and see edits", async () => {
   const { createSession } = await import("./internal/session");
   const { productionServices } = await import("./internal/session/productionServices");
-  const bindings: string[] = [];
+  let runs: number = 0;
   const session: ISession = createSession({
     observe(event) {
-      if (event.name === "model.bind" && (event.type === "execute" || event.type === "reuse")) bindings.push(event.type);
+      if (event.type === "execute") ++runs;
     },
   }, productionServices);
   const db = session.database;
@@ -148,11 +179,19 @@ test("inline placements share one source index across model demands and see edit
   const original = stage();
   const entry = original.entries[0];
   assert.ok(entry.type === "place");
-  const scene: IAutoMovieEnvironmentDeclaration = {
+  const sceneOf = (id: string, length: number): IAutoMovieEnvironmentDeclaration => ({
     ...original,
-    entries: Array.from({ length: 32 }, (_, i) => ({
+    id,
+    entries: Array.from({ length }, (_, i) => ({
       ...entry, id: "crate" + i, place: { offset: { x: i * 5, y: 0, z: 0 } },
     })),
+  });
+  const scene: IAutoMovieEnvironmentDeclaration = sceneOf("stage", 32);
+  /** How much runs until a scene stands. */
+  const workOf = (node: IAutoMovieEnvironmentDeclaration): number => {
+    runs = 0;
+    assert.ok(view.environment.compile(node).success);
+    return runs;
   };
   try {
     assert.ok(db.submit("", [box(), beside]).success);
@@ -160,11 +199,9 @@ test("inline placements share one source index across model demands and see edit
     const bytes = root.bytes;
     let visits = 0;
     Object.defineProperty(root, "bytes", { get() { ++visits; return bytes; } });
-    // After the edit the test of the older publication binds anew, and the demand is then served from it.
-    for (const [size, expected] of [[1, ["execute"]], [3, ["execute", "reuse"]]] as const) {
+    for (const size of [1, 3]) {
       if (size !== 1) assert.ok(db.submit("", { update: [box(size)] }).success);
       visits = 0;
-      bindings.length = 0;
       const result = view.environment.compile(scene);
       assert.ok(result.success);
       assert.equal(result.value.placements.length, scene.entries.length);
@@ -173,12 +210,12 @@ test("inline placements share one source index across model demands and see edit
         assert.equal(bounds.max.x - bounds.min.x, size);
       }
       assert.ok(visits <= 1, `An unrelated source was visited ${visits} times`);
-      assert.deepEqual(bindings, expected);
     }
-    bindings.length = 0;
-    const seeded = view.environment.compile({ ...scene, seed: 123 });
-    assert.ok(seeded.success);
-    assert.equal(bindings.length, scene.entries.length);
+    // The model is there by now. Entries that share it add no work, and each entry that draws its own does.
+    assert.equal(workOf(sceneOf("many", 32)), workOf(sceneOf("few", 2)));
+    const [, three, four, five] = [2, 3, 4, 5].map((length) => workOf({ ...sceneOf("drawn" + length, length), seed: 123 }));
+    assert.ok(four! > three!);
+    assert.equal(five! - four!, four! - three!);
     const scoped = view.environment.compile({
       ...original,
       entries: [entry, { ...entry, id: "local", place: { offset: { x: 10, y: 0, z: 0 } },

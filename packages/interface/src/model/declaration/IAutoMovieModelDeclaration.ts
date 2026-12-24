@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieChoiceCondition,
   IAutoMovieCompilerLocation,
   IAutoMovieCompilerNode,
   IAutoMovieCompilerReference,
@@ -179,16 +180,10 @@ export namespace IAutoMovieModelDeclaration {
     /** Inherit the nearest explicit source while keeping the full path and repeat ordinals. */
     readonly location?: IAutoMovieCompilerLocation;
     /**
-     * The choice it stands for. A list asks for all of them, each on an axis of its own.
+     * The options of the draw under which it stands. A list asks for all of them.
      * Omission includes the occurrence in every variant.
      */
-    readonly when?: IAutoMovieModelDeclaration.ICondition | readonly IAutoMovieModelDeclaration.ICondition[];
-  }
-
-  /** One option of one axis of the draw. */
-  export interface ICondition {
-    readonly axis: string;
-    readonly option: string;
+    readonly when?: IAutoMovieChoiceCondition | readonly IAutoMovieChoiceCondition[];
   }
 
   /**
