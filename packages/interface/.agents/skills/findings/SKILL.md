@@ -9,24 +9,18 @@ An operation returns its value and its findings together. Type its value as the 
 
 ## Corrections
 
-A finding tells an author what to change. Give it the input path the author can edit, the authored value or measurement, the condition the operation requires, the reason the value missed it and a correction. Add the film location when the producer knows the subject, action occurrence, time or witness point.
+A finding tells an author what to change. Give it the input path the author can edit, the authored value or measurement, the condition the operation requires, the reason the value missed it and a correction, such as a range with its unit or the alternatives the author can enter. Add the subject, action occurrence, time and witness point where known.
 
-When the producer can compute what would work, give it in the author's terms: a numeric range with its unit and open ends, or the alternatives the author can enter. An empty list of alternatives states that none exists.
-
-Tell each finding once, by the operation that found it. Mark it as a warning only when the requested result is still usable.
-
-Return all independent findings in the [static error order](../../../../../.agents/skills/development/convention.md#static-errors), and leave out only the part that a finding makes unreadable. Preserve their occurrence and current source location on repeated reads. Keep execution counters and store diagnostics separate from authored events and findings.
+Tell each finding once, by the operation that found it. Mark it as a warning only when the requested result is still usable. Keep execution counters and store diagnostics separate.
 
 ## Causes
 
-When an operation fails because of an upstream finding, carry that finding as typed data instead of copying its text into the reason. When an action fails through a declared hard dependency on another action, name that other action, so the author repairs that one.
+Carry an upstream finding as typed data instead of copying its text. When an action fails through a declared hard dependency on another action, name that other action.
 
-Type a missing input as its own cause, naming the input the author must supply. Type a solver's termination, such as infeasible, unbounded or stalled, apart from the prose.
-
-When a required law lacks [evidence](../../../../../.agents/skills/development/foreign-source.md#evidence), the finding names the unsupported request and the compiler service that owns it. Represent an alternative the author declares for that case in the contract and let the compiler evaluate it.
+Type a missing input as its own cause, and a solver's termination, such as infeasible, unbounded or stalled, apart from the prose. When a required law is missing, the finding names the unsupported request and the service that owns it. Represent an alternative the author declares for that case in the contract and let the compiler evaluate it.
 
 ## Verdicts
 
-Give each verdict strength its own variant: a proof over the whole interval, a sampled violation with its witness and an undecided query with the reason it stopped. Type an undecided verdict as `IAutoMovieCompilerUndecided`. Record whether the verdict read the displayed shape or a proxy.
+Give each verdict strength its own variant: a proof over the whole interval, a sampled violation with its witness and an undecided query with the reason it stopped. Record whether the verdict read the displayed shape or a proxy.
 
 Keep a valid negative answer apart from a query that could not run. A flight that meets no surface is a miss.
