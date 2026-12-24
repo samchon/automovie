@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -22,12 +23,12 @@ export namespace AutoMovieArchetypeWindowCovering {
    * the floor, its two leading hems meeting at the middle and the model's left
    * side toward `+X`.
    *
-   * The cloth hangs flat below the model's origin, the middle of its heading. A
-   * performance lays it with the textile law, whose first row of particles is
-   * the heading from its `+X` end, and binds particles of that row to the rod's
-   * hooks. Stand it with its heading's middle between the first and the last
-   * hook. A cloth as wide as those hooks stand apart starts unstrained. A wider
-   * one starts pulled together, since its gathers are not declared.
+   * The cloth hangs flat below the model's origin, the middle of its heading,
+   * and is limp where `cloth` states its measured fabric. A staging fastens each
+   * eyelet to a hook of the rod and a lower corner to the hem's foot. Stand it
+   * with its heading's middle between the first and the last hook. A cloth as
+   * wide as those hooks stand apart starts unstrained, and a wider one gathers
+   * between them.
    *
    * The blind rests lowered below `mountHeight` with its slats level, its tilt wand toward `+X` and
    * its lift cord toward `-X`. Raise it with the slats level, since they stack
@@ -64,6 +65,10 @@ export namespace AutoMovieArchetypeWindowCovering {
    *   pinched to draw the curtain.
    * - `wand`: the curtain's draw wand, hanging from the left leading hem.
    * - `heading`, `lowerHem`: the upper and the lower edge of the cloth.
+   * - `eyelet0` and so on: the places of the heading that hang from the hooks,
+   *   evenly from its `+X` end.
+   * - `leftCorner`, `rightCorner`: the lower corners of the cloth, the left one
+   *   toward `+X`.
    * - `lift`: the slider of the blind's bottom bar upward, in metres, until the
    *   slats lie stacked below the head rail.
    * - `slatLift0` and so on: the slats' sliders from the lowest slat up, each
@@ -86,6 +91,8 @@ export namespace AutoMovieArchetypeWindowCovering {
     | "wand"
     | "heading"
     | "lowerHem"
+    | `eyelet${number}`
+    | `${"left" | "right"}Corner`
     | "lift"
     | "cordPull"
     | "slatTilt"
@@ -216,6 +223,17 @@ export namespace AutoMovieArchetypeWindowCovering {
 
     /** Selects the cloth. */
     kind: "curtainPanel";
+
+    /**
+     * Equal spacings between the eyelets of the heading, as many as the rod has
+     * between its rings; ten when absent.
+     *
+     * @minimum 1
+     */
+    spacings?: number;
+
+    /** The measured fabric; without it the cloth stays flat and stiff. */
+    cloth?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
 
     /** Scene object ID, defaulting to `windowCovering`. */
     id?: string;

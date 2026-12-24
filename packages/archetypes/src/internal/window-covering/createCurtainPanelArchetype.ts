@@ -1,15 +1,19 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWindowCovering } from "../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
+import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
+import { sheetOf } from "../yielding-parts/sheetOf";
+import { CURTAIN_SPACINGS } from "./CURTAIN_SPACINGS";
 import { drawWindowCovering } from "./drawWindowCovering";
 
 /**
  * The cloth of one side of a curtain, hanging flat from its heading.
  *
  * The part is called `panel` and turned so that its own `-Z` edge is the
- * heading: the textile law lays its first row of particles along that edge.
+ * heading, with the warp along `Z`. Its eyelets hold it, as many as the rod has
+ * rings on a side.
  */
 export function createCurtainPanelArchetype(
   params: AutoMovieArchetypeWindowCovering.ICurtainPanelParams,
@@ -17,6 +21,33 @@ export function createCurtainPanelArchetype(
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const width = { dimension: "width" } as const;
   const thickness = { dimension: "thickness" } as const;
+  const spacings = params.spacings ?? CURTAIN_SPACINGS;
+  const eyelets = Array.from(
+    { length: spacings + 1 },
+    (_, index) =>
+      ({
+        id: `eyelet${index}` as const,
+        at: {
+          part: "panel",
+          align: { z: "min" },
+          offset: { x: scaled<Dimension>(0.5 - index / spacings, width) },
+          axes: "model",
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+        },
+      }) as const,
+  );
+  const corners = (["left", "right"] as const).map(
+    (side) =>
+      ({
+        id: `${side}Corner` as const,
+        at: {
+          part: "panel",
+          align: { x: side === "left" ? "max" : "min", z: "max" },
+          axes: "model",
+          facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+        },
+      }) as const,
+  );
   return {
     type: "model",
     location: params.location,
@@ -34,13 +65,13 @@ export function createCurtainPanelArchetype(
         },
         surface: "fabric",
         color: "#a83a32",
+        ...sheetOf(params.cloth, "z", eyelets.map(({ id }) => id)),
       },
     ],
     connections: [placeAt("panel", {}, { z: "min" }, { x: 90 })],
     sites: touching([
       {
         id: "heading",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "panel",
@@ -54,7 +85,6 @@ export function createCurtainPanelArchetype(
       },
       {
         id: "lowerHem",
-        kind: "handle",
         symmetry: "none",
         at: {
           part: "panel",
@@ -66,6 +96,8 @@ export function createCurtainPanelArchetype(
         aperture: thickness,
         length: width,
       },
+      ...eyelets,
+      ...corners,
     ]),
     physics: {
       massPer: {
