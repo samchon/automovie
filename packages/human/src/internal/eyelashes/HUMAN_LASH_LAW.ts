@@ -5,7 +5,8 @@ import type { IHumanLashLaw } from "./IHumanLashLaw";
  *
  * The contract's authored length keeps the ratio of the upper lashes to the lower.
  * ESTIMATE: 150 upper lashes instead of the source's 125, which leave gaps in a
- * woman's row.
+ * woman's row, and an inner end of 6 mm instead of 3, for no lash stands beside the
+ * caruncle.
  *
  * @reference HumanGenProc crates/procedural/src/brows.rs at 63a1591e (MIT), `lashes`: the numbers of both
  *   rows, with lengths of 8.15 mm above and 4.65 mm below.
@@ -35,6 +36,6 @@ export const HUMAN_LASH_LAW: IHumanLashLaw = {
   },
   segments: 9,
   margin: 0.002,
-  medialExclusion: 0.003,
+  medialExclusion: 0.006,
   lateralExclusion: 0.0005,
 };

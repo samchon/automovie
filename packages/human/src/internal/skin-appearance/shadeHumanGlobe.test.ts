@@ -2,6 +2,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { HUMAN_LID_RING } from "../eye-rig/HUMAN_LID_RING";
 import { foldHumanLips } from "./foldHumanLips";
 import { shadeHumanGlobe } from "./shadeHumanGlobe";
 import { weighHumanLidMargins } from "./weighHumanLidMargins";
@@ -35,14 +36,16 @@ test("lids darken an eyeball under them and most of all in its corners", (): voi
   assert.ok(corner[0]! / corner[1]! > 1.3 && corner[1]! > corner[2]!);
 });
 
-test("the edge of a lid is wet and the skin before it dry", (): void => {
-  const edge: AutoMovieVector3Tuple[] = lid(0.006);
-  const [x, y, z]: AutoMovieVector3Tuple = edge[13]!;
-  const weights: Float32Array = weighHumanLidMargins([x, y, z, x + 0.0014, y, z, x + 0.003, y, z, 0, 0, 0], edge);
-  assert.equal(weights[0], 1);
+test("the lining of a lid is wet and the skin before it dry", (): void => {
+  // Back edge, front half of the margin, skin, the inner wall, and the same turn off the lids.
+  const turns: readonly (readonly [number, number])[] =
+    [[1, 0], [1, 0.7 * HUMAN_LID_RING.front], [1, 2 * HUMAN_LID_RING.front], [1, 0.95], [0, 0.95]];
+  const weights: Float32Array = weighHumanLidMargins({
+    coordinates: Float64Array.from(turns.flatMap(([owner, turn]): number[] => [owner, 3, 2 * Math.PI * turn])),
+    owners: ["head.mass", "eyelid.right"],
+  });
   assert.ok(weights[1]! > 0 && weights[1]! < 1);
-  assert.deepEqual([...weights.subarray(2)], [0, 0]);
-  assert.deepEqual([...weighHumanLidMargins([x, y, z], [])], [0]);
+  assert.deepEqual([weights[0], ...weights.subarray(2)], [1, 0, 1, 0]);
 });
 
 test("the fold between the lips is deepest at the rim and gone before the border", (): void => {

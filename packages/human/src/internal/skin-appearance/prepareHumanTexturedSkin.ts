@@ -195,7 +195,7 @@ export function prepareHumanTexturedSkin(
   if (pigmentation !== undefined && prepared.eyeMeshes.length > 0) {
     const sclera: [number, number, number] = rgb(material(model, "human.eye"));
     const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(bodyMesh);
-    edges = traceHumanLidEdges(prepared, buffers?.positions ?? bodyMesh.positions, buffers?.indices ?? bodyMesh.indices ?? []);
+    edges = traceHumanLidEdges(prepared, buffers?.positions ?? bodyMesh.positions);
     iris = carry(
       "iris", bakeHumanIris(pigmentation.iris, sclera, IRIS_SIZE, globe), IRIS_SIZE, "srgb",
       [pigmentation.iris, ...[...sclera, globe.radial, globe.limbusRadius, globe.pupilRadius].map(String)],
@@ -484,6 +484,12 @@ function drawSkin(
     ),
   });
 
+  // Mucosa has neither pores nor lines.
+  const margins: Float32Array = weighHumanLidMargins(prepared);
+  const wet = (triangle: number, weights: readonly [number, number, number]): number =>
+    Math.max(0, weights.reduce((sum: number, weight: number, k: number): number =>
+      sum + weight * margins[corners[3 * triangle + k]!]!, 0));
+
   let pores: IHumanPoreTexels | null = null;
   // Height of the lines, the grain and the pores of the face.
   let facial: ((
@@ -523,7 +529,7 @@ function drawSkin(
         const length: number = Math.hypot(...normal);
         if (length === 0) return 0;
         for (let d: number = 0; d < 3; ++d) normal[d]! /= length;
-        return grown * MICRO_SCALE * (1 - vermilion) *
+        return grown * MICRO_SCALE * (1 - vermilion) * (1 - wet(triangle, weights)) *
           weighHumanFaceSkin(face, 1000 * point[1], normal[0]) * micro.cavity(point, normal);
       },
     };
@@ -533,7 +539,7 @@ function drawSkin(
         ? 0
         : vermilion * furrowHumanLips(unwrapHumanFacePoint(face, point[0]!, point[2]!), 1000 * point[1]!, seed);
       return furrow / scale + height(point[0]!, point[1]!, point[2]!, normal[0]!, vermilion) +
-        grain * (1 - vermilion) *
+        grain * (1 - vermilion) * (1 - wet(triangle, weights)) *
           weighHumanFaceSkin(face, 1000 * point[1]!, normal[0]!) * micro.height(point, normal);
     };
   }
@@ -575,9 +581,6 @@ function drawSkin(
     const { body, cheek }: typeof HUMAN_FACE_GLOSS = HUMAN_FACE_GLOSS;
     const regional: readonly IHumanFaceGloss[] | null = face && Array.from(plate, (_: number, v: number): IHumanFaceGloss =>
       weighHumanFaceGloss(face, positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!, normals[3 * v]!));
-    const margins: Float32Array = weighHumanLidMargins(
-      positions, [...traceHumanLidEdges(prepared, positions, corners).values()].flat(2),
-    );
     const gloss: ReturnType<typeof bakeHumanNailGloss> =
       bakeHumanNailGloss(unwrap, owners, plate, Float32Array.from(
         plate,
@@ -598,8 +601,7 @@ function drawSkin(
         ? 1
         : lips?.triangles[triangle] === 1
           ? lips.weigh(triangle, weights)
-          : Math.max(0, weights.reduce((sum: number, weight: number, k: number): number =>
-            sum + weight * margins[corners[3 * triangle + k]!]!, 0)));
+          : wet(triangle, weights));
     // An image can only lower a value, so it holds the whole one over a material of one.
     skin.roughness = 1;
     skin.metallicRoughnessTexture = carry("nail", gloss.roughness, unwrap.size, "linear", [
@@ -658,11 +660,13 @@ function drawSkin(
   const base: readonly [number, number, number] = lifted?.base ?? tone.base;
   const white: readonly number[] | null = lifted?.wall ?? conjunctiva;
   // No chart spans the edge of the wall, so its vertices belong to it alone.
-  if (white !== null)
+  if (white !== null) {
+    const shade: Float32Array = shadeWall(prepared, positions, corners, wall);
     for (let i: number = 0; i < unwrap.indices.length; ++i)
       if (wall[(i / 3) | 0] === 1)
         for (let c: number = 0; c < 3; ++c)
-          colors[3 * unwrap.indices[i]! + c] = white[c]! / base[c]!;
+          colors[3 * unwrap.indices[i]! + c] = shade[3 * corners[i]! + c]! * white[c]! / base[c]!;
+  }
   return {
     mesh: split,
     sources: unwrap.sources,
@@ -670,6 +674,27 @@ function drawSkin(
     skin,
     edge: unwrap.size,
   };
+}
+
+/** Shade that the lids lay on the wall behind them as on the eyeball, three factors per vertex. */
+function shadeWall(
+  skin: Pick<IAutoMovieHumanPreparedSkin, "coordinates" | "owners" | "restBones">,
+  positions: ArrayLike<number>, corners: ArrayLike<number>, wall: Uint8Array,
+): Float32Array {
+  const out: Float32Array = new Float32Array(positions.length).fill(1);
+  const edges: ReturnType<typeof traceHumanLidEdges> = traceHumanLidEdges(skin, positions);
+  for (const { bone, worldPosition: { x, y, z } } of skin.restBones) {
+    const lids: ReturnType<typeof edges.get> = bone === "rightEye" ? edges.get(1) : bone === "leftEye" ? edges.get(-1) : undefined;
+    if (lids === undefined) continue;
+    const vertices: number[] = [...new Set(Array.from(corners, Number).filter((v: number, i: number): boolean =>
+      wall[(i / 3) | 0] === 1 && positions[3 * v + 2]! * z > 0))];
+    const shade: Float32Array = shadeHumanGlobe(
+      vertices.flatMap((v: number): number[] => [positions[3 * v]! - x, positions[3 * v + 1]! - y, positions[3 * v + 2]! - z]),
+      [x, y, z], lids,
+    );
+    vertices.forEach((v: number, i: number): void => out.set(shade.subarray(3 * i, 3 * i + 3), 3 * v));
+  }
+  return out;
 }
 
 /** One per triangle that lies wholly on the lining of the mouth, a nail or the wall behind the lids. */

@@ -16,7 +16,6 @@ import type { IHumanSkinRegions } from "./IHumanSkinRegions";
 import { mottleHumanSkin } from "./mottleHumanSkin";
 import { placeHumanNails } from "./placeHumanNails";
 import { prepareHumanLipWeight } from "./prepareHumanLipWeight";
-import { traceHumanLidEdges } from "./traceHumanLidEdges";
 import { weighHumanEars } from "./weighHumanEars";
 import { weighHumanFaceTone } from "./weighHumanFaceTone";
 import { weighHumanLidMargins } from "./weighHumanLidMargins";
@@ -87,7 +86,7 @@ export function prepareHumanSkinRegions(
 /**
  * Blood and melanin over the ordinary skin and the shade under the eyes.
  *
- * The blood gathers in the face, the ears, the wet edges of the lids, over the joints of
+ * The blood gathers in the face, the ears, the wet lining of the lids, over the joints of
  * the fingers and in the folds around the nails.
  * Both pigments vary over the whole skin by patterns of their own
  * (`mottleHumanSkin`), the blood more where there is more of it.
@@ -129,9 +128,7 @@ function complexion(
   const tan: [number[], number[]] = [[], []];
   const shade: [number[], number[]] = [[], []];
   const weights: [number, number] = [0, 0];
-  const lids: Float32Array = weighHumanLidMargins(
-    positions, [...traceHumanLidEdges(skin, positions, indices).values()].flat(2),
-  );
+  const lids: Float32Array = weighHumanLidMargins(skin);
   const plates: readonly (readonly [number, number, number])[] = Array.from(lids, (_: number, v: number): number => v)
     .filter((v: number): boolean => skin.owners[skin.coordinates[3 * v]!]!.endsWith(".nail"))
     .map((v: number): readonly [number, number, number] => [positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!]);
@@ -199,7 +196,7 @@ function nails(
 /** ESTIMATE: share of the full flush that an ear takes. */
 const EAR: number = 0.9;
 
-/** ESTIMATE: share of the full flush on the wet edge of a lid. */
+/** ESTIMATE: share of the full flush on the wet lining of a lid. */
 const LID: number = 1;
 
 /** ESTIMATE: share of the full flush in the fold around a nail. */

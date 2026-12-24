@@ -6,6 +6,7 @@ import type {
 
 import type { IHumanLidBoundaries } from "../eye-rig/IHumanLidBoundaries";
 import { deriveHumanLidMargins } from "../eye-rig/deriveHumanLidMargins";
+import { traceHumanLidRing } from "../eye-rig/traceHumanLidRing";
 import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import { HUMAN_LASH_LAW } from "./HUMAN_LASH_LAW";
@@ -135,7 +136,8 @@ export function prepareHumanEyelashes(
     const skinned: IHumanLashSurface = read();
     const { positions }: IHumanLashSurface = skinned;
     if (margins === undefined) {
-      ({ margins } = deriveHumanLidMargins(skinned, skinned.lidMargins));
+      // Drawn lids know their edges. The rim of the hollow runs behind the caruncle.
+      margins = new Map([...deriveHumanLidMargins(skinned, skinned.lidMargins).margins, ...traceHumanLidRing(skinned)]);
       if (profile) ++profile.margins;
     }
     const lids: readonly [readonly number[], readonly number[]] | undefined =
