@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 
 import { acceptStaged } from "../test/acceptStaged";
 import { drawCart } from "../test/drawCart";
+import { drawFollowers } from "../test/drawFollowers";
 import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
 import { openCoordinates } from "./openCoordinates";
 import { tieFreedoms } from "./tieFreedoms";
@@ -32,6 +33,17 @@ describe("The ways in which tied coordinates move", (): void => {
     assert.equal(others.length, 0);
     const [a, b, c] = way!;
     assert.ok(Math.abs(a! + 2 * b!) < 0.001 && Math.abs(c! - 3 * b!) < 0.001 && b !== 0, `${way}`);
+  });
+
+  test("a slide moves with its crank, also from the dead centre at which it rests", (): void => {
+    const rig: IAutoMovieResolvedRig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: drawFollowers() }));
+    const [mast, collar, turn, piston] = [0, 3, 4, 5];
+    assert.deepEqual(openCoordinates(rig, [turn], new Set()), [turn, piston]);
+    assert.deepEqual(openCoordinates(rig, [mast], new Set()), [mast, mast + 1, collar]);
+    // At a right angle the end of the crank goes along the slide.
+    const [way, ...others] = tieFreedoms(rig, Float64Array.of(0, 0, 0, 0, 90, 0), [turn, piston]);
+    assert.equal(others.length, 0);
+    assert.ok(Math.abs(way![piston]! / way![turn]! + (0.05 * Math.PI) / 180) < 1e-12, `${way}`);
   });
 
   test("one that is tied to a coordinate at rest does not move", (): void => {

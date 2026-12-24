@@ -3,7 +3,11 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { acceptStaged } from "../internal/test/acceptStaged";
+import { drawFollowers } from "../internal/test/drawFollowers";
+import { stageBases } from "../internal/test/stageBases";
 import { writeBoom } from "../internal/test/writeBoom";
+import { AutoMovieKinematicsBaseLaying } from "./AutoMovieKinematicsBaseLaying";
+import { AutoMovieKinematicsMotionWriting } from "./AutoMovieKinematicsMotionWriting";
 import { AutoMovieKinematicsStagingReporting } from "./AutoMovieKinematicsStagingReporting";
 
 describe("What a motion shows of its staging", (): void => {
@@ -24,6 +28,25 @@ describe("What a motion shows of its staging", (): void => {
     const { limits, motion } = report(30);
     assert.equal(limits.filter(({ limit }) => limit.part === "boom" && limit.field === "range").length, 0);
     assert.equal(motion, writeBoom(30).motion.digest);
+  });
+
+  test("a measured border and the laws of a rod and of a swing are judged as the solve keeps them", (): void => {
+    const border = { pole: { x: 0, y: 1, z: 0 }, from: { x: 0, y: 0, z: 1 }, rows: [{ at: 0, most: 50 }] };
+    /** Lean the mast by an angle whose parts are as 3 to 4, while the crank turns. */
+    const lean = (angle: number, more: readonly { readonly of: string; readonly value: number }[] = []): readonly string[] => {
+      const mast = (share: number) => [{ of: "mast", axis: "x", value: 0.6 * share * angle }, { of: "mast", axis: "y", value: 0.8 * share * angle }];
+      const { staging, schedule, ...rest } = stageBases([drawFollowers(border)], [[]], [
+        { from: 0, to: 4, keys: [[0, mast(0)], [2, mast(1)], [4, mast(0)]] },
+        { from: 0, to: 4, keys: [[0, [{ of: "crank", value: 0 }, ...more.map((one) => ({ ...one, value: 0 }))]], [4, [{ of: "crank", value: 400 }, ...more]]] },
+      ], 5);
+      const pieces = acceptStaged(AutoMovieKinematicsBaseLaying.lay({ staging, schedule, ...rest, carried: [] }));
+      const motion = acceptStaged(AutoMovieKinematicsMotionWriting.write({ staging, schedule, pieces, masses: [], loose: [], events: [] }));
+      return acceptStaged(AutoMovieKinematicsStagingReporting.report({ staging, schedule, motion, laid: null, masses: [], held: [], rounds: [], untested: [], assumed: [] }))
+        .limits.filter(({ answer }) => answer.outcome.type !== "met").map(({ limit }) => `${limit.part}.${limit.field}`);
+    };
+    assert.deepEqual(lean(49), []);
+    assert.deepEqual(lean(52), ["mast.border"]);
+    assert.deepEqual(lean(49, [{ of: "piston", value: -0.1 }]), ["drive.rod"]);
   });
 
   test("every instant has its entry", (): void => {

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type {
   AutoMovieStagingUnit,
   IAutoMovieMotionInterval,
@@ -5,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import type { ILedCoordinate } from "../rig-asking/ILedCoordinate";
 import type { IFault } from "./IFault";
 import type { IFaults } from "./IFaults";
 import type { IJointStretch } from "./IJointStretch";
@@ -16,6 +18,7 @@ import { cubicFaults } from "./cubicFaults";
 import { joinFaults } from "./joinFaults";
 import { jointStretches } from "./jointStretches";
 import { latchFaults } from "./latchFaults";
+import { ledFaults } from "./ledFaults";
 import { limitOf } from "./limitOf";
 import { ringFaults } from "./ringFaults";
 import { sumCubics } from "./sumCubics";
@@ -42,7 +45,7 @@ export function couplingRequirements(
     const coordinates: readonly number[] = couplingCoordinates(rig, coupling);
     const name: string = rig.rig.couplings![number]!.id;
     const unit: AutoMovieStagingUnit = coordinates.length === 0 ? "1" : rig.coordinates[coordinates[0]!]!.unit;
-    const add = (field: string, limit: number, test: (stretch: IJointStretch) => IFault[], order: readonly number[]): IRequirement => ({
+    const add = (field: string, limit: number, test: (stretch: IJointStretch) => readonly IFault[], order: readonly number[]): IRequirement => ({
       of: limitOf(id, name, field, limit, unit),
       statement: -1,
       bodies: [body],
@@ -74,6 +77,15 @@ export function couplingRequirements(
       return [add("rows", 0, (stretch: IJointStretch): IFault[] =>
         tableFaults(stretch, coupling.rows, 2, 1, { least: 0, most: 0, tolerance, scale: tolerance > 0 ? tolerance : 1, unit }),
       [coupling.follower, coupling.leader])];
+    }
+    if (coupling.type === "rod" || coupling.type === "swing") {
+      const { follower } = coupling;
+      const led: ILedCoordinate = { coupling, follower, leaders: AutoMovieGeometryRigRoomOperations.leadersOf(coupling, follower) };
+      return [{
+        ...add(coupling.type === "rod" ? "rod" : "rows", 0, (stretch: IJointStretch): readonly IFault[] =>
+          ledFaults(rig, led, stretch, near(follower), staging.staging.tolerance.time), [follower, ...led.leaders]),
+        of: limitOf(id, name, coupling.type === "rod" ? "rod" : "rows", 0, rig.coordinates[follower]!.unit),
+      }];
     }
     if (coupling.type === "latch") {
       const tolerance: number = past(coupling.by);

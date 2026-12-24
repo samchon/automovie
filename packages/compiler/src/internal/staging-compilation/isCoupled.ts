@@ -8,6 +8,10 @@ export function isCoupled({ couplings }: Pick<IAutoMovieResolvedRig, "couplings"
         return coupling.coordinates.includes(coordinate);
       case "table":
         return coupling.leader === coordinate || coupling.follower === coordinate;
+      // A crank and a ball are where they were after a whole turn, and so is what follows them.
+      case "rod":
+      case "swing":
+        return coupling.follower === coordinate;
       case "latch":
         return coupling.by === coordinate;
       // Its frames are where they were after a whole turn.

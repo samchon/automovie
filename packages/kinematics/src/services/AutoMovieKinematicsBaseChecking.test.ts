@@ -28,6 +28,7 @@ import { GROUND_RIG } from "../internal/test/GROUND_RIG";
 import { TWO_LEGGED_RIG } from "../internal/test/TWO_LEGGED_RIG";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { cutStaged } from "../internal/test/cutStaged";
+import { drawFollowers } from "../internal/test/drawFollowers";
 import { drawWheel } from "../internal/test/drawWheel";
 import { raiseBoom } from "../internal/test/raiseBoom";
 import { readStaged } from "../internal/test/readStaged";
@@ -1002,6 +1003,42 @@ describe("What a ball bounds together", (): void => {
     const kept = holds.filter((one) => field(one) === "swing" && one.of.type === "limit" && one.of.part === id);
     assert.equal(kept.length, 2);
     assert.ok(Math.abs(kept[0]!.interval.end - interval.start) < 1e-9 && Math.abs(kept[1]!.interval.start - interval.end) < 1e-9);
+  });
+
+  test("a measured border stands in place of the ellipse, beside the ranges", (): void => {
+    const rig: IAutoMovieRig = {
+      ...TWO_LEGGED_RIG,
+      joints: TWO_LEGGED_RIG.joints!.map((joint) => (joint.child === "upper-arm" && joint.motion.type === "ball"
+        ? { ...joint, motion: { ...joint.motion, border: { pole: joint.motion.axis, from: joint.motion.side, rows: [{ at: 0, most: 50 }] } } } : joint)),
+    };
+    const { violations, holds } = swing([[across!, 40], [along!, 24]], rig);
+    assert.equal(violations.length, 0);
+    assert.ok(holds.some((one) => field(one) === "border"));
+    // 36 and 48 lean by 60 degrees, a fifth beyond the border and well inside of the ellipse.
+    const { violations: [found, ...others], spans } = swing([[across!, 36], [along!, 48]], rig);
+    assert.ok(found !== undefined && others.length === 0 && field(found) === "border");
+    assert.ok(Math.abs(found.worst - 30) < 0.01 && Math.abs(found.remains.value - 0.2) < 1e-4);
+    assert.equal(spans[0]!.unknowns[0]!.coordinates.length, 2);
+    // The smooth step leaves 50 degrees, passed by the allowance, at the share (50 + PAST) / 60 of the way.
+    const u: number = (found.interval.start - 20) / 10;
+    assert.ok(Math.abs(3 * u * u - 2 * u ** 3 - (50 + PAST) / 60) < 1e-3);
+    assert.deepEqual(swing([[across!, 0], [along!, 90]], rig).violations.map(field).sort(), ["border", "range"]);
+  });
+
+  test("what follows a crank or a swing is tested against its law and opens its leaders", (): void => {
+    const drives: readonly (readonly [string, readonly (readonly [Name, number])[], Name, number, number])[] = [
+      // At a right angle the piston lies sqrt(0.15^2 - 0.05^2) - 0.2 metres before its farthest place.
+      ["drive", [[{ of: "crank" }, 90]], { of: "piston" }, Math.sqrt(0.02) - 0.2, 2],
+      ["lead", [[{ of: "mast", axis: "x" }, 90], [{ of: "mast", axis: "y" }, 0]], { of: "collar" }, 30, 3],
+    ];
+    for (const [part, leaders, follower, value, open] of drives) {
+      const { violations, spans } = swing([...leaders, [follower, 1.5 * value]], drawFollowers());
+      const [found] = violations.filter(({ of }) => of.type === "limit" && of.part === part);
+      assert.ok(found !== undefined && Math.abs(found.remains.value - value / 2) < 0.02 * Math.abs(value));
+      assert.equal(spans[0]!.unknowns[0]!.coordinates.length, open);
+      const { violations: none } = swing(leaders, drawFollowers());
+      assert.deepEqual(none, []);
+    }
   });
 
   test("a twist is bounded by the swing", (): void => {

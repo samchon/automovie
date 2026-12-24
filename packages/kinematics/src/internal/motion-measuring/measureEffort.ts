@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRotationOperations } from "@automovie/geometry";
+import { type AutoMovieGeometryRigRoomOperations, AutoMovieGeometryRotationOperations } from "@automovie/geometry";
 import type { AutoMovieCompilerSide, IAutoMovieResolvedBody, IAutoMovieStagedBody } from "@automovie/interface";
 
 import type { ICoordinateStrength } from "./ICoordinateStrength";
@@ -31,6 +31,8 @@ import { weighBody } from "./weighBody";
  * load. Where it does not, the contacts leave the loads open, and the answer is the least
  * share by which all coordinates of the body together bear the motion. It lies between that
  * with a pyramid of friction inside the cone and that with one around it.
+ *
+ * What a coupling holds in place needs no strength of its own.
  *
  * @param coordinates Those that are asked. All of them state a strength.
  */
@@ -73,7 +75,13 @@ export function measureEffort(
     }
     return found;
   };
-  const asked: readonly ICoordinateStrength[] | string = strengths(coordinates);
+  const borne: readonly number[] = resolved.rig.couplings.flatMap((coupling: AutoMovieGeometryRigRoomOperations.RigCoupling): readonly number[] => {
+    if (coupling.type === "sum") return coupling.holds === undefined ? [] : [coupling.holds];
+    return (coupling.type === "table" || coupling.type === "rod") && coupling.holds ? [coupling.follower] : [];
+  });
+  const bearing = (coordinate: number): boolean => !borne.includes(coordinate);
+  if (coordinates.length > 0 && !coordinates.some(bearing)) return instantRange(0);
+  const asked: readonly ICoordinateStrength[] | string = strengths(coordinates.filter(bearing));
   if (typeof asked === "string") return open(asked);
   const influence: string | null = actingInfluence(context, [body], { start: second, end: second });
   if (influence !== null) return open(influence);
@@ -81,7 +89,7 @@ export function measureEffort(
   if (direct !== null) return instantRange(direct);
 
   // A locked coordinate is held by its bounds and needs no strength.
-  const free: readonly number[] = resolved.rig.coordinates.flatMap(({ least, link, most }, coordinate) => (link >= 0 && least < most ? [coordinate] : []));
+  const free: readonly number[] = resolved.rig.coordinates.flatMap(({ least, link, most }, coordinate) => (link >= 0 && least < most && bearing(coordinate) ? [coordinate] : []));
   const all: readonly ICoordinateStrength[] | string = strengths(free);
   if (typeof all === "string") return open(all);
   const system: IForceSystem | IMeasureOpen = gatherForces(context, read, second, side, body);

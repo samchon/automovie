@@ -1,5 +1,5 @@
 import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
-import type { IAutoMovieResolvedPose, IAutoMovieResolvedRig, IAutoMovieStagingResult } from "@automovie/interface";
+import type { IAutoMovieResolvedPose, IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { IMissingTurns } from "./IMissingTurns";
 import type { IMovement } from "./IMovement";
@@ -8,6 +8,7 @@ import type { ITarget } from "./ITarget";
 import type { ITimed } from "./ITimed";
 import { answerWith } from "./answerWith";
 import { findingsOf } from "./findingsOf";
+import { isCoupled } from "./isCoupled";
 import { isInFlight } from "./isInFlight";
 import { missingTurns } from "./missingTurns";
 import { placeFinding } from "./placeFinding";
@@ -101,21 +102,4 @@ export function turnsOfTarget(
     );
   }
   return answerWith(turned, findings);
-}
-
-/** Whether a coordinate and others give each other their values. */
-function isCoupled({ couplings }: IAutoMovieResolvedRig, coordinate: number): boolean {
-  return couplings.some((coupling): boolean => {
-    switch (coupling.type) {
-      case "sum":
-        return coupling.coordinates.includes(coordinate);
-      case "table":
-        return coupling.leader === coordinate || coupling.follower === coordinate;
-      case "latch":
-        return coupling.by === coordinate;
-      // Its frames are where they were after a whole turn.
-      case "loop":
-        return false;
-    }
-  });
 }

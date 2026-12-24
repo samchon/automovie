@@ -23,7 +23,13 @@ import { swungAngle } from "./swungAngle";
  * @param to Greatest value of each.
  * @returns `null` when the coupling gives this coordinate no value.
  */
-export function boundsOf(rig: IAutoMovieResolvedRig, coupling: RigCoupling, follower: number, from: ArrayLike<number>, to: ArrayLike<number>): IRigFollowBounds | null {
+export function boundsOf(
+  rig: Pick<IAutoMovieResolvedRig, "rig" | "links" | "coordinates">,
+  coupling: RigCoupling,
+  follower: number,
+  from: ArrayLike<number>,
+  to: ArrayLike<number>,
+): IRigFollowBounds | null {
   if (!followersOf(coupling).includes(follower)) return null;
   const room = (coordinate: number): IAutoMovieRigRange => ({ least: from[coordinate]!, most: to[coordinate]! });
   if (coupling.type === "table") {

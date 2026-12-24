@@ -1,8 +1,6 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryRigRoomOperations as Room, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieRigJointBall, IAutoMovieVector3 } from "@automovie/interface";
 
-import type { ISwingReach } from "../swing-border/ISwingReach";
-import { swingReach } from "../swing-border/swingReach";
 import type { IReadingReport } from "./IReadingReport";
 import type { ReadingPath } from "./ReadingPath";
 import { UNIT_TOLERANCE } from "./UNIT_TOLERANCE";
@@ -16,8 +14,6 @@ import { squareTo } from "./squareTo";
  * Test the measured border of a ball, and whether the swing at rest lies inside it.
  *
  * @param segments Path of the border.
- * @todo Take the last finding away when the pose solve, the reach, the report and the loose
- * joints read the border. Until then they bound the swing by the ranges of x and y.
  */
 export function checkSwingBorder(report: IReadingReport, segments: ReadingPath, ball: IAutoMovieRigJointBall, border: IAutoMovieRigJointBall.IBorder): void {
   const { pole, from, rows } = border;
@@ -42,17 +38,11 @@ export function checkSwingBorder(report: IReadingReport, segments: ReadingPath, 
   });
   checkRising(report, [...segments, "rows"], "at", rows.map(({ at }): number => at), 1);
   if (report.errors.length === before) checkRest();
-  addFinding(report, {
-    told: true,
-    kind: "uncalculated",
-    segments,
-    expected: "A ball without a measured border",
-    reason: "The solve of a pose does not read the measured border of a ball yet. The swing is bounded by the ellipse through the ranges of x and y.",
-    fix: "State the ranges of x and y that come nearest to the border.",
-  });
 
   function checkRest(): void {
-    const { angle, azimuth, most }: ISwingReach = swingReach(ball, border, ball.x.rest, ball.y.rest);
+    const { angle, azimuth, share }: Room.ISwingShare = Room.swingOf(ball, { x: { least: 0, most: 0 }, y: { least: 0, most: 0 } }, ball.x.rest, ball.y.rest);
+    if (share <= 1) return;
+    const most: number = angle / share;
     // The stated directions are exact to this angle, and so is the angle between them.
     if (angle <= most + AutoMovieGeometryMath.degrees(UNIT_TOLERANCE)) return;
     addFinding(report, {

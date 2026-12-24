@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
 import type { AutoMovieStagingUnit, IAutoMovieResolvedCoordinateUse } from "@automovie/interface";
 
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
@@ -9,14 +10,15 @@ import { askWithin } from "./askWithin";
 import { coordinateAllowance } from "../least-work/coordinateAllowance";
 import { coordinateTolerance } from "../least-work/coordinateTolerance";
 import { loopLimits } from "./loopLimits";
+import { sourceLed } from "./sourceLed";
 import { sourceRows } from "./sourceRows";
 import { sourceSum } from "./sourceSum";
 
 /**
- * What the couplings of a rig hold together: sums, tables, latches and loops.
+ * What the couplings of a rig hold together.
  *
  * The difference to a sum or to a table is a cubic between two knots and two rows, so its
- * extremes are exact.
+ * extremes are exact. That to the law of a rod or of a swing is bounded over short spans.
  */
 export function couplingLimits(context: IMeasureContext, number: number): readonly IAskedLimit[] {
   const { motion, staging } = context;
@@ -25,7 +27,7 @@ export function couplingLimits(context: IMeasureContext, number: number): readon
   const past = (coordinate: number): number => coordinateAllowance(rig, coordinate, staging.staging.tolerance);
   const use = (coordinate: number): IAutoMovieResolvedCoordinateUse => ({ body: number, coordinates: Int32Array.of(coordinate), shares: null });
   const unitOf = (coordinate: number): AutoMovieStagingUnit => rig.coordinates[coordinate]!.unit;
-  return rig.couplings.flatMap((coupling, index): readonly IAskedLimit[] => {
+  return rig.couplings.flatMap((coupling: Room.RigCoupling, index): readonly IAskedLimit[] => {
     const part: string = rig.rig.couplings![index]!.id;
     switch (coupling.type) {
       case "sum": {
@@ -44,6 +46,15 @@ export function couplingLimits(context: IMeasureContext, number: number): readon
         return [
           askLimit(part, "rows", 0, unitOf(follower), (interval) => [
             askWithin(sourceRows(context, number, follower, leader, rows, 2, 1, interval), 0, 0, near(follower)),
+          ]),
+        ];
+      }
+      case "rod":
+      case "swing": {
+        const { follower } = coupling;
+        return [
+          askLimit(part, coupling.type === "rod" ? "rod" : "rows", 0, unitOf(follower), (interval) => [
+            askWithin(sourceLed(context, number, { coupling, follower, leaders: Room.leadersOf(coupling, follower) }, interval), 0, 0, near(follower)),
           ]),
         ];
       }

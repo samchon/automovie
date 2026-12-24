@@ -154,7 +154,7 @@ function platformRig(turnZ: IAutoMovieDirection | null): IAutoMovieResolvedRig {
 
 /** The same rig with couplings that stand beside those that a rig can state, until every reader knows them. */
 function coupled(rig: IAutoMovieResolvedRig, couplings: readonly AutoMovieGeometryRigRoomOperations.RigCoupling[]): IAutoMovieResolvedRig {
-  return { ...rig, couplings: couplings as readonly IAutoMovieResolvedRig.ICoupling[] };
+  return { ...rig, couplings };
 }
 /** An arm of 50 cm along `x` on a ball that swings by `most` degrees to each side, with a ball at its end. */
 function hitch(most: number, border?: IAutoMovieRigJointBall.IBorder): IAutoMovieRigJoint {

@@ -23,9 +23,7 @@ const rigOf = (couplings: readonly RigCoupling[], least: number): IAutoMovieReso
   coordinates: ([[least, 30], [-Infinity, Infinity], [-Infinity, Infinity]] as const).map(([from, most]): IAutoMovieResolvedCoordinate => ({
     of: "channel", axis: null, link: -1, motion: "channel", unit: "deg", least: from, most, rest: 0, by: null,
   })),
-  // A rod stands beside the couplings that a rig can state, until every reader knows it.
-  couplings: couplings as readonly IAutoMovieResolvedRig.ICoupling[],
-  sites: [], shares: [], ends: [], carriers: [], symmetries: [], mass: null,
+  couplings, sites: [], shares: [], ends: [], carriers: [], symmetries: [], mass: null,
 });
 
 describe("What stands with a locked coordinate", (): void => {

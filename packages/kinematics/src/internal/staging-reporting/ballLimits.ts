@@ -5,17 +5,18 @@ import type { IAskedLimit } from "./IAskedLimit";
 import type { ILeadBorder } from "./ILeadBorder";
 import { askLimit } from "./askLimit";
 import { askWithin } from "./askWithin";
+import { sourceBorder } from "./sourceBorder";
 import { sourceFollower } from "./sourceFollower";
 import { sourceSwing } from "./sourceSwing";
 import { twistBorders } from "./twistBorders";
 import { twistPlane } from "./twistPlane";
 
 /**
- * What a ball bounds together: both parts of the swing by a quarter of an ellipse for each pair
- * of bounds, and the twist by the swing.
+ * What a ball bounds together: both parts of the swing by its measured border, or without one by
+ * a quarter of an ellipse for each pair of bounds, and the twist by the swing.
  *
- * The single ranges stand with the other coordinates. The half-angles are widened by the
- * allowance of angles, so the ellipse lets through what those ranges let through.
+ * The single ranges stand with the other coordinates. The border and the half-angles are widened
+ * by the allowance of angles, so the ellipse lets through what those ranges let through.
  */
 export function ballLimits(context: IMeasureContext, number: number): readonly IAskedLimit[] {
   const { rig } = context.staging.bodies[number]!;
@@ -29,8 +30,10 @@ export function ballLimits(context: IMeasureContext, number: number): readonly I
       const { least, most } = rig.coordinates[coordinate]!;
       return { coordinate, range: { least: least < 0 ? least - angle : 0, most: most > 0 ? most + angle : 0 } };
     });
+    if (motion.border !== undefined)
+      asked.push(askLimit(id, "border", 1, "share", (interval) => [askWithin(sourceBorder(context, number, motion, first, angle, interval), -Infinity, 1)]));
     // One part alone is bounded by its own range, so an ellipse needs both.
-    if (swings.every(({ range: { least, most } }) => [-least, most].some((half) => half > 0 && half < Infinity)))
+    else if (swings.every(({ range: { least, most } }) => [-least, most].some((half) => half > 0 && half < Infinity)))
       asked.push(askLimit(id, "swing", 1, "share", (interval) => [askWithin(sourceSwing(context, number, swings, interval), -Infinity, 1)]));
 
     const samples = motion.twistBySwing ?? [];

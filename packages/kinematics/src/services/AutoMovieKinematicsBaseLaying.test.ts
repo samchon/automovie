@@ -20,6 +20,7 @@ import { FOUR_LEGGED_RIG } from "../internal/test/FOUR_LEGGED_RIG";
 import { HORSE_TROTS_STAGING } from "../internal/test/HORSE_TROTS_STAGING";
 import { TWO_LEGGED_RIG } from "../internal/test/TWO_LEGGED_RIG";
 import { acceptStaged } from "../internal/test/acceptStaged";
+import { drawFollowers } from "../internal/test/drawFollowers";
 import { readStaged } from "../internal/test/readStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { type IPlainBase, stageBases } from "../internal/test/stageBases";
@@ -435,6 +436,36 @@ describe("A root that a frame or a way carries", (): void => {
     assert.ok(Math.abs(read(off?.place, 1)[0]! - 1) < 0.001 && Math.abs(read(off?.place, 4)[0]! - 2) < 0.001);
     const [alone] = acceptStaged(AutoMovieKinematicsBaseLaying.lay({ ...stageBases([EXCAVATOR_RIG], [[]], [], 6), carried: [way] }));
     assert.ok(alone?.place === way.place && alone.attitude === way.attitude);
+  });
+});
+
+describe("Coordinates that follow a crank or the swing of a ball", (): void => {
+  const crank = (value: number) => [{ of: "crank", value }];
+
+  test("a slide follows its crank and a collar the swing of a ball, within the tolerance and without a jump", (): void => {
+    const mast = (x: number, y: number) => [{ of: "mast", axis: "x", value: x }, { of: "mast", axis: "y", value: y }];
+    const [piece] = acceptStaged(AutoMovieKinematicsBaseLaying.lay({
+      ...stageBases([drawFollowers()], [[]], [
+        { from: 0, to: 4, keys: [[0, mast(0, 0)], [2, mast(60, 40)], [4, mast(0, 0)]] },
+        { from: 0, to: 4, keys: [[0, crank(0)], [4, crank(400)]] },
+      ], 5), carried: [],
+    }));
+    const [x, y, , collar, turn, piston] = piece?.coordinates ?? [];
+    assert.ok(x && y && collar && turn && piston);
+    for (let step: number = 0; step <= 250; step += 1) {
+      const second: number = step / 50;
+      // The length of the rotation vector is the angle by which the mast leans.
+      const lean: number = Math.hypot(evaluate(x, second), evaluate(y, second));
+      const angle: number = (evaluate(turn, second) * Math.PI) / 180;
+      assert.ok(Math.abs(evaluate(collar, second) - Math.max(0, (lean - 30) / 2)) < 0.1, `the collar at ${second} s`);
+      const place: number = 0.05 * Math.cos(angle) + Math.sqrt(0.15 ** 2 - (0.05 * Math.sin(angle)) ** 2) - 0.2;
+      assert.ok(Math.abs(evaluate(piston, second) - place) < 0.001, `the piston at ${second} s`);
+    }
+    for (const curve of [collar, piston])
+      for (const second of curve.times) {
+        const [left, right] = [at(curve, second, "left"), at(curve, second, "right")];
+        assert.ok(Math.abs(left[0] - right[0]) < 1e-9 && Math.abs(left[1] - right[1]) < 1e-6, `a jump at ${second} s`);
+      }
   });
 });
 

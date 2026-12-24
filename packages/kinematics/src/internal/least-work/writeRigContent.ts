@@ -41,6 +41,13 @@ export function writeRigContent(content: IContent, { props: { staging }, image: 
     content.attitude(frame.rotation);
     const { motion } = rig.rig.joints![joint]!;
     for (let slot: number = 0; slot < count; ++slot) if (names.coordinates.has(first + slot)) writeCoordinate(first + slot, motion, slot);
+    if (motion.type === "ball" && motion.border !== undefined && (names.coordinates.has(first) || names.coordinates.has(first + 1))) {
+      const { pole, from, rows } = motion.border;
+      content.text("border");
+      for (const direction of [motion.axis, pole, from]) writeDirection(content, link, direction);
+      // The azimuth goes round the pole, so a mirror counts it the other way.
+      content.sorted(rows.map(({ at, most }) => (part: IContent): void => part.values("deg", hand > 0 || at === 0 ? at : 360 - at, most)));
+    }
     if (motion.type === "ball" && motion.twistBySwing !== undefined) {
       const factorOf = (kind: IAutoMovieResolvedCoordinate["motion"]): number =>
         image.factors[rig.coordinates.findIndex((one): boolean => one.link === link && one.motion === kind)]!;
@@ -95,6 +102,12 @@ export function writeRigContent(content: IContent, { props: { staging }, image: 
     }
   }
 
+  /** A direction in the frame of a joint, as its image has it. */
+  function writeDirection(part: IContent, link: number, direction: IAutoMovieVector3): void {
+    const { x, y, z } = mapDirection(hand, image.turns[link]!, direction);
+    part.ratios(x, y, z);
+  }
+
   function writeComfort(comfort: IAutoMovieRigComfort, factor: number): void {
     content.text(comfort.type);
     if (comfort.type === "square") content.ratios(...(factor > 0 ? [comfort.below, comfort.above] : [comfort.above, comfort.below]));
@@ -104,7 +117,9 @@ export function writeRigContent(content: IContent, { props: { staging }, image: 
   function counts(coupling: IAutoMovieResolvedRig.ICoupling): boolean {
     switch (coupling.type) {
       case "sum": return names.coordinates.has(coupling.coordinates[0]!);
-      case "table": return names.coordinates.has(coupling.leader);
+      case "table":
+      case "rod": return names.coordinates.has(coupling.leader);
+      case "swing": return names.coordinates.has(coupling.ball);
       case "latch": return names.coordinates.has(coupling.locked);
       case "loop": return names.links.has(coupling.a.link) && names.links.has(coupling.b.link);
     }
@@ -132,6 +147,25 @@ export function writeRigContent(content: IContent, { props: { staging }, image: 
           [leads * coupling.rows[2 * row]!, follows * coupling.rows[2 * row + 1]!]);
         part.text(local(coupling.leader), local(coupling.follower));
         part.ratios(...rising(rows, leads).flat());
+        return;
+      }
+      case "rod": {
+        // A crank that is counted the other way has its line on the other side.
+        const { leader, follower, crank, rod, offset, dead } = coupling;
+        const leads: number = image.factors[leader]!;
+        part.text(local(leader), local(follower));
+        part.ratios(crank, rod, leads * offset, leads * dead, image.factors[follower]!);
+        return;
+      }
+      case "swing": {
+        const { ball, follower, from, rows } = coupling;
+        const { link } = rig.coordinates[ball]!;
+        const { motion } = rig.rig.joints![rig.links[link]!.joint]!;
+        const factor: number = image.factors[follower]!;
+        part.text(local(ball), local(ball + 1), local(follower));
+        if (motion.type === "ball") writeDirection(part, link, motion.axis);
+        writeDirection(part, link, from);
+        part.ratios(...Array.from(rows, (one: number, index: number): number => (index % 2 === 0 ? one : factor * one)));
         return;
       }
       case "latch":

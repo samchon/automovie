@@ -1,0 +1,55 @@
+import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedRig,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
+
+import type { ILedCoordinate } from "../rig-asking/ILedCoordinate";
+import type { ICurveKnot } from "./ICurveKnot";
+import { cutSeconds } from "./cutSeconds";
+import { fitCurve } from "./fitCurve";
+import { foldCurve } from "./foldCurve";
+import { readKnot } from "./readKnot";
+
+/**
+ * Lay a coordinate as the law of its coupling gives it, or give `null` where it changes too fast
+ * to be written.
+ *
+ * Each value is that of the law and each rate that of the law along the way of the leaders.
+ * Between them it is written within the tolerance.
+ *
+ * @param tolerance Greatest difference of two values of the coordinate that are one.
+ * @param shortest Seconds below which nothing is halved any more.
+ */
+export function followLed(
+  rig: IAutoMovieResolvedRig,
+  { coupling, follower, leaders }: ILedCoordinate,
+  { coordinates, still }: Pick<IAutoMovieResolvedPieces, "coordinates" | "still">,
+  life: IAutoMovieMotionInterval,
+  tolerance: number,
+  shortest: number,
+): IAutoMovieStagedCurve | Float64Array | null {
+  const curves: readonly (IAutoMovieStagedCurve | null)[] = leaders.map((leader: number) => coordinates[leader]!);
+  const values: Float64Array = Float64Array.from(still);
+  if (life.end <= life.start || curves.every((curve): boolean => curve === null))
+    return Float64Array.of(Room.followerOf(rig, coupling, follower, values)!.value);
+  const step: Float64Array = new Float64Array(still.length);
+  const written: IAutoMovieStagedCurve | string = fitCurve("scalar", (second: number, side: AutoMovieCompilerSide): ICurveKnot => {
+    // Seen from the left the leaders come from where the time runs back to.
+    const sign: 1 | -1 = side === "right" ? 1 : -1;
+    for (const [slot, leader] of leaders.entries()) {
+      const curve: IAutoMovieStagedCurve | null = curves[slot]!;
+      if (curve === null) continue;
+      const { value, rate }: ICurveKnot = readKnot(curve, second, side);
+      values[leader] = value[0]!;
+      step[leader] = sign * rate[0]!;
+    }
+    const { value, slopes }: Room.IRigFollow = Room.followerOf(rig, coupling, follower, values, step)!;
+    const rate: number = slopes.reduce((sum: number, { leader, falling, growing }): number => sum + sign * step[leader]! * (step[leader]! < 0 ? falling : growing), 0);
+    return { second, value: [value], rate: [rate] };
+  }, cutSeconds(curves, life, []), tolerance, shortest);
+  return typeof written === "string" ? null : foldCurve(written);
+}

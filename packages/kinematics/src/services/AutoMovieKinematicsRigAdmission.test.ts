@@ -3,8 +3,12 @@ import type {
   IAutoMovieLandmarkSet,
   IAutoMovieResolvedRig,
   IAutoMovieRig,
+  IAutoMovieRigAxis,
   IAutoMovieRigComfort,
+  IAutoMovieRigCoordinate,
   IAutoMovieRigCoupling,
+  IAutoMovieRigCouplingRod,
+  IAutoMovieRigCouplingSwing,
   IAutoMovieRigFreedom,
   IAutoMovieRigJoint,
   IAutoMovieRigJointBall,
@@ -229,6 +233,46 @@ describe("Admission of a rig", (): void => {
     assert.deepEqual(acceptStaged(admit([loop])).couplings.map((one) => one.type === "loop" && [one.a.link, one.b.link]), [[3, 0]]);
     assert.deepEqual(kinds([{ ...loop, hold: { y: { type: "rested" } } }]), ["unsupported"]);
     assert.deepEqual(kinds([{ ...loop, hold: { turnX: { type: "held", value: 120 }, turnY: { type: "held", value: 140 } } }]), ["range"]);
+  });
+
+  test("a rod drives a slide by a turn, and its lengths let the crank go round", (): void => {
+    const slide = (link: IAutoMovieRigJoint): IAutoMovieRigJoint => (link.motion.type === "axes" ? { ...link, motion: { ...link.motion, axes: link.motion.axes.map((axis) => ({ ...axis, motion: "slide" as const, range: { least: -1, most: 0 }, rest: 0 })) } } : link);
+    const base: IAutoMovieRig = drawRig([-1, 0, 1]);
+    const rig: IAutoMovieRig = { ...base, joints: base.joints!.map((joint, index) => (index === 1 ? slide(joint) : joint)) };
+    const rod: IAutoMovieRigCouplingRod = { type: "rod", id: "piston", leader: { of: "j1" }, follower: { of: "j2" }, crank: 0.05, rod: 0.15 };
+    const admit = (change: Partial<IAutoMovieRigCouplingRod>) => AutoMovieKinematicsRigAdmission.admit({ rig: { ...rig, couplings: [{ ...rod, ...change }] } });
+    const faults = (change: Partial<IAutoMovieRigCouplingRod>): readonly (readonly [string, string])[] =>
+      refuseStaged(admit(change)).map(({ kind, segments }) => [kind, segments.slice(2).join(".")] as const);
+    assert.deepEqual(acceptStaged(admit({ holds: true })).couplings, [{ type: "rod", leader: 0, follower: 1, crank: 0.05, rod: 0.15, offset: 0, dead: 0, holds: true }]);
+    assert.deepEqual(faults({ offset: -0.1 }), [["range", "rod"]]);
+    assert.deepEqual(faults({ crank: 0 }), [["range", "crank"]]);
+    assert.deepEqual(faults({ follower: { of: "j1" } }), [["reference", "follower"]]);
+    // The slide is 0 at its farthest place and below 0 everywhere else.
+    const above: IAutoMovieRig = { ...rig, joints: rig.joints!.map((joint, index) => (index === 1 && joint.motion.type === "axes" ? { ...joint, motion: { ...joint.motion, axes: joint.motion.axes.map((axis) => ({ ...axis, range: { least: 0.01, most: 1 }, rest: 0.01 })) } } : joint)) };
+    assert.deepEqual(refuseStaged(AutoMovieKinematicsRigAdmission.admit({ rig: { ...above, couplings: [rod] } })).map(({ kind }) => kind), ["conflict"]);
+  });
+
+  test("what follows the swing of a ball is no part of it and tells a corner at the pole", (): void => {
+    const arm = TWO_LEGGED_RIG.joints!.find(({ child }) => child === "upper-arm")!;
+    const other = TWO_LEGGED_RIG.joints!.find(({ motion }) => motion.type === "axes" && motion.axes.length > 0)!;
+    assert.ok(arm.motion.type === "ball" && other.motion.type === "axes");
+    const [{ id, range }] = other.motion.axes as readonly [IAutoMovieRigAxis];
+    const follower: IAutoMovieRigCoordinate = { of: other.id, ...(other.motion.axes.length > 1 ? { axis: id } : {}) };
+    const swing: IAutoMovieRigCouplingSwing = {
+      type: "swing", id: "along", ball: arm.id, from: arm.motion.axis, follower, rows: [{ angle: 0, follower: range!.least }, { angle: 30, follower: range!.least }, { angle: 180, follower: range!.most }],
+    };
+    const admit = (change: Partial<IAutoMovieRigCouplingSwing>) => AutoMovieKinematicsRigAdmission.admit({ rig: { ...TWO_LEGGED_RIG, couplings: [{ ...swing, ...change }] } });
+    const faults = (change: Partial<IAutoMovieRigCouplingSwing>): readonly string[] => refuseStaged(admit(change)).map(({ segments }) => segments.slice(2).join("."));
+    const [read] = acceptStaged(admit({})).couplings;
+    assert.ok(read?.type === "swing");
+    assert.deepEqual([read.ball, read.rows.length], [acceptStaged(admit({})).coordinates.findIndex(({ of }) => of === arm.id), 6]);
+    assert.equal(admit({}).warnings, undefined);
+    // Straight up from the pole the follower turns back with twice its slope.
+    const steep = admit({ rows: [{ angle: 0, follower: range!.least }, { angle: 180, follower: range!.most }] });
+    assert.deepEqual(steep.warnings?.map(({ segments }) => segments.slice(2).join(".")), ["rows.0"]);
+    assert.deepEqual(faults({ ball: other.id }), ["ball"]);
+    assert.deepEqual(faults({ follower: { of: arm.id, axis: "twist" } }), ["follower"]);
+    assert.deepEqual(faults({ rows: [{ angle: 0, follower: 0 }, { angle: 190, follower: 0 }] }), ["rows.1.angle"]);
   });
 
   test("a comfort has one valley, and all or none of the joints state one", (): void => {
@@ -585,7 +629,7 @@ describe("Admission of a rig", (): void => {
         ...TWO_LEGGED_RIG,
         joints: [{ ...thigh, motion: { ...motion, border, x: { rest: x, range: null }, y: { rest: y, range: null } } }, ...others],
       },
-    })).flatMap(({ kind, segments }) => (kind === "uncalculated" ? [] : [segments.slice(3).join(".")]));
+    })).map(({ segments }) => segments.slice(3).join("."));
     // About the hanging axis: 60 degrees toward a greater x, 30 the other way, so 45 to both sides.
     const around: IAutoMovieRigJointBall.IBorder = {
       pole: motion.axis, from: { x: 0, y: 0, z: 1 }, rows: [{ at: 0, most: 30 }, { at: 180, most: 60 }],
@@ -598,12 +642,6 @@ describe("Admission of a rig", (): void => {
       pole: { x: 0, y: -cosine, z: -sine }, from: { x: 1, y: 0, z: 0 }, rows: [{ at: 270, most }],
     });
     assert.deepEqual(faults(aside(82), 0, 0), []);
-    // No solve reads a border yet, so it is told and stays in the rig.
-    const bordered = mended({ ...TWO_LEGGED_RIG, joints: [{ ...thigh, motion: { ...motion, border: around, x: { rest: 0, range: null }, y: { rest: 0, range: null } } }, ...others] });
-    assert.deepEqual(bordered.errors.map(({ kind }) => kind), ["uncalculated"]);
-    const [kept] = bordered.value.rig.joints ?? [];
-    assert.ok(kept?.motion.type === "ball");
-    assert.deepEqual(kept.motion.border, around);
     assert.deepEqual(faults(aside(78), 0, 0), ["x.rest"]);
     assert.deepEqual(faults(aside(78), 160, 0), ["x.rest"]);
     assert.deepEqual(faults(aside(78), 157, 0), []);

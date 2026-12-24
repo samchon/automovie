@@ -1,6 +1,7 @@
+import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type { IAutoMovieResolvedRig } from "@automovie/interface";
 
-import { tableLine } from "../least-work/tableLine";
+import { listLedCoordinates } from "../rig-asking/listLedCoordinates";
 
 /** Share of the largest factor of a condition below which a factor counts as rounding. */
 const NOTHING: number = 1e-12;
@@ -8,11 +9,11 @@ const NOTHING: number = 1e-12;
 /**
  * List the ways in which some coordinates of a rig can move while its couplings hold.
  *
- * A sum with one value, a table and a share with stated parts each tie coordinates by one
- * linear condition. What no condition ties moves alone. Loops are not among them, because
- * whoever closes them has to solve them.
+ * A sum with one value, a coordinate that follows others and a share with stated parts each tie
+ * coordinates by one linear condition. What no condition ties moves alone. Loops are not among
+ * them, because whoever closes them has to solve them.
  *
- * @param values Every coordinate, at which a table has its slope.
+ * @param values Every coordinate, at which a law that others follow has its slope.
  * @param open Coordinates that may move. All others stay as they are.
  * @returns One change of all coordinates for each way, independent of each other.
  */
@@ -23,11 +24,12 @@ export function tieFreedoms(rig: IAutoMovieResolvedRig, values: Float64Array, op
     for (const [coordinate, factor] of terms) if (open.includes(coordinate)) row[coordinate]! += factor;
     if (row.some((factor: number): boolean => factor !== 0)) rows.push(row);
   };
-  for (const coupling of rig.couplings) {
+  for (const coupling of rig.couplings)
     if (coupling.type === "sum" && coupling.least === coupling.most)
       tie(Array.from(coupling.coordinates, (coordinate: number, slot: number) => [coordinate, coupling.factors[slot]!] as const));
-    if (coupling.type === "table")
-      tie([[coupling.follower, 1], [coupling.leader, -tableLine(coupling.rows, 2, 1, values[coupling.leader]!).rise]]);
+  for (const { coupling, follower } of listLedCoordinates(rig)) {
+    const { slopes } = AutoMovieGeometryRigRoomOperations.followerOf(rig, coupling, follower, values)!;
+    tie([[follower, 1], ...slopes.map(({ leader, growing }) => [leader, -growing] as const)]);
   }
   for (const { coordinates, shares } of rig.shares)
     if (shares !== null)

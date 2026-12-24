@@ -38,7 +38,8 @@ export function checkRigJoints(layout: IRigLayout, report: IReadingReport): read
         checkOne(segments, axis, first < 0 ? -1 : first + number);
       });
   });
-  checkCoordinateRings(layout, report, narrowed, (coordinate: number): ReadingPath => [...places[coordinate]!, "rangeBy", "coordinate"], "their range");
+  const needs: readonly (readonly number[])[] = narrowed.map((one: number): readonly number[] => (one < 0 ? [] : [one]));
+  checkCoordinateRings(layout, report, needs, (coordinate: number): ReadingPath => [...places[coordinate]!, "rangeBy", "coordinate"], "their range");
   return narrowed;
 
   function checkOne(segments: ReadingPath, freedom: IAutoMovieRigFreedom, coordinate: number): void {

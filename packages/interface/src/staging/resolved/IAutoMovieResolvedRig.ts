@@ -61,7 +61,7 @@ export namespace IAutoMovieResolvedRig {
   }
 
   /** A condition that always holds. A share in it is written as its parts. */
-  export type ICoupling = ISum | ITable | ILoop | ILatch;
+  export type ICoupling = ISum | ITable | IRod | ISwing | ILoop | ILatch;
 
   /** A weighted sum that stays in a range. */
   export interface ISum {
