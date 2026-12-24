@@ -8,6 +8,9 @@ export interface IPlaygroundTimeline {
 
   /** One track per performer, in the composition's order. */
   tracks: IPlaygroundTimeline.ITrack[];
+
+  /** Acts that never happened, such as an answer to a blow that missed. None when absent. */
+  missing?: readonly string[];
 }
 export namespace IPlaygroundTimeline {
   /** One person's actions. */
