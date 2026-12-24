@@ -9,6 +9,7 @@ import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMov
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import type { setCase } from "./setCase";
+import { sized } from "./sized";
 import { tilted } from "./tilted";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
@@ -84,8 +85,8 @@ export namespace floorWay {
     const stepping = { ...passes, arms: LOOSE, hands: FREE } as const;
     return {
       positions: [
-        { ...FOLDS, ...folds }, { name: "steps", arrives: 0.3, hips: { y: -0.42, z: -0.1 }, chest: { z: 0.2 }, arms: LOOSE, hands: FREE, ...(folds === FOLDS ? {} : folds), feet: [footRaised("right", { y: lift, z: back / 2 })] },
-        { ...stepping, name: "stepped", arrives: 0.3 }, { ...stepping, name: "follows", arrives: 0.3, feet: [footRaised("left", { y: lift, z: back / 2 })] },
+        { ...FOLDS, ...folds }, { name: "steps", arrives: 0.3, hips: { y: -0.42, z: -0.1 }, chest: { z: 0.2 }, arms: LOOSE, hands: FREE, ...(folds === FOLDS ? {} : folds), feet: [footRaised("right", { y: lift, z: sized.times(back, 0.5) })] },
+        { ...stepping, name: "stepped", arrives: 0.3 }, { ...stepping, name: "follows", arrives: 0.3, feet: [footRaised("left", { y: lift, z: sized.times(back, 0.5) })] },
         { ...pose, name: "plank", arrives: 0.3 },
       ],
       contacts: lifts("folds", "stepped"),
@@ -107,8 +108,8 @@ export namespace floorWay {
     readonly folds?: Pick<setCase.IPosition, "hips" | "chest">;
     readonly passes?: Pick<setCase.IPosition, "hips" | "chest">;
     readonly pose?: IPose;
-    readonly back?: number;
-    readonly lift?: number;
+    readonly back?: sized.ILength;
+    readonly lift?: sized.ILength;
     readonly palms?: (side: AutoMovieHumanSide, span: ISpan) => IContact;
     readonly toes?: (side: AutoMovieHumanSide, span: ISpan) => IContact;
   }
@@ -198,13 +199,13 @@ export namespace floorWay {
     return { hips: { y: -0.81, z: 0 }, chest: { z: 0.3 }, arms: LOOSE, hands: FREE, feet: [chestUp(0.12)] };
   }
 
-  /** The chest some metres over the ground, wherever else it is. */
-  export function chestUp(y: number): IAutoMovieMotionPlacing {
+  /** The chest so far over the ground, wherever else it is. */
+  export function chestUp(y: sized.ILength): IAutoMovieMotionPlacing {
     return raised("chest", { y });
   }
 
   /** A part of the person at a place of the world. An axis that is not stated is open. */
-  export function raised(part: string, place: { readonly x?: number; readonly y?: number; readonly z?: number }): IAutoMovieMotionPlacing {
+  export function raised(part: string, place: sized.IShift): IAutoMovieMotionPlacing {
     return { frame: onPart("a", part), in: { type: "world" }, place, spread: { distance: 0.04, angle: 15 } };
   }
 
@@ -215,17 +216,17 @@ export namespace floorWay {
   }
 
   /** A palm with its fingers ahead on the ground, or beside another level site. */
-  export function palm(side: AutoMovieHumanSide, { x, z }: { readonly x: number; readonly z: number }, span: ISpan, on: IAutoMovieFrameReference = onPart("ground", "top")): IContact {
-    return { a: shifted(on, { x: side === "left" ? x : -x, z }), b: onPart("a", `${side}Palm`), hold: PALM, ...span };
+  export function palm(side: AutoMovieHumanSide, { x = 0, z = 0 }: sized.IShift, span: ISpan, on: IAutoMovieFrameReference = onPart("ground", "top")): IContact {
+    return { a: shifted(on, { x: sized.times(x, side === "left" ? 1 : -1), z }), b: onPart("a", `${side}Palm`), hold: PALM, ...span };
   }
 
-  /** The ball of a foot on the ground with the heel up over it, some metres ahead of where it stood at the begin. */
-  export function tucked(side: AutoMovieHumanSide, z: number, span: ISpan): IContact {
+  /** The ball of a foot on the ground with the heel up over it, so far ahead of where it stood at the begin. */
+  export function tucked(side: AutoMovieHumanSide, z: sized.ILength, span: ISpan): IContact {
     return { ...footing(`${side}ToePads`, { z }, span), hold: TUCKED };
   }
 
-  /** A knee on the ground, some metres ahead of where the person stood. */
-  export function knee(side: AutoMovieHumanSide, z: number, span: ISpan): IContact {
+  /** A knee on the ground, so far ahead of where the person stood. */
+  export function knee(side: AutoMovieHumanSide, z: sized.ILength, span: ISpan): IContact {
     return { a: shifted(onPart("ground", "top"), { x: side === "left" ? 0.09 : -0.09, z }), b: onPart("a", `${side}Knee`), hold: tilted(40), ...span };
   }
 

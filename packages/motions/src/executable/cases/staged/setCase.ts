@@ -11,15 +11,16 @@ import type { IStagedCase } from "./IStagedCase";
 import { armAt } from "./armAt";
 import { beat } from "./beat";
 import type { fingerBends } from "./fingerBends";
-import type { footing } from "./footing";
 import { handCase } from "./handCase";
 import { onSides } from "./onSides";
+import type { sized } from "./sized";
 
 /**
  * The person `a` stands and goes through positions while the feet leave the ground and come back:
  * the act `set`, whose moments are the names of the positions, with both arms alike.
  *
- * Every metre is counted from where the same part was at the begin.
+ * Every place is counted from where the same part was at the begin, in metres of the scene or in
+ * lengths of the body.
  */
 export function setCase(name: string, { positions, contacts, balanced, fingers = {}, beside, also }: setCase.ISet): IStagedCase {
   const [first, ...others] = positions.map(({ arrives, arms: [swing, elbow], hands, meets }): handCase.IStroke =>
@@ -72,10 +73,10 @@ export namespace setCase {
     readonly arrives: number;
 
     /** Where the hips are. `null`, the weight and the feet say it, as in a flight. */
-    readonly hips: footing.IShift | null;
+    readonly hips: sized.IShift | null;
 
     /** How far the chest is to the left and ahead, which says how the trunk leans. Upright over the hips when absent. `null`, joints say it. */
-    readonly chest?: Omit<footing.IShift, "y"> | null;
+    readonly chest?: Omit<sized.IShift, "y"> | null;
 
     /** Position at which hips, chest and feet set out, such as the landing before. They pass on from where they were led last when absent. */
     readonly sets?: string;
@@ -97,12 +98,12 @@ export namespace setCase {
   export const BEGIN: number = 0.3;
 
   /** The hips at a place, facing ahead. */
-  export function hipsAt({ x = 0, y = 0, z = 0 }: footing.IShift): IAutoMovieMotionPlacing {
+  export function hipsAt({ x = 0, y = 0, z = 0 }: sized.IShift): IAutoMovieMotionPlacing {
     return { frame: onPart("a"), in: held(onPart("a"), STAGE_START), place: { x, y, z }, facing: 0, spread: { distance: 0.04, angle: 8 } };
   }
 
   /** The chest over a place. Its height follows. */
-  export function chestAt({ x = 0, z = 0 }: Omit<footing.IShift, "y">): IAutoMovieMotionPlacing {
+  export function chestAt({ x = 0, z = 0 }: Omit<sized.IShift, "y">): IAutoMovieMotionPlacing {
     return { frame: onPart("a", "chest"), in: held(onPart("a", "chest"), STAGE_START), place: { x, z }, spread: { distance: 0.04, angle: 15 } };
   }
 }

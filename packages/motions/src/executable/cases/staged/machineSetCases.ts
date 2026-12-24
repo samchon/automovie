@@ -107,10 +107,11 @@ function facePull(): IStagedCase {
   const [back, bent] = [-0.65, { y: -0.012, z: -0.65 }];
   const at = ([y, z]: IPlace, wide: boolean): IPose => ({ hips: bent, arms: LOOSE, hands: GRIPPED, feet: [handleAt(HANDS, [y, z + back]), ...(wide ? both((side) => [floorWay.raised(`${side}LowerArm`, { x: side === "left" ? 0.44 : -0.44, y: 1.46 })]) : [])] });
   const way = stanceWay.into({ left: { z: back }, right: { z: back }, pose: { hips: bent, arms: LOOSE, hands: GRIPPED } });
+  const behind = ({ hips }: IPosition): number => (typeof hips?.z === "number" ? hips.z : 0);
   return setCase("machine-set-face-pull", {
     positions: [
       { hips: {}, arms: LOOSE, hands: GRIPPED, name: "grips", arrives: 0.9 },
-      ...way.positions.map((position): IPosition => ({ ...position, feet: [...(position.feet ?? []), handleAt(HANDS, [1.42, (position.hips?.z ?? 0) + 0.5])] })), ...repeated(at([1.5, 0.55], false), at([1.58, 0.22], true)),
+      ...way.positions.map((position): IPosition => ({ ...position, feet: [...(position.feet ?? []), handleAt(HANDS, [1.42, behind(position) + 0.5])] })), ...repeated(at([1.5, 0.55], false), at([1.58, 0.22], true)),
     ],
     contacts: [...way.contacts, ...way.on(null), ...gripped("grips", "still")], balanced: [...way.balanced, { bodies: ["a"], from: "stance", to: null }], fingers: FINGERS.eased, beside: () => [column(1.6, 0.68)],
     also: [

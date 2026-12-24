@@ -12,6 +12,7 @@ import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMov
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import type { setCase } from "./setCase";
+import { sized } from "./sized";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 type ISpan = Pick<IContact, "from" | "to" | "sets">;
@@ -20,7 +21,7 @@ type ISpan = Pick<IContact, "from" | "to" | "sets">;
 export namespace stanceWay {
   /** Where a foot goes. */
   export interface IFoot {
-    /** Metres to the left and ahead of where it stood. */
+    /** To the left and ahead of where it stood. */
     readonly x?: number;
     readonly z?: number;
 
@@ -30,6 +31,9 @@ export namespace stanceWay {
 
   /** A stance. */
   export interface IStance {
+    /** What the places of the feet are counted in, such as a leg of the person. Metres of the scene when absent. */
+    readonly by?: sized.ISpan;
+
     /** Where each foot goes. An absent one stays. */
     readonly left?: IFoot;
     readonly right?: IFoot;
@@ -58,13 +62,13 @@ export namespace stanceWay {
 
   /** Steps into a stance. */
   export function into(stance: IStance): IWay {
-    const { first = "right", pose } = stance;
+    const { first = "right", pose, by = null } = stance;
     const moving: readonly AutoMovieHumanSide[] = [first, first === "left" ? "right" as const : "left" as const].filter((side) => stance[side] !== undefined);
     const { arms, hands } = pose;
     /** The hips over a foot, which stands where it did or where it went. */
     const over = (side: AutoMovieHumanSide, went: boolean) => {
       const { x = 0, z = 0 }: IFoot = went ? stance[side] ?? {} : {};
-      return { x: x + 0.07 * out(side), y: -0.02, z };
+      return sized.place(by, { x: x + 0.07 * out(side), y: -0.02, z });
     };
     const arrival = (index: number): string => (index === moving.length - 1 ? "stance" : `set${index}`);
     const leaving = (index: number): string => (index === 0 ? "loads" : arrival(index - 1));
@@ -76,23 +80,23 @@ export namespace stanceWay {
           const { x = 0, z = 0 } = stance[side]!;
           const support = over(other(side), index > 0);
           const next: setCase.IPosition = index === moving.length - 1 ? { ...pose, name: "stance", arrives: 0.3 } : { name: arrival(index), arrives: 0.3, hips: over(side, true), arms, hands };
-          return [{ name: `lift${index}`, arrives: 0.3, hips: support, arms, hands, feet: [footRaised(side, { x: x / 2, y: 0.05, z: z / 2 })] }, next];
+          return [{ name: `lift${index}`, arrives: 0.3, hips: support, arms, hands, feet: [footRaised(side, sized.place(by, { x: x / 2, y: 0.05, z: z / 2 }))] }, next];
         }),
       ],
       contacts: moving.flatMap((side, index) => PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: leaving(index), sets: null }))),
       on: (to, sides = SIDES) => sides.flatMap((side) => {
         const from: string | null = came(side);
-        return from === null ? PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to, sets: null })) : [placed(side, stance[side]!, { from, to, sets: null })];
+        return from === null ? PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to, sets: null })) : [placed(side, stance[side]!, { from, to, sets: null }, by)];
       }),
       balanced: [{ bodies: ["a"], from: "begin", to: moving.length === 0 ? "stance" : "loads" }],
     };
   }
 
-  /** The whole sole at a place, turned. */
-  export function placed(side: AutoMovieHumanSide, { x = 0, z = 0, turn = 0 }: IFoot, span: ISpan): IContact {
+  /** The whole sole at a place, turned. The place counts in metres of the scene or in a length of the body. */
+  export function placed(side: AutoMovieHumanSide, { x = 0, z = 0, turn = 0 }: IFoot, span: ISpan, by: sized.ISpan | null = null): IContact {
     const sole = onPart("a", `${side}Sole`);
     // The normal of a sole looks down, so its axes run and turn the other way round.
-    return { a: facing(shifted(held(sole, STAGE_START), { x: -x, z }, turnedBy("y", -turn))), b: sole, hold: FLAT, ...span };
+    return { a: facing(shifted(held(sole, STAGE_START), sized.place(by, { x: -x, z }), turnedBy("y", -turn))), b: sole, hold: FLAT, ...span };
   }
 
   /** A part of a foot stays on the ground where it is at the begin of the span, while the rest may come up. */
