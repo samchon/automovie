@@ -20,6 +20,7 @@ import { standCurve } from "./standCurve";
  * @param props.bends Seconds at which the movement may bend. Those outside of the interval are
  *   left out.
  * @param props.read Reads it in the axes in which it is written.
+ * @param props.speeds Greatest errors of its speed and of its turning speed. One that is absent is not compared.
  * @param props.name What moves, for a finding.
  * @param props.tell Takes a finding without a place.
  */
@@ -28,10 +29,15 @@ export function fitMotion(props: {
   readonly bends: Iterable<number>;
   readonly read: (second: number, side: AutoMovieCompilerSide) => IAutoMovieStagingResult<ReturnType<typeof relativeMotion>>;
   readonly tolerance: IAutoMovieTolerance;
+  readonly speeds?: { readonly linear?: number; readonly angular?: number };
   readonly name: string;
   readonly tell: IPasses["tell"];
 }): IAutoMovieStagingResult<IRootCurves> {
-  const { interval, read, tolerance, name, tell } = props;
+  const { interval, read, tolerance, speeds = {}, name, tell } = props;
+  // The four numbers of two attitudes are half of the angle between them apart.
+  const halfOf = (degrees: number): number => AutoMovieGeometryMath.radians(degrees) / 2;
+  const rate: number | undefined = speeds.linear;
+  const turning: number | undefined = speeds.angular === undefined ? undefined : halfOf(speeds.angular);
   const { start, end } = interval;
   if (end <= start) {
     const one: ReturnType<typeof read> = read(start, "right");
@@ -53,8 +59,8 @@ export function fitMotion(props: {
         const one: ReturnType<typeof read> = read(second, side);
         return one.success ? { success: true, value: one.value[kind] } : one;
       },
-      // The four numbers of two attitudes are half of the angle between them apart.
-      tolerance: kind === "place" ? tolerance.distance : AutoMovieGeometryMath.radians(tolerance.angle) / 2,
+      tolerance: kind === "place" ? tolerance.distance : halfOf(tolerance.angle),
+      ...(kind === "place" ? { ...(rate === undefined ? {} : { rate }) } : { ...(turning === undefined ? {} : { rate: turning }) }),
       name,
       tell,
     });

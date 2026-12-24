@@ -10,4 +10,17 @@ export interface IBaseRead {
 
   /** Place in the staging of the first that reads it. */
   readonly segments: readonly (string | number)[];
+
+  /** Least errors of a speed that the statements state which read it, as far as one asks for a speed. */
+  readonly speeds: IBaseRead.ISpeeds;
+}
+export namespace IBaseRead {
+  /** Greatest errors of a speed. */
+  export interface ISpeeds {
+    /** Metres per second. Absent, no speed is asked for. */
+    readonly linear?: number;
+
+    /** Degrees per second. Absent, no turning speed is asked for. */
+    readonly angular?: number;
+  }
 }

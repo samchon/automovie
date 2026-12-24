@@ -2,7 +2,6 @@ import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryQuaternion, Aut
 import type {
   AutoMovieCompilerSide,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedFrameLoose,
   IAutoMovieResolvedPose,
@@ -24,6 +23,7 @@ import { askDirections } from "./askDirections";
 import { beginStates } from "./beginStates";
 import { frameFromDirections } from "./frameFromDirections";
 import { frameMotion } from "./frameMotion";
+import { leavesOnLoose } from "./leavesOnLoose";
 import { partOfFrame } from "./partOfFrame";
 import { placeBegun } from "./placeBegun";
 import { placeFramesIn } from "./placeFramesIn";
@@ -94,7 +94,7 @@ export function standLooseFrame(
 
   /** The attitude of the loose frame as far as it has moved, or `null` where nothing tells it. */
   function knownAttitude(): IAutoMovieQuaternion | null {
-    const leaves: readonly IAutoMovieResolvedFrameLoose[] = leavesOf(frames[loose]!);
+    const leaves: readonly IAutoMovieResolvedFrameLoose[] = leavesOnLoose(frames[loose]!);
     const members: readonly ILooseRequest.IMember[] = leaves.map((leaf) => {
       const { from, to } = staging.bodies[leaf.body]!;
       return { part: partOfFrame(staging, leaf)!, from, to };
@@ -118,10 +118,4 @@ export function standLooseFrame(
     });
     return read.success ? read.value[0]!.at.rotation : null;
   }
-}
-
-/** Every frame on something loose that a frame is made of. */
-function leavesOf(frame: IAutoMovieResolvedFrame): readonly IAutoMovieResolvedFrameLoose[] {
-  if (frame.type === "loose") return [frame];
-  return frame.type === "derived" ? frame.of.flatMap(leavesOf) : [];
 }

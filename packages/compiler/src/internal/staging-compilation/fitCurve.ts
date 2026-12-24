@@ -31,6 +31,7 @@ const LOOKS: readonly number[] = [1 / 2, 1 / 4];
  * @param props.seconds Seconds at which the movement may bend, rising, with its begin and end.
  * @param props.read Reads it. At a second at which it bends both sides are asked.
  * @param props.tolerance Greatest error of each component.
+ * @param props.rate Greatest error of the change of each component per second. Absent, only the values are compared.
  * @param props.name What moves, for a finding.
  * @param props.tell Takes a finding without a place.
  */
@@ -39,10 +40,11 @@ export function fitCurve(props: {
   readonly seconds: readonly number[];
   readonly read: (second: number, side: AutoMovieCompilerSide) => IAutoMovieStagingResult<INumbers>;
   readonly tolerance: number;
+  readonly rate?: number;
   readonly name: string;
   readonly tell: IPasses["tell"];
 }): IAutoMovieStagingResult<IAutoMovieStagedCurve> {
-  const { kind, seconds, read, tolerance, name } = props;
+  const { kind, seconds, read, tolerance, rate = Infinity, name } = props;
   const width: IAutoMovieStagedCurve["width"] = kind === "scalar" ? 1 : kind === "place" ? 3 : 4;
   const times: number[] = [seconds[0]!];
   const coefficients: number[] = [];
@@ -61,12 +63,14 @@ export function fitCurve(props: {
       if (!one.success) return one;
       looks.push(nearSide(kind, one.value, from.values));
     }
-    const isMet: boolean = looks.every(({ values }, look) =>
-      values.every(
+    const isMet: boolean = looks.every(({ values, rates }, look) => {
+      const second: number = LOOKS[look]! * (end - start);
+      return values.every(
         (value, c) =>
-          Math.abs(AutoMovieGeometryCubicPieceOperations.cubicValue(piece, 4 * c, LOOKS[look]! * (end - start)) - value) <= tolerance,
-      ),
-    );
+          Math.abs(AutoMovieGeometryCubicPieceOperations.cubicValue(piece, 4 * c, second) - value) <= tolerance &&
+          (rate === Infinity || Math.abs(AutoMovieGeometryCubicPieceOperations.cubicRate(piece, 4 * c, second) - rates[c]!) <= rate),
+      );
+    });
     if (isMet || depth === HALVINGS || unmet === UNMET) {
       if (!isMet && unmet < UNMET && ++unmet === 1)
         props.tell(

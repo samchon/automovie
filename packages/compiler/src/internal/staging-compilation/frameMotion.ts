@@ -6,6 +6,7 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import type { ILooseFollowed } from "./ILooseFollowed";
 import type { IMoving } from "./IMoving";
 import type { ITimed } from "./ITimed";
 import { activeAt } from "./activeAt";
@@ -14,13 +15,18 @@ import { keptFrames } from "./keptFrames";
 import { placeFramesIn } from "./placeFramesIn";
 import { readPose } from "./readPose";
 
-/** Tell where frames are and how they move in the world at one second of a movement. */
+/**
+ * Tell where frames are and how they move in the world at one second of a movement.
+ *
+ * @param looseAt Tells where the frames on loose parts are among them. Absent, one of them has no place.
+ */
 export function frameMotion(
   { passes, staging, schedule, tracks = [] }: Pick<ITimed, "passes" | "staging" | "schedule"> & Partial<Pick<ITimed, "tracks">>,
   pieces: readonly IAutoMovieResolvedPieces[],
   frames: readonly IAutoMovieResolvedFrame[],
   second: number,
   side: AutoMovieCompilerSide,
+  looseAt: ILooseFollowed["placeAt"] = () => [],
 ): IAutoMovieStagingResult<readonly IMoving[]> {
   // Only a frame that is made of others asks what its bodies carry.
   const isMade: boolean = frames.some(({ type }) => type === "derived");
@@ -40,6 +46,7 @@ export function frameMotion(
     frames,
     relations: isMade ? activeAt(staging, schedule.seconds, second) : [],
     kept: kept.value,
+    loose: looseAt(second, side),
   });
   if (!placed.success) return placed;
   // Every body that is read from curves has rates, so every frame on one has a velocity.
