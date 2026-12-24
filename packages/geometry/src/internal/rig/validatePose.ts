@@ -5,13 +5,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryViolationCollector as Collector } from "../../validation/AutoMovieGeometryViolationCollector";
-import { prepareScanJointRom } from "../joint-rom/prepareScanJointRom";
+import { prepareScanBoneRom } from "../joint-rom/prepareScanBoneRom";
 import { prepareJointSumLimits } from "../joint-rom/prepareJointSumLimits";
 import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
+import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
 import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
-import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
-import { prepareSwingTwistRange } from "../kinematics/swing-twist/prepareSwingTwistRange";
-import { swingTwistRangeFromAxes } from "../kinematics/swing-twist/swingTwistRangeFromAxes";
 import { validateTransformScalars } from "../model-validation/validateTransformScalars";
 
 export function validatePose(
@@ -28,7 +26,6 @@ export function validatePose(
   }
   const bones = new Map(skeleton.bones.map((bone) => [bone.bone, bone]));
   const helpers = new Map(skeleton.helpers?.map((bone) => [bone.bone, bone]));
-  const axes = skeletonJointAxes(skeleton, HUMANOID_JOINT_AXES);
   const seen = new Set<string>();
   const angles = ["flexion", "abduction", "twist"] as const;
   for (const [i, joint] of pose.joints.entries()) {
@@ -41,9 +38,7 @@ export function validatePose(
     const limit = readJointRomConstraint(joint.bone, bone.constraint);
     if (!limit) continue;
     // Read by the axes that the clamp reads, or the two would bound the joint differently.
-    const frame = limit.swingTwist ? swingTwistRangeFromAxes(joint.bone, axes[joint.bone]) : undefined;
-    const range = frame && prepareSwingTwistRange(joint.bone, frame, limit);
-    prepareScanJointRom(joint.bone, limit, range)(joint, (axis, actual, excess) =>
+    prepareScanBoneRom(bone, limit, HUMANOID_JOINT_AXES[joint.bone] ?? DEFAULT_JOINT_AXES)(joint, (axis, actual, excess) =>
       collector.push("rom", path + "." + axis, "within " + joint.bone + " range", actual, excess));
   }
   prepareJointSumLimits(skeleton).scan(pose.joints, ({ limit, actual, bound, excess }) =>

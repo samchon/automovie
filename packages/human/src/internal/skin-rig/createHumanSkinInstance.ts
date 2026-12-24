@@ -2,6 +2,7 @@ import {
   type AutoMovieGeometryImplicitSkinning,
   AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryArkitChannels,
+  AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryJointRomOperations as JointRom,
   AutoMovieGeometryMath,
   AutoMovieGeometryRigOperations as Rig,
@@ -41,7 +42,6 @@ import type {
 import { humanResultFailure } from "../result/humanResultFailure";
 import { readPreparedMeshBuffers } from "./archive/readPreparedMeshBuffers";
 import { viewPreparedMesh } from "./archive/viewPreparedMesh";
-import { prepareBoneRangeScan } from "./prepareBoneRangeScan";
 import { prepareHumanExpression } from "./prepareHumanExpression";
 import { admitsHumanJawMix } from "./admitsHumanJawMix";
 import { supportsHumanJawChannel } from "./supportsHumanJawChannel";
@@ -79,7 +79,9 @@ export function createHumanSkinInstance(
   const scans: Map<AutoMovieHumanoidBone, ReturnType<typeof JointRom.prepareScanJointRom>> = new Map();
   for (const bone of prepared.skeleton.bones)
     if (bone.constraint !== null)
-      scans.set(bone.bone, prepareBoneRangeScan(bone, bone.constraint, prepared.jointAxes[bone.bone]));
+      scans.set(bone.bone, JointRom.prepareScanBoneRom(
+        bone, bone.constraint, prepared.jointAxes[bone.bone] ?? AutoMovieGeometryHumanoidJointAxes[bone.bone],
+      ));
   const resolvePose: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
     prepared.skeleton,
     prepared.jointAxes,

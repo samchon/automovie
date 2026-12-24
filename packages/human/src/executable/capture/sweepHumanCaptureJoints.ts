@@ -1,3 +1,4 @@
+import { AutoMovieGeometryHumanoidJointAxes, AutoMovieGeometryJointRomOperations } from "@automovie/geometry";
 import type {
   AutoMovieClinicalAxis,
   IAutoMovieAngleRange,
@@ -6,7 +7,6 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import { prepareBoneRangeScan } from "../../internal/skin-rig/prepareBoneRangeScan";
 import type { IHumanCapturePoseEntry } from "./IHumanCapturePoseEntry";
 
 /**
@@ -41,7 +41,9 @@ export function sweepHumanCaptureJoints(
       bone.bone.startsWith("left") &&
       names.has(`right${bone.bone.slice("left".length)}`)
     );
-    const scan: ReturnType<typeof prepareBoneRangeScan> = prepareBoneRangeScan(bone, bone.constraint);
+    const scan: AutoMovieGeometryJointRomOperations.IRomScan = AutoMovieGeometryJointRomOperations.prepareScanBoneRom(
+      bone, bone.constraint, AutoMovieGeometryHumanoidJointAxes[bone.bone],
+    );
     for (const axis of [
       "flexion",
       "abduction",

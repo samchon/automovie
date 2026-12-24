@@ -11,6 +11,7 @@ import { prepareJointRomOvershoot as internalPrepareJointRomOvershoot } from "..
 import { prepareJointRomScan as internalPrepareJointRomScan } from "../internal/joint-rom/prepareJointRomScan";
 import type { IJointSumFault as internalIJointSumFault } from "../internal/joint-rom/IJointSumFault";
 import { prepareJointSumLimits as internalPrepareJointSumLimits } from "../internal/joint-rom/prepareJointSumLimits";
+import { prepareScanBoneRom as internalPrepareScanBoneRom } from "../internal/joint-rom/prepareScanBoneRom";
 import { prepareScanJointRom as internalPrepareScanJointRom } from "../internal/joint-rom/prepareScanJointRom";
 import { prepareSphericalBoxMiss as internalPrepareSphericalBoxMiss } from "../internal/joint-rom/prepareSphericalBoxMiss";
 import { prepareToClinicalAngle as internalPrepareToClinicalAngle } from "../internal/joint-rom/prepareToClinicalAngle";
@@ -33,6 +34,7 @@ export namespace AutoMovieGeometryJointRomOperations {
   export const prepareJointRomScan = internalPrepareJointRomScan;
   export type IJointSumFault = internalIJointSumFault;
   export const prepareJointSumLimits = internalPrepareJointSumLimits;
+  export const prepareScanBoneRom = internalPrepareScanBoneRom;
   export const prepareScanJointRom = internalPrepareScanJointRom;
   export const prepareSphericalBoxMiss = internalPrepareSphericalBoxMiss;
   export const prepareToClinicalAngle = internalPrepareToClinicalAngle;
