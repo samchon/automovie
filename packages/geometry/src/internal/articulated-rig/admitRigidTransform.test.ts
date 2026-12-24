@@ -16,6 +16,11 @@ describe("admitRigidTransform", (): void => {
     assert.notEqual(admitted.translation, raw.translation);
   });
 
+  test("gives back one for the scale that composed frames leave", (): void => {
+    const admitted = admitRigidTransform(transform({ x: 0, y: 0, z: 0, w: 1 }, { x: 1 + 2 ** -52, y: 1 - 2 ** -53, z: 1 }));
+    assert.deepEqual(admitted.scale, { x: 1, y: 1, z: 1 });
+  });
+
   test("refuses a non-unit scale", (): void => {
     assert.throws((): unknown => admitRigidTransform(transform({ x: 0, y: 0, z: 0, w: 1 }, { x: 1, y: -1, z: 1 })), /unit scale/);
   });
