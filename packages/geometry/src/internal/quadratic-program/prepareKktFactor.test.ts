@@ -409,6 +409,8 @@ describe("quadratic factor", () => {
     const factor = prepareKktFactor(data)(data);
     const solve = factor.update(empty);
     assert.ok(solve !== null);
+    // Minimum degree filled between 200,000 and 210,000 entries of this 60 x 60 grid when the limit was set.
+    assert.ok(factor.nonzeros < 210_000, `unexpected fill ${factor.nonzeros}`);
     // The factor holds what its own order fills, which is less than the row by row order fills.
     assert.equal(factor.nonzeros, eliminationFill(orderKktPattern(data), edges));
     assert.ok(factor.nonzeros < eliminationFill(Array.from({ length: n }, (_, at: number): number => at), edges));
