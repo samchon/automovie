@@ -11,12 +11,14 @@ import type {
 import type { IBinding } from "./IBinding";
 import { eachOwner } from "./eachOwner";
 import { findScope } from "./findScope";
+import { projectEarlier } from "./projectEarlier";
 import { projectStaging } from "./projectStaging";
 
 /**
  * Read a shot and everything that its scene names.
  *
- * A scene whose environment does not exist is read without one. Null remains
+ * A scene whose environment does not exist is read without one, and one whose
+ * earlier scene does not exist as if nothing went before. Null remains
  * where the shot, its scene or what plays in the scene does not exist.
  */
 export function projectShot(
@@ -89,11 +91,18 @@ export function projectShot(
   if (!source) return nothing(missing(staging, ["scene", "staging"]));
   const environment: IBinding["environment"] =
     surroundings(stage.field("environment")!.value, scene, ["scene", "environment"]);
+  const earlier: ReturnType<typeof projectEarlier> = projectEarlier(
+    context,
+    scene,
+    missing,
+  );
+  errors.push(...earlier.errors);
   const value: Omit<IBinding, "range"> = {
     selection,
     scene,
     sceneName: stage.field("name")!.value,
     ...projectStaging(context, staging, source, environment),
+    before: earlier.before,
     environment,
     shot: {
       type: "shot",

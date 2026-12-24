@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompilerNode,
   IAutoMovieCompilerUse,
 } from "../compiler";
+import type { IAutoMovieShotBound } from "../cinematics";
 import type { IAutoMovieEnvironmentDeclaration } from "../environment";
 import type { IAutoMovieStaging } from "../staging";
 
@@ -27,4 +28,27 @@ export interface IAutoMovieScene extends IAutoMovieCompilerNode {
    * one of its placements does.
    */
   readonly environment: IAutoMovieCompilerUse<IAutoMovieEnvironmentDeclaration> | null;
+
+  /**
+   * The scene from which this one goes on. A body of the same id and the same rig
+   * that states no `start` then begins as it was there, with its speeds and its
+   * loose parts. A body that the earlier scene does not have, or has with another
+   * rig, begins as its own `start` or its rest says. Absent, every body does.
+   */
+  readonly continues?: IAutoMovieScene.IContinues;
+}
+
+export namespace IAutoMovieScene {
+  /** An earlier scene and its moment that is second 0 of the later one. */
+  export interface IContinues {
+    /** The earlier scene. It may go on from another one itself. */
+    readonly scene: IAutoMovieCompilerUse<IAutoMovieScene>;
+
+    /**
+     * The moment on the clock of the earlier scene, whose second 0 is its beginning:
+     * a second, a frame or a declared moment. The state is the one just before
+     * it. One that the scene does not reach is told, and the end of the scene counts.
+     */
+    readonly at: IAutoMovieShotBound;
+  }
 }

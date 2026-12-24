@@ -2,6 +2,7 @@ import type {
   AutoMovieCompilerSide,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
+  IAutoMovieCompilerStaging,
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentCollisionWorld,
   IAutoMovieFrameReference,
@@ -48,10 +49,10 @@ export function prepareStagedScene(
   placements: readonly IAutoMovieEnvironment.IPlacement[],
   room: { readonly radius: number; readonly world: IAutoMovieEnvironmentCollisionWorld | null } | null,
 ): IFilmResult<IStagedScene, IStagedScene | null> {
-  const { selection, tolerance, replaces, grounds } = staging;
-  const compiled: ReturnType<typeof request.staging.compile> = request.staging.compile(
-    { staging: selection },
-  );
+  const { selection, tolerance, replaces, grounds, continues } = staging;
+  const played: IAutoMovieCompilerStaging.IRequest = { staging: selection, ...(continues && { continues }) };
+  const compiled: ReturnType<typeof request.staging.compile> =
+    request.staging.compile(played);
   if (!compiled.value) return { success: false, value: null, errors: (compiled.success ? [] : compiled.errors).map((
     cause,
   ) =>
@@ -82,19 +83,19 @@ export function prepareStagedScene(
   const named: ReturnType<typeof AutoMovieKinematicsMotionNaming.index> = AutoMovieKinematicsMotionNaming.index(
     { motion },
   );
-  const played: ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare> = AutoMovieKinematicsMotionPlaying.prepare(
+  const prepared: ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare> = AutoMovieKinematicsMotionPlaying.prepare(
     { motion },
   );
   const followed: ReturnType<typeof AutoMovieKinematicsFramePlaying.prepare> = AutoMovieKinematicsFramePlaying.prepare(
     { motion, frames: [...asked.values()], tolerance: tolerance.distance },
   );
-  if (!named.success || !played.success || !followed.value) return { success: false, value: null,
-    errors: [named, played, followed].flatMap((result) => result.success ? [] : result.errors).map((
+  if (!named.success || !prepared.success || !followed.value) return { success: false, value: null,
+    errors: [named, prepared, followed].flatMap((result) => result.success ? [] : result.errors).map((
       { expected, reason, fix, value },
     ) =>
       filmFinding("film.prepare", "service", ["scene", "staging"], value, expected, reason, fix)) };
   const { value: names } = named;
-  const { value: player } = played;
+  const { value: player } = prepared;
   const { value: follower } = followed;
 
   const told: IFindings = { errors: [], warnings: [] };
@@ -169,7 +170,7 @@ export function prepareStagedScene(
           ...(rates ? { rates } : {}),
         }),
       loads: (second, side): ReturnType<IStagedScene["loads"]> =>
-        request.staging.loads({ staging: selection, second, side }),
+        request.staging.loads({ ...played, second, side }),
     },
     told,
   );

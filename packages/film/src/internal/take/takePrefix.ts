@@ -55,6 +55,7 @@ export function takePrefix(
       scene: binding.scene,
       sceneName: binding.sceneName,
       staging: binding.staging.selection,
+      ...(binding.before.length ? { before: binding.before } : {}),
       environment: binding.environment,
       events: authored?.filter((event): boolean => visible.has(event.id)),
       entry: span.entry.entryId,
@@ -79,12 +80,13 @@ export function takePrefix(
   ) {
     if (!included(entry.start)) continue;
     const binding: IBinding = reader.bound.bindings.get(entry.entryId)!;
-    const { shot, scene, sceneName, staging, environment } = binding;
+    const { shot, scene, sceneName, staging, before, environment } = binding;
     layers.push({
       shot,
       scene,
       sceneName,
       staging: staging.selection,
+      ...(before.length ? { before } : {}),
       environment,
       entry: entry.entryId,
       start: entry.start,

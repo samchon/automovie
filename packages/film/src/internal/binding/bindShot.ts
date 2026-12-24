@@ -8,13 +8,14 @@ import type {
   IAutoMovieShot,
   IAutoMovieStagedBody,
   IAutoMovieStagingCompilation,
+  IAutoMovieStagingContinuation,
 } from "@automovie/interface";
 
 import type { IFindings } from "../diagnostics/IFindings";
-import { causedFinding } from "../diagnostics/causedFinding";
 import { conclude } from "../diagnostics/conclude";
 import { filmFinding } from "../diagnostics/filmFinding";
 import { gather } from "../diagnostics/gather";
+import { gatherCauses } from "../diagnostics/gatherCauses";
 import type { IRatio } from "../edit-clock/IRatio";
 import type { ISourceEvent } from "../edit-clock/ISourceEvent";
 import { displayTime } from "../edit-clock/displayTime";
@@ -25,6 +26,7 @@ import { namedBodies } from "../staged/namedBodies";
 import { stagedBound } from "../staged/stagedBound";
 import type { IBinding } from "./IBinding";
 import type { IFilmResult } from "./IFilmResult";
+import { continueScene } from "./continueScene";
 import { projectShot } from "./projectShot";
 import { resolveBound } from "./resolveBound";
 
@@ -59,17 +61,17 @@ export function bindShot(
   );
   if (!projected) return conclude<IBinding | null>(null, found);
   const { staging, shot } = projected;
-  const result: ReturnType<typeof request.staging.compile> = request.staging.compile(
-    { staging: staging.selection },
+  const continues: IAutoMovieStagingContinuation | null = projected.before.length
+    ? gather(found, continueScene(request, projected.before))
+    : null;
+  const result: IAutoMovieStagingCompilation | null = gatherCauses(
+    found,
+    "film.bind",
+    { segments: ["scene", "staging"], value: staging.selection.id },
+    request.staging.compile({ staging: staging.selection, ...(continues && { continues }) }),
   );
-  for (
-    const cause of
-    [...(result.success ? [] : result.errors), ...(result.warnings ?? [])]
-  )
-    (cause.severity === "warning" ? found.warnings : found.errors).push(
-      causedFinding("film.bind", cause.kind === "stale" ? "stale" : "service", ["scene", "staging"], staging.selection.id, cause));
-  if (!result.value) return conclude<IBinding | null>(null, found);
-  const compiled: IAutoMovieStagingCompilation = result.value;
+  if (!result) return conclude<IBinding | null>(null, found);
+  const compiled: IAutoMovieStagingCompilation = result;
   function fault(path: IPath, value: unknown, reason: string): void {
     found.errors.push(
       filmFinding(
@@ -246,6 +248,7 @@ export function bindShot(
   return conclude<IBinding | null>(
     {
       ...projected,
+      staging: { ...staging, ...(continues && { continues }) },
       shot: { ...shot, subjects, solve, clearance, editorialMarkers: markers },
       range: { start, end, events, markers },
     },

@@ -38,6 +38,31 @@ test("a body of a staging with a pictured declaration has a model", (): void => 
     replaces: new Map([["third", door]]), grounds: new Set(["floor"]) });
 });
 
+/** A scene with the staging `work` that goes on from another one after a second. */
+function after(id: string, earlier: string): { type: string; id: string } {
+  return { ...staged, id, environment: null, continues: {
+    scene: { type: "reference", target: "scene", id: earlier }, at: { type: "second", seconds: 1 } } } as { type: string; id: string };
+}
+
+test("the scenes that went before are read from the nearest to the first", (): void => {
+  const { value, success } = project([shot, after("yard", "lane"), after("lane", "road"), { ...staged, id: "road" }, staging]);
+  assert.ok(success);
+  assert.deepEqual(value.before.map(({ scene, staging: { id }, at }) => [scene.id, id, at]),
+    [["lane", "work", { type: "second", seconds: 1 }], ["road", "work", { type: "second", seconds: 1 }]]);
+});
+
+test("a scene before that does not exist, or a ring, ends the row and is told", (): void => {
+  const lost = project([shot, after("yard", "lane"), after("lane", "road"), staging]);
+  assert.ok(!lost.success && lost.value);
+  assert.deepEqual(lost.value.before.map(({ scene }) => scene.id), ["lane"]);
+  assert.deepEqual(lost.errors.map(({ segments, value }) => [segments, value]),
+    [[["scene", "continues", "scene", "continues", "scene"], "road"]]);
+  const ring = project([shot, after("yard", "lane"), after("lane", "yard"), staging]);
+  assert.ok(!ring.success && ring.value);
+  assert.deepEqual(ring.value.before.map(({ scene }) => scene.id), ["lane"]);
+  assert.deepEqual(ring.errors.map(({ value }) => value), ["yard"]);
+});
+
 test("a scene without its staging has nothing to show, and one without its environment is read without it", (): void => {
   const alone = project([shot, staged]);
   assert.ok(!alone.success);
