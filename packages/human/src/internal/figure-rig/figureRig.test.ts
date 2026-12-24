@@ -1,0 +1,131 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { nclose } from "@automovie/config";
+import {
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieHumanInput,
+  IAutoMovieModelProducts,
+  IAutoMovieQuaternion,
+  IAutoMovieRigFreedom,
+  IAutoMovieRigidTransform,
+  IAutoMovieRigJoint,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { afterAll, describe, test } from "vitest";
+
+import { M_AVERAGE } from "../test/people/M_AVERAGE";
+
+type Rig = IAutoMovieModelProducts["rig"];
+
+const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+const person: IAutoMovieHumanInput = {
+  type: "human", id: "person", location: { file: "person.ts", line: 1, column: 1 },
+  parameters: M_AVERAGE.params, massKg: M_AVERAGE.mass,
+};
+
+function rigOf(input: IAutoMovieHumanInput): Rig {
+  const result = compiler.model.product(input, { type: "rig" });
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  return result.value;
+}
+
+/** Turn of a joint when its named coordinates have a value and all others are 0. */
+function turnOf({ motion }: IAutoMovieRigJoint, values: Readonly<Record<string, number>>): IAutoMovieQuaternion {
+  if (motion.type === "axes")
+    return motion.axes.reduce(
+      (turn, { id, direction }) => Q.multiply(turn, Q.prepareAxisAngle(direction)(values[id] ?? 0)), Q.identity());
+  // The swing alone, as a rotation vector along `side` and along `axis` cross `side`.
+  const { x = 0, y = 0 } = values;
+  const hinge: IAutoMovieVector3 = V.add(V.scale(motion.side, x), V.scale(V.cross(motion.axis, motion.side), y));
+  return V.length(hinge) === 0 ? Q.identity() : Q.prepareAxisAngle(V.normalize(hinge))(Math.hypot(x, y));
+}
+
+function framesOf(rig: Rig, pose: Readonly<Record<string, Readonly<Record<string, number>>>> = {}): ReadonlyMap<string, IAutoMovieRigidTransform> {
+  const frames: Map<string, IAutoMovieRigidTransform> = new Map([["hips", { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() }]]);
+  for (const joint of rig.joints!) {
+    const { position, rotation } = joint.frame;
+    frames.set(joint.child, AutoMovieGeometryRigidTransform.prepareCompose(frames.get(joint.parent)!)({
+      position, rotation: Q.multiply(rotation, turnOf(joint, pose[joint.id] ?? {})),
+    }));
+  }
+  return frames;
+}
+
+describe("The rig of a person", (): void => {
+  afterAll(() => compiler.close());
+  const rig: Rig = rigOf(person);
+  const rest: ReadonlyMap<string, IAutoMovieRigidTransform> = framesOf(rig);
+
+  test("its parts weigh what the person weighs", (): void => {
+    const total: number = rig.links.reduce((sum, { mass }) => sum + mass!.mass, 0);
+    assert.ok(nclose(total, M_AVERAGE.mass, 1e-9));
+  });
+
+  test("both arms raised to the side give the T-pose in which the person was measured", (): void => {
+    const humanoid = compiler.model.product(person, { type: "humanoid" });
+    assert.ok(humanoid.success);
+    const frames = framesOf(rig, { leftUpperArm: { y: -90 }, rightUpperArm: { y: 90 } });
+    const centre = (bone: string): IAutoMovieVector3 => {
+      const [x, y, z] = humanoid.value.joints.find((joint) => joint.bone === bone)!.position;
+      return { x, y, z };
+    };
+    for (const bone of ["head", "leftLowerArm", "leftHand", "leftIndexDistal", "rightHand", "rightThumbDistal", "leftFoot", "rightLowerLeg"]) {
+      const expected: IAutoMovieVector3 = V.subtract(centre(bone), centre("hips"));
+      const gap: number = V.length(V.subtract(frames.get(bone)!.position, expected));
+      assert.ok(gap < 1e-12, `${bone} is ${gap} m away`);
+    }
+  });
+
+  test("a clinical value rises the way the clinic counts it, on both sides alike", (): void => {
+    const moved = (joint: string, axis: string, part: string, way: IAutoMovieVector3): number =>
+      V.dot(V.subtract(framesOf(rig, { [joint]: { [axis]: 30 } }).get(part)!.position, rest.get(part)!.position), way);
+    const ahead: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+    assert.ok(moved("spine", "flexion", "head", ahead) > 0);
+    for (const [side, out] of [["left", { x: 1, y: 0, z: 0 }], ["right", { x: -1, y: 0, z: 0 }]] as const) {
+      assert.ok(moved(`${side}UpperArm`, "x", `${side}LowerArm`, ahead) > 0);
+      assert.ok(moved(`${side}LowerArm`, "flexion", `${side}Hand`, ahead) > 0);
+      assert.ok(moved(`${side}UpperLeg`, "flexion", `${side}LowerLeg`, ahead) > 0);
+      assert.ok(moved(`${side}UpperLeg`, "abduction", `${side}LowerLeg`, out) > 0);
+      assert.ok(moved(`${side}LowerLeg`, "flexion", `${side}Foot`, ahead) < 0);
+    }
+  });
+
+  test("the sole and the palm bear their whole part", (): void => {
+    for (const [name, link] of [["leftSole", "leftFoot"], ["rightSole", "rightFoot"], ["leftPalm", "leftHand"], ["rightPalm", "rightHand"]] as const) {
+      const site = rig.sites!.find(({ id }) => id === name)!;
+      assert.ok(site.on.type === "link" && site.on.id === link);
+      const inSite = AutoMovieGeometryRigidTransform.prepareLocalPoint(site.on.frame);
+      const heights: readonly number[] = rig.links.find(({ id }) => id === link)!.solids.flatMap((solid) =>
+        solid.kind === "hull" ? solid.points.map((point) => inSite(AutoMovieGeometryRigidTransform.preparePoint(solid.transform)(point)).y) : []);
+      assert.ok(heights.length > 0 && nclose(Math.max(...heights), 0, 1e-12));
+    }
+  });
+
+  test("every end on the left rests as the image of the one on the right", (): void => {
+    const [mirror] = rig.symmetries!;
+    for (const { id, rest: { position, rotation } } of rig.ends!) {
+      if (!id.startsWith("left")) continue;
+      const image = rig.ends!.find((end) => end.id === mirror!.parts.find(({ from }) => from === id)!.to)!.rest;
+      const normal: IAutoMovieVector3 = Q.rotateVector(rotation, { x: 0, y: 1, z: 0 });
+      const other: IAutoMovieVector3 = Q.rotateVector(image.rotation, { x: 0, y: 1, z: 0 });
+      // Both hands have the frame of the T-pose, so the mirror is the same in each.
+      for (const [mine, theirs] of [[position, image.position], [normal, other]] as const)
+        for (const axis of ["x", "y", "z"] as const)
+          assert.ok(nclose(mine[axis], axis === "x" ? -theirs[axis] : theirs[axis], 1e-9), `${id} ${axis}`);
+    }
+  });
+
+  test("a person whom nobody weighed has no mass and no strength", (): void => {
+    const { massKg: _weight, ...unweighed } = person;
+    const light: Rig = rigOf(unweighed);
+    assert.ok(light.links.every(({ mass }) => mass === null));
+    const freedoms: readonly IAutoMovieRigFreedom[] = light.joints!.flatMap(({ motion }): readonly IAutoMovieRigFreedom[] =>
+      motion.type === "axes" ? motion.axes : [motion.x, motion.y, motion.twist]);
+    assert.ok(freedoms.every(({ strength }) => strength === undefined));
+    assert.deepEqual(light.sites, rig.sites);
+  });
+});

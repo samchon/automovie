@@ -35,6 +35,8 @@ import { dressingScene } from "./dressingScene";
 import { humanAnthropometry } from "./humanAnthropometry";
 import { humanDriveFindings } from "./humanDriveFindings";
 import { measureGarmentWearer } from "../garment-wearer/measureGarmentWearer";
+import { figureRig } from "../figure-rig/figureRig";
+import { skinHuman } from "../figure-rig/skinHuman";
 import { humanFinding } from "./humanFinding";
 import { humanFootSite } from "./humanFootSite";
 import { humanMaterialSite } from "./humanMaterialSite";
@@ -192,6 +194,33 @@ export function installHumanModel(
       const geometry = properties(context, { type: "content", input: { layout, joints: person.value.joints, bones } });
       if (!geometry.success) return geometry;
       return humanSegments(geometry.value, measured.value);
+    },
+  });
+  const figure: IQuery<IFigure, "rig"> = registry.register<
+    IFigure, IAutoMovieModelProducts["rig"], IAutoMovieModelReader.Finding, "content"
+  >({
+    name: "human.rig", keying: "content",
+    execute: (context, key) => {
+      const { rig, bones, weights, sex, stature } = key.input;
+      const person = humanoid(context, { type: "content", input: rig });
+      if (!person.success) return person;
+      const { joints } = person.value;
+      const geometry = solids(context, { type: "content", input: { layout: humanSegmentLayout(person.value), joints, bones } });
+      if (!geometry.success) return geometry;
+      const masses = weights && segments(context, { type: "content", input: { rig, bones, ...weights } });
+      if (masses?.success === false) return masses;
+      try {
+        return { success: true, value: figureRig("human", {
+          joints, solids: geometry.value, segments: masses?.value.segments ?? null,
+          person: masses && sex && stature ? { male: sex === "male", height: stature / 1000, mass: masses.value.mass } : null,
+        }) };
+      } catch (error) {
+        return {
+          success: false, value: null,
+          errors: [humanFinding("human.rig", "unsupported", [], "a figure whose parts, tips and faces are measured",
+            error instanceof Error ? error.message : "Invalid figure.")],
+        };
+      }
     },
   });
   const modules: IQuery<IModules, "polygonModules"> = registry.register<
@@ -400,6 +429,15 @@ export function installHumanModel(
             if (!admitted.success) return admitted;
             cached = calibration.generate(context, admitted.value);
             return cached;
+          }
+          function resolveSkeleton(member: Member): IProjection<"skeleton"> {
+            if (member.child("bones") || member.child("observations")?.child(0)) {
+              const result = stations(member);
+              if (!result.success) return result;
+              return skeleton(context, { type: "content", input: humanRigObservations(result.value, "T") });
+            }
+            const result = generated(member);
+            return result.success ? { success: true, value: result.value.skeleton } : result;
           }
           function drawing(member: Member, rig: IAutoMovieHumanSharedSkeleton): IPolygon {
             // A successful generated skeleton and its sections share a single calibration.
@@ -660,14 +698,7 @@ export function installHumanModel(
             },
             skeleton: (): IProjection<"skeleton"> => {
               const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput> | undefined = find(context, source);
-              if (!member) return unavailable("skeleton", "a registered Human");
-              if (member.child("bones") || member.child("observations")?.child(0)) {
-                const result = stations(member);
-                if (!result.success) return result;
-                return skeleton(context, { type: "content", input: humanRigObservations(result.value, "T") });
-              }
-              const result = generated(member);
-              return result.success ? { success: true, value: result.value.skeleton } : result;
+              return member ? resolveSkeleton(member) : unavailable("skeleton", "a registered Human");
             },
             bodyMeasure: (): IProjection<"bodyMeasure"> => {
               const member = find(context, source);
@@ -753,8 +784,29 @@ export function installHumanModel(
                 geometry.value.map(({ carrier, shapes }) => [carrier.bone, shapes]),
               ) };
             },
-            // @todo Make the rig of the figure from its joint table, carriers and solids.
-            rig: (): IProjection<"rig"> => unavailable("rig", "a rig that the figure makes"),
+            rig: (): IProjection<"rig"> => {
+              const member = find(context, source) ?? skinHuman(context, source);
+              if (!member) return unavailable("rig", "a registered Human or skin");
+              const rig = resolveSkeleton(member);
+              if (!rig.success) return rig;
+              const bones = bind(context, { type: "content", input: drawing(member, rig.value) });
+              if (!bones.success) return bones;
+              const observations = member.field("segmentMasses")?.value;
+              const massKg = member.field("massKg")?.value;
+              const prior = member.field("prior")?.value;
+              const measured = member.child("bones") || member.child("observations")?.child(0);
+              // The generated figure divides a stated total. A measured one keeps no
+              // mass until its parts are weighed, and an index of mass weighs nobody.
+              const weighed = observations?.length || !measured && prior?.type !== "bmi" &&
+                (massKg !== undefined || prior?.type === "mass");
+              const anatomy = member.child("parameters")?.child("body")?.child("anatomy");
+              const made = figure(context, { type: "content", input: {
+                rig: rig.value, bones: bones.value,
+                weights: weighed ? { observations: observations?.length ? observations : undefined, massKg, prior } : null,
+                sex: anatomy?.child("sex")?.value, stature: anatomy?.child("stature")?.value,
+              } });
+              return made.success ? { success: true, value: { ...made.value, id: member.id } } : made;
+            },
             humanSegments: (): IProjection<"humanSegments"> => {
               const member = find(context, source);
               if (!member) return unavailable("humanSegments", "a registered Human");
@@ -868,6 +920,13 @@ interface ISegments {
   readonly observations: readonly IAutoMovieHumanInput.ISegmentMass[] | undefined;
   readonly massKg: number | undefined;
   readonly prior: IAutoMovieHumanSurveyPrior | undefined;
+}
+
+interface IFigure extends Pick<ISegments, "rig" | "bones"> {
+  /** What the person weighs, or `null` where nobody weighed them. */
+  readonly weights: Pick<ISegments, "observations" | "massKg" | "prior"> | null;
+  readonly sex: IAutoMovieHumanBodyAnatomy["sex"];
+  readonly stature: number | undefined;
 }
 
 interface IPose {
